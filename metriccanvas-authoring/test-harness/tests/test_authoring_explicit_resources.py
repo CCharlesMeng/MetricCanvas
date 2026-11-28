@@ -15,7 +15,11 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'metriccanvas-authoring/tool'))
-from metriccanvas_authoring.pages.validation.page_validation import validate_page_document, normalize_page_document
+from metriccanvas_authoring.pages.validation.page_validation import (
+    VALIDATOR_ENVIRONMENT_ERROR,
+    normalize_page_document,
+    validate_page_document,
+)
 from metriccanvas_authoring.pages.validation.node_validator import NodeValidationResources, validate_with_node, compose_validation_session
 from metriccanvas_authoring.pages.parameters.parameter_preparation import prepare_parameter_request, accept_parameter_result
 from metriccanvas_authoring.pages import referenced
@@ -64,8 +68,11 @@ const target=join(process.argv[1],file);mkdirSync(dirname(target),{recursive:tru
         simple = load('packages/page/fixtures/contract-valid/query-dashboard.json')
         advanced = load('packages/page/fixtures/contract-valid/grouped-params-page.json')
         before = deepcopy([simple, advanced, self.schema])
-        with patch('metriccanvas_authoring.pages.validation.page_validation.bundle_root', side_effect=AssertionError('Bundle lookup forbidden')):
-            self.assertEqual(validate_page_document(simple, schema=self.schema), [])
+        with (
+            patch('metriccanvas_authoring.pages.validation.node_validator.bundle_root', side_effect=AssertionError('Bundle lookup forbidden')),
+            patch('metriccanvas_authoring.runtime_assets.bundle_root', side_effect=AssertionError('Bundle lookup forbidden')),
+        ):
+            self.assertEqual(validate_page_document(simple, schema=self.schema, node_resources=self.resources), [])
             self.assertEqual(validate_with_node(advanced, resources=self.resources), [])
             normalized = normalize_page_document(advanced, schema=self.schema, node_resources=self.resources)
         self.assertTrue(normalized['ok'], normalized)
@@ -219,7 +226,7 @@ const target=join(process.argv[1],file);mkdirSync(dirname(target),{recursive:tru
             self.assertEqual(validate_with_node(page, resources=resources), [])
             process = resources.process.process
             program.write_bytes(original + b'\n')
-            self.assertEqual([(i.type, i.path) for i in validate_with_node(page, resources=resources)], [('SCHEMA_ERROR', '/')])
+            self.assertEqual([(i.type, i.path) for i in validate_with_node(page, resources=resources)], [(VALIDATOR_ENVIRONMENT_ERROR, '/')])
             self.assertIsNotNone(process.poll())
             program.write_bytes(original)
             self.assertEqual(validate_with_node(page, resources=resources), [])
@@ -250,7 +257,7 @@ const target=join(process.argv[1],file);mkdirSync(dirname(target),{recursive:tru
                 with compose_validation_session(supplied) as resources:
                     with patch.object(resources.process, 'request', partial(resources.process.request, timeout=0.1)):
                         issues = validate_with_node(page, resources=resources)
-            self.assertEqual([(i.type, i.path) for i in issues], [('SCHEMA_ERROR', '/')])
+            self.assertEqual([(i.type, i.path) for i in issues], [(VALIDATOR_ENVIRONMENT_ERROR, '/')])
             self.assertTrue(processes)
             self.assertTrue(all(process.poll() is not None for process in processes))
 
@@ -264,7 +271,7 @@ const target=join(process.argv[1],file);mkdirSync(dirname(target),{recursive:tru
             with patch.object(resources.process, 'request', partial(resources.process.request, timeout=0.1)):
                 issues = validate_with_node(page, resources=resources)
             self.assertIsNone(resources.process.process)
-        self.assertEqual([(i.type, i.path) for i in issues], [('SCHEMA_ERROR', '/')])
+        self.assertEqual([(i.type, i.path) for i in issues], [(VALIDATOR_ENVIRONMENT_ERROR, '/')])
 
     def test_concurrent_sessions_do_not_share_processes_or_receipts(self):
         page = load('packages/page/fixtures/contract-valid/grouped-params-page.json')
@@ -292,12 +299,15 @@ const target=join(process.argv[1],file);mkdirSync(dirname(target),{recursive:tru
         for resources in (NodeValidationResources(self.program, '0' * 64, self.version),
                           NodeValidationResources(self.program, self.resources.sha256, '0.0')):
             issues = validate_with_node(page, resources=resources)
-            self.assertEqual([(item.type, item.path) for item in issues], [('SCHEMA_ERROR', '/')])
+            self.assertEqual([(item.type, item.path) for item in issues], [(VALIDATOR_ENVIRONMENT_ERROR, '/')])
 
     def test_parameter_request_result_seams_use_explicit_values_and_preserve_originals(self):
         vector = load('metriccanvas-authoring/contract-snapshot/page/conformance/parameter-extraction.json')
         before = deepcopy(vector)
-        with patch('metriccanvas_authoring.pages.validation.page_validation.bundle_root', side_effect=AssertionError('Bundle lookup forbidden')):
+        with (
+            patch('metriccanvas_authoring.pages.validation.node_validator.bundle_root', side_effect=AssertionError('Bundle lookup forbidden')),
+            patch('metriccanvas_authoring.runtime_assets.bundle_root', side_effect=AssertionError('Bundle lookup forbidden')),
+        ):
             request = prepare_parameter_request(vector['input'], vector['context'], vector['selectedIds'], schema=self.schema, node_resources=self.resources)
             receipt = self.run_program('page.parameters', request)
             accepted = accept_parameter_result(vector['input'], vector['context'], receipt['data'], vector['selectedIds'], schema=self.schema, node_resources=self.resources)

@@ -509,27 +509,6 @@
       "selfCC": 25
     },
     {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/query_results.py",
-      "language": "python",
-      "qualifiedName": "check_where",
-      "line": 45,
-      "selfCC": 17
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/query_results.py",
-      "language": "python",
-      "qualifiedName": "check_upstream",
-      "line": 109,
-      "selfCC": 20
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/report_date_filters.py",
-      "language": "python",
-      "qualifiedName": "report_date_issues",
-      "line": 2,
-      "selfCC": 43
-    },
-    {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/work/discovery_tasks.py",
       "language": "python",
       "qualifiedName": "DiscoveryTasks.require_query",
