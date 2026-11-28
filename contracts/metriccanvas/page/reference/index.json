@@ -572,11 +572,11 @@
     },
     {
       "file": "packages/page/src/validate.ts",
-      "sha256": "8361e531d915f3c7c19fe25efb5ce01257bf5da56e4ef611406baf5c2cdf010e"
+      "sha256": "b12bff2d0af8a70c551edfcbcecd93054fc3e7792b55a7677c979f8af05788c9"
     },
     {
       "file": "packages/page/src/version.ts",
-      "sha256": "80edeb0eb82e7f956ce1c537cd76529048dcafc8329dac25e3069b28ce8525e6"
+      "sha256": "1e65bf9fed4a3495fb5f2c39e3b79d0a053c730e04ca9006ee2ae6788eb79a03"
     },
     {
       "file": "packages/page/tests/ai-summary-regions.test.ts",
@@ -588,7 +588,7 @@
     },
     {
       "file": "tools/scripts/page-conformance-vectors.ts",
-      "sha256": "98c4017f0fd33260bf68924781e55f4bcdc40c24a762bba2d5dea6750f75f7b9"
+      "sha256": "a38332f2137e792dea5ae162976e4e12124517b96fd5fb00bfa292f29b5c5da6"
     }
   ],
   "modules": {

@@ -1370,33 +1370,6 @@
       "nestedFunctions": 17
     },
     {
-      "file": "packages/page/src/validate.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "invariantErrors",
-      "line": 392,
-      "selfCC": 15,
-      "subtreeCC": 68,
-      "nestedFunctions": 25
-    },
-    {
-      "file": "packages/page/src/validate.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "computeErrors",
-      "line": 1136,
-      "selfCC": 7,
-      "subtreeCC": 87,
-      "nestedFunctions": 26
-    },
-    {
-      "file": "packages/page/src/validate.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "componentErrors",
-      "line": 1421,
-      "selfCC": 4,
-      "subtreeCC": 152,
-      "nestedFunctions": 51
-    },
-    {
       "file": "tools/dqe-sim/src/multi-query-table.ts",
       "language": "typescript-javascript",
       "qualifiedName": "executeMultiQueryTable",
@@ -1459,16 +1432,6 @@
       "file": "packages/engine/widgets/src/components/table/Table.svelte",
       "language": "typescript-javascript",
       "lines": 1977
-    },
-    {
-      "file": "packages/page/src/validate.ts",
-      "language": "typescript-javascript",
-      "lines": 2659
-    },
-    {
-      "file": "packages/page/src/version.ts",
-      "language": "typescript-javascript",
-      "lines": 1618
     }
   ]
 }

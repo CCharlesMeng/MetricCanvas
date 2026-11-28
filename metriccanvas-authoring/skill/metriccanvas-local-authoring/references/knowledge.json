@@ -3819,7 +3819,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "16a26f1d9809ec5add5838347be261f9bcf52a55d30bb667fbc21ab373ed3f9b"
+      "sha256": "9f79de0469e35eb6c7ae1d5a6979eb201be7e9a9c125da25fce49a3f3dcbb472"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -3887,15 +3887,15 @@
     },
     {
       "file": "scripts/analyze-data.mjs",
-      "sha256": "2335ec719d731129156acb63d3d0e789bda60d8aad4d5fe7048b9b7a7018d57c"
+      "sha256": "167a3a8c09693cce7d62f88e1ffed7f88a34be3325d58a94d333fd532c4405bb"
     },
     {
       "file": "scripts/associate-data.mjs",
-      "sha256": "e79fb0877ba46bcf0bf9e5226b1d4e616fbf4e631064d8db856098d99ba82b49"
+      "sha256": "3c45bd88cf5057ee2fae105e1c785714ea334e464de1674abbaa1260c9d7ac88"
     },
     {
       "file": "scripts/configure-metric-tips.mjs",
-      "sha256": "e2428a1060178032fcafbc9d0b37789a5144e55def7201caab9cd4da8c1f77ab"
+      "sha256": "0ff9e8eb436a3692f88c5a1d73e87e382f089a8d21af61d136b0ab3f475d75bf"
     },
     {
       "file": "scripts/read-knowledge.mjs",
@@ -3907,11 +3907,11 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "732609732a0708e3e65421d0ca0fbf26912d2b27f52d8e1215a5b516822a781d"
+      "sha256": "16f173ddd9706fff38822411bbf0db2e7a084a7ab0a6864638ba5d8780856e7c"
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "561929269ca6c73c5629be5a8415955828103bed1eeafe33d4a63c4a1894f6ef"
+      "sha256": "1890dfd8e2d05c832193f2d48b4978046bb12b30f6f505f14432e7a490b91166"
     }
   ]
 }
