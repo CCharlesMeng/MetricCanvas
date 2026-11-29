@@ -197,263 +197,180 @@
   "expected": [
     {
       "type": "SCHEMA_ERROR",
-      "path": "/filters/0/dimension",
-      "message": "缺少必填字段 dimension"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/precision",
-      "message": "存在未定义字段 precision(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/required",
-      "message": "存在未定义字段 required(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/type",
-      "message": "must be equal to constant"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/display",
-      "message": "取值不在允许范围:[\"select\",\"tabs\",\"tree\",\"search\"]"
+      "path": "/filters/0/default",
+      "message": "must be string",
+      "code": "TYPE_MISMATCH",
+      "expected": "string",
+      "hint": "请将该字段值修正为 string 类型"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default",
-      "message": "must be array"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default",
-      "message": "must be string"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default",
-      "message": "取值不在允许范围:[\"today\",\"last7d\",\"last30d\",\"last90d\"]"
+      "message": "取值不在允许范围:[\"today\",\"last7d\",\"last30d\",\"last90d\"]",
+      "code": "INVALID_ENUM",
+      "expected": "today | last7d | last30d | last90d",
+      "allowedValues": [
+        "today",
+        "last7d",
+        "last30d",
+        "last90d"
+      ],
+      "hint": "请将取值改为允许枚举值之一：today, last7d, last30d, last90d"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/from",
-      "message": "缺少必填字段 from"
+      "message": "缺少必填字段 from",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"from\"",
+      "hint": "请补充必填字段 \"from\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/to",
-      "message": "缺少必填字段 to"
+      "message": "缺少必填字段 to",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"to\"",
+      "hint": "请补充必填字段 \"to\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/mode",
-      "message": "存在未定义字段 mode(拼写错误?)"
+      "message": "存在未定义字段 mode(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"mode\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/finalizationName",
-      "message": "存在未定义字段 finalizationName(拼写错误?)"
+      "message": "存在未定义字段 finalizationName(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"finalizationName\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/unit",
-      "message": "缺少必填字段 unit"
+      "message": "缺少必填字段 unit",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"unit\"",
+      "hint": "请补充必填字段 \"unit\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/range",
-      "message": "缺少必填字段 range"
+      "message": "缺少必填字段 range",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"range\"",
+      "hint": "请补充必填字段 \"range\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/includeCurrent",
-      "message": "缺少必填字段 includeCurrent"
+      "message": "缺少必填字段 includeCurrent",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"includeCurrent\"",
+      "hint": "请补充必填字段 \"includeCurrent\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/mode",
-      "message": "存在未定义字段 mode(拼写错误?)"
+      "message": "存在未定义字段 mode(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"mode\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/finalizationName",
-      "message": "存在未定义字段 finalizationName(拼写错误?)"
+      "message": "存在未定义字段 finalizationName(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"finalizationName\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/finalizationName",
-      "message": "存在未定义字段 finalizationName(拼写错误?)"
+      "message": "存在未定义字段 finalizationName(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"finalizationName\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/finalizationName",
-      "message": "存在未定义字段 finalizationName(拼写错误?)"
+      "message": "存在未定义字段 finalizationName(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"finalizationName\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/mode",
-      "message": "must be equal to constant"
+      "message": "must be equal to constant",
+      "code": "INVALID_ENUM",
+      "expected": "\"last12Months\"",
+      "allowedValues": [
+        "last12Months"
+      ],
+      "hint": "取值必须固定为 \"last12Months\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/finalizationName",
-      "message": "must be string"
+      "message": "must be string",
+      "code": "TYPE_MISMATCH",
+      "expected": "string",
+      "hint": "请将该字段值修正为 string 类型"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/finalizationName",
-      "message": "must NOT have fewer than 1 items"
+      "message": "must NOT have fewer than 1 items",
+      "code": "INVALID_ARRAY_LENGTH",
+      "expected": "array with at least 1 item(s)",
+      "hint": "数组至少需要 1 项"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/finalizationName",
-      "message": "must match a schema in anyOf"
+      "message": "must match a schema in anyOf",
+      "code": "UNION_MISMATCH",
+      "expected": "value matching one of the allowed schema branches",
+      "hint": "当前对象不匹配任意合法分支，请核对类型判别字段与结构"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default",
-      "message": "must match a schema in anyOf"
+      "message": "must match a schema in anyOf",
+      "code": "UNION_MISMATCH",
+      "expected": "value matching one of the allowed schema branches",
+      "hint": "当前对象不匹配任意合法分支，请核对类型判别字段与结构"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/mode",
-      "message": "存在未定义字段 mode(拼写错误?)"
+      "message": "存在未定义字段 mode(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"mode\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default/finalizationName",
-      "message": "must be string"
+      "message": "must be string",
+      "code": "TYPE_MISMATCH",
+      "expected": "string",
+      "hint": "请将该字段值修正为 string 类型"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/filters/0/default",
-      "message": "must match a schema in anyOf"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/granularity",
-      "message": "缺少必填字段 granularity"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/display",
-      "message": "存在未定义字段 display(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/precision",
-      "message": "存在未定义字段 precision(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/type",
-      "message": "must be equal to constant"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default",
-      "message": "must be string"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default/mode",
-      "message": "存在未定义字段 mode(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default/finalizationName",
-      "message": "must be string"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default",
-      "message": "must match a schema in anyOf"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/display",
-      "message": "存在未定义字段 display(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/precision",
-      "message": "存在未定义字段 precision(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/required",
-      "message": "存在未定义字段 required(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/type",
-      "message": "must be equal to constant"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default",
-      "message": "must be boolean"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/display",
-      "message": "存在未定义字段 display(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/precision",
-      "message": "存在未定义字段 precision(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/required",
-      "message": "存在未定义字段 required(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/type",
-      "message": "must be equal to constant"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default/mode",
-      "message": "存在未定义字段 mode(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default/finalizationName",
-      "message": "存在未定义字段 finalizationName(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/display",
-      "message": "存在未定义字段 display(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/precision",
-      "message": "存在未定义字段 precision(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/required",
-      "message": "存在未定义字段 required(拼写错误?)"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/type",
-      "message": "must be equal to constant"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0/default",
-      "message": "must be string"
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "path": "/filters/0",
-      "message": "must match exactly one schema in oneOf"
+      "message": "must match a schema in anyOf",
+      "code": "UNION_MISMATCH",
+      "expected": "value matching one of the allowed schema branches",
+      "hint": "当前对象不匹配任意合法分支，请核对类型判别字段与结构"
     }
   ]
 }

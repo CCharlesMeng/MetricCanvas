@@ -446,7 +446,10 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/mapOverrides/world/region-dept/欧洲地区部/viewport/zoom",
-      "message": "must be > 0"
+      "message": "must be > 0",
+      "code": "OUT_OF_RANGE",
+      "expected": "number > 0",
+      "hint": "数值必须满足 > 0"
     }
   ]
 }

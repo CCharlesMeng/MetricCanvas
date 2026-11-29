@@ -641,32 +641,50 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/opinions/source/members/contract/rowKey",
-      "message": "缺少必填字段 rowKey"
+      "message": "缺少必填字段 rowKey",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"rowKey\"",
+      "hint": "请补充必填字段 \"rowKey\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/opinions/source/members/contract/rowKeyFields",
-      "message": "存在未定义字段 rowKeyFields(拼写错误?)"
+      "message": "存在未定义字段 rowKeyFields(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"rowKeyFields\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/opinions/source/members/contract/rowKeyFields",
-      "message": "must NOT have fewer than 2 items"
+      "message": "must NOT have fewer than 2 items",
+      "code": "INVALID_ARRAY_LENGTH",
+      "expected": "array with at least 2 item(s)",
+      "hint": "数组至少需要 2 项"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/opinions/source/members/contract/rowKeyGeneration",
-      "message": "缺少必填字段 rowKeyGeneration"
+      "message": "缺少必填字段 rowKeyGeneration",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"rowKeyGeneration\"",
+      "hint": "请补充必填字段 \"rowKeyGeneration\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/opinions/source/members/contract/rowKeyFields",
-      "message": "存在未定义字段 rowKeyFields(拼写错误?)"
+      "message": "存在未定义字段 rowKeyFields(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"rowKeyFields\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/opinions/source/members/contract",
-      "message": "must match a schema in anyOf"
+      "message": "must match a schema in anyOf",
+      "code": "UNION_MISMATCH",
+      "expected": "value matching one of the allowed schema branches",
+      "hint": "当前对象不匹配任意合法分支，请核对类型判别字段与结构"
     }
   ]
 }

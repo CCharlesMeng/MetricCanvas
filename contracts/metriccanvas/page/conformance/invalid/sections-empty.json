@@ -34,7 +34,10 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/sections",
-      "message": "must NOT have fewer than 1 items"
+      "message": "must NOT have fewer than 1 items",
+      "code": "INVALID_ARRAY_LENGTH",
+      "expected": "array with at least 1 item(s)",
+      "hint": "数组至少需要 1 项"
     }
   ]
 }

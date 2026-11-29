@@ -1,13 +1,16 @@
 import { Ajv, type AnySchemaObject, type ErrorObject, type ValidateFunction } from 'ajv';
 import { pageSchema } from './schema';
 
-const definitions = (pageSchema as unknown as { definitions: Record<string, AnySchemaObject> }).definitions;
+const definitions = (pageSchema as unknown as { definitions: Record<string, AnySchemaObject> })
+  .definitions;
 const schemas = sourceSchemas();
 const validators = new Map<string, ValidateFunction>();
 let ajv: Ajv | undefined;
 
 function resolve(schema: AnySchemaObject): AnySchemaObject {
-  return typeof schema.$ref === 'string' ? definitions[schema.$ref.slice('#/definitions/'.length)] : schema;
+  return typeof schema.$ref === 'string'
+    ? definitions[schema.$ref.slice('#/definitions/'.length)]
+    : schema;
 }
 
 /** Diagnostic branches come from the same Schema as acceptance; no second protocol table. */
@@ -40,7 +43,8 @@ function sourcePath(error: ErrorObject): string {
 
 function object(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown> : undefined;
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 function escapePointer(value: string): string {
@@ -57,16 +61,19 @@ function pointerValue(value: unknown, path: string): unknown {
 function singleAlternative(error: ErrorObject): boolean {
   if (error.keyword !== 'oneOf' && error.keyword !== 'anyOf') return false;
   // AJV reports a referenced schema's local path (#/oneOf), without its definition name.
-  const schema = error.instancePath === '/source/query' && error.schemaPath === '#/oneOf'
-    ? definitions.pageQuery.oneOf : pointerValue(pageSchema, error.schemaPath.slice(1));
+  const schema =
+    error.instancePath === '/source/query' && error.schemaPath === '#/oneOf'
+      ? definitions.pageQuery.oneOf
+      : pointerValue(pageSchema, error.schemaPath.slice(1));
   return Array.isArray(schema) && schema.length === 1;
 }
 
 function scopedError(error: ErrorObject, value: unknown, path: string): ErrorObject {
   const actual = pointerValue(value, error.instancePath);
   return {
-    ...error, instancePath: `${path}${error.instancePath}`,
-    params: { ...error.params, actualCount: Array.isArray(actual) ? actual.length : undefined }
+    ...error,
+    instancePath: `${path}${error.instancePath}`,
+    params: { ...error.params, actualCount: Array.isArray(actual) ? actual.length : undefined },
   };
 }
 
@@ -74,13 +81,19 @@ function sourceErrors(value: unknown, path: string): ErrorObject[] | undefined {
   const type = object(object(value)?.source)?.type;
   if (typeof type !== 'string') return undefined;
   const validate = sourceValidator(type);
-  if (!validate) return [{
-    keyword: 'enum', instancePath: `${path}/source/type`, schemaPath: '#/definitions/dataSource',
-    params: { allowedValues: [...schemas.keys()] }
-  }];
+  if (!validate)
+    return [
+      {
+        keyword: 'enum',
+        instancePath: `${path}/source/type`,
+        schemaPath: '#/definitions/dataSource',
+        params: { allowedValues: [...schemas.keys()], discriminator: true },
+      },
+    ];
   validate(value);
-  return (validate.errors ?? []).filter(error => !singleAlternative(error))
-    .map(error => scopedError(error, value, path));
+  return (validate.errors ?? [])
+    .filter((error) => !singleAlternative(error))
+    .map((error) => scopedError(error, value, path));
 }
 
 /** Replace only a known source's union noise, retaining all independent structural failures. */
@@ -100,7 +113,10 @@ export function dataSourceStructureErrors(document: unknown, errors: ErrorObject
   for (const error of errors) {
     const path = sourcePath(error);
     const selected = replacements.get(path);
-    if (!selected) { result.push(error); continue; }
+    if (!selected) {
+      result.push(error);
+      continue;
+    }
     if (emitted.has(path)) continue;
     result.push(...selected);
     emitted.add(path);

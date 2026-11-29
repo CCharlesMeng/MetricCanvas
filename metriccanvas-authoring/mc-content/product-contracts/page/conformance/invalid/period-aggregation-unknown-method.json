@@ -250,7 +250,14 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/rep-office-efficiency/source/query/periodAggregation/cases/last12Months/aggregations/0/aggregate",
-      "message": "取值不在允许范围:[\"sum\",\"avg\"]"
+      "message": "取值不在允许范围:[\"sum\",\"avg\"]",
+      "code": "INVALID_ENUM",
+      "expected": "sum | avg",
+      "allowedValues": [
+        "sum",
+        "avg"
+      ],
+      "hint": "请将取值改为允许枚举值之一：sum, avg"
     }
   ]
 }

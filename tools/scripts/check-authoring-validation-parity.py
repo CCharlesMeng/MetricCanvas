@@ -8,7 +8,6 @@ input immutability across both persistent Node session and default bundle bridge
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import asdict
 import hashlib
 import json
 from pathlib import Path
@@ -119,7 +118,7 @@ def verify_session_parity(
                 issues = validate_page_document(value, node_resources=session)
                 if any(is_environment_issue(issue) for issue in issues):
                     raise SystemExit(f"Validator environment error on {label}: {issues}")
-                actual = [asdict(issue) for issue in issues]
+                actual = [issue.as_dict() for issue in issues]
                 if actual != expected or original != value:
                     raise SystemExit(
                         f"Session SSOT parity/immutability failed for {label}:\n"
@@ -139,7 +138,7 @@ def verify_bundle_bridge_sample(
     for ((label, value), expected), original, issues in zip(sample, originals, results):
         if any(is_environment_issue(issue) for issue in issues):
             raise SystemExit(f"Bundle bridge environment error on {label}: {issues}")
-        actual = [asdict(issue) for issue in issues]
+        actual = [issue.as_dict() for issue in issues]
         if actual != expected or original != value:
             raise SystemExit(
                 f"Bundle bridge SSOT parity/immutability failed for {label}:\n"
