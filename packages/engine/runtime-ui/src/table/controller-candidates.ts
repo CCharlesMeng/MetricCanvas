@@ -1,0 +1,240 @@
+import {
+  type ColumnCandidatesRead,
+  defaultSourceView,
+  defaultTableView,
+} from '@metriccanvas/data-execution/runtime';
+import {
+  canonicalizeJson,
+  conditionSourceIds,
+  type DataSnapshot,
+  hasHeaderDefaults,
+  type Row,
+  sourceFilterIds,
+  type TableComponent,
+} from '@metriccanvas/page/internal';
+import {
+  createColumnCandidatesSession,
+  createHierarchySelectionSession,
+  type HierarchySelection,
+  hierarchyRows,
+} from '../../../runtime/src/internal';
+import {
+  candidateViewForTable,
+  isRemoteTable,
+  localTableSession,
+  pausedTableFields,
+  preloadTableFields,
+  tableColumns,
+  tableConditionContext,
+  type TableControllerContext,
+} from './controller-context';
+
+export function buildColumnCandidateKey(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  field: string,
+): string {
+  const current = candidateViewForTable(ctx, table, field);
+  const ids = conditionSourceIds(ctx.page, table.data.main);
+  const raw = ctx.stream()?.captureRawSnapshots();
+  const filterIds = new Set(
+    [...ids].flatMap((id) => {
+      const source = ctx.page.dataSources[id];
+      const computeFilters = (source?.compute ?? []).flatMap((op) => {
+        if (op.op === 'selectField') return [op.filter];
+        if (op.op === 'timeFill' && 'filter' in op.range) return [op.range.filter];
+        return [];
+      });
+      return [...sourceFilterIds(source), ...computeFilters];
+    }),
+  );
+  const inputs = [...ctx.conditions()]
+    .filter(([id, value]) => filterIds.has(id) || value.type === 'search')
+    .map(([id, value]) => [
+      id,
+      value.type === 'timeRange' ? { type: value.type, from: value.from, to: value.to } : value,
+    ]);
+  return canonicalizeJson({
+    context: ctx.candidateContext(),
+    conditions: inputs,
+    predicates: current.predicates.filter((predicate) => predicate.field !== field),
+    search: current.search,
+    dependencies: [...ids]
+      .filter((id) => id !== table.data.main)
+      .map((id) => [id, raw?.get(id) ?? null]),
+  });
+}
+
+async function readColumnCandidates(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  field: string,
+  search: string,
+  offset: number,
+  signal: AbortSignal,
+  preload: boolean | undefined,
+  onProgress: ColumnCandidatesRead['onProgress'],
+) {
+  if (pausedTableFields(ctx, table).includes(field)) return { kind: 'unavailable' as const };
+  const current = ctx.stream();
+  const program = current?.getSourceProgram();
+  if (!current || !program) return { kind: 'unavailable' as const };
+  return program.readColumnCandidates({
+    ...ctx.candidateContext(),
+    sourceId: table.data.main,
+    field,
+    conditions: ctx.conditions(),
+    view: candidateViewForTable(ctx, table, field),
+    views: current.captureViews(),
+    seeds: current.captureRawSnapshots(),
+    candidateSearch: search,
+    offset,
+    pageSize: 50,
+    currentYear: current.captureComputeYear(),
+    signal,
+    preload,
+    onProgress,
+  });
+}
+
+export function columnCandidateSession(ctx: TableControllerContext, table: TableComponent) {
+  let session = ctx.candidates.get(table.id);
+  if (!session) {
+    session = createColumnCandidatesSession(
+      (field, search, offset, signal, preload, onProgress) =>
+        readColumnCandidates(ctx, table, field, search, offset, signal, preload, onProgress),
+      (field) => buildColumnCandidateKey(ctx, table, field),
+      ctx.changed,
+      { fields: () => preloadTableFields(ctx, table) },
+    );
+    ctx.candidates.set(table.id, session);
+  }
+  return session;
+}
+
+function isCandidateFieldAllowed(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  field: string,
+): boolean {
+  const model = tableColumns(ctx, table);
+  return !model.enabled || model.fields.has(field);
+}
+
+export function buildCandidateBinding(ctx: TableControllerContext, table: TableComponent) {
+  const session = columnCandidateSession(ctx, table);
+  return {
+    columnCandidates: session.snapshots(),
+    oncandidatepreloadvisible: session.preloadVisible,
+    oncandidateopen: (field: string, open: boolean) =>
+      open && isCandidateFieldAllowed(ctx, table, field)
+        ? session.open(field)
+        : session.close(field),
+    oncandidatesearch: (field: string, query: string) => {
+      if (isCandidateFieldAllowed(ctx, table, field)) session.search(field, query);
+    },
+    oncandidatemore: (field: string) => {
+      if (isCandidateFieldAllowed(ctx, table, field)) session.more(field);
+    },
+    oncandidateretry: (field: string) => {
+      if (isCandidateFieldAllowed(ctx, table, field)) session.retry(field);
+    },
+  };
+}
+
+export function syncAllCandidates(ctx: TableControllerContext): void {
+  for (const session of ctx.candidates.values()) session.sync();
+}
+
+export function syncTableHierarchy(ctx: TableControllerContext, table: TableComponent): void {
+  if (!table.props.rowExpansion?.selection || !ctx.hierarchyContext) return;
+  let session = ctx.hierarchies.get(table.id);
+  if (!session) {
+    session = createHierarchySelectionSession(
+      ctx.page,
+      table,
+      ctx.hierarchyContext().gateway,
+      ctx.changed,
+    );
+    ctx.hierarchies.set(table.id, session);
+  }
+  session.sync(ctx.hierarchyContext());
+}
+
+export function readTableHierarchy(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): HierarchySelection | undefined {
+  return ctx.hierarchies.get(table.id)?.snapshot();
+}
+
+export function resolveHierarchySnapshot(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  snapshot: DataSnapshot,
+): DataSnapshot {
+  const selection = readTableHierarchy(ctx, table);
+  if (!selection) return snapshot;
+  if (selection.status === 'pending') return { status: 'loading' as const };
+  if (selection.status === 'ambiguous' || selection.status === 'error') {
+    return {
+      status: 'error' as const,
+      error: {
+        code: 'DQE_QUERY_REJECTED' as const,
+        message: selection.message ?? '父级定位未完成',
+      },
+    };
+  }
+  if (snapshot.status === 'ready') {
+    try {
+      // Screen reads retain zero-total rows; complete exports verify them separately.
+      if (
+        snapshot.totalCount !== undefined &&
+        snapshot.totalCount !== 0 &&
+        snapshot.totalCount !== snapshot.rows.length
+      ) {
+        throw new Error('父汇总结果不完整');
+      }
+      hierarchyRows(table, snapshot.rows, selection);
+    } catch (cause) {
+      return {
+        status: 'error' as const,
+        error: {
+          code: 'DQE_QUERY_REJECTED' as const,
+          message: cause instanceof Error ? cause.message : '父级匹配失败',
+        },
+      };
+    }
+  }
+  return snapshot;
+}
+
+export function resolveHierarchyRows(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  rows: readonly Row[],
+): Row[] {
+  const selection = readTableHierarchy(ctx, table);
+  return selection ? hierarchyRows(table, rows, selection) : [...rows];
+}
+
+export function resetHierarchyDefault(ctx: TableControllerContext, table: TableComponent): void {
+  ctx.sortTouched.delete(table.id);
+  if (!hasHeaderDefaults(table.props.columns)) {
+    localTableSession(ctx, table).resetDefault();
+    return;
+  }
+  const size =
+    table.props.pagination?.mode === 'local' ? table.props.pagination.pageSize : undefined;
+  const baseline = defaultTableView(
+    ctx.page,
+    table,
+    tableConditionContext(ctx),
+    defaultSourceView(ctx.page, table.data.main, size),
+  );
+  if (isRemoteTable(ctx, table)) {
+    ctx.stream()?.resetQueryDefault?.(table.data.main, baseline);
+  } else {
+    localTableSession(ctx, table).resetDefault(baseline);
+  }
+}
