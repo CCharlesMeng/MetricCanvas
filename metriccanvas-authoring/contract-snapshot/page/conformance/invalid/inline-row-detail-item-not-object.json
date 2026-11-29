@@ -327,37 +327,58 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/notes/source/rows/0/items",
-      "message": "must be string"
+      "message": "must be string",
+      "code": "TYPE_MISMATCH",
+      "expected": "string",
+      "hint": "请将该字段值修正为 string 类型"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/notes/source/rows/0/items",
-      "message": "must be number"
+      "message": "must be number",
+      "code": "TYPE_MISMATCH",
+      "expected": "number",
+      "hint": "请将该字段值修正为 number 类型"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/notes/source/rows/0/items",
-      "message": "must be boolean"
+      "message": "must be boolean",
+      "code": "TYPE_MISMATCH",
+      "expected": "boolean",
+      "hint": "请将该字段值修正为 boolean 类型"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/notes/source/rows/0/items",
-      "message": "must be null"
+      "message": "must be null",
+      "code": "TYPE_MISMATCH",
+      "expected": "null",
+      "hint": "请将该字段值修正为 null 类型"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/notes/source/rows/0/items",
-      "message": "must match a schema in anyOf"
+      "message": "must match a schema in anyOf",
+      "code": "UNION_MISMATCH",
+      "expected": "value matching one of the allowed schema branches",
+      "hint": "当前对象不匹配任意合法分支，请核对类型判别字段与结构"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/notes/source/rows/0/items/0",
-      "message": "must be object"
+      "message": "must be object",
+      "code": "TYPE_MISMATCH",
+      "expected": "object",
+      "hint": "请将该字段值修正为 object 类型"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/notes/source/rows/0/items",
-      "message": "must match a schema in anyOf"
+      "message": "must match a schema in anyOf",
+      "code": "UNION_MISMATCH",
+      "expected": "value matching one of the allowed schema branches",
+      "hint": "当前对象不匹配任意合法分支，请核对类型判别字段与结构"
     }
   ]
 }

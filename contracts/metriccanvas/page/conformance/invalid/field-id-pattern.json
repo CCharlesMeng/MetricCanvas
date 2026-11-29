@@ -82,12 +82,18 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/overview/fields",
-      "message": "must match pattern \"^[A-Za-z_][A-Za-z0-9_-]*$\""
+      "message": "must match pattern \"^[A-Za-z_][A-Za-z0-9_-]*$\"",
+      "code": "PATTERN_MISMATCH",
+      "expected": "string matching /^[A-Za-z_][A-Za-z0-9_-]*$/",
+      "hint": "字符串格式不符合正则要求 /^[A-Za-z_][A-Za-z0-9_-]*$/，请修正命名或格式"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/overview/fields",
-      "message": "property name must be valid"
+      "message": "property name must be valid",
+      "code": "PATTERN_MISMATCH",
+      "expected": "valid schema property name",
+      "hint": "属性名 \"1-bad\" 不符合 Schema 约束，请修正"
     }
   ]
 }

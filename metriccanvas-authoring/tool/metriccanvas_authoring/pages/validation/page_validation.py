@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any, Mapping
 
 from .node_validator import (
@@ -17,9 +17,26 @@ class PageContractIssue:
     type: str
     path: str
     message: str
+    code: str | None = None
+    expected: str | None = None
+    allowedValues: tuple[str | int | float | bool, ...] | None = None
+    hint: str | None = None
 
-    def as_dict(self) -> dict[str, str]:
-        return asdict(self)
+    def as_dict(self) -> dict[str, Any]:
+        result: dict[str, Any] = {
+            "type": self.type,
+            "path": self.path,
+            "message": self.message,
+        }
+        if self.code is not None:
+            result["code"] = self.code
+        if self.expected is not None:
+            result["expected"] = self.expected
+        if self.allowedValues is not None:
+            result["allowedValues"] = list(self.allowedValues)
+        if self.hint is not None:
+            result["hint"] = self.hint
+        return result
 
 
 def is_environment_issue(issue: PageContractIssue) -> bool:

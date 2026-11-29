@@ -256,9 +256,25 @@ def _evaluation_issues(receipt: MappingLike, returncode: int):
     return [PageContractIssue(item["code"], item["path"], item["message"]) for item in diagnostics]
 
 
-def _receipt_issues(receipt: dict[str, Any]):
+def _issue_from_item(item: Any):
     from .page_validation import PageContractIssue
 
+    if not isinstance(item, dict):
+        raise TypeError("invalid error item")
+    allowed = item.get("allowedValues")
+    allowed_tuple = tuple(allowed) if isinstance(allowed, list) else None
+    return PageContractIssue(
+        item["type"],
+        item["path"],
+        item["message"],
+        code=item.get("code"),
+        expected=item.get("expected"),
+        allowedValues=allowed_tuple,
+        hint=item.get("hint"),
+    )
+
+
+def _receipt_issues(receipt: dict[str, Any]):
     ok = receipt.get("ok")
     raw_errors = receipt.get("errors")
     if not isinstance(ok, bool) or not isinstance(raw_errors, list):
@@ -267,7 +283,7 @@ def _receipt_issues(receipt: dict[str, Any]):
             "产品页面校验环境不可用：Node 校验回执缺少 ok/errors 字段",
         )
     try:
-        issues = [PageContractIssue(item["type"], item["path"], item["message"]) for item in raw_errors]
+        issues = [_issue_from_item(item) for item in raw_errors]
     except (KeyError, TypeError) as error:
         raise ValidatorEnvironmentError(
             "bridge_invalid_output",

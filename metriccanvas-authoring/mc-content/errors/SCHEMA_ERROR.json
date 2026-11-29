@@ -8,11 +8,11 @@
   "sourceLocations": [
     {
       "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 93
+      "line": 110
     },
     {
       "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 97
+      "line": 114
     }
   ],
   "coverage": {

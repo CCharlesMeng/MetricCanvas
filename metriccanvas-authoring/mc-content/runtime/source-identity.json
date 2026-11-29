@@ -1,6 +1,6 @@
 {
   "kind": "public-build-inputs",
-  "sha256": "c7424cacf2dcf4126461e2ecf88d03b98c572a5036e99de80f5fde8918652187",
+  "sha256": "9469e4bcc5ee2c0bf926a8e29cdcb066492d6f0caff505e5c2b851623c394253",
   "files": [
     {
       "file": "docs/examples/schema-metadata.example.json",
@@ -780,11 +780,11 @@
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/node_validator.py",
-      "sha256": "5be8131524b15d4a0f902a614134671cbd5b9523e0dca1ad7df329d5692ee695"
+      "sha256": "64222d114a418856a75e9b35cb5702983391860072e3310db4fecb852e9c846a"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "sha256": "122721b9c3bef89229bbdf63309baa502f01608348bc729e49c3656370079ef4"
+      "sha256": "9025a023e4fca32c3f26ef2087ff22d120a9eb4a24f5e370b9e74717b21573ac"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/runtime_assets.py",
@@ -1564,7 +1564,7 @@
     },
     {
       "file": "packages/page/src/data-source-structure-errors.ts",
-      "sha256": "59416f28726845894a9fd7b13ff320cc67f507772e80a1e48492558e1825b861"
+      "sha256": "d05070939acbeb0729fbed55abb269a69597bc8249c3b951a3df96dbdc9b359a"
     },
     {
       "file": "packages/page/src/data-source.ts",
@@ -1588,7 +1588,7 @@
     },
     {
       "file": "packages/page/src/errors.ts",
-      "sha256": "4a5543261cd5823a9e506397c2cee51559393040044b92790fa419d18e529b34"
+      "sha256": "26710ac7ce143401b94cabe1f03b9444ee6bc7c4437bedadd897dcaaf79a214b"
     },
     {
       "file": "packages/page/src/exclusion-filters.ts",
@@ -2224,7 +2224,7 @@
     },
     {
       "file": "packages/page/src/validate-cli.ts",
-      "sha256": "968496e3fab3414d034ef95ef9121179add735861d0392c7db2ceb1e9bab07c6"
+      "sha256": "d1bd0675df9c11a876dc61de33e9bf62764a5c815ed13b725a99e1b846330065"
     },
     {
       "file": "packages/page/src/validate-compute-dependencies.ts",
@@ -2252,7 +2252,7 @@
     },
     {
       "file": "packages/page/src/validate.ts",
-      "sha256": "b12bff2d0af8a70c551edfcbcecd93054fc3e7792b55a7677c979f8af05788c9"
+      "sha256": "0d5edb99c778f0bb98de5763de3f2fcafee63f774f3963729bc440e83f1452f5"
     },
     {
       "file": "packages/page/src/validate/bindings.ts",
@@ -2292,7 +2292,7 @@
     },
     {
       "file": "packages/page/src/validate/helpers.ts",
-      "sha256": "7016cbc03d89f3cc5e0081516f5758ad33ac5616a1c854c86555a590e278edc7"
+      "sha256": "f5bd89f60b267c21fb5e89a835685aa91fc365ca144b36d56d87c4afa99fce38"
     },
     {
       "file": "packages/page/src/validate/index.ts",
@@ -2305,6 +2305,10 @@
     {
       "file": "packages/page/src/validate/sections.ts",
       "sha256": "422b23dc8163603a4b18a7b6ccb14bbd86d88f54cd10ff6c4699bdccfa24d500"
+    },
+    {
+      "file": "packages/page/src/validate/union-structure-errors.ts",
+      "sha256": "bb85650f5b9fd560a424f4da32832dddacc8b37f47b360b22216aa84772d21c4"
     },
     {
       "file": "packages/page/src/version-bounds.ts",
@@ -3792,7 +3796,7 @@
     },
     {
       "file": "tools/scripts/export-authoring-contracts.ts",
-      "sha256": "6133348adc4999c677c5c6628db50e8041bbd90298c90f1a7576e877a545ff1a"
+      "sha256": "7ba640490fb161b5abc59a3c8e63ec27f7e4f7938e6098ac0b01467f819b863e"
     },
     {
       "file": "tools/scripts/export-authoring-presentation-policy.ts",

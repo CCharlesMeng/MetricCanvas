@@ -545,7 +545,10 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/rejection-overview/source/records/timeoutMs",
-      "message": "must be <= 180000"
+      "message": "must be <= 180000",
+      "code": "OUT_OF_RANGE",
+      "expected": "number <= 180000",
+      "hint": "数值必须满足 <= 180000"
     }
   ]
 }

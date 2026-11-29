@@ -240,7 +240,7 @@
     },
     {
       "file": "packages/page/src/data-source-structure-errors.ts",
-      "sha256": "59416f28726845894a9fd7b13ff320cc67f507772e80a1e48492558e1825b861"
+      "sha256": "d05070939acbeb0729fbed55abb269a69597bc8249c3b951a3df96dbdc9b359a"
     },
     {
       "file": "packages/page/src/dqe-object.ts",
@@ -572,7 +572,7 @@
     },
     {
       "file": "packages/page/src/validate.ts",
-      "sha256": "b12bff2d0af8a70c551edfcbcecd93054fc3e7792b55a7677c979f8af05788c9"
+      "sha256": "0d5edb99c778f0bb98de5763de3f2fcafee63f774f3963729bc440e83f1452f5"
     },
     {
       "file": "packages/page/src/version.ts",

@@ -77,7 +77,14 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/layout",
-      "message": "取值不在允许范围:[\"report\",\"dashboard\"]"
+      "message": "取值不在允许范围:[\"report\",\"dashboard\"]",
+      "code": "INVALID_ENUM",
+      "expected": "report | dashboard",
+      "allowedValues": [
+        "report",
+        "dashboard"
+      ],
+      "hint": "请将取值改为允许枚举值之一：report, dashboard"
     }
   ]
 }

@@ -150,11 +150,16 @@ function resolveTargetFiles(rawTargets: string[], cwd: string): TargetFile[] {
 }
 
 function normalizeError(error: TypedError): TypedError {
-  return {
+  const normalized: TypedError = {
     type: error.type,
     path: error.path,
     message: error.message,
   };
+  if (error.code !== undefined) normalized.code = error.code;
+  if (error.expected !== undefined) normalized.expected = error.expected;
+  if (error.allowedValues !== undefined) normalized.allowedValues = error.allowedValues;
+  if (error.hint !== undefined) normalized.hint = error.hint;
+  return normalized;
 }
 
 function validateTargetFile(target: TargetFile): ValidateFileResult {

@@ -1,3 +1,4 @@
+import type { ErrorObject } from 'ajv';
 import { aiSummaryPositionErrors } from './ai-summary-region';
 import { amountErrors, moneyComputeErrors } from './amount-validation';
 import { attachInitialFallbacks } from './cell-fallback';
@@ -13,7 +14,7 @@ import {
   canonicalIocHeaderControls,
   expandIocHeaderRegion,
   iocHeaderControlErrors,
-  sourceIocRegionDocument
+  sourceIocRegionDocument,
 } from './ioc-header-normalization';
 import { canonicalLayoutDocument, layoutCompatibilityErrors } from './layout-compatibility';
 import { adaptLegacyPageDocument } from './legacy-compatibility';
@@ -24,7 +25,7 @@ import { nativeIocRuntimePage } from './native-ioc';
 import { navigationErrors, urlInputErrors } from './navigate';
 import type { Page } from './page';
 import type { PageDocument } from './page-document';
-import { pageParamErrors, type PageParamDeclaration } from './page-param';
+import { type PageParamDeclaration, pageParamErrors } from './page-param';
 import { paramBindingErrors } from './param-bindings';
 import { periodAggregationErrors } from './period-aggregation-validation';
 import { presentationPolicyErrors } from './presentation-policy';
@@ -50,10 +51,11 @@ import {
   schemaError,
   tabContainerStructureErrors,
   toTypedError,
-  withoutGuidedPaths
+  withoutGuidedPaths,
 } from './validate/helpers';
 import { invariantErrors } from './validate/invariants';
-import { PAGE_SCHEMA_MAJOR, capabilityFloorErrors, versionErrors } from './version';
+import { unionStructureErrors } from './validate/union-structure-errors';
+import { capabilityFloorErrors, PAGE_SCHEMA_MAJOR, versionErrors } from './version';
 
 export type PageParseResult =
   | { ok: true; page: Page; errors: [] }
@@ -69,10 +71,7 @@ export interface PageParseOptions {
 }
 
 /** 不可信文档通过结构、字段分组、引用、字段契约和能力校验后才可视为 Page。 */
-export function parsePage(
-  input: unknown,
-  options: PageParseOptions = {}
-): PageParseResult {
+export function parsePage(input: unknown, options: PageParseOptions = {}): PageParseResult {
   return parsePageDocument(input, options);
 }
 
@@ -83,21 +82,30 @@ const ignoreCapabilityDiagnostics: CapabilityDiagnosticReporter = () => {};
 export function parseRuntimePage(
   input: unknown,
   options: PageParseOptions = {},
-  reportCapabilityDiagnostics = ignoreCapabilityDiagnostics
+  reportCapabilityDiagnostics = ignoreCapabilityDiagnostics,
 ): PageParseResult {
   return parsePageDocument(input, options, reportCapabilityDiagnostics);
+}
+
+function structuralErrors(
+  document: unknown,
+  errors: ErrorObject[] | null | undefined,
+): TypedError[] {
+  return unionStructureErrors(document, dataSourceStructureErrors(document, errors ?? [])).map(
+    toTypedError,
+  );
 }
 
 function parsePageDocument(
   input: unknown,
   options: PageParseOptions,
-  reportCapabilityDiagnostics?: CapabilityDiagnosticReporter
+  reportCapabilityDiagnostics?: CapabilityDiagnosticReporter,
 ): PageParseResult {
   const document = sourceIocRegionDocument(input);
   const removed = [
     ...obsoleteChartFilterErrors(document),
     ...chartConstantInputErrors(document),
-    ...iocHeaderControlErrors(document)
+    ...iocHeaderControlErrors(document),
   ];
   if (removed.length) return { ok: false, errors: removed };
   const optionErrors = chartOptionErrors(document);
@@ -105,23 +113,20 @@ function parsePageDocument(
     const other = parsePageDocument(
       withoutChartOptions(document),
       options,
-      reportCapabilityDiagnostics && ignoreCapabilityDiagnostics
+      reportCapabilityDiagnostics && ignoreCapabilityDiagnostics,
     );
     return { ok: false, errors: [...optionErrors, ...(other.ok ? [] : other.errors)] };
   }
   const compatibleDocument = expandIocHeaderRegion(
-    normalizeReportExportScales(adaptLegacyPageDocument(document))
+    normalizeReportExportScales(adaptLegacyPageDocument(document)),
   );
   const validateStructure = pageStructureValidator(compatibleDocument);
   if (!validateStructure(compatibleDocument)) {
-    const structural = dataSourceStructureErrors(
-      compatibleDocument,
-      validateStructure.errors ?? []
-    ).map(toTypedError);
+    const structural = structuralErrors(compatibleDocument, validateStructure.errors);
     const guided = [
       ...versionErrors(compatibleDocument),
       ...compositeCardStructureErrors(compatibleDocument),
-      ...tabContainerStructureErrors(compatibleDocument)
+      ...tabContainerStructureErrors(compatibleDocument),
     ];
     if (guided.length > 0) {
       return { ok: false, errors: [...guided, ...withoutGuidedPaths(structural, guided)] };
@@ -135,7 +140,7 @@ function parsePageDocument(
     compatibleDocument as PageDocument,
     validateStructure,
     options,
-    reportCapabilityDiagnostics
+    reportCapabilityDiagnostics,
   );
 }
 
@@ -143,7 +148,7 @@ function materializeValidatedPage(
   document: PageDocument,
   validateStructure: ReturnType<typeof pageStructureValidator>,
   options: PageParseOptions,
-  reportCapabilityDiagnostics?: CapabilityDiagnosticReporter
+  reportCapabilityDiagnostics?: CapabilityDiagnosticReporter,
 ): PageParseResult {
   // 能力下限与页面参数判定都必须跑在文本取值替换之前:替换会把引用消解掉,
   // 拿解析产物去判会漏掉「声明 5.0 却引用了页面参数」这类文档。
@@ -151,7 +156,7 @@ function materializeValidatedPage(
   const capabilityIssues = capabilityFloorErrors(document).map((error) =>
     error.path.endsWith('/props/echartsOption')
       ? { ...error, type: 'CHART_OPTION_ERROR' as const }
-      : error
+      : error,
   );
   const runtimeRead =
     reportCapabilityDiagnostics !== undefined &&
@@ -159,7 +164,7 @@ function materializeValidatedPage(
   const documentErrors = pageDeclarationErrors(
     document,
     declarations,
-    runtimeRead ? [] : capabilityIssues
+    runtimeRead ? [] : capabilityIssues,
   );
   if (documentErrors.length > 0) return { ok: false, errors: documentErrors };
 
@@ -168,15 +173,12 @@ function materializeValidatedPage(
     return { ok: false, errors: materialized.errors };
   }
   if (!validateStructure(materialized.document)) {
-    const structural = dataSourceStructureErrors(
-      materialized.document,
-      validateStructure.errors ?? []
-    ).map(toTypedError);
+    const structural = structuralErrors(materialized.document, validateStructure.errors);
     return {
       ok: false,
       errors: declarations.some((declaration) => declaration.required === false)
         ? [...structural, optionalParamHint()]
-        : structural
+        : structural,
     };
   }
 
@@ -192,7 +194,7 @@ function materializeValidatedPage(
 function pageDeclarationErrors(
   document: PageDocument,
   declarations: PageParamDeclaration[],
-  capabilityIssues: TypedError[]
+  capabilityIssues: TypedError[],
 ): TypedError[] {
   const filters = filterDeclarations(document);
   return [
@@ -203,7 +205,9 @@ function pageDeclarationErrors(
       ? [schemaError('/strictURLInputs', '严格URL输入不支持旧数组固定参数，请使用分组参数')]
       : []),
     ...emptyIocHeaderErrors(document),
-    ...(typeof document.params === 'object' && !Array.isArray(document.params) && declarations.length === 0
+    ...(typeof document.params === 'object' &&
+    !Array.isArray(document.params) &&
+    declarations.length === 0
       ? [schemaError('/params', '分组参数至少声明一个参数')]
       : []),
     ...capabilityIssues,
@@ -212,21 +216,21 @@ function pageDeclarationErrors(
     ...paramBindingErrors(document),
     ...queryParamReferenceErrors(document),
     ...filterTextValueErrors(document, filters),
-    ...pageParamErrors(declarations, new Set(filters.map((filter) => filter.id)), document)
+    ...pageParamErrors(declarations, new Set(filters.map((filter) => filter.id)), document),
   ];
 }
 
 function validateMaterializedPage(
   page: Page,
   materialized: ReturnType<typeof materializePageDocument>,
-  options: PageParseOptions
+  options: PageParseOptions,
 ): PageParseResult {
   const selectionErrors = [
     ...timeExtensionErrors(page),
     ...querySelectionErrors(page),
     ...fieldSelectionErrors(page),
     ...periodAggregationErrors(page),
-    ...queryBindingWhenErrors(page)
+    ...queryBindingWhenErrors(page),
   ];
   if (selectionErrors.length) return { ok: false, errors: selectionErrors };
   const errors: TypedError[] = [
@@ -237,7 +241,7 @@ function validateMaterializedPage(
     ...tableHeaderDefaultErrors(page),
     ...tableHeaderInputErrors(page, options.textValues?.values),
     ...filterGroupErrors(page),
-    ...sourceCandidateErrors(page)
+    ...sourceCandidateErrors(page),
   ];
   try {
     for (const variant of pageSelectionVariants(page)) {
@@ -246,7 +250,7 @@ function validateMaterializedPage(
         ...moneyComputeErrors(variant),
         ...invariantErrors(variant, options.evaluation),
         ...navigationErrors(variant),
-        ...urlInputErrors(variant)
+        ...urlInputErrors(variant),
       );
     }
   } catch (cause) {
@@ -264,15 +268,13 @@ function validateMaterializedPage(
  */
 export function normalizePageDocument(
   input: unknown,
-  options: PageParseOptions = {}
-):
-  | { ok: true; document: PageDocument; errors: [] }
-  | { ok: false; errors: TypedError[] } {
+  options: PageParseOptions = {},
+): { ok: true; document: PageDocument; errors: [] } | { ok: false; errors: TypedError[] } {
   const document = sourceIocRegionDocument(input);
   const removed = [
     ...obsoleteChartFilterErrors(document),
     ...chartConstantInputErrors(document),
-    ...iocHeaderControlErrors(document)
+    ...iocHeaderControlErrors(document),
   ];
   if (removed.length) return { ok: false, errors: removed };
   const optionErrors = chartOptionErrors(document);

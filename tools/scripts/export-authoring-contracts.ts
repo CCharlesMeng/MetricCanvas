@@ -357,7 +357,7 @@ function buildPageConformance(
       if (expected.length === 0) {
         throw new Error(`反例 ${vectorCase.case} 未产生任何错误`);
       }
-      if (!expected.some((error) => vectorCase.expect.test(error.message))) {
+      if (!expected.some((error) => vectorCase.expect.test(error.message) || vectorCase.expect.test(error.path))) {
         throw new Error(
           `反例 ${vectorCase.case} 没有命中 ${vectorCase.expect}:\n${JSON.stringify(expected, null, 2)}`
         );

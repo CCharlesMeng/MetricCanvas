@@ -428,77 +428,142 @@
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/operator",
-      "message": "取值不在允许范围:[\"=\",\"!=\"]"
+      "message": "取值不在允许范围:[\"=\",\"!=\"]",
+      "code": "INVALID_ENUM",
+      "expected": "= | !=",
+      "allowedValues": [
+        "=",
+        "!="
+      ],
+      "hint": "请将取值改为允许枚举值之一：=, !="
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/levelQueryFields",
-      "message": "缺少必填字段 levelQueryFields"
+      "message": "缺少必填字段 levelQueryFields",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"levelQueryFields\"",
+      "hint": "请补充必填字段 \"levelQueryFields\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/queryField",
-      "message": "存在未定义字段 queryField(拼写错误?)"
+      "message": "存在未定义字段 queryField(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"queryField\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/operator",
-      "message": "取值不在允许范围:[\"=\",\"!=\"]"
+      "message": "取值不在允许范围:[\"=\",\"!=\"]",
+      "code": "INVALID_ENUM",
+      "expected": "= | !=",
+      "allowedValues": [
+        "=",
+        "!="
+      ],
+      "hint": "请将取值改为允许枚举值之一：=, !="
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/operator",
-      "message": "存在未定义字段 operator(拼写错误?)"
+      "message": "存在未定义字段 operator(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"operator\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/target",
-      "message": "must be equal to constant"
+      "message": "must be equal to constant",
+      "code": "INVALID_ENUM",
+      "expected": "\"time\"",
+      "allowedValues": [
+        "time"
+      ],
+      "hint": "取值必须固定为 \"time\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/operator",
-      "message": "存在未定义字段 operator(拼写错误?)"
+      "message": "存在未定义字段 operator(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"operator\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/target",
-      "message": "must be equal to constant"
+      "message": "must be equal to constant",
+      "code": "INVALID_ENUM",
+      "expected": "\"timePoint\"",
+      "allowedValues": [
+        "timePoint"
+      ],
+      "hint": "取值必须固定为 \"timePoint\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/whenTrue",
-      "message": "缺少必填字段 whenTrue"
+      "message": "缺少必填字段 whenTrue",
+      "code": "MISSING_REQUIRED_FIELD",
+      "expected": "property \"whenTrue\"",
+      "hint": "请补充必填字段 \"whenTrue\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/operator",
-      "message": "存在未定义字段 operator(拼写错误?)"
+      "message": "存在未定义字段 operator(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"operator\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/target",
-      "message": "must be equal to constant"
+      "message": "must be equal to constant",
+      "code": "INVALID_ENUM",
+      "expected": "\"boolean\"",
+      "allowedValues": [
+        "boolean"
+      ],
+      "hint": "取值必须固定为 \"boolean\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/queryField",
-      "message": "存在未定义字段 queryField(拼写错误?)"
+      "message": "存在未定义字段 queryField(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"queryField\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/operator",
-      "message": "存在未定义字段 operator(拼写错误?)"
+      "message": "存在未定义字段 operator(拼写错误?)",
+      "code": "UNKNOWN_FIELD",
+      "expected": "only schema-defined properties",
+      "hint": "请移除未定义字段 \"operator\"，或核对属性拼写是否与 Schema 一致"
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area/target",
-      "message": "must be equal to constant"
+      "message": "must be equal to constant",
+      "code": "INVALID_ENUM",
+      "expected": "\"numberRange\"",
+      "allowedValues": [
+        "numberRange"
+      ],
+      "hint": "取值必须固定为 \"numberRange\""
     },
     {
       "type": "SCHEMA_ERROR",
       "path": "/dataSources/excluded/source/query/filterBindings/area",
-      "message": "must match a schema in anyOf"
+      "message": "must match a schema in anyOf",
+      "code": "UNION_MISMATCH",
+      "expected": "value matching one of the allowed schema branches",
+      "hint": "当前对象不匹配任意合法分支，请核对类型判别字段与结构"
     }
   ]
 }
