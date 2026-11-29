@@ -1,7 +1,7 @@
 {
   "interfaceVersion": "1.0",
-  "contentVersion": "1-5e639af3bb6741d0",
-  "contentSha256": "5e639af3bb6741d0188197b2a23299d727e02531e2a3c8f46c624908dc98b483",
+  "contentVersion": "1-e1e6fee802e272d6",
+  "contentSha256": "e1e6fee802e272d6c46e088fe708b5ef015bfe38b53270bf311300594adc4521",
   "files": [
     {
       "file": "authoring-contracts/authored/adapter-interface.md",
@@ -861,7 +861,7 @@
     },
     {
       "file": "errors/FIELD_CONTRACT_ERROR.json",
-      "sha256": "c22c652bd5c646e9fd4ce7f2a46ad7fb954fcdb5f6c31acd291ee88439ad877e"
+      "sha256": "b20a9105349ec27665073a58cfb9659ce95ef336d869d2e7427d1edbbb9cf2ec"
     },
     {
       "file": "errors/FIELD_TEXT_REQUIRES_SINGLE_ROW.json",
@@ -869,7 +869,7 @@
     },
     {
       "file": "errors/FILTER_BINDING_ERROR.json",
-      "sha256": "f9f0d33076dfd880de92019d2cedc238c7ca1a9436d0c58de0c93e101d0d6e69"
+      "sha256": "cf5de0ddf6a8163a2699524e71bf72458e3851d5f6eeec8e40e2b4d4acac0635"
     },
     {
       "file": "errors/FILTER_DECLARATION_DUPLICATE.json",
@@ -1229,7 +1229,7 @@
     },
     {
       "file": "errors/QUERY_MAPPING_ERROR.json",
-      "sha256": "87747bda2acf95eaff8953ce415525b7ff4a57435d0a06bd13f4b13a50da7ba5"
+      "sha256": "221410d5baef03d8864b9e24444a26de2811da62e3550eb2bcc4c8ef9eaf233f"
     },
     {
       "file": "errors/QUERY_OPTIONS_INVALID.json",
@@ -1329,7 +1329,7 @@
     },
     {
       "file": "errors/SCHEMA_ERROR.json",
-      "sha256": "b622090fae827995338070ad63183228b5d615e2016e5173a28794ec5c518acb"
+      "sha256": "3cce981d92d5b4382991062e95a831b19feaba30df36693de2ef38abad39a6f8"
     },
     {
       "file": "errors/SCHEMA_POINTER_INVALID.json",
@@ -1612,6 +1612,10 @@
       "sha256": "0de77c2421e510e6d5ea131c08f68eeac63ecda842bf09ad2a603adb0bd363fd"
     },
     {
+      "file": "errors/VALIDATOR_ENVIRONMENT_ERROR.json",
+      "sha256": "a0dae51fe5f3e6cf9dde7ecdba262a88c232ecc5457a9d51196ae2e608a08302"
+    },
+    {
       "file": "errors/WORK_ALREADY_CREATED.json",
       "sha256": "beca202b9158edd4b891bb76a8d2b6b183093d7b4dc9d0ede7d7c140e720363c"
     },
@@ -1665,7 +1669,7 @@
     },
     {
       "file": "index.json",
-      "sha256": "0fbb84a6a1b25be817563b12d35cb2ab3ba8735eeffbbe36dede240e35b0e750"
+      "sha256": "d2df1b545252cd9cd5ab9893f00a04aec9b2d890472c564379348d91a3b2d203"
     },
     {
       "file": "knowledge/actions-and-navigation.overview.json",
@@ -10685,7 +10689,7 @@
     },
     {
       "file": "runtime/source-identity.json",
-      "sha256": "fe80e9947e29a0cf5a26303a60219678e2ceb8dc97393c99f4a756403e8ed6f3"
+      "sha256": "67a7a2c76a2f537c8127f84435b21f49c7fde7fda99f037101607f4650dc9f12"
     },
     {
       "file": "runtime/tool-behavior.md",

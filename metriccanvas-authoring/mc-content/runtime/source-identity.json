@@ -1,6 +1,6 @@
 {
   "kind": "public-build-inputs",
-  "sha256": "cd7b6d9ea6655249c704ca8147980a9691adc233ba63eefee80cf375c715e5cf",
+  "sha256": "1369c8469b4a3b851c17c27da3e401589eab36894a65b24dd07b67fcba9e8f40",
   "files": [
     {
       "file": "docs/examples/schema-metadata.example.json",
@@ -775,32 +775,16 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/filter_text_values.py",
-      "sha256": "a009c959a9ea6b506aa6ef4cbae15accee9ce6fe5dc8cd0e53cd5f864892e2f5"
-    },
-    {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/grouped_params.py",
-      "sha256": "60bf40f8c6ab2db73b268518e16c11797998f7fd79caecb3e48df4c21b057cff"
+      "sha256": "af2db663b2ee3ab8ce8663d88892dfd67320a5638d86d5c16258ad2d75218f32"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/node_validator.py",
-      "sha256": "e3d66e6a37f8a5c6ec8e05873aa9104cf70f21918d648d786733d382bb0d8eb8"
+      "sha256": "5be8131524b15d4a0f902a614134671cbd5b9523e0dca1ad7df329d5692ee695"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "sha256": "7e82422a60c8177905e361421c58a7db25ae7d46bfd37005dc23e8dcb948b341"
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/presentation.py",
-      "sha256": "a887db16111c1db5c0e8d7827d5cca854748876373593a94553c03d68edae75f"
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/query_results.py",
-      "sha256": "da20c6ea9326b059b2e697889915e0306841e34ddae493f699cb12fe1dc748a4"
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/report_date_filters.py",
-      "sha256": "c47be5ac67f1bf9d6ffde6f8cb4a9159e270bbfd4dd531bd60967a032bc0ed78"
+      "sha256": "122721b9c3bef89229bbdf63309baa502f01608348bc729e49c3656370079ef4"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/runtime_assets.py",
@@ -824,7 +808,7 @@
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/work/diagnostics.py",
-      "sha256": "e6d18c693429eb373ec0c7b45cdbedc40bbd0895aa1dda7c3d0800aff7f2ee4d"
+      "sha256": "edd3ef009b181bcaad210a9b59c42b75ae909398bc6c28094aef5a2bea935f74"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/work/discovery_tasks.py",

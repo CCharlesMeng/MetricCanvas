@@ -1,0 +1,21 @@
+{
+  "code": "VALIDATOR_ENVIRONMENT_ERROR",
+  "guidance": {
+    "message": "Node.js 22+ 页面校验环境或本地校验 Bridge 不可用、完整性不匹配或执行失败；由集成方检查 Node.js 22+ 与完整校验产物。",
+    "action": "check_validator_environment",
+    "owner": "integration"
+  },
+  "sourceLocations": [
+    {
+      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/node_validator.py",
+      "line": 362
+    }
+  ],
+  "coverage": {
+    "literalCallSite": true,
+    "queryClosedSet": false,
+    "pageErrorType": false,
+    "authoredGuidance": true
+  },
+  "note": "Dynamic codes and deployment errors may be returned at runtime. Consume structured issue fields; no retry or permission is granted by this reference."
+}
