@@ -11,7 +11,7 @@
     },
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "3051e668065125bed85bdf8873fb004714b30d2ce7f20ffcd7a93696dd0f3623"
+      "sha256": "bd6033122b0431b08602281e5a7e6736733bae2c103c1c54b355b23fa7dd2034"
     },
     {
       "file": "references/example-guides/bar-category-order/bar-category-order.md",
@@ -91,7 +91,7 @@
     },
     {
       "file": "references/page-metadata/actions-and-navigation.md",
-      "sha256": "0306f377bc95b97e58f23769f94e09a4118712c7b6db7afa0c1968b2ce1070bc"
+      "sha256": "96f71b43e0139fac6757ba98c6516f9eb05b955651e5c68cd33409e5fb0da545"
     },
     {
       "file": "references/page-metadata/authoring-analysis-rebind.md",
@@ -139,7 +139,7 @@
     },
     {
       "file": "references/page-metadata/components/iocHeader.md",
-      "sha256": "92b99f484405699c59a595211f9a2846abcdfcbb47d57cd980dbea72be565ee0"
+      "sha256": "95c00e8c3f653237f088bde7c25792252ba11fb8687895734825461a54e0b498"
     },
     {
       "file": "references/page-metadata/components/keyValuePanel.md",
@@ -151,7 +151,7 @@
     },
     {
       "file": "references/page-metadata/components/mapChart.md",
-      "sha256": "722447c309761c29e608ae064c510c1e4fec240bbaf74619216f0a9e4394af7a"
+      "sha256": "cf1dfb8f9f43966457bffe7869c302fc8b5945d0540b91706768cefc4053b64d"
     },
     {
       "file": "references/page-metadata/components/metricCard.md",
@@ -175,7 +175,7 @@
     },
     {
       "file": "references/page-metadata/components/reportHeader.md",
-      "sha256": "84b91c4c2265d1426da10705ef4b09af1168fc85ca627b0588d6b68158c7943f"
+      "sha256": "8639699b35061d6d784a35719266a508b37cc20fc9f31bbf10997c57e32b4987"
     },
     {
       "file": "references/page-metadata/components/tabContainer.md",
@@ -183,7 +183,7 @@
     },
     {
       "file": "references/page-metadata/components/table.md",
-      "sha256": "5b76eff1f2a26ff549bbe715ae4aaf7a93dee3a3cc237081b404e93f33626358"
+      "sha256": "932e783f3dd15ad015f380267e5df6a3c8219e2fafc7213b43fa2246415ee673"
     },
     {
       "file": "references/page-metadata/components/text.md",
@@ -199,7 +199,7 @@
     },
     {
       "file": "references/page-metadata/data-sources.md",
-      "sha256": "77484684b3141d9751aefb1e9a49f7bfce7d8044951f412e1cfe4d0432ef7e7e"
+      "sha256": "110beaa2a3d7174461abbf55c34582ac81e92b14aa47d9743104deb9ba70ca3a"
     },
     {
       "file": "references/page-metadata/errors/actual-after-captured-month.json",
@@ -3439,7 +3439,7 @@
     },
     {
       "file": "references/page-metadata/examples/README.md",
-      "sha256": "74c29765e460cd81b4437c1a8a31a311a80c8955508ca633c5a7c8f9d873d0be"
+      "sha256": "fcd5e69bc98f88321ae9cd3ca456414ab3807e6b573670a3f975d85339d64966"
     },
     {
       "file": "references/page-metadata/examples/record-join-auto-page.json",
@@ -3807,7 +3807,7 @@
     },
     {
       "file": "references/page-metadata/field-bindings-and-formats.md",
-      "sha256": "9ee1303707c9322a82cca02fb5110fbb2c8a5606a7f198c52c972cad872ee46b"
+      "sha256": "707f24e0331894647dfda84c4e32a0dadedf8bcbd675f01b04c10c5103066418"
     },
     {
       "file": "references/page-metadata/fields.md",
@@ -3815,7 +3815,7 @@
     },
     {
       "file": "references/page-metadata/filters.md",
-      "sha256": "36ca19b2ed6909708876a25b41989057777e37f64eab3f9ccde8fd9750901e7e"
+      "sha256": "b45763738a567314e34f735b6d720dfa3cc56a70d90233051f453a3dd8dbcc6c"
     },
     {
       "file": "references/page-metadata/index.json",
@@ -3823,15 +3823,15 @@
     },
     {
       "file": "references/page-metadata/page.md",
-      "sha256": "330386526c111b3c8991caf42f5d6bc7d8591d215d3b6efe6edc460d5352d324"
+      "sha256": "8a56bbc26022169de2789b852189d135ad87a70b5c71dafec7f38b17ab4e51bd"
     },
     {
       "file": "references/page-metadata/params-and-text-values.md",
-      "sha256": "932fff903133ece5ef40cba30adcff172e5d74923fd4e207dcb636edf7cec3e0"
+      "sha256": "6c790d35cda9b03d78450b175812efdab8804e93432131f42d087f4753bce125"
     },
     {
       "file": "references/page-metadata/queries-and-bindings.md",
-      "sha256": "e4ed585c37cc7be3d78896315a61ac2289a2537b419b34e5b0830475b663461a"
+      "sha256": "f9279f193aa4d75d20f0b8daf65f1de7ddd6ccd1ee227e6808b16d06d6b84771"
     },
     {
       "file": "references/page-metadata/README.md",

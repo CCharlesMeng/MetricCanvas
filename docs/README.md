@@ -7,7 +7,7 @@
 | 任务 | 入口 |
 |---|---|
 | 理解产品目标与领域术语 | [产品目标](../origin.md)、[领域词汇表](../CONTEXT.md)、[整体方案](solution.md) |
-| 定位代码包边界与改动验证 | [代码架构与维护者指南](../ARCHITECTURE.md)、[源码依赖门禁](agents/architecture-ratchet.md)、[代码复杂度规则](agents/code-complexity.md) |
+| 定位代码包边界与改动验证 | [代码架构与维护者指南](../ARCHITECTURE.md)、[维护者黄金模板](agents/golden-templates.md)、[源码依赖门禁](agents/architecture-ratchet.md)、[代码复杂度规则](agents/code-complexity.md) |
 | 编写或修复页面 JSON | [页面协议](../PAGE-METADATA.md)、[协议演进日志](changelog/page-metadata.md)、[模块参考](page-metadata/README.md)、[可运行示例](../pages/README.md) |
 | 配置参数、筛选和查询 | [页面参数](../PAGE-PARAMETERS.md)、[数据源](page-metadata/data-sources.md)、[查询定义](page-metadata/queries-and-bindings.md)、[Schema 元数据](schema-metadata.md) |
 | 接入或打包渲染引擎 | [Embed 接入](../packages/embed/README.md)、[集成应用契约](host-contract.md)、[运行态架构](runtime-architecture.md)、[前端运行能力概览](frontend-runtime-capabilities.md) |

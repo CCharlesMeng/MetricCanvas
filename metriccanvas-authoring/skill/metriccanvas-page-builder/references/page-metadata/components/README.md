@@ -28,7 +28,7 @@
 | 能力 | 当前content构造边界 | 已有运行证据及限制 |
 |---|---|---|
 | 静态/字段文本 | text无需源；fieldText需单行非空string或semanticHtml，compute源拒绝 | t09两形态真实Chrome；受控行证据，不是外部DQE实连 |
-| 地图 | china/world，可显式nameMap；string维度+number/money度量、非空可映射有限行；plain/card宿主拒绝，panel/缺省支持 | t09地图几何及浙江省18悬浮；Schema合法不代表任意宿主能装配 |
+| 地图 | china/world，可显式nameMap；string维度+number/money度量、非空可映射有限行；plain/card分区容器拒绝，panel/缺省支持 | t09地图几何及浙江省18悬浮；Schema合法不代表任意集成应用能装配 |
 | 组合卡 | 子recipe只metricCard/pieChart/gauge/keyValuePanel/categoryBreakdown | t10复合指标与完整子树删除；不是任意嵌套编辑器 |
 | Tab | 每Tab的子recipe只table，非空子树，id/defaultTab整页校验 | t10两形态切换与表格数据；产品Schema的表达面仍独立 |
 | 动态总结 | Report、无非空 body、非空 promptTemplate、relatedDataSources 或 relatedSections、集成应用 AiSummaryConfig | Report 浏览器验证区域范围、后台请求和缓存；不证明真实云宝端点、认证或权限 |

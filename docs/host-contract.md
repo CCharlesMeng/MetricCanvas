@@ -116,7 +116,7 @@ DQE HTTP 401、403、419 触发同一页面实例的失效处理：MC 先关闭�
 
 所有默认适配器共享同一 document 的资源版本保护，注入读取函数不会绕过它；资源 URL 或版本变更仍须整页重载。此配置入口不增加对 `setChatConfig` 单例 SDK 的支持。单例 SDK、用户身份及登录恢复仍由部署侧 `dialogueAdapter` 完整实现；存在显式 adapter 时不执行 `readPanguDeployment`，不触发默认 SDK 加载。`currentUser`、`onLoginRequired` 不属于平台 props。迁移步骤、当前创作上下文保留及验收见[内网对话兼容同步方案](plan/2026-10-16-intranet-dialogue-sync.md)。这次是部署契约 v1 的可选增量，旧接入不要求新增字段；旧平台不会消费该字段，先按方案做桥接再切换。
 
-**默认交付：内部组合后的完整子应用包。** 原始平台归档是内部流水线的输入；若宿主只提供 `appList/roleList`，直接注册原始包会因为缺少 `readConfig` 而失败。独立部署项目通过 `MetricCanvasDeploymentAdapter` 契约 v1 转换主应用已有 props/全局能力，提供上表中的标准配置。接线实现、私有 SDK 和环境配置由内部项目维护，平台只消费标准输入。
+**默认交付：内部组合后的完整子应用包。** 原始平台归档是内部流水线的输入；若集成门户只提供 `appList/roleList`，直接注册原始包会因为缺少 `readConfig` 而失败。独立部署项目通过 `MetricCanvasDeploymentAdapter` 契约 v1 转换主应用已有 props/全局能力，提供上表中的标准配置。接线实现、私有 SDK 和环境配置由内部项目维护，平台只消费标准输入。
 
 平台归档附带 `pack-deployment.mjs` 和 `compose-deployment.mjs`，内部流水线只需 Node.js 和 tar，无需克隆平台仓库或安装其依赖：
 
@@ -129,7 +129,7 @@ node /downloaded/platform/pack-deployment.mjs \
 
 命令生成指定的新目录、同名 `.tar.gz` 和 `.tar.gz.sha256`。原平台包保持不变，组合目录记录平台和 Adapter 各自摘要；任何已有输出都不会被覆盖。若打包途中失败，已生成的目录或归档保留以便检查，重试使用新的输出路径。内部流水线另行记录 Adapter 源码提交，并在归档所在目录执行 `shasum -a 256 -c metriccanvas-20260929-1.tar.gz.sha256` 核对传输结果。
 
-宿主可继续从 `moduleInfoList` 直接注册，例如以下**合成示例**（地址、名称、容器和权限菜单记录均须按实际部署填写）：
+集成门户可继续从 `moduleInfoList` 直接注册，例如以下**合成示例**（地址、名称、容器和权限菜单记录均须按实际部署填写）：
 
 ```ts
 // moduleInfoList 中的注册信息；entry 指向完整组合目录。
@@ -139,13 +139,13 @@ const moduleRegistration = {
   container: '#metriccanvas-container',
   activeRule: '/metrics'
 };
-// 保持宿主已有逻辑：注册前整体替换 props。
+// 保持集成门户已有逻辑：注册前整体替换 props。
 app.props = {appList: permittedApps, roleList: currentRoles};
 ```
 
 Adapter 在平台脚本之前执行，只注册接线对象，在 mount 时才连接实例。不能依靠上述替换前的 `app.props` 保存配置；不能从 `appList/roleList` 猜 token、用户或工作空间。Adapter 显式提供与 `activeRule` 对齐的 `routeBase`，静态资源 `entry` 与业务路由前缀相互独立。内部须验证实际 loader 的激活规则，包括相邻前缀不会误激活。
 
-宿主若在 `afterMount` 初始化共享 SDK，平台 mount 及 Adapter connect 不得等待该初始化；后续能力按实际就绪通知接通。原地身份变化需真实通知；`reload` 只用于保证整页重载的部署。完整规则见 [部署维护边界](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/qiankun-platform/design-baseline/deployment-boundary.md)。
+集成门户若在 `afterMount` 初始化共享 SDK，平台 mount 及 Adapter connect 不得等待该初始化；后续能力按实际就绪通知接通。原地身份变化需真实通知；`reload` 只用于保证整页重载的部署。完整规则见 [部署维护边界](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/qiankun-platform/design-baseline/deployment-boundary.md)。
 
 以下为主应用已能直接提供标准 props 时的注册示例（另一种接入方式，不在 platform 内另启主应用）：
 
@@ -247,7 +247,7 @@ IOC Region 初始化下钻的 `navigation.navigate(target)` 和 `navigate` 事�
 
 ## Embed 默认 URL 输入
 
-Embed 的 `mount` 和完整 `update` 在省略 `initialSearch` 时自动读取当前 window 的 URL：合并 `location.search` 与 `#/...?...` / `#!/...?...` 路由查询串，同名键由 hash 路由整组覆盖，重复值保留；普通锚点不作为参数。显式 `initialSearch`（包括空串）优先且不再合并 URL，空串用于隔离宿主 URL。只在挂载/更新时读取，不监听地址变化、不写 URL、不读取父窗口。参数解析、必需/单值校验与执行回执输入的权威性沿现行规则；直接使用 RuntimeView 时仍由集成应用传入 initialSearch。合成入口 `/pages/embed-url-params?account-name=合成账号甲` 及 embed 的 `examples/url-params.html`，不访问真实账号或 DQE。
+Embed 的 `mount` 和完整 `update` 在省略 `initialSearch` 时自动读取当前 window 的 URL：合并 `location.search` 与 `#/...?...` / `#!/...?...` 路由查询串，同名键由 hash 路由整组覆盖，重复值保留；普通锚点不作为参数。显式 `initialSearch`（包括空串）优先且不再合并 URL，空串用于隔离集成应用 URL。只在挂载/更新时读取，不监听地址变化、不写 URL、不读取父窗口。参数解析、必需/单值校验与执行回执输入的权威性沿现行规则；直接使用 RuntimeView 时仍由集成应用传入 initialSearch。合成入口 `/pages/embed-url-params?account-name=合成账号甲` 及 embed 的 `examples/url-params.html`，不访问真实账号或 DQE。
 
 ## 查询串约定
 
@@ -272,7 +272,7 @@ Playground 与 Platform 阅读页不再为 IOC 页头提供来源 URL 返回覆�
 
 ## 报告完整导出
 
-Report页头通过`pdfExport: {label?, filename?}`启用引擎内置PDF下载，与日期控件共用工具带；集成应用无需安装编码库，旧`withExportView`入口已移除。编码由内嵌Dedicated Worker执行，主线程分批准备DOM；宿主浏览器支持Worker、ImageBitmap、OffscreenCanvas，并允许`worker-src blob:`。引擎重取捕获查询作用域内的完整数据、展开正文、移除日期输入、固定资源并在任务结束后清理。见 [内置下载与完整性边界](report-export.md)。
+Report页头通过`pdfExport: {label?, filename?}`启用引擎内置PDF下载，与日期控件共用工具带；集成应用无需安装编码库，旧`withExportView`入口已移除。编码由内嵌Dedicated Worker执行，主线程分批准备DOM；集成应用浏览器支持Worker、ImageBitmap、OffscreenCanvas，并允许`worker-src blob:`。引擎重取捕获查询作用域内的完整数据、展开正文、移除日期输入、固定资源并在任务结束后清理。见 [内置下载与完整性边界](report-export.md)。
 
 
 ## 表格列候选值网关注入
@@ -322,9 +322,9 @@ const regionMap: RegionMapAdapter = {
 mount('#dashboard', { document, dataGateway, regionMap });
 ```
 
-`level` 为 `region-dept` 或 `office`，`value` 为当前授权候选的业务值，`basemap` 为引擎实际选择的 `world` 或 `china`。回执为 `{ center: [longitude, latitude], zoom }`，中心经纬度有效范围分别为 ±180°、±90°，缩放为有限正值，以请求底图为基准。无匹配返回 `undefined`。宿主向上游传递取消信号，负责业务组织映射与参数发布。引擎隔离迟到回执、校验回执并应用视口，缺失、无效或失败时保留默认视角。切换全球恢复默认视角。
+`level` 为 `region-dept` 或 `office`，`value` 为当前授权候选的业务值，`basemap` 为引擎实际选择的 `world` 或 `china`。回执为 `{ center: [longitude, latitude], zoom }`，中心经纬度有效范围分别为 ±180°、±90°，缩放为有限正值，以请求底图为基准。无匹配返回 `undefined`。集成应用向上游传递取消信号，负责业务组织映射与参数发布。引擎隔离迟到回执、校验回执并应用视口，缺失、无效或失败时保留默认视角。切换全球恢复默认视角。
 
-启用后，标准 IOC Region 地图的显式写入动作及地区部内代表处地图点击依据当前候选树接入页头选择。代表处地图通过已声明的 `codeField` 与 `parentField` 读取组织值与父级。地图资料只影响地图呈现，业务查询继续按现有筛选绑定。可用 `packages/embed/examples/ioc-region-map.html` 查看独立合成宿主。
+启用后，标准 IOC Region 地图的显式写入动作及地区部内代表处地图点击依据当前候选树接入页头选择。代表处地图通过已声明的 `codeField` 与 `parentField` 读取组织值与父级。地图资料只影响地图呈现，业务查询继续按现有筛选绑定。可用 `packages/embed/examples/ioc-region-map.html` 查看独立合成集成应用。
 
 ## 定稿日期查询
 

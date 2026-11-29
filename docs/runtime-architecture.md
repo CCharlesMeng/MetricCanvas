@@ -266,7 +266,7 @@ fetchDimensionValues(dimension, { signal? })
 
 - 主查询执行不假定数据源支持候选值:数据网关可以不实现该端口(能力缺席即不可用),实现方也可以按维度回答 `unavailable`;
 - DQE 适配器把候选值查询作为单项 DQE 执行提交(只输出目标维度、不取指标),对返回行去重;上游明确拒答该查询映射为 `unavailable`,不伪装成空结果;
-- 平台与 Canvas 的候选值查询均经 `createInjectedDqeGateway` 直连 DQE，每次请求现读注入端点与三个身份头（ADR-0073）;
+- 平台与页面试验场的候选值查询均经 `createInjectedDqeGateway` 直连 DQE，每次请求现读注入端点与三个身份头（ADR-0073）;
 - 统一运行时按维度维护候选值加载状态,形状只声明一份(`@metriccanvas/runtime` 的 `DimensionValuesSnapshot`):
 
 | 状态 | 含义 |
@@ -425,9 +425,9 @@ Widgets 不负责：
 
 ## 17. 应用接入
 
-### Canvas
+### 页面试验场 (Page Playground)
 
-Canvas 注入：
+页面试验场注入：
 
 - Platform 页面仓储或静态页面仓储；
 - DQE 数据网关；
