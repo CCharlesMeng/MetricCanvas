@@ -36,6 +36,6 @@
 
 ## 里面有什么
 
-`ioc-operation-map.md` 是执行计划总索引；`ioc-project-map-wip-closeout.md` 是 5.2 收口记录；`ioc-legacy-handoff.md` 是发给旧项目源码持有者的寻源问卷（`packages/engine/widgets/src/assets/` 的两个 svg 至今引用它的 D.6 条目）；`ioc-1980-width/` 是 1980 宽度适配的 19 份过程件；其余是计算、响应式布局与数据开发的专项交接。
+`ioc-operation-map.md` 是执行计划总索引；`ioc-project-map-wip-closeout.md` 是 5.2 收口记录；`ioc-legacy-handoff.md` 是发给旧项目源码持有者的寻源问卷（`packages/engine/widgets/src/assets/` 的两个 svg 至今引用它的 D.6 条目）；`ioc-1980-width/` 是 1980 宽度适配的 19 份过程件；`ADS开发说明.md` 为原根目录 `ioc-data-dev/` 遗留的历史数据开发 Skill 体系总结；其余是计算、响应式布局与数据开发的专项交接。
 
 同批的两份长期证据不在这里，在 [`docs/evidence/`](../../evidence/README.md)：`2026-08-frontend-calculation-reconciliation.md`（空值语义的替代真源）与 `2026-08-ioc-harness-capability-review.md` + `-action-pack.md`。
