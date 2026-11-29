@@ -519,7 +519,7 @@
       "alignedWith": {
         "productContractVersion": "1.0.0-rc.4",
         "productManifest": "contract-snapshot/manifest.json",
-        "productManifestSha256": "cb636b366625e966f1856a3bbe047d64528368035cfc075037879fbc4e3485cd",
+        "productManifestSha256": "fb9d0adca5a8a59786e7d75b047e688dd7bf58905c434a38261d0eeb6fab8d43",
         "authoringContractVersion": "0.3.1",
         "authoringManifest": "contracts/manifest.json",
         "authoringManifestSha256": "566d1037d2e067f40234427d3b8a7df9099819380ca668b4b635b507fedaacec",
@@ -651,7 +651,7 @@
           {
             "code": "QUERY_MAPPING_ERROR",
             "path": "/dataSources/sample/fields/region/queryField",
-            "message": "queryField region is not a DQE output",
+            "message": "queryField region 不在 DQE 输出字段中",
             "pathScope": "document",
             "blockId": "detail"
           }

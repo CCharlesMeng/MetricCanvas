@@ -33,6 +33,7 @@ _GUIDANCE = {
     'DQE_ITEM_ERROR': ('执行服务返回条目失败；没有证据确定具体业务原因，请按关联调用检查服务。', 'inspect_execution_failure', 'integration'),
     'DQE_QUERY_REJECTED': ('执行服务拒绝该查询；核对服务诊断，保留原始业务范围。', 'inspect_execution_failure', 'integration'),
     'DQE_FORBIDDEN': ('执行服务拒绝访问；由集成方检查当前身份和授权。', 'check_execution_authorization', 'integration'),
+    'VALIDATOR_ENVIRONMENT_ERROR': ('Node.js 22+ 页面校验环境或本地校验 Bridge 不可用、完整性不匹配或执行失败；由集成方检查 Node.js 22+ 与完整校验产物。', 'check_validator_environment', 'integration'),
 }
 
 

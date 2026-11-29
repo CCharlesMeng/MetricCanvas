@@ -4,7 +4,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from metriccanvas_authoring.runtime_assets import bundle_root
-from metriccanvas_authoring.pages.validation.page_validation import validate_page_document
+from metriccanvas_authoring.pages.validation.page_validation import (
+    VALIDATOR_ENVIRONMENT_ERROR,
+    validate_page_document,
+)
 from metriccanvas_authoring.pages.composition.paged_join import build_paged_join
 from metriccanvas_authoring.pages.referenced import compose
 
@@ -22,6 +25,7 @@ class PagedJoinTests(unittest.TestCase):
         with patch('metriccanvas_authoring.pages.validation.node_validator.shutil.which',return_value=None):
             issues=validate_page_document(self.page())
         self.assertEqual(len(issues),1)
+        self.assertEqual(issues[0].type, VALIDATOR_ENVIRONMENT_ERROR)
         self.assertIn('Node.js 22+',issues[0].message)
 
     def test_composition_keeps_definitions_and_independent_table(self):
