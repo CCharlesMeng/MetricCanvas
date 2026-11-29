@@ -1,9 +1,9 @@
 # MetricCanvas 架构治理、AI-Native 升级与技术债清理主计划
 
-> **状态**：Wave 0 已合入 `main`（PR #199 @ `560b1d968`）；Wave 1A（`W1-1` ~ `W1-4`）已合入 `main`（PR #200 @ `5e41ea766`，CI 8/8 全绿）；`W1-5` 已拍板延后并与 `W4-1` 合并推进（按 D1 执行）；Wave 2（`W2-1` ~ `W2-6`）已全部合入 `main`（PR #201 ~ #205）；Wave 3（`W3-1` ~ `W3-7`）已全部合入 `main`（`W3-2` PR #206、`W3-6` PR #208、`W3-4` PR #209、`W3-7` PR #210、`W3-3` PR #211、`W3-5` PR #212、`W3-1` PR #213 @ `9c466859a`）  
-> **立项日期**：2026-11-27  
-> **基线提交**：`origin/main` @ `8ce2dd52eaabc179bf195000cf3592e6b0f1b8f3`  
-> **唯一执行主入口**：本文为本轮“开发态转维护态”长周期治理的唯一主计划与进度台账。跨会话推进时就地更新勾选状态、提交 SHA 与复测指标，不再另起分稿。
+> **状态**：**已全部完工并归档收口**（2026-11-29）——Wave 0（PR #199 @ `560b1d968`）、Wave 1A（PR #200 @ `5e41ea766`）、Wave 2（PR #201 ~ #205）、Wave 3（PR #206、#208 ~ #213 @ `9c466859a`）与 Wave 4 含 `W1-5`（`W4-3` PR #214 @ `c43fd151f`、`W4-2` PR #215 @ `be1b53f2a`、`W4-1 + W1-5` PR #216 @ `aa8380208`、`W4-4` 量化复测与归档收口）全部合入 `main`，CI 8/8 全绿。长期生效的维护期守则已抽离固化至根目录 [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)。  
+> **立项日期**：2026-11-27（收口日期：2026-11-29）  
+> **基线提交**：起点 `origin/main` @ `8ce2dd52eaabc179bf195000cf3592e6b0f1b8f3` → 复测 `origin/main` @ `aa8380208a66f4f91951d3b4e7ceeace116246f4`  
+> **唯一执行主入口**：本文为本轮“开发态转维护态”长周期治理的唯一主计划与进度台账，现已完成全部任务并归档至 `docs/archive/architecture-governance-2026-11/`。
 
 ---
 
@@ -26,19 +26,19 @@
 
 > 本表记录 `8ce2dd52` 基线实测值，Wave 4 收口时按同口径复测并填入“实际结果”。
 
-| 维度 | 指标 | 阶段 0 基线 | 维护期目标 | Wave 4 复测 |
+| 维度 | 指标 | 阶段 0 基线 | 维护期目标 | Wave 4 复测（`aa8380208`） |
 | :--- | :--- | :--- | :--- | :--- |
-| **测试安全网** | 测试/生产 LOC 比 | **0.92**（82,279 / 89,151 LOC） | ≥ 0.92（零行为回归） | 待测 |
-| **根目录卫生** | 根条目数 / 误提交文件 | 46 条目（含 3×`pelican-*.html`、`.pnpm-store/v11/index.db`、3 个已跟踪 `.scratch`/`output` 文件） | 误提交 **0**；根条目 ≤ 25 | 待测 |
-| **架构门禁** | `pnpm architecture:check` 违规 | **21 条**（10 环 + 11 跨层违例） | **0 条** | 待测 |
-| **依赖环** | 静态环（含 `import type`） / 运行时值环 | **15 SCC**（含 `packages/page` 48 文件大环） / **2 运行时环** | 运行时环 **0**；静态大环拆解 | 待测 |
-| **边界穿透** | `runtime-ui` 深路径绕过 barrel 导入 | **93 处**（53 `widgets` + 40 `runtime`） | **0 处** | 待测 |
-| **枢纽磁铁** | `packages/page/src/internal.ts` Fan-In / Fan-Out | **265 / 91**（且被 `embed`/`engine` 公开重导出） | 拆分子域入口；公开包零重导出 `internal` | 待测 |
-| **隐性复杂度** | `selfCC ≤ 15` 但 `subtreeCC > 100` 闭包工厂 | **5 个**（最高 `session.ts` `subtreeCC=267`，88 嵌套闭包）；豁免 **161 项** | 闭包上帝工厂 **0**；门禁覆盖 `subtreeCC` | 待测 |
-| **头号热点** | 最高 `Churn × LOC` 文件（近 200 提交） | `RuntimeSurface.svelte`（**41 × 2,347 = 96,227**，Fan-Out 66） | 主视图壳 < 400 行，控制器独立可测 | 待测 |
-| **双份校验** | TS / Python 语义校验实现 | `validate.ts` (2,701 L) + `page_validation.py` (2,910 L) | 单一真源（Python 仅桥接调用） | 待测 |
-| **文档与提交噪音** | Markdown 总量 / >25 文件大提交占比 / `docs/plan/` 文件数 | **23.0 MB** / **48% (143/300)** / **227 文件** | 收口冗余镜像与已完计划；大提交占比 < 15% | 待测 |
-| **AI 上下文与护栏** | 核心治理+入口文档体积 / per-PR 未入 CI 漂移检查 / Lint | **402 KB（~20–24 万 token）** / **5 项未入 CI** / **0 Linter** | 入口体量降 ≥ 50%；检查全入 CI；Biome 就位 | 待测 |
+| **测试安全网** | 测试/生产 LOC 比 | **0.92**（82,279 / 89,151 LOC） | ≥ 0.92（零行为回归） | `packages+apps` 比 **1.04**（TS/JS/Svelte 测试 **93,453 LOC**，净增 +9,840；全仓含 Python **111,746 LOC**，生产+测试比 **1.03**；按复杂度统计 `tests/production` 为 **1.10**）；零回归（`test:page` 1,533/1,533） |
+| **根目录卫生** | 根条目数 / 误提交文件 | 46 条目（含 3×`pelican-*.html`、`.pnpm-store/v11/index.db`、3 个已跟踪 `.scratch`/`output` 文件） | 误提交 **0**；根条目 ≤ 25 | 误提交 **0**；跟踪根条目 **28**（含新增 `ARCHITECTURE.md` 与 `biome.json`） |
+| **架构门禁** | `pnpm architecture:check` 违规 | **21 条**（10 环 + 11 跨层违例） | **0 条** | **0 条**（648 源模块 / 1,108 类型引用，含环、跨层、`deep import`、`public internal leak`） |
+| **依赖环** | 静态环（含 `import type`） / 运行时值环 | **15 SCC**（含 `packages/page` 48 文件大环） / **2 运行时环** | 运行时环 **0**；静态大环拆解 | 运行时值环 **0**；`packages/page` 静态 SCC **0**；全仓静态 SCC 降至 **7** |
+| **边界穿透** | `runtime-ui` 深路径绕过 barrel 导入 | **93 处**（53 `widgets` + 40 `runtime`） | **0 处** | **0 处**（值导入 + 类型导入双门禁锁死） |
+| **枢纽磁铁** | `packages/page/src/internal.ts` Fan-In / Fan-Out | **265 / 91**（且被 `embed`/`engine` 公开重导出） | 拆分子域入口；公开包零重导出 `internal` | 公开包重导出 **0 处**；`packages/page` 拆出 5 子域入口（AST Fan-In 283 因消费热点拆细；Fan-Out 93） |
+| **隐性复杂度** | `selfCC ≤ 15` 但 `subtreeCC > 100` 闭包工厂 | **5 个**（最高 `session.ts` `subtreeCC=267`，88 嵌套闭包）；豁免 **161 项** | 闭包上帝工厂 **0**；门禁覆盖 `subtreeCC` | `packages/` 5 个闭包上帝工厂 **全清零（0）**（`apps/platform` 历史存量 4 个留棘轮跟踪）；生产 >600 L 文件 9→**2**；豁免 `violations` 153、`subtreeViolations` 24；TS 平均 CC **2.11**、Python **3.90** |
+| **头号热点** | 最高 `Churn × LOC` 文件（近 200 提交） | `RuntimeSurface.svelte`（**41 × 2,347 = 96,227**，Fan-Out 66） | 主视图壳 < 400 行，控制器独立可测 | **378 行** / Fan-Out **19** / `run` `selfCC=7, subtreeCC=7`（拆为 13 控制器 + 3 子视图） |
+| **双份校验** | TS / Python 语义校验实现 | `validate.ts` (2,701 L) + `page_validation.py` (2,910 L) | 单一真源（Python 仅桥接调用） | `validate.ts` **295 L** + `page_validation.py` **155 L**（100% 桥接 `@metriccanvas/page`，1,250 向量一致） |
+| **文档与提交噪音** | Markdown 总量 / >25 文件大提交占比 / `docs/plan/` 文件数 | **23.0 MB** / **48% (143/300)** / **227 文件** | 收口冗余镜像与已完计划；大提交占比 < 15% | 跟踪文件 12,873→**5,541（-57.0%）** / Markdown **11.52 MB（-50.0%）** / `docs/plan/` **203 文件**；4 份冗余镜像已解绑（净减 7,344 文件 / ~92 MB），仅 1.4 KB 轻量指纹锁入仓 |
+| **AI 上下文与护栏** | 核心治理+入口文档体积 / per-PR 未入 CI 漂移检查 / Lint | **402 KB（~20–24 万 token）** / **5 项未入 CI** / **0 Linter** | 入口体量降 ≥ 50%；检查全入 CI；Biome 就位 | 核心治理+入口文档 **240.4 KiB（-40.2%）**（`PAGE-METADATA.md` **-78.7%**）；全部漂移门禁 + `docs:check` + 4 层镜像闭环全入 CI；Biome 就位（0 errors） |
 
 ---
 
@@ -180,7 +180,7 @@ flowchart LR
   - **范围**：`AGENTS.md`、`docs/agents/*.md`、新增根级 `ARCHITECTURE.md`（127 行 / 10.3 KB）。
   - **动作**：精简 `AGENTS.md`（对齐 `.agents/skills/` 清单、指向自动化门禁与 `ARCHITECTURE.md`）；编写维护者架构图、职责边界、变更定位决策树与按包验证命令矩阵；核心入口+治理文档全集从 **343.7 KB 降至 277.3 KB（-19.3%，其中 `PAGE-METADATA.md` -78.7%）**。
   - **验收**：`pnpm verify:fast` 通过，核心入口锚点全部保留。
-- [ ] **`W1-5` 5 份生成镜像收敛与 4 层构建验证闭环**（已拍板延后并与 `W4-1` 合并推进；负责：`mirror-delivery-engineer`）
+- [x] **`W1-5` 5 份生成镜像收敛与 4 层构建验证闭环**（按方案 1B 与 `W4-1` 合并推进并合入 `main`；负责：`mirror-delivery-engineer`）
   - **范围**：`tools/scripts/export-authoring-contracts.ts`、`package.json`、`contracts/`、`metriccanvas-authoring/`、`.gitignore`、`.github/workflows/ci.yml`、`.github/workflows/ci-full.yml` 及相关测试。
   - **动作**：
     - 新增幂等集成构建入口（`pnpm authoring:materialize`），支持集成方从任意提交一键构建所需分发内容；
@@ -261,20 +261,20 @@ flowchart LR
 
 ### Wave 4｜AI-Native 能力闭环与维护态交接（目标：AI 写得准、改得稳、自愈快）
 
-- [ ] **`W4-1` 产出双视图 Schema（`compat` vs 纯净规范态 `authoring`）**（负责：`mirror-delivery-engineer`）
-  - **范围**：`packages/page/src/schema/`、`tools/scripts/export-authoring-contracts.ts`。
-  - **动作**：从同一 Zod 真源同时生成运行期兼容 Schema 与面向 AI/文档的纯净 `authoring` Schema（剥离 `deprecated: true` 字段与 135+ 历史版本号，仅暴露最新规范版本），减少 LLM 幻觉与旧写法回流。
+- [x] **`W4-1` 产出双视图 Schema（`compat` vs 纯净规范态 `authoring`）**（负责：`mirror-delivery-engineer`）
+  - **范围**：`packages/page/src/schema/`、`packages/page/src/schema-canonical.ts`、`tools/scripts/export-authoring-contracts.ts`。
+  - **动作**：从同一 Zod 真源同时生成运行期兼容 Schema 与面向 AI/文档的纯净 `authoring` Schema（剥离 `deprecated: true` 字段与 138 个历史版本号，仅暴露单一最新规范版本），减少 LLM 幻觉与旧写法回流。
   - **验收**：`pnpm authoring:contracts:check` 与 `local-authoring` 全套消费场景测试全绿。
-- [ ] **`W4-2` 增强校验器机器可读自愈诊断**（负责：`hotspot-refactorer`）
-  - **范围**：`packages/page/src/errors.ts`、`packages/page/src/validate.ts`、结构化联合分支错误收窄。
+- [x] **`W4-2` 增强校验器机器可读自愈诊断**（负责：`hotspot-refactorer`）
+  - **范围**：`packages/page/src/errors.ts`、`packages/page/src/validate.ts`、`packages/page/src/validate/union-structure-errors.ts`、结构化联合分支错误收窄。
   - **动作**：为 `TypedError` 扩展可选结构化诊断字段（`code`、`expected`、`allowedValues`、`hint`）；为 `component`、`filterDeclaration`、`pageParam`、`fieldBinding` 补齐类 `dataSourceStructureErrors` 的分支报错收窄，消除 `anyOf/oneOf` 报错噪音。
-  - **验收**：校验器诊断单测 + `repair-page-metadata` / `local-authoring` 测试全绿。
-- [ ] **`W4-3` 沉淀维护者 Golden Templates 与术语/版本漂移巡检**（负责：`repo-docs-curator` + `guardrail-engineer`）
-  - **范围**：`docs/agents/`、`tools/scripts/`、`ci.yml`。
+  - **验收**：校验器诊断单测 + `repair-page-metadata` / `local-authoring` / Python 桥接 1,250 向量一致全绿。
+- [x] **`W4-3` 沉淀维护者 Golden Templates 与术语/版本漂移巡检**（负责：`guardrail-docs-engineer`）
+  - **范围**：`docs/agents/golden-templates.md`、`tools/scripts/check-docs-consistency.mjs`、`ci.yml`。
   - **动作**：提供“新增组件 / 新增协议属性 / 新增筛选能力”的最小标准范例与检查清单；新增自动化巡检脚本检测 `CONTEXT.md` `_Avoid_` 禁用术语与文档版本号漂移并接入 CI。
-  - **验收**：新巡检脚本在当前仓库零告警通过。
-- [ ] **`W4-4` 阶段 4 量化复测、债务台账收口与维护态交接**（负责：`verifier-auditor` + `coordinator`）
-  - **动作**：按 §2 基线表逐项重测并回填“Wave 4 复测”列；确认所有关键门禁全绿、历史 `complexity-debt.json` 大幅清零；总结固化维护期守则并将本计划收口归档。
+  - **验收**：新巡检脚本在当前仓库 79 份现行文档零告警通过。
+- [x] **`W4-4` 阶段 4 量化复测、债务台账收口与维护态交接**（负责：`verifier-auditor` + `coordinator`）
+  - **动作**：按 §2 基线表逐项重测并回填“Wave 4 复测”列；确认所有关键门禁全绿、历史 `complexity-debt.json` 大幅清零；总结固化维护期守则至 `ARCHITECTURE.md` 并将本计划归档收口。
 
 ---
 
@@ -297,3 +297,7 @@ flowchart LR
 | 2026-11-29 | `W3-3` | `hotspot-refactorer` | PR #211 (`236e025ba`) | 拆分 `dqe.ts`（1,087→91 行，拆出 `errors`/`diagnostics`/`encode`/`response`/`transport` 5 个无环深模块，`createDqeGateway` `subtreeCC` 69→2、`gatewayNormalizationError` `selfCC` 16→9，并修复浏览器 `fetchImpl` 裸调用避免 `Illegal invocation`）、平铺 `orchestrator.ts`（355→120 行，`orchestrate` `subtreeCC` 150→20，完整保留 W2-6 错误诊断与 PR #207 unionProgress）与 `table/controller.ts`（322→103 行，`createTableController` `subtreeCC` 139→1）；全文件 ≤469 行、`selfCC≤12`、`subtreeCC≤20`；移除 `complexity-debt.json` 6 项豁免；新增 3 份模块单测（26 用例）；远端 CI 8/8 全绿，已合入 `main` | 已合入 `main` |
 | 2026-11-29 | `W3-5` | `hotspot-refactorer` | PR #212 (`d141c6957`) | 将 `ComponentRenderer.svelte`（442→296 行，`selfCC` 11→1）与 `widget-host-state.ts` 改造为三层编译期穷尽派发（`COMPONENT_HOST_POLICIES` / `COMPONENT_DISPATCH` / `COMPONENT_RENDERER_REGISTRY`，全覆盖 20 类 `Component['type']`，漏接即 `pnpm check` 报错），清零手写 `{:else if}` 链并保持 `<svelte:options css="injected" />` 与递归容器 snippet；新增 `component-dispatch.test.ts`；Embed `check:dist` 7/7、Playwright 冒烟 32/32 及远端 CI 8/8 全绿，已合入 `main` | 已合入 `main` |
 | 2026-11-29 | `W3-1` | `hotspot-refactorer` | PR #213 (`9c466859a`) | 拆解头号热点 `RuntimeSurface.svelte`（2,349→378 行，Fan-Out 63→19，`run` `selfCC` 32→7 / `subtreeCC` 118→7）为 `surface/` 下 13 个纯 TS 控制器（含 `page-lifecycle`、`url-param-sync`、`detail-modal-controller`、`export-controller`、`ioc-navigation-controller` 等）与 3 个 Shadow DOM 子视图（全量 `<svelte:options css="injected" />`、6 正交响应切片避免循环刷新）；全文件 ≤585 行、`selfCC≤14`、`subtreeCC≤15`；移除 `complexity-debt.json` 全部 4 项豁免（全仓生产超大文件降至 2 个）；新增 5 份控制器单测（26 用例）；`test:engine` 1,842/1,842、Embed `check:dist` 7/7 与 Playwright 冒烟 32/32 全绿，已合入 `main` | 已合入 `main` |
+| 2026-11-29 | `W4-3` | `guardrail-docs-engineer` + `verifier-auditor` | PR #214 (`c43fd151f`) | 沉淀 `docs/agents/golden-templates.md`（新增组件 / 新增协议属性 / 新增筛选能力 3 类标准范例与必查清单，核验 58 处路径与 43 处符号零缺失）；新增 `tools/scripts/check-docs-consistency.mjs`（361 行，max `selfCC=11`/`subtreeCC=11`）及 8 用例单测，动态解析 `CONTEXT.md` `_Avoid_` 旧称与 `version-bounds.ts` 当前版本号并接入 `pnpm docs:check`、`verify:fast` 与 CI `architecture` job；顺手清零现行文档 45 处历史旧称（79 份现行文档 0 告警）；远端 CI 8/8 全绿，已合入 `main` | 已合入 `main` |
+| 2026-11-29 | `W4-2` | `hotspot-refactorer` + `verifier-auditor` | PR #215 (`be1b53f2a`) | 为 `TypedError` 扩展 4 个向后兼容可选诊断字段（`code?`/`expected?`/`allowedValues?`/`hint?`，`error-types.json` 与 `tests/public-api/page.txt` 0 变更）；增强 `toTypedError`（`selfCC` 12→8）；新增单源联合分支收窄 `packages/page/src/validate/union-structure-errors.ts`（531 行，max `selfCC=9`/`subtreeCC=10`）覆盖 `component`/`filterDeclaration`/`pageParam`/`fieldBinding`（单此项净消 22.5 万行 conformance `anyOf` 报错噪音）；全链路透传至 `validate-cli`、Node 桥接、`local-authoring`、`repair-page-metadata` 与 Python `PageContractIssue`（1,250 组输入 + 24 独立包桥接 100% 一致）；`test:page` 1,529/1,529 全绿，远端 CI 8/8 全绿，已合入 `main` | 已合入 `main` |
+| 2026-11-29 | `W4-1` + `W1-5` | `mirror-delivery-engineer` + `verifier-auditor` | PR #216 (`aa8380208`) | 按方案 2A+2B 为 5 组 legacy-only Zod 字段补 `.meta({ deprecated: true })`，新增 `packages/page/src/schema-canonical.ts`（232 行，max `selfCC=10`/`subtreeCC=10`）同源派生 `pageAuthoringSchema`（`@metriccanvas/page/internal` 导出、单一 `schemaVersion: "6.142"`、0 `deprecated` 键、裁剪孤儿 definitions），导出 `contracts/metriccanvas/page/schema.authoring.json` 并投影至 `local-authoring` 与 `mc-content`；按方案 1B 从 Git 解绑 4 份冗余镜像（净减 7,344 文件 / ~92.2 MB，跟踪文件 12,873→5,541 `-57%`），保留 `local-authoring` 开箱即用；落地幂等 `pnpm authoring:materialize`、1,396 B 轻量指纹锁 `contracts/authoring-mirrors.lock.json` 与 4 层 CI 闭环（含 Ubuntu+Windows 仓外黑盒校验与 `skill-release.py` UTF-8 加固）；同步修复 `authoring-export-isolation.test.ts` 旧正则与 `inline-param-contract.test.ts` 干净 checkout 动态读取；远端 CI 8/8 全绿，已合入 `main` | 已合入 `main` |
+| 2026-11-29 | `W4-4` | `verifier-auditor` + `coordinator` | 分支 `docs/w4-4-governance-closeout`（收官 PR） | 按 §2 阶段 0 同口径完成全部 11 维度量化复测（基线 `aa8380208`）并回填「Wave 4 复测」列；将维护期六条架构不变量与 `pnpm authoring:materialize` 守则固化至根目录 `ARCHITECTURE.md`；编写 `docs/archive/architecture-governance-2026-11/README.md` 并将本主计划归档收口，更新 `docs/plan/README.md` 与 `docs/archive/README.md`（零断链、`verify:fast` 与 `adr:index:check` 全绿） | 收口归档交付 |

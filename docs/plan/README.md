@@ -1,12 +1,11 @@
 # 计划总览
 
-更新：2026-11-28。先按下表选择任务；**plan只保留未完成工作**，已完成记录和被替代的分稿退出执行入口，必要历史依据使用固定提交链接。这里的完成状态区分方案、本仓实现、本地验收与真实集成，不按文档日期或旧勾选推断生产完成。编写页面优先使用[现行文档导航](../README.md)，计划中的提案不作为字段契约。
+更新：2026-11-29。先按下表选择任务；**plan只保留未完成工作**，已完成记录和被替代的分稿退出执行入口，必要历史依据使用固定提交链接。这里的完成状态区分方案、本仓实现、本地验收与真实集成，不按文档日期或旧勾选推断生产完成。编写页面优先使用[现行文档导航](../README.md)，计划中的提案不作为字段契约。
 
 ## 当前执行与接入待办
 
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
-| 架构治理、AI-Native 升级与技术债清理 | Wave 0 已合入 `main`（PR #199）；Wave 1A（`W1-1`~`W1-4`）本地完成待交付，下一步 Wave 1B（`W1-5` 镜像收敛） | [唯一执行主计划](2026-11-27-architecture-governance-and-ai-native-plan.md)：Wave 0 已合入 → Wave 1A（根目录/归档/文档消歧/`ARCHITECTURE.md`）收口中 → 待推进 Wave 1B（`W1-5`）→ Wave 2 → Wave 3 → Wave 4 |
 | 页面先行与数据先行创作整合 | 本仓核心与本地全仓验收通过；6.83首次基线已确认，发行与主线收口，真实Relay另验 | [总方案](2026-11-02-product-relay-evolution.md)、[可用性与本地测试报告](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/2026-11-04-relay-readiness/README.md)、[剩余实施表](2026-11-02-product-relay-evolution/relay-reference-completion-plan.md)、[Spec](2026-11-02-product-relay-evolution/relay-reference-spec.md)、[执行台账](2026-11-02-product-relay-evolution/relay-reference-execution.md)：四项独立分发、稳定入口、同源生成、兼容升级与真实接入分层验收；[本轮接入映射](2026-11-02-product-relay-evolution/relay-adapter-mapping-20261104.md)与[上下文/剩余项](2026-11-02-product-relay-evolution/relay-review-followup-20261104.md) |
 | 表头筛选由页面参数初始化 | Schema6.85及local-authoring1.23.0实现与本地验收完成，纳入main交付；业务原件与真实实接另验 | [唯一规划与验收台账](2026-11-04-table-header-filter-url-initialization.md)：一次初值、会话状态、全选语义、快照和分发 |
 | 表格列头筛选默认选中值 | Schema6.82、共享初始化及本地验收完成；main集成交付 | [主计划](2026-11-03-table-header-filter-defaults.md)：select 固定值、会话恢复、查询初始化、快照与导出 |
