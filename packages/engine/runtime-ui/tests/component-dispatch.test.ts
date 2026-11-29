@@ -1,0 +1,582 @@
+import { readFileSync } from 'node:fs';
+import type { Component, DataSnapshot, Row, TableComponent } from '@metriccanvas/page/internal';
+import { transformSync } from 'esbuild';
+import { compile } from 'svelte/compiler';
+import { describe, expect, it, vi } from 'vitest';
+import type { NamedDataSlots } from '../../widgets/src/internal';
+import {
+  COMPONENT_DISPATCH,
+  type ComponentDispatchPlan,
+  type ComponentDispatchRuntime,
+  nestedRenderEntry,
+  type RenderEntry,
+  resolveComponentDispatch,
+} from '../src/component-dispatch';
+import type { NestedComponentRender, TableRenderBinding } from '../src/component-render';
+import { createRetainedScreenData } from '../src/retained-screen-data';
+import { COMPONENT_HOST_POLICIES, type ComponentHostPolicyMap } from '../src/widget-host-state';
+
+const READY_SNAPSHOT: DataSnapshot = {
+  status: 'ready',
+  rows: [{ id: 'r1', label: 'A', value: 42 }],
+};
+
+const MAIN_SLOTS: NamedDataSlots = {
+  main: {
+    fields: {},
+    sourceStatus: 'ready',
+    snapshot: { status: 'ready', rows: [{ id: 'r1', label: 'A', value: 42 }] },
+  },
+};
+
+function makeRuntime(overrides: Partial<ComponentDispatchRuntime> = {}): ComponentDispatchRuntime {
+  return {
+    exportMode: false,
+    filterGroupReadOnly: false,
+    pageSnapshots: new Map(),
+    emptyIocControls: (() => {}) as unknown as ComponentDispatchRuntime['emptyIocControls'],
+    retainedScreenData: createRetainedScreenData(),
+    ...overrides,
+  };
+}
+
+function makeTableBinding(overrides: Partial<TableRenderBinding> = {}): TableRenderBinding {
+  return {
+    view: { pageIndex: 0, sort: [], headerFilters: {} },
+    filterOptions: {},
+    onpage: () => {},
+    onpagesize: () => {},
+    onsort: () => {},
+    onheaderfilter: () => {},
+    oncellselect: () => {},
+    ...overrides,
+  };
+}
+
+function makeEntry(component: Component, overrides: Partial<RenderEntry> = {}): RenderEntry {
+  return {
+    component,
+    data: MAIN_SLOTS,
+    snapshot: READY_SNAPSHOT,
+    textLinks: [],
+    ...overrides,
+  };
+}
+
+const SAMPLE_COMPONENTS = {
+  iocHeader: {
+    id: 'c-ioc-header',
+    type: 'iocHeader',
+    layout: { span: 12 },
+    props: { identity: { title: 'IOC 总览' }, filterIds: ['region'] },
+  },
+  filterGroup: {
+    id: 'c-filter-group',
+    type: 'filterGroup',
+    layout: { span: 4 },
+    props: { filterId: 'region', display: 'segmented' },
+  },
+  button: {
+    id: 'c-button',
+    type: 'button',
+    layout: { span: 2 },
+    props: { label: '导出', action: { type: 'navigate', target: '/detail' } },
+  },
+  reportHeader: {
+    id: 'c-report-header',
+    type: 'reportHeader',
+    layout: { span: 12 },
+    props: { title: '经营月报' },
+  },
+  text: {
+    id: 'c-text',
+    type: 'text',
+    layout: { span: 6 },
+    props: { content: '说明文字' },
+  },
+  aiSummary: {
+    id: 'c-ai-summary',
+    type: 'aiSummary',
+    layout: { span: 12 },
+    props: { title: '智能总结', body: '纯文本摘要' },
+  },
+  tabContainer: {
+    id: 'c-tabs',
+    type: 'tabContainer',
+    layout: { span: 12 },
+    props: {
+      title: '标签页',
+      defaultTab: 't1',
+      tabs: [
+        {
+          id: 't1',
+          label: '概览',
+          components: [
+            {
+              id: 'tab-child-text',
+              type: 'text',
+              layout: { span: 12 },
+              props: { content: '子文本' },
+            },
+          ],
+        },
+      ],
+    },
+  },
+  compositeCard: {
+    id: 'c-composite',
+    type: 'compositeCard',
+    layout: { span: 12 },
+    props: {
+      title: '组合卡',
+      filterLayout: 'toolbar',
+      components: [
+        {
+          id: 'cc-filter',
+          type: 'filterGroup',
+          layout: { span: 4 },
+          props: { filterId: 'region', align: 'right' },
+        },
+        {
+          id: 'cc-bar',
+          type: 'barChart',
+          layout: { span: 6 },
+          data: { main: 'ds' },
+          props: { categoryField: 'label', series: [{ field: 'value' }] },
+        },
+        {
+          id: 'cc-ring',
+          type: 'pieChart',
+          layout: { span: 6 },
+          data: { main: 'ds' },
+          props: { variant: 'compactRing', categoryField: 'label', valueField: 'value' },
+        },
+      ],
+    },
+  },
+  metricCard: {
+    id: 'c-metric',
+    type: 'metricCard',
+    layout: { span: 3 },
+    data: { main: 'ds' },
+    props: { title: '营收', valueField: 'value', tipCode: 'M_REV' },
+  },
+  barChart: {
+    id: 'c-bar',
+    type: 'barChart',
+    layout: { span: 6 },
+    data: { main: 'ds' },
+    props: { categoryField: 'label', series: [{ field: 'value' }] },
+  },
+  lineChart: {
+    id: 'c-line',
+    type: 'lineChart',
+    layout: { span: 6 },
+    data: { main: 'ds' },
+    props: { categoryField: 'label', series: [{ field: 'value' }] },
+  },
+  pieChart: {
+    id: 'c-pie',
+    type: 'pieChart',
+    layout: { span: 6 },
+    data: { main: 'ds' },
+    props: { categoryField: 'label', valueField: 'value' },
+  },
+  rankingCard: {
+    id: 'c-ranking',
+    type: 'rankingCard',
+    layout: { span: 6 },
+    data: { main: 'ds' },
+    props: { labelField: 'label', valueField: 'value' },
+  },
+  rankingDetailCard: {
+    id: 'c-ranking-detail',
+    type: 'rankingDetailCard',
+    layout: { span: 6 },
+    data: { main: 'ds' },
+    props: { labelField: 'label', valueField: 'value' },
+  },
+  keyValuePanel: {
+    id: 'c-kv',
+    type: 'keyValuePanel',
+    layout: { span: 6 },
+    data: { main: 'ds' },
+    props: { items: [{ label: '值', field: 'value' }] },
+  },
+  categoryBreakdown: {
+    id: 'c-breakdown',
+    type: 'categoryBreakdown',
+    layout: { span: 6 },
+    data: { main: 'ds' },
+    props: { categoryField: 'label', valueField: 'value' },
+  },
+  fieldText: {
+    id: 'c-field-text',
+    type: 'fieldText',
+    layout: { span: 6 },
+    data: { main: 'ds' },
+    props: { field: 'label' },
+  },
+  gauge: {
+    id: 'c-gauge',
+    type: 'gauge',
+    layout: { span: 4 },
+    data: { main: 'ds' },
+    props: { valueField: 'value' },
+  },
+  table: {
+    id: 'c-table',
+    type: 'table',
+    layout: { span: 12 },
+    data: { main: 'ds' },
+    props: { columns: [{ field: 'label', label: '名称' }] },
+  },
+  mapChart: {
+    id: 'c-map',
+    type: 'mapChart',
+    layout: { span: 12 },
+    data: { main: 'ds' },
+    props: { map: 'china', regionField: 'label', valueField: 'value' },
+  },
+} as unknown as Record<Component['type'], Component>;
+
+const EXPECTED_HOST_MODES = {
+  iocHeader: 'direct',
+  filterGroup: 'direct',
+  button: 'direct',
+  reportHeader: 'direct',
+  text: 'direct',
+  aiSummary: 'direct',
+  tabContainer: 'direct',
+  compositeCard: 'direct',
+  metricCard: 'widgetHost',
+  barChart: 'widgetHost',
+  lineChart: 'widgetHost',
+  pieChart: 'widgetHost',
+  rankingCard: 'widgetHost',
+  rankingDetailCard: 'widgetHost',
+  keyValuePanel: 'widgetHost',
+  categoryBreakdown: 'widgetHost',
+  fieldText: 'widgetHost',
+  gauge: 'widgetHost',
+  table: 'widgetHost',
+  mapChart: 'widgetHost',
+} satisfies Record<Component['type'], 'direct' | 'widgetHost'>;
+
+const EXPECTED_RENDERER_KIND = {
+  iocHeader: 'composed',
+  filterGroup: 'component',
+  button: 'composed',
+  reportHeader: 'component',
+  text: 'component',
+  aiSummary: 'component',
+  tabContainer: 'composed',
+  compositeCard: 'composed',
+  metricCard: 'composed',
+  barChart: 'component',
+  lineChart: 'component',
+  pieChart: 'component',
+  rankingCard: 'component',
+  rankingDetailCard: 'component',
+  keyValuePanel: 'component',
+  categoryBreakdown: 'component',
+  fieldText: 'component',
+  gauge: 'component',
+  table: 'component',
+  mapChart: 'composed',
+} satisfies Record<Component['type'], 'component' | 'composed'>;
+
+describe('compile-time exhaustive dispatch registries', () => {
+  it('covers every Component["type"] across host policies and dispatch map', () => {
+    const allTypes = Object.keys(EXPECTED_HOST_MODES) as Component['type'][];
+    const hostPolicies: ComponentHostPolicyMap = COMPONENT_HOST_POLICIES;
+    const dispatchKeys = Object.keys(COMPONENT_DISPATCH);
+    const policyKeys = Object.keys(hostPolicies);
+    const dispatchGuard: Record<keyof typeof COMPONENT_DISPATCH, 'direct' | 'widgetHost'> =
+      EXPECTED_HOST_MODES;
+    const rendererKindGuard: Record<Component['type'], 'component' | 'composed'> =
+      EXPECTED_RENDERER_KIND;
+
+    expect(dispatchKeys.sort()).toEqual([...allTypes].sort());
+    expect(policyKeys.sort()).toEqual([...allTypes].sort());
+    expect(Object.keys(dispatchGuard).sort()).toEqual([...allTypes].sort());
+    expect(Object.keys(rendererKindGuard).sort()).toEqual([...allTypes].sort());
+  });
+
+  it('dispatches every Component["type"] with matching plan type and host mode', () => {
+    const runtime = makeRuntime();
+    for (const type of Object.keys(EXPECTED_HOST_MODES) as Component['type'][]) {
+      const component = SAMPLE_COMPONENTS[type];
+      const entry = makeEntry(component, type === 'table' ? { table: makeTableBinding() } : {});
+      const plan: ComponentDispatchPlan = resolveComponentDispatch(entry, runtime);
+      expect(plan.type).toBe(type);
+      expect(plan.host.mode).toBe(EXPECTED_HOST_MODES[type]);
+    }
+  });
+});
+
+describe('dispatch parity per component family', () => {
+  it('handles iocHeader fallback binding and exportMode flags', () => {
+    const live = resolveComponentDispatch(makeEntry(SAMPLE_COMPONENTS.iocHeader), makeRuntime());
+    expect(live.type).toBe('iocHeader');
+    if (live.type !== 'iocHeader') return;
+    expect(live.sticky).toBe(true);
+    expect(live.staticView).toBe(false);
+    expect(live.binding.filterIds).toEqual(['region']);
+    expect(live.binding.model.title).toBe('IOC 总览');
+
+    const exported = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.iocHeader),
+      makeRuntime({ exportMode: true }),
+    );
+    if (exported.type !== 'iocHeader') return;
+    expect(exported.sticky).toBe(false);
+    expect(exported.staticView).toBe(true);
+  });
+
+  it('handles filterGroup label fallback, disabled gate, and button action gate', () => {
+    const onfiltergroup = vi.fn();
+    const onclick = vi.fn();
+    const presentation = () =>
+      ({
+        context: { declarations: [{ id: 'region', label: '区域' }] },
+        component: () => ({ enabled: false }),
+        gate: () => ({ enabled: false }),
+      }) as unknown as ReturnType<NonNullable<ComponentDispatchRuntime['presentation']>>;
+
+    const fg = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.filterGroup),
+      makeRuntime({ presentation, onfiltergroup }),
+    );
+    expect(fg.type).toBe('filterGroup');
+    if (fg.type !== 'filterGroup') return;
+    expect(fg.props.label).toBe('区域');
+    expect(fg.props.disabled).toBe(true);
+    fg.props.onchange('east');
+    expect(onfiltergroup).toHaveBeenCalledWith(SAMPLE_COMPONENTS.filterGroup, 'east');
+
+    const btn = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.button, { onchartclick: onclick }),
+      makeRuntime({ presentation }),
+    );
+    expect(btn.type).toBe('button');
+    if (btn.type !== 'button') return;
+    expect(btn.disabled).toBe(true);
+    btn.onclick();
+    expect(onclick).toHaveBeenCalledWith({});
+  });
+
+  it('switches aiSummary and tabContainer between live and export modes', () => {
+    const liveAi = resolveComponentDispatch(makeEntry(SAMPLE_COMPONENTS.aiSummary), makeRuntime());
+    expect(liveAi.type === 'aiSummary' && liveAi.mode).toBe('live');
+
+    const exportAi = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.aiSummary),
+      makeRuntime({ exportMode: true }),
+    );
+    expect(exportAi.type).toBe('aiSummary');
+    if (exportAi.type === 'aiSummary' && exportAi.mode === 'export') {
+      expect(exportAi.props.data).toEqual({ status: 'ready', text: '纯文本摘要', format: 'text' });
+    }
+
+    const select = vi.fn();
+    const liveTabs = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.tabContainer),
+      makeRuntime({
+        tabSelection: { selections: () => ({}), select, selectFromMetric: vi.fn() },
+      }),
+    );
+    expect(liveTabs.type).toBe('tabContainer');
+    if (liveTabs.type !== 'tabContainer') return;
+    expect(liveTabs.mode).toBe('interactive');
+    expect(liveTabs.containerProps.tabs).toEqual([{ id: 't1', label: '概览', contentCount: 1 }]);
+    liveTabs.containerProps.onselect('t1');
+    expect(select).toHaveBeenCalledWith('c-tabs', 't1');
+
+    const exportTabs = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.tabContainer),
+      makeRuntime({ exportMode: true }),
+    );
+    expect(exportTabs.type === 'tabContainer' && exportTabs.mode).toBe('export');
+  });
+
+  it('computes compositeCard toolbar, spans, minHeights, and recursive child entries', () => {
+    const plan = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.compositeCard),
+      makeRuntime(),
+    );
+    expect(plan.type).toBe('compositeCard');
+    if (plan.type !== 'compositeCard') return;
+    expect(plan.cardProps.toolbar).toEqual({ left: [], right: [0], count: 1 });
+    expect(plan.cardProps.spans).toEqual([4, 6, 6]);
+    expect(plan.cardProps.minHeights).toEqual([0, 320, 0]);
+
+    const nested: NestedComponentRender = {
+      data: () => MAIN_SLOTS,
+      snapshot: () => READY_SNAPSHOT,
+      table: () => undefined,
+      onchartclick: () => undefined,
+      onmetriclink: () => undefined,
+      metricHref: () => () => undefined,
+      map: () => 'world',
+      textLinks: () => [{ label: '详情', href: '/d' }] as unknown as RenderEntry['textLinks'],
+    };
+    const childComponent = plan.component.props.components[1]!;
+    const childEntry = nestedRenderEntry(nested, childComponent);
+    const childPlan = resolveComponentDispatch(childEntry, makeRuntime());
+    expect(childEntry.map).toBe('world');
+    expect(childPlan.type).toBe('barChart');
+    expect(childPlan.host.mode).toBe('widgetHost');
+  });
+
+  it('preserves metricCard loading slots and wires definition tips & metric tab action', () => {
+    const selectFromMetric = vi.fn();
+    const loadingSlots: NamedDataSlots = {
+      main: {
+        fields: {},
+        sourceStatus: 'loading',
+        snapshot: { status: 'ready', rows: [{ value: 99 }] },
+      },
+    };
+    const plan = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.metricCard, {
+        data: loadingSlots,
+        snapshot: { status: 'loading' },
+      }),
+      makeRuntime({
+        metricDefinitionTips: {
+          available: () => true,
+          expanded: () => false,
+          open: vi.fn(),
+          close: vi.fn(),
+          state: () => undefined,
+        } as unknown as ComponentDispatchRuntime['metricDefinitionTips'],
+        tabSelection: { selections: () => ({}), select: vi.fn(), selectFromMetric },
+      }),
+    );
+    expect(plan.type).toBe('metricCard');
+    if (plan.type !== 'metricCard') return;
+    expect(plan.props.loading).toBe(true);
+    expect(plan.props.data.main.snapshot.rows).toEqual([{ value: 99 }]);
+    expect(plan.canShowDefinition).toBe(true);
+    expect(plan.tipCode).toBe('M_REV');
+    plan.props.onaction?.({ on: 'click', selectTab: { componentId: 'c-tabs', tabId: 't1' } });
+    expect(selectFromMetric).toHaveBeenCalledWith('c-metric', 'c-tabs', 't1');
+  });
+
+  it('adapts chart diagnostics, row click handlers, gauge click, and mapChart progress guard', () => {
+    const clicked: Row[] = [];
+    const onchartclick = (row: Row) => clicked.push(row);
+    const optionPaths = () => new Map([['c-bar', '/sections/0/components/0/props/echartsOption']]);
+
+    const bar = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.barChart, { onchartclick }),
+      makeRuntime({ optionPaths }),
+    );
+    if (bar.type !== 'barChart') return;
+    expect(bar.props.diagnostic.path).toBe('/sections/0/components/0/props/echartsOption');
+    bar.props.onbarclick?.({ row: { id: 'b1' } });
+
+    const line = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.lineChart, { onchartclick }),
+      makeRuntime(),
+    );
+    if (line.type !== 'lineChart') return;
+    expect(line.props.diagnostic.path).toBe('/props/echartsOption');
+    line.props.onpointclick?.({ row: { id: 'l1' } });
+
+    const pie = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.pieChart, { onchartclick }),
+      makeRuntime(),
+    );
+    if (pie.type !== 'pieChart') return;
+    pie.props.onsliceclick?.({ row: { id: 'p1' } });
+
+    const gauge = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.gauge, { onchartclick }),
+      makeRuntime(),
+    );
+    if (gauge.type !== 'gauge') return;
+    gauge.props.onclick?.();
+
+    expect(clicked).toEqual([
+      { id: 'b1' },
+      { id: 'l1' },
+      { id: 'p1' },
+      { id: 'r1', label: 'A', value: 42 },
+    ]);
+
+    const progressingSlots: NamedDataSlots = {
+      main: {
+        fields: {},
+        sourceStatus: 'loading',
+        progress: { pendingFields: ['value'] },
+        snapshot: { status: 'ready', rows: [{ label: '北京', value: 1 }] },
+      },
+    };
+    const mapInProgress = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.mapChart, { data: progressingSlots, onchartclick, map: 'world' }),
+      makeRuntime(),
+    );
+    expect(mapInProgress.type).toBe('mapChart');
+    if (mapInProgress.type !== 'mapChart') return;
+    expect(mapInProgress.basemap).toBe('world');
+    expect(mapInProgress.chartProps.onregionclick).toBeUndefined();
+  });
+
+  it('handles all four table dispatch modes and suppresses table host notices on error', () => {
+    const emptyColsTable = {
+      ...SAMPLE_COMPONENTS.table,
+      props: { columns: [] },
+    } as unknown as TableComponent;
+    const emptyPlan = resolveComponentDispatch(makeEntry(emptyColsTable), makeRuntime());
+    expect(emptyPlan.type === 'table' && emptyPlan.mode).toBe('emptyColumns');
+    expect(emptyPlan.host.mode).toBe('direct');
+
+    const expandableBinding = makeTableBinding({
+      expansion: {} as TableRenderBinding['expansion'],
+    });
+    const expLive = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.table, { table: expandableBinding }),
+      makeRuntime(),
+    );
+    expect(expLive.type === 'table' && expLive.mode).toBe('expandable');
+    expect(expLive.host.mode).toBe('direct');
+
+    const expExport = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.table, { table: expandableBinding }),
+      makeRuntime({ exportMode: true }),
+    );
+    expect(expExport.type === 'table' && expExport.mode).toBe('standard');
+    expect(expExport.host.mode).toBe('widgetHost');
+
+    const noBinding = resolveComponentDispatch(makeEntry(SAMPLE_COMPONENTS.table), makeRuntime());
+    expect(noBinding.type === 'table' && noBinding.mode).toBe('none');
+
+    const errorTable = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.table, {
+        table: makeTableBinding({ failureNotice: 'union failed' }),
+        snapshot: { status: 'error', error: { code: 'DQE_TIMEOUT', message: 'timeout' } },
+      }),
+      makeRuntime(),
+    );
+    expect(errorTable.host.mode).toBe('widgetHost');
+    if (errorTable.host.mode === 'widgetHost') {
+      expect(errorTable.host.notices).toEqual([]);
+    }
+  });
+});
+
+describe('ComponentRenderer.svelte structural & compilation invariants', () => {
+  it('compiles cleanly for client & server, preserves css="injected", and has zero component.type chains', () => {
+    const filename = new URL('../src/ComponentRenderer.svelte', import.meta.url);
+    const source = readFileSync(filename, 'utf8');
+    expect(source).toContain('<svelte:options css="injected" />');
+    expect(source).not.toMatch(/component\.type\s*===/);
+
+    for (const generate of ['client', 'server'] as const) {
+      const result = compile(source, { filename: filename.pathname, generate });
+      expect(() => transformSync(result.js.code, { loader: 'js', format: 'esm' })).not.toThrow();
+    }
+  });
+});
