@@ -1,7 +1,7 @@
 {
   "interfaceVersion": "1.0",
-  "contentVersion": "1-03f10534d77cfb78",
-  "contentSha256": "03f10534d77cfb786cd0a69815e379cb7b3c5624dbf14efa03d8731209e8420b",
+  "contentVersion": "1-e1e6fee802e272d6",
+  "contentSha256": "e1e6fee802e272d6c46e088fe708b5ef015bfe38b53270bf311300594adc4521",
   "files": [
     {
       "file": "authoring-contracts/authored/adapter-interface.md",
@@ -861,7 +861,7 @@
     },
     {
       "file": "errors/FIELD_CONTRACT_ERROR.json",
-      "sha256": "c22c652bd5c646e9fd4ce7f2a46ad7fb954fcdb5f6c31acd291ee88439ad877e"
+      "sha256": "b20a9105349ec27665073a58cfb9659ce95ef336d869d2e7427d1edbbb9cf2ec"
     },
     {
       "file": "errors/FIELD_TEXT_REQUIRES_SINGLE_ROW.json",
@@ -869,7 +869,7 @@
     },
     {
       "file": "errors/FILTER_BINDING_ERROR.json",
-      "sha256": "f9f0d33076dfd880de92019d2cedc238c7ca1a9436d0c58de0c93e101d0d6e69"
+      "sha256": "cf5de0ddf6a8163a2699524e71bf72458e3851d5f6eeec8e40e2b4d4acac0635"
     },
     {
       "file": "errors/FILTER_DECLARATION_DUPLICATE.json",
@@ -1229,7 +1229,7 @@
     },
     {
       "file": "errors/QUERY_MAPPING_ERROR.json",
-      "sha256": "87747bda2acf95eaff8953ce415525b7ff4a57435d0a06bd13f4b13a50da7ba5"
+      "sha256": "221410d5baef03d8864b9e24444a26de2811da62e3550eb2bcc4c8ef9eaf233f"
     },
     {
       "file": "errors/QUERY_OPTIONS_INVALID.json",
@@ -1329,7 +1329,7 @@
     },
     {
       "file": "errors/SCHEMA_ERROR.json",
-      "sha256": "b622090fae827995338070ad63183228b5d615e2016e5173a28794ec5c518acb"
+      "sha256": "3cce981d92d5b4382991062e95a831b19feaba30df36693de2ef38abad39a6f8"
     },
     {
       "file": "errors/SCHEMA_POINTER_INVALID.json",
@@ -1612,6 +1612,10 @@
       "sha256": "0de77c2421e510e6d5ea131c08f68eeac63ecda842bf09ad2a603adb0bd363fd"
     },
     {
+      "file": "errors/VALIDATOR_ENVIRONMENT_ERROR.json",
+      "sha256": "a0dae51fe5f3e6cf9dde7ecdba262a88c232ecc5457a9d51196ae2e608a08302"
+    },
+    {
       "file": "errors/WORK_ALREADY_CREATED.json",
       "sha256": "beca202b9158edd4b891bb76a8d2b6b183093d7b4dc9d0ede7d7c140e720363c"
     },
@@ -1665,7 +1669,7 @@
     },
     {
       "file": "index.json",
-      "sha256": "0fbb84a6a1b25be817563b12d35cb2ab3ba8735eeffbbe36dede240e35b0e750"
+      "sha256": "d2df1b545252cd9cd5ab9893f00a04aec9b2d890472c564379348d91a3b2d203"
     },
     {
       "file": "knowledge/actions-and-navigation.overview.json",
@@ -3093,7 +3097,7 @@
     },
     {
       "file": "product-contracts/manifest.json",
-      "sha256": "a80492485f5a6b60d1df2737e194baf1127a246789a53682702505e132fea6ca"
+      "sha256": "fb9d0adca5a8a59786e7d75b047e688dd7bf58905c434a38261d0eeb6fab8d43"
     },
     {
       "file": "product-contracts/page/component-catalog.json",
@@ -10597,7 +10601,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "5d820e86a409bcfe7efbed5f0ac4000a1f127aef6156fce53311e4a885fb946b"
+      "sha256": "e7c2a30e3ea704bfddb373b82381d75144c5aa9b1bde407339a26d55f505fc11"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -10637,7 +10641,7 @@
     },
     {
       "file": "runtime/contract-alignment.json",
-      "sha256": "14754fa3e7de77337c309043ea65c3e9273015d81bbb117a556383956238bf70"
+      "sha256": "ad9be409772c79b3a8ad2e0ec1522d89fefb884068a84f7baf2b257387f5d65e"
     },
     {
       "file": "runtime/coverage.json",
@@ -10685,7 +10689,7 @@
     },
     {
       "file": "runtime/source-identity.json",
-      "sha256": "46ed7da372845aa5421681db811ec125b296ece54bb367d232c87f43e02a9d1b"
+      "sha256": "67a7a2c76a2f537c8127f84435b21f49c7fde7fda99f037101607f4650dc9f12"
     },
     {
       "file": "runtime/tool-behavior.md",
@@ -10705,7 +10709,7 @@
     },
     {
       "file": "scripts/inspect-page.mjs",
-      "sha256": "86d9b696af9dbcf1c46f9b06f2c62b03bfca1a17e3c42973464ffc81a2e979d3"
+      "sha256": "c654f9ab9f0086142cdfcfbfdaa03dc942031a80f20401ada82dc83c78f59930"
     },
     {
       "file": "scripts/inspect-page.mjs.LICENSES.md",
@@ -10749,7 +10753,7 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "732609732a0708e3e65421d0ca0fbf26912d2b27f52d8e1215a5b516822a781d"
+      "sha256": "16f173ddd9706fff38822411bbf0db2e7a084a7ab0a6864638ba5d8780856e7c"
     },
     {
       "file": "scripts/upgrade-page.mjs.LICENSES.md",
@@ -10795,7 +10799,7 @@
   "alignedWith": {
     "productContractVersion": "1.0.0-rc.4",
     "productManifest": "contract-snapshot/manifest.json",
-    "productManifestSha256": "a80492485f5a6b60d1df2737e194baf1127a246789a53682702505e132fea6ca",
+    "productManifestSha256": "fb9d0adca5a8a59786e7d75b047e688dd7bf58905c434a38261d0eeb6fab8d43",
     "authoringContractVersion": "0.3.1",
     "authoringManifest": "contracts/manifest.json",
     "authoringManifestSha256": "566d1037d2e067f40234427d3b8a7df9099819380ca668b4b635b507fedaacec",

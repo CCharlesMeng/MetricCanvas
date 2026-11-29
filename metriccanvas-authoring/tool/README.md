@@ -27,7 +27,7 @@
 | 计划确认、查询复用、有界证据 | [data/results.py](metriccanvas_authoring/data/results.py) | data/query.py、data/execution.py、data/source_mapping.py |
 | 从证据组织新页面 | [pages/referenced.py](metriccanvas_authoring/pages/referenced.py) 的 compose | pages/composition/、pages/components/ |
 | 局部修改、章节与组件操作 | [pages/referenced.py](metriccanvas_authoring/pages/referenced.py) 的 edit | pages/editing/；按操作 type 搜索 |
-| 页面协议与跨引用验真 | [pages/validation/page_validation.py](metriccanvas_authoring/pages/validation/page_validation.py) | 随包 contract-snapshot/page/schema.json 及 conformance |
+| 页面协议与跨引用验真 | [pages/validation/page_validation.py](metriccanvas_authoring/pages/validation/page_validation.py) | 通过 Node.js 22+ Bridge 复用 `@metriccanvas/page` 单一真源校验 |
 | 参数提取、无值模板、临时实例 | [pages/parameters/page_parameters.py](metriccanvas_authoring/pages/parameters/page_parameters.py) | 参数引用、失效与程序通道；不自动保存 |
 | 草稿、发布与恢复的职责 | [assets/drafts.py](metriccanvas_authoring/assets/drafts.py)、[assets/lifecycle.py](metriccanvas_authoring/assets/lifecycle.py) | lifecycle_ports.py；发布见 lifecycle_publish.py，不由计划确认触发 |
 | SQLite 状态与进程重启 | [adapters/storage/platform_state.py](metriccanvas_authoring/adapters/storage/platform_state.py) | work/state.py；区分 work、budget、result、submission |

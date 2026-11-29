@@ -1,6 +1,6 @@
 {
   "kind": "public-build-inputs",
-  "sha256": "e69f7d61f47eb6d8e7273c0e7de1931ee556479ac2af2bda3b0b1939b838bd1b",
+  "sha256": "1369c8469b4a3b851c17c27da3e401589eab36894a65b24dd07b67fcba9e8f40",
   "files": [
     {
       "file": "docs/examples/schema-metadata.example.json",
@@ -775,32 +775,16 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/filter_text_values.py",
-      "sha256": "a009c959a9ea6b506aa6ef4cbae15accee9ce6fe5dc8cd0e53cd5f864892e2f5"
-    },
-    {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/grouped_params.py",
-      "sha256": "60bf40f8c6ab2db73b268518e16c11797998f7fd79caecb3e48df4c21b057cff"
+      "sha256": "af2db663b2ee3ab8ce8663d88892dfd67320a5638d86d5c16258ad2d75218f32"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/node_validator.py",
-      "sha256": "e3d66e6a37f8a5c6ec8e05873aa9104cf70f21918d648d786733d382bb0d8eb8"
+      "sha256": "5be8131524b15d4a0f902a614134671cbd5b9523e0dca1ad7df329d5692ee695"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "sha256": "7e82422a60c8177905e361421c58a7db25ae7d46bfd37005dc23e8dcb948b341"
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/presentation.py",
-      "sha256": "a887db16111c1db5c0e8d7827d5cca854748876373593a94553c03d68edae75f"
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/query_results.py",
-      "sha256": "da20c6ea9326b059b2e697889915e0306841e34ddae493f699cb12fe1dc748a4"
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/report_date_filters.py",
-      "sha256": "c47be5ac67f1bf9d6ffde6f8cb4a9159e270bbfd4dd531bd60967a032bc0ed78"
+      "sha256": "122721b9c3bef89229bbdf63309baa502f01608348bc729e49c3656370079ef4"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/runtime_assets.py",
@@ -824,7 +808,7 @@
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/work/diagnostics.py",
-      "sha256": "e6d18c693429eb373ec0c7b45cdbedc40bbd0895aa1dda7c3d0800aff7f2ee4d"
+      "sha256": "edd3ef009b181bcaad210a9b59c42b75ae909398bc6c28094aef5a2bea935f74"
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/work/discovery_tasks.py",
@@ -2268,11 +2252,59 @@
     },
     {
       "file": "packages/page/src/validate.ts",
-      "sha256": "8361e531d915f3c7c19fe25efb5ce01257bf5da56e4ef611406baf5c2cdf010e"
+      "sha256": "b12bff2d0af8a70c551edfcbcecd93054fc3e7792b55a7677c979f8af05788c9"
+    },
+    {
+      "file": "packages/page/src/validate/bindings.ts",
+      "sha256": "02d5209cd002e121186deb0b2dbb996c21380ae664154eaf6d6c7e2a215a1e02"
+    },
+    {
+      "file": "packages/page/src/validate/components/cards.ts",
+      "sha256": "74b81a7ef483ddcb9823bf5420fe6111562e45d6ce43e0b794dcb657ec8ac779"
+    },
+    {
+      "file": "packages/page/src/validate/components/charts.ts",
+      "sha256": "993cec596821edd676826d2fe20e7c15bba1ccf7b60b544b0c9010665970682d"
+    },
+    {
+      "file": "packages/page/src/validate/components/containers.ts",
+      "sha256": "7c9154fd8037461a10c6d3fcb510968955773d4fa329c2fa18b71139248920f3"
+    },
+    {
+      "file": "packages/page/src/validate/components/registry.ts",
+      "sha256": "44fa1f9d3d2c43a977756376d25711428e28ade61b88ca9b8e2f65ed6c7ac730"
+    },
+    {
+      "file": "packages/page/src/validate/components/table.ts",
+      "sha256": "171f35ad71fb5567170bee00eac474580285b560de1b00f9de1e5b01eb86f4e7"
+    },
+    {
+      "file": "packages/page/src/validate/compute.ts",
+      "sha256": "d9ca441a2cd4a2637690657d0989c203cacdc67921d6894b1e45ba1809c31afe"
+    },
+    {
+      "file": "packages/page/src/validate/data-sources.ts",
+      "sha256": "42d662cb82048503e2d05b1be8ec747be0ba6d631b12f34386db692c227cfef8"
+    },
+    {
+      "file": "packages/page/src/validate/filters.ts",
+      "sha256": "d347a6d0c63eb388edae9c401101e3e9b081684234b982873fa182f97ce85f21"
+    },
+    {
+      "file": "packages/page/src/validate/helpers.ts",
+      "sha256": "7016cbc03d89f3cc5e0081516f5758ad33ac5616a1c854c86555a590e278edc7"
     },
     {
       "file": "packages/page/src/validate/index.ts",
       "sha256": "6028f07064aa25cc8c426c2e40c3bfc50c143e0e3c88cc31de57cc1b5c42982f"
+    },
+    {
+      "file": "packages/page/src/validate/invariants.ts",
+      "sha256": "ac2a11e128f9c726bb3fc3834ae7d2c0e1f0627465b6941bee8320c3567b6c05"
+    },
+    {
+      "file": "packages/page/src/validate/sections.ts",
+      "sha256": "422b23dc8163603a4b18a7b6ccb14bbd86d88f54cd10ff6c4699bdccfa24d500"
     },
     {
       "file": "packages/page/src/version-bounds.ts",
@@ -2280,7 +2312,35 @@
     },
     {
       "file": "packages/page/src/version.ts",
-      "sha256": "80edeb0eb82e7f956ce1c537cd76529048dcafc8329dac25e3069b28ce8525e6"
+      "sha256": "1e65bf9fed4a3495fb5f2c39e3b79d0a053c730e04ca9006ee2ae6788eb79a03"
+    },
+    {
+      "file": "packages/page/src/version/chart-capabilities.ts",
+      "sha256": "57b533014f763a38c6b855a1b61f957cff1bdc85724589cfa6b81184f48126e0"
+    },
+    {
+      "file": "packages/page/src/version/component-capabilities.ts",
+      "sha256": "7bfee5f403578c79760349f259f961006b32357c6ed0cc9f7138198558317306"
+    },
+    {
+      "file": "packages/page/src/version/filter-and-format-capabilities.ts",
+      "sha256": "399a884ca8651771b975f01a7101ab32e02e68f9bf62805e16ae0c6155e59a37"
+    },
+    {
+      "file": "packages/page/src/version/header-and-layout-capabilities.ts",
+      "sha256": "a1e01989c06df723c600393aa2093171f8bc1f16f87d3c21376c76c716d682cc"
+    },
+    {
+      "file": "packages/page/src/version/helpers.ts",
+      "sha256": "627f60200c73362aa0090d1795cb709715593acc35961dceecd7f0dd7dfec7ea"
+    },
+    {
+      "file": "packages/page/src/version/query-and-compute-capabilities.ts",
+      "sha256": "45bc1da782f65412c35ed926ad212833d4afdbeb3712783d499bf8bf7aa921d5"
+    },
+    {
+      "file": "packages/page/src/version/table-capabilities.ts",
+      "sha256": "f734b850c364f60bd4f75fd272e5627844cc7af42940ec2d0067f52fb701c73a"
     },
     {
       "file": "packages/page/src/write-version.ts",
@@ -3920,7 +3980,7 @@
     },
     {
       "file": "tools/scripts/page-conformance-vectors.ts",
-      "sha256": "98c4017f0fd33260bf68924781e55f4bcdc40c24a762bba2d5dea6750f75f7b9"
+      "sha256": "a38332f2137e792dea5ae162976e4e12124517b96fd5fb00bfa292f29b5c5da6"
     },
     {
       "file": "tools/scripts/page-files.d.mts",
