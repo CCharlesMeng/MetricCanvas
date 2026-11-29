@@ -530,13 +530,6 @@
       "selfCC": 19
     },
     {
-      "file": "packages/data-execution/src/dqe/dqe.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "gatewayNormalizationError",
-      "line": 898,
-      "selfCC": 16
-    },
-    {
       "file": "packages/data-execution/src/dqe/table-filters.ts",
       "language": "typescript-javascript",
       "qualifiedName": "accepts",
@@ -1232,15 +1225,6 @@
       "nestedFunctions": 20
     },
     {
-      "file": "packages/data-execution/src/dqe/dqe.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createDqeGateway",
-      "line": 185,
-      "selfCC": 1,
-      "subtreeCC": 69,
-      "nestedFunctions": 30
-    },
-    {
       "file": "packages/data-execution/src/query-runner.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createQueryRunner",
@@ -1257,33 +1241,6 @@
       "selfCC": 32,
       "subtreeCC": 118,
       "nestedFunctions": 45
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/table/controller.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createTableController",
-      "line": 31,
-      "selfCC": 1,
-      "subtreeCC": 139,
-      "nestedFunctions": 89
-    },
-    {
-      "file": "packages/engine/runtime/src/orchestrator.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "orchestrate",
-      "line": 39,
-      "selfCC": 5,
-      "subtreeCC": 150,
-      "nestedFunctions": 83
-    },
-    {
-      "file": "packages/engine/runtime/src/orchestrator.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "orchestrate/start",
-      "line": 49,
-      "selfCC": 5,
-      "subtreeCC": 121,
-      "nestedFunctions": 59
     },
     {
       "file": "packages/engine/runtime/src/table/expansion.ts",
@@ -1372,11 +1329,6 @@
       "file": "apps/platform/src/lib/PageAuthoringWorkbench.svelte",
       "language": "typescript-javascript",
       "lines": 813
-    },
-    {
-      "file": "packages/data-execution/src/dqe/dqe.ts",
-      "language": "typescript-javascript",
-      "lines": 1087
     },
     {
       "file": "packages/engine/runtime-ui/src/RuntimeSection.svelte",

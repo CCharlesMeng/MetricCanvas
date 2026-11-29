@@ -1,0 +1,433 @@
+import { evaluateTableView, tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
+import {
+  columnBindingKey,
+  conditionSourceIds,
+  fieldSelectionIds,
+  flattenPageComponents,
+  hasColumnConditions,
+  type Page,
+  type Row,
+  sourceFilterIds,
+  type TableColumn,
+  type TableComponent,
+  type TableQueryView,
+  tableColumnLeaves,
+  tableHeaders,
+  tableSearchOption,
+  tableSearchValue,
+} from '@metriccanvas/page/internal';
+import type { FilterValues } from '../../../runtime/src';
+import {
+  shouldApplyTableHeaderFilter,
+  type TableHeaderFilterValue,
+  type TableViewState,
+} from '../../../widgets/src/internal';
+import type { TableRenderBinding } from '../component-render';
+import {
+  resetHierarchyDefault,
+  syncAllCandidates,
+  syncTableHierarchy,
+} from './controller-candidates';
+import {
+  computedFailureBinding,
+  currentTableView,
+  isAllSelection,
+  isRemoteTable,
+  localTableSession,
+  normalizeHeaderDraft,
+  operateRemoteTable,
+  pausedTableFields,
+  renderTableHeaders,
+  tableColumns,
+  tableConditionContext,
+  type TableControllerContext,
+  tableFailureNotice,
+} from './controller-context';
+import { declaredQuerySort } from './query-sort';
+
+export type TableRenderPresentation = Omit<
+  TableRenderBinding,
+  | 'view'
+  | 'searchDraft'
+  | 'searchOption'
+  | 'onsearchoption'
+  | 'onsearchdraft'
+  | 'onsearch'
+  | 'onpage'
+  | 'onpagesize'
+  | 'onsort'
+  | 'onheaderfilter'
+>;
+
+export function readTableHeaders(ctx: TableControllerContext, table: TableComponent) {
+  return tableHeaders(currentTableView(ctx, table).predicates);
+}
+
+export function readSearchDraft(ctx: TableControllerContext, table: TableComponent): string {
+  return ctx.searches.get(table.id) ?? currentTableView(ctx, table).search?.query ?? '';
+}
+
+export function readSearchOption(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): string | undefined {
+  return tableSearchOption(tableColumns(ctx, table).search, ctx.searchOptions.get(table.id))?.value;
+}
+
+export function isColumnEligible(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  column: TableColumn,
+): boolean {
+  const model = tableColumns(ctx, table);
+  if (!model.enabled) return true;
+  return tableColumnLeaves(model.component.props.columns).some(
+    (item) => columnBindingKey(item.field) === columnBindingKey(column.field),
+  );
+}
+
+export function projectTableComponent(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): TableComponent {
+  return tableColumnPresentation(ctx.page, table, tableConditionContext(ctx)).component;
+}
+
+export function syncTableColumns(ctx: TableControllerContext, table: TableComponent): void {
+  const original = ctx.declarations.get(table.id) ?? table;
+  if (!hasColumnConditions(original.props.columns)) return;
+  const model = tableColumns(ctx, table);
+  ctx.headers.set(
+    table.id,
+    Object.fromEntries(
+      Object.entries(ctx.headers.get(table.id) ?? {}).filter(([field]) => model.fields.has(field)),
+    ),
+  );
+  ctx.candidates.get(table.id)?.retain(model.fields);
+  const option = ctx.searchOptions.get(table.id);
+  const search = model.search;
+  const optionMissing =
+    search &&
+    'options' in search &&
+    option !== undefined &&
+    !search.options.some((item) => item.value === option);
+  if (!search || optionMissing) {
+    ctx.searches.delete(table.id);
+    ctx.searchOptions.set(table.id, search && 'options' in search ? search.options[0].value : '');
+  }
+  if (!isRemoteTable(ctx, table)) {
+    localTableSession(ctx, table).reconcileColumns(model, false);
+  }
+}
+
+export function presentTableRows(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  rows: readonly Row[],
+  complete = false,
+) {
+  const current = currentTableView(ctx, table);
+  const result = evaluateTableView(rows, current, complete);
+  if (
+    table.props.rowExpansion?.selection &&
+    !isRemoteTable(ctx, table) &&
+    result.pageIndex !== current.pageIndex
+  ) {
+    const session = localTableSession(ctx, table);
+    session.correct({ ...current, pageIndex: result.pageIndex }, session.generation);
+  }
+  return result;
+}
+
+export function renderTableViewState(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): TableViewState {
+  const committed = currentTableView(ctx, table);
+  const sort =
+    committed.sort.length || ctx.sortTouched.has(table.id)
+      ? committed.sort
+      : declaredQuerySort(ctx.page.dataSources[table.data.main], ctx.conditions());
+  return {
+    legacyCandidateSearch: ctx.compat.legacyCandidateSearch,
+    pausedFields: pausedTableFields(ctx, table),
+    operationNotice: ctx.notices.get(table.id),
+    pageIndex: committed.pageIndex,
+    sort,
+    searchQuery: committed.search?.query,
+    search: committed.search,
+    headerFilters: {
+      ...renderTableHeaders(tableHeaders(committed.predicates)),
+      ...ctx.headers.get(table.id),
+    },
+  };
+}
+
+export function captureTablesState(ctx: TableControllerContext, sections: Page['sections']) {
+  const tables = flattenPageComponents({ sections }).filter(
+    (node): node is TableComponent => node.type === 'table',
+  );
+  for (const table of tables) {
+    syncTableColumns(ctx, table);
+    syncTableHierarchy(ctx, table);
+  }
+  syncAllCandidates(ctx);
+  return {
+    views: Object.fromEntries(tables.map((table) => [table.id, renderTableViewState(ctx, table)])),
+    headers: Object.fromEntries(tables.map((table) => [table.id, readTableHeaders(ctx, table)])),
+    pageSizes: Object.fromEntries(
+      tables.map((table) => [table.id, currentTableView(ctx, table).pageSize]),
+    ),
+  };
+}
+
+export function selectTableSearchOption(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  value: string,
+): void {
+  const search = tableColumns(ctx, table).search;
+  if (
+    !search ||
+    !('options' in search) ||
+    !search.options.some((option) => option.value === value) ||
+    readSearchOption(ctx, table) === value
+  ) {
+    return;
+  }
+  ctx.searchOptions.set(table.id, value);
+  applyTableSearch(ctx, table, readSearchDraft(ctx, table));
+}
+
+export function setTableSearchDraft(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  query: string,
+): void {
+  const option = readSearchOption(ctx, table);
+  if (option !== undefined) ctx.searchOptions.set(table.id, option);
+  ctx.searches.set(table.id, query);
+  ctx.changed();
+}
+
+export function applyTableSearch(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  query: string,
+): void {
+  const option = readSearchOption(ctx, table);
+  const search = tableSearchValue(tableColumns(ctx, table).search, query.trim(), option);
+  if (!search) return;
+  if (option !== undefined) ctx.searchOptions.set(table.id, option);
+  ctx.searches.set(table.id, query);
+  if (isRemoteTable(ctx, table)) {
+    operateRemoteTable(ctx, table, () => ctx.stream()?.setQuerySearch(table.data.main, search));
+  } else {
+    localTableSession(ctx, table).setSearch(search);
+  }
+  ctx.changed();
+}
+
+export function setTablePage(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  pageIndex: number,
+): void {
+  if (!tableColumns(ctx, table).component.props.columns.length) return;
+  if (isRemoteTable(ctx, table)) {
+    ctx.stream()?.setQueryPage(table.data.main, pageIndex);
+  } else {
+    localTableSession(ctx, table).setPage(pageIndex);
+  }
+  ctx.changed();
+}
+
+export function setTablePageSize(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  pageSize: number,
+): void {
+  if (!tableColumns(ctx, table).component.props.columns.length) return;
+  if (isRemoteTable(ctx, table)) {
+    ctx.stream()?.setQueryPageSize(table.data.main, pageSize);
+  } else {
+    localTableSession(ctx, table).setPageSize(pageSize);
+  }
+  ctx.changed();
+}
+
+export function applyTableSort(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  sort: TableQueryView['sort'],
+): void {
+  const model = tableColumns(ctx, table);
+  if (model.enabled && sort.some((rule) => !model.fields.has(rule.field))) return;
+  if (isRemoteTable(ctx, table)) {
+    operateRemoteTable(ctx, table, () => {
+      ctx.stream()?.setQuerySort(table.data.main, sort);
+      ctx.sortTouched.add(table.id);
+    });
+  } else {
+    localTableSession(ctx, table).setSort(sort);
+    ctx.sortTouched.add(table.id);
+  }
+  ctx.changed();
+}
+
+function resolveAppliedHeaderFilter(
+  value: TableHeaderFilterValue | null,
+): ReturnType<typeof normalizeHeaderDraft> {
+  if (!value) return undefined;
+  const normalized = normalizeHeaderDraft(value);
+  if (
+    !normalized ||
+    (normalized.mode === 'numberRange' &&
+      normalized.from === undefined &&
+      normalized.to === undefined)
+  ) {
+    return undefined;
+  }
+  return normalized;
+}
+
+export function applyTableHeaderFilter(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  field: string,
+  value: TableHeaderFilterValue | null,
+): void {
+  const model = tableColumns(ctx, table);
+  if (model.enabled && !model.fields.has(field)) return;
+  const draft = { ...ctx.headers.get(table.id) };
+  if (value === null) delete draft[field];
+  else draft[field] = value;
+  ctx.headers.set(table.id, draft);
+  ctx.changed();
+  if (!shouldApplyTableHeaderFilter(value)) return;
+  const applied = { ...readTableHeaders(ctx, table) };
+  const normalized = resolveAppliedHeaderFilter(value);
+  if (!normalized) delete applied[field];
+  else applied[field] = normalized;
+  if (isRemoteTable(ctx, table)) {
+    operateRemoteTable(ctx, table, () =>
+      ctx.stream()?.setQueryHeaderFilters(table.data.main, applied, field),
+    );
+  } else {
+    localTableSession(ctx, table).setHeaders(applied);
+    if (value?.mode === 'select' && !isAllSelection(value)) delete draft[field];
+  }
+  ctx.changed();
+}
+
+function diffFilterIds(previous: FilterValues, next: FilterValues): Set<string> {
+  return new Set(
+    [...new Set([...previous.keys(), ...next.keys()])].filter(
+      (id) => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)),
+    ),
+  );
+}
+
+function clearTableDrafts(ctx: TableControllerContext, tableId: string): void {
+  ctx.headers.delete(tableId);
+  ctx.searches.delete(tableId);
+  ctx.searchOptions.delete(tableId);
+}
+
+function isLocalTableFilterAffected(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  changedIds: ReadonlySet<string>,
+): boolean {
+  const sourceAffected = [...conditionSourceIds(ctx.page, table.data.main)].some((id) => {
+    const source = ctx.page.dataSources[id];
+    const direct = sourceFilterIds(source).some((filterId) => changedIds.has(filterId));
+    const computed = source?.compute?.some(
+      (op) =>
+        (op.op === 'selectField' && changedIds.has(op.filter)) ||
+        (op.op === 'timeFill' && 'filter' in op.range && changedIds.has(op.range.filter)),
+    );
+    return direct || Boolean(computed);
+  });
+  return (
+    sourceAffected ||
+    Boolean(ctx.page.filters?.some((filter) => filter.type === 'search' && changedIds.has(filter.id)))
+  );
+}
+
+export function resetTableOnFilterChange(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  previous: FilterValues,
+  next: FilterValues,
+): void {
+  const changedIds = diffFilterIds(previous, next);
+  if (table.props.rowExpansion?.selection) {
+    if (changedIds.has(table.props.rowExpansion.selection.filter)) {
+      clearTableDrafts(ctx, table.id);
+      resetHierarchyDefault(ctx, table);
+    }
+    ctx.changed();
+    return;
+  }
+  if (fieldSelectionIds(table.props).some((id) => changedIds.has(id))) {
+    ctx.sortTouched.delete(table.id);
+    clearTableDrafts(ctx, table.id);
+    if (!isRemoteTable(ctx, table)) localTableSession(ctx, table).resetPresentation();
+    ctx.changed();
+    return;
+  }
+  if (isRemoteTable(ctx, table)) return;
+  if (isLocalTableFilterAffected(ctx, table, changedIds)) {
+    localTableSession(ctx, table).resetPage();
+  }
+  ctx.changed();
+}
+
+export function buildTableRenderBinding(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  presentation: TableRenderPresentation,
+): TableRenderBinding {
+  const source = ctx.page.dataSources[table.data.main];
+  const sortReset =
+    source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion'
+      ? source.source.ordering.default
+      : undefined;
+  const searchAllowed = presentation.toolbarEnabled?.search !== false;
+  return {
+    ...presentation,
+    ...computedFailureBinding(ctx, table),
+    failureNotice: tableFailureNotice(source),
+    sortReset,
+    view: renderTableViewState(ctx, table),
+    searchDraft: readSearchDraft(ctx, table),
+    searchOption: readSearchOption(ctx, table),
+    onsearchoption: (value) => {
+      if (searchAllowed) selectTableSearchOption(ctx, table, value);
+    },
+    onsearchdraft: (query) => {
+      if (searchAllowed) setTableSearchDraft(ctx, table, query);
+    },
+    onsearch: (query) => {
+      if (searchAllowed) applyTableSearch(ctx, table, query);
+    },
+    onpage: (index) => setTablePage(ctx, table, index),
+    onpagesize: (size) => setTablePageSize(ctx, table, size),
+    onsort: (sort) => applyTableSort(ctx, table, sort),
+    onheaderfilter: (field, value) => applyTableHeaderFilter(ctx, table, field, value),
+  };
+}
+
+export function disposeTableController(ctx: TableControllerContext): void {
+  for (const session of ctx.hierarchies.values()) session.dispose();
+  ctx.hierarchies.clear();
+  for (const session of ctx.candidates.values()) session.dispose();
+  ctx.candidates.clear();
+  for (const session of ctx.sessions.values()) session.dispose();
+  ctx.sessions.clear();
+  ctx.sortTouched.clear();
+  ctx.headers.clear();
+  ctx.searches.clear();
+  ctx.searchOptions.clear();
+}
