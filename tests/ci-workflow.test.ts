@@ -58,6 +58,7 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(architectureCommands).toContain('pnpm hygiene:check');
     expect(architectureCommands).toContain('pnpm lint');
     expect(architectureCommands).toContain('pnpm design:facts:check');
+    expect(architectureCommands).toContain('pnpm docs:check');
     const architecture = checks.architecture.steps.at(-1);
     expect(architecture.env.METRICCANVAS_ARCHITECTURE_BASE).toBe(
       '${{ github.event.pull_request.base.sha || github.event.before }}',

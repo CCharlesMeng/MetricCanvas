@@ -1,0 +1,361 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export const CONTEXT_DOC_PATH = 'CONTEXT.md';
+export const VERSION_BOUNDS_PATH = 'packages/page/src/version-bounds.ts';
+
+export const ROOT_ACTIVE_DOCS = [
+  'README.md',
+  'ARCHITECTURE.md',
+  'PAGE-METADATA.md',
+  'PAGE-PARAMETERS.md',
+  'AGENTS.md',
+];
+
+export const EXCLUDED_EXACT_PATHS = new Set(['CONTEXT.md']);
+export const EXCLUDED_PREFIXES = [
+  'docs/archive/',
+  'docs/changelog/',
+  'docs/adr/',
+  'docs/plan/',
+  'docs/evidence/',
+];
+
+const FENCE_RE = /^\s*(```|~~~)/;
+const TERM_HEADING_RE = /^\*\*([^*]+)\*\*\s*[:：]/;
+const AVOID_LINE_RE = /^_Avoid_:\s*(.+)$/;
+const LEGACY_ALIAS_RE = /^\s*[`「“]?([^`」”（）()]+?)[`」”]?[（(](旧应用名|旧称)[）)]/;
+const CONTRAST_NOTE_RE =
+  /(?:旧称|旧应用名|_Avoid_|原称|曾用名)|(?:避免|禁止|不要|不得)(?:使用|写作|称作|称为|误称|继续使用)/;
+
+const CURRENT_VERSION_PROSE_RE =
+  /(?:当前(?:页面)?(?:协议|作者|Schema|schema)?版本|当前\s*`?schemaVersion`?|最新(?:协议|作者|Schema|schema)?版本)\s*(?:为|是|[:：=]|已升至|已更新至|指向)?\s*[`"“「]?(\d+\.\d+)[`"”」]?/g;
+const SCHEMA_VERSION_LITERAL_RE = /"?schemaVersion"?\s*[:=]\s*["'](\d+\.\d+)["']/g;
+const CURRENT_VERSION_CUE_RE =
+  /(?:当前(?:页面)?(?:协议|作者|Schema|schema)?版本|当前\s*`?schemaVersion`?)/;
+const HISTORICAL_VERSION_GUARD_RE =
+  /(?:交付当时|曾为|历史|兼容|旧版本|示例保留|最低|至少|目标版本|自\s*\d+\.\d+\s*起)/;
+
+export function normalizeDocPath(filePath) {
+  return filePath.replaceAll('\\', '/').replace(/^\.\//, '');
+}
+
+export function isExcludedDocPath(filePath) {
+  const normalized = normalizeDocPath(filePath);
+  if (EXCLUDED_EXACT_PATHS.has(normalized)) return true;
+  return EXCLUDED_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function listMarkdownFiles(root, relativeDir, recursive) {
+  const absoluteDir = resolve(root, relativeDir);
+  if (!existsSync(absoluteDir)) return [];
+  const results = [];
+  for (const entry of readdirSync(absoluteDir, { withFileTypes: true })) {
+    const childRel = normalizeDocPath(join(relativeDir, entry.name));
+    if (entry.isDirectory()) {
+      if (recursive) results.push(...listMarkdownFiles(root, childRel, true));
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      results.push(childRel);
+    }
+  }
+  return results;
+}
+
+export function collectActiveDocPaths(root = process.cwd()) {
+  const candidates = [
+    ...ROOT_ACTIVE_DOCS.filter((rel) => existsSync(resolve(root, rel))),
+    ...listMarkdownFiles(root, 'docs', false),
+    ...listMarkdownFiles(root, 'docs/agents', false),
+    ...listMarkdownFiles(root, 'docs/page-metadata', true),
+  ];
+  const unique = [...new Set(candidates.map(normalizeDocPath))].filter(
+    (rel) => !isExcludedDocPath(rel),
+  );
+  return unique.sort((a, b) => a.localeCompare(b));
+}
+
+export function parseVersionBounds(source) {
+  const majorMatch = source.match(/export\s+const\s+PAGE_SCHEMA_MAJOR\s*=\s*(\d+)\s*;/);
+  const minorMatch = source.match(/export\s+const\s+CURRENT_MINOR\s*=\s*(\d+)\s*;/);
+  if (!majorMatch || !minorMatch) {
+    throw new Error(
+      `Failed to parse PAGE_SCHEMA_MAJOR / CURRENT_MINOR from ${VERSION_BOUNDS_PATH}`,
+    );
+  }
+  const major = Number.parseInt(majorMatch[1], 10);
+  const minor = Number.parseInt(minorMatch[1], 10);
+  return { major, minor, current: `${major}.${minor}` };
+}
+
+function cleanCanonicalTermName(rawHeading) {
+  return rawHeading.replace(/\s*[（(][^）)]*[）)]\s*$/, '').trim();
+}
+
+function recordLegacyAlias(byTerm, term, kind, preferredTerm) {
+  const existing = byTerm.get(term);
+  if (existing) {
+    if (preferredTerm) existing.preferred.add(preferredTerm);
+    return;
+  }
+  const preferred = new Set();
+  if (preferredTerm) preferred.add(preferredTerm);
+  byTerm.set(term, { term, kind, preferred });
+}
+
+export function parseProhibitedLegacyTerms(contextMarkdown) {
+  const byTerm = new Map();
+  let currentHeading = '';
+
+  for (const line of contextMarkdown.split(/\r?\n/)) {
+    const headingMatch = line.match(TERM_HEADING_RE);
+    if (headingMatch) {
+      currentHeading = cleanCanonicalTermName(headingMatch[1]);
+      continue;
+    }
+    const avoidMatch = line.match(AVOID_LINE_RE);
+    if (!avoidMatch) continue;
+    for (const item of avoidMatch[1].split(/[、,，]/)) {
+      const aliasMatch = item.match(LEGACY_ALIAS_RE);
+      if (!aliasMatch) continue;
+      recordLegacyAlias(byTerm, aliasMatch[1].trim(), aliasMatch[2], currentHeading);
+    }
+  }
+
+  if (byTerm.size === 0) {
+    throw new Error(`Failed to extract prohibited legacy terms from ${CONTEXT_DOC_PATH}`);
+  }
+
+  return [...byTerm.values()]
+    .map((entry) => ({
+      term: entry.term,
+      kind: entry.kind,
+      preferred: [...entry.preferred],
+    }))
+    .sort((a, b) => a.term.localeCompare(b.term));
+}
+
+function buildTermMatcher(term) {
+  const escaped = escapeRegExp(term);
+  if (/^[A-Za-z0-9_-]+$/.test(term)) {
+    return new RegExp(`(?<![A-Za-z0-9_-])${escaped}(?![A-Za-z0-9_-])`);
+  }
+  return new RegExp(escaped);
+}
+
+export function stripIgnoredInlineRegions(line) {
+  return line
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/\]\([^)]*\)/g, ']()')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/<\/?[A-Za-z][^>]*>/g, ' ')
+    .replace(/(?:^|[\s(])[\w.-]+(?:\/[\w.-]+)+/g, ' ')
+    .replace(/\bBuilding Canvas\b/g, ' ');
+}
+
+function nextFenceState(currentFence, line) {
+  const match = line.match(FENCE_RE);
+  if (!match) return { inFence: currentFence !== null, marker: currentFence, toggled: false };
+  const marker = match[1];
+  if (currentFence === null) return { inFence: true, marker, toggled: true };
+  if (currentFence === marker) return { inFence: false, marker: null, toggled: true };
+  return { inFence: true, marker: currentFence, toggled: false };
+}
+
+export function findLegacyTermViolations(filePath, content, prohibitedTerms) {
+  if (isExcludedDocPath(filePath)) return [];
+  const compiled = prohibitedTerms.map((entry) => ({
+    ...entry,
+    matcher: buildTermMatcher(entry.term),
+  }));
+  const violations = [];
+  let fenceMarker = null;
+
+  const lines = content.split(/\r?\n/);
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const fence = nextFenceState(fenceMarker, line);
+    fenceMarker = fence.marker;
+    if (fence.toggled || fence.inFence) continue;
+    if (CONTRAST_NOTE_RE.test(line)) continue;
+
+    const cleaned = stripIgnoredInlineRegions(line);
+    for (const entry of compiled) {
+      if (!entry.matcher.test(cleaned)) continue;
+      violations.push({
+        rule: 'prohibited-legacy-term',
+        path: normalizeDocPath(filePath),
+        line: idx + 1,
+        term: entry.term,
+        kind: entry.kind,
+        preferred: entry.preferred,
+        excerpt: line.trim(),
+      });
+    }
+  }
+  return violations;
+}
+
+function isCanonicalCurrentContext(text) {
+  return CURRENT_VERSION_CUE_RE.test(text) && !HISTORICAL_VERSION_GUARD_RE.test(text);
+}
+
+function collectVersionMatchesOnLine(line, regex, versionBounds, filePath, lineNumber, out, seen) {
+  for (const match of line.matchAll(regex)) {
+    const found = match[1];
+    if (found === versionBounds.current) continue;
+    const key = `${lineNumber}:${found}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      rule: 'schema-version-drift',
+      path: normalizeDocPath(filePath),
+      line: lineNumber,
+      found,
+      expected: versionBounds.current,
+      excerpt: line.trim(),
+    });
+  }
+}
+
+export function findVersionDriftViolations(filePath, content, versionBounds) {
+  if (isExcludedDocPath(filePath)) return [];
+  const violations = [];
+  const seen = new Set();
+  let fenceMarker = null;
+  let fenceFollowsCurrentCue = false;
+  let lastProseLine = '';
+
+  const lines = content.split(/\r?\n/);
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const fence = nextFenceState(fenceMarker, line);
+    if (fence.toggled) {
+      fenceFollowsCurrentCue = fence.inFence && isCanonicalCurrentContext(lastProseLine);
+      fenceMarker = fence.marker;
+      continue;
+    }
+    if (fence.inFence) {
+      if (fenceFollowsCurrentCue || isCanonicalCurrentContext(line)) {
+        collectVersionMatchesOnLine(
+          line,
+          SCHEMA_VERSION_LITERAL_RE,
+          versionBounds,
+          filePath,
+          idx + 1,
+          violations,
+          seen,
+        );
+      }
+      continue;
+    }
+
+    if (line.trim().length > 0) lastProseLine = line;
+    if (!HISTORICAL_VERSION_GUARD_RE.test(line)) {
+      collectVersionMatchesOnLine(
+        line,
+        CURRENT_VERSION_PROSE_RE,
+        versionBounds,
+        filePath,
+        idx + 1,
+        violations,
+        seen,
+      );
+    }
+    if (isCanonicalCurrentContext(line)) {
+      collectVersionMatchesOnLine(
+        line,
+        SCHEMA_VERSION_LITERAL_RE,
+        versionBounds,
+        filePath,
+        idx + 1,
+        violations,
+        seen,
+      );
+    }
+  }
+  return violations;
+}
+
+function compareViolations(a, b) {
+  if (a.rule !== b.rule) return a.rule.localeCompare(b.rule);
+  if (a.path !== b.path) return a.path.localeCompare(b.path);
+  return a.line - b.line;
+}
+
+export function evaluateDocsConsistency(docs, options) {
+  const { prohibitedTerms, versionBounds } = options;
+  const violations = [];
+  let checkedFiles = 0;
+
+  for (const doc of docs) {
+    if (isExcludedDocPath(doc.path)) continue;
+    checkedFiles++;
+    violations.push(...findLegacyTermViolations(doc.path, doc.content, prohibitedTerms));
+    violations.push(...findVersionDriftViolations(doc.path, doc.content, versionBounds));
+  }
+
+  violations.sort(compareViolations);
+  return {
+    ok: violations.length === 0,
+    checkedFiles,
+    expectedSchemaVersion: versionBounds.current,
+    prohibitedTerms: prohibitedTerms.map((item) => item.term),
+    violations,
+  };
+}
+
+export function checkDocsConsistency(options = {}) {
+  const root = options.root ?? process.cwd();
+  const contextText = readFileSync(resolve(root, CONTEXT_DOC_PATH), 'utf8');
+  const versionBoundsText = readFileSync(resolve(root, VERSION_BOUNDS_PATH), 'utf8');
+  const prohibitedTerms = parseProhibitedLegacyTerms(contextText);
+  const versionBounds = parseVersionBounds(versionBoundsText);
+  const docPaths = options.docPaths ?? collectActiveDocPaths(root);
+  const docs = docPaths.map((relPath) => ({
+    path: normalizeDocPath(relPath),
+    content: readFileSync(resolve(root, relPath), 'utf8'),
+  }));
+  return evaluateDocsConsistency(docs, { prohibitedTerms, versionBounds });
+}
+
+export function formatViolation(violation) {
+  if (violation.rule === 'prohibited-legacy-term') {
+    const preferred =
+      violation.preferred.length > 0 ? ` (use ${violation.preferred.join(' / ')})` : '';
+    return `[prohibited-legacy-term] ${violation.path}:${violation.line}: prohibited ${violation.kind} "${violation.term}"${preferred} -> ${violation.excerpt}`;
+  }
+  return `[schema-version-drift] ${violation.path}:${violation.line}: found "${violation.found}", expected current schemaVersion "${violation.expected}" -> ${violation.excerpt}`;
+}
+
+export function formatDocsConsistencyReport(result) {
+  const header = `Docs consistency: checked ${result.checkedFiles} active docs (schemaVersion ${result.expectedSchemaVersion}, ${result.prohibitedTerms.length} legacy terms), ${result.violations.length} violation(s).`;
+  if (result.ok) return header;
+  return [header, ...result.violations.map((item) => `  - ${formatViolation(item)}`)].join('\n');
+}
+
+function main(argv = process.argv.slice(2)) {
+  if (argv.length > 0) {
+    console.error(`Unknown argument(s): ${argv.join(', ')}`);
+    process.exitCode = 2;
+    return;
+  }
+  const result = checkDocsConsistency();
+  const report = formatDocsConsistencyReport(result);
+  if (result.ok) {
+    console.log(report);
+  } else {
+    console.error(report);
+    process.exitCode = 1;
+  }
+}
+
+const isDirectRun =
+  typeof process.argv[1] === 'string' && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isDirectRun) {
+  main();
+}

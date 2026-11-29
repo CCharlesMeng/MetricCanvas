@@ -1,6 +1,6 @@
 # MetricCanvas 代码架构与维护者指南
 
-本文面向仓库维护者与工程 Agent，提供包职责划分、静态依赖方向、自动化治理门禁、改动落点决策树与按包快速验证矩阵。产品背景见 [origin.md](origin.md)，领域术语以 [CONTEXT.md](CONTEXT.md) 为唯一真源，页面协议入口见 [PAGE-METADATA.md](PAGE-METADATA.md)。
+本文面向仓库维护者与工程 Agent，提供包职责划分、静态依赖方向、自动化治理门禁、改动落点决策树与按包快速验证矩阵。产品背景见 [origin.md](origin.md)，领域术语以 [CONTEXT.md](CONTEXT.md) 为唯一真源，页面协议入口见 [PAGE-METADATA.md](PAGE-METADATA.md)，高频任务黄金模板见 [docs/agents/golden-templates.md](docs/agents/golden-templates.md)。
 
 ## 1. 工作区包拓扑与依赖方向
 
@@ -75,7 +75,7 @@ flowchart TB
 
 | 门禁命令 | 守护的不变式 | 规则说明 |
 |---|---|---|
-| `pnpm verify:fast` | 一次跑通 `lint` + `hygiene:check` + `architecture:check`（秒级本地必跑基线） | [ci-delivery.md](docs/agents/ci-delivery.md) |
+| `pnpm verify:fast` | 一次跑通 `lint` + `hygiene:check` + `architecture:check` + `docs:check`（秒级本地必跑基线） | [ci-delivery.md](docs/agents/ci-delivery.md) |
 | `pnpm architecture:check` | 零新增循环依赖与跨层依赖：`page` 仅自依赖；`data-execution` 仅依赖 `page`；`runtime` 仅依赖 `data-execution`/`page`；`widgets` 不得引入 `runtime`/`runtime-ui`；四个纯逻辑层禁止引入 Svelte/ECharts/导出编码依赖 | [architecture-ratchet.md](docs/agents/architecture-ratchet.md) |
 | `pnpm complexity:check` | TS/JS/Svelte 与 Python 各自平均 `CC < 5`；新增函数 `selfCC ≤ 15`；生产/工具嵌套闭包 `subtreeCC ≤ 45`；TS/JS/Svelte 生产文件 `≤ 600` 行；存量台账只降不升 | [code-complexity.md](docs/agents/code-complexity.md) |
 | `pnpm hygiene:check` | 全部跟踪文件（加 `--staged` 查暂存区 blob）单文件 `≤ 1,000,000` 字节；`docs/evidence/` 除 `README.md` 外禁止入仓 | [AGENTS.md](AGENTS.md#提交内容与文件体积必选) |
