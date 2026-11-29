@@ -10,7 +10,7 @@ nameMap 的方向是数据地名 → 底图区域名，例如 {"中国":"China"}
 
 <a id="ioc-region-map-viewport"></a>
 
-## IOC Region 宿主视口
+## IOC Region 集成应用视口
 
 集成应用启用 Region 地图适配后，`hierarchyFilter: "region"` 的地图可按已选地区部或代表处聚焦。底图继续由 `map` 或 `levelMaps` 决定；显式视口优先。绑定 Region 的 `regionalOverview` 在没有显式视口时按组织覆盖的底图边界自动取景。地区部也可按已知下属代表处的点位范围取景，单点居中并放大。缺少可定位资料时使用默认视角。其他地图沿用底图默认视角。「全球」使用默认视角。
 

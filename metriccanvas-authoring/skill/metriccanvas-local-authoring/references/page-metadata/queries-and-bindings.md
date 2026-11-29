@@ -350,7 +350,7 @@ SourceProgram、Node执行入口、分页/组合查询、导出统一选择合�
 
 这条路径的指标查询明确使用 `filter.time:{"period":"month","is_aggregate":true}`，保留范围内的服务端聚合；例如2026年10月请求2026-10与2025-10，季度请求对应三个月，年度请求十二个月。显式 `fact` 的旧声明仍按下文可信截止进度查询日范围，缺失或过期时继续拒绝，不能悄悄回退完整期间。两种口径不可混用到同一比较组。
 
-业务完整场景 `/pages/business-result-metrics-2` 使用普通 DQE 网关，无专属宿主事实或候选字典。全局、地区部、代表处、时间切换和独立合计说明见 `pages/temporary/business-result-config-audit-20261105/README.md`。普通维度候选可以复用网关的真实维度查询，并附上请求已声明的层级；不编造跨层级父子归属，时间/布尔上下文不受支持时明确不可用。
+业务完整场景 `/pages/business-result-metrics-2` 使用普通 DQE 网关，无专属集成应用事实或候选字典。全局、地区部、代表处、时间切换和独立合计说明见 `pages/temporary/business-result-config-audit-20261105/README.md`。普通维度候选可以复用网关的真实维度查询，并附上请求已声明的层级；不编造跨层级父子归属，时间/布尔上下文不受支持时明确不可用。
 
 ### 按可信统计截止日期比较（6.77）
 
@@ -360,7 +360,7 @@ SourceProgram、Node执行入口、分页/组合查询、导出统一选择合�
 {"period":{"target":"time","periodComparison":{"kind":"previousYear","fact":"sales-through"}}}
 ```
 
-`kind` 为 `current`、`previousPeriod` 或 `previousYear`；`fact` 引用宿主 `DisplayInputsSnapshot.periods`，必须为当前权限上下文和筛选版本下的 ready 事实。`latest` 是实际统计截止时间，日精度使用该日、月精度使用该月末；不能用浏览器当前日期、URL 或页面自报日期替代。事实缺失、过期或所选期间尚未开始统计时明确失败。事实更新重新查询，不复用未记录事实上下文的 initial。
+`kind` 为 `current`、`previousPeriod` 或 `previousYear`；`fact` 引用集成应用 `DisplayInputsSnapshot.periods`，必须为当前权限上下文和筛选版本下的 ready 事实。`latest` 是实际统计截止时间，日精度使用该日、月精度使用该月末；不能用浏览器当前日期、URL 或页面自报日期替代。事实缺失、过期或所选期间尚未开始统计时明确失败。事实更新重新查询，不复用未记录事实上下文的 initial。
 
 查询准备阶段（包括可信截止事实校验）失败时，屏幕读取为该数据源发布结构化错误，依赖它的计算结果失败；其他独立数据源继续完成，不能因单个失败让整页停在 loading。缺失事实的请求不发送到 DQE，补齐事实后可重新查询；取消仍取消整轮读取，严格完整导出仍失败，允许部分结果的读取保留错误快照。
 
@@ -370,7 +370,7 @@ SourceProgram、Node执行入口、分页/组合查询、导出统一选择合�
 
 完整比较表复用 `unionKeys → joinAggregate → delta → ratio`，以各期稳定业务键并集保留本期和历史对象；完整计算后才做本地排序、表头筛选、分页与导出。屏幕比较每个查询最多读取10000行、限时180秒；Excel 读取全部匹配行，准备限时30分钟，超过预算明确失败，不以当前页冒充全量。比较期失败不补零；依赖表格显示失败，导出不得产生不完整文件。大于该预算的业务需要上游提供完整比较结果，不能把该方案当作无限规模浏览器关联。
 
-完整可操作场景：`/pages/period-comparison-demo`，页面及合成数据说明见 `pages/capabilities/data/period-comparison/README.md`。合成网关验证运行链，真实 DQE 聚合与宿主事实需集成方另外验收。
+完整可操作场景：`/pages/period-comparison-demo`，页面及合成数据说明见 `pages/capabilities/data/period-comparison/README.md`。合成网关验证运行链，真实 DQE 聚合与集成应用事实需集成方另外验收。
 
 <a id="period-comparison-query-page"></a>
 

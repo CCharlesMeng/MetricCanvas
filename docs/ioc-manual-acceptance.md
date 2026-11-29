@@ -49,14 +49,14 @@ pnpm dev:playground   # 另一个终端
 
 `ioc-project-detail` 的 8 个输入也迁到了 `params.display`（`?page-title=…&opportunity-code=…`）。它那个 `mtime` 与前三张页同名但不是同一个东西：值来自清单页点行时带的行数据，不是页面口径输入。
 
-### 另一条路：嵌入示例宿主
+### 另一条路：嵌入示例应用
 
 ```bash
 pnpm --filter @metriccanvas/embed build      # 改过引擎代码才需要
 pnpm --filter @metriccanvas/embed preview:examples   # 4175
 ```
 
-它是浏览器证据用的**测试宿主**，页面同样在 `/pages/<id>`，好处是单进程、DQE 端点同源内置、启动时会把全部页面 URL 打印出来。按 ADR-0074 的隔离约束写成纯 node，不引工作区包，因此数据只覆盖夹具里有的那些查询。日常验收用试验场，要复现浏览器用例时用它。
+它是浏览器证据用的**测试集成应用**，页面同样在 `/pages/<id>`，好处是单进程、DQE 端点同源内置、启动时会把全部页面 URL 打印出来。按 ADR-0074 的隔离约束写成纯 node，不引工作区包，因此数据只覆盖夹具里有的那些查询。日常验收用试验场，要复现浏览器用例时用它。
 
 ## 验收清单
 
@@ -96,4 +96,4 @@ pnpm --filter @metriccanvas/embed preview:examples   # 4175
 
 - **`search` 筛选器仍无绑定目标**，继续走客户端 `inline-search`；在分页下它只筛当前页。
 - **排序的 DQE 请求编码未在真实环境复验**。编码沿用 `docs/evidence/中间层分析.md` §2.3.5 的 `@order(type, priority)` 语义，与 `dimensionValuesDqeItem` 同批归 issue #3。
-- **`pnpm compatibility:check` 尚未跑过**：嵌入宿主的 DQE 端点是按隔离约束写的、拷贝清单也补了，但这条标未验证。
+- **`pnpm compatibility:check` 尚未跑过**：嵌入测试应用的 DQE 端点是按隔离约束写的、拷贝清单也补了，但这条标未验证。

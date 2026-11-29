@@ -5,13 +5,15 @@ function groupedPage() {
   const query = {
     language: 'dqe',
     body: {
-      dsl_list: [{
-        output_dims: ['区域'],
-        output_metrics: ['销售额'],
-        filter: { dims: [], metrics: [] },
-        order: {}
-      }]
-    }
+      dsl_list: [
+        {
+          output_dims: ['区域'],
+          output_metrics: ['销售额'],
+          filter: { dims: [], metrics: [] },
+          order: {},
+        },
+      ],
+    },
   } as const;
 
   return {
@@ -21,34 +23,38 @@ function groupedPage() {
       current: {
         fields: {
           dimensions: {
-            region: { queryField: '区域', type: 'string' }
+            region: { queryField: '区域', type: 'string' },
           },
           measures: {
             revenue: {
               queryField: '销售额',
               type: 'number',
-              defaultFormat: 'number-grouped'
-            }
-          }
+              defaultFormat: 'number-grouped',
+            },
+          },
         },
-        source: { type: 'query', query }
-      }
+        source: { type: 'query', query },
+      },
     },
-    sections: [{
-      id: 'overview',
-      components: [{
-        id: 'current-table',
-        type: 'table',
-        layout: { span: 12 },
-        data: { main: 'current' },
-        props: {
-          columns: [
-            { field: 'region', title: '区域' },
-            { field: 'revenue', title: '销售额' }
-          ]
-        }
-      }]
-    }]
+    sections: [
+      {
+        id: 'overview',
+        components: [
+          {
+            id: 'current-table',
+            type: 'table',
+            layout: { span: 12 },
+            data: { main: 'current' },
+            props: {
+              columns: [
+                { field: 'region', title: '区域' },
+                { field: 'revenue', title: '销售额' },
+              ],
+            },
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -58,7 +64,7 @@ describe('query 页面数据源的局部显式字段分组', () => {
     document.dataSources.current.source.initial = {
       capturedAt: '2026-08-05T15:32:01+08:00',
       rows: [{ 区域: '华东', 销售额: 128600 }],
-      totalCount: 1
+      totalCount: 1,
     };
     const before = structuredClone(document);
 
@@ -72,7 +78,7 @@ describe('query 页面数据源的局部显式字段分组', () => {
     expect(source.initial).toEqual({
       capturedAt: '2026-08-05T15:32:01+08:00',
       rows: [{ region: '华东', revenue: 128600 }],
-      totalCount: 1
+      totalCount: 1,
     });
   });
 
@@ -87,14 +93,14 @@ describe('query 页面数据源的局部显式字段分组', () => {
       region: {
         queryField: '区域',
         type: 'string',
-        role: 'dimension'
+        role: 'dimension',
       },
       revenue: {
         queryField: '销售额',
         type: 'number',
         role: 'measure',
-        defaultFormat: 'number-grouped'
-      }
+        defaultFormat: 'number-grouped',
+      },
     });
   });
 
@@ -106,7 +112,7 @@ describe('query 页面数据源的局部显式字段分组', () => {
     expect(parsed.ok).toBe(true);
     expect(document.dataSources.current.fields.dimensions.region).toEqual({
       queryField: '区域',
-      type: 'string'
+      type: 'string',
     });
   });
 
@@ -114,37 +120,43 @@ describe('query 页面数据源的局部显式字段分组', () => {
     const document: any = groupedPage();
     delete document.dataSources.current.fields.dimensions.region.type;
 
-    expect(validate(document)).toContainEqual({
-      type: 'SCHEMA_ERROR',
-      path: '/dataSources/current/fields/dimensions/region/type',
-      message: '缺少必填字段 type'
-    });
+    expect(validate(document)).toContainEqual(
+      expect.objectContaining({
+        type: 'SCHEMA_ERROR',
+        path: '/dataSources/current/fields/dimensions/region/type',
+        message: '缺少必填字段 type',
+        code: 'MISSING_REQUIRED_FIELD',
+      }),
+    );
   });
 
   it('拒绝在 dimensions 和 measures 中重复声明页面字段', () => {
     const document: any = groupedPage();
     document.dataSources.current.fields.measures.region = {
       queryField: '区域',
-      type: 'string'
+      type: 'string',
     };
 
     expect(validate(document)).toContainEqual({
       type: 'SCHEMA_ERROR',
       path: '/dataSources/current/fields/measures/region',
-      message: '页面字段重复声明:region'
+      message: '页面字段重复声明:region',
     });
   });
 
   it('拒绝使用 definitions 增加间接层', () => {
     const document: any = groupedPage();
     document.definitions = {
-      fieldDefaults: { dimensions: { type: 'string' } }
+      fieldDefaults: { dimensions: { type: 'string' } },
     };
 
-    expect(validate(document)).toContainEqual({
-      type: 'SCHEMA_ERROR',
-      path: '/definitions',
-      message: '存在未定义字段 definitions(拼写错误?)'
-    });
+    expect(validate(document)).toContainEqual(
+      expect.objectContaining({
+        type: 'SCHEMA_ERROR',
+        path: '/definitions',
+        message: '存在未定义字段 definitions(拼写错误?)',
+        code: 'UNKNOWN_FIELD',
+      }),
+    );
   });
 });

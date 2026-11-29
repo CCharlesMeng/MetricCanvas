@@ -1147,7 +1147,7 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/pre
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "string" | 本分支可选 | enum=["stacked","inline"] | Schema未设默认；装配/运行时默认见语义说明 | 6.41：stacked 身份与筛选上下排，inline 身份与筛选行内排布；按宿主容器响应。 |
+| "string" | 本分支可选 | enum=["stacked","inline"] | Schema未设默认；装配/运行时默认见语义说明 | 6.41：stacked 身份与筛选上下排，inline 身份与筛选行内排布；按集成应用容器响应。 |
 
 | 允许值 | 解释与适用条件 |
 |---|---|

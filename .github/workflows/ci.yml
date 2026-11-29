@@ -21,6 +21,8 @@ jobs:
         run: pnpm lint
       - name: 检查设计事实结构
         run: pnpm design:facts:check
+      - name: 检查文档术语与协议版本一致性
+        run: pnpm docs:check
       - name: 检查新增循环与跨层依赖路径
         env:
           METRICCANVAS_ARCHITECTURE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

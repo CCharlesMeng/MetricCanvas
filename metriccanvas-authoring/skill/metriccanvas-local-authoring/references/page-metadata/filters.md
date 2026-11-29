@@ -41,7 +41,7 @@ IOC Header 默认识别 `region-dept`（地区部）与 `rep-office`（代表处
 
 旧链接只传 `?region=上海代表处` 时，IOC Region 等待当前各层完整授权候选，按可选节点的稳定 `value` 精确匹配。唯一命中时将值和层级一起应用，并将 URL 规范化为对应组织参数。跨层同值时提示显式指定层级，无匹配时提示该值不在当前授权候选中。解析完成前阻断依赖区域的候选查询、业务查询和导出。显式层级仍优先，`defaultLevel` 继续用于无区域输入时的初始状态，存量页面无需迁移。
 
-`levelQueryFields` 继续按选中层级决定业务查询字段。默认 URL 处理由 Header 上下文启用，候选权限、父子关系和查询绑定保持原协议；普通页面即使使用同名 region 层级筛选，也不会自动读取 IOC 组织参数。导航目标投影和示例宿主共享状态由实际 Header 取得此上下文，不要求作者再配参数映射。撤回的 `urlParams.byLevel` 不是页面协议字段。
+`levelQueryFields` 继续按选中层级决定业务查询字段。默认 URL 处理由 Header 上下文启用，候选权限、父子关系和查询绑定保持原协议；普通页面即使使用同名 region 层级筛选，也不会自动读取 IOC 组织参数。导航目标投影和示例集成应用共享状态由实际 Header 取得此上下文，不要求作者再配参数映射。撤回的 `urlParams.byLevel` 不是页面协议字段。
 
 完整合成验收入口：`/pages/ioc-region-url-demo?region-dept=中国地区部&rep-office=上海代表处`；反向顺序显示地区部的两条记录，最后值为空或不在候选时阻断查询。该页不含 URL 映射字段，使用本地合成组织树和查询 Adapter，不证明真实组织服务或 DQE/Relay 权限已接通。此更新没有新增页面字段或 Schema 能力下限，既有合法 IOC 页面可直接使用运行时默认行为。
 
@@ -137,7 +137,7 @@ IOC 业务 Region 必须采用单选树形下拉：`{id:"region",type:"dimension
 - candidateContext用filterIds列出维度/单点时间/范围时间依赖，reconcile为clear/intersection。与旧dependsOn、clearOnChangeOf合图查重、检环；旧dependsOn仍只支持单个维度上游。clear在上游变化时递归清值，确认遵循[联动清空与确认](#unrestricted-filter-clear)；intersection保留摘要，等新完整可信候选到达后取交集。空交集、未就绪、失败、拒绝和未配置不能自动查询全部。上游被阻断时，候选依赖后代同样阻断。
 - 共用hint为TextValue，可引用不可变参数或已应用筛选，缺值省略；clearOnChangeOf是明确失效关系，不伪装成候选请求约束。普通只读不清合法条件。
 
-V2 fetchFilterCandidates由宿主Adapter提供，与旧fetchDimensionValues并存。请求包含filterId/dimension/level和完整维度、时间约束；timePoint按原精度投影为同值from/to，timeRange保留已应用范围，绝不截成详情单月。新结构树或candidateContext缺V2时明确unavailable，不丢约束调用旧端口。结果保留ready/empty/unavailable/error并区分denied和unconfigured；失败重试当前依赖。首批要求完整候选，最多10000项，不接受部分列表做全选或交集。按语言组合网关存在多个不同V2 Adapter时返回unconfigured，不合并授权域。
+V2 fetchFilterCandidates由集成应用Adapter提供，与旧fetchDimensionValues并存。请求包含filterId/dimension/level和完整维度、时间约束；timePoint按原精度投影为同值from/to，timeRange保留已应用范围，绝不截成详情单月。新结构树或candidateContext缺V2时明确unavailable，不丢约束调用旧端口。结果保留ready/empty/unavailable/error并区分denied和unconfigured；失败重试当前依赖。首批要求完整候选，最多10000项，不接受部分列表做全选或交集。按语言组合网关存在多个不同V2 Adapter时返回unconfigured，不合并授权域。
 
 浏览器协调器与SourceProgram使用同一无框架请求投影及结构校验。SourceProgram在复用seeds/initial或查询前校验绑定筛选和祖先；同步initialSnapshots对尚未核验的新动态候选返回loading。每个运行实例复用完整候选回执，重试失效旧代次，不跨实例/可信身份复用。独立源继续执行；相关导出使用同一门禁。
 
@@ -271,15 +271,15 @@ boolean 筛选器可声明 enabledWhen，使用既有 Condition，例如 `{filte
 
 reconcile:intersection 等完整候选就绪后保留交集。原本没有选择的可选维度，在候选有效且非空后保持不限，不额外要求确认；已有选择全部失效时进入确认状态，只有显式选择或清空才能解除，继续变化上游不能绕过确认。空候选、加载失败、不可用、拒绝或无配置均不能当作“不限”。已有 required 选择限制继续适用。
 
-宿主跨页共享值通过 initialSearch 和 filter-change 示例 Adapter 接入，不共享整份 FilterState。只向目标公共筛选器投影，显式 URL 输入优先于共享值，再由页面默认值补足；字段映射、维度和时间精度不匹配时不自动继承。清空表示取消该共享值的继承，目标页仍遵守自身默认值；示例地区部和月份不设默认值。执行快照模式不合并这层输入。示例按一个活动页面设计，不提供多实例实时互控或外部持续推送。
+集成应用跨页共享值通过 initialSearch 和 filter-change 示例 Adapter 接入，不共享整份 FilterState。只向目标公共筛选器投影，显式 URL 输入优先于共享值，再由页面默认值补足；字段映射、维度和时间精度不匹配时不自动继承。清空表示取消该共享值的继承，目标页仍遵守自身默认值；示例地区部和月份不设默认值。执行快照模式不合并这层输入。示例按一个活动页面设计，不提供多实例实时互控或外部持续推送。
 
 IOC 业务 Region 只允许 iocHeader 内的单个组织树，树内选择地区部或代表处，不另设 rep-office 下拉；其他 IOC Region 形态在校验阶段拒绝。标准重点国代场景保留 Region 的完整组织候选和原选择，交集由查询执行层处理。重点国代不依赖 Region 是否已选，作者无需增加 enabledWhen。其他普通维度失效后的确认规则继续适用。普通维度的平面、多选及显式切层能力保留。
 
-完整声明：[来源页](examples/key-office-filter-demo.json)、[目标页](examples/key-office-filter-target.json)。两页使用合成地区与代表处；浏览器操作、宿主示例和数据环境见仓库 pages/capabilities/filters/README.md 的重点国代场景。真实字段名、取值编码、权限和重点名单须由集成应用确认。
+完整声明：[来源页](examples/key-office-filter-demo.json)、[目标页](examples/key-office-filter-target.json)。两页使用合成地区与代表处；浏览器操作、集成应用示例和数据环境见仓库 pages/capabilities/filters/README.md 的重点国代场景。真实字段名、取值编码、权限和重点名单须由集成应用确认。
 
 ## 期间筛选驱动同比环比（6.77）
 
-已有年、季度、月、近一年四种期间选择可通过查询 `filterBindings.periodComparison` 自动派生本期和比较期。近一年上期与去年同期均前移一年。相同统计进度来自宿主可信期间事实，而非筛选值或机器时钟。完整声明、完整结果排序及错误边界见[查询与绑定](queries-and-bindings.md)，操作场景 `/pages/period-comparison-demo`。
+已有年、季度、月、近一年四种期间选择可通过查询 `filterBindings.periodComparison` 自动派生本期和比较期。近一年上期与去年同期均前移一年。相同统计进度来自集成应用可信期间事实，而非筛选值或机器时钟。完整声明、完整结果排序及错误边界见[查询与绑定](queries-and-bindings.md)，操作场景 `/pages/period-comparison-demo`。
 
 <a id="unrestricted-filter-clear"></a>
 
