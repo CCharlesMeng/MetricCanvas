@@ -1,5 +1,6 @@
 import type { EffectiveQuery, QueryRowNormalizationIssue } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
+import { createDqeGateway } from '../src/dqe/dqe';
 import {
   createInMemoryDqeDiagnostics,
   diagnosticErrorCode,
@@ -301,5 +302,24 @@ describe('DQE diagnostics module', () => {
     expect(store.records()[0]?.executionId).toBe('exec-2');
     expect(seen).toEqual([0, 1, 1]);
     unsubscribe();
+  });
+
+  it('invokes fetchImpl unbound so browser window.fetch never throws Illegal invocation', async () => {
+    let observedThis: unknown = Symbol('unset');
+    const strictFetch = (async function (this: unknown) {
+      observedThis = this;
+      return new Response(
+        JSON.stringify({
+          retCode: 'CBC.0000',
+          results: [{ code: 'SUCCESS', total_count: 1, data: [{ 地区: '华东', 收入: 42 }] }],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const gateway = createDqeGateway({ endpoint: '/dqe', fetchImpl: strictFetch });
+    const result = await gateway.fetchData(baseQuery);
+    expect(observedThis).toBeUndefined();
+    expect(result.rows).toEqual([{ region: '华东', revenue: 42 }]);
   });
 });

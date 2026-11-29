@@ -104,7 +104,7 @@ export function createDqeTransportContext(config: DqeGatewayConfig): DqeTranspor
     config,
     endpoint: config.endpoint ?? DEFAULT_DQE_ENDPOINT,
     headers: config.headers ?? {},
-    fetchImpl: config.fetchImpl ?? fetch,
+    fetchImpl: config.fetchImpl ?? ((input, init) => fetch(input, init)),
     timeoutMs: dqeTimeoutMs(config.timeoutMs),
     maxConcurrentBatches: config.maxConcurrentBatches ?? Infinity,
     credentials: config.credentials ?? 'same-origin',
@@ -203,7 +203,8 @@ function postDqeItems(
   items: readonly JsonObject[],
   signal: AbortSignal,
 ): Promise<Response> {
-  return ctx.fetchImpl(ctx.endpoint, {
+  const doFetch = ctx.fetchImpl;
+  return doFetch(ctx.endpoint, {
     method: 'POST',
     headers: { 'content-type': 'application/json;charset=utf-8', ...ctx.headers },
     credentials: ctx.credentials,
