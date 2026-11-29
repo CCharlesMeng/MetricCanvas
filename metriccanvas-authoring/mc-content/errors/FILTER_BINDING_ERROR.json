@@ -5,42 +5,9 @@
     "action": null,
     "owner": "caller"
   },
-  "sourceLocations": [
-    {
-      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 1137
-    },
-    {
-      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 1145
-    },
-    {
-      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 1156
-    },
-    {
-      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 1165
-    },
-    {
-      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 1078
-    },
-    {
-      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 1091
-    },
-    {
-      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 1099
-    },
-    {
-      "source": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/page_validation.py",
-      "line": 1110
-    }
-  ],
+  "sourceLocations": [],
   "coverage": {
-    "literalCallSite": true,
+    "literalCallSite": false,
     "queryClosedSet": false,
     "pageErrorType": true,
     "authoredGuidance": false

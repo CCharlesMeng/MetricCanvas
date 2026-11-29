@@ -509,27 +509,6 @@
       "selfCC": 25
     },
     {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/query_results.py",
-      "language": "python",
-      "qualifiedName": "check_where",
-      "line": 45,
-      "selfCC": 17
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/query_results.py",
-      "language": "python",
-      "qualifiedName": "check_upstream",
-      "line": 109,
-      "selfCC": 20
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/validation/report_date_filters.py",
-      "language": "python",
-      "qualifiedName": "report_date_issues",
-      "line": 2,
-      "selfCC": 43
-    },
-    {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/work/discovery_tasks.py",
       "language": "python",
       "qualifiedName": "DiscoveryTasks.require_query",
@@ -1318,33 +1297,6 @@
       "nestedFunctions": 17
     },
     {
-      "file": "packages/page/src/validate.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "invariantErrors",
-      "line": 392,
-      "selfCC": 15,
-      "subtreeCC": 68,
-      "nestedFunctions": 25
-    },
-    {
-      "file": "packages/page/src/validate.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "computeErrors",
-      "line": 1136,
-      "selfCC": 7,
-      "subtreeCC": 87,
-      "nestedFunctions": 26
-    },
-    {
-      "file": "packages/page/src/validate.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "componentErrors",
-      "line": 1421,
-      "selfCC": 4,
-      "subtreeCC": 152,
-      "nestedFunctions": 51
-    },
-    {
       "file": "tools/dqe-sim/src/multi-query-table.ts",
       "language": "typescript-javascript",
       "qualifiedName": "executeMultiQueryTable",
@@ -1387,26 +1339,6 @@
       "file": "packages/engine/runtime-ui/src/RuntimeSurface.svelte",
       "language": "typescript-javascript",
       "lines": 2349
-    },
-    {
-      "file": "packages/engine/widgets/src/components/metric-card/MetricCard.svelte",
-      "language": "typescript-javascript",
-      "lines": 961
-    },
-    {
-      "file": "packages/engine/widgets/src/components/table/Table.svelte",
-      "language": "typescript-javascript",
-      "lines": 1977
-    },
-    {
-      "file": "packages/page/src/validate.ts",
-      "language": "typescript-javascript",
-      "lines": 2659
-    },
-    {
-      "file": "packages/page/src/version.ts",
-      "language": "typescript-javascript",
-      "lines": 1618
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { pageFiles } from '../../../tools/scripts/page-files.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
@@ -26,11 +26,17 @@ function productSourceFiles(root: string): string[] {
 }
 
 const versionRegistry = resolve(repoRoot, 'packages/page/src/version.ts');
+const versionRegistryDir = `${resolve(repoRoot, 'packages/page/src/version')}${sep}`;
 
-// Capability identifiers can match example ids. Mask only registry keys; a page id
-// used inside a capability predicate is still product logic and must be rejected.
+function isVersionCapabilityRegistryFile(file: string): boolean {
+  return file === versionRegistry || file.startsWith(versionRegistryDir);
+}
+
+// Capability identifiers can match example ids. Mask only registry keys and
+// the canonical capability key ordering list; a page id used inside a capability
+// predicate is still product logic and must be rejected.
 function pageIdCheckSource(file: string, source: string): string {
-  if (file !== versionRegistry) return source;
+  if (!isVersionCapabilityRegistryFile(file)) return source;
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const characters = source.split('');
   function maskRegistryKeys(expression: ts.Expression): void {
@@ -42,9 +48,24 @@ function pageIdCheckSource(file: string, source: string): string {
       }
     }
   }
+  function maskCapabilityOrderList(expression: ts.Expression): void {
+    const value = ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression)
+      ? expression.expression
+      : expression;
+    if (!ts.isArrayLiteralExpression(value)) return;
+    for (const element of value.elements) {
+      if (ts.isStringLiteral(element)) {
+        characters.fill(' ', element.getStart(ast), element.end);
+      }
+    }
+  }
   function visit(node: ts.Node): void {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
-        node.name.text === 'pageCapabilities' && node.initializer) maskRegistryKeys(node.initializer);
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      if (node.name.text.endsWith('Capabilities')) maskRegistryKeys(node.initializer);
+      if (file === versionRegistry && node.name.text === 'CANONICAL_CAPABILITY_ORDER') {
+        maskCapabilityOrderList(node.initializer);
+      }
+    }
     ts.forEachChild(node, visit);
   }
   visit(ast);
