@@ -1,49 +1,88 @@
-import { visibilityShape } from '../condition';
 import { z } from 'zod';
+import { visibilityShape } from '../condition';
 import { componentIdZ, componentLayoutZ, idZ, nonEmptyTextValueZ, textValueZ } from '../primitives';
 import { componentCatalogRegistry } from '../registry';
-import { filterGroupComponentZ } from './filter-group';
+import { aiSummaryComponentZ } from './ai-summary';
 import { buttonComponentZ } from './button';
-import { tableComponentZ } from './table';
-import { metricCardComponentZ } from './metric-card';
-import { barChartComponentZ, lineChartComponentZ, pieChartComponentZ } from './charts';
-import { mapChartComponentZ } from './map-chart';
-import { gaugeComponentZ } from './gauge';
-import { compositeCardComponentZ } from './composite-card';
 import { categoryBreakdownComponentZ } from './category-breakdown';
+import { barChartComponentZ, lineChartComponentZ, pieChartComponentZ } from './charts';
+import { compositeCardComponentZ } from './composite-card';
+import { fieldTextComponentZ } from './field-text';
+import { filterGroupComponentZ } from './filter-group';
+import { gaugeComponentZ } from './gauge';
+import { keyValuePanelComponentZ } from './key-value-panel';
+import { mapChartComponentZ } from './map-chart';
+import { metricCardComponentZ } from './metric-card';
 import { rankingCardComponentZ } from './ranking-card';
 import { rankingDetailCardComponentZ } from './ranking-detail-card';
-import { keyValuePanelComponentZ } from './key-value-panel';
+import { tableComponentZ } from './table';
 import { textComponentZ } from './text';
-import { fieldTextComponentZ } from './field-text';
-import { aiSummaryComponentZ } from './ai-summary';
 
 // 有界内容联合：不引用顶层 componentZ，避免递归和两套类型名单。
 const tabContentSchemas: readonly [
-  typeof filterGroupComponentZ, typeof buttonComponentZ, typeof tableComponentZ, typeof metricCardComponentZ,
-  typeof barChartComponentZ, typeof lineChartComponentZ, typeof pieChartComponentZ, typeof mapChartComponentZ,
-  typeof gaugeComponentZ, typeof compositeCardComponentZ, typeof categoryBreakdownComponentZ,
-  typeof rankingCardComponentZ, typeof rankingDetailCardComponentZ, typeof keyValuePanelComponentZ,
-  typeof textComponentZ, typeof fieldTextComponentZ, typeof aiSummaryComponentZ
+  typeof filterGroupComponentZ,
+  typeof buttonComponentZ,
+  typeof tableComponentZ,
+  typeof metricCardComponentZ,
+  typeof barChartComponentZ,
+  typeof lineChartComponentZ,
+  typeof pieChartComponentZ,
+  typeof mapChartComponentZ,
+  typeof gaugeComponentZ,
+  typeof compositeCardComponentZ,
+  typeof categoryBreakdownComponentZ,
+  typeof rankingCardComponentZ,
+  typeof rankingDetailCardComponentZ,
+  typeof keyValuePanelComponentZ,
+  typeof textComponentZ,
+  typeof fieldTextComponentZ,
+  typeof aiSummaryComponentZ,
 ] = [
-  filterGroupComponentZ, buttonComponentZ, tableComponentZ, metricCardComponentZ, barChartComponentZ, lineChartComponentZ,
-  pieChartComponentZ, mapChartComponentZ, gaugeComponentZ, compositeCardComponentZ,
-  categoryBreakdownComponentZ, rankingCardComponentZ, rankingDetailCardComponentZ,
-  keyValuePanelComponentZ, textComponentZ, fieldTextComponentZ, aiSummaryComponentZ
+  filterGroupComponentZ,
+  buttonComponentZ,
+  tableComponentZ,
+  metricCardComponentZ,
+  barChartComponentZ,
+  lineChartComponentZ,
+  pieChartComponentZ,
+  mapChartComponentZ,
+  gaugeComponentZ,
+  compositeCardComponentZ,
+  categoryBreakdownComponentZ,
+  rankingCardComponentZ,
+  rankingDetailCardComponentZ,
+  keyValuePanelComponentZ,
+  textComponentZ,
+  fieldTextComponentZ,
+  aiSummaryComponentZ,
 ];
 // Preserve schema references in declarations instead of serializing the entire nested component union.
-export const tabContentZ: z.ZodDiscriminatedUnion<typeof tabContentSchemas, 'type'> = z.discriminatedUnion('type', tabContentSchemas).meta({ id: 'tabContent' });
+export const tabContentZ: z.ZodDiscriminatedUnion<typeof tabContentSchemas, 'type'> = z
+  .discriminatedUnion('type', tabContentSchemas)
+  .meta({ id: 'tabContent' });
 
-const tabItemBaseShape = {id: idZ, ...visibilityShape, label: nonEmptyTextValueZ};
-const singleTabItemShape: typeof tabItemBaseShape & {component: typeof tabContentZ} = {
-  ...tabItemBaseShape, component: tabContentZ
+const tabItemBaseShape = { id: idZ, ...visibilityShape, label: nonEmptyTextValueZ };
+const singleTabItemShape: typeof tabItemBaseShape & { component: typeof tabContentZ } = {
+  ...tabItemBaseShape,
+  component: tabContentZ,
 };
-const multipleTabItemShape: typeof tabItemBaseShape & {components: z.ZodArray<typeof tabContentZ>} = {
-  ...tabItemBaseShape, components: z.array(tabContentZ).min(1)
+const multipleTabItemShape: typeof tabItemBaseShape & {
+  components: z.ZodArray<typeof tabContentZ>;
+} = {
+  ...tabItemBaseShape,
+  components: z.array(tabContentZ).min(1),
 };
-const singleTabItemZ: z.ZodObject<typeof singleTabItemShape, z.core.$strict> = z.object(singleTabItemShape).strict();
-const multipleTabItemZ: z.ZodObject<typeof multipleTabItemShape, z.core.$strict> = z.object(multipleTabItemShape).strict();
-const tabItemSchemas: readonly [typeof singleTabItemZ, typeof multipleTabItemZ] = [singleTabItemZ, multipleTabItemZ];
+const singleTabItemZ: z.ZodObject<typeof singleTabItemShape, z.core.$strict> = z
+  .object(singleTabItemShape)
+  .strict()
+  .meta({ deprecated: true, description: '旧单组件页签兼容形式；新页面使用 components 数组' });
+const multipleTabItemZ: z.ZodObject<typeof multipleTabItemShape, z.core.$strict> = z
+  .object(multipleTabItemShape)
+  .strict();
+const tabItemSchemas: readonly [typeof singleTabItemZ, typeof multipleTabItemZ] = [
+  singleTabItemZ,
+  multipleTabItemZ,
+];
 const tabItemZ: z.ZodUnion<typeof tabItemSchemas> = z.union(tabItemSchemas).meta({ id: 'tabItem' });
 
 /**
@@ -55,17 +94,28 @@ const tabContainerOptionalPropsShape = {
   contentLayout: z.literal('grid').optional(),
   variant: z.enum(['compact', 'analysisStack']).optional(),
   defaultTab: idZ.optional(),
-  initialTabUrlParam: z.string().min(1).optional()
+  initialTabUrlParam: z.string().min(1).optional(),
 };
-const tabContainerPropsShape: typeof tabContainerOptionalPropsShape & {tabs: z.ZodArray<typeof tabItemZ>} = {
-  ...tabContainerOptionalPropsShape, tabs: z.array(tabItemZ).min(1)
+const tabContainerPropsShape: typeof tabContainerOptionalPropsShape & {
+  tabs: z.ZodArray<typeof tabItemZ>;
+} = {
+  ...tabContainerOptionalPropsShape,
+  tabs: z.array(tabItemZ).min(1),
 };
-const tabContainerPropsZ: z.ZodObject<typeof tabContainerPropsShape, z.core.$strict> = z.object(tabContainerPropsShape).strict();
+const tabContainerPropsZ: z.ZodObject<typeof tabContainerPropsShape, z.core.$strict> = z
+  .object(tabContainerPropsShape)
+  .strict();
 const tabContainerShape = {
-  id: componentIdZ, ...visibilityShape, type: z.literal('tabContainer'), layout: componentLayoutZ,
-  props: tabContainerPropsZ
+  id: componentIdZ,
+  ...visibilityShape,
+  type: z.literal('tabContainer'),
+  layout: componentLayoutZ,
+  props: tabContainerPropsZ,
 };
-export const tabContainerComponentZ: z.ZodObject<typeof tabContainerShape, z.core.$strict> = z.object(tabContainerShape).strict().meta({ id: 'tabContainerComponent' });
+export const tabContainerComponentZ: z.ZodObject<typeof tabContainerShape, z.core.$strict> = z
+  .object(tabContainerShape)
+  .strict()
+  .meta({ id: 'tabContainerComponent' });
 
 componentCatalogRegistry.add(tabContainerComponentZ, {
   label: 'Tab 容器',
@@ -75,5 +125,5 @@ componentCatalogRegistry.add(tabContainerComponentZ, {
   dataShape: '不绑定页面数据源；每个子组件自己声明数据槽',
   authoringShape: { bindsData: false },
   title: 'optional',
-  defaultSpan: 4
+  defaultSpan: 4,
 });

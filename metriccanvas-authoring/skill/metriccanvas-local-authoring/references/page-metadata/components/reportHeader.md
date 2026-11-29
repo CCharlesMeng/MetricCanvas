@@ -57,7 +57,7 @@ PNG内部按有界块截图、Worker持续行流式编码，结果始终是一�
 后台导出需要浏览器支持Worker、ImageBitmap和OffscreenCanvas，集成应用CSP允许`worker-src blob:`。这些属于引擎运行环境，不新增页面字段。线程调度与资源清理由引擎负责。
 
 
-页面协议 6.142。结构真源为本册[schema.json](../schema.json)，SHA256 `bcc2ecce60d25c5745cdc50babd2472597eed15ad873c3b70c8e928a6d620d05`。字段表自动生成；可选不等于有默认值。
+页面协议 6.142。结构真源为本册[schema.json](../schema.json)，SHA256 `bf1a32d5f1c5cf42ece52dbad4638f9a19fc3e352a91bb6b12e785a2f1a261bb`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

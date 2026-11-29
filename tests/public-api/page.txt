@@ -528,6 +528,7 @@ objectDateBoundary
 objectOutputFields
 ordinaryQuery
 overriddenFilterIds
+pageAuthoringSchema
 pageCapabilities
 pageListEntry
 pageParamDeclarations

@@ -37,7 +37,7 @@ def inventory(folder):
 
 def check_tree(folder):
     files = inventory(folder)
-    knowledge = json.loads((folder / 'references/knowledge.json').read_text())
+    knowledge = json.loads((folder / 'references/knowledge.json').read_text(encoding='utf-8'))
     entries = knowledge['files']
     names = [entry['file'] for entry in entries]
     if len(names) != len(set(names)):
@@ -45,7 +45,7 @@ def check_tree(folder):
     for entry in entries:
         if files.get(entry['file']) != entry['sha256']:
             raise ValueError('Knowledge digest mismatch: ' + entry['file'])
-    match = re.search(r'^  version: "([^"]+)"$', (folder / 'SKILL.md').read_text(), re.MULTILINE)
+    match = re.search(r'^  version: "([^"]+)"$', (folder / 'SKILL.md').read_text(encoding='utf-8'), re.MULTILINE)
     if not match or knowledge['skill'] != NAME:
         raise ValueError('Invalid Skill identity or version')
     return files, {'skillVersion': match[1], 'schemaVersion': knowledge['schemaVersion'],
@@ -55,7 +55,7 @@ def check_tree(folder):
 
 def run_validator(folder, args, expected, cwd):
     result = subprocess.run(['node', str(folder / 'scripts/validate-page.mjs'), *args],
-        cwd=cwd, text=True, capture_output=True, timeout=30, check=False)
+        cwd=cwd, encoding='utf-8', capture_output=True, timeout=30, check=False)
     if result.returncode != expected:
         raise ValueError('Standalone validation failed: ' + result.stderr[:1000])
     return json.loads(result.stdout)
@@ -68,7 +68,7 @@ def probe(folder, schema):
             raise ValueError('Validator and knowledge Schema versions differ')
         example = run_validator(folder, [str(folder / 'assets/layouts/overview-map-led.json')], 0, directory)
         invalid = Path(directory) / 'invalid.json'
-        invalid.write_text('{}')
+        invalid.write_text('{}', encoding='utf-8')
         rejected = run_validator(folder, [str(invalid)], 1, directory)
         if not example['ok'] or rejected['ok'] or not rejected['errors']:
             raise ValueError('Unexpected standalone validation receipt')
@@ -148,7 +148,7 @@ def pack(source, output):
         receipt['checks'] = verify_archive(archive, receipt)['checks']
         with output.open('xb') as destination:
             destination.write(archive.read_bytes())
-        with receipt_path.open('x') as destination:
+        with receipt_path.open('x', encoding='utf-8') as destination:
             destination.write(json.dumps(receipt, ensure_ascii=False, indent=2) + '\n')
     return {'archive': str(output), 'receipt': str(receipt_path), 'metadata': metadata,
         'source': receipt['source'], 'archiveSha256': receipt['archiveSha256'], 'deployment': 'not_run'}
@@ -169,7 +169,7 @@ def main():
             report = pack(args.source.resolve(), args.output.resolve())
         else:
             receipt_path = args.receipt or Path(str(args.archive) + '.release.json')
-            report = verify_archive(args.archive.resolve(), json.loads(receipt_path.read_text()))
+            report = verify_archive(args.archive.resolve(), json.loads(receipt_path.read_text(encoding='utf-8')))
         print(json.dumps(report, ensure_ascii=False))
         return 0
     except (OSError, ValueError, KeyError, tarfile.TarError, subprocess.SubprocessError) as error:
@@ -178,4 +178,6 @@ def main():
 
 
 if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
     raise SystemExit(main())

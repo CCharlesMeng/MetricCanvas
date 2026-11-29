@@ -616,7 +616,7 @@ sign 模式的零、负零及缺失不显示箭头；fixed 模式与固定颜色
 配置示例见 [table-expand](../examples/table-expand.json)，Playground 入口 `/pages/table-expand`。
 
 
-页面协议 6.142。结构真源为本册[schema.json](../schema.json)，SHA256 `bcc2ecce60d25c5745cdc50babd2472597eed15ad873c3b70c8e928a6d620d05`。字段表自动生成；可选不等于有默认值。
+页面协议 6.142。结构真源为本册[schema.json](../schema.json)，SHA256 `bf1a32d5f1c5cf42ece52dbad4638f9a19fc3e352a91bb6b12e785a2f1a261bb`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -3368,7 +3368,7 @@ Schema位置：`#/definitions/tableComponent/properties/props/properties/paginat
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 历史兼容字段；true、false 和省略均使用数字页码，新页面无需声明 |
+| "boolean" | 本分支可选 | deprecated=true | Schema未设默认；装配/运行时默认见语义说明 | 历史兼容字段；true、false 和省略均使用数字页码，新页面无需声明 |
 
 <a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f706167696e6174696f6e2f6f6e654f662f32"></a>
 
@@ -4152,7 +4152,7 @@ Schema位置：`#/definitions/rowExpansionTable/properties/pagination/oneOf/1/pr
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 历史兼容字段；true、false 和省略均使用数字页码，新页面无需声明 |
+| "boolean" | 本分支可选 | deprecated=true | Schema未设默认；装配/运行时默认见语义说明 | 历史兼容字段；true、false 和省略均使用数字页码，新页面无需声明 |
 
 <a id="schema-232f646566696e6974696f6e732f726f77457870616e73696f6e5461626c652f70726f706572746965732f706167696e6174696f6e2f6f6e654f662f32"></a>
 

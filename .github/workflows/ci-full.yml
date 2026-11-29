@@ -27,6 +27,8 @@ jobs:
           cache-dependency-path: metriccanvas-authoring/tool/requirements.lock
       - name: 安装契约注册探查依赖
         run: python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock
+      - name: 物化契约与知识镜像供完整回归测试消费
+        run: pnpm authoring:materialize
       - run: pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/3
 
   types:
@@ -49,6 +51,14 @@ jobs:
 
       - name: 安装创作 Bundle 依赖
         run: python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock
+
+      - name: 物化创作契约与知识镜像（Layer 1）
+        run: pnpm authoring:materialize
+
+      - name: 检查已跟踪契约与镜像指纹锁无漂移（Layer 2）
+        run: |
+          git diff --exit-code -- contracts/ metriccanvas-authoring/
+          pnpm authoring:contracts:check
 
       - name: 打包并回验独立 local-authoring Skill
         run: pnpm skills:pack --output "$RUNNER_TEMP/metriccanvas-local-authoring.tar.gz"
@@ -120,15 +130,23 @@ jobs:
         with:
           node-version: 24
       - name: 安装独立 MC 调用依赖
-        run: python -m pip install -r metriccanvas-authoring/mc-content/scripts/requirements.txt
+        run: python -m pip install -r tools/mc-content/scripts/requirements.txt
       - uses: actions/download-artifact@v4
         with:
           name: mc-content-${{ github.sha }}
           path: ${{ runner.temp }}/mc-downloaded
-      - name: 校验实际下载归档、来源与仓外能力
+      - uses: actions/download-artifact@v4
+        with:
+          name: metriccanvas-local-authoring-${{ github.sha }}
+          path: ${{ runner.temp }}/skill-downloaded
+      - name: 跨平台仓外黑盒校验 local-authoring 归档（Layer 3）
+        run: python tools/scripts/skill-release.py verify --archive "${{ runner.temp }}/skill-downloaded/metriccanvas-local-authoring.tar.gz"
+      - name: 校验实际下载归档、来源与仓外能力（Layer 3）
         run: python tools/scripts/mc-content-pack.py verify --archive "${{ runner.temp }}/mc-downloaded/mc-content.tar.gz"
       - name: 安装到独立版本目录
         run: python tools/scripts/mc-content-pack.py install --archive "${{ runner.temp }}/mc-downloaded/mc-content.tar.gz" --destination "${{ runner.temp }}/MC 中文 version"
+      - name: 从已校验归档展开本地 MC 目录供分发回归测试使用
+        run: python -B -c "import tarfile; tarfile.open(r'${{ runner.temp }}/mc-downloaded/mc-content.tar.gz', 'r:gz').extractall('metriccanvas-authoring', filter='data')"
       - name: 回归跨平台编码、缓存和错误诊断
         run: python -B -m unittest discover -s metriccanvas-authoring/test-harness/tests -p test_mc_distribution.py
 
@@ -146,6 +164,8 @@ jobs:
           cache-dependency-path: metriccanvas-authoring/tool/requirements.lock
       - name: 准备 MC 构建侧锁定环境
         run: python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock
+      - name: 物化契约与知识镜像供 Relay 四项构建消费
+        run: pnpm authoring:materialize
       - name: 构建共享产品包
         run: pnpm build:packages
       - name: 从实际产品真源生成四项
