@@ -1,0 +1,561 @@
+import {
+  createSourceCandidateSession,
+  inheritFinalizationCache,
+} from '@metriccanvas/data-execution/runtime';
+import type { Page } from '@metriccanvas/page';
+import {
+  collectFilterTextValueReferences,
+  type DimensionFilterDeclaration,
+  derivePageCapabilities,
+  type NumberRangeValue,
+  resolveParamTextValues,
+  type TimeRangeValue,
+} from '@metriccanvas/page/internal';
+import type {
+  createDimensionValuesLoader,
+  DisplayInputs,
+  DisplaySnapshot,
+  ExecutionBootstrap,
+  PageParamValues,
+  PageSnapshotStream,
+  RuntimeDataGateway,
+} from '../../../runtime/src';
+import { invalidateAiSummaryPage } from '../ai-summary/runtime/session';
+import {
+  type AuthRequiredEvent,
+  createAuthRequiredGateway,
+  notifyAuthRequired,
+} from '../auth-required';
+import type { PendingPeriodChoice } from '../filters/pending-period-mode';
+import { createRetainedScreenData } from '../retained-screen-data';
+import { warnRuntimeFallback } from '../runtime-errors';
+import { selectedSectionGroup, visibleSections } from '../section-navigation';
+import { createTableController } from '../table/controller';
+import type { AiSummaryConfig, RuntimeNavigation, RuntimeViewEvent } from '../types';
+import {
+  type CandidateTimeContext,
+  type FilterCandidateContext,
+  sourceFilterCandidates,
+  sourceFilterPagination,
+} from './filter-candidates';
+import {
+  writeBooleanFilter,
+  writeDimensionFilter,
+  writeNumberRangeFilter,
+  writeSearchFilter,
+  writeTimePointFilter,
+  writeTimeRangeFilter,
+} from './filter-writers';
+import type { IocNavigationController } from './ioc-navigation-controller';
+import {
+  initialLifecycleSnapshot,
+  type ParseDocumentOutcome,
+  parseAndValidateDocument,
+} from './page-document-init';
+import {
+  activateSessionFilterState,
+  attachOrchestratorAndLoaders,
+  loadOneDimensionCandidates,
+  prepareSessionFilters,
+  type SessionBindingHost,
+  type SessionRunContext,
+} from './session-runtime-binding';
+import {
+  inlineGateway,
+  type PresentationResult,
+  type RuntimeFilterState,
+  type SessionInput,
+  type SurfaceLifecycleSnapshot,
+} from './types';
+import type { UrlParamSyncController } from './url-param-sync';
+
+export {
+  collectPendingInitialFilters,
+  computePeriodFactKey,
+  localFilterInitializationIssue,
+  parseAndValidateDocument,
+  seedPendingInitialFilters,
+  singleOptionSelected,
+  visibleValidationErrors,
+} from './page-document-init';
+
+export interface PageLifecycleDeps {
+  getDisplaySnapshot: () => DisplaySnapshot | undefined;
+  getFilterEditingReadOnly: () => boolean | undefined;
+  getAiSummary: () => AiSummaryConfig | undefined;
+  getOnAuthRequired: () => ((event: AuthRequiredEvent) => void) | undefined;
+  getOnEvent: () => ((event: RuntimeViewEvent) => void) | undefined;
+  getPresentation: () => PresentationResult | null;
+  urlSync: UrlParamSyncController;
+  iocNav: IocNavigationController;
+  closeDetail: (restoreFocus?: boolean) => void;
+  resetExports: () => void;
+  cancelBlockedExports: (page: Page) => void;
+  clearSummaryCapture: () => void;
+  onChange: (
+    snapshot: SurfaceLifecycleSnapshot,
+    patch: Partial<SurfaceLifecycleSnapshot>,
+  ) => void;
+}
+
+export class PageLifecycleController {
+  readonly retainedScreenData = createRetainedScreenData();
+  private state: SurfaceLifecycleSnapshot = initialLifecycleSnapshot();
+  private declarationPage: Page | undefined;
+  private activeGateway: RuntimeDataGateway = inlineGateway;
+  private candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined;
+  private filterState: RuntimeFilterState | null = null;
+  private candidatesLoader: ReturnType<typeof createDimensionValuesLoader> | null = null;
+  private stream: PageSnapshotStream | null = null;
+  private tableController: ReturnType<typeof createTableController> | undefined;
+  private appliedInput: SessionInput | undefined;
+  private session = 0;
+  private disposers: Array<() => void> = [];
+  private authInvalidated = false;
+  private authNotified = false;
+  private authPageId = '';
+  private refreshPeriodFactsHandler: ((snapshot: DisplaySnapshot | undefined) => void) | undefined;
+
+  constructor(private readonly deps: PageLifecycleDeps) {}
+
+  get snapshot(): SurfaceLifecycleSnapshot { return this.state; }
+  get currentDeclarationPage(): Page | undefined { return this.declarationPage; }
+  get currentGateway(): RuntimeDataGateway { return this.activeGateway; }
+  get currentFilterState(): RuntimeFilterState | null { return this.filterState; }
+  get currentStream(): PageSnapshotStream | null { return this.stream; }
+  get currentTableController(): ReturnType<typeof createTableController> | undefined { return this.tableController; }
+  get currentAppliedInput(): SessionInput | undefined { return this.appliedInput; }
+  get currentSession(): number { return this.session; }
+
+  private publish(patch: Partial<SurfaceLifecycleSnapshot>): void {
+    this.state = { ...this.state, ...patch };
+    this.deps.onChange(this.state, patch);
+  }
+
+  private createBindingHost(): SessionBindingHost {
+    return {
+      retainedScreenData: this.retainedScreenData,
+      urlSync: this.deps.urlSync,
+      iocNav: this.deps.iocNav,
+      getState: () => this.state,
+      publish: (patch) => this.publish(patch),
+      addDisposer: (fn) => this.disposers.push(fn),
+      isSessionCurrent: (mySession) => this.session === mySession,
+      isAuthInvalidated: () => this.authInvalidated,
+      getDisplaySnapshot: this.deps.getDisplaySnapshot,
+      getFilterEditingReadOnly: this.deps.getFilterEditingReadOnly,
+      getActiveGateway: () => this.activeGateway,
+      getCandidateSession: () => this.candidateSession,
+      getStream: () => this.stream,
+      setStream: (stream) => { this.stream = stream; },
+      setFilterState: (state) => { this.filterState = state; },
+      getCandidatesLoader: () => this.candidatesLoader,
+      setCandidatesLoader: (loader) => { this.candidatesLoader = loader; },
+      setRefreshPeriodFactsHandler: (handler) => { this.refreshPeriodFactsHandler = handler; },
+      createSessionTableController: (loaded) => this.createSessionTableController(loaded),
+      getTableController: () => this.tableController,
+      syncTableState: this.syncTableState,
+      filterCandidateContext: this.filterCandidateContext,
+      closeDetail: this.deps.closeDetail,
+      cancelBlockedExports: this.deps.cancelBlockedExports,
+    };
+  }
+
+  candidateTimeContext = (): CandidateTimeContext => ({
+    displayInputs: this.deps.getDisplaySnapshot(),
+    filterRevision: this.state.filterRevision,
+    now: this.state.candidateClock,
+  });
+
+  filterCandidateContext = (): FilterCandidateContext => ({
+    ...this.candidateTimeContext(),
+    page: this.state.pageState.phase === 'ready' ? this.state.pageState.page : undefined,
+  });
+
+  sourceFilterCandidatesFor = (declaration: DimensionFilterDeclaration) =>
+    sourceFilterCandidates(
+      declaration,
+      this.state.declarations,
+      this.state.filterValues,
+      this.state.dimensionCandidates,
+      this.filterCandidateContext(),
+    );
+
+  sourceFilterPaginationFor = (declaration: DimensionFilterDeclaration) =>
+    sourceFilterPagination({
+      declaration,
+      declarations: this.state.declarations,
+      filterValues: this.state.filterValues,
+      candidateContext: this.filterCandidateContext(),
+      activeGateway: this.activeGateway,
+      initializing: this.state.initializing,
+      preparingFilters: this.state.preparingFilters,
+      session: this.session,
+      declarationPage: this.declarationPage,
+      initialSearch: this.appliedInput?.initialSearch,
+    });
+
+  applySessionInput(
+    next: SessionInput,
+    adapter: RuntimeNavigation | undefined,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
+  ): void {
+    // URL feedback can arrive before the destination document. Keep the source session live.
+    if (this.deps.iocNav.shouldIgnoreSessionFeedback(this.appliedInput, next)) return;
+    if (this.appliedInput) this.dispose();
+    this.appliedInput = next;
+    void this.run(
+      next.document,
+      next.dataGateway,
+      next.initialSearch,
+      adapter,
+      emit,
+      next.pageRevisionId,
+      next.execution,
+    );
+  }
+
+  dispose(): void {
+    this.deps.closeDetail(false);
+    this.publish({ fetchMetricDefinitions: undefined });
+    this.deps.resetExports();
+    this.tableController?.dispose();
+    this.tableController = undefined;
+    this.session += 1;
+    for (const fn of this.disposers) fn();
+    this.disposers = [];
+    this.filterState = null;
+    this.stream = null;
+    this.deps.iocNav.clearPendingOffice();
+    this.deps.urlSync.resetSessionSearch();
+  }
+
+  receiveAuthRequired = (event: AuthRequiredEvent): void => {
+    if (this.authInvalidated) return;
+    const callback = this.deps.getOnAuthRequired();
+    if (callback) {
+      this.authInvalidated = true;
+      this.dispose();
+      this.clearAuthData();
+      this.publish({ pageState: { phase: 'auth-required' } });
+    }
+    if (!this.authNotified) {
+      this.authNotified = true;
+      notifyAuthRequired(this.deps.getOnEvent(), event);
+    }
+    if (callback) notifyAuthRequired(callback, event);
+  };
+
+  private clearAuthData(): void {
+    invalidateAiSummaryPage(this.deps.getAiSummary(), this.authPageId);
+    this.retainedScreenData.clear();
+    this.deps.clearSummaryCapture();
+    this.declarationPage = undefined;
+    this.activeGateway = inlineGateway;
+    this.deps.urlSync.clearTargetInputs();
+    this.publish({
+      snapshots: new Map(),
+      dimensionCandidates: new Map(),
+      filterValues: new Map(),
+      pageParams: new Map(),
+      tableViews: {},
+      appliedTableHeaderFilters: {},
+      tablePageSizes: {},
+      sourceSnapshot: undefined,
+      declarations: [],
+      blockedFilters: [],
+      confirmationFilters: [],
+      tabSelections: {},
+      initialTabs: new Map(),
+    });
+  }
+
+  clearDisplaySnapshot(): void {
+    this.retainedScreenData.clear();
+    this.publish({ sourceSnapshot: undefined });
+    this.refreshPeriodFactsHandler?.(undefined);
+  }
+
+  subscribeDisplayInputs(source: DisplayInputs | undefined): () => void {
+    if (!source) {
+      this.clearDisplaySnapshot();
+      return () => {};
+    }
+    let stopped = false;
+    const update = (snapshot: DisplaySnapshot) => {
+      if (stopped || this.authInvalidated) return;
+      if (!snapshot || typeof snapshot.permissionRevision !== 'string' || !snapshot.permissionRevision) {
+        this.clearDisplaySnapshot();
+        return;
+      }
+      this.publish({ sourceSnapshot: snapshot });
+      this.refreshPeriodFactsHandler?.(snapshot);
+    };
+    let unsubscribe = () => {};
+    try {
+      unsubscribe = source.subscribe(update);
+      update(source.getSnapshot());
+    } catch (cause) {
+      warnRuntimeFallback('DISPLAY_INPUTS', '订阅展示上下文快照失败', cause);
+      this.clearDisplaySnapshot();
+    }
+    return () => {
+      stopped = true;
+      unsubscribe();
+    };
+  }
+
+  syncPresentation(page: Page): void {
+    this.stream?.syncPresentation?.();
+    this.syncTableState(page);
+  }
+
+  syncTableState = (loaded: Page): void => {
+    if (!this.tableController) return;
+    const captured = this.tableController.captureTables(loaded.sections);
+    this.publish({
+      tableViews: captured.views,
+      appliedTableHeaderFilters: captured.headers,
+      tablePageSizes: captured.pageSizes,
+      tableRevision: this.state.tableRevision + 1,
+    });
+  };
+
+  reconcileSelectedGroup(presentation: PresentationResult | null): void {
+    if (this.state.pageState.phase !== 'ready' || !this.state.pageState.page.sectionGroups) return;
+    const groups = this.state.pageState.page.sectionGroups.filter(
+      (group) => presentation?.groups.get(group.id)?.eligible !== false,
+    );
+    const next = selectedSectionGroup(
+      { ...this.state.pageState.page, sectionGroups: groups },
+      this.state.selectedGroup,
+    );
+    if (next !== this.state.selectedGroup) this.publish({ selectedGroup: next });
+  }
+
+  selectGroup = (groupId: string | undefined): void => {
+    if (this.state.selectedGroup !== groupId) this.publish({ selectedGroup: groupId });
+  };
+
+  selectTab = (componentId: string, tabId: string): void => {
+    if (this.state.tabSelections[componentId] === tabId) return;
+    const next = { ...this.state.tabSelections, [componentId]: tabId };
+    this.publish({ tabSelections: next });
+    this.stream?.setActiveTabs(next);
+    this.deps.urlSync.syncTabSearch(next);
+  };
+
+  selectTabFromMetric = (sourceId: string, componentId: string, tabId: string): void => {
+    const presentation = this.deps.getPresentation();
+    if (
+      this.state.initializing ||
+      this.state.pageState.phase !== 'ready' ||
+      !presentation?.component(sourceId).enabled ||
+      !presentation.component(componentId).enabled
+    ) {
+      return;
+    }
+    const sections = this.activePageSections(this.state.pageState.page, presentation.sections, presentation);
+    const target = sections
+      .flatMap((section) => section.components)
+      .find((component) => component.id === componentId);
+    if (target?.type === 'tabContainer' && target.props.tabs.some((tab) => tab.id === tabId)) {
+      this.selectTab(componentId, tabId);
+    }
+  };
+
+  activePageSections(page: Page, sections: Page['sections'], presentation: PresentationResult | null) {
+    const sectionGroups = page.sectionGroups?.filter(
+      (group) => presentation?.groups.get(group.id)?.eligible !== false,
+    );
+    return visibleSections({ ...page, sections, sectionGroups }, this.state.selectedGroup);
+  }
+
+  async run(
+    raw: unknown,
+    gatewayOverride: RuntimeDataGateway | undefined,
+    search: string,
+    navigationAdapter: RuntimeNavigation | undefined,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
+    revisionId: string | undefined,
+    bootstrap: ExecutionBootstrap | undefined,
+  ): Promise<void> {
+    if (this.authInvalidated) return;
+    const mySession = this.resetForNewSession();
+    // 保持异步初始化接缝，避免外层 effect 把初始化中的状态读取纳入依赖。
+    await Promise.resolve();
+    if (this.session !== mySession || this.authInvalidated) return;
+    this.publish({ candidateClock: new Date() });
+
+    const parsed = parseAndValidateDocument(raw, search, gatewayOverride, bootstrap);
+    if (!parsed.ok) {
+      this.publishParseFailure(parsed, emit);
+      return;
+    }
+    const { loaded, paramDeclarations, params, initialTabs, tabSelections, selectedGroup } = parsed;
+    this.publish({ pageParams: params.values, initialTabs, tabSelections, selectedGroup });
+    this.deps.urlSync.bindSession(loaded, search, navigationAdapter, emit, () => this.state.tabSelections);
+
+    const { nextCandidateSession, finalizationController, capabilities, textBindings } =
+      this.setupSessionGateways(raw, loaded, params, gatewayOverride, revisionId);
+    const host = this.createBindingHost();
+    const ctx: SessionRunContext = {
+      loaded,
+      capabilities,
+      textBindings,
+      nextCandidateSession,
+      signal: finalizationController.signal,
+      search,
+      navigationAdapter,
+      emit,
+      revisionId,
+      bootstrap,
+      mySession,
+    };
+    const prepared = await prepareSessionFilters(host, ctx, paramDeclarations);
+    if (!prepared) return;
+    const filterState = activateSessionFilterState(host, loaded, prepared, emit);
+    if (!filterState) return;
+    attachOrchestratorAndLoaders(host, ctx, filterState, prepared);
+  }
+
+  private resetForNewSession(): number {
+    this.deps.resetExports();
+    this.tableController?.dispose();
+    this.tableController = undefined;
+    const mySession = ++this.session;
+    this.deps.urlSync.setNavigationMessage('');
+    this.deps.iocNav.setRegionURLIssue('');
+    this.deps.closeDetail(false);
+    this.publish({
+      filterRevision: 0,
+      initializing: true,
+      pageState: { phase: 'loading' },
+      snapshots: new Map(),
+      filterValues: new Map(),
+      resolvedFinalizationDates: undefined,
+      initialPeriodModes: new Map(),
+      chosenPendingPeriods: new Map(),
+      dimensionCandidates: new Map(),
+      tableViews: {},
+      selectedGroup: undefined,
+      tablePageSizes: {},
+      appliedTableHeaderFilters: {},
+    });
+    return mySession;
+  }
+
+  private publishParseFailure(
+    outcome: Extract<ParseDocumentOutcome, { ok: false }>,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
+  ): void {
+    if (outcome.phase === 'version-error') {
+      this.publish({ pageState: { phase: 'version-error', error: outcome.error } });
+      emit?.(outcome.error);
+      return;
+    }
+    if (outcome.phase === 'configuration-error') {
+      this.publish({ pageState: { phase: 'configuration-error', error: outcome.error } });
+      emit?.({ type: 'configuration-error', ...outcome.error });
+      return;
+    }
+    this.publish({ pageState: { phase: 'invalid', errors: outcome.visibleErrors } });
+    emit?.({ type: 'invalid', errors: outcome.rawErrors });
+  }
+
+  private setupSessionGateways(
+    raw: unknown,
+    loaded: Page,
+    params: { values: PageParamValues; missing: string[] },
+    gatewayOverride: RuntimeDataGateway | undefined,
+    revisionId: string | undefined,
+  ) {
+    this.authPageId = loaded.id;
+    const authGateway = createAuthRequiredGateway(gatewayOverride ?? inlineGateway, this.receiveAuthRequired);
+    this.disposers.push(() => authGateway.dispose());
+    const nextCandidateSession = createSourceCandidateSession(loaded, authGateway.gateway, {
+      displayInputs: () => this.deps.getDisplaySnapshot(),
+      filterRevision: () => this.state.filterRevision,
+      clock: () => this.state.candidateClock,
+    });
+    inheritFinalizationCache(nextCandidateSession.gateway, authGateway.gateway);
+    this.candidateSession = nextCandidateSession;
+    this.activeGateway = nextCandidateSession.gateway;
+    this.disposers.push(() => {
+      nextCandidateSession.dispose();
+      if (this.candidateSession === nextCandidateSession) this.candidateSession = undefined;
+    });
+    const finalizationController = new AbortController();
+    this.disposers.push(() => finalizationController.abort());
+    this.retainedScreenData.select(loaded, gatewayOverride, revisionId);
+    this.declarationPage = loaded;
+    const capabilities = derivePageCapabilities(loaded);
+    const textBindings = collectFilterTextValueReferences(
+      resolveParamTextValues(raw, { values: params.values, missingParams: new Set(params.missing) }),
+    );
+    this.publish({
+      fetchMetricDefinitions: this.activeGateway.fetchMetricDefinitions,
+      declarations: loaded.filters ?? [],
+    });
+    return { nextCandidateSession, finalizationController, capabilities, textBindings };
+  }
+
+  private createSessionTableController(loaded: Page): void {
+    this.tableController = createTableController(
+      loaded,
+      () => this.stream,
+      () => this.syncTableState(loaded),
+      () => this.state.filterValues,
+      this.candidateTimeContext,
+      () => ({
+        gateway: this.activeGateway,
+        filters: this.state.filterValues,
+        params: this.state.pageParams,
+        blocked: this.state.initializing
+          ? this.state.declarations.map((filter) => filter.id)
+          : this.state.blockedFilters,
+        displaySnapshot: this.deps.getDisplaySnapshot(),
+        filterRevision: this.state.filterRevision,
+      }),
+    );
+  }
+
+  retryCandidates = (id: string): void => {
+    const declaration = this.state.declarations.find((item) => item.id === id);
+    if (this.candidatesLoader && declaration?.type === 'dimension') {
+      loadOneDimensionCandidates(
+        this.createBindingHost(),
+        this.candidatesLoader,
+        declaration,
+        this.state.filterValues,
+        true,
+      );
+    }
+  };
+
+  choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
+    if (this.state.resolvedFinalizationDates || !this.filterState) return;
+    this.publish({
+      chosenPendingPeriods: new Map(this.state.chosenPendingPeriods).set(filterId, choice),
+    });
+    this.filterState.preparing(filterId, true);
+  };
+
+  writeDimension = (declaration: DimensionFilterDeclaration, values: string[], level?: string): void =>
+    writeDimensionFilter(this.state.pageState, this.filterState, declaration, values, level);
+
+  writeTimeRange = (filterId: string, range: TimeRangeValue | null): void =>
+    writeTimeRangeFilter(this.state.pageState, this.state.declarations, this.filterState, filterId, range);
+
+  writeTimePoint = (filterId: string, granularity: 'month' | 'date', value: string | null): void =>
+    writeTimePointFilter(this.state.pageState, this.state.declarations, this.filterState, filterId, granularity, value);
+
+  writeBoolean = (filterId: string, checked: boolean): void =>
+    writeBooleanFilter(this.state.pageState, this.state.declarations, this.deps.getPresentation(), this.filterState, filterId, checked);
+
+  writeNumberRange = (filterId: string, range: NumberRangeValue | null): void =>
+    writeNumberRangeFilter(this.state.pageState, this.filterState, filterId, range);
+
+  writeSearch = (filterId: string, query: string): void =>
+    writeSearchFilter(this.state.pageState, this.filterState, filterId, query);
+}

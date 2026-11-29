@@ -1,0 +1,176 @@
+import type { Page } from '@metriccanvas/page';
+import { derivePageCapabilities, type ReportHeaderProps } from '@metriccanvas/page/internal';
+import { describe, expect, it, vi } from 'vitest';
+import { ExportViewError, type PageSnapshotStream } from '../../runtime/src';
+import {
+  PAGE_EXPORT_TASK,
+  type SurfaceExportAdapters,
+  SurfaceExportController,
+} from '../src/surface/export-controller';
+import { inlineGateway, type PageState, type SurfaceExportSnapshot } from '../src/surface/types';
+
+function makePage(): Page {
+  return {
+    schemaVersion: '6.113',
+    id: 'report-1',
+    meta: { title: '月度经营报告' },
+    dataSources: {
+      main: {
+        fields: { v: { type: 'number', role: 'measure', nullable: false } },
+        source: { type: 'inline', rows: [{ v: 1 }] },
+      },
+    },
+    sections: [],
+  } as Page;
+}
+
+function createHarness(options: {
+  pageState?: PageState;
+  blockedFilters?: string[];
+  adapters?: SurfaceExportAdapters;
+} = {}) {
+  const page = makePage();
+  let snapshot: SurfaceExportSnapshot = {
+    tableExportStates: {},
+    reportExportMessage: '',
+    reportExportError: undefined,
+    reportExportActive: undefined,
+  };
+  const fakeStream = {
+    captureComputeYear: () => 2026,
+    captureViews: () => new Map(),
+    captureQueries: () => new Map(),
+    getSourceProgram: () => ({ preparing: () => false }),
+  } as unknown as PageSnapshotStream;
+  const fakeRoot = { ownerDocument: {} as Document } as unknown as HTMLElement;
+  const pageState: PageState = options.pageState ?? {
+    phase: 'ready',
+    page,
+    capabilities: derivePageCapabilities(page),
+  };
+  const controller = new SurfaceExportController({
+    getPageState: () => pageState,
+    getDeclarationPage: () => page,
+    getDeclarations: () => [],
+    getInitializing: () => false,
+    getHostCanExport: () => true,
+    getExportHandler: () => undefined,
+    getStream: () => fakeStream,
+    getSurfaceRoot: () => fakeRoot,
+    getActiveGateway: () => inlineGateway,
+    getDisplaySnapshot: () => undefined,
+    getFilterRevision: () => 1,
+    getFilterValues: () => new Map(),
+    getPageParams: () => new Map(),
+    getSnapshots: () => new Map(),
+    getBlockedFilters: () => options.blockedFilters ?? [],
+    getTableViews: () => ({}),
+    getAppliedTableHeaderFilters: () => ({}),
+    getTableController: () => undefined,
+    getRegionMap: () => undefined,
+    getLiveViewports: () => new Map(),
+    getSummaryCapture: () => new Map(),
+    sourceFilterCandidates: () => ({ status: 'empty' }),
+    currentRegionMapSelection: () => undefined,
+    actionAllowed: () => true,
+    onChange: (next) => {
+      snapshot = next;
+    },
+    adapters: options.adapters,
+  });
+  return { controller, getSnapshot: () => snapshot, fakeRoot };
+}
+
+describe('surface/export-controller', () => {
+  it('orchestrates PDF export with progress messages and clears message when done', async () => {
+    const messages: string[] = [];
+    const pdfCalls: Array<{ filename: string; scale: number }> = [];
+    const h = createHarness({
+      adapters: {
+        withReportView: async (_input, consume) => {
+          const ctrl = new AbortController();
+          return consume({ target: {} as HTMLElement, signal: ctrl.signal });
+        },
+        downloadReportPdf: async (_target, _signal, filename, onProgress, scale) => {
+          pdfCalls.push({ filename: filename ?? '', scale: scale ?? 2 });
+          onProgress?.(1, 3);
+          messages.push(h.getSnapshot().reportExportMessage);
+          onProgress?.(3, 3);
+          messages.push(h.getSnapshot().reportExportMessage);
+          return { pageCount: 3 };
+        },
+      },
+    });
+    const ctx = h.controller.createContext(h.getSnapshot);
+    const props: ReportHeaderProps = { title: '月度报告' };
+    await ctx.download(props, { format: 'pdf', scale: 2 });
+
+    expect(pdfCalls).toEqual([{ filename: '月度报告.pdf', scale: 2 }]);
+    expect(messages).toEqual(['正在生成 PDF（1/3 页）…', '正在生成 PDF（3/3 页）…']);
+    expect(ctx.busy).toBe(false);
+    expect(ctx.message).toBe('');
+    expect(ctx.error).toBeUndefined();
+  });
+
+  it('orchestrates PNG export and triggers blob download', async () => {
+    const downloadBlob = vi.fn();
+    const blob = new Blob(['png']);
+    const h = createHarness({
+      adapters: {
+        withReportView: async (_input, consume) => {
+          const ctrl = new AbortController();
+          return consume({ target: {} as HTMLElement, signal: ctrl.signal });
+        },
+        generateReportPng: async (_target, _signal, _scale, onProgress) => {
+          onProgress?.(1, 2);
+          return { blob, width: 100, height: 100, parts: 1 };
+        },
+        downloadReportBlob: downloadBlob,
+      },
+    });
+    await h.controller.downloadReport({ title: '周报' }, { format: 'png', filename: 'custom' });
+    expect(downloadBlob).toHaveBeenCalledWith(h.fakeRoot.ownerDocument, blob, 'custom.png');
+    expect(h.getSnapshot().reportExportError).toBeUndefined();
+  });
+
+  it('surfaces unexpected export failures while keeping EXPORT_CANCELLED silent', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const failing = createHarness({
+        adapters: {
+          withReportView: async () => {
+            throw new Error('渲染超时');
+          },
+        },
+      });
+      await failing.controller.downloadReport({ title: '报告' }, { format: 'pdf' });
+      expect(failing.getSnapshot().reportExportError).toBe('渲染超时');
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+
+      const cancelled = createHarness({
+        adapters: {
+          withReportView: async () => {
+            throw new ExportViewError('EXPORT_CANCELLED', '导出已取消');
+          },
+        },
+      });
+      await cancelled.controller.downloadReport({ title: '报告' }, { format: 'pdf' });
+      expect(cancelled.getSnapshot().reportExportError).toBeUndefined();
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('rejects prepareReport with EXPORT_NOT_READY when page is not ready', async () => {
+    const h = createHarness({ pageState: { phase: 'loading' } });
+    await expect(h.controller.prepareReport(async () => 'ok')).rejects.toThrow('页面实例尚未就绪');
+  });
+
+  it('resets export state and bumps generation on reset()', () => {
+    const h = createHarness();
+    h.controller.reset();
+    expect(h.getSnapshot().tableExportStates[PAGE_EXPORT_TASK]).toBeUndefined();
+    expect(h.getSnapshot().reportExportMessage).toBe('');
+  });
+});

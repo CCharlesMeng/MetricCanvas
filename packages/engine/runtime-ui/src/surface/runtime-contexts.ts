@@ -1,0 +1,126 @@
+import { canonicalizeJson } from '@metriccanvas/page';
+import { chartOptionPaths } from '@metriccanvas/page/internal';
+import { setContext } from 'svelte';
+import { CHART_OPTION_PATHS, TABLE_EXPORT_ALLOWED } from '../../../widgets/src/internal';
+import { AI_SUMMARY_RUNTIME_CONTEXT, type AiSummaryRuntimeReader } from '../ai-summary';
+import {
+  SOURCE_FILTER_CONTEXT,
+  type SourceFilterReader,
+  sourceFilterSelection,
+} from '../dashboard/source-filter-context';
+import { SUMMARY_EXPORT_CAPTURE, type SummaryCapture } from '../export-render-state';
+import { preparationBlocksFilter } from '../preparation-blocked';
+import { PRESENTATION_CONTEXT } from '../presentation-context';
+import {
+  type MapViewport,
+  REGION_MAP_CONTEXT,
+  type RegionMapAdapter,
+  type RegionMapContext,
+} from '../region-map';
+import { REPORT_EXPORT_CONTEXT } from '../report-export-context';
+import { RETAINED_SCREEN_DATA, type RetainedScreenData } from '../retained-screen-data';
+import { TAB_SELECTION_CONTEXT, type TabSelectionContext } from '../tab-selection';
+import { TABLE_EXPORT_HANDLER, type TableExportHandler } from '../table/export/host';
+import type { SurfaceExportController } from './export-controller';
+import type { PageLifecycleController } from './page-lifecycle';
+import type {
+  PresentationResult,
+  SurfaceExportSnapshot,
+  SurfaceLifecycleSnapshot,
+  SurfaceRegionMapSelection,
+} from './types';
+
+export interface SurfaceContextWiring {
+  retainedScreenData: RetainedScreenData;
+  liveViewports: Map<string, () => MapViewport | undefined>;
+  summaryCapture: SummaryCapture;
+  lifecycle: PageLifecycleController;
+  exportController: SurfaceExportController;
+  getLifecycleState: () => SurfaceLifecycleSnapshot;
+  getExportState: () => SurfaceExportSnapshot;
+  getPresentation: () => PresentationResult | null;
+  getRegionMap: () => RegionMapAdapter | undefined;
+  getExportHandler: () => TableExportHandler | undefined;
+  getHostCanExport: () => boolean | undefined;
+  getDocument: () => unknown;
+  getPageRevisionId: () => string | undefined;
+  currentRegionMapSelection: () => SurfaceRegionMapSelection;
+}
+
+export function createSurfaceStores(): {
+  liveViewports: Map<string, () => MapViewport | undefined>;
+  summaryCapture: SummaryCapture;
+} {
+  return {
+    liveViewports: new Map<string, () => MapViewport | undefined>(),
+    summaryCapture: new Map(),
+  };
+}
+
+export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
+  setContext(RETAINED_SCREEN_DATA, wiring.retainedScreenData);
+
+  setContext<RegionMapContext>(REGION_MAP_CONTEXT, {
+    adapter: wiring.getRegionMap,
+    overrides: () => {
+      const pageState = wiring.getLifecycleState().pageState;
+      return pageState.phase === 'ready' ? pageState.page.mapOverrides : undefined;
+    },
+    capture(key, read) {
+      wiring.liveViewports.set(key, read);
+      return () => {
+        if (wiring.liveViewports.get(key) === read) wiring.liveViewports.delete(key);
+      };
+    },
+    selection: wiring.currentRegionMapSelection,
+  });
+
+  setContext<TabSelectionContext>(TAB_SELECTION_CONTEXT, {
+    selections: () => wiring.getLifecycleState().tabSelections,
+    select: wiring.lifecycle.selectTab,
+    selectFromMetric: wiring.lifecycle.selectTabFromMetric,
+  });
+
+  setContext(SUMMARY_EXPORT_CAPTURE, wiring.summaryCapture);
+  setContext(REPORT_EXPORT_CONTEXT, wiring.exportController.createContext(wiring.getExportState));
+
+  setContext(CHART_OPTION_PATHS, () => {
+    const pageState = wiring.getLifecycleState().pageState;
+    return pageState.phase === 'ready' ? chartOptionPaths(pageState.page) : new Map<string, string>();
+  });
+
+  setContext(TABLE_EXPORT_HANDLER, wiring.getExportHandler);
+  setContext(TABLE_EXPORT_ALLOWED, () => wiring.getHostCanExport() !== false);
+  setContext(PRESENTATION_CONTEXT, wiring.getPresentation);
+
+  setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
+    const state = wiring.getLifecycleState();
+    const declaration = state.declarations.find((filter) => filter.id === id);
+    if (declaration?.type !== 'dimension' || !declaration.candidates) return;
+    return {
+      declaration,
+      ...sourceFilterSelection(state.filterValues, id),
+      candidates: wiring.lifecycle.sourceFilterCandidatesFor(declaration),
+      pagination: wiring.lifecycle.sourceFilterPaginationFor(declaration),
+      confirmation: state.confirmationFilters.includes(id),
+      preparing: preparationBlocksFilter(declaration, state.declarations, state.preparingFilters),
+      onchange: (values, level) => wiring.lifecycle.writeDimension(declaration, values, level),
+      onretry: () => wiring.lifecycle.retryCandidates(id),
+    };
+  });
+
+  const summaryRuntime: AiSummaryRuntimeReader = () => {
+    const state = wiring.getLifecycleState();
+    if (state.pageState.phase !== 'ready' || state.initializing) return undefined;
+    const presentation = wiring.getPresentation();
+    return {
+      page: { ...state.pageState.page, sections: presentation?.sections ?? state.pageState.page.sections },
+      pageRevision: wiring.getPageRevisionId(),
+      documentKey: canonicalizeJson(wiring.getDocument()),
+      filters: state.filterValues,
+      queries: wiring.lifecycle.currentStream?.captureQueries() ?? new Map(),
+      tabs: state.tabSelections,
+    };
+  };
+  setContext(AI_SUMMARY_RUNTIME_CONTEXT, summaryRuntime);
+}
