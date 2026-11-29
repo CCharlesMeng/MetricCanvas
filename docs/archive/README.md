@@ -12,7 +12,7 @@
 | [`research-2026-08/`](./research-2026-08/README.md) | 2026-08 | 三份未被任何决策引用的早期调研 | 3 |
 | [`superpowers-specs/`](./superpowers-specs/README.md) | 2026-07 ~ 08 | 外部 skill 留下的四份设计稿，结论已进 ADR | 4 |
 | [`dataset-runtime/`](./dataset-runtime/README.md) | 2026-08 | 服务端计算数据集的规划与交接，ADR-0033 已挂起该方向 | 2 |
-| [`ioc-operation-map/`](./ioc-operation-map/README.md) | 2026-08 ~ 09 | IOC 作战地图：首个多页数据应用，产出 ADR-0045 ~ 0053 | 27 |
+| [`ioc-operation-map/`](./ioc-operation-map/README.md) | 2026-08 ~ 09 | IOC 作战地图：首个多页数据应用，产出 ADR-0045 ~ 0053 | 28 |
 | [`wayfinder-95/`](./wayfinder-95/README.md) | 2026-09 | #95 静态平台、四交付物发包、旧链退出，产出 ADR-0066 ~ 0077 | 23 |
 | [`java-page-assets/`](./java-page-assets/README.md) | 2026-09 | Java 页面资产从第一方自建转为消费集成应用接口 | 6 |
 | [`metriccanvas-agent-migration/`](./metriccanvas-agent-migration/README.md) | 2026-09 | 创作链从 TypeScript 迁往 Relay + Python Tool | 3 |
