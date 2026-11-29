@@ -1,7 +1,7 @@
 {
   "interfaceVersion": "1.0",
-  "contentVersion": "1-03f10534d77cfb78",
-  "contentSha256": "03f10534d77cfb786cd0a69815e379cb7b3c5624dbf14efa03d8731209e8420b",
+  "contentVersion": "1-5e639af3bb6741d0",
+  "contentSha256": "5e639af3bb6741d0188197b2a23299d727e02531e2a3c8f46c624908dc98b483",
   "files": [
     {
       "file": "authoring-contracts/authored/adapter-interface.md",
@@ -3093,7 +3093,7 @@
     },
     {
       "file": "product-contracts/manifest.json",
-      "sha256": "a80492485f5a6b60d1df2737e194baf1127a246789a53682702505e132fea6ca"
+      "sha256": "fb9d0adca5a8a59786e7d75b047e688dd7bf58905c434a38261d0eeb6fab8d43"
     },
     {
       "file": "product-contracts/page/component-catalog.json",
@@ -10597,7 +10597,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "5d820e86a409bcfe7efbed5f0ac4000a1f127aef6156fce53311e4a885fb946b"
+      "sha256": "e7c2a30e3ea704bfddb373b82381d75144c5aa9b1bde407339a26d55f505fc11"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -10637,7 +10637,7 @@
     },
     {
       "file": "runtime/contract-alignment.json",
-      "sha256": "14754fa3e7de77337c309043ea65c3e9273015d81bbb117a556383956238bf70"
+      "sha256": "ad9be409772c79b3a8ad2e0ec1522d89fefb884068a84f7baf2b257387f5d65e"
     },
     {
       "file": "runtime/coverage.json",
@@ -10685,7 +10685,7 @@
     },
     {
       "file": "runtime/source-identity.json",
-      "sha256": "46ed7da372845aa5421681db811ec125b296ece54bb367d232c87f43e02a9d1b"
+      "sha256": "fe80e9947e29a0cf5a26303a60219678e2ceb8dc97393c99f4a756403e8ed6f3"
     },
     {
       "file": "runtime/tool-behavior.md",
@@ -10705,7 +10705,7 @@
     },
     {
       "file": "scripts/inspect-page.mjs",
-      "sha256": "86d9b696af9dbcf1c46f9b06f2c62b03bfca1a17e3c42973464ffc81a2e979d3"
+      "sha256": "c654f9ab9f0086142cdfcfbfdaa03dc942031a80f20401ada82dc83c78f59930"
     },
     {
       "file": "scripts/inspect-page.mjs.LICENSES.md",
@@ -10749,7 +10749,7 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "732609732a0708e3e65421d0ca0fbf26912d2b27f52d8e1215a5b516822a781d"
+      "sha256": "16f173ddd9706fff38822411bbf0db2e7a084a7ab0a6864638ba5d8780856e7c"
     },
     {
       "file": "scripts/upgrade-page.mjs.LICENSES.md",
@@ -10795,7 +10795,7 @@
   "alignedWith": {
     "productContractVersion": "1.0.0-rc.4",
     "productManifest": "contract-snapshot/manifest.json",
-    "productManifestSha256": "a80492485f5a6b60d1df2737e194baf1127a246789a53682702505e132fea6ca",
+    "productManifestSha256": "fb9d0adca5a8a59786e7d75b047e688dd7bf58905c434a38261d0eeb6fab8d43",
     "authoringContractVersion": "0.3.1",
     "authoringManifest": "contracts/manifest.json",
     "authoringManifestSha256": "566d1037d2e067f40234427d3b8a7df9099819380ca668b4b635b507fedaacec",
