@@ -79,14 +79,19 @@ flowchart TB
 | `pnpm architecture:check` | 零新增循环依赖与跨层依赖：`page` 仅自依赖；`data-execution` 仅依赖 `page`；`runtime` 仅依赖 `data-execution`/`page`；`widgets` 不得引入 `runtime`/`runtime-ui`；四个纯逻辑层禁止引入 Svelte/ECharts/导出编码依赖 | [architecture-ratchet.md](docs/agents/architecture-ratchet.md) |
 | `pnpm complexity:check` | TS/JS/Svelte 与 Python 各自平均 `CC < 5`；新增函数 `selfCC ≤ 15`；生产/工具嵌套闭包 `subtreeCC ≤ 45`；TS/JS/Svelte 生产文件 `≤ 600` 行；存量台账只降不升 | [code-complexity.md](docs/agents/code-complexity.md) |
 | `pnpm hygiene:check` | 全部跟踪文件（加 `--staged` 查暂存区 blob）单文件 `≤ 1,000,000` 字节；`docs/evidence/` 除 `README.md` 外禁止入仓 | [AGENTS.md](AGENTS.md#提交内容与文件体积必选) |
+| `pnpm docs:check` | 扫描现行文档中 `CONTEXT.md` `_Avoid_` 禁用旧称与 `version-bounds.ts` 当前协议版本号漂移 | `tools/scripts/check-docs-consistency.mjs` |
+| `pnpm authoring:materialize` | 一键幂等物化 4 份已从 Git 解绑的生成镜像（`contract-snapshot/`、`mc-content/`、`page-builder/references/page-metadata/`、`contracts/metriccanvas/page/{reference,conformance}/`），并以轻量指纹锁 `contracts/authoring-mirrors.lock.json` 校验零漂移 | [local-authoring-skill-maintenance.md](docs/agents/local-authoring-skill-maintenance.md) |
 | `pnpm lint` | Biome 静态代码检查（配合 `pnpm format:check` 核对变更格式） | `biome.json` |
 | `pnpm packages:check` | 校验真实 tarball 导出入口、`.d.ts` 类型声明与组件闭合；Embed 另受单 JS 文件 `≤ 1,000,000` 字节门禁约束 | [embed-distribution.md](docs/agents/embed-distribution.md) |
 
-关键跨包不变式：
+### 维护期六条架构不变量（Invariants）
 
-1. **单一协议版本真源**：`schemaVersion` 当前作者版本、可读范围与能力下限只在 `packages/page/src/version.ts` 定义，不在文档或下游包重复硬编码。
-2. **纯渲染隔离**：`packages/engine/widgets` 只消费数据快照与 props，不得发起网络请求或直接读写 `runtime` 全局状态。
-3. **派生契约单向生成**：`contracts/` 与 `metriccanvas-authoring/` 内的参考文档、知识模型与校验器必须由 `pnpm authoring:contracts` 从真源派生，禁止手改生成副本。
+1. **规范态内核（Canonical-Only Core）**：所有历史字段与版本号特例（`layoutForm`、`dashboardToolbar`、根 `iocHeader`、`back: 'auto'`、`tab.component` 等）只在入口反腐败层 `packages/page/src/normalize/compatibility.ts` 一次性归一化；统一运行时与纯渲染组件内禁止版本号分支与特定业务文案硬编码（IOC 区域策略集中于 `ioc-region-policy.ts`）。
+2. **单一校验与版本真源（Single SSOT）**：页面协议版本真源只在 `packages/page/src/version-bounds.ts` / `version.ts` 定义；语义校验只在 `@metriccanvas/page` 维护一份，Python 创作侧通过 Node 22+ 桥接 100% 复用（环境缺失显式报 `VALIDATOR_ENVIRONMENT_ERROR`）。
+3. **双视图 Schema（Compat Read vs Strict Authoring）**：运行期读取保持兼容（`contracts/metriccanvas/page/schema.json`）；面向 AI 与文档的纯净规范态视图（`contracts/metriccanvas/page/schema.authoring.json`，由 `packages/page/src/schema-canonical.ts` 同源派生）仅暴露单一当前版本并自动剥离所有 `.meta({ deprecated: true })` 字段。
+4. **深模块与显式边界（Deep Modules & Zero Bypass）**：禁止跨包或跨子目录绕过显式入口（`internal.ts`）深路径直连私有源码；对外公开包（`embed`、`engine`）不得重新导出 `@metriccanvas/page/internal`；`packages/engine/widgets` 保持纯渲染隔离，不发起查询也不读全局筛选状态。
+5. **声明式扩展与编译期穷尽（OCP）**：组件校验注册表、版本能力探测、一致性向量按领域/组件内聚组织；`ComponentRenderer.svelte` 与 `widget-host-state.ts` 采用三层 `Record<Component['type'], ...>` 编译期穷尽派发（漏接即 `pnpm check` 报错），纯渲染子组件统一声明 `<svelte:options css="injected" />` 严守 Embed Shadow DOM。
+6. **轻指令、重护栏（Harness-First AI-Native）**：凡能由 Biome、TypeScript、`svelte-check`、`architecture:check`、`complexity:check`、`hygiene:check`、`docs:check` 与 CI 拦截的规则，不依赖自然语言提示词；新 clone 或新建 worktree 在运行依赖契约夹具的测试（如 `pnpm test:page`、`pnpm authoring:check`、`pnpm mc:content:check`）前先执行一次 `pnpm authoring:materialize`。
 
 ## 3. 维护者改动落点决策树
 
