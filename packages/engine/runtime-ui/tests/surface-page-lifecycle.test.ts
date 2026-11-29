@@ -1,0 +1,245 @@
+import { supportedVersions } from '@metriccanvas/page';
+import type { FilterDeclaration } from '@metriccanvas/page/internal';
+import { describe, expect, it, vi } from 'vitest';
+import type { DisplayInputs, DisplaySnapshot } from '../../runtime/src';
+import { IocNavigationController } from '../src/surface/ioc-navigation-controller';
+import {
+  collectPendingInitialFilters,
+  computePeriodFactKey,
+  localFilterInitializationIssue,
+  PageLifecycleController,
+  parseAndValidateDocument,
+  seedPendingInitialFilters,
+} from '../src/surface/page-lifecycle';
+import type { SurfaceLifecycleSnapshot, UrlSyncSnapshot } from '../src/surface/types';
+import { UrlParamSyncController } from '../src/surface/url-param-sync';
+import type { AuthRequiredEvent, RuntimeViewEvent } from '../src/types';
+
+function validInlineDocument() {
+  return {
+    schemaVersion: supportedVersions().at(-1)!,
+    id: 'lifecycle-demo',
+    layout: 'dashboard',
+    meta: { title: 'Lifecycle Demo' },
+    dataSources: {
+      sales: {
+        fields: {
+          amount: { type: 'number', role: 'measure', nullable: false, label: '金额' },
+        },
+        source: { type: 'inline', rows: [{ amount: 42 }] },
+      },
+    },
+    sections: [
+      {
+        id: 'sec-1',
+        components: [
+          {
+            id: 'tbl-1',
+            type: 'table',
+            layout: { span: 12 },
+            data: { main: 'sales' },
+            props: { title: '销售额', columns: [{ field: 'amount', title: '金额' }] },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function createLifecycleHarness(options: { onAuthRequired?: (e: AuthRequiredEvent) => void } = {}) {
+  const events: RuntimeViewEvent[] = [];
+  let lifecycleState!: SurfaceLifecycleSnapshot;
+  let navState: UrlSyncSnapshot = { navigationMessage: '', targetInputs: new Map() };
+  let displaySnapshot: DisplaySnapshot | undefined;
+  const closeDetail = vi.fn();
+  const resetExports = vi.fn();
+  const clearSummaryCapture = vi.fn();
+
+  const urlSync: UrlParamSyncController = new UrlParamSyncController({
+    getPageState: () => lifecycleState.pageState,
+    getDeclarationPage: () => lifecycle.currentDeclarationPage,
+    getDeclarations: () => lifecycleState.declarations,
+    getPreparingFilters: () => lifecycleState.preparingFilters,
+    getBlockedFilters: () => lifecycleState.blockedFilters,
+    getFilterValues: () => lifecycleState.filterValues,
+    getPageParams: () => lifecycleState.pageParams,
+    getCandidateClock: () => lifecycleState.candidateClock,
+    getFilterState: () => lifecycle.currentFilterState,
+    getInitialSearch: () => lifecycle.currentAppliedInput?.initialSearch ?? '',
+    getNavigation: () => undefined,
+    getEmit: () => (e) => events.push(e),
+    getSnapshot: () => navState,
+    setPendingOffice: (office) => iocNav.setPendingOffice(office),
+    onChange: (next) => {
+      navState = next;
+    },
+  });
+
+  const iocNav: IocNavigationController = new IocNavigationController({
+    getPageState: () => lifecycleState.pageState,
+    getInitializing: () => lifecycleState.initializing,
+    getDeclarations: () => lifecycleState.declarations,
+    getFilterValues: () => lifecycleState.filterValues,
+    getFilterEditingReadOnly: () => false,
+    getRegionMap: () => undefined,
+    getPresentation: () => null,
+    getEmit: () => (e) => events.push(e),
+    sourceFilterCandidates: () => ({ status: 'empty' }),
+    writeDimension: () => {},
+    targetResult: (target) => ({ ok: true, href: target.href }),
+    navigate: () => {},
+    textLink: (link) => ({ label: link.label, href: link.href, onclick: () => {} }),
+    setNavigationMessage: (msg) => urlSync.setNavigationMessage(msg),
+    onChange: () => {},
+  });
+
+  const lifecycle: PageLifecycleController = new PageLifecycleController({
+    getDisplaySnapshot: () => displaySnapshot ?? lifecycleState.sourceSnapshot,
+    getFilterEditingReadOnly: () => false,
+    getAiSummary: () => undefined,
+    getOnAuthRequired: () => options.onAuthRequired,
+    getOnEvent: () => (e) => events.push(e),
+    getPresentation: () => null,
+    urlSync,
+    iocNav,
+    closeDetail,
+    resetExports,
+    cancelBlockedExports: () => {},
+    clearSummaryCapture,
+    onChange: (next) => {
+      lifecycleState = next;
+    },
+  });
+  lifecycleState = lifecycle.snapshot;
+
+  return {
+    lifecycle,
+    events,
+    closeDetail,
+    resetExports,
+    clearSummaryCapture,
+    getState: () => lifecycleState,
+    setDisplaySnapshot: (next: DisplaySnapshot | undefined) => {
+      displaySnapshot = next;
+    },
+  };
+}
+
+describe('surface/page-lifecycle', () => {
+  it('validates documents and surfaces configuration/bootstrap/schema issues', () => {
+    const valid = parseAndValidateDocument(validInlineDocument(), '', undefined, undefined);
+    expect(valid.ok).toBe(true);
+
+    const mismatched = parseAndValidateDocument(validInlineDocument(), '', undefined, {
+      document: { id: 'other' },
+      params: new Map(),
+      filters: new Map(),
+      queries: new Map(),
+    } as never);
+    expect(mismatched).toMatchObject({ ok: false, phase: 'invalid' });
+
+    const badGateway = parseAndValidateDocument(
+      validInlineDocument(),
+      '',
+      { fetchData: 'not-a-fn' } as never,
+      undefined,
+    );
+    expect(badGateway).toMatchObject({
+      ok: false,
+      phase: 'configuration-error',
+      error: { code: 'DATA_GATEWAY_INVALID' },
+    });
+  });
+
+  it('enforces localFilterInitializationIssue in strict mode and drops invalid values in lenient mode', () => {
+    const options = new Map<string, readonly string[]>([['region', ['CN', 'US']]]);
+    const lenientValues = new Map([
+      ['region', { type: 'dimension' as const, dimension: 'region', values: ['INVALID'] }],
+    ]);
+    expect(localFilterInitializationIssue(options, lenientValues, undefined, false)).toBeUndefined();
+    expect(lenientValues.has('region')).toBe(false);
+
+    const strictValues = new Map([
+      ['region', { type: 'dimension' as const, dimension: 'region', values: ['INVALID'] }],
+    ]);
+    const issue = localFilterInitializationIssue(options, strictValues, undefined, true);
+    expect(issue).toMatchObject({ type: 'DATA_CONTEXT_ERROR', path: '/filters/region' });
+  });
+
+  it('computes period-fact keys and seeds pending initial time filters once', () => {
+    expect(computePeriodFactKey(undefined)).toBe(computePeriodFactKey({ permissionRevision: '1' } as DisplaySnapshot));
+    expect(
+      computePeriodFactKey({ permissionRevision: '1', timeZone: 'Asia/Shanghai' } as DisplaySnapshot),
+    ).not.toBe(
+      computePeriodFactKey({ permissionRevision: '1', timeZone: 'UTC' } as DisplaySnapshot),
+    );
+
+    const declarations = [
+      { id: 'tp', type: 'timePoint', granularity: 'month', label: '月', availability: { initial: 'latest' } },
+    ] as unknown as FilterDeclaration[];
+    const pending = collectPendingInitialFilters(declarations, new Map(), new Map());
+    expect([...pending]).toEqual(['tp']);
+
+    const seeded = seedPendingInitialFilters(
+      pending,
+      new Map(),
+      new Map([['tp', { type: 'timePoint', granularity: 'month', value: '2026-05' }]]),
+    );
+    expect(seeded.get('tp')).toEqual({ type: 'timePoint', granularity: 'month', value: '2026-05' });
+    expect(pending.size).toBe(0);
+  });
+
+  it('runs a full inline page lifecycle to ready and transitions to auth-required on auth failure', async () => {
+    const authEvents: AuthRequiredEvent[] = [];
+    const h = createLifecycleHarness({ onAuthRequired: (event) => authEvents.push(event) });
+
+    await h.lifecycle.run(
+      validInlineDocument(),
+      undefined,
+      '',
+      undefined,
+      (e) => h.events.push(e),
+      'rev-1',
+      undefined,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(h.getState().pageState.phase).toBe('ready');
+    expect(h.getState().initializing).toBe(false);
+    expect(h.events.some((event) => event.type === 'ready' && event.pageId === 'lifecycle-demo')).toBe(true);
+
+    const authEvent: AuthRequiredEvent = {
+      type: 'auth-required',
+      status: 401,
+    };
+    h.lifecycle.receiveAuthRequired(authEvent);
+    expect(h.getState().pageState).toEqual({ phase: 'auth-required' });
+    expect(authEvents).toEqual([authEvent]);
+    expect(h.clearSummaryCapture).toHaveBeenCalledTimes(1);
+
+    // Duplicate auth-required notifications are suppressed after invalidation.
+    h.lifecycle.receiveAuthRequired(authEvent);
+    expect(authEvents).toHaveLength(1);
+  });
+
+  it('subscribes to displayInputs and clears snapshot on invalid permissionRevision', () => {
+    const h = createLifecycleHarness();
+    let listener: ((snapshot: DisplaySnapshot) => void) | undefined;
+    const unsubscribe = vi.fn();
+    const source: DisplayInputs = {
+      getSnapshot: () => ({ permissionRevision: 'p1', timeZone: 'UTC', permissions: {}, values: {} }),
+      subscribe: (fn) => {
+        listener = fn;
+        return unsubscribe;
+      },
+    };
+    const stop = h.lifecycle.subscribeDisplayInputs(source);
+    expect(h.getState().sourceSnapshot?.permissionRevision).toBe('p1');
+
+    listener?.({ permissionRevision: '' } as DisplaySnapshot);
+    expect(h.getState().sourceSnapshot).toBeUndefined();
+
+    stop();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+});

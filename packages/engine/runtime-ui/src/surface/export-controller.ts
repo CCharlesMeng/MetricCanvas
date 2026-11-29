@@ -1,0 +1,375 @@
+import { supportsMembershipCandidates } from '@metriccanvas/data-execution/runtime';
+import type { Page } from '@metriccanvas/page';
+import {
+  conditionSourceIds,
+  type DimensionFilterDeclaration,
+  type FilterDeclaration,
+  flattenPageComponents,
+  nativeSourceFilterIds,
+  type PolicyNode,
+  projectFieldSelections,
+  type ReportHeaderProps,
+  type Row,
+  reportExportScale,
+  type TableComponent,
+  type TableHeaderFilters,
+} from '@metriccanvas/page/internal';
+import {
+  type DisplaySnapshot,
+  ExportViewError,
+  type FilterValues,
+  type PageDataSnapshots,
+  type PageParamValues,
+  type PageSnapshotStream,
+  type RuntimeDataGateway,
+} from '../../../runtime/src';
+import type { TableViewState } from '../../../widgets/src/internal';
+import { createExportController } from '../export-controller';
+import type { SummaryCapture } from '../export-render-state';
+import type { MapViewport, RegionMapAdapter } from '../region-map';
+import {
+  downloadReportBlob,
+  type ReportExportButton,
+  type ReportExportContext,
+  reportExportFilename,
+} from '../report-export-context';
+import { downloadReportPdf } from '../report-pdf-client';
+import { generateReportPng } from '../report-png-client';
+import type { withReportView } from '../report-view';
+import type { createTableController } from '../table/controller';
+import type { TableExportHandler } from '../table/export/host';
+import { exportVisibleTable } from '../table/export/task';
+import type { sourceFilterCandidates } from './filter-candidates';
+import type {
+  PageState,
+  SurfaceExportSnapshot,
+  SurfaceRegionMapSelection,
+} from './types';
+
+// ':' cannot occur in a component id; page tasks cannot collide with table exports.
+export const PAGE_EXPORT_TASK = 'page:export';
+
+export interface SurfaceExportAdapters {
+  withReportView?: typeof withReportView;
+  downloadReportPdf?: typeof downloadReportPdf;
+  generateReportPng?: typeof generateReportPng;
+  downloadReportBlob?: typeof downloadReportBlob;
+  exportVisibleTable?: typeof exportVisibleTable;
+}
+
+export interface SurfaceExportDeps {
+  getPageState: () => PageState;
+  getDeclarationPage: () => Page | undefined;
+  getDeclarations: () => readonly FilterDeclaration[];
+  getInitializing: () => boolean;
+  getHostCanExport: () => boolean | undefined;
+  getExportHandler: () => TableExportHandler | undefined;
+  getStream: () => PageSnapshotStream | null;
+  getSurfaceRoot: () => HTMLElement | undefined;
+  getActiveGateway: () => RuntimeDataGateway;
+  getDisplaySnapshot: () => DisplaySnapshot | undefined;
+  getFilterRevision: () => number;
+  getFilterValues: () => FilterValues;
+  getPageParams: () => PageParamValues;
+  getSnapshots: () => PageDataSnapshots;
+  getBlockedFilters: () => readonly string[];
+  getTableViews: () => Record<string, TableViewState>;
+  getAppliedTableHeaderFilters: () => Record<string, TableHeaderFilters>;
+  getTableController: () => ReturnType<typeof createTableController> | undefined;
+  getRegionMap: () => RegionMapAdapter | undefined;
+  getLiveViewports: () => ReadonlyMap<string, () => MapViewport | undefined>;
+  getSummaryCapture: () => SummaryCapture;
+  sourceFilterCandidates: (
+    declaration: DimensionFilterDeclaration,
+  ) => ReturnType<typeof sourceFilterCandidates>;
+  currentRegionMapSelection: () => SurfaceRegionMapSelection;
+  actionAllowed: (component: TableComponent, action: PolicyNode, row?: Row) => boolean;
+  onChange: (snapshot: SurfaceExportSnapshot) => void;
+  adapters?: SurfaceExportAdapters;
+}
+
+function captureSummaryEntries(summaryCapture: SummaryCapture) {
+  return Object.fromEntries(
+    [...summaryCapture].map(([id, read]) => {
+      const value = read();
+      return [id, value.status === 'ready' ? { ...value } : { status: 'empty' as const }];
+    }),
+  );
+}
+
+function captureSourceCandidates(
+  declarations: readonly FilterDeclaration[],
+  readCandidates: (
+    declaration: DimensionFilterDeclaration,
+  ) => ReturnType<typeof sourceFilterCandidates>,
+) {
+  const entries = declarations.flatMap((filter) =>
+    filter.type === 'dimension' && filter.candidates
+      ? ([[filter.id, readCandidates(filter)] as const] as const)
+      : [],
+  );
+  return structuredClone(new Map(entries));
+}
+
+export class SurfaceExportController {
+  private state: SurfaceExportSnapshot = {
+    tableExportStates: {},
+    reportExportMessage: '',
+    reportExportError: undefined,
+    reportExportActive: undefined,
+  };
+  private reportExportGeneration = 0;
+  private readonly taskController: ReturnType<typeof createExportController>;
+
+  constructor(private readonly deps: SurfaceExportDeps) {
+    this.taskController = createExportController((next) => {
+      this.publish({ tableExportStates: next });
+    });
+  }
+
+  get snapshot(): SurfaceExportSnapshot {
+    return this.state;
+  }
+
+  private publish(patch: Partial<SurfaceExportSnapshot>): void {
+    this.state = { ...this.state, ...patch };
+    this.deps.onChange(this.state);
+  }
+
+  get isReportBusy(): boolean {
+    return this.state.tableExportStates[PAGE_EXPORT_TASK]?.busy ?? false;
+  }
+
+  createContext(getReactiveSnapshot: () => SurfaceExportSnapshot): ReportExportContext {
+    return {
+      get busy() {
+        return getReactiveSnapshot().tableExportStates[PAGE_EXPORT_TASK]?.busy ?? false;
+      },
+      get active() {
+        return getReactiveSnapshot().reportExportActive;
+      },
+      get error() {
+        return getReactiveSnapshot().reportExportError;
+      },
+      get message() {
+        return getReactiveSnapshot().reportExportMessage;
+      },
+      download: (props, button) => this.downloadReport(props, button),
+    };
+  }
+
+  sourceBlocked(page: Page, sourceId: string): boolean {
+    const stream = this.deps.getStream();
+    const filterValues = this.deps.getFilterValues();
+    if (stream?.getSourceProgram()?.preparing(sourceId, filterValues)) return true;
+    const blockedFilters = this.deps.getBlockedFilters();
+    const membership = supportsMembershipCandidates(this.deps.getActiveGateway());
+    return [...conditionSourceIds(page, sourceId)].some((id) =>
+      nativeSourceFilterIds(page, id, membership).some((filterId) =>
+        blockedFilters.includes(filterId),
+      ),
+    );
+  }
+
+  cancelBlockedExports(page: Page): void {
+    if (!this.deps.getBlockedFilters().length) return;
+    for (const component of flattenPageComponents(page)) {
+      if (component.type === 'table' && this.sourceBlocked(page, component.data.main)) {
+        this.taskController.cancel(component.id);
+      }
+    }
+    if (Object.keys(page.dataSources).some((id) => this.sourceBlocked(page, id))) {
+      this.taskController.cancel(PAGE_EXPORT_TASK);
+    }
+  }
+
+  cancelTableExport(componentId: string): void {
+    this.taskController.cancel(componentId);
+  }
+
+  reset(): void {
+    this.reportExportGeneration++;
+    this.publish({ reportExportMessage: '', reportExportError: undefined });
+    this.taskController.reset();
+  }
+
+  dispose(): void {
+    this.reportExportGeneration++;
+    this.taskController.reset();
+  }
+
+  async exportTable(component: TableComponent): Promise<void> {
+    if (this.deps.getInitializing() || this.deps.getHostCanExport() === false) return;
+    const pageState = this.deps.getPageState();
+    const stream = this.deps.getStream();
+    const exportPolicy = component.props.toolbar?.export;
+    if (
+      pageState.phase !== 'ready' ||
+      !stream ||
+      !exportPolicy ||
+      !this.deps.actionAllowed(component, exportPolicy)
+    ) {
+      return;
+    }
+    const tableController = this.deps.getTableController();
+    tableController?.syncColumns(component);
+    const projected = tableController?.project(component) ?? component;
+    if (!projected.props.columns.length) return;
+    const expansionFilter = component.props.rowExpansion?.selection?.filter;
+    const blocked =
+      this.sourceBlocked(pageState.page, component.data.main) ||
+      Boolean(expansionFilter && this.deps.getBlockedFilters().includes(expansionFilter));
+    const runTableExport = this.deps.adapters?.exportVisibleTable ?? exportVisibleTable;
+    await runTableExport({
+      exportHandler: this.deps.getExportHandler(),
+      page: pageState.page,
+      component: projected,
+      stream,
+      gateway: this.deps.getActiveGateway(),
+      controller: this.taskController,
+      params: this.deps.getPageParams(),
+      blocked,
+      state: {
+        now: new Date(),
+        displaySnapshot: this.deps.getDisplaySnapshot(),
+        filterRevision: this.deps.getFilterRevision(),
+        currentYear: stream.captureComputeYear(),
+        filters: this.deps.getFilterValues(),
+        tables: this.deps.getTableViews(),
+        headerFilters: this.deps.getAppliedTableHeaderFilters(),
+      },
+    });
+  }
+
+  async prepareReport<T>(
+    consume: (view: { target: HTMLElement; signal: AbortSignal }) => Promise<T>,
+    scale = 2,
+  ): Promise<T> {
+    const pageState = this.deps.getPageState();
+    const stream = this.deps.getStream();
+    const surfaceRoot = this.deps.getSurfaceRoot();
+    if (pageState.phase !== 'ready' || !stream || !surfaceRoot) {
+      throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
+    }
+    // Capture every runtime value before the first await; later interactions stay independent.
+    const declarationPage = this.deps.getDeclarationPage();
+    const filterValues = this.deps.getFilterValues();
+    if (declarationPage) {
+      projectFieldSelections({ ...declarationPage, detailViews: undefined }, filterValues);
+    }
+    const page = JSON.parse(JSON.stringify(pageState.page)) as Page;
+    const summaries = captureSummaryEntries(this.deps.getSummaryCapture());
+    if (Object.keys(page.dataSources).some((id) => this.sourceBlocked(page, id))) {
+      throw new ExportViewError('EXPORT_NOT_READY', '筛选待确认或候选未就绪，暂不能导出页面');
+    }
+    const sourceCandidates = captureSourceCandidates(
+      this.deps.getDeclarations(),
+      this.deps.sourceFilterCandidates,
+    );
+    const regionMap = this.deps.getRegionMap();
+    const state = {
+      page,
+      sourceCandidates,
+      regionSelection: this.deps.currentRegionMapSelection(),
+      geography: structuredClone(regionMap?.geography),
+      displayNames: structuredClone(regionMap?.displayNames),
+      viewports: new Map(
+        Array.from(this.deps.getLiveViewports(), ([key, read]) => [key, read()] as const),
+      ),
+      now: new Date(),
+      displaySnapshot: structuredClone(this.deps.getDisplaySnapshot()),
+      filterRevision: this.deps.getFilterRevision(),
+      currentYear: stream.captureComputeYear(),
+      filters: structuredClone(new Map(filterValues)),
+      snapshots: structuredClone(new Map(this.deps.getSnapshots())),
+      tables: JSON.parse(JSON.stringify(this.deps.getTableViews())),
+      headerFilters: JSON.parse(JSON.stringify(this.deps.getAppliedTableHeaderFilters())),
+      summaries,
+      sourceViews: stream.captureViews(),
+    };
+    const queries = stream.captureQueries();
+    const program = stream.getSourceProgram();
+    const runWithReportView = this.deps.adapters?.withReportView;
+    if (!runWithReportView) {
+      throw new ExportViewError('EXPORT_NOT_READY', '报告导出视图适配器未配置');
+    }
+    const activeGateway = this.deps.getActiveGateway();
+    return this.taskController.run(PAGE_EXPORT_TASK, (controller) =>
+      runWithReportView(
+        { state, queries, gateway: activeGateway, sourceRoot: surfaceRoot, controller, program, scale },
+        consume,
+      ),
+    );
+  }
+
+  async downloadReport(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
+    if (this.isReportBusy) return;
+    const generation = ++this.reportExportGeneration;
+    const filename = reportExportFilename(props, button);
+    const scale = reportExportScale(button.format, button.scale);
+    this.publish({
+      reportExportActive: button,
+      reportExportError: undefined,
+      reportExportMessage: '正在准备报告…',
+    });
+    try {
+      await this.prepareReport(
+        (view) => this.consumeReportExport(view, button, filename, scale, generation),
+        scale,
+      );
+    } catch (cause) {
+      this.handleReportExportError(cause, generation);
+    } finally {
+      if (generation === this.reportExportGeneration) {
+        this.publish({ reportExportMessage: '' });
+      }
+    }
+  }
+
+  private async consumeReportExport(
+    view: { target: HTMLElement; signal: AbortSignal },
+    button: ReportExportButton,
+    filename: string,
+    scale: ReturnType<typeof reportExportScale>,
+    generation: number,
+  ): Promise<void> {
+    const updateMessage = (message: string) => {
+      if (generation === this.reportExportGeneration) {
+        this.publish({ reportExportMessage: message });
+      }
+    };
+    if (button.format === 'pdf') {
+      const pdf = this.deps.adapters?.downloadReportPdf ?? downloadReportPdf;
+      await pdf(
+        view.target,
+        view.signal,
+        filename,
+        (done, total) => updateMessage(`正在生成 PDF（${done}/${total} 页）…`),
+        scale,
+      );
+      return;
+    }
+    const png = this.deps.adapters?.generateReportPng ?? generateReportPng;
+    const downloadBlob = this.deps.adapters?.downloadReportBlob ?? downloadReportBlob;
+    const file = await png(
+      view.target,
+      view.signal,
+      reportExportScale('png', button.scale),
+      (done, total) => updateMessage(`正在生成图片（${Math.floor((done / total) * 100)}%）…`),
+    );
+    view.signal.throwIfAborted();
+    const surfaceRoot = this.deps.getSurfaceRoot();
+    if (generation === this.reportExportGeneration && surfaceRoot) {
+      downloadBlob(surfaceRoot.ownerDocument, file.blob, filename);
+    }
+  }
+
+  private handleReportExportError(cause: unknown, generation: number): void {
+    if (generation !== this.reportExportGeneration) return;
+    if (cause instanceof ExportViewError && cause.code === 'EXPORT_CANCELLED') return;
+    if (!(cause instanceof ExportViewError && cause.code === 'EXPORT_CHART_FAILED')) {
+      this.publish({ reportExportError: cause instanceof Error ? cause.message : '导出失败' });
+    }
+    console.error('[MetricCanvas][REPORT_EXPORT_FAILED] 报告导出失败', cause);
+  }
+}

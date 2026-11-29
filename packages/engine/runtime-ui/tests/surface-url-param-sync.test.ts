@@ -1,0 +1,231 @@
+import type { Page } from '@metriccanvas/page';
+import {
+  derivePageCapabilities,
+  type FilterDeclaration,
+  type NavigationTarget,
+} from '@metriccanvas/page/internal';
+import { describe, expect, it, vi } from 'vitest';
+import { createFilterState } from '../../runtime/src';
+import type { OfficeNavigationInput } from '../src/ioc-header/office-navigation';
+import type { PageState, UrlSyncSnapshot } from '../src/surface/types';
+import {
+  mergedSearch,
+  readInitialFilterURL,
+  targetInputKeyForPage,
+  UrlParamSyncController,
+} from '../src/surface/url-param-sync';
+import type { RuntimeNavigation, RuntimeViewEvent } from '../src/types';
+
+function makePage(overrides: Partial<Page> = {}): Page {
+  return {
+    schemaVersion: '1.0',
+    id: 'sales-overview',
+    title: 'Sales Overview',
+    dataSources: {
+      main: {
+        fields: { region: { type: 'string' } },
+        source: { type: 'inline', rows: [{ region: 'CN' }] },
+      },
+    },
+    filters: [
+      { id: 'region', type: 'dimension', dimension: 'region', label: '区域' },
+    ],
+    sections: [
+      {
+        id: 'sec-1',
+        components: [
+          {
+            id: 'tabs-1',
+            type: 'tabContainer',
+            layout: { span: 12 },
+            props: {
+              contentLayout: 'grid',
+              tabs: [
+                { id: 'a', label: 'A', components: [] },
+                { id: 'b', label: 'B', components: [] },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+    ...overrides,
+  } as Page;
+}
+
+function createHarness(options: {
+  page?: Page;
+  blockedFilters?: string[];
+  navigation?: RuntimeNavigation;
+  initialSearch?: string;
+} = {}) {
+  const page = options.page ?? makePage();
+  const declarations: FilterDeclaration[] = page.filters ?? [];
+  const filterState = createFilterState(new Map(), declarations, new Map());
+  let currentFilters = new Map();
+  filterState.subscribe((values) => {
+    currentFilters = new Map(values);
+  });
+  const events: RuntimeViewEvent[] = [];
+  const browserCalls: Array<{ href: string; replace: boolean }> = [];
+  let pendingOffice: OfficeNavigationInput | undefined;
+  let snapshot: UrlSyncSnapshot = { navigationMessage: '', targetInputs: new Map() };
+  const pageState: PageState = {
+    phase: 'ready',
+    page,
+    capabilities: derivePageCapabilities(page),
+  };
+  const controller = new UrlParamSyncController({
+    getPageState: () => pageState,
+    getDeclarationPage: () => page,
+    getDeclarations: () => declarations,
+    getPreparingFilters: () => [],
+    getBlockedFilters: () => options.blockedFilters ?? [],
+    getFilterValues: () => currentFilters,
+    getPageParams: () => new Map(),
+    getCandidateClock: () => new Date('2026-06-01T00:00:00Z'),
+    getFilterState: () => filterState,
+    getInitialSearch: () => options.initialSearch ?? '',
+    getNavigation: () => options.navigation,
+    getEmit: () => (event) => events.push(event),
+    getSnapshot: () => snapshot,
+    setPendingOffice: (office) => {
+      pendingOffice = office;
+    },
+    navigateBrowser: (href, replace) => browserCalls.push({ href, replace }),
+    onChange: (next) => {
+      snapshot = next;
+    },
+  });
+  return {
+    page,
+    declarations,
+    filterState,
+    controller,
+    events,
+    browserCalls,
+    getSnapshot: () => snapshot,
+    getPendingOffice: () => pendingOffice,
+  };
+}
+
+describe('surface/url-param-sync', () => {
+  it('parses URL filters when enabled and returns empty maps when disabled', () => {
+    const page = makePage();
+    const disabled = readInitialFilterURL(page, 'region=CN', new Date('2026-06-01'), false, undefined);
+    expect(disabled.fromURL.size).toBe(0);
+    expect(disabled.rollingInputs.size).toBe(0);
+
+    const enabled = readInitialFilterURL(page, 'region=CN', new Date('2026-06-01'), true, undefined);
+    expect(enabled.fromURL.get('region')).toEqual({
+      type: 'dimension',
+      dimension: 'region',
+      values: ['CN'],
+    });
+  });
+
+  it('merges filter URL state while keeping preserved host keys', () => {
+    const page = makePage();
+    const declarations = page.filters ?? [];
+    const state = createFilterState(
+      new Map([['region', { type: 'dimension', dimension: 'region', values: ['EU'] }]]),
+      declarations,
+      new Map(),
+    );
+    const merged = mergedSearch(page, declarations, [], state, 'region=CN&utm=1&drop=2', ['utm']);
+    const params = new URLSearchParams(merged);
+    expect(params.get('utm')).toBe('1');
+    expect(params.get('region')).toBe('EU');
+    expect(params.has('drop')).toBe(false);
+  });
+
+  it('syncs tab and filter search through RuntimeNavigation.replaceSearch and emits events', () => {
+    const replaceSearch = vi.fn();
+    const h = createHarness({ navigation: { replaceSearch } });
+    let tabs: Record<string, string> = { 'tabs-1': 'a' };
+    h.controller.bindSession(h.page, 'region=CN', { replaceSearch }, (e) => h.events.push(e), () => tabs);
+
+    tabs = { 'tabs-1': 'b' };
+    h.controller.syncTabSearch(tabs);
+    expect(replaceSearch).toHaveBeenCalledWith(expect.stringContaining('tab.tabs-1=b'));
+    expect(h.events.at(-1)).toEqual({ type: 'tab-change', search: h.controller.getSessionSearch() });
+
+    h.filterState.write('region', { type: 'dimension', dimension: 'region', values: ['US'] });
+    const nextSearch = h.controller.syncFilterSearch(
+      h.page,
+      h.declarations,
+      [],
+      h.filterState,
+      { replaceSearch },
+      (e) => h.events.push(e),
+    );
+    expect(nextSearch).toContain('region=US');
+    expect(nextSearch).toContain('tab.tabs-1=b');
+    expect(h.events.at(-1)?.type).toBe('filter-change');
+  });
+
+  it('blocks navigation when validateTargetInputs references a blocked filter', () => {
+    const h = createHarness({ blockedFilters: ['region'] });
+    const target: NavigationTarget = {
+      href: '/detail',
+      validateTargetInputs: true,
+      query: { r: { source: 'filter', id: 'region' } },
+    };
+    const result = h.controller.targetResult(target);
+    expect(result).toEqual({
+      ok: false,
+      code: 'NAVIGATION_INPUT_INVALID',
+      message: '来源筛选尚未通过当前候选确认',
+    });
+    h.controller.navigateTarget(target);
+    expect(h.getSnapshot().navigationMessage).toBe('来源筛选尚未通过当前候选确认');
+    expect(h.events.at(-1)).toMatchObject({ type: 'navigation-error', href: '/detail' });
+  });
+
+  it('handles host navigation takeover, browser fallback, and modified clicks', () => {
+    const navigateSpy = vi.fn(() => true);
+    const h = createHarness({
+      navigation: { navigate: navigateSpy },
+      initialSearch: 'region=CN',
+    });
+
+    const preventDefault = vi.fn();
+    const clickEvent = {
+      defaultPrevented: false,
+      button: 0,
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault,
+    } as unknown as MouseEvent;
+    h.controller.navigate('/next', clickEvent);
+    expect(navigateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ href: '/next', sourcePageId: 'sales-overview' }),
+    );
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+
+    // Modified click (metaKey) is ignored.
+    const metaEvent = { ...clickEvent, metaKey: true } as unknown as MouseEvent;
+    h.controller.navigate('/ignored', metaEvent);
+    expect(navigateSpy).toHaveBeenCalledTimes(1);
+
+    // Without host navigate takeover, falls back to browser navigation.
+    const fallback = createHarness({ initialSearch: 'region=CN' });
+    fallback.controller.navigate('/browser-target', undefined, { replace: true });
+    expect(fallback.browserCalls).toEqual([{ href: '/browser-target', replace: true }]);
+  });
+
+  it('loads target input contracts asynchronously and respects abort disposal', async () => {
+    const h = createHarness();
+    expect(targetInputKeyForPage({ phase: 'loading' })).toBe('[]');
+    const dispose = h.controller.loadTargetInputs(['/target-a'], async () => ({
+      pageId: 'target-a',
+      params: [],
+      filters: [],
+    }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(h.getSnapshot().targetInputs.has('/target-a')).toBe(true);
+    dispose();
+  });
+});

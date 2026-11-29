@@ -691,20 +691,6 @@
       "selfCC": 22
     },
     {
-      "file": "packages/engine/runtime-ui/src/RuntimeSurface.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "run",
-      "line": 506,
-      "selfCC": 32
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/RuntimeSurface.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "run/refreshPeriodFacts",
-      "line": 776,
-      "selfCC": 17
-    },
-    {
       "file": "packages/engine/runtime/src/detail-view.ts",
       "language": "typescript-javascript",
       "qualifiedName": "scopedFilterValues",
@@ -1271,15 +1257,6 @@
       "nestedFunctions": 23
     },
     {
-      "file": "packages/engine/runtime-ui/src/RuntimeSurface.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "run",
-      "line": 551,
-      "selfCC": 32,
-      "subtreeCC": 118,
-      "nestedFunctions": 45
-    },
-    {
       "file": "packages/engine/runtime-ui/src/table/controller.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createTableController",
@@ -1430,11 +1407,6 @@
       "file": "packages/engine/runtime-ui/src/RuntimeSection.svelte",
       "language": "typescript-javascript",
       "lines": 648
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/RuntimeSurface.svelte",
-      "language": "typescript-javascript",
-      "lines": 2349
     },
     {
       "file": "packages/engine/widgets/src/components/metric-card/MetricCard.svelte",
