@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { versionPolicy } from './version';
 import { pageDocumentSchemaZ } from './schema/page';
+import { deriveAuthoringSchema } from './schema-authoring';
+import { versionPolicy } from './version';
 
 /**
  * 结构校验的单一真源已经是 `./schema/`（Zod 4）。这里只做两件手写 JSON
@@ -14,5 +15,11 @@ const generated = z.toJSONSchema(pageDocumentSchemaZ, { target: 'draft-7' });
 
 export const pageSchema = {
   ...generated,
-  $id: `https://metriccanvas/page/v${versionPolicy.current}`
+  $id: `https://metriccanvas/page/v${versionPolicy.current}`,
 } as const;
+
+/**
+ * 面向 AI 创作与文档消费的纯净规范态 JSON Schema：
+ * 从同一 `pageSchema` 真源纯函数派生，仅暴露当前版本与非废弃字段。
+ */
+export const pageAuthoringSchema = deriveAuthoringSchema(pageSchema, versionPolicy.current);

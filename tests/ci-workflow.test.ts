@@ -81,6 +81,16 @@ describe('parallel CI keeps a complete required gate', () => {
       ].join(' '),
     );
     expect(full.jobs.tests.steps.at(-1).run).toBe(run);
+    expect(
+      regular.jobs.tests.steps.some(
+        (step: { run?: string }) => step.run === 'pnpm authoring:materialize',
+      ),
+    ).toBe(true);
+    expect(
+      full.jobs.tests.steps.some(
+        (step: { run?: string }) => step.run === 'pnpm authoring:materialize',
+      ),
+    ).toBe(true);
     expect(full.jobs.types.steps.at(-1).run).toBe('pnpm check');
   });
 
@@ -105,11 +115,16 @@ describe('parallel CI keeps a complete required gate', () => {
     const distribution = checks['mc-distribution'];
     expect(distribution.needs).toBe('authoring-distribution');
     expect(distribution.strategy.matrix.os).toEqual(['ubuntu-latest', 'windows-latest']);
+    const downloadNames = distribution.steps
+      .filter((step: { uses?: string }) => step.uses === 'actions/download-artifact@v4')
+      .map((step: { with: { name: string } }) => step.with.name);
+    expect(downloadNames).toContain('mc-content-${{ github.sha }}');
+    expect(downloadNames).toContain('metriccanvas-local-authoring-${{ github.sha }}');
     expect(
-      distribution.steps.find(
-        (step: { uses?: string }) => step.uses === 'actions/download-artifact@v4',
-      ).with.name,
-    ).toBe('mc-content-${{ github.sha }}');
+      distribution.steps.some((step: { run?: string }) =>
+        step.run?.includes('skill-release.py verify --archive'),
+      ),
+    ).toBe(true);
     expect(
       distribution.steps.some((step: { run?: string }) =>
         step.run?.includes('mc-content-pack.py verify --archive'),
@@ -136,13 +151,18 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(commands).not.toMatch(
       /^\s*pnpm (?:test|skills:check|skills:repair:check|authoring:check)\b/m,
     );
+    expect(commands).toContain('pnpm authoring:materialize');
+    expect(commands).toContain('git diff --exit-code -- contracts/ metriccanvas-authoring/');
     expect(commands).toContain('pnpm exec tsc --noEmit -p tools/tsconfig.skills.json');
     expect(commands).toContain('pnpm authoring:contracts:check');
+    expect(commands).toContain('pnpm mc:content:coverage');
     expect(commands).toContain('pnpm adr:index:check');
     expect(commands).not.toContain('pnpm skills:pack');
     const archiveCommands = full.jobs['authoring-distribution'].steps
       .map((step: { run?: string }) => step.run ?? '')
       .join('\n');
+    expect(archiveCommands).toContain('pnpm authoring:materialize');
+    expect(archiveCommands).toContain('pnpm authoring:contracts:check');
     expect(archiveCommands).toContain('pnpm skills:pack');
     expect(archiveCommands).toContain('pnpm mc:content:test');
     expect(archiveCommands).toContain('mc-content-fixtures.py --check');
@@ -192,6 +212,7 @@ describe('parallel CI keeps a complete required gate', () => {
     const job = full.jobs['relay-release'];
     const commands = job.steps.flatMap((step: { run?: string }) => (step.run ? [step.run] : []));
     expect(job.env.METRICCANVAS_PYTHON).toBe('python');
+    expect(commands).toContain('pnpm authoring:materialize');
     expect(commands.some((command: string) => command.startsWith('pnpm relay:build '))).toBe(true);
     expect(commands).toContain('pnpm relay:test');
     expect(commands).toContain('pnpm relay:core:test');

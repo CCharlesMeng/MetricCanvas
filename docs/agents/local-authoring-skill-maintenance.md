@@ -71,11 +71,13 @@ Skill 验证按 [仓库约定](../../AGENTS.md#skill-验收范围) 只验收 loc
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm authoring:contracts
+pnpm authoring:materialize
 pnpm authoring:contracts:check
 pnpm skills:check
 pnpm exec tsc --noEmit -p tests/tsconfig.json
 ```
+
+> 说明：`metriccanvas-authoring/contract-snapshot/`、`metriccanvas-authoring/mc-content/`、`metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata/` 以及 `contracts/metriccanvas/page/{reference,conformance}/` 已收敛为未跟踪生成镜像，由 `pnpm authoring:materialize` 一键幂等物化，Git 仅跟踪轻量指纹锁 `contracts/authoring-mirrors.lock.json` 与核心单源契约（含运行期兼容 `schema.json` 与面向 AI 创作的纯净规范态 `schema.authoring.json`）。`metriccanvas-authoring/skill/metriccanvas-local-authoring/` 保留在 Git 中以确保 `.agents/skills/metriccanvas-local-authoring` 开箱即用，并同步投影 `references/page-metadata/schema.authoring.json`。
 
 Python 测试需要 Bundle 锁定依赖；使用已装依赖的环境执行，不能把缺依赖当成产品失败。独立安装运行校验只需 Node.js 22+，无需上述维护工具链。
 

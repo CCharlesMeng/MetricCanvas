@@ -115,7 +115,7 @@ IOC Header 使用普通组件外壳 `id/type/layout/props`，限定在 `sections
 6.135 起，组件页头可用 `props.filterRows` 将已认领的筛选排入带可选标题的独立行。见[页头筛选行](components/iocHeader.md#ioc-header-filter-rows)。
 
 
-页面协议 6.142。结构真源为本册[schema.json](schema.json)，SHA256 `bcc2ecce60d25c5745cdc50babd2472597eed15ad873c3b70c8e928a6d620d05`。字段表自动生成；可选不等于有默认值。
+页面协议 6.142。结构真源为本册[schema.json](schema.json)，SHA256 `bf1a32d5f1c5cf42ece52dbad4638f9a19fc3e352a91bb6b12e785a2f1a261bb`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -373,7 +373,7 @@ Schema位置：`#/properties/layoutForm`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| allOf交集 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 旧布局字段，仅兼容输入；新作者写layout。 |
+| allOf交集 | 本分支可选 | deprecated=true | Schema未设默认；装配/运行时默认见语义说明 | 旧布局字段，仅兼容输入；新页面使用 layout |
 
 <a id="schema-232f70726f706572746965732f6c61796f7574466f726d2f616c6c4f662f30"></a>
 

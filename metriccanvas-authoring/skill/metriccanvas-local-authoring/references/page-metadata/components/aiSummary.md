@@ -81,7 +81,7 @@ Playground：`/pages/report-ai-summary`。直接正文、结构回退与双区�
 字段与联合分支以生成结构表为准。完整页面用于结构/语义校验，渲染行为结合浏览器证据。返回[模块索引](../README.md)。
 
 
-页面协议 6.142。结构真源为本册[schema.json](../schema.json)，SHA256 `bcc2ecce60d25c5745cdc50babd2472597eed15ad873c3b70c8e928a6d620d05`。字段表自动生成；可选不等于有默认值。
+页面协议 6.142。结构真源为本册[schema.json](../schema.json)，SHA256 `bf1a32d5f1c5cf42ece52dbad4638f9a19fc3e352a91bb6b12e785a2f1a261bb`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -201,7 +201,7 @@ Schema位置：`#/definitions/aiSummaryComponent/properties/props/properties/mod
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "string" | 本分支可选 | enum=["provided","generated"] | Schema未设默认；装配/运行时默认见语义说明 | 旧声明读取兼容；当前由 body 是否非空决定直接展示或生成，无需 mode |
+| "string" | 本分支可选 | deprecated=true; enum=["provided","generated"] | Schema未设默认；装配/运行时默认见语义说明 | 旧声明读取兼容；当前由 body 是否非空决定直接展示或生成，无需 mode |
 
 | 允许值 | 解释与适用条件 |
 |---|---|
@@ -226,7 +226,7 @@ Schema位置：`#/definitions/aiSummaryComponent/properties/props/properties/ini
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "object" | 本分支可选 | required=["body","inputKey"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 历史动态首屏缓存声明，仅保留读取兼容；当前用法无需 initial 或 inputKey |
+| "object" | 本分支可选 | deprecated=true; required=["body","inputKey"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 历史动态首屏缓存声明，仅保留读取兼容；当前用法无需 initial 或 inputKey |
 
 <a id="schema-232f646566696e6974696f6e732f616953756d6d617279436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f696e697469616c2f70726f706572746965732f626f6479"></a>
 
@@ -310,7 +310,7 @@ Schema位置：`#/definitions/aiSummaryComponent/properties/props/properties/rel
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.52 旧拼写，仅保留读取兼容；新页面使用 relatedDataSources |
+| "array" | 本分支可选 | deprecated=true; minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.52 旧拼写，仅保留读取兼容；新页面使用 relatedDataSources |
 
 <a id="schema-232f646566696e6974696f6e732f616953756d6d617279436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f72656c6174656444617461536f757263652f6974656d73"></a>
 
@@ -350,7 +350,7 @@ Schema位置：`#/definitions/aiSummaryComponent/properties/props/properties/rel
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "object" | 本分支可选 | propertyNames={"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"}; minProperties=1 | Schema未设默认；装配/运行时默认见语义说明 | 旧声明读取兼容；新页面使用 relatedDataSources |
+| "object" | 本分支可选 | minProperties=1; deprecated=true; propertyNames={"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"} | Schema未设默认；装配/运行时默认见语义说明 | 旧声明读取兼容；新页面使用 relatedDataSources |
 
 <a id="schema-232f646566696e6974696f6e732f616953756d6d617279436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f72656c61746564446174612f6164646974696f6e616c50726f70657274696573"></a>
 

@@ -128,7 +128,7 @@ export * from './result-field-contract';
 // ---------------------------------------------------------------------------
 // Subdomain: schema (`./schema/`)
 // ---------------------------------------------------------------------------
-export { pageSchema } from './schema';
+export { pageAuthoringSchema, pageSchema } from './schema';
 export { compositeCardChildTypes } from './schema/component';
 export type { Condition, ConditionScalar } from './schema/condition';
 export type { IocHeaderDeclaration } from './schema/ioc-header';

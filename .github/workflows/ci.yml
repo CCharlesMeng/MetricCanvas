@@ -71,8 +71,17 @@ jobs:
           fi
           exit "$code"
 
-      - name: 检查创作 Bundle 中立契约
+      - name: 物化创作契约与知识镜像（Layer 1）
+        run: pnpm authoring:materialize
+
+      - name: 检查已跟踪契约与镜像指纹锁无漂移（Layer 2）
+        run: git diff --exit-code -- contracts/ metriccanvas-authoring/
+
+      - name: 检查创作 Bundle 中立契约（Layer 2）
         run: pnpm authoring:contracts:check
+
+      - name: 检查 MC 内容覆盖率与链接闭合
+        run: pnpm mc:content:coverage
 
       - name: 检查创作 Skill 工具类型
         run: pnpm exec tsc --noEmit -p tools/tsconfig.skills.json
@@ -96,6 +105,8 @@ jobs:
           cache-dependency-path: metriccanvas-authoring/tool/requirements.lock
       - name: 安装契约注册探查依赖
         run: python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock
+      - name: 物化契约与知识镜像供回归测试消费
+        run: pnpm authoring:materialize
       - name: 运行常规回归
         run: >-
           pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/3

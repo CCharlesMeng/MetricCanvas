@@ -46,3 +46,10 @@ docs/plan/scenario-guided-authoring/refinement/evidence/*/
 # 提交例外与 1 MB 上限按 AGENTS.md「提交内容与文件体积」逐文件审查。
 /docs/evidence/*
 !/docs/evidence/README.md
+
+# 可由 `pnpm authoring:materialize` 一键幂等物化的契约与知识镜像（Git 仅保留 contracts/authoring-mirrors.lock.json 轻量指纹锁）
+/metriccanvas-authoring/contract-snapshot/
+/metriccanvas-authoring/mc-content/
+/metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata/
+/contracts/metriccanvas/page/reference/
+/contracts/metriccanvas/page/conformance/
