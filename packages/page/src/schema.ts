@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pageDocumentSchemaZ } from './schema/page';
-import { deriveAuthoringSchema } from './schema-authoring';
+import { deriveAuthoringSchema } from './schema-canonical';
 import { versionPolicy } from './version';
 
 /**
