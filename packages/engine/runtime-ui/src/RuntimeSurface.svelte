@@ -17,12 +17,18 @@
   import SurfaceDetailModal from './surface/SurfaceDetailModal.svelte';
   import SurfacePageContent from './surface/SurfacePageContent.svelte';
   import SurfaceStatusView from './surface/SurfaceStatusView.svelte';
-  import type {
-    DetailModalSnapshot,
-    IocNavigationSnapshot,
-    SurfaceExportSnapshot,
-    SurfaceLifecycleSnapshot,
-    UrlSyncSnapshot,
+  import {
+    createLifecycleView,
+    DATA_LIFECYCLE_KEYS,
+    type DetailModalSnapshot,
+    FILTER_LIFECYCLE_KEYS,
+    type IocNavigationSnapshot,
+    NAV_LIFECYCLE_KEYS,
+    type PageState,
+    patchTouches,
+    type SurfaceExportSnapshot,
+    type SurfaceLifecycleSnapshot,
+    type UrlSyncSnapshot,
   } from './surface/types';
   import { targetInputKeyForPage, UrlParamSyncController } from './surface/url-param-sync';
 
@@ -130,7 +136,14 @@
     resetExports: () => surfaceExport.reset(),
     cancelBlockedExports: (page) => surfaceExport.cancelBlockedExports(page),
     clearSummaryCapture: () => summaryCapture.clear(),
-    onChange: (next) => { lifecycleState = next; },
+    onChange: (next, patch) => {
+      if ('pageState' in patch) pageState = next.pageState;
+      if ('initializing' in patch) initializing = next.initializing;
+      if ('sourceSnapshot' in patch) sourceSnapshot = next.sourceSnapshot;
+      if (patchTouches(patch, DATA_LIFECYCLE_KEYS)) dataSlice = next;
+      if (patchTouches(patch, FILTER_LIFECYCLE_KEYS)) filterSlice = next;
+      if (patchTouches(patch, NAV_LIFECYCLE_KEYS)) navSlice = next;
+    },
   });
 
   const bindings: SurfaceComponentBindings = new SurfaceComponentBindings({
@@ -150,7 +163,20 @@
     exportController: surfaceExport,
   });
 
-  let lifecycleState = $state.raw<SurfaceLifecycleSnapshot>(lifecycle.snapshot);
+  let pageState = $state.raw<PageState>(lifecycle.snapshot.pageState);
+  let initializing = $state(lifecycle.snapshot.initializing);
+  let sourceSnapshot = $state.raw(lifecycle.snapshot.sourceSnapshot);
+  let dataSlice = $state.raw<SurfaceLifecycleSnapshot>(lifecycle.snapshot);
+  let filterSlice = $state.raw<SurfaceLifecycleSnapshot>(lifecycle.snapshot);
+  let navSlice = $state.raw<SurfaceLifecycleSnapshot>(lifecycle.snapshot);
+  const lifecycleState: SurfaceLifecycleSnapshot = createLifecycleView({
+    getPageState: () => pageState,
+    getInitializing: () => initializing,
+    getSourceSnapshot: () => sourceSnapshot,
+    getDataSlice: () => dataSlice,
+    getFilterSlice: () => filterSlice,
+    getNavSlice: () => navSlice,
+  });
   let navState = $state.raw<UrlSyncSnapshot>(urlSync.snapshot);
   let iocState = $state.raw<IocNavigationSnapshot>(iocNav.snapshot);
   let detailState = $state.raw<DetailModalSnapshot>(detailModal.snapshot);

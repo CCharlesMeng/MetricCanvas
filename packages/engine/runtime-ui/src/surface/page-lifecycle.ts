@@ -92,7 +92,10 @@ export interface PageLifecycleDeps {
   resetExports: () => void;
   cancelBlockedExports: (page: Page) => void;
   clearSummaryCapture: () => void;
-  onChange: (snapshot: SurfaceLifecycleSnapshot) => void;
+  onChange: (
+    snapshot: SurfaceLifecycleSnapshot,
+    patch: Partial<SurfaceLifecycleSnapshot>,
+  ) => void;
 }
 
 export class PageLifecycleController {
@@ -126,7 +129,7 @@ export class PageLifecycleController {
 
   private publish(patch: Partial<SurfaceLifecycleSnapshot>): void {
     this.state = { ...this.state, ...patch };
-    this.deps.onChange(this.state);
+    this.deps.onChange(this.state, patch);
   }
 
   private createBindingHost(): SessionBindingHost {

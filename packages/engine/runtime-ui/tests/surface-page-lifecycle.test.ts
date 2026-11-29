@@ -11,7 +11,15 @@ import {
   parseAndValidateDocument,
   seedPendingInitialFilters,
 } from '../src/surface/page-lifecycle';
-import type { SurfaceLifecycleSnapshot, UrlSyncSnapshot } from '../src/surface/types';
+import {
+  createLifecycleView,
+  DATA_LIFECYCLE_KEYS,
+  FILTER_LIFECYCLE_KEYS,
+  NAV_LIFECYCLE_KEYS,
+  patchTouches,
+  type SurfaceLifecycleSnapshot,
+  type UrlSyncSnapshot,
+} from '../src/surface/types';
 import { UrlParamSyncController } from '../src/surface/url-param-sync';
 import type { AuthRequiredEvent, RuntimeViewEvent } from '../src/types';
 
@@ -241,5 +249,35 @@ describe('surface/page-lifecycle', () => {
 
     stop();
     expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('isolates data/table patches from pageState and filter slices in createLifecycleView', () => {
+    const h = createLifecycleHarness();
+    let pageState = h.lifecycle.snapshot.pageState;
+    let initializing = h.lifecycle.snapshot.initializing;
+    let sourceSnapshot = h.lifecycle.snapshot.sourceSnapshot;
+    let dataSlice = h.lifecycle.snapshot;
+    let filterSlice = h.lifecycle.snapshot;
+    let navSlice = h.lifecycle.snapshot;
+    const view = createLifecycleView({
+      getPageState: () => pageState,
+      getInitializing: () => initializing,
+      getSourceSnapshot: () => sourceSnapshot,
+      getDataSlice: () => dataSlice,
+      getFilterSlice: () => filterSlice,
+      getNavSlice: () => navSlice,
+    });
+
+    const dataPatch: Partial<SurfaceLifecycleSnapshot> = { tableRevision: 3 };
+    expect(patchTouches(dataPatch, DATA_LIFECYCLE_KEYS)).toBe(true);
+    expect(patchTouches(dataPatch, FILTER_LIFECYCLE_KEYS)).toBe(false);
+    expect(patchTouches(dataPatch, NAV_LIFECYCLE_KEYS)).toBe(false);
+    expect('pageState' in dataPatch).toBe(false);
+
+    dataSlice = { ...dataSlice, tableRevision: 3 };
+    expect(view.tableRevision).toBe(3);
+    expect(view.pageState).toBe(pageState);
+    expect(view.filterRevision).toBe(filterSlice.filterRevision);
+    expect(view.selectedGroup).toBe(navSlice.selectedGroup);
   });
 });
