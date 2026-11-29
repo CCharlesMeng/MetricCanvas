@@ -1,7 +1,7 @@
 {
   "interfaceVersion": "1.0",
-  "contentVersion": "1-bb40536b12a402ca",
-  "contentSha256": "bb40536b12a402ca918cbcbd772c4ce72c14e13e7eac87a4afd70b1abf2540f7",
+  "contentVersion": "1-e1e6fee802e272d6",
+  "contentSha256": "e1e6fee802e272d6c46e088fe708b5ef015bfe38b53270bf311300594adc4521",
   "files": [
     {
       "file": "authoring-contracts/authored/adapter-interface.md",
@@ -1945,7 +1945,7 @@
     },
     {
       "file": "knowledge/compute.section-d31d73b5.json",
-      "sha256": "98b7fed9acd7a952e037ddeaec4ca1a3bfc9eec1fe373a321379769ce808b60d"
+      "sha256": "10351df4a30b46d0913d9fa9e8a347cd53529fdd568760116b4a7dc24eef375d"
     },
     {
       "file": "knowledge/conditions.overview.json",
@@ -1969,7 +1969,7 @@
     },
     {
       "file": "knowledge/data-sources.section-414823a8.json",
-      "sha256": "058eff55d1915192ab0f77e8c1674224fbc8529f2a760eccb63acbf1e93cb847"
+      "sha256": "8694f810a6b701cb8c1a858f3be75ac81e93474d18097277412263f33cc77fad"
     },
     {
       "file": "knowledge/data-sources.section-556ed3dd.json",
@@ -2033,7 +2033,7 @@
     },
     {
       "file": "knowledge/data.query.json",
-      "sha256": "fda28f6e77913703eb62875ad65561a01921cdaa52b54f36d6dc2e9bd6fac444"
+      "sha256": "a3133c64b55d000e4faec7086d6e39181a21d483e218eb6f8929c0a330e45efa"
     },
     {
       "file": "knowledge/data.recovery.json",
@@ -3097,7 +3097,7 @@
     },
     {
       "file": "product-contracts/manifest.json",
-      "sha256": "86d63877a949eae50cfaf7f7dbe91a2b1f92f717e638ff3a586439e2ea1aba97"
+      "sha256": "fb9d0adca5a8a59786e7d75b047e688dd7bf58905c434a38261d0eeb6fab8d43"
     },
     {
       "file": "product-contracts/page/component-catalog.json",
@@ -3653,11 +3653,11 @@
     },
     {
       "file": "product-contracts/page/conformance/invalid/dimension-filter-url-opt-out-true.json",
-      "sha256": "76f1d7206c7ee6899ddd7039a92e19ef7b6237ca25e04c70ce5498db275c1b9c"
+      "sha256": "8757eab1b9198676045e8e6c7dc02d012d4500c231eb7b0c602ec4cf8fab2511"
     },
     {
       "file": "product-contracts/page/conformance/invalid/dimension-filter-url-opt-out-version.json",
-      "sha256": "247b04ab0def53a8a76b2a24ee1bf561b6200be040e379597ae531d297c91a1a"
+      "sha256": "76841591da4c076e8db9a8df6344d393fc83c44ac72f4a9f489242c276e0a910"
     },
     {
       "file": "product-contracts/page/conformance/invalid/dimension-measure-legacy.json",
@@ -5629,7 +5629,7 @@
     },
     {
       "file": "product-contracts/page/conformance/valid/business-result-metrics.json",
-      "sha256": "841ca54573607957c7398a1c6f9e96f0b60e7c42dbb66e5ea68b899256f12436"
+      "sha256": "b3634ed7cb1732ad3832430a8ea3af8d07b77af7b53e666d9f9586502f8c1de1"
     },
     {
       "file": "product-contracts/page/conformance/valid/calendar-window-page.json",
@@ -6801,7 +6801,7 @@
     },
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "142d59d056dac23437b87f11d90947380c89072bb65a5e3740c0fd09dc5b6d9d"
+      "sha256": "3051e668065125bed85bdf8873fb004714b30d2ce7f20ffcd7a93696dd0f3623"
     },
     {
       "file": "references/example-guides/bar-category-order/bar-category-order.md",
@@ -6973,7 +6973,7 @@
     },
     {
       "file": "references/page-metadata/compute.md",
-      "sha256": "ae294e0323773064dbe0470c8ac5da89fea0c8c004daf6f2690f2ecd718188b8"
+      "sha256": "a5775e605e53cdefae107a9c965e7c6119b697bed922097c7269a4511e20905d"
     },
     {
       "file": "references/page-metadata/conditions.md",
@@ -6981,7 +6981,7 @@
     },
     {
       "file": "references/page-metadata/data-sources.md",
-      "sha256": "27bb0d0b0f377807be8db0252704a9ca4c9ac5db11ec5723e6de130a7de62a4f"
+      "sha256": "77484684b3141d9751aefb1e9a49f7bfce7d8044951f412e1cfe4d0432ef7e7e"
     },
     {
       "file": "references/page-metadata/errors/actual-after-captured-month.json",
@@ -9477,7 +9477,7 @@
     },
     {
       "file": "references/page-metadata/examples/business-result-metrics.json",
-      "sha256": "841ca54573607957c7398a1c6f9e96f0b60e7c42dbb66e5ea68b899256f12436"
+      "sha256": "b3634ed7cb1732ad3832430a8ea3af8d07b77af7b53e666d9f9586502f8c1de1"
     },
     {
       "file": "references/page-metadata/examples/calendar-window-page.json",
@@ -10601,7 +10601,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "16a26f1d9809ec5add5838347be261f9bcf52a55d30bb667fbc21ab373ed3f9b"
+      "sha256": "e7c2a30e3ea704bfddb373b82381d75144c5aa9b1bde407339a26d55f505fc11"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -10641,7 +10641,7 @@
     },
     {
       "file": "runtime/contract-alignment.json",
-      "sha256": "d72776a0f75d8c1f1f5cd6ffe6069857234f5595a698ac338768994e9fb08002"
+      "sha256": "ad9be409772c79b3a8ad2e0ec1522d89fefb884068a84f7baf2b257387f5d65e"
     },
     {
       "file": "runtime/coverage.json",
@@ -10689,7 +10689,7 @@
     },
     {
       "file": "runtime/source-identity.json",
-      "sha256": "f84c2c0e853259a5da65964a4ff86be25cf83130d73956e489b84efcb7cd794c"
+      "sha256": "67a7a2c76a2f537c8127f84435b21f49c7fde7fda99f037101607f4650dc9f12"
     },
     {
       "file": "runtime/tool-behavior.md",
@@ -10709,7 +10709,7 @@
     },
     {
       "file": "scripts/inspect-page.mjs",
-      "sha256": "86d9b696af9dbcf1c46f9b06f2c62b03bfca1a17e3c42973464ffc81a2e979d3"
+      "sha256": "c654f9ab9f0086142cdfcfbfdaa03dc942031a80f20401ada82dc83c78f59930"
     },
     {
       "file": "scripts/inspect-page.mjs.LICENSES.md",
@@ -10753,7 +10753,7 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "732609732a0708e3e65421d0ca0fbf26912d2b27f52d8e1215a5b516822a781d"
+      "sha256": "16f173ddd9706fff38822411bbf0db2e7a084a7ab0a6864638ba5d8780856e7c"
     },
     {
       "file": "scripts/upgrade-page.mjs.LICENSES.md",
@@ -10799,7 +10799,7 @@
   "alignedWith": {
     "productContractVersion": "1.0.0-rc.4",
     "productManifest": "contract-snapshot/manifest.json",
-    "productManifestSha256": "86d63877a949eae50cfaf7f7dbe91a2b1f92f717e638ff3a586439e2ea1aba97",
+    "productManifestSha256": "fb9d0adca5a8a59786e7d75b047e688dd7bf58905c434a38261d0eeb6fab8d43",
     "authoringContractVersion": "0.3.1",
     "authoringManifest": "contracts/manifest.json",
     "authoringManifestSha256": "566d1037d2e067f40234427d3b8a7df9099819380ca668b4b635b507fedaacec",
