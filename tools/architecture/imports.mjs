@@ -121,15 +121,32 @@ function sourceFile(tree, name) {
   return name;
 }
 
+function resolveAppAlias(name, file, tree) {
+  if (/^\$(?:app|env)\//.test(name) || name === '$service-worker') {
+    return ['npm:@sveltejs/kit/' + name.slice(1)];
+  }
+  if (/^\$(?:pages|fixtures)\//.test(name)) return [];
+  if (name.startsWith('$lib/') && file.startsWith('apps/')) {
+    const appPrefix = file.split('/').slice(0, 2).join('/');
+    return [sourceFile(tree, path.join(appPrefix, 'src/lib', name.slice(5)))];
+  }
+}
+
 function resolveValue(spec, file, tree, aliases, mappedPath) {
   const [name, query] = spec.split('?');
   if (query === 'raw' || query === 'url' || /\.(?:svg|png|json|css)$/.test(name)) return [];
   if (name.startsWith('.')) return [sourceFile(tree, path.join(path.dirname(file), name))];
+  const appAlias = resolveAppAlias(name, file, tree);
+  if (appAlias) return appAlias;
   const mapped = mappedPath(name, file);
   if (mapped) return [mapped];
   const exported = aliases.get(name);
   if (exported) return exported.map((target) => sourceFile(tree, target));
-  if (/^(@metriccanvas\/(?:engine|page|data-execution|ui)(?:\/|$)|[$#]|\/)/.test(name))
+  if (
+    /^(@metriccanvas\/(?:engine|page|data-execution|ui|metric-canvas|application-runtime)(?:\/|$)|[$#]|\/)/.test(
+      name,
+    )
+  )
     throw Error('unresolved source alias ' + name);
   return ['npm:' + name];
 }

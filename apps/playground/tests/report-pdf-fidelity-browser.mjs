@@ -45,7 +45,7 @@ try {
   });
   const download = page.waitForEvent('download');
   const source = await page.evaluate(async () => {
-    const { downloadReportPdf } = await import('/src/lib/report-pdf-client.ts');
+    const { downloadReportPdf } = await import('/tests/report-pdf-client.ts');
     const source = document.createElement('div');
     source.dataset.exportView = '';
     source.style.cssText = 'width:718px;background:white;font-family:Arial;line-height:24px';
@@ -85,7 +85,7 @@ try {
 
   const parallelDownload = page.waitForEvent('download');
   const parallel = await page.evaluate(async () => {
-    const { downloadReportPdf } = await import('/src/lib/report-pdf-client.ts');
+    const { downloadReportPdf } = await import('/tests/report-pdf-client.ts');
     const source = document.createElement('div'); source.dataset.exportView = ''; source.style.width = '718px';
     source.innerHTML = '<div class="section-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;font:14px/20px Arial">' + ['#dbeafe', '#dcfce7'].map((color, index) =>
       `<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr><th style="padding:6px;background:${color}">表头 ${index + 1}</th></tr></thead><tbody>` +

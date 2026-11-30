@@ -1,6 +1,6 @@
 # 页面参数与文本取值
 
-当前创作使用分层参数：params.query 定义查询输入，params.display 定义呈现输入；无值模板与填值实例共用页面协议。作者版本与能力下限见[页面、版本与布局](page.md)，本模块维护参数和文本取值的字段语义，使用流程由仓库根目录 `PAGE-PARAMETERS.md` 维护。
+当前创作使用分层参数：params.query 定义查询输入，params.display 定义呈现输入；无值模板与填值实例共用页面协议。作者版本与能力下限见[页面、版本与布局](page.md)，本模块维护参数和文本取值的字段语义，使用流程由 `docs/page-parameters.md` 维护。
 
 旧数组参数：页面参数是一次初始化的不可变取值；筛选器是页内可变状态。标量参数保留string/number/boolean；6.2的dimension单值使用非空string，multiple:true使用非空、无重复string[]。URL多值用重复键，不拆逗号。标量/维度参数的非法URL输入回退唯一default；必需参数缺值不阻止页面呈现；仅依赖这些输入的查询及其组合、计算结果呈现空态，不发送请求。
 

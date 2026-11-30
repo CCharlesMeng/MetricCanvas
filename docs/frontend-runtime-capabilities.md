@@ -113,7 +113,7 @@ flowchart LR
 
 | 能力 | 当前行为 |
 |---|---|
-| 页面参数与文本取值 | 支持分层参数 `params.query.{dimensions,times}` 与 `params.display`；支持整值参数/筛选引用及 `parts` 文本组合；详见 [PAGE-PARAMETERS.md](../PAGE-PARAMETERS.md) |
+| 页面参数与文本取值 | 支持分层参数 `params.query.{dimensions,times}` 与 `params.display`；支持整值参数/筛选引用及 `parts` 文本组合；详见 [页面参数专题](page-parameters.md) |
 | 筛选器家族 | 维度（单/多选、必选多选、普通树与层级树、静态枚举、动态与数据源候选）、时间范围（含自然年/季/月/近一年与日/月/周模式、定稿日期默认值）、时间点、布尔（含覆盖与交集）、数值区间（含币种档位）、搜索 |
 | 条件显隐与资格 | 统一的 `visibleWhen` / `enabledWhen` 展示条件，覆盖组件、表格列、图表系列、指标变化项与按钮，并参与按需取数裁剪 |
 | URL 同步与清理 | 合并 `location.search` 与 hash 路由查询串，初始化通过后清理未声明参数；支持 `urlParams: false` 关闭单筛选 URL 同步及 `strictURLInputs` 严格校验 |

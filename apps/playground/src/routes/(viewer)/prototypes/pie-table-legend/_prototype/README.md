@@ -27,7 +27,6 @@
 - `pnpm --config.verify-deps-before-run=false --filter playground check`：0 errors，0 warnings。
 - 实际浏览器确认默认区间配置顺序；显式切换降序/升序时，扇区与图例同步；手动上移切换自定义并更新图形；左右布局、窄卡片、交换列头与数值同步。
 - 窄屏检查：实际 `window.innerWidth=390`，`documentElement.scrollWidth=390`，绘图区宽 338，未产生横向溢出。临时浏览器尺寸覆盖已恢复。
-- 截图：[默认右侧](evidence/default.png)、[窄屏](evidence/narrow.png)。
-- 复杂度使用 `metriccanvas-ts-ast/1`、TypeScript 5.9.3。初版均为新增函数；本次修正默认顺序时 `orderedBands` 3→4；`moveBand` 3、`legendColumns` 3、`makeOption` 10、路由 `load` 2 均未修改。Svelte 脚本及模板中的所有函数单独提取后同口径测量，最高为 switcher 的 `keyboard`：5。其余回调 1–3，均 ≤15，未关闭项为 0。完整结果见 [complexity.json](evidence/complexity.json)，`extracted:` 指临时提取文件，不是对整个 Svelte 文件进行 TypeScript 解析。
+- 过程截图与复杂度 JSON 已按仓库卫生规范移出源码树，历史证据可在清理前的固定提交中追溯。
 
 2026-10-28 批量交付将原型分支 `codex/pie-table-legend-prototype`（`f6fd243c0`）纳入 main，保留独立开发预览入口与历史评审证据。本目录仍为原型，不改变正式饼图、页面协议或现有页面；本地验证需按交付基线复验，真实 DQE、导出和迁移不在原型验收范围。

@@ -9,28 +9,33 @@ node tools/architecture/check.mjs --list
 
 ## 检查范围
 
-日常改动只需处理本次新增的违规边。例如候选读取已有循环，修改返回文案、依赖关系保持原样时，可在行为回归通过后交付。若新功能把第三个模块卷入循环，优先调整这次新加的调用方向，已有循环可以以后再拆。若局部方案也需要大范围改造，就在当前评审中权衡缩小需求、单独安排重构或修正规则。当前 CI 对新增违规仍会失败，单写延期理由不会使检查通过。
+当前全仓已清零存量违规并锁定为 0 容忍：任何循环依赖、跨层违规、跨层深路径绕过或公开入口泄漏内部类型都会直接使检查失败，单写延期理由不会放行。
 
-扫描 `page`、`data-execution`、引擎的 `runtime`、`data-gateway`、`runtime-ui`、`widgets`，以及这些层共用的 `ui` 的 src。页面校验 CLI 和原型目录在产品图之外。模块身份按实际源码文件归一化，包括相对路径、工作区包的源码 exports、TypeScript paths、重导出、字面量动态 import 和脚本中的字面量 require。Svelte 包含模块脚本、实例脚本和模板中的动态 import。无法解析的受检源码路径或动态表达式使扫描失败。
+扫描范围覆盖全部核心源码层与应用入口：`page`、`data-execution`、`ui`、`embed`、`metric-canvas`、`application-runtime`、引擎四层（`runtime`、`data-gateway`、`runtime-ui`、`widgets`），以及第一方应用 `apps/platform/src` 与 `apps/playground/src`。页面校验 CLI 和 `prototype(s)` 目录在产品图之外。模块身份按实际源码文件归一化，包括相对路径、工作区包的源码 exports、TypeScript paths、SvelteKit `$lib`、重导出、字面量动态 import 和脚本中的字面量 require。Svelte 包含模块脚本、实例脚本和模板中的动态 import。无法解析的受检源码路径或动态表达式使扫描失败。
 
-循环按**有向边**比较。新建循环、让第三个模块进入已有循环，或在相同成员之间增加一条成环边，均会失败。删除边之后，后续比较以新的目标分支为准。显式 `import type`、`export type` 和类型位置的 `import()` 单独统计。仓库启用了 `verbatimModuleSyntax`，`import { type X } from './x'` 会保留空的运行时导入，因此仍作为依赖边。
+循环按**有向边**比较。显式 `import type`、`export type` 和类型位置的 `import()` 单独统计。仓库启用了 `verbatimModuleSyntax`，`import { type X } from './x'` 会保留空的运行时导入，因此仍作为依赖边。
 
 跨层检查从下列各层的每个源码文件出发，沿值依赖逐层检查：
 
-- `page` 只可进入自身。共享取数 `data-execution` 还可进入 `page`。
-- 引擎的 `runtime` 可进入共享取数和页面领域层。`data-gateway` 还可进入 `runtime`。
-- `widgets` 可进入组件库 `ui`、共享取数和页面领域层。视图编排归 `runtime-ui`。
-- 对前四个纯逻辑层，Svelte、图表和已列出的显示及文件编码依赖也形成禁止边。普通第三方包作为终点，不展开其 node_modules。跨出受检源码到其他工作区代码时同样以终点处理。
+- `page` 只可进入自身；`data-execution` 还可进入 `page`。
+- `runtime` 可进入 `data-execution` 与 `page`；`data-gateway` 与 `application-runtime` 还可进入 `runtime`。
+- `widgets` 可进入 `ui`、`data-execution` 与 `page`，视图编排归 `runtime-ui`。
+- `metric-canvas` 与 `embed` 可消费 `runtime-ui` 及下层，不得反向依赖 `apps/*`。
+- `platform` 与 `playground` 互相隔离，且只能通过声明入口消费各包。
+- 对前五个纯逻辑层（`page`、`data-execution`、`runtime`、`data-gateway`、`application-runtime`），Svelte、图表和导出编码依赖形成禁止边。普通第三方包与 SvelteKit 虚拟模块（`$app/*`、`$env/*`）作为外部终点。
 
-跨层违规按起点层、禁止目标和途经的有向边记录。因此在已有路径旁边加一条通往同一目标的绕路也会失败。该门禁检查静态模块依赖；构建产物隔离仍由打包与独立消费者检查负责。动态模块注册、CSS 和资源引用不在源码图内。
+跨层违规按起点层、禁止目标和途经的有向边记录。该门禁检查静态模块依赖；构建产物隔离仍由打包与独立消费者检查负责。动态模块注册、CSS 和资源引用不在源码图内。
 
 ## 跨层深路径绕过（`deep import`）
 
 除上述值依赖跨层方向约束外，门禁还对**值导入与类型导入（`import type` / `export type` / `import(...)`）**统一检查跨层入口边界：只要模块 `from` 导入了另一层 `targetLayer` 的源码文件，目标文件必须是 `targetLayer` 显式声明的入口模块之一，禁止跨层直连私有内部路径：
 
 - `page`：`index.ts`、`internal.ts`
-- `data-execution`：`index.ts`、`runtime.ts`、`dqe/index.ts`、`node.ts`
+- `data-execution`：`index.ts`、`runtime.ts`、`dqe/index.ts`、`dqe.ts`、`node.ts`
 - `ui`：`index.ts`
+- `embed`：`index.ts`、`types.ts`
+- `metric-canvas`：`index.ts`、`types.ts`
+- `application-runtime`：`runtime-config.ts`
 - `runtime`：`index.ts`、`internal.ts`
 - `widgets`：`index.ts`、`internal.ts`、`internal-skeleton.ts`、`internal-summary.ts`
 - `data-gateway`：`index.ts`

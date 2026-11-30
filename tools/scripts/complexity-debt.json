@@ -9,7 +9,6 @@
   },
   "limit": 15,
   "subtreeLimit": 45,
-  "fileSizeLimit": 600,
   "violations": [
     {
       "file": "apps/platform/scripts/dev-page-assets.ts",
@@ -1299,18 +1298,6 @@
       "selfCC": 46,
       "subtreeCC": 49,
       "nestedFunctions": 12
-    }
-  ],
-  "fileSizeViolations": [
-    {
-      "file": "apps/platform/src/lib/PageAuthoringWorkbench.svelte",
-      "language": "typescript-javascript",
-      "lines": 813
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/RuntimeSection.svelte",
-      "language": "typescript-javascript",
-      "lines": 648
     }
   ]
 }

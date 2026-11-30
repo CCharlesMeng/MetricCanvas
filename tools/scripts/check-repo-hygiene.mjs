@@ -6,6 +6,38 @@ import { pathToFileURL } from 'node:url';
 export const MAX_FILE_BYTES = 1_000_000;
 export const EVIDENCE_PREFIX = 'docs/evidence/';
 export const ALLOWED_EVIDENCE_PATHS = new Set(['docs/evidence/README.md']);
+export const ALLOWED_ROOT_FILES = new Set([
+  '.gitattributes',
+  '.gitignore',
+  'AGENTS.md',
+  'ARCHITECTURE.md',
+  'CONTEXT.md',
+  'PAGE-METADATA.md',
+  'README.md',
+  'biome.json',
+  'package.json',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  'tsconfig.base.json',
+  'vitest.config.ts',
+]);
+export const ALLOWED_ROOT_DIRS = new Set([
+  '.agents',
+  '.github',
+  'apps',
+  'contracts',
+  'docs',
+  'metriccanvas-authoring',
+  'packages',
+  'pages',
+  'service',
+  'tests',
+  'tools',
+]);
+
+const SRC_TREE_RE = /^(?:apps|packages)\/(?:engine\/)?[^/]+\/src\//;
+const FORBIDDEN_SRC_ARTIFACT_RE =
+  /(?:\/evidence\/|(?:^|\/)(?:verification\.md|complexity\.json|[^/]+-complexity-(?:before|after)\.json|[^/]+-browser\.json)$)/;
 
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 const SUBMODULE_MODE = '160000';
@@ -97,9 +129,31 @@ function compareViolations(a, b) {
   return a.path.localeCompare(b.path);
 }
 
+function checkRootEntry(normalized, allowedRootFiles, allowedRootDirs) {
+  const slashIndex = normalized.indexOf('/');
+  if (slashIndex === -1) {
+    if (!allowedRootFiles.has(normalized)) {
+      return { rule: 'forbidden-root-entry', path: normalized };
+    }
+    return null;
+  }
+  const topDir = normalized.slice(0, slashIndex);
+  if (!allowedRootDirs.has(topDir)) {
+    return { rule: 'forbidden-root-entry', path: normalized };
+  }
+  return null;
+}
+
+export function isForbiddenSrcArtifact(normalized) {
+  return SRC_TREE_RE.test(normalized) && FORBIDDEN_SRC_ARTIFACT_RE.test(normalized);
+}
+
 export function evaluateRepoHygiene(entries, options = {}) {
   const maxBytes = options.maxBytes ?? MAX_FILE_BYTES;
   const allowedEvidencePaths = options.allowedEvidencePaths ?? ALLOWED_EVIDENCE_PATHS;
+  const enforceRootAllowlist = options.enforceRootAllowlist ?? false;
+  const allowedRootFiles = options.allowedRootFiles ?? ALLOWED_ROOT_FILES;
+  const allowedRootDirs = options.allowedRootDirs ?? ALLOWED_ROOT_DIRS;
   const violations = [];
 
   for (const entry of entries) {
@@ -118,6 +172,16 @@ export function evaluateRepoHygiene(entries, options = {}) {
         path: normalized,
       });
     }
+    if (isForbiddenSrcArtifact(normalized)) {
+      violations.push({
+        rule: 'forbidden-src-artifact',
+        path: normalized,
+      });
+    }
+    if (enforceRootAllowlist) {
+      const rootViolation = checkRootEntry(normalized, allowedRootFiles, allowedRootDirs);
+      if (rootViolation) violations.push(rootViolation);
+    }
   }
 
   violations.sort(compareViolations);
@@ -131,6 +195,12 @@ export function evaluateRepoHygiene(entries, options = {}) {
 export function formatViolation(violation) {
   if (violation.rule === 'max-file-size') {
     return `[max-file-size] ${violation.path}: ${violation.size} bytes exceeds limit of ${violation.limit} bytes`;
+  }
+  if (violation.rule === 'forbidden-root-entry') {
+    return `[forbidden-root-entry] ${violation.path}: root files/directories must belong to the repository root allowlist`;
+  }
+  if (violation.rule === 'forbidden-src-artifact') {
+    return `[forbidden-src-artifact] ${violation.path}: verification/evidence artifacts must not be tracked under src/`;
   }
   return `[forbidden-evidence-path] ${violation.path}: files under ${EVIDENCE_PREFIX} are disallowed except docs/evidence/README.md`;
 }
@@ -148,6 +218,9 @@ export function checkRepoHygiene(options = {}) {
   return evaluateRepoHygiene(entries, {
     maxBytes: options.maxBytes ?? MAX_FILE_BYTES,
     allowedEvidencePaths: options.allowedEvidencePaths ?? ALLOWED_EVIDENCE_PATHS,
+    enforceRootAllowlist: options.enforceRootAllowlist ?? true,
+    allowedRootFiles: options.allowedRootFiles,
+    allowedRootDirs: options.allowedRootDirs,
   });
 }
 

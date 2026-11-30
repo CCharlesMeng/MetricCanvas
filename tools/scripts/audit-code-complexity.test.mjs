@@ -7,14 +7,14 @@ import { test } from 'node:test';
 import {
   allLedgerFailures,
   categoryOf,
-  collectFileSizeViolations,
+  collectFileSizeAdvisories,
   collectSubtreeViolations,
-  fileSizeLedgerFailures,
   gateFailures,
   ledgerFailures,
   regressionFailures,
   subtreeLedgerFailures,
   summarize,
+  svelteLogicalLines,
   svelteScript,
 } from './audit-code-complexity.mjs';
 import { measureSource } from './measure-ts-complexity.mjs';
@@ -262,13 +262,25 @@ test('enforces zero-growth and shrink-only ratchet on subtreeCC > 45', () => {
   assert.deepEqual(subtreeLedgerFailures([], [], [row(120)]), []);
 });
 
-test('collects > 600-line violations only for production TS/JS/Svelte source files', () => {
+test('collects advisory-only file size notices and excludes Svelte <style> blocks', () => {
+  const styledSvelte = [
+    '<script lang="ts">',
+    'export const value = 1;',
+    '</script>',
+    '<div>{value}</div>',
+    '<style>',
+    ...Array.from({ length: 450 }, (_, idx) => `.c${idx} { color: red; }`),
+    '</style>',
+  ].join('\n');
+  assert.equal(svelteLogicalLines(styledSvelte), 4);
+
   const files = [
     {
       file: 'packages/page/src/validate.ts',
       category: 'production',
       language: 'typescript-javascript',
       lines: 601,
+      logicalLines: 601,
       functions: [],
     },
     {
@@ -276,13 +288,23 @@ test('collects > 600-line violations only for production TS/JS/Svelte source fil
       category: 'production',
       language: 'typescript-javascript',
       lines: 600,
+      logicalLines: 600,
       functions: [],
     },
     {
-      file: 'packages/engine/runtime-ui/src/View.svelte',
+      file: 'packages/engine/runtime-ui/src/StyledSection.svelte',
       category: 'production',
       language: 'typescript-javascript',
       lines: 650,
+      logicalLines: 262,
+      functions: [],
+    },
+    {
+      file: 'apps/platform/src/lib/BigLogic.svelte',
+      category: 'production',
+      language: 'typescript-javascript',
+      lines: 700,
+      logicalLines: 450,
       functions: [],
     },
     {
@@ -290,6 +312,7 @@ test('collects > 600-line violations only for production TS/JS/Svelte source fil
       category: 'tests',
       language: 'typescript-javascript',
       lines: 1200,
+      logicalLines: 1200,
       functions: [],
     },
     {
@@ -297,6 +320,7 @@ test('collects > 600-line violations only for production TS/JS/Svelte source fil
       category: 'tooling',
       language: 'typescript-javascript',
       lines: 1100,
+      logicalLines: 1100,
       functions: [],
     },
     {
@@ -304,6 +328,7 @@ test('collects > 600-line violations only for production TS/JS/Svelte source fil
       category: 'generated',
       language: 'typescript-javascript',
       lines: 900,
+      logicalLines: 900,
       functions: [],
     },
     {
@@ -311,52 +336,29 @@ test('collects > 600-line violations only for production TS/JS/Svelte source fil
       category: 'production',
       language: 'python',
       lines: 900,
+      logicalLines: 900,
       functions: [],
     },
   ];
-  assert.deepEqual(collectFileSizeViolations(files), [
-    { file: 'packages/page/src/validate.ts', language: 'typescript-javascript', lines: 601 },
+  assert.deepEqual(collectFileSizeAdvisories(files), [
     {
-      file: 'packages/engine/runtime-ui/src/View.svelte',
+      file: 'packages/page/src/validate.ts',
       language: 'typescript-javascript',
-      lines: 650,
+      lines: 601,
+      logicalLines: 601,
+      advisoryLimit: 600,
+    },
+    {
+      file: 'apps/platform/src/lib/BigLogic.svelte',
+      language: 'typescript-javascript',
+      lines: 700,
+      logicalLines: 450,
+      advisoryLimit: 400,
     },
   ]);
 });
 
-test('enforces zero-growth and shrink-only ratchet on production file size > 600 lines', () => {
-  const row = (lines) => ({
-    file: 'packages/page/src/validate.ts',
-    language: 'typescript-javascript',
-    lines,
-  });
-  assert.deepEqual(fileSizeLedgerFailures([row(750)], [row(750)], [row(750)]), []);
-  assert.match(fileSizeLedgerFailures([row(601)], [], [])[0], /lines=601 exceeds permitted 600/);
-  assert.match(
-    fileSizeLedgerFailures([row(601)], [row(601)], [])[0],
-    /ledger exceeds base.*lines=601 exceeds permitted 600/,
-  );
-  assert.match(
-    fileSizeLedgerFailures([row(751)], [row(750)], [row(750)])[0],
-    /lines=751 exceeds permitted 750/,
-  );
-  assert.match(
-    fileSizeLedgerFailures([row(751)], [row(751)], [row(750)])[0],
-    /ledger exceeds base.*lines=751 exceeds permitted 750/,
-  );
-  assert.match(
-    fileSizeLedgerFailures([row(680)], [row(750)], [row(750)])[0],
-    /ledger lines=750; lower allowance to 680/,
-  );
-  assert.deepEqual(fileSizeLedgerFailures([row(680)], [row(680)], [row(750)]), []);
-  assert.match(
-    fileSizeLedgerFailures([], [row(750)], [row(750)])[0],
-    /ledger lines=750; remove unused allowance/,
-  );
-  assert.deepEqual(fileSizeLedgerFailures([], [], [row(750)]), []);
-});
-
-test('handles first rollout gracefully when Git base ledger lacks subtreeViolations and fileSizeViolations', () => {
+test('enforces selfCC and subtreeCC ledgers without hard-blocking on file size', () => {
   const selfRow = {
     file: 'a.ts',
     language: 'typescript-javascript',
@@ -373,43 +375,27 @@ test('handles first rollout gracefully when Git base ledger lacks subtreeViolati
     subtreeCC: 80,
     nestedFunctions: 10,
   };
-  const sizeRow = { file: 'b.ts', language: 'typescript-javascript', lines: 700 };
   const measured = {
     violations: [selfRow],
     subtreeViolations: [subtreeRow],
-    fileSizeViolations: [sizeRow],
   };
   const candidate = {
     violations: [selfRow],
     subtreeViolations: [subtreeRow],
-    fileSizeViolations: [sizeRow],
   };
-  const legacyBase = { violations: [selfRow] };
+  const legacyBase = { violations: [selfRow], fileSizeViolations: [{ file: 'b.ts', lines: 700 }] };
 
   assert.deepEqual(allLedgerFailures(measured, candidate, legacyBase), []);
-  // Even on first rollout, candidate ledger must still match working tree without padded allowances.
+  // Candidate ledger must still match working tree without padded subtree allowances.
   const padded = { ...candidate, subtreeViolations: [{ ...subtreeRow, subtreeCC: 90 }] };
   assert.match(
     allLedgerFailures(measured, padded, legacyBase)[0],
     /ledger subtreeCC=90; lower allowance to 80/,
   );
-  // Missing required sections in candidate cannot bypass the ratchet.
+  // Missing required subtreeViolations cannot bypass the ratchet.
   const stripped = { violations: [selfRow] };
   assert.deepEqual(
-    allLedgerFailures(
-      { violations: [selfRow], subtreeViolations: [], fileSizeViolations: [] },
-      stripped,
-      legacyBase,
-    ),
-    [
-      'ledger missing required array "subtreeViolations"',
-      'ledger missing required array "fileSizeViolations"',
-    ],
-  );
-  // Once base has the sections, subsequent PRs reject raising any section.
-  const raised = { ...candidate, fileSizeViolations: [{ ...sizeRow, lines: 705 }] };
-  assert.match(
-    allLedgerFailures(raised, raised, candidate)[0],
-    /ledger exceeds base.*lines=705 exceeds permitted 700/,
+    allLedgerFailures({ violations: [selfRow], subtreeViolations: [] }, stripped, legacyBase),
+    ['ledger missing required array "subtreeViolations"'],
   );
 });

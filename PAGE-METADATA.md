@@ -28,7 +28,7 @@
 |---|---|
 | 协议总览 | 本文件：页面组成、能力边界、版本边界与专题导航 |
 | 版本演进与变更日志 | [页面协议变更日志](docs/changelog/page-metadata.md)：历次 `6.x` 次版本增量、运行时容错与零字段引擎演进记录 |
-| 参数与筛选专题 | [PAGE-PARAMETERS.md](PAGE-PARAMETERS.md)：维度与时间输入、初始化、页内筛选、期间文字、时间窗口和兼容用法 |
+| 参数与筛选专题 | [docs/page-parameters.md](docs/page-parameters.md)：维度与时间输入、初始化、页内筛选、期间文字、时间窗口和兼容用法 |
 | 查询依赖专题 | [级联查询](docs/cascading-queries.md)：结果绑定、请求顺序、明细完整性、计算与完整示例 |
 | 集成应用接入专题 | [报告导出与PDF下载](docs/report-export.md)：内置下载、后台编码、运行环境及失败处理 |
 | 模块语义源与生成参考 | `docs/page-metadata/` 维护作者语义；[模块参考](contracts/metriccanvas/page/reference/README.md)提供 Schema 生成的字段表、分支、合法示例和反例，同时分发到 Authoring Bundle 与 Skill |
@@ -42,8 +42,8 @@
 | 使用场景 | 规则与用法 | 完整页面或接入示例 |
 |---|---|---|
 | 声明页面结构、布局与组件 | [页面与布局](contracts/metriccanvas/page/reference/page.md)、[组件参考](contracts/metriccanvas/page/reference/components/README.md) | [完整页面示例索引](contracts/metriccanvas/page/reference/examples/README.md) |
-| 打开时指定维度范围与报告期间 | [当前分层参数](PAGE-PARAMETERS.md#当前分层参数新页面) | [分层参数页面](packages/page/fixtures/contract-valid/grouped-params-page.json) |
-| 顶部切换月份或日期并联动查询与文字 | [时间参数与顶部筛选](PAGE-PARAMETERS.md#时间参数与顶部筛选) | [报告页头时间筛选页面](pages/capabilities/filters/report-date-filter-example.json)、[完整合成月报](pages/capabilities/filters/report-monthly-complete.json) |
+| 打开时指定维度范围与报告期间 | [当前分层参数](docs/page-parameters.md#当前分层参数新页面) | [分层参数页面](packages/page/fixtures/contract-valid/grouped-params-page.json) |
+| 顶部切换月份或日期并联动查询与文字 | [时间参数与顶部筛选](docs/page-parameters.md#时间参数与顶部筛选) | [报告页头时间筛选页面](pages/capabilities/filters/report-date-filter-example.json)、[完整合成月报](pages/capabilities/filters/report-monthly-complete.json) |
 | 先查对象集合，再查明细并关联展示 | [级联查询](docs/cascading-queries.md) | [商务 SDT 报告](pages/business/report/sdt/business-sdt-cascade-example.json) |
 | 从其他页面通过 URL 打开指定 Tab（6.33） | [Tab 初值](docs/page-metadata/components/tabContainer.md#url-初始化页签633)、[链接传参](docs/page-metadata/actions-and-navigation.md#链接传参与目标页签) | [来源页](pages/capabilities/navigation/tab-url-source.json)、[目标页](pages/capabilities/navigation/tab-url-initialization.json) |
 | 配置每张表的独立搜索与完整 Excel 导出（全部匹配行，普通表每批请求 200 条，准备预算 30 分钟，支持集成应用导出权限） | [表格工具区](docs/table-export.md) | [表格工具区示例](packages/page/fixtures/contract-valid/table-toolbar-page.json) |
@@ -67,7 +67,7 @@
 <a id="无数据与时间约束"></a>
 <a id="参数的打开保存与显示"></a>
 
-页面参数是打开时确定的不可变输入，筛选器是页内可变状态。当前分层参数以 `params.query.{dimensions,times}` 与 `params.display` 区分消费位置，查询在受控 DQE 位置显式引用参数；参数可以只为筛选器提供初值。声明、初始化、查询消费、保存与文本取值统一见[参数专题](PAGE-PARAMETERS.md)与[参数模块参考](docs/page-metadata/params-and-text-values.md)，旧数组兼容也在该专题内说明。
+页面参数是打开时确定的不可变输入，筛选器是页内可变状态。当前分层参数以 `params.query.{dimensions,times}` 与 `params.display` 区分消费位置，查询在受控 DQE 位置显式引用参数；参数可以只为筛选器提供初值。声明、初始化、查询消费、保存与文本取值统一见[参数专题](docs/page-parameters.md)与[参数模块参考](docs/page-metadata/params-and-text-values.md)，旧数组兼容也在该专题内说明。
 
 ### 顶部时间筛选
 
@@ -75,7 +75,7 @@
 <a id="月份范围示例"></a>
 <a id="运行行为与预览"></a>
 
-`filters` 声明输入，`filterBindings` 声明查询消费，`reportHeader.props.filterIds`（或 IOC 页头 `props.components` / `filterIds`）声明控件位置，文本取值显式引用当前参数或筛选状态。版本下限与完整配置统一见[时间参数与顶部筛选](PAGE-PARAMETERS.md#时间参数与顶部筛选)；字段表见[筛选声明](contracts/metriccanvas/page/reference/filters.md)和[报告页头](contracts/metriccanvas/page/reference/components/reportHeader.md)。
+`filters` 声明输入，`filterBindings` 声明查询消费，`reportHeader.props.filterIds`（或 IOC 页头 `props.components` / `filterIds`）声明控件位置，文本取值显式引用当前参数或筛选状态。版本下限与完整配置统一见[时间参数与顶部筛选](docs/page-parameters.md#时间参数与顶部筛选)；字段表见[筛选声明](contracts/metriccanvas/page/reference/filters.md)和[报告页头](contracts/metriccanvas/page/reference/components/reportHeader.md)。
 
 ## 级联查询
 
@@ -103,7 +103,7 @@ Report 顶层页头统一通过 `exportButtons`（6.31，旧 `pdfExport` / `pngE
 
 使用 `metriccanvas-local-authoring` 继续开发旧页面时，先运行独立 `upgrade-page.mjs` 检查；可迁移时保留原始字节与报告，再升级工作文件并继续原任务。升级规则、版本范围和语义缺口见[旧页面继续开发](docs/page-metadata/page.md#旧页面继续开发与显式升级)，可观察场景见[升级示例](pages/capabilities/layout/README.md#旧页面升级后继续开发)。此创作期能力不扩大运行时的旧版本读取范围。
 
-无值参数模板可以结构合法，必需输入完整性在执行前验证。执行时的查询副本与可变筛选状态不作为模板原文保存；提取、填值及旧绑定迁移见[参数专题](PAGE-PARAMETERS.md#程序化提取与填值)。
+无值参数模板可以结构合法，必需输入完整性在执行前验证。执行时的查询副本与可变筛选状态不作为模板原文保存；提取、填值及旧绑定迁移见[参数专题](docs/page-parameters.md#程序化提取与填值)。
 
 Schema 元数据另见[数据上下文规则](docs/schema-metadata.md)，页面构建规格与工具能力另见[Authoring Bundle](metriccanvas-authoring/README.md)。
 

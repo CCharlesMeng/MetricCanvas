@@ -49,7 +49,7 @@ try {
   // A known raster verifies every source row, including both sides of every paper seam.
   download = page.waitForEvent('download');
   const seams = await page.evaluate(async () => {
-    const { downloadReportPdf } = await import('/src/lib/report-pdf-client.ts');
+    const { downloadReportPdf } = await import('/tests/report-pdf-client.ts');
     const original = Worker.prototype.postMessage;
     const slices = [];
     Worker.prototype.postMessage = function (data,...args) {

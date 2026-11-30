@@ -7,12 +7,62 @@ const allowedLayers = new Map([
   ['runtime', ['runtime', 'data-execution', 'page']],
   ['data-gateway', ['data-gateway', 'runtime', 'data-execution', 'page']],
   ['widgets', ['widgets', 'ui', 'page', 'data-execution']],
+  [
+    'application-runtime',
+    ['application-runtime', 'data-gateway', 'runtime', 'data-execution', 'page'],
+  ],
+  [
+    'metric-canvas',
+    ['metric-canvas', 'runtime-ui', 'runtime', 'widgets', 'ui', 'data-execution', 'page'],
+  ],
+  [
+    'embed',
+    ['embed', 'runtime-ui', 'runtime', 'data-gateway', 'widgets', 'ui', 'data-execution', 'page'],
+  ],
+  [
+    'platform',
+    [
+      'platform',
+      'application-runtime',
+      'metric-canvas',
+      'runtime-ui',
+      'runtime',
+      'data-gateway',
+      'widgets',
+      'ui',
+      'data-execution',
+      'page',
+    ],
+  ],
+  [
+    'playground',
+    [
+      'playground',
+      'application-runtime',
+      'runtime-ui',
+      'runtime',
+      'data-gateway',
+      'widgets',
+      'ui',
+      'data-execution',
+      'page',
+    ],
+  ],
+]);
+const pureLogicLayers = new Set([
+  'page',
+  'data-execution',
+  'runtime',
+  'data-gateway',
+  'application-runtime',
 ]);
 const declaredEntries = new Map([
   ['page', new Set(['index.ts', 'internal.ts'])],
   ['data-execution', new Set(['index.ts', 'runtime.ts', 'dqe/index.ts', 'dqe.ts', 'node.ts'])],
   ['ui', new Set(['index.ts'])],
   ['embed', new Set(['index.ts', 'types.ts'])],
+  ['metric-canvas', new Set(['index.ts', 'types.ts'])],
+  ['application-runtime', new Set(['runtime-config.ts'])],
   ['runtime', new Set(['index.ts', 'internal.ts'])],
   ['widgets', new Set(['index.ts', 'internal.ts', 'internal-skeleton.ts', 'internal-summary.ts'])],
   ['data-gateway', new Set(['index.ts'])],
@@ -48,8 +98,11 @@ const presentationPackages =
 
 function forbidden(origin, allowed, file) {
   if (file.startsWith('npm:@metriccanvas/')) return true;
-  if (file.startsWith('npm:')) return origin !== 'widgets' && presentationPackages.test(file);
-  return !allowed.includes(layerOf(file));
+  if (file.startsWith('npm:'))
+    return pureLogicLayers.has(origin) && presentationPackages.test(file);
+  const targetLayer = layerOf(file);
+  if (targetLayer === 'outside' && (origin === 'platform' || origin === 'playground')) return false;
+  return !allowed.includes(targetLayer);
 }
 
 function addEdge(graph, from, to) {

@@ -24,7 +24,7 @@ pnpm --filter @metriccanvas/embed build
 
 构建面向支持原生 ES modules 的现代浏览器，语法目标为 ES2022。产物按图表、绘图基础、运行时、组件、第三方依赖和导出编码等职责拆为约十个模块；widgets 进一步分为表格、图表组件和其他控件，当前完整分发为 16 个 JS。单个 JS 文件原始体积不得超过 1,000,000 字节，由构建检查强制保证。Excel 与底图保持按需加载。组件样式仍由 JS 注入 Shadow DOM，不需要额外加载 CSS 或安装运行依赖。
 
-图表通过 `echarts/core` 统一注册页面协议实际使用的柱、线、饼、地图及散点能力，保留图例、提示、区域着色、类别窗口、标签布局和 Canvas 导出。XLSX 使用只负责生成工作簿的 `write-excel-file/universal`，保留现有类型、格式、多级合并表头、冻结行、多表和异常说明，点击导出时才加载。ExcelJS 仅为开发依赖，用作测试中的独立读取器。构建回归另外约束图表依赖总计 ≤600,000 字节、XLSX 依赖总计 ≤100,000 字节，防止重新引入全量入口；这些数字是未压缩 JS 大小。大文件压缩会使用 Blob Worker，宿主 CSP 的 `worker-src` 需允许 `blob:`。
+图表通过 `echarts/core` 统一注册页面协议实际使用的柱、线、饼、地图及散点能力，保留图例、提示、区域着色、类别窗口、标签布局和 `Canvas` 导出。XLSX 使用只负责生成工作簿的 `write-excel-file/universal`，保留现有类型、格式、多级合并表头、冻结行、多表和异常说明，点击导出时才加载。ExcelJS 仅为开发依赖，用作测试中的独立读取器。构建回归另外约束图表依赖总计 ≤600,000 字节、XLSX 依赖总计 ≤100,000 字节，防止重新引入全量入口；这些数字是未压缩 JS 大小。大文件压缩会使用 Blob Worker，集成应用 CSP 的 `worker-src` 需允许 `blob:`。
 
 源码导入的 SVG、PNG、JPEG、GIF、WebP、AVIF、ICO 图片全部编码为 data URL，随 JS 携带，不再外置到 `assets/`。普通导入、`?url` 和 `?inline` 使用同一份图片内容，避免不同后缀重复编码。图片不依赖资源公共路径或 `import.meta.url`，集成应用二次打包时关闭 URL 资源解析也可显示。该规则覆盖大图，不按图片大小回退到文件地址。
 
@@ -168,7 +168,7 @@ interface RuntimeInput {
 
 IOC 页头声明 `props.back:true` 后，浏览器可后退时默认显示返回按钮并调用当前窗口的 `history.back()`（优先 navigation.canGoBack，不支持时回退 history.length>1）。无需配置路由或 `returnContext`；可选 `navigation.back` 覆盖默认动作，提供函数即可显示。`returnContext.label` 可设置无障碍标签。无浏览器环境或判断不可后退时默认隐藏，静态导出不包含按钮；未声明 back 的页头不接管返回。此行为使用原生历史，不额外记录来源或恢复完整页面视图。 `props.back:"auto"` 已废弃，存量声明兼容为 `true`，同样按浏览器可否后退展示并调用 `history.back()`，无需来源记录。6.111 起可显式写 `back:false` 隐藏，省略同样隐藏。自定义覆盖统一用 `navigation.back`；旧 `returnContext.back` 不参与页头返回，`returnContext.label` 仍可设置无障碍标签。刷新、同页参数变化、新标签页和独立进入均遵循当前窗口的浏览器历史，不保证跳回下钻来源。合成验收入口：`/pages/ioc-default-back-source` → `/pages/ioc-default-back-target`，`/pages/ioc-back-hidden` 验证显式关闭。
 
-Embed 的 `mount` 和完整 `update` 在省略 `initialSearch` 时自动读取当前 window 的 URL：合并 `location.search` 与 `#/...?...` / `#!/...?...` 路由查询串，同名键由 hash 路由整组覆盖，重复值保留；普通锚点不作为参数。显式 `initialSearch`（包括空串）优先且不再合并 URL，空串用于隔离宿主 URL。只在挂载/更新时读取，不监听地址变化、不读取父窗口。初始化通过后自动清理未声明的 URL 参数；地址回写与 Angular 适配规则见[URL 参数清理](../../docs/page-metadata/actions-and-navigation.md#url-参数清理与地址同步)。参数解析、必需/单值校验与执行回执输入的权威性沿现行规则；直接使用 RuntimeView 时仍由集成应用传入 initialSearch。合成入口 `/pages/embed-url-params?account-name=合成账号甲` 及 embed 的 `examples/url-params.html`，不访问真实账号或 DQE。
+Embed 的 `mount` 和完整 `update` 在省略 `initialSearch` 时自动读取当前 window 的 URL：合并 `location.search` 与 `#/...?...` / `#!/...?...` 路由查询串，同名键由 hash 路由整组覆盖，重复值保留；普通锚点不作为参数。显式 `initialSearch`（包括空串）优先且不再合并 URL，空串用于隔离集成应用 URL。只在挂载/更新时读取，不监听地址变化、不读取父窗口。初始化通过后自动清理未声明的 URL 参数；地址回写与 Angular 适配规则见[URL 参数清理](../../docs/page-metadata/actions-and-navigation.md#url-参数清理与地址同步)。参数解析、必需/单值校验与执行回执输入的权威性沿现行规则；直接使用 RuntimeView 时仍由集成应用传入 initialSearch。合成入口 `/pages/embed-url-params?account-name=合成账号甲` 及 embed 的 `examples/url-params.html`，不访问真实账号或 DQE。
 
 Embed 在 Shadow DOM 中渲染页面，以隔离集成应用样式。
 
@@ -234,7 +234,7 @@ runtime.destroy();
 - 重复调用 `destroy` 是安全操作；
 - 已销毁实例不接受 `update`。
 
-重复挂载、最新文档更新与销毁后重挂载的可操作示例：构建后运行 `pnpm --filter @metriccanvas/embed preview:examples`，访问 `/examples/mount-lifecycle.html`。同一页面文档也可在 Playground 的 `/pages/embed-mount-lifecycle` 查看，数据为内联合成计数；宿主 API 行为在 HTML 示例中验收。组件卸载时仍需调用 `destroy()`，清空容器或丢弃句柄不会销毁运行时会话。
+重复挂载、最新文档更新与销毁后重挂载的可操作示例：构建后运行 `pnpm --filter @metriccanvas/embed preview:examples`，访问 `/examples/mount-lifecycle.html`。同一页面文档也可在 Playground 的 `/pages/embed-mount-lifecycle` 查看，数据为内联合成计数；集成应用 API 行为在 HTML 示例中验收。组件卸载时仍需调用 `destroy()`，清空容器或丢弃句柄不会销毁运行时会话。
 
 ## 配置错误
 
@@ -278,7 +278,7 @@ http://127.0.0.1:4175/examples/esm.html
 
 ## 消费执行结果
 
-已接可信执行适配器的宿主可以用 `loadExecution(request, executionPort, signal)` 加载，或用 `prepareExecution(request, response)` 校验已有回执，再挂载：
+已接可信执行适配器的集成应用可以用 `loadExecution(request, executionPort, signal)` 加载，或用 `prepareExecution(request, response)` 校验已有回执，再挂载：
 
 ```js
 const execution = await MetricCanvas.loadExecution(request, executionPort, signal);
@@ -291,13 +291,13 @@ const runtime = MetricCanvas.mount('#dashboard', {
 
 ESM 同名导出也可用。初始实际参数/筛选及逐源快照来自执行回执，URL 不覆盖它们。缺源、错目标、错条件、非法文档拒绝；部分源失败保留其它源。执行端口缺席返回 `CAPABILITY_UNAVAILABLE`。未传 execution 时沿用现有流程。
 
-需要最后筛选记录时，由可信宿主创建 `createLastFilterRecorder(context, port, onStatus)`，将其 `record` 传给 `prepareExecution` 第三个参数。宿主在销毁或身份切换时调用 recorder.dispose，并给新实例新的 clientId。记录失败不回滚当前筛选；服务须保证历史写入顺序及权限复核。内部 DTO、来源核对、精确预览及待提供方确认的边界见 [执行消费契约](../../docs/archive/authoring-tickets-126/t18-execution-contract.md)。
+需要最后筛选记录时，由可信集成应用创建 `createLastFilterRecorder(context, port, onStatus)`，将其 `record` 传给 `prepareExecution` 第三个参数。集成应用在销毁或身份切换时调用 recorder.dispose，并给新实例新的 clientId。记录失败不回滚当前筛选；服务须保证历史写入顺序及权限复核。内部 DTO、来源核对、精确预览及待提供方确认的边界见 [执行消费契约](../../docs/archive/authoring-tickets-126/t18-execution-contract.md)。
 
 ## 完整 PDF 接入
 
 从页面协议6.28起，Report顶层页头声明`props.pdfExport: {label: "下载报告", filename: "经营分析报告.pdf"}`即可启用内置下载；两项可省略，默认按钮为“下载 PDF”，文件名取页头标题。按钮与filterIds共用工具带，无日期控件也可显示。HTML运行时分包已包含PDF依赖，集成应用无需自行安装html2canvas或jsPDF，也无需编写下载回调。更新使用包含本能力的新运行时产物。
 
-`withExportView`及其静态DOM类型已移除，不提供旧入口兼容。整页PDF只通过页面声明的内置按钮下载，没有取消按钮。图片与PDF编码在Dedicated Worker执行，主线程分批处理DOM；浏览器须支持Worker、ImageBitmap、OffscreenCanvas，宿主CSP允许`worker-src blob:`。范围、固定限额、错误与生命周期见[接入说明](../../docs/report-export.md)。
+`withExportView`及其静态DOM类型已移除，不提供旧入口兼容。整页PDF只通过页面声明的内置按钮下载，没有取消按钮。图片与PDF编码在Dedicated Worker执行，主线程分批处理DOM；浏览器须支持Worker、ImageBitmap、OffscreenCanvas，集成应用CSP允许`worker-src blob:`。范围、固定限额、错误与生命周期见[接入说明](../../docs/report-export.md)。
 
 ### Report 导出按钮（6.31）
 
@@ -306,19 +306,19 @@ ESM 同名导出也可用。初始实际参数/筛选及逐源快照来自执行
 Tab混合内容的活动项使用 `tab.<组件id>` 查询参数。`navigation.replaceSearch` 接收初始化清理、筛选与页签更新；Embed 默认处理地址同步，事件用于观察与记录，无需再次写 URL，也不立即回灌 update。既有对事件联合做穷尽switch的消费者需要补充tab-change分支。组件局部筛选沿用既有筛选URL；表格分页、排序、搜索草稿和滚动不新增URL编码。
 
 
-## 宿主共享筛选值示例
+## 集成应用共享筛选值示例
 
-`examples/shared-filter-bridge.ts` 是可复制的宿主 Adapter 示例，复用 initialSearch 和 filter-change。应用创建一个 bridge，使用 projectNavigationInputs(document).filters 与显式 `{共享键:页面筛选器id}` 映射初始化查询串；合法的显式 URL 值优先。每次 filter-change 调用 recordSearch，切页时用同一 bridge 生成下一页输入，false 与清空都回写。clear 取消继承该值，目标页继续应用自身默认值。仅支持 boolean、dimension 和 timePoint 的公共项，并检查维度、层级声明和精度兼容；私有筛选不传入。
+`examples/shared-filter-bridge.ts` 是可复制的集成应用 Adapter 示例，复用 initialSearch 和 filter-change。应用创建一个 bridge，使用 projectNavigationInputs(document).filters 与显式 `{共享键:页面筛选器id}` 映射初始化查询串；合法的显式 URL 值优先。每次 filter-change 调用 recordSearch，切页时用同一 bridge 生成下一页输入，false 与清空都回写。clear 取消继承该值，目标页继续应用自身默认值。仅支持 boolean、dimension 和 timePoint 的公共项，并检查维度、层级声明和精度兼容；私有筛选不传入。
 
-示例不通过 update 回灌每次页内变化，不创建跨页 FilterState 单例。未声明映射的筛选值留在各页，候选回执、表格与导出状态也不共享。应用负责 bridge 的用户会话生命周期；一个活动页面以外的实时同步需要额外宿主契约。execution 快照模式不叠加这层初始化。
+示例不通过 update 回灌每次页内变化，不创建跨页 FilterState 单例。未声明映射的筛选值留在各页，候选回执、表格与导出状态也不共享。应用负责 bridge 的用户会话生命周期；一个活动页面以外的实时同步需要额外集成应用契约。execution 快照模式不叠加这层初始化。
 
-运行 `MC_EMBED_EXAMPLE_PORT=4177 pnpm --filter @metriccanvas/embed preview:examples`，访问 `/pages/key-office-filter-demo`，其“切换页面”跳到目标页。两页只用合成 Adapter，sessionStorage 模拟宿主跨整页会话。接入真实 HeaderOptionService 时由宿主替换存储与候选逻辑，并验证真实字段、权限与编码。
+运行 `MC_EMBED_EXAMPLE_PORT=4177 pnpm --filter @metriccanvas/embed preview:examples`，访问 `/pages/key-office-filter-demo`，其“切换页面”跳到目标页。两页只用合成 Adapter，sessionStorage 模拟集成应用跨整页会话。接入真实 HeaderOptionService 时由集成应用替换存储与候选逻辑，并验证真实字段、权限与编码。
 
 ## IOC Header RegionFilter
 
 Schema 6.91 支持页头 `props.components` 组合控件。显式 `regionFilter` 自带标准组织层级，集成应用在原 dataGateway 上调用一次 `withOperationMapRegion(base, adapter)`，所有页面复用；业务查询仍使用原 `filterBindings.region`。接线示例、候选值约定与取消/失败边界见[Operation Map Region 接入](../../docs/host-contract.md#operation-map-region-接入)。
 
-可选的 `mount(..., { regionMap })` 支持 IOC Region 地图视口和地图点击选择。宿主实现 `RegionMapAdapter.resolveViewport`，引擎消费回执并维护筛选联动。示例 `/examples/ioc-region-map.html` 同时可用 ES 和 global 入口。见[地图视口接入](../../docs/host-contract.md#operation-map-地图视口接入)。
+可选的 `mount(..., { regionMap })` 支持 IOC Region 地图视口和地图点击选择。集成应用实现 `RegionMapAdapter.resolveViewport`，引擎消费回执并维护筛选联动。示例 `/examples/ioc-region-map.html` 同时可用 ES 和 global 入口。见[地图视口接入](../../docs/host-contract.md#operation-map-地图视口接入)。
 
 Schema 6.121 的 `regionFilter.props.officeNavigate` 可让代表处选择跨页下钻。集成应用接管初始化下钻时须按 `target.replace` 替换当前历史记录。浏览器默认导航已区分主动下钻与初始化直达。见 [导航接管](../../docs/host-contract.md#可选导航接管)。
 
@@ -332,7 +332,7 @@ Schema 6.121 的 `regionFilter.props.officeNavigate` 可让代表处选择跨页
 
 初始化通过后自动删除未声明的 URL 参数；页面参数、筛选器实际 URL 名称和 Tab 输入保留，值不被重写，非法已声明输入仍按原规则报错。清理只替换当前历史记录，不刷新、不增加记录、不重查、不发送筛选或 Tab 变更事件。详细行为见[URL 参数清理与地址同步](../../docs/page-metadata/actions-and-navigation.md#url-参数清理与地址同步)。
 
-普通浏览器接入无需提供 `replaceSearch`。宿主有自用参数时显式认领：
+普通浏览器接入无需提供 `replaceSearch`。集成应用有自用参数时显式认领：
 
 ```ts
 mount(container, {
@@ -341,7 +341,7 @@ mount(container, {
 });
 ```
 
-默认实现保留当前 `history.state`、路径、锚点，支持普通 query 与 `#/...?...` / `#!/...?...`；不访问父窗口、不派发伪造路由事件。`navigation.replaceSearch` 自定义实现优先，其他导航回调继续保留。地址回写支持同步或 `Promise<void>`，失败时输出诊断而不打断已初始化页面。需要自行管理地址时提供回调；完整 update 未再提供覆盖时恢复默认实现。多个实例共享同一宿主 URL 时，由宿主提供统一地址适配器协调。
+默认实现保留当前 `history.state`、路径、锚点，支持普通 query 与 `#/...?...` / `#!/...?...`；不访问父窗口、不派发伪造路由事件。`navigation.replaceSearch` 自定义实现优先，其他导航回调继续保留。地址回写支持同步或 `Promise<void>`，失败时输出诊断而不打断已初始化页面。需要自行管理地址时提供回调；完整 update 未再提供覆盖时恢复默认实现。多个实例共享同一集成应用 URL 时，由集成应用提供统一地址适配器协调。
 
 Operation Map 使用 Angular，建议采用[完整 Angular 适配示例](examples/angular-navigation.ts)：
 
@@ -352,9 +352,9 @@ const navigation = createAngularNavigation(router, ngZone, ['resource', 'tenant'
 const runtime = mount(container, { document, navigation });
 ```
 
-示例通过 Angular Router 解析当前 UrlTree，只替换 query，保留重复键、宿主键、路径和 fragment，经 `NgZone.run` 执行 `navigateByUrl(...,{replaceUrl:true})`。Angular 自己处理 path/hash location strategy，引擎不引用 Angular 运行依赖。导航取消会作为同步失败诊断，不自动反复导航。
+示例通过 Angular Router 解析当前 UrlTree，只替换 query，保留重复键、集成应用键、路径和 fragment，经 `NgZone.run` 执行 `navigateByUrl(...,{replaceUrl:true})`。Angular 自己处理 path/hash location strategy，引擎不引用 Angular 运行依赖。导航取消会作为同步失败诊断，不自动反复导航。
 
-宿主订阅应按页面身份（例如 pageId / revisionId）变化装载文档；仅 query 变化不重新 mount/update，否则会重建页面会话和发起重复查询。清理及页内筛选使用同一接缝。Router 仍会产生导航事件，其守卫、resolver 与 Operation Map 的实际组件生命周期需要宿主环境确认。
+集成应用订阅应按页面身份（例如 pageId / revisionId）变化装载文档；仅 query 变化不重新 mount/update，否则会重建页面会话和发起重复查询。清理及页内筛选使用同一接缝。Router 仍会产生导航事件，其守卫、resolver 与 Operation Map 的实际组件生命周期需要集成应用环境确认。
 
 合成演示：`/pages/url-input-cleanup?account=合成账号&active=true&view=detail&unused=删除`。本仓浏览器覆盖默认 ES/global 与自定义回调；不以合成回调测试替代真实 Operation Map 接入验收。
 

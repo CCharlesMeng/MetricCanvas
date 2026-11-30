@@ -4,6 +4,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import {
+  findBrokenLinkViolations,
+  findStaleSourcePathViolations,
+  findUnknownCommandViolations,
+} from './check-docs-links.mjs';
+import {
   checkDocsConsistency,
   evaluateDocsConsistency,
   findLegacyTermViolations,
@@ -174,4 +179,54 @@ test('evaluateDocsConsistency skips excluded docs even when passed explicitly', 
   );
   assert.equal(result.ok, true);
   assert.equal(result.checkedFiles, 0);
+});
+
+test('detects broken relative links, stale source paths, and unknown pnpm scripts', () => {
+  const tempDir = mkdtempSync(join(tmpdir(), 'docs-links-'));
+  try {
+    mkdirSync(join(tempDir, 'packages/core/src/mod'), { recursive: true });
+    mkdirSync(join(tempDir, 'docs'), { recursive: true });
+    writeFileSync(join(tempDir, 'packages/core/src/mod/real.ts'), 'export const ok = 1;\n');
+    writeFileSync(join(tempDir, 'docs/existing.md'), '# ok\n');
+
+    const linkMd = [
+      'Valid [doc](existing.md) and [mirror](../contracts/metriccanvas/page/reference/page.md).',
+      'Broken [missing](missing-doc.md).',
+      '```md',
+      '[ignored-in-fence](not-real.md)',
+      '```',
+    ].join('\n');
+    const brokenLinks = findBrokenLinkViolations('docs/guide.md', linkMd, tempDir);
+    assert.deepEqual(
+      brokenLinks.map((v) => ({ line: v.line, target: v.target })),
+      [{ line: 2, target: 'missing-doc.md' }],
+    );
+
+    const readmeMd = [
+      '- `real.ts`：存在的模块。',
+      '- `ghost.ts`：已删除的模块。',
+      '主入口：`packages/core/src/mod/real.ts`，失效引用：`packages/core/src/mod/deleted.ts`。',
+    ].join('\n');
+    const stalePaths = findStaleSourcePathViolations(
+      'packages/core/src/mod/README.md',
+      readmeMd,
+      tempDir,
+    );
+    assert.deepEqual(
+      stalePaths.map((v) => ({ line: v.line, target: v.target })),
+      [
+        { line: 2, target: 'ghost.ts' },
+        { line: 3, target: 'packages/core/src/mod/deleted.ts' },
+      ],
+    );
+
+    const cmdMd = '运行 `pnpm verify:fast`、`pnpm install` 与 `pnpm does-not-exist`。';
+    const badCmds = findUnknownCommandViolations('AGENTS.md', cmdMd, new Set(['verify:fast']));
+    assert.deepEqual(
+      badCmds.map((v) => ({ line: v.line, target: v.target })),
+      [{ line: 1, target: 'does-not-exist' }],
+    );
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
 });

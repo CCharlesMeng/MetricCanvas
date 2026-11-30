@@ -69,7 +69,7 @@ try {
   // A scoped pseudo-element owns the background, as in report heading badges.
   const backgroundDownload = page.waitForEvent('download');
   const background = await page.evaluate(async () => {
-    const { downloadReportPdf } = await import('/src/lib/report-pdf-client.ts');
+    const { downloadReportPdf } = await import('/tests/report-pdf-client.ts');
     const style = document.createElement('style');
     style.textContent = '.pdf-background-fixture {position:relative;width:718px;padding:40px 0;line-height:20px;isolation:isolate} .pdf-background-fixture::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#dbeafe,#22c55e);z-index:-1}';
     const source = document.createElement('div');

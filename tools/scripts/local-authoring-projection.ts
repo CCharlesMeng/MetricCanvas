@@ -50,7 +50,7 @@ export function localPageReference(reference: Map<string, string>): Map<string, 
       }
       if (file === 'params-and-text-values.md') {
         text = text.replace(
-          '，使用流程由仓库根目录 `PAGE-PARAMETERS.md` 维护',
+          '，使用流程由 `docs/page-parameters.md` 维护',
           '；按参数类型、查询绑定和文本取值的生成结构表配置，完整示例见本节',
         );
       }

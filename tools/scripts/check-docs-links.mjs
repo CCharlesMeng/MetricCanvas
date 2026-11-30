@@ -1,0 +1,198 @@
+import { existsSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+
+const FENCE_RE = /^\s*(```|~~~)/;
+const MD_LINK_RE = /\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)/g;
+const REPO_CODE_PATH_RE =
+  /`((?:packages|apps|tools|docs|contracts|pages|tests)\/[A-Za-z0-9_.\-/]+\.(?:ts|svelte|mjs|js|py|json|md|yaml))`/g;
+const LOCAL_SRC_FILE_RE = /`([A-Za-z0-9_.\-/]+\.(?:ts|svelte|mjs|js))`/g;
+const PNPM_CMD_RE = /`pnpm\s+([a-z][a-z0-9:_-]*)(?:\s|`)/g;
+
+const MATERIALIZED_PREFIXES = [
+  'contracts/metriccanvas/page/reference/',
+  'contracts/metriccanvas/page/conformance/',
+  'metriccanvas-authoring/contract-snapshot/',
+  'metriccanvas-authoring/mc-content/',
+  'metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata/',
+];
+
+const PNPM_BUILTINS = new Set([
+  'add',
+  'audit',
+  'config',
+  'dlx',
+  'env',
+  'exec',
+  'install',
+  'link',
+  'list',
+  'ls',
+  'outdated',
+  'pack',
+  'prune',
+  'publish',
+  'rebuild',
+  'remove',
+  'run',
+  'store',
+  'uninstall',
+  'unlink',
+  'update',
+  'version',
+  'why',
+]);
+
+const COMMAND_CHECK_ROOTS = new Set(['README.md', 'ARCHITECTURE.md', 'AGENTS.md']);
+
+function normalizePosix(p) {
+  return p.replaceAll('\\', '/').replace(/^\.\//, '');
+}
+
+function nextFence(current, line) {
+  const match = line.match(FENCE_RE);
+  if (!match) return { inFence: current !== null, marker: current, toggled: false };
+  if (current === null) return { inFence: true, marker: match[1], toggled: true };
+  if (current === match[1]) return { inFence: false, marker: null, toggled: true };
+  return { inFence: true, marker: current, toggled: false };
+}
+
+function isMaterializedRepoPath(repoRel) {
+  return MATERIALIZED_PREFIXES.some((prefix) => repoRel.startsWith(prefix));
+}
+
+function isProjectedPageMetadataExample(docPath, target) {
+  return (
+    docPath.startsWith('docs/page-metadata/') && /^(?:\.\.\/)?examples\/[^/]+\.json$/.test(target)
+  );
+}
+
+function shouldSkipLinkTarget(docPath, target) {
+  if (/^(?:https?:|mailto:|file:|#|<|\/)/.test(target)) return true;
+  if (target.includes('*') || target.includes('...')) return true;
+  if (isProjectedPageMetadataExample(docPath, target)) return true;
+  return false;
+}
+
+export function findBrokenLinkViolations(filePath, content, root) {
+  const docPath = normalizePosix(filePath);
+  const docDir = dirname(resolve(root, docPath));
+  const violations = [];
+  let fence = null;
+  const lines = content.split(/\r?\n/);
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const state = nextFence(fence, line);
+    fence = state.marker;
+    if (state.toggled || state.inFence) continue;
+
+    for (const match of line.matchAll(MD_LINK_RE)) {
+      const target = match[1].trim();
+      if (shouldSkipLinkTarget(docPath, target)) continue;
+      const resolved = resolve(docDir, target);
+      const repoRel = normalizePosix(relative(root, resolved));
+      if (isMaterializedRepoPath(repoRel)) continue;
+      if (!existsSync(resolved)) {
+        violations.push({
+          rule: 'broken-relative-link',
+          path: docPath,
+          line: idx + 1,
+          target,
+          excerpt: line.trim(),
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+function isTemplatePath(ref) {
+  return ref.includes('<') || ref.includes('*') || ref.includes('...');
+}
+
+const BULLET_LINE_RE = /^\s*[-*]\s+/;
+
+function checkColocatedFileRefs(docPath, line, lineNumber, docDir, root, violations) {
+  if (docPath.endsWith('/assets/README.md')) return;
+  const isBullet = BULLET_LINE_RE.test(line);
+  for (const match of line.matchAll(LOCAL_SRC_FILE_RE)) {
+    const ref = match[1];
+    if (isTemplatePath(ref) || ref.startsWith('packages/') || ref.startsWith('apps/')) continue;
+    if (!isBullet && !ref.includes('/')) continue;
+    if (existsSync(resolve(docDir, ref)) || existsSync(resolve(root, ref))) continue;
+    violations.push({
+      rule: 'stale-source-path',
+      path: docPath,
+      line: lineNumber,
+      target: ref,
+      excerpt: line.trim(),
+    });
+  }
+}
+
+export function findStaleSourcePathViolations(filePath, content, root) {
+  const docPath = normalizePosix(filePath);
+  const docDir = dirname(resolve(root, docPath));
+  const isColocatedSrcReadme = /^packages\/.+\/src\/.+\/README\.md$/.test(docPath);
+  const violations = [];
+  let fence = null;
+  const lines = content.split(/\r?\n/);
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const state = nextFence(fence, line);
+    fence = state.marker;
+    if (state.toggled || state.inFence) continue;
+
+    for (const match of line.matchAll(REPO_CODE_PATH_RE)) {
+      const ref = match[1];
+      if (isTemplatePath(ref) || isMaterializedRepoPath(ref)) continue;
+      if (existsSync(resolve(root, ref)) || existsSync(resolve(docDir, ref))) continue;
+      violations.push({
+        rule: 'stale-source-path',
+        path: docPath,
+        line: idx + 1,
+        target: ref,
+        excerpt: line.trim(),
+      });
+    }
+
+    if (isColocatedSrcReadme) {
+      checkColocatedFileRefs(docPath, line, idx + 1, docDir, root, violations);
+    }
+  }
+  return violations;
+}
+
+export function isCommandCheckedDoc(filePath) {
+  const normalized = normalizePosix(filePath);
+  return COMMAND_CHECK_ROOTS.has(normalized) || normalized.startsWith('docs/agents/');
+}
+
+export function findUnknownCommandViolations(filePath, content, validScripts) {
+  const docPath = normalizePosix(filePath);
+  if (!validScripts || !isCommandCheckedDoc(docPath)) return [];
+  const violations = [];
+  let fence = null;
+  const lines = content.split(/\r?\n/);
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const state = nextFence(fence, line);
+    fence = state.marker;
+    if (state.toggled || state.inFence) continue;
+
+    for (const match of line.matchAll(PNPM_CMD_RE)) {
+      const cmd = match[1];
+      if (PNPM_BUILTINS.has(cmd) || validScripts.has(cmd)) continue;
+      violations.push({
+        rule: 'unknown-pnpm-script',
+        path: docPath,
+        line: idx + 1,
+        target: cmd,
+        excerpt: line.trim(),
+      });
+    }
+  }
+  return violations;
+}
