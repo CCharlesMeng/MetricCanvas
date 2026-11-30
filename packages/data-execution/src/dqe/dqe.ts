@@ -1,4 +1,4 @@
-import { identifyFinalizationCache } from '../finalization-cache';
+import { identifyFinalizationCache } from '../finalization/finalization-cache';
 import type {
   DataGateway,
   DimensionValuesGateway,

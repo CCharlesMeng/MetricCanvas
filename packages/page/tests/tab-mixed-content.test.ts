@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePage, validate } from '../src/validate';
-import { initialTabSelections, tabSearch } from '../src/tab-state';
+import { initialTabSelections, tabSearch } from '../src/components/tab-state';
 import fixture from '../fixtures/contract-valid/tab-mixed-content.json';
 
 describe('Tab content contract', () => {

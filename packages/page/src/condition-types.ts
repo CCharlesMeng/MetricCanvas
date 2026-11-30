@@ -3,7 +3,7 @@ import type {
   FilterDeclaration,
   PeriodMode,
   TimeRangeValue,
-} from './filter-types';
+} from './filters/filter-types';
 import type { ConditionScalar } from './schema/condition';
 
 /**

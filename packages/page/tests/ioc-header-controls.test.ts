@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {parsePage,normalizePageDocument} from '../src/validate';
-import {iocHeaderDeclaration} from '../src/header-binding';
-import {iocOfficeNavigation,standardIocRegionFilter} from '../src/ioc-header-controls';
+import {iocHeaderDeclaration} from '../src/ioc/header-binding';
+import {iocOfficeNavigation,standardIocRegionFilter} from '../src/ioc/ioc-header-controls';
 
 const sample=()=>JSON.parse(readFileSync('pages/capabilities/ioc-header/controls/ioc-header-controls.json','utf8'));
 describe('IOC Header controls',()=>{

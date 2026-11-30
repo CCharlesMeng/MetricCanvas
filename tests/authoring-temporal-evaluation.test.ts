@@ -4,9 +4,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { authoringPageProgramOutputs } from '../tools/scripts/build-authoring-page-program';
-import { evaluationTimeValue, temporalEvaluationIssue } from '../packages/page/src/temporal-evaluation';
-import { validateTimePointValue } from '../packages/page/src/filter';
-import { currentTimeValue, timeFilterBoundaryError } from '../packages/page/src/time-filter-boundary';
+import { evaluationTimeValue, temporalEvaluationIssue } from '../packages/page/src/period/temporal-evaluation';
+import { validateTimePointValue } from '../packages/page/src/filters/filter';
+import { currentTimeValue, timeFilterBoundaryError } from '../packages/page/src/period/time-filter-boundary';
 import { parsePage } from '../packages/page/src/validate';
 import { runAuthoringPageOperation } from '../metriccanvas-authoring/core/page/product';
 

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
-import { projectFieldSelections } from '../src/field-selection';
+import { projectFieldSelections } from '../src/fields/field-selection';
 import { requiredMinorVersion, capabilityFloorErrors } from '../src/version';
-import { formatSuitsParamType } from '../src/page-param';
+import { formatSuitsParamType } from '../src/params/page-param';
 
 const fixture = () => JSON.parse(readFileSync('pages/capabilities/data/operation-money-formats.json', 'utf8'));
 

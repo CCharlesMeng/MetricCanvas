@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { effectiveDqeItem } from '../../../packages/data-execution/src/dqe/dqe';
 import { executeDqeItem } from '../src/execute';
-import { composeEffectiveQuery } from '../../../packages/data-execution/src/effective-query';
+import { composeEffectiveQuery } from '../../../packages/data-execution/src/query/effective-query';
 import { parsePage } from '../../../packages/page/src/validate';
 
 it('encodes contains, preserves same-field AND, filters before pagination and keeps the source immutable', () => {

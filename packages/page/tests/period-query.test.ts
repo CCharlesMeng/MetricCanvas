@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
 import { versionPolicy } from '../src/version';
-import { resolvePeriodSelection } from '../src/period-filter';
-import { resolvePeriodQuery } from '../src/period-query';
+import { resolvePeriodSelection } from '../src/period/period-filter';
+import { resolvePeriodQuery } from '../src/period/period-query';
 import { evaluateCondition } from '../src/condition';
-import {periodCapabilityPaths} from '../src/period-capability';
+import {periodCapabilityPaths} from '../src/period/period-capability';
 const now=new Date(2026,9,15);
 const document=()=>JSON.parse(readFileSync(new URL('../fixtures/contract-valid/dashboard-period-filter.json',import.meta.url),'utf8'));
 export function policyDocument(){

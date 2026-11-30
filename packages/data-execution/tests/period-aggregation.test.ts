@@ -3,11 +3,11 @@ import { expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { resolvePeriodSelection, type DataSnapshot, type EffectiveQuery, type QueryDataSource } from '@metriccanvas/page/internal';
 import { createPeriodAggregationPreview } from '../../../apps/playground/fixtures/period-aggregation';
-import { composeEffectiveQuery, executeQuery } from '../src/effective-query';
-import { initialFilterValues } from '../src/filter-values';
+import { composeEffectiveQuery, executeQuery } from '../src/query/effective-query';
+import { initialFilterValues } from '../src/query/filter-values';
 import { createSourceProgram } from '../src/source-program/session';
 import { effectiveDqeItem } from '../src/dqe/dqe';
-import { evaluateTableView } from '../src/table-view';
+import { evaluateTableView } from '../src/table/table-view';
 
 function setup(state = 'ready') {
   const parsed = parsePage(JSON.parse(readFileSync('pages/capabilities/data/sdt-period-aggregation.json', 'utf8')));

@@ -1,0 +1,418 @@
+import {
+  candidateDependencies,
+  canonicalizeJson,
+  conditionSourceIds,
+  type DisplayInputsSnapshot,
+  dimensionSelectionIssue,
+  type FilterDeclaration,
+  filterExecutionDependencies,
+  filterGroupOptions,
+  hasIocRegionHeaderFilter,
+  independentExclusionFilterIds,
+  isIocGlobalRegionValue,
+  isIocRegionFilterId,
+  isUnrestrictedIocRegion,
+  numberRangeIssue,
+  overriddenFilterIds,
+  type Page,
+  queryFilterIds,
+  rangeContextIssue,
+  requiresTimeValidation,
+  timeAvailabilityIssue,
+  timeFilterBoundaryError,
+} from '@metriccanvas/page/internal';
+import {
+  candidateContextKey,
+  filterCandidatesRequest,
+  validFilterCandidates,
+} from './filter-candidates';
+import type { FilterValue, FilterValues } from '../query/filter-values';
+import type { FilterCandidate, RuntimeDataGateway } from '../ports';
+import { withSourceCandidateSelection } from './source-candidate-window';
+
+type CandidateValidatorContext = {
+  displayInputs?: () => DisplayInputsSnapshot | undefined;
+  filterRevision?: () => number;
+  now?: Date;
+};
+
+type DimensionFilter = Extract<FilterDeclaration, { type: 'dimension' }>;
+type ValidatorModel = {
+  page: Page;
+  declarations: readonly FilterDeclaration[];
+  byId: ReadonlyMap<string, FilterDeclaration>;
+  localOptions: ReadonlyMap<string, readonly string[]>;
+  exclusions: ReadonlySet<string>;
+  context: CandidateValidatorContext;
+};
+
+function collectFilterIds(
+  model: ValidatorModel,
+  sourceId: string,
+  values?: FilterValues,
+): string[] {
+  const ids = new Set<string>();
+  for (const source of conditionSourceIds(model.page, sourceId)) {
+    const definition = model.page.dataSources[source];
+    if (definition?.source.type === 'query') {
+      for (const id of queryFilterIds(definition.source.query, values)) ids.add(id);
+    }
+  }
+  const queue = [...ids];
+  for (const id of queue) {
+    const filter = model.byId.get(id);
+    if (!filter) continue;
+    for (const parent of filterExecutionDependencies(filter)) {
+      if (!ids.has(parent)) {
+        ids.add(parent);
+        queue.push(parent);
+      }
+    }
+  }
+  const overridden = overriddenFilterIds(model.declarations, values ?? new Map());
+  return [...ids].filter((id) => !overridden.has(id));
+}
+
+function isDynamicDimension(
+  filter: FilterDeclaration,
+  localOptions: ReadonlyMap<string, readonly string[]>,
+): filter is DimensionFilter {
+  return filter.type === 'dimension' && !filter.options && !localOptions.has(filter.id);
+}
+
+function buildCandidateKey(
+  model: ValidatorModel,
+  filter: DimensionFilter,
+  values: FilterValues,
+) {
+  const selected = values.get(filter.id);
+  const level =
+    selected?.type === 'dimension'
+      ? selected.level
+      : (filter.defaultLevel ?? filter.hierarchy?.[0]?.id);
+  const frozen = {
+    page: model.page,
+    displayInputs: model.context.displayInputs?.(),
+    filterRevision: model.context.filterRevision?.(),
+    now: model.context.now ?? new Date(),
+  };
+  const request = withSourceCandidateSelection(
+    model.page,
+    filter,
+    values,
+    filterCandidatesRequest(filter, model.declarations, values, level, frozen),
+  );
+  return {
+    request,
+    key: canonicalizeJson([request, candidateContextKey(filter, model.declarations, values, frozen)]),
+  };
+}
+
+function isTimeSelectionValid(
+  filter: Extract<FilterDeclaration, { type: 'timeRange' | 'timePoint' }>,
+  values: FilterValues,
+  context: CandidateValidatorContext,
+): boolean {
+  const value = values.get(filter.id);
+  const typeValid = !value ? !filter.required : value.type === filter.type;
+  if (!typeValid) return false;
+  if (timeAvailabilityIssue(filter, value, context.displayInputs?.(), context.filterRevision?.())) {
+    return false;
+  }
+  if (
+    value &&
+    (value.type === 'timeRange' || value.type === 'timePoint') &&
+    timeFilterBoundaryError(filter, value, context.now)
+  ) {
+    return false;
+  }
+  return !(filter.type === 'timeRange' && filter.display === 'modes' && value?.type !== 'timeRange');
+}
+
+function isNumberRangeSelectionValid(
+  filter: Extract<FilterDeclaration, { type: 'numberRange' }>,
+  values: FilterValues,
+): boolean {
+  const value = values.get(filter.id);
+  if (value && value.type !== 'numberRange') return false;
+  if (value?.type === 'numberRange' && numberRangeIssue(filter, value)) return false;
+  return !rangeContextIssue(filter, values);
+}
+
+function isDimensionSelectionValid(
+  filter: DimensionFilter,
+  values: FilterValues,
+  localOptions: ReadonlyMap<string, readonly string[]>,
+): boolean {
+  const value = values.get(filter.id);
+  const local = localOptions.get(filter.id);
+  if (local) {
+    return (
+      value?.type === 'dimension' && value.values.length === 1 && local.includes(value.values[0]!)
+    );
+  }
+  return !dimensionSelectionIssue(filter, value?.type === 'dimension' ? value.values : []);
+}
+
+function isSelectionValid(
+  model: ValidatorModel,
+  filter: FilterDeclaration,
+  values: FilterValues,
+): boolean {
+  if (filter.type === 'timeRange' || filter.type === 'timePoint') {
+    return isTimeSelectionValid(filter, values, model.context);
+  }
+  if (filter.type === 'numberRange') {
+    return isNumberRangeSelectionValid(filter, values);
+  }
+  if (filter.type === 'dimension') {
+    return isDimensionSelectionValid(filter, values, model.localOptions);
+  }
+  return true;
+}
+
+function areSelectedValuesAllowed(
+  filter: DimensionFilter,
+  values: FilterValues,
+  candidates: readonly FilterCandidate[],
+): boolean {
+  const selected = values.get(filter.id);
+  const targetLevel =
+    selected?.type === 'dimension'
+      ? selected.level
+      : (filter.defaultLevel ?? filter.hierarchy?.[0]?.id);
+  const effective = candidates.filter(
+    (item) => !item.disabled && (filter.treeSelection !== 'level' || item.level === targetLevel),
+  );
+  if (effective.length === 0) return false;
+  if (selected?.type !== 'dimension') return true;
+  return selected.values.every((value) => effective.some((item) => item.value === value));
+}
+
+function requiresDimensionValidation(filter: DimensionFilter): boolean {
+  return !!(
+    filter.selection ||
+    filter.options ||
+    filter.candidates ||
+    filter.candidateContext ||
+    filter.treeSelection ||
+    filter.candidateWindow
+  );
+}
+
+function filterRequiresValidation(
+  filter: FilterDeclaration | undefined,
+  localOptions: ReadonlyMap<string, readonly string[]>,
+): boolean {
+  if (!filter) return false;
+  if (localOptions.has(filter.id)) return true;
+  if (filter.type === 'dimension') return requiresDimensionValidation(filter);
+  if (requiresTimeValidation(filter)) return true;
+  return filter.type === 'numberRange' && !!(filter.constraints || filter.units || filter.presets);
+}
+
+function requiresSourceValidation(model: ValidatorModel, sourceId: string): boolean {
+  return collectFilterIds(model, sourceId).some((id) =>
+    filterRequiresValidation(model.byId.get(id), model.localOptions),
+  );
+}
+
+function usesStructuredCandidates(dimension: DimensionFilter): boolean {
+  return !!(
+    dimension.candidates ||
+    dimension.candidateContext ||
+    dimension.treeSelection === 'level' ||
+    dimension.candidateWindow
+  );
+}
+
+async function fetchStructuredCandidates(
+  gateway: RuntimeDataGateway,
+  dimension: DimensionFilter,
+  request: import('../ports').FilterCandidatesRequest,
+  signal: AbortSignal,
+): Promise<readonly FilterCandidate[]> {
+  if (!gateway.fetchFilterCandidates) reject();
+  const result = await gateway.fetchFilterCandidates!(request, { signal });
+  signal.throwIfAborted();
+  const levels =
+    dimension.treeSelection === 'level'
+      ? dimension.hierarchy?.map((item) => item.id)
+      : undefined;
+  if (
+    result.kind !== 'values' ||
+    !Array.isArray(result.candidates) ||
+    !validFilterCandidates(result.candidates, levels)
+  ) {
+    reject();
+  }
+  return result.kind === 'values' ? result.candidates : [];
+}
+
+async function fetchLegacyCandidates(
+  page: Page,
+  gateway: RuntimeDataGateway,
+  dimension: DimensionFilter,
+  request: import('../ports').FilterCandidatesRequest,
+  values: FilterValues,
+  overridden: ReadonlySet<string>,
+  signal: AbortSignal,
+): Promise<readonly FilterCandidate[]> {
+  if (!gateway.fetchDimensionValues) reject();
+  const result = await gateway.fetchDimensionValues!(request.dimension, {
+    signal,
+    constraints: legacyConstraints(page, dimension, values, overridden),
+  });
+  signal.throwIfAborted();
+  if (result.kind !== 'values') reject();
+  const candidates = [...new Map(result.candidates.map((item) => [item.value, item])).values()];
+  if (!validFilterCandidates(candidates)) reject();
+  return candidates;
+}
+
+async function requestCandidateList(
+  page: Page,
+  gateway: RuntimeDataGateway,
+  dimension: DimensionFilter,
+  request: import('../ports').FilterCandidatesRequest,
+  values: FilterValues,
+  overridden: ReadonlySet<string>,
+  signal: AbortSignal,
+): Promise<readonly FilterCandidate[]> {
+  if (usesStructuredCandidates(dimension)) {
+    return fetchStructuredCandidates(gateway, dimension, request, signal);
+  }
+  return fetchLegacyCandidates(page, gateway, dimension, request, values, overridden, signal);
+}
+
+async function verifySingleFilter(
+  id: string,
+  model: ValidatorModel,
+  gateway: RuntimeDataGateway,
+  values: FilterValues,
+  signal: AbortSignal,
+  overridden: ReadonlySet<string>,
+  done: Set<string>,
+  cache: Map<string, readonly FilterCandidate[]>,
+): Promise<void> {
+  if (done.has(id) || overridden.has(id)) return;
+  done.add(id);
+  signal.throwIfAborted();
+  const filter = model.byId.get(id);
+  if (!filter || !isSelectionValid(model, filter, values)) reject();
+  for (const parent of candidateDependencies(filter)) {
+    await verifySingleFilter(parent, model, gateway, values, signal, overridden, done, cache);
+  }
+  if (!isDynamicDimension(filter, model.localOptions)) return;
+  const selected = values.get(id);
+  if (model.exclusions.has(id) || !needsCandidateReceipt(filter, selected)) return;
+  const identity = buildCandidateKey(model, filter, values);
+  let candidates = cache.get(identity.key);
+  if (!candidates) {
+    candidates = await requestCandidateList(
+      model.page,
+      gateway,
+      filter,
+      identity.request,
+      values,
+      overridden,
+      signal,
+    );
+    validateGlobalRegionNames(model.page, filter, candidates);
+    cache.set(identity.key, candidates);
+  }
+  if (!areSelectedValuesAllowed(filter, values, candidates)) reject();
+}
+
+/** Execution consumers share this fail-closed boundary, including seeded/initial receipts. */
+export function createCandidateValidator(
+  page: Page,
+  gateway: RuntimeDataGateway,
+  context: CandidateValidatorContext = {},
+) {
+  const declarations = page.filters ?? [];
+  const model: ValidatorModel = {
+    page,
+    declarations,
+    byId: new Map(declarations.map((filter) => [filter.id, filter])),
+    localOptions: filterGroupOptions(page),
+    exclusions: independentExclusionFilterIds(page),
+    context,
+  };
+  const requires = (sourceId: string) => requiresSourceValidation(model, sourceId);
+  function trusted(sourceId: string, values: FilterValues): boolean {
+    return collectFilterIds(model, sourceId, values).every((id) => {
+      const filter = model.byId.get(id);
+      if (!filter || !isSelectionValid(model, filter, values)) return false;
+      const receipt =
+        filter.type === 'dimension' &&
+        !model.exclusions.has(id) &&
+        needsCandidateReceipt(filter, values.get(filter.id));
+      return !isDynamicDimension(filter, model.localOptions) || !requires(sourceId) || !receipt;
+    });
+  }
+  async function verify(
+    sourceId: string,
+    values: FilterValues,
+    signal: AbortSignal,
+    extraIds: readonly string[] = [],
+  ) {
+    const overridden = overriddenFilterIds(model.declarations, values);
+    const done = new Set<string>();
+    const cache = new Map<string, readonly FilterCandidate[]>();
+    for (const id of new Set([...collectFilterIds(model, sourceId, values), ...extraIds])) {
+      await verifySingleFilter(id, model, gateway, values, signal, overridden, done, cache);
+    }
+  }
+  return { trusted, verify, requires };
+}
+function legacyConstraints(
+  page: Page,
+  filter: Extract<FilterDeclaration, { type: 'dimension' }>,
+  values: FilterValues,
+  overridden: ReadonlySet<string>,
+): Record<string, string[]> {
+  const parent =
+    filter.dependsOn &&
+    !overridden.has(filter.dependsOn) &&
+    !isUnrestrictedIocRegion(page, filter.dependsOn, values.get(filter.dependsOn))
+      ? values.get(filter.dependsOn)
+      : undefined;
+  return parent?.type === 'dimension' && parent.values.length
+    ? { [parent.dimension]: parent.values }
+    : {};
+}
+function reject(): never {
+  throw Object.assign(new Error('筛选条件尚未通过当前完整候选或选择规则校验'), {
+    code: 'DQE_QUERY_REJECTED',
+  });
+}
+
+function validateGlobalRegionNames(
+  page: Page,
+  filter: FilterDeclaration,
+  candidates: readonly FilterCandidate[],
+): void {
+  if (!isIocRegionFilterId(filter.id) || !hasIocRegionHeaderFilter(page)) return;
+  if (
+    candidates.some(
+      (candidate) =>
+        isIocGlobalRegionValue(candidate.label) && !isIocGlobalRegionValue(candidate.value),
+    )
+  )
+    throw Object.assign(new Error('IOC Region 的全球节点必须归一为中文值“全球”'), {
+      code: 'DQE_CONFIG_ERROR',
+    });
+}
+
+function needsCandidateReceipt(
+  filter: Extract<FilterDeclaration, { type: 'dimension' }>,
+  selected: FilterValue | undefined,
+): boolean {
+  return !!(
+    filter.candidates ||
+    filter.candidateContext ||
+    filter.candidateWindow ||
+    (selected?.type === 'dimension' && selected.values.length > 0)
+  );
+}

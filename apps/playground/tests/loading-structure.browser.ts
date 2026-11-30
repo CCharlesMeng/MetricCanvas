@@ -134,7 +134,7 @@ test('native components stay mounted through initial loading, filtering, paginat
 });
 
 test('all component families share a replayable loading review without replacing their cells', async ({ page }) => {
-  const { flattenPageComponents } = await import('../../../packages/page/src/component-walk');
+  const { flattenPageComponents } = await import('../../../packages/page/src/components/component-walk');
   const chartTypes = new Set(['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge']);
   const components = flattenPageComponents<import('@metriccanvas/page/internal').Component>(fixture)
     .filter(component => 'data' in component && component.data?.main === 'gallery');

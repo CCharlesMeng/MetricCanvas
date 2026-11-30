@@ -2,11 +2,11 @@ import {
   isObjectDqeItem,
   setObjectFieldValues,
   setObjectTimeRange,
-} from './dqe-object';
-import type { TimeRangeValue } from './filter-types';
-import type { PageParamValue } from './page-param-types';
-import { bindingQueryFields } from './query-bindings';
-import { resolveQueryParamReferences } from './query-param-references';
+} from './query/dqe-object';
+import type { TimeRangeValue } from './filters/filter-types';
+import type { PageParamValue } from './params/page-param-types';
+import { bindingQueryFields } from './query/query-bindings';
+import { resolveQueryParamReferences } from './params/query-param-references';
 import {
   QUERY_LANGUAGES,
   isDqeQueryDefinition,
@@ -24,9 +24,9 @@ import {
   type QueryLanguage,
   type QueryResultBinding,
   type QueryResultWhere,
-} from './query-primitives';
-import { ordinaryQuery, queryLeaves, querySelection } from './query-selection';
-import { resolveTimeWindow, type TimeWindow } from './time-param';
+} from './query/query-primitives';
+import { ordinaryQuery, queryLeaves, querySelection } from './query/query-selection';
+import { resolveTimeWindow, type TimeWindow } from './period/time-param';
 
 export {
   bindingQueryField,
@@ -38,7 +38,7 @@ export {
   type DqeTimePointFilterBinding,
   isLevelDimensionBinding,
   timePointPredicateValue,
-} from './query-bindings';
+} from './query/query-bindings';
 export {
   MAX_QUERY_RESULT_VALUES,
   QUERY_LANGUAGES,
@@ -56,7 +56,7 @@ export {
   type QueryLanguage,
   type QueryResultBinding,
   type QueryResultWhere,
-} from './query-primitives';
+} from './query/query-primitives';
 
 /** Produces a DQE-safe copy; the saved Page keeps its references. */
 export function resolveInlineQueryParams(
@@ -130,7 +130,7 @@ type ParamBinding = NonNullable<PageQuery['paramBindings']>[string];
 
 export function initializeQueryParams(
   query: PageQuery,
-  values: ReadonlyMap<string, import('./page-param').PageParamValue>,
+  values: ReadonlyMap<string, import('./params/page-param').PageParamValue>,
 ): PageQuery {
   const initialized = structuredClone(query),
     selection = querySelection(initialized);

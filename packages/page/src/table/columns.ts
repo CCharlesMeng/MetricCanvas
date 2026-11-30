@@ -1,6 +1,6 @@
-import { fieldSlot, type FieldBinding } from '../field';
+import { fieldSlot, type FieldBinding } from '../fields/field';
 import type { TableColumn, TableColumnNode } from '../page-types';
-import { walkDocumentComponents } from '../component-walk';
+import { walkDocumentComponents } from '../components/component-walk';
 type ColumnShape = {
     kind?: unknown;
     children?: unknown;

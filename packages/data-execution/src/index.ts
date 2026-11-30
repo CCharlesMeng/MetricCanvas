@@ -7,7 +7,7 @@ export type {
 
 export type { ColumnCandidate, ColumnCandidateProgress, ColumnCandidatesPage, ColumnCandidatesQuery } from './ports';
 
-export {withOperationMapRegion,type OperationMapRegionAdapter} from './operation-map-region';
+export {withOperationMapRegion,type OperationMapRegionAdapter} from './ioc/operation-map-region';
 
-export type {FinalizationSourceDefinition} from './finalization';
+export type {FinalizationSourceDefinition} from './finalization/finalization';
 export type { MetricDefinition, MetricDefinitionsGateway } from './ports';

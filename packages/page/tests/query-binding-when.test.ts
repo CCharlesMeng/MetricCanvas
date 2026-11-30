@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
-import {queryFilterIds} from '../src/amount-filter';
+import {queryFilterIds} from '../src/filters/amount-filter';
 
 const document=()=>JSON.parse(readFileSync('pages/capabilities/filters/filter-binding-when.json','utf8'));
 describe('dimension binding applicability',()=>{

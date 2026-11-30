@@ -1,4 +1,4 @@
-import { walkDocumentComponents } from '../../packages/page/src/component-walk';
+import { walkDocumentComponents } from '../../packages/page/src/components/component-walk';
 import type { QueryResult } from './local-authoring-query-types';
 
 type Json = Record<string, unknown>;

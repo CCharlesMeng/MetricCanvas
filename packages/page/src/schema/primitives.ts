@@ -3,7 +3,7 @@ import {
   MAX_DETAIL_RECORDS,
   MAX_SEMANTIC_HTML_LENGTH,
   valueFormatPresets
-} from '../field';
+} from '../fields/field';
 
 /**
  * 页面协议的基础形状：字段契约、字段引用/绑定、布局与数据槽绑定。

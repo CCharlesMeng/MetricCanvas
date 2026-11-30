@@ -1,5 +1,5 @@
 import { dqeDimensionConditions, isObjectDqeItem, tableHeaders, type EffectiveQuery, type TablePredicate } from '@metriccanvas/page/internal';
-import { composeEffectiveQuery, bindQueryResultValues } from '../effective-query';
+import { composeEffectiveQuery, bindQueryResultValues } from '../query/effective-query';
 import type { PagedJoinPlan } from './plan';
 
 export function memberQuery(plan: PagedJoinPlan, id: string, pageIndex?: number): EffectiveQuery {

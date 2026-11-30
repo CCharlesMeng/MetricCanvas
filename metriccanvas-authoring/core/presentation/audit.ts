@@ -3,8 +3,8 @@ import { type Page, type TableComponent, type ResolvedFieldDefinition } from '..
 import { scanPresentationBindings } from '../page/data-scan';
 import { pageSchema } from '../../../packages/page/src/schema';
 import { rowExpansionPage } from '../../../packages/page/src/table/expansion';
-import { walkPageComponents, flattenPageComponents } from '../../../packages/page/src/component-walk';
-import { resolveField, type FieldResolutionSlots } from '../../../packages/page/src/field-resolution';
+import { walkPageComponents, flattenPageComponents } from '../../../packages/page/src/components/component-walk';
+import { resolveField, type FieldResolutionSlots } from '../../../packages/page/src/fields/field-resolution';
 import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
 import policy from './policy.json';
 

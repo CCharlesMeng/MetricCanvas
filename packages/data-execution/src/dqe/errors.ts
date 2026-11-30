@@ -1,5 +1,5 @@
 import type { JsonObject, QueryErrorCode, QueryRowNormalizationIssue } from '@metriccanvas/page/internal';
-import { requestInterruptionCode } from '../query-error';
+import { requestInterruptionCode } from '../query/query-error';
 
 export class DqeGatewayError extends Error {
   /**

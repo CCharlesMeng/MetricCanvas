@@ -4,13 +4,13 @@
  * document materialization, and document upgrade helpers.
  */
 
-export * from '../header-binding';
-export * from '../ioc-header-normalization';
-export * from '../layout-compatibility';
-export * from '../legacy-compatibility';
-export * from '../materialize';
-export * from '../upgrade-chart-filters';
-export * from '../upgrade-document';
-export * from '../upgrade-ioc-header';
-export * from '../upgrade-types';
+export * from '../ioc/header-binding';
+export * from '../ioc/ioc-header-normalization';
+export * from './layout-compatibility';
+export * from './legacy-compatibility';
+export * from './materialize';
+export * from '../upgrade/upgrade-chart-filters';
+export * from '../upgrade/upgrade-document';
+export * from '../upgrade/upgrade-ioc-header';
+export * from '../upgrade/upgrade-types';
 export * from './compatibility';

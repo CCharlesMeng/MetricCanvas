@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createZeroTotalPreview } from '../apps/playground/fixtures/zero-total-gateway';
 import { computedSnapshots } from '../packages/data-execution/src/compute/snapshots';
-import { resolveQueryResultInputs } from '../packages/data-execution/src/query-result-inputs';
+import { resolveQueryResultInputs } from '../packages/data-execution/src/query/query-result-inputs';
 import { checkOrdinaryRange } from '../packages/data-execution/src/source-program/range-policy';
 import { createSourceProgram } from '../packages/data-execution/src/source-program/session';
 import { createDqeGateway } from '../packages/engine/data-gateway/src/index';
 import { hostRenderSnapshot } from '../packages/engine/runtime-ui/src/widget-host-state';
-import type { QueryDataSource } from '../packages/page/src/data-source';
+import type { QueryDataSource } from '../packages/page/src/query/data-source';
 import { parsePage } from '../packages/page/src/index';
-import type { DataSnapshot } from '../packages/page/src/snapshot';
+import type { DataSnapshot } from '../packages/page/src/query/snapshot';
 
 const parsed = parsePage(
   JSON.parse(readFileSync('pages/capabilities/query/query-zero-total-demo.json', 'utf8')),

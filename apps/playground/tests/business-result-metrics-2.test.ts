@@ -3,10 +3,10 @@ import {expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import {resolvePeriodSelection,tableLeafColumns,type QueryDataSource} from '@metriccanvas/page/internal';
 import {compilePresentation} from '../../../packages/engine/runtime/src/presentation';
-import {composeEffectiveQuery} from '../../../packages/data-execution/src/effective-query';
+import {composeEffectiveQuery} from '../../../packages/data-execution/src/query/effective-query';
 import {effectiveDqeItem} from '../../../packages/data-execution/src/dqe/dqe';
 import {applyComputation} from '../../../packages/data-execution/src/compute';
-import type {FilterValues} from '../../../packages/data-execution/src/filter-values';
+import type {FilterValues} from '../../../packages/data-execution/src/query/filter-values';
 
 const result=parsePage(JSON.parse(readFileSync(new URL('../../../pages/temporary/business-result-config-audit-20261105/business-result-metrics-2.json',import.meta.url),'utf8')));
 if(!result.ok)throw Error(JSON.stringify(result.errors));

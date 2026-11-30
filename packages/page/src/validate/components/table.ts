@@ -1,12 +1,12 @@
 import { isFoldingOperator } from '../../compute';
-import { resolveDataSourceFields } from '../../data-source';
+import { resolveDataSourceFields } from '../../query/data-source';
 import type { TypedError } from '../../errors';
-import { fieldName as fieldNameOf, type FieldDefinition } from '../../field';
-import type { FilterDeclaration } from '../../filter';
+import { fieldName as fieldNameOf, type FieldDefinition } from '../../fields/field';
+import type { FilterDeclaration } from '../../filters/filter';
 import type { Component, Page, TableColumnNode } from '../../page';
 import { tableDefaultSortErrors } from '../../table/default-sort';
 import { tableSearchErrors } from '../../table/validation';
-import { tableAlignedSlots, tablePinnedErrors } from '../../table-pinned';
+import { tableAlignedSlots, tablePinnedErrors } from '../../table/table-pinned';
 import {
   actionErrors,
   bindingChecker,

@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { upgradePageDocument } from '../../packages/page/src/upgrade-document';
+import { upgradePageDocument } from '../../packages/page/src/upgrade/upgrade-document';
 import { versionPolicy } from '../../packages/page/src/version';
 
 type Options = { input: string; output?: string; target: string };

@@ -1,6 +1,6 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import type {FilterDeclaration} from '@metriccanvas/page/internal';
-import {resolveFinalizationDates,type FinalizationSourceDefinition} from '../src/finalization';
+import {resolveFinalizationDates,type FinalizationSourceDefinition} from '../src/finalization/finalization';
 import type {RuntimeDataGateway,DataGatewayResult} from '../src/ports';
 import {createAuthRequiredGateway} from '../../engine/runtime-ui/src/auth-required';
 

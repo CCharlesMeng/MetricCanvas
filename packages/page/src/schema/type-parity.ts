@@ -6,7 +6,7 @@ import type {
   InlineSource,
   QueryDataSource,
   QuerySource,
-} from '../data-source';
+} from '../query/data-source';
 import type {
   BooleanFilterDeclaration,
   DimensionFilterDeclaration,
@@ -19,7 +19,7 @@ import type {
   TimePointFilterDeclaration,
   TimeRangeFilterDeclaration,
   TimeRangeValue,
-} from '../filter-types';
+} from '../filters/filter-types';
 import type { GroupedQueryFields } from '../page-document';
 import type { DqeFilterBinding, DqeQueryCase, DqeRequestBody, JsonObject } from '../query';
 import type {

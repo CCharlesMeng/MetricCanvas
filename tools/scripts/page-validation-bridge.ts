@@ -1,6 +1,6 @@
-import {applyPresentationOperation} from '../../packages/page/src/presentation-operation';
+import {applyPresentationOperation} from '../../packages/page/src/edit/presentation-operation';
 import { parsePage } from '../../packages/page/src/validate';
-import { fileNameErrors } from '../../packages/page/src/file-name';
+import { fileNameErrors } from '../../packages/page/src/validate/file-name';
 import { versionPolicy } from '../../packages/page/src/version';
 
 if (process.argv.includes('--version')) process.stdout.write(JSON.stringify({ schemaVersion: versionPolicy.current, node: '>=22' }) + '\n');

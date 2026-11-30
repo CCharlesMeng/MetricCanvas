@@ -1,8 +1,8 @@
 import { Ajv } from 'ajv';
 import { parsePage } from '../../../packages/page/src/validate';
-import { fileNameErrors } from '../../../packages/page/src/file-name';
-import { upgradePageDocument } from '../../../packages/page/src/upgrade-document';
-import { runPageParameterProgram, type ParameterProgramRequest } from '../../../packages/page/src/parameter-program';
+import { fileNameErrors } from '../../../packages/page/src/validate/file-name';
+import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
+import { runPageParameterProgram, type ParameterProgramRequest } from '../../../packages/page/src/params/parameter-program';
 import { pageSchema } from '../../../packages/page/src/schema';
 import { versionPolicy } from '../../../packages/page/src/version';
 import { scanPageData } from './data-scan';

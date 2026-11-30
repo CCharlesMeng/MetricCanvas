@@ -1,6 +1,6 @@
 import { linkAbortSignals } from '../abort-signals';
 import { canonicalizeJson, dqeDefaultSort, flattenPageComponents, hasQueryFieldMapping, type DataSnapshot, type Row, type TableQueryView } from '@metriccanvas/page/internal';
-import { evaluateTableView } from '../table-view';
+import { evaluateTableView } from '../table/table-view';
 import { rawSnapshot } from '../snapshots';
 import { assertCompleteRowLimit } from './range-policy';
 import { collectSearchRows, searchPlan, type SlotSearchRead, type SearchRows } from './slot-search-read';

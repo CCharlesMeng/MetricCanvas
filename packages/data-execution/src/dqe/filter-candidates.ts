@@ -3,7 +3,7 @@ import {
   isIocGlobalRegionValue,
   isIocRegionFilterId,
 } from '@metriccanvas/page/internal';
-import { dimensionOnlyCandidates } from '../membership-candidates';
+import { dimensionOnlyCandidates } from '../candidates/membership-candidates';
 import type { DimensionValuesGateway, FilterCandidate, FilterCandidatesGateway } from '../ports';
 
 /** Reuse the real dimension query; never fabricate cross-level parent relationships. */

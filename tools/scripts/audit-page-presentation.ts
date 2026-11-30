@@ -1,11 +1,11 @@
-import type { ValueFormat } from '../../packages/page/src/field';
+import type { ValueFormat } from '../../packages/page/src/fields/field';
 import { resolveComponentValue } from '../../packages/engine/widgets/src/shared/component-value';
 /** Offline presentation audit. Never executes queries or prints result rows. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parsePage } from '../../packages/page/src/index';
-import { walkPageComponents } from '../../packages/page/src/component-walk';
+import { walkPageComponents } from '../../packages/page/src/components/component-walk';
 import { type MainDataSlots } from '../../packages/engine/widgets/src/shared/component-data';
 import { barOption } from '../../packages/engine/widgets/src/components/bar-chart/options';
 import { lineOption } from '../../packages/engine/widgets/src/components/line-chart/options';

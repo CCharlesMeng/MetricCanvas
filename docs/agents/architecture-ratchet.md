@@ -48,7 +48,7 @@ node tools/architecture/check.mjs --list
 在 `e8ce59f70` 首次实测 531 个模块时存在 21 条存量违规边，现已全部清零，门禁永久锁定在 0 违规（`current.size > 0` 即失败）：
 
 - 共享取数 `source-program/session` 与 `source-candidates` 之间的 2 条成环边已消除：核心执行下沉至 `source-program/core.ts` / `read.ts` / `read-sources.ts`，`source-candidates` 仅单向调用 `createCoreSourceProgram`。
-- 页面领域层的查询、参数引用与表头参数之间的 7 条成环边已消除：筛选绑定纯函数抽离至叶模块 `packages/page/src/query-bindings.ts`，`query.ts` 保持兼容重导出。
+- 页面领域层的查询、参数引用与表头参数之间的 7 条成环边已消除：筛选绑定纯函数抽离至叶模块 `packages/page/src/query/query-bindings.ts`，`query.ts` 保持兼容重导出。
 - `ComponentRenderer.svelte` 的 1 条自引用边已消除：改用 Svelte 5 递归 `{#snippet renderComponent(...)}` 渲染嵌套组件。
 - 柱图、折线图和共享展示代码直连 `runtime/src/chart-series-state.ts` 产生的 11 条 `widgets -> runtime` 路径边已消除：移除 10 个 `runtime` 单行转发壳及 3 个 `data-gateway` 内部转发壳，统一改为直连 `@metriccanvas/data-execution/runtime` / `@metriccanvas/data-execution/dqe`。
 

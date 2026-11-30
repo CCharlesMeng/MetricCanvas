@@ -1,4 +1,4 @@
-import { walkPageComponents } from '../component-walk';
+import { walkPageComponents } from '../components/component-walk';
 import type { TypedError } from '../errors';
 import {
   isRelativeTimeExpression,
@@ -6,9 +6,9 @@ import {
   validateCalendarTimeRange,
   validateTimePointValue,
   type FilterDeclaration
-} from '../filter';
+} from '../filters/filter';
 import type { Page } from '../page';
-import type { TemporalEvaluation } from '../temporal-evaluation';
+import type { TemporalEvaluation } from '../period/temporal-evaluation';
 import { schemaError } from './helpers';
 
 export function filterDeclarationErrors(

@@ -1,9 +1,9 @@
 import {readFileSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {parsePage,validate} from '../src/validate';
-import {selectQuery,queryLeaves} from '../src/query-selection';
-import {queryFilterIds} from '../src/amount-filter';
-import {pageSelectionVariants} from '../src/selection-variants';
+import {selectQuery,queryLeaves} from '../src/query/query-selection';
+import {queryFilterIds} from '../src/filters/amount-filter';
+import {pageSelectionVariants} from '../src/query/selection-variants';
 const load=()=>JSON.parse(readFileSync('pages/capabilities/filters/query-mode-chart-demo.json','utf8'));
 
 describe('fixed single-select query branches',()=>{

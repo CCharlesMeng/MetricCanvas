@@ -1,15 +1,15 @@
 import { tableHeaderColumnParamErrors } from './header-params';
 import { normalizeTableSelectValues } from './select-values';
 import type { Page, TableColumn, TableColumnNode, TableComponent } from '../page';
-import type { PagedJoinDataSource } from '../paged-join';
-import { queryLeaves } from '../query-selection';
+import type { PagedJoinDataSource } from '../query/paged-join';
+import { queryLeaves } from '../query/query-selection';
 import type { TypedError } from '../errors';
-import { walkPageComponents } from '../component-walk';
-import { resolveDataSourceFields } from '../data-source';
-import { hasQueryFieldMapping } from '../field';
-import { aiSummaryRelatedData } from '../ai-summary';
-import { definitionSourceIds, resultSourceIds } from '../data-source-references';
-import { isPagedJoinQuery, pagedJoinViewOwner } from '../paged-join-view';
+import { walkPageComponents } from '../components/component-walk';
+import { resolveDataSourceFields } from '../query/data-source';
+import { hasQueryFieldMapping } from '../fields/field';
+import { aiSummaryRelatedData } from '../components/ai-summary';
+import { definitionSourceIds, resultSourceIds } from '../query/data-source-references';
+import { isPagedJoinQuery, pagedJoinViewOwner } from '../query/paged-join-view';
 import { mainColumnField, tableColumnLeaves, visitTableColumns } from './columns';
 
 export function hasHeaderDefaults(columns: readonly TableColumnNode[]): boolean {

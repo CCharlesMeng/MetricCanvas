@@ -1,4 +1,4 @@
-import { dimensionSelectionIssue } from '../src/filter-dependencies';
+import { dimensionSelectionIssue } from '../src/filters/filter-dependencies';
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {parsePage} from '../src/validate';

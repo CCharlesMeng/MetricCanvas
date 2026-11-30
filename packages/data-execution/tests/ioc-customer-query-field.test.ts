@@ -2,9 +2,9 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import type {Page,QueryDataSource} from '@metriccanvas/page/internal';
-import {composeEffectiveQuery} from '../src/effective-query';
+import {composeEffectiveQuery} from '../src/query/effective-query';
 import {effectiveDqeItem} from '../src/dqe/dqe';
-import type {FilterValue} from '../src/filter-values';
+import type {FilterValue} from '../src/query/filter-values';
 import {createSourceProgram} from '../src/source-program/session';
 import {createKeyOfficePriorityGateway} from '../../../apps/playground/fixtures/key-office-filter/gateway';
 

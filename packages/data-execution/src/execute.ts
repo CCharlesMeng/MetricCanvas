@@ -1,12 +1,12 @@
-import {resolveFinalizationDates} from './finalization';
+import {resolveFinalizationDates} from './finalization/finalization';
 import {requiresQueryContext,hasPeriodQueryDefault} from '@metriccanvas/page/internal';
 import { resolvePageParams, type PageDocument } from '@metriccanvas/page';
 import { createSourceProgram, type SourceUpdate } from './source-program/session';
-import { initialFilterValues } from './filter-values';
+import { initialFilterValues } from './query/filter-values';
 import { seedPageParamFilters } from './page-params';
 import type { RuntimeDataGateway } from './ports';
-import { initialQuerySourceIds } from './source-scope';
-import {initialTableViews,remoteHeaderDefaultSources} from './table-defaults';
+import { initialQuerySourceIds } from './query/source-scope';
+import {initialTableViews,remoteHeaderDefaultSources} from './table/table-defaults';
 
 export interface PageDataExecutor { execute(metadata: PageDocument): Promise<PageDocument>; }
 /** One-shot adapter: fresh reads, raw ordinary initial, final combination initial. */

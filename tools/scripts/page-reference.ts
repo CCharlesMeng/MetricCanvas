@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { validate } from '../../packages/page/src/validate';
-import { conditionSourceIds } from '../../packages/page/src/data-source-references';
+import { conditionSourceIds } from '../../packages/page/src/query/data-source-references';
 import { requiredMinorVersion, supportedVersions } from '../../packages/page/src/version';
 
 type Schema = Record<string, any>;

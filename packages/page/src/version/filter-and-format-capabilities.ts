@@ -1,10 +1,10 @@
-import { chartOptionScopes } from '../chart-option';
-import { walkDocumentComponents } from '../component-walk';
-import { defaultMainBindingPaths } from '../field-binding-defaults';
-import { collectFilterTextValueReferences } from '../filter-text-value';
-import { headerDeclarations } from '../header-binding';
-import { nativePreparationPaths } from '../native-preparation-capability';
-import { collectTextValueCompositions, collectTextValueReferences } from '../page-param';
+import { chartOptionScopes } from '../components/chart-option';
+import { walkDocumentComponents } from '../components/component-walk';
+import { defaultMainBindingPaths } from '../fields/field-binding-defaults';
+import { collectFilterTextValueReferences } from '../filters/filter-text-value';
+import { headerDeclarations } from '../ioc/header-binding';
+import { nativePreparationPaths } from '../ioc/native-preparation-capability';
+import { collectTextValueCompositions, collectTextValueReferences } from '../params/page-param';
 import {
   INDEPENDENT_EXCLUSION_CANDIDATES_MINOR,
   UNRESTRICTED_FILTER_CLEAR_MINOR

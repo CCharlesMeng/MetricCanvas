@@ -1,6 +1,6 @@
-import { walkDocumentComponents } from '../component-walk';
-import { headerDeclarations } from '../header-binding';
-import { declaredNavigationTargets } from '../navigate';
+import { walkDocumentComponents } from '../components/component-walk';
+import { headerDeclarations } from '../ioc/header-binding';
+import { declaredNavigationTargets } from '../components/navigate';
 import type { Page } from '../page-types';
 import {
   componentPaths,

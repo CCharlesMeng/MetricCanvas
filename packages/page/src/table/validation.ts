@@ -1,11 +1,11 @@
 import type { Page, TableComponent } from '../page';
 import type { TypedError } from '../errors';
-import { resolveDataSourceFields } from '../data-source';
-import { hasQueryFieldMapping } from '../field';
+import { resolveDataSourceFields } from '../query/data-source';
+import { hasQueryFieldMapping } from '../fields/field';
 import { hasColumnConditions, columnBindingKey, tableColumnLeaves } from './columns';
 import { tableSlotSearchPlan } from './slot-search';
-import type { FieldReference } from '../field';
-import type { DataSource } from '../data-source';
+import type { FieldReference } from '../fields/field';
+import type { DataSource } from '../query/data-source';
 const schemaError = (path: string, message: string): TypedError => ({ type: 'SCHEMA_ERROR', path, message });
 export function tableSearchErrors(page: Page, component: TableComponent, componentPath: string): TypedError[] {
     const errors: TypedError[] = [];

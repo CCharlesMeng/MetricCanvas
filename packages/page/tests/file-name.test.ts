@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileNameErrors } from '../src/file-name';
+import { fileNameErrors } from '../src/validate/file-name';
 
 describe('fileNameErrors:页面文件名与 Page.id 一致(切片1 评审遗留)', () => {
   it('文件名(去扩展名)与 id 一致时无错误', () => {

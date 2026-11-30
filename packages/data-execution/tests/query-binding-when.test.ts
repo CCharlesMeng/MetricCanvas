@@ -3,8 +3,8 @@ import {describe,expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import type {QueryDataSource} from '@metriccanvas/page/internal';
 import {createFilterBindingWhenPreview} from '../../../apps/playground/fixtures/filter-binding-when';
-import {initialFilterValues} from '../src/filter-values';
-import {composeEffectiveQuery} from '../src/effective-query';
+import {initialFilterValues} from '../src/query/filter-values';
+import {composeEffectiveQuery} from '../src/query/effective-query';
 import {createSourceProgram} from '../src/source-program/session';
 import {compilePresentation} from '../../engine/runtime/src/presentation';
 

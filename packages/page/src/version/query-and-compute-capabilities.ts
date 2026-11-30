@@ -1,8 +1,8 @@
-import { walkDocumentComponents } from '../component-walk';
-import { dqeRecord, isObjectDqeItem } from '../dqe-object';
-import { periodCapabilityPaths, quarterQueryCapabilityPaths } from '../period-capability';
-import { comparisonCapabilityPaths, comparisonJoinCapabilityPaths } from '../period-comparison-validation';
-import { hasNumericDimensionMeasure } from '../query-output-measures';
+import { walkDocumentComponents } from '../components/component-walk';
+import { dqeRecord, isObjectDqeItem } from '../query/dqe-object';
+import { periodCapabilityPaths, quarterQueryCapabilityPaths } from '../period/period-capability';
+import { comparisonCapabilityPaths, comparisonJoinCapabilityPaths } from '../validate/period-comparison-validation';
+import { hasNumericDimensionMeasure } from '../query/query-output-measures';
 import {
   dataSourcePaths,
   escapePointer,

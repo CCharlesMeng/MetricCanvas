@@ -9,7 +9,7 @@ import type {
   DimensionValuesResult,
   QueryDiagnosticContext,
 } from '../ports';
-import { reportQueryHttpError } from '../query-http-error';
+import { reportQueryHttpError } from '../query/query-http-error';
 import type { DqeDevDetail } from './dev-detail';
 import {
   type DiagnosticCallMeta,
@@ -39,7 +39,7 @@ export const DEFAULT_DQE_ENDPOINT = '/rest/cdi/cdinl2databuilderservice/v1/dsl/e
 
 export interface DqeGatewayConfig {
   /** Shared fixed query for page finalization defaults; executed by the engine once per page instance. */
-  finalizationSource?: import('../finalization').FinalizationSourceDefinition;
+  finalizationSource?: import('../finalization/finalization').FinalizationSourceDefinition;
   /** Identity of the transport when it supplies authenticated request context outside headers. */
   finalizationCacheIdentity?: readonly string[];
   /** Explicit fallback for services without original-result DISTINCT; retains all query outputs. */

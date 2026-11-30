@@ -4,7 +4,7 @@ import {parsePage} from '@metriccanvas/page';
 import {isQueryDataSource, type EffectiveQuery, type QueryDataSource} from '@metriccanvas/page/internal';
 import document from '../../../../pages/temporary/partner-health-union-null-probe/partner-health-union-null-probe.json';
 import mock from './mock.json';
-import {dqeDimensionConditions, dqeRecord} from '../../../../packages/page/src/dqe-object';
+import {dqeDimensionConditions, dqeRecord} from '../../../../packages/page/src/query/dqe-object';
 import {organizationDimensionValues, organizationFilterCandidates, selectOrganizationRows} from './organizations';
 
 type MockRow = {region:string; value:number|string|null};

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePage, normalizePageDocument } from '../src/validate';
-import { defaultMainBindingPaths, materializeMainBindingSlots } from '../src/field-binding-defaults';
-import { resolveField } from '../src/field-resolution';
-import { fieldSlot, staticFieldBinding } from '../src/field';
+import { defaultMainBindingPaths, materializeMainBindingSlots } from '../src/fields/field-binding-defaults';
+import { resolveField } from '../src/fields/field-resolution';
+import { fieldSlot, staticFieldBinding } from '../src/fields/field';
 import { mainColumnField, columnBindingKey } from '../src/table/columns';
 import { fieldReferenceZ, staticFieldBindingZ } from '../src/schema/primitives';
 import currencyPage from '../fixtures/contract-valid/currency-selection-page.json';

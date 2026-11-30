@@ -1,5 +1,5 @@
-import { valueSourceBinding, type ComponentValueSource } from '../component-value';
-import { resolveDataSourceFields } from '../data-source';
+import { valueSourceBinding, type ComponentValueSource } from '../components/component-value';
+import { resolveDataSourceFields } from '../query/data-source';
 import type { TypedError } from '../errors';
 import {
   fieldName as fieldNameOf,
@@ -8,7 +8,7 @@ import {
   staticFieldBinding,
   type FieldBinding,
   type FieldDefinition
-} from '../field';
+} from '../fields/field';
 import {
   deriveComponentCapabilities,
   type Component,
@@ -16,8 +16,8 @@ import {
   type ComponentData,
   type Page
 } from '../page';
-import { filterHasObservableConsumer } from '../presentation-policy';
-import { matchesFieldValue } from '../result-field-contract';
+import { filterHasObservableConsumer } from '../edit/presentation-policy';
+import { matchesFieldValue } from '../query/result-field-contract';
 import { schemaError } from './helpers';
 
 export type BindingCheck = (

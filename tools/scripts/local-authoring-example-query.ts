@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { walkDocumentComponents } from '../../packages/page/src/component-walk';
-import { conditionSourceIds, sourceFilterIds } from '../../packages/page/src/data-source-references';
-import type { DataSources } from '../../packages/page/src/data-source';
+import { walkDocumentComponents } from '../../packages/page/src/components/component-walk';
+import { conditionSourceIds, sourceFilterIds } from '../../packages/page/src/query/data-source-references';
+import type { DataSources } from '../../packages/page/src/query/data-source';
 import { digest } from './local-authoring-knowledge-core';
 import { componentSchemaOwner, rulesForOwners } from './local-authoring-query-rules';
 import { textWindows } from './local-authoring-text-windows';

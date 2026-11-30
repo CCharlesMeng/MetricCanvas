@@ -1,10 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
-import {resolvePeriodSelection,type PeriodSelection} from '../src/period-filter';
-import {resolvePeriodComparison} from '../src/period-comparison';
-import {comparisonCapabilityPaths} from '../src/period-comparison-validation';
-import type {DisplayInputsSnapshot} from '../src/period-facts';
+import {resolvePeriodSelection,type PeriodSelection} from '../src/period/period-filter';
+import {resolvePeriodComparison} from '../src/period/period-comparison';
+import {comparisonCapabilityPaths} from '../src/validate/period-comparison-validation';
+import type {DisplayInputsSnapshot} from '../src/period/period-facts';
 const now=new Date(2026,9,29);
 const inputs=(latest='2026-10-28'):DisplayInputsSnapshot=>({permissions:{},values:{},permissionRevision:'test',timeZone:'Asia/Shanghai',periods:{sales:{status:'ready',latest,granularity:'date'}}});
 const document=()=>JSON.parse(readFileSync(new URL('../../../pages/capabilities/data/period-comparison/period-comparison-demo.json',import.meta.url),'utf8'));

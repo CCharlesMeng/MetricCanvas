@@ -1,5 +1,5 @@
 import {dqeRecord,type EffectiveQuery} from '@metriccanvas/page/internal';
-import {localColumnCandidates} from '../column-candidates';
+import {localColumnCandidates} from '../candidates/column-candidates';
 import type {ColumnCandidatesPage,ColumnCandidatesQuery,DataGateway,QueryDiagnosticContext} from '../ports';
 
 /** Only the candidate field is projected; filters still address the original object. */

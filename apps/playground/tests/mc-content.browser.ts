@@ -54,7 +54,7 @@ test('MC composed Report examples and migrated legacy page retain actual values'
 
 test('semantic chart-filter migration replays with the real engine and local DQE simulator', async ({page}, info) => {
   const {readFileSync} = await import('node:fs');
-  const {upgradePageDocument} = await import('../../../packages/page/src/upgrade-document');
+  const {upgradePageDocument} = await import('../../../packages/page/src/upgrade/upgrade-document');
   const {execFileSync} = await import('node:child_process');
   const simulator = "const {executeDqeItem}=require('./tools/dqe-sim/src/execute.ts'); const input=JSON.parse(require('node:fs').readFileSync(0,'utf8')); process.stdout.write(JSON.stringify({retCode:'CBC.0000',retDesc:null,results:input.dsl_list.map(executeDqeItem)}));";
   const input = JSON.parse(readFileSync(new URL('../../../tools/fixtures/local-authoring-upgrade/chart-filter.json', import.meta.url), 'utf8'));

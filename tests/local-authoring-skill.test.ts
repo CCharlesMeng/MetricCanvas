@@ -6,11 +6,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { parsePage } from '../packages/page/src/validate';
-import { fileNameErrors } from '../packages/page/src/file-name';
+import { fileNameErrors } from '../packages/page/src/validate/file-name';
 import { versionPolicy } from '../packages/page/src/version';
 import { validateReferenceLinks } from '../tools/scripts/page-reference';
 import { pagePattern, pagePatternSources } from '../tools/scripts/local-authoring-patterns';
-import { flattenPageComponents } from '../packages/page/src/component-walk';
+import { flattenPageComponents } from '../packages/page/src/components/component-walk';
 
 const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
 const isolated = await mkdtemp(path.join(tmpdir(), 'metriccanvas-local-skill-'));

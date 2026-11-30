@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import dateFixture from '../fixtures/contract-valid/report-date-filters-page.json';
 import joinFixture from '../fixtures/contract-valid/paged-join-page.json';
 import expected from './fixtures/complexity-validation-errors.json';
-import { reportDateFilterErrors } from '../src/report-date-filters';
-import { pagedJoinErrors } from '../src/validate-paged-join';
+import { reportDateFilterErrors } from '../src/filters/report-date-filters';
+import { pagedJoinErrors } from '../src/validate/validate-paged-join';
 
 // Freeze complete ordered diagnostics; unified period defaults own precision/source conflicts.
 function invalidDatePage() {

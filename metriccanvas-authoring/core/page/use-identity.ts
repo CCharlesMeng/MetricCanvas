@@ -1,4 +1,4 @@
-import { walkDocumentComponents } from '../../../packages/page/src/component-walk';
+import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
 import type { DataUse } from './data-scan';
 import { issue, type Json, type StableDataUse, type AnalysisIssue } from './analysis-types';
 

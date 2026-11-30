@@ -1,7 +1,7 @@
 import {expect, it, vi} from 'vitest';
 import {createInjectedDqeGateway, readRuntimeConfig, readPageAssetsRuntimeConfig, type InjectedRuntimeConfig} from '@metriccanvas/application-runtime';
 import type {FinalizationSourceDefinition} from '@metriccanvas/engine';
-import {resolveFinalizationDates} from '../../../packages/data-execution/src/finalization';
+import {resolveFinalizationDates} from '../../../packages/data-execution/src/finalization/finalization';
 import type {FilterDeclaration} from '@metriccanvas/page/internal';
 
 it('keeps finalization query configuration in the portal path and reads transport identity at request time', async () => {

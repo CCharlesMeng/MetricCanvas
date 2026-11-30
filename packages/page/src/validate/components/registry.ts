@@ -1,4 +1,4 @@
-import { chartConstantErrors } from '../../chart-value-validation';
+import { chartConstantErrors } from '../chart-value-validation';
 import type { TypedError } from '../../errors';
 import type { Component, Page } from '../../page';
 import type { ComponentValidationContext } from '../bindings';

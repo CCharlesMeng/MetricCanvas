@@ -1,4 +1,4 @@
-import { iocHeaderDeclaration } from '../../packages/page/src/header-binding';
+import { iocHeaderDeclaration } from '../../packages/page/src/ioc/header-binding';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';

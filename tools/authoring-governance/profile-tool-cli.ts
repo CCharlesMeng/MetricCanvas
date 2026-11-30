@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scaffoldTablePage, type TableScaffoldIntent } from '../../metriccanvas-authoring/core/page/table-scaffold';
-import { fileNameErrors } from '../../packages/page/src/file-name';
+import { fileNameErrors } from '../../packages/page/src/validate/file-name';
 import { lintPageTables } from '../../packages/page/src/lint/table-linter';
 import { parsePage } from '../../packages/page/src/validate';
 

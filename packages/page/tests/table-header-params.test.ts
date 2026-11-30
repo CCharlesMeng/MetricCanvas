@@ -3,8 +3,8 @@ import sample from '../../../pages/capabilities/table/table-header-filter-defaul
 import local from '../../../pages/capabilities/table/table-header-filter-defaults.json';
 import join from '../fixtures/contract-valid/paged-join-query-page.json';
 import {parsePage} from '../src/validate';
-import {resolvePageParams} from '../src/resolve-page-params';
-import {extractPageParams,applyPageParamSelection} from '../src/extract-page-params';
+import {resolvePageParams} from '../src/params/resolve-page-params';
+import {extractPageParams,applyPageParamSelection} from '../src/params/extract-page-params';
 import {columnDefaultPaths} from '../src/table/columns';
 
 function fixture(){return structuredClone(sample);}

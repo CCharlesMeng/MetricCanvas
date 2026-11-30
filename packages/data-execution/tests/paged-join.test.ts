@@ -7,7 +7,7 @@ import type { EffectiveQuery, Row, TableQueryView, DataSnapshot, Page } from '@m
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import { createPageDataExecutor } from '../src';
 import type { DataGateway } from '../src';
-import { filterTableRows, sortTableRows } from '../src/table-view';
+import { filterTableRows, sortTableRows } from '../src/table/table-view';
 const root='office-overview';
 function parsed():Page {const p=parsePage(fixture);if(!p.ok)throw Error(JSON.stringify(p.errors));return p.page;}
 async function read(view?:Partial<TableQueryView>,purpose:'screen'|'complete'='screen',gateway=officeGateway()) {

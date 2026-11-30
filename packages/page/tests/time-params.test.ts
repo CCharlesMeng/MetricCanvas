@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTimeWindow } from '../src/time-param';
+import { resolveTimeWindow } from '../src/period/time-param';
 
 describe('确定性日历窗口，不读取系统日期或最新数据期', () => {
   it.each([

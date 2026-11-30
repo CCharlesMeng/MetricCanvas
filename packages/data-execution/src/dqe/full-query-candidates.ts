@@ -1,5 +1,5 @@
 import { dqeRecord, type EffectiveQuery, type Row } from '@metriccanvas/page/internal';
-import { candidateKey, sortColumnCandidates } from '../column-candidates';
+import { candidateKey, sortColumnCandidates } from '../candidates/column-candidates';
 import type { ColumnCandidate, ColumnCandidateProgress, ColumnCandidatesPage, ColumnCandidatesQuery, DataGateway, DataGatewayResult, QueryDiagnosticContext } from '../ports';
 
 export interface FullQueryCandidatesConfig {

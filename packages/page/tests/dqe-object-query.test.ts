@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePage, validate } from '../src/validate';
 import { initializeQueryParams } from '../src/query';
-import { objectDateBoundary } from '../src/dqe-object';
+import { objectDateBoundary } from '../src/query/dqe-object';
 import { versionPolicy } from '../src/version';
 const load = () => JSON.parse(readFileSync('pages/capabilities/query/dqe-object-query-demo.json', 'utf8'));
 const objectQuery = (page = load()) => page.dataSources.records.source.query;

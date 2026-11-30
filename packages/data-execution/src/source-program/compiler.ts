@@ -1,7 +1,7 @@
 import { aiSummaryRelatedData, activePageComponents, type TabSelections, declaredPaginationLimit, flattenPageComponents, resultSourceIds, type Page, type DataSource } from '@metriccanvas/page/internal';
 import { automaticQueryTableSources } from './table-pagination';
 import type { Component, ConditionContext } from '@metriccanvas/page/internal';
-import { conditionalProjection, presentationQuerySources } from '../query-projection';
+import { conditionalProjection, presentationQuerySources } from '../query/query-projection';
 import type { TableQueryView } from '@metriccanvas/page/internal';
 
 function componentSources(page: Page, component: Component, context?: ConditionContext): string[] {

@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { ordinaryQuery, isQueryDataSource, type DataSnapshot, type EffectiveQuery, type QueryResultBinding } from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/query-result-where-page.json';
-import { resolveQueryResultInputs } from '../src/query-result-inputs';
+import { resolveQueryResultInputs } from '../src/query/query-result-inputs';
 import { fetchComplete } from '../src/source-program/range-policy';
 import type { QueryRunner } from '../src/query-runner';
 

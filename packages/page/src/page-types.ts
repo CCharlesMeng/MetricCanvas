@@ -1,7 +1,7 @@
 import type { z } from 'zod';
-import type { DataSourceMode, DataSources } from './data-source';
-import type { FilterDeclaration } from './filter-types';
-import type { PageParamDeclaration } from './page-param-types';
+import type { DataSourceMode, DataSources } from './query/data-source';
+import type { FilterDeclaration } from './filters/filter-types';
+import type { PageParamDeclaration } from './params/page-param-types';
 import type { navigateActionZ, openDetailActionZ, writeFilterActionZ } from './schema/actions';
 import type {
   aiSummaryComponentZ,

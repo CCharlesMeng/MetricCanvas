@@ -1,5 +1,5 @@
-import { walkDocumentComponents } from '../../packages/page/src/component-walk';
-import { fieldBindingLeaves, fieldName, fieldSlot } from '../../packages/page/src/field';
+import { walkDocumentComponents } from '../../packages/page/src/components/component-walk';
+import { fieldBindingLeaves, fieldName, fieldSlot } from '../../packages/page/src/fields/field';
 import type { MetricCardProps, MetricCardRow } from '../../packages/page/src/page';
 
 type DocumentObject = Record<string, unknown>;

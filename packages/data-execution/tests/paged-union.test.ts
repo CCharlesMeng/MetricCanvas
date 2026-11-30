@@ -6,7 +6,7 @@ import fixture from '../../page/fixtures/contract-valid/paged-union-page.json';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
 import { createPageDataExecutor } from '../src/execute';
-import { sortTableRows } from '../src/table-view';
+import { sortTableRows } from '../src/table/table-view';
 import type { DataGateway } from '../src/ports';
 
 function page(): Page { const result = parsePage(fixture); if (!result.ok) throw Error(JSON.stringify(result.errors)); return result.page; }

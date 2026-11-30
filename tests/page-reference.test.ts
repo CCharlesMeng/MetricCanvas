@@ -1,4 +1,4 @@
-import {upgradePageDocument} from '../packages/page/src/upgrade-document';
+import {upgradePageDocument} from '../packages/page/src/upgrade/upgrade-document';
 import {upgradeTableCandidateSearch} from '../packages/page/src/table/candidate-search';
 import {appendIocComponentFixtures,featureConformancePages} from '../tools/scripts/page-conformance-sources';
 import { pageFilesById } from '../tools/scripts/page-files.mjs';

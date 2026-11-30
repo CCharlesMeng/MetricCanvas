@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parsePage } from '../src/validate';
-import { filterGroupOptions } from '../src/filter-group';
+import { filterGroupOptions } from '../src/filters/filter-group';
 
 const original = JSON.parse(readFileSync(new URL('../../../pages/capabilities/filters/filter-group-state-page.json', import.meta.url), 'utf8'));
 const copy=()=>structuredClone(original);
@@ -40,7 +40,7 @@ describe('Dashboard filterGroup', () => {
 it('has no legacy declarations left in repository pages and valid fixtures',async()=>{
  const {readdirSync}=await import('node:fs');
  const roots=[new URL('../../../pages/',import.meta.url),new URL('../fixtures/contract-valid/',import.meta.url)];
- const {obsoleteChartFilterErrors}=await import('../src/filter-group');
+ const {obsoleteChartFilterErrors}=await import('../src/filters/filter-group');
  for(const root of roots)for(const file of readdirSync(root).filter(name=>name.endsWith('.json'))){
   const document=JSON.parse(readFileSync(new URL(file,root),'utf8'));
   expect(obsoleteChartFilterErrors(document),file).toEqual([]);

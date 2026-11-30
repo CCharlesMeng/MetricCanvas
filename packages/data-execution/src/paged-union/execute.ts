@@ -1,6 +1,6 @@
 import { queryResultFieldContract, restoreCellFallbacks, validateContractRows, type Row, type RowContractIssue } from '@metriccanvas/page/internal';
 import { rawSnapshot } from '../snapshots';
-import { intersectQueryFilters } from '../intersect-filters';
+import { intersectQueryFilters } from '../query/intersect-filters';
 import type { QueryRunner } from '../query-runner';
 import { assertCompleteRowLimit } from '../source-program/range-policy';
 import { unionError, unionMemberError, unionKeyLabel, unionSortLabel, unionRow, type UnionMemberPlan, type UnionPlan } from './plan';

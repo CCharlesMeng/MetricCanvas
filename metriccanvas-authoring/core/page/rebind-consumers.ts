@@ -1,5 +1,5 @@
-import { walkDocumentComponents } from '../../../packages/page/src/component-walk';
-import {tableAlignedSlots,tablePinnedSlots} from '../../../packages/page/src/table-pinned';
+import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
+import {tableAlignedSlots,tablePinnedSlots} from '../../../packages/page/src/table/table-pinned';
 import type {TableComponent} from '../../../packages/page/src/page';
 import { issue, type Json, type AnalysisIssue, type AnalysisReport } from './analysis-types';
 

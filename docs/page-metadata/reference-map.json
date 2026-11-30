@@ -46,15 +46,15 @@
         "packages/page/src/schema/page.ts",
         "tools/scripts/page-conformance-vectors.ts",
         "packages/page/src/schema/ioc-header.ts",
-        "packages/page/src/ioc-header.ts",
-        "packages/page/src/time-mode.ts",
-        "packages/page/src/period-facts.ts",
-        "packages/page/src/time-extension-validation.ts",
-        "packages/page/src/upgrade-document.ts",
-        "packages/page/src/upgrade-chart-filters.ts",
-        "packages/page/src/upgrade-types.ts",
-        "packages/page/src/header-binding.ts",
-        "packages/page/src/upgrade-ioc-header.ts",
+        "packages/page/src/ioc/ioc-header.ts",
+        "packages/page/src/period/time-mode.ts",
+        "packages/page/src/period/period-facts.ts",
+        "packages/page/src/validate/time-extension-validation.ts",
+        "packages/page/src/upgrade/upgrade-document.ts",
+        "packages/page/src/upgrade/upgrade-chart-filters.ts",
+        "packages/page/src/upgrade/upgrade-types.ts",
+        "packages/page/src/ioc/header-binding.ts",
+        "packages/page/src/upgrade/upgrade-ioc-header.ts",
         "packages/page/src/schema/i18n.ts",
         "packages/page/src/i18n/validate.ts"
       ],
@@ -102,10 +102,10 @@
         "packages/page/src/validate.ts",
         "packages/page/src/schema/primitives.ts",
         "tools/scripts/page-conformance-vectors.ts",
-        "packages/page/src/time-param.ts",
-        "packages/page/src/param-bindings.ts",
-        "packages/page/src/filter-text-value.ts",
-        "packages/page/src/text-value.ts"
+        "packages/page/src/period/time-param.ts",
+        "packages/page/src/params/param-bindings.ts",
+        "packages/page/src/filters/filter-text-value.ts",
+        "packages/page/src/params/text-value.ts"
       ],
       "rules": [
         "page-param-id-unique",
@@ -163,8 +163,8 @@
         "packages/page/src/schema/data-source.ts",
         "tools/scripts/page-conformance-vectors.ts",
         "packages/page/src/schema/paged-union.ts",
-        "packages/page/src/validate-paged-union.ts",
-        "packages/page/src/paged-union-identity.ts"
+        "packages/page/src/validate/validate-paged-union.ts",
+        "packages/page/src/query/paged-union-identity.ts"
       ],
       "rules": [
         "query-initial-rows-normalize",
@@ -212,7 +212,7 @@
         "packages/page/src/validate.ts",
         "packages/page/src/schema/data-source.ts",
         "tools/scripts/page-conformance-vectors.ts",
-        "packages/page/src/query-output-measures.ts"
+        "packages/page/src/query/query-output-measures.ts"
       ],
       "rules": [
         "grouped-query-fields-unique",
@@ -274,17 +274,17 @@
         "packages/page/src/validate.ts",
         "packages/page/src/query.ts",
         "tools/scripts/page-conformance-vectors.ts",
-        "packages/page/src/query-result-where.ts",
-        "packages/page/src/validate-query-results.ts",
-        "packages/page/src/time-mode.ts",
-        "packages/page/src/period-facts.ts",
-        "packages/page/src/time-extension-validation.ts",
-        "packages/page/src/dqe-object.ts",
-        "packages/page/src/validate-object-query.ts",
-        "packages/page/src/object-query-params.ts",
-        "packages/page/src/query-output-measures.ts",
-        "packages/page/src/period-aggregation.ts",
-        "packages/page/src/period-aggregation-validation.ts"
+        "packages/page/src/query/query-result-where.ts",
+        "packages/page/src/validate/validate-query-results.ts",
+        "packages/page/src/period/time-mode.ts",
+        "packages/page/src/period/period-facts.ts",
+        "packages/page/src/validate/time-extension-validation.ts",
+        "packages/page/src/query/dqe-object.ts",
+        "packages/page/src/validate/validate-object-query.ts",
+        "packages/page/src/params/object-query-params.ts",
+        "packages/page/src/query/query-output-measures.ts",
+        "packages/page/src/period/period-aggregation.ts",
+        "packages/page/src/validate/period-aggregation-validation.ts"
       ],
       "rules": [
         "query-field-mapping",
@@ -319,7 +319,7 @@
       "sources": [
         "packages/page/src/validate.ts",
         "packages/page/src/schema/compute.ts",
-        "packages/page/src/validate-compute-dependencies.ts",
+        "packages/page/src/validate/validate-compute-dependencies.ts",
         "tools/scripts/page-conformance-vectors.ts"
       ],
       "rules": [
@@ -399,29 +399,29 @@
         "packages/page/src/validate.ts",
         "packages/page/src/schema/filter.ts",
         "tools/scripts/page-conformance-vectors.ts",
-        "packages/page/src/period-filter.ts",
-        "packages/page/src/report-date-filters.ts",
-        "packages/page/src/filter-group.ts",
+        "packages/page/src/period/period-filter.ts",
+        "packages/page/src/filters/report-date-filters.ts",
+        "packages/page/src/filters/filter-group.ts",
         "packages/page/src/schema/components/filter-group.ts",
-        "packages/page/src/time-filter-boundary.ts",
-        "packages/page/src/filter-dependencies.ts",
-        "packages/page/src/amount-filter.ts",
-        "packages/page/src/amount-validation.ts",
-        "packages/page/src/field-selection.ts",
-        "packages/page/src/time-mode.ts",
-        "packages/page/src/period-facts.ts",
-        "packages/page/src/time-extension-validation.ts",
-        "packages/page/src/filter-url.ts",
-        "packages/page/src/source-candidates.ts",
-        "packages/page/src/finalization-default.ts",
-        "packages/data-execution/src/finalization.ts",
-        "packages/page/src/native-ioc.ts",
+        "packages/page/src/period/time-filter-boundary.ts",
+        "packages/page/src/filters/filter-dependencies.ts",
+        "packages/page/src/filters/amount-filter.ts",
+        "packages/page/src/validate/amount-validation.ts",
+        "packages/page/src/fields/field-selection.ts",
+        "packages/page/src/period/time-mode.ts",
+        "packages/page/src/period/period-facts.ts",
+        "packages/page/src/validate/time-extension-validation.ts",
+        "packages/page/src/filters/filter-url.ts",
+        "packages/page/src/query/source-candidates.ts",
+        "packages/page/src/period/finalization-default.ts",
+        "packages/data-execution/src/finalization/finalization.ts",
+        "packages/page/src/ioc/native-ioc.ts",
         "packages/page/src/version.ts",
-        "packages/page/src/layout-compatibility.ts",
+        "packages/page/src/normalize/layout-compatibility.ts",
         "packages/engine/runtime/src/filter-state.ts",
-        "packages/data-execution/src/native-ioc-preparation.ts",
-        "packages/data-execution/src/finalization-preparation.ts",
-        "packages/page/src/exclusion-filters.ts"
+        "packages/data-execution/src/ioc/native-ioc-preparation.ts",
+        "packages/data-execution/src/finalization/finalization-preparation.ts",
+        "packages/page/src/filters/exclusion-filters.ts"
       ],
       "rules": [
         "unrestricted-filter-clear",
@@ -528,11 +528,11 @@
         "packages/page/src/schema/primitives.ts",
         "tools/scripts/page-conformance-vectors.ts",
         "packages/page/src/schema/presentation.ts",
-        "packages/page/src/amount-filter.ts",
-        "packages/page/src/amount-validation.ts",
-        "packages/page/src/field-selection.ts",
-        "packages/page/src/semantic-format.ts",
-        "packages/page/src/field-resolution.ts",
+        "packages/page/src/filters/amount-filter.ts",
+        "packages/page/src/validate/amount-validation.ts",
+        "packages/page/src/fields/field-selection.ts",
+        "packages/page/src/fields/semantic-format.ts",
+        "packages/page/src/fields/field-resolution.ts",
         "packages/engine/widgets/src/shared/formatting/numeric-presentation.ts",
         "packages/engine/widgets/src/shared/formatting/value-format.ts",
         "packages/engine/widgets/src/shared/charts/chart-axis-presentation.ts",
@@ -586,9 +586,9 @@
         "tools/scripts/page-conformance-vectors.ts",
         "packages/page/src/schema/navigation.ts",
         "packages/engine/runtime/src/navigate.ts",
-        "packages/page/src/navigate.ts",
+        "packages/page/src/components/navigate.ts",
         "packages/engine/runtime/src/navigation-inputs.ts",
-        "packages/page/src/filter-url.ts",
+        "packages/page/src/filters/filter-url.ts",
         "packages/engine/runtime-ui/src/url-search.ts",
         "packages/embed/src/browser-navigation.ts"
       ],
@@ -636,7 +636,7 @@
       ],
       "sources": [
         "packages/page/src/validate.ts",
-        "packages/page/src/data-source-structure-errors.ts",
+        "packages/page/src/validate/data-source-structure-errors.ts",
         "packages/page/src/schema/page.ts",
         "tools/scripts/page-conformance-vectors.ts"
       ],
@@ -737,7 +737,7 @@
         "packages/page/src/schema/components/report-header.ts",
         "packages/embed/tests/browser/embed.spec.ts",
         "packages/embed/tests/browser/report-image.spec.ts",
-        "packages/page/src/report-export.ts",
+        "packages/page/src/components/report-export.ts",
         "packages/engine/widgets/src/shared/ReportSummary.svelte",
         "packages/embed/tests/browser/report-ai-summary.spec.ts"
       ],
@@ -774,7 +774,7 @@
       "sources": [
         "packages/page/src/schema/components/metric-card.ts",
         "packages/embed/tests/browser/embed.spec.ts",
-        "packages/page/src/metric-before.ts"
+        "packages/page/src/components/metric-before.ts"
       ],
       "rules": [
         "schema-structure",
@@ -818,8 +818,8 @@
       "sources": [
         "packages/page/src/schema/components/charts.ts",
         "packages/embed/tests/browser/embed.spec.ts",
-        "packages/page/src/query-output-measures.ts",
-        "packages/page/src/bar-average.ts",
+        "packages/page/src/query/query-output-measures.ts",
+        "packages/page/src/components/bar-average.ts",
         "packages/engine/widgets/src/shared/charts/chart-axis-presentation.ts",
         "packages/engine/widgets/src/shared/formatting/numeric-scale.ts"
       ],
@@ -960,7 +960,7 @@
         "packages/page/src/table/validate-selection.ts",
         "packages/page/src/table/header-defaults.ts",
         "packages/page/src/table/default-sort.ts",
-        "packages/data-execution/src/table-defaults.ts",
+        "packages/data-execution/src/table/table-defaults.ts",
         "packages/page/src/table/slot-search.ts",
         "packages/data-execution/src/source-program/slot-search.ts",
         "packages/data-execution/src/source-program/slot-search-read.ts",
@@ -1103,7 +1103,7 @@
         "packages/page/src/schema/components/tab-container.ts",
         "packages/embed/tests/browser/embed.spec.ts",
         "packages/engine/runtime-ui/src/initial-tabs.ts",
-        "packages/page/src/navigate.ts"
+        "packages/page/src/components/navigate.ts"
       ],
       "rules": [
         "tab-container",
@@ -1306,7 +1306,7 @@
         "packages/engine/runtime-ui/tests/ai-summary-tasks.test.ts",
         "packages/engine/widgets/src/shared/ReportSummary.svelte",
         "packages/embed/tests/browser/report-ai-summary.spec.ts",
-        "packages/page/src/ai-summary-region.ts",
+        "packages/page/src/components/ai-summary-region.ts",
         "packages/page/tests/ai-summary-regions.test.ts",
         "packages/embed/tests/browser/ai-summary-regions.spec.ts"
       ],
@@ -1331,7 +1331,7 @@
         "chart-echarts-option-page"
       ],
       "sources": [
-        "packages/page/src/chart-option.ts",
+        "packages/page/src/components/chart-option.ts",
         "packages/page/src/schema/components/charts.ts",
         "tools/scripts/page-conformance-vectors.ts"
       ],
@@ -1362,7 +1362,7 @@
       "sources": [
         "packages/page/src/schema/condition.ts",
         "packages/page/src/condition.ts",
-        "packages/page/src/presentation-policy.ts"
+        "packages/page/src/edit/presentation-policy.ts"
       ]
     },
     "components/button.md": {
@@ -1404,7 +1404,7 @@
       ],
       "sources": [
         "packages/page/src/schema/components/filter-group.ts",
-        "packages/page/src/filter-group.ts",
+        "packages/page/src/filters/filter-group.ts",
         "packages/engine/runtime/src/presentation.ts",
         "packages/engine/runtime-ui/src/dashboard/FilterGroup.svelte"
       ],
@@ -1439,13 +1439,13 @@
       ],
       "sources": [
         "packages/page/src/schema/components/ioc-header.ts",
-        "packages/page/src/header-binding.ts",
-        "packages/page/src/ioc-header.ts",
-        "packages/page/src/upgrade-ioc-header.ts",
+        "packages/page/src/ioc/header-binding.ts",
+        "packages/page/src/ioc/ioc-header.ts",
+        "packages/page/src/upgrade/upgrade-ioc-header.ts",
         "packages/page/src/schema/ioc-header.ts",
-        "packages/page/src/ioc-header-controls.ts",
-        "packages/page/src/ioc-header-normalization.ts",
-        "packages/data-execution/src/operation-map-region.ts"
+        "packages/page/src/ioc/ioc-header-controls.ts",
+        "packages/page/src/ioc/ioc-header-normalization.ts",
+        "packages/data-execution/src/ioc/operation-map-region.ts"
       ],
       "rules": [
         "ioc-header-component",
@@ -1487,7 +1487,7 @@
       "sources": [
         "metriccanvas-authoring/core/presentation/audit.ts",
         "metriccanvas-authoring/core/presentation/policy.json",
-        "packages/page/src/field-resolution.ts",
+        "packages/page/src/fields/field-resolution.ts",
         "metriccanvas-authoring/tool/metriccanvas_authoring/data/field_presentation.py"
       ],
       "rules": []
@@ -2042,11 +2042,11 @@
     "#/definitions/pageLocaleBundle/properties/overrides": "仅用于同名异义场景的稳定业务路径局部覆盖，优先于 messages 生效。"
   },
   "enumNotes": {
+    "100": "ratio输出乘100，匹配百分比原值展示。",
     "#/properties/schemaVersion=\"6.124\"": "联动清空时，原本不限的可选平面维度或金额范围可在新范围校验后自动继续。",
     "#/properties/schemaVersion=\"6.123\"": "普通数值默认千分位，ungrouped 显式关闭。",
     "#/properties/schemaVersion=\"6.121\"": "IOC Region 选中代表处时可跨页下钻，直达时替换当前历史记录。",
     "#/properties/schemaVersion=\"6.122\"": "内联候选行可声明层级，图表工具栏单选结构树按层级选择查询字段。",
-    "100": "ratio输出乘100，匹配百分比原值展示。",
     "5.0": "历史5.0文档兼容读取；新创作输出当前6.x版本，能力仍按引入版本检查。",
     "5.1": "历史5.1文档兼容读取；新创作输出当前6.x版本，能力仍按引入版本检查。",
     "5.2": "历史5.2文档兼容读取；新创作输出当前6.x版本，能力仍按引入版本检查。",
@@ -2490,43 +2490,43 @@
       "case": "ioc-office-navigation-legacy-root",
       "rule": "ioc-region-office-navigation",
       "reason": "代表处下钻只允许配置在首分区的 IOC 页头子控件内。",
-      "source": "packages/page/src/navigate.ts"
+      "source": "packages/page/src/components/navigate.ts"
     },
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/1": {
       "case": "ioc-office-navigation-legacy-root",
       "rule": "ioc-region-office-navigation",
       "reason": "代表处下钻只允许配置在首分区的 IOC 页头子控件内。",
-      "source": "packages/page/src/navigate.ts"
+      "source": "packages/page/src/components/navigate.ts"
     },
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/2": {
       "case": "ioc-office-navigation-legacy-root",
       "rule": "ioc-region-office-navigation",
       "reason": "代表处下钻只允许配置在首分区的 IOC 页头子控件内。",
-      "source": "packages/page/src/navigate.ts"
+      "source": "packages/page/src/components/navigate.ts"
     },
     "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0": {
       "case": "ioc-office-navigation-no-row",
       "rule": "ioc-region-office-navigation",
       "reason": "Region 控件没有行上下文，row 分支由导航语义拒绝。",
-      "source": "packages/page/src/navigate.ts"
+      "source": "packages/page/src/components/navigate.ts"
     },
     "#/definitions/iocHeaderComponent/properties/props/properties/identity/properties/titleNavigate/properties/query/additionalProperties/oneOf/0": {
       "case": "ioc-title-row-source",
       "rule": "url-navigation-source-contract",
       "reason": "IOC 页头标题没有行上下文；共享导航的 row 分支由导航语义拒绝。",
-      "source": "packages/page/src/navigate.ts"
+      "source": "packages/page/src/components/navigate.ts"
     },
     "#/properties/iocHeader/properties/identity/properties/titleNavigate/properties/query/additionalProperties/oneOf/0": {
       "case": "ioc-title-root-row-source",
       "rule": "url-navigation-source-contract",
       "reason": "IOC 页头标题没有行上下文；共享导航的 row 分支由导航语义拒绝。",
-      "source": "packages/page/src/navigate.ts"
+      "source": "packages/page/src/components/navigate.ts"
     },
     "#/definitions/textComponent/properties/props/properties/links/items/properties/query/additionalProperties/oneOf/0": {
       "case": "navigation-text-row-source",
       "rule": "url-navigation-source-contract",
       "reason": "text不绑定行数据；结构共享的row来源分支被页面导航语义明确拒绝，只有反例，没有合法页面见证。",
-      "source": "packages/page/src/navigate.ts"
+      "source": "packages/page/src/components/navigate.ts"
     },
     "#/properties/detailViews/items/properties/components/items/oneOf/0": {
       "case": "detail-component-reject-reportheader",
@@ -2598,31 +2598,31 @@
       "case": "paged-join-initial-predicate-in",
       "rule": "paged-join",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/0/properties/values/items/anyOf/0": {
       "case": "paged-join-initial-predicate-in",
       "rule": "paged-join",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/0/properties/values/items/anyOf/1": {
       "case": "paged-join-initial-predicate-in",
       "rule": "paged-join",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/1": {
       "case": "paged-join-initial-predicate-numeric",
       "rule": "paged-join",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/2": {
       "case": "paged-join-initial-predicate-date",
       "rule": "paged-join",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/properties/detailViews/items/properties/components/items/oneOf/17": {
       "case": "detail-component-reject-button",
@@ -2634,67 +2634,67 @@
       "case": "filter-group-detail",
       "rule": "filter-group",
       "reason": "独立固定筛选按钮组首批仅用于Dashboard正文或组合卡；共享组件Schema的详情分支由语义校验拒绝。",
-      "source": "packages/page/src/filter-group.ts"
+      "source": "packages/page/src/filters/filter-group.ts"
     },
     "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/0": {
       "case": "union-initial-predicate-in",
       "rule": "paged-union",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/0/properties/values/items/anyOf/0": {
       "case": "union-initial-predicate-in",
       "rule": "paged-union",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/0/properties/values/items/anyOf/1": {
       "case": "union-initial-predicate-in",
       "rule": "paged-union",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/1": {
       "case": "union-initial-predicate-numeric",
       "rule": "paged-union",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/2": {
       "case": "union-initial-predicate-date",
       "rule": "paged-union",
       "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/3": {
       "case": "paged-join-initial-predicate-null",
       "rule": "paged-join",
       "reason": "显式为空属于已提交运行视图，持久化initial仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/3": {
       "case": "union-initial-predicate-null",
       "rule": "paged-union",
       "reason": "显式为空属于已提交运行视图，持久化initial仅允许默认无条件视图。",
-      "source": "packages/page/src/validate-paged-join.ts"
+      "source": "packages/page/src/validate/validate-paged-join.ts"
     },
     "#/properties/detailViews/items/properties/components/items/oneOf/19": {
       "case": "ioc-component-detail",
       "rule": "ioc-header-component",
       "reason": "IOC页头仅首分区首组件，详情中不允许。",
-      "source": "packages/page/src/ioc-header.ts"
+      "source": "packages/page/src/ioc/ioc-header.ts"
     },
     "#/properties/iocHeader/properties/components/items/oneOf/0": {
       "case": "ioc-controls-root-filter",
       "rule": "ioc-header-controls",
       "reason": "旧根级 iocHeader 仅兼容历史属性；新增子控件必须位于首 section 的页头组件中。",
-      "source": "packages/page/src/ioc-header-normalization.ts"
+      "source": "packages/page/src/ioc/ioc-header-normalization.ts"
     },
     "#/properties/iocHeader/properties/components/items/oneOf/1": {
       "case": "ioc-controls-root-region",
       "rule": "ioc-header-controls",
       "reason": "旧根级 iocHeader 仅兼容历史属性；新增子控件必须位于首 section 的页头组件中。",
-      "source": "packages/page/src/ioc-header-normalization.ts"
+      "source": "packages/page/src/ioc/ioc-header-normalization.ts"
     }
   },
   "authoringTopics": {

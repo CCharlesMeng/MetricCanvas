@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { validate } from '../src';
-import { formatSuitsParamType } from '../src/page-param';
+import { formatSuitsParamType } from '../src/params/page-param';
 import { requiredMinorVersion } from '../src/version';
 import report from '../../../pages/business/report/sdt/business-sdt-cascade-example.json';
 

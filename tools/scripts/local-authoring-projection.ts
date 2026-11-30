@@ -4,7 +4,7 @@ import { builtinModules } from 'node:module';
 import path from 'node:path';
 import { build, type Plugin } from 'esbuild';
 import { upgradeTableCandidateSearch } from '../../packages/page/src/table/candidate-search';
-import { upgradePageDocument } from '../../packages/page/src/upgrade-document';
+import { upgradePageDocument } from '../../packages/page/src/upgrade/upgrade-document';
 import { normalizePageDocument, validate } from '../../packages/page/src/validate';
 import {
   requiredMinorVersion,

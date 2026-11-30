@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import vectors from '../metriccanvas-authoring/contracts/authored/source-format.conformance.json';
 import { formatValue } from '../packages/engine/widgets/src/shared/formatting/value-format';
-import { isValueFormatPreset } from '../packages/page/src/field';
+import { isValueFormatPreset } from '../packages/page/src/fields/field';
 
 for (const entry of vectors.cases.filter(value => value.accepted)) {
   it(`renders accepted normalized source scale: ${entry.name}`, () => {

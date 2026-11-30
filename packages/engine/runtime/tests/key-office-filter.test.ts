@@ -2,15 +2,15 @@ import {projectNavigationInputs} from '../src/navigation-inputs';
 import {readFileSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {parsePage} from '../../../page/src/validate';
-import {filterExtensionErrors} from '../../../page/src/filter-dependencies';
+import {filterExtensionErrors} from '../../../page/src/filters/filter-dependencies';
 import {capabilityFloorErrors} from '../../../page/src/version';
-import {filterCandidatesRequest,candidateContextKey} from '../../../data-execution/src/filter-candidates';
+import {filterCandidatesRequest,candidateContextKey} from '../../../data-execution/src/candidates/filter-candidates';
 import {createFilterState,initialFilterValues,type FilterValues} from '../src/filter-state';
 import {createDimensionValuesLoader} from '../src/dimension-values';
 import {compilePresentation} from '../src/presentation';
 import {createSharedFilterBridge} from '../../../embed/examples/shared-filter-bridge';
 import {createKeyOfficeGateway} from '../../../../apps/playground/fixtures/key-office-filter/gateway';
-import type {FilterDeclaration,DimensionFilterDeclaration} from '../../../page/src/filter';
+import type {FilterDeclaration,DimensionFilterDeclaration} from '../../../page/src/filters/filter';
 import type {FilterCandidatesRequest,FilterCandidatesResult} from '../src/ports';
 // Generic boolean candidate dependency remains available outside the standard key-office identifiers.
 const raw=JSON.parse(readFileSync('pages/capabilities/filters/key-office-filter-demo.json','utf8').replaceAll('key-office','focus-only'));

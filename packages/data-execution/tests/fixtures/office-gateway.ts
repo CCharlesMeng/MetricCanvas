@@ -1,7 +1,7 @@
 import offices from './offices.json';
 import type {EffectiveQuery,Row} from '@metriccanvas/page/internal';
 import type {DataGateway} from '../../src';
-import {filterTableRows,sortTableRows} from '../../src/table-view';
+import {filterTableRows,sortTableRows} from '../../src/table/table-view';
 export function officeGateway(calls:EffectiveQuery[]=[]):DataGateway { return {async fetchData(query){
   calls.push(structuredClone(query));
   let rows:Row[]=offices.map(row=>({...row}));

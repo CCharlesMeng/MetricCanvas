@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
-import { upgradePageDocument } from '../src/upgrade-document';
+import { upgradePageDocument } from '../src/upgrade/upgrade-document';
 import { requiredMinorVersion } from '../src/version';
 import { legacyTableCandidateSearch } from '../src/table/candidate-search';
 

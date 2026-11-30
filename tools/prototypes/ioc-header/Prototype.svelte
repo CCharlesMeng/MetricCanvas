@@ -8,7 +8,7 @@
   import TreeSelect from './TreeSelectPrototype.svelte';
   import PeriodPrototype from './PeriodPrototype.svelte';
   import TimeControl from './TimeControlPrototype.svelte';
-  import {resolvePeriodSelection,periodRangeLabel,type PeriodRange} from '../../../packages/page/src/period-filter';
+  import {resolvePeriodSelection,periodRangeLabel,type PeriodRange} from '../../../packages/page/src/period/period-filter';
   import {regionNodes,industryNodes,stateChoices,stateText,actionChoices,entityAt,tagTone,type Entity} from './demo-data';
   import {coverageFor} from './coverage';
   import features from './features.json';

@@ -3,7 +3,7 @@ import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { readFileSync } from 'node:fs';
 import { describe,expect,it } from 'vitest';
 import { parsePage,normalizePageDocument } from '../src/validate';
-import { collectFilterTextValueReferences } from '../src/filter-text-value';
+import { collectFilterTextValueReferences } from '../src/filters/filter-text-value';
 import { requiredMinorVersion,capabilityFloorErrors,versionPolicy,versionErrors } from '../src/version';
 import { documentUsesRuntimeBackToolbar } from '../src/page';
 const load=(name:string)=>JSON.parse(readFileSync(pageFilesById(fileURLToPath(new URL('../../../pages', import.meta.url))).get(`ioc-header-${name}-demo`)!,'utf8'));

@@ -1,13 +1,13 @@
-import {initialFilterValues} from '../src/filter-values';
+import {initialFilterValues} from '../src/query/filter-values';
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import {queryLeaves,type Page,type QueryDataSource} from '@metriccanvas/page/internal';
-import {composeEffectiveQuery} from '../src/effective-query';
+import {composeEffectiveQuery} from '../src/query/effective-query';
 import {effectiveDqeItem} from '../src/dqe/dqe';
-import {filterCandidatesRequest,candidateContextKey} from '../src/filter-candidates';
+import {filterCandidatesRequest,candidateContextKey} from '../src/candidates/filter-candidates';
 import {createSourceProgram} from '../src/source-program/session';
-import type {FilterValue} from '../src/filter-values';
+import type {FilterValue} from '../src/query/filter-values';
 import {createKeyOfficePriorityGateway,prepareIocHeaderFilters,normalizeIocRegionCandidates} from '../../../apps/playground/fixtures/key-office-filter/gateway';
 import {pageFilesById} from '../../../tools/scripts/page-files.mjs';
 

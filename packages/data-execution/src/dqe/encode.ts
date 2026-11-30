@@ -12,7 +12,7 @@ import {
   QueryTimeRangeError,
   validateCalendarTimeRange,
 } from '@metriccanvas/page/internal';
-import { intersectQueryFilters } from '../intersect-filters';
+import { intersectQueryFilters } from '../query/intersect-filters';
 import { DqeGatewayError, isRecord } from './errors';
 import { encodeObjectQuery, type ObjectSortEncoder } from './object-query';
 import { applyTableFilters, EmptyTableQuery } from './table-filters';

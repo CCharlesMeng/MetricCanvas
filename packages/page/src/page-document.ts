@@ -1,17 +1,17 @@
-import type { PagedUnionDataSource } from './paged-union';
-import type { PagedJoinDataSource } from './paged-join';
-import type { GroupedPageParams, PageParamDeclaration } from './page-param-types';
+import type { PagedUnionDataSource } from './query/paged-union';
+import type { PagedJoinDataSource } from './query/paged-join';
+import type { GroupedPageParams, PageParamDeclaration } from './params/page-param-types';
 import type {
   InlineDataSource,
   QueryDataSource,
   QuerySource
-} from './data-source';
+} from './query/data-source';
 import type {
   DataRow,
   QueryFieldDefinition,
   QueryScalarFieldDefinition,
   QueryStandardScalarFieldDefinition
-} from './field';
+} from './fields/field';
 import type { Page, PageLayoutForm } from './page-types';
 
 /** 与查询定义一起保存的 DQE 原始执行结果，字段键使用 DQE 输出字段名。 */

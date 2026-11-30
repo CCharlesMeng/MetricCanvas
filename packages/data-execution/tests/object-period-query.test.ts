@@ -2,9 +2,9 @@ import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import {resolvePeriodSelection,type Page,type PeriodSelection,type QueryDataSource} from '@metriccanvas/page/internal';
-import {composeEffectiveQuery} from '../src/effective-query';
+import {composeEffectiveQuery} from '../src/query/effective-query';
 import {effectiveDqeItem} from '../src/dqe/dqe';
-import {initialFilterValues,type FilterValue} from '../src/filter-values';
+import {initialFilterValues,type FilterValue} from '../src/query/filter-values';
 import {createSourceProgram,defaultSourceView} from '../src/source-program/session';
 import {createObjectPeriodPreview} from '../../../apps/playground/fixtures/object-period-query';
 

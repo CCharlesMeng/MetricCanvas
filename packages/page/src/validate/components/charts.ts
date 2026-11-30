@@ -1,10 +1,10 @@
-import { checkBarAverage } from '../../bar-average';
-import { barForecastBoundaryIssues } from '../../bar-forecast-boundary';
-import { valueSourceBinding, type ComponentValueSource } from '../../component-value';
-import { isQueryDataSource } from '../../data-source';
+import { checkBarAverage } from '../../components/bar-average';
+import { barForecastBoundaryIssues } from '../../components/bar-forecast-boundary';
+import { valueSourceBinding, type ComponentValueSource } from '../../components/component-value';
+import { isQueryDataSource } from '../../query/data-source';
 import type { TypedError } from '../../errors';
 import type { Component, Page } from '../../page';
-import { matchesFieldValue } from '../../result-field-contract';
+import { matchesFieldValue } from '../../query/result-field-contract';
 import {
   actionErrors,
   bindingChecker,
