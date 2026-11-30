@@ -39,7 +39,7 @@
 
 点击指标值与手动选择页签共用状态、查询激活、缓存和地址同步规则，使用当前已应用筛选与页面实例。目标不可见或已选中时保留当前页签状态。切换由引擎完成。URL 和 `tab-change` 沿用[现有活动页签规则](components/tabContainer.md)，页面参数仍按初始化输入读取。
 
-[完整合成示例](examples/metric-card-select-tab.json)同时演示两个指标绑定不同页签，以及同卡保留卡片级详情入口。Playground 入口 `/pages/metric-card-select-tab`。
+[完整合成示例](../../contracts/metriccanvas/page/reference/examples/metric-card-select-tab.json)同时演示两个指标绑定不同页签，以及同卡保留卡片级详情入口。Playground 入口 `/pages/metric-card-select-tab`。
 
 <a id="metric-conditional-navigation"></a>
 

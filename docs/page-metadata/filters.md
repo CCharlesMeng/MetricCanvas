@@ -155,7 +155,7 @@ presets为`{id,label,range:{from?,to?}}[]`，输入和预设使用显示单位�
 
 范围绑定互斥metric与metricByFilter：`{target:"numberRange",metricByFilter:{filterId:"currency",cases:{RMB:"ioc_amount_base_cny",USD:"ioc_amount_base_usd"}}}`。每个case必须指向该源显式queryField映射的money字段，并与units同case货币相符。币种是查询隐式依赖，即使没有独立currency绑定也参与重查、默认初始数据复用与执行门禁。SourceProgram在seed/initial复用前校验范围和控制币种。
 
-验收页[ioc-header-currency-demo](examples/currency-selection-page.json)使用两种独立静态货币字段、本地合成HTTP与已有XLSX出口。没有真实USD或汇率证据，不声称生产换币可用，不做前端汇率换算。
+验收页[ioc-header-currency-demo](../../contracts/metriccanvas/page/reference/examples/currency-selection-page.json)使用两种独立静态货币字段、本地合成HTTP与已有XLSX出口。没有真实USD或汇率证据，不声称生产换币可用，不做前端汇率换算。
 
 ## 6.39 复杂时间与候选
 
@@ -187,7 +187,7 @@ IOC 页头中，声明固定 `options`、采用平面多选下拉（`display:"se
 
 合成验收 `/pages/ioc-header-demo` 使用 `label:"客户分类"`，覆盖空选、部分选中、全选、撤选、清空及搜索无匹配。`/pages/chart-customer-series` 核对显式 `emptyLabel` 的优先级。
 
-验收场景：[ioc-header-selection](examples/dimension-selection-page.json)，仅本地合成候选与表格查询；不代表真实服务验收。
+验收场景：[ioc-header-selection](../../contracts/metriccanvas/page/reference/examples/dimension-selection-page.json)，仅本地合成候选与表格查询；不代表真实服务验收。
 
 
 <a id="ioc-业务批量场景与必选多选646"></a>
@@ -198,9 +198,9 @@ IOC 页头中，声明固定 `options`、采用平面多选下拉（`display:"se
 
 主线迁移示例统一使用 `iocHeader.identity`、`selection.mode`、`candidateContext`、`clearOnChangeOf` 和 `FilterCandidatesGateway` / `DisplayInputs`，不接受旧的 `inputResources`、`multiple` 或 `presetGroups` 页面字段。地区部和代表处显式 single，结构树逐级绑定各自 queryField；它们的生产谓词和权限含义需 Adapter 确认。模型候选只依赖 range，重试读取当前日期，其他筛选不进入候选约束。
 
-[币种档位页](examples/ioc-header-currency.json)复用单个 numberRange 与主线 units.cases / metricByFilter；每个单位 case 可声明 presets，分别冻结 RMB 五档和 USD 四档，金额 clearOnChangeOf currency。按币种预设必须覆盖全部单位case，且与公共presets互斥；每个case的范围按其自己的scale与约束校验。币种变化在同一事务清除旧范围；自动清空继续沿主线等待用户确认的门禁，选择新档位或“全部”并确定后继续。RangePicker 预设填入草稿，确定才应用，取消保留已应用值；自定义双边严格递增。不换汇，不把两个币种的业务字段当作已接通。
+[币种档位页](../../contracts/metriccanvas/page/reference/examples/ioc-header-currency.json)复用单个 numberRange 与主线 units.cases / metricByFilter；每个单位 case 可声明 presets，分别冻结 RMB 五档和 USD 四档，金额 clearOnChangeOf currency。按币种预设必须覆盖全部单位case，且与公共presets互斥；每个case的范围按其自己的scale与约束校验。币种变化在同一事务清除旧范围；自动清空继续沿主线等待用户确认的门禁，选择新档位或“全部”并确定后继续。RangePicker 预设填入草稿，确定才应用，取消保留已应用值；自定义双边严格递增。不换汇，不把两个币种的业务字段当作已接通。
 
-[业务组合](examples/ioc-header-business.json)、[模型联动](examples/ioc-header-models.json)、[协同小组](examples/ioc-header-groups.json)、[激励策略](examples/ioc-header-incentives.json)、[币种金额](examples/ioc-header-currency.json)、[最近月份](examples/ioc-header-months.json)、[缺配置](examples/ioc-header-unconfigured.json)均可从 Playground `/ioc-header-review` 打开。协同小组只加工明确完整的组织权限输入；不完整在 Adapter 归一为 unconfigured，不提供全量授权兜底。激励候选固定演示日历月2026-10，正文选择月2026-08变化不重取；是否改变生产行为待定。月份固定锚点2026-10，清空回退10/12个月的生产差异仍未裁决。
+[业务组合](../../contracts/metriccanvas/page/reference/examples/ioc-header-business.json)、[模型联动](../../contracts/metriccanvas/page/reference/examples/ioc-header-models.json)、[协同小组](../../contracts/metriccanvas/page/reference/examples/ioc-header-groups.json)、[激励策略](../../contracts/metriccanvas/page/reference/examples/ioc-header-incentives.json)、[币种金额](../../contracts/metriccanvas/page/reference/examples/ioc-header-currency.json)、[最近月份](../../contracts/metriccanvas/page/reference/examples/ioc-header-months.json)、[缺配置](../../contracts/metriccanvas/page/reference/examples/ioc-header-unconfigured.json)均可从 Playground `/ioc-header-review` 打开。协同小组只加工明确完整的组织权限输入；不完整在 Adapter 归一为 unconfigured，不提供全量授权兜底。激励候选固定演示日历月2026-10，正文选择月2026-08变化不重取；是否改变生产行为待定。月份固定锚点2026-10，清空回退10/12个月的生产差异仍未裁决。
 
 正常/慢请求/失败重试/空/拒绝/缺配置/不完整/只读均为本地合成输入。只读使用主线 `filterEditing` 统一限制编辑，没有恢复旧版每个筛选器的 readOnly 字段。局部查询门禁不影响无关 inline。真实候选字典、组织 payload、逐源查询字段、金额单位、导出及 IOC/DQE/Relay 尚未接通或验收。
 
@@ -229,9 +229,9 @@ IOC 页头认领的 `key-national-only`（新页面标准）、`key-office`、`k
 
 集成应用升级完整引擎产物并接通名单候选端口后，可直接传旧文档与现有数据网关。已经通过前置桥接写入的显式绑定继续生效。候选 Adapter、finalizationSource、身份和请求取消接线继续保留。不支持6.120的旧引擎应在查询前拒绝6.120页面。
 
-旧版合成页 [旧版 IOC 重点国代](examples/ioc-legacy-key-office.json)，入口 `/pages/ioc-legacy-key-office`。6.102 根级页头原样运行，勾选后等名单再查询，取消后恢复；`?state=empty` 与 `?state=error` 可验证空名单或失败路径。
+旧版合成页 [旧版 IOC 重点国代](../../contracts/metriccanvas/page/reference/examples/ioc-legacy-key-office.json)，入口 `/pages/ioc-legacy-key-office`。6.102 根级页头原样运行，勾选后等名单再查询，取消后恢复；`?state=empty` 与 `?state=error` 可验证空名单或失败路径。
 
-合成完整页：[异步条件准备](examples/ioc-async-preparation.json)，入口 `/pages/ioc-async-preparation`。名单和定稿各延迟1秒，页头、表头及无关查询先出现，首个相关请求同时包含完整名单与最终期间。`?key-national-only=false&mtime=month:2026-04` 跳过名单查询，等定稿校验后使用明确月份；`?state=empty|error|date-error` 分别演示空名单、名单失败与定稿回退。该场景不证明真实授权名单或生产 DQE 接入。
+合成完整页：[异步条件准备](../../contracts/metriccanvas/page/reference/examples/ioc-async-preparation.json)，入口 `/pages/ioc-async-preparation`。名单和定稿各延迟1秒，页头、表头及无关查询先出现，首个相关请求同时包含完整名单与最终期间。`?key-national-only=false&mtime=month:2026-04` 跳过名单查询，等定稿校验后使用明确月份；`?state=empty|error|date-error` 分别演示空名单、名单失败与定稿回退。该场景不证明真实授权名单或生产 DQE 接入。
 
 ## 布尔筛选覆盖（6.84）
 
@@ -259,7 +259,7 @@ IOC 重点国代统一与 Region 取交集。标准 boolean 筛选标识 `key-of
 
 重点国代 checkbox 只有 boolean 值，没有内置真实名单。集成应用须提供完整、当前授权范围内的重点名单；上游 payload 结构由 Adapter 转换，不要求新增重点标记字段。集成应用的名单桥接 在装载前通过现有候选端口获取完整平面成员列表，再为各查询绑定 `queryField:"代表处"` 与 `whenTrue:[中文名列表]`，不读取当前 Region。引擎保留 Region 条件并与名单按 AND 合并；同为 `代表处` 字段时先求名单交集，空交集不发主查询 HTTP。屏幕、列候选和完整导出使用同一范围；重点条件启用时不复用无法证明当前名单范围的内嵌初始行或旧查询快照。6.84 的 `whenTrue:[]` 表示成功取得的完整名单为空，勾选后查询、列候选和导出为空且不发主查询 HTTP，不能按清空筛选处理。失败、无权限、未配置或取消均不能用空数组代替；固定查询限制和其他筛选继续取交集。桥接是集成应用可复制的示例，不属于 embed 公共对象上的 API。
 
-完整合成页：[交集来源页](examples/key-office-priority-demo.json)、[目标页](examples/key-office-priority-target.json)。选择南京代表处后勾选，结果为空；改选华东地区部后仅显示上海；取消后显示上海及南京。还覆盖 Region 改选、中文 URL、刷新、跨页及完整 XLSX 导出。合成 `重点国代=true` 字段不是生产字段承诺。`key-office-filter-demo/target` 演示地区 A 交集为 A1，选择普通代表处 A2 时为空。所有重点国代示例遵循相同交集行为。
+完整合成页：[交集来源页](../../contracts/metriccanvas/page/reference/examples/key-office-priority-demo.json)、[目标页](../../contracts/metriccanvas/page/reference/examples/key-office-priority-target.json)。选择南京代表处后勾选，结果为空；改选华东地区部后仅显示上海；取消后显示上海及南京。还覆盖 Region 改选、中文 URL、刷新、跨页及完整 XLSX 导出。合成 `重点国代=true` 字段不是生产字段承诺。`key-office-filter-demo/target` 演示地区 A 交集为 A1，选择普通代表处 A2 时为空。所有重点国代示例遵循相同交集行为。
 
 <a id="boolean-candidate-context"></a>
 
@@ -275,7 +275,7 @@ reconcile:intersection 等完整候选就绪后保留交集。原本没有选择
 
 IOC 业务 Region 只允许 iocHeader 内的单个组织树，树内选择地区部或代表处，不另设 rep-office 下拉；其他 IOC Region 形态在校验阶段拒绝。标准重点国代场景保留 Region 的完整组织候选和原选择，交集由查询执行层处理。重点国代不依赖 Region 是否已选，作者无需增加 enabledWhen。其他普通维度失效后的确认规则继续适用。普通维度的平面、多选及显式切层能力保留。
 
-完整声明：[来源页](examples/key-office-filter-demo.json)、[目标页](examples/key-office-filter-target.json)。两页使用合成地区与代表处；浏览器操作、集成应用示例和数据环境见仓库 pages/capabilities/filters/README.md 的重点国代场景。真实字段名、取值编码、权限和重点名单须由集成应用确认。
+完整声明：[来源页](../../contracts/metriccanvas/page/reference/examples/key-office-filter-demo.json)、[目标页](../../contracts/metriccanvas/page/reference/examples/key-office-filter-target.json)。两页使用合成地区与代表处；浏览器操作、集成应用示例和数据环境见仓库 pages/capabilities/filters/README.md 的重点国代场景。真实字段名、取值编码、权限和重点名单须由集成应用确认。
 
 ## 期间筛选驱动同比环比（6.77）
 
@@ -289,7 +289,7 @@ IOC 业务 Region 只允许 iocHeader 内的单个组织树，树内选择地区
 
 已进入待确认的条件仍须显式处理。必选、层级选择、全选语义及 `intersection` 的交集流程沿用原规则。候选或权限失败、空候选、执行条件准备未完成及不可验证的范围继续阻断相关查询。查看图表工具栏、IOC 页头或普通筛选栏中的状态，候选就绪后可重选或对可选条件点「确认不限」。
 
-复用现有声明，字段净增减为零。示例中 `service.candidateContext` 仍是 `{"filterIds":["service-scope"],"reconcile":"clear"}`，由页面版本选择确认规则。页面作者显式升级后应回放相关筛选操作。完整合成场景见[查询分页候选](examples/filter-source-query-pagination.json)。
+复用现有声明，字段净增减为零。示例中 `service.candidateContext` 仍是 `{"filterIds":["service-scope"],"reconcile":"clear"}`，由页面版本选择确认规则。页面作者显式升级后应回放相关筛选操作。完整合成场景见[查询分页候选](../../contracts/metriccanvas/page/reference/examples/filter-source-query-pagination.json)。
 
 <a id="independent-exclusion-candidates"></a>
 
@@ -325,7 +325,7 @@ IOC 业务 Region 只允许 iocHeader 内的单个组织树，树内选择地区
 
 默认值与手动选值共用原排除谓词规则。控件右侧固定用于展开；「清空」位于下拉面板内。面板以筛选器名称为标题，例如「云服务排除项」，优先显示已选项，搜索框提示「搜索」。加载、空结果及失败由辅助技术读取，失败后可通过重试图标再次查询。加载、失败或未返回该项时，仍可在下拉中逐项取消。同一稳定值在下拉中只显示一次，取消后从排除谓词移除。名单中的值即使不在候选中也参与查询，`defaultWhen` 不构成候选请求依赖。候选范围仍由候选来源和 `candidateContext` 决定。
 
-完整合成场景见[联动默认值页面](examples/filter-conditional-exclusion-default.json)。Playground 入口为 `/pages/filter-conditional-exclusion-default`，可依次切换「甲」「乙」「丙」检查名单的重置与清空，并用 `?state=candidate-pending` 检查候选挂起时的图表查询。
+完整合成场景见[联动默认值页面](../../contracts/metriccanvas/page/reference/examples/filter-conditional-exclusion-default.json)。Playground 入口为 `/pages/filter-conditional-exclusion-default`，可依次切换「甲」「乙」「丙」检查名单的重置与清空，并用 `?state=candidate-pending` 检查候选挂起时的图表查询。
 
 <a id="source-candidates"></a>
 

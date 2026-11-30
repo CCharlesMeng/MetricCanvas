@@ -84,7 +84,7 @@
           </li>
         {/each}</ul>
       </section>
-      <p class="evidence-note">演示使用合成数据；真实 DQE、CloudIOC、Relay、门户及业务字段需要分别验收。<a href="https://github.com/CCharlesMeng/MetricCanvas/blob/main/docs/plan/2026-10-16-ioc-header-feature-plan.md" target="_blank" rel="noreferrer">查看完整规划 ↗</a></p>
+      <p class="evidence-note">演示使用合成数据；真实 DQE、CloudIOC、Relay、门户及业务字段需要分别验收。<a href="https://github.com/CCharlesMeng/MetricCanvas/blob/main/docs/archive/plan-cleanup-2026-11-30/2026-10-16-ioc-header-feature-plan.md" target="_blank" rel="noreferrer">查看完整规划 ↗</a></p>
     </section>
   {/if}
 </main>

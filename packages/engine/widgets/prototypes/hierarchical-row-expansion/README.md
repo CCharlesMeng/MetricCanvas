@@ -2,7 +2,7 @@
 
 一次性逻辑原型，用于确认顶部选择、父级定位、父行范围、展开状态及完整 Excel 导出是否符合用户预期。合成数据、模拟异步查询，不连接真实 DQE，不修改正式 Schema，不进入产品构建。所有状态仅在内存中。
 
-2026-10-27用户确认：“没错，就是这个意思”，并授权交接新会话完成正式功能。后续执行见[实施交接](../../../../../docs/plan/2026-10-27-hierarchical-row-expansion-handoff.md)。
+2026-10-27用户确认：“没错，就是这个意思”，并授权交接新会话完成正式功能。后续执行见[实施交接](../../../../../docs/archive/plan-cleanup-2026-11-30/2026-10-27-hierarchical-row-expansion-handoff.md)。
 
 双击本目录 `index.html` 即可使用。ExcelJS 4.4.0 已从仓库现有依赖原样内嵌，离线打开也能导出，不访问 CDN。
 
@@ -50,4 +50,4 @@ python3 -m http.server 5208 --bind 127.0.0.1 --directory packages/engine/widgets
 
 验证口径是浏览器交互观察、实际下载文件检查及复杂度测量；未运行产品全量测试，也未添加正式 Playground 页面或生成 local-authoring，因为本次只提供评审原型。业务行为已获用户确认，正式能力已按主方案实现。2026-10-28 按用户批量合入要求，将试验分支 `codex/prototype-hierarchy-selection`（`65fb7ed3c`）的原型文件留在 main 的独立 prototypes 目录，供历史行为回放，不接入产品构建。
 
-[方案主入口](../../../../../docs/plan/2026-10-27-hierarchical-row-expansion.md)。
+[方案主入口](../../../../../docs/archive/plan-cleanup-2026-11-30/2026-10-27-hierarchical-row-expansion.md)。

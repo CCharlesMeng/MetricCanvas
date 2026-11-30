@@ -4,7 +4,7 @@
 
 历史消费者以 `fixtures/consumer-*.json.gz` 无损保存，逻辑 JSON 路径保持原样，由 `frozen_consumer.py` 解压读取；所有固定 SHA256 仍校验解压后的原始字节。存储压缩不重录请求、期望或发行基线，也不改变迁移判定。
 
-本目录实现 [四项交付 Spec](../../docs/plan/2026-11-02-product-relay-evolution/relay-reference-spec.md) 的发行检查、MC 构建侧四项导出和稳定产品进程入口。真实 MCP、身份、DQE、状态/CAS、保存、采用和回退程序由 Relay 维护。
+本目录实现 [四项交付 Spec](../../docs/archive/plan-cleanup-2026-11-30/2026-11-02-product-relay-evolution/relay-reference-spec.md) 的发行检查、MC 构建侧四项导出和稳定产品进程入口。真实 MCP、身份、DQE、状态/CAS、保存、采用和回退程序由 Relay 维护。
 
 `page.compose` / `page.compose.v2` 使用显式产品资源时，在一次装配调用内复用隔离的 Node 校验进程。逐组件试装和最终整页校验仍逐次执行，公开请求、回执及局部成功规则保持；每次验证继续核对程序字节，超时、异常和调用结束均回收进程。不跨调用共享进程、页面、时间上下文或内容版本。内部流式传输不属于公开 Interface，Relay 继续只调用原有产品入口；旧 MCP 包装是否已经消费该路径须在实际部署核对。
 

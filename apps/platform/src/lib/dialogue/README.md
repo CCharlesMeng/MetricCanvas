@@ -14,7 +14,7 @@
 
 `stub-adapter.ts` 提供只挂载提示并销毁自身节点的 `stubDialogueAdapter`，可通过 `adapter` prop 显式注入，不加载资源、不伪造保存成功事件。`fixture-adapter.ts` 保留现有交互式事件替身。工作台通过实例服务取得 adapter，不直接读取门户全局 SDK 配置。
 
-内网单例 SDK、身份读取和登录恢复由仓外部署 Adapter 实现，再通过 `props.dialogueAdapter` 注入；它优先于配置读取函数，保留 `mount(element, context?)` 及可选 `agent`。不再修改平台服务或工作台来装配私有实现。`currentUser`、`onLoginRequired` 可以保留为部署内部接口；公开 `DialogueMountContext` 只含 sessionId 与 submit，不混入身份或私有 SDK 形态；内部页面通知仍使用平台所在的 `window`。迁移及同步验收见[内网对话兼容同步方案](../../../../../docs/plan/2026-10-16-intranet-dialogue-sync.md)。接口新增或变更需同步接口清单，未列出的本地实现细节不视为冻结契约。`lifecycle.ts` 是容器内部实现，不要求本地侧复制。
+内网单例 SDK、身份读取和登录恢复由仓外部署 Adapter 实现，再通过 `props.dialogueAdapter` 注入；它优先于配置读取函数，保留 `mount(element, context?)` 及可选 `agent`。不再修改平台服务或工作台来装配私有实现。`currentUser`、`onLoginRequired` 可以保留为部署内部接口；公开 `DialogueMountContext` 只含 sessionId 与 submit，不混入身份或私有 SDK 形态；内部页面通知仍使用平台所在的 `window`。迁移及同步验收见[内网对话兼容同步方案](../../../../../docs/archive/plan-cleanup-2026-11-30/2026-10-16-intranet-dialogue-sync.md)。接口新增或变更需同步接口清单，未列出的本地实现细节不视为冻结契约。`lifecycle.ts` 是容器内部实现，不要求本地侧复制。
 
 CI 的 `pnpm test` 自动发现 `apps/platform/tests/dialogue.test.ts` 和 `apps/platform/tests/workbench/dialogue-boundary.test.ts`，覆盖 stub 生命周期、草稿事件及既有 SDK 资源加载边界。`pnpm check` 包含平台模块、Svelte 容器及测试类型检查。测试不需要真实盘古 SDK、内网或凭据；通过检查不代表真实接入已验收。
 

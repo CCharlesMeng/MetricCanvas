@@ -42,7 +42,12 @@ const PNPM_BUILTINS = new Set([
   'why',
 ]);
 
-const COMMAND_CHECK_ROOTS = new Set(['README.md', 'ARCHITECTURE.md', 'AGENTS.md']);
+const COMMAND_CHECK_ROOTS = new Set([
+  'README.md',
+  'ARCHITECTURE.md',
+  'AGENTS.md',
+  'docs/onboarding.md',
+]);
 
 function normalizePosix(p) {
   return p.replaceAll('\\', '/').replace(/^\.\//, '');
@@ -60,16 +65,9 @@ function isMaterializedRepoPath(repoRel) {
   return MATERIALIZED_PREFIXES.some((prefix) => repoRel.startsWith(prefix));
 }
 
-function isProjectedPageMetadataExample(docPath, target) {
-  return (
-    docPath.startsWith('docs/page-metadata/') && /^(?:\.\.\/)?examples\/[^/]+\.json$/.test(target)
-  );
-}
-
-function shouldSkipLinkTarget(docPath, target) {
+function shouldSkipLinkTarget(target) {
   if (/^(?:https?:|mailto:|file:|#|<|\/)/.test(target)) return true;
   if (target.includes('*') || target.includes('...')) return true;
-  if (isProjectedPageMetadataExample(docPath, target)) return true;
   return false;
 }
 
@@ -88,7 +86,7 @@ export function findBrokenLinkViolations(filePath, content, root) {
 
     for (const match of line.matchAll(MD_LINK_RE)) {
       const target = match[1].trim();
-      if (shouldSkipLinkTarget(docPath, target)) continue;
+      if (shouldSkipLinkTarget(target)) continue;
       const resolved = resolve(docDir, target);
       const repoRel = normalizePosix(relative(root, resolved));
       if (isMaterializedRepoPath(repoRel)) continue;

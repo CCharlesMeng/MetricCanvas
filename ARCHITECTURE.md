@@ -1,6 +1,6 @@
 # MetricCanvas 代码架构与维护者指南
 
-本文面向仓库维护者与工程 Agent，提供包职责划分、静态依赖方向、自动化治理门禁、改动落点决策树与按包快速验证矩阵。产品背景见 [docs/product-vision.md](docs/product-vision.md)，领域术语以 [CONTEXT.md](CONTEXT.md) 为唯一真源，页面协议入口见 [PAGE-METADATA.md](PAGE-METADATA.md)，高频任务黄金模板见 [docs/agents/golden-templates.md](docs/agents/golden-templates.md)。
+本文面向仓库维护者与工程 Agent，提供包职责划分、静态依赖方向、自动化治理门禁、改动落点决策树与按包快速验证矩阵。新人代码走读与本地调试见 [docs/onboarding.md](docs/onboarding.md)，产品背景见 [docs/product-vision.md](docs/product-vision.md)，领域术语以 [CONTEXT.md](CONTEXT.md) 为唯一真源，页面协议入口见 [PAGE-METADATA.md](PAGE-METADATA.md)，高频任务黄金模板见 [docs/agents/golden-templates.md](docs/agents/golden-templates.md)。
 
 ## 1. 工作区包拓扑与依赖方向
 

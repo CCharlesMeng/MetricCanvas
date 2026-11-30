@@ -202,6 +202,16 @@ test('detects broken relative links, stale source paths, and unknown pnpm script
       [{ line: 2, target: 'missing-doc.md' }],
     );
 
+    const pageMetaBroken = findBrokenLinkViolations(
+      'docs/page-metadata/filters.md',
+      'Bad [bare](examples/sample.json) vs good [repo](../../contracts/metriccanvas/page/reference/examples/sample.json).',
+      tempDir,
+    );
+    assert.deepEqual(
+      pageMetaBroken.map((v) => ({ line: v.line, target: v.target })),
+      [{ line: 1, target: 'examples/sample.json' }],
+    );
+
     const readmeMd = [
       '- `real.ts`：存在的模块。',
       '- `ghost.ts`：已删除的模块。',

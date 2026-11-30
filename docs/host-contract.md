@@ -114,7 +114,7 @@ DQE HTTP 401、403、419 触发同一页面实例的失效处理：MC 先关闭�
 
 平台自带的盘古适配器使用 `pangu.instance(id).renderChat(...)` / `destroy()`。部署可通过 `props.readPanguDeployment` 注入自己的配置读取函数；旧的 `window.__METRICCANVAS_PANGU__ = {resourceUrl, version}` 入口继续兼容。函数在每次挂载时读取，不在 connect 或平台服务创建时执行；返回空值明确显示配置缺失，抛错显示固定的部署配置读取失败提示，不展示原始异常。它只提供资源地址和版本，不承载身份、凭据、SDK 等待或异步初始化。
 
-所有默认适配器共享同一 document 的资源版本保护，注入读取函数不会绕过它；资源 URL 或版本变更仍须整页重载。此配置入口不增加对 `setChatConfig` 单例 SDK 的支持。单例 SDK、用户身份及登录恢复仍由部署侧 `dialogueAdapter` 完整实现；存在显式 adapter 时不执行 `readPanguDeployment`，不触发默认 SDK 加载。`currentUser`、`onLoginRequired` 不属于平台 props。迁移步骤、当前创作上下文保留及验收见[内网对话兼容同步方案](plan/2026-10-16-intranet-dialogue-sync.md)。这次是部署契约 v1 的可选增量，旧接入不要求新增字段；旧平台不会消费该字段，先按方案做桥接再切换。
+所有默认适配器共享同一 document 的资源版本保护，注入读取函数不会绕过它；资源 URL 或版本变更仍须整页重载。此配置入口不增加对 `setChatConfig` 单例 SDK 的支持。单例 SDK、用户身份及登录恢复仍由部署侧 `dialogueAdapter` 完整实现；存在显式 adapter 时不执行 `readPanguDeployment`，不触发默认 SDK 加载。`currentUser`、`onLoginRequired` 不属于平台 props。迁移步骤、当前创作上下文保留及验收见[内网对话兼容同步方案](archive/plan-cleanup-2026-11-30/2026-10-16-intranet-dialogue-sync.md)。这次是部署契约 v1 的可选增量，旧接入不要求新增字段；旧平台不会消费该字段，先按方案做桥接再切换。
 
 **默认交付：内部组合后的完整子应用包。** 原始平台归档是内部流水线的输入；若集成门户只提供 `appList/roleList`，直接注册原始包会因为缺少 `readConfig` 而失败。独立部署项目通过 `MetricCanvasDeploymentAdapter` 契约 v1 转换主应用已有 props/全局能力，提供上表中的标准配置。接线实现、私有 SDK 和环境配置由内部项目维护，平台只消费标准输入。
 
@@ -283,7 +283,7 @@ Report页头通过`pdfExport: {label?, filename?}`启用引擎内置PDF下载，
 
 预加载由运行时按可见性、完成绘制和空闲时机触发，执行优先级不写入页面JSON或DQE业务条件。后台读取串行，主查询及显式菜单请求优先；主查询可取消在途候选并释放执行位置，取消信号传给同一网关。候选快照与主数据快照分开，候选等待/失败不参与整表loading门禁。只复用同一生效作用域的候选页或在途请求；身份与权限约束仍沿用原集成会话。
 
-有专用去重能力的部署仍可提供 encodeColumnCandidates（优先于 fullQuery），输入上述受控请求，返回 query、valueField 及可选 labelField。query 必须按真实 DQE 契约编码，保留原业务查询粒度、权限链路及固定窗口，并映射候选字段；不得仅改输出维度就宣称已实现聚合后去重。独立网关未配置任一方式时不发候选 HTTP 请求，显示能力不可用；配置函数不放入页面 JSON。两条路径沿用既有 NO_PERMISSION 非空数据消费规则，完整性另验。参数示例与真实服务验证边界见[DQE 说明](plan/table-column-candidates/dqe-handoff.md)。
+有专用去重能力的部署仍可提供 encodeColumnCandidates（优先于 fullQuery），输入上述受控请求，返回 query、valueField 及可选 labelField。query 必须按真实 DQE 契约编码，保留原业务查询粒度、权限链路及固定窗口，并映射候选字段；不得仅改输出维度就宣称已实现聚合后去重。独立网关未配置任一方式时不发候选 HTTP 请求，显示能力不可用；配置函数不放入页面 JSON。两条路径沿用既有 NO_PERMISSION 非空数据消费规则，完整性另验。参数示例与真实服务验证边界见[DQE 说明](archive/plan-cleanup-2026-11-30/table-column-candidates/dqe-handoff.md)。
 
 ## Operation Map Region 接入
 

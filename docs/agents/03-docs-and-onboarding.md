@@ -24,7 +24,7 @@
 2. **协议版本漂移**：按 `packages/page/src/version-bounds.ts` 拦截过期的“当前作者版本”硬编码。
 3. **相对链接存活**：拦截活跃文档中的断裂相对 Markdown 链接（自动识别物化镜像目录，支持未物化基线直接校验）。
 4. **源码路径存活**：拦截活跃文档与包内 `src/**/README.md` 中指向已删除/改名文件的反引号路径（改名或删除源码未同步对应 README 即报红）。
-5. **命令一致性**：拦截 `README.md`、`ARCHITECTURE.md`、`AGENTS.md` 与 `docs/agents/*.md` 中引用不存在的 `pnpm <script>` 命令。
+5. **命令一致性**：拦截 `README.md`、`ARCHITECTURE.md`、`AGENTS.md`、`docs/onboarding.md` 与 `docs/agents/*.md` 中引用不存在的 `pnpm <script>` 命令。
 
 ## 3. 源码树过程件禁令（`pnpm hygiene:check`）
 

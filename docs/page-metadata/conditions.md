@@ -30,7 +30,7 @@ text的props.parts可声明{id,text,visibleWhen?}，与body/bodyFormat互斥，�
 
 PDF/PNG导出捕获当前条件和筛选，展开所有允许的分区/Tab，不受当前选项限制；条件禁止的内容不导出，允许的空父容器保留。XLSX使用同一表格行投影。导出继续使用捕获时的筛选和展示条件。表格列、图表系列、指标卡变化项以及地图组件的显隐参与按需取数。含条件变化项的指标卡也按自身显隐取数，普通指标卡沿用既有的预取行为。
 
-验收入口：[层级联动](examples/page-visibility-region-linkage.json)、[外部事实Sim](examples/page-visibility-inputs.json)。示例使用明确的本地演示输入；内联数据与Sim事实不能替代真实CloudIOC/DQE联调。
+验收入口：[层级联动](../../contracts/metriccanvas/page/reference/examples/page-visibility-region-linkage.json)、[外部事实Sim](../../contracts/metriccanvas/page/reference/examples/page-visibility-inputs.json)。示例使用明确的本地演示输入；内联数据与Sim事实不能替代真实CloudIOC/DQE联调。
 
 ## 工作台中的条件编辑
 
