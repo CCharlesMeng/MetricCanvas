@@ -8,6 +8,8 @@
  *  - `runtimePreconditions`: external DQE / gateway requirements that JSON edits cannot satisfy
  */
 
+import { lintCrossNodeRules } from './cross-node-rules';
+
 export type TableLintSeverity = 'warning' | 'precondition';
 
 export interface TableLintFinding {
@@ -320,6 +322,8 @@ export function lintPageTables(document: unknown): TableLintReport {
     checkPagedJoinFilters(sourceId, source, dataSources, warnings, runtimePreconditions);
     checkRemotePreconditions(path, sourceId, source, runtimePreconditions);
   }
+
+  lintCrossNodeRules(document, warnings);
 
   return { ok: warnings.length === 0, warnings, runtimePreconditions };
 }

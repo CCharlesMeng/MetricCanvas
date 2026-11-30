@@ -77,6 +77,18 @@
       "expectedAction": "clarify",
       "expectedQuestionId": "Q3",
       "reason": "未确认主表主键唯一性及补列源是否支持按月筛选"
+    },
+    {
+      "id": "route-13",
+      "utterance": "做一个全国省市签约分布地图看板，顶部放业务域按钮筛选和跳明细按钮，右边放省市明细，下面放省市排行和经营点评",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-dashboard-map-and-ranking"
+    },
+    {
+      "id": "route-14",
+      "utterance": "做一个交付趋势看板，看月度交付单量和准时率双轴折线图，配一个季度达成率仪表盘、综述文案和核心键值面板",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-dashboard-line-gauge-kv"
     }
   ]
 }

@@ -4,9 +4,10 @@
   "schemaVersion": "6.143",
   "totalCapabilities": 213,
   "summary": {
-    "L1-dashboard": 34,
-    "SCHEMA_ONLY": 163,
-    "L1-shared": 8,
+    "L1-dashboard": 46,
+    "SCHEMA_ONLY": 111,
+    "LINTER_AND_CARD": 34,
+    "L1-shared": 14,
     "L1-report": 5,
     "LEGACY_COMPAT": 3
   },
@@ -41,9 +42,10 @@
     },
     {
       "capability": "map-geography-overrides",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/mapChart.md",
+      "reason": "底图别名与根级 mapOverrides 约定已沉淀至 mapChart 1:1 组件卡"
     },
     {
       "capability": "metric-card-value-color-rule",
@@ -64,9 +66,10 @@
     },
     {
       "capability": "metric-card-row-definition-tip",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/metricCard.md",
+      "reason": "卡级与行级 tipCode 命名规范已沉淀至 metricCard 1:1 组件卡"
     },
     {
       "capability": "bar-line-marker-color",
@@ -81,9 +84,11 @@
     },
     {
       "capability": "metric-card-select-tab",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/metricCard.md",
+      "linterCode": "TAB_DEFAULT_NOT_FOUND",
+      "reason": "指标卡联动页签约束已下沉至静态 Linter 与 metricCard 组件卡"
     },
     {
       "capability": "number-ungrouped",
@@ -98,9 +103,11 @@
     },
     {
       "capability": "paged-join-auto-pagination",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION",
+      "reason": "pagedJoin 后端分页排序互斥规则已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "paged-join-record-timeout-180",
@@ -128,21 +135,27 @@
     },
     {
       "capability": "table-slot-search",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD",
+      "reason": "跨槽搜索字段 queryField 追溯已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "ioc-header-title-navigation",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/iocHeader.md",
+      "linterCode": "IOC_HEADER_POSITION_NOT_FIRST",
+      "reason": "IOC 页头规范位置与标题导航约定已下沉至静态 Linter 与 iocHeader 组件卡"
     },
     {
       "capability": "ioc-region-office-navigation",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/iocHeader.md",
+      "linterCode": "IOC_HEADER_POSITION_NOT_FIRST",
+      "reason": "IOC 区域/代表处页头导航约束已下沉至静态 Linter 与 iocHeader 组件卡"
     },
     {
       "capability": "table-default-sort",
@@ -163,9 +176,11 @@
     },
     {
       "capability": "table-child-optional-key",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_ROW_EXPANSION_FIELD_MISMATCH",
+      "reason": "行内子表键与字段契约已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "bar-series-average",
@@ -248,9 +263,11 @@
     },
     {
       "capability": "ioc-header-controls",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/iocHeader.md",
+      "linterCode": "IOC_HEADER_FILTER_NOT_DECLARED",
+      "reason": "页头控件与顶层筛选器对齐已下沉至静态 Linter 与 iocHeader 组件卡"
     },
     {
       "capability": "chart-series-visibility",
@@ -289,9 +306,11 @@
     },
     {
       "capability": "ioc-header-filter-rows",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/iocHeader.md",
+      "linterCode": "IOC_HEADER_FILTER_NOT_DECLARED",
+      "reason": "页头筛选行引用一致性已下沉至静态 Linter 与 iocHeader 组件卡"
     },
     {
       "capability": "bar-category-order",
@@ -300,9 +319,11 @@
     },
     {
       "capability": "pie-legend-color-rule",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/pieChart.md",
+      "linterCode": "PIE_LEGEND_TABLE_MISSING_FIELD",
+      "reason": "饼图表格图例字段存在性已下沉至静态 Linter 与 pieChart 组件卡"
     },
     {
       "capability": "chart-tooltip-color-rule",
@@ -336,9 +357,11 @@
     },
     {
       "capability": "chart-table-display-unit",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/barChart.md",
+      "linterCode": "CHART_DUAL_AXIS_MISSING_UNIT",
+      "reason": "双轴图表单位契约检查已下沉至静态 Linter 与 barChart 组件卡"
     },
     {
       "capability": "table-select-param-initialization",
@@ -376,21 +399,26 @@
     },
     {
       "capability": "paged-join-row-compute",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER",
+      "reason": "pagedJoin 选页成员与排序限制已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "paged-period-comparison",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "PAGED_JOIN_ASYMMETRIC_FILTERS",
+      "reason": "多源期间对比筛选对齐检查已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "table-multiple-pinned-sources",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "reason": "多槽独立汇总置顶行规范已沉淀至 table 1:1 组件卡"
     },
     {
       "capability": "table-column-enum-values",
@@ -449,21 +477,27 @@
     },
     {
       "capability": "table-row-hierarchy-selection",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_ROW_EXPANSION_FIELD_MISMATCH",
+      "reason": "父子行展开契约已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "table-private-selection-input",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_ROW_EXPANSION_FIELD_MISMATCH",
+      "reason": "行内子表选择输入边界已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "table-complete-hierarchy-export",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_ROW_EXPANSION_EXPORT_CONFLICT",
+      "reason": "行展开与导出互斥规则已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "sum-fields-zero",
@@ -473,9 +507,11 @@
     },
     {
       "capability": "paged-join-unbounded-rows",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "RECORD_JOIN_UNIQUE_KEY_VERIFICATION_REQUIRED",
+      "reason": "records 模式行键唯一性前置已下沉至 Linter 与 table 组件卡"
     },
     {
       "capability": "period-query-policy",
@@ -533,9 +569,8 @@
     },
     {
       "capability": "conditional-table-columns",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-detail-table"
     },
     {
       "capability": "query-dimension-measures",
@@ -551,27 +586,34 @@
     },
     {
       "capability": "ai-summary-container-scope",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "report",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "report/components/aiSummary.md",
+      "linterCode": "AI_SUMMARY_RELATED_SECTION_MISSING",
+      "reason": "AI 总结作用域与关联章节校验已下沉至静态 Linter 与 aiSummary 组件卡"
     },
     {
       "capability": "ai-summary-body-routing",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "report",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "report/components/aiSummary.md",
+      "reason": "静态正文与受控生成双模式选型已沉淀至 aiSummary 1:1 组件卡"
     },
     {
       "capability": "ai-summary-plural-source-references",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "report",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "report/components/aiSummary.md",
+      "linterCode": "AI_SUMMARY_RELATED_SOURCE_MISSING",
+      "reason": "多关联数据源引用完整性已下沉至静态 Linter 与 aiSummary 组件卡"
     },
     {
       "capability": "ai-summary-source-references",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "report",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "report/components/aiSummary.md",
+      "linterCode": "AI_SUMMARY_RELATED_SOURCE_MISSING",
+      "reason": "关联数据源引用完整性已下沉至静态 Linter 与 aiSummary 组件卡"
     },
     {
       "capability": "dqe-object-query",
@@ -580,9 +622,11 @@
     },
     {
       "capability": "chart-constant-values",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/lineChart.md",
+      "linterCode": "CHART_DUAL_AXIS_MISSING_UNIT",
+      "reason": "双轴单位与常量参考线约束已下沉至静态 Linter 与 lineChart 组件卡"
     },
     {
       "capability": "ai-summary-report-modes",
@@ -591,9 +635,11 @@
     },
     {
       "capability": "tab-content-layout",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/tabContainer.md",
+      "linterCode": "TAB_DEFAULT_NOT_FOUND",
+      "reason": "页签默认选中与内容布局规则已下沉至静态 Linter 与 tabContainer 组件卡"
     },
     {
       "capability": "table-row-ordinal-column",
@@ -602,9 +648,8 @@
     },
     {
       "capability": "filter-group-presentation",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-map-and-ranking"
     },
     {
       "capability": "currency-range-presets",
@@ -626,15 +671,13 @@
     },
     {
       "capability": "filter-group",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-map-and-ranking"
     },
     {
       "capability": "table-row-expansion",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-ioc-overview"
     },
     {
       "capability": "dimension-search-tree-policy",
@@ -868,9 +911,10 @@
     },
     {
       "capability": "table-column-actions",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/table.md",
+      "reason": "列交互与导航规范已沉淀至 table 1:1 组件卡"
     },
     {
       "capability": "binding-missing-text",
@@ -880,15 +924,17 @@
     },
     {
       "capability": "detail-views",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/button.md",
+      "reason": "页内详情视图弹窗/抽屉入口约定已沉淀至 button 1:1 组件卡"
     },
     {
       "capability": "section-navigation",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/button.md",
+      "reason": "分区组与章节锚点跳转入口已沉淀至 button 1:1 组件卡"
     },
     {
       "capability": "mixed-chart-series",
@@ -908,9 +954,11 @@
     },
     {
       "capability": "open-detail-action",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/button.md",
+      "linterCode": "CONDITION_MISSING_FILTER_REF",
+      "reason": "按钮与详情视图触发条件校验已下沉至静态 Linter 与 button 组件卡"
     },
     {
       "capability": "filter-binding-non-dimension-targets",
@@ -998,9 +1046,10 @@
     },
     {
       "capability": "component-backdrop-layer",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/mapChart.md",
+      "reason": "铺底层与安全区运行时边界已沉淀至 mapChart 1:1 组件卡"
     },
     {
       "capability": "text-value-reference",
@@ -1010,9 +1059,8 @@
     },
     {
       "capability": "data-source-computation",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-shared",
+      "exampleId": "golden-dashboard-period-comparison"
     },
     {
       "capability": "collapsible-measure",
@@ -1034,21 +1082,18 @@
     },
     {
       "capability": "key-value-panel-component",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-shared",
+      "exampleId": "golden-dashboard-line-gauge-kv"
     },
     {
       "capability": "field-text-component",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-shared",
+      "exampleId": "golden-dashboard-line-gauge-kv"
     },
     {
       "capability": "filter-boolean",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-charts-and-filters"
     },
     {
       "capability": "filter-time-point",
@@ -1058,9 +1103,8 @@
     },
     {
       "capability": "filter-number-range",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-charts-and-filters"
     },
     {
       "capability": "filter-search",
@@ -1088,51 +1132,46 @@
     },
     {
       "capability": "table-column-link",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-ioc-overview"
     },
     {
       "capability": "tab-container-component",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-ioc-overview"
     },
     {
       "capability": "gauge-component",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-shared",
+      "exampleId": "golden-dashboard-line-gauge-kv"
     },
     {
       "capability": "map-hierarchy-filter",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/mapChart.md",
+      "linterCode": "MAP_HIERARCHY_FILTER_MISMATCH",
+      "reason": "跨节点层级筛选器绑定已下沉至静态 Linter 与 mapChart 1:1 组件卡"
     },
     {
       "capability": "composite-card-component",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-ioc-overview"
     },
     {
       "capability": "category-breakdown-component",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-shared",
+      "exampleId": "golden-dashboard-map-and-ranking"
     },
     {
       "capability": "map-legend-bands",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-map-and-ranking"
     },
     {
       "capability": "map-tooltip-fields",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-map-and-ranking"
     },
     {
       "capability": "key-value-panel-single-column",
@@ -1142,9 +1181,8 @@
     },
     {
       "capability": "ratio-scale",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-shared",
+      "exampleId": "golden-dashboard-period-comparison"
     },
     {
       "capability": "section-column-tracks",
@@ -1190,9 +1228,8 @@
     },
     {
       "capability": "key-value-item-unit",
-      "disposition": "SCHEMA_ONLY",
-      "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "disposition": "L1-dashboard",
+      "exampleId": "golden-dashboard-line-gauge-kv"
     },
     {
       "capability": "widget-symbol-icons",
@@ -1202,9 +1239,10 @@
     },
     {
       "capability": "map-regional-overview",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/mapChart.md",
+      "reason": "铺底层安全区与区域概览形态约定已沉淀至 mapChart 1:1 组件卡"
     },
     {
       "capability": "metric-row-link",
@@ -1214,15 +1252,19 @@
     },
     {
       "capability": "tab-container-multi-table",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/tabContainer.md",
+      "linterCode": "TAB_DEFAULT_NOT_FOUND",
+      "reason": "多表格页签结构约定已下沉至静态 Linter 与 tabContainer 组件卡"
     },
     {
       "capability": "tab-container-analysis-stack",
-      "disposition": "SCHEMA_ONLY",
+      "disposition": "LINTER_AND_CARD",
       "profile": "dashboard",
-      "reason": "由 schema.authoring.<profile>.json 及 L2 能力回归页覆盖，无需单独占 L1 黄金示例"
+      "componentCard": "dashboard/components/tabContainer.md",
+      "linterCode": "TAB_DEFAULT_NOT_FOUND",
+      "reason": "分析堆叠页签结构约定已下沉至静态 Linter 与 tabContainer 组件卡"
     },
     {
       "capability": "dashboard-toolbar-compact-read-only",

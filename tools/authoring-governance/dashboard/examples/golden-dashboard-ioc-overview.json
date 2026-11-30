@@ -48,13 +48,41 @@
         "office-id": { "type": "string", "role": "dimension", "label": "代表处编码", "nullable": false },
         "office-name": { "type": "string", "role": "dimension", "label": "代表处", "nullable": false },
         "pipeline": { "type": "money", "role": "measure", "currency": "CNY", "label": "管道金额" },
-        "win-rate": { "type": "number", "role": "measure", "label": "赢单率", "defaultFormat": "percent-1" }
+        "win-rate": { "type": "number", "role": "measure", "label": "赢单率", "defaultFormat": "percent-1" },
+        "top-deals": {
+          "type": "recordList",
+          "role": "detail",
+          "label": "重点项目明细",
+          "items": {
+            "fields": {
+              "deal-name": { "type": "string", "role": "dimension", "label": "项目名称" },
+              "owner": { "type": "string", "role": "dimension", "label": "责任人" },
+              "stage": { "type": "string", "role": "dimension", "label": "当前阶段" }
+            }
+          }
+        }
       },
       "source": {
         "type": "inline",
         "rows": [
-          { "office-id": "SH", "office-name": "上海代表处", "pipeline": 180000000, "win-rate": 41.2 },
-          { "office-id": "SZ", "office-name": "深圳代表处", "pipeline": 160000000, "win-rate": 39.5 }
+          {
+            "office-id": "SH",
+            "office-name": "上海代表处",
+            "pipeline": 180000000,
+            "win-rate": 41.2,
+            "top-deals": [
+              { "deal-name": "华东金融云核心升级", "owner": "张敏", "stage": "商务谈判" }
+            ]
+          },
+          {
+            "office-id": "SZ",
+            "office-name": "深圳代表处",
+            "pipeline": 160000000,
+            "win-rate": 39.5,
+            "top-deals": [
+              { "deal-name": "湾区智算底座扩容", "owner": "李雷", "stage": "方案评审" }
+            ]
+          }
         ]
       }
     }
@@ -130,6 +158,19 @@
                     "data": { "main": "office-list" },
                     "props": {
                       "rowKey": "office-id",
+                      "rowExpansion": {
+                        "mode": "single",
+                        "data": { "type": "recordList", "field": "top-deals" },
+                        "table": {
+                          "title": "重点项目明细",
+                          "pagination": { "mode": "none" },
+                          "columns": [
+                            { "field": "deal-name", "title": "项目名称" },
+                            { "field": "owner", "title": "责任人" },
+                            { "field": "stage", "title": "当前阶段" }
+                          ]
+                        }
+                      },
                       "columns": [
                         {
                           "field": "office-name",

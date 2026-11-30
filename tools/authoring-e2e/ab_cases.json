@@ -1,0 +1,138 @@
+{
+  "format": "metriccanvas-mini-relay-ab-cases/1",
+  "cases": [
+    {
+      "id": "ab-01",
+      "profile": "dashboard",
+      "utterance": "做一个合同明细表，合同主表和合同基础信息表按合同ID横向补列，两边都是一个合同ID一行且都支持账期筛选，支持后端分页、跨源排序和搜索合同编号",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "table"],
+      "expectedTableKind": "multi-metric-paged-join"
+    },
+    {
+      "id": "ab-02",
+      "profile": "dashboard",
+      "utterance": "做一张商务审批记录表，同一个商务ID有多条审批记录，需要横向补列商务基础信息里的责任人，但基础信息表没有账期字段，按审批时间倒序后端分页",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "table"],
+      "expectedTableKind": "multi-metric-record-join"
+    },
+    {
+      "id": "ab-03",
+      "profile": "dashboard",
+      "utterance": "把合同审批、商务审批和专项审批三张独立表上下纵向合并到一张大表里，统一按金额降序后端分页，点击名称按来源跳不同详情页",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "table"],
+      "expectedTableKind": "multi-object-paged-union"
+    },
+    {
+      "id": "ab-04",
+      "profile": "dashboard",
+      "utterance": "做一张地区业绩明细表，后端分页展示各地区，表头最上面置顶一行来自独立汇总查询的中国区总计，顶部带一个单字段切换搜索选择器",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "table"],
+      "expectedTableKind": "pinned-summary"
+    },
+    {
+      "id": "ab-05",
+      "profile": "dashboard",
+      "utterance": "做一个机会点单源明细宽表，本地分页按预签金额降序默认排序，阶段列带表头搜索、全选和默认选中立项，环比列按布尔筛选开关控制显隐",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "table"]
+    },
+    {
+      "id": "ab-06",
+      "profile": "dashboard",
+      "utterance": "做一个项目作战 IOC 概览页，首行放组件化 iocHeader，下面组合卡里并排两个指标卡（带 ZB 指标定义气泡），再放一个支持 URL 初始页签的 Tab 容器，里面包含可展开行内子表格的代表处表和对比柱图",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "compositeCard", "metricCard", "tabContainer", "table", "barChart"]
+    },
+    {
+      "id": "ab-07",
+      "profile": "dashboard",
+      "utterance": "做一个全国省市签约分布地图看板，顶部放业务域按钮筛选组和跳明细按钮，中间地图配分段色阶和悬停字段，右边放省市分类明细，下面放排行榜卡和点评排行卡",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "filterGroup", "button", "mapChart", "categoryBreakdown", "rankingCard", "rankingDetailCard"]
+    },
+    {
+      "id": "ab-08",
+      "profile": "dashboard",
+      "utterance": "做一个交付趋势看板，顶部放数据源字段综述文本，中间放月度交付单量和准时率双轴折线图加季度达成率仪表盘，底部放三列键值面板",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "fieldText", "lineChart", "gauge", "keyValuePanel"]
+    },
+    {
+      "id": "ab-09",
+      "profile": "dashboard",
+      "utterance": "做一个带英文多语言词典的图表看板，包含布尔筛选、合同金额区间筛选、双轴柱线图、带表格图例的饼图，以及按布尔筛选控制显隐的说明文本",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "barChart", "pieChart", "text"]
+    },
+    {
+      "id": "ab-10",
+      "profile": "dashboard",
+      "utterance": "做一个闭环率看板，用数据源 compute.ratio 计算闭环率，金额用自适应人民币格式，同比用 yoy-p-signed 格式，闭环件数不加千分位逗号",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "metricCard"]
+    },
+    {
+      "id": "ab-11",
+      "profile": "dashboard",
+      "utterance": "排查并修复一个后端分页 pagedJoin 表格同时写了 defaultSort 并在补列成员开启 sortable 的问题",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "table"],
+      "expectedTableKind": "multi-metric-paged-join"
+    },
+    {
+      "id": "ab-12",
+      "profile": "dashboard",
+      "utterance": "把多源审批记录表的搜索框改成按单号搜索并补上 Excel 导出，同时保证后端分页不报错",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "table"],
+      "expectedTableKind": "multi-metric-record-join"
+    },
+    {
+      "id": "ab-13",
+      "profile": "report",
+      "utterance": "生成一份月度业务经营分析报告，含报告页头、PNG/PDF 导出按钮、区域 AI 摘要、核心收入与活跃客户指标卡、双轴月度柱线趋势图、环比增速折线图、区域饼图与明细表，底部带跳转实时报表按钮",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "aiSummary", "metricCard", "barChart", "lineChart", "pieChart", "table", "text", "button"]
+    },
+    {
+      "id": "ab-14",
+      "profile": "report",
+      "utterance": "生成一份团队达成对比与排名报告，用 compute.ratio 计算总体达成率，展示字段评语、键值进度面板、达成率仪表盘、分类明细、排行榜与重点团队点评",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "fieldText", "keyValuePanel", "gauge", "categoryBreakdown", "rankingCard", "rankingDetailCard"]
+    },
+    {
+      "id": "ab-15",
+      "profile": "report",
+      "utterance": "基于上个月各区域 Tokens 请求量数据，走标准取数与结果归一化流程装配一份经营月报",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "barChart"]
+    },
+    {
+      "id": "ab-16",
+      "profile": "report",
+      "utterance": "在已有月度经营报告里追加一张各区域期间对比明细表，并校验呈现格式和协议合规性",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "table"]
+    },
+    {
+      "id": "ab-17",
+      "profile": "dashboard",
+      "utterance": "给我做一张多源合同统计表，需要关联补几个基础字段并按账期筛选（信息不完整时先反问确认键唯一性与筛选适用性）",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "table"],
+      "expectedTableKind": "multi-metric-paged-join"
+    },
+    {
+      "id": "ab-18",
+      "profile": "report",
+      "utterance": "生成一份季度经营复盘报告，需要顶部日期筛选、AI 核心结论与本地排序的区域营收表",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "aiSummary", "table"]
+    }
+  ]
+}

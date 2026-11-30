@@ -13,7 +13,7 @@
 
 ## 2. 两条知识主入口（纯 DSL 事实）
 
-- **组合拓扑（`patterns/`）**：`overview-ioc`、`detail-table`、`multi-metric-table`、`multi-object-table`、`pinned-summary-table`、`charts-and-filters`、`period-comparison`
-- **组件契约（`components/`）**：`table`、`metricCard`、`chart`、`iocHeader`
-- **L1 黄金示例索引**：先读 `catalog.json` 的业务是非决策树，按 `whenToUse` / `whenNotToUse` 命中唯一 L1 JSON；缺关键判别信息时按 `askIfMissing` 先追问。
+- **组合拓扑（`patterns/`）**：`overview-ioc`、`detail-table`、`multi-metric-table`、`multi-object-table`、`pinned-summary-table`、`charts-and-filters`、`period-comparison`、`map-and-ranking`、`line-gauge-summary`
+- **组件契约（`components/`，1:1 平铺 18 类）**：先查 `components/index.md` 业务意图路由表，再按组件名直读 `components/<componentType>.md`
+- **L1 黄金示例索引**：先读 `catalog.json` 的业务是非决策树，按 `whenToUse` / `whenNotToUse` 命中唯一 L1 JSON（10 份，18/18 组件全覆盖）；缺关键判别信息时按 `askIfMissing` 先追问。
 - **底层封闭机制卡（`specs/`，全集 4 张，按需点查）**：`data-sources`、`filters-and-params`、`formats-and-conditions`、`interactions-and-export`

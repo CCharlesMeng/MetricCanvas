@@ -1,4 +1,5 @@
 import { runAuthoringPageOperation } from '../../metriccanvas-authoring/core/page/product';
+import { runGovernanceOperation } from '../../metriccanvas-authoring/core/page/governance-operations';
 import { checkTemporalEvaluation } from '../../metriccanvas-authoring/core/page/evaluation-context';
 import {runAnalysisOperation} from './authoring-analysis-program';
 import {runPresentationOperation} from '../../metriccanvas-authoring/core/presentation/operation';
@@ -7,11 +8,13 @@ import {createInterface} from 'node:readline';
 function runRequest(request: {operation: string; input: Record<string, unknown>}) {
   return request.operation === 'internal.evaluation.validate'
     ? checkTemporalEvaluation(request.input?.evaluation)
-    : request.operation==='page.presentation'
-      ? runPresentationOperation(request.input)
-      : ['page.analyze','page.rebind'].includes(request.operation)
-      ? runAnalysisOperation(request.operation,request.input)
-      : runAuthoringPageOperation(request.operation, request.input);
+    : request.operation === 'page.lint' || request.operation === 'table.scaffold'
+      ? runGovernanceOperation(request.operation, request.input)
+      : request.operation==='page.presentation'
+        ? runPresentationOperation(request.input)
+        : ['page.analyze','page.rebind'].includes(request.operation)
+        ? runAnalysisOperation(request.operation,request.input)
+        : runAuthoringPageOperation(request.operation, request.input);
 }
 
 async function validationSession() {

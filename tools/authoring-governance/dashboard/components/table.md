@@ -4,8 +4,9 @@
 
 | 能力 | 正确配置 | 常见禁忌 |
 | :--- | :--- | :--- |
-| 后端分页 vs 本地分页 | 后端：`pagination:{mode:"query"}` + 数据源 `ordering`；本地：`pagination:{mode:"local",pageSize}` + `defaultSort` | 后端分页下禁止写 `props.defaultSort` |
-| 全表搜索 | 固定字段集合：`toolbar.search.fields`；带切换器或跨槽搜索：`toolbar.search.options` + `defaultValue` | 仅填有真实 `queryField` 的字段；多字段 OR 依赖网关 `encodeSearch` |
-| 列头筛选 | `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}` | 属性名是 `showSearch`，不是 `searchable` |
-| 趋势箭头与固定列 | `arrowRule:{mode:"sign",positive,negative}`、`fixed:"left"`、`height`、`expand:true`、`rowNumber` | 属性名是 `arrowRule`，不是 `trendArrow` |
-| 置顶汇总行 | `data` 声明汇总槽 + `props.pinnedTop:{data:"<slot>"}` + 列级 `pinnedTop.field` | 不得用当前页前端求和冒充独立汇总源 |
+| 后端分页 vs 本地分页 | 后端：`pagination:{mode:"query"}` + 数据源 `ordering`；本地：`pagination:{mode:"local",pageSize}` + `defaultSort` | 后端分页下禁止写 `props.defaultSort`；`sortable` 列必须落在 `ordering.sortableFields` 且 `canSelectPage:true` |
+| 全表搜索 | 固定字段：`toolbar.search.fields`；切换器/跨槽搜索：`toolbar.search.options` + `defaultValue` | 仅填含真实 `queryField` 的字段；多字段 OR 依赖网关 `encodeSearch` |
+| 列头筛选与条件列 | `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}`；条件显隐用列级 `visibleWhen` | 属性名是 `showSearch`（非 `searchable`）；`visibleWhen` 筛选器须在顶层声明 |
+| 趋势箭头与固定列 | `arrowRule:{mode:"sign",positive,negative}`、`fixed:"left"`、`height`、`expand:true`、`rowNumber`、`mergeBy` | 属性名是 `arrowRule`（非 `trendArrow`） |
+| 置顶汇总行 | `data` 声明汇总槽 + `props.pinnedTop:{data:"<slot>"}` + 列级 `pinnedTop.field` | 禁止用当前页前端求和冒充独立汇总源 |
+| 行内子表格 | `props.rowExpansion:{data:{type:"recordList",field} \| {type:"query",source,filters,bindings}, table:{columns}}` | `recordList` 模式必须指向 `type:"recordList"` 嵌套明细字段；父表须有 `rowKey` 且暂不可同时开启 `toolbar.export` |

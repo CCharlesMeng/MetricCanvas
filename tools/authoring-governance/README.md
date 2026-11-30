@@ -1,35 +1,17 @@
-# Authoring Governance Phase 0 试点：多源复杂表格治理与门禁
+# Authoring Governance：双 Profile 知识树、L1 示例治理与门禁
 
-本目录是 [报告与报表双包拆分、知识入口重构及示例治理主计划](../../docs/plan/2026-11-30-authoring-profile-split-and-example-governance.md) 的 Phase 0 落地试点，聚焦 `pages/capabilities/table/` 中最易出错的 18 个多源复杂表格示例，验证“封闭集合 + 动静分离 + 机器能力覆盖矩阵 + 三步自然语言路由”的可运行闭环。
+本目录是 [报告与报表双包拆分、知识入口重构及示例治理主计划](../../docs/plan/2026-11-30-authoring-profile-split-and-example-governance.md) 的单一真源治理目录，维护 `dashboard`（报表）与 `report`（报告）双套封闭知识树、1:1 组件契约卡、L1 黄金示例库、264 页全量分层台账、213 项注册能力矩阵与机器门禁。
 
-## 目录结构
+## 核心门禁与不变量
 
-```text
-tools/authoring-governance/
-├── README.md                                        本说明
-├── check-pilot.mjs                                  机器门禁脚本（双校验 + 边界检查 + 覆盖矩阵 + 索引核对）
-├── check-pilot.test.mjs                             正反例单测
-├── routing-eval.json                                12 条口语化用户诉求路由评测集
-└── dashboard/
-    ├── catalog.json                                 业务决策树 + 正反向 L1 索引 + 原 18 页 L2 台账
-    ├── workflows/
-    │   └── edit-data.md                             纯动词流程（禁止 DSL 字段与 JSON 块）
-    ├── patterns/
-    │   ├── multi-metric-table.md                    多指标横向拼表（pagedJoin / records）
-    │   ├── multi-object-table.md                    多对象纵向合并表（pagedUnion）
-    │   └── pinned-summary-table.md                  多槽置顶汇总与跨槽搜索表
-    ├── specs/
-    │   └── data-sources.md                          封闭集 1/4：数据源选型边界
-    └── examples/                                    4 份 6.142 纯净规范态 L1 黄金示例
-        ├── golden-multi-metric-paged-join.json
-        ├── golden-multi-metric-record-join.json
-        ├── golden-multi-object-paged-union.json
-        └── golden-multi-slot-pinned-table.json
-```
+- **门禁 A（1:1 组件卡精确双射）**：`dashboard/components/`（`index.md` + 18 张 `<componentType>.md`）与 `report/components/`（`index.md` + 15 张 `<componentType>.md`）必须与 `schema.authoring.{dashboard,report}.json` 的组件枚举 1:1 精确匹配，且每张卡 `≤ 4096` 字节、无流程步骤词或版本演进散文。
+- **门禁 B（L1 黄金示例 100% 组件覆盖）**：`dashboard/examples/`（10 份，18/18 组件）与 `report/examples/`（2 份，15/15 组件）中每个枚举组件至少出现于 ≥ 1 份 L1 JSON，且全部通过 `schema.authoring.<profile>.json`、产品 `pnpm validate` 与 `lintPageTables` 零静态预警。
+- **封闭防膨胀**：`workflows/`（纯动词，禁 DSL 与 JSON 块）+ `patterns/`（拓扑骨架）+ `components/`（1:1 跟随 Schema 组件枚举）+ `specs/`（封顶 4 张，报告裁剪为 2 张）。
+- **213 项能力全量覆盖**：`capability-matrix.json` 将全部注册能力显式归类为 `L1-*`、`LINTER_AND_CARD`、`SCHEMA_ONLY` 或 `LEGACY_COMPAT`，`UNCOVERED = 0`。
 
 ## 运行门禁与测试
 
 ```sh
-node tools/authoring-governance/check-pilot.mjs
-node --test tools/authoring-governance/check-pilot.test.mjs
+node tools/authoring-governance/check-governance.mjs
+node --test tools/authoring-governance/check-governance.test.mjs tools/authoring-governance/check-pilot.test.mjs
 ```

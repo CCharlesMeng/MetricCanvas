@@ -76,7 +76,7 @@
         {
           "id": "kv-summary",
           "type": "keyValuePanel",
-          "layout": { "span": 6 },
+          "layout": { "span": 4 },
           "data": { "main": "totals" },
           "props": {
             "title": "核心进度",
@@ -88,9 +88,23 @@
           }
         },
         {
+          "id": "rate-gauge",
+          "type": "gauge",
+          "layout": { "span": 4 },
+          "data": { "main": "totals" },
+          "props": {
+            "title": "总体达成仪表盘",
+            "valueField": "rate",
+            "min": 0,
+            "max": 100,
+            "unit": "%",
+            "label": "达成率"
+          }
+        },
+        {
           "id": "team-breakdown",
           "type": "categoryBreakdown",
-          "layout": { "span": 6 },
+          "layout": { "span": 4 },
           "data": { "main": "team-ranking" },
           "props": {
             "title": "团队得分结构",

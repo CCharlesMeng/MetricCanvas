@@ -2,7 +2,7 @@
 
 日期：2026-11-30。基线：`origin/main` @ `1da03ad0b2781103e798cf26a6b71a130aa3befa`（页面 Schema 真源 `6.143`，已合入 `feat/page-i18n` 与 Wave 0–4 架构治理且 CI 全绿）。
 
-状态：**Phase 0–3 及 `metriccanvas-local-authoring` v1.105.0 接入（`references/governed/`、`scripts/scaffold-table.mjs`、`scripts/validate-page.mjs --lint`）本仓实现与本地门禁验收已全部完成**（位于分支 `feat/authoring-governance`；真实 Relay 环境采用另验）。
+状态：**Phase 0–3、`metriccanvas-local-authoring` v1.106.0（1:1 组件卡 + 10 份 L1 黄金示例 100% 组件覆盖）、批次 2（Relay `mc-tools/cli.py` 双 Profile 合流与旧 v1 裁剪）及批次 3（无 Relay 本地三层端到端验收环）本仓实现与本地验收已全部完成**（位于独立工作树分支 `feat/authoring-profile-batch1`；线上真实 Relay 接入与部署切换另验）。
 
 ## 1. 背景与核心问题
 
@@ -62,5 +62,8 @@
 | **Phase 2：结构化自愈诊断升级、`Table Capability Linter` 与 `table.scaffold`** | `TypedError` 扩展 `relatedPaths` / `fixOptions`；新增 [`table-linter.ts`](../../packages/page/src/lint/table-linter.ts)（区分 `warnings` 与外部 `runtimePreconditions`）；新增 [`table-scaffold.ts`](../../metriccanvas-authoring/core/page/table-scaffold.ts) 确定性复杂表格脚手架与配套单测 | **已完成（6.143）** | 5 项 Linter 单测 + 5 项脚手架单测全绿；4 份多源表格 L1 静态预警 0；不改动页面渲染 Schema |
 | **Phase 3：Profile 裁剪 Schema 与 `report`/`dashboard` 双包拆分** | 新增 [`schema-profile.ts`](../../packages/page/src/schema-profile.ts) 派生 `schema.authoring.{report,dashboard}.json`；新增 [`build-profile-pack.ts`](../../tools/authoring-governance/build-profile-pack.ts) 与 `tools/relay-reference/build.py --profile report\|dashboard` 严格四项包构建器及仓外黑盒测试 | **本仓已完成；真实 Relay 采用另验** | `report` `mc-content` 压至 ~336 KB（-99.0%），`dashboard` 压至 ~472 KB（-98.6%），双次导出 `releaseId` 一致，仓外 `check-release`/`validate`/`lint`/`scaffold` 全绿 |
 | **Phase 3B：`metriccanvas-local-authoring` v1.105.0 接入** | `tools/scripts/export-authoring-contracts.ts` 同步物化 `references/governed/`（封闭知识树 + 8 份 L1 黄金示例 + `catalog.json`）、`scripts/scaffold-table.mjs`（~466 KB 独立脚手架）与 `scripts/validate-page.mjs --lint`；`SKILL.md` 升级至 `1.105.0` 并补齐仓外单测 | **已完成（6.143 / Skill 1.105.0）** | `pnpm authoring:contracts:check`、`tests/local-authoring-skill.test.ts`（含仓外 `scaffold-table.mjs` 与 `--lint`）、`tests/authoring-export-isolation.test.ts` 全绿；单文件均 ≤ 1 MB |
+| **批次 1：组件 1:1 平铺 + 100% 覆盖 + 跨节点 Linter** | `dashboard/components/`（`index.md` + 18 张 1:1 组件卡）与 `report/components/`（`index.md` + 15 张 1:1 组件卡）；L1 黄金示例扩充至 10 dashboard + 2 report（18/18 与 15/15 组件全覆盖）；新增 `packages/page/src/lint/cross-node-rules.ts` 14 条跨节点规则并将 34 项能力归类为 `LINTER_AND_CARD`；升级门禁 A/B 与 `local-authoring` v1.106.0 | **已完成（6.143 / Skill 1.106.0）** | 门禁 A（1:1 双射）与门禁 B（18/18、15/15 覆盖）全绿；12/12 L1 双校验与 Linter 0 预警；`local-authoring-skill.test.ts` 全绿 |
+| **批次 2：Relay 四项包工具链合流** | 在 `authoring-page-program.mjs` 接入 `page.lint` / `table.scaffold`，在 `tools/relay-reference/`（`profile_pack.py`、`export.py`、`content_operation.py`、`build.py`）合流 `--profile report\|dashboard` 正式四项包（`mc-tools/cli.py` + `invoke <op>` 标准信封 + 最小 `mc-tools/resources/`），新 Profile 直接裁剪 6 个旧 v1/check 入口（保留 `report` 14 项、`dashboard` 13 项核心同源算子） | **已完成（Interface 3.0.0）** | `report` `mc-content` ~356 KB / `dashboard` ~515 KB；双次导出 `releaseId` 一致；`check-release` 与 `self-test` 全绿；旧 `--profile all` 零回归 |
+| **批次 3：无 Relay 本地三层端到端测试环** | 在 `tools/authoring-e2e/` 与 `apps/playground/tests/authoring-governed-e2e.browser.ts` 搭建 Layer 1（0 模型离线回放）、Layer 2（Mini-Relay 三工具 18 条口语用例 A/B 框架）与 Layer 3（Playground `/preview` + Mock DQE 无头浏览器渲染与分页/排序/搜索/条件列/地图交互验收） | **已完成（本仓三层闭环）** | Layer 1 报告+报表全链 0 失败；Layer 2 离线脚本通道与 A/B 指标全绿；Layer 3 Playwright 2/2 真实引擎交互通过 |
 
-> **剩余项**：仅剩真实 Relay 环境接入验证与部署切换（`tools/relay-reference/build.py --profile report|dashboard` 对接线上双 Skill）。
+> **剩余项**：仅剩线上真实 Relay 环境接入验证与部署切换（`tools/relay-reference/build.py --profile report|dashboard` 对接线上双 Skill），以及可选接入真实大模型 API 运行 Layer 2 A/B 基准测试。

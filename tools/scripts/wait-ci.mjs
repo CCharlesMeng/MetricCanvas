@@ -7,11 +7,11 @@ const [sha, ...extra] = process.argv.slice(2);
 assert(/^[a-f0-9]{40}$/.test(sha ?? '') && extra.length === 0, 'Usage: node tools/scripts/wait-ci.mjs COMMIT_SHA');
 const ghJson = args => JSON.parse(execFileSync('gh', args, {encoding:'utf8'}));
 let run;
-// A newly pushed commit can precede the workflow webhook. Discovery is bounded.
-for(let attempt = 0; attempt < 3; attempt++) {
+// A newly pushed commit or freshly opened PR can precede the workflow webhook. Discovery is bounded (up to 25s).
+for(let attempt = 0; attempt < 6; attempt++) {
   [run] = ghJson(['run','list','--commit',sha,'--workflow','CI','--limit','1','--json','databaseId,headSha,status,url']);
   if(run) break;
-  if(attempt < 2) await setTimeout(5000);
+  if(attempt < 5) await setTimeout(5000);
 }
 assert(run?.headSha === sha, 'No CI run found for the requested commit');
 console.log(`CI: ${run.url}`);

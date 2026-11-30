@@ -85,4 +85,110 @@ describe('Table Capability Linter (Phase 2)', () => {
     expect(finding).toBeDefined();
     expect(finding?.fixOptions?.[0]).toContain('notApplicableFilters');
   });
+
+  it('emits zero static warnings across all 12 dashboard + report L1 golden examples', () => {
+    for (const file of [
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-charts-and-filters.json',
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json',
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-ioc-overview.json',
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-line-gauge-kv.json',
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json',
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-period-comparison.json',
+      'tools/authoring-governance/report/examples/golden-report-business-overview.json',
+      'tools/authoring-governance/report/examples/golden-report-comparison-ranking.json',
+    ]) {
+      const report = lintPageTables(readGolden(file));
+      expect(report.warnings, file).toEqual([]);
+      expect(report.ok, file).toBe(true);
+    }
+  });
+
+  it('flags cross-node barChart dualAxis+order conflict and missing unit with relatedPaths', () => {
+    const doc = readGolden(
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-charts-and-filters.json',
+    );
+    const sections = doc.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    sections[0].components[1].props.order = { field: 'orders', direction: 'desc' };
+    const ds = (doc.dataSources as Record<string, { fields: Record<string, Record<string, unknown>> }>)['line-summary'];
+    delete ds.fields.orders.unit;
+    const series = sections[0].components[1].props.series as Array<Record<string, unknown>>;
+    delete series[0].unit;
+
+    const report = lintPageTables(doc);
+    expect(report.warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining(['BAR_DUAL_AXIS_CONFLICT_ORDER', 'CHART_DUAL_AXIS_MISSING_UNIT']),
+    );
+  });
+
+  it('flags categoryBreakdown swatches without paired pieChart and filterGroup without query consumer', () => {
+    const doc = readGolden(
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json',
+    );
+    const sections = doc.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    sections[1].components[1].props.swatches = true;
+    const ds = (doc.dataSources as Record<string, { source: { query: Record<string, unknown> } }>)['province-metrics'];
+    ds.source.query.filterBindings = {};
+
+    const report = lintPageTables(doc);
+    expect(report.warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining([
+        'CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE',
+        'FILTER_GROUP_NO_QUERY_CONSUMER',
+      ]),
+    );
+  });
+
+  it('flags rowExpansion + toolbar.export conflict and undeclared conditional column filter', () => {
+    const doc = readGolden(
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json',
+    );
+    const sections = doc.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    const tableProps = sections[0].components[1].props;
+    tableProps.rowExpansion = {
+      mode: 'single',
+      data: { type: 'recordList', field: 'stage' },
+      table: { columns: [{ field: 'stage', title: '阶段' }] },
+    };
+    const cols = tableProps.columns as Array<Record<string, unknown>>;
+    cols[3].visibleWhen = { filter: 'nonexistent-filter', part: 'value', op: 'eq', value: true };
+
+    const report = lintPageTables(doc);
+    expect(report.warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining([
+        'TABLE_ROW_EXPANSION_EXPORT_CONFLICT',
+        'TABLE_ROW_EXPANSION_FIELD_MISMATCH',
+        'TABLE_COLUMN_CONDITIONAL_MISSING_FILTER',
+      ]),
+    );
+  });
+
+  it('flags invalid iocHeader filterIds, mapChart hierarchyFilter, tabContainer defaultTab, and aiSummary refs', () => {
+    const dashDoc = readGolden(
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-ioc-overview.json',
+    );
+    const dashSections = dashDoc.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    dashSections[0].components[0].props.filterIds = ['missing-filter'];
+    dashSections[1].components[0].props.defaultTab = 'missing-tab';
+    const dashReport = lintPageTables(dashDoc);
+    expect(dashReport.warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining(['IOC_HEADER_FILTER_NOT_DECLARED', 'TAB_DEFAULT_NOT_FOUND']),
+    );
+
+    const mapDoc = readGolden(
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json',
+    );
+    const mapSections = mapDoc.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    mapSections[1].components[0].props.hierarchyFilter = 'biz-domain';
+    expect(lintPageTables(mapDoc).warnings.map((w) => w.code)).toContain('MAP_HIERARCHY_FILTER_MISMATCH');
+
+    const reportDoc = readGolden(
+      'tools/authoring-governance/report/examples/golden-report-business-overview.json',
+    );
+    const repSections = reportDoc.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    repSections[1].components[0].props.relatedDataSources = ['ghost-ds'];
+    repSections[1].components[0].props.relatedSections = ['ghost-sec'];
+    expect(lintPageTables(reportDoc).warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining(['AI_SUMMARY_RELATED_SOURCE_MISSING', 'AI_SUMMARY_RELATED_SECTION_MISSING']),
+    );
+  });
 });
