@@ -278,6 +278,16 @@ function onlyMissingConstants(component: any): boolean {
   return Array.isArray(props.series) && props.series.length > 0 && props.series.every((series: any) => Object.hasOwn(series, 'value') && series.value === null);
 }
 
+function projectSourceReferenceLinks(body: string, file: string): string {
+  const depth = file.split('/').length - 1;
+  const repoPrefix = `${'../'.repeat(depth + 2)}contracts/metriccanvas/page/reference/`;
+  const projectedPrefix = '../'.repeat(depth);
+  return body
+    .replaceAll(repoPrefix, projectedPrefix)
+    .replaceAll('../../contracts/metriccanvas/page/reference/', '')
+    .replaceAll('../contracts/metriccanvas/page/reference/', '');
+}
+
 export async function buildPageReference(root: string, schema: Schema, catalog: readonly {type: string; label: string; purpose: string; dataShape: string; chooseWhen: string[]}[], inputs: Map<string,string>, version: string): Promise<Map<string,string>> {
   const authorRoot = path.join(root, 'docs/page-metadata');
   const map = JSON.parse(await readFile(path.join(authorRoot, 'reference-map.json'), 'utf8')) as ReferenceMap;
@@ -296,7 +306,7 @@ export async function buildPageReference(root: string, schema: Schema, catalog: 
   await renderModules();
   for (const file of ['README.md','components/README.md','examples/README.md']) {
     const body = await readFile(path.join(authorRoot,file),'utf8');
-    output.set(file,body.replaceAll('../../contracts/metriccanvas/page/reference/', '').replaceAll('../contracts/metriccanvas/page/reference/', ''));
+    output.set(file, projectSourceReferenceLinks(body, file));
   }
   output.set('schema.json', json(schema));
   const missingEnums = nodes.flatMap(n => (n.schema.enum ?? []).filter((v: unknown) => !map.enumNotes[`${n.pointer}=${JSON.stringify(v)}`] && !map.enumNotes[String(v)]).map((v: unknown) => ({pointer:n.pointer,value:v})));
@@ -384,7 +394,7 @@ export async function buildPageReference(root: string, schema: Schema, catalog: 
 
   async function renderModules(): Promise<void> {
     for (const [file, module] of Object.entries(map.modules)) {
-      let body = await readFile(path.join(authorRoot, file), 'utf8');
+      let body = projectSourceReferenceLinks(await readFile(path.join(authorRoot, file), 'utf8'), file);
       const prefix = file.startsWith('components/') ? '../' : '';
       body += '\n\n' + metadata.replace('SCHEMA_LINK', prefix + 'schema.json');
       body += '## 结构与分支（生成）\n\n';

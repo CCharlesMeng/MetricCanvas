@@ -1,468 +1,162 @@
 # 统一运行时架构
 
-统一运行时加载、校验并渲染页面。它执行页面中已经声明的页面数据源，不生成查询或页面结构。
+统一运行时负责加载、校验、规范化并确定性渲染 MetricCanvas 页面文档。它只执行页面内声明的数据源与受控交互，不承担 NL2DQE、Schema 元数据发现、页面保存/发布或组件内部私自取数。
 
-## 1. 运行边界
+> 新人上手与本地调试见 [新人代码导读与本地调试手册](onboarding.md)；全仓包依赖门禁见 [ARCHITECTURE.md](../ARCHITECTURE.md)；集成应用与平台接入契约见 [host-contract.md](host-contract.md)。
 
-统一运行时接收：
+---
 
-- 页面文档；
-- 页面仓储；
-- 数据网关；
-- 导航适配器；
-- 可选创作能力。
+## 1. 运行边界与包职责分层
 
-统一运行时输出：
+统一运行时跨越四个对外交付包协作完成，依赖方向严格单向且由 `pnpm architecture:check` 机械守门：
 
-- 页面布局；
-- 页面筛选控件；
-- 组件数据快照；
-- 组件交互事件；
-- 页面导航。
-
-统一运行时不负责：
-
-- NL2DQE；
-- Schema 元数据检索；
-- 页面保存和发布；
-- 组件内部取数；
-- 任意页面脚本或计算表达式。
-
-页面资产的列表、保存、发布、草稿历史和回退由 Platform 资产模块处理，见[整体方案](./solution.md#7-页面资产边界)。运行态 execute 与筛选历史沿运行时接缝处理；资产接口不承载这些职责，也不因 Java 返回修订 ID 就获得历史精确读取能力。
-
-## 2. 模块
-
-```text
-应用壳
-  ├─ 页面仓储
-  ├─ 数据网关
-  ├─ 导航适配器
-  └─ Runtime UI
-       ├─ 页面校验器
-       ├─ 筛选状态
-       ├─ 数据编排器
-       ├─ 数据快照
-       └─ Widgets
+```mermaid
+flowchart TB
+  app["集成应用 / Platform / 页面试验场 / @metriccanvas/embed"] --> rui["packages/engine/runtime-ui<br/>RuntimeView / 挂载面 / 布局 / 派发 / 导出 / AI 总结"]
+  rui --> widgets["packages/engine/widgets<br/>20 类纯渲染组件（Shadow DOM css='injected'）"]
+  rui --> runtime["packages/engine/runtime<br/>筛选状态总线 / 编排器 / 表格会话 / 导航意图"]
+  rui --> ui["packages/ui<br/>无领域 UI 原语"]
+  gw["packages/engine/data-gateway<br/>浏览器 DQE 批处理与脱值诊断"] --> runtime
+  runtime --> exec["packages/data-execution<br/>共享 SourceProgram / 组合源 / compute / DQE 协议"]
+  gw --> exec
+  widgets --> exec
+  exec --> page["packages/page<br/>Schema / 语义校验 / 反腐败归一化 / 版本真源"]
 ```
 
-| 模块 | 职责 |
-|---|---|
-| 应用壳 | 注入页面仓储、数据网关和环境配置 |
-| 页面仓储 | 按页面 id 加载页面文档和页面列表 |
-| 页面校验器 | 验证页面结构、引用和能力约束 |
-| 筛选状态 | 初始化、更新和序列化页面筛选值 |
-| 数据编排器 | 执行页面数据源并维护数据快照 |
-| 数据网关 | 执行生效查询;可选实现独立的维度候选值端口 |
-| Runtime UI | 组合页面布局、状态和交互 |
-| Widgets | 纯渲染组件 |
+| 层级 | 代码路径 | 核心职责 | 明确不承担 |
+|---|---|---|---|
+| **协议与规范化层** | `packages/page/src/` | Zod/JSON Schema 校验、语义不变式检查、`version-bounds.ts` 唯一版本真源、`normalize/compatibility.ts` 反腐败归一化 | 网络请求、Svelte/DOM、状态管理 |
+| **共享取数内核** | `packages/data-execution/src/` | 跨浏览器与 Node 共享的 `SourceProgram`、条件/定稿/候选异步准备、`pagedJoin`/`pagedUnion`、远程表格求值、`compute` 算子与 DQE 协议编解码 | Svelte/DOM、组件呈现、路由跳转 |
+| **运行时状态层** | `packages/engine/runtime/src/` | 筛选状态总线（`filter-state/`）、页面编排器（`orchestrator/`）、表格查询会话与子表编排（`table/`）、条件显隐投影（`presentation.ts`）、导航意图解析（`navigate.ts`） | DOM 渲染、HTTP 传输实现、页面资产保存 |
+| **浏览器数据网关** | `packages/engine/data-gateway/src/` | 浏览器侧 DQE 执行适配器、微任务合批、超时与 `AbortSignal` 取消、脱值查询诊断（`DqeDiagnosticRecord`） | 组件状态、页面导航、资产管理 |
+| **运行时交互挂载面** | `packages/engine/runtime-ui/src/` | `RuntimeView` / `RuntimeSurface` 挂载装配、12 列分区与吸顶页头、三层编译期穷尽派发、`WidgetHost` 状态封装、详情浮层、Excel/PDF/PNG 导出、AI 总结 | 资产持久化、发布治理、NL2DQE |
+| **纯渲染组件层** | `packages/engine/widgets/src/` | 20 类纯渲染组件、数值/货币/时间格式化、ECharts 封装与受控语义 HTML 渲染 | 发起查询、直读筛选总线、路由跳转 |
+| **浏览器嵌入封装** | `packages/embed/src/` | Shadow DOM 隔离、ES/global 双入口、`mount/update/destroy` 生命周期与分包产物（单 JS ≤ 1,000,000 字节） | 集成应用路由栈、鉴权实现、资产存储 |
 
-## 3. 页面加载
+页面资产的列表、保存、发布、草稿历史和回退由 Platform 资产模块承担，见 [整体方案](solution.md#7-页面资产边界)。
 
-```text
-页面 id
-  → 页面仓储
-  → unknown 页面文档
-  → 页面校验
-  ├─ 失败 → 页面错误
-  └─ 通过 → 初始化筛选状态
-             → 编排页面数据源
-             → 渲染页面
-```
+---
 
-页面仓储返回的数据在校验通过前视为不可信内容。
+## 2. 引擎真实目录结构与贴身模块文档
 
-普通页面访问加载发布修订。预览加载精确页面修订或未保存页面文档。
+引擎内部按业务子域组织，核心子域均配备贴身 `README.md` 并由 `pnpm docs:check` 校验源码路径存活：
 
-## 4. 页面数据源执行
+### 2.1 `packages/engine/runtime/src/`（纯 TypeScript 状态与编排）
 
-### 4.1 静态数据源
-
-```text
-inline rows
-  → 结果字段契约校验
-  → ready / empty
-  → 组件数据槽
-```
-
-静态数据源：
-
-- 同步产生终态数据快照；
-- 不调用数据网关；
-- 不订阅筛选状态；
-- 不进入远程查询缓存。
-
-### 4.2 DQE 查询数据源
-
-```text
-可选内嵌初始行
-  ├─ 默认状态且存在 → ready / empty
-  └─ 不存在或状态不匹配
-       ↓
-DQE 查询定义
-  + queryField 映射
-  + filterBindings 对应的筛选值
-  + 查询分页状态
-  → 生效查询
-  → 数据网关
-  → DQE
-  → 响应字段归一化
-  → ready / empty / error
-  → 组件数据槽
-```
-
-查询数据源的执行步骤：
-
-1. 默认状态存在内嵌初始行时直接形成数据快照，不后台刷新；
-2. 否则读取页面中的 DQE 查询定义和结果字段映射；
-3. 读取该查询声明绑定的筛选值及查询分页状态；
-4. 形成生效查询并调用数据网关；
-5. 按 `queryField` 归一化结果字段；
-6. 将成功结果的 `total_count` 归一为 `totalCount`；
-7. 校验结果行并形成数据快照。
-
-### 4.3 混合页面
-
-混合页面中的每个数据源独立执行。组件根据数据槽获取对应快照。
-
-一个数据源进入错误状态时，只影响绑定该数据源的组件。其他静态或查询数据源继续工作。
-
-## 5. 生效查询
-
-生效查询包含：
-
-```ts
-{
-  language: "dqe",
-  body: { dsl_list: [queryItem] },
-  fieldMappings: {
-    pageFieldId: {
-      queryField: "external-field",
-      type: "number",
-      role: "measure"
-    }
-  },
-  filterValues: []
-}
-```
-
-页面查询定义保持不变。数据网关在克隆的 DQE 查询项上应用筛选值。
-
-维度筛选写入或替换：
-
-```text
-filter.dims[].dim_name
-filter.dims[].dim_value_list
-```
-
-时间筛选写入：
-
-```text
-filter.time.start
-filter.time.end
-```
-
-筛选目标完全由 `filterBindings` 决定。
-
-## 6. DQE 批量执行
-
-每个 DQE 页面数据源声明一个逻辑查询项。数据网关把同一微任务窗口中的待执行查询合并为批量请求。
-
-```text
-逻辑查询 A ─┐
-逻辑查询 B ─┼→ { dsl_list: [A, B, C] } → DQE
-逻辑查询 C ─┘                              │
-                                            ▼
-                              results[0], results[1], results[2]
-```
-
-批量规则：
-
-- 请求顺序与结果顺序一致；
-- `dsl_list[i]` 对应 `results[i]`；
-- 每个结果项独立成功或失败；
-- 外层信封失败影响整个批次；
-- 结果数量与查询数量不一致时拒绝批次；
-- 页面和组件不感知批量边界；
-- 网关限制同时执行的批次数量；
-- HTTP 请求具有超时和取消信号；
-- 单个逻辑查询的取消只结算它自己(按 `DQE_CANCELLED` 拒绝,诊断恰好一条),批次内全部查询都取消时才中止共享的 HTTP 请求,不误伤同批次其他查询。
-
-## 7. 字段归一化
-
-DQE 返回字段名通过查询数据源的 `queryField` 映射为页面字段 id。
-
-```text
-DQE row
-{
-  "地区": "华东",
-  "成交额": 128600
-}
-
-fieldMappings
-{
-  "region":  { "queryField": "地区",   ... },
-  "revenue": { "queryField": "成交额", ... }
-}
-
-page row
-{
-  "region": "华东",
-  "revenue": 128600
-}
-```
-
-归一化检查：
-
-- DQE 结果是数据行数组；
-- 每个映射字段存在；
-- 映射字段不重复；
-- 值类型与页面字段契约一致；
-- 非空字段不接受 `null`；
-- 页面数据行只包含声明字段。
-
-## 8. 筛选状态
-
-筛选状态是页面级共享状态。
-
-初始化顺序：
-
-1. 从页面 `filters` 创建默认值；
-2. 解析相对时间预设；
-3. 从 URL 恢复可识别的筛选值；
-4. 向筛选控件和数据编排器发布状态。
-
-筛选状态支持：
-
-- 单值写入；
-- 原子批量写入；
-- 清除筛选值；
-- URL 序列化；
-- URL 反序列化；
-- 订阅通知。
-
-维度筛选 URL 值：
-
-```text
-d:<dimension>:<value1>,<value2>
-```
-
-时间范围 URL 值：
-
-```text
-t:<from>~<to>
-```
-
-只有声明对应 `filterBindings` 的查询数据源响应某个筛选器变化。
-
-### 8.1 筛选候选值
-
-维度筛选器的候选项来自**维度候选值端口**(issue #54)——一个独立于主查询执行的公开 Interface:
-
-```ts
-fetchDimensionValues(dimension, { signal? })
-  → { kind: 'values', values: string[] }   // 真实去重候选值
-  | { kind: 'unavailable' }                 // 该维度的候选值能力不可用
-```
-
-- 主查询执行不假定数据源支持候选值:数据网关可以不实现该端口(能力缺席即不可用),实现方也可以按维度回答 `unavailable`;
-- DQE 适配器把候选值查询作为单项 DQE 执行提交(只输出目标维度、不取指标),对返回行去重;上游明确拒答该查询映射为 `unavailable`,不伪装成空结果;
-- 平台与页面试验场的候选值查询均经 `createInjectedDqeGateway` 直连 DQE，每次请求现读注入端点与三个身份头（ADR-0073）;
-- 统一运行时按维度维护候选值加载状态,形状只声明一份(`@metriccanvas/runtime` 的 `DimensionValuesSnapshot`):
-
-| 状态 | 含义 |
-|---|---|
-| `idle` | 尚未请求 |
-| `loading` | 候选值查询执行中 |
-| `ready` | 真实去重候选值可用 |
-| `empty` | 查询成功且候选为空 |
-| `unavailable` | 候选值能力不可用 |
-| `error` | 查询失败,携带 issue #51 的结构化查询错误(超时、需要登录、上游失败各有分类) |
-
-候选值请求携带取消信号:运行时会话结束时取消在途请求,过期结果不会覆盖新的筛选状态。筛选控件按状态显式呈现加载中、空结果、能力不可用与加载失败,不以空列表伪装任何一种;错误消息脱值,候选值本身不进入错误对象与日志。
-
-## 9. 页内联动
-
-```text
-用户点击筛选器或组件
-  → 写入筛选状态
-  → 识别相关查询数据源
-  → 发布 loading 快照
-  → 形成生效查询
-  → 执行 DQE
-  → 发布终态快照
-```
-
-表格单元格选择可以原子写入多个维度筛选器。图表和指标卡 action 可以写入一个维度筛选器。
-
-组件之间不直接引用或调用。
-
-## 10. 跨页下钻
-
-跨页 action 指定：
-
-- 目标页面 id；
-- 需要携带的筛选器；
-- 由点击数据行设置的目标筛选器。
-
-运行时把筛选值编码到目标 URL。目标页面从 URL 恢复筛选状态并执行自身的数据源。
-
-来源页面的数据快照和组件局部状态不传递到目标页面。
-
-## 11. 数据快照
-
-| 状态 | 数据 | 说明 |
+| 目录 / 入口 | 贴身文档 | 核心职责 |
 |---|---|---|
-| `loading` | 无 | 查询正在执行 |
-| `ready` | 一行或多行，可选总条数 | 数据可渲染 |
-| `empty` | 无，查询分页总条数为 `0` | 执行成功且结果为空 |
-| `error` | 结构化查询错误(稳定分类 + 脱值消息) | 查询、协议、映射或契约失败 |
+| `filter-state.ts` + `filter-state/` | [filter-state/README.md](../packages/engine/runtime/src/filter-state/README.md) | 唯一筛选状态总线：`commit.ts` 原子事务、`gates.ts` 级联清理与候选阻塞门控、`normalize.ts` 声明归一化、`url.ts` 双向 URL 编解码 |
+| `orchestrator.ts` + `orchestrator/` | [orchestrator/README.md](../packages/engine/runtime/src/orchestrator/README.md) | 页面级取数编排：`session.ts` 会话生命周期、`execution-cycle.ts` 需求作用域重算与重查、`snapshots.ts` 初始行回填与 `compute` 阶段求值、`helpers.ts` 门控与缓存键 |
+| `table/` | [runtime/table/README.md](../packages/engine/runtime/src/table/README.md) | 表格会话与子表编排：`session.ts` 唯一视图写入者、`reconcile-view.ts` 列显隐视图调和、`column-candidates.ts` 与 `candidate-preload.ts`、`expansion.ts` / `folded-cache.ts` 行内子表、`hierarchy-selection.ts` 层级定位 |
+| `presentation.ts`、`detail-view.ts`、`navigate.ts`、`page-params.ts`、`display-inputs.ts`、`export-snapshots.ts` | — | 页面条件显隐投影、详情视图绑定、跨页下钻意图解析、不可变页面参数解析、外部展示上下文订阅与导出完整快照准备 |
 
-错误态保留数据网关的稳定查询错误分类(issue #51)。分类的唯一声明是 `@metriccanvas/page` 的 `QueryErrorCode` 封闭集,`DqeGatewayError.code` 以它为类型:取消(`DQE_CANCELLED`)、需要登录(`DQE_AUTH_REQUIRED`)、无权限(`DQE_FORBIDDEN`)、超时(`DQE_TIMEOUT`)、查询被拒绝(`DQE_QUERY_REJECTED`)、上游失败(`DQE_TRANSPORT_ERROR`/`DQE_ENVELOPE_ERROR`/`DQE_ITEM_ERROR`)、结果字段契约不匹配(`DQE_FIELD_MAPPING_ERROR`/`DQE_ROW_CONTRACT_ERROR`)与执行前的查询声明错误(`DQE_CONFIG_ERROR`/`DQE_FILTER_BINDING_ERROR`)各有独立分类;未携带分类的异常兜底为 `UNKNOWN`。组件呈现与嵌入事件按分类决定重试、重新登录或展示失败(`queryErrorDisposition`),不解析错误字符串;错误消息与 detail 不包含查询结果、筛选值、Secret 或上游响应正文(issue #47 红线)。
+### 2.2 `packages/engine/runtime-ui/src/`（交互装配、派发与垂直模块）
 
-数据快照按组件 id 和数据槽组织：
+| 目录 / 入口 | 贴身文档 | 核心职责 |
+|---|---|---|
+| `RuntimeView.svelte`、`RuntimeSurface.svelte`、`surface/` | [surface/README.md](../packages/engine/runtime-ui/src/surface/README.md) | 顶层挂载面与会话控制：`page-lifecycle.ts` / `page-document-init.ts` 文档校验与初始化、`session-runtime-binding.ts` 绑定筛选/编排/表格与屏幕保留缓存、`url-param-sync.ts` 地址栏同步、`detail-modal-controller.ts` / `export-controller.ts` / `ioc-navigation-controller.ts` |
+| `ComponentRenderer.svelte`、`component-dispatch.ts`、`component-render-state.ts`、`widget-host-state.ts`、`WidgetHost.svelte`、`retained-screen-data.ts` | — | 三层 `Record<Component['type'], ...>` 编译期穷尽派发；统一承载 `loading`/`empty`/`error`/`retained` 屏幕策略与无障碍属性 |
+| `table/`（含 `views/` 与 `export/`） | [runtime-ui/table/README.md](../packages/engine/runtime-ui/src/table/README.md) | 表格视图控制器（`controller.ts` / `controller-candidates.ts` / `controller-interactions.ts`）、行内子表挂载（`ExpandableTable.svelte`）及与屏幕口径一致的 `.xlsx` 导出（`export/workbook-*.ts`） |
+| `report-export/` | [report-export/README.md](../packages/engine/runtime-ui/src/report-export/README.md) | 离线隔离 `iframe` + Dedicated Worker 的报告整页 PDF 分页与流式长图 PNG 编码下载 |
+| `ai-summary/` | [ai-summary/README.md](../packages/engine/runtime-ui/src/ai-summary/README.md) | Report 专用摘要垂直模块：`runtime/input.ts` / `session.ts` 后台任务生命周期、`view/AiSummaryView.svelte` 与受控 HTML 降级、`adapters/yunbao-assistant.ts` 独立适配点 |
+| `ioc-header/` | — | `IocHeader.svelte` / `IocHeaderFrame.svelte` 吸顶容器、单行折叠与多行筛选布局、跨页返回与办事处跳转 |
+| `region-map/` | — | `RegionMapViewport.svelte`、`region-map.ts`、`map-hierarchy.ts`、`map-screen-progress.ts`：区域层级下钻底图切换与动态视口解析 |
+| `filters/`、`dashboard/`、`metric-definition/` | — | 维度/时间/期间/层级/数值范围/搜索等筛选控件、`FilterGroup.svelte` 局部按钮组与指标口径定义气泡 |
 
-```text
-PageSnapshots
-  componentId
-    slotName
-      DataSnapshot
-```
+### 2.3 `packages/engine/widgets/src/`（20 类纯渲染组件与共享子域）
 
-同一个页面数据源可以被多个组件或数据槽引用。
+| 目录 | 贴身文档 | 子域划分与职责 |
+|---|---|---|
+| `components/table/` | [widgets/table/README.md](../packages/engine/widgets/src/components/table/README.md) | 顶层入口 `Table.svelte` / `TableToolbar.svelte` / `TablePagination.svelte` + 5 个内聚子域：`header/`（多级表头展开）、`filter/`（列头候选/范围筛选浮层）、`body/`（单元格、比例条与溢出提示）、`layout/`（列宽比例、固定列粘性偏移与 12 行视口）、`model/`（多槽行对齐、置顶汇总与小计合并） |
+| `shared/` | — | 4 个内聚子域：`charts/`（`EChart.svelte` 与轴/色板/提示/安全扩展）、`contexts/`（语言、继承样式、行对齐与调试告警上下文）、`formatting/`（数值/货币自适应/时间/色规/绝对展示上限）、`semantic-html/`（`SemanticHtml.svelte` 受控白名单解析渲染） |
+| 其余 19 类组件目录 | — | `metric-card/`、`bar-chart/`、`line-chart/`、`pie-chart/`、`map-chart/`、`gauge/`、`ranking-card/`、`ranking-detail-card/`、`key-value-panel/`、`category-breakdown/`、`field-text/`、`text/`、`report-header/`、`tab-container/`、`composite-card/` 等，纯渲染子组件统一声明 `<svelte:options css="injected" />` |
 
-## 12. 查询去重、缓存与竞态
+---
 
-数据编排器以生效查询的确定性 JSON 作为键：
-
-- 相同生效查询共享一次执行；
-- `ready` 和 `empty` 快照进入会话缓存；
-- 就绪的前台逻辑查询默认不设固定并发上限，独立提交给数据网关；显式限额继续生效，后台候选预加载保持空闲串行；
-- 筛选变化为相关绑定生成新的请求代次；
-- 代次推进后,不再服务任何当前代次成员的在途请求被主动取消(issue #53):标准取消信号经数据网关端口贯通到底层网络请求,不是只丢弃迟到结果;去重共享的执行仍有成员在当前代次时继续执行,未被触及的查询定义代次不变,不会发生误取消;
-- 已取消请求的拒绝按 `DQE_CANCELLED` 分类(issue #51),不写入数据快照、诊断成功结果或用户可见错误;
-- 即使上游未及时响应取消,过期请求返回时也不覆盖新代次结果,不触发越界页纠偏;
-- 运行时会话结束(页面卸载或页面修订切换)时中止仍在运行的查询,停止发布结果并清理等待队列。
-
-缓存只存在于运行时会话，不改变页面修订或数据权限。
-
-## 13. 组件渲染
-
-Runtime UI 负责：
-
-- 页面加载、配置和校验错误；
-- 筛选器区域；
-- 12 列分区布局；
-- 组件加载、空态和错误态；
-- 创作态选择、标题编辑、尺寸调整和拖放；
-- action 分发和页面导航。
-
-Widgets 负责：
-
-- 根据数据行和 props 绘制内容；
-- 格式化字段；
-- 发出组件交互事件。
-
-Widgets 不负责：
-
-- 查询；
-- 页面仓储；
-- 筛选状态；
-- 数据快照状态机；
-- 页面导航。
-
-## 14. 表格视图与查询分页
-
-绑定 `inline` 数据源的表格使用本地视图，排序、列筛选和分页只作用于已取得的数据快照，不触发远程查询。
+## 3. 页面加载、初始化与数据流
 
 ```text
-数据快照
-  → 列筛选
-  → 排序
-  → 分页窗口
-  → 表格
+unknown 页面文档 + 初始 URL + 可选 bootstrap
+  → parseAndValidateDocument（packages/page 校验 + compatibility.ts 一次性规范化）
+  ├─ 失败 → SurfaceStatusView（页面校验/配置错误）
+  └─ 通过 → prepareSessionFilters（session-runtime-binding.ts）
+             ├─ 校验与清洗宽容模式本地 filterGroup URL 输入
+             ├─ createFinalizationPreparation（解析定稿日期与初始筛选）
+             └─ activateSessionFilterState（创建唯一 FilterState 并同步 URL）
+                  → orchestrate（启动 SourceProgram 与 TableSession）
+                  → 分发 PageSnapshots → ComponentRenderer → WidgetHost → Widgets
 ```
 
-绑定独占 `query` 数据源的查询分页表格以 DQE `order.limit` 为页大小。页码变化更新克隆查询项的 `order.offset`；页面筛选变化回到第一页；成功结果的 `total_count` 驱动总条数和数字页码。查询分页暂不支持排序和表头筛选。
+1. **规范态内核**：所有历史字段和旧版本形态（如旧根级 `iocHeader`、`tab.component` 等）都在 `packages/page/src/normalize/compatibility.ts` 一次性转为规范态；运行时与纯渲染组件不写版本号特例分支。
+2. **页面数据源类型与执行**：
+   - `inline`：同步按结果字段契约校验后直接产生 `ready`/`empty` 快照，不访问数据网关、不订阅筛选、不进入远程缓存。
+   - `query`（含 DQE 单查询与多查询组合源 `pagedJoin` / `pagedUnion`）：默认态命中有效内嵌初始行时直接用于首屏呈现；否则由 `@metriccanvas/data-execution` 依据 `filterBindings`、查询分页/排序/搜索状态及 `queryField` 映射组装生效查询，经数据网关执行并归一化响应字段。
+   - `compute`：在依赖数据源就绪后由纯函数具名算子求值并产出派生快照。
+3. **按需裁剪与竞态取消**：
+   - `orchestrator` 仅对当前可见作用域（结合 `presentation.ts`、激活 Tab 与分组）且未被未就绪筛选阻塞（`FilterState.blocked()`）的数据源发起执行。
+   - 筛选变更生成单调递增请求代次；不再服务当前代次的在途请求通过 `AbortSignal` 贯通到底层网络请求主动中止，过期回执即使晚到也不会覆盖新代次结果；被取消请求归类为 `DQE_CANCELLED`，不写入错误快照。
+4. **DQE 微任务合批**：
+   - 浏览器数据网关将同一微任务窗口内的逻辑查询合并为一次 `{ dsl_list: [...] }` 批量请求，严格按位置一一对应 `results[i]`；单项拒答只隔离到对应数据源，外层信封或结果数量失配则拒绝整批；仅当批次内所有逻辑查询均取消时才中止共享 HTTP 请求。
 
-## 15. 错误隔离
+---
 
-| 情形 | 结果 |
-|---|---|
-| 页面不存在或不可访问 | 应用壳显示页面加载失败 |
-| 页面校验失败 | Runtime UI 显示页面错误列表 |
-| 查询页面缺少数据网关 | Runtime UI 显示配置错误 |
-| DQE HTTP 或外层信封失败 | 批次中的相关数据源进入 `error`(401/403/超时/取消/传输各有分类) |
-| DQE 单项拒答 | 对应数据源进入 `error`(`DQE_QUERY_REJECTED`) |
-| 字段映射或类型失败 | 对应数据源进入 `error`(契约不匹配分类) |
-| 查询成功且无数据 | 对应数据源进入 `empty` |
-| 订阅方回调抛出异常 | 异常被隔离，其他订阅方继续接收状态 |
+## 4. 组件派发、屏幕保留与表格运行时
 
-运行时不以历史数据替代失败结果。
+### 4.1 三层编译期穷尽派发与 `WidgetHost` 策略
 
-数据源进入错误态时,`WidgetHost` 按分类的处理语义(重试/重新登录/展示失败)统一呈现标题、脱值消息与分类标识;统一运行时视图同时向集成应用上抛 `data-error` 事件(页面数据源 id + 分类 + 脱值消息,进入错误态或错误变化时各一次),集成应用据此决定重试或引导重新登录。
+`ComponentRenderer.svelte` 彻底消除手写 `component.type === ...` 分支链，改由三层 `Record<Component['type'], ...>` 编译期穷尽表驱动（漏接任意组件即在 `pnpm check` 报错）：
 
-## 16. 查询诊断
+1. **`widget-host-state.ts`（`COMPONENT_HOST_POLICIES`）**：声明每类组件的挂载模式（`direct` vs `widgetHost`）及屏幕保留策略。其中 `metricCard` 显式声明 `preservesLoadingSlotData: true`，刷新期绕过 `retainedScreenData` 缓存，使主值与比较值数据槽可独立加载并用扫光骨架呈现；其余需要保留旧画面的数据组件（如表格、图表）在同实例页面返回或重查加载期间，由 `retained-screen-data.ts` 在受控行数预算内保留旧画面并标记 `data-retained="true"` 与 `inert`。
+2. **`component-render-state.ts`**：汇总数据槽、渐进列进度（`progressiveSlotData`）与屏幕保留结果，产出稳定渲染输入。
+3. **`component-dispatch.ts`（`COMPONENT_DISPATCH`）**：将组件归一化为带判别标签的 `ComponentDispatchPlan`，交由 `ComponentRenderer.svelte` 渲染对应组件；子组件（如 `IocHeaderFrame.svelte`、`RegionMapViewport.svelte`）在 `$effect` 中消费来自 `plan` 的 props 前先经 `$derived` 记忆化，防止无关状态更新触发副作用反复清理。
 
-生产态查询诊断默认不保留业务数据行(issue #47)。数据网关每次生效查询执行恰好落一条 `DqeDiagnosticRecord`,形状封闭、只声明一份:
+### 4.2 表格视图、查询分页与行内子表
 
-| 字段 | 含义 |
-|---|---|
-| `executionId` | 数据网关生成的执行标识 |
-| `batchId` | 批量请求标识(进入批次前失败的执行没有) |
-| `requestId` | 上游响应头 `x-request-id` |
-| `pageId` / `pageRevisionId` / `dataSourceIds` | 查询诊断上下文:页面、页面修订与页面数据源标识,由数据编排器随生效查询传入;生效查询去重后一次执行可对应多个数据源 |
-| `startedAt` / `durationMs` | 开始时间与耗时 |
-| `status` | `success` / `error` |
-| `rowCount` / `totalCount` | 结果行数与总条数(只有数量,没有行) |
-| `errorCode` | 结构化错误分类(`DqeGatewayError.code`) |
+- **本地视图表格（`inline` 或完整本地结果）**：列筛选、排序、全文搜索与分页在已取得快照上确定性求值，不触发远程查询。
+- **查询分页与组合源表格（`query` / `pagedJoin` / `pagedUnion`）**：由 `packages/engine/runtime/src/table/session.ts` 作为已提交视图的唯一写入者，支持分页、排序、表头筛选、工具栏搜索与列候选异步分页加载；条件显隐变化时先由 `reconcile-view.ts` 清理不可见列状态，再按需触发重查。
+- **行内子表与导出**：`expansion.ts` 与 `folded-cache.ts` 按父行键隔离行内子表格会话；Excel 导出（`runtime-ui/src/table/export/`）与报告 PDF/PNG 导出（`runtime-ui/src/report-export/`）均在触发时冻结当前筛选与视图作用域，获取经完整性检验的完整快照后再编码下载。
 
-安全约束:
+---
 
-- 原始响应、数据行、字段值、筛选值和上游错误正文没有任何字段可以进入诊断记录;`DqeGatewayError.detail` 同样只允许结构化事实(类型名、数量、字段名、上游返回码)。
-- 创作期服务端网关默认把诊断记录写为 `[query-diagnostics]` 结构化 console 日志；浏览器直连路径不再经过平台 HTTP 代理。
-- 开发期明细(`DqeDevDetail`)是独立通道,三重闸门:必须显式配置(平台侧 `DQE_DEV_DETAIL=1`)、环境限制(仅 `development`,失败关闭)、按 `DQE_DEV_DETAIL_SAMPLE_RATE` 采样;落盘前对生效 DQE 项脱敏——保留指标名、维度名与结构,筛选值与未知取值一律替换为掩码。**只有接口留在渲染引擎里**(数据网关配置要用它命名 `devDetail` 字段),三重闸门与脱敏的实现在平台侧,不随包发布(ADR-0071)——这条通道能取出生效 DQE 项,随引擎发出等于把该能力交给任何装了包的集成应用。引擎因此不做脱敏:注入点拿到的是原样生效项,掩码是平台侧实现的责任。
-- 开发期明细与 QueryInspector 类调试界面只允许出现在页面搭建或开发通道,不得进入正式渲染通道(统一运行时、Runtime UI、纯渲染组件、Embed、页面试验场),生产构建无法通过普通页面参数开启;由守卫测试 `apps/playground/tests/query-diagnostics-isolation.test.ts` 静态校验,`packages/engine/data-gateway/tests/diagnostics.test.ts` 以敏感哨兵值断言诊断、日志与响应中检索不到业务数据。
+## 5. 错误隔离、查询诊断与安全边界
 
-## 17. 应用接入
+### 5.1 封闭错误分类与隔离
 
-### 页面试验场 (Page Playground)
+`QueryErrorCode` 的唯一真源定义在 `@metriccanvas/page`，`DqeGatewayError.code` 与运行态错误处置均复用该封闭集：
 
-页面试验场注入：
+- 取消：`DQE_CANCELLED`
+- 身份与权限：`DQE_AUTH_REQUIRED`、`DQE_FORBIDDEN`
+- 传输与协议：`DQE_TIMEOUT`、`DQE_QUERY_REJECTED`、`DQE_TRANSPORT_ERROR`、`DQE_ENVELOPE_ERROR`、`DQE_ITEM_ERROR`
+- 契约与配置：`DQE_FIELD_MAPPING_ERROR`、`DQE_ROW_CONTRACT_ERROR`、`DQE_CONFIG_ERROR`、`DQE_FILTER_BINDING_ERROR`
 
-- Platform 页面仓储或静态页面仓储；
-- DQE 数据网关；
-- 页面导航。
+单个数据源错误只影响绑定该数据源的组件；`WidgetHost` 依据分类决定展示重试、登录提示或失败态，并通过 `data-error` 事件向集成应用上抛脱值错误信息（不以历史数据掩盖失败结果；HTTP 401/403/419 鉴权失效经 `auth-required.ts` 一次性终结会话且不自动重试）。
 
-### Embed
+### 5.2 脱值查询诊断（Zero-PII 红线）
 
-Embed 接收：
+- 生产态每次生效查询执行记录一条封闭结构的 `DqeDiagnosticRecord`（`executionId`、`batchId`、`requestId`、`pageId`、`pageRevisionId`、`dataSourceIds`、`startedAt`、`durationMs`、`status`、`rowCount`、`totalCount`、`errorCode`），**严禁写入任何业务数据行、字段值、筛选值、Secret 或上游响应正文**。
+- 开发期明细通道（`DqeDevDetail`）仅在引擎保留类型接口，三重环境闸门与生效项脱敏全部留在 Platform 服务端，不随引擎包发布，不得进入正式渲染通道（由 `apps/playground/tests/query-diagnostics-isolation.test.ts` 与 `packages/engine/data-gateway/tests/diagnostics.test.ts` 守门）。
 
-- 页面文档或页面加载函数；
-- 查询页面所需的数据网关；
-- 筛选初值；
-- 导航和事件回调。
+---
 
-仅内联页面不要求数据网关。
+## 6. 集成应用接入形态
 
-### Platform
+| 接入形态 | 入口 | 供给内容 |
+|---|---|---|
+| **Embed（第三方集成应用）** | `@metriccanvas/embed`（ES / global） | 页面文档或加载函数、数据网关、可选初始筛选/展示上下文/区域地图适配器、导航与事件回调；Shadow DOM 隔离样式 |
+| **Platform（第一方应用）** | `apps/platform` | 页面目录、修订保存/发布 API、页面搭建工作台（叠加 `@metriccanvas/metric-canvas` 搭建画布）、问数与对话适配 |
+| **页面试验场（开发工具）** | `apps/playground` | 本地 `pages/` 静态场景目录、实时校验与 DQE Sim 代理，不持久化资产 |
 
-Platform 提供：
+---
 
-- 页面搭建；
-- 页面修订 API；
-- 精确修订预览；
-- 页面和模板管理；
-- 发布确认。
+## 7. 运行时不变式
 
-## 18. 运行时不变式
-
-1. 页面文档在校验通过后进入渲染。
-2. 页面字段契约是组件数据的唯一字段依据。
-3. 静态数据源不访问数据网关。
-4. 查询数据源只执行页面内声明的 DQE 查询。
-5. 筛选值只进入显式绑定目标。
-6. DQE 字段只通过 `queryField` 映射为页面字段。
-7. 远程查询只通过数据网关执行。
-8. 数据快照状态由统一运行时管理。
-9. 组件只消费数据槽和 props。
-10. 页面访问不执行页面创作行为。
+1. 页面文档必须通过 `@metriccanvas/page` 校验与一次性规范化后才进入渲染与编排。
+2. 结果字段契约是组件数据访问的唯一字段依据，外部字段必须经 `queryField` 映射。
+3. 静态数据源（`inline`）永不访问数据网关，不进入远程查询缓存。
+4. 查询数据源只执行页面声明的受控查询定义，筛选值只进入显式 `filterBindings` 目标。
+5. 远程取数与候选加载只通过数据网关端口执行，纯渲染组件永不直接取数或读取筛选总线。
+6. 组件之间不直接通信，所有联动经唯一 `FilterState` 与编排器流转。
+7. 过期请求与已卸载会话主动取消，迟到回执不覆盖最新代次状态。
+8. 生产查询诊断与错误对象严格脱值，零业务数据泄露。
+9. 纯渲染子组件统一声明 `<svelte:options css="injected" />`，保证 Embed Shadow DOM 完整隔离。
+10. 渲染期永不执行创作期能力（数据能力发现、NL2DQE 或自动改写页面文档）。

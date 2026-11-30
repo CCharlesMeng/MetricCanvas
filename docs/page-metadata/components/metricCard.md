@@ -26,7 +26,7 @@
 
 变化项的 `colorRule`、`tone` 和默认正负规则对数值、单位和趋势箭头着色，标签沿用卡片的中性文字颜色。例如「环比 +3%」可将 `+3%` 显示为红色，「环比」仍为灰色。
 
-完整场景见 [指标卡变化项显隐](../examples/metric-card-change-visibility.json)，Playground 入口为 `/pages/metric-card-change-visibility`。
+完整场景见 [指标卡变化项显隐](../../../contracts/metriccanvas/page/reference/examples/metric-card-change-visibility.json)，Playground 入口为 `/pages/metric-card-change-visibility`。
 
 <a id="metric-definition-tip"></a>
 
@@ -75,7 +75,7 @@
 
 气泡宽度随内容收缩，外宽和外高各最多 400 CSS px，含内边距。窄视口给左右各留 8 CSS px，高度还受问号上方或下方可用空间限制。长文本换行，超出高度时可在气泡内滚动。尺寸由运行时统一控制。
 
-从 `/pages/metric-card-definition-tip` 可观察短内容收缩和长定义滚动。[完整合成页面](../examples/metric-card-definition-tip.json)。
+从 `/pages/metric-card-definition-tip` 可观察短内容收缩和长定义滚动。[完整合成页面](../../../contracts/metriccanvas/page/reference/examples/metric-card-definition-tip.json)。
 
 **加载状态。**
 
@@ -97,7 +97,7 @@
 }
 ```
 
-配置示例见 [指标卡主值着色](../examples/metric-card-value-color.json)，Playground 入口为 `/pages/metric-card-value-color`。
+配置示例见 [指标卡主值着色](../../../contracts/metriccanvas/page/reference/examples/metric-card-value-color.json)，Playground 入口为 `/pages/metric-card-value-color`。
 
 ## 主指标与多行次级指标 6.65
 
@@ -117,7 +117,7 @@
 
 验收入口：`/pages/metric-card-primary-detail`，完整页面为 `pages/capabilities/layout/metric-card-primary-detail.json`；仅内联合成数据，覆盖0/1/3/6行等高、长名称、零、缺失值与显式链接。该场景不证明真实DQE/Relay接入。
 
-Dashboard 白底内容容器（Tab、`container: "card"` / `"panel"` 分区）中的指标卡自动使用 1px、黑色10%透明度的实线边框和16px圆角，与连接指标卡同样保留独立卡面；无需新增页面字段。灰底画布保持既有呈现，Report保留原有边框。普通卡的外框包住完整内容，紧凑型卡的每个指标面板分别带框；组合卡只绘制外层边框，内部指标不重复套框。可观察场景：[`tab-mixed-content`](../examples/tab-mixed-content.json)。
+Dashboard 白底内容容器（Tab、`container: "card"` / `"panel"` 分区）中的指标卡自动使用 1px、黑色10%透明度的实线边框和16px圆角，与连接指标卡同样保留独立卡面；无需新增页面字段。灰底画布保持既有呈现，Report保留原有边框。普通卡的外框包住完整内容，紧凑型卡的每个指标面板分别带框；组合卡只绘制外层边框，内部指标不重复套框。可观察场景：[`tab-mixed-content`](../../../contracts/metriccanvas/page/reference/examples/tab-mixed-content.json)。
 <a id="metric-card-before"></a>
 
 ## 前置连接文字 6.34

@@ -1,6 +1,6 @@
 # 全仓源码架构、活文档与全生命周期治理计划（Wave 1–5）
 
-状态：Wave 1 已合入 `origin/main`（PR #221，`3a3f4720596566ecc49c1425555991791cba2089`）；Wave 2 本仓实施已完成待交付；Wave 3–5 待分批推进。
+状态：Wave 1 已合入 `origin/main`（PR #221，`3a3f4720596566ecc49c1425555991791cba2089`）；Wave 2 已合入 `origin/main`（PR #222，`95171a3cc7d5bc6141b169caddc489edf6501a0e`）；`test:embed` 14 项基线失败修复已合入 `origin/main`（PR #223，`c58379088f8ff4b063f3b58382a711d15e71588c`，347/347 全绿）；Wave 3 本仓实施已完成待交付；Wave 4–5 待分批推进。
 
 ## 已确认边界与原则
 
@@ -15,7 +15,7 @@
 | 波次 | 主题 | 状态 | 核心交付项 |
 |---|---|---|---|
 | **Wave 1** | 护栏先行：根路径收口 + 门禁升级 + 六阶段治理 | **已合入 #221** | 根路径清理与白名单；`hygiene:check` 增加 `src/` 过程件禁令；`architecture:check` 扩展覆盖 `apps/platform`、`apps/playground`、`metric-canvas`、`application-runtime`；`complexity:check` 取消 600 行硬阻断改为弹性提醒；`docs:check` 升级 5 合 1 活文档门禁；清理腐烂基线、原型与 `playground` 2 处深路径绕过；重组 `AGENTS.md` 与 `docs/agents/README.md` |
-| **Wave 2** | 引擎与组件目录整合（`widgets` + `runtime-ui` + `runtime`） | **待交付评审** | `widgets/components/table/` 按 5 子域分桶并合并 5 个微碎文件；`widgets/shared/` 按 4 子域分桶并合并微碎 context 文件；`runtime-ui/src/` 收拢 `report-export/` 与 `region-map/`；顺手清零所涉 7 文件 8 函数复杂度债；补齐并刷新引擎侧 7 份贴身模块 `README.md` |
-| **Wave 3** | 新人导读与文档大扫除 | 待启动 | 新增 `docs/onboarding.md`（新人端到端代码导读 + 本地调试与排障手册）；重写 `docs/runtime-architecture.md` 对齐真实结构；新建 `docs/plan/external-integration-tracker.md` 并将 30+ 份本仓已完成巨型计划归档；修复 `docs/page-metadata/` 35+ 处源文档相对链接（改由构建脚本投影时改写） |
+| **Wave 2** | 引擎与组件目录整合（`widgets` + `runtime-ui` + `runtime`） | **已合入 #222**（另附 #223 修复 `test:embed` 14 项既有失败至 347/347 全绿） | `widgets/components/table/` 按 5 子域分桶并合并 5 个微碎文件；`widgets/shared/` 按 4 子域分桶并合并微碎 context 文件；`runtime-ui/src/` 收拢 `report-export/` 与 `region-map/`；顺手清零所涉 7 文件 8 函数复杂度债；补齐并刷新引擎侧 7 份贴身模块 `README.md` |
+| **Wave 3** | 新人导读与文档大扫除 | **待交付评审** | 新增 `docs/onboarding.md`（新人端到端代码导读 + 本地调试与排障手册）；重写 `docs/runtime-architecture.md` 对齐真实结构；新建 `docs/plan/external-integration-tracker.md` 并将 36 项本仓已完成历史计划（109 文件）归档至 `docs/archive/plan-cleanup-2026-11-30/`；修复 `docs/page-metadata/` 34 处源文档相对链接（改由 `tools/scripts/page-reference.ts` 投影时改写，并移除 `check-docs-links.mjs` 临时豁免） |
 | **Wave 4** | 数据内核与工具链整合（`page` + `data-execution` + `tools`） | 待启动 | 建议拆 `4A`（`packages/page/src/` 136 裸文件按 8 子域收拢 + `data-execution/src/` 50 裸文件按 4 子域收拢 + `source-program/README.md`）与 `4B`（`tools/scripts/` 94 文件分桶、拆分 1,527 行 `export-authoring-contracts.ts`、拆解 `runtime`/`data-execution` 4 个 `selfCC ≥ 30` 黑盒函数） |
 | **Wave 5** | 应用层整顿（`apps/platform` + `apps/playground`） | 待启动 | `apps/platform` 按职责拆分 `PageAuthoringWorkbench.svelte` 多职责部分并统一 `views/` 命名；`apps/playground/tests/` 170 文件按领域分目录并冻结 `*-browser.mjs` 数量只降不升；收敛一次性 review 路由 |

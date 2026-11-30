@@ -84,6 +84,6 @@ node --test tools/scripts/measure-ts-complexity.test.mjs
 
 ## 当前存量依据
 
-[2026-10-22 全清单核对](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/code-complexity/2026-10-22-audit.md) 记录了清单漂移、自身分支与闭包累计的区别；[分批优化计划](../plan/2026-10-22-code-complexity.md) 记录了拆分候选及行为验收。两者是时间点证据，后续编码以当前源码重新测量。
+[2026-10-22 全清单核对](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/code-complexity/2026-10-22-audit.md) 记录了清单漂移、自身分支与闭包累计的区别；[分批优化计划](../archive/plan-cleanup-2026-11-30/2026-10-22-code-complexity.md) 记录了拆分候选及行为验收。两者是时间点证据，后续编码以当前源码重新测量。
 
 当前原清单的逐项关闭状态以 [原始259条续修对照](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/code-complexity/2026-10-22-original-list-follow-up.md) 为最新时间点证据；首轮的“剩余17”仅是局部范围计数。

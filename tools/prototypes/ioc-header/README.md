@@ -1,6 +1,6 @@
 # IOC 公共页头：可交互原型
 
-当前阶段：**第一阶段原型已补齐，供用户体验和反馈。** 第二阶段正式组件 API 审查、第三阶段生产编码尚未开始。功能范围仍以 [88项主计划](../../../docs/plan/2026-10-16-ioc-header-feature-plan.md) 为唯一真源，执行顺序见 [交接](../../../docs/plan/2026-10-19-ioc-header-handoff.md)。
+当前阶段：**第一阶段原型已补齐，供用户体验和反馈。** 第二阶段正式组件 API 审查、第三阶段生产编码尚未开始。功能范围仍以 [88项主计划](../../../docs/archive/plan-cleanup-2026-11-30/2026-10-16-ioc-header-feature-plan.md) 为唯一真源，执行顺序见 [交接](../../../docs/archive/plan-cleanup-2026-11-30/2026-10-19-ioc-header-handoff.md)。
 
 ## 启动与入口
 

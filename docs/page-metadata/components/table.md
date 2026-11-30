@@ -471,13 +471,13 @@ Table 通过单个 `data.main` 消费分页合并源 `pagedUnion`；列继续绑
 
 ## 期间模式列显隐（6.67）
 
-6.67 起可在字段列或分组列的 `visibleWhen` 读取期间筛选模式，例如 `{filter:"statistics-period",part:"mode",op:"in",values:["year","quarter"]}`。显示由已应用 selection.mode 决定，与查询 periodPolicy 独立。既有列投影同步表头、搜索、用户排序/筛选清理与 XLSX/PDF/PNG 导出；隐藏不停止共享查询。示例：[期间模式与查询策略](../examples/period-query-columns-demo.json)。
+6.67 起可在字段列或分组列的 `visibleWhen` 读取期间筛选模式，例如 `{filter:"statistics-period",part:"mode",op:"in",values:["year","quarter"]}`。显示由已应用 selection.mode 决定，与查询 periodPolicy 独立。既有列投影同步表头、搜索、用户排序/筛选清理与 XLSX/PDF/PNG 导出；隐藏不停止共享查询。示例：[期间模式与查询策略](../../../contracts/metriccanvas/page/reference/examples/period-query-columns-demo.json)。
 
 <a id="hierarchy-selection"></a>
 
 ## 层级筛选联动（6.70）
 
-完整 Dashboard 声明见 [table-hierarchy-selection](../examples/table-hierarchy-selection.json)，产品页面为 `pages/capabilities/table/table-hierarchy-selection.json`，入口 `/pages/table-hierarchy-selection`，使用显式标记的合成 DQE Sim。该页的父表数字 `row-id` 与字符串 `region-id` 不同，代表处响应没有 parent；父级归属由独立普通查询提供。
+完整 Dashboard 声明见 [table-hierarchy-selection](../../../contracts/metriccanvas/page/reference/examples/table-hierarchy-selection.json)，产品页面为 `pages/capabilities/table/table-hierarchy-selection.json`，入口 `/pages/table-hierarchy-selection`，使用显式标记的合成 DQE Sim。该页的父表数字 `row-id` 与字符串 `region-id` 不同，代表处响应没有 parent；父级归属由独立普通查询提供。
 
 | 声明 | 基数、引用与省略语义 |
 |---|---|
@@ -613,4 +613,4 @@ sign 模式的零、负零及缺失不显示箭头；fixed 模式与固定颜色
 
 正文分区的顶层表格可声明 `"expand": true`。在并排布局中，表格右上角提供放大按钮。展开时表格占满分区整行，同一视觉行的其他组件收起。再次点击恢复原布局，表格保留当前排序、筛选和分页。并排表格的横向滚动到达边界时停在表格内。当前分区隐藏或表格移除时结束展开；已经全宽的表格和静态导出沿用默认布局。省略或设为 `false` 时沿用默认呈现。
 
-配置示例见 [table-expand](../examples/table-expand.json)，Playground 入口 `/pages/table-expand`。
+配置示例见 [table-expand](../../../contracts/metriccanvas/page/reference/examples/table-expand.json)，Playground 入口 `/pages/table-expand`。

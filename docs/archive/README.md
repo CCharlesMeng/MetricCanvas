@@ -52,6 +52,12 @@
 |---|---|---|---|
 | [`architecture-governance-2026-11/`](./architecture-governance-2026-11/README.md) | 2026-11-29 | 「架构治理、AI-Native 升级与技术债清理」Wave 0 ~ Wave 4 全部合入 `main`（PR #199 ~ #216），完成阶段 4 量化复测并将维护期六条不变量固化至根目录 `ARCHITECTURE.md` | 1 |
 
+## 2026-11-30整理批次（Wave 3）
+
+| 批次 | 整理日期 | 结论及未完成事项去向 | 移动件数 |
+|---|---|---|---|
+| [`plan-cleanup-2026-11-30/`](./plan-cleanup-2026-11-30/README.md) | 2026-11-30 | Wave 3 整理：归档 36 项本仓已实现/已退出历史计划与交接，并将全部真实外部联调项统一转入 [`docs/plan/external-integration-tracker.md`](../plan/external-integration-tracker.md) | 109 |
+
 ## 什么时候往这里加东西
 
 一个批次收口时做三件事，缺一件就不算收口：
