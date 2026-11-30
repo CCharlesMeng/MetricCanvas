@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createPageAssetsClient } from '../src/lib/page-assets-client';
+import { createPageAssetsClient } from '../src/lib/page-assets/java-adapter';
 import { createAuthoringCoordinator, confirmedPageAssetCapabilities } from '../src/lib/workbench/authoring-coordinator';
 import { installRuntimeConfig } from '../src/lib/runtime-config';
 

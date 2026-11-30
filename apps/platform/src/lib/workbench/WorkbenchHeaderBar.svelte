@@ -1,0 +1,246 @@
+<script lang="ts">
+  import { Input, Select } from '@metriccanvas/ui';
+  import PrimaryAction from '../PrimaryAction.svelte';
+  import ReadingHeader from '../ReadingHeader.svelte';
+  import ToolAction from '../ToolAction.svelte';
+  import type { AuthoringSnapshot, DraftRef } from './authoring-coordinator';
+  import type { CanvasAuthoringDraft } from './document-edit';
+  import type { WorkbenchPageViewModel } from './transient-page';
+  import { readMetaTitle } from './workbench-session';
+
+  let {
+    previewOpen,
+    previewRef,
+    savedPreviewTitle,
+    savedPreviewNumber,
+    savedPreviewStatus,
+    displayTitle,
+    authoring,
+    currentDraft,
+    hasCurrentDocument,
+    pageModel,
+    titleIsBound,
+    replaceBoundTitle,
+    savePending,
+    saveBlocked,
+    loading,
+    baseRevisionId,
+    settingsOpen,
+    metadataEntryEl = $bindable(null),
+    onExitPreview,
+    onChangePreviewSource,
+    onNavigateBack,
+    onSavePageTitle,
+    onReplaceBoundTitle,
+    onTogglePreview,
+    onUndo,
+    onOpenMetadata,
+    onOpenSettings,
+    onSaveRevision,
+  }: {
+    previewOpen: boolean;
+    previewRef: DraftRef | null;
+    savedPreviewTitle: string;
+    savedPreviewNumber: number | undefined;
+    savedPreviewStatus: '草稿' | '已发布' | '状态待核实' | undefined;
+    displayTitle: string;
+    authoring: AuthoringSnapshot;
+    currentDraft: CanvasAuthoringDraft | null;
+    hasCurrentDocument: boolean;
+    pageModel: WorkbenchPageViewModel | null;
+    titleIsBound: boolean;
+    replaceBoundTitle: boolean;
+    savePending: boolean;
+    saveBlocked: boolean;
+    loading: boolean;
+    baseRevisionId: string | null;
+    settingsOpen: boolean;
+    metadataEntryEl?: HTMLButtonElement | null;
+    onExitPreview: () => void;
+    onChangePreviewSource: (value: string) => void;
+    onNavigateBack: () => void;
+    onSavePageTitle: (value: string) => void;
+    onReplaceBoundTitle: () => void;
+    onTogglePreview: () => void;
+    onUndo: () => void;
+    onOpenMetadata: () => void;
+    onOpenSettings: () => void;
+    onSaveRevision: () => void;
+  } = $props();
+</script>
+
+{#if previewOpen}
+  <div class="reading-toolbar">
+    <ReadingHeader
+      title={previewRef ? savedPreviewTitle || previewRef.pageId : displayTitle}
+      revision={previewRef ? savedPreviewNumber : undefined}
+      status={previewRef ? savedPreviewStatus : undefined}
+      source={previewRef ? '已保存内容' : '工作副本'}
+      backLabel="继续编辑"
+      onback={onExitPreview}
+    >
+      {#if authoring.ref}
+        <Select
+          label="预览内容"
+          value={previewRef ? 'saved' : 'working'}
+          options={[
+            { value: 'working', label: '工作副本' },
+            { value: 'saved', label: '已保存内容' },
+          ]}
+          onchange={onChangePreviewSource}
+        />
+      {/if}
+    </ReadingHeader>
+  </div>
+{:else}
+  <div class="docbar" data-testid="workbench-contextbar" data-contract-critical>
+    <div class="l">
+      <ToolAction icon="back" iconOnly ariaLabel="返回页面管理" onclick={onNavigateBack} />
+      {#if currentDraft && !previewOpen}
+        <div class="page-title-editor">
+          <Input
+            label="页面标题"
+            value={readMetaTitle(currentDraft)}
+            placeholder={displayTitle}
+            disabled={savePending || loading || (titleIsBound && !replaceBoundTitle)}
+            oncommit={onSavePageTitle}
+          />
+          {#if titleIsBound && !replaceBoundTitle}
+            <ToolAction onclick={onReplaceBoundTitle}>改为固定标题</ToolAction>
+          {/if}
+        </div>
+      {:else}
+        <strong class="canvas-title">{displayTitle}</strong>
+      {/if}
+      {#if pageModel && !previewOpen}
+        <span class="badge" class:transient={pageModel.transient}>
+          {pageModel.transient ? '临时页面态' : authoring.dirty ? '未保存工作副本' : '已保存页面修订'}
+        </span>
+        {#if pageModel.adHocFormulas.length > 0}
+          <!-- 临时指标与已定义指标视觉可区分(ADR-0036、#67):文档含现场
+               生成的 formula 口径时,结果区常驻警示徽标。 -->
+          <span class="badge adhoc" title={pageModel.adHocFormulas.join(';')}>
+            临时指标 ×{pageModel.adHocFormulas.length}
+          </span>
+        {/if}
+      {:else if !pageModel}
+        <span class="badge idle">尚无页面文档</span>
+      {/if}
+    </div>
+    <div class="r" data-testid="document-actions">
+      <ToolAction
+        icon="eye"
+        disabled={!hasCurrentDocument}
+        ariaLabel={previewOpen ? '继续编辑' : '预览当前页面'}
+        onclick={onTogglePreview}
+      >
+        {previewOpen ? '继续编辑' : '预览'}
+      </ToolAction>
+      {#if !previewOpen}
+        <ToolAction
+          icon="undo"
+          iconOnly
+          ariaLabel="撤销上一步"
+          disabled={!authoring.sync?.canUndo || loading || savePending}
+          onclick={onUndo}
+        />
+        <ToolAction
+          icon="code"
+          iconOnly
+          bind:element={metadataEntryEl}
+          testId="metadata-json-entry"
+          ariaLabel="查看元数据"
+          disabled={!hasCurrentDocument}
+          onclick={onOpenMetadata}
+        />
+        <ToolAction icon="settings" expanded={settingsOpen} onclick={onOpenSettings}>页面管理</ToolAction>
+        {#if pageModel}
+          <PrimaryAction
+            disabled={saveBlocked || !authoring.dirty || authoring.sync?.phase === 'saving'}
+            onclick={onSaveRevision}
+          >
+            {(authoring.sync ? authoring.sync.phase === 'saving' : savePending)
+              ? '保存中…'
+              : authoring.sync
+                ? '保存草稿'
+                : baseRevisionId
+                  ? '保存新修订'
+                  : '保存首个修订'}
+          </PrimaryAction>
+        {/if}
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .reading-toolbar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .docbar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: var(--contextbar-h);
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 8px;
+    min-width: 0;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .docbar .l,
+  .docbar .r {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .docbar .r {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    margin-left: auto;
+    gap: 8px;
+  }
+  .docbar .l {
+    flex: 1 1 260px;
+    flex-wrap: wrap;
+  }
+  .page-title-editor {
+    min-width: 120px;
+    max-width: 320px;
+    flex: 1;
+  }
+  .canvas-title {
+    flex: none;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .badge {
+    padding: 2px 7px;
+    color: #3730a3;
+    background: #eef2ff;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .badge.transient,
+  .badge.adhoc {
+    color: #92400e;
+    background: #fef3c7;
+  }
+  .badge.adhoc {
+    border: 1px solid #fde68a;
+  }
+  .badge.idle {
+    color: #71717a;
+    background: #f4f4f5;
+  }
+</style>

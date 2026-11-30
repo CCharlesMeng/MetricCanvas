@@ -12,7 +12,7 @@
 
 入口 `/pages/dqe-request-timeout`；[页面 JSON](dqe-request-timeout.json)。无需 URL 参数。启动 `pnpm dev:dqe` 可查看 DQE Sim 审批合成数据；该页面没有内嵌初始行，打开即走普通 DQE 网关。
 
-启动 `pnpm --filter playground dev --host 127.0.0.1 --port 5204`，运行 `DQE_TIMEOUT_BASE_URL=http://127.0.0.1:5204 node apps/playground/tests/dqe-request-timeout-browser.mjs <证据目录>`。脚本读取这份完整页面并在浏览器拦截 DQE HTTP，使用浏览器虚拟时钟模拟慢响应，无需等待三分钟或启动 DQE 服务：超过120秒仍加载，150秒返回后显示审批行；另一次请求等到180秒才报 `DQE_TIMEOUT`，不显示部分行。重新打开后可恢复成功。
+启动 `pnpm --filter playground dev --host 127.0.0.1 --port 5204`，运行 `DQE_TIMEOUT_BASE_URL=http://127.0.0.1:5204 node apps/playground/tests/core/dqe-request-timeout-browser.mjs <证据目录>`。脚本读取这份完整页面并在浏览器拦截 DQE HTTP，使用浏览器虚拟时钟模拟慢响应，无需等待三分钟或启动 DQE 服务：超过120秒仍加载，150秒返回后显示审批行；另一次请求等到180秒才报 `DQE_TIMEOUT`，不显示部分行。重新打开后可恢复成功。
 
 短 `timeoutMs` 被忽略、更长合法配置、维度候选值与180秒边界由网关行为测试覆盖。默认值和下限由运行时统一提供，不新增页面字段；旧 records 短声明同样按180秒执行，见 `/pages/record-join-batch-timeout`，完整读取/导出的更长预算保留。本场景是合成 HTTP 与浏览器计时证据，不证明真实 DQE、网关代理或 Relay 的超时配置。
 

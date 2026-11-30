@@ -445,7 +445,7 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 ## 统一条件显隐（6.35）
 
-使用 `pnpm --filter playground dev --port 5185` 启动；以下页面均为 inline 本地演示，不需要 DQE。自动验收直接消费这三份页面：`node apps/playground/tests/page-visibility-browser.mjs /tmp/visibility-browser`；使用其他端口时设置 `VISIBILITY_BASE_URL`。
+使用 `pnpm --filter playground dev --port 5185` 启动；以下页面均为 inline 本地演示，不需要 DQE。自动验收直接消费这三份页面：`node apps/playground/tests/filters/page-visibility-browser.mjs /tmp/visibility-browser`；使用其他端口时设置 `VISIBILITY_BASE_URL`。
 
 - `/pages/page-visibility-region-linkage`：切换“地区部”，地区部行权规范分区消失；“保留父容器”仍保留标题和空容器；局部文字、Tab 与表格行一起变化。切回全球，内容恢复；Tab 保持仍有效的当前项。URL 可只携带 `?organization.level=department`，刷新仍保留层级。“显示扩展内容／恢复基础内容”由独立按钮写入同一个筛选状态。
 - `/pages/page-visibility-inputs`：Sim 控制在页面文档之外，初始等待时只展示独立内容；允许、拒绝、等待、错误即时改变依赖内容。更新权限修订号时页面继续显示，进行中的导出继续执行。JS/平台接入通过 `displayInputs` 提供已有权限结果和有限具名事实。
@@ -530,7 +530,7 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 - 正常输入仍需 Enter/搜索按钮；只修改输入草稿后点击导出，下载内容沿用上次已提交条件。搜索、排序与翻页彼此协作，其他表的选中项与关键词不变化。
 - 编码 `ABC`、`abc` 在本地与 Sim 中均可命中；`%_` 按字面量匹配；输入 `123` 匹配 `00123`。宽屏及320/390窄屏检查下拉框、输入、清空和导出入口。
 - 非法配置复现：在页面试验场的 JSON 预览中复制本页，修改默认项为 `missing`、重复选项 value，或将任一选项 field 改为 `amount`，应显示校验错误；恢复配置后正常。命令行反例由 table-search-options 契约向量分发。
-- 自动验收：`node apps/playground/tests/table-search-options-browser.mjs`，默认访问5173，可用 `TABLE_SEARCH_BASE_URL` 指向隔离服务。脚本保留页面中的搜索配置，验证静态选项、包含匹配、切换、查询请求体、清空、独立状态、导出与窄屏。
+- 自动验收：`node apps/playground/tests/table/table-search-options-browser.mjs`，默认访问5173，可用 `TABLE_SEARCH_BASE_URL` 指向隔离服务。脚本保留页面中的搜索配置，验证静态选项、包含匹配、切换、查询请求体、清空、独立状态、导出与窄屏。
 - 证据边界：协议、本地与 Sim 通过不等于真实 DQE/Relay/生产验收；真实服务大小写规则、重复同字段条件 AND 及匹配总数仍待核验。
 
 精确搜索的历史验收见[搜索字段切换验收记录](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/table-search-options/acceptance.json)，包含场景映射、测试命令及真实服务未验收边界。

@@ -58,6 +58,12 @@
 |---|---|---|---|
 | [`plan-cleanup-2026-11-30/`](./plan-cleanup-2026-11-30/README.md) | 2026-11-30 | Wave 3 整理：归档 36 项本仓已实现/已退出历史计划与交接，并将全部真实外部联调项统一转入 [`docs/plan/external-integration-tracker.md`](../plan/external-integration-tracker.md) | 109 |
 
+## 2026-12-01收口批次（Wave 5）
+
+| 批次 | 整理日期 | 结论及未完成事项去向 | 移动件数 |
+|---|---|---|---|
+| [`repo-architecture-governance-2026-11-30/`](./repo-architecture-governance-2026-11-30/README.md) | 2026-12-01 | 「全仓源码架构、活文档与全生命周期治理（Wave 1–5）」全部收口（PR #221 ~ #226 + Wave 5），正式守则与自动化门禁均已固化至 `ARCHITECTURE.md`、`AGENTS.md`、`docs/onboarding.md` 与 `tools/` 门禁脚本 | 1 |
+
 ## 什么时候往这里加东西
 
 一个批次收口时做三件事，缺一件就不算收口：

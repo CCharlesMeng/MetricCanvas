@@ -1,12 +1,11 @@
 # 计划总览
 
-更新：2026-11-30。先按下表选择任务；**`docs/plan/` 只保留未完成工作与跨仓联调台账**，已完成记录和被替代的分稿退出执行入口，必要历史依据使用归档路径或固定提交链接。这里的完成状态区分方案、本仓实现、本地验收与真实集成，不按文档日期或旧勾选推断生产完成。编写页面优先使用[现行文档导航](../README.md)，计划中的提案不作为字段契约。
+更新：2026-12-01。先按下表选择任务；**`docs/plan/` 只保留未完成工作与跨仓联调台账**，已完成记录和被替代的分稿退出执行入口，必要历史依据使用归档路径或固定提交链接。这里的完成状态区分方案、本仓实现、本地验收与真实集成，不按文档日期或旧勾选推断生产完成。编写页面优先使用[现行文档导航](../README.md)，计划中的提案不作为字段契约。
 
 ## 当前在研与未开工计划
 
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
-| 全仓源码架构、活文档与全生命周期治理（Wave 1–5） | Wave 1（#221）、Wave 2（#222）及 embed 基线修复（#223）已合入；Wave 3 待交付；Wave 4–5 待推进 | [Wave 1–5 总计划](2026-11-30-repo-architecture-and-governance.md)：护栏与根路径收口 → 引擎/`widgets` 整合 → 新人导读与文档大扫除 → `page`/`data-execution`/`tools` 整合 → `platform`/`playground` 整顿 |
 | 跨仓与外部联调待跟进台账 | 本仓实现与本地验收已完成，真实外部环境待联调/补验 | [外部联调台账](external-integration-tracker.md)：集中跟踪真实 DQE、Relay/MC 采用、CloudIOC/IOC 页头、云宝 AI 总结、内网盘古对话、目标集成门户微前端及 CodeCheck 发布复验 |
 | 报告与报表双包拆分、知识入口重构及示例治理 | Phase 0–3 及 `local-authoring` 接入本仓实现与本地门禁完成；真实 Relay 采用待验 | [主计划](2026-11-30-authoring-profile-split-and-example-governance.md)、[治理目录](../../tools/authoring-governance/README.md)：`report`/`dashboard` 双包裁剪、封闭集合知识树、L1–L4 示例治理、能力覆盖矩阵、三步自然语言路由与表格 Linter/脚手架 |
 | 平台打包与源码调试 | 第一期独立调试包本地完成，第二期真正分块未实施 | [两期计划](2026-10-14-platform-microfrontend-build.md)、[打包与调试](../platform-build.md)：后续测量分块收益，再冻结工具链并实施 |
@@ -24,6 +23,7 @@
 
 | 工作 / 整理批次 | 完成范围 | 查看结论或证据 |
 |---|---|---|
+| 全仓源码架构、活文档与全生命周期治理（Wave 1–5，2026-11-30 ~ 2026-12-01） | Wave 1（#221）~ Wave 5 全部完成：根目录 5 锚点收口、依赖/复杂度/卫生/活文档四大门禁、引擎/`widgets`/`page`/`data-execution`/`tools`/`platform`/`playground` 目录与热点整顿、新人导读与 36 项旧计划归档，以及全仓 `fileSizeAdvisories` 归零与 49 个遗留浏览器 `.mjs` 冻结棘轮 | [Wave 1–5 收口结论](../archive/repo-architecture-governance-2026-11-30/README.md)、[ARCHITECTURE.md](../../ARCHITECTURE.md)、[新人导读](../onboarding.md) |
 | Wave 3 计划目录大扫除（2026-11-30） | 归档 36 项本仓已实现/已合入历史计划与交接（109 文件），涵盖共享取数、多查询分页、表格候选/显隐/容错/行展开/表头筛选、页面显隐与区域联动、IOC 公共页头、Report AI 总结、内网盘古、Relay 四项交付与门户微前端等；全部未验外部联调已转入 [外部联调台账](external-integration-tracker.md) | [2026-11-30 整理结论](../archive/plan-cleanup-2026-11-30/README.md) |
 | 下钻详情页自动返回、IOC Header 组件化与筛选候选来源（2026-11-28） | Schema 6.96 / 6.81 / 6.90 / 6.126 / 6.34、重点国代与 IOC Region、DQE object 查询、Dashboard 期间筛选、Report PNG 导出及 MC 分发防护均已完成本仓实现与本地验收；真实集成/门户/Edge 另验 | [2026-11 整理结论](../archive/plan-cleanup-2026-11/README.md)、[ADR-0048](../adr/0048-navigation-intent-and-host-routing.md)、[ADR-0097](../adr/0097-report-date-filter-and-instance-export-view.md)、[ADR-0111](../adr/0111-metric-card-before-connection-layout.md)、[ADR-0124](../adr/0124-ioc-region-single-tree.md) |
 | 早期创作基础、页面参数与报告日期 UI | 历史收口批次与固定提交证据 | [归档总索引](../archive/README.md)、[现行参数文档](../page-parameters.md) |

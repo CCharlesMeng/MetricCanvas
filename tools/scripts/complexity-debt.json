@@ -866,15 +866,6 @@
       "nestedFunctions": 28
     },
     {
-      "file": "apps/platform/src/lib/PageAuthoringWorkbench.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@130:11>",
-      "line": 130,
-      "selfCC": 14,
-      "subtreeCC": 87,
-      "nestedFunctions": 41
-    },
-    {
       "file": "apps/platform/src/lib/workbench/authoring-coordinator.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createAuthoringCoordinator",

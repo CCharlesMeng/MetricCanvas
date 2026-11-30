@@ -78,7 +78,7 @@ flowchart TB
 | `pnpm verify:fast` | 一次跑通 `lint` + `hygiene:check` + `architecture:check` + `docs:check`（秒级本地必跑基线） | [ci-delivery.md](docs/agents/ci-delivery.md) |
 | `pnpm architecture:check` | 零新增循环依赖、跨层违规与跨层深路径绕过（覆盖 `packages/` 全部层与 `apps/platform`、`apps/playground`）；五个纯逻辑层禁止引入 Svelte/ECharts/导出编码依赖 | [architecture-ratchet.md](docs/agents/architecture-ratchet.md) |
 | `pnpm complexity:check` | TS/JS/Svelte 与 Python 各自平均 `CC < 5`；新增函数 `selfCC ≤ 15`；生产/工具嵌套闭包 `subtreeCC ≤ 45`；存量台账只降不升（文件行数改为非阻断审计提醒，Svelte 剔除 `<style>` 统计） | [code-complexity.md](docs/agents/code-complexity.md) |
-| `pnpm hygiene:check` | 全部跟踪文件（加 `--staged` 查暂存区 blob）单文件 `≤ 1,000,000` 字节；`docs/evidence/` 仅留 `README.md`；强制根路径白名单与 `src/` 过程件禁令 | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
+| `pnpm hygiene:check` | 全部跟踪文件（加 `--staged` 查暂存区 blob）单文件 `≤ 1,000,000` 字节；`docs/evidence/` 仅留 `README.md`；强制根路径白名单、`src/` 过程件禁令与 `apps/playground/tests/` 遗留 `*-browser.mjs` 只降不升棘轮 | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
 | `pnpm docs:check` | 5 合 1 活文档检查：禁用旧称、协议版本号漂移、相对链接存活、源码路径存活（含包内 `README.md`）、`pnpm` 命令一致性 | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
 | `pnpm authoring:materialize` | 一键幂等物化 4 份已从 Git 解绑的生成镜像（`contract-snapshot/`、`mc-content/`、`page-builder/references/page-metadata/`、`contracts/metriccanvas/page/{reference,conformance}/`），并以轻量指纹锁 `contracts/authoring-mirrors.lock.json` 校验零漂移 | [local-authoring-skill-maintenance.md](docs/agents/local-authoring-skill-maintenance.md) |
 | `pnpm lint` | Biome 静态代码检查（配合 `pnpm format:check` 核对变更格式） | `biome.json` |

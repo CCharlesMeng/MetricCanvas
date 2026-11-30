@@ -134,7 +134,7 @@ unknown 页面文档 + 初始 URL + 可选 bootstrap
 ### 5.2 脱值查询诊断（Zero-PII 红线）
 
 - 生产态每次生效查询执行记录一条封闭结构的 `DqeDiagnosticRecord`（`executionId`、`batchId`、`requestId`、`pageId`、`pageRevisionId`、`dataSourceIds`、`startedAt`、`durationMs`、`status`、`rowCount`、`totalCount`、`errorCode`），**严禁写入任何业务数据行、字段值、筛选值、Secret 或上游响应正文**。
-- 开发期明细通道（`DqeDevDetail`）仅在引擎保留类型接口，三重环境闸门与生效项脱敏全部留在 Platform 服务端，不随引擎包发布，不得进入正式渲染通道（由 `apps/playground/tests/query-diagnostics-isolation.test.ts` 与 `packages/engine/data-gateway/tests/diagnostics.test.ts` 守门）。
+- 开发期明细通道（`DqeDevDetail`）仅在引擎保留类型接口，三重环境闸门与生效项脱敏全部留在 Platform 服务端，不随引擎包发布，不得进入正式渲染通道（由 `apps/playground/tests/core/query-diagnostics-isolation.test.ts` 与 `packages/engine/data-gateway/tests/diagnostics.test.ts` 守门）。
 
 ---
 
