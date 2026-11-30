@@ -23,7 +23,7 @@
 
 | 工作 / 整理批次 | 完成范围 | 查看结论或证据 |
 |---|---|---|
-| 全仓源码架构、活文档与全生命周期治理（Wave 1–5，2026-11-30 ~ 2026-12-01） | Wave 1（#221）~ Wave 5 全部完成：根目录 5 锚点收口、依赖/复杂度/卫生/活文档四大门禁、引擎/`widgets`/`page`/`data-execution`/`tools`/`platform`/`playground` 目录与热点整顿、新人导读与 36 项旧计划归档，以及全仓 `fileSizeAdvisories` 归零与 49 个遗留浏览器 `.mjs` 冻结棘轮 | [Wave 1–5 收口结论](../archive/repo-architecture-governance-2026-11-30/README.md)、[ARCHITECTURE.md](../../ARCHITECTURE.md)、[新人导读](../onboarding.md) |
+| 全仓源码架构、活文档与全生命周期治理（Wave 1–5，2026-11-30 ~ 2026-12-01） | Wave 1（#221）~ Wave 5（#227）全部完成：根目录 5 锚点收口、依赖/复杂度/卫生/活文档四大门禁、引擎/`widgets`/`page`/`data-execution`/`tools`/`platform`/`playground` 目录与热点整顿、新人导读与 36 项旧计划归档，以及全仓 `fileSizeAdvisories` 归零与 49 个遗留浏览器 `.mjs` 冻结棘轮 | [Wave 1–5 收口结论](../archive/repo-architecture-governance-2026-11-30/README.md)、[ARCHITECTURE.md](../../ARCHITECTURE.md)、[新人导读](../onboarding.md) |
 | Wave 3 计划目录大扫除（2026-11-30） | 归档 36 项本仓已实现/已合入历史计划与交接（109 文件），涵盖共享取数、多查询分页、表格候选/显隐/容错/行展开/表头筛选、页面显隐与区域联动、IOC 公共页头、Report AI 总结、内网盘古、Relay 四项交付与门户微前端等；全部未验外部联调已转入 [外部联调台账](external-integration-tracker.md) | [2026-11-30 整理结论](../archive/plan-cleanup-2026-11-30/README.md) |
 | 下钻详情页自动返回、IOC Header 组件化与筛选候选来源（2026-11-28） | Schema 6.96 / 6.81 / 6.90 / 6.126 / 6.34、重点国代与 IOC Region、DQE object 查询、Dashboard 期间筛选、Report PNG 导出及 MC 分发防护均已完成本仓实现与本地验收；真实集成/门户/Edge 另验 | [2026-11 整理结论](../archive/plan-cleanup-2026-11/README.md)、[ADR-0048](../adr/0048-navigation-intent-and-host-routing.md)、[ADR-0097](../adr/0097-report-date-filter-and-instance-export-view.md)、[ADR-0111](../adr/0111-metric-card-before-connection-layout.md)、[ADR-0124](../adr/0124-ioc-region-single-tree.md) |
 | 早期创作基础、页面参数与报告日期 UI | 历史收口批次与固定提交证据 | [归档总索引](../archive/README.md)、[现行参数文档](../page-parameters.md) |
