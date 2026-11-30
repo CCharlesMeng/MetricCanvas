@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildExampleGuides, exampleGuideText } from '../tools/scripts/local-authoring-example-guides';
-import { buildExampleIndex, findExamples, showExample } from '../tools/scripts/local-authoring-example-query';
-import { findGuides, showGuide } from '../tools/scripts/local-authoring-guide-query';
-import { FIND_BYTES, SHOW_BYTES, jsonBytes, queryPage } from '../tools/scripts/local-authoring-query-budget';
-import type { KnowledgeQuery, QueryKnowledge, QueryResult } from '../tools/scripts/local-authoring-query-types';
+import { buildExampleGuides, exampleGuideText } from '../tools/scripts/local-authoring/local-authoring-example-guides';
+import { buildExampleIndex, findExamples, showExample } from '../tools/scripts/local-authoring/local-authoring-example-query';
+import { findGuides, showGuide } from '../tools/scripts/local-authoring/local-authoring-guide-query';
+import { FIND_BYTES, SHOW_BYTES, jsonBytes, queryPage } from '../tools/scripts/local-authoring/local-authoring-query-budget';
+import type { KnowledgeQuery, QueryKnowledge, QueryResult } from '../tools/scripts/local-authoring/local-authoring-query-types';
 
 function fixture(repeats = 1) {
   const content = JSON.stringify({schemaVersion: '6.107', id: 'sample', layout: 'dashboard', meta: {title: '示例'},

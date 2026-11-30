@@ -2,8 +2,8 @@ import {afterAll, describe, expect, it, vi} from 'vitest';
 import {cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {getLocalBuildCacheStats, withLocalBuildCache} from '../tools/scripts/local-authoring-build-cache';
-import {localValidatorOutputs, referenceProjection} from '../tools/scripts/local-authoring-projection';
+import {getLocalBuildCacheStats, withLocalBuildCache} from '../tools/scripts/local-authoring/local-authoring-build-cache';
+import {localValidatorOutputs, referenceProjection} from '../tools/scripts/local-authoring/local-authoring-projection';
 import {validate} from '../packages/page/src/validate';
 import {requiredMinorVersion, versionPolicy} from '../packages/page/src/version';
 
@@ -12,9 +12,9 @@ afterAll(() => rm(temporary, {recursive: true, force: true}));
 
 async function fixture(name: string): Promise<string> {
   const root = path.join(temporary, name);
-  await mkdir(path.join(root, 'tools/scripts'), {recursive: true});
+  await mkdir(path.join(root, 'tools/scripts/local-authoring'), {recursive: true});
   for (const file of ['local-authoring-projection.ts', 'local-authoring-build-cache.ts']) {
-    await cp(path.join(process.cwd(), 'tools/scripts', file), path.join(root, 'tools/scripts', file));
+    await cp(path.join(process.cwd(), 'tools/scripts/local-authoring', file), path.join(root, 'tools/scripts/local-authoring', file));
   }
   await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
   await writeFile(path.join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');

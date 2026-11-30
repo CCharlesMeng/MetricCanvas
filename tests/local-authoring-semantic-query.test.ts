@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { findSemantic, showSemantic } from '../tools/scripts/local-authoring-semantic-query';
-import { queryKnowledge } from '../tools/scripts/local-authoring-query';
-import type { KnowledgeExample, KnowledgeQuery, QueryKnowledge } from '../tools/scripts/local-authoring-query-types';
+import { findSemantic, showSemantic } from '../tools/scripts/local-authoring/local-authoring-semantic-query';
+import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
+import type { KnowledgeExample, KnowledgeQuery, QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
 
 const timeFile = 'references/page-metadata/examples/time.json';
 function example(id: string, file: string): KnowledgeExample {

@@ -8,7 +8,7 @@
  *
  * 结构错误由 ajv 产出，这里也登记少量结构反例，用来钉住 Java 侧对 ajv 文案与顺序的复现。
  */
-import { barAverageInvariant } from './bar-average-conformance';
+import { barAverageInvariant } from './conformance-vectors/bar-average-conformance';
 import { cardAndContainerInvariants } from './conformance-vectors/cards-and-containers.ts';
 import { chartAndMapInvariants } from './conformance-vectors/charts-and-maps.ts';
 import { filterAndHeaderInvariants } from './conformance-vectors/filters-and-headers.ts';
@@ -18,7 +18,7 @@ import { rowAndComputeInvariants } from './conformance-vectors/rows-and-compute.
 import type { ConformanceCase, InvariantDefinition } from './conformance-vectors/shared.ts';
 import { structureAndActionInvariants } from './conformance-vectors/structure-and-actions.ts';
 import { tableAndPaginationInvariants } from './conformance-vectors/tables-and-pagination.ts';
-import { periodAggregationInvariant } from './period-aggregation-conformance';
+import { periodAggregationInvariant } from './conformance-vectors/period-aggregation-conformance';
 import { columnInvariants } from './table/column-conformance';
 
 export type { ConformanceCase, InvariantDefinition };

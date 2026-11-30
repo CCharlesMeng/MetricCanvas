@@ -3,11 +3,11 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { scanPageData, markdownBlocks, findBlocks, draftAnalysis, checkAnalysis, hashBytes } from '../tools/scripts/local-authoring-data-analysis';
-import { scopePageData } from '../tools/scripts/local-authoring-data-scope';
-import { knowledgeSelection, topicClosure, validateSemanticHeadings } from '../tools/scripts/local-authoring-knowledge';
-import { decodeKnowledge, encodeKnowledge } from '../tools/scripts/local-authoring-knowledge-core';
-import { queryKnowledge } from '../tools/scripts/local-authoring-query';
+import { scanPageData, markdownBlocks, findBlocks, draftAnalysis, checkAnalysis, hashBytes } from '../tools/scripts/local-authoring/local-authoring-data-analysis';
+import { scopePageData } from '../tools/scripts/local-authoring/local-authoring-data-scope';
+import { knowledgeSelection, topicClosure, validateSemanticHeadings } from '../tools/scripts/local-authoring/local-authoring-knowledge';
+import { decodeKnowledge, encodeKnowledge } from '../tools/scripts/local-authoring/local-authoring-knowledge-core';
+import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
 
 const source='metriccanvas-authoring/skill/metriccanvas-local-authoring';
 const model=decodeKnowledge(readFileSync(`${source}/references/authoring-knowledge/model.json`,'utf8'));

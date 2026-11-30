@@ -18,6 +18,8 @@ export function detailViewInput(page: Page, action: OpenDetailAction, row: Row, 
     sections: [{ id: view.id, components: view.components }] }, scoped), filters: scoped };
 }
 
+type ScopedFilterDeclaration = NonNullable<Page['filters']>[number];
+
 /** Shared, fail-closed inputs for controlled row scopes. Never writes global state. */
 export function scopedFilterValues(page: Page, ids: readonly string[], bindings: Record<string, NavigationBinding>, row: Row, filters: FilterValues, params: PageParamValues): FilterValues {
   const scoped = new Map(filters);
@@ -25,36 +27,75 @@ export function scopedFilterValues(page: Page, ids: readonly string[], bindings:
     const declaration = page.filters?.find(filter => filter.id === id);
     const binding = bindings[id];
     if (!binding || !declaration) throw new Error('详情参数不完整');
-    let value: unknown;
-    if (binding.source === 'row') value = row[binding.field];
-    else if (binding.source === 'param') {
-      value = params.get(binding.id);
-      if (value && typeof value === 'object' && !Array.isArray(value) && 'start' in value && 'end' in value) {
-        value = declaration.type === 'timePoint' && value.start === value.end ? value.start : { from: value.start, to: value.end };
-      }
-    }
-    else {
-      const source = filters.get(binding.id);
-      if (source?.type === 'timeRange' && !binding.part) value = source;
-      else if (binding.part === 'from' || binding.part === 'to') value = source && 'from' in source ? source[binding.part] : undefined;
-      else if (source?.type === 'dimension') value = binding.part === 'level' ? source.level : source.values;
-      else if (source && 'value' in source) value = source.value;
-    }
-    let next: FilterValue;
-    if (declaration.type === 'dimension') {
-      const values = Array.isArray(value) ? value : [value];
-      if (!values.length || values.some(item => !((typeof item === 'string' && item.length > 0) || (typeof item === 'number' && Number.isFinite(item))))) throw new Error('详情维度参数缺失');
-      if(dimensionSelectionIssue(declaration,values.map(String)))throw new Error('详情维度参数不符合选择规则');
-      next = { type: 'dimension', dimension: declaration.dimension, values: values.map(String) };
-    } else if (declaration.type === 'timePoint') {
-      if (typeof value !== 'string' || validateTimePointValue(value, declaration.granularity)) throw new Error('详情日期参数无效');
-      next = { type: 'timePoint', granularity: declaration.granularity, value };
-    } else if (declaration.type === 'timeRange') {
-      const range = value as { from?: unknown; to?: unknown } | undefined;
-      if (!range || typeof range.from !== 'string' || typeof range.to !== 'string' || validateCalendarTimeRange({ from: range.from, to: range.to }).length) throw new Error('详情时间范围无效');
-      next = { type: 'timeRange', from: range.from, to: range.to };
-    } else throw new Error('详情参数类型不支持');
-    scoped.set(id, next);
+    const raw = readBoundInput(binding, declaration.type, row, filters, params);
+    scoped.set(id, coerceScopedFilterValue(declaration, raw));
   }
   return scoped;
+}
+
+function readBoundInput(
+  binding: NavigationBinding,
+  targetType: ScopedFilterDeclaration['type'],
+  row: Row,
+  filters: FilterValues,
+  params: PageParamValues
+): unknown {
+  if (binding.source === 'row') return row[binding.field];
+  if (binding.source === 'param') return readParamBoundInput(params.get(binding.id), targetType);
+  return readFilterBoundInput(filters.get(binding.id), binding.part);
+}
+
+function readParamBoundInput(value: unknown, targetType: ScopedFilterDeclaration['type']): unknown {
+  if (value && typeof value === 'object' && !Array.isArray(value) && 'start' in value && 'end' in value) {
+    return targetType === 'timePoint' && value.start === value.end ? value.start : { from: value.start, to: value.end };
+  }
+  return value;
+}
+
+function readFilterBoundInput(
+  source: FilterValue | undefined,
+  part: Extract<NavigationBinding, { source: 'filter' }>['part']
+): unknown {
+  if (source?.type === 'timeRange' && !part) return source;
+  if (part === 'from' || part === 'to') return source && 'from' in source ? source[part] : undefined;
+  if (source?.type === 'dimension') return part === 'level' ? source.level : source.values;
+  return source && 'value' in source ? source.value : undefined;
+}
+
+function coerceScopedFilterValue(declaration: ScopedFilterDeclaration, value: unknown): FilterValue {
+  if (declaration.type === 'dimension') return coerceDimensionFilterValue(declaration, value);
+  if (declaration.type === 'timePoint') return coerceTimePointFilterValue(declaration, value);
+  if (declaration.type === 'timeRange') return coerceTimeRangeFilterValue(value);
+  throw new Error('详情参数类型不支持');
+}
+
+function isValidDimensionScalar(item: unknown): item is string | number {
+  return (typeof item === 'string' && item.length > 0) || (typeof item === 'number' && Number.isFinite(item));
+}
+
+function coerceDimensionFilterValue(
+  declaration: Extract<ScopedFilterDeclaration, { type: 'dimension' }>,
+  value: unknown
+): FilterValue {
+  const values = Array.isArray(value) ? value : [value];
+  if (!values.length || values.some(item => !isValidDimensionScalar(item))) throw new Error('详情维度参数缺失');
+  const normalized = values.map(String);
+  if (dimensionSelectionIssue(declaration, normalized)) throw new Error('详情维度参数不符合选择规则');
+  return { type: 'dimension', dimension: declaration.dimension, values: normalized };
+}
+
+function coerceTimePointFilterValue(
+  declaration: Extract<ScopedFilterDeclaration, { type: 'timePoint' }>,
+  value: unknown
+): FilterValue {
+  if (typeof value !== 'string' || validateTimePointValue(value, declaration.granularity)) throw new Error('详情日期参数无效');
+  return { type: 'timePoint', granularity: declaration.granularity, value };
+}
+
+function coerceTimeRangeFilterValue(value: unknown): FilterValue {
+  const range = value as { from?: unknown; to?: unknown } | undefined;
+  if (!range || typeof range.from !== 'string' || typeof range.to !== 'string' || validateCalendarTimeRange({ from: range.from, to: range.to }).length) {
+    throw new Error('详情时间范围无效');
+  }
+  return { type: 'timeRange', from: range.from, to: range.to };
 }

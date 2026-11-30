@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findDocumentComponents } from '../tools/scripts/local-authoring-document-components';
-import { jsonBytes, queryPage } from '../tools/scripts/local-authoring-query-budget';
+import { findDocumentComponents } from '../tools/scripts/local-authoring/local-authoring-document-components';
+import { jsonBytes, queryPage } from '../tools/scripts/local-authoring/local-authoring-query-budget';
 
 type Raw = Record<string, any>;
 function document(): Raw {

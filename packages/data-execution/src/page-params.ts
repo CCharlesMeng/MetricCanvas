@@ -11,45 +11,74 @@ export function initializePageParams(page: import('@metriccanvas/page').Page, va
   return seedPageParamFilters(page, values);
 }
 
+type FilterDeclaration = NonNullable<import('@metriccanvas/page').Page['filters']>[number];
+
 /** Seed an already materialized page without resolving its query bindings twice. */
 export function seedPageParamFilters(page: import('@metriccanvas/page').Page, values: PageParamValues): import('@metriccanvas/page').Page {
-  for (const declaration of page.params ?? []) {
-    const value = values.get(declaration.id);
-    if ((value === undefined && declaration.required !== false) || (value !== undefined && !matchesParamDeclaration(value, declaration))) throw new Error(`参数取值缺失或类型错误:${declaration.id}`);
-  }
+  assertValidPageParams(page, values);
   const initialized = structuredClone(page);
   for (const declaration of initialized.filters ?? []) {
-    if (declaration.type !== 'dimension' && declaration.type !== 'timePoint' && declaration.type !== 'timeRange') continue;
-    if (!declaration.initialParam) continue;
-    const value = values.get(declaration.initialParam);
-    if (declaration.type === 'dimension') {
-      declaration.default = value === undefined ? [] : Array.isArray(value) ? [...value] : [String(value)];
-      if(dimensionSelectionIssue(declaration,declaration.default))throw new Error('筛选参数不符合已声明选择规则');
-    } else if (declaration.type === 'timeRange') {
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
-        const range = {from:value.start,to:value.end};
-        if (declaration.display === 'period') {
-          const selection = periodSelectionFromRange(range,declaration.initialMode ?? 'month',declaration.precision === 'month' ? 'month' : 'date');
-          if (!selection) throw new Error(`筛选器 ${declaration.id}: 参数不是完整自然期间`);
-          const error = timeFilterBoundaryError(declaration, {type:'timeRange',...range,selection});
-          if (error) throw new Error(`筛选器 ${declaration.id}: ${error}`);
-          declaration.default = selection;
-        } else {
-          const error = timeFilterBoundaryError(declaration, {type:'timeRange',...range});
-          if (error) throw new Error(`筛选器 ${declaration.id}: ${error}`);
-          declaration.default = range;
-        }
-      }
-    } else if (declaration.type === 'timePoint') {
-      // 单点 times 输入的两端相同，取哪一端都一样；缺值时不写初值＝不筛。
-      const point = value as { start?: string } | undefined;
-      if (typeof point?.start === 'string') {
-        const issue = validateTimePointValue(point.start, declaration.granularity, declaration.min, declaration.disableFuture !== false);
-        if (issue) throw new Error(`筛选器 ${declaration.id}: ${issue}`);
-        declaration.default = point.start;
-      }
-      else delete declaration.default;
-    }
+    seedFilterFromParam(declaration, values);
   }
   return initialized;
+}
+
+function assertValidPageParams(page: import('@metriccanvas/page').Page, values: PageParamValues): void {
+  for (const declaration of page.params ?? []) {
+    const value = values.get(declaration.id);
+    if ((value === undefined && declaration.required !== false) || (value !== undefined && !matchesParamDeclaration(value, declaration))) {
+      throw new Error(`参数取值缺失或类型错误:${declaration.id}`);
+    }
+  }
+}
+
+function seedFilterFromParam(declaration: FilterDeclaration, values: PageParamValues): void {
+  if (!('initialParam' in declaration) || !declaration.initialParam) return;
+  const value = values.get(declaration.initialParam);
+  if (declaration.type === 'dimension') seedDimensionFilterDefault(declaration, value);
+  else if (declaration.type === 'timeRange') seedTimeRangeFilterDefault(declaration, value);
+  else if (declaration.type === 'timePoint') seedTimePointFilterDefault(declaration, value);
+}
+
+function seedDimensionFilterDefault(
+  declaration: Extract<FilterDeclaration, { type: 'dimension' }>,
+  value: PageParamValue | undefined,
+): void {
+  declaration.default = value === undefined ? [] : Array.isArray(value) ? [...value] : [String(value)];
+  if (dimensionSelectionIssue(declaration, declaration.default)) throw new Error('筛选参数不符合已声明选择规则');
+}
+
+function seedTimeRangeFilterDefault(
+  declaration: Extract<FilterDeclaration, { type: 'timeRange' }>,
+  value: PageParamValue | undefined,
+): void {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  const range = { from: value.start, to: value.end };
+  if (declaration.display !== 'period') {
+    const error = timeFilterBoundaryError(declaration, { type: 'timeRange', ...range });
+    if (error) throw new Error(`筛选器 ${declaration.id}: ${error}`);
+    declaration.default = range;
+    return;
+  }
+  const precision = declaration.precision === 'month' ? 'month' : 'date';
+  const selection = periodSelectionFromRange(range, declaration.initialMode ?? 'month', precision);
+  if (!selection) throw new Error(`筛选器 ${declaration.id}: 参数不是完整自然期间`);
+  const error = timeFilterBoundaryError(declaration, { type: 'timeRange', ...range, selection });
+  if (error) throw new Error(`筛选器 ${declaration.id}: ${error}`);
+  declaration.default = selection;
+}
+
+function seedTimePointFilterDefault(
+  declaration: Extract<FilterDeclaration, { type: 'timePoint' }>,
+  value: PageParamValue | undefined,
+): void {
+  // 单点 times 输入的两端相同，取哪一端都一样；缺值时不写初值＝不筛。
+  const point = value as { start?: string } | undefined;
+  if (typeof point?.start !== 'string') {
+    delete declaration.default;
+    return;
+  }
+  const issue = validateTimePointValue(point.start, declaration.granularity, declaration.min, declaration.disableFuture !== false);
+  if (issue) throw new Error(`筛选器 ${declaration.id}: ${issue}`);
+  declaration.default = point.start;
 }

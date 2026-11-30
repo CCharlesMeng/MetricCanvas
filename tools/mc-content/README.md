@@ -81,6 +81,6 @@ inspect 的可选 correlation（只在程序通道）包含 requestId、原始 c
 
 runtime/coverage 是按产品注册、reference-map、实际工具和能力声明对账的构建结论；runtime/source-identity 记录公共源码身份。覆盖缺口使仓库构建/发包失败，不改变运行时保存语义。发布归档从已校验暂存目录生成，文件集合/摘要/许可证随包；Python 平台 wheel、引擎和 Relay 是独立外部交付物。真实部署任务见 [HANDOFF](HANDOFF.md)。
 
-维护端 `tools/scripts/mc-content-pack.py --output <new.tar.gz>` 保留原调用形式；`verify --archive <downloaded.tar.gz>` 校验外部回执、归档摘要、来源及仓外探针；`install --archive <downloaded.tar.gz> --destination <new-version-directory>` 只创建新目录，不激活服务。归档与同名 .release.json 任一已存在均拒绝覆盖。回执记录完整目录摘要、内容身份、源码提交及 dirty 标志；CI 拒绝 dirty/SHA 错配，并在 Linux/Windows 下载后回验。上述维护工具不是安装包运行依赖；外部部署可用等价的保真解包与验证方式。
+维护端 `tools/scripts/mc-content/mc-content-pack.py --output <new.tar.gz>` 保留原调用形式；`verify --archive <downloaded.tar.gz>` 校验外部回执、归档摘要、来源及仓外探针；`install --archive <downloaded.tar.gz> --destination <new-version-directory>` 只创建新目录，不激活服务。归档与同名 .release.json 任一已存在均拒绝覆盖。回执记录完整目录摘要、内容身份、源码提交及 dirty 标志；CI 拒绝 dirty/SHA 错配，并在 Linux/Windows 下载后回验。上述维护工具不是安装包运行依赖；外部部署可用等价的保真解包与验证方式。
 
 离线 URI 引用通过 runtime/schema-catalog 定位到已安装 Schema；原产品 manifest 仅保留来源身份，变换后的参考位置由 runtime/coverage 映射，不能把来源 manifest 当成本包安装清单。本包的安装清单是 mc-content.version.json。`examples/program-call.py` 可直接执行本地合成编译/关联检查；新进程执行不需要原仓或 Skill。脚本入口拒绝已有字节码；磁盘校验不能替代加载前的来源与缓存隔离。

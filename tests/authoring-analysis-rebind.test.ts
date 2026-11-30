@@ -5,7 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {buildSync} from 'esbuild';
 import Ajv from 'ajv';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
-import {draftAnalysis,checkAnalysis,hashBytes} from '../tools/scripts/local-authoring-data-analysis';
+import {draftAnalysis,checkAnalysis,hashBytes} from '../tools/scripts/local-authoring/local-authoring-data-analysis';
 import {runAnalysisOperation} from '../tools/scripts/authoring-analysis-program';
 import {authoringPageProgramOutputs,localAssociationOutputs} from '../tools/scripts/build-authoring-page-program';
 import {identifyDataUses} from '../metriccanvas-authoring/core/page/use-identity';

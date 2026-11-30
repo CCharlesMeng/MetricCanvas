@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { decodeKnowledge } from '../tools/scripts/local-authoring-knowledge-core';
-import type { QueryKnowledge } from '../tools/scripts/local-authoring-query-types';
-import { findSchema, showSchema } from '../tools/scripts/local-authoring-schema-query';
-import { buildRuleBindings } from '../tools/scripts/local-authoring-query-rules';
+import { decodeKnowledge } from '../tools/scripts/local-authoring/local-authoring-knowledge-core';
+import type { QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
+import { findSchema, showSchema } from '../tools/scripts/local-authoring/local-authoring-schema-query';
+import { buildRuleBindings } from '../tools/scripts/local-authoring/local-authoring-query-rules';
 
 const formatPointer = '#/definitions/fieldBinding/anyOf/1/properties/format';
 const formatId = `schema:${formatPointer}`;

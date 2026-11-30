@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readPageData } from '../metriccanvas-authoring/core/page/data-read';
-import { readLocalPage, validateDataReadCommand } from '../tools/scripts/local-authoring-data-read';
-import { hashBytes } from '../tools/scripts/local-authoring-data-analysis';
+import { readLocalPage, validateDataReadCommand } from '../tools/scripts/local-authoring/local-authoring-data-read';
+import { hashBytes } from '../tools/scripts/local-authoring/local-authoring-data-analysis';
 import { scanPageData } from '../metriccanvas-authoring/core/page/data-scan';
 import { scopePageData } from '../metriccanvas-authoring/core/page/data-scope';
 

@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, extname, relative, resolve, sep } from 'node:path';
 import { pageFilesById } from '../../../../tools/scripts/page-files.mjs';
-import { inspectPageDocument } from '../../../../tools/scripts/local-authoring-validator';
+import { inspectPageDocument } from '../../../../tools/scripts/local-authoring/local-authoring-validator';
 import type { TypedError } from '../../../../packages/page/src/errors';
 
 interface FileResult {

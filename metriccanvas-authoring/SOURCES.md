@@ -8,12 +8,12 @@
 | 创作输入与内部生命周期契约 | `contracts/authored/`，平台用例中的 Schema 定义 | `contracts/exported/`、产品 authoring 投影、MCP 参数 | 修改真源后运行导出器与实际注册 Schema 测试 |
 | 正式 Skill 工作流 | `skill/*/SKILL.md` 与非生成的 workflows/references | 安装现行 Skill | 手工改工作流；生成参考由导出器更新 |
 | 独立本地创作 Skill | `skill/metriccanvas-local-authoring/SKILL.md`、作者维护的 `references/*.md`、`scripts/snapshot-attempt.mjs` | 整目录独立安装；`.agents/skills/metriccanvas-local-authoring` 为本仓发现入口 | 只在上述作者文件维护流程；安装后的知识链接必须在目录内闭合 |
-| 本地创作知识与校验器 | 产品页面参考；`tools/scripts/local-authoring-projection.ts`、`local-authoring-validator.ts`，后者复用产品 `parsePage` 与文件名校验 | 本地 Skill 的 `references/page-metadata/`、`references/knowledge.json`、`scripts/validate-page.mjs` 与第三方许可证 | 同一导出命令生成；剔除在线工具路由与仓外溯源路径，不改变字段语义；知识清单锁定作者版本、产品契约版本和各生成文件哈希 |
-| 成型页面范式 | `tools/scripts/local-authoring-patterns.ts` 与其选定的 `pages/` 页面 | 本地 Skill `references/page-patterns/*.json` | 只投影布局、嵌套组件树与来源哈希；纳入知识清单；阅读目的与误判提示由作者范式卡维护 |
+| 本地创作知识与校验器 | 产品页面参考；`tools/scripts/local-authoring/local-authoring-projection.ts`、`local-authoring-validator.ts`，后者复用产品 `parsePage` 与文件名校验 | 本地 Skill 的 `references/page-metadata/`、`references/knowledge.json`、`scripts/validate-page.mjs` 与第三方许可证 | 同一导出命令生成；剔除在线工具路由与仓外溯源路径，不改变字段语义；知识清单锁定作者版本、产品契约版本和各生成文件哈希 |
+| 成型页面范式 | `tools/scripts/local-authoring/local-authoring-patterns.ts` 与其选定的 `pages/` 页面 | 本地 Skill `references/page-patterns/*.json` | 只投影布局、嵌套组件树与来源哈希；纳入知识清单；阅读目的与误判提示由作者范式卡维护 |
 | PC Report章节组合参考 | `tools/mc-content/layouts/report-composition.md` | MC的`layout/report-composition`、Platform兼容参考、本地Skill的`references/page-patterns/report-composition.md` | 单一作者正文，生成到三个消费入口；本地范式卡和平台创建流程按需读取，当前协议／自动装配能力另行核对，建议不变成保存准入 |
 | 精确创作知识 | 产品 Schema/参考语义、reference-map 的 authoringTopics、local-authoring-knowledge 与 knowledge-core | 本地 Skill references/authoring-knowledge/、scripts/read-knowledge.mjs | 同一导出器生成；语义保留原文段落位置，示例目录从完整合法页面派生，find/show按方面与分支小读，标出未展开引用与续查；目标组件目录承接analyze-data局部scan，core/page/data-read复用产品扫描提供配置/字段/共享影响及显式样本；旧主题接口兼容，不手写第二份规则 |
 | 用数扫描和数据分析 | local-authoring-data-analysis.ts、local-authoring-data-cli.ts、产品组件树遍历/校验 | 本地 Skill scripts/analyze-data.mjs | 打包为独立脚本，清单锁定；用户 MD/报告只在用户工作目录，不进入分发 |
-| 概览布局样例与地图地名 | `tools/scripts/local-authoring-overview-example.ts`；产品 `page/map-regions.json` | 本地 Skill `assets/layouts/overview-map-led.json`、`references/map-regions.json` | 导出时验证布局样例，地名保留底图哈希而移除仓库路径；均纳入知识清单 |
+| 概览布局样例与地图地名 | `tools/scripts/local-authoring/local-authoring-overview-example.ts`；产品 `page/map-regions.json` | 本地 Skill `assets/layouts/overview-map-led.json`、`references/map-regions.json` | 导出时验证布局样例，地名保留底图哈希而移除仓库路径；均纳入知识清单 |
 | Bundle 版本、入口与分发规则 | `bundle.json` | `bundle.lock.json`、运行时 bundle-info、安装包 | 修改声明后导出；不手改 hash |
 | 产品快照来源锁 | 根仓产品契约 manifest | `contract-lock.json` 与 `contract-snapshot/manifest.json` | 同一导出器生成 |
 | MC 内容与布局能力 | `tools/mc-content/`、活动 `pages/compose_contract.py`、MCP 定义及产品版本/校验/升级实现 | `mc-content/` 完整目录 | `pnpm authoring:contracts` 自动导出契约、签名、能力与原子索引，打包产品旧页检查/升级；整包摘要、仓外运行和行为回归分别验收 |
@@ -46,4 +46,4 @@ pnpm authoring:test
 
 MC 完整内容由同一内存产品输出图构建：完整参考/知识核心和 local-authoring 同源；活动工具 inputSchema 从 FastMCP.list_tools 导出，公共错误来源排除内部 Adapter；作者参考在 tools/mc-content，兼容 Skill 参考单向生成。coverage 分母来自产品注册、reference-map、实际工具和 AUTHORING_CAPABILITIES。`authoring:contracts` 在写出前构建并检查派生图，`mc:content:coverage` 检查安装输出的覆盖；CI 持续运行，无路径免检。发布脚本先复制验证暂存目录再确定性归档，平台 wheel 不包含 MC 目录，二者不能替代。
 
-Bundle 公共清单由 `tools/scripts/bundle-lock.ts` 按职责生成根 `bundle.lock.json` 与 `bundle-locks/*.json`。所有文件仍随本仓交付；Python 包、Relay 资源复制和单向同步携带完整根/子锁闭包。共享解析真源是 `tool/metriccanvas_authoring/bundle_lock.py`，`scripts/bundle_lock.py` 为生成副本，不手工维护第二套解析规则。生成与漂移检查均沿用 `pnpm authoring:contracts` / `pnpm authoring:contracts:check`。
+Bundle 公共清单由 `tools/scripts/authoring-contracts/bundle-lock.ts` 按职责生成根 `bundle.lock.json` 与 `bundle-locks/*.json`。所有文件仍随本仓交付；Python 包、Relay 资源复制和单向同步携带完整根/子锁闭包。共享解析真源是 `tool/metriccanvas_authoring/bundle_lock.py`，`scripts/bundle_lock.py` 为生成副本，不手工维护第二套解析规则。生成与漂移检查均沿用 `pnpm authoring:contracts` / `pnpm authoring:contracts:check`。

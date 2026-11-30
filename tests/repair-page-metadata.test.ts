@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { inspectPageDocument } from '../tools/scripts/local-authoring-validator';
+import { inspectPageDocument } from '../tools/scripts/local-authoring/local-authoring-validator';
 import { versionPolicy } from '../packages/page/src/version';
 
 const root = resolve('.');

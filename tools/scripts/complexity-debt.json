@@ -522,34 +522,6 @@
       "selfCC": 19
     },
     {
-      "file": "packages/data-execution/src/dqe/table-filters.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "accepts",
-      "line": 9,
-      "selfCC": 16
-    },
-    {
-      "file": "packages/data-execution/src/dqe/table-filters.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "applyTableFilters",
-      "line": 25,
-      "selfCC": 21
-    },
-    {
-      "file": "packages/data-execution/src/dqe/table-filters.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "impossibleIntervals",
-      "line": 55,
-      "selfCC": 30
-    },
-    {
-      "file": "packages/data-execution/src/page-params.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "seedPageParamFilters",
-      "line": 15,
-      "selfCC": 30
-    },
-    {
       "file": "packages/embed/tests/browser/presentation.spec.ts",
       "language": "typescript-javascript",
       "qualifiedName": "inaccessibleText/<anonymous@128:55>/<anonymous@128:78>",
@@ -613,13 +585,6 @@
       "selfCC": 19
     },
     {
-      "file": "packages/engine/runtime/src/detail-view.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "scopedFilterValues",
-      "line": 22,
-      "selfCC": 36
-    },
-    {
       "file": "packages/engine/runtime/src/navigate.ts",
       "language": "typescript-javascript",
       "qualifiedName": "navigationHref",
@@ -632,13 +597,6 @@
       "qualifiedName": "filterPart",
       "line": 34,
       "selfCC": 17
-    },
-    {
-      "file": "packages/engine/runtime/src/page-params.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "resolvePageParams",
-      "line": 12,
-      "selfCC": 40
     },
     {
       "file": "packages/engine/runtime/tests/ioc-project-overview.test.ts",

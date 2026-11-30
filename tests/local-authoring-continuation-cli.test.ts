@@ -28,7 +28,7 @@ beforeAll(async () => {
   cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', install, { recursive: true });
   cpSync(script, baselineScript);
   // Exercise this source revision without modifying any distributed bundle.
-  await build({ entryPoints: ['tools/scripts/local-authoring-knowledge-reader.ts'], outfile: script,
+  await build({ entryPoints: ['tools/scripts/local-authoring/local-authoring-knowledge-reader.ts'], outfile: script,
     bundle: true, platform: 'node', format: 'esm', target: 'node22', logLevel: 'silent' });
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));

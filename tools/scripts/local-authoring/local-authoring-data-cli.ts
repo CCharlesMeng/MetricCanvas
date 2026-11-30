@@ -1,0 +1,111 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkAnalysis, draftAnalysis, findBlocks, hashBytes, markdownBlocks } from './local-authoring-data-analysis';
+import { projectDataSources, scanPageData } from '../../../metriccanvas-authoring/core/page/data-scan';
+import { scopePageData } from '../../../metriccanvas-authoring/core/page/data-scope';
+import { parsePage } from '../../../packages/page/src/validate';
+import { versionPolicy } from '../../../packages/page/src/version';
+import { readLocalPage, validateDataReadCommand } from './local-authoring-data-read';
+
+function options(args:string[]):Record<string,string[]> {
+  const result:Record<string,string[]>={};
+  if(args.length%2) throw new TypeError('Arguments must be --name value pairs');
+  for(let i=0;i<args.length;i+=2) {
+    if(!['--page','--md','--report','--search','--limit','--proposals','--component','--at','--select','--field','--source','--cursor'].includes(args[i])) throw new TypeError(`Unknown argument ${args[i]}`);
+    (result[args[i]]??=[]).push(args[i+1]);
+  }
+  return result;
+}
+function required(options:Record<string,string[]>,key:string):string {
+  if(options[key]?.length!==1) throw new TypeError(`Exactly one ${key} is required`);
+  return options[key][0];
+}
+function run(args:string[]):unknown {
+  if(args.length===1 && args[0]==='--help') return {commands:['scan --page file [--component id] [--component id]', 'scan --page file (--at component-pointer | --component unique-id) --select config|bindings|fields|consumers|samples [--field name] [--source id] [--limit 1..30] [--cursor returned-cursor] (field: fields/bindings/samples; source: fields/samples; consumers: source-dependency closure without field filter)','index --md file','find --md file --search text [--search text] [--limit 1..30]',
+    'draft --page file --md file','check --page file --md file --report file','prepare --page file --md file --report file --proposals file'],
+    output:'JSON; draft is a report template; matched entries require metricName/reason/evidence; execution remains not-run',
+    evidence:'{from:1-based line,to:inclusive line,quote:verbatim text}',scope:'--component is a scan-only reading view; draft/check/prepare retain full-page coverage',
+    sideEffects:'reads only; outputs stdout; never writes input pages',errors:'1 report/candidate; 2 usage/file'};
+  const [command,...rest]=args,opt=options(rest);
+  validateDataReadCommand(command,opt);
+  if(opt['--component'] && command!=='scan') throw new TypeError('--component is supported only by scan; report checks require full-page coverage');
+  if(command==='index' || command==='find') return readMarkdown(command,opt);
+  if(!['scan','draft','check','prepare'].includes(command)) throw new TypeError('Usage: analyze-data.mjs scan --page file | index/find --md file [--search text] | draft --page file --md file | check/prepare --page file --md file --report file [--proposals file]');
+  const schema=readSchema(),pageText=readFileSync(required(opt,'--page'),'utf8'),page=JSON.parse(pageText);
+  if(command==='scan') {
+    if(opt['--select']) return readLocalPage(page,schema,opt,hashBytes(pageText),hashBytes(JSON.stringify(schema)));
+    const scan=scanPageData(page,schema);
+    return {pageSha256:hashBytes(pageText),...(opt['--component']?scopePageData(page,scan,opt['--component']):scan)};
+  }
+  return analyzeReport(command,opt,page,schema,pageText);
+}
+
+function readMarkdown(command:string,opt:Record<string,string[]>):unknown {
+  const text=readFileSync(required(opt,'--md'),'utf8'),blocks=markdownBlocks(text);
+  if(command==='index') return {mdSha256:hashBytes(text),blocks:blocks.map(({text,...b})=>({...b,bytes:Buffer.byteLength(text)}))};
+  const limit=Number(opt['--limit']?.[0]??5);
+  if(!Number.isInteger(limit)||limit<1||limit>30||!opt['--search']?.length) throw new TypeError('find requires --search and limit 1..30');
+  return {mdSha256:hashBytes(text),...findBlocks(blocks,opt['--search'],limit)};
+}
+
+function readSchema():Record<string,any> {
+  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+  const schemaText=readFileSync(path.join(root,'references/page-metadata/schema.json'),'utf8');
+  const manifest=JSON.parse(readFileSync(path.join(root,'references/knowledge.json'),'utf8'));
+  if(manifest.schemaVersion!==versionPolicy.current) throw new Error('Validator version mismatch; replace the complete Skill');
+  if(manifest.schemaSha256!==hashBytes(schemaText)) throw new Error('Schema hash mismatch; replace the complete Skill');
+  return JSON.parse(schemaText);
+}
+
+function analyzeReport(command:string,opt:Record<string,string[]>,page:Record<string,any>,schema:Record<string,any>,pageText:string):unknown {
+  const md=readFileSync(required(opt,'--md'),'utf8'),draft=draftAnalysis(page,schema,hashBytes(pageText),md);
+  draft.inputs={page:required(opt,'--page'),md:required(opt,'--md')};
+  if(command==='draft') return draft;
+  const report=JSON.parse(readFileSync(required(opt,'--report'),'utf8'));
+  const errors=checkAnalysis(report,draft,md);
+  if(command==='prepare' && !errors.length) return prepareCandidates(JSON.parse(readFileSync(required(opt,'--proposals'),'utf8')),page,report,md);
+  if(errors.length) process.exitCode=1;
+  return {errors,execution:'not-run',pageUnchanged:true};
+}
+
+function prepareCandidates(proposals:Record<string,any>,page:Record<string,any>,report:Record<string,any>,md:string):unknown {
+  const errors:string[]=[];
+  if(!proposals || Array.isArray(proposals) || !Object.keys(proposals).length) throw new TypeError('proposals must be a nonempty dataSources object');
+  const projected=projectDataSources(proposals),lines=md.split('\n');
+  for(const [id,definition] of Object.entries(proposals)) {
+    const entries=report.entries.filter((entry:any)=>entry.use.source===id);
+    if(!entries.length||entries.some((entry:any)=>entry.matching!=='matched'||entry.missing?.length)) errors.push(`${id}: all affected data uses must be matched without unresolved gaps`);
+    if(definition?.source?.type!=='query') errors.push(`${id}: expected a query source proposal`);
+    if(definition?.source?.initial || definition?.initial) errors.push(`${id}: unexecuted proposals cannot include initial rows`);
+    errors.push(...candidateFieldErrors(id,projected.sources[id]?.fields ?? {},entries,lines));
+  }
+  const candidate=structuredClone(page);candidate.dataSources={...candidate.dataSources,...proposals};
+  const parsed=parsePage(candidate);
+  if(!parsed.ok) errors.push(...parsed.errors.map(error=>`${error.type} ${error.path} ${error.message}`));
+  if(errors.length) process.exitCode=1;
+  return {errors,execution:'not-run',pageUnchanged:true,pageSha256:report.pageSha256,mdSha256:report.mdSha256,dataSources:errors.length?undefined:proposals,
+    next:'真实执行并核对字段/粒度/条件/完整性后，才可写回目标页面；静态候选不是执行回执。'};
+}
+
+function fieldMappingErrors(fields:Record<string,any>,entries:any[],lines:string[],location:string):string[] {
+  const errors:string[]=[];
+  for(const [fieldId,field] of Object.entries(fields)) {
+    const evidence=entries.filter(entry=>entry.use.field===fieldId).flatMap(entry=>entry.evidence);
+    if(typeof field?.queryField!=='string'||!evidence.some(item=>lines.slice(item.from-1,item.to).join('\n').includes(field.queryField))) {
+      errors.push(`${location}/${fieldId}: queryField requires cited document evidence`);
+    }
+  }
+  return errors;
+}
+
+function candidateFieldErrors(id:string,fields:Record<string,any>,entries:any[],lines:string[]):string[] {
+  const errors=fieldMappingErrors(fields,entries.filter(entry=>entry.use.recordListField===undefined),lines,id);
+  for(const [fieldId,field] of Object.entries(fields)) {
+    if(field?.type!=='recordList') continue;
+    errors.push(...fieldMappingErrors(field.items?.fields ?? {},entries.filter(entry=>entry.use.recordListField===fieldId),lines,`${id}/${fieldId}/items`));
+  }
+  return errors;
+}
+try {console.log(JSON.stringify(run(process.argv.slice(2))));}
+catch(error) {console.error(JSON.stringify({error:error instanceof Error?error.message:String(error)}));process.exitCode=2;}

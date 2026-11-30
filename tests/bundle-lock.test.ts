@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {expect,it} from 'vitest';
-import {bundleLockOutputs} from '../tools/scripts/bundle-lock';
+import {bundleLockOutputs} from '../tools/scripts/authoring-contracts/bundle-lock';
 const identity={bundleVersion:'test',pageSchemaVersion:'6.114'};
 const artifact=(file:string)=>({file,sha256:'a'.repeat(64)});
 it('separates owners, preserves all hashes and keeps deterministic bounded roots and groups',()=>{

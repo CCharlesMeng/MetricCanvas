@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC = importlib.util.spec_from_file_location('mc_fixture_generator', ROOT / 'tools/scripts/mc-content-fixtures.py')
+SPEC = importlib.util.spec_from_file_location('mc_fixture_generator', ROOT / 'tools/scripts/mc-content/mc-content-fixtures.py')
 fixtures = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(fixtures)
 from mc_content import compile_layout, evaluate, inspect_assembly, verify_package

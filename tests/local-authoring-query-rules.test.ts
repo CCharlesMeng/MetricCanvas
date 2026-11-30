@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildRuleBindings, rulesForOwners, findRules, showRule, componentSchemaOwner } from '../tools/scripts/local-authoring-query-rules';
-import type { QueryKnowledge } from '../tools/scripts/local-authoring-query-types';
+import { buildRuleBindings, rulesForOwners, findRules, showRule, componentSchemaOwner } from '../tools/scripts/local-authoring/local-authoring-query-rules';
+import type { QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
 
 function fixture(): QueryKnowledge {
   return {schemaVersion:'6.107',schema:{definitions:{box:{properties:{type:{const:'box'}}},value:{type:'object'}}},nodes:[],topics:{},
