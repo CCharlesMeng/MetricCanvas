@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildExampleGuides, declaredExampleGuidePages, exampleGuideText } from '../tools/scripts/local-authoring-example-guides';
+import { buildExampleGuides, declaredExampleGuidePages, exampleGuideText } from '../tools/scripts/local-authoring/local-authoring-example-guides';
 
 function page(id: string, components = ['table']): string {
   return JSON.stringify({id, sections: [{id: 'main', components: components.map(id => ({id, type: 'table', props: {}}))}]});

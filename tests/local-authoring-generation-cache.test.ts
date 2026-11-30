@@ -2,7 +2,7 @@ import { expect,it } from 'vitest';
 import { mkdtemp,readFile,readdir,rm,writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { KnowledgePartCache } from '../tools/scripts/local-authoring-generation-cache';
+import { KnowledgePartCache } from '../tools/scripts/local-authoring/local-authoring-generation-cache';
 
 it('reuses independent knowledge parts and rebuilds only changed inputs or algorithms',async()=>{
   const directory=await mkdtemp(path.join(os.tmpdir(),'knowledge-parts-'));

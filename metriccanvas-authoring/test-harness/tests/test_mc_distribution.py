@@ -144,7 +144,7 @@ class DistributionTest(unittest.TestCase):
 class ReleaseTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location('mc_release', REPO / 'tools/scripts/mc-content-pack.py')
+        spec = importlib.util.spec_from_file_location('mc_release', REPO / 'tools/scripts/mc-content/mc-content-pack.py')
         cls.release = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.release)
 

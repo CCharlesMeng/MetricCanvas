@@ -12,61 +12,128 @@ export interface PageParamState {
 export function resolvePageParams(
   search: string,
   declarations: readonly PageParamDeclaration[],
-  options:{strict?:boolean}={}
+  options: { strict?: boolean } = {}
 ): PageParamState {
   const query = new URLSearchParams(stripQuestionMark(search));
   const values = new Map<string, PageParamValue>();
   const missing: string[] = [];
 
   for (const declaration of declarations) {
-    if (declaration.path) {
-      // 分组参数的保存值就是实际值。显式非法 URL 输入不回退到另一份报告。
-      let value: unknown = declaration.value;
-      if (query.has(declaration.id)) {
-        const entries = query.getAll(declaration.id);
-        if (declaration.type === 'dimension') value = entries;
-        else if (entries.length !== 1) value = undefined;
-        else if (declaration.type === 'timeRange') value = parseTimeRange(entries[0]);
-        else value = parseParamValue(entries[0], declaration);
-      }
-      if (matchesParamDeclaration(value, declaration)) values.set(declaration.id, value);
-      else if (value !== undefined || query.has(declaration.id) || declaration.required) missing.push(declaration.id);
-      continue;
-    }
-
-    if (declaration.value !== undefined || declaration.type === 'timeRange') {
-      const value = declaration.value;
-      if (value !== undefined && matchesParamDeclaration(value, declaration)) values.set(declaration.id, structuredClone(value));
-      else if (value !== undefined || declaration.required !== false) missing.push(declaration.id);
-      continue;
-    }
-    if (declaration.type === 'time') {
-      // 显式非法输入不回退默认月份，防止展示了另一统计期却看似成功。
-      const value = query.has(declaration.id) ? query.get(declaration.id) : declaration.default;
-      if (query.getAll(declaration.id).length > 1 || (value !== undefined && !matchesParamDeclaration(value, declaration))) {
-        missing.push(declaration.id);
-      } else if (value !== undefined) {
-        values.set(declaration.id, value);
-      } else if (declaration.required !== false) {
-        missing.push(declaration.id);
-      }
-      continue;
-    }
-    if(options.strict&&query.getAll(declaration.id).length>1&&!(declaration.type==='dimension'&&declaration.multiple)){missing.push(declaration.id);continue;}
-    const parsed = declaration.type === 'dimension' && declaration.multiple
-      ? query.has(declaration.id) ? query.getAll(declaration.id) : undefined
-      : declaration.type === 'dimension' && query.getAll(declaration.id).length > 1 ? undefined
-      : parseParamValue(query.get(declaration.id), declaration);
-    if(options.strict&&query.has(declaration.id)&&!matchesParamDeclaration(parsed,declaration)){missing.push(declaration.id);continue;}
-    const valid = matchesParamDeclaration(parsed, declaration) ? parsed : undefined;
-    const value = valid ?? declaration.default;
-    if (value !== undefined) {
-      values.set(declaration.id, value);
-    } else if (declaration.required !== false) {
-      missing.push(declaration.id);
-    }
+    resolveParamDeclaration(declaration, query, options, values, missing);
   }
   return { values, missing };
+}
+
+function resolveParamDeclaration(
+  declaration: PageParamDeclaration,
+  query: URLSearchParams,
+  options: { strict?: boolean },
+  values: Map<string, PageParamValue>,
+  missing: string[]
+): void {
+  if (declaration.path) {
+    resolveGroupedParam(declaration, query, values, missing);
+    return;
+  }
+  if (declaration.value !== undefined || declaration.type === 'timeRange') {
+    resolveFixedOrTimeRangeParam(declaration, values, missing);
+    return;
+  }
+  if (declaration.type === 'time') {
+    resolveTimePointParam(declaration, query, values, missing);
+    return;
+  }
+  resolveScalarOrDimensionParam(declaration, query, options, values, missing);
+}
+
+function resolveGroupedParam(
+  declaration: PageParamDeclaration,
+  query: URLSearchParams,
+  values: Map<string, PageParamValue>,
+  missing: string[]
+): void {
+  // 分组参数的保存值就是实际值。显式非法 URL 输入不回退到另一份报告。
+  const hasQuery = query.has(declaration.id);
+  const value = hasQuery ? readGroupedQueryValue(declaration, query) : declaration.value;
+  if (matchesParamDeclaration(value, declaration)) values.set(declaration.id, value);
+  else if (value !== undefined || hasQuery || declaration.required) missing.push(declaration.id);
+}
+
+function readGroupedQueryValue(
+  declaration: PageParamDeclaration,
+  query: URLSearchParams
+): PageParamValue | string[] | undefined {
+  const entries = query.getAll(declaration.id);
+  if (declaration.type === 'dimension') return entries;
+  if (entries.length !== 1) return undefined;
+  if (declaration.type === 'timeRange') return parseTimeRange(entries[0]);
+  return parseParamValue(entries[0], declaration);
+}
+
+function resolveFixedOrTimeRangeParam(
+  declaration: PageParamDeclaration,
+  values: Map<string, PageParamValue>,
+  missing: string[]
+): void {
+  const value = declaration.value;
+  if (value !== undefined && matchesParamDeclaration(value, declaration)) {
+    values.set(declaration.id, structuredClone(value));
+  } else if (value !== undefined || declaration.required !== false) {
+    missing.push(declaration.id);
+  }
+}
+
+function resolveTimePointParam(
+  declaration: PageParamDeclaration,
+  query: URLSearchParams,
+  values: Map<string, PageParamValue>,
+  missing: string[]
+): void {
+  // 显式非法输入不回退默认月份，防止展示了另一统计期却看似成功。
+  const value = query.has(declaration.id) ? (query.get(declaration.id) ?? undefined) : declaration.default;
+  if (query.getAll(declaration.id).length > 1) {
+    missing.push(declaration.id);
+    return;
+  }
+  if (matchesParamDeclaration(value, declaration)) values.set(declaration.id, value);
+  else if (value !== undefined || declaration.required !== false) missing.push(declaration.id);
+}
+
+function resolveScalarOrDimensionParam(
+  declaration: PageParamDeclaration,
+  query: URLSearchParams,
+  options: { strict?: boolean },
+  values: Map<string, PageParamValue>,
+  missing: string[]
+): void {
+  const duplicateUnsupported =
+    query.getAll(declaration.id).length > 1 && !(declaration.type === 'dimension' && declaration.multiple);
+  if (options.strict && duplicateUnsupported) {
+    missing.push(declaration.id);
+    return;
+  }
+  const parsed = parseScalarOrDimension(declaration, query);
+  if (options.strict && query.has(declaration.id) && !matchesParamDeclaration(parsed, declaration)) {
+    missing.push(declaration.id);
+    return;
+  }
+  const valid = matchesParamDeclaration(parsed, declaration) ? parsed : undefined;
+  const value = valid ?? declaration.default;
+  if (value !== undefined) values.set(declaration.id, value);
+  else if (declaration.required !== false) missing.push(declaration.id);
+}
+
+function parseScalarOrDimension(
+  declaration: PageParamDeclaration,
+  query: URLSearchParams
+): PageParamValue | string[] | undefined {
+  if (declaration.type === 'dimension' && declaration.multiple) {
+    return query.has(declaration.id) ? query.getAll(declaration.id) : undefined;
+  }
+  if (declaration.type === 'dimension' && query.getAll(declaration.id).length > 1) {
+    return undefined;
+  }
+  return parseParamValue(query.get(declaration.id), declaration);
 }
 
 /** 目标页的参数查询串;跨页下钻 由它编码。 */

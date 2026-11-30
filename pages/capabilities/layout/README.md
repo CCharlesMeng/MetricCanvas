@@ -80,7 +80,7 @@
 
 ## MC 内容包：布局与版本检查
 
-入口：`/pages/mc-content-layout-demo`；[实际页面](mc-content-layout-demo.json)。运行 `pnpm dev:playground`；无 URL 参数和 DQE 依赖。页面由 `tools/scripts/mc-content-fixtures.py` 调用真实本地 MC 接口生成，数据为合成诊断。
+入口：`/pages/mc-content-layout-demo`；[实际页面](mc-content-layout-demo.json)。运行 `pnpm dev:playground`；无 URL 参数和 DQE 依赖。页面由 `tools/scripts/mc-content/mc-content-fixtures.py` 调用真实本地 MC 接口生成，数据为合成诊断。
 
 查看“安装文件完整性”“运行依赖预检”和“换行转换拒绝”：前两项分别来自实际 diagnose/preflight，第三项来自临时完整副本的 CRLF 故障注入，应显示 invalid、CONTENT_RESOURCE_MISMATCH / line-endings。页面是生成时的本地结果快照，浏览器不扫描安装磁盘，不代表 Windows/Relay 或真实服务验收。点击“检查项”排序并在 1440px/390px 核对表格与页面滚动，自动入口为 `mc-content.browser.ts`。
 

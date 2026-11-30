@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { jsonBytes, queryPage } from '../tools/scripts/local-authoring-query-budget';
-import { buildPassageIndex, findSemantic, showSemantic } from '../tools/scripts/local-authoring-semantic-query';
-import type { QueryKnowledge } from '../tools/scripts/local-authoring-query-types';
-import { queryKnowledge } from '../tools/scripts/local-authoring-query';
+import { jsonBytes, queryPage } from '../tools/scripts/local-authoring/local-authoring-query-budget';
+import { buildPassageIndex, findSemantic, showSemantic } from '../tools/scripts/local-authoring/local-authoring-semantic-query';
+import type { QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
+import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
 
 describe('small incremental knowledge responses', () => {
   it('pages all items within the wire budget and binds cursors to request and content', () => {

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildContractBindings, resolveDocumentContract, type ContractRegistration } from '../tools/scripts/local-authoring-contract-query';
-import { showSchema } from '../tools/scripts/local-authoring-schema-query';
-import { decodeKnowledge } from '../tools/scripts/local-authoring-knowledge-core';
-import type { QueryKnowledge } from '../tools/scripts/local-authoring-query-types';
+import { buildContractBindings, resolveDocumentContract, type ContractRegistration } from '../tools/scripts/local-authoring/local-authoring-contract-query';
+import { showSchema } from '../tools/scripts/local-authoring/local-authoring-schema-query';
+import { decodeKnowledge } from '../tools/scripts/local-authoring/local-authoring-knowledge-core';
+import type { QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
 
 const source: QueryKnowledge = decodeKnowledge(readFileSync('metriccanvas-authoring/skill/metriccanvas-local-authoring/references/authoring-knowledge/model.json', 'utf8'));
 const registrations: Record<string, ContractRegistration> = JSON.parse(readFileSync('docs/page-metadata/reference-map.json', 'utf8')).authoringContracts;

@@ -4,7 +4,7 @@ import {
   computeTreeFingerprint,
   selectSubtree,
   UNTRACKED_MIRROR_TREES,
-} from '../tools/scripts/authoring-mirror-lock';
+} from '../tools/scripts/authoring-contracts/authoring-mirror-lock';
 
 describe('authoring-mirror-lock', () => {
   const identity = { productContractVersion: '0.1.0', pageSchemaVersion: '6.142' };

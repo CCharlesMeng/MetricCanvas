@@ -9,7 +9,7 @@ import { parsePage } from '../packages/page/src/validate';
 import { fileNameErrors } from '../packages/page/src/validate/file-name';
 import { versionPolicy } from '../packages/page/src/version';
 import { validateReferenceLinks } from '../tools/scripts/page-reference';
-import { pagePattern, pagePatternSources } from '../tools/scripts/local-authoring-patterns';
+import { pagePattern, pagePatternSources } from '../tools/scripts/local-authoring/local-authoring-patterns';
 import { flattenPageComponents } from '../packages/page/src/components/component-walk';
 
 const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';

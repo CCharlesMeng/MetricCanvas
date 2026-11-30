@@ -6,8 +6,8 @@ import { buildSync } from 'esbuild';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { scanPageData, projectDataSources } from '../metriccanvas-authoring/core/page/data-scan';
 import { scopePageData } from '../metriccanvas-authoring/core/page/data-scope';
-import { scanPageData as legacyScan, hashBytes } from '../tools/scripts/local-authoring-data-analysis';
-import { scopePageData as legacyScope } from '../tools/scripts/local-authoring-data-scope';
+import { scanPageData as legacyScan, hashBytes } from '../tools/scripts/local-authoring/local-authoring-data-analysis';
+import { scopePageData as legacyScope } from '../tools/scripts/local-authoring/local-authoring-data-scope';
 
 const schema = JSON.parse(readFileSync('metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json', 'utf8'));
 interface ScanVector {

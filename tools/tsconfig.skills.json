@@ -7,6 +7,6 @@
   },
   "include": [
     "../.agents/skills/repair-page-metadata/scripts/*.ts",
-    "scripts/local-authoring-validator.ts"
+    "scripts/local-authoring/local-authoring-validator.ts"
   ]
 }

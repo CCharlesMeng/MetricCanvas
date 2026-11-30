@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildExampleIndex, findExamples, showExample } from '../tools/scripts/local-authoring-example-query';
-import { jsonBytes, queryPage, SHOW_BYTES } from '../tools/scripts/local-authoring-query-budget';
-import type { KnowledgeQuery, QueryKnowledge } from '../tools/scripts/local-authoring-query-types';
+import { buildExampleIndex, findExamples, showExample } from '../tools/scripts/local-authoring/local-authoring-example-query';
+import { jsonBytes, queryPage, SHOW_BYTES } from '../tools/scripts/local-authoring/local-authoring-query-budget';
+import type { KnowledgeQuery, QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
 
 function examplePage(payloadSize = 0) {
   return {schemaVersion: '6.107', id: 'time-example', layout: 'dashboard', meta: {title: '时间格式 UTC+8'},

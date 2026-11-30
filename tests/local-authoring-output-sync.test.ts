@@ -2,7 +2,7 @@ import { expect,it } from 'vitest';
 import { mkdir,mkdtemp,readFile,rm,stat,symlink,utimes,writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { syncGeneratedTree } from '../tools/scripts/local-authoring-output-sync';
+import { syncGeneratedTree } from '../tools/scripts/local-authoring/local-authoring-output-sync';
 
 it('preserves equal output bytes and mtime while pruning only the owned stale files',async()=>{
   const root=await mkdtemp(path.join(os.tmpdir(),'knowledge-sync-'));

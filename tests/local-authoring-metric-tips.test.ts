@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { indexMetricDirectory, planMetricTips } from '../tools/scripts/local-authoring-metric-tips';
+import { indexMetricDirectory, planMetricTips } from '../tools/scripts/local-authoring/local-authoring-metric-tips';
 import { parsePage } from '../packages/page/src/validate';
 
 const businessResult = () => JSON.parse(readFileSync('pages/business/dashboard/ioc/approval/rep-business-result.json', 'utf8'));

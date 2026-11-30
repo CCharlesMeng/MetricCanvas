@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parsePage } from '../packages/page/src/validate';
-import { checkAnalysis, draftAnalysis, hashBytes, scanPageData } from '../tools/scripts/local-authoring-data-analysis';
-import { scopePageData } from '../tools/scripts/local-authoring-data-scope';
+import { checkAnalysis, draftAnalysis, hashBytes, scanPageData } from '../tools/scripts/local-authoring/local-authoring-data-analysis';
+import { scopePageData } from '../tools/scripts/local-authoring/local-authoring-data-scope';
 
 const schema=JSON.parse(readFileSync('metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json','utf8'));
 const fixture=(kind:string)=>JSON.parse(readFileSync(`pages/capabilities/table/table-row-expansion-${kind}.json`,'utf8'));

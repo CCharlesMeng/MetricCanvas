@@ -1,4 +1,4 @@
-import { localValidatorOutputs } from './local-authoring-projection';
+import { localValidatorOutputs } from './local-authoring/local-authoring-projection';
 import { pageSchema } from '../../packages/page/src/schema';
 import { deriveProfileAuthoringSchema } from '../../packages/page/src/schema-profile';
 import { supportedVersions, versionPolicy } from '../../packages/page/src/version';
@@ -28,5 +28,5 @@ export async function authoringPageProgramOutputs(root: string): Promise<Map<str
 
 /** Node-only local authoring projection; no Python, repository or runtime npm dependency. */
 export async function localAssociationOutputs(root:string):Promise<Map<string,string>> {
-  return localValidatorOutputs(root,'tools/scripts/local-authoring-association.ts','scripts/associate-data.mjs');
+  return localValidatorOutputs(root,'tools/scripts/local-authoring/local-authoring-association.ts','scripts/associate-data.mjs');
 }

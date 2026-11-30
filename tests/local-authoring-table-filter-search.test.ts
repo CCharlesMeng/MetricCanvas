@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { referenceProjection } from '../tools/scripts/local-authoring-projection';
+import { referenceProjection } from '../tools/scripts/local-authoring/local-authoring-projection';
 import { parsePage } from '../packages/page/src/validate';
 
 it.each(['dynamic','static','current'])('preserves candidate search when projecting %s examples with a legacy toolbar', kind => {

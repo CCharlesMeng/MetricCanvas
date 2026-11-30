@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { decodeKnowledge } from '../tools/scripts/local-authoring-knowledge-core';
-import { resolveDocumentContext } from '../tools/scripts/local-authoring-document-context';
-import type { QueryKnowledge } from '../tools/scripts/local-authoring-query-types';
+import { decodeKnowledge } from '../tools/scripts/local-authoring/local-authoring-knowledge-core';
+import { resolveDocumentContext } from '../tools/scripts/local-authoring/local-authoring-document-context';
+import type { QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
 
 const model: QueryKnowledge = decodeKnowledge(readFileSync(
   'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/authoring-knowledge/model.json', 'utf8'));

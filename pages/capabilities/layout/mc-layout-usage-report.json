@@ -1,6 +1,6 @@
 {
   "id": "mc-layout-usage-report",
-  "schemaVersion": "6.142",
+  "schemaVersion": "6.143",
   "layout": "report",
   "dataSources": {
     "summary": {

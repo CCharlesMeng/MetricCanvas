@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkMcCoverage } from '../tools/scripts/mc-content-coverage';
-import { indexFor } from '../tools/scripts/mc-content';
+import { checkMcCoverage } from '../tools/scripts/mc-content/mc-content-coverage';
+import { indexFor } from '../tools/scripts/mc-content/mc-content';
 
 type Outputs = Map<string, string>;
 function tree(root: string, prefix = ''): Outputs {
