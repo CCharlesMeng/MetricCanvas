@@ -3,11 +3,13 @@
   import type { Snippet } from 'svelte';
   import { attachHeaderFrame,watchHeaderVisibility } from './sticky-frame';
   let {sticky=false,children}:{sticky?:boolean;children:Snippet}=$props();
+  // Memoize getter-backed props from ComponentRenderer's plan before reading inside $effect.
+  const stickyEnabled=$derived(sticky);
   let anchor:HTMLDivElement,content:HTMLDivElement;
   let visible=$state(true);
   $effect(()=>{if(anchor)return watchHeaderVisibility(anchor,value=>{visible=value;});});
   $effect(()=>{
-    if(!sticky||!anchor||!content)return;
+    if(!stickyEnabled||!anchor||!content)return;
     return attachHeaderFrame(anchor,content);
   });
 </script>

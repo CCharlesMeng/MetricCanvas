@@ -28,11 +28,13 @@ test('metric cards show skeletons on page return and gateway changes', async ({ 
   pending = new Promise<void>(resolve => { release = resolve; });
   multiplier = 2;
   await page.evaluate(document => window.runtime.update({ document, dataGateway: window.__iocGateway }), document);
-  await expect(page.locator('[data-retained="true"]')).toHaveCount(8);
+  // Metric cards intentionally bypass retainedScreenData (preservesLoadingSlotData) so slots resolve independently.
+  await expect(page.locator('[data-retained="true"]')).toHaveCount(0);
   await expect(first.locator('.skeleton.shimmer')).toBeVisible();
   await expect(first).toHaveText('');
   await expect(page.locator('.loading-spinner')).toHaveCount(0);
-  await expect(page.locator('.widget-content').first()).toHaveAttribute('inert', '');
+  await expect(page.locator('.widget-content').first()).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.widget-content').first()).not.toHaveAttribute('inert', '');
   release();
   await expect(first).toHaveText('144');
   await expect(page.locator('[data-retained="true"]')).toHaveCount(0);

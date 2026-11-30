@@ -80,7 +80,12 @@
   const leadingId = $derived(leadingHeaderSectionId(readyPage));
   const projectedSections = $derived(presentation?.sections ?? readyPage.sections);
   const activeSections = $derived(
-    lifecycle.activePageSections(readyPage, projectedSections, presentation),
+    lifecycle.activePageSections(
+      readyPage,
+      projectedSections,
+      presentation,
+      lifecycleState.selectedGroup,
+    ),
   );
   const headerNote = $derived.by(() => {
     if (lifecycleState.blockedFilters.length) {
