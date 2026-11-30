@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-dashboard-detail-table",
+  "layout": "dashboard",
+  "meta": {
+    "title": "黄金示例：单源明细宽表（defaultSort + 表头筛选搜索/全选/默认值 + 趋势箭头 + 固定高度 + 整行展开）",
+    "description": "演示单源完整结果表的本地默认排序、列头枚举筛选（带搜索、全选与默认值）、趋势箭头、序号列、固定高度与整行展开。"
+  },
+  "dataSources": {
+    "opportunities": {
+      "fields": {
+        "opp-id": { "type": "string", "role": "dimension", "label": "机会点ID", "nullable": false },
+        "opp-name": { "type": "string", "role": "dimension", "label": "机会点名称", "nullable": false },
+        "stage": { "type": "string", "role": "dimension", "label": "阶段", "nullable": false },
+        "amount": { "type": "money", "role": "measure", "currency": "CNY", "label": "预签金额" },
+        "change": { "type": "number", "role": "measure", "label": "环比变化", "defaultFormat": "percent-adaptive-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "opp-id": "OPP-01", "opp-name": "华东金融云迁移", "stage": "立项", "amount": 28000000, "change": 12.5 },
+          { "opp-id": "OPP-02", "opp-name": "华南政务大数据", "stage": "报价", "amount": 19500000, "change": -4.2 },
+          { "opp-id": "OPP-03", "opp-name": "华北制造数智化", "stage": "立项", "amount": 15000000, "change": 8.0 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "机会点明细宽表" },
+            "presentation": { "layout": "inline", "collapse": "none" }
+          }
+        },
+        {
+          "id": "opp-table",
+          "type": "table",
+          "layout": { "span": 12 },
+          "data": { "main": "opportunities" },
+          "props": {
+            "rowKey": "opp-id",
+            "height": 420,
+            "expand": true,
+            "rowNumber": { "title": "序号", "width": 60, "fixed": "left" },
+            "defaultSort": [{ "field": "amount", "direction": "desc" }],
+            "pagination": { "mode": "local", "pageSize": 10 },
+            "toolbar": {
+              "search": { "fields": ["opp-name"], "placeholder": "搜索机会点名称" },
+              "export": { "format": "xlsx", "filename": "机会点明细" }
+            },
+            "columns": [
+              { "field": "opp-name", "title": "机会点名称", "width": 200, "fixed": "left" },
+              {
+                "field": "stage",
+                "title": "阶段",
+                "width": 120,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true,
+                  "showSelectAll": true,
+                  "defaultValues": ["立项"]
+                }
+              },
+              { "field": { "field": "amount", "format": "cny-adaptive" }, "title": "预签金额", "width": 160, "align": "right", "sortable": true },
+              {
+                "field": "change",
+                "title": "环比变化",
+                "width": 140,
+                "align": "right",
+                "sortable": true,
+                "arrowRule": { "mode": "sign", "positive": "up", "negative": "down" }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

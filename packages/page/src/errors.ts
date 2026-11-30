@@ -37,4 +37,8 @@ export interface TypedError {
   allowedValues?: readonly (string | number | boolean)[];
   /** 面向 AI / 维护者的确定性自愈提示 */
   hint?: string;
+  /** 跨节点冲突关联路径（如表格列与数据源 ordering / filterBindings 冲突的另一端） */
+  relatedPaths?: readonly string[];
+  /** 可直接执行的备选修复方案（用于结构化自愈，避免盲猜） */
+  fixOptions?: readonly string[];
 }

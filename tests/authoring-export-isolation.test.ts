@@ -64,6 +64,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
     for (const relative of [
       'tools/scripts',
       'tools/mc-content',
+      'tools/authoring-governance',
       'docs/page-metadata',
       'pages',
       'service',

@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-dashboard-ioc-overview",
+  "layout": "dashboard",
+  "meta": {
+    "title": "黄金示例：IOC 概览页（组件化 iocHeader + 组合卡 + 指标定义气泡 + Tab 混合内容 + 独立筛选组 + 下钻）",
+    "description": "演示 IOC 概览页的规范写法：首 section 组件化 iocHeader、compositeCard 组合卡、metricCard 定义气泡与正负色、filterGroup 独立筛选组、tabContainer 混合内容与行下钻导航。"
+  },
+  "filters": [
+    {
+      "id": "period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "required": true,
+      "default": { "mode": "month" }
+    },
+    {
+      "id": "biz-line",
+      "type": "dimension",
+      "dimension": "bizLine",
+      "label": "产业",
+      "display": "tabs",
+      "selection": { "mode": "single" },
+      "default": ["all"],
+      "options": [
+        { "label": "全部产业", "value": "all" },
+        { "label": "云服务", "value": "cloud" },
+        { "label": "计算", "value": "compute" }
+      ]
+    }
+  ],
+  "dataSources": {
+    "overview-kpi": {
+      "fields": {
+        "pipeline": { "type": "money", "role": "measure", "currency": "CNY", "label": "管道金额" },
+        "win-rate": { "type": "number", "role": "measure", "label": "赢单率", "defaultFormat": "percent-1" },
+        "win-rate-yoy": { "type": "number", "role": "measure", "label": "同比变化", "defaultFormat": "points-1-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "pipeline": 480000000, "win-rate": 38.6, "win-rate-yoy": 2.4 }]
+      }
+    },
+    "office-list": {
+      "fields": {
+        "office-id": { "type": "string", "role": "dimension", "label": "代表处编码", "nullable": false },
+        "office-name": { "type": "string", "role": "dimension", "label": "代表处", "nullable": false },
+        "pipeline": { "type": "money", "role": "measure", "currency": "CNY", "label": "管道金额" },
+        "win-rate": { "type": "number", "role": "measure", "label": "赢单率", "defaultFormat": "percent-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "office-id": "SH", "office-name": "上海代表处", "pipeline": 180000000, "win-rate": 41.2 },
+          { "office-id": "SZ", "office-name": "深圳代表处", "pipeline": 160000000, "win-rate": 39.5 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "header-and-cards",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "项目作战概览" },
+            "filterIds": ["period", "biz-line"],
+            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" },
+            "back": "auto"
+          }
+        },
+        {
+          "id": "summary-composite",
+          "type": "compositeCard",
+          "layout": { "span": 12 },
+          "props": {
+            "title": "机会点核心概况",
+            "components": [
+              {
+                "id": "card-pipeline",
+                "type": "metricCard",
+                "layout": { "span": 6 },
+                "data": { "main": "overview-kpi" },
+                "props": {
+                  "variant": "primaryDetail",
+                  "tipCode": "ZB000001",
+                  "rows": [{ "label": "管道金额", "valueField": { "field": "pipeline", "format": "cny-adaptive" } }]
+                }
+              },
+              {
+                "id": "card-win-rate",
+                "type": "metricCard",
+                "layout": { "span": 6 },
+                "data": { "main": "overview-kpi" },
+                "props": {
+                  "variant": "primaryDetail",
+                  "rows": [{ "label": "赢单率", "valueField": "win-rate" }],
+                  "secondaryRows": [{ "label": "同比变化", "valueField": "win-rate-yoy" }]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tabs-section",
+      "components": [
+        {
+          "id": "detail-tabs",
+          "type": "tabContainer",
+          "layout": { "span": 12 },
+          "props": {
+            "defaultTab": "office-overview",
+            "initialTabUrlParam": "tab",
+            "tabs": [
+              {
+                "id": "office-overview",
+                "label": "代表处概览",
+                "components": [
+                  {
+                    "id": "office-table",
+                    "type": "table",
+                    "layout": { "span": 12 },
+                    "data": { "main": "office-list" },
+                    "props": {
+                      "rowKey": "office-id",
+                      "columns": [
+                        {
+                          "field": "office-name",
+                          "title": "代表处",
+                          "link": true,
+                          "navigate": {
+                            "href": "/pages/golden-dashboard-detail-table",
+                            "query": { "office": { "source": "row", "field": "office-id" } }
+                          }
+                        },
+                        { "field": { "field": "pipeline", "format": "cny-adaptive" }, "title": "管道金额", "align": "right", "sortable": true },
+                        { "field": "win-rate", "title": "赢单率", "align": "right", "sortable": true }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "office-trend",
+                "label": "对比柱图",
+                "components": [
+                  {
+                    "id": "office-bar",
+                    "type": "barChart",
+                    "layout": { "span": 12 },
+                    "data": { "main": "office-list" },
+                    "props": {
+                      "title": "代表处管道金额对比",
+                      "categoryField": "office-name",
+                      "order": { "field": "pipeline", "direction": "desc" },
+                      "series": [{ "field": "pipeline", "label": "管道金额" }]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -68,6 +68,12 @@ export {
   standardIocRegionFilter,
 } from './ioc-header-controls';
 export * from './ioc-region-policy';
+export {
+  lintPageTables,
+  type TableLintFinding,
+  type TableLintReport,
+  type TableLintSeverity,
+} from './lint/table-linter';
 export { metricCardTipAnchor } from './metric-card';
 export {
   NATIVE_IOC_SCHEMA_MINOR,
@@ -130,6 +136,7 @@ export * from './result-field-contract';
 // Subdomain: schema (`./schema/`)
 // ---------------------------------------------------------------------------
 export { pageAuthoringSchema, pageSchema } from './schema';
+export { type AuthoringProfile, deriveProfileAuthoringSchema } from './schema-profile';
 export { compositeCardChildTypes } from './schema/component';
 export type { Condition, ConditionScalar } from './schema/condition';
 export type { LocaleCode, PageI18n, PageLocaleBundle } from './schema/i18n';

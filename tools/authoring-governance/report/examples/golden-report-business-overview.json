@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-report-business-overview",
+  "layout": "report",
+  "meta": {
+    "title": "黄金示例：标准业务分析报告（reportHeader + aiSummary + 指标卡 + 图表 + 明细）",
+    "description": "演示 layout=report 的完整最小骨架：报告页头、日期筛选、PDF/PNG 导出、区域 AI 总结、指标卡、趋势图、饼图与明细表。"
+  },
+  "filters": [
+    {
+      "id": "report-month",
+      "type": "timeRange",
+      "precision": "month",
+      "label": "报告期间",
+      "required": true,
+      "default": { "from": "2026-09", "to": "2026-09" }
+    }
+  ],
+  "dataSources": {
+    "summary-kpi": {
+      "fields": {
+        "revenue": { "type": "money", "role": "measure", "currency": "CNY", "label": "累计收入" },
+        "yoy": { "type": "number", "role": "measure", "label": "同比增速", "defaultFormat": "percent-adaptive-signed" },
+        "customers": { "type": "number", "role": "measure", "label": "活跃客户数", "defaultFormat": "number-grouped" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "revenue": 125000000, "yoy": 14.2, "customers": 3280 }]
+      }
+    },
+    "monthly-trend": {
+      "fields": {
+        "month": { "type": "string", "role": "dimension", "label": "月份" },
+        "revenue": { "type": "money", "role": "measure", "currency": "CNY", "unit": "元", "label": "月度收入" },
+        "growth": { "type": "number", "role": "measure", "unit": "%", "label": "环比增速", "defaultFormat": "percent-adaptive-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "month": "2026-07", "revenue": 38000000, "growth": 5.2 },
+          { "month": "2026-08", "revenue": 41000000, "growth": 7.9 },
+          { "month": "2026-09", "revenue": 46000000, "growth": 12.2 }
+        ]
+      }
+    },
+    "region-share": {
+      "fields": {
+        "region": { "type": "string", "role": "dimension", "label": "区域" },
+        "revenue": { "type": "money", "role": "measure", "currency": "CNY", "label": "区域收入" },
+        "share": { "type": "number", "role": "measure", "label": "占比", "defaultFormat": "percent-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "region": "华东", "revenue": 52000000, "share": 41.6 },
+          { "region": "华南", "revenue": 43000000, "share": 34.4 },
+          { "region": "华北", "revenue": 30000000, "share": 24.0 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "header",
+      "container": "plain",
+      "components": [
+        {
+          "id": "report-header",
+          "type": "reportHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "title": "月度业务经营分析报告",
+            "subtitle": "涵盖核心收入指标、季度趋势与区域分布",
+            "filterIds": ["report-month"],
+            "exportButtons": [{ "format": "png" }, { "format": "pdf" }]
+          }
+        }
+      ]
+    },
+    {
+      "id": "overview",
+      "title": "经营概览",
+      "components": [
+        {
+          "id": "overview-summary",
+          "type": "aiSummary",
+          "layout": { "span": 12 },
+          "props": {
+            "title": "核心结论",
+            "body": "<p><strong>整体表现稳健：</strong>累计收入实现 1.25 亿元，同比增长 14.2%，华东区域贡献最高。</p>"
+          }
+        },
+        {
+          "id": "kpi-revenue",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "summary-kpi" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              { "label": "累计收入", "valueField": { "field": "revenue", "format": "cny-adaptive" } }
+            ],
+            "secondaryRows": [
+              { "label": "同比增速", "valueField": "yoy" }
+            ]
+          }
+        },
+        {
+          "id": "kpi-customers",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "summary-kpi" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              { "label": "活跃客户数", "valueField": "customers" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "trend-and-share",
+      "title": "趋势与结构",
+      "components": [
+        {
+          "id": "trend-chart",
+          "type": "barChart",
+          "layout": { "span": 7 },
+          "data": { "main": "monthly-trend" },
+          "props": {
+            "title": "月度收入与环比",
+            "categoryField": "month",
+            "dualAxis": true,
+            "series": [
+              { "field": "revenue", "label": "月度收入", "kind": "bar", "axis": "primary" },
+              { "field": "growth", "label": "环比增速", "kind": "line", "axis": "secondary" }
+            ]
+          }
+        },
+        {
+          "id": "share-pie",
+          "type": "pieChart",
+          "layout": { "span": 5 },
+          "data": { "main": "region-share" },
+          "props": {
+            "title": "区域收入占比",
+            "categoryField": "region",
+            "valueField": "revenue"
+          }
+        },
+        {
+          "id": "region-table",
+          "type": "table",
+          "layout": { "span": 12 },
+          "data": { "main": "region-share" },
+          "props": {
+            "title": "区域明细",
+            "defaultSort": [{ "field": "revenue", "direction": "desc" }],
+            "pagination": { "mode": "local", "pageSize": 10 },
+            "columns": [
+              { "field": "region", "title": "区域" },
+              { "field": { "field": "revenue", "format": "cny-adaptive" }, "title": "区域收入", "align": "right", "sortable": true },
+              { "field": "share", "title": "占比", "align": "right", "sortable": true }
+            ]
+          }
+        },
+        {
+          "id": "closing-note",
+          "type": "text",
+          "layout": { "span": 12 },
+          "props": {
+            "title": "口径说明",
+            "bodyFormat": "semanticHtml",
+            "body": "<span><span class=\"detail-title\">统计口径：</span>以上数据为报告采集时点冻结快照。</span>"
+          }
+        }
+      ]
+    }
+  ]
+}

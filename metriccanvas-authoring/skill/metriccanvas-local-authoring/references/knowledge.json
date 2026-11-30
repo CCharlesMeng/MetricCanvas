@@ -83,6 +83,122 @@
       "sha256": "564649cf9900eb0e94d0ad6858b88c3a01dda14f6e7d0b9daebd6df553b4fe67"
     },
     {
+      "file": "references/governed/catalog.json",
+      "sha256": "4d4780ceb87a5e02e3f97fe74150ff405414c96f0f2e18d4474dbb8af02273b5"
+    },
+    {
+      "file": "references/governed/components/chart.md",
+      "sha256": "492beefbc89f8da3e3d871a90de454f28607376db84be98160f21c4e61217abc"
+    },
+    {
+      "file": "references/governed/components/iocHeader.md",
+      "sha256": "cc48830733a834bd8aafb664ff659f8c61926ba068c782331f63d12487a82b33"
+    },
+    {
+      "file": "references/governed/components/metricCard.md",
+      "sha256": "37e5bcb6ad0f32f878fa21369aaaec035cb826d514610c25ee6aed3d70dcc5e6"
+    },
+    {
+      "file": "references/governed/components/table.md",
+      "sha256": "594058a7082c9940b575a10a146715ae032f0bfd3d96dfaff89f0d122a8fee56"
+    },
+    {
+      "file": "references/governed/examples/golden-dashboard-charts-and-filters.json",
+      "sha256": "06fbc664e77472dd906a49eda975e7887cd887f91e456ef8987c9ba723c10e24"
+    },
+    {
+      "file": "references/governed/examples/golden-dashboard-detail-table.json",
+      "sha256": "16a4f2cf7b4f7e376029217858b4fc87038c127cb9daee450578fa2f2181c1ce"
+    },
+    {
+      "file": "references/governed/examples/golden-dashboard-ioc-overview.json",
+      "sha256": "63cc21158482bb99f00fdc12dc4fafd6b999aa95f0bebc7080d648d946d19654"
+    },
+    {
+      "file": "references/governed/examples/golden-dashboard-period-comparison.json",
+      "sha256": "8a35c404e5c6dd1bcf02ace7cc35e42a5f1ffa0cfd4da94330b2cb308fd7a12e"
+    },
+    {
+      "file": "references/governed/examples/golden-multi-metric-paged-join.json",
+      "sha256": "a6c37a8da5614aad977437c7b8e469c7c3ee7b5ffd2902cb0c7f31ef4b0da599"
+    },
+    {
+      "file": "references/governed/examples/golden-multi-metric-record-join.json",
+      "sha256": "c95ad831b7fc9283e060a818f50b3edd21ceda1232da4a65442f1e2ac563dca8"
+    },
+    {
+      "file": "references/governed/examples/golden-multi-object-paged-union.json",
+      "sha256": "bcf9569e6d7920442e8e3f6e067931f1bdc980074d8fcc17539f68a00eaa8d52"
+    },
+    {
+      "file": "references/governed/examples/golden-multi-slot-pinned-table.json",
+      "sha256": "407938e517e65d51042cdd484f7e5417aed06ba3d083ff56eb741da3e4e8a2bf"
+    },
+    {
+      "file": "references/governed/mc-content.md",
+      "sha256": "30ca1915f6aa3bb3622283057ce45dd8bd635cefbdd9449663e0c286d06b8c2a"
+    },
+    {
+      "file": "references/governed/patterns/charts-and-filters.md",
+      "sha256": "492f36f0e85123da9b6056573f08a50c432b764b2fbf60d678269b48a6f44754"
+    },
+    {
+      "file": "references/governed/patterns/detail-table.md",
+      "sha256": "d586d034a79a285a5a47566326d0b3349a9f20dce327aa7efacc7b6210fece6f"
+    },
+    {
+      "file": "references/governed/patterns/multi-metric-table.md",
+      "sha256": "2a674b47d5892f5a0e4ee6a91317072631a213de485a29f4db1f988de7859930"
+    },
+    {
+      "file": "references/governed/patterns/multi-object-table.md",
+      "sha256": "fec4940e29d0766acd1606a5e04a68e3c0e852187d40f106968d65da706f506c"
+    },
+    {
+      "file": "references/governed/patterns/overview-ioc.md",
+      "sha256": "42a85817b61afecd9219d549a09782ff099b4906bd4a78309bca5ac4f7cce0b5"
+    },
+    {
+      "file": "references/governed/patterns/period-comparison.md",
+      "sha256": "31ae171ccc4fb8d116b1644423e9f8c589604974fe297908e7aca31573ecf751"
+    },
+    {
+      "file": "references/governed/patterns/pinned-summary-table.md",
+      "sha256": "576bc9980ff978f9856d1443055c01d75c35b9dfbefc2cc96377f05322b5fa30"
+    },
+    {
+      "file": "references/governed/specs/data-sources.md",
+      "sha256": "d0b5eba07a161ffd59edeb6a1675f642833b4f071e7f59d7bd61866288c49312"
+    },
+    {
+      "file": "references/governed/specs/filters-and-params.md",
+      "sha256": "8f6f88764d523122e9b8e47d7e92d13ca784d8a621d40d409d6c79a0d42d36a0"
+    },
+    {
+      "file": "references/governed/specs/formats-and-conditions.md",
+      "sha256": "26e01d6d180503d094d4dec661c4e72febd93fa56c82caa11186bccab7790b03"
+    },
+    {
+      "file": "references/governed/specs/interactions-and-export.md",
+      "sha256": "6d8d670896a310b2c30543a822377266fab7c1eb203031d6992d16537901d884"
+    },
+    {
+      "file": "references/governed/workflows/debug.md",
+      "sha256": "0ac029c7b1dc36b5b9ed81dacfa8edd87ec9881591a478cf297444b2c2f8e5d6"
+    },
+    {
+      "file": "references/governed/workflows/edit-data.md",
+      "sha256": "f454fb4178da770dd89029919a87ea1741b223b88632a0e78a74c17c806ea7d6"
+    },
+    {
+      "file": "references/governed/workflows/edit-style.md",
+      "sha256": "ca8bc16396f9243e800541c6dd51e863f7500a07e74acf3b29b08a59ca7685f3"
+    },
+    {
+      "file": "references/governed/workflows/new-page.md",
+      "sha256": "76c4e0d23417253ba024add33da65839e4192288547bb0ef4f163da90135710f"
+    },
+    {
       "file": "references/i18n-glossary.json",
       "sha256": "a7338236c56f8705002fd6ce74564561b7f3e6de0d47b28295a3bd59f584b4fe"
     },
@@ -3908,11 +4024,15 @@
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "092922a4ca1f0019e6e07c9a7acdd6b74458ea45f8e2d41803ba13f131d596ba"
+      "sha256": "24e72c92139133d08a513e5e67030eb79068a661c18311187cb0e1502f7606b8"
     },
     {
       "file": "scripts/read-knowledge.mjs",
       "sha256": "8fc2e574c03c9a6c84ef258256131225b17918323d54bfb7b4ad751d48ad5fcb"
+    },
+    {
+      "file": "scripts/scaffold-table.mjs",
+      "sha256": "7579e623edd04a6ad6e43cfeed90fdb71bbd75f306a3f424411cff97a582c9ca"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -3924,7 +4044,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "bb9aa5475859715fe54858011eadfa6be9fe8b574769d4413632c20e09a4ea8b"
+      "sha256": "f0b307b8ebc762d138fa3858cccf8c5c1caa679a48e36c757488bacb0b6f507e"
     }
   ]
 }

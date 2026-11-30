@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-multi-metric-record-join",
+  "meta": {
+    "title": "黄金示例：多指标一对多记录拼表（pagedJoin.records + 筛选豁免与下钻参数）",
+    "description": "主表为多条审批记录（行键为记录ID），按非唯一业务ID关联基础资料补列；演示 records 模式、notApplicableFilters 筛选豁免与主成员专属查询参数。"
+  },
+  "layout": "dashboard",
+  "params": {
+    "query": {
+      "dimensions": [
+        { "id": "approver-name", "dim_name": "审批人姓名", "required": false, "label": "审批人" }
+      ]
+    }
+  },
+  "filters": [
+    {
+      "id": "period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "审批期间",
+      "required": true,
+      "default": { "mode": "month" }
+    }
+  ],
+  "dataSources": {
+    "approval-records": {
+      "fields": {
+        "record-id": { "type": "string", "role": "dimension", "label": "审批记录ID", "queryField": "审批记录编号", "nullable": false },
+        "biz-id": { "type": "string", "role": "dimension", "label": "商务ID", "queryField": "商务ID", "nullable": false },
+        "biz-code": { "type": "string", "role": "dimension", "label": "商务编码", "queryField": "商务编码", "nullable": false },
+        "approve-time": { "type": "string", "role": "dimension", "label": "审批时间", "queryField": "审批完成时间", "nullable": false },
+        "approval-result": { "type": "string", "role": "dimension", "label": "审批结果", "queryField": "审批结果", "nullable": false }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Business-Approval-Records",
+                "output_fields": ["审批记录编号", "商务ID", "商务编码", "审批完成时间", "审批结果"],
+                "filter": { "fields": [] },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "period": { "target": "time", "queryField": "审批完成时间", "valueFormat": "datetime" }
+          },
+          "paramBindings": {
+            "approver-name": { "target": "dimension", "queryField": "审批人姓名" }
+          }
+        }
+      }
+    },
+    "business-basic": {
+      "fields": {
+        "biz-id": { "type": "string", "role": "dimension", "label": "商务ID", "queryField": "商务ID", "nullable": false },
+        "owner-name": { "type": "string", "role": "dimension", "label": "责任人", "queryField": "责任人名称", "nullable": true },
+        "life-status": { "type": "string", "role": "dimension", "label": "生命状态", "queryField": "生命状态", "nullable": true }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Business-Basic-Info",
+                "output_fields": ["商务ID", "责任人名称", "生命状态"],
+                "filter": { "fields": [] },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "approval-joined": {
+      "fields": {
+        "record-id": { "type": "string", "role": "dimension", "label": "审批记录ID", "nullable": false },
+        "biz-id": { "type": "string", "role": "dimension", "label": "商务ID", "nullable": false },
+        "biz-code": { "type": "string", "role": "dimension", "label": "商务编码", "nullable": false },
+        "approve-time": { "type": "string", "role": "dimension", "label": "审批时间", "nullable": false },
+        "approval-result": { "type": "string", "role": "dimension", "label": "审批结果", "nullable": false },
+        "owner-name": { "type": "string", "role": "dimension", "label": "责任人", "nullable": true },
+        "life-status": { "type": "string", "role": "dimension", "label": "生命状态", "nullable": true }
+      },
+      "source": {
+        "type": "pagedJoin",
+        "rowKey": "record-id",
+        "domainMember": "records",
+        "members": {
+          "records": {
+            "source": "approval-records",
+            "key": { "field": "biz-id", "queryField": "商务ID" },
+            "canSelectPage": true
+          },
+          "basic": {
+            "source": "business-basic",
+            "key": { "field": "biz-id", "queryField": "商务ID" },
+            "canSelectPage": false,
+            "notApplicableFilters": ["period"]
+          }
+        },
+        "projection": {
+          "record-id": { "member": "records", "field": "record-id" },
+          "biz-id": { "member": "records", "field": "biz-id" },
+          "biz-code": { "member": "records", "field": "biz-code" },
+          "approve-time": { "member": "records", "field": "approve-time" },
+          "approval-result": { "member": "records", "field": "approval-result" },
+          "owner-name": { "member": "basic", "field": "owner-name" },
+          "life-status": { "member": "basic", "field": "life-status" }
+        },
+        "ordering": {
+          "default": [{ "field": "approve-time", "direction": "desc" }],
+          "sortableFields": ["approve-time"],
+          "nulls": "last"
+        },
+        "pagination": { "mode": "query", "pageSize": 10, "batchSize": 10 },
+        "onMissing": "null",
+        "records": { "maxBytes": 67108864, "timeoutMs": 60000 }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "审批记录按需分页" },
+            "filterIds": ["period"],
+            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" }
+          }
+        },
+        {
+          "id": "approval-table",
+          "type": "table",
+          "layout": { "span": 12 },
+          "data": { "main": "approval-joined" },
+          "props": {
+            "rowKey": "record-id",
+            "fit": "content",
+            "pagination": { "mode": "query" },
+            "rowNumber": { "title": "序号", "width": 60, "fixed": "left" },
+            "columns": [
+              { "field": "biz-code", "title": "商务编码", "width": 140, "fixed": "left" },
+              { "field": "owner-name", "title": "责任人", "width": 110 },
+              { "field": "approve-time", "title": "审批时间", "width": 160, "sortable": true },
+              { "field": "life-status", "title": "生命状态", "width": 100, "filterable": { "mode": "select" } },
+              { "field": "approval-result", "title": "审批结果", "width": 100, "filterable": { "mode": "select" } }
+            ],
+            "toolbar": {
+              "search": { "fields": ["biz-code"], "placeholder": "输入商务编码搜索" },
+              "export": { "format": "xlsx" }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

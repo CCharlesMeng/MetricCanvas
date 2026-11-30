@@ -1,0 +1,49 @@
+{
+  "format": "metriccanvas-authoring-governance-catalog/1",
+  "profile": "report",
+  "decisionTree": [
+    {
+      "id": "R1",
+      "question": "本报告以总览趋势结构为主，还是以对比排名与计算进度为主？",
+      "branches": [
+        { "answer": "经营总览 + AI 摘要 + 趋势/分布图 + 明细表", "next": "golden-report-business-overview" },
+        { "answer": "达成率计算 + 键值进度 + 分类分布 + 排行榜点评", "next": "golden-report-comparison-ranking" }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "golden-report-business-overview",
+      "file": "examples/golden-report-business-overview.json",
+      "profile": "report",
+      "pattern": "patterns/business-report.md",
+      "whenToUse": [
+        "需要标准经营/用量分析报告，含 reportHeader、PDF/PNG 导出、aiSummary、核心指标卡、双轴趋势图、饼图与明细表"
+      ],
+      "whenNotToUse": [
+        "需要对比排行榜、键值面板或比率计算报告 -> 改选 golden-report-comparison-ranking",
+        "需要 IOC 概览、多源后端分页复杂表格或跨页下钻 -> 改用 dashboard 报表包"
+      ],
+      "askIfMissing": [
+        "请确认报告基准期及是否需要包含 PDF/PNG 导出与 AI 分析摘要？"
+      ],
+      "covers": ["layout:report", "comp:reportHeader", "comp:aiSummary", "comp:metricCard", "comp:barChart", "comp:pieChart", "comp:table", "comp:text"]
+    },
+    {
+      "id": "golden-report-comparison-ranking",
+      "file": "examples/golden-report-comparison-ranking.json",
+      "profile": "report",
+      "pattern": "patterns/comparison-ranking-report.md",
+      "whenToUse": [
+        "需要展示达成率比率计算（compute.ratio）、键值进度面板、分类结构分布、团队排行榜与点评说明"
+      ],
+      "whenNotToUse": [
+        "需要经营总览与趋势明细报告 -> 改选 golden-report-business-overview"
+      ],
+      "askIfMissing": [
+        "请确认排名依据的主指标以及是否需要派生计算达成率？"
+      ],
+      "covers": ["layout:report", "compute:ratio", "comp:fieldText", "comp:keyValuePanel", "comp:categoryBreakdown", "comp:rankingCard", "comp:rankingDetailCard"]
+    }
+  ]
+}

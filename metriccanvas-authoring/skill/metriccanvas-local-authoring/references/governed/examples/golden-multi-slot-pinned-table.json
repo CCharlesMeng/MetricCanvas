@@ -1,0 +1,142 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-multi-slot-pinned-table",
+  "meta": {
+    "title": "黄金示例：多槽置顶汇总与选择器搜索表",
+    "description": "主表后端分页明细与独立汇总源置顶行并存，演示 table 多数据槽（data.main + data.summary）、pinnedTop 置顶行与 toolbar.search.options 选定字段搜索。"
+  },
+  "layout": "dashboard",
+  "filters": [
+    {
+      "id": "period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计月份",
+      "required": true,
+      "default": { "mode": "month" }
+    }
+  ],
+  "dataSources": {
+    "regions": {
+      "fields": {
+        "region-id": { "queryField": "region_code", "type": "string", "role": "dimension", "label": "地区编码", "nullable": false },
+        "region-name": { "queryField": "region_name", "type": "string", "role": "dimension", "label": "地区", "nullable": false },
+        "target": { "queryField": "regional_target", "type": "money", "role": "measure", "currency": "CNY", "label": "目标金额" },
+        "actual": { "queryField": "regional_actual", "type": "money", "role": "measure", "currency": "CNY", "label": "完成金额" }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["region_code", "region_name"],
+                "output_metrics": ["regional_target", "regional_actual"],
+                "filter": {
+                  "time": { "is_aggregate": true },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": { "offset": 0, "limit": 10 }
+              }
+            ]
+          },
+          "filterBindings": {
+            "period": { "target": "time" }
+          }
+        }
+      }
+    },
+    "summary": {
+      "fields": {
+        "scope-name": { "queryField": "summary_scope", "type": "string", "role": "dimension", "label": "汇总范围", "nullable": false },
+        "summary-target": { "queryField": "summary_target", "type": "money", "role": "measure", "currency": "CNY", "label": "目标金额" },
+        "summary-actual": { "queryField": "summary_actual", "type": "money", "role": "measure", "currency": "CNY", "label": "完成金额" }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["summary_scope"],
+                "output_metrics": ["summary_target", "summary_actual"],
+                "filter": {
+                  "time": { "is_aggregate": true },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "period": { "target": "time" }
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "地区明细与独立汇总置顶" },
+            "filterIds": ["period"],
+            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" }
+          }
+        },
+        {
+          "id": "regional-table",
+          "type": "table",
+          "layout": { "span": 12 },
+          "data": { "main": "regions", "summary": "summary" },
+          "props": {
+            "rowKey": "region-id",
+            "rowNumber": { "title": "序号", "width": 60 },
+            "pinnedTop": { "data": "summary" },
+            "pagination": { "mode": "query" },
+            "toolbar": {
+              "search": {
+                "options": [
+                  { "value": "region", "label": "地区编码", "field": "region-id", "placeholder": "输入地区编码搜索" }
+                ],
+                "defaultValue": "region"
+              },
+              "export": { "format": "xlsx", "filename": "地区与汇总明细" }
+            },
+            "columns": [
+              {
+                "field": "region-name",
+                "title": "地区",
+                "fixed": "left",
+                "pinnedTop": { "field": { "data": "summary", "field": "scope-name" } }
+              },
+              {
+                "field": { "data": "main", "field": "target", "format": "cny-adaptive" },
+                "title": "目标金额",
+                "sortable": true,
+                "pinnedTop": { "field": { "data": "summary", "field": "summary-target" } }
+              },
+              {
+                "field": { "data": "main", "field": "actual", "format": "cny-adaptive" },
+                "title": "完成金额",
+                "sortable": true,
+                "pinnedTop": { "field": { "data": "summary", "field": "summary-actual" } }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-dashboard-charts-and-filters",
+  "layout": "dashboard",
+  "meta": {
+    "title": "黄金示例：图表、多类筛选器与 6.143 多语言（i18n）",
+    "description": "演示柱线图类目排序、饼图表格图例、布尔/数值区间筛选、条件显隐 visibleWhen 与 Schema 6.143 顶层 i18n 词典。"
+  },
+  "filters": [
+    {
+      "id": "key-only",
+      "type": "boolean",
+      "label": "仅看重点客户",
+      "default": false
+    },
+    {
+      "id": "amount-range",
+      "type": "numberRange",
+      "label": "合同金额区间"
+    }
+  ],
+  "dataSources": {
+    "line-summary": {
+      "fields": {
+        "biz-line": { "type": "string", "role": "dimension", "label": "业务线" },
+        "orders": { "type": "number", "role": "measure", "unit": "单", "label": "订单数", "defaultFormat": "count-adaptive" },
+        "days": { "type": "number", "role": "measure", "unit": "天", "label": "平均周期", "defaultFormat": "number-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "biz-line": "云服务", "orders": 24000, "days": 6.2 },
+          { "biz-line": "计算", "orders": 18500, "days": 8.4 },
+          { "biz-line": "存储", "orders": 12200, "days": 5.1 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "图表与多语言能力演示" },
+            "filterIds": ["key-only", "amount-range"],
+            "presentation": { "layout": "inline", "collapse": "none" }
+          }
+        },
+        {
+          "id": "orders-bar",
+          "type": "barChart",
+          "layout": { "span": 7 },
+          "data": { "main": "line-summary" },
+          "props": {
+            "title": "业务线订单与周期",
+            "categoryField": "biz-line",
+            "dualAxis": true,
+            "series": [
+              { "field": "orders", "label": "订单数", "kind": "bar", "axis": "primary", "unit": "单" },
+              { "field": "days", "label": "平均周期", "kind": "line", "axis": "secondary", "unit": "天" }
+            ]
+          }
+        },
+        {
+          "id": "orders-pie",
+          "type": "pieChart",
+          "layout": { "span": 5 },
+          "data": { "main": "line-summary" },
+          "props": {
+            "title": "订单占比分布",
+            "categoryField": "biz-line",
+            "valueField": "orders",
+            "legend": {
+              "type": "table",
+              "columns": [{ "label": "订单数", "field": "orders" }]
+            }
+          }
+        },
+        {
+          "id": "key-customer-note",
+          "type": "text",
+          "layout": { "span": 12 },
+          "visibleWhen": { "filter": "key-only", "part": "value", "op": "eq", "value": true },
+          "props": {
+            "title": "重点客户口径说明",
+            "body": "当前已开启仅看重点客户筛选。"
+          }
+        }
+      ]
+    }
+  ],
+  "i18n": {
+    "defaultLocale": "zh-CN",
+    "locales": {
+      "en-US": {
+        "messages": {
+          "图表与多语言能力演示": "Charts & i18n Capability Demo",
+          "仅看重点客户": "Key Customers Only",
+          "合同金额区间": "Contract Amount Range",
+          "业务线订单与周期": "Orders & Cycle by Business Line",
+          "订单占比分布": "Order Share Distribution",
+          "订单数": "Orders",
+          "平均周期": "Avg Cycle",
+          "重点客户口径说明": "Key Customer Scope Note",
+          "当前已开启仅看重点客户筛选。": "Key-customer-only filter is currently active."
+        }
+      }
+    }
+  }
+}

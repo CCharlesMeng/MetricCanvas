@@ -1,0 +1,82 @@
+{
+  "format": "metriccanvas-authoring-routing-eval/1",
+  "profile": "dashboard",
+  "cases": [
+    {
+      "id": "route-01",
+      "utterance": "做一个合同明细表，合同主表和合同基础信息表按合同ID横向拼在一起，两边都是一个合同ID一行且都按账期筛选，支持按创建时间倒序后端分页和搜索合同编号",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-multi-metric-paged-join"
+    },
+    {
+      "id": "route-02",
+      "utterance": "做一张商务审批记录表，同一个商务ID会有多条审批记录，同时把商务基础信息里的责任人和生命状态拼过来，基础信息表没有账期字段，按审批时间倒序分页",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-multi-metric-record-join"
+    },
+    {
+      "id": "route-03",
+      "utterance": "把合同审批、商务审批和专项审批三张独立表上下合在一起展示，统一按决策总次数降序后端分页，点审批人按来源跳不同详情页",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-multi-object-paged-union"
+    },
+    {
+      "id": "route-04",
+      "utterance": "做一个地区业绩明细表，后端分页展示各地区，表格最上面固定置顶一行中国区汇总（来自独立汇总接口），顶部带一个按地区编码搜索的下拉选择器",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-multi-slot-pinned-table"
+    },
+    {
+      "id": "route-05",
+      "utterance": "审批驳回记录按商务ID左连接补基础资料，但URL下钻传入的审批人参数只筛选主表记录、不筛补列源",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-multi-metric-record-join"
+    },
+    {
+      "id": "route-06",
+      "utterance": "把两个来源的数据合并成一张大表统一排序，其中一个来源没有单一主键、需要用审批人加代表处做组合键，另一个允许重复行自动生成键",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-multi-object-paged-union"
+    },
+    {
+      "id": "route-07",
+      "utterance": "两个按月统计的指标查询都是按代表处ID唯一一行，需要拼成一张表按后端分页和跨来源字段排序",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-multi-metric-paged-join"
+    },
+    {
+      "id": "route-08",
+      "utterance": "明细表带置顶总计行，总计数据单独查接口，不要前端把当前页数字加起来",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-multi-slot-pinned-table"
+    },
+    {
+      "id": "route-09",
+      "utterance": "帮我把合同表和商务表合并成一张表格展示",
+      "expectedAction": "clarify",
+      "expectedQuestionId": "Q2",
+      "reason": "未说明是按业务键横向补列（LEFT JOIN）还是上下纵向合并（UNION ALL）"
+    },
+    {
+      "id": "route-10",
+      "utterance": "把风险明细表和合同基础信息表按合同ID关联拼成一张后端分页表",
+      "expectedAction": "clarify",
+      "expectedQuestionId": "Q3",
+      "reason": "未说明同一合同ID在风险明细表中是否唯一（一对多需走 records），也未说明基础信息表是否支持全部筛选"
+    },
+    {
+      "id": "route-11",
+      "utterance": "给审批表加一个多来源合并，能搜审批人也能跳详情",
+      "expectedAction": "clarify",
+      "expectedQuestionId": "Q2",
+      "reason": "多来源合并语义尚需确认纵向合并及各来源行键策略"
+    },
+    {
+      "id": "route-12",
+      "utterance": "做一个合同统计表，需要关联补几个字段，还要能按月筛选",
+      "expectedAction": "clarify",
+      "expectedQuestionId": "Q3",
+      "reason": "未确认主表主键唯一性及补列源是否支持按月筛选"
+    }
+  ]
+}
