@@ -1,6 +1,6 @@
 # 表格运行时
 
-- `column-presentation.ts`：原声明和作用域输入到有效列树及搜索范围的纯投影。
+- `packages/page/src/table/columns.ts`：原声明和作用域输入到有效列树及搜索范围的纯投影（由 `@metriccanvas/page` 承载）。
 - `reconcile-view.ts`：从现有视图计算下一份视图；无请求和 UI 分支。
 - `session.ts`：已提交状态的唯一写入者，保留默认排序来源和请求代次。
 - `presentation-session.ts`：将同一规则接入原有源级会话，在捕获查询前完成调和。

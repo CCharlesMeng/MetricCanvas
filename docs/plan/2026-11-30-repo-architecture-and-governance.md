@@ -1,0 +1,21 @@
+# 全仓源码架构、活文档与全生命周期治理计划（Wave 1–5）
+
+状态：Wave 1 本仓实施与本地全量验收已完成（基线 `1b785cd89`），待交付合入 `main`；Wave 2–5 待分批推进。
+
+## 已确认边界与原则
+
+1. **根目录收敛为 5 个顶层锚点**：`README.md`、`ARCHITECTURE.md`、`CONTEXT.md`、`AGENTS.md`、薄索引 `PAGE-METADATA.md`；`origin.md` 迁 `docs/product-vision.md`、`PAGE-PARAMETERS.md` 迁 `docs/page-parameters.md`、`i18n-glossary.json` 迁 `contracts/i18n/glossary.json`、`skills-lock.json` 移出 Git 并忽略。
+2. **清理腐烂基线与过程残留**：移除三处 `frontend-baselines/`（`platform` / `playground` / `ui`）、`apps/platform/prototypes/agent-authoring-flow/` 及 `apps/playground/src/` 内嵌过程 JSON/PNG。
+3. **弹性文件体积规则**：取消“600 行一刀切”CI 硬阻断，硬门禁聚焦逻辑圈复杂度（`selfCC ≤ 15` / `subtreeCC ≤ 45` / 平均 `< 5`）与架构依赖边界；文件行数降级为非阻断 `fileSizeAdvisories` 提醒（TS >600 行、Svelte 剔除 `<style>` 后 >400 行），强调内聚优先、禁止微碎拆分。
+4. **波次顺序**：先立护栏（Wave 1）→ 先整顿引擎与 `widgets` 骨架（Wave 2）→ 再写新人导读与文档大扫除（Wave 3）→ 数据内核与工具链整合（Wave 4）→ 应用层整顿（Wave 5）。
+5. **`apps/playground/tests/` 48 个历史 `*-browser.mjs`**：Wave 5 按领域分目录 + 冻结禁止新增 + 触达顺手迁 `*.browser.ts`。
+
+## 波次进度表
+
+| 波次 | 主题 | 状态 | 核心交付项 |
+|---|---|---|---|
+| **Wave 1** | 护栏先行：根路径收口 + 门禁升级 + 六阶段治理 | **本地验收完成** | 根路径清理与白名单；`hygiene:check` 增加 `src/` 过程件禁令；`architecture:check` 扩展覆盖 `apps/platform`、`apps/playground`、`metric-canvas`、`application-runtime`；`complexity:check` 取消 600 行硬阻断改为弹性提醒；`docs:check` 升级 5 合 1 活文档门禁；清理腐烂基线、原型与 `playground` 2 处深路径绕过；重组 `AGENTS.md` 与 `docs/agents/README.md` |
+| **Wave 2** | 引擎与组件目录整合（`widgets` + `runtime-ui` + `runtime`） | 待启动 | `widgets/components/table/` 按 5 子域分桶并合并 1–15 行微碎文件；`widgets/shared/` 按 4 子域分桶；`runtime-ui/src/` 收拢 17 个 `report-*` 至 `report-export/`、收拢 `region-map/`；补齐并刷新引擎侧 7 份贴身模块 `README.md` |
+| **Wave 3** | 新人导读与文档大扫除 | 待启动 | 新增 `docs/onboarding.md`（新人端到端代码导读 + 本地调试与排障手册）；重写 `docs/runtime-architecture.md` 对齐真实结构；新建 `docs/plan/external-integration-tracker.md` 并将 30+ 份本仓已完成巨型计划归档；修复 `docs/page-metadata/` 35+ 处源文档相对链接（改由构建脚本投影时改写） |
+| **Wave 4** | 数据内核与工具链整合（`page` + `data-execution` + `tools`） | 待启动 | 建议拆 `4A`（`packages/page/src/` 136 裸文件按 8 子域收拢 + `data-execution/src/` 50 裸文件按 4 子域收拢 + `source-program/README.md`）与 `4B`（`tools/scripts/` 94 文件分桶、拆分 1,527 行 `export-authoring-contracts.ts`、拆解 `runtime`/`data-execution` 4 个 `selfCC ≥ 30` 黑盒函数） |
+| **Wave 5** | 应用层整顿（`apps/platform` + `apps/playground`） | 待启动 | `apps/platform` 按职责拆分 `PageAuthoringWorkbench.svelte` 多职责部分并统一 `views/` 命名；`apps/playground/tests/` 170 文件按领域分目录并冻结 `*-browser.mjs` 数量只降不升；收敛一次性 review 路由 |

@@ -68,6 +68,33 @@ describe('evaluateRepoHygiene', () => {
     assert.match(failReport, /\[forbidden-evidence-path\] docs\/evidence\/report\.md/);
   });
 
+  it('enforces root allowlist and blocks verification/evidence artifacts inside src/', () => {
+    const result = evaluateRepoHygiene(
+      [
+        { path: 'README.md', size: 100 },
+        { path: 'skills-lock.json', size: 100 },
+        { path: 'random-dir/notes.md', size: 100 },
+        { path: 'apps/playground/src/routes/demo/evidence/capture.png', size: 100 },
+        { path: 'apps/playground/src/lib/proto/complexity.json', size: 100 },
+        { path: 'apps/playground/src/lib/proto/verification.md', size: 100 },
+        { path: 'apps/playground/src/lib/proto/user-review.json', size: 100 },
+      ],
+      { enforceRootAllowlist: true },
+    );
+
+    assert.equal(result.ok, false);
+    assert.deepEqual(
+      result.violations.map((item) => [item.rule, item.path]),
+      [
+        ['forbidden-root-entry', 'random-dir/notes.md'],
+        ['forbidden-root-entry', 'skills-lock.json'],
+        ['forbidden-src-artifact', 'apps/playground/src/lib/proto/complexity.json'],
+        ['forbidden-src-artifact', 'apps/playground/src/lib/proto/verification.md'],
+        ['forbidden-src-artifact', 'apps/playground/src/routes/demo/evidence/capture.png'],
+      ],
+    );
+  });
+
   it('parses git ls-files --stage output and skips submodule entries', () => {
     const raw = [
       '100644 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 0\tsrc/index.ts',
@@ -98,7 +125,7 @@ describe('checkRepoHygiene git integration', () => {
       execFileSync('git', ['commit', '-q', '-m', 'init'], { cwd: dir });
       unlinkSync(join(dir, 'removed.txt'));
 
-      const clean = checkRepoHygiene({ cwd: dir });
+      const clean = checkRepoHygiene({ cwd: dir, enforceRootAllowlist: false });
       assert.equal(clean.ok, true);
       assert.equal(clean.checkedFiles, 2);
 
@@ -106,7 +133,7 @@ describe('checkRepoHygiene git integration', () => {
       writeFileSync(join(dir, 'docs/evidence/note.md'), 'not allowed\n');
       execFileSync('git', ['add', 'oversize.bin', 'docs/evidence/note.md'], { cwd: dir });
 
-      const dirty = checkRepoHygiene({ cwd: dir });
+      const dirty = checkRepoHygiene({ cwd: dir, enforceRootAllowlist: false });
       assert.equal(dirty.ok, false);
       assert.deepEqual(
         dirty.violations.map((item) => [item.rule, item.path]),
@@ -127,14 +154,21 @@ describe('checkRepoHygiene git integration', () => {
       execFileSync('git', ['add', 'base.txt'], { cwd: dir });
       execFileSync('git', ['commit', '-q', '-m', 'base'], { cwd: dir });
 
-      assert.equal(checkRepoHygiene({ cwd: dir, staged: true }).ok, true);
+      assert.equal(
+        checkRepoHygiene({ cwd: dir, staged: true, enforceRootAllowlist: false }).ok,
+        true,
+      );
 
       writeFileSync(join(dir, 'blob.bin'), Buffer.alloc(MAX_FILE_BYTES + 10, 66));
       execFileSync('git', ['add', 'blob.bin'], { cwd: dir });
       // Shrink working-tree file after staging; staged blob must still fail.
       writeFileSync(join(dir, 'blob.bin'), 'tiny');
 
-      const stagedResult = checkRepoHygiene({ cwd: dir, staged: true });
+      const stagedResult = checkRepoHygiene({
+        cwd: dir,
+        staged: true,
+        enforceRootAllowlist: false,
+      });
       assert.equal(stagedResult.ok, false);
       assert.equal(stagedResult.violations.length, 1);
       assert.equal(stagedResult.violations[0].rule, 'max-file-size');

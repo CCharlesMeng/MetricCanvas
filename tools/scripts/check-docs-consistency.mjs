@@ -1,17 +1,17 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  findBrokenLinkViolations,
+  findStaleSourcePathViolations,
+  findUnknownCommandViolations,
+} from './check-docs-links.mjs';
 
 export const CONTEXT_DOC_PATH = 'CONTEXT.md';
 export const VERSION_BOUNDS_PATH = 'packages/page/src/version-bounds.ts';
+export const PACKAGE_JSON_PATH = 'package.json';
 
-export const ROOT_ACTIVE_DOCS = [
-  'README.md',
-  'ARCHITECTURE.md',
-  'PAGE-METADATA.md',
-  'PAGE-PARAMETERS.md',
-  'AGENTS.md',
-];
+export const ROOT_ACTIVE_DOCS = ['README.md', 'ARCHITECTURE.md', 'PAGE-METADATA.md', 'AGENTS.md'];
 
 export const EXCLUDED_EXACT_PATHS = new Set(['CONTEXT.md']);
 export const EXCLUDED_PREFIXES = [
@@ -66,12 +66,39 @@ function listMarkdownFiles(root, relativeDir, recursive) {
   return results;
 }
 
+function listColocatedReadmes(root, relativeDir) {
+  const absoluteDir = resolve(root, relativeDir);
+  if (!existsSync(absoluteDir)) return [];
+  const results = [];
+  for (const entry of readdirSync(absoluteDir, { withFileTypes: true })) {
+    if (
+      entry.name === 'node_modules' ||
+      entry.name === 'dist' ||
+      entry.name === '.svelte-kit' ||
+      entry.name === 'tests' ||
+      entry.name === 'fixtures' ||
+      entry.name === 'prototypes'
+    ) {
+      continue;
+    }
+    const childRel = normalizeDocPath(join(relativeDir, entry.name));
+    if (entry.isDirectory()) {
+      results.push(...listColocatedReadmes(root, childRel));
+    } else if (entry.isFile() && entry.name === 'README.md') {
+      results.push(childRel);
+    }
+  }
+  return results;
+}
+
 export function collectActiveDocPaths(root = process.cwd()) {
   const candidates = [
     ...ROOT_ACTIVE_DOCS.filter((rel) => existsSync(resolve(root, rel))),
     ...listMarkdownFiles(root, 'docs', false),
     ...listMarkdownFiles(root, 'docs/agents', false),
     ...listMarkdownFiles(root, 'docs/page-metadata', true),
+    ...listColocatedReadmes(root, 'packages'),
+    ...listColocatedReadmes(root, 'apps'),
   ];
   const unique = [...new Set(candidates.map(normalizeDocPath))].filter(
     (rel) => !isExcludedDocPath(rel),
@@ -288,7 +315,7 @@ function compareViolations(a, b) {
 }
 
 export function evaluateDocsConsistency(docs, options) {
-  const { prohibitedTerms, versionBounds } = options;
+  const { prohibitedTerms, versionBounds, root, validScripts } = options;
   const violations = [];
   let checkedFiles = 0;
 
@@ -297,6 +324,13 @@ export function evaluateDocsConsistency(docs, options) {
     checkedFiles++;
     violations.push(...findLegacyTermViolations(doc.path, doc.content, prohibitedTerms));
     violations.push(...findVersionDriftViolations(doc.path, doc.content, versionBounds));
+    if (root) {
+      violations.push(...findBrokenLinkViolations(doc.path, doc.content, root));
+      violations.push(...findStaleSourcePathViolations(doc.path, doc.content, root));
+    }
+    if (validScripts) {
+      violations.push(...findUnknownCommandViolations(doc.path, doc.content, validScripts));
+    }
   }
 
   violations.sort(compareViolations);
@@ -309,18 +343,26 @@ export function evaluateDocsConsistency(docs, options) {
   };
 }
 
+function readPackageScripts(root) {
+  const pkgPath = resolve(root, PACKAGE_JSON_PATH);
+  if (!existsSync(pkgPath)) return null;
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+  return new Set(Object.keys(pkg.scripts ?? {}));
+}
+
 export function checkDocsConsistency(options = {}) {
   const root = options.root ?? process.cwd();
   const contextText = readFileSync(resolve(root, CONTEXT_DOC_PATH), 'utf8');
   const versionBoundsText = readFileSync(resolve(root, VERSION_BOUNDS_PATH), 'utf8');
   const prohibitedTerms = parseProhibitedLegacyTerms(contextText);
   const versionBounds = parseVersionBounds(versionBoundsText);
+  const validScripts = options.validScripts ?? readPackageScripts(root);
   const docPaths = options.docPaths ?? collectActiveDocPaths(root);
   const docs = docPaths.map((relPath) => ({
     path: normalizeDocPath(relPath),
     content: readFileSync(resolve(root, relPath), 'utf8'),
   }));
-  return evaluateDocsConsistency(docs, { prohibitedTerms, versionBounds });
+  return evaluateDocsConsistency(docs, { prohibitedTerms, versionBounds, root, validScripts });
 }
 
 export function formatViolation(violation) {
@@ -328,6 +370,15 @@ export function formatViolation(violation) {
     const preferred =
       violation.preferred.length > 0 ? ` (use ${violation.preferred.join(' / ')})` : '';
     return `[prohibited-legacy-term] ${violation.path}:${violation.line}: prohibited ${violation.kind} "${violation.term}"${preferred} -> ${violation.excerpt}`;
+  }
+  if (violation.rule === 'broken-relative-link') {
+    return `[broken-relative-link] ${violation.path}:${violation.line}: target "${violation.target}" does not exist -> ${violation.excerpt}`;
+  }
+  if (violation.rule === 'stale-source-path') {
+    return `[stale-source-path] ${violation.path}:${violation.line}: referenced path "${violation.target}" does not exist -> ${violation.excerpt}`;
+  }
+  if (violation.rule === 'unknown-pnpm-script') {
+    return `[unknown-pnpm-script] ${violation.path}:${violation.line}: "pnpm ${violation.target}" is not defined in root package.json -> ${violation.excerpt}`;
   }
   return `[schema-version-drift] ${violation.path}:${violation.line}: found "${violation.found}", expected current schemaVersion "${violation.expected}" -> ${violation.excerpt}`;
 }

@@ -23,7 +23,7 @@ MetricCanvas 是以页面为核心资产的 AI 原生数据分析与可视化平
   └─ 数据快照 → AI 总结组件 → AI 总结快照 → 纯渲染 View
 ```
 
-页面协议当前作者版本以 [`packages/page/src/version.ts`](./packages/page/src/version.ts) 的 `versionPolicy.current` 为唯一真源，可读范围与专题说明见 [PAGE-METADATA.md](PAGE-METADATA.md) 与 [PAGE-PARAMETERS.md](PAGE-PARAMETERS.md)。页面顶层结构示意为：
+页面协议当前作者版本以 [`packages/page/src/version.ts`](./packages/page/src/version.ts) 的 `versionPolicy.current` 为唯一真源，可读范围与专题说明见 [PAGE-METADATA.md](PAGE-METADATA.md) 与 [页面参数专题](docs/page-parameters.md)。页面顶层结构示意为：
 
 ```json
 {
@@ -91,7 +91,7 @@ Windows 连接 gray 时，两个应用均可在各自 `.env.local` 配置开关�
 ## 常用命令
 
 ```bash
-pnpm verify:fast  # 快速治理门禁（lint + hygiene:check + architecture:check）
+pnpm verify:fast  # 快速治理门禁（lint + hygiene:check + architecture:check + docs:check）
 pnpm lint         # Biome 代码静态检查（修复用 pnpm lint:fix）
 pnpm hygiene:check # 仓库卫生门禁（单文件 ≤1MB 与 docs/evidence 路径约束）
 pnpm architecture:check # 源码包级循环与跨层依赖门禁
@@ -208,10 +208,10 @@ SVG 优化的参数、体积报告与应用方式见 [SVG 优化工具](docs/svg
 |---|---|
 | [文档导航](./docs/README.md) | 按任务选择现行协议、接入说明、执行待办和历史依据 |
 | [代码架构与维护者指南](./ARCHITECTURE.md) | 包职责、依赖方向、自动化门禁、改动决策树与快速验证矩阵 |
-| [产品目标与边界](./origin.md) | 产品定位、能力和非目标 |
+| [产品目标与边界](./docs/product-vision.md) | 产品定位、能力和非目标 |
 | [领域词汇表](./CONTEXT.md) | 当前领域术语 |
 | [页面协议](./PAGE-METADATA.md) | 协议概览、版本边界、模块参考与专题导航（演进记录见 [changelog](./docs/changelog/page-metadata.md)） |
-| [页面参数与筛选](./PAGE-PARAMETERS.md) | 分层参数、顶部时间筛选、期间文字、窗口与旧数组兼容 |
+| [页面参数与筛选](./docs/page-parameters.md) | 分层参数、顶部时间筛选、期间文字、窗口与旧数组兼容 |
 | [级联查询](./docs/cascading-queries.md) | 查询结果绑定、执行顺序及完整声明示例 |
 | [报告导出与PDF下载](./docs/report-export.md) | 集成应用公共方法、下载范围与编码接线 |
 | [数据上下文 Schema 元数据](./docs/schema-metadata.md) | 创作期 Schema 元数据规则 |

@@ -42,7 +42,7 @@ try {
   await expect(page.locator('[data-report-pdf-frame],[data-metriccanvas-export-stage],.html2canvas-container')).toHaveCount(0);
   await page.evaluate(()=>{window.Worker=window.OriginalWorker;});
   const preAborted=await page.evaluate(async()=>{
-    const {downloadReportPdf}=await import('/src/lib/report-pdf-client.ts');const controller=new AbortController();controller.abort(Error('instance disposed'));
+    const {downloadReportPdf}=await import('/tests/report-pdf-client.ts');const controller=new AbortController();controller.abort(Error('instance disposed'));
     try{await downloadReportPdf(document.body,controller.signal);}catch(error){return error.message;}
   });expect(preAborted).toBe('instance disposed');
   expect(errors).toEqual([]);

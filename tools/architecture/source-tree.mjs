@@ -6,6 +6,10 @@ const directories = new Map([
   ['packages/data-execution/src/', 'data-execution'],
   ['packages/ui/src/', 'ui'],
   ['packages/embed/src/', 'embed'],
+  ['packages/metric-canvas/src/', 'metric-canvas'],
+  ['packages/application-runtime/src/', 'application-runtime'],
+  ['apps/platform/src/', 'platform'],
+  ['apps/playground/src/', 'playground'],
   ...['runtime', 'runtime-ui', 'widgets', 'data-gateway'].map((layer) => [
     'packages/engine/' + layer + '/src/',
     layer,
@@ -24,14 +28,14 @@ export function layerOf(file) {
   return layerRelativePath(file)?.layer ?? 'outside';
 }
 
-const isManifest = (file) => /^packages\/[^/]+\/package\.json$/.test(file);
+const isManifest = (file) => /^(?:packages|apps)\/[^/]+\/package\.json$/.test(file);
 export const isModule = (file) =>
   /\.(?:[cm]?[jt]sx?|svelte)$/.test(file) && !/\.d\.[cm]?ts$/.test(file);
 const included = (file) =>
   isManifest(file) ||
-  /^(?:packages\/[^/]+\/)?tsconfig(?:\.[^/]+)?\.json$/.test(file) ||
+  /^(?:(?:packages|apps)\/[^/]+\/)?tsconfig(?:\.[^/]+)?\.json$/.test(file) ||
   (layerOf(file) !== 'outside' && isModule(file));
-const inputs = ['packages', ':(top,glob)tsconfig*.json'];
+const inputs = ['packages', 'apps', ':(top,glob)tsconfig*.json'];
 
 function git(args, options = {}) {
   return execFileSync('git', args, { maxBuffer: 64 * 1024 * 1024, ...options });

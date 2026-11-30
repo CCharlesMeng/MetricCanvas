@@ -1,5 +1,7 @@
 node_modules/
 .pnpm-store/
+# Local machine skill lockfile (hardcodes personal upstream paths)
+skills-lock.json
 .svelte-kit/
 build/
 dist/

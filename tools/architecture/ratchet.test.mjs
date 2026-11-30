@@ -216,3 +216,33 @@ test('forbids @metriccanvas/engine and @metriccanvas/embed public entries from i
     0,
   );
 });
+
+test('guards apps/platform, apps/playground, and metric-canvas against deep imports and cross-app coupling', () => {
+  const findings = [
+    ...scan([
+      [
+        'apps/playground/src/lib/bypass.ts',
+        "export { x } from '../../../../packages/engine/runtime-ui/src/private';",
+      ],
+      [view + 'private.ts', 'export const x = 1;'],
+      ['apps/platform/src/lib/cross.ts', "export { y } from '../../../playground/src/lib/helper';"],
+      ['apps/playground/src/lib/helper.ts', 'export const y = 2;'],
+    ]).values(),
+  ];
+  assert.ok(
+    findings.some(
+      (item) =>
+        item.rule === 'deep import' &&
+        item.path[0] === 'apps/playground/src/lib/bypass.ts' &&
+        item.path[1] === view + 'private.ts',
+    ),
+  );
+  assert.ok(
+    findings.some(
+      (item) =>
+        item.rule === 'platform boundary' &&
+        item.path[0] === 'apps/platform/src/lib/cross.ts' &&
+        item.path[1] === 'apps/playground/src/lib/helper.ts',
+    ),
+  );
+});

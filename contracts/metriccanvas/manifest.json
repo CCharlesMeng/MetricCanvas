@@ -3761,7 +3761,7 @@
     },
     {
       "file": "page/reference/components/README.md",
-      "sha256": "547ee737644e71e6ade3c7762bd23a028f13d0f0194d13f34f463ff9c4982a69"
+      "sha256": "a1e0b3a2aa91c9c429e67347e35de67ed30cf0fc36f49f224e10867f6ed1c99b"
     },
     {
       "file": "page/reference/components/reportHeader.md",
@@ -7397,7 +7397,7 @@
     },
     {
       "file": "page/reference/params-and-text-values.md",
-      "sha256": "aa01fd7887c5f08d060dca3f940710044180ec5d3a3c9a201f5704c057ddfbaa"
+      "sha256": "d5071c2b07e4f0d268de6eaf6b6f07f9389f33fdd8ac1223162abc01a1430882"
     },
     {
       "file": "page/reference/queries-and-bindings.md",
@@ -7405,7 +7405,7 @@
     },
     {
       "file": "page/reference/README.md",
-      "sha256": "ec52670089b889af118fc1b2d6fd8d4f27b2321a22975d1d4d04e22133425b21"
+      "sha256": "dd2bc17c6357c0633ca78a5e140fbb9446fd3c629e0c876ef1bf88203c03897a"
     },
     {
       "file": "page/reference/rules.json",

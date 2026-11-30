@@ -1,6 +1,6 @@
 # 页面参数、维度绑定与初始化（6.2）
 
-> **历史参考（已被现行规范取代）**：本文仅保留 6.2 交付时的历史实现说明，其中的版本状态与能力范围不再是当前基线。维度与时间参数的现行使用流程以根目录 [PAGE-PARAMETERS.md](../../PAGE-PARAMETERS.md) 为准，模块化字段语义与 Schema 结构参考以 [params-and-text-values.md](params-and-text-values.md) 为准，当前协议版本以 [`packages/page/src/version.ts`](../../packages/page/src/version.ts) 为唯一真源。
+> **历史参考（已被现行规范取代）**：本文仅保留 6.2 交付时的历史实现说明，其中的版本状态与能力范围不再是当前基线。维度与时间参数的现行使用流程以 [页面参数专题](../page-parameters.md) 为准，模块化字段语义与 Schema 结构参考以 [params-and-text-values.md](params-and-text-values.md) 为准，当前协议版本以 [`packages/page/src/version.ts`](../../packages/page/src/version.ts) 为唯一真源。
 
 6.5 原位引用、value、timeRange、确定性提取及解析均已落地；新文档按上述现行入口生成。以下 paramBindings/default/URL 顺序仅描述旧兼容路径，不适用于已填 value 的权威输入。真实 Java 保存与外部召回接线另行验收。
 

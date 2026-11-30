@@ -19,9 +19,16 @@ export const limits = {
   averageExclusive: 5,
   functionMaximum: 15,
   subtreeMaximum: 45,
-  fileSizeMaximum: 600,
+  tsFileSizeAdvisory: 600,
+  svelteLogicalSizeAdvisory: 400,
 };
 const subtreeCategories = new Set(['production', 'tooling']);
+const SVELTE_STYLE_BLOCK_RE = /<style\b[^>]*>[\s\S]*?<\/style>/g;
+
+/** Measure Svelte logical lines by excluding embedded Shadow DOM <style> blocks. */
+export function svelteLogicalLines(source) {
+  return countLines(source.replace(SVELTE_STYLE_BLOCK_RE, ''));
+}
 
 export function categoryOf(file) {
   if (generatedFiles.has(file) || generatedPrefixes.some((prefix) => file.startsWith(prefix)))
@@ -52,13 +59,16 @@ export function isSubtreeViolation(fn) {
   );
 }
 
-export function isFileSizeViolation(file) {
-  return (
-    file.category === 'production' &&
-    file.language === 'typescript-javascript' &&
-    typeof file.lines === 'number' &&
-    file.lines > limits.fileSizeMaximum
-  );
+export function fileSizeAdvisoryLimit(file) {
+  return file.file?.endsWith('.svelte')
+    ? limits.svelteLogicalSizeAdvisory
+    : limits.tsFileSizeAdvisory;
+}
+
+export function isFileSizeAdvisory(file) {
+  if (file.category !== 'production' || file.language !== 'typescript-javascript') return false;
+  const measured = file.file?.endsWith('.svelte') ? (file.logicalLines ?? file.lines) : file.lines;
+  return typeof measured === 'number' && measured > fileSizeAdvisoryLimit(file);
 }
 
 export function summarize(files) {
@@ -72,9 +82,7 @@ export function summarize(files) {
     maximum: Math.max(0, ...functions.map((row) => row.selfCC)),
     overFunctionMaximum: functions.filter((row) => row.selfCC > limits.functionMaximum).length,
     overSubtreeMaximum: functions.filter(isSubtreeViolation).length,
-    overFileSizeMaximum: files.filter(
-      (file) => typeof file.lines === 'number' && file.lines > limits.fileSizeMaximum,
-    ).length,
+    overFileSizeAdvisory: files.filter(isFileSizeAdvisory).length,
   };
 }
 
@@ -131,11 +139,13 @@ function supported(file) {
   return /\.(?:[cm]?[jt]sx?|svelte|py)$/.test(file) && !/\.d\.[cm]?ts$/.test(file);
 }
 function fileMetadata(repository, file, source = readFileSync(resolve(repository, file), 'utf8')) {
+  const lines = countLines(source);
   return {
     file,
     category: categoryOf(file),
     sha256: createHash('sha256').update(source).digest('hex'),
-    lines: countLines(source),
+    lines,
+    logicalLines: file.endsWith('.svelte') ? svelteLogicalLines(source) : lines,
     source,
   };
 }
@@ -231,12 +241,6 @@ function increasedSubtree(row, maximum) {
 function staleSubtreeAllowance(row, measured) {
   return `${row.file}:${row.line} ${row.qualifiedName}: ledger subtreeCC=${row.subtreeCC}; ${staleCorrection(measured, limits.subtreeMaximum)}`;
 }
-function increasedFileSize(row, maximum) {
-  return `${row.file}: lines=${row.lines} exceeds permitted ${maximum}`;
-}
-function staleFileSizeAllowance(row, measured) {
-  return `${row.file}: ledger lines=${row.lines}; ${staleCorrection(measured, limits.fileSizeMaximum)}`;
-}
 const selfCcSpec = {
   keyOf: debtKey,
   scoreOf: (row) => row.selfCC,
@@ -250,13 +254,6 @@ const subtreeCcSpec = {
   limit: limits.subtreeMaximum,
   describeExceeded: increasedSubtree,
   describeStale: staleSubtreeAllowance,
-};
-const fileSizeSpec = {
-  keyOf: (row) => row.file,
-  scoreOf: (row) => row.lines,
-  limit: limits.fileSizeMaximum,
-  describeExceeded: increasedFileSize,
-  describeStale: staleFileSizeAllowance,
 };
 /** A counted multiset prevents an extra anonymous sibling from borrowing an existing allowance. */
 function metricRegressions(violations, baseline, { keyOf, scoreOf, limit, describe }) {
@@ -304,7 +301,6 @@ function readLedger(ref) {
   return {
     violations: parsed.violations,
     subtreeViolations: parsed.subtreeViolations,
-    fileSizeViolations: parsed.fileSizeViolations,
   };
 }
 export function ledgerFailures(measured, candidate, previous) {
@@ -312,9 +308,6 @@ export function ledgerFailures(measured, candidate, previous) {
 }
 export function subtreeLedgerFailures(measured, candidate, previous) {
   return sectionLedgerFailures(measured, candidate, previous, subtreeCcSpec);
-}
-export function fileSizeLedgerFailures(measured, candidate, previous) {
-  return sectionLedgerFailures(measured, candidate, previous, fileSizeSpec);
 }
 export function allLedgerFailures(measured, candidate, previous) {
   const failures = [
@@ -328,17 +321,6 @@ export function allLedgerFailures(measured, candidate, previous) {
         measured.subtreeViolations,
         candidate.subtreeViolations,
         previous?.subtreeViolations,
-      ),
-    );
-  }
-  if (!Array.isArray(candidate.fileSizeViolations)) {
-    failures.push('ledger missing required array "fileSizeViolations"');
-  } else {
-    failures.push(
-      ...fileSizeLedgerFailures(
-        measured.fileSizeViolations,
-        candidate.fileSizeViolations,
-        previous?.fileSizeViolations,
       ),
     );
   }
@@ -366,10 +348,14 @@ export function collectSubtreeViolations(files) {
       })),
     );
 }
-export function collectFileSizeViolations(files) {
-  return files
-    .filter(isFileSizeViolation)
-    .map((file) => ({ file: file.file, language: file.language, lines: file.lines }));
+export function collectFileSizeAdvisories(files) {
+  return files.filter(isFileSizeAdvisory).map((file) => ({
+    file: file.file,
+    language: file.language,
+    lines: file.lines,
+    logicalLines: file.logicalLines ?? file.lines,
+    advisoryLimit: fileSizeAdvisoryLimit(file),
+  }));
 }
 export function audit(
   repository = root,
@@ -404,7 +390,7 @@ export function audit(
   files.sort((a, b) => a.file.localeCompare(b.file, 'en'));
   const violations = collectViolations(files);
   const subtreeViolations = collectSubtreeViolations(files);
-  const fileSizeViolations = collectFileSizeViolations(files);
+  const fileSizeAdvisories = collectFileSizeAdvisories(files);
   return {
     analyzers: {
       typescript: 'metriccanvas-ts-ast/1',
@@ -421,7 +407,7 @@ export function audit(
     errors,
     violations,
     subtreeViolations,
-    fileSizeViolations,
+    fileSizeAdvisories,
     files,
   };
 }
@@ -448,7 +434,6 @@ function main() {
         files: undefined,
         violations: undefined,
         subtreeViolations: undefined,
-        fileSizeViolations: undefined,
         failures,
       },
       null,

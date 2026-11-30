@@ -86,6 +86,8 @@ function discoverProjectGlossary(startFile: string): string | undefined {
     if (existsSync(direct)) return direct;
     const nested = path.join(current, 'i18n', 'glossary.json');
     if (existsSync(nested)) return nested;
+    const contractsGlossary = path.join(current, 'contracts', 'i18n', 'glossary.json');
+    if (existsSync(contractsGlossary)) return contractsGlossary;
     const parent = path.dirname(current);
     if (parent === current) break;
     current = parent;
@@ -117,7 +119,11 @@ function stripI18nAndVersion(doc: Record<string, unknown>): Record<string, unkno
   return rest;
 }
 
-function assertBusinessUnchanged(before: unknown, after: Record<string, unknown>, file: string): void {
+function assertBusinessUnchanged(
+  before: unknown,
+  after: Record<string, unknown>,
+  file: string,
+): void {
   const beforeHash = canonicalizeJson(stripI18nAndVersion(before as Record<string, unknown>));
   const afterHash = canonicalizeJson(stripI18nAndVersion(after));
   if (beforeHash !== afterHash) {
@@ -141,7 +147,10 @@ function runMine(args: ParsedArgs): number {
     return { id: document.id ?? path.basename(file, '.json'), document };
   });
   const candidates = mineGlossaryCandidates(docs, minPages);
-  emitOutput({ scannedPages: files.length, minPages, candidateCount: candidates.length, candidates }, flagValue(args, 'out'));
+  emitOutput(
+    { scannedPages: files.length, minPages, candidateCount: candidates.length, candidates },
+    flagValue(args, 'out'),
+  );
   return 0;
 }
 
@@ -158,7 +167,12 @@ function runExtract(args: ParsedArgs): number {
     for (const item of res.pending) {
       const existing = pendingMap.get(item.source);
       if (existing) existing.pages.push(path.basename(file));
-      else pendingMap.set(item.source, { source: item.source, kind: item.kind, pages: [path.basename(file)] });
+      else
+        pendingMap.set(item.source, {
+          source: item.source,
+          kind: item.kind,
+          pages: [path.basename(file)],
+        });
     }
     return {
       file: path.relative(process.cwd(), file),
@@ -169,8 +183,19 @@ function runExtract(args: ParsedArgs): number {
       staleCount: res.staleKeys.length,
     };
   });
-  const pending = [...pendingMap.values()].sort((a, b) => a.source.localeCompare(b.source, 'zh-CN'));
-  emitOutput({ locale, fileCount: files.length, pendingCount: pending.length, pending, files: fileSummaries }, flagValue(args, 'out'));
+  const pending = [...pendingMap.values()].sort((a, b) =>
+    a.source.localeCompare(b.source, 'zh-CN'),
+  );
+  emitOutput(
+    {
+      locale,
+      fileCount: files.length,
+      pendingCount: pending.length,
+      pending,
+      files: fileSummaries,
+    },
+    flagValue(args, 'out'),
+  );
   return 0;
 }
 
@@ -181,18 +206,28 @@ function runFormat(args: ParsedArgs): number {
   const files = collectJsonFiles(targets);
   const glossary = loadMergedGlossary(files, args.flags.glossary ?? [], locale);
   const translationsPath = flagValue(args, 'translations');
-  const translations = translationsPath ? readGlossaryFile(path.resolve(translationsPath), locale) : {};
+  const translations = translationsPath
+    ? readGlossaryFile(path.resolve(translationsPath), locale)
+    : {};
   const dryRun = args.booleans.has('dry-run');
   const syncGlossary = args.booleans.has('sync-glossary');
   const prune = !args.booleans.has('no-prune');
 
   const results = files.map((file) => {
     const original = JSON.parse(readFileSync(file, 'utf8'));
-    const formatted = formatPageI18n(original, { locale, glossary, translations, syncGlossary, prune });
+    const formatted = formatPageI18n(original, {
+      locale,
+      glossary,
+      translations,
+      syncGlossary,
+      prune,
+    });
     assertBusinessUnchanged(original, formatted.document, file);
     const validateErrors = validate(formatted.document);
     if (validateErrors.length > 0) {
-      throw new Error(`格式化后校验失败 (${file}): ${validateErrors[0]!.path} ${validateErrors[0]!.message}`);
+      throw new Error(
+        `格式化后校验失败 (${file}): ${validateErrors[0]!.path} ${validateErrors[0]!.message}`,
+      );
     }
     if (!dryRun) {
       writeFileSync(file, `${JSON.stringify(formatted.document, null, 2)}\n`, 'utf8');
@@ -233,7 +268,10 @@ function runCheck(args: ParsedArgs): number {
       i18nIssues: i18nCheck.issues,
     };
   });
-  emitOutput({ ok: allOk, locale, verifyRender, fileCount: files.length, results }, flagValue(args, 'out'));
+  emitOutput(
+    { ok: allOk, locale, verifyRender, fileCount: files.length, results },
+    flagValue(args, 'out'),
+  );
   return allOk ? 0 : 1;
 }
 

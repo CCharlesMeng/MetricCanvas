@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planPdfPages } from '../src/lib/report-pdf-pagination';
+import { planPdfPages } from '../../../packages/engine/runtime-ui/src/report-pdf-pagination';
 
 describe('report PDF continuous pagination', () => {
   it('covers a long report exactly once without inserted gaps or repeated content', () => {
