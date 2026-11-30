@@ -30,6 +30,7 @@ AiSummaryProps
 AiSummaryRelatedDataDefinition
 AiSummaryRelatedField
 AppliedPeriodSelection
+BUILTIN_GLOSSARY_EN_US
 BarChartComponent
 BarChartProps
 BarChartSeries
@@ -47,6 +48,7 @@ CellFallbacks
 ChartComponent
 ChartOption
 ChartSeries
+CheckPageI18nResult
 ColorRule
 Component
 ComponentAction
@@ -66,6 +68,7 @@ ConditionInput
 ConditionResult
 ConditionScalar
 ConditionValue
+DEFAULT_LOCALE
 DashboardHeaderConfig
 DashboardToolbar
 DashboardToolbarMode
@@ -95,12 +98,17 @@ DqeQueryDefinition
 DqeQueryModeCase
 DqeRequestBody
 DqeTimePointFilterBinding
+ENGLISH_HIDDEN_QUANTIFIERS
+ENGLISH_UNIT_MAP
 ERROR_TYPES
 EffectiveQuery
 EmbeddedInitialRows
 EmbeddedInitialRowsDocument
+EngineUiMessages
 ErrorType
 ExtensibleChartType
+ExtractPageI18nOptions
+ExtractPageI18nResult
 FieldBinding
 FieldContractIssue
 FieldContractViolation
@@ -120,8 +128,11 @@ FilterTextValueReference
 FilterTextValueUsage
 FinalizationDefault
 FinalizationName
+FormatPageI18nOptions
+FormatPageI18nResult
 GaugeComponent
 GaugeProps
+GlossaryMineCandidate
 GrandTotalOperator
 GroupSubtotalOperator
 GroupedDimensionQueryFieldDefinition
@@ -155,6 +166,11 @@ KeyValuePanelProps
 LEGACY_READABLE_PAGE_SCHEMA_VERSIONS
 LineChartComponent
 LineChartProps
+LocaleCode
+LocalizableTextEntry
+LocalizableTextKind
+LocalizableUnitEntry
+LocalizableVisitCallbacks
 MAX_DETAIL_RECORDS
 MAX_QUERY_RESULT_VALUES
 MAX_QUERY_RESULT_WHERE_DEPTH
@@ -191,8 +207,11 @@ PageCapabilityDefinition
 PageDataSourceDocument
 PageDataSourcesDocument
 PageDocument
+PageI18n
+PageI18nCheckIssue
 PageLayoutForm
 PageListEntry
+PageLocaleBundle
 PageMeta
 PageParamDeclaration
 PageParamType
@@ -210,6 +229,8 @@ PagedUnionMember
 PagedUnionSource
 ParamResolutionIssue
 ParameterProgramRequest
+PartsTemplateInfo
+PendingI18nItem
 PeriodAggregation
 PeriodAggregationCase
 PeriodComparison
@@ -345,6 +366,7 @@ aiSummaryRelatedData
 aiSummarySourceReferences
 appliedAmountRange
 applyFilterTextValues
+applyPartsTemplate
 applyPresentationOperation
 assertNoQueryParamReferences
 attachInitialFallbacks
@@ -365,6 +387,7 @@ chartOptionErrorsFor
 chartOptionPaths
 chartOptionScopes
 chartOptionTypes
+checkPageI18n
 collectFilterTextValueReferences
 collectTextValueCompositions
 collectTextValueReferences
@@ -404,10 +427,14 @@ documentUsesRuntimeBackToolbar
 dqeDefaultSort
 dqeDimensionConditions
 dqeRecord
+engineUiMessages
 enumSelector
 evaluateCondition
 exhaustiveCases
 expansionRowKey
+extractPageI18n
+extractPartsTemplate
+extractSemanticDataValues
 fieldBindingLeaves
 fieldContractViolations
 fieldName
@@ -431,9 +458,11 @@ finalizationMonthLimit
 finalizationName
 findIocRegionFilter
 flattenPageComponents
+formatPageI18n
 formatPeriod
 formatPeriodFact
 formatSuitsParamType
+formatUiMessage
 hasAiSummaryBody
 hasColumnConditions
 hasHeaderDefaults
@@ -460,10 +489,14 @@ iocOfficeNavigation
 isBoundedResultSource
 isChartComponent
 isChartOptionError
+isChineseLocale
 isCombinedDataSource
 isConditionValue
 isDataComponent
 isDqeQueryDefinition
+isEngineHandledUnit
+isEnglishHiddenQuantifier
+isEnglishLocale
 isExtensibleChart
 isFilterTextValueReference
 isFinalizationDefault
@@ -483,6 +516,7 @@ isObjectDqeItem
 isObjectPeriodBinding
 isPagedJoinDataSource
 isPagedJoinQuery
+isPartsObject
 isPeriodSelection
 isQueryDataSource
 isQueryErrorCode
@@ -498,6 +532,10 @@ isoWeekLabel
 isoWeekRange
 legacyTableCandidateSearch
 localCalendarDate
+localizeDisplayUnit
+localizeFilterTextUsages
+localizePageDocument
+looksLikeHtml
 mainColumnField
 mapGeographyEntryZ
 mapIocHeader
@@ -507,6 +545,7 @@ matchesTimeValue
 matchingDimensionDefault
 materializePageParams
 metricCardTipAnchor
+mineGlossaryCandidates
 modeRangeIssue
 moneyFormatCurrency
 moneyFormatMatchesCurrency
@@ -517,6 +556,7 @@ nativeIocRuntimePage
 nativeSourceFilterIds
 navigationErrors
 normalizeDisplayQueryRows
+normalizeLocale
 normalizePageDocument
 normalizeQueryRows
 normalizeQueryTime
@@ -530,6 +570,7 @@ ordinaryQuery
 overriddenFilterIds
 pageAuthoringSchema
 pageCapabilities
+pageI18nErrors
 pageListEntry
 pageParamDeclarations
 pageParamErrors
@@ -548,6 +589,7 @@ periodFact
 periodRangeLabel
 periodSelectionFromRange
 pinnedSnapshotError
+placeholderIndices
 presentationPolicies
 presentationPolicyErrors
 presentationTarget
@@ -579,6 +621,7 @@ resolveField
 resolveFilterTextValue
 resolveHeaderBinding
 resolveInlineQueryParams
+resolveLocaleBundle
 resolvePageCompatibility
 resolvePageParams
 resolveParamTextValues
@@ -658,6 +701,8 @@ validUnionKeyPart
 validate
 validateCalendarTimeRange
 validateContractRows
+validatePartsTemplateTranslation
+validateSemanticHtmlTranslation
 validateTimePointValue
 validationResolution
 valueFormatPresets
@@ -667,6 +712,7 @@ versionPolicy
 visitTableColumns
 walkComponents
 walkDocumentComponents
+walkLocalizableTexts
 walkPageComponents
 withIocPeriodDefaults
 withPeriodQueryDefaults
