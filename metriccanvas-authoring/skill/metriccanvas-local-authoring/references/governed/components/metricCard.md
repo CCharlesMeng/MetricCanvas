@@ -1,0 +1,5 @@
+# 组件：指标卡（`metricCard`）
+
+- 默认形态：`variant:"primaryDetail"`，`rows` 放单主指标，次级同比/环比放 `secondaryRows`；同级多个主指标默认各自成卡。
+- 指标定义气泡：卡级或行级使用 `tipCode`（不是 `definitionTip`）。
+- 数值格式：统一在结果字段 `defaultFormat` 或 `valueField:{field,format}` 声明，参考 `specs/formats-and-conditions.md`。

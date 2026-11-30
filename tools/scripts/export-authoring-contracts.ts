@@ -36,6 +36,7 @@ import {
 } from './local-authoring-output-sync';
 import { overviewMapLedExample } from './local-authoring-overview-example.ts';
 import { localPagePatternOutputs } from './local-authoring-patterns.ts';
+import { localGovernedDashboardOutputs } from './local-authoring-governed.ts';
 import {
   localKnowledgeManifest,
   localPageReference,
@@ -907,6 +908,7 @@ const generatedSkillTrees = [
   'references/page-patterns',
   'references/authoring-knowledge',
   'references/example-guides',
+  'references/governed',
 ];
 const diagnosticHandoff = 'references/page-diagnostic-handoff.md';
 async function writeSkillGenerated(root: string, outputs: OutputMap): Promise<void> {
@@ -1026,6 +1028,7 @@ function generatedSkillFile(file: string, mode: string): boolean {
       'scripts/associate-data.mjs',
       'scripts/configure-metric-tips.mjs',
       'scripts/i18n-page.mjs',
+      'scripts/scaffold-table.mjs',
       'scripts/validate-page.mjs',
       'scripts/THIRD-PARTY-LICENSES.md',
       'references/knowledge.json',
@@ -1069,6 +1072,7 @@ async function localSkillArtifacts(
     ['local-authoring-association', 'associate-data'],
     ['local-authoring-metric-tips-cli', 'configure-metric-tips'],
     ['i18n-page', 'i18n-page'],
+    ['local-authoring-scaffold-table', 'scaffold-table'],
   ]) {
     for (const [file, content] of await localValidatorOutputs(
       repoRoot,
@@ -1077,6 +1081,8 @@ async function localSkillArtifacts(
     ))
       if (file.endsWith('.mjs')) generated.set(file, content);
   }
+  for (const [file, content] of await localGovernedDashboardOutputs(repoRoot))
+    generated.set(file, content);
   for (const [file, content] of await localPagePatternOutputs(repoRoot))
     generated.set(file, content);
   const mapContract = JSON.parse(productOutputs.get('page/map-regions.json')!);

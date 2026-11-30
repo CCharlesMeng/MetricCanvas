@@ -418,4 +418,61 @@ describe('独立本地创作 Skill', () => {
     expect(vectors.length).toBeGreaterThan(100);
     // The isolated process retains its 20s deadline; include collection/serialization in the host budget.
   }, 30_000);
+
+  it('仓外安装携带治理后 Dashboard 知识树、L1 黄金样例、scaffold-table.mjs 与 --lint 静态诊断', async () => {
+    expect(files.has('references/governed/mc-content.md')).toBe(true);
+    expect(files.has('references/governed/catalog.json')).toBe(true);
+    const catalog = JSON.parse(files.get('references/governed/catalog.json')!) as {
+      profile: string;
+      examples: Array<{ id: string; file: string; pattern: string }>;
+    };
+    expect(catalog.profile).toBe('dashboard');
+    expect(catalog.examples.length).toBeGreaterThanOrEqual(8);
+    for (const example of catalog.examples) {
+      expect(files.has(`references/governed/${example.file}`), example.file).toBe(true);
+      expect(files.has(`references/governed/${example.pattern}`), example.pattern).toBe(true);
+    }
+
+    const scaffoldDir = await mkdtemp(path.join(isolated, 'scaffold-'));
+    const outputFile = path.join(scaffoldDir, 'sales-multi-metric-table.json');
+    const scaffoldResult = spawnSync(
+      process.execPath,
+      [
+        path.join(folder, 'scripts/scaffold-table.mjs'),
+        '--kind',
+        'multi-metric-paged-join',
+        '--page-id',
+        'sales-multi-metric-table',
+        '--title',
+        '销售多指标联查表',
+        '--output',
+        outputFile,
+      ],
+      { cwd: isolated, encoding: 'utf8', timeout: 10_000, env: { PATH: process.env.PATH } },
+    );
+    expect(scaffoldResult.status, scaffoldResult.stderr).toBe(0);
+    const scaffoldReceipt = JSON.parse(scaffoldResult.stdout) as {
+      ok: boolean;
+      schemaVersion: string;
+      warnings: Array<{ code: string }>;
+      runtimePreconditions: Array<{ code: string }>;
+    };
+    expect(scaffoldReceipt.ok).toBe(true);
+    expect(scaffoldReceipt.schemaVersion).toBe(versionPolicy.current);
+    expect(scaffoldReceipt.warnings).toEqual([]);
+    expect(scaffoldReceipt.runtimePreconditions.length).toBeGreaterThan(0);
+
+    const validated = run(['--expected-layout', 'dashboard', '--lint', outputFile]);
+    expect(validated.status, validated.stderr).toBe(0);
+    const lintReceipt = JSON.parse(validated.stdout) as {
+      ok: boolean;
+      errors: unknown[];
+      warnings: Array<{ code: string }>;
+      runtimePreconditions: Array<{ code: string }>;
+    };
+    expect(lintReceipt.ok).toBe(true);
+    expect(lintReceipt.errors).toEqual([]);
+    expect(lintReceipt.warnings).toEqual([]);
+    expect(lintReceipt.runtimePreconditions.length).toBeGreaterThan(0);
+  });
 });

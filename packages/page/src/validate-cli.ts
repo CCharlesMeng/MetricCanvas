@@ -159,6 +159,8 @@ function normalizeError(error: TypedError): TypedError {
   if (error.expected !== undefined) normalized.expected = error.expected;
   if (error.allowedValues !== undefined) normalized.allowedValues = error.allowedValues;
   if (error.hint !== undefined) normalized.hint = error.hint;
+  if (error.relatedPaths !== undefined) normalized.relatedPaths = error.relatedPaths;
+  if (error.fixOptions !== undefined) normalized.fixOptions = error.fixOptions;
   return normalized;
 }
 

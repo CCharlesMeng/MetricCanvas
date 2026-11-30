@@ -1,0 +1,3071 @@
+{
+  "format": "metriccanvas-pages-inventory/1",
+  "baselineCommit": "1da03ad0b2781103e798cf26a6b71a130aa3befa",
+  "currentSchemaVersion": "6.143",
+  "summary": {
+    "totalPages": 264,
+    "byTier": {
+      "L2-capability-regression": 228,
+      "L2-platform-regression": 3,
+      "L3-business": 24,
+      "L4-temporary": 9
+    },
+    "byLayout": {
+      "dashboard": 224,
+      "report": 40
+    },
+    "withDeprecatedRootKeys": 60,
+    "exportedToAiPack": 0
+  },
+  "pages": [
+    {
+      "path": "pages/business/dashboard/ioc/approval/authorization-norms.json",
+      "id": "authorization-norms",
+      "layout": "dashboard",
+      "schemaVersion": "6.101",
+      "bytes": 13647,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/approval/region-auth-norms-detail.json",
+      "id": "region-auth-norms-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 63640,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/approval/region-authorization-norms.json",
+      "id": "region-authorization-norms",
+      "layout": "dashboard",
+      "schemaVersion": "6.84",
+      "bytes": 42048,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/approval/rep-business-result-account-detail.json",
+      "id": "rep-business-result-account-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 24055,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/approval/rep-business-result.json",
+      "id": "rep-business-result",
+      "layout": "dashboard",
+      "schemaVersion": "6.118",
+      "bytes": 123545,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/approval/rep-office-approval-detail.json",
+      "id": "rep-office-approval-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.101",
+      "bytes": 8270,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/approval/rep-office-execution-efficiency.json",
+      "id": "rep-office-execution-efficiency",
+      "layout": "dashboard",
+      "schemaVersion": "6.143",
+      "bytes": 58200,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/commercial/business-decision-all-details.json",
+      "id": "business-decision-all-details",
+      "layout": "dashboard",
+      "schemaVersion": "6.80",
+      "bytes": 16249,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/commercial/contract-business-overview.json",
+      "id": "contract-business-overview",
+      "layout": "dashboard",
+      "schemaVersion": "6.142",
+      "bytes": 151388,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/opportunity/ioc-opportunity-analysis.json",
+      "id": "ioc-opportunity-analysis",
+      "layout": "dashboard",
+      "schemaVersion": "6.84",
+      "bytes": 70777,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/opportunity/ioc-opportunity-list.json",
+      "id": "ioc-opportunity-list",
+      "layout": "dashboard",
+      "schemaVersion": "6.84",
+      "bytes": 36348,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/project/ioc-project-detail.json",
+      "id": "ioc-project-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.12",
+      "bytes": 65327,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/project/ioc-project-overview.json",
+      "id": "ioc-project-overview",
+      "layout": "dashboard",
+      "schemaVersion": "6.84",
+      "bytes": 70386,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/customer/customer-activity-risk-briefing.json",
+      "id": "customer-activity-risk-briefing",
+      "layout": "report",
+      "schemaVersion": "6.5",
+      "bytes": 165089,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/flow/flow-analysis-report-params.json",
+      "id": "flow-analysis-report-params",
+      "layout": "report",
+      "schemaVersion": "6.11",
+      "bytes": 70832,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/flow/flow-analysis-report.json",
+      "id": "flow-analysis-report",
+      "layout": "report",
+      "schemaVersion": "6.143",
+      "bytes": 91081,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/sdt/business-sdt-cascade-example.json",
+      "id": "business-sdt-cascade-example",
+      "layout": "report",
+      "schemaVersion": "6.17",
+      "bytes": 97052,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/sdt/business-sdt-report-monthly.json",
+      "id": "business-sdt-report-monthly",
+      "layout": "report",
+      "schemaVersion": "6.24",
+      "bytes": 52142,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/sdt/business-sdt-report.json",
+      "id": "business-sdt-report",
+      "layout": "report",
+      "schemaVersion": "6.16",
+      "bytes": 49152,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/sdt/commercial-sdt-efficiency-ultimate-monthly.json",
+      "id": "commercial-sdt-efficiency-ultimate-monthly",
+      "layout": "report",
+      "schemaVersion": "6.28",
+      "bytes": 54542,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/tokens/tokens-monthly-trend.json",
+      "id": "tokens-monthly-trend",
+      "layout": "report",
+      "schemaVersion": "6.11",
+      "bytes": 25683,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/report/tokens/tokens-report.json",
+      "id": "tokens-report",
+      "layout": "report",
+      "schemaVersion": "6.5",
+      "bytes": 51280,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business-rejection-details.json",
+      "id": "business-rejection-details",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 14268,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ai-summary/report-ai-summary-regions.json",
+      "id": "report-ai-summary-regions",
+      "layout": "report",
+      "schemaVersion": "6.58",
+      "bytes": 11531,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ai-summary/report-ai-summary.json",
+      "id": "report-ai-summary",
+      "layout": "report",
+      "schemaVersion": "6.54",
+      "bytes": 6406,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/authoring/analysis-rebind/authoring-analysis-rebind.json",
+      "id": "authoring-analysis-rebind",
+      "layout": "dashboard",
+      "schemaVersion": "6.82",
+      "bytes": 3603,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/authoring/evaluation-context/authoring-evaluation-context.json",
+      "id": "authoring-evaluation-context",
+      "layout": "dashboard",
+      "schemaVersion": "6.82",
+      "bytes": 1764,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/authoring/relay-multislot-presentation/relay-multislot-presentation.json",
+      "id": "relay-multislot-presentation",
+      "layout": "dashboard",
+      "schemaVersion": "6.82",
+      "bytes": 3668,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/bar-category-order.json",
+      "id": "bar-category-order",
+      "layout": "dashboard",
+      "schemaVersion": "6.132",
+      "bytes": 4400,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/bar-line-marker-color.json",
+      "id": "bar-line-marker-color",
+      "layout": "dashboard",
+      "schemaVersion": "6.128",
+      "bytes": 1645,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/bar-width-defaults.json",
+      "id": "bar-width-defaults",
+      "layout": "dashboard",
+      "schemaVersion": "6.48",
+      "bytes": 5268,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-axis-unit.json",
+      "id": "chart-axis-unit",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 6231,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-constant-values-page.json",
+      "id": "chart-constant-values-page",
+      "layout": "dashboard",
+      "schemaVersion": "6.59",
+      "bytes": 8812,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-customer-series.json",
+      "id": "chart-customer-series",
+      "layout": "dashboard",
+      "schemaVersion": "6.119",
+      "bytes": 7635,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-echarts-option-page.json",
+      "id": "chart-echarts-option-page",
+      "layout": "report",
+      "schemaVersion": "6.32",
+      "bytes": 5571,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-global-benchmark.json",
+      "id": "chart-global-benchmark",
+      "layout": "dashboard",
+      "schemaVersion": "6.83",
+      "bytes": 6918,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-local-filter-page.json",
+      "id": "chart-local-filter-page",
+      "layout": "dashboard",
+      "schemaVersion": "6.45",
+      "bytes": 12278,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-number-format.json",
+      "id": "chart-number-format",
+      "layout": "dashboard",
+      "schemaVersion": "6.74",
+      "bytes": 9454,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-series-visibility.json",
+      "id": "chart-series-visibility",
+      "layout": "dashboard",
+      "schemaVersion": "6.89",
+      "bytes": 5484,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-table-unit.json",
+      "id": "chart-table-unit",
+      "layout": "dashboard",
+      "schemaVersion": "6.94",
+      "bytes": 8619,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-tooltip-color-rule.json",
+      "id": "chart-tooltip-color-rule",
+      "layout": "dashboard",
+      "schemaVersion": "6.134",
+      "bytes": 3295,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/dual-axis-alignment.json",
+      "id": "dual-axis-alignment",
+      "layout": "dashboard",
+      "schemaVersion": "6.66",
+      "bytes": 3786,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/pie-legend-color-rule.json",
+      "id": "pie-legend-color-rule",
+      "layout": "dashboard",
+      "schemaVersion": "6.133",
+      "bytes": 2314,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/pie-table-legend.json",
+      "id": "pie-table-legend",
+      "layout": "dashboard",
+      "schemaVersion": "6.64",
+      "bytes": 16513,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/region-map.json",
+      "id": "region-map",
+      "layout": "report",
+      "schemaVersion": "6.5",
+      "bytes": 11770,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/components/component-foundations.json",
+      "id": "component-foundations",
+      "layout": "dashboard",
+      "schemaVersion": "6.51",
+      "bytes": 6934,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/authoring-percent-coverage.json",
+      "id": "authoring-percent-coverage",
+      "layout": "dashboard",
+      "schemaVersion": "6.80",
+      "bytes": 3434,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/conditional-compute-demand.json",
+      "id": "conditional-compute-demand",
+      "layout": "dashboard",
+      "schemaVersion": "6.117",
+      "bytes": 13324,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/conditional-query-demand.json",
+      "id": "conditional-query-demand",
+      "layout": "dashboard",
+      "schemaVersion": "6.112",
+      "bytes": 5781,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/missing-organization-key.json",
+      "id": "missing-organization-key",
+      "layout": "dashboard",
+      "schemaVersion": "6.74",
+      "bytes": 5541,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/number-default-grouping.json",
+      "id": "number-default-grouping",
+      "layout": "dashboard",
+      "schemaVersion": "6.123",
+      "bytes": 11105,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/number-precision-five.json",
+      "id": "number-precision-five",
+      "layout": "dashboard",
+      "schemaVersion": "6.116",
+      "bytes": 22780,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/numeric-precision-export.json",
+      "id": "numeric-precision-export",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 6060,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/numeric-value-display.json",
+      "id": "numeric-value-display",
+      "layout": "dashboard",
+      "schemaVersion": "6.93",
+      "bytes": 7137,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/operation-money-formats.json",
+      "id": "operation-money-formats",
+      "layout": "dashboard",
+      "schemaVersion": "6.88",
+      "bytes": 12054,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/period-comparison/period-comparison-demo.json",
+      "id": "period-comparison-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.77",
+      "bytes": 13367,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/period-comparison/period-comparison-query-page.json",
+      "id": "period-comparison-query-page",
+      "layout": "dashboard",
+      "schemaVersion": "6.78",
+      "bytes": 12724,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/sdt-period-aggregation.json",
+      "id": "sdt-period-aggregation",
+      "layout": "dashboard",
+      "schemaVersion": "6.103",
+      "bytes": 6444,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/semantic-numeric-display.json",
+      "id": "semantic-numeric-display",
+      "layout": "dashboard",
+      "schemaVersion": "6.93",
+      "bytes": 16343,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/sum-fields-missing-values.json",
+      "id": "sum-fields-missing-values",
+      "layout": "dashboard",
+      "schemaVersion": "6.71",
+      "bytes": 2620,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/data/union-keys-demo.json",
+      "id": "union-keys-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.74",
+      "bytes": 3846,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/export/report-export-scale-fallback.json",
+      "id": "report-export-scale-fallback",
+      "layout": "report",
+      "schemaVersion": "6.31",
+      "bytes": 6173,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/export/report-pdf-export.json",
+      "id": "report-pdf-export",
+      "layout": "report",
+      "schemaVersion": "6.28",
+      "bytes": 8181,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/export/report-png-export.json",
+      "id": "report-png-export",
+      "layout": "report",
+      "schemaVersion": "6.31",
+      "bytes": 6341,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/export/report-png-long-export.json",
+      "id": "report-png-long-export",
+      "layout": "report",
+      "schemaVersion": "6.31",
+      "bytes": 16294,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/chart-include-exclude.json",
+      "id": "chart-include-exclude",
+      "layout": "dashboard",
+      "schemaVersion": "6.118",
+      "bytes": 5516,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/dashboard-period-filter.json",
+      "id": "dashboard-period-filter",
+      "layout": "dashboard",
+      "schemaVersion": "6.41",
+      "bytes": 4368,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/dimension-binding-operator.json",
+      "id": "dimension-binding-operator",
+      "layout": "dashboard",
+      "schemaVersion": "6.114",
+      "bytes": 9787,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-binding-when.json",
+      "id": "filter-binding-when",
+      "layout": "dashboard",
+      "schemaVersion": "6.100",
+      "bytes": 2232,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-conditional-exclusion-default.json",
+      "id": "filter-conditional-exclusion-default",
+      "layout": "dashboard",
+      "schemaVersion": "6.130",
+      "bytes": 5127,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-exclusion-candidates.json",
+      "id": "filter-exclusion-candidates",
+      "layout": "dashboard",
+      "schemaVersion": "6.125",
+      "bytes": 4546,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-group-page.json",
+      "id": "filter-group-page",
+      "layout": "dashboard",
+      "schemaVersion": "6.47",
+      "bytes": 7935,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-group-parallel-selects.json",
+      "id": "filter-group-parallel-selects",
+      "layout": "dashboard",
+      "schemaVersion": "6.63",
+      "bytes": 9372,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-group-state-page.json",
+      "id": "filter-group-state-page",
+      "layout": "dashboard",
+      "schemaVersion": "6.45",
+      "bytes": 9780,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-source-candidate-levels.json",
+      "id": "filter-source-candidate-levels",
+      "layout": "dashboard",
+      "schemaVersion": "6.122",
+      "bytes": 3295,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-source-candidates.json",
+      "id": "filter-source-candidates",
+      "layout": "dashboard",
+      "schemaVersion": "6.90",
+      "bytes": 5732,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/filter-source-query-pagination.json",
+      "id": "filter-source-query-pagination",
+      "layout": "dashboard",
+      "schemaVersion": "6.124",
+      "bytes": 3060,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/finalization-default-time-detail.json",
+      "id": "finalization-default-time-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.104",
+      "bytes": 3532,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/finalization-default-time.json",
+      "id": "finalization-default-time",
+      "layout": "dashboard",
+      "schemaVersion": "6.140",
+      "bytes": 4588,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/ioc-async-preparation.json",
+      "id": "ioc-async-preparation",
+      "layout": "dashboard",
+      "schemaVersion": "6.120",
+      "bytes": 6292,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/ioc-customer-query-field.json",
+      "id": "ioc-customer-query-field",
+      "layout": "dashboard",
+      "schemaVersion": "6.84",
+      "bytes": 4764,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/ioc-legacy-key-office.json",
+      "id": "ioc-legacy-key-office",
+      "layout": "dashboard",
+      "schemaVersion": "6.102",
+      "bytes": 6017,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/ioc-region-url-demo.json",
+      "id": "ioc-region-url-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.78",
+      "bytes": 2896,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/key-office-filter-demo.json",
+      "id": "key-office-filter-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 3846,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/key-office-filter-target.json",
+      "id": "key-office-filter-target",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 3846,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/key-office-priority-demo.json",
+      "id": "key-office-priority-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 5925,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/key-office-priority-target.json",
+      "id": "key-office-priority-target",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 5925,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/page-visibility-inputs.json",
+      "id": "page-visibility-inputs",
+      "layout": "report",
+      "schemaVersion": "6.35",
+      "bytes": 1850,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/page-visibility-region-linkage.json",
+      "id": "page-visibility-region-linkage",
+      "layout": "dashboard",
+      "schemaVersion": "6.35",
+      "bytes": 11431,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/page-visibility-report.json",
+      "id": "page-visibility-report",
+      "layout": "report",
+      "schemaVersion": "6.35",
+      "bytes": 8131,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/period-query-columns-demo.json",
+      "id": "period-query-columns-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.67",
+      "bytes": 8437,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/period-query-defaults-legacy.json",
+      "id": "period-query-defaults-legacy",
+      "layout": "dashboard",
+      "schemaVersion": "6.95",
+      "bytes": 6150,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/quarter-query-period.json",
+      "id": "quarter-query-period",
+      "layout": "dashboard",
+      "schemaVersion": "6.86",
+      "bytes": 2829,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/query-mode-chart-demo.json",
+      "id": "query-mode-chart-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.57",
+      "bytes": 9373,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/report-date-filter-example.json",
+      "id": "report-date-filter-example",
+      "layout": "report",
+      "schemaVersion": "6.25",
+      "bytes": 8889,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/filters/report-monthly-complete.json",
+      "id": "report-monthly-complete",
+      "layout": "report",
+      "schemaVersion": "6.102",
+      "bytes": 22831,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/i18n/page-i18n-demo.json",
+      "id": "page-i18n-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.143",
+      "bytes": 17214,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-business.json",
+      "id": "ioc-header-business",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 9655,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-currency.json",
+      "id": "ioc-header-currency",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 6508,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-demo.json",
+      "id": "ioc-header-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 22701,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-dense.json",
+      "id": "ioc-header-dense",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 6927,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-detail.json",
+      "id": "ioc-header-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 1306,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-groups.json",
+      "id": "ioc-header-groups",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 3311,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-incentives.json",
+      "id": "ioc-header-incentives",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 3725,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-inputs.json",
+      "id": "ioc-header-inputs",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 3755,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-models.json",
+      "id": "ioc-header-models",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 5454,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-months.json",
+      "id": "ioc-header-months",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 4170,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-standard.json",
+      "id": "ioc-header-standard",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 3436,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-time.json",
+      "id": "ioc-header-time",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 3852,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/business/ioc-header-unconfigured.json",
+      "id": "ioc-header-unconfigured",
+      "layout": "dashboard",
+      "schemaVersion": "6.46",
+      "bytes": 4677,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/controls/ioc-header-controls.json",
+      "id": "ioc-header-controls",
+      "layout": "dashboard",
+      "schemaVersion": "6.95",
+      "bytes": 2814,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/controls/ioc-office-drill-detail.json",
+      "id": "ioc-office-drill-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.121",
+      "bytes": 1755,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/controls/ioc-office-drill-overview.json",
+      "id": "ioc-office-drill-overview",
+      "layout": "dashboard",
+      "schemaVersion": "6.121",
+      "bytes": 4109,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/region-map/ioc-region-map-demo.json",
+      "id": "ioc-region-map-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.141",
+      "bytes": 10298,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-availability-demo.json",
+      "id": "ioc-header-availability-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.39",
+      "bytes": 6221,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-business-detail-demo.json",
+      "id": "ioc-header-business-detail-demo",
+      "layout": "report",
+      "schemaVersion": "6.37",
+      "bytes": 5190,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-business-options-demo.json",
+      "id": "ioc-header-business-options-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.37",
+      "bytes": 7542,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-business-tree-demo.json",
+      "id": "ioc-header-business-tree-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.37",
+      "bytes": 7653,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-calendar-window-demo.json",
+      "id": "ioc-header-calendar-window-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.39",
+      "bytes": 8254,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-currency-demo.json",
+      "id": "ioc-header-currency-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.38",
+      "bytes": 12515,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-dense-filter-demo.json",
+      "id": "ioc-header-dense-filter-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.37",
+      "bytes": 7061,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-detail-demo.json",
+      "id": "ioc-header-detail-demo",
+      "layout": "report",
+      "schemaVersion": "6.41",
+      "bytes": 4249,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-month-set-demo.json",
+      "id": "ioc-header-month-set-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.36",
+      "bytes": 2500,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-navigation-detail-demo.json",
+      "id": "ioc-header-navigation-detail-demo",
+      "layout": "report",
+      "schemaVersion": "6.40",
+      "bytes": 6289,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-navigation-list-demo.json",
+      "id": "ioc-header-navigation-list-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.40",
+      "bytes": 5193,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-navigation-source-demo.json",
+      "id": "ioc-header-navigation-source-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.40",
+      "bytes": 3386,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-overview-demo.json",
+      "id": "ioc-header-overview-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.75",
+      "bytes": 5820,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-time-modes-demo.json",
+      "id": "ioc-header-time-modes-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.39",
+      "bytes": 8312,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/scenarios/ioc-header-time-presets-demo.json",
+      "id": "ioc-header-time-presets-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.39",
+      "bytes": 5900,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/section-component/ioc-header-filter-rows.json",
+      "id": "ioc-header-filter-rows",
+      "layout": "dashboard",
+      "schemaVersion": "6.135",
+      "bytes": 1645,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/section-component/ioc-header-flow-sticky.json",
+      "id": "ioc-header-flow-sticky",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 22125,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/section-component/ioc-header-section-groups.json",
+      "id": "ioc-header-section-groups",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 2240,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/section-component/ioc-header-section-placement.json",
+      "id": "ioc-header-section-placement",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 2282,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/section-component/ioc-header-section-sticky.json",
+      "id": "ioc-header-section-sticky",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 11102,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/section-component/ioc-header-title-link-target.json",
+      "id": "ioc-header-title-link-target",
+      "layout": "dashboard",
+      "schemaVersion": "6.115",
+      "bytes": 1823,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/section-component/ioc-header-title-link.json",
+      "id": "ioc-header-title-link",
+      "layout": "dashboard",
+      "schemaVersion": "6.115",
+      "bytes": 2623,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/ioc-header/selection/ioc-header-selection.json",
+      "id": "ioc-header-selection",
+      "layout": "dashboard",
+      "schemaVersion": "6.43",
+      "bytes": 5797,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/dashboard-title-styles.json",
+      "id": "dashboard-title-styles",
+      "layout": "dashboard",
+      "schemaVersion": "6.34",
+      "bytes": 2982,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/demo.json",
+      "id": "demo",
+      "layout": "report",
+      "schemaVersion": "6.5",
+      "bytes": 14755,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/embed-mount-lifecycle.json",
+      "id": "embed-mount-lifecycle",
+      "layout": "dashboard",
+      "schemaVersion": "6.11",
+      "bytes": 684,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/empty-state-showcase.json",
+      "id": "empty-state-showcase",
+      "layout": "report",
+      "schemaVersion": "6.5",
+      "bytes": 7053,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/loading-ai-summary-demo.json",
+      "id": "loading-ai-summary-demo",
+      "layout": "report",
+      "schemaVersion": "6.74",
+      "bytes": 4416,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/loading-structure-demo.json",
+      "id": "loading-structure-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.119",
+      "bytes": 25143,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/local-authoring-knowledge-demo.json",
+      "id": "local-authoring-knowledge-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.44",
+      "bytes": 3243,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/local-authoring-scoped-data-demo.json",
+      "id": "local-authoring-scoped-data-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.65",
+      "bytes": 3536,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/mc-content-layout-demo.json",
+      "id": "mc-content-layout-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.142",
+      "bytes": 5134,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/mc-layout-business-report.json",
+      "id": "mc-layout-business-report",
+      "layout": "report",
+      "schemaVersion": "6.142",
+      "bytes": 2903,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/mc-layout-usage-report.json",
+      "id": "mc-layout-usage-report",
+      "layout": "report",
+      "schemaVersion": "6.142",
+      "bytes": 2897,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/metric-card-change-visibility.json",
+      "id": "metric-card-change-visibility",
+      "layout": "dashboard",
+      "schemaVersion": "6.136",
+      "bytes": 3784,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/metric-card-definition-tip.json",
+      "id": "metric-card-definition-tip",
+      "layout": "dashboard",
+      "schemaVersion": "6.129",
+      "bytes": 6395,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/metric-card-equation.json",
+      "id": "metric-card-equation",
+      "layout": "dashboard",
+      "schemaVersion": "6.45",
+      "bytes": 9100,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/metric-card-loading.json",
+      "id": "metric-card-loading",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 12940,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/metric-card-primary-detail.json",
+      "id": "metric-card-primary-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.65",
+      "bytes": 14887,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/metric-card-select-tab.json",
+      "id": "metric-card-select-tab",
+      "layout": "dashboard",
+      "schemaVersion": "6.126",
+      "bytes": 5623,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/metric-card-value-color.json",
+      "id": "metric-card-value-color",
+      "layout": "dashboard",
+      "schemaVersion": "6.138",
+      "bytes": 4760,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/rep-office-execution-efficiency-tab-demo.json",
+      "id": "rep-office-execution-efficiency-tab-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.126",
+      "bytes": 63496,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/report-title-styles.json",
+      "id": "report-title-styles",
+      "layout": "report",
+      "schemaVersion": "6.34",
+      "bytes": 2976,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/schema-upgrade-demo.json",
+      "id": "schema-upgrade-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.142",
+      "bytes": 2101,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/tab-mixed-content-report.json",
+      "id": "tab-mixed-content-report",
+      "layout": "report",
+      "schemaVersion": "6.49",
+      "bytes": 14741,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/tab-mixed-content.json",
+      "id": "tab-mixed-content",
+      "layout": "dashboard",
+      "schemaVersion": "6.49",
+      "bytes": 13388,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/tab-multiple-tables.json",
+      "id": "tab-multiple-tables",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 15823,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/layout/tab-table-filter-growth.json",
+      "id": "tab-table-filter-growth",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 19526,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/embed-url-params.json",
+      "id": "embed-url-params",
+      "layout": "dashboard",
+      "schemaVersion": "6.82",
+      "bytes": 833,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/ioc-auto-back-detail.json",
+      "id": "ioc-auto-back-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.96",
+      "bytes": 1660,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/ioc-auto-back-source.json",
+      "id": "ioc-auto-back-source",
+      "layout": "dashboard",
+      "schemaVersion": "6.96",
+      "bytes": 1419,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/ioc-auto-back-subdetail.json",
+      "id": "ioc-auto-back-subdetail",
+      "layout": "dashboard",
+      "schemaVersion": "6.96",
+      "bytes": 898,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/ioc-auto-back-unrelated.json",
+      "id": "ioc-auto-back-unrelated",
+      "layout": "dashboard",
+      "schemaVersion": "6.96",
+      "bytes": 848,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/ioc-back-hidden.json",
+      "id": "ioc-back-hidden",
+      "layout": "dashboard",
+      "schemaVersion": "6.111",
+      "bytes": 840,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/ioc-content-navigation.json",
+      "id": "ioc-content-navigation",
+      "layout": "dashboard",
+      "schemaVersion": "6.12",
+      "bytes": 4789,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/ioc-default-back-source.json",
+      "id": "ioc-default-back-source",
+      "layout": "dashboard",
+      "schemaVersion": "6.91",
+      "bytes": 1031,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/ioc-default-back-target.json",
+      "id": "ioc-default-back-target",
+      "layout": "dashboard",
+      "schemaVersion": "6.91",
+      "bytes": 927,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/missing-url-inputs.json",
+      "id": "missing-url-inputs",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 5026,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/playground-route-source.json",
+      "id": "playground-route-source",
+      "layout": "dashboard",
+      "schemaVersion": "6.40",
+      "bytes": 1500,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/playground-route-target.json",
+      "id": "playground-route-target",
+      "layout": "dashboard",
+      "schemaVersion": "6.40",
+      "bytes": 777,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/tab-url-initialization.json",
+      "id": "tab-url-initialization",
+      "layout": "report",
+      "schemaVersion": "6.33",
+      "bytes": 3967,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/tab-url-source.json",
+      "id": "tab-url-source",
+      "layout": "report",
+      "schemaVersion": "6.33",
+      "bytes": 3109,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/table-multi-source-navigation-detail.json",
+      "id": "table-multi-source-navigation-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.95",
+      "bytes": 1493,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/table-multi-source-navigation.json",
+      "id": "table-multi-source-navigation",
+      "layout": "dashboard",
+      "schemaVersion": "6.95",
+      "bytes": 5557,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/navigation/url-input-cleanup.json",
+      "id": "url-input-cleanup",
+      "layout": "dashboard",
+      "schemaVersion": "6.85",
+      "bytes": 1446,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/authoring-contract-reliability.json",
+      "id": "authoring-contract-reliability",
+      "layout": "dashboard",
+      "schemaVersion": "6.68",
+      "bytes": 7299,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/data-source-diagnostics.json",
+      "id": "data-source-diagnostics",
+      "layout": "dashboard",
+      "schemaVersion": "6.74",
+      "bytes": 2279,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/dqe-independent-requests.json",
+      "id": "dqe-independent-requests",
+      "layout": "dashboard",
+      "schemaVersion": "6.118",
+      "bytes": 16445,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/dqe-object-query-demo.json",
+      "id": "dqe-object-query-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.55",
+      "bytes": 20348,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/dqe-request-timeout.json",
+      "id": "dqe-request-timeout",
+      "layout": "dashboard",
+      "schemaVersion": "6.55",
+      "bytes": 3519,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/object-period-query.json",
+      "id": "object-period-query",
+      "layout": "dashboard",
+      "schemaVersion": "6.101",
+      "bytes": 7476,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/object-record-join-demo.json",
+      "id": "object-record-join-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 11234,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/query-missing-measures.json",
+      "id": "query-missing-measures",
+      "layout": "dashboard",
+      "schemaVersion": "6.74",
+      "bytes": 2916,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/query-numeric-tolerance.json",
+      "id": "query-numeric-tolerance",
+      "layout": "report",
+      "schemaVersion": "6.23",
+      "bytes": 9661,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/query-result-where-page.json",
+      "id": "query-result-where-page",
+      "layout": "report",
+      "schemaVersion": "6.20",
+      "bytes": 12828,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/query-zero-total-demo.json",
+      "id": "query-zero-total-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 5400,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/query-zero-total-hierarchy.json",
+      "id": "query-zero-total-hierarchy",
+      "layout": "dashboard",
+      "schemaVersion": "6.70",
+      "bytes": 7320,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/query/stored-count-measures.json",
+      "id": "stored-count-measures",
+      "layout": "dashboard",
+      "schemaVersion": "6.56",
+      "bytes": 4747,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/decision-opinion-details.json",
+      "id": "decision-opinion-details",
+      "layout": "dashboard",
+      "schemaVersion": "6.51",
+      "bytes": 7011,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/multi-query-table.json",
+      "id": "multi-query-table",
+      "layout": "dashboard",
+      "schemaVersion": "6.22",
+      "bytes": 28343,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/multi-source-commercial-detail.json",
+      "id": "multi-source-commercial-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.61",
+      "bytes": 771,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/multi-source-composite-key.json",
+      "id": "multi-source-composite-key",
+      "layout": "dashboard",
+      "schemaVersion": "6.72",
+      "bytes": 18297,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/multi-source-contract-detail.json",
+      "id": "multi-source-contract-detail",
+      "layout": "dashboard",
+      "schemaVersion": "6.61",
+      "bytes": 769,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/multi-source-generated-key.json",
+      "id": "multi-source-generated-key",
+      "layout": "dashboard",
+      "schemaVersion": "6.73",
+      "bytes": 18729,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/multi-source-table.json",
+      "id": "multi-source-table",
+      "layout": "dashboard",
+      "schemaVersion": "6.61",
+      "bytes": 18121,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/paged-join-diagnostics.json",
+      "id": "paged-join-diagnostics",
+      "layout": "dashboard",
+      "schemaVersion": "6.71",
+      "bytes": 18163,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/paged-join-on-demand.json",
+      "id": "paged-join-on-demand",
+      "layout": "dashboard",
+      "schemaVersion": "6.112",
+      "bytes": 6941,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/paged-join-progressive.json",
+      "id": "paged-join-progressive",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 6919,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/paged-join-search.json",
+      "id": "paged-join-search",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 9854,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/partner-health-interactions.json",
+      "id": "partner-health-interactions",
+      "layout": "dashboard",
+      "schemaVersion": "6.106",
+      "bytes": 8875,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/query-sort-baseline.json",
+      "id": "query-sort-baseline",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 7166,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/record-join-batch-timeout.json",
+      "id": "record-join-batch-timeout",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 14180,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/record-join-demo.json",
+      "id": "record-join-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 14167,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/record-join-no-row-limit.json",
+      "id": "record-join-no-row-limit",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 14169,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/record-join-on-demand.json",
+      "id": "record-join-on-demand",
+      "layout": "dashboard",
+      "schemaVersion": "6.76",
+      "bytes": 13709,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/record-join-query-params.json",
+      "id": "record-join-query-params",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 4843,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/sales-detail.json",
+      "id": "sales-detail",
+      "layout": "report",
+      "schemaVersion": "6.5",
+      "bytes": 16255,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-absolute-display-limit.json",
+      "id": "table-absolute-display-limit",
+      "layout": "dashboard",
+      "schemaVersion": "6.119",
+      "bytes": 4828,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-cell-selection.json",
+      "id": "table-cell-selection",
+      "layout": "dashboard",
+      "schemaVersion": "6.37",
+      "bytes": 7991,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-child-keyless.json",
+      "id": "table-child-keyless",
+      "layout": "dashboard",
+      "schemaVersion": "6.105",
+      "bytes": 12500,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-column-candidates-query.json",
+      "id": "table-column-candidates-query",
+      "layout": "dashboard",
+      "schemaVersion": "6.98",
+      "bytes": 1924,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-column-candidates.json",
+      "id": "table-column-candidates",
+      "layout": "dashboard",
+      "schemaVersion": "6.22",
+      "bytes": 13882,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-column-enums.json",
+      "id": "table-column-enums",
+      "layout": "dashboard",
+      "schemaVersion": "6.80",
+      "bytes": 2883,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-column-visibility-report.json",
+      "id": "table-column-visibility-report",
+      "layout": "report",
+      "schemaVersion": "6.62",
+      "bytes": 12527,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-column-visibility-scopes.json",
+      "id": "table-column-visibility-scopes",
+      "layout": "dashboard",
+      "schemaVersion": "6.62",
+      "bytes": 12944,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-column-visibility.json",
+      "id": "table-column-visibility",
+      "layout": "dashboard",
+      "schemaVersion": "6.62",
+      "bytes": 11906,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-data-recovery.json",
+      "id": "table-data-recovery",
+      "layout": "dashboard",
+      "schemaVersion": "6.74",
+      "bytes": 31098,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader",
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-default-sort.json",
+      "id": "table-default-sort",
+      "layout": "dashboard",
+      "schemaVersion": "6.108",
+      "bytes": 4559,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-detail-overlay.json",
+      "id": "table-detail-overlay",
+      "layout": "dashboard",
+      "schemaVersion": "6.31",
+      "bytes": 13745,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-expand.json",
+      "id": "table-expand",
+      "layout": "dashboard",
+      "schemaVersion": "6.137",
+      "bytes": 1351,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-fixed-height.json",
+      "id": "table-fixed-height",
+      "layout": "dashboard",
+      "schemaVersion": "6.142",
+      "bytes": 1517,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-header-filter-defaults-query.json",
+      "id": "table-header-filter-defaults-query",
+      "layout": "dashboard",
+      "schemaVersion": "6.85",
+      "bytes": 8229,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-header-filter-defaults.json",
+      "id": "table-header-filter-defaults",
+      "layout": "dashboard",
+      "schemaVersion": "6.85",
+      "bytes": 14783,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-header-filter-param-source.json",
+      "id": "table-header-filter-param-source",
+      "layout": "dashboard",
+      "schemaVersion": "6.85",
+      "bytes": 2103,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-header-filter-search.json",
+      "id": "table-header-filter-search",
+      "layout": "dashboard",
+      "schemaVersion": "6.112",
+      "bytes": 9085,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-header-placeholder-last.json",
+      "id": "table-header-placeholder-last",
+      "layout": "dashboard",
+      "schemaVersion": "6.112",
+      "bytes": 3110,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-header-select-all-query.json",
+      "id": "table-header-select-all-query",
+      "layout": "dashboard",
+      "schemaVersion": "6.98",
+      "bytes": 2985,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-header-select-all.json",
+      "id": "table-header-select-all",
+      "layout": "dashboard",
+      "schemaVersion": "6.98",
+      "bytes": 10667,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-hierarchy-selection.json",
+      "id": "table-hierarchy-selection",
+      "layout": "dashboard",
+      "schemaVersion": "6.81",
+      "bytes": 10333,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-hierarchy-standard-region.json",
+      "id": "table-hierarchy-standard-region",
+      "layout": "dashboard",
+      "schemaVersion": "6.101",
+      "bytes": 10326,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-long-text.json",
+      "id": "table-long-text",
+      "layout": "dashboard",
+      "schemaVersion": "6.98",
+      "bytes": 9105,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-missing-cell-actions.json",
+      "id": "table-missing-cell-actions",
+      "layout": "dashboard",
+      "schemaVersion": "6.49",
+      "bytes": 10611,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-missing-sort.json",
+      "id": "table-missing-sort",
+      "layout": "dashboard",
+      "schemaVersion": "6.60",
+      "bytes": 4308,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-pagination-popovers.json",
+      "id": "table-pagination-popovers",
+      "layout": "dashboard",
+      "schemaVersion": "6.48",
+      "bytes": 3586,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-pinned-summary.json",
+      "id": "table-pinned-summary",
+      "layout": "dashboard",
+      "schemaVersion": "6.60",
+      "bytes": 9125,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-row-expansion-cache.json",
+      "id": "table-row-expansion-cache",
+      "layout": "dashboard",
+      "schemaVersion": "6.44",
+      "bytes": 5149,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-row-expansion-inline.json",
+      "id": "table-row-expansion-inline",
+      "layout": "dashboard",
+      "schemaVersion": "6.44",
+      "bytes": 12675,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-row-expansion-query.json",
+      "id": "table-row-expansion-query",
+      "layout": "dashboard",
+      "schemaVersion": "6.44",
+      "bytes": 9245,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-row-number.json",
+      "id": "table-row-number",
+      "layout": "dashboard",
+      "schemaVersion": "6.48",
+      "bytes": 10673,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-search-options-demo.json",
+      "id": "table-search-options-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.42",
+      "bytes": 8663,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-time-format.json",
+      "id": "table-time-format",
+      "layout": "dashboard",
+      "schemaVersion": "6.102",
+      "bytes": 7428,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-tiny-os.json",
+      "id": "table-tiny-os",
+      "layout": "dashboard",
+      "schemaVersion": "6.31",
+      "bytes": 16954,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-toolbar-demo.json",
+      "id": "table-toolbar-demo",
+      "layout": "report",
+      "schemaVersion": "6.21",
+      "bytes": 11314,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-trend-arrows.json",
+      "id": "table-trend-arrows",
+      "layout": "dashboard",
+      "schemaVersion": "6.99",
+      "bytes": 9310,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-twelve-row-viewport.json",
+      "id": "table-twelve-row-viewport",
+      "layout": "dashboard",
+      "schemaVersion": "6.31",
+      "bytes": 19096,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/table-value-tolerance.json",
+      "id": "table-value-tolerance",
+      "layout": "dashboard",
+      "schemaVersion": "6.60",
+      "bytes": 4623,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/table/yoy-p-format/yoy-p-format-demo.json",
+      "id": "yoy-p-format-demo",
+      "layout": "dashboard",
+      "schemaVersion": "6.87",
+      "bytes": 4608,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/partner-health.json",
+      "id": "partner-health",
+      "layout": "dashboard",
+      "schemaVersion": "6.108",
+      "bytes": 214972,
+      "tier": "L3-business",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/platform/flow-page.json",
+      "id": "flow-page",
+      "layout": "dashboard",
+      "schemaVersion": "6.58",
+      "bytes": 711,
+      "tier": "L2-platform-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/platform/platform-canvas-experience.json",
+      "id": "platform-canvas-experience",
+      "layout": "dashboard",
+      "schemaVersion": "6.29",
+      "bytes": 1340,
+      "tier": "L2-platform-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/platform/platform-interaction-audit.json",
+      "id": "platform-interaction-audit",
+      "layout": "dashboard",
+      "schemaVersion": "6.64",
+      "bytes": 3903,
+      "tier": "L2-platform-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/business-rejection-pagination-10/business-rejection-details-pagination-10.json",
+      "id": "business-rejection-details-pagination-10",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 10209,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [
+        "dashboardToolbar"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/business-result-config-audit-20261105/business-result-metrics-2.json",
+      "id": "business-result-metrics-2",
+      "layout": "dashboard",
+      "schemaVersion": "6.92",
+      "bytes": 126032,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/business-result-pinned-diagnosis-20261102/business-result-metrics.json",
+      "id": "business-result-metrics",
+      "layout": "dashboard",
+      "schemaVersion": "6.135",
+      "bytes": 134719,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/contract-maturity-score-20261027/contract-maturity-score.json",
+      "id": "contract-maturity-score",
+      "layout": "dashboard",
+      "schemaVersion": "6.67",
+      "bytes": 75241,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [
+        "iocHeader"
+      ],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/governance-compliance-20261027/governance-compliance.json",
+      "id": "governance-compliance",
+      "layout": "dashboard",
+      "schemaVersion": "6.113",
+      "bytes": 31237,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/partner-health-union-null-probe/partner-health-union-null-probe.json",
+      "id": "partner-health-union-null-probe",
+      "layout": "dashboard",
+      "schemaVersion": "6.77",
+      "bytes": 176379,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/partner-health-without-voice-score.json",
+      "id": "partner-health-without-voice-score",
+      "layout": "dashboard",
+      "schemaVersion": "6.77",
+      "bytes": 170398,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/report-layout-acceptance-20261027-qtlle05j/service-operations-report-202609-qtlle05j.json",
+      "id": "service-operations-report-202609-qtlle05j",
+      "layout": "report",
+      "schemaVersion": "6.69",
+      "bytes": 29071,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/temporary/report-layout-patterns-20261026/report-layout-patterns-1026.json",
+      "id": "report-layout-patterns-1026",
+      "layout": "report",
+      "schemaVersion": "6.52",
+      "bytes": 20224,
+      "tier": "L4-temporary",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    }
+  ]
+}

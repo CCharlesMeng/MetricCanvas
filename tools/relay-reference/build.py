@@ -22,11 +22,31 @@ def build(candidate, config, root=ROOT):
                    "PYTHONDONTWRITEBYTECODE": "1"}, check=True)
 
 
+def build_profile(candidate, profile, root=ROOT):
+    require(not candidate.exists(), "PRODUCT_OUTPUT_EXISTS", str(candidate))
+    command = [
+        "node",
+        "--import",
+        "tsx",
+        str(root / "tools/authoring-governance/build-profile-pack.ts"),
+        "--profile",
+        profile,
+        "--output",
+        str(candidate),
+    ]
+    subprocess.run(command, cwd=root, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--profile", choices=["all", "report", "dashboard"], default="all")
     args = parser.parse_args()
+    if args.profile != "all":
+        default_output = ROOT / f"dist/relay-profile-{args.profile}"
+        build_profile((args.output or default_output).resolve(), args.profile)
+        return
     config = load_config(args.config)
     build((args.output or ROOT / config["output"]).resolve(), config)
 

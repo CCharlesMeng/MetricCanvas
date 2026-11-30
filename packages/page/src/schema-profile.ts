@@ -1,0 +1,140 @@
+/**
+ * Profile-scoped authoring JSON Schema derivation (`report` vs `dashboard`)
+ * built on top of `deriveAuthoringSchema` from the single Zod source of truth.
+ */
+import { deriveAuthoringSchema, type JsonSchemaObject } from './schema-canonical';
+
+export type AuthoringProfile = 'report' | 'dashboard';
+
+const DEFINITIONS_REF_PREFIX = '#/definitions/';
+
+const REPORT_EXCLUDED_ROOT_PROPS = new Set([
+  'mapOverrides',
+  'sectionGroups',
+  'defaultSectionGroup',
+  'sectionGroupParam',
+  'sectionAnchors',
+  'detailViews',
+]);
+
+const REPORT_EXCLUDED_DEFS = new Set([
+  'iocHeaderComponent',
+  'mapChartComponent',
+  'filterGroupComponent',
+  'tabContainerComponent',
+  'compositeCardComponent',
+  'pagedJoinDataSource',
+  'pagedUnionDataSource',
+]);
+
+const DASHBOARD_EXCLUDED_DEFS = new Set(['reportHeaderComponent', 'aiSummaryComponent']);
+
+function isRecord(value: unknown): value is JsonSchemaObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function refTarget(node: unknown): string | undefined {
+  if (!isRecord(node) || typeof node.$ref !== 'string') return undefined;
+  if (!node.$ref.startsWith(DEFINITIONS_REF_PREFIX)) return undefined;
+  const raw = node.$ref.slice(DEFINITIONS_REF_PREFIX.length);
+  return raw.includes('/') ? undefined : raw;
+}
+
+function stripExcludedRefs(node: unknown, excludedDefs: ReadonlySet<string>): unknown {
+  if (Array.isArray(node)) {
+    return node
+      .filter((item) => {
+        const target = refTarget(item);
+        return target === undefined || !excludedDefs.has(target);
+      })
+      .map((item) => stripExcludedRefs(item, excludedDefs));
+  }
+  if (!isRecord(node)) return node;
+  const result: JsonSchemaObject = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'definitions' && isRecord(value)) {
+      const nextDefs: JsonSchemaObject = {};
+      for (const [defName, defSchema] of Object.entries(value)) {
+        if (!excludedDefs.has(defName)) {
+          nextDefs[defName] = stripExcludedRefs(defSchema, excludedDefs);
+        }
+      }
+      result.definitions = nextDefs;
+    } else {
+      result[key] = stripExcludedRefs(value, excludedDefs);
+    }
+  }
+  return result;
+}
+
+function collectRefs(node: unknown, refs: Set<string>, skipTopDefinitions = false): void {
+  if (Array.isArray(node)) {
+    for (const item of node) collectRefs(item, refs);
+    return;
+  }
+  if (!isRecord(node)) return;
+  const target = refTarget(node);
+  if (target !== undefined) refs.add(target);
+  for (const [key, value] of Object.entries(node)) {
+    if (skipTopDefinitions && key === 'definitions') continue;
+    collectRefs(value, refs);
+  }
+}
+
+function pruneUnreachableDefinitions(schema: JsonSchemaObject): JsonSchemaObject {
+  if (!isRecord(schema.definitions)) return schema;
+  const definitions = schema.definitions;
+  const reachable = new Set<string>();
+  const queue: string[] = [];
+  const rootRefs = new Set<string>();
+  collectRefs(schema, rootRefs, true);
+  for (const name of rootRefs) {
+    if (!reachable.has(name)) {
+      reachable.add(name);
+      queue.push(name);
+    }
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const def = definitions[queue[i]!];
+    if (!def) continue;
+    const nested = new Set<string>();
+    collectRefs(def, nested);
+    for (const name of nested) {
+      if (!reachable.has(name)) {
+        reachable.add(name);
+        queue.push(name);
+      }
+    }
+  }
+  const pruned: JsonSchemaObject = {};
+  for (const [name, value] of Object.entries(definitions)) {
+    if (reachable.has(name)) pruned[name] = value;
+  }
+  return { ...schema, definitions: pruned };
+}
+
+export function deriveProfileAuthoringSchema(
+  compatSchema: Readonly<JsonSchemaObject>,
+  currentVersion: string,
+  profile: AuthoringProfile,
+): JsonSchemaObject {
+  const base = deriveAuthoringSchema(compatSchema, currentVersion);
+  const excludedDefs = profile === 'report' ? REPORT_EXCLUDED_DEFS : DASHBOARD_EXCLUDED_DEFS;
+  const stripped = stripExcludedRefs(base, excludedDefs) as JsonSchemaObject;
+  const properties = isRecord(stripped.properties) ? { ...stripped.properties } : {};
+
+  if (profile === 'report') {
+    for (const key of REPORT_EXCLUDED_ROOT_PROPS) delete properties[key];
+  }
+  properties.layout = {
+    type: 'string',
+    const: profile,
+    description: profile === 'report' ? '报告布局形态（固定 report）' : '报表布局形态（固定 dashboard）',
+  };
+
+  return pruneUnreachableDefinitions({
+    ...stripped,
+    $id: `https://metriccanvas/page/authoring/${profile}/v${currentVersion}`,
+    properties,
+  });
+}

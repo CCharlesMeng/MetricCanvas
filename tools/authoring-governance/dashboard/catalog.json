@@ -1,0 +1,250 @@
+{
+  "format": "metriccanvas-authoring-governance-catalog/1",
+  "profile": "dashboard",
+  "pilotScope": "dashboard canonical L1 library (8 golden examples) + multi-source L2 regression baseline (18 pages)",
+  "decisionTree": [
+    {
+      "id": "Q1",
+      "question": "当前报表以概览布局/图表筛选为主，还是以明细表格为主？",
+      "branches": [
+        { "answer": "IOC 概览页（组合卡 + 指标卡 + Tab 混合内容 + 下钻）", "next": "golden-dashboard-ioc-overview" },
+        { "answer": "图表联动、布尔/区间筛选、条件显隐或 6.143 多语言（i18n）", "next": "golden-dashboard-charts-and-filters" },
+        { "answer": "跨源比率计算、同比百分点与带符号/不分组格式", "next": "golden-dashboard-period-comparison" },
+        { "answer": "单源完整结果宽表（本地默认排序 + 表头筛选搜索/全选 + 趋势箭头 + 展开）", "next": "golden-dashboard-detail-table" },
+        { "answer": "单明细源 + 顶部独立汇总置顶行 / 搜索选择器", "next": "golden-multi-slot-pinned-table" },
+        { "answer": "多个查询源合并到同一张表格行中", "next": "Q2" }
+      ]
+    },
+    {
+      "id": "Q2",
+      "question": "多个查询源之间是横向补列（LEFT JOIN），还是上下纵向合并（UNION ALL）？",
+      "branches": [
+        { "answer": "横向补列（同一对象按业务键从其他源补列）", "next": "Q3" },
+        { "answer": "纵向合并（多个独立业务列表合在一起统一排序）", "next": "golden-multi-object-paged-union" }
+      ]
+    },
+    {
+      "id": "Q3",
+      "question": "横向补列时，主表关联键是否唯一且全部成员支持同一套筛选？",
+      "branches": [
+        { "answer": "是（一键一行 + 筛选一致）", "next": "golden-multi-metric-paged-join" },
+        { "answer": "否（主表一对多记录，或补列源不支持部分筛选如账期）", "next": "golden-multi-metric-record-join" }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "golden-multi-metric-paged-join",
+      "file": "examples/golden-multi-metric-paged-join.json",
+      "profile": "dashboard",
+      "pattern": "patterns/multi-metric-table.md",
+      "whenToUse": [
+        "同一行对象从多个同粒度查询源按唯一业务键横向补列（一键一行）",
+        "所有成员数据源支持相同的业务筛选条件，且需要后端分页、跨成员排序与全表搜索"
+      ],
+      "whenNotToUse": [
+        "主表存在一对多记录，或补列源不支持账期等筛选 -> 改选 golden-multi-metric-record-join",
+        "多个独立业务列表上下合并统一排序 -> 改选 golden-multi-object-paged-union"
+      ],
+      "askIfMissing": [
+        "请确认主表中的业务关联键是否唯一（一键一行），以及补列源是否同样支持页面上的全部筛选条件？"
+      ],
+      "covers": [
+        "col:filterable",
+        "col:sortable",
+        "ds.ordering",
+        "ds.pagination:query",
+        "ds:pagedJoin",
+        "ds:query",
+        "member:canSelectPage:true",
+        "query:filterBindings",
+        "table.export",
+        "table.pagination:query",
+        "table.search:fields"
+      ]
+    },
+    {
+      "id": "golden-multi-metric-record-join",
+      "file": "examples/golden-multi-metric-record-join.json",
+      "profile": "dashboard",
+      "pattern": "patterns/multi-metric-table.md",
+      "whenToUse": [
+        "主表存在一对多明细记录（多条记录共享同一业务关联键），需按业务键关联补列且保留全部主记录",
+        "补列源不支持主表的部分业务筛选（例如基础资料表没有账期字段），需显式筛选豁免或单成员查询参数"
+      ],
+      "whenNotToUse": [
+        "主表一键一行且全部成员筛选条件一致 -> 改选 golden-multi-metric-paged-join",
+        "多个独立列表纵向合并统一排序 -> 改选 golden-multi-object-paged-union"
+      ],
+      "askIfMissing": [
+        "请确认主表的真实唯一记录标识字段是什么（不能用非唯一业务关联键替代），以及哪些筛选条件不适用于补列源？"
+      ],
+      "covers": [
+        "col:filterable",
+        "col:fixed",
+        "col:sortable",
+        "ds.ordering",
+        "ds.pagination:query",
+        "ds:pagedJoin",
+        "ds:query",
+        "member:canSelectPage:false",
+        "member:canSelectPage:true",
+        "member:notApplicableFilters",
+        "pagedJoin:records",
+        "query:filterBindings",
+        "query:paramBindings",
+        "table.export",
+        "table.pagination:query",
+        "table.search:fields"
+      ]
+    },
+    {
+      "id": "golden-multi-object-paged-union",
+      "file": "examples/golden-multi-object-paged-union.json",
+      "profile": "dashboard",
+      "pattern": "patterns/multi-object-table.md",
+      "whenToUse": [
+        "多个独立业务来源（如合同、商务、专项）需要纵向合并进同一张表并按统一指标全局排序与后端分页",
+        "需要异字段投影、来源常量标签、混合行键策略（单键/组合键/uuid）或按来源路由不同详情页"
+      ],
+      "whenNotToUse": [
+        "同一对象按业务键横向补列 -> 改选 golden-multi-metric-paged-join 或 golden-multi-metric-record-join"
+      ],
+      "askIfMissing": [
+        "请确认每个来源的唯一行键策略（单字段主键、多字段组合键还是允许无主键生成 uuid），以及点击行链接是否需要按来源跳不同详情页？"
+      ],
+      "covers": [
+        "col:filterable",
+        "col:fixed",
+        "col:navigateBySource",
+        "col:sortable",
+        "ds.ordering",
+        "ds:pagedUnion",
+        "ds:query",
+        "table.export",
+        "table.pagination:query",
+        "table.search:fields",
+        "union:rowKey",
+        "union:rowKeyFields(composite)",
+        "union:rowKeyGeneration(uuid)"
+      ]
+    },
+    {
+      "id": "golden-multi-slot-pinned-table",
+      "file": "examples/golden-multi-slot-pinned-table.json",
+      "profile": "dashboard",
+      "pattern": "patterns/pinned-summary-table.md",
+      "whenToUse": [
+        "主明细表后端分页展示，同时顶部需要置顶显示来自独立汇总数据源的一行总计/大区汇总",
+        "工具栏需要使用显式搜索选项选择器（单字段切换搜索）而非固定多字段搜索框"
+      ],
+      "whenNotToUse": [
+        "多个查询源横向按行补列 -> 改选 golden-multi-metric-paged-join 或 golden-multi-metric-record-join"
+      ],
+      "askIfMissing": [
+        "请确认置顶汇总行是否来自独立汇总查询源（而非当前页前端求和），以及搜索框需要提供哪些可选字段？"
+      ],
+      "covers": [
+        "col:fixed",
+        "col:sortable",
+        "ds:query",
+        "query:filterBindings",
+        "table.export",
+        "table.multiSlot",
+        "table.pagination:query",
+        "table.pinnedRow",
+        "table.search:options"
+      ]
+    },
+    {
+      "id": "golden-dashboard-detail-table",
+      "file": "examples/golden-dashboard-detail-table.json",
+      "profile": "dashboard",
+      "pattern": "patterns/detail-table.md",
+      "whenToUse": [
+        "单源完整结果宽表，需要本地默认排序、列头枚举搜索/全选/默认值、趋势箭头、固定高度与整行展开"
+      ],
+      "whenNotToUse": [
+        "多源后端分页联合查询 -> 改选 golden-multi-metric-paged-join / record-join / paged-union"
+      ],
+      "askIfMissing": [
+        "请确认该表是否走完整结果本地分页，还是大结果集后端查询分页？"
+      ],
+      "covers": ["col:filterable", "col:fixed", "col:sortable", "ds:inline", "table.export", "table.pagination:local", "table.search:fields"]
+    },
+    {
+      "id": "golden-dashboard-ioc-overview",
+      "file": "examples/golden-dashboard-ioc-overview.json",
+      "profile": "dashboard",
+      "pattern": "patterns/overview-ioc.md",
+      "whenToUse": [
+        "IOC 概览页，需要组件化 iocHeader、compositeCard 组合卡、metricCard 定义气泡、tabContainer 混合内容与行下钻导航"
+      ],
+      "whenNotToUse": [
+        "需要报告形态（reportHeader + aiSummary）-> 改用 report 报告包"
+      ],
+      "askIfMissing": [
+        "请确认页头需要承载哪些筛选器，以及 Tab 内分别展示表格还是图表？"
+      ],
+      "covers": ["col:sortable", "ds:inline"]
+    },
+    {
+      "id": "golden-dashboard-charts-and-filters",
+      "file": "examples/golden-dashboard-charts-and-filters.json",
+      "profile": "dashboard",
+      "pattern": "patterns/charts-and-filters.md",
+      "whenToUse": [
+        "需要双轴柱线图、饼图表格图例、布尔/金额区间筛选、条件显隐 visibleWhen 或 6.143 页面多语言 i18n"
+      ],
+      "whenNotToUse": [
+        "仅需复杂多源明细表 -> 改选多源表格 L1 示例"
+      ],
+      "askIfMissing": [
+        "请确认是否需要开启英文多语言词典，以及双轴图表各系列的展示单位？"
+      ],
+      "covers": ["ds:inline"]
+    },
+    {
+      "id": "golden-dashboard-period-comparison",
+      "file": "examples/golden-dashboard-period-comparison.json",
+      "profile": "dashboard",
+      "pattern": "patterns/period-comparison.md",
+      "whenToUse": [
+        "需要在数据源层声明 compute.ratio 比率计算，并配合 yoy-p-signed、cny-adaptive、number-ungrouped 等规范格式"
+      ],
+      "whenNotToUse": [
+        "需要后端分页多源拼表 -> 改选 golden-multi-metric-paged-join"
+      ],
+      "askIfMissing": [
+        "请确认计算口径的分子与分母字段及零分母处理策略？"
+      ],
+      "covers": ["ds:inline"]
+    }
+  ],
+  "schemaOnly": [
+    {
+      "feature": "table.pagination:none",
+      "reason": "pagination.mode 的简单枚举值，由 schema.authoring.dashboard.json 自明，不单独占 L1 示例"
+    }
+  ],
+  "l2RegressionSources": [
+    "pages/capabilities/table/paged-join-on-demand.json",
+    "pages/capabilities/table/paged-join-progressive.json",
+    "pages/capabilities/table/paged-join-search.json",
+    "pages/capabilities/table/paged-join-diagnostics.json",
+    "pages/capabilities/table/record-join-demo.json",
+    "pages/capabilities/table/record-join-on-demand.json",
+    "pages/capabilities/table/record-join-query-params.json",
+    "pages/capabilities/table/record-join-batch-timeout.json",
+    "pages/capabilities/table/record-join-no-row-limit.json",
+    "pages/capabilities/table/multi-source-table.json",
+    "pages/capabilities/table/multi-source-composite-key.json",
+    "pages/capabilities/table/multi-source-generated-key.json",
+    "pages/capabilities/table/multi-source-commercial-detail.json",
+    "pages/capabilities/table/multi-source-contract-detail.json",
+    "pages/capabilities/table/multi-query-table.json",
+    "pages/capabilities/table/table-data-recovery.json",
+    "pages/capabilities/table/table-pinned-summary.json",
+    "pages/capabilities/table/decision-opinion-details.json"
+  ]
+}
