@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import fixture from '../fixtures/contract-valid/query-result-page-window-page.json';
 import expected from './fixtures/query-result-binding-errors.json';
-import { ordinaryQuery } from '../src/time-mode';
+import { ordinaryQuery } from '../src/period/time-mode';
 import { parsePage } from '../src/validate';
-import { isQueryDataSource } from '../src/data-source';
-import { queryResultBindingErrors } from '../src/validate-query-results';
+import { isQueryDataSource } from '../src/query/data-source';
+import { queryResultBindingErrors } from '../src/validate/validate-query-results';
 
 function simultaneousViolations() {
   const parsed = parsePage(structuredClone(fixture));

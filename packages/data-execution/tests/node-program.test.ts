@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { executePageDataProgram } from '../src/node';
-import { queryRowsFromPageRows } from '../src/query-rows';
+import { queryRowsFromPageRows } from '../src/query/query-rows';
 
 const servers: ReturnType<typeof createServer>[] = [];
 afterEach(async () => {

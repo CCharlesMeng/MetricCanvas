@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {expect, it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import type {DataSnapshot} from '@metriccanvas/page/internal';
-import {initialFilterValues} from '../src/filter-values';
+import {initialFilterValues} from '../src/query/filter-values';
 import {createSourceProgram} from '../src/source-program/session';
 import {createCustomerSeriesPreview} from '../../../apps/playground/fixtures/customer-series';
 

@@ -1,7 +1,7 @@
 import type { ComputeOperator } from '../compute';
-import type { DataSource } from '../data-source';
+import type { DataSource } from '../query/data-source';
 import type { TypedError } from '../errors';
-import type { FieldDefinition } from '../field';
+import type { FieldDefinition } from '../fields/field';
 import { escapePointer, schemaError, typedError } from './helpers';
 
 interface ComputeContext {

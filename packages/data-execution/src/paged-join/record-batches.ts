@@ -2,7 +2,7 @@ import { linkAbortSignals } from '../abort-signals';
 import { dqeTimeoutMs } from '../dqe-timeout';
 import {restoreCellFallbacks,queryResultFieldContract,validateContractRows,type EffectiveQuery,type Row,type FieldDefinition} from '@metriccanvas/page/internal';
 import type {QueryRunner} from '../query-runner';
-import {intersectQueryFilters} from '../intersect-filters';
+import {intersectQueryFilters} from '../query/intersect-filters';
 import type {PagedJoinPlan} from './plan';
 import {rowFailure} from './rows';
 export const recordLimit=(message:string)=>Object.assign(new Error(message),{code:'DQE_QUERY_REJECTED'});

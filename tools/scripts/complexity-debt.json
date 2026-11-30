@@ -515,13 +515,6 @@
       "selfCC": 24
     },
     {
-      "file": "packages/data-execution/src/candidate-validation.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createCandidateValidator/selection",
-      "line": 27,
-      "selfCC": 22
-    },
-    {
       "file": "packages/data-execution/src/compute/time-fill.ts",
       "language": "typescript-javascript",
       "qualifiedName": "timeFill",
@@ -548,13 +541,6 @@
       "qualifiedName": "impossibleIntervals",
       "line": 55,
       "selfCC": 30
-    },
-    {
-      "file": "packages/data-execution/src/filter-candidates.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "validFilterCandidates",
-      "line": 65,
-      "selfCC": 17
     },
     {
       "file": "packages/data-execution/src/page-params.ts",
@@ -697,41 +683,6 @@
       "selfCC": 16
     },
     {
-      "file": "packages/page/src/amount-filter.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "numberRangeIssue",
-      "line": 6,
-      "selfCC": 17
-    },
-    {
-      "file": "packages/page/src/amount-validation.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "amountErrors",
-      "line": 5,
-      "selfCC": 40
-    },
-    {
-      "file": "packages/page/src/chart-option.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "jsonErrors",
-      "line": 22,
-      "selfCC": 21
-    },
-    {
-      "file": "packages/page/src/chart-option.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "chartOptionErrorsFor",
-      "line": 43,
-      "selfCC": 23
-    },
-    {
-      "file": "packages/page/src/chart-option.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "chartOptionErrorsFor/visit",
-      "line": 77,
-      "selfCC": 27
-    },
-    {
       "file": "packages/page/src/condition.ts",
       "language": "typescript-javascript",
       "qualifiedName": "conditionTestTypeError",
@@ -746,48 +697,6 @@
       "selfCC": 28
     },
     {
-      "file": "packages/page/src/filter-dependencies.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "filterExtensionErrors",
-      "line": 21,
-      "selfCC": 28
-    },
-    {
-      "file": "packages/page/src/filter.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "parseCalendarValue",
-      "line": 422,
-      "selfCC": 22
-    },
-    {
-      "file": "packages/page/src/legacy-compatibility.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "adaptTarget",
-      "line": 54,
-      "selfCC": 16
-    },
-    {
-      "file": "packages/page/src/metric-before.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "metricBeforeErrors/<anonymous@12:36>",
-      "line": 12,
-      "selfCC": 19
-    },
-    {
-      "file": "packages/page/src/migrate-param-bindings.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "migrateParamBindings",
-      "line": 14,
-      "selfCC": 40
-    },
-    {
-      "file": "packages/page/src/page-param.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "matchesParamDeclaration",
-      "line": 318,
-      "selfCC": 19
-    },
-    {
       "file": "packages/page/src/page.ts",
       "language": "typescript-javascript",
       "qualifiedName": "derivePageCapabilities",
@@ -800,62 +709,6 @@
       "qualifiedName": "deriveComponentCapabilities",
       "line": 376,
       "selfCC": 22
-    },
-    {
-      "file": "packages/page/src/period-facts.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "periodFact",
-      "line": 6,
-      "selfCC": 34
-    },
-    {
-      "file": "packages/page/src/period-facts.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "timeAvailabilityIssue",
-      "line": 21,
-      "selfCC": 36
-    },
-    {
-      "file": "packages/page/src/query-param-references.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "queryParamReferenceErrors",
-      "line": 16,
-      "selfCC": 25
-    },
-    {
-      "file": "packages/page/src/query-result-where.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "queryResultWhereErrors/visit",
-      "line": 20,
-      "selfCC": 18
-    },
-    {
-      "file": "packages/page/src/query-result-where.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "filterQueryResultRows/match",
-      "line": 67,
-      "selfCC": 18
-    },
-    {
-      "file": "packages/page/src/resolve-page-params.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "resolvePageParams",
-      "line": 29,
-      "selfCC": 35
-    },
-    {
-      "file": "packages/page/src/time-extension-validation.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "timeExtensionErrors",
-      "line": 9,
-      "selfCC": 55
-    },
-    {
-      "file": "packages/page/src/time-param.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "resolveTimeWindow",
-      "line": 25,
-      "selfCC": 16
     },
     {
       "file": "packages/ui/src/components/date-picker/calendar.ts",
@@ -1145,15 +998,6 @@
       "nestedFunctions": 22
     },
     {
-      "file": "packages/data-execution/src/candidate-validation.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createCandidateValidator",
-      "line": 10,
-      "selfCC": 2,
-      "subtreeCC": 87,
-      "nestedFunctions": 20
-    },
-    {
       "file": "packages/data-execution/src/query-runner.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createQueryRunner",
@@ -1170,33 +1014,6 @@
       "selfCC": 1,
       "subtreeCC": 48,
       "nestedFunctions": 27
-    },
-    {
-      "file": "packages/page/src/chart-option.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "chartOptionErrorsFor",
-      "line": 43,
-      "selfCC": 23,
-      "subtreeCC": 64,
-      "nestedFunctions": 5
-    },
-    {
-      "file": "packages/page/src/presentation-policy.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "presentationPolicyErrors",
-      "line": 83,
-      "selfCC": 1,
-      "subtreeCC": 65,
-      "nestedFunctions": 23
-    },
-    {
-      "file": "packages/page/src/query-param-references.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "queryParamReferenceErrors",
-      "line": 16,
-      "selfCC": 25,
-      "subtreeCC": 48,
-      "nestedFunctions": 12
     },
     {
       "file": "packages/page/src/table/validate-expansion.ts",

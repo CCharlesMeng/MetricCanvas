@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { FieldBinding, FieldReference } from '../../field';
+import type { FieldBinding, FieldReference } from '../../fields/field';
 import { tableSortZ } from '../../table/query-view';
 import { actionsZ, openDetailActionZ } from '../actions';
 import { conditionZ, interactionShape, visibilityShape } from '../condition';

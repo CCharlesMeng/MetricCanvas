@@ -1,7 +1,7 @@
-import { walkPageComponents } from '../../component-walk';
+import { walkPageComponents } from '../../components/component-walk';
 import type { TypedError } from '../../errors';
-import { fieldSlot, staticFieldBinding, type FieldBinding, type FieldDefinition } from '../../field';
-import { metricCardSelectTabErrors, metricCardShapeErrors } from '../../metric-card';
+import { fieldSlot, staticFieldBinding, type FieldBinding, type FieldDefinition } from '../../fields/field';
+import { metricCardSelectTabErrors, metricCardShapeErrors } from '../../components/metric-card';
 import type { Component, ComponentData, Page } from '../../page';
 import {
   actionErrors,

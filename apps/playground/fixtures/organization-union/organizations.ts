@@ -1,5 +1,5 @@
 import type {DimensionValuesResult, FilterCandidatesResult} from '@metriccanvas/engine';
-import {dqeDimensionConditions, dqeRecord} from '../../../../packages/page/src/dqe-object';
+import {dqeDimensionConditions, dqeRecord} from '../../../../packages/page/src/query/dqe-object';
 import mock from './mock.json';
 
 const parents: Record<string, string> = mock.representative.parents;

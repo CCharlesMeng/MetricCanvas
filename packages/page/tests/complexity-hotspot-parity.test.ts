@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rowExpansionErrors } from '../src/table/validate-expansion';
-import { presentationPolicyErrors } from '../src/presentation-policy';
+import { presentationPolicyErrors } from '../src/edit/presentation-policy';
 import { validate } from '../src/validate';
 import { hotspotCases } from './fixtures/complexity-hotspot-cases';
 import expected from './fixtures/complexity-hotspot-errors.json';

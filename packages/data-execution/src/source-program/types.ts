@@ -8,13 +8,13 @@ import type {
   TableQueryView,
   TabSelections,
 } from '@metriccanvas/page/internal';
-import type { createCandidateValidator } from '../candidate-validation';
-import type { FilterValue, FilterValues } from '../filter-values';
+import type { createCandidateValidator } from '../candidates/candidate-validation';
+import type { FilterValue, FilterValues } from '../query/filter-values';
 import type { createUnionReader } from '../paged-union/execute';
 import type { QueryDiagnosticContext, RuntimeDataGateway } from '../ports';
 import type { createQueryRunner } from '../query-runner';
 import type { ScreenProgress } from '../screen-progress';
-import type { SourceCandidateSession } from '../source-candidates';
+import type { SourceCandidateSession } from '../candidates/source-candidates';
 import type { compileSources } from './compiler';
 import type { createTableSlotSearchReader } from './slot-search';
 

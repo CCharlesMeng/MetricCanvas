@@ -7,74 +7,74 @@
 // ---------------------------------------------------------------------------
 // Shared domain primitives (page, document, field, filter, condition, table, snapshot, version)
 // ---------------------------------------------------------------------------
-export * from './ai-summary';
-export * from './amount-filter';
-export * from './bar-forecast-boundary';
+export * from './components/ai-summary';
+export * from './filters/amount-filter';
+export * from './components/bar-forecast-boundary';
 export * from './canonical-json';
-export * from './cell-fallback';
-export * from './chart-option';
-export * from './component-catalog';
-export * from './component-value';
+export * from './components/cell-fallback';
+export * from './components/chart-option';
+export * from './components/component-catalog';
+export * from './components/component-value';
 export {
   flattenPageComponents,
   walkComponents,
   walkDocumentComponents,
   walkPageComponents,
-} from './component-walk';
+} from './components/component-walk';
 export * from './compute';
 export * from './condition';
 
 // ---------------------------------------------------------------------------
 // Subdomain: query (`./query/`)
 // ---------------------------------------------------------------------------
-export * from './data-source';
-export * from './data-source-references';
-export * from './display-query-rows';
-export * from './dqe-object';
+export * from './query/data-source';
+export * from './query/data-source-references';
+export * from './query/display-query-rows';
+export * from './query/dqe-object';
 // ---------------------------------------------------------------------------
 // Subdomain: validate (`./validate/`)
 // ---------------------------------------------------------------------------
 export * from './errors';
-export { independentExclusionFilterIds } from './exclusion-filters';
-export * from './field';
-export * from './field-resolution';
-export * from './field-selection';
-export { fileNameErrors } from './file-name';
-export * from './filter';
+export { independentExclusionFilterIds } from './filters/exclusion-filters';
+export * from './fields/field';
+export * from './fields/field-resolution';
+export * from './fields/field-selection';
+export { fileNameErrors } from './validate/file-name';
+export * from './filters/filter';
 export {
   candidateDependencies,
   dimensionSelectionIssue,
   filterDependencies,
   filterExecutionDependencies,
   matchingDimensionDefault,
-} from './filter-dependencies';
-export { filterGroupOptions } from './filter-group';
+} from './filters/filter-dependencies';
+export { filterGroupOptions } from './filters/filter-group';
 export {
   filterOverrideTargets,
   IOC_KEY_OFFICE_FILTER_IDS,
   overriddenFilterIds,
-} from './filter-overrides';
-export * from './filter-text-value';
-export * from './finalization-default';
+} from './filters/filter-overrides';
+export * from './filters/filter-text-value';
+export * from './period/finalization-default';
 // ---------------------------------------------------------------------------
 // Subdomain: normalize (`./normalize/`)
 // ---------------------------------------------------------------------------
-export * from './header-binding';
+export * from './ioc/header-binding';
 export * from './i18n';
-export { assertNoQueryParamReferences } from './inline-query-params';
+export { assertNoQueryParamReferences } from './params/inline-query-params';
 export {
   iocHeaderFilterIds,
   iocOfficeNavigation,
   standardIocRegionFilter,
-} from './ioc-header-controls';
-export * from './ioc-region-policy';
+} from './ioc/ioc-header-controls';
+export * from './ioc/ioc-region-policy';
 export {
   lintPageTables,
   type TableLintFinding,
   type TableLintReport,
   type TableLintSeverity,
 } from './lint/table-linter';
-export { metricCardTipAnchor } from './metric-card';
+export { metricCardTipAnchor } from './components/metric-card';
 export {
   NATIVE_IOC_SCHEMA_MINOR,
   nativeIocBindingTargets,
@@ -82,7 +82,7 @@ export {
   nativeIocRuntimePage,
   nativeSourceFilterIds,
   supportsNativePreparation,
-} from './native-ioc';
+} from './ioc/native-ioc';
 export {
   declaredNavigationTargets,
   filterURLKeys,
@@ -91,47 +91,47 @@ export {
   readLevelURLSelection,
   tableColumnNavigation,
   urlInputErrors,
-} from './navigate';
+} from './components/navigate';
 export * from './normalize/compatibility';
-export { basicNumberFormat } from './number-format';
+export { basicNumberFormat } from './fields/number-format';
 export * from './page';
 export * from './page-document';
 export * from './page-list-entry';
-export * from './page-param';
-export * from './paged-join';
-export { pagedJoinHasComparison, pagedJoinProjectionFields } from './paged-join-compute';
-export * from './paged-join-view';
-export type { PagedUnionDataSource, PagedUnionMember, PagedUnionSource } from './paged-union';
-export { unionMemberKeyFields, validUnionKeyPart } from './paged-union-identity';
+export * from './params/page-param';
+export * from './query/paged-join';
+export { pagedJoinHasComparison, pagedJoinProjectionFields } from './query/paged-join-compute';
+export * from './query/paged-join-view';
+export type { PagedUnionDataSource, PagedUnionMember, PagedUnionSource } from './query/paged-union';
+export { unionMemberKeyFields, validUnionKeyPart } from './query/paged-union-identity';
 // ---------------------------------------------------------------------------
 // Subdomain: edit (`./edit/`)
 // ---------------------------------------------------------------------------
-export { type ParameterProgramRequest, runPageParameterProgram } from './parameter-program';
-export type { PeriodAggregation, PeriodAggregationCase } from './period-aggregation';
-export * from './period-comparison';
-export * from './period-facts';
-export * from './period-filter';
-export * from './period-query';
+export { type ParameterProgramRequest, runPageParameterProgram } from './params/parameter-program';
+export type { PeriodAggregation, PeriodAggregationCase } from './period/period-aggregation';
+export * from './period/period-comparison';
+export * from './period/period-facts';
+export * from './period/period-filter';
+export * from './period/period-query';
 export {
   hasPeriodQueryDefault,
   hasPeriodQueryDefault as hasIocPeriodDefault,
   withPeriodQueryDefaults,
   withPeriodQueryDefaults as withIocPeriodDefaults,
-} from './period-query-defaults';
-export * from './presentation-edit';
-export * from './presentation-operation';
-export * from './presentation-policy';
+} from './period/period-query-defaults';
+export * from './edit/presentation-edit';
+export * from './edit/presentation-operation';
+export * from './edit/presentation-policy';
 export * from './query';
-export * from './query-dependencies';
-export * from './query-error';
-export { hasQueryParamReferences } from './query-param-references';
-export * from './query-result-where';
-export * from './query-rows';
-export * from './query-selection';
-export { normalizeQueryTime, QueryTimeRangeError } from './query-time';
-export { reportExportScale } from './report-export';
-export * from './resolve-page-params';
-export * from './result-field-contract';
+export * from './query/query-dependencies';
+export * from './query/query-error';
+export { hasQueryParamReferences } from './params/query-param-references';
+export * from './query/query-result-where';
+export * from './query/query-rows';
+export * from './query/query-selection';
+export { normalizeQueryTime, QueryTimeRangeError } from './query/query-time';
+export { reportExportScale } from './components/report-export';
+export * from './params/resolve-page-params';
+export * from './query/result-field-contract';
 // ---------------------------------------------------------------------------
 // Subdomain: schema (`./schema/`)
 // ---------------------------------------------------------------------------
@@ -148,10 +148,10 @@ export {
 } from './schema/map-geography';
 export type { NavigationBinding, NavigationTarget } from './schema/navigation';
 export type { CategoryLabels, ColorRule } from './schema/presentation';
-export { semanticValueFormat } from './semantic-format';
-export * from './snapshot';
-export * from './source-candidates';
-export * from './tab-state';
+export { semanticValueFormat } from './fields/semantic-format';
+export * from './query/snapshot';
+export * from './query/source-candidates';
+export * from './components/tab-state';
 export { legacyTableCandidateSearch } from './table/candidate-search';
 export * from './table/columns';
 export * from './table/expansion';
@@ -165,11 +165,11 @@ export * from './table/query-view';
 export * from './table/search';
 export { normalizeTableSelectValues, normalizeTableSelectView } from './table/select-values';
 export * from './table/slot-search';
-export * from './table-pinned';
-export * from './text-value';
-export { currentTimeValue, timeFilterBoundaryError } from './time-filter-boundary';
-export * from './time-mode';
-export * from './time-param';
+export * from './table/table-pinned';
+export * from './params/text-value';
+export { currentTimeValue, timeFilterBoundaryError } from './period/time-filter-boundary';
+export * from './period/time-mode';
+export * from './period/time-param';
 export {
   normalizePageDocument,
   type PageParseOptions,

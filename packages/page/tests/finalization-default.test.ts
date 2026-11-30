@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 import {parsePage} from '../src/validate';
 import {capabilityFloorErrors} from '../src/version';
-import {extractPageParams} from '../src/extract-page-params';
+import {extractPageParams} from '../src/params/extract-page-params';
 function page() {
   const value = JSON.parse(readFileSync(new URL('../fixtures/contract-valid/dashboard-period-filter.json', import.meta.url), 'utf8'));
   value.schemaVersion = '6.104'; value.filters[0].default = {mode: 'month', finalizationName: '经营数据'};

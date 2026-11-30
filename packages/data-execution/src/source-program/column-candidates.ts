@@ -2,19 +2,19 @@ import { unionCandidates } from '../paged-union/candidates';
 import {isPagedJoinQuery} from '@metriccanvas/page/internal';
 import {queryJoinCandidates} from '../paged-join/candidates';
 import { candidateQueryRunner } from './candidate-priority';
-import { createCandidateValidator } from '../candidate-validation';
+import { createCandidateValidator } from '../candidates/candidate-validation';
 import { selectQuerySource, canonicalizeJson, type DisplayInputsSnapshot } from '@metriccanvas/page/internal';
 import type { RuntimeDataGateway } from '../ports';
 import { compilePagedJoin } from '../paged-join/plan';
 import { executePagedJoin } from '../paged-join/execute';
 import { hasQueryFieldMapping, tableHeaders, type Page, type TableQueryView, type DataSnapshot, type EffectiveQuery, type QueryDataSource, type PagedJoinDataSource } from '@metriccanvas/page/internal';
 import type { ColumnCandidateProgress, ColumnCandidatesPage } from '../ports';
-import type { FilterValues } from '../filter-values';
+import type { FilterValues } from '../query/filter-values';
 import type { QueryRunner } from '../query-runner';
 import type { SourceRead, SourceUpdate } from './session';
-import { candidateView, localColumnCandidates } from '../column-candidates';
-import { composeEffectiveQuery, bindQueryResultValues } from '../effective-query';
-import { resolveQueryResultInputs } from '../query-result-inputs';
+import { candidateView, localColumnCandidates } from '../candidates/column-candidates';
+import { composeEffectiveQuery, bindQueryResultValues } from '../query/effective-query';
+import { resolveQueryResultInputs } from '../query/query-result-inputs';
 import { mainTableSearch, type TableSlotSearchReader } from './slot-search';
 
 function appliedInputSources(page:Page,source:QueryDataSource,conditions:FilterValues) {

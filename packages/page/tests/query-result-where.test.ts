@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
-import { filterQueryResultRows } from '../src/query-result-where';
+import { filterQueryResultRows } from '../src/query/query-result-where';
 import type { QueryResultWhere } from '../src/query';
-import type { Row } from '../src/snapshot';
+import type { Row } from '../src/query/snapshot';
 const parsed = parsePage(JSON.parse(readFileSync(new URL('../fixtures/contract-valid/query-result-where-page.json', import.meta.url), 'utf8')));
 if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
 const fields = parsed.page.dataSources.projects.fields;

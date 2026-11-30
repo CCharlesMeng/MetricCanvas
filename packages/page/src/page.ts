@@ -1,8 +1,8 @@
-import { documentIocHeader, hasLegacyDefaultHeader } from './header-binding';
-import { filterHasObservableConsumer } from './presentation-policy';
-import type { DataSourceMode } from './data-source';
-import { flattenPageComponents } from './component-walk';
-import { hasMetricRowAction } from './metric-card';
+import { documentIocHeader, hasLegacyDefaultHeader } from './ioc/header-binding';
+import { filterHasObservableConsumer } from './edit/presentation-policy';
+import type { DataSourceMode } from './query/data-source';
+import { flattenPageComponents } from './components/component-walk';
+import { hasMetricRowAction } from './components/metric-card';
 import type {
   ChartComponent,
   Component,

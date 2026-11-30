@@ -1,4 +1,4 @@
-import { temporalEvaluationIssue, type TemporalEvaluation } from '../../../packages/page/src/temporal-evaluation';
+import { temporalEvaluationIssue, type TemporalEvaluation } from '../../../packages/page/src/period/temporal-evaluation';
 
 /** Only operations reaching date-sensitive product rules require a business clock. */
 function requiresEvaluation(operation: string, input: Record<string, any>): boolean {

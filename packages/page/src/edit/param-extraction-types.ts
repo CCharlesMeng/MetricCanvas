@@ -1,6 +1,6 @@
 import type { PageDocument } from '../page-document';
-import type { PageParamDeclaration, PageParamValue } from '../page-param-types';
-import type { TimeWindow } from '../time-param';
+import type { PageParamDeclaration, PageParamValue } from '../params/page-param-types';
+import type { TimeWindow } from '../period/time-param';
 
 /**
  * Pure leaf type definitions shared by `extract-page-params.ts`,

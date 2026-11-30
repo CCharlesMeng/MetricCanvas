@@ -1,12 +1,12 @@
 import type { ErrorObject } from 'ajv';
-import { walkDocumentComponents } from '../component-walk';
+import { walkDocumentComponents } from '../components/component-walk';
 import type { TypedError } from '../errors';
-import type { FilterDeclaration } from '../filter';
+import type { FilterDeclaration } from '../filters/filter';
 import {
   type GroupedPageParams,
   pageParamDeclarations as normalizeParams,
   type PageParamDeclaration,
-} from '../page-param';
+} from '../params/page-param';
 import { compositeCardChildTypes } from '../schema/component';
 
 export interface TypedErrorDetails {

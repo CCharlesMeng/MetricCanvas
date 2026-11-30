@@ -1,7 +1,7 @@
 import { flattenPageComponents, hasQueryFieldMapping, selectQuerySource, tableSlotSearchPlan, type Page, type TableComponent, type TableQueryView, type EffectiveQuery, type TableSlotSearchPlan, type Row, type DisplayInputsSnapshot, type QueryDataSource } from '@metriccanvas/page/internal';
-import type { FilterValues } from '../filter-values';
+import type { FilterValues } from '../query/filter-values';
 import type { QueryRunner } from '../query-runner';
-import { composeEffectiveQuery } from '../effective-query';
+import { composeEffectiveQuery } from '../query/effective-query';
 import { restrictKeys } from '../paged-join/member-query';
 import { isBusinessSelection } from './range-policy';
 import { SLOT_SEARCH_MAX_ROWS, readSearchBatches, searchFailure, searchKey, type SearchBudget } from './slot-search-batches';

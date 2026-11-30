@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import document from '../../../pages/capabilities/filters/ioc-region-url-demo.json';
 import { parsePage } from '../src';
-import { filterURLKeys } from '../src/filter-url';
+import { filterURLKeys } from '../src/filters/filter-url';
 
 describe('IOC Header 固定组织 URL 输入', () => {
   it('无需映射字段，旧版本 IOC 页面也可沿用原声明', () => {

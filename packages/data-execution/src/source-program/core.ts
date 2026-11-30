@@ -30,22 +30,22 @@ import {
   tableHeaders,
 } from '@metriccanvas/page/internal';
 import { withAbortSignals } from '../abort-signals';
-import { createCandidateValidator } from '../candidate-validation';
+import { createCandidateValidator } from '../candidates/candidate-validation';
 import { debugWarn } from '../debug-warnings';
-import { bindQueryResultValues, composeEffectiveQuery } from '../effective-query';
+import { bindQueryResultValues, composeEffectiveQuery } from '../query/effective-query';
 import {
   applyConditionalDimensionDefaults,
   type FilterValue,
   type FilterValues,
   initialFilterValues,
-} from '../filter-values';
-import { intersectQueryFilters } from '../intersect-filters';
+} from '../query/filter-values';
+import { intersectQueryFilters } from '../query/intersect-filters';
 import { compilePagedJoin } from '../paged-join/plan';
 import { clearRecordJoinCache } from '../paged-join/records-reader';
 import { createUnionReader } from '../paged-union/execute';
-import { preservedQueryError } from '../query-error';
-import { presentationQuerySources } from '../query-projection';
-import { resolveQueryResultInputs } from '../query-result-inputs';
+import { preservedQueryError } from '../query/query-error';
+import { presentationQuerySources } from '../query/query-projection';
+import { resolveQueryResultInputs } from '../query/query-result-inputs';
 import { createQueryRunner } from '../query-runner';
 import { rawSnapshot } from '../snapshots';
 import { type ColumnCandidatesRead, createColumnCandidatesReader } from './column-candidates';

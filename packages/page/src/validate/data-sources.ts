@@ -1,6 +1,6 @@
 import { computeOutputFields, type ComputeOperator } from '../compute';
-import { isInlineDataSource, type DataSource, type QueryDataSource } from '../data-source';
-import { isObjectDqeItem, objectOutputFields } from '../dqe-object';
+import { isInlineDataSource, type DataSource, type QueryDataSource } from '../query/data-source';
+import { isObjectDqeItem, objectOutputFields } from '../query/dqe-object';
 import type { TypedError } from '../errors';
 import {
   hasQueryFieldMapping,
@@ -8,17 +8,17 @@ import {
   type FieldValue,
   type QueryFieldDefinition,
   type QueryRecordListFieldDefinition
-} from '../field';
-import type { DimensionFilterDeclaration, FilterDeclaration } from '../filter';
+} from '../fields/field';
+import type { DimensionFilterDeclaration, FilterDeclaration } from '../filters/filter';
 import { isLevelDimensionBinding, type DqeDimensionFilterBinding } from '../query';
-import { isNumericMeasure } from '../query-output-measures';
+import { isNumericMeasure } from '../query/query-output-measures';
 import {
   queryResultFieldContract,
   validateContractRows,
   type RowContractIssue
-} from '../result-field-contract';
-import { ordinaryQuery } from '../time-mode';
-import { objectQueryErrors } from '../validate-object-query';
+} from '../query/result-field-contract';
+import { ordinaryQuery } from '../period/time-mode';
+import { objectQueryErrors } from './validate-object-query';
 import { dqeMetricNames, escapePointer, schemaError, stringArray, typedError } from './helpers';
 
 export function inlineRowErrors(dataSource: DataSource, sourcePath: string): TypedError[] {

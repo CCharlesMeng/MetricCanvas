@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../../../pages/capabilities/filters/report-date-filter-example.json';
 import { parsePage, resolvePageParams, normalizePageDocument } from '../src';
-import { collectFilterTextValueReferences } from '../src/filter-text-value';
-import { resolveParamTextValues, resolveTextValues } from '../src/text-value';
+import { collectFilterTextValueReferences } from '../src/filters/filter-text-value';
+import { resolveParamTextValues, resolveTextValues } from '../src/params/text-value';
 
 function document(): any { return structuredClone(fixture); }
 const title = (raw: any) => raw.sections[0].components[0].props.title;

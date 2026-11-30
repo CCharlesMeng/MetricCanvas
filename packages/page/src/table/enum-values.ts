@@ -1,6 +1,6 @@
 import type {Page,TableColumnNode} from '../page';
 import type {TypedError} from '../errors';
-import {walkPageComponents} from '../component-walk';
+import {walkPageComponents} from '../components/component-walk';
 import {visitTableColumns} from './columns';
 
 /** Equal raw values with conflicting labels are ambiguous; number and string stay distinct. */

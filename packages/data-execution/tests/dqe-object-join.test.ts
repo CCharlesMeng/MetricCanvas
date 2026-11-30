@@ -4,7 +4,7 @@ import {parsePage} from '@metriccanvas/page';
 import type {EffectiveQuery,JsonObject} from '@metriccanvas/page/internal';
 import {restrictKeys} from '../src/paged-join/member-query';
 import {createSourceProgram,defaultSourceView} from '../src/source-program/session';
-import {initialFilterValues} from '../src/filter-values';
+import {initialFilterValues} from '../src/query/filter-values';
 import {officeGateway} from './fixtures/office-gateway';
 
 it('intersects static object key constraints before binding joined keys',()=>{

@@ -65,7 +65,7 @@ describe('高级 ECharts 呈现协议', () => {
 });
 
 it('opaque ECharts byFilter keys neither enable IOC currency capabilities nor get projected', async () => {
-  const {fieldSelectionIds,projectComponentFields}=await import('../src/field-selection');
+  const {fieldSelectionIds,projectComponentFields}=await import('../src/fields/field-selection');
   const document=withOption({textStyle:{byFilter:{filterId:'opaque-name',cases:{RMB:'red',USD:'blue'}}}});
   expect(requiredMinorVersion(document)).toBe(32);
   expect(parsePage(document).ok).toBe(true);

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parsePage } from '../../packages/page/src/validate';
-import { upgradePageDocument } from '../../packages/page/src/upgrade-document';
+import { upgradePageDocument } from '../../packages/page/src/upgrade/upgrade-document';
 import { pageCapabilities, versionPolicy } from '../../packages/page/src/version';
 import { indexMetricDirectory, planMetricTips } from './local-authoring-metric-tips';
 

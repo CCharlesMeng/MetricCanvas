@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, it, vi} from 'vitest';
-import {normalizeQueryTime} from '../packages/page/src/query-time';
+import {normalizeQueryTime} from '../packages/page/src/query/query-time';
 import {createDqeGateway, effectiveDqeItem} from '../packages/data-execution/src/dqe/dqe';
 import type {EffectiveQuery, JsonObject} from '../packages/page/src/internal';
 

@@ -4,7 +4,7 @@ import {describe,expect,it} from 'vitest';
 import {parsePage} from '../packages/page/src/index';
 import {flattenPageComponents,resolveDataSourceFields,tableColumnLeaves,type DataSnapshot,type TableComponent} from '../packages/page/src/internal';
 import {createSourceProgram,initialFilterValues} from '../packages/data-execution/src/runtime';
-import {normalizeQueryRows} from '../packages/page/src/query-rows';
+import {normalizeQueryRows} from '../packages/page/src/query/query-rows';
 import {applyComputation} from '../packages/data-execution/src/compute';
 import {projectTableRows,alignedCellText} from '../packages/engine/widgets/src/components/table/model/rows';
 import {createPartnerHealthUnionPreview,partnerHealthUnionGateway} from '../apps/playground/fixtures/organization-union/gateway';

@@ -1,7 +1,7 @@
 /** Read-only authoring analysis. Explicit document/Schema inputs; no files, hashes or execution. */
-import { walkDocumentComponents } from '../../../packages/page/src/component-walk';
-import type { StaticFieldBinding } from '../../../packages/page/src/field';
-import { materializePageDocument } from '../../../packages/page/src/materialize';
+import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
+import type { StaticFieldBinding } from '../../../packages/page/src/fields/field';
+import { materializePageDocument } from '../../../packages/page/src/normalize/materialize';
 
 type Json = Record<string, any>;
 export interface DataUse {

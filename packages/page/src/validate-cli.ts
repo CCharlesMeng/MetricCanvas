@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { TypedError } from './errors';
-import { fileNameErrors } from './file-name';
+import { fileNameErrors } from './validate/file-name';
 import { parsePage } from './validate';
 
 export interface ValidateCliIo {

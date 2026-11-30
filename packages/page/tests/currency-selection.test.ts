@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {parsePage} from '../src/validate';
-import {projectFieldSelections,fieldSelectionVariants} from '../src/field-selection';
-import {numberRangeIssue,rangeInBaseUnits,queryFilterIds} from '../src/amount-filter';
+import {projectFieldSelections,fieldSelectionVariants} from '../src/fields/field-selection';
+import {numberRangeIssue,rangeInBaseUnits,queryFilterIds} from '../src/filters/amount-filter';
 const doc=()=>JSON.parse(readFileSync('pages/capabilities/ioc-header/scenarios/ioc-header-currency-demo.json','utf8'));
 const load=()=>{const result=parsePage(doc());if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;};
 describe('static currency fields and amount rules',()=>{

@@ -480,7 +480,7 @@ URL键就是参数 `id`。例如：`?report-month=2026-03`。
 - [页面元数据规范](../PAGE-METADATA.md)：页面整体结构与版本入口。
 - [生成的参数参考](../contracts/metriccanvas/page/reference/params-and-text-values.md)：精确字段、联合分支与合法示例。
 - [时间参数合法夹具](../packages/page/fixtures/contract-valid/time-params-page.json)：多查询使用不同窗口。
-- [Schema真源](../packages/page/src/schema/)与[时间窗口实现](../packages/page/src/time-param.ts)：结构与执行规则的实现依据。
+- [Schema真源](../packages/page/src/schema/)与[时间窗口实现](../packages/page/src/period/time-param.ts)：结构与执行规则的实现依据。
 
 版本边界：维度参数与初始化绑定由6.2引入；确定性时间参数与窗口绑定由6.3引入。6.4引入`yearToDate`与`monthToDate`，6.3的`toDate + unit`保留兼容。当前可读版本与能力下限见[页面元数据规范](../PAGE-METADATA.md#版本初始化与持久化)；5.x只走读取规范化，新文档写当前作者版本。
 

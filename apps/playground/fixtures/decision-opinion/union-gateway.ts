@@ -2,7 +2,7 @@ import { effectiveDqeItem } from '../../../../packages/data-execution/src/dqe/dq
 import { dqeDefaultSort } from '@metriccanvas/page/internal';
 import type { DataGateway } from '../../../../packages/data-execution/src/ports';
 import type { EffectiveQuery, Row } from '@metriccanvas/page/internal';
-import { filterTableRows, searchTableRows, sortTableRows } from '../../../../packages/data-execution/src/table-view';
+import { filterTableRows, searchTableRows, sortTableRows } from '../../../../packages/data-execution/src/table/table-view';
 import { createMemberRows, type MemberId } from './model';
 
 /** Ordinary independent pageable query endpoints; the product SourceProgram owns merging. */

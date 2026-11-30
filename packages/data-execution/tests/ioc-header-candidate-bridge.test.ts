@@ -6,9 +6,9 @@ import {queryLeaves,type QueryDataSource,type DataSnapshot} from '@metriccanvas/
 import {pageFilesById} from '../../../tools/scripts/page-files.mjs';
 import {prepareIocHeaderFilters} from '../../embed/examples/ioc-header-candidate-bridge';
 import {createKeyOfficePriorityGateway} from '../../../apps/playground/fixtures/key-office-filter/gateway';
-import {composeEffectiveQuery,executeQuery} from '../src/effective-query';
+import {composeEffectiveQuery,executeQuery} from '../src/query/effective-query';
 import type {RuntimeDataGateway} from '../src/ports';
-import type {FilterValue} from '../src/filter-values';
+import type {FilterValue} from '../src/query/filter-values';
 import {createDqeGateway} from '../src/dqe/dqe';
 import {createQueryRunner} from '../src/query-runner';
 import {createSourceProgram} from '../src/source-program/session';

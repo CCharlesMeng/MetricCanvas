@@ -1,5 +1,5 @@
-import { hasAiSummaryBody } from '../../ai-summary';
-import { resolveDataSourceFields } from '../../data-source';
+import { hasAiSummaryBody } from '../../components/ai-summary';
+import { resolveDataSourceFields } from '../../query/data-source';
 import type { Component } from '../../page';
 import type { ComponentValidationContext } from '../bindings';
 import { escapePointer, schemaError } from '../helpers';

@@ -1,5 +1,5 @@
 import type {Row} from '@metriccanvas/page/internal';
-import {preservedQueryError} from '../query-error';
+import {preservedQueryError} from '../query/query-error';
 import type {PagedJoinPlan} from './plan';
 
 class MemberFailure extends Error {

@@ -1,7 +1,7 @@
 import type { Page, TableColumnNode } from '../page-types';
 import type { TypedError } from '../errors';
 import { conditionLeaves } from '../condition';
-import { walkPageComponents } from '../component-walk';
+import { walkPageComponents } from '../components/component-walk';
 import { visitTableColumns } from './columns';
 export function columnFilterIds(columns: readonly TableColumnNode[]): Set<string> {
     const ids = new Set<string>();

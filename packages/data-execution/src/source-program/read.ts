@@ -14,13 +14,13 @@ import {
   type TableQueryView,
 } from '@metriccanvas/page/internal';
 import { linkAbortSignals } from '../abort-signals';
-import { createCandidateValidator } from '../candidate-validation';
+import { createCandidateValidator } from '../candidates/candidate-validation';
 import { computedSnapshots } from '../compute/snapshots';
 import { debugWarn } from '../debug-warnings';
-import { composeEffectiveQuery, emptyBooleanMembership } from '../effective-query';
-import { intersectQueryFilters } from '../intersect-filters';
-import { preservedQueryError } from '../query-error';
-import { presentationQuerySources } from '../query-projection';
+import { composeEffectiveQuery, emptyBooleanMembership } from '../query/effective-query';
+import { intersectQueryFilters } from '../query/intersect-filters';
+import { preservedQueryError } from '../query/query-error';
+import { presentationQuerySources } from '../query/query-projection';
 import { rawSnapshot } from '../snapshots';
 import { candidateQueryRunner, candidateUnionReader } from './candidate-priority';
 import { executionSourceIds } from './compiler';

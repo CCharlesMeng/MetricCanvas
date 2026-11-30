@@ -1,7 +1,7 @@
 import { canonicalizeJson, type DataSnapshot, type EffectiveQuery } from '@metriccanvas/page/internal';
 import type { DataGateway, QueryDiagnosticContext, ColumnCandidate, ColumnCandidateProgress, ColumnCandidatesQuery, ColumnCandidatesPage } from './ports';
-import { executeQuery } from './effective-query';
-import { candidateKey, validateCandidatePage } from './column-candidates';
+import { executeQuery } from './query/effective-query';
+import { candidateKey, validateCandidatePage } from './candidates/column-candidates';
 
 type Result = DataSnapshot | ColumnCandidatesPage;
 type Consumer = { resolve(value: Result): void; reject(cause: unknown): void; onProgress?: ColumnCandidateProgress; detach(): void };

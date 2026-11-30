@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../fixtures/contract-valid/report-date-filters-page.json';
 import { applyPageParamSelection, extractPageParams, parsePage, resolvePageParams, versionPolicy } from '../src';
-import { runPageParameterProgram } from '../src/parameter-program';
-import { validateCalendarTimeRange } from '../src/filter';
+import { runPageParameterProgram } from '../src/params/parameter-program';
+import { validateCalendarTimeRange } from '../src/filters/filter';
 
 const clone = () => structuredClone(fixture) as any;
 describe('report date contracts and atomic extraction',()=>{

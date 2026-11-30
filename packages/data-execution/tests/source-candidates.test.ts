@@ -1,10 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {expect,it,vi} from 'vitest';
 import {parsePage,type DimensionFilterDeclaration} from '@metriccanvas/page/internal';
-import {sourceCandidatesGateway,projectSourceCandidates} from '../src/source-candidates';
+import {sourceCandidatesGateway,projectSourceCandidates} from '../src/candidates/source-candidates';
 import {createSourceProgram} from '../src/source-program/session';
 import {effectiveDqeItem} from '../src/dqe/dqe';
-import {filterCandidatesRequest} from '../src/filter-candidates';
+import {filterCandidatesRequest} from '../src/candidates/filter-candidates';
 import {createSourceCandidatesPreview} from '../../../apps/playground/fixtures/source-candidates';
 const document=JSON.parse(readFileSync(new URL('../../../pages/capabilities/filters/filter-source-candidates.json',import.meta.url),'utf8'));
 function page(){const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));return parsed.page;}
@@ -98,7 +98,7 @@ it('preserves stored dependency state when an override removes its effective can
  p.filters!.push({id:'scope',type:'dimension',dimension:'scope'},{id:'flag',type:'boolean',overridesFilters:['scope']});
  channel.candidateContext={filterIds:['scope','flag'],reconcile:'clear'};
  const scope={type:'dimension' as const,dimension:'scope',values:['kept']};
- const values=new Map<string,import('../src/filter-values').FilterValue>([['scope',scope],['flag',{type:'boolean',value:true}],['channel',{type:'dimension',dimension:'channel',values:['online']}]]);
+ const values=new Map<string,import('../src/query/filter-values').FilterValue>([['scope',scope],['flag',{type:'boolean',value:true}],['channel',{type:'dimension',dimension:'channel',values:['online']}]]);
  const request=filterCandidatesRequest(channel,p.filters!,values);
  expect(request.constraints.dimensions).toEqual({});expect(request.sourceValues?.scope).toEqual(scope);expect(request.sourceValues).not.toHaveProperty('channel');
 });

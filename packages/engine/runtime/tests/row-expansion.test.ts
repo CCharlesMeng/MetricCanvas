@@ -4,7 +4,7 @@ import { parsePage, type Page } from '@metriccanvas/page';
 import type { TableComponent, EffectiveQuery, Row } from '@metriccanvas/page/internal';
 import { createRowExpansionController, singleExpandableParent } from '../src/table/expansion';
 import { orchestrate } from '../src/orchestrator';
-import { initialQuerySourceIds } from '../../../data-execution/src/source-scope';
+import { initialQuerySourceIds } from '../../../data-execution/src/query/source-scope';
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 function fixture(kind = 'query'): { page: Page; table: TableComponent; rows: Row[] } {

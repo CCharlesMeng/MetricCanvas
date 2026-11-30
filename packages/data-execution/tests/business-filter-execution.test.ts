@@ -3,10 +3,10 @@ import {readFileSync} from 'node:fs';
 import {describe,it,expect,vi} from 'vitest';
 import {createPageDataExecutor} from '../src/execute';
 import {parsePage} from '@metriccanvas/page';
-import {initialFilterValues} from '../src/filter-values';
+import {initialFilterValues} from '../src/query/filter-values';
 import {createSourceProgram} from '../src/source-program/session';
-import {composeEffectiveQuery} from '../src/effective-query';
-import {createCandidateGatewaySession} from '../src/candidate-session';
+import {composeEffectiveQuery} from '../src/query/effective-query';
+import {createCandidateGatewaySession} from '../src/candidates/candidate-session';
 import type {RuntimeDataGateway} from '../src/ports';
 
 it('evicts the least recently used receipt before exceeding the candidate count budget', async () => {

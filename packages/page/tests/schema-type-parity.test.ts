@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InlineDataSource, QueryDataSource } from '../src/data-source';
+import type { InlineDataSource, QueryDataSource } from '../src/query/data-source';
 import type {
   BooleanFilterDeclaration,
   DimensionFilterDeclaration,
@@ -7,7 +7,7 @@ import type {
   SearchFilterDeclaration,
   TimePointFilterDeclaration,
   TimeRangeFilterDeclaration,
-} from '../src/filter';
+} from '../src/filters/filter';
 import { dataSourceDocumentZ } from '../src/schema/data-source';
 import { filterDeclarationZ } from '../src/schema/filter';
 import type {

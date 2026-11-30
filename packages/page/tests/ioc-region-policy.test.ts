@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUnrestrictedIocRegion as isUnrestrictedFromOverrides } from '../src/filter-overrides';
+import { isUnrestrictedIocRegion as isUnrestrictedFromOverrides } from '../src/filters/filter-overrides';
 import {
   findIocRegionFilter,
   hasIocRegionHeaderFilter,

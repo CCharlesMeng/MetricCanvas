@@ -5,11 +5,11 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { upgradePageDocument } from '../packages/page/src/upgrade-document';
+import { upgradePageDocument } from '../packages/page/src/upgrade/upgrade-document';
 import { parsePage } from '../packages/page/src/validate';
 import { canonicalizeJson } from '../packages/page/src/canonical-json';
 import { versionPolicy } from '../packages/page/src/version';
-import { walkDocumentComponents } from '../packages/page/src/component-walk';
+import { walkDocumentComponents } from '../packages/page/src/components/component-walk';
 
 const fixture = (name: string) => JSON.parse(readFileSync(`tools/fixtures/local-authoring-upgrade/${name}.json`, 'utf8'));
 const base = () => fixture('schema-upgrade-demo');

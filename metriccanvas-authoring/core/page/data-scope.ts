@@ -1,6 +1,6 @@
-import { walkDocumentComponents } from '../../../packages/page/src/component-walk';
-import { affectedSourceIds, conditionSourceIds } from '../../../packages/page/src/data-source-references';
-import type { DataSources } from '../../../packages/page/src/data-source';
+import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
+import { affectedSourceIds, conditionSourceIds } from '../../../packages/page/src/query/data-source-references';
+import type { DataSources } from '../../../packages/page/src/query/data-source';
 import type { scanPageData } from './data-scan';
 
 type Json = Record<string, any>;

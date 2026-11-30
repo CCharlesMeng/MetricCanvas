@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { parsePage, normalizePageDocument } from '../src/validate';
 import { versionPolicy } from '../src/version';
-import { barForecastBoundaryIssues } from '../src/bar-forecast-boundary';
+import { barForecastBoundaryIssues } from '../src/components/bar-forecast-boundary';
 
 function document(type: string, props: Record<string, unknown>, withData = true) {
   return {schemaVersion: versionPolicy.current, id: 'constant-test', layout: 'dashboard',

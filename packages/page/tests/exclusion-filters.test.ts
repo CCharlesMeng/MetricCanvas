@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
-import {independentExclusionFilterIds} from '../src/exclusion-filters';
-import {canonicalLayoutDocument} from '../src/layout-compatibility';
+import {independentExclusionFilterIds} from '../src/filters/exclusion-filters';
+import {canonicalLayoutDocument} from '../src/normalize/layout-compatibility';
 
 function page(){
   const parsed=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/filter-exclusion-candidates.json','utf8')));

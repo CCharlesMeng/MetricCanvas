@@ -1,13 +1,13 @@
 import type { Page, TableComponent } from '../page';
 import type { NavigationBinding } from '../schema/navigation';
 import type { TypedError } from '../errors';
-import { resolveDataSourceFields } from '../data-source';
-import { sourceFilterIds } from '../data-source-references';
-import { queryLeaves } from '../query-selection';
-import { queryResultDependencies } from '../query-dependencies';
+import { resolveDataSourceFields } from '../query/data-source';
+import { sourceFilterIds } from '../query/data-source-references';
+import { queryLeaves } from '../query/query-selection';
+import { queryResultDependencies } from '../query/query-dependencies';
 import { columnMainFields } from './columns';
-import { usesIocRegion } from '../header-binding';
-import { standardIocRegionFilter } from '../ioc-header-controls';
+import { usesIocRegion } from '../ioc/header-binding';
+import { standardIocRegionFilter } from '../ioc/ioc-header-controls';
 const issue = (path:string,message:string):TypedError => ({type:'SCHEMA_ERROR',path,message});
 
 function rawString(page:Page,sourceId:string,field:string):boolean {

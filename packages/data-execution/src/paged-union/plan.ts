@@ -1,7 +1,7 @@
 import { canonicalizeJson, copyFieldFallback, selectQuerySource, tableHeaders, type EffectiveQuery, type Page, type PagedUnionDataSource, type PagedUnionMember, type QueryDataSource, type Row, type TableQueryView } from '@metriccanvas/page/internal';
-import { composeEffectiveQuery } from '../effective-query';
-import { filterTableRows, searchTableRows } from '../table-view';
-import type { FilterValues } from '../filter-values';
+import { composeEffectiveQuery } from '../query/effective-query';
+import { filterTableRows, searchTableRows } from '../table/table-view';
+import type { FilterValues } from '../query/filter-values';
 import { describeExportSource } from '../source-program/export-diagnostics';
 import { unionMemberKeyFields, validUnionKeyPart } from '@metriccanvas/page/internal';
 import { createUnionUuid } from './generated-key';

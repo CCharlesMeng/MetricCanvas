@@ -1,9 +1,9 @@
 import type { Page, TableComponent } from '../page';
-import type { QueryDataSource } from '../data-source';
-import type { FieldReference } from '../field';
-import { hasQueryFieldMapping } from '../field';
-import { queryLeaves } from '../query-selection';
-import { MAX_QUERY_RESULT_VALUES } from '../query-result-limits';
+import type { QueryDataSource } from '../query/data-source';
+import type { FieldReference } from '../fields/field';
+import { hasQueryFieldMapping } from '../fields/field';
+import { queryLeaves } from '../query/query-selection';
+import { MAX_QUERY_RESULT_VALUES } from '../query/query-result-limits';
 
 export interface TableSlotSearchPlan {
     mainId: string;

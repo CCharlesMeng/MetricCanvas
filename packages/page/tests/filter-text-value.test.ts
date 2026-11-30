@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../fixtures/contract-valid/report-date-filters-page.json';
 import { applyPageParamSelection, extractPageParams, parsePage, resolvePageParams } from '../src';
-import { collectFilterTextValueReferences } from '../src/filter-text-value';
-import { resolveTextValues } from '../src/text-value';
+import { collectFilterTextValueReferences } from '../src/filters/filter-text-value';
+import { resolveTextValues } from '../src/params/text-value';
 
 function document() {
   const raw = structuredClone(fixture) as any;

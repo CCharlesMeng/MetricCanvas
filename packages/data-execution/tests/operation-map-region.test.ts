@@ -1,9 +1,9 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
-import {withOperationMapRegion} from '../src/operation-map-region';
+import {withOperationMapRegion} from '../src/ioc/operation-map-region';
 import {createSourceProgram} from '../src/source-program/session';
-import {initialFilterValues} from '../src/filter-values';
+import {initialFilterValues} from '../src/query/filter-values';
 import type {RuntimeDataGateway,FilterCandidatesRequest} from '../src/ports';
 
 const request:FilterCandidatesRequest={filterId:'region',dimension:'rep-office-code',level:'office',constraints:{dimensions:{},times:{}}};

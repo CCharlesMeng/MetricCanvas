@@ -4,7 +4,7 @@ import {
   normalizeDisplayQueryRows,
   normalizeQueryRows,
 } from '@metriccanvas/page/internal';
-import { validateCandidatePage } from '../column-candidates';
+import { validateCandidatePage } from '../candidates/column-candidates';
 import type {
   ColumnCandidatesPage,
   DataGatewayResult,

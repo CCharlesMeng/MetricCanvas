@@ -4,7 +4,7 @@ import { hasQueryFieldMapping, type Page } from '@metriccanvas/page/internal';
 import type { ColumnCandidatesRead } from '../source-program/column-candidates';
 import type { ColumnCandidate, ColumnCandidatesPage } from '../ports';
 import type { QueryRunner } from '../query-runner';
-import { candidateKey, candidateView } from '../column-candidates';
+import { candidateKey, candidateView } from '../candidates/column-candidates';
 import { compileUnion, unionError, type UnionMemberPlan, type UnionPlan } from './plan';
 
 export async function unionCandidates(page: Page, request: ColumnCandidatesRead, runner: QueryRunner, scope: string, inputSignal?: AbortSignal): Promise<ColumnCandidatesPage> {

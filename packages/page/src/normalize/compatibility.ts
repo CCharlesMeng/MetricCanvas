@@ -1,5 +1,5 @@
-import { hasLegacyDefaultHeader, iocHeaderDeclaration } from '../header-binding';
-import { supportsNativePreparation } from '../native-preparation-capability';
+import { hasLegacyDefaultHeader, iocHeaderDeclaration } from '../ioc/header-binding';
+import { supportsNativePreparation } from '../ioc/native-preparation-capability';
 import type { DashboardToolbar, Page, PageLayoutForm } from '../page-types';
 import type { IocHeaderDeclaration } from '../schema/ioc-header';
 import { legacyTableCandidateSearch } from '../table/candidate-search';

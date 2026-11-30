@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { TypedError } from '../../packages/page/src/errors';
-import { fileNameErrors } from '../../packages/page/src/file-name';
+import { fileNameErrors } from '../../packages/page/src/validate/file-name';
 import { lintPageTables } from '../../packages/page/src/lint/table-linter';
 import { parsePage } from '../../packages/page/src/validate';
 import { versionPolicy } from '../../packages/page/src/version';

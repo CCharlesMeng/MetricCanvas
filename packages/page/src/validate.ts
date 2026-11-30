@@ -1,49 +1,49 @@
 import type { ErrorObject } from 'ajv';
-import { aiSummaryPositionErrors } from './ai-summary-region';
-import { amountErrors, moneyComputeErrors } from './amount-validation';
-import { attachInitialFallbacks } from './cell-fallback';
-import { chartOptionErrors, withoutChartOptions } from './chart-option';
-import { chartConstantInputErrors } from './chart-value-validation';
-import { dataSourceStructureErrors } from './data-source-structure-errors';
+import { aiSummaryPositionErrors } from './components/ai-summary-region';
+import { amountErrors, moneyComputeErrors } from './validate/amount-validation';
+import { attachInitialFallbacks } from './components/cell-fallback';
+import { chartOptionErrors, withoutChartOptions } from './components/chart-option';
+import { chartConstantInputErrors } from './validate/chart-value-validation';
+import { dataSourceStructureErrors } from './validate/data-source-structure-errors';
 import type { TypedError } from './errors';
-import { fieldSelectionErrors } from './field-selection';
-import { filterGroupErrors, obsoleteChartFilterErrors } from './filter-group';
-import { filterTextValueErrors } from './filter-text-value';
+import { fieldSelectionErrors } from './fields/field-selection';
+import { filterGroupErrors, obsoleteChartFilterErrors } from './filters/filter-group';
+import { filterTextValueErrors } from './filters/filter-text-value';
 import { pageI18nErrors } from './i18n/validate';
-import { emptyIocHeaderErrors } from './ioc-header';
+import { emptyIocHeaderErrors } from './ioc/ioc-header';
 import {
   canonicalIocHeaderControls,
   expandIocHeaderRegion,
   iocHeaderControlErrors,
   sourceIocRegionDocument,
-} from './ioc-header-normalization';
-import { canonicalLayoutDocument, layoutCompatibilityErrors } from './layout-compatibility';
-import { adaptLegacyPageDocument } from './legacy-compatibility';
-import { materializePageDocument } from './materialize';
-import { metricBeforeErrors } from './metric-before';
-import { metricCardTipTitleErrors, metricDefinitionErrors } from './metric-card';
-import { nativeIocRuntimePage } from './native-ioc';
-import { navigationErrors, urlInputErrors } from './navigate';
+} from './ioc/ioc-header-normalization';
+import { canonicalLayoutDocument, layoutCompatibilityErrors } from './normalize/layout-compatibility';
+import { adaptLegacyPageDocument } from './normalize/legacy-compatibility';
+import { materializePageDocument } from './normalize/materialize';
+import { metricBeforeErrors } from './components/metric-before';
+import { metricCardTipTitleErrors, metricDefinitionErrors } from './components/metric-card';
+import { nativeIocRuntimePage } from './ioc/native-ioc';
+import { navigationErrors, urlInputErrors } from './components/navigate';
 import type { Page } from './page';
 import type { PageDocument } from './page-document';
-import { type PageParamDeclaration, pageParamErrors } from './page-param';
-import { paramBindingErrors } from './param-bindings';
-import { periodAggregationErrors } from './period-aggregation-validation';
-import { presentationPolicyErrors } from './presentation-policy';
-import { queryBindingWhenErrors } from './query-binding-when';
-import { queryParamReferenceErrors } from './query-param-references';
-import { querySelectionErrors } from './query-selection-validation';
-import { normalizeReportExportScales } from './report-export';
-import { pageSelectionVariants } from './selection-variants';
-import { sourceCandidateErrors } from './source-candidates';
-import { pageStructureValidator } from './structure-validator';
+import { type PageParamDeclaration, pageParamErrors } from './params/page-param';
+import { paramBindingErrors } from './params/param-bindings';
+import { periodAggregationErrors } from './validate/period-aggregation-validation';
+import { presentationPolicyErrors } from './edit/presentation-policy';
+import { queryBindingWhenErrors } from './query/query-binding-when';
+import { queryParamReferenceErrors } from './params/query-param-references';
+import { querySelectionErrors } from './validate/query-selection-validation';
+import { normalizeReportExportScales } from './components/report-export';
+import { pageSelectionVariants } from './query/selection-variants';
+import { sourceCandidateErrors } from './query/source-candidates';
+import { pageStructureValidator } from './validate/structure-validator';
 import { columnScopeErrors } from './table/condition-scope';
 import { tableEnumErrors } from './table/enum-values';
 import { tableHeaderDefaultErrors } from './table/header-defaults';
 import { tableHeaderInputErrors } from './table/header-params';
-import type { TemporalEvaluation } from './temporal-evaluation';
-import type { TextValueResolution } from './text-value';
-import { timeExtensionErrors } from './time-extension-validation';
+import type { TemporalEvaluation } from './period/temporal-evaluation';
+import type { TextValueResolution } from './params/text-value';
+import { timeExtensionErrors } from './validate/time-extension-validation';
 import {
   compositeCardStructureErrors,
   filterDeclarations,

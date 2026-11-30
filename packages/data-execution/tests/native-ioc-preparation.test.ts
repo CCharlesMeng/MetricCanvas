@@ -4,12 +4,12 @@ import {parsePage,normalizePageDocument} from '@metriccanvas/page';
 import type {Page} from '@metriccanvas/page/internal';
 import {createSourceProgram} from '../src/source-program/session';
 import type {RuntimeDataGateway,FilterCandidatesResult} from '../src/ports';
-import type {FilterValues} from '../src/filter-values';
-import {sourceCandidatesGateway} from '../src/source-candidates';
-import {filterCandidatesRequest} from '../src/filter-candidates';
+import type {FilterValues} from '../src/query/filter-values';
+import {sourceCandidatesGateway} from '../src/candidates/source-candidates';
+import {filterCandidatesRequest} from '../src/candidates/filter-candidates';
 import {dimensionFilterCandidates} from '../src/dqe/filter-candidates';
-import {createCandidateGatewaySession} from '../src/candidate-session';
-import {withOperationMapRegion} from '../src/operation-map-region';
+import {createCandidateGatewaySession} from '../src/candidates/candidate-session';
+import {withOperationMapRegion} from '../src/ioc/operation-map-region';
 
 function document(version='6.120',id='key-office') {
   const page=JSON.parse(readFileSync('pages/capabilities/filters/key-office-priority-demo.json','utf8').replaceAll('key-office',id));

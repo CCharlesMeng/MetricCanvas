@@ -1,10 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {expect,it,vi} from 'vitest';
 import type {Page} from '@metriccanvas/page/internal';
-import {createFinalizationPreparation} from '../src/finalization-preparation';
+import {createFinalizationPreparation} from '../src/finalization/finalization-preparation';
 import {createFilterState} from '../../engine/runtime/src/filter-state';
 import type {RuntimeDataGateway,DataGatewayResult} from '../src/ports';
-import type {FilterValues} from '../src/filter-values';
+import type {FilterValues} from '../src/query/filter-values';
 import {requiredMinorVersion,versionErrors,versionPolicy} from '../../page/src/version';
 function page(version='6.120'):Page {
   const value=JSON.parse(readFileSync('pages/capabilities/filters/ioc-async-preparation.json','utf8'));value.schemaVersion=version;return value;
@@ -34,7 +34,7 @@ it('an explicit quarter has no pending default while the finalization date loads
   expect(preparation.values(await preparation.resolve())).toEqual(new Map());
   expect(base.fetchData).toHaveBeenCalledTimes(1);
 });
-function month(value: string): import('../src/filter-values').TimeRangeFilterValue {
+function month(value: string): import('../src/query/filter-values').TimeRangeFilterValue {
   return {type:'timeRange',from:value,to:value,selection:{mode:'month',value}};
 }
 

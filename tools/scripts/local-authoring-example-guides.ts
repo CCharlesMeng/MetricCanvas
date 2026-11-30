@@ -1,4 +1,4 @@
-import { walkDocumentComponents } from '../../packages/page/src/component-walk';
+import { walkDocumentComponents } from '../../packages/page/src/components/component-walk';
 import { digest } from './local-authoring-knowledge-core';
 
 export type ExampleGuideRole = 'purpose' | 'references' | 'boundary' | 'expectations';

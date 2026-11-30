@@ -1,4 +1,4 @@
-import { walkDocumentComponents } from '../component-walk';
+import { walkDocumentComponents } from '../components/component-walk';
 import {
   componentPaths,
   has,

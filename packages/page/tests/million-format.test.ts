@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { validate } from '../src';
-import { formatSuitsParamType } from '../src/page-param';
+import { formatSuitsParamType } from '../src/params/page-param';
 import { requiredMinorVersion } from '../src/version';
 
 const document = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/inline-report.json', 'utf8'));

@@ -5,7 +5,7 @@ import fixture from '../../../pages/capabilities/query/query-numeric-tolerance.j
 import { checkOrdinaryRange, correctedPageIndex } from '../src/source-program/range-policy';
 import { computedSnapshots } from '../src/compute/snapshots';
 import { createSourceProgram } from '../src/source-program/session';
-import { initialFilterValues } from '../src/filter-values';
+import { initialFilterValues } from '../src/query/filter-values';
 
 afterEach(() => vi.restoreAllMocks());
 

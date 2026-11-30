@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolvePageParams } from '../src/resolve-page-params';
+import { resolvePageParams } from '../src/params/resolve-page-params';
 
 import fixture from '../fixtures/contract-valid/inline-params-page.json';
 const template = () => structuredClone(fixture);

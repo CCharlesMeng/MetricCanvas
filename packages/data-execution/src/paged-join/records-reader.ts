@@ -1,5 +1,5 @@
 import {canonicalizeJson,type Row,type TableQueryView} from '@metriccanvas/page/internal';
-import {evaluateTableView} from '../table-view';
+import {evaluateTableView} from '../table/table-view';
 import {rawSnapshot} from '../snapshots';
 import {assertCompleteRowLimit} from '../source-program/range-policy';
 import type {QueryRunner} from '../query-runner';

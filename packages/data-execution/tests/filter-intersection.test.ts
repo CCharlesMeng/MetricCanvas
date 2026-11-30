@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
-import { executeQuery } from '../src/effective-query';
+import { executeQuery } from '../src/query/effective-query';
 
 const base: EffectiveQuery = { language: 'dqe', body: { dsl_list: [{}] }, fieldMappings: {}, filterValues: [] };
 it('intersects public/local values and numeric/time boundaries before gateway encoding', async () => {

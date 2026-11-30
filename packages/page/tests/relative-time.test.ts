@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveRelativeTime } from '../src/filter';
+import { resolveRelativeTime } from '../src/filters/filter';
 
 const now = new Date(2026, 6, 20, 9, 5); // 2026-07-20 09:05 本地
 

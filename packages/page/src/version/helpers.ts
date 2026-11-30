@@ -1,6 +1,6 @@
-import { walkDocumentComponents } from '../component-walk';
-import { collectFilterTextValueReferences } from '../filter-text-value';
-import { collectTextValueReferences } from '../page-param';
+import { walkDocumentComponents } from '../components/component-walk';
+import { collectFilterTextValueReferences } from '../filters/filter-text-value';
+import { collectTextValueReferences } from '../params/page-param';
 
 export type Json = Record<string, unknown>;
 

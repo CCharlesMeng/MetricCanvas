@@ -1,6 +1,6 @@
 import { dqeDefaultSort, isObjectDqeItem, isPagedJoinQuery, pagedJoinViewOwner, reconcilePagedJoinView, pagedJoinUnavailable, selectQuerySource, hasQueryFieldMapping, type Page, type PagedJoinDataSource, type QueryDataSource, type TableQueryView } from '@metriccanvas/page/internal';
-import type { FilterValues } from '../filter-values';
-import { composeEffectiveQuery, type QueryBinding } from '../effective-query';
+import type { FilterValues } from '../query/filter-values';
+import { composeEffectiveQuery, type QueryBinding } from '../query/effective-query';
 import {autoPageEligible} from './auto-plan';
 
 type ComparisonContext=Pick<QueryBinding,'displayInputs'|'filterRevision'>;

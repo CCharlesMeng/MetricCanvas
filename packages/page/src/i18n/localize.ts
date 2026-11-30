@@ -1,5 +1,5 @@
-import type { FilterTextValueUsage } from '../filter-text-value';
-import type { TextValueComposition } from '../page-param';
+import type { FilterTextValueUsage } from '../filters/filter-text-value';
+import type { TextValueComposition } from '../params/page-param';
 import type { Page } from '../page-types';
 import type { PageI18n, PageLocaleBundle } from '../schema/i18n';
 import { CURRENT_MINOR, PAGE_SCHEMA_MAJOR } from '../version-bounds';

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { isQueryDataSource, type EffectiveQuery, type TableHeaderFilters, type TableSortRule } from '@metriccanvas/page/internal';
 import pageDocument from '../../../pages/capabilities/table/decision-opinion-details.json';
-import { composeEffectiveQuery } from '../../../packages/data-execution/src/effective-query';
-import { sortTableRows } from '../../../packages/data-execution/src/table-view';
+import { composeEffectiveQuery } from '../../../packages/data-execution/src/query/effective-query';
+import { sortTableRows } from '../../../packages/data-execution/src/table/table-view';
 import { createDecisionOpinionPreview } from '../fixtures/decision-opinion/preview';
 import { createMemberRows, memberLabels, type MemberId } from '../fixtures/decision-opinion/model';
 import { createSourceProgram } from '../../../packages/data-execution/src/source-program/session';
-import { createCandidateGatewaySession } from '../../../packages/data-execution/src/candidate-session';
+import { createCandidateGatewaySession } from '../../../packages/data-execution/src/candidates/candidate-session';
 
 function request(pageIndex = 0, type: MemberId | 'all' = 'all', sort: TableSortRule[] = [], pageSize = 20): EffectiveQuery {
   const parsed = parsePage(pageDocument);

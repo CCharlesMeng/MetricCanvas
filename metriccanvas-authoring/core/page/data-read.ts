@@ -1,6 +1,6 @@
 /** Explicit, no-I/O reading facets over existing product scan facts. */
-import { walkDocumentComponents } from '../../../packages/page/src/component-walk';
-import { affectedSourceIds, conditionSourceIds } from '../../../packages/page/src/data-source-references';
+import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
+import { affectedSourceIds, conditionSourceIds } from '../../../packages/page/src/query/data-source-references';
 import { scanPageData, type DataUse } from './data-scan';
 import { configReading, contractReading, sampleReading, fieldContractItems } from './data-read-values';
 import { within, encode, pointerValue } from './data-read-location';

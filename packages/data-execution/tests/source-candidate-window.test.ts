@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { parsePage, resolvePeriodSelection, type DimensionFilterDeclaration, type EffectiveQuery, type Page, type Row } from '@metriccanvas/page/internal';
 import { effectiveDqeItem } from '../src/dqe/dqe';
-import { createSourceCandidateSession, sourceCandidatesGateway } from '../src/source-candidates';
+import { createSourceCandidateSession, sourceCandidatesGateway } from '../src/candidates/source-candidates';
 import { createSourceProgram } from '../src/source-program/session';
-import { filterCandidatesRequest } from '../src/filter-candidates';
-import { sourceCandidateWindow } from '../src/source-candidate-window';
-import type { FilterValues } from '../src/filter-values';
+import { filterCandidatesRequest } from '../src/candidates/filter-candidates';
+import { sourceCandidateWindow } from '../src/candidates/source-candidate-window';
+import type { FilterValues } from '../src/query/filter-values';
 import { createSourceCandidatesPreview } from '../../../apps/playground/fixtures/source-candidates';
 
 function document(name='filter-source-query-pagination') {

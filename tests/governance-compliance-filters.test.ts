@@ -4,7 +4,7 @@ import { parsePage } from '../packages/page/src';
 import type { QueryDataSource } from '../packages/page/src/internal';
 import { initialFilterValues, parseFilterSearch } from '../packages/engine/runtime/src/filter-state';
 import { compilePresentation } from '../packages/engine/runtime/src/presentation';
-import { composeEffectiveQuery } from '../packages/data-execution/src/effective-query';
+import { composeEffectiveQuery } from '../packages/data-execution/src/query/effective-query';
 
 const search = 'mtime=month%3A2026-11&sdt-duration-site=国内&sdt-count-site=国内&biz-decision-site=国内&contract-decision-site=国内';
 const charts = [

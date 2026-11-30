@@ -2,7 +2,7 @@ import {hasQueryFieldMapping,pagedJoinCandidateView,selectQuerySource,tableHeade
 import type {ColumnCandidatesRead} from '../source-program/column-candidates';
 import type {QueryRunner} from '../query-runner';
 import type {ColumnCandidatesPage} from '../ports';
-import {composeEffectiveQuery} from '../effective-query';
+import {composeEffectiveQuery} from '../query/effective-query';
 
 /** Read only the owning member, including idle preloads; never mutate ordinary snapshots. */
 export async function queryJoinCandidates(page:Page,data:PagedJoinDataSource,request:ColumnCandidatesRead,runner:QueryRunner,scope:string,signal?:AbortSignal):Promise<ColumnCandidatesPage>{

@@ -4,8 +4,8 @@ import { reusableInitialSnapshot } from '../src/source-program/range-policy';
 import { describe, expect, it, vi } from 'vitest';
 import { normalizeQueryRows, projectSnapshotRows, restoreCellFallbacks, rowCellFallback, snapshotCellFallbacks, type QueryDataSourceFieldDefinition } from '@metriccanvas/page/internal';
 import { applyComputation } from '../src/compute';
-import { sortTableRows } from '../src/table-view';
-import { queryRowsFromPageRows } from '../src/query-rows';
+import { sortTableRows } from '../src/table/table-view';
+import { queryRowsFromPageRows } from '../src/query/query-rows';
 import { alignedCellText, projectTableRows } from '../../engine/widgets/src/components/table/model/rows';
 
 const fields: Record<string, QueryDataSourceFieldDefinition> = {

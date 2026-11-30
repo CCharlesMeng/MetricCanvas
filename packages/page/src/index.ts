@@ -12,7 +12,7 @@
  */
 
 export { canonicalizeJson } from './canonical-json';
-export { componentCatalog } from './component-catalog';
+export { componentCatalog } from './components/component-catalog';
 export type { TypedError } from './errors';
 export {
   applyPageParamSelection,
@@ -20,12 +20,12 @@ export {
   extractPageParams,
   type PageParamExtraction,
   type ParameterCandidate,
-} from './extract-page-params';
-export { migrateParamBindings } from './migrate-param-bindings';
+} from './params/extract-page-params';
+export { migrateParamBindings } from './params/migrate-param-bindings';
 export type { Page } from './page';
 export type { PageDocument } from './page-document';
-export type { DataPeriodFact, DisplayInputsSnapshot, DisplayInputsSource } from './period-facts';
-export { type ResolvePageParamsResult, resolvePageParams } from './resolve-page-params';
+export type { DataPeriodFact, DisplayInputsSnapshot, DisplayInputsSource } from './period/period-facts';
+export { type ResolvePageParamsResult, resolvePageParams } from './params/resolve-page-params';
 export { pageSchema } from './schema';
 export { normalizePageDocument, parsePage, validate } from './validate';
 export { supportedVersions, versionPolicy } from './version';

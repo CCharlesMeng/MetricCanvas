@@ -1,4 +1,4 @@
-import { MAX_SEMANTIC_HTML_LENGTH } from '../field';
+import { MAX_SEMANTIC_HTML_LENGTH } from '../fields/field';
 
 const ALLOWED_TAGS = new Set(['div', 'span', 'strong', 'p', 'br', 'data']);
 const ALLOWED_CLASSES = new Set([

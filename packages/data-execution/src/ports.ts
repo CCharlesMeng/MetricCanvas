@@ -21,7 +21,7 @@ export interface QueryDiagnosticContext {
   dataSourceIds?: readonly string[];
   sourceCandidates?:
     | {filterId: string; reason: 'declared-query-window'; kind: 'page' | 'selection'; offset: number; limit: number}
-    | {filterId: string; reason: import('./source-candidate-window').CompleteCandidateReason; kind: 'complete'};
+    | {filterId: string; reason: import('./candidates/source-candidate-window').CompleteCandidateReason; kind: 'complete'};
 }
 
 /**
@@ -100,7 +100,7 @@ export interface DimensionValuesGateway {
  * 应用壳注入统一运行时的数据网关形状:主查询执行必备，候选值和指标定义能力可选。
  */
 export type RuntimeDataGateway = DataGateway & Partial<DimensionValuesGateway & FilterCandidatesGateway & MetricDefinitionsGateway> & {
-  finalizationSource?: import('./finalization').FinalizationSourceDefinition;
+  finalizationSource?: import('./finalization/finalization').FinalizationSourceDefinition;
 };
 
 /** 集成应用归一化后的指标定义。code 与请求编码一致。 */
@@ -128,7 +128,7 @@ export interface FilterCandidatesRequest {
   /** Internal reads of a page-owned candidate source, independent of the complete dictionary port. */
   sourceRead?: {kind:'page';offset:number;search:string} | {kind:'selection';values:readonly string[]};
   /** Page-source candidates retain declared dependency selections, including period mode and hierarchy level. */
-  sourceValues?:Readonly<Record<string,import('./filter-values').FilterValue>>;
+  sourceValues?:Readonly<Record<string,import('./query/filter-values').FilterValue>>;
   filterId:string;
   dimension:string;
   locale?:string;

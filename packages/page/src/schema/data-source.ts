@@ -4,8 +4,8 @@ import {
   MAX_QUERY_RESULT_WHERE_VALUES,
   QUERY_PERIODS,
   type QueryResultWhere,
-} from '../query-primitives';
-import { MAX_QUERY_RESULT_VALUES } from '../query-result-limits';
+} from '../query/query-primitives';
+import { MAX_QUERY_RESULT_VALUES } from '../query/query-result-limits';
 import { computeZ } from './compute';
 import { conditionZ } from './condition';
 import { pagedJoinDataSourceZ } from './paged-join';

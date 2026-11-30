@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { versionPolicy, resolvePeriodSelection, type QueryDataSource, type PeriodQueryPolicy } from '@metriccanvas/page/internal';
-import { composeEffectiveQuery } from '../src/effective-query';
-import { initialFilterValues } from '../src/filter-values';
+import { composeEffectiveQuery } from '../src/query/effective-query';
+import { initialFilterValues } from '../src/query/filter-values';
 import { effectiveDqeItem } from '../src/dqe/dqe';
-import { intersectQueryFilters } from '../src/intersect-filters';
+import { intersectQueryFilters } from '../src/query/intersect-filters';
 function fixture(policy:PeriodQueryPolicy) {
   const raw=JSON.parse(readFileSync(new URL('../../page/fixtures/contract-valid/dashboard-period-filter.json',import.meta.url),'utf8'));
   raw.schemaVersion=versionPolicy.current;raw.filters[0].default={mode:'month',value:'2026-10'};

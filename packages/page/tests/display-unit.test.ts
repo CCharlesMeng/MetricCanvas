@@ -23,7 +23,7 @@ it('rejects malformed units and permits old constant and pie-legend declarations
 
 it('preserves chart and table units when applied currency selects another money field',async()=>{
   const {default:currency}=await import('../../../pages/capabilities/ioc-header/scenarios/ioc-header-currency-demo.json');
-  const {projectFieldSelections}=await import('../src/field-selection');
+  const {projectFieldSelections}=await import('../src/fields/field-selection');
   const parsed=parsePage(currency);if(!parsed.ok)throw new Error(JSON.stringify(parsed.errors));
   const chart=parsed.page.sections[0].components[1],table=parsed.page.sections[0].components[2];
   if(chart.type!=='barChart'||table.type!=='table')throw new Error('wrong fixture components');

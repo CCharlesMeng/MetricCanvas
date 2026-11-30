@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { resolvePeriodSelection, periodSelectionFromRange, periodRangeLabel } from '../src/period-filter';
+import { resolvePeriodSelection, periodSelectionFromRange, periodRangeLabel } from '../src/period/period-filter';
 import { parsePage } from '../src/validate';
-import { extractPageParams } from '../src/extract-page-params';
+import { extractPageParams } from '../src/params/extract-page-params';
 const now=new Date(2026,9,15);
 const document=()=>JSON.parse(readFileSync(new URL('../fixtures/contract-valid/dashboard-period-filter.json',import.meta.url),'utf8'));
 describe('period contract and calendar semantics',()=>{

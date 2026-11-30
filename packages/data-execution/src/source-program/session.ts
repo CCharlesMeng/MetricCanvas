@@ -1,5 +1,5 @@
 import type { Page } from '@metriccanvas/page/internal';
-import { createSourceCandidateSession } from '../source-candidates';
+import { createSourceCandidateSession } from '../candidates/source-candidates';
 import {
   createCoreSourceProgram,
   defaultSourceView,

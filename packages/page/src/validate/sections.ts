@@ -1,13 +1,13 @@
-import { aiSummaryRelatedData, aiSummarySourceReferences, hasAiSummaryBody } from '../ai-summary';
-import { walkComponents, walkPageComponents } from '../component-walk';
+import { aiSummaryRelatedData, aiSummarySourceReferences, hasAiSummaryBody } from '../components/ai-summary';
+import { walkComponents, walkPageComponents } from '../components/component-walk';
 import { computeDependencies } from '../compute';
-import type { DataSource, QueryDataSource } from '../data-source';
-import { sourceFilterIds } from '../data-source-references';
+import type { DataSource, QueryDataSource } from '../query/data-source';
+import { sourceFilterIds } from '../query/data-source-references';
 import type { TypedError } from '../errors';
-import type { FilterDeclaration } from '../filter';
+import type { FilterDeclaration } from '../filters/filter';
 import type { Component, Page, PageSection, TableColumnNode } from '../page';
 import { conditionalTableNeedsOwner } from '../table/validation';
-import { ordinaryQuery } from '../time-mode';
+import { ordinaryQuery } from '../period/time-mode';
 import { componentErrors } from './components/registry';
 import { escapePointer, jsonRecord, schemaError } from './helpers';
 

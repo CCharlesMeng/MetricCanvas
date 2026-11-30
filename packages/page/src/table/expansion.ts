@@ -1,10 +1,10 @@
-import { dqeDefaultSort } from '../dqe-object';
+import { dqeDefaultSort } from '../query/dqe-object';
 import type { Page, TableComponent, TableProps, TableColumn, TableColumnNode } from '../page';
-import type { Row } from '../snapshot';
+import type { Row } from '../query/snapshot';
 import type { EffectiveQuery } from '../query';
-import { hasQueryFieldMapping } from '../field';
-import { resolveDataSourceFields } from '../data-source';
-import { flattenPageComponents } from '../component-walk';
+import { hasQueryFieldMapping } from '../fields/field';
+import { resolveDataSourceFields } from '../query/data-source';
+import { flattenPageComponents } from '../components/component-walk';
 export type RowExpansion = NonNullable<TableProps['rowExpansion']>;
 export function rowExpansionQuerySources(page: Pick<Page, 'sections' | 'detailViews'>): Set<string> {
     return new Set(flattenPageComponents(page).flatMap(component => {

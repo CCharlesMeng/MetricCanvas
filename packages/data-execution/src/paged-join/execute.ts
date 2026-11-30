@@ -5,7 +5,7 @@ import {isObjectDqeItem,type EffectiveQuery} from '@metriccanvas/page/internal';
 import {fetchComplete} from '../source-program/range-policy';
 import type { DataSnapshot, TableQueryView } from '@metriccanvas/page/internal';
 import type { QueryRunner } from '../query-runner';
-import { evaluateTableView } from '../table-view';
+import { evaluateTableView } from '../table/table-view';
 import { rawSnapshot } from '../snapshots';
 import { memberQuery, restrictKeys } from './member-query';
 import { memberRows, projectRows, ordinalRows, rowFailure } from './rows';

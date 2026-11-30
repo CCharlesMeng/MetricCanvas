@@ -1,4 +1,4 @@
-import type { FilterDeclaration, PeriodMode } from './filter-types';
+import type { FilterDeclaration, PeriodMode } from './filters/filter-types';
 import type { Condition, ConditionScalar, ConditionTest } from './schema/condition';
 import type {
   ConditionContext,

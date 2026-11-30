@@ -4,7 +4,7 @@ import { dqeTimeoutMs, MIN_DQE_TIMEOUT_MS } from '../dqe-timeout';
 import type { DataSnapshot, DataWarning, EffectiveQuery, Row, TableQueryView } from '@metriccanvas/page/internal';
 import type { QueryRunner } from '../query-runner';
 import { rawSnapshot } from '../snapshots';
-import { evaluateTableView } from '../table-view';
+import { evaluateTableView } from '../table/table-view';
 import { assertCompleteRowLimit } from '../source-program/range-policy';
 
 export interface RecoveryContext {

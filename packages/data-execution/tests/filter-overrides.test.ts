@@ -2,12 +2,12 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import type {DimensionFilterDeclaration,Page,QueryDataSource,EffectiveQuery} from '@metriccanvas/page/internal';
-import {composeEffectiveQuery} from '../src/effective-query';
+import {composeEffectiveQuery} from '../src/query/effective-query';
 import {effectiveDqeItem,createDqeGateway} from '../src/dqe/dqe';
-import {createCandidateValidator} from '../src/candidate-validation';
-import {candidateContextKey,filterCandidatesRequest} from '../src/filter-candidates';
+import {createCandidateValidator} from '../src/candidates/candidate-validation';
+import {candidateContextKey,filterCandidatesRequest} from '../src/candidates/filter-candidates';
 import {createFilterState} from '../../engine/runtime/src/filter-state';
-import type {FilterValues,FilterValue} from '../src/filter-values';
+import type {FilterValues,FilterValue} from '../src/query/filter-values';
 import {createSourceProgram} from '../src/source-program/session';
 import {createKeyOfficePriorityGateway,prepareIocHeaderFilters} from '../../../apps/playground/fixtures/key-office-filter/gateway';
 

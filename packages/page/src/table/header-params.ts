@@ -1,13 +1,13 @@
-import { walkDocumentComponents, walkPageComponents } from '../component-walk';
-import { resolveDataSourceFields } from '../data-source';
-import { dqeDimensionConditions, dqeRecord } from '../dqe-object';
+import { walkDocumentComponents, walkPageComponents } from '../components/component-walk';
+import { resolveDataSourceFields } from '../query/data-source';
+import { dqeDimensionConditions, dqeRecord } from '../query/dqe-object';
 import type { TypedError } from '../errors';
-import { hasQueryFieldMapping } from '../field';
+import { hasQueryFieldMapping } from '../fields/field';
 import type { Page, TableColumn, TableComponent } from '../page-types';
-import type { PageParamDeclaration, PageParamValue } from '../page-param-types';
-import type { DqeQueryDefinition } from '../query-primitives';
-import { bindingQueryFields } from '../query-bindings';
-import { ordinaryQuery, queryLeaves } from '../query-selection';
+import type { PageParamDeclaration, PageParamValue } from '../params/page-param-types';
+import type { DqeQueryDefinition } from '../query/query-primitives';
+import { bindingQueryFields } from '../query/query-bindings';
+import { ordinaryQuery, queryLeaves } from '../query/query-selection';
 import { mainColumnField, visitTableColumns } from './columns';
 import { selectValueErrors } from './select-values';
 

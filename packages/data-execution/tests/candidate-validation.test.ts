@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
-import {createCandidateValidator} from '../src/candidate-validation';
-import {initialFilterValues} from '../src/filter-values';
+import {createCandidateValidator} from '../src/candidates/candidate-validation';
+import {initialFilterValues} from '../src/query/filter-values';
 import type {RuntimeDataGateway} from '../src/ports';
 const gateway:RuntimeDataGateway={async fetchData(){throw Error('candidate trust must not execute a query');}};
 const files={

@@ -1,6 +1,6 @@
 import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
 import { parsePage } from '../../../packages/page/src/validate';
-import { affectedSourceIds } from '../../../packages/page/src/data-source-references';
+import { affectedSourceIds } from '../../../packages/page/src/query/data-source-references';
 import { scanPageData, projectDataSources } from './data-scan';
 import { scopePageData } from './data-scope';
 import { analyzePageData } from './analysis-report';
@@ -8,7 +8,7 @@ import { resultAssociationIssues } from './result-association';
 import { mappedConsumerIssues, rowKeyIssues, nestedConsumerIssues, pinnedConsumerIssues } from './rebind-consumers';
 import { rebindScopeIssues } from './rebind-scope';
 import { issue, type Json, type AnalysisInput, type AnalysisReport, type AnalysisIssue } from './analysis-types';
-import type { TemporalEvaluation } from '../../../packages/page/src/temporal-evaluation';
+import type { TemporalEvaluation } from '../../../packages/page/src/period/temporal-evaluation';
 
 export interface RebindInput extends AnalysisInput {
   report:AnalysisReport;sourceId:string;resultRef:string;fieldMap:Record<string,string>;

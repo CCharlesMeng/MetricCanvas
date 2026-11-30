@@ -2,7 +2,7 @@ import type { Page, TableComponent } from '../page';
 import type { TypedError } from '../errors';
 import { mainColumnField, tableColumnLeaves } from './columns';
 import { tableDefaultsRemote } from './header-defaults';
-import { resolveDataSourceFields } from '../data-source';
+import { resolveDataSourceFields } from '../query/data-source';
 
 /** Local defaults refer to final visible columns; query ordering stays in its existing source declaration. */
 export function tableDefaultSortErrors(page: Page, table: TableComponent, path: string): TypedError[] {

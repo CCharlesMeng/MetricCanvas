@@ -1,6 +1,6 @@
 import type {DataGateway} from '../../../../packages/data-execution/src/ports';
 import {calendarEndpoint,objectDateBoundary,type EffectiveQuery,type Row} from '@metriccanvas/page/internal';
-import {sortTableRows} from '../../../../packages/data-execution/src/table-view';
+import {sortTableRows} from '../../../../packages/data-execution/src/table/table-view';
 export interface RejectionPreviewOptions {rows?:number;duplicateBasic?:boolean;failure?:boolean;delayMs?:number}
 /** Synthetic approvals: two independent records per business, current basic rows and one missing match. */
 export function rejectionRows(count=1205):Row[]{

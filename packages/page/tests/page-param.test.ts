@@ -6,8 +6,8 @@ import {
   pageParamErrors,
   textValueScope,
   type PageParamDeclaration
-} from '../src/page-param';
-import { resolveTextValues, validationResolution } from '../src/text-value';
+} from '../src/params/page-param';
+import { resolveTextValues, validationResolution } from '../src/params/text-value';
 import { validate } from '../src/validate';
 
 const param = (

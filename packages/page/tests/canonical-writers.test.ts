@@ -4,7 +4,7 @@ import { basename, join } from 'node:path';
 import { expect, it } from 'vitest';
 import { normalizePageDocument, versionPolicy, supportedVersions } from '../src/index';
 import { hasLegacyTableCandidateSearch } from '../src/table/candidate-search';
-import {supportsNativePreparation,NATIVE_IOC_SCHEMA_MINOR} from '../src/native-ioc';
+import {supportsNativePreparation,NATIVE_IOC_SCHEMA_MINOR} from '../src/ioc/native-ioc';
 
 it('当前页面与样例使用受支持版本/layout，旧兼容夹具明确隔离', () => {
   for (const directory of ['pages', 'packages/page/fixtures/contract-valid']) {

@@ -4,7 +4,7 @@ import {resolveHierarchySelection,hierarchyRows,rowExpansionFilters,createHierar
 import {createRowExpansionController} from '../src/table/expansion';
 import {orchestrate} from '../src/orchestrator';
 import {createFilterState} from '../src/filter-state';
-import {initialQuerySourceIds} from '../../../data-execution/src/source-scope';
+import {initialQuerySourceIds} from '../../../data-execution/src/query/source-scope';
 const parent={'row-id':1,'region-id':'R01','region-name':'华东',amount:1200};
 it('executes only the complete parent on first screen and keeps selection out of parent inputs',async()=>{
  const {page,filters}=hierarchyFixture(),sim=await hierarchySim();

@@ -1,12 +1,12 @@
-import type { TemporalEvaluation } from '../../../packages/page/src/temporal-evaluation';
+import type { TemporalEvaluation } from '../../../packages/page/src/period/temporal-evaluation';
 import { normalizePageDocument } from '../../../packages/page/src/validate';
-import { upgradePageDocument } from '../../../packages/page/src/upgrade-document';
+import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
 import { versionPolicy, supportedVersions, capabilityFloorErrors, requiredMinorVersion } from '../../../packages/page/src/version';
-import { definitionSourceIds, resultSourceIds } from '../../../packages/page/src/data-source-references';
-import { walkDocumentComponents } from '../../../packages/page/src/component-walk';
+import { definitionSourceIds, resultSourceIds } from '../../../packages/page/src/query/data-source-references';
+import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
 import { pageSchema } from '../../../packages/page/src/schema';
 import { scanPageData } from './data-scan';
-import type { DataSource } from '../../../packages/page/src/data-source';
+import type { DataSource } from '../../../packages/page/src/query/data-source';
 import type { PageDocument } from '../../../packages/page/src/page-document';
 
 /** Complete static reading projection. No query execution, rows or document writes. */

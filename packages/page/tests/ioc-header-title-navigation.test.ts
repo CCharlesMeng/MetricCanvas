@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
-import { declaredNavigationTargets } from '../src/navigate';
+import { declaredNavigationTargets } from '../src/components/navigate';
 import { capabilityFloorErrors } from '../src/version';
 import { compilePresentation } from '../../engine/runtime/src/presentation';
 import { resolvedIocHeader } from '../../engine/runtime-ui/src/ioc-header/model';

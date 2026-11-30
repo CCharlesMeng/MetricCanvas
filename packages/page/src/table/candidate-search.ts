@@ -1,6 +1,6 @@
-import { walkDocumentComponents } from '../component-walk';
+import { walkDocumentComponents } from '../components/component-walk';
 import { visitTableColumns } from './columns';
-import { object, type JsonObject, type MigrationChange } from '../upgrade-types';
+import { object, type JsonObject, type MigrationChange } from '../upgrade/upgrade-types';
 
 /** Earlier pages always showed search for dynamic candidates, never for fixed enums. */
 export function legacyTableCandidateSearch(schemaVersion: string): boolean {

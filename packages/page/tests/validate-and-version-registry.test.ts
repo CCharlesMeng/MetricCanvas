@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DataSource } from '../src/data-source';
+import type { DataSource } from '../src/query/data-source';
 import type { Component, Page } from '../src/page';
 import { componentErrors, componentValidatorRegistry } from '../src/validate/components/registry';
 import { computeErrors } from '../src/validate/compute';

@@ -1,0 +1,134 @@
+import { daysInGregorianMonth, validateCalendarTimeRange, validateTimePointValue } from '../filters/filter';
+import type { FilterDeclaration } from '../filters/filter-types';
+import { isEnglishLocale, normalizeLocale } from '../i18n/locale';
+import type {
+  DataPeriodFact,
+  DisplayInputsSnapshot,
+  DisplayInputsSource,
+} from '../condition-types';
+
+export type { DataPeriodFact, DisplayInputsSnapshot, DisplayInputsSource };
+function hasValidSnapshotMeta(snapshot: DisplayInputsSnapshot): boolean {
+  if (
+    typeof snapshot.permissionRevision !== 'string' ||
+    !snapshot.permissionRevision.trim() ||
+    typeof snapshot.timeZone !== 'string' ||
+    !snapshot.timeZone.trim()
+  ) {
+    return false;
+  }
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: snapshot.timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function hasValidFactBounds(fact: Extract<DataPeriodFact, { status: 'ready' }>): boolean {
+  if (!['month', 'date'].includes(fact.granularity) || typeof fact.latest !== 'string') return false;
+  if (validateTimePointValue(fact.latest, fact.granularity)) return false;
+  if (fact.latestComplete === undefined) return true;
+  if (typeof fact.latestComplete !== 'string') return false;
+  return !validateTimePointValue(fact.latestComplete, fact.granularity) && fact.latestComplete <= fact.latest;
+}
+
+function hasValidMissingRanges(fact: Extract<DataPeriodFact, { status: 'ready' }>): boolean {
+  if (fact.missingRanges === undefined) return true;
+  if (!Array.isArray(fact.missingRanges)) return false;
+  return fact.missingRanges.every(
+    (range) =>
+      range &&
+      typeof range.from === 'string' &&
+      typeof range.to === 'string' &&
+      validateCalendarTimeRange(range, fact.granularity).length === 0,
+  );
+}
+
+function hasValidFactTimestamps(fact: Extract<DataPeriodFact, { status: 'ready' }>): boolean {
+  for (const stamp of [fact.refreshedAt, fact.generatedAt]) {
+    if (stamp === undefined) continue;
+    if (
+      typeof stamp !== 'string' ||
+      !/^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(stamp) ||
+      validateTimePointValue(stamp.slice(0, 10), 'date') ||
+      !Number.isFinite(Date.parse(stamp))
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function periodFact(snapshot:DisplayInputsSnapshot|undefined,id:string,revision?:number):DataPeriodFact {
+ const fact=snapshot?.periods?.[id];if(!snapshot||!fact)return {status:'unavailable'};
+ if(!hasValidSnapshotMeta(snapshot))return {status:'error'};
+ if(fact.filterRevision!==undefined&&fact.filterRevision!==revision)return {status:'loading'};
+ if(fact.status!=='ready')return ['loading','empty','unavailable','error'].includes(fact.status)?fact:{status:'error'};
+ if(!hasValidFactBounds(fact)||!hasValidMissingRanges(fact)||!hasValidFactTimestamps(fact))return {status:'error'};
+ return fact;
+}
+export function calendarEndpoint(value:string,end=false):string {
+ if(/^\d{4}-\d\d$/.test(value)){const [year,month]=value.split('-').map(Number);return `${value}-${end?String(daysInGregorianMonth(year,month)).padStart(2,'0'):'01'}`;}return value.slice(0,10);
+}
+type TimeSelectionValue = { type: string; value?: unknown; from?: unknown; to?: unknown } | undefined;
+
+function extractBoundaryEndpoint(value: TimeSelectionValue, edge: 'from' | 'to'): string | undefined {
+  if (value?.type === 'timePoint') return typeof value.value === 'string' ? value.value : undefined;
+  const bound = edge === 'from' ? value?.from : value?.to;
+  return typeof bound === 'string' ? bound : undefined;
+}
+
+function availabilityFactIssue(
+  declaration: Extract<FilterDeclaration, { type: 'timePoint' | 'timeRange' }>,
+  from: string | undefined,
+  to: string | undefined,
+  snapshot?: DisplayInputsSnapshot,
+  revision?: number,
+): string | undefined {
+  const availability = declaration.availability;
+  if (!availability) return undefined;
+  const fact = periodFact(snapshot, availability.fact, revision);
+  if (fact.status !== 'ready') return `期间事实${fact.status === 'loading' ? '等待输入' : '不可用'}`;
+  const maximum = fact[availability.max];
+  if (!maximum) return '完成期间事实未提供';
+  if (to && calendarEndpoint(to, true) > calendarEndpoint(maximum, true)) return '期间超过可信数据上限';
+  if (
+    availability.blockMissing &&
+    from &&
+    to &&
+    (fact.missingRanges ?? []).some(
+      (range) => calendarEndpoint(from) <= calendarEndpoint(range.to, true) && calendarEndpoint(to, true) >= calendarEndpoint(range.from),
+    )
+  ) {
+    return '所选期间包含显式禁选缺数区间';
+  }
+  return undefined;
+}
+
+export function timeAvailabilityIssue(declaration:FilterDeclaration,value:TimeSelectionValue,snapshot?:DisplayInputsSnapshot,revision?:number):string|undefined {
+ if(declaration.type!=='timePoint'&&declaration.type!=='timeRange')return;
+ const from=extractBoundaryEndpoint(value,'from'),to=extractBoundaryEndpoint(value,'to');
+ const factIssue=availabilityFactIssue(declaration,from,to,snapshot,revision);
+ if(factIssue)return factIssue;
+ if(from&&declaration.min&&staticEndpoint(from)<staticEndpoint(declaration.min))return '期间早于声明下限';
+ if(to&&declaration.max&&staticEndpoint(to,true)>staticEndpoint(declaration.max,true))return '期间晚于声明上限';
+ if(from&&to&&declaration.blockedRanges?.some(range=>staticEndpoint(from)<=staticEndpoint(range.to,true)&&staticEndpoint(to,true)>=staticEndpoint(range.from)))return '所选期间包含禁选区间';
+ return;
+}
+export function availabilityInitial(declaration:FilterDeclaration,snapshot?:DisplayInputsSnapshot,revision?:number):string|undefined {
+ if((declaration.type!=='timePoint'&&declaration.type!=='timeRange')||!declaration.availability?.initial)return;
+ const fact=periodFact(snapshot,declaration.availability.fact,revision);if(fact.status!=='ready')return;return fact[declaration.availability.initial];
+}
+export function formatPeriodFact(snapshot:DisplayInputsSnapshot|undefined,id:string,part:'latest'|'latestComplete'|'refreshedAt'|'generatedAt',revision?:number,locale?:string):string|undefined {
+ const fact=periodFact(snapshot,id,revision);
+ if(fact.status!=='ready'){
+  if(isEnglishLocale(locale))return fact.status==='loading'?'Loading period facts':fact.status==='empty'?'No period data':'Period facts unavailable';
+  return fact.status==='loading'?'等待期间事实':fact.status==='empty'?'暂无期间数据':'期间事实不可用';
+ }
+ const value=fact[part];if(!value)return;
+ if(part==='latest'||part==='latestComplete')return value;
+ return new Intl.DateTimeFormat(normalizeLocale(locale),{timeZone:snapshot!.timeZone!,dateStyle:'medium',timeStyle:'medium',hour12:false}).format(new Date(value));
+}
+
+function staticEndpoint(value:string,end=false):string {return value.includes('T')?value:calendarEndpoint(value,end)+(end?'T23:59:59.999':'T00:00');}
