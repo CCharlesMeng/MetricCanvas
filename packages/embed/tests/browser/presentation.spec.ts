@@ -87,7 +87,8 @@ for (const width of [1440, 390]) {
     await expect(detail.locator('.row-label')).toHaveCSS('color', 'rgba(0, 0, 0, 0.5)');
     await expect(detail.locator('.row-value')).toHaveCSS('font-size', '14px');
     await expect(detail.locator('.row-value')).toHaveCSS('line-height', '17px');
-    await expect(detail.locator('.row-value')).toHaveCSS('color', 'rgba(0, 0, 0, 0.8)');
+    // Commit a6037acfe changed .primary-detail > .metric-panel .row-value, .unit to #000.
+    await expect(detail.locator('.row-value')).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(detail.locator('.row-value')).toHaveCSS('text-decoration-line', 'none');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });

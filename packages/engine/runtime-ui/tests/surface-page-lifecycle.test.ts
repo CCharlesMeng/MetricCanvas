@@ -280,4 +280,92 @@ describe('surface/page-lifecycle', () => {
     expect(view.filterRevision).toBe(filterSlice.filterRevision);
     expect(view.selectedGroup).toBe(navSlice.selectedGroup);
   });
+
+  it('drops invalid lenient local filterGroup URL params before preparation and updates activePageSections on selectedGroup change', async () => {
+    const h = createLifecycleHarness();
+    const base = validInlineDocument();
+    const groupedDoc = {
+      ...base,
+      filters: [
+        { id: 'metric', type: 'dimension', dimension: 'region', label: '指标', default: ['revenue'] },
+      ],
+      dataSources: {
+        sales: {
+          fields: {
+            amount: { type: 'number', role: 'measure', nullable: false, label: '金额', queryField: 'amount' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: {
+                metric: { target: 'dimension', queryField: 'region' },
+              },
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['amount'],
+                    filter: { dims: [], metrics: [] },
+                    order: {},
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+      sectionGroups: [
+        { id: 'a', label: 'A', sectionIds: ['sec-1'] },
+        { id: 'b', label: 'B', sectionIds: ['sec-2'] },
+      ],
+      sections: [
+        {
+          id: 'sec-1',
+          components: [
+            {
+              id: 'fg-1',
+              type: 'filterGroup',
+              layout: { span: 6 },
+              props: {
+                filterId: 'metric',
+                options: [
+                  { label: '收入', value: 'revenue' },
+                  { label: '订单', value: 'orders' },
+                ],
+              },
+            },
+            ...base.sections[0]!.components,
+          ],
+        },
+        {
+          id: 'sec-2',
+          components: [{ ...base.sections[0]!.components[0]!, id: 'tbl-2' }],
+        },
+      ],
+    };
+
+    const gateway = {
+      fetchData: async () => ({ status: 'ready' as const, rows: [{ amount: 42 }] }),
+    };
+    await h.lifecycle.run(groupedDoc, gateway, '?metric=unknown', undefined, (e) => h.events.push(e), 'rev-fg', undefined);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const state = h.getState();
+    expect(state.pageState.phase).toBe('ready');
+    expect(h.events.some((event) => event.type === 'invalid')).toBe(false);
+    expect(state.filterValues.get('metric')).toEqual({
+      type: 'dimension',
+      dimension: 'region',
+      values: ['revenue'],
+    });
+
+    if (state.pageState.phase !== 'ready') return;
+    const readyPage = state.pageState.page;
+    expect(h.lifecycle.activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup).map((s) => s.id)).toEqual(['sec-1']);
+
+    h.lifecycle.selectGroup('b');
+    expect(h.getState().selectedGroup).toBe('b');
+    expect(h.lifecycle.activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup).map((s) => s.id)).toEqual(['sec-2']);
+  });
 });

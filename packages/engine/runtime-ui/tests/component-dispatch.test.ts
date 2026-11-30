@@ -565,6 +565,39 @@ describe('dispatch parity per component family', () => {
       expect(errorTable.host.notices).toEqual([]);
     }
   });
+
+  it('retains non-slot-preserving widget data on reload while letting metricCard bypass retained cache', () => {
+    const retainedScreenData = createRetainedScreenData();
+    const loadingRuntime = makeRuntime({ retainedScreenData });
+    retainedScreenData.select({ id: 'bar-page' } as never, undefined, 'rev-1');
+    resolveComponentDispatch(makeEntry(SAMPLE_COMPONENTS.barChart), loadingRuntime);
+    retainedScreenData.select({ id: 'page-2' } as never, undefined, 'rev-2');
+    retainedScreenData.select({ id: 'bar-page' } as never, undefined, 'rev-1');
+
+    const barLoading = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.barChart, {
+        data: { main: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } } },
+        snapshot: { status: 'loading' },
+      }),
+      loadingRuntime,
+    );
+    expect(barLoading.host.mode).toBe('widgetHost');
+    if (barLoading.host.mode === 'widgetHost') {
+      expect(barLoading.host.retained).toBe(true);
+    }
+
+    const cardLoading = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.metricCard, {
+        data: { main: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } } },
+        snapshot: { status: 'loading' },
+      }),
+      loadingRuntime,
+    );
+    expect(cardLoading.host.mode).toBe('widgetHost');
+    if (cardLoading.host.mode === 'widgetHost') {
+      expect(cardLoading.host.retained).toBe(false);
+    }
+  });
 });
 
 describe('ComponentRenderer.svelte structural & compilation invariants', () => {
@@ -578,5 +611,19 @@ describe('ComponentRenderer.svelte structural & compilation invariants', () => {
       const result = compile(source, { filename: filename.pathname, generate });
       expect(() => transformSync(result.js.code, { loader: 'js', format: 'esm' })).not.toThrow();
     }
+  });
+
+  it('memoizes getter-backed plan props in IocHeaderFrame and RegionMapViewport before reading inside $effect', () => {
+    const headerFrame = readFileSync(new URL('../src/ioc-header/IocHeaderFrame.svelte', import.meta.url), 'utf8');
+    expect(headerFrame).toContain('<svelte:options css="injected" />');
+    expect(headerFrame).toMatch(/stickyEnabled\s*=\s*\$derived\(sticky\)/);
+    expect(headerFrame).not.toContain('if (!sticky');
+
+    const viewport = readFileSync(new URL('../src/region-map/RegionMapViewport.svelte', import.meta.url), 'utf8');
+    expect(viewport).toContain('const active = $derived(enabled)');
+    expect(viewport).toContain('const activeBasemap = $derived(basemap)');
+    const effects = viewport.slice(viewport.indexOf('$effect('));
+    expect(effects).not.toMatch(/\bbasemap\b(?=\s*[,}])/);
+    expect(effects).not.toMatch(/\benabled\b/);
   });
 });

@@ -359,7 +359,12 @@ export class PageLifecycleController {
     ) {
       return;
     }
-    const sections = this.activePageSections(this.state.pageState.page, presentation.sections, presentation);
+    const sections = this.activePageSections(
+      this.state.pageState.page,
+      presentation.sections,
+      presentation,
+      this.state.selectedGroup,
+    );
     const target = sections
       .flatMap((section) => section.components)
       .find((component) => component.id === componentId);
@@ -368,11 +373,16 @@ export class PageLifecycleController {
     }
   };
 
-  activePageSections(page: Page, sections: Page['sections'], presentation: PresentationResult | null) {
+  activePageSections(
+    page: Page,
+    sections: Page['sections'],
+    presentation: PresentationResult | null,
+    selectedGroup: string | undefined,
+  ) {
     const sectionGroups = page.sectionGroups?.filter(
       (group) => presentation?.groups.get(group.id)?.eligible !== false,
     );
-    return visibleSections({ ...page, sections, sectionGroups }, this.state.selectedGroup);
+    return visibleSections({ ...page, sections, sectionGroups }, selectedGroup);
   }
 
   async run(

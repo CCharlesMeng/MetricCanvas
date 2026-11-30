@@ -162,17 +162,17 @@ export async function prepareSessionFilters(
     return;
   }
   const { fromURL, rollingInputs, pendingRegion } = urlResult;
-  const explicit = bootstrap?.filters ?? fromURL;
-  const displaySnapshot = host.getDisplaySnapshot();
-  const preparation = createFinalizationPreparation(
-    loaded, host.getActiveGateway(), explicit, clock, signal, displaySnapshot, rollingInputs,
-  );
   const localOptions = filterGroupOptions(loaded);
   const localIssue = localFilterInitializationIssue(localOptions, fromURL, bootstrap, loaded.strictURLInputs === true);
   if (localIssue) {
     publishFilterError(host, emit, localIssue);
     return;
   }
+  const explicit = bootstrap?.filters ?? fromURL;
+  const displaySnapshot = host.getDisplaySnapshot();
+  const preparation = createFinalizationPreparation(
+    loaded, host.getActiveGateway(), explicit, clock, signal, displaySnapshot, rollingInputs,
+  );
   let fromDeclarations: Map<string, FilterValue>;
   try {
     const needsDefault = (filter: FilterDeclaration) =>

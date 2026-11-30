@@ -48,6 +48,8 @@ test('retains selected values when a different column removes all matches', asyn
   await offices.getByRole('searchbox').fill('办事处64');
   await offices.getByRole('checkbox', { name: '办事处64', exact: true }).check();
   await offices.getByRole('searchbox').fill('');
+  // Wait for createSearchInput debounce (300ms) to commit empty search before closing cancels uncommitted drafts.
+  await expect(offices.locator('.candidate:not(.selected)')).toHaveCount(50);
   await offices.locator('summary').click();
   const amount = table.locator('th[data-column-field="amount"]');
   await amount.locator('summary').click();
