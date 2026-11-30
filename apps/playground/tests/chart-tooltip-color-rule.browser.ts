@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 const route = '/pages/chart-tooltip-color-rule';
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url));
+const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const green = 'rgb(82, 196, 26)';
 const red = 'rgb(245, 34, 45)';
 

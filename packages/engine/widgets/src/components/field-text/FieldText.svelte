@@ -1,14 +1,14 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
+  import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import TextSkeleton from '../../shared/TextSkeleton.svelte';
-  import { formatFieldValue, fieldUnitText } from '../../shared/field-presentation';
+  import { formatFieldValue, fieldUnitText } from '../../shared/formatting/field-presentation';
   import type { FieldTextProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { fieldValue, resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
-  import SemanticHtml from '../../shared/SemanticHtml.svelte';
+  import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
 
   /**
    * 字段长文本(纯渲染):正文来自数据字段而不是页面文档。

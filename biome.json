@@ -26,9 +26,9 @@
       "!!pages",
       "!!tools/fixtures",
       "!!.agents",
-      "!!packages/engine/runtime-ui/src/report-pdf-worker-source.ts",
-      "!!packages/engine/runtime-ui/src/report-png-worker-source.ts",
-      "!!packages/engine/runtime-ui/src/report-pdf-capture.ts"
+      "!!packages/engine/runtime-ui/src/report-export/report-pdf-worker-source.ts",
+      "!!packages/engine/runtime-ui/src/report-export/report-png-worker-source.ts",
+      "!!packages/engine/runtime-ui/src/report-export/report-pdf-capture.ts"
     ]
   },
   "formatter": {

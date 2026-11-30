@@ -1,8 +1,8 @@
 import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
 import type { CategoryBreakdownProps, FieldValue, PieChartProps, ResolvedFieldDefinition, Row, ValueFormat } from '@metriccanvas/page/internal';
 import { resolveField, type MainDataSlots, type ResolvedField } from '../../shared/component-data';
-import { categoryDomain } from '../../shared/chart-palette';
-import { finiteNumber, formatValue } from '../../shared/value-format';
+import { categoryDomain } from '../../shared/charts/chart-palette';
+import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
 
 /** One ordered projection for sectors, table rows and click identities. Never mutates the snapshot. */
 export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {

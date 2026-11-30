@@ -1,15 +1,15 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import Skeleton from '../../shared/Skeleton.svelte';
-  import { formatFieldValue, formatChangeValue } from '../../shared/field-presentation';
+  import { formatFieldValue, formatChangeValue } from '../../shared/formatting/field-presentation';
   import { getContext } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
+  import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import type { RankingCardProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { fieldLabel, resolveField } from '../../shared/component-data';
-  import { useUiMessages } from '../../shared/locale-context';
-  import { valuePolarity } from '../../shared/value-format';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
+  import { valuePolarity } from '../../shared/formatting/value-format';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 

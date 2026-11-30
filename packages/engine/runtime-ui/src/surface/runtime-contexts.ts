@@ -21,7 +21,7 @@ import {
   type RegionMapAdapter,
   type RegionMapContext,
 } from '../region-map';
-import { REPORT_EXPORT_CONTEXT } from '../report-export-context';
+import { REPORT_EXPORT_CONTEXT } from '../report-export/report-export-context';
 import { RETAINED_SCREEN_DATA, type RetainedScreenData } from '../retained-screen-data';
 import { TAB_SELECTION_CONTEXT, type TabSelectionContext } from '../tab-selection';
 import { TABLE_EXPORT_HANDLER, type TableExportHandler } from '../table/export/host';

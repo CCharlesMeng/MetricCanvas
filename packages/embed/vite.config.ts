@@ -14,7 +14,7 @@ const chunkGroups = [
   { name: 'export-codecs', test: /\/report-(?:pdf-worker-source|png-worker-source|pdf-capture)\.ts$/ },
   { name: 'runtime', test: /\/packages\/(?:page|data-execution|engine\/(?:runtime|data-gateway))\// },
   { name: 'widgets-table', test: /\/packages\/engine\/widgets\/src\/components\/table\// },
-  { name: 'widgets-charts', test: /\/packages\/engine\/widgets\/src\/(?:components\/(?:bar-chart|line-chart|pie-chart|gauge|map-chart)\/|shared\/EChart\.svelte)/ },
+  { name: 'widgets-charts', test: /\/packages\/engine\/widgets\/src\/(?:components\/(?:bar-chart|line-chart|pie-chart|gauge|map-chart)\/|shared\/charts\/EChart\.svelte)/ },
   { name: 'widgets', test: /\/packages\/(?:ui|engine\/widgets)\// },
   { name: 'runtime-ui', test: /\/packages\/engine\/runtime-ui\// }
 ];

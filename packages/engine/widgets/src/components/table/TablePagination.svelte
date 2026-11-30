@@ -1,12 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { isEnglishLocale } from '@metriccanvas/page/internal';
-  import { useRuntimeLocale, useUiMessages } from '../../shared/locale-context';
-  import { DEFAULT_NULL_TEXT } from '../../shared/value-format';
-  import { tableFilterPopover } from './filter-popover';
-  import TableControlIcon from './TableControlIcon.svelte';
-  import { computePageWindow } from './table-layout';
-  import { shouldShowTablePaginationControls, type TablePaginationState } from './view-state';
+  import { detailsPopover as tableFilterPopover } from '@metriccanvas/ui';
+  import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
+  import { DEFAULT_NULL_TEXT } from '../../shared/formatting/value-format';
+  import TableControlIcon from './layout/TableControlIcon.svelte';
+  import { computePageWindow } from './layout/table-layout';
+  import { shouldShowTablePaginationControls, type TablePaginationState } from './model/view-state';
 
   interface Props {
     pagination: TablePaginationState;

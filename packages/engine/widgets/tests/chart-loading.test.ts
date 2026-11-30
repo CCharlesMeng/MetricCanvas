@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { EChartsOption } from 'echarts';
-import { loadingChartOption, loadingChartSource } from '../src/shared/chart-loading';
+import { loadingChartOption, loadingChartSource } from '../src/shared/charts/chart-loading';
 
 function barValues(option: EChartsOption) {
   const series = Array.isArray(option.series) ? option.series : [];

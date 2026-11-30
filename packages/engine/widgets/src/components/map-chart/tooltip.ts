@@ -1,7 +1,7 @@
 import type { MapChartProps, Row, ValueFormat } from '@metriccanvas/page/internal';
-import { formatChartNumber } from '../../shared/chart-option';
+import { formatChartNumber } from '../../shared/charts/chart-option';
 import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
-import { valueColor, valueColorStyle } from '../../shared/value-color';
+import { valueColor, valueColorStyle } from '../../shared/formatting/value-color';
 import type { MainDataSlots } from '../../shared/component-data';
 
 /** 已解析的 tooltip 追加项:标签 + 字段名 + 该绑定最终生效的展示格式。 */

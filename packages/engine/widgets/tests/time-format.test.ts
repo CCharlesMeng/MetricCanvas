@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatValue } from '../src/shared/value-format';
-import { formatTime, timeInstant } from '../src/shared/time-format';
+import { formatValue } from '../src/shared/formatting/value-format';
+import { formatTime, timeInstant } from '../src/shared/formatting/time-format';
 const format = { type: 'time', pattern: 'YYYY-MM-DD HH:mm:ss' } as const;
 
 describe('fixed UTC+8 time formatting', () => {

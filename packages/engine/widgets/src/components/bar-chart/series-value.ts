@@ -1,7 +1,7 @@
 import type { BarChartProps } from '@metriccanvas/page/internal';
 import type { MainDataSlots } from '../../shared/component-data';
 import { resolveComponentValue } from '../../shared/component-value';
-import { finiteNumber } from '../../shared/value-format';
+import { finiteNumber } from '../../shared/formatting/value-format';
 
 function arithmeticMean(values: Array<number | undefined>): number | null {
   const valid = values.filter(value => value !== undefined);

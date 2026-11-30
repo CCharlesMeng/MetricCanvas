@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 const fixture = JSON.parse(readFileSync(new URL('../../../pages/capabilities/data/sdt-period-aggregation.json', import.meta.url), 'utf8'));
 const chartId = fixture.sections[0].components.find((component: { id: string }) => component.id === 'efficiency-average-chart').id;
 const selector = `[data-component="efficiency/${chartId}"]`;
-const chartRuntime = `/@fs${fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url))}`;
+const chartRuntime = `/@fs${fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url))}`;
 
 declare global {
   interface Window { __pairedAveragePaints: Array<{ text: string; x: number; y: number }> }

@@ -1,0 +1,23 @@
+# 页面取数编排器（`runtime/orchestrator`）
+
+纯 TypeScript 页面级数据编排引擎（无 Svelte / DOM 依赖），依据页面数据源依赖图、筛选门控与激活作用域驱动 `SourceProgram` 执行并分发 `DataSnapshot`。
+
+## 入口与模块清单
+
+- `../orchestrator.ts`：`orchestrate` 入口，编译页面数据源、初始化默认筛选或接入 `FilterState`，向外暴露 `PageSnapshotStream`。
+- `session.ts`：`startOrchestratorSession`，创建 `SourceProgram` 与各查询源的 `TableSession`，协调生命周期订阅与销毁清理。
+- `execution-cycle.ts`：响应筛选与 Tab 激活变更，计算 `reconcileSessionColumns` / `reconcileSessionDemand`，并执行 `refetchSources`。
+- `snapshots.ts`：执行启动快照与内嵌初始行回填、计算阶段算子求值（`computedSnapshots`）、进度节流发布与 `ScreenProgress` 更新。
+- `helpers.ts`：需求作用域判定（`demandedSourceIds`）、门控状态检查（`isSourceGated`）、投影缓存键与表格视图初始化。
+- `types.ts`：`PageSnapshotStream`、`OrchestratorOptions`、`OrchestratorSessionContext` 等编排契约定义。
+
+## 核心数据流与关键不变量
+
+1. 仅对当前可见作用域且未受未就绪筛选阻塞的数据源发起执行；依赖查询结果绑定或计算阶段的下游按拓扑就绪后触发。
+2. 每次重查分配单调递增请求代次与 `AbortController`；过期或已退订响应一律丢弃，不覆盖最新状态。
+3. 默认状态命中有效内嵌初始行时直接用于首次呈现且免发查询；`loading` / `error` 状态不触发下游错误吞没。
+
+## 验证与页面试验场样例
+
+- 单测：`packages/engine/runtime/tests/orchestrator.test.ts`、`packages/engine/runtime/tests/cancel-stale-queries.test.ts`、`packages/engine/runtime/tests/conditional-query-demand.test.ts`、`packages/engine/runtime/tests/snapshot-stream.test.ts`
+- 页面样例：`/pages/conditional-query-demand`、`/pages/tab-mixed-content`、`/pages/ioc-header-demo`

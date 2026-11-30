@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildTableColumnLayout,
   shouldWrapTableHeaders
-} from '../src/components/table/columns';
+} from '../src/components/table/header/columns';
 
 describe('buildTableColumnLayout', () => {
   it('兼容存量 flat columns,生成单行表头与同序叶子', () => {

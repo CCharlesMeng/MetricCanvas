@@ -9,7 +9,7 @@ import { walkPageComponents } from '../../packages/page/src/component-walk';
 import { type MainDataSlots } from '../../packages/engine/widgets/src/shared/component-data';
 import { barOption } from '../../packages/engine/widgets/src/components/bar-chart/options';
 import { lineOption } from '../../packages/engine/widgets/src/components/line-chart/options';
-import { chartAxisField, numericAxisPresentation, type AxisField } from '../../packages/engine/widgets/src/shared/chart-axis-presentation';
+import { chartAxisField, numericAxisPresentation, type AxisField } from '../../packages/engine/widgets/src/shared/charts/chart-axis-presentation';
 
 type Finding = { code: string; path: string; detail?: string };
 type Axis = { type?: string; name?: string; axisLabel?: { show?: boolean; formatter?: (value: number) => string } };

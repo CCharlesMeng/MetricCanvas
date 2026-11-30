@@ -6,7 +6,7 @@ import {flattenPageComponents,resolveDataSourceFields,tableColumnLeaves,type Dat
 import {createSourceProgram,initialFilterValues} from '../packages/data-execution/src/runtime';
 import {normalizeQueryRows} from '../packages/page/src/query-rows';
 import {applyComputation} from '../packages/data-execution/src/compute';
-import {projectTableRows,alignedCellText} from '../packages/engine/widgets/src/components/table/rows';
+import {projectTableRows,alignedCellText} from '../packages/engine/widgets/src/components/table/model/rows';
 import {createPartnerHealthUnionPreview,partnerHealthUnionGateway} from '../apps/playground/fixtures/organization-union/gateway';
 import {pageExternalInputs} from '../apps/playground/fixtures/preview-inputs';
 import mock from '../apps/playground/fixtures/organization-union/mock.json';

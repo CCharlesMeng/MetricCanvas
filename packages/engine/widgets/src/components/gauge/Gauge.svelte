@@ -1,13 +1,13 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
+  import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   import { resolveComponentValue } from '../../shared/component-value';
   import type { GaugeProps } from '@metriccanvas/page/internal';
   import type { NamedDataSlots } from '../../shared/component-data';
   import { fieldValue, resolveField } from '../../shared/component-data';
-  import { fieldUnitText } from '../../shared/field-presentation';
-  import { finiteNumber, formatValue, hasDisplayValue } from '../../shared/value-format';
+  import { fieldUnitText } from '../../shared/formatting/field-presentation';
+  import { finiteNumber, formatValue, hasDisplayValue } from '../../shared/formatting/value-format';
   import { gaugeArc, gaugeProgress } from './gauge';
 
   /**

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { NamedDataSlots } from '../src/shared/component-data';
-import { alignTableRows, alignedCellLoading } from '../src/components/table/rows';
+import { alignTableRows, alignedCellLoading } from '../src/components/table/model/rows';
 
 it('distinguishes pending fields from zero, confirmed missing values and failed supplements', () => {
   const data: NamedDataSlots = {

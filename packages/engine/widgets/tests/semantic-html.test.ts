@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseSemanticHtml,
   semanticDataPresentation
-} from '../src/shared/semantic-html';
+} from '../src/shared/semantic-html/semantic-html';
 
 describe('parseSemanticHtml', () => {
   it('只解析允许的行内结构、文本和语义类', () => {

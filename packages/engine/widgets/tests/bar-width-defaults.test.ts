@@ -3,7 +3,7 @@ import * as echarts from 'echarts';
 import scene from '../../../../pages/capabilities/chart/bar-width-defaults.json';
 import {flattenPageComponents,parsePage,resolveDataSourceFields} from '@metriccanvas/page/internal';
 import {barOption,barSeriesOrder} from '../src/components/bar-chart/options';
-import {chartSource} from '../src/shared/chart-option-extension';
+import {chartSource} from '../src/shared/charts/chart-option-extension';
 import type {MainDataSlots} from '../src/shared/component-data';
 
 const parsed=parsePage(scene);

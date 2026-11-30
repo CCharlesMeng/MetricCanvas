@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planPdfPages } from '../src/report-pdf-pagination';
+import { planPdfPages } from '../src/report-export/report-pdf-pagination';
 
 describe('continuous report PDF', () => {
   it('preserves content order without chapter gaps, repeated headers or keep-together reflow', () => {

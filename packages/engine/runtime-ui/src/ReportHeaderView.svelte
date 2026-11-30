@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
-  import { REPORT_EXPORT_CONTEXT, reportExportButtons, type ReportExportContext } from './report-export-context';
+  import { REPORT_EXPORT_CONTEXT, reportExportButtons, type ReportExportContext } from './report-export/report-export-context';
   import { isEnglishLocale, type ReportHeaderProps } from '@metriccanvas/page/internal';
   import { ReportHeader } from '../../widgets/src';
   import { useRuntimeLocale, useUiMessages } from '../../widgets/src/internal';

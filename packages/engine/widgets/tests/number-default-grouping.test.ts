@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { formatValue, valuePolarity } from '../src/shared/value-format';
-import { numericAxisPresentation } from '../src/shared/chart-axis-presentation';
+import { formatValue, valuePolarity } from '../src/shared/formatting/value-format';
+import { numericAxisPresentation } from '../src/shared/charts/chart-axis-presentation';
 
 it.each([
   [undefined, '12,345.6789012345'], ['number', '12,345.6789012345'],

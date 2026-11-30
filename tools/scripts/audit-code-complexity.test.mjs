@@ -44,7 +44,10 @@ test('keeps generated and historical code separately visible rather than treatin
     categoryOf('metriccanvas-authoring/mc-content/scripts/inspect-page.mjs'),
     'generated',
   );
-  assert.equal(categoryOf('packages/engine/runtime-ui/src/report-pdf-capture.ts'), 'generated');
+  assert.equal(
+    categoryOf('packages/engine/runtime-ui/src/report-export/report-pdf-capture.ts'),
+    'generated',
+  );
   assert.equal(
     categoryOf('metriccanvas-authoring/contracts/authored/publication-contract.ts'),
     'production',
@@ -324,7 +327,7 @@ test('collects advisory-only file size notices and excludes Svelte <style> block
       functions: [],
     },
     {
-      file: 'packages/engine/runtime-ui/src/report-pdf-capture.ts',
+      file: 'packages/engine/runtime-ui/src/report-export/report-pdf-capture.ts',
       category: 'generated',
       language: 'typescript-javascript',
       lines: 900,

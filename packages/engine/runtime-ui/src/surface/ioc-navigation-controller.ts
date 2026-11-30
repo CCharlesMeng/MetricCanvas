@@ -35,7 +35,7 @@ import {
   type pendingIocRegionURL,
   resolveIocRegionURL,
 } from '../ioc-region-default';
-import { isHierarchyDeclaration, resolveMapBasemap, resolveMapClick } from '../map-hierarchy';
+import { isHierarchyDeclaration, resolveMapBasemap, resolveMapClick } from '../region-map/map-hierarchy';
 import {
   hasRegionMapRouting,
   type RegionMapAdapter,

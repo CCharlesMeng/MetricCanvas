@@ -1,15 +1,15 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import Skeleton from '../../shared/Skeleton.svelte';
-  import { hasDisplayValue } from '../../shared/value-format';
-  import { formatFieldValue, fieldUnitText } from '../../shared/field-presentation';
+  import { hasDisplayValue } from '../../shared/formatting/value-format';
+  import { formatFieldValue, fieldUnitText } from '../../shared/formatting/field-presentation';
   import { getContext } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
+  import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import type { KeyValuePanelProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { fieldValue, resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
-  import SemanticHtml from '../../shared/SemanticHtml.svelte';
+  import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
   import rewardIconUrl from '../../assets/ioc-card-title-reward.svg?inline';
   import medalIconUrl from '../../assets/ioc-medal.svg?inline';
   import penaltyCardIconUrl from '../../assets/ioc-penalty-card.svg?inline';

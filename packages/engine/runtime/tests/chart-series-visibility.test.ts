@@ -10,7 +10,7 @@ import { expect, it } from 'vitest';
 import sample from '../../../../pages/capabilities/chart/chart-series-visibility.json';
 import { barOption, barSeriesOrder } from '../../widgets/src/components/bar-chart/options';
 import { lineOption } from '../../widgets/src/components/line-chart/options';
-import { cartesianChartSource } from '../../widgets/src/shared/chart-series-presentation';
+import { cartesianChartSource } from '../../widgets/src/shared/charts/chart-series-presentation';
 import type { MainDataSlots } from '../../widgets/src/shared/component-data';
 import { compilePresentation } from '../src/presentation';
 

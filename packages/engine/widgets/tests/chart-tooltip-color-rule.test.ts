@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TooltipComponentOption } from 'echarts';
-import { chartTooltip } from '../src/shared/chart-tooltip';
-import { mergeChartOption } from '../src/shared/chart-option-extension';
+import { chartTooltip } from '../src/shared/charts/chart-tooltip';
+import { mergeChartOption } from '../src/shared/charts/chart-option-extension';
 
 const colored = {
   field: { format: 'points-1-signed' as const },

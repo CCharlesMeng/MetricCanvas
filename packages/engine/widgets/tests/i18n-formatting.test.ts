@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { numericAxisPresentation } from '../src/shared/chart-axis-presentation';
-import { appendDisplayUnit, seriesDisplayName } from '../src/shared/display-unit';
-import { fieldUnitText } from '../src/shared/field-presentation';
-import { numericScale } from '../src/shared/numeric-scale';
-import { formatValue } from '../src/shared/value-format';
+import { numericAxisPresentation } from '../src/shared/charts/chart-axis-presentation';
+import { appendDisplayUnit, seriesDisplayName } from '../src/shared/formatting/display-unit';
+import { fieldUnitText } from '../src/shared/formatting/field-presentation';
+import { numericScale } from '../src/shared/formatting/numeric-scale';
+import { formatValue } from '../src/shared/formatting/value-format';
 
 describe('engine i18n numeric and unit formatting (ADR-0133)', () => {
   it('converts non-money scales to K / 10K / M / 100M / B and hides Chinese quantifiers in English', () => {

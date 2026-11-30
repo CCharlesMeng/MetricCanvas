@@ -2,10 +2,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import TextSkeleton from './TextSkeleton.svelte';
-  import SemanticHtml from './SemanticHtml.svelte';
+  import SemanticHtml from './semantic-html/SemanticHtml.svelte';
   import sectionTitleLeftUrl from '../assets/section-title-left.svg?inline';
   import sectionTitleRightUrl from '../assets/section-title-right.svg?inline';
-  import { useUiMessages } from './locale-context';
+  import { useUiMessages } from './contexts/locale-context';
 
   let { title, body, format = 'text', actions, loading = false }: {
     title?: string;

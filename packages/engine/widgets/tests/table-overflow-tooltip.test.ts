@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { hasCellOverflow, overflowTooltip } from '../src/components/table/overflow-tooltip';
+import { hasCellOverflow, overflowTooltip } from '../src/components/table/body/overflow-tooltip';
 
 function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }) {
   const win = Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 });

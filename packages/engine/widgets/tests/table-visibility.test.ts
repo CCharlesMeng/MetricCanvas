@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { visibleAfterPaint } from '../src/shared/visible-after-paint';
+import { visibleAfterPaint } from '../src/shared/contexts/visible-after-paint';
 
 afterEach(() => vi.unstubAllGlobals());
 

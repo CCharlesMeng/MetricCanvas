@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import { parsePage } from '@metriccanvas/page';
 import { describe, expect, it } from 'vitest';
-import { formatValue } from '../../widgets/src/shared/value-format';
+import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 function load() {

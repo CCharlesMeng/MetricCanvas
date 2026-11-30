@@ -11,7 +11,7 @@ it('static export numbers the expanded row set from one regardless of the captur
   const entry = {
     resolveDir: fileURLToPath(new URL('../src/', import.meta.url)),
     contents: `export { default } from './components/table/Table.svelte';
-               export { STATIC_EXPORT_CONTEXT } from './shared/export-context';`
+               export { STATIC_EXPORT_CONTEXT } from './shared/contexts/widget-contexts';`
   };
   const require = createRequire(import.meta.url);
   const bundled = await build({ stdin:entry, bundle:true, write:false, platform:'node', format:'esm', conditions:['svelte'],

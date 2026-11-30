@@ -3,7 +3,7 @@ import ExcelJS from 'exceljs';
 import document from '../../../../pages/capabilities/table/table-time-format.json';
 import { parsePage } from '@metriccanvas/page';
 import { setRowCellFallbacks } from '@metriccanvas/page/internal';
-import { alignedCellArrow, alignedCellText, projectTableRows } from '../../widgets/src/components/table/rows';
+import { alignedCellArrow, alignedCellText, projectTableRows } from '../../widgets/src/components/table/model/rows';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 

@@ -3,16 +3,16 @@ import type { PieChartProps } from '@metriccanvas/page/internal';
 import type { EChartsOption, DefaultLabelFormatterCallbackParams, PieSeriesOption } from 'echarts';
 import type { MainDataSlots } from '../../shared/component-data';
 import { resolveField } from '../../shared/component-data';
-import { formatChartNumber } from '../../shared/chart-option';
-import { currentWidgetLocale } from '../../shared/locale-context';
-import { finiteNumber, formatValue } from '../../shared/value-format';
+import { formatChartNumber } from '../../shared/charts/chart-option';
+import { currentWidgetLocale } from '../../shared/contexts/locale-context';
+import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
 import { pieRows, pieCategoryDomain, pieValueTotal, piePercentage } from './presentation';
 export { pieRows } from './presentation';
-import { formatterValue } from '../../shared/chart-option';
+import { formatterValue } from '../../shared/charts/chart-option';
 import {
   categoricalColor,
   type ColorList
-} from '../../shared/chart-palette';
+} from '../../shared/charts/chart-palette';
 
 export const PIE_PLOT_EDGE_INSET = 8;
 const TABLE_RING_OUTER_RADIUS = 64;

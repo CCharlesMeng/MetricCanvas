@@ -1,27 +1,31 @@
 <svelte:options css="injected" />
 <script lang="ts" module>
-  export type { TableHeaderFilterValue, TableViewState, TablePaginationState, TableSelectedCell } from './view-state';
+  export type { TableHeaderFilterValue, TableViewState, TablePaginationState, TableSelectedCell } from './model/view-state';
 </script>
 
 <script lang="ts">
   import { getContext } from 'svelte';
   import { columnBindingKey } from '@metriccanvas/page/internal';
   import { Empty } from '@metriccanvas/ui';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
-  import { readPixelLength } from '../../shared/inherited-style';
-  import { TABLE_EXPAND_CONTEXT, type TableExpandControl } from '../../shared/table-expand-context';
-  import { visibleAfterPaint } from '../../shared/visible-after-paint';
-  import { buildTableColumnLayout, shouldWrapTableHeaders } from './columns';
+  import { debugWarn } from '../../shared/contexts/debug-warnings';
+  import { readPixelLength } from '../../shared/contexts/inherited-style';
+  import { visibleAfterPaint } from '../../shared/contexts/visible-after-paint';
+  import {
+    STATIC_EXPORT_CONTEXT,
+    TABLE_EXPAND_CONTEXT,
+    type TableExpandControl
+  } from '../../shared/contexts/widget-contexts';
+  import { buildTableColumnLayout, shouldWrapTableHeaders } from './header/columns';
   import TableExpandButton from './header/TableExpandButton.svelte';
   import TableHeading from './header/TableHeading.svelte';
-  import { mergeSpans, tableRowTier } from './presentation';
-  import { projectTableRows } from './rows';
-  import TableBody from './TableBody.svelte';
-  import TableHeader from './TableHeader.svelte';
+  import { tableDataWarnings } from './model/cell-presentation';
+  import { mergeSpans, tableRowTier } from './model/presentation';
+  import { projectTableRows } from './model/rows';
+  import TableBody from './body/TableBody.svelte';
+  import TableHeader from './header/TableHeader.svelte';
   import TablePagination from './TablePagination.svelte';
   import TableToolbar from './TableToolbar.svelte';
-  import TableWarnings from './TableWarnings.svelte';
-  import { tableGeometry } from './table-geometry';
+  import { tableGeometry } from './layout/table-geometry';
   import {
     computeColumnWidthTotal,
     computeFitMinWidth,
@@ -29,10 +33,9 @@
     computeStickyOffsets,
     computeValidExpansionKeys,
     formatColumnWidthStyle
-  } from './table-layout';
-  import type { TableHeaderFilterSource, TableWidgetProps } from './table-types';
-  import type { TablePaginationState } from './view-state';
-  import { tableDataWarnings } from './warnings';
+  } from './layout/table-layout';
+  import type { TableHeaderFilterSource, TableWidgetProps } from './model/table-types';
+  import type { TablePaginationState } from './model/view-state';
 
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
 
@@ -165,6 +168,11 @@
     oncandidateretry,
     onheaderfilter
   });
+
+  $effect(() => {
+    const warnings = tableDataWarnings(data);
+    if (warnings.length) debugWarn('[MetricCanvas][TABLE_DATA_WARNING]', { warnings });
+  });
 </script>
 
 <div
@@ -217,7 +225,6 @@
       {/if}
     {/snippet}
   </TableHeading>
-  <TableWarnings warnings={tableDataWarnings(data)} />
   {#if view?.operationNotice}<p role="status">{view.operationNotice}</p>{/if}
   {#if leaves.length === 0}
     <Empty message="当前条件下无可见列" />

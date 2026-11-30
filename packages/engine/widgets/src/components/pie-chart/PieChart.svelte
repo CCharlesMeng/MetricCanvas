@@ -2,11 +2,11 @@
 <script lang="ts">
   import type { PieChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
-  import EChart from '../../shared/EChart.svelte';
+  import EChart from '../../shared/charts/EChart.svelte';
   import CategoryBreakdown from '../category-breakdown/CategoryBreakdown.svelte';
-  import { chartSource, type ChartDiagnostic } from '../../shared/chart-option-extension';
-  import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/chart-palette';
-  import { useRuntimeLocale } from '../../shared/locale-context';
+  import { chartSource, type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
+  import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
+  import { useRuntimeLocale } from '../../shared/contexts/locale-context';
   import { PIE_PLOT_EDGE_INSET, pieOption, pieRows, pieTableLegendGeometry } from './options';
   import { pieCategoryDomain, pieLegendData } from './presentation';
 

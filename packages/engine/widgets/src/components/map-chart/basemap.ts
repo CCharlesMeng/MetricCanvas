@@ -1,5 +1,5 @@
 import { polygonBounds, type Bounds } from './auto-focus';
-import * as echarts from '../../shared/echarts-runtime';
+import * as echarts from '../../shared/charts/echarts-runtime';
 
 /**
  * 底图注册(组件目录私有):geojson 静态资产随包入库(同目录 maps/,由

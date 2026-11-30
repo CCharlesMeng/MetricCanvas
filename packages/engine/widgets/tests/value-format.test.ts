@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatValue, hasDisplayValue, valuePolarity } from '../src/shared/value-format';
+import { formatValue, hasDisplayValue, valuePolarity } from '../src/shared/formatting/value-format';
 
 describe('缺省文案判定', () => {
   it.each([null, undefined, NaN, Infinity, -Infinity])('缺失值 %s 使用缺省文案', value => {

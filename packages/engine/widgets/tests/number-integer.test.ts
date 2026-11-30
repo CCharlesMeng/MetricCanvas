@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { formatValue } from '../src/shared/value-format';
-import { formatChartNumber } from '../src/shared/chart-option';
+import { formatValue } from '../src/shared/formatting/value-format';
+import { formatChartNumber } from '../src/shared/charts/chart-option';
 
 it.each([
   [1234.4, '1,234'], [1234.5, '1,235'], [-1234.4, '-1,234'], [-1234.5, '-1,235'],

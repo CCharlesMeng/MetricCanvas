@@ -10,9 +10,9 @@ import type {
 import { fieldSlot } from '@metriccanvas/page/internal';
 import type { MetricDataSlots } from '../../shared/component-data';
 import { fieldRow, fieldValue, resolveField } from '../../shared/component-data';
-import { fieldUnitText, formatChangeValue, formatFieldValue, isPercentFormat } from '../../shared/field-presentation';
-import { changeValueColor, valueColor, valueColorStyle } from '../../shared/value-color';
-import { finiteNumber, hasDisplayValue, isSignedNumberFormat, valuePolarity } from '../../shared/value-format';
+import { fieldUnitText, formatChangeValue, formatFieldValue, isPercentFormat } from '../../shared/formatting/field-presentation';
+import { changeValueColor, valueColor, valueColorStyle } from '../../shared/formatting/value-color';
+import { finiteNumber, hasDisplayValue, isSignedNumberFormat, valuePolarity } from '../../shared/formatting/value-format';
 
 export interface MetricValueDisplay {
   raw: FieldValue | undefined;

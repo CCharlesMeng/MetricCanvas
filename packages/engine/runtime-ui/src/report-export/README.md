@@ -1,0 +1,21 @@
+# 报告整页 PDF / PNG 导出（`runtime-ui/report-export`）
+
+为报告页头的 `exportButtons`（含 `pdfExport` / `pngExport` 兼容声明）提供离线隔离的整页 PDF 分页与流式长图 PNG 编码下载，不依赖集成应用安装编码依赖或服务端无头浏览器。
+
+## 入口与模块清单
+
+- 视图与上下文：`report-export-context.ts`（导出上下文与文件名清洗）、`report-view.ts`（`withReportView`，准备完整数据快照并挂载 `../ExportView.svelte`）、`report-document.ts`（创建隔离 `iframe` 与透传 `--mc-*` 变量）。
+- 捕获与调度：`report-capture-view.ts`（冻结计算样式与渐变文字）、`report-scheduler.ts`（主线程分帧让出）、`report-pdf-capture.ts`（`tools/scripts/build-report-pdf.mjs` 由 `html2canvas` 生成的受控适配器）、`report-theme-properties.ts`（生成主题变量清单）。
+- PDF 流水线：`report-pdf-client.ts`、`report-pdf-pagination.ts`、`report-pdf-png.ts`、`report-pdf-protocol.ts`、`report-pdf-worker.ts`、`report-pdf-worker-entry.ts`、`report-pdf-worker-source.ts`（生成内联 Worker）。
+- PNG 流水线：`report-png-client.ts`、`report-png-encoder.ts`、`report-png-protocol.ts`、`report-png-worker-entry.ts`、`report-png-worker-source.ts`（生成内联 Worker）及共用 `report-worker.ts`。
+
+## 核心流程与关键不变量
+
+1. 点击导出时冻结当前已应用筛选与数据作用域，通过 `prepareExportSnapshots` 取得完整数据后在沙箱 `iframe` 独立渲染 `ExportView`。
+2. `EChart` 先转为静态 `<img>` 并停用动画，再分块捕获为 `ImageBitmap` 交由内联 Dedicated Worker 编码；父文档样式与水印不渗透进导出视图。
+3. 任一页或图表失败即整体拒绝并清理 `iframe`、Worker 与 `ObjectURL`。生成产物由 `pnpm report-pdf:build` 同步、`pnpm report-pdf:check` 防漂移。
+
+## 验证与页面试验场样例
+
+- 单测：`packages/engine/runtime-ui/tests/report-pdf.test.ts`、`packages/engine/runtime-ui/tests/report-pdf-continuous.test.ts`、`packages/engine/runtime-ui/tests/report-pdf-png.test.ts`、`packages/engine/runtime-ui/tests/report-png.test.ts`、`packages/engine/runtime-ui/tests/report-scheduler.test.ts`
+- 页面样例：`/pages/report-pdf-export`、`/pages/report-png-export`、`/pages/report-png-long-export`

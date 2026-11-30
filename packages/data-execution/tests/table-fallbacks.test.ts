@@ -6,7 +6,7 @@ import { normalizeQueryRows, projectSnapshotRows, restoreCellFallbacks, rowCellF
 import { applyComputation } from '../src/compute';
 import { sortTableRows } from '../src/table-view';
 import { queryRowsFromPageRows } from '../src/query-rows';
-import { alignedCellText, projectTableRows } from '../../engine/widgets/src/components/table/rows';
+import { alignedCellText, projectTableRows } from '../../engine/widgets/src/components/table/model/rows';
 
 const fields: Record<string, QueryDataSourceFieldDefinition> = {
   id: { queryField: 'id', type: 'string', role: 'dimension' },

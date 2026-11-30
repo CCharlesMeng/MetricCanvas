@@ -4,8 +4,8 @@ import { barOption } from '../packages/engine/widgets/src/components/bar-chart/o
 import { lineOption } from '../packages/engine/widgets/src/components/line-chart/options';
 import { resolveComponentValue } from '../packages/engine/widgets/src/shared/component-value';
 import type { MainDataSlots } from '../packages/engine/widgets/src/shared/component-data';
-import { formatValue } from '../packages/engine/widgets/src/shared/value-format';
-import { chartAxisField, numericAxisPresentation } from '../packages/engine/widgets/src/shared/chart-axis-presentation';
+import { formatValue } from '../packages/engine/widgets/src/shared/formatting/value-format';
+import { chartAxisField, numericAxisPresentation } from '../packages/engine/widgets/src/shared/charts/chart-axis-presentation';
 
 type Surface = { actual: string | null; expected: string; matches: boolean | null };
 function observed(actual: string | null, expected: string): Surface {

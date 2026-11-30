@@ -1,6 +1,6 @@
 import { reportExportScale } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
-import { reportExportButtons, reportExportFilename } from '../src/report-export-context';
+import { reportExportButtons, reportExportFilename } from '../src/report-export/report-export-context';
 
 describe('Report PDF 文件名', () => {
   it('默认取触发页头标题，清理路径字符并且不重复扩展名', () => {

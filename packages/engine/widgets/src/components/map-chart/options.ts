@@ -1,11 +1,11 @@
 import { isIocOfficeLevel, type MapChartProps, type Row } from '@metriccanvas/page/internal';
 import type { EChartsOption } from 'echarts';
-import { formatChartNumber, formatterValue } from '../../shared/chart-option';
-import type { ColorList } from '../../shared/chart-palette';
+import { formatChartNumber, formatterValue } from '../../shared/charts/chart-option';
+import type { ColorList } from '../../shared/charts/chart-palette';
 import type { MainDataSlots } from '../../shared/component-data';
 import { resolveField } from '../../shared/component-data';
 import { type ResolvedComponentValue, resolveComponentValue } from '../../shared/component-value';
-import { finiteNumber } from '../../shared/value-format';
+import { finiteNumber } from '../../shared/formatting/value-format';
 import type { MapFocus } from './auto-focus';
 import { mapRows, organizationBinding } from './geography';
 import { mapLegendLevels, mapLegendPieces } from './legend';

@@ -4,7 +4,7 @@ import {
   shouldApplyTableHeaderFilter,
   shouldShowTablePaginationControls,
   type TableSortRule
-} from '../src/components/table/view-state';
+} from '../src/components/table/model/view-state';
 
 describe('initialTableSort', () => {
   it('复制本地表格排序状态，不污染调用方输入', () => {

@@ -77,7 +77,7 @@ test('computed health scores sort before local pagination, compose row titles an
 
 test('legend filters move the stack totals without changing their values', async ({page}) => {
   const chartSelector = '.bar-chart [_echarts_instance_]';
-  const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url));
+  const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
   await page.setViewportSize({width:1440,height:1100});
   await page.goto('/pages/partner-health-interactions');
   await expect(page.locator(chartSelector)).toBeVisible();

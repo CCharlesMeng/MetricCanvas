@@ -45,19 +45,19 @@ export {
   type TableHeaderFilterValue,
   type TableSortRule,
   type TableViewState
-} from './components/table/view-state';
-export { buildTableColumnLayout } from './components/table/columns';
+} from './components/table/model/view-state';
+export { buildTableColumnLayout } from './components/table/header/columns';
 export {
   mergeSpans,
   tableRowTier,
   type TableRowTier
-} from './components/table/presentation';
+} from './components/table/model/presentation';
 /*
  * 展示格式化预设的呈现实现。统一运行时把页面参数替换进文本取值时要用同一
  * 套格式(ADR-0047 复用 ADR-0013 的封闭闭集),因此这一份实现必须共享而不是
  * 各写一遍;它仍是本包的内核,新增消费方前先确认没有第二种格式化语义。
  */
-export { formatValue } from './shared/value-format';
+export { formatValue } from './shared/formatting/value-format';
 export type {
   MainDataSlots,
   MetricDataSlots,
@@ -69,4 +69,4 @@ export {
   subscribeRowAlignment,
   type RowAlignmentHandle,
   type RowAlignmentTracks
-} from './shared/row-alignment';
+} from './shared/contexts/row-alignment';

@@ -5,7 +5,7 @@ import type { BarChartProps, LineChartProps } from '@metriccanvas/page/internal'
 import type { MainDataSlots } from '../src/shared/component-data';
 import { barOption } from '../src/components/bar-chart/options';
 import { lineOption } from '../src/components/line-chart/options';
-import { mergeChartOption } from '../src/shared/chart-option-extension';
+import { mergeChartOption } from '../src/shared/charts/chart-option-extension';
 
 interface Scene { type: 'barChart' | 'lineChart'; id: string; props: BarChartProps | LineChartProps }
 interface Fixture { dataSources: { sample: { fields: MainDataSlots['main']['fields']; source: { rows: MainDataSlots['main']['snapshot']['rows'] } } }; sections: Array<{ components: Scene[] }> }

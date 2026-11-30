@@ -7,12 +7,12 @@
   import TextSkeleton from '../../shared/TextSkeleton.svelte';
   import type { TextBlockLink } from './links';
   import type { TextProps } from '@metriccanvas/page/internal';
-  import SemanticHtml from '../../shared/SemanticHtml.svelte';
+  import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
   import aiSummaryIconUrl from '../../assets/ai-summary-icon.svg?inline';
   import riskWarningIconUrl from '../../assets/risk-warning.svg?inline';
   import sectionTitleLeftUrl from '../../assets/section-title-left.svg?inline';
   import sectionTitleRightUrl from '../../assets/section-title-right.svg?inline';
-  import { useUiMessages } from '../../shared/locale-context';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
 
   /**
    * 文本组件(纯渲染):标题/说明静态文案 + 带参跳转链接。

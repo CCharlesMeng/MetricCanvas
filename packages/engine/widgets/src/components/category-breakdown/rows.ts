@@ -1,15 +1,15 @@
-import { hasRatioSuffix } from '../../shared/display-unit';
-import { formatFieldValue } from '../../shared/field-presentation';
+import { hasRatioSuffix } from '../../shared/formatting/display-unit';
+import { formatFieldValue } from '../../shared/formatting/field-presentation';
 import type { CategoryBreakdownProps, ColorRule, FieldValue } from '@metriccanvas/page/internal';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
 import { fieldLabel, resolveField } from '../../shared/component-data';
-import { hasDisplayValue } from '../../shared/value-format';
-import { valueColor, type ValueColor } from '../../shared/value-color';
+import { hasDisplayValue } from '../../shared/formatting/value-format';
+import { valueColor, type ValueColor } from '../../shared/formatting/value-color';
 import {
   categoricalColor,
   categoryDomain,
   type ColorList
-} from '../../shared/chart-palette';
+} from '../../shared/charts/chart-palette';
 
 export interface CategoryBreakdownRow {
   /** 类别列的展示文本;同时是取色的定位量。 */
