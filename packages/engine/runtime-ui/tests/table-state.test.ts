@@ -3,7 +3,7 @@ import type { Row } from '@metriccanvas/page/internal';
 import { applySearchFilters } from '../src/filters/inline-search';
 import type { Page } from '@metriccanvas/page';
 import type { FilterValues } from '../../runtime/src';
-import type { TableViewState } from '../../widgets/src/components/table/view-state';
+import type { TableViewState } from '../../widgets/src/components/table/model/view-state';
 import { resetFilteredTablePages, sortTableRows, filterTableRowsByHeaders } from '../src/table/state';
 
 const view: TableViewState = {

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import example from '../../../pages/capabilities/chart/pie-legend-color-rule.json' with { type: 'json' };
 
 const route = '/pages/pie-legend-color-rule';
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url));
+const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const green = 'var(--mc-color-positive, #52c41a)';
 const red = 'var(--mc-color-negative, #f5222d)';
 const colors = [

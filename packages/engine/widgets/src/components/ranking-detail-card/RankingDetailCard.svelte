@@ -1,18 +1,18 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
+  import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import Skeleton from '../../shared/Skeleton.svelte';
   import TextSkeleton from '../../shared/TextSkeleton.svelte';
   import type { RankingDetailCardProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
-  import SemanticHtml from '../../shared/SemanticHtml.svelte';
+  import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
   import {
     publishRowAlignment,
     type RowAlignmentHandle
-  } from '../../shared/row-alignment';
-  import { useUiMessages } from '../../shared/locale-context';
+  } from '../../shared/contexts/row-alignment';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
   import { buildRankingDetailRows } from './rows';
   const readUi = useUiMessages();
   const ui = $derived(readUi());

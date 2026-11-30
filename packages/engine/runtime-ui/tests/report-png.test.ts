@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crc32, inflateSync } from 'node:zlib';
-import { createPngEncoder, validatePngSize } from '../src/report-png-encoder';
-import { reportExportFilename } from '../src/report-export-context';
+import { createPngEncoder, validatePngSize } from '../src/report-export/report-png-encoder';
+import { reportExportFilename } from '../src/report-export/report-export-context';
 
 describe('单张流式PNG', () => {
   it('跨多个块仍只有一个合法PNG，独立解压后每个像素与源一致', async () => {

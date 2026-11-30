@@ -22,7 +22,7 @@ function isDiscountAggregate(query: Query): boolean {
 }
 
 const chartSelector = '[data-component="net-discount-chart/net-discount-card"] .bar-chart .echart';
-const chartRuntime = `/@fs${fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url))}`;
+const chartRuntime = `/@fs${fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url))}`;
 
 test('shows each pinned total row while its DQE response is pending', async ({page}) => {
   let release!: () => void;

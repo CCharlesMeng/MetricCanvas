@@ -3,7 +3,7 @@ import {expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import {resolveNavigationTarget} from '../src/navigate';
 import {compilePresentation,resolvePresentationRow} from '../src/presentation';
-import {alignTableRows} from '../../widgets/src/components/table/rows';
+import {alignTableRows} from '../../widgets/src/components/table/model/rows';
 import type {NamedDataSlots} from '../../widgets/src/shared/component-data';
 
 const parsed=parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/table-multi-source-navigation.json',import.meta.url),'utf8')));

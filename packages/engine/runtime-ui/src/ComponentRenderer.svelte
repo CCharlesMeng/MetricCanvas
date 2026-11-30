@@ -47,7 +47,7 @@
   import MetricDefinitionTrigger from './metric-definition/MetricDefinitionTrigger.svelte';
   import { METRIC_DEFINITION_TIPS, type MetricDefinitionTips } from './metric-definition/session';
   import { PRESENTATION_CONTEXT, type PresentationReader } from './presentation-context';
-  import RegionMapViewport from './RegionMapViewport.svelte';
+  import RegionMapViewport from './region-map/RegionMapViewport.svelte';
   import {
     createRetainedScreenData,
     RETAINED_SCREEN_DATA,

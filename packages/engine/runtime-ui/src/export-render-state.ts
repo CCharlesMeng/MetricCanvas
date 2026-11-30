@@ -6,7 +6,7 @@ import type { DisplaySnapshot, PageDataSnapshots, FilterValues } from '../../run
 import type { NamedDataSlots, TableViewState, TableHeaderFilterValue } from '../../widgets/src/internal';
 import { applyTableSearch } from './table/search';
 import { applySearchFilters } from './filters/inline-search';
-import { filterMapRows, isHierarchyDeclaration, resolveMapBasemap } from './map-hierarchy';
+import { filterMapRows, isHierarchyDeclaration, resolveMapBasemap } from './region-map/map-hierarchy';
 import { sortTableRows, filterTableRowsByHeaders } from './table/state';
 import { renderableDataSnapshot, hostRenderSnapshot } from './widget-host-state';
 import type { AiSummarySnapshot } from './ai-summary';

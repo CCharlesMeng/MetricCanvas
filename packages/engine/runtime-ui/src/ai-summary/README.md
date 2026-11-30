@@ -168,7 +168,7 @@ SSE 的 UTF-8、分行与事件帧规则参见 [WHATWG HTML Standard：Parsing a
 <p><span class="detail-meta">当前数据仅覆盖一个期间，无法据此判断环比趋势。</span></p>
 ```
 
-HTML 只表达结构与内容语义。允许的标签、语义类和数值规则以 [受控语义 HTML 实现](../../../widgets/src/shared/semantic-html.ts) 与 [产品协议](../../../../../docs/page-metadata/semantic-html.md) 为准；`question` 已附带相同输出约束。不要生成自定义 CSS、内联样式、事件、脚本、图片或完整 HTML 页面。涨跌业务含义需要明确后才能使用 `tone-positive` / `tone-negative`，不要仅按数字正负猜测好坏。
+HTML 只表达结构与内容语义。允许的标签、语义类和数值规则以 [受控语义 HTML 实现](../../../widgets/src/shared/semantic-html/semantic-html.ts) 与 [产品协议](../../../../../docs/page-metadata/semantic-html.md) 为准；`question` 已附带相同输出约束。不要生成自定义 CSS、内联样式、事件、脚本、图片或完整 HTML 页面。涨跌业务含义需要明确后才能使用 `tone-positive` / `tone-negative`，不要仅按数字正负猜测好坏。
 
 引擎会复用 SDT 的报告摘要样式。合规 HTML 按语义渲染；结构不合规时提取可读文字，保留换行；空响应或没有可展示文字时显示错误。Adapter 无需自行清洗或解析 HTML，也不要重复拼接“报告摘要”标题和外框。合法的纯文本是成功结果；网络或业务错误不能用错误提示字符串假装成功返回，否则会被当作分析结论缓存。
 

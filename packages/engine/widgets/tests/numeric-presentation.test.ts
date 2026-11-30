@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { formatValue } from '../src/shared/value-format';
+import { formatValue } from '../src/shared/formatting/value-format';
 import { resolveField } from '../src/shared/component-data';
-import { formatFieldValue, formatChangeValue } from '../src/shared/field-presentation';
+import { formatFieldValue, formatChangeValue } from '../src/shared/formatting/field-presentation';
 
 describe('semantic numeric presentation', () => {
   it.each([

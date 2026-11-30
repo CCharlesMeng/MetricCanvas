@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { formatValue, valuePolarity } from '../src/shared/value-format';
-import { changeValueColor, tableValueColor } from '../src/shared/value-color';
+import { formatValue, valuePolarity } from '../src/shared/formatting/value-format';
+import { changeValueColor, tableValueColor } from '../src/shared/formatting/value-color';
 
 it.each([
   [0.123456, '+12P', 'positive', 'red'],

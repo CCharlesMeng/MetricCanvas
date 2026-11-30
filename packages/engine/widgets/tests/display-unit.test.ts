@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { appendDisplayUnit } from '../src/shared/display-unit';
+import { appendDisplayUnit } from '../src/shared/formatting/display-unit';
 import { barOption } from '../src/components/bar-chart/options';
 import { lineOption } from '../src/components/line-chart/options';
-import { alignTableRows, alignedCellText, projectTableRows, tableRowColumn } from '../src/components/table/rows';
+import { alignTableRows, alignedCellText, projectTableRows, tableRowColumn } from '../src/components/table/model/rows';
 import type { MainDataSlots } from '../src/shared/component-data';
 import type { BarChartProps } from '@metriccanvas/page/internal';
 

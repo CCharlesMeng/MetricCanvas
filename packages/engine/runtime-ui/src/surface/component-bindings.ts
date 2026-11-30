@@ -30,8 +30,8 @@ import type {
 import type { NamedDataSlots } from '../../../widgets/src/internal';
 import type { NestedComponentRender, TableRenderBinding } from '../component-render';
 import { dimensionValueOf } from '../filters/cascade';
-import { filterMapRows, isHierarchyDeclaration } from '../map-hierarchy';
-import { usableMapProgress } from '../map-screen-progress';
+import { filterMapRows, isHierarchyDeclaration } from '../region-map/map-hierarchy';
+import { usableMapProgress } from '../region-map/map-screen-progress';
 import type { createTableController } from '../table/controller';
 import { usableTableProgress } from '../table/screen-progress';
 import { displayDataSnapshot, hostRenderSnapshot } from '../widget-host-state';

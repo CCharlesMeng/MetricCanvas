@@ -4,7 +4,7 @@ import {
   resolveField,
   semanticHtmlFieldPresentation
 } from '../src/shared/component-data';
-import { alignTableRows, alignedFieldValue } from '../src/components/table/rows';
+import { alignTableRows, alignedFieldValue } from '../src/components/table/model/rows';
 
 const fields = {
   'representative-office': { type: 'string', role: 'dimension' }

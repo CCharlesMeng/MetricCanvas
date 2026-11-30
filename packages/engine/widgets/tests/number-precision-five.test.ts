@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { formatValue, valuePolarity } from '../src/shared/value-format';
-import { changeValueColor, tableValueColor } from '../src/shared/value-color';
+import { formatValue, valuePolarity } from '../src/shared/formatting/value-format';
+import { changeValueColor, tableValueColor } from '../src/shared/formatting/value-color';
 
 const precisions = [
   ['number-3', 'number-3-signed', '1,234.123', 0.0004, 0.0005, '0.001'],

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { alignedCellArrow, tableRowColumn } from '../src/components/table/rows';
-import type { AlignedTableRow } from '../src/components/table/rows';
+import { alignedCellArrow, tableRowColumn } from '../src/components/table/model/rows';
+import type { AlignedTableRow } from '../src/components/table/model/rows';
 import type { NamedDataSlots } from '../src/shared/component-data';
 import type { FieldValue, Row, TableColumn } from '@metriccanvas/page/internal';
 import { setRowCellFallbacks } from '@metriccanvas/page/internal';

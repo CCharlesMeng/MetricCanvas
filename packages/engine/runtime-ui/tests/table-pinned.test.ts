@@ -18,7 +18,7 @@ import {
   alignedCellText,
   projectTableRows,
   tableRowColumn,
-} from '../../widgets/src/components/table/rows';
+} from '../../widgets/src/components/table/model/rows';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { hostRenderSnapshot } from '../src/widget-host-state';

@@ -3,7 +3,7 @@ import type { ValueFormatPreset } from '@metriccanvas/page/internal';
 import { barOption } from '../src/components/bar-chart/options';
 import { lineOption } from '../src/components/line-chart/options';
 import type { MainDataSlots } from '../src/shared/component-data';
-import { dualOrSingleAxis } from '../src/shared/chart-option';
+import { dualOrSingleAxis } from '../src/shared/charts/chart-option';
 
 type Axis = { name?: string; nameLocation?: string; nameRotate?: number; axisLabel: { formatter: (value: number) => string } };
 

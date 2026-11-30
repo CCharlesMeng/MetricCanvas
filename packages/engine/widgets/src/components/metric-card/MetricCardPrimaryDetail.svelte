@@ -4,7 +4,7 @@
   import type { MetricCardProps, MetricCardRow, Row } from '@metriccanvas/page/internal';
   import type { MetricDataSlots } from '../../shared/component-data';
   import Skeleton from '../../shared/Skeleton.svelte';
-  import { DEFAULT_NULL_TEXT } from '../../shared/value-format';
+  import { DEFAULT_NULL_TEXT } from '../../shared/formatting/value-format';
   import MetricCardRows from './MetricCardRows.svelte';
   import type { MetricProgressDisplay } from './metric-card-model';
   import ProgressRing from './ProgressRing.svelte';

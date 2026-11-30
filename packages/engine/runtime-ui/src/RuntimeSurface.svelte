@@ -13,7 +13,7 @@
   import { filterTextPage, periodFactPage } from './filter-text';
   import { visiblePendingPeriodModes } from './filters/pending-period-mode';
   import MetricDefinitionLayer from './metric-definition/MetricDefinitionLayer.svelte';
-  import { withReportView } from './report-view';
+  import { withReportView } from './report-export/report-view';
   import { sectionGroupFor } from './section-navigation';
   import { SurfaceComponentBindings } from './surface/component-bindings';
   import { DetailModalController } from './surface/detail-modal-controller';

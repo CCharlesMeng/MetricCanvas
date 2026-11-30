@@ -4,8 +4,8 @@ import { flattenPageComponents, parsePage, resolveDataSourceFields } from '@metr
 import type { MainDataSlots } from '../src/shared/component-data';
 import { barOption, barSeriesOrder } from '../src/components/bar-chart/options';
 import { pieOption, pieRows } from '../src/components/pie-chart/options';
-import { cartesianFrame } from '../src/shared/chart-presentation';
-import { chartSource, mergeChartOption, logChartFailure } from '../src/shared/chart-option-extension';
+import { cartesianFrame } from '../src/shared/charts/chart-presentation';
+import { chartSource, mergeChartOption, logChartFailure } from '../src/shared/charts/chart-option-extension';
 
 function parsed() {
   const result = parsePage(scene);

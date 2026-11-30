@@ -5,7 +5,7 @@ import {
   colorListOrUndefined,
   parseColorList,
   serialColor
-} from '../src/shared/chart-palette';
+} from '../src/shared/charts/chart-palette';
 
 describe('parseColorList', () => {
   it('切分十六进制色列并去掉空白', () => {

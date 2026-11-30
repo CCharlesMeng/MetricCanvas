@@ -1,0 +1,15 @@
+export {
+  hasRegionMapRouting,
+  REGION_MAP_CONTEXT,
+  regionMapCandidate,
+  regionMapSelection,
+  resolveRegionMapViewport,
+  selectedViewport,
+  viewportKey,
+  type MapGeography,
+  type MapViewport,
+  type RegionMapAdapter,
+  type RegionMapContext,
+  type RegionMapDisplayNames,
+  type RegionMapViewportRequest,
+} from './region-map';

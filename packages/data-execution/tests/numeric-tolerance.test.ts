@@ -11,7 +11,7 @@ import { applyComputation } from '../src/compute';
 import { officeGateway } from './fixtures/office-gateway';
 import { executeDqeItem } from '../../../tools/dqe-sim/src/execute';
 import { lineOption } from '../../engine/widgets/src/components/line-chart/options';
-import { formatValue } from '../../engine/widgets/src/shared/value-format';
+import { formatValue } from '../../engine/widgets/src/shared/formatting/value-format';
 
 const expected = [10, null, null, 12.5, 0, -4, null, null];
 const document = (): PageDocument => JSON.parse(JSON.stringify(fixture));

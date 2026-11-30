@@ -3,14 +3,14 @@
   import { automaticMapFocus, type OrganizationSelection } from './auto-focus';
   import { resolveComponentValue } from '../../shared/component-value';
   import { getContext } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
+  import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   import type { MapChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { resolveField } from '../../shared/component-data';
-  import EChart from '../../shared/EChart.svelte';
-  import { MAP_SCALE_PROPERTY, readColorList } from '../../shared/chart-palette';
-  import { formatValue } from '../../shared/value-format';
-  import { formatChartNumber } from '../../shared/chart-option';
+  import EChart from '../../shared/charts/EChart.svelte';
+  import { MAP_SCALE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
+  import { formatValue } from '../../shared/formatting/value-format';
+  import { formatChartNumber } from '../../shared/charts/chart-option';
   import {
 
     mapOption,

@@ -627,41 +627,6 @@
       "selfCC": 19
     },
     {
-      "file": "packages/engine/runtime-ui/src/report-capture-view.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "copyPdfView",
-      "line": 6,
-      "selfCC": 18
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/report-capture-view.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "freezeGradientText",
-      "line": 74,
-      "selfCC": 17
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/report-pdf-client.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "encodeReport",
-      "line": 29,
-      "selfCC": 17
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/report-pdf-png.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "opaquePngStream",
-      "line": 10,
-      "selfCC": 25
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/report-pdf-worker-entry.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "port.onmessage",
-      "line": 12,
-      "selfCC": 22
-    },
-    {
       "file": "packages/engine/runtime/src/detail-view.ts",
       "language": "typescript-javascript",
       "qualifiedName": "scopedFilterValues",
@@ -716,27 +681,6 @@
       "qualifiedName": "mapOption",
       "line": 84,
       "selfCC": 20
-    },
-    {
-      "file": "packages/engine/widgets/src/shared/chart-presentation.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "cartesianFrame",
-      "line": 40,
-      "selfCC": 16
-    },
-    {
-      "file": "packages/engine/widgets/src/shared/EChart.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "paint",
-      "line": 108,
-      "selfCC": 21
-    },
-    {
-      "file": "packages/engine/widgets/src/shared/semantic-html.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "parseSemanticHtml",
-      "line": 77,
-      "selfCC": 35
     },
     {
       "file": "packages/metric-canvas/src/authoring-layout.ts",

@@ -1,14 +1,14 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
+  import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import type { ReportHeaderProps } from '@metriccanvas/page/internal';
-  import SemanticHtml from '../../shared/SemanticHtml.svelte';
+  import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
   import ReportSummary from '../../shared/ReportSummary.svelte';
   import headerFlowBackgroundUrl from '../../assets/header-flow-background.svg?inline';
   import reportAssistantIconUrl from '../../assets/report-assistant-icon.svg?inline';
-  import { useUiMessages } from '../../shared/locale-context';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
 
   /** 可见页头组合组件：只展示 props，不读取页面 meta、数据或全局状态。 */
   interface Props {

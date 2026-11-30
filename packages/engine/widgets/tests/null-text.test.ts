@@ -1,8 +1,8 @@
 import {expect,it} from 'vitest';
 import {valueFormatPresets} from '@metriccanvas/page/internal';
-import {formatValue} from '../src/shared/value-format';
-import {formatChartNumber} from '../src/shared/chart-option';
-import {formatTableCell} from '../src/components/table/cell-presentation';
+import {formatValue} from '../src/shared/formatting/value-format';
+import {formatChartNumber} from '../src/shared/charts/chart-option';
+import {formatTableCell} from '../src/components/table/model/cell-presentation';
 
 it.each(valueFormatPresets)('%s renders actual missing values as a single em dash',format=>{
   for(const value of [null,undefined,NaN,Infinity,-Infinity]){

@@ -72,7 +72,7 @@ test('map tooltip applies the default limit to an explicit raw percent format', 
   await page.goto(`/pages/${fixture.id}`);
   const chart = page.locator('[data-component="rules/rate-map"] [_echarts_instance_]');
   await chart.scrollIntoViewIfNeeded();
-  const runtime = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url));
+  const runtime = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
   const [x, y] = await chart.evaluate(async (element, url) => {
     const echarts = await import(url);
     const instance = echarts.getInstanceByDom(element);

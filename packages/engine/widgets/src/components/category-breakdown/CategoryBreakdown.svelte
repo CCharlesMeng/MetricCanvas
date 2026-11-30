@@ -1,14 +1,14 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT } from '../../shared/export-context';
+  import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import Skeleton from '../../shared/Skeleton.svelte';
   import type { CategoryBreakdownProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
-  import { CATEGORICAL_PALETTE_PROPERTY, readColorList, type ColorList } from '../../shared/chart-palette';
-  import { useRuntimeLocale } from '../../shared/locale-context';
-  import { valueColorStyle } from '../../shared/value-color';
+  import { CATEGORICAL_PALETTE_PROPERTY, readColorList, type ColorList } from '../../shared/charts/chart-palette';
+  import { useRuntimeLocale } from '../../shared/contexts/locale-context';
+  import { valueColorStyle } from '../../shared/formatting/value-color';
   import { categoryBreakdownView, type CategoryColumnPresentation } from './rows';
 
   /**

@@ -9,7 +9,7 @@ import {
 } from '@metriccanvas/data-execution/runtime';
 import type { BarChartProps, Row, ValueFormat } from '@metriccanvas/page/internal';
 import type { BarSeriesOption, EChartsOption, LabelLayoutOptionCallbackParams } from 'echarts';
-import { chartAxisField } from '../../shared/chart-axis-presentation';
+import { chartAxisField } from '../../shared/charts/chart-axis-presentation';
 import {
   alignedSecondaryAxis,
   CHART_PALETTE,
@@ -19,21 +19,21 @@ import {
   formattedValueAxis,
   formatterValue,
   GRID,
-} from '../../shared/chart-option';
-import { type ColorList, serialColor } from '../../shared/chart-palette';
+} from '../../shared/charts/chart-option';
+import { type ColorList, serialColor } from '../../shared/charts/chart-palette';
 import {
   categoryLabelOption,
   pointValueLabel,
   valueLabelLayout,
-} from '../../shared/chart-presentation';
-import { chartSeriesColor } from '../../shared/chart-series-presentation';
-import { chartTooltip, seriesTooltipValue } from '../../shared/chart-tooltip';
+} from '../../shared/charts/chart-presentation';
+import { chartSeriesColor } from '../../shared/charts/chart-series-presentation';
+import { chartTooltip, seriesTooltipValue } from '../../shared/charts/chart-tooltip';
 import type { MainDataSlots } from '../../shared/component-data';
 import { resolveField } from '../../shared/component-data';
 import { resolveComponentValue } from '../../shared/component-value';
-import { chartLegendVisible, seriesDisplayName } from '../../shared/display-unit';
-import { currentWidgetLocale } from '../../shared/locale-context';
-import { finiteNumber, formatValue } from '../../shared/value-format';
+import { chartLegendVisible, seriesDisplayName } from '../../shared/formatting/display-unit';
+import { currentWidgetLocale } from '../../shared/contexts/locale-context';
+import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
 import { resolveBarSeriesValue } from './series-value';
 
 const DEFAULT_BAR_WIDTH = 16;

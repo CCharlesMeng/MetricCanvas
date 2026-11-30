@@ -5,7 +5,7 @@
   import { metricCardTipAnchor } from '@metriccanvas/page/internal';
   import type { MetricDataSlots } from '../../shared/component-data';
   import Skeleton from '../../shared/Skeleton.svelte';
-  import { DEFAULT_NULL_TEXT } from '../../shared/value-format';
+  import { DEFAULT_NULL_TEXT } from '../../shared/formatting/value-format';
   import MetricCardActivityProgress from './MetricCardActivityProgress.svelte';
   import MetricCardPrimaryDetail from './MetricCardPrimaryDetail.svelte';
   import MetricCardRows from './MetricCardRows.svelte';

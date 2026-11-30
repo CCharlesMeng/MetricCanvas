@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url));
+const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 
 async function measurePie(chart: Locator, position: 'left' | 'right') {
   return chart.evaluate(async (card, { position, runtimeUrl }) => {

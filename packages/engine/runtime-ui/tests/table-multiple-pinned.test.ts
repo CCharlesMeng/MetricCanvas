@@ -2,7 +2,7 @@ import {expect,it} from 'vitest';
 import ExcelJS from 'exceljs';
 import fixture from '../../../../pages/capabilities/table/table-pinned-summary.json';
 import {parsePage,versionPolicy} from '@metriccanvas/page';
-import {projectTableRows,tableRowColumn,alignedCellLoading,alignedCellText} from '../../widgets/src/components/table/rows';
+import {projectTableRows,tableRowColumn,alignedCellLoading,alignedCellText} from '../../widgets/src/components/table/model/rows';
 import {hostRenderSnapshot} from '../src/widget-host-state';
 import {encodeTableWorkbook} from '../src/table/export/workbook';
 import {prepareTableExport} from '../src/table/export/prepare';

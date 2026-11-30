@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import example from '../../../pages/capabilities/chart/bar-category-order.json' with { type: 'json' };
 
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url));
+const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const descending = ['B 区', 'A 区', 'C 区', 'E 区', 'D 区'];
 
 function chartState(chart: Locator, legend?: string) {

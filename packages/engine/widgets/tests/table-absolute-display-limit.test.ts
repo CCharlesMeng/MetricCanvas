@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import type { FieldValue, Row, TableColumn } from '@metriccanvas/page/internal';
 import { setRowCellFallbacks } from '@metriccanvas/page/internal';
-import { alignedCellArrow, alignedCellText, tableRowColumn, type AlignedTableRow } from '../src/components/table/rows';
+import { alignedCellArrow, alignedCellText, tableRowColumn, type AlignedTableRow } from '../src/components/table/model/rows';
 import type { NamedDataSlots } from '../src/shared/component-data';
-import { tableValueColor } from '../src/shared/value-color';
+import { tableValueColor } from '../src/shared/formatting/value-color';
 const data: NamedDataSlots = { main: { fields: { value: { type: 'number', role: 'measure', defaultFormat: 'number-1-signed' } }, snapshot: { status: 'ready', rows: [] } } };
 const column: TableColumn = { field: 'value', absoluteDisplayLimit: 500, colorRule: { mode: 'sign', positive: 'green', negative: 'red' }, arrowRule: { mode: 'sign', positive: 'up', negative: 'down' } };
 function row(value: FieldValue | undefined): AlignedTableRow {

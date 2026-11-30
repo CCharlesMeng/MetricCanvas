@@ -1,4 +1,4 @@
-import { formatFieldValue, formatChangeValue } from '../../shared/field-presentation';
+import { formatFieldValue, formatChangeValue } from '../../shared/formatting/field-presentation';
 import type {
   DetailRecord,
   FieldValue,
@@ -8,7 +8,7 @@ import type {
 } from '@metriccanvas/page/internal';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
 import { resolveField } from '../../shared/component-data';
-import { valuePolarity, type ValuePolarity } from '../../shared/value-format';
+import { valuePolarity, type ValuePolarity } from '../../shared/formatting/value-format';
 
 export interface RankingDetailChange {
   text: string;

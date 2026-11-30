@@ -3701,7 +3701,7 @@
     },
     {
       "file": "page/reference/components/barChart.md",
-      "sha256": "72084267ce3a56a8018cd1dcd4e7ee354fde67d237dc8757ce965132575151cb"
+      "sha256": "ad0a3badde8daada6e5c03915f7211537c580059f8b53af53b3243ac4a9f33bf"
     },
     {
       "file": "page/reference/components/button.md",
@@ -3737,7 +3737,7 @@
     },
     {
       "file": "page/reference/components/lineChart.md",
-      "sha256": "13673da2e411fc130ace26e96c572e6a3341faee9751e5cca4059a53149a0455"
+      "sha256": "2c7e862c364ff9a837e53965c42089fceb3c1e133934b29caf7ad6682d5cfd69"
     },
     {
       "file": "page/reference/components/mapChart.md",
@@ -3773,7 +3773,7 @@
     },
     {
       "file": "page/reference/components/table.md",
-      "sha256": "a3a8c9f72c5bd33adb727ea349931b7fbadccff6ab1b745c2a06d7ebbfa48879"
+      "sha256": "b4fceb3bd3eddf9ab53c843c7fe75f675be436cbde2ee4f1c98038ea436b29fb"
     },
     {
       "file": "page/reference/components/text.md",
@@ -7377,7 +7377,7 @@
     },
     {
       "file": "page/reference/field-bindings-and-formats.md",
-      "sha256": "6d718b4aa9431584187de79e1f5113249b305f366349fc16d09c2502b69e9841"
+      "sha256": "26853df44583bd2b2866a72ae0eff1b2b1d7ee8dcc93b242e3f4180e41daaac3"
     },
     {
       "file": "page/reference/fields.md",
@@ -7389,7 +7389,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "1f1092b82f8c91c3fa709baef38c5b6ef395177dbfcee3942954ed872eb4f6c0"
+      "sha256": "9ebbc3a92ff22924f1db070d292d5f1641b4e500d06f0fe45c21dcd8306026c9"
     },
     {
       "file": "page/reference/page.md",
@@ -7421,7 +7421,7 @@
     },
     {
       "file": "page/reference/semantic-html.md",
-      "sha256": "a43511e2ac37c3f982fa92881b028a8d1c39ce000d320e587b9a8aba567bf61b"
+      "sha256": "bf83932110f18650268a8c2a2b95ff5d7330f8b7098acec2eb2eeafb13311c35"
     },
     {
       "file": "page/reference/validation.md",

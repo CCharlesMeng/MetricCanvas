@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Route } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
-const charts = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/echarts-runtime.ts', import.meta.url));
+const charts = '/@fs' + fileURLToPath(new URL('../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const region = '欧洲地区部';
 const mapDisplayName = '欧洲';
 const metrics: Record<string, number> = {

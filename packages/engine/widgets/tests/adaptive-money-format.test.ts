@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatValue } from '../src/shared/value-format';
+import { formatValue } from '../src/shared/formatting/value-format';
 
 describe('explicit trimmed money formats', () => {
   it.each([

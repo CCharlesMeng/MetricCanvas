@@ -533,10 +533,10 @@
         "packages/page/src/field-selection.ts",
         "packages/page/src/semantic-format.ts",
         "packages/page/src/field-resolution.ts",
-        "packages/engine/widgets/src/shared/numeric-presentation.ts",
-        "packages/engine/widgets/src/shared/value-format.ts",
-        "packages/engine/widgets/src/shared/chart-axis-presentation.ts",
-        "packages/engine/widgets/src/shared/numeric-scale.ts",
+        "packages/engine/widgets/src/shared/formatting/numeric-presentation.ts",
+        "packages/engine/widgets/src/shared/formatting/value-format.ts",
+        "packages/engine/widgets/src/shared/charts/chart-axis-presentation.ts",
+        "packages/engine/widgets/src/shared/formatting/numeric-scale.ts",
         "packages/engine/runtime-ui/src/table/export/workbook-number-format.ts",
         "packages/engine/runtime-ui/src/table/export/workbook-cell.ts",
         "packages/engine/runtime-ui/src/table/export/workbook.ts"
@@ -618,7 +618,7 @@
         "packages/page/src/validate.ts",
         "packages/page/src/schema/data-source.ts",
         "tools/scripts/page-conformance-vectors.ts",
-        "packages/engine/widgets/src/shared/semantic-html.ts"
+        "packages/engine/widgets/src/shared/semantic-html/semantic-html.ts"
       ],
       "rules": [
         "ranking-detail-semantic-description"
@@ -820,8 +820,8 @@
         "packages/embed/tests/browser/embed.spec.ts",
         "packages/page/src/query-output-measures.ts",
         "packages/page/src/bar-average.ts",
-        "packages/engine/widgets/src/shared/chart-axis-presentation.ts",
-        "packages/engine/widgets/src/shared/numeric-scale.ts"
+        "packages/engine/widgets/src/shared/charts/chart-axis-presentation.ts",
+        "packages/engine/widgets/src/shared/formatting/numeric-scale.ts"
       ],
       "rules": [
         "bar-forecast-boundary",
@@ -854,8 +854,8 @@
       "sources": [
         "packages/page/src/schema/components/charts.ts",
         "packages/embed/tests/browser/embed.spec.ts",
-        "packages/engine/widgets/src/shared/chart-axis-presentation.ts",
-        "packages/engine/widgets/src/shared/numeric-scale.ts"
+        "packages/engine/widgets/src/shared/charts/chart-axis-presentation.ts",
+        "packages/engine/widgets/src/shared/formatting/numeric-scale.ts"
       ],
       "rules": [
         "schema-structure",
@@ -971,8 +971,8 @@
         "packages/engine/runtime/src/table/reconcile-view.ts",
         "packages/engine/runtime/src/table/session.ts",
         "packages/page/src/table/candidate-search.ts",
-        "packages/engine/widgets/src/shared/absolute-display-limit.ts",
-        "packages/engine/widgets/src/components/table/rows.ts",
+        "packages/engine/widgets/src/shared/formatting/absolute-display-limit.ts",
+        "packages/engine/widgets/src/components/table/model/rows.ts",
         "packages/engine/runtime-ui/src/table/export/workbook-cell.ts"
       ],
       "rules": [

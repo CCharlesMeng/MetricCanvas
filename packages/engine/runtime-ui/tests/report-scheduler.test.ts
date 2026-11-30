@@ -1,5 +1,5 @@
 import {afterEach,expect,it,vi} from 'vitest';
-import {reportScheduler} from '../src/report-scheduler';
+import {reportScheduler} from '../src/report-export/report-scheduler';
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();vi.useRealTimers();});
 
 it('periodically allows ordinary tasks to run instead of chaining only boosted continuations',async()=>{

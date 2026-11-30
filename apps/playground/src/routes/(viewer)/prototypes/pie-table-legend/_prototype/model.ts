@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'svelte';
-import type EChart from '../../../../../../../../packages/engine/widgets/src/shared/EChart.svelte';
+import type EChart from '../../../../../../../../packages/engine/widgets/src/shared/charts/EChart.svelte';
 
 type EChartsOption = NonNullable<ComponentProps<typeof EChart>['option']>;
 

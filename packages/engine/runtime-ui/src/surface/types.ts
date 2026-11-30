@@ -26,7 +26,7 @@ import type { RuntimeSurfaceProps } from '../composition-types';
 import type { ExportTaskState } from '../export-controller';
 import type { PendingPeriodChoice } from '../filters/pending-period-mode';
 import type { regionMapSelection } from '../region-map';
-import type { ReportExportContext } from '../report-export-context';
+import type { ReportExportContext } from '../report-export/report-export-context';
 import {
   configurationError,
   isDataGateway,

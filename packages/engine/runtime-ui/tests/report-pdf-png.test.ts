@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { jsPDF } from 'jspdf';
-import { opaquePngStream, reuseNativePng, prepareNativePng } from '../src/report-pdf-png';
+import { opaquePngStream, reuseNativePng, prepareNativePng } from '../src/report-export/report-pdf-png';
 
 // The fast path consumes native canvas output. Here chunk payloads isolate its RGB/alpha guard.
 function png(colorType = 2, raw = Buffer.from([0,255,0,0,0,255,0]), width=2, height=1, level=6) {

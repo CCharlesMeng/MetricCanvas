@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dualOrSingleAxis } from '../src/shared/chart-option';
+import { dualOrSingleAxis } from '../src/shared/charts/chart-option';
 import { lineOption } from '../src/components/line-chart/options';
 import { barOption } from '../src/components/bar-chart/options';
 import type { MainDataSlots } from '../src/shared/component-data';

@@ -6,7 +6,7 @@ import {
 } from '@metriccanvas/data-execution/runtime';
 import type { LineChartProps } from '@metriccanvas/page/internal';
 import type { EChartsOption } from 'echarts';
-import { chartAxisField } from '../../shared/chart-axis-presentation';
+import { chartAxisField } from '../../shared/charts/chart-axis-presentation';
 import {
   CHART_PALETTE,
   categoryWindow,
@@ -14,21 +14,21 @@ import {
   formatChartNumber,
   formatterValue,
   GRID,
-} from '../../shared/chart-option';
-import { type ColorList, serialColor } from '../../shared/chart-palette';
+} from '../../shared/charts/chart-option';
+import { type ColorList, serialColor } from '../../shared/charts/chart-palette';
 import {
   categoryLabelOption,
   pointValueLabel,
   valueLabelLayout,
-} from '../../shared/chart-presentation';
-import { chartSeriesColor } from '../../shared/chart-series-presentation';
-import { chartTooltip, seriesTooltipValue } from '../../shared/chart-tooltip';
+} from '../../shared/charts/chart-presentation';
+import { chartSeriesColor } from '../../shared/charts/chart-series-presentation';
+import { chartTooltip, seriesTooltipValue } from '../../shared/charts/chart-tooltip';
 import type { MainDataSlots } from '../../shared/component-data';
 import { fieldLabel, resolveField } from '../../shared/component-data';
 import { resolveComponentValue } from '../../shared/component-value';
-import { chartLegendVisible, seriesDisplayName } from '../../shared/display-unit';
-import { currentWidgetLocale } from '../../shared/locale-context';
-import { finiteNumber, formatValue } from '../../shared/value-format';
+import { chartLegendVisible, seriesDisplayName } from '../../shared/formatting/display-unit';
+import { currentWidgetLocale } from '../../shared/contexts/locale-context';
+import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
 
 /**
  * 已解析命名数据槽 + 折线图 props → ECharts option 的纯翻译。

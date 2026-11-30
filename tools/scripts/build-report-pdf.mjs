@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const ui = join(root, 'packages/engine/runtime-ui/src');
+const ui = join(root, 'packages/engine/runtime-ui/src/report-export');
 const require = createRequire(join(root,'packages/engine/package.json'));
 const check = process.argv.includes('--check');
 async function output(name, value) {

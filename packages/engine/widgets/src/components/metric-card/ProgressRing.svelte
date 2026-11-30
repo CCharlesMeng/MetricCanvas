@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { ValueFormat } from '@metriccanvas/page/internal';
-  import { formatValue, hasDisplayValue } from '../../shared/value-format';
-  import EChart from '../../shared/EChart.svelte';
+  import { formatValue, hasDisplayValue } from '../../shared/formatting/value-format';
+  import EChart from '../../shared/charts/EChart.svelte';
   import Skeleton from '../../shared/Skeleton.svelte';
   import { progressRingOption } from './ring-options';
 

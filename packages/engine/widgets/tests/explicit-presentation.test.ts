@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { MainDataSlots, MetricDataSlots } from '../src/shared/component-data';
-import { valueColor, changeValueColor, tableValueColor } from '../src/shared/value-color';
+import { valueColor, changeValueColor, tableValueColor } from '../src/shared/formatting/value-color';
 import { barOption } from '../src/components/bar-chart/options';
 import { lineOption } from '../src/components/line-chart/options';
-import { cartesianFrame } from '../src/shared/chart-presentation';
+import { cartesianFrame } from '../src/shared/charts/chart-presentation';
 import { init } from 'echarts';
 
 describe('numeric color rules', () => {

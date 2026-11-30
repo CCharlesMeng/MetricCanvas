@@ -2,11 +2,11 @@
 <script lang="ts">
   import type { LineChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
-  import EChart from '../../shared/EChart.svelte';
-  import { type ChartDiagnostic } from '../../shared/chart-option-extension';
-  import { cartesianChartSource } from '../../shared/chart-series-presentation';
-  import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/chart-palette';
-  import { useRuntimeLocale } from '../../shared/locale-context';
+  import EChart from '../../shared/charts/EChart.svelte';
+  import { type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
+  import { cartesianChartSource } from '../../shared/charts/chart-series-presentation';
+  import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
+  import { useRuntimeLocale } from '../../shared/contexts/locale-context';
   import { lineOption } from './options';
 
   /** 折线图(纯渲染,ECharts):数据快照进、事件出 */

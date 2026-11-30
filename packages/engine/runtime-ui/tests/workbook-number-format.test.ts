@@ -4,7 +4,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import type { TableComponent, ValueFormatPreset } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
-import { formatValue } from '../../widgets/src/shared/value-format';
+import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 
 it('exports all basic precisions as editable numeric cells and shares integer/zero rules across rows', async () => {
   const formats: ValueFormatPreset[] = ['number-0', 'number-1', 'number-2', 'number-3', 'number-4', 'number-5', 'number-3-signed', 'number-grouped', 'number-grouped-signed', 'number-signed'];

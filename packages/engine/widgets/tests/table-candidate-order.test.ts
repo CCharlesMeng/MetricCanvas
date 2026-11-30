@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 import { render } from 'svelte/server';
 import type { Component, ComponentProps } from 'svelte';
 import type TableComponent from '../src/components/table/Table.svelte';
-import { placeholderOptionsLast } from '../src/components/table/candidate-order';
+import { placeholderOptionsLast } from '../src/components/table/model/view-state';
 
 let Table: Component<ComponentProps<typeof TableComponent>>;
 beforeAll(async () => {

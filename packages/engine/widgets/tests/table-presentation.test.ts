@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Row } from '@metriccanvas/page/internal';
-import { mergeSpans, tableRowTier } from '../src/components/table/presentation';
-import type { AlignedTableRow } from '../src/components/table/rows';
+import { mergeSpans, tableRowTier } from '../src/components/table/model/presentation';
+import type { AlignedTableRow } from '../src/components/table/model/rows';
 
 const rows = (values: Row[]): AlignedTableRow[] =>
   values.map((main) => ({ main, bySlot: { main } }));

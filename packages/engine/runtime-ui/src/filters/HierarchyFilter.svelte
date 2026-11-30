@@ -6,7 +6,7 @@
    */
   import type { DimensionSelectionExtension, FilterHierarchyLevel } from '@metriccanvas/page/internal';
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
-  import { hierarchyControlValues } from '../map-hierarchy';
+  import { hierarchyControlValues } from '../region-map/map-hierarchy';
   import DimensionFilter from './DimensionFilter.svelte';
   import HierarchyTreeFilter from './HierarchyTreeFilter.svelte';
   import { hierarchyTreeSnapshot, usesHierarchyTree } from './hierarchy-tree';

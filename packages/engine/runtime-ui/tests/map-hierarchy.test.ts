@@ -6,7 +6,7 @@ import {
   hierarchyControlValues,
   resolveMapBasemap,
   resolveMapClick
-} from '../src/map-hierarchy';
+} from '../src/region-map/map-hierarchy';
 
 const region: FilterDeclaration & {
   type: 'dimension';

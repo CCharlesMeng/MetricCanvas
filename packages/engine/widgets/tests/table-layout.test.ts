@@ -19,7 +19,7 @@ import {
   computeValidExpansionKeys,
   formatColumnWidthStyle,
   formatStickyCellStyle
-} from '../src/components/table/table-layout';
+} from '../src/components/table/layout/table-layout';
 
 const require = createRequire(import.meta.url);
 const srcDir = fileURLToPath(new URL('../src/', import.meta.url));

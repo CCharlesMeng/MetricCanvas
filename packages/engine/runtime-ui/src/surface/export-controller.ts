@@ -33,10 +33,10 @@ import {
   type ReportExportButton,
   type ReportExportContext,
   reportExportFilename,
-} from '../report-export-context';
-import { downloadReportPdf } from '../report-pdf-client';
-import { generateReportPng } from '../report-png-client';
-import type { withReportView } from '../report-view';
+} from '../report-export/report-export-context';
+import { downloadReportPdf } from '../report-export/report-pdf-client';
+import { generateReportPng } from '../report-export/report-png-client';
+import type { withReportView } from '../report-export/report-view';
 import type { createTableController } from '../table/controller';
 import type { TableExportHandler } from '../table/export/host';
 import { exportVisibleTable } from '../table/export/task';
