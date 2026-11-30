@@ -216,7 +216,8 @@ const introducedAt: Record<string, number> = {
   "dashboard-toolbar-compact-read-only": 0,
   "composite-card-metric-grid": 0,
   "conditional-table-columns": 62,
-  "conditional-presentation": 35
+  "conditional-presentation": 35,
+  "page-i18n": 143
 };
 describe('5.x 的兼容读取与 6.x 版本边界', () => {
   it('当前主版本全部原有能力从 0 起算', () => {

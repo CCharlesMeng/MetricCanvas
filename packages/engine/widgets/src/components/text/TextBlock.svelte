@@ -12,6 +12,7 @@
   import riskWarningIconUrl from '../../assets/risk-warning.svg?inline';
   import sectionTitleLeftUrl from '../../assets/section-title-left.svg?inline';
   import sectionTitleRightUrl from '../../assets/section-title-right.svg?inline';
+  import { useUiMessages } from '../../shared/locale-context';
 
   /**
    * 文本组件(纯渲染):标题/说明静态文案 + 带参跳转链接。
@@ -25,6 +26,8 @@
   }
 
   let { props, links = [], loading = false }: Props = $props();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
 </script>
 
 <div
@@ -44,7 +47,7 @@
     <div class="inline-prefix">
       <img class="inline-icon" src={aiSummaryIconUrl} alt="" aria-hidden="true" />
       <div class="inline-content">
-        <strong class="inline-label">{props.title ?? 'AI 总结'}：</strong>
+        <strong class="inline-label">{props.title ?? ui.aiSummaryTitle}{ui.colon}</strong>
         {#if loading}<div class="body"><TextSkeleton /></div>
         {:else if props.body && props.bodyFormat === 'semanticHtml'}
           <div class="body semantic-body">

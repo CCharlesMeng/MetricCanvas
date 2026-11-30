@@ -33,6 +33,7 @@ import type {
   textComponentZ,
 } from './schema/component';
 import type { Condition } from './schema/condition';
+import type { PageI18n } from './schema/i18n';
 import type { IocHeaderDeclaration } from './schema/ioc-header';
 import type { MapGeography } from './schema/map-geography';
 import type {
@@ -261,6 +262,7 @@ export interface Page {
   sectionGroupParam?: string;
   sectionAnchors?: Array<{ sectionId: string; label: string }>;
   sections: PageSection[];
+  i18n?: PageI18n;
 }
 
 export type ComponentDataMode = DataSourceMode | 'none';

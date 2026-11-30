@@ -27,6 +27,7 @@ import type { MainDataSlots } from '../../shared/component-data';
 import { fieldLabel, resolveField } from '../../shared/component-data';
 import { resolveComponentValue } from '../../shared/component-value';
 import { chartLegendVisible, seriesDisplayName } from '../../shared/display-unit';
+import { currentWidgetLocale } from '../../shared/locale-context';
 import { finiteNumber, formatValue } from '../../shared/value-format';
 
 /**
@@ -74,6 +75,7 @@ export function lineOption(
     ),
     series: entries.map((entry, i) => {
       const { series, field } = entry;
+      const activeLocale = currentWidgetLocale();
       return {
         name: seriesDisplayName(series.label ?? field.label, series.unit),
         type: 'line' as const,
@@ -108,12 +110,13 @@ export function lineOption(
                     field.missingText,
                     field.unit,
                     series.unit,
+                    activeLocale,
                   ),
               },
             }
           : {}),
         tooltip: {
-          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value),
+          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale),
         },
         data: rows.map((row) =>
           props.showValueLabels

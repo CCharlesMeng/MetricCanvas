@@ -1,14 +1,16 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { DEFAULT_NULL_TEXT } from '../../../widgets/src/internal';
+  import { DEFAULT_NULL_TEXT, useUiMessages } from '../../../widgets/src/internal';
   import { untrack } from 'svelte';
   import type { PendingPeriodChoice } from './pending-period-mode';
   import { DatePicker } from '@metriccanvas/ui';
   import { calendarEndpoint,timeAvailabilityIssue,resolvePeriodSelection, periodRangeLabel, type PeriodMode, type PeriodRange, type AppliedPeriodSelection } from '@metriccanvas/page/internal';
   let {label,precision='date',value,readOnly=false,rollingMonth,rollingPending=false,finalizationMonth,monthPending=false,initialMode,pendingMode,periodModes,min,max,blockedRanges=[],onchange,onpendingmode}:{label?:string;precision?:'month'|'date';value:PeriodRange|null;readOnly?:boolean;rollingMonth?:string;rollingPending?:boolean;finalizationMonth?:string;monthPending?:boolean;initialMode?:PeriodMode;pendingMode?:PeriodMode;periodModes?:PeriodMode[];min?:string;max?:string;blockedRanges?:readonly {from:string;to:string}[];onchange:(value:PeriodRange)=>void;onpendingmode?:(choice:PendingPeriodChoice)=>void}=$props();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   let error=$state('');
   function commit(range:PeriodRange){error=timeAvailabilityIssue({id:'period',type:'timeRange',min,max,blockedRanges:[...blockedRanges]},{type:'timeRange',...range})??'';if(!error)onchange(range);}
-  const allModes=[{id:'year',label:'年'},{id:'quarter',label:'季'},{id:'month',label:'月'},{id:'last12Months',label:'近一年'}] as const;
+  const allModes=$derived([{id:'year',label:ui.periodYear},{id:'quarter',label:ui.periodQuarter},{id:'month',label:ui.periodMonth},{id:'last12Months',label:ui.periodLast12Months}] as const);
   const modes=$derived(periodModes ? periodModes.map(id=>allModes.find(item=>item.id===id)!) : allModes);
   const mode=$derived(pendingMode ?? value?.selection?.mode ?? initialMode ?? periodModes?.[0] ?? 'month');
   type CalendarMode = Exclude<PeriodMode, 'last12Months'>;
@@ -72,7 +74,7 @@
 <div class="period-filter" data-period-filter>
   {#if label}<span class="label">{label}</span>{/if}
   {#if readOnly}
-    <span data-filter-display>{text}{mode!=='last12Months' && range?`（${range.from} 至 ${range.to}）`:''}</span>
+    <span data-filter-display>{text}{mode!=='last12Months' && range?` (${range.from}${ui.rangeTo}${range.to})`:''}</span>
   {:else}
     {#if modes.length>1}
     <div class="segments" role="group" aria-label={label??'时间粒度'}>

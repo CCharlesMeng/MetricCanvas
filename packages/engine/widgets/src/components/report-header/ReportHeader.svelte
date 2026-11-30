@@ -8,6 +8,7 @@
   import ReportSummary from '../../shared/ReportSummary.svelte';
   import headerFlowBackgroundUrl from '../../assets/header-flow-background.svg?inline';
   import reportAssistantIconUrl from '../../assets/report-assistant-icon.svg?inline';
+  import { useUiMessages } from '../../shared/locale-context';
 
   /** 可见页头组合组件：只展示 props，不读取页面 meta、数据或全局状态。 */
   interface Props {
@@ -16,6 +17,8 @@
   }
 
   let { props, onback }: Props = $props();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
 </script>
 
 <header
@@ -92,7 +95,7 @@
         </div>
         {#if props.asOf}
           <div class="as-of inline">
-            {props.asOf.label}：{props.asOf.value}
+            {props.asOf.label}{ui.colon}{props.asOf.value}
           </div>
         {/if}
       </div>

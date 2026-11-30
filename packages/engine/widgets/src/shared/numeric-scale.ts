@@ -1,16 +1,51 @@
-import type { ValueFormat } from '@metriccanvas/page/internal';
+import { isEnglishLocale, type ValueFormat } from '@metriccanvas/page/internal';
 import { adaptiveMoneyScale } from './adaptive-money-format';
+import { currentWidgetLocale } from './locale-context';
 
-export interface NumericScale { divisor: number; unit: string; digits: number; grouped: boolean; space?: boolean }
-const scale = (divisor: number, unit: string, digits: number): NumericScale => ({ divisor, unit, digits, grouped: true });
-const fixed: Readonly<Record<string, NumericScale>> = {
-  'compact-wan-0': scale(1e4, '万', 0), 'compact-wan-1': scale(1e4, '万', 1),
-  'compact-million-0': scale(1e6, '百万', 0), 'compact-million-1': scale(1e6, '百万', 1),
-  'compact-million-2': scale(1e6, '百万', 2), 'compact-yi-1': scale(1e8, '亿', 1),
-  'billing-hours': scale(3600, '小时', 2)
+export interface NumericScale {
+  divisor: number;
+  unit: string;
+  digits: number;
+  grouped: boolean;
+  space?: boolean;
+  prefix?: string;
+}
+
+const scale = (divisor: number, unit: string, digits: number, prefix?: string): NumericScale => ({
+  divisor,
+  unit,
+  digits,
+  grouped: true,
+  ...(prefix ? { prefix } : {}),
+});
+
+const fixedZh: Readonly<Record<string, NumericScale>> = {
+  'compact-wan-0': scale(1e4, '万', 0),
+  'compact-wan-1': scale(1e4, '万', 1),
+  'compact-million-0': scale(1e6, '百万', 0),
+  'compact-million-1': scale(1e6, '百万', 1),
+  'compact-million-2': scale(1e6, '百万', 2),
+  'compact-yi-1': scale(1e8, '亿', 1),
+  'billing-hours': scale(3600, '小时', 2),
 };
 
-function cnyScale(magnitude: number, mobile: boolean): NumericScale {
+const fixedEn: Readonly<Record<string, NumericScale>> = {
+  'compact-million-0': scale(1e6, 'M', 0),
+  'compact-million-1': scale(1e6, 'M', 1),
+  'compact-million-2': scale(1e6, 'M', 2),
+  'billing-hours': scale(3600, 'h', 2),
+};
+
+/** 英文非金额与通用缩放档位（ADR-0133：1K / 10K / 1M / 100M / 1B）。 */
+function enCompactScale(magnitude: number, suffix = '', prefix?: string): NumericScale {
+  if (magnitude < 1e3) return scale(1, suffix, 0, prefix);
+  if (magnitude < 1e6) return scale(1e3, `K${suffix}`, magnitude < 1e5 ? 1 : 0, prefix);
+  if (magnitude < 1e9) return scale(1e6, `M${suffix}`, magnitude < 1e8 ? 1 : 0, prefix);
+  return scale(1e9, `B${suffix}`, 1, prefix);
+}
+
+function cnyScale(magnitude: number, mobile: boolean, english: boolean): NumericScale {
+  if (english) return enCompactScale(magnitude, '', '¥');
   if (magnitude < 1e4) return scale(1, '元', 0);
   if (magnitude < 1e5) return scale(1e4, '万', mobile ? 1 : 2);
   if (magnitude < 1e8) return scale(1e4, '万', 0);
@@ -18,25 +53,43 @@ function cnyScale(magnitude: number, mobile: boolean): NumericScale {
   return scale(1e8, '亿', 1);
 }
 
-function usdScale(magnitude: number): NumericScale {
+function usdScale(magnitude: number, english: boolean): NumericScale {
+  if (english) return enCompactScale(magnitude, '', '$');
   if (magnitude < 1e4) return scale(1, '美元', 0);
   if (magnitude < 1e6) return scale(1e3, 'K', 1);
   if (magnitude < 1e8) return scale(1e3, 'K', 0);
   return scale(1e6, 'M', 0);
 }
 
-function countScale(magnitude: number, unit: string): NumericScale {
+function countScale(magnitude: number, unit: string, english: boolean): NumericScale {
+  if (english) return enCompactScale(magnitude);
   return magnitude < 1e4 ? scale(1, unit, 0) : scale(1e4, `万${unit}`, magnitude < 1e5 ? 1 : 0);
 }
 
-function resourceScale(magnitude: number, unit: string): NumericScale {
+const EN_RESOURCE_SUFFIX: Readonly<Record<string, string>> = {
+  核: ' cores',
+  卡: ' cards',
+  台: '',
+};
+
+function resourceScale(magnitude: number, unit: string, english: boolean): NumericScale {
+  if (english) {
+    const suffix = EN_RESOURCE_SUFFIX[unit.trim()] ?? (unit ? ` ${unit}` : '');
+    return enCompactScale(magnitude, suffix);
+  }
   if (magnitude < 1e4) return scale(1, unit, 0);
   return magnitude < 1e8 ? scale(1e4, `万${unit}`, 2) : scale(1e8, `亿${unit}`, 2);
 }
 
-function minuteScale(magnitude: number): NumericScale {
+function minuteScale(magnitude: number, english: boolean): NumericScale {
+  if (english) return enCompactScale(magnitude, ' min');
   if (magnitude < 1000) return scale(1, '分钟', 0);
   return magnitude < 10000 ? scale(1000, '千分钟', 2) : scale(10000, '万分钟', 2);
+}
+
+function messageScale(magnitude: number, english: boolean): NumericScale {
+  if (english) return enCompactScale(magnitude);
+  return magnitude < 10000 ? scale(1, '条', 0) : scale(10000, '万条', 2);
 }
 
 function byteScale(magnitude: number, unit: string): NumericScale {
@@ -51,21 +104,39 @@ function byteScale(magnitude: number, unit: string): NumericScale {
   return { ...scale(1024 ** (output - input), `${suffix}${match[3] ? '/s' : ''}`, output === 0 ? 0 : 2), space: true };
 }
 
-const adaptive: Readonly<Record<string, (magnitude: number, unit: string, mobile: boolean) => NumericScale>> = {
-  'cny-adaptive': (magnitude, _unit, mobile) => cnyScale(magnitude, mobile),
-  'usd-adaptive': magnitude => usdScale(magnitude),
-  'count-adaptive': countScale, 'resource-adaptive': resourceScale,
+type AdaptiveSelector = (magnitude: number, unit: string, mobile: boolean, english: boolean) => NumericScale;
+
+const adaptive: Readonly<Record<string, AdaptiveSelector>> = {
+  'cny-adaptive': (magnitude, _unit, mobile, english) => cnyScale(magnitude, mobile, english),
+  'usd-adaptive': (magnitude, _unit, _mobile, english) => usdScale(magnitude, english),
+  'count-adaptive': (magnitude, unit, _mobile, english) => countScale(magnitude, unit, english),
+  'resource-adaptive': (magnitude, unit, _mobile, english) => resourceScale(magnitude, unit, english),
   'bytes-adaptive': (magnitude, unit) => byteScale(magnitude, unit || 'Bytes'),
-  'minutes-adaptive': minuteScale,
-  'messages-adaptive': magnitude => magnitude < 10000 ? scale(1, '条', 0) : scale(10000, '万条', 2)
+  'minutes-adaptive': (magnitude, _unit, _mobile, english) => minuteScale(magnitude, english),
+  'messages-adaptive': (magnitude, _unit, _mobile, english) => messageScale(magnitude, english),
 };
 
+const EN_ADAPTIVE_FIXED = new Set(['compact-wan-0', 'compact-wan-1', 'compact-yi-1']);
+
 /** Select a scale independently from rendering text, so an axis can freeze it for every tick. */
-export function numericScale(format: ValueFormat | undefined, magnitude: number, unit = '', mobile = false): NumericScale | undefined {
+export function numericScale(
+  format: ValueFormat | undefined,
+  magnitude: number,
+  unit = '',
+  mobile = false,
+  locale?: string,
+): NumericScale | undefined {
   if (typeof format !== 'string') return undefined;
-  if (fixed[format]) return fixed[format];
-  if (format === 'cny-adaptive-trimmed' || format === 'cny-adaptive-trimmed-no-yuan' || format === 'usd-adaptive-km') {
-    return { ...adaptiveMoneyScale(format, magnitude), grouped: true };
+  const activeLocale = currentWidgetLocale(locale);
+  const english = isEnglishLocale(activeLocale);
+  if (english) {
+    if (EN_ADAPTIVE_FIXED.has(format)) return enCompactScale(magnitude);
+    if (fixedEn[format]) return fixedEn[format];
+  } else if (fixedZh[format]) {
+    return fixedZh[format];
   }
-  return adaptive[format]?.(magnitude, unit, mobile);
+  if (format === 'cny-adaptive-trimmed' || format === 'cny-adaptive-trimmed-no-yuan' || format === 'usd-adaptive-km') {
+    return { ...adaptiveMoneyScale(format, magnitude, activeLocale), grouped: true };
+  }
+  return adaptive[format]?.(magnitude, unit, mobile, english);
 }

@@ -4,6 +4,7 @@ import type { EChartsOption, DefaultLabelFormatterCallbackParams, PieSeriesOptio
 import type { MainDataSlots } from '../../shared/component-data';
 import { resolveField } from '../../shared/component-data';
 import { formatChartNumber } from '../../shared/chart-option';
+import { currentWidgetLocale } from '../../shared/locale-context';
 import { finiteNumber, formatValue } from '../../shared/value-format';
 import { pieRows, pieCategoryDomain, pieValueTotal, piePercentage } from './presentation';
 export { pieRows } from './presentation';
@@ -79,6 +80,7 @@ export function pieOption(
   palette?: ColorList,
   tableGeometry?: PieGeometry
 ): EChartsOption {
+  const activeLocale = currentWidgetLocale();
   const rows = pieRows(data, props);
   const category = resolveField(props.categoryField, data);
   const value = resolveComponentValue(props, data, props.emptyBehavior);
@@ -94,7 +96,7 @@ export function pieOption(
       ...(value.format
         ? {
             valueFormatter: (raw: unknown) =>
-              formatChartNumber(formatterValue(raw), value.format, value.missingText, value.unit)
+              formatChartNumber(formatterValue(raw), value.format, value.missingText, value.unit, undefined, activeLocale)
           }
         : {})
     },

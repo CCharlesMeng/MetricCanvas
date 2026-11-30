@@ -32,6 +32,7 @@ import type { MainDataSlots } from '../../shared/component-data';
 import { resolveField } from '../../shared/component-data';
 import { resolveComponentValue } from '../../shared/component-value';
 import { chartLegendVisible, seriesDisplayName } from '../../shared/display-unit';
+import { currentWidgetLocale } from '../../shared/locale-context';
 import { finiteNumber, formatValue } from '../../shared/value-format';
 import { resolveBarSeriesValue } from './series-value';
 
@@ -144,8 +145,9 @@ export function barOption(
             }
           : {}),
       };
+      const activeLocale = currentWidgetLocale();
       const values = rows.map((row) => finiteNumber(field.read(row)));
-      const segmentLabelFormatter = valueLabelFormatter(field.format, field.unit, series.unit);
+      const segmentLabelFormatter = valueLabelFormatter(field.format, field.unit, series.unit, activeLocale);
       const displayedValues = props.showValueLabels
         ? values.map((value) =>
             value === undefined
@@ -212,7 +214,7 @@ export function barOption(
             }
           : {}),
         tooltip: {
-          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value),
+          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale),
         },
         data: displayedValues,
       };
@@ -363,11 +365,12 @@ function horizontalValueLabels<T extends { axisLabel?: object }>(axis: T) {
   };
 }
 
-function valueLabelFormatter(format?: ValueFormat, unit?: string, displayUnit?: string) {
+function valueLabelFormatter(format?: ValueFormat, unit?: string, displayUnit?: string, locale?: string) {
+  const activeLocale = currentWidgetLocale(locale);
   return (params: unknown): string => {
     const value = finiteNumber(formatterValue((params as { value?: unknown })?.value));
     if (value === undefined) return '';
-    return formatChartNumber(value, format, undefined, unit, displayUnit);
+    return formatChartNumber(value, format, undefined, unit, displayUnit, activeLocale);
   };
 }
 
@@ -410,6 +413,7 @@ function mixedOption(
   props: BarChartProps,
   palette?: ColorList,
 ): EChartsOption {
+  const activeLocale = currentWidgetLocale();
   const rows = data.main.snapshot.rows;
   const category = resolveField(props.categoryField, data);
   const entries = props.series.map((series) => ({
@@ -458,7 +462,7 @@ function mixedOption(
               ...(series.kind === 'line' ? { showAllSymbol: true } : {}),
             }
           : {}),
-        tooltip: { valueFormatter: (value: unknown) => seriesTooltipValue(entry, value) },
+        tooltip: { valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale) },
         data: rows.map((row) => {
           const value = finiteNumber(field.read(row));
           if (value === undefined) return null;

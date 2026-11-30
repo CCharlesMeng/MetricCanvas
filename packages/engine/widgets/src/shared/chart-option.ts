@@ -1,5 +1,6 @@
 import { appendDisplayUnit } from './display-unit';
 import type { FieldValue, ValueFormat } from '@metriccanvas/page/internal';
+import { currentWidgetLocale } from './locale-context';
 import { formatValue } from './value-format';
 import { numericAxisPresentation, type AxisField } from './chart-axis-presentation';
 
@@ -27,8 +28,22 @@ export const CHART_PALETTE = [
 ] as const;
 
 /** 柱、线与混合图的数值入口：显式格式优先，缺省最多两位小数。 */
-export function formatChartNumber(value: FieldValue | undefined, format?: ValueFormat, missingText?: string, unit?: string, displayUnit?: string): string {
-  return appendDisplayUnit(formatValue(value, format ?? 'number-2', missingText, { unit, displayUnit }), value, displayUnit, format);
+export function formatChartNumber(
+  value: FieldValue | undefined,
+  format?: ValueFormat,
+  missingText?: string,
+  unit?: string,
+  displayUnit?: string,
+  locale?: string,
+): string {
+  const activeLocale = currentWidgetLocale(locale);
+  return appendDisplayUnit(
+    formatValue(value, format ?? 'number-2', missingText, { unit, displayUnit, locale: activeLocale }),
+    value,
+    displayUnit,
+    format,
+    activeLocale,
+  );
 }
 
 type AxisFormat = ValueFormat | AxisField | undefined;

@@ -113,3 +113,38 @@ IOC Header 使用普通组件外壳 `id/type/layout/props`，限定在 `sections
 新声明采用 `iocHeader.props.components`，支持引用普通筛选的 `filterControl` 和拥有标准 Region 的 `regionFilter`；旧 `filterIds` 保留读取，两者互斥。Region 由子控件显式引入，查询范围和筛选状态不变。完整声明及边界见[页头子控件](components/iocHeader.md#页头子控件691)，合成场景 `/pages/ioc-header-controls`。
 
 6.135 起，组件页头可用 `props.filterRows` 将已认领的筛选排入带可选标题的独立行。见[页头筛选行](components/iocHeader.md#ioc-header-filter-rows)。
+
+<a id="page-i18n"></a>
+
+## 页面多语言（6.143）
+
+6.143 新增唯一顶层可选字段 `i18n`，与现有业务节点（`meta`、`filters`、`dataSources`、`sections`）解耦。未声明 `i18n` 的存量页面继续 100% 兼容读取，无需修改版本号。集成应用仅在运行时实例级传入 `locale`（支持 `update({ locale })` 热切换且保留筛选、分页与明细状态），不在业务代码中维护运行时翻译字典。
+
+```json
+{
+  "schemaVersion": "6.143",
+  "i18n": {
+    "defaultLocale": "zh-CN",
+    "locales": {
+      "en-US": {
+        "messages": {
+          "经营分析报告": "Operations Analysis Report",
+          "{0} 经营分析报告": "Operations Analysis Report ({0})"
+        },
+        "overrides": {
+          "/sections/overview/components/kpi-card/rows/0/label": "Active Rate"
+        }
+      }
+    }
+  }
+}
+```
+
+- `defaultLocale`：页面源文本所属 BCP-47 语种编码，省略默认 `zh-CN`。
+- `locales`：目标语种编码到译文集合的映射，至少声明一个目标语种；每个目标语种至少声明一条 `messages` 或 `overrides`，不可声明与 `defaultLocale` 相同的目标语种。
+- `messages`：按源文本精确映射的目标语种译文，同一页面内相同展示文案只译一次。含动态筛选或参数引用的 `{ parts }` 文本按 `{0}..{n-1}` 槽位模板映射，支持中英文语序反转；译文占位符集合必须与源模板严格一致。
+- `overrides`：仅用于极少数同名异义场景，键为稳定业务路径，优先于 `messages` 生效。
+- 受控语义 HTML（`semanticHtml`）译文必须通过同一安全白名单，且保留标签类型、受控类名与 `<data>` 数值字面量，禁止在翻译中伪造或篡改数据值。
+- 运行时渲染期优先级：`overrides` → `messages` → 引擎内置通用词表 → 源文本兜底。仅作用于展示文本与展示单位，绝不改写 `id`、`queryField`、`field`、维度筛选码值、路由目标或查询体。
+- DQE 查询行、权限组织树、后端候选值与指标定义内容由后端按 `locale` 返回，统一运行时通过数据网关端口透传 `locale`。
+- 完整内联可观察场景见 `/pages/page-i18n-demo`；存量业务改造对照见 `/pages/flow-analysis-report` 与 `/pages/rep-office-execution-efficiency`。英文数值缩放与单位换算规则见[英文数值单位换算与量词隐藏](field-bindings-and-formats.md#english-unit-localization)。

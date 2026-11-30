@@ -5,20 +5,23 @@
   import SemanticHtml from './SemanticHtml.svelte';
   import sectionTitleLeftUrl from '../assets/section-title-left.svg?inline';
   import sectionTitleRightUrl from '../assets/section-title-right.svg?inline';
+  import { useUiMessages } from './locale-context';
 
-  let { title = '报告摘要', body, format = 'text', actions, loading = false }: {
+  let { title, body, format = 'text', actions, loading = false }: {
     title?: string;
     body: string;
     format?: 'text' | 'semanticHtml';
     actions?: Snippet;
     loading?: boolean;
   } = $props();
+  const readUi = useUiMessages();
+  const effectiveTitle = $derived(title ?? readUi().reportSummaryTitle);
 </script>
 
 <section class="report-summary layered">
   <div class="report-summary-title">
     <img src={sectionTitleLeftUrl} alt="" data-decorative-icon="section-title-left" />
-    <span role="heading" aria-level="3">{title}</span>
+    <span role="heading" aria-level="3">{effectiveTitle}</span>
     <img src={sectionTitleRightUrl} alt="" data-decorative-icon="section-title-right" />
   </div>
   <div class="report-summary-frame">

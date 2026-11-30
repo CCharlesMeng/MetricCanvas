@@ -3,8 +3,8 @@
   import {REGION_MAP_CONTEXT,type RegionMapContext} from './region-map';
   import {compilePresentation} from '../../runtime/src/internal';
   import {PRESENTATION_CONTEXT} from './presentation-context';
-  import { chartOptionPaths } from '@metriccanvas/page/internal';
-  import { CHART_OPTION_PATHS, EXPORT_SCALE_CONTEXT, STATIC_EXPORT_CONTEXT } from '../../widgets/src/internal';
+  import { chartOptionPaths, engineUiMessages, normalizeLocale } from '@metriccanvas/page/internal';
+  import { CHART_OPTION_PATHS, EXPORT_SCALE_CONTEXT, RUNTIME_LOCALE_CONTEXT, STATIC_EXPORT_CONTEXT } from '../../widgets/src/internal';
   import {SOURCE_FILTER_CONTEXT,sourceFilterSelection,type SourceFilterReader} from './dashboard/source-filter-context';
   import FilterBar from './filters/FilterBar.svelte';
   import { compatibilityHeaderSection } from './ioc-header/render-plan';
@@ -34,8 +34,10 @@
     return {declaration,...sourceFilterSelection(state.filters,id),candidates:state.sourceCandidates?.get(id)??{status:'unavailable'},onchange:()=>{},onretry:()=>{}};
   });
   setContext(CHART_OPTION_PATHS, () => chartOptionPaths(state.page));
+  setContext(RUNTIME_LOCALE_CONTEXT, () => normalizeLocale(state.locale));
   setContext(STATIC_EXPORT_CONTEXT,true);
   setContext(EXPORT_SCALE_CONTEXT,untrack(() => scale));
+  const ui = $derived(engineUiMessages(state.locale));
   function table(component:Component):TableRenderBinding|undefined {
     return component.type==='table'?{view:state.tables[component.id]??{pageIndex:0,sort:[],headerFilters:{}},filterOptions:{},paginationConfig:{mode:'none'},onpage:()=>{},onpagesize:()=>{},onsort:()=>{},onheaderfilter:()=>{},oncellselect:()=>{}}:undefined;
   }
@@ -69,7 +71,7 @@
   {/snippet}
   {#if legacyHeader}<RuntimeSection section={legacyHeader} {componentContent}/>{/if}
   <div class="export-content" style:gap={gap}>
-  {#each state.page.filters??[] as filter}{#if filter.type==='timeRange' && filter.display==='period' && !header?.filterIds?.includes(filter.id)}{@const applied=state.filters.get(filter.id)}{#if applied?.type==='timeRange'}<p data-export-period>{filter.label??'统计期间'}：{applied.from} 至 {applied.to}</p>{/if}{/if}{/each}
+  {#each state.page.filters??[] as filter}{#if filter.type==='timeRange' && filter.display==='period' && !header?.filterIds?.includes(filter.id)}{@const applied=state.filters.get(filter.id)}{#if applied?.type==='timeRange'}<p data-export-period>{filter.label??(state.locale?.toLowerCase().startsWith('en')?'Period':'统计期间')}{state.locale?.toLowerCase().startsWith('en')?': ':'：'}{applied.from}{ui.rangeTo}{applied.to}</p>{/if}{/if}{/each}
   {#each presentation.sections as section (section.id)}
     <RuntimeSection {section} {componentContent}/>
   {/each}

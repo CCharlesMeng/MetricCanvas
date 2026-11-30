@@ -1,12 +1,18 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { debugWarn } from '@metriccanvas/data-execution/runtime';
+  import { isEnglishLocale } from '@metriccanvas/page/internal';
   import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
   import type { ResolvedIocHeader } from './model';
   import type { ResolvedHeaderFilterRow } from './filter-groups';
   import type { TextBlockLink } from '../../../widgets/src';
+  import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import { headerBackAction, type BrowserReturn } from './back';
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const en = $derived(isEnglishLocale(readLocale()));
+  const ui = $derived(readUi());
   let {model, titleLink, filterIds, overflowIds=[], filterRows, controls, returnContext, onback, readOnly=false, note, staticView=false}: {
     titleLink?:TextBlockLink;
     model:ResolvedIocHeader;filterIds:string[];overflowIds?:string[];controls:Snippet<[string,boolean]>;
@@ -71,16 +77,16 @@
     {#if hasIdentity}
       <div class="identity">
         <div class="heading">
-          {#if showBack}<button data-dashboard-back class="back" type="button" aria-label={model.legacyBack?'返回':returnContext?.label ?? '返回上一页'} onclick={backAction}>{flow?'<':'←'}</button>{/if}
+          {#if showBack}<button data-dashboard-back class="back" type="button" aria-label={model.legacyBack?ui.back:returnContext?.label ?? (en ? 'Back' : '返回上一页')} onclick={backAction}>{flow?'<':'←'}</button>{/if}
           {#if model.title}<h1 data-ioc-title>{#if titleLink && !staticView && !titleLink.disabled}<a href={titleLink.href} role={titleLink.href?undefined:'link'} aria-disabled={titleLink.href?undefined:true} tabindex={titleLink.href?undefined:0} onkeydown={activateTitleLink} onclick={titleLink.onclick}>{model.title}</a>{:else}<span aria-disabled={titleLink?.disabled || undefined}>{model.title}</span>{/if}</h1>{/if}
           {#each model.tags as tag (tag.id)}<span data-ioc-tag={tag.id} data-tone={tag.tone} class="tag">{tag.text}</span>{/each}
         </div>
-        {#if model.code}<div class="code" data-ioc-code><span>{model.code.label}：</span><span>{model.code.value}</span></div>{/if}
+        {#if model.code}<div class="code" data-ioc-code><span>{model.code.label}{en ? ': ' : '：'}</span><span>{model.code.value}</span></div>{/if}
         {#if model.description}
-          {#if !staticView && model.description.presentation==='tooltip'}<details class="description"><summary aria-label="查看页面说明">说明</summary><p>{model.description.text}</p></details>
+          {#if !staticView && model.description.presentation==='tooltip'}<details class="description"><summary aria-label={en ? 'View page description' : '查看页面说明'}>{en ? 'Info' : '说明'}</summary><p>{model.description.text}</p></details>
           {:else}<p class="description">{model.description.text}</p>{/if}
         {/if}
-        {#if model.facts.length}<dl>{#each model.facts as fact (fact.id)}<div data-ioc-fact={fact.id}><dt>{fact.label}：</dt><dd>{fact.value}</dd></div>{/each}</dl>{/if}
+        {#if model.facts.length}<dl>{#each model.facts as fact (fact.id)}<div data-ioc-fact={fact.id}><dt>{fact.label}{en ? ': ' : '：'}</dt><dd>{fact.value}</dd></div>{/each}</dl>{/if}
       </div>
     {/if}
     {#if displayedIds.length || overflowIds.length}
@@ -95,13 +101,13 @@
         </div>
         {#if !staticView && overflowIds.length}
           <details data-dashboard-filter-overflow class="filter-overflow">
-            <summary><span>更多筛选</span><span data-dashboard-filter-count class="filter-count">{overflowIds.length}</span><span class="overflow-arrow" aria-hidden="true">▾</span></summary>
+            <summary><span>{ui.moreFilters}</span><span data-dashboard-filter-count class="filter-count">{overflowIds.length}</span><span class="overflow-arrow" aria-hidden="true">▾</span></summary>
             <div data-dashboard-overflow-panel class="overflow-panel">
               {#each overflowIds as id (id)}<div data-ioc-filter={id} class="filter">{@render controls(id,readOnly)}</div>{/each}
             </div>
           </details>
         {/if}
-        {#if !staticView && model.collapse==='firstRow' && overflowing}<button class="toggle" type="button" aria-expanded={expanded} aria-controls={uid} onclick={toggle}>{expanded?'收起筛选':'展开筛选'}</button>{/if}
+        {#if !staticView && model.collapse==='firstRow' && overflowing}<button class="toggle" type="button" aria-expanded={expanded} aria-controls={uid} onclick={toggle}>{expanded?(en ? 'Collapse Filters' : '收起筛选'):(en ? 'Expand Filters' : '展开筛选')}</button>{/if}
       </div>
     {/if}
   </div>

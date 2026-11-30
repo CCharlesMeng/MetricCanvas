@@ -5,6 +5,7 @@ import {
   type DimensionFilterDeclaration,
   type FilterDeclaration,
   flattenPageComponents,
+  localizePageDocument,
   nativeSourceFilterIds,
   type PolicyNode,
   projectFieldSelections,
@@ -79,6 +80,8 @@ export interface SurfaceExportDeps {
   getRegionMap: () => RegionMapAdapter | undefined;
   getLiveViewports: () => ReadonlyMap<string, () => MapViewport | undefined>;
   getSummaryCapture: () => SummaryCapture;
+  getLocale?: () => string;
+  getLocalizedPage?: () => Page | null;
   sourceFilterCandidates: (
     declaration: DimensionFilterDeclaration,
   ) => ReturnType<typeof sourceFilterCandidates>;
@@ -220,10 +223,15 @@ export class SurfaceExportController {
       this.sourceBlocked(pageState.page, component.data.main) ||
       Boolean(expansionFilter && this.deps.getBlockedFilters().includes(expansionFilter));
     const runTableExport = this.deps.adapters?.exportVisibleTable ?? exportVisibleTable;
+    const frozenLocale = this.deps.getLocale?.();
+    const localizedPage = this.deps.getLocalizedPage?.() ?? localizePageDocument(pageState.page, frozenLocale);
+    const localizedComponent =
+      (flattenPageComponents(localizedPage).find((item) => item.id === projected.id) as TableComponent | undefined) ??
+      projected;
     await runTableExport({
       exportHandler: this.deps.getExportHandler(),
-      page: pageState.page,
-      component: projected,
+      page: localizedPage,
+      component: localizedComponent,
       stream,
       gateway: this.deps.getActiveGateway(),
       controller: this.taskController,
@@ -257,7 +265,9 @@ export class SurfaceExportController {
     if (declarationPage) {
       projectFieldSelections({ ...declarationPage, detailViews: undefined }, filterValues);
     }
-    const page = JSON.parse(JSON.stringify(pageState.page)) as Page;
+    const frozenLocale = this.deps.getLocale?.();
+    const sourcePage = this.deps.getLocalizedPage?.() ?? localizePageDocument(pageState.page, frozenLocale);
+    const page = JSON.parse(JSON.stringify(sourcePage)) as Page;
     const summaries = captureSummaryEntries(this.deps.getSummaryCapture());
     if (Object.keys(page.dataSources).some((id) => this.sourceBlocked(page, id))) {
       throw new ExportViewError('EXPORT_NOT_READY', '筛选待确认或候选未就绪，暂不能导出页面');
@@ -269,6 +279,7 @@ export class SurfaceExportController {
     const regionMap = this.deps.getRegionMap();
     const state = {
       page,
+      locale: frozenLocale,
       sourceCandidates,
       regionSelection: this.deps.currentRegionMapSelection(),
       geography: structuredClone(regionMap?.geography),

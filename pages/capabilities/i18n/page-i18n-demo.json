@@ -1,0 +1,394 @@
+{
+  "schemaVersion": "6.143",
+  "id": "page-i18n-demo",
+  "layout": "dashboard",
+  "meta": {
+    "title": "页面多语言与单位换算能力演示",
+    "description": "演示 Schema 6.143 顶层 i18n、引擎 L1 词典、非金额 K/M/B 换算、量词隐藏、天-d、百分点-p、图表轴单位与动态标题语序重排。"
+  },
+  "filters": [
+    {
+      "id": "period",
+      "type": "timeRange",
+      "label": "统计期间",
+      "precision": "month",
+      "default": { "from": "2026-09", "to": "2026-09" }
+    },
+    {
+      "id": "category",
+      "type": "dimension",
+      "label": "客户分类",
+      "dimension": "customerCategory",
+      "options": [
+        { "value": "卓越NA", "label": "卓越NA" },
+        { "value": "核心NA", "label": "核心NA" }
+      ]
+    }
+  ],
+  "dataSources": {
+    "kpis": {
+      "fields": {
+        "customers": { "type": "number", "role": "measure", "label": "覆盖客户数", "unit": "家", "defaultFormat": "count-adaptive" },
+        "duration": { "type": "number", "role": "measure", "label": "平均决策时长", "unit": "天", "defaultFormat": "number-1" },
+        "closureDiff": { "type": "number", "role": "measure", "label": "闭环率同比", "defaultFormat": "points-1-signed" },
+        "cnyAmount": { "type": "money", "role": "measure", "currency": "CNY", "label": "人民币合同额", "defaultFormat": "cny-adaptive-trimmed" },
+        "usdAmount": { "type": "money", "role": "measure", "currency": "USD", "label": "美元合同额", "defaultFormat": "usd-adaptive" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "customers": 25000,
+            "duration": 3.5,
+            "closureDiff": 1.2,
+            "cnyAmount": 1500000,
+            "usdAmount": 9500
+          }
+        ]
+      }
+    },
+    "details": {
+      "fields": {
+        "office": { "type": "string", "role": "dimension", "label": "代表处" },
+        "volume": { "type": "number", "role": "measure", "label": "交易量", "defaultFormat": "compact-yi-1" },
+        "customers": { "type": "number", "role": "measure", "label": "覆盖客户数", "unit": "家", "defaultFormat": "count-adaptive" },
+        "duration": { "type": "number", "role": "measure", "label": "平均决策时长", "unit": "天", "defaultFormat": "number-1" },
+        "closureDiff": { "type": "number", "role": "measure", "label": "闭环率变化", "defaultFormat": "points-1-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "office": "Beijing", "volume": 150000000, "customers": 25000, "duration": 3.5, "closureDiff": 1.2 },
+          { "office": "Shanghai", "volume": 1200000000, "customers": 12500, "duration": 2.8, "closureDiff": -0.6 }
+        ]
+      }
+    },
+    "scale-bands": {
+      "fields": {
+        "tier": { "type": "string", "role": "dimension", "label": "分档" },
+        "customerCount": { "type": "number", "role": "measure", "label": "客户数", "unit": "家", "defaultFormat": "count-adaptive" },
+        "requestVolume": { "type": "number", "role": "measure", "label": "调用量", "defaultFormat": "compact-yi-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "tier": "T1 (1K)", "customerCount": 1200, "requestVolume": 15000000 },
+          { "tier": "T2 (10K)", "customerCount": 25000, "requestVolume": 150000000 },
+          { "tier": "T3 (100K)", "customerCount": 180000, "requestVolume": 1200000000 },
+          { "tier": "T4 (1M)", "customerCount": 1500000, "requestVolume": 3500000000 }
+        ]
+      }
+    },
+    "efficiency-trend": {
+      "fields": {
+        "month": { "type": "string", "role": "dimension", "label": "月份" },
+        "avgDays": { "type": "number", "role": "measure", "label": "平均决策时长", "unit": "天", "defaultFormat": "number-1" },
+        "closureDelta": { "type": "number", "role": "measure", "label": "闭环率同比", "unit": "P", "defaultFormat": "points-1-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "month": "2026-06", "avgDays": 4.2, "closureDelta": -0.8 },
+          { "month": "2026-07", "avgDays": 3.8, "closureDelta": 0.5 },
+          { "month": "2026-08", "avgDays": 3.5, "closureDelta": 1.2 },
+          { "month": "2026-09", "avgDays": 2.9, "closureDelta": 2.4 }
+        ]
+      }
+    },
+    "currency-compare": {
+      "fields": {
+        "quarter": { "type": "string", "role": "dimension", "label": "季度" },
+        "cnyRev": { "type": "money", "role": "measure", "currency": "CNY", "label": "人民币收入", "defaultFormat": "cny-adaptive-trimmed" },
+        "usdRev": { "type": "money", "role": "measure", "currency": "USD", "label": "美元收入", "defaultFormat": "usd-adaptive" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "quarter": "Q1", "cnyRev": 85000, "usdRev": 9500 },
+          { "quarter": "Q2", "cnyRev": 1500000, "usdRev": 250000 },
+          { "quarter": "Q3", "cnyRev": 18500000, "usdRev": 1800000 },
+          { "quarter": "Q4", "cnyRev": 120000000, "usdRev": 15000000 }
+        ]
+      }
+    },
+    "resource-trend": {
+      "fields": {
+        "month": { "type": "string", "role": "dimension", "label": "月份" },
+        "cpuCores": { "type": "number", "role": "measure", "label": "算力核数", "unit": "核", "defaultFormat": "resource-adaptive" },
+        "packageMinutes": { "type": "number", "role": "measure", "label": "通话时长", "unit": "分钟", "defaultFormat": "minutes-adaptive" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "month": "2026-06", "cpuCores": 12000, "packageMinutes": 48000 },
+          { "month": "2026-07", "cpuCores": 38000, "packageMinutes": 31000 },
+          { "month": "2026-08", "cpuCores": 76000, "packageMinutes": 18500 },
+          { "month": "2026-09", "cpuCores": 120000, "packageMinutes": 9500 }
+        ]
+      }
+    },
+    "segment-share": {
+      "fields": {
+        "segment": { "type": "string", "role": "dimension", "label": "业务线" },
+        "orders": { "type": "number", "role": "measure", "label": "订单数", "unit": "个", "defaultFormat": "count-adaptive" },
+        "share": { "type": "number", "role": "measure", "label": "占比", "defaultFormat": "percent-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "segment": "Cloud Core", "orders": 25000, "share": 52.1 },
+          { "segment": "Data & AI", "orders": 15000, "share": 31.2 },
+          { "segment": "Security", "orders": 8000, "share": 16.7 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "header",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "页面多语言与单位换算能力演示" },
+            "filterIds": ["period", "category"],
+            "presentation": { "layout": "inline" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "overview",
+      "title": { "parts": [{ "filter": "period", "format": "period" }, " 国际化能力概览"] },
+      "components": [
+        {
+          "id": "kpi-core",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "kpis" },
+          "props": {
+            "title": "核心指标",
+            "rows": [
+              { "label": "覆盖客户数", "valueField": { "field": "customers", "format": "count-adaptive" }, "unit": "家" },
+              { "label": "平均决策时长", "valueField": { "field": "duration", "format": "number-1" }, "unit": "天" },
+              { "label": "闭环率同比", "valueField": { "field": "closureDiff", "format": "points-1-signed" } }
+            ]
+          }
+        },
+        {
+          "id": "kpi-money",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "kpis" },
+          "props": {
+            "title": "金额口径（不换汇）",
+            "rows": [
+              { "label": "人民币合同额", "valueField": { "field": "cnyAmount", "format": "cny-adaptive-trimmed" } },
+              { "label": "美元合同额", "valueField": { "field": "usdAmount", "format": "usd-adaptive" } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "charts-units",
+      "title": "图表单位换算验收（中英文实时对照）",
+      "components": [
+        {
+          "id": "chart-count-quantifier",
+          "type": "barChart",
+          "layout": { "span": 6 },
+          "data": { "main": "scale-bands" },
+          "props": {
+            "title": "非金额计数：万家 → K/M（英文隐藏量词）",
+            "categoryField": "tier",
+            "showValueLabels": true,
+            "series": [
+              { "field": { "field": "customerCount", "format": "count-adaptive" }, "label": "覆盖客户数", "unit": "家" }
+            ]
+          }
+        },
+        {
+          "id": "chart-billion-scale",
+          "type": "barChart",
+          "layout": { "span": 6 },
+          "data": { "main": "scale-bands" },
+          "props": {
+            "title": "超大非金额：亿 → M / B 国际分档",
+            "categoryField": "tier",
+            "showValueLabels": true,
+            "series": [
+              { "field": { "field": "requestVolume", "format": "compact-yi-1" }, "label": "调用量" }
+            ]
+          }
+        },
+        {
+          "id": "chart-days-and-points",
+          "type": "barChart",
+          "layout": { "span": 6 },
+          "data": { "main": "efficiency-trend" },
+          "props": {
+            "title": "双轴柱线：天数（d）与百分点（p）",
+            "categoryField": "month",
+            "dualAxis": true,
+            "showValueLabels": true,
+            "series": [
+              { "kind": "bar", "axis": "primary", "field": { "field": "avgDays", "format": "number-1" }, "label": "平均决策时长", "unit": "天" },
+              { "kind": "line", "axis": "secondary", "field": { "field": "closureDelta", "format": "points-1-signed" }, "label": "闭环率同比" }
+            ]
+          }
+        },
+        {
+          "id": "chart-resource-minutes",
+          "type": "lineChart",
+          "layout": { "span": 6 },
+          "data": { "main": "resource-trend" },
+          "props": {
+            "title": "双轴折线：算力核数（cores）与时长（min）",
+            "xField": "month",
+            "dualAxis": true,
+            "showValueLabels": true,
+            "series": [
+              { "field": { "field": "cpuCores", "format": "resource-adaptive" }, "label": "算力核数", "unit": "核" },
+              { "field": { "field": "packageMinutes", "format": "minutes-adaptive" }, "label": "通话时长", "unit": "分钟" }
+            ]
+          }
+        },
+        {
+          "id": "chart-cny-money",
+          "type": "barChart",
+          "layout": { "span": 6 },
+          "data": { "main": "currency-compare" },
+          "props": {
+            "title": "人民币金额：¥K / ¥M（保持原币种）",
+            "categoryField": "quarter",
+            "showValueLabels": true,
+            "series": [
+              { "field": { "field": "cnyRev", "format": "cny-adaptive-trimmed" }, "label": "人民币收入" }
+            ]
+          }
+        },
+        {
+          "id": "chart-usd-money",
+          "type": "barChart",
+          "layout": { "span": 6 },
+          "data": { "main": "currency-compare" },
+          "props": {
+            "title": "美元金额：$K / $M（保持原币种）",
+            "categoryField": "quarter",
+            "showValueLabels": true,
+            "series": [
+              { "field": { "field": "usdRev", "format": "usd-adaptive" }, "label": "美元收入" }
+            ]
+          }
+        },
+        {
+          "id": "chart-pie-quantifier",
+          "type": "pieChart",
+          "layout": { "span": 12 },
+          "data": { "main": "segment-share" },
+          "props": {
+            "title": "饼图与表格式图例：隐藏中文量词，百分比 % 不变",
+            "categoryField": "segment",
+            "valueField": { "field": "orders", "format": "count-adaptive" },
+            "ring": "56%",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                { "label": "订单数", "field": { "field": "orders", "format": "count-adaptive" } },
+                { "label": "占比", "value": "percentage" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-and-note",
+      "components": [
+        {
+          "id": "detail-table",
+          "type": "table",
+          "layout": { "span": 12 },
+          "data": { "main": "details" },
+          "props": {
+            "title": "区域明细",
+            "toolbar": {
+              "search": { "placeholder": "搜索代表处", "fields": ["office"] },
+              "export": { "format": "xlsx", "filename": "多语言导出示例" }
+            },
+            "columns": [
+              { "field": "office", "title": "代表处" },
+              { "field": { "field": "volume", "format": "compact-yi-1" }, "title": "交易量" },
+              { "field": { "field": "customers", "format": "count-adaptive" }, "title": "覆盖客户数" },
+              { "field": { "field": "duration", "format": "number-1" }, "title": "平均决策时长", "unit": "天" },
+              { "field": { "field": "closureDiff", "format": "points-1-signed" }, "title": "闭环率变化" }
+            ]
+          }
+        },
+        {
+          "id": "summary-note",
+          "type": "text",
+          "layout": { "span": 12 },
+          "props": {
+            "title": "受控语义说明",
+            "bodyFormat": "semanticHtml",
+            "body": "<span><span class=\"detail-title tone-positive\">亮点：</span>当前覆盖<data>25000</data>家客户，平均决策时长稳定。</span>"
+          }
+        }
+      ]
+    }
+  ],
+  "i18n": {
+    "defaultLocale": "zh-CN",
+    "locales": {
+      "en-US": {
+        "messages": {
+          "页面多语言与单位换算能力演示": "Page i18n & Unit Conversion Demo",
+          "演示 Schema 6.143 顶层 i18n、引擎 L1 词典、非金额 K/M/B 换算、量词隐藏、天-d、百分点-p、图表轴单位与动态标题语序重排。": "Demonstrates Schema 6.143 top-level i18n, engine L1 dictionary, non-money K/M/B scaling, quantifier hiding, d/p units, chart axis units, and dynamic title reordering.",
+          "统计期间": "Period",
+          "客户分类": "Customer Category",
+          "卓越NA": "Premier NA",
+          "核心NA": "Core NA",
+          "覆盖客户数": "Covered Customers",
+          "平均决策时长": "Avg Decision Duration",
+          "闭环率同比": "Closure Rate YoY",
+          "闭环率变化": "Closure Rate Change",
+          "人民币合同额": "CNY Contract Amount",
+          "美元合同额": "USD Contract Amount",
+          "代表处": "Rep Office",
+          "交易量": "Transaction Volume",
+          "分档": "Scale Band",
+          "客户数": "Customers",
+          "调用量": "API Requests",
+          "季度": "Quarter",
+          "人民币收入": "CNY Revenue",
+          "美元收入": "USD Revenue",
+          "算力核数": "Compute Cores",
+          "通话时长": "Call Duration",
+          "业务线": "Business Line",
+          "订单数": "Orders",
+          "{0} 国际化能力概览": "i18n Capability Overview ({0})",
+          "核心指标": "Core Metrics",
+          "金额口径（不换汇）": "Currency Amounts (No FX Conversion)",
+          "图表单位换算验收（中英文实时对照）": "Chart Unit Conversion Verification (CN vs EN)",
+          "非金额计数：万家 → K/M（英文隐藏量词）": "Non-Money Count: K / M (Quantifier Hidden)",
+          "超大非金额：亿 → M / B 国际分档": "Large Non-Money Scale: M / B",
+          "双轴柱线：天数（d）与百分点（p）": "Dual-Axis Bar/Line: Days (d) & Points (p)",
+          "双轴折线：算力核数（cores）与时长（min）": "Dual-Axis Line: Compute (cores) & Duration (min)",
+          "人民币金额：¥K / ¥M（保持原币种）": "CNY Revenue: ¥K / ¥M (No FX Conversion)",
+          "美元金额：$K / $M（保持原币种）": "USD Revenue: $K / $M (No FX Conversion)",
+          "饼图与表格式图例：隐藏中文量词，百分比 % 不变": "Pie & Table Legend: Quantifier Hidden, % Unchanged",
+          "区域明细": "Regional Details",
+          "搜索代表处": "Search Rep Office",
+          "多语言导出示例": "i18n-export-demo",
+          "受控语义说明": "Controlled Semantic Note",
+          "<span><span class=\"detail-title tone-positive\">亮点：</span>当前覆盖<data>25000</data>家客户，平均决策时长稳定。</span>": "<span><span class=\"detail-title tone-positive\">Highlight: </span>Currently covering <data>25000</data> customers with stable average decision duration.</span>"
+        }
+      }
+    }
+  }
+}

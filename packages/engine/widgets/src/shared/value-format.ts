@@ -1,7 +1,8 @@
 import type { FieldValue, ValueFormat, ValueFormatPreset } from '@metriccanvas/page/internal';
-import { basicNumberFormat, formatPeriod } from '@metriccanvas/page/internal';
+import { basicNumberFormat, formatPeriod, isEnglishLocale } from '@metriccanvas/page/internal';
 import { formatTime } from './time-format';
 import { formatAdaptiveMoney } from './adaptive-money-format';
+import { currentWidgetLocale } from './locale-context';
 import { adaptiveNumericText } from './numeric-presentation';
 import { mobilePresentation } from './presentation-environment';
 import { ratioLimitText } from './absolute-display-limit';
@@ -11,7 +12,7 @@ export type ValuePolarity = 'positive' | 'negative' | 'neutral';
 type SignedNumberFormat = Extract<ValueFormat, `number${string}-signed`>;
 
 export const DEFAULT_NULL_TEXT = '—';
-export interface ValueFormatContext { unit?: string; mobile?: boolean; displayUnit?: string; absoluteDisplayLimit?: number }
+export interface ValueFormatContext { unit?: string; mobile?: boolean; displayUnit?: string; absoluteDisplayLimit?: number; locale?: string }
 
 /** 是否呈现真实值；0、false 和恰好等于缺省文案的文本均有效。 */
 export function hasDisplayValue(value: FieldValue | undefined): value is NonNullable<FieldValue> {
@@ -33,9 +34,10 @@ export function formatValue(
     if (typeof value !== 'number') return String(value);
     format = 'number';
   }
+  const activeLocale = currentWidgetLocale(context.locale);
   if (format === 'text') return String(value);
-  if (typeof format === 'object') return formatTime(value, format);
-  if (format === 'period') return formatPeriod(String(value));
+  if (typeof format === 'object') return formatTime(value, format, activeLocale);
+  if (format === 'period') return formatPeriod(String(value), activeLocale);
   if (format === 'date') return formatDate(value);
   if (format === 'date-month-day') {
     const date = formatDate(value);
@@ -45,7 +47,7 @@ export function formatValue(
   const numeric = finiteNumber(value);
   if (numeric === undefined) return String(value);
 
-  return formatNumericValue(numeric, format, context);
+  return formatNumericValue(numeric, format, { ...context, locale: activeLocale });
 }
 
 function missingValueText(text: string): string {
@@ -54,24 +56,25 @@ function missingValueText(text: string): string {
 
 function formatNumericValue(numeric: number, format: ValueFormatPreset, context: ValueFormatContext): string {
   if (context.absoluteDisplayLimit === undefined) {
-    const limited = ratioLimitText(numeric, format, context.displayUnit);
+    const limited = ratioLimitText(numeric, format, context.displayUnit, context.locale);
     if (limited !== undefined) return limited;
   }
-  const adaptive = adaptiveNumericText(numeric, format, context.unit, context.mobile ?? mobilePresentation());
+  const adaptive = adaptiveNumericText(numeric, format, context.unit, context.mobile ?? mobilePresentation(), context.locale);
   if (adaptive !== undefined) return adaptive;
   if (format === 'percent-raw') return `${numeric}%`;
-  if (format === 'yoy-p-signed' || format === 'points-1-signed') return pointValueText(numeric, format);
+  if (format === 'yoy-p-signed' || format === 'points-1-signed') return pointValueText(numeric, format, context.locale);
   const percent = /^percent-([012])(-signed)?$/.exec(format);
   if (percent) return `${percent[2] && numeric > 0 ? '+' : ''}${formatNumber(numeric, Number(percent[1]))}%`;
-  return formatStandardNumber(numeric, format);
+  return formatStandardNumber(numeric, format, context.locale);
 }
 
-function pointValueText(value: number, format: 'points-1-signed' | 'yoy-p-signed'): string {
-  if (format === 'yoy-p-signed') return yoyPresentation(value).text;
-  return `${signedNumberPresentation(value, 'number-1-ungrouped-signed').text}P`;
+function pointValueText(value: number, format: 'points-1-signed' | 'yoy-p-signed', locale?: string): string {
+  const unit = isEnglishLocale(locale) ? 'p' : 'P';
+  if (format === 'yoy-p-signed') return yoyPresentation(value, unit).text;
+  return `${signedNumberPresentation(value, 'number-1-ungrouped-signed').text}${unit}`;
 }
 
-function formatStandardNumber(numeric: number, format: ValueFormatPreset): string {
+function formatStandardNumber(numeric: number, format: ValueFormatPreset, locale?: string): string {
   if (isSignedNumberFormat(format)) return signedNumberPresentation(numeric, format).text;
   const basic = basicNumberFormat(format);
   if (basic) return basicNumberText(numeric, basic);
@@ -79,8 +82,8 @@ function formatStandardNumber(numeric: number, format: ValueFormatPreset): strin
     case 'cny-adaptive-trimmed':
     case 'cny-adaptive-trimmed-no-yuan':
     case 'usd-adaptive-km':
-      return formatAdaptiveMoney(numeric, format);
-    default: return formatCompactNumber(numeric, format);
+      return formatAdaptiveMoney(numeric, format, locale);
+    default: return formatCompactNumber(numeric, format, locale);
   }
 }
 
@@ -98,10 +101,10 @@ export function valuePolarity(
 }
 
 /** 同比先按两位小数舍入，再乘100；最后的整数格式消除二进制乘法尾数。 */
-function yoyPresentation(value: number) {
+function yoyPresentation(value: number, unit = 'P') {
   const rounded = signedNumberPresentation(value, 'number-2-ungrouped-signed');
   const magnitude = formatNumber(Number(rounded.text) * 100, 0);
-  return { text: `${rounded.polarity === 'positive' ? '+' : ''}${magnitude}P`, polarity: rounded.polarity };
+  return { text: `${rounded.polarity === 'positive' ? '+' : ''}${magnitude}${unit}`, polarity: rounded.polarity };
 }
 
 export function isSignedNumberFormat(
@@ -180,7 +183,10 @@ function formatDate(value: FieldValue): string {
   return Number.isNaN(date.getTime()) ? String(value) : date.toISOString().slice(0, 10);
 }
 
-function formatCompactNumber(numeric: number, format: ValueFormatPreset): string {
-  const scale = numericScale(format, Math.abs(numeric));
-  return scale ? `${formatNumber(numeric / scale.divisor, scale.digits, scale.grouped)}${scale.unit}` : String(numeric);
+function formatCompactNumber(numeric: number, format: ValueFormatPreset, locale?: string): string {
+  const scale = numericScale(format, Math.abs(numeric), '', false, locale);
+  if (!scale) return String(numeric);
+  const body = formatNumber(Math.abs(numeric) / scale.divisor, scale.digits, scale.grouped);
+  const sign = numeric < 0 && Number(body.replaceAll(',', '')) !== 0 ? '-' : '';
+  return `${sign}${scale.prefix ?? ''}${body}${scale.unit}`;
 }

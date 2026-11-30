@@ -8,7 +8,10 @@
   import type { RankingCardProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { fieldLabel, resolveField } from '../../shared/component-data';
+  import { useUiMessages } from '../../shared/locale-context';
   import { valuePolarity } from '../../shared/value-format';
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
 
   interface Props {
     /** 已由统一运行时确定顺序的 main 数据槽；组件不排序、不取数。 */
@@ -65,7 +68,7 @@
       {/if}
     </li>
   {:else}
-    <li class="empty">暂无数据</li>
+    <li class="empty">{ui.emptyData}</li>
   {/each}
   {/if}
 </ol>

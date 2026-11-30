@@ -1,5 +1,6 @@
-import type { FieldValue, ResolvedField, ValueFormat } from '@metriccanvas/page/internal';
+import { localizeDisplayUnit, type FieldValue, type ResolvedField, type ValueFormat } from '@metriccanvas/page/internal';
 import { hasRatioSuffix } from './display-unit';
+import { currentWidgetLocale } from './locale-context';
 import { finiteNumber, formatValue, isSignedNumberFormat } from './value-format';
 import { formatIncludesUnit } from './numeric-presentation';
 
@@ -13,9 +14,10 @@ export function resolvedUnit(field: ResolvedField): string | undefined {
   return field.definition && 'unit' in field.definition ? field.definition.unit : undefined;
 }
 
-export function fieldUnitText(unit: string | undefined, format: ValueFormat | undefined, text?: string): string | undefined {
-  if (hasRatioSuffix(text, unit)) return undefined;
-  return formatIncludesUnit(format) || (isPercentFormat(format) && (unit === '%' || unit === '％')) ? undefined : unit;
+export function fieldUnitText(unit: string | undefined, format: ValueFormat | undefined, text?: string, locale?: string): string | undefined {
+  const displayUnit = localizeDisplayUnit(unit, currentWidgetLocale(locale));
+  if (!displayUnit || hasRatioSuffix(text, displayUnit)) return undefined;
+  return formatIncludesUnit(format) || (isPercentFormat(format) && (displayUnit === '%' || displayUnit === '％')) ? undefined : displayUnit;
 }
 
 export function isPercentFormat(format: ValueFormat | undefined): boolean {

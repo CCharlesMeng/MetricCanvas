@@ -1,7 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Page } from '@metriccanvas/page';
-  import { type Component, resolvePageCompatibility } from '@metriccanvas/page/internal';
+  import { type Component, isEnglishLocale, resolvePageCompatibility } from '@metriccanvas/page/internal';
+  import { useRuntimeLocale } from '../../../widgets/src/internal';
   import ComponentRenderer from '../ComponentRenderer.svelte';
   import type { RuntimeSurfaceProps } from '../composition-types';
   import FilterBar from '../filters/FilterBar.svelte';
@@ -55,9 +56,11 @@
     onLocateSection: (page: Page, sectionId: string) => void;
   } = $props();
 
+  const readLocale = useRuntimeLocale();
+  const en = $derived(isEnglishLocale(readLocale()));
   const compat = $derived(resolvePageCompatibility(readyPage));
   const header = $derived(
-    resolvePageHeader(readyPage, presentation?.filters ?? lifecycleState.declarations),
+    resolvePageHeader(readyPage, presentation?.filters ?? readyPage.filters ?? lifecycleState.declarations),
   );
   const pageReadOnly = $derived(filterEditing?.readOnly || header.readOnly);
   const layoutForm = $derived(compat.layout);
@@ -82,11 +85,11 @@
   const headerNote = $derived.by(() => {
     if (lifecycleState.blockedFilters.length) {
       const labels = lifecycleState.blockedFilters
-        .map((id) => lifecycleState.declarations.find((f) => f.id === id)?.label ?? id)
-        .join('、');
-      return `等待筛选确认或可信候选：${labels}`;
+        .map((id) => (readyPage.filters ?? lifecycleState.declarations).find((f) => f.id === id)?.label ?? id)
+        .join(en ? ', ' : '、');
+      return en ? `Waiting for filter confirmation or candidates: ${labels}` : `等待筛选确认或可信候选：${labels}`;
     }
-    return pageReadOnly ? (filterEditing?.reason ?? header.note ?? '筛选只读') : header.note;
+    return pageReadOnly ? (filterEditing?.reason ?? header.note ?? (en ? 'Filters are read-only' : '筛选只读')) : header.note;
   });
 
   function readFilterGroupValue(component: Component): string | undefined {

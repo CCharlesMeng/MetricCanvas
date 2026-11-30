@@ -2,6 +2,7 @@ import { headerDeclarations } from './header-binding';
 import { chartOptionScopes } from './chart-option';
 import type { ValueFormatPreset } from './field';
 import { isFilterTextValueReference } from './filter-text-value';
+import { engineUiMessages } from './i18n/builtin-glossary';
 import {
   isTextValueReference,
   isTextValueComposition,
@@ -34,6 +35,8 @@ export interface TextValueResolution {
   format?: TextValueFormatter;
   /** 仅呈现投影使用：输入不可用时显示占位，不把占位值带入查询。 */
   missingParams?: ReadonlySet<string>;
+  /** 可选目标语种，用于期间/区间连接词与缺省文案本地化。 */
+  locale?: string;
 }
 
 /** 属性视为未声明的内部标记。 */
@@ -55,14 +58,14 @@ export function resolveParamTextValues(document: unknown, resolution: TextValueR
 }
 
 function resolveTexts(document: unknown, resolution: TextValueResolution, preserveFilters: boolean): unknown {
-  const format = resolution.format ?? defaultFormatter;
+  const format = resolution.format ?? ((value: PageParamValue) => defaultFormatter(value, resolution.locale));
   if (typeof document !== 'object' || document === null || Array.isArray(document)) {
     return document;
   }
   const opaque = chartOptionScopes(document);
   const source = document as Record<string, unknown>;
   const resolved = visit(textValueScope(source)) as Record<string, unknown>;
-  normalizeHeaderIdentities(source,resolved);
+  normalizeHeaderIdentities(source, resolved, resolution.locale);
 
   return Object.hasOwn(source, 'dataSources')
     ? { ...resolved, dataSources: source.dataSources }
@@ -104,8 +107,9 @@ function resolveTexts(document: unknown, resolution: TextValueResolution, preser
 
 export function resolveFilterTextValue(reference: FilterTextValueReference, resolution: TextValueResolution): string {
   const selected = resolution.filterValues?.get(reference.filter);
-  return selected === undefined ? (reference.format === 'period' ? '全部期间' : '—') :
-    (resolution.format ?? defaultFormatter)(selected, reference.format);
+  const ui = engineUiMessages(resolution.locale);
+  return selected === undefined ? (reference.format === 'period' ? ui.allPeriods : '—') :
+    (resolution.format ?? ((value: PageParamValue) => defaultFormatter(value, resolution.locale)))(selected, reference.format);
 }
 
 /**
@@ -135,25 +139,29 @@ function placeholderFor(declaration: PageParamDeclaration): PageParamValue {
   return declaration.label ?? declaration.id;
 }
 
-export function formatPeriod(value: string | { start: string; end: string }): string {
-  return typeof value === 'string' ? value : value.start === value.end ? value.start : `${value.start} 至 ${value.end}`;
+export function formatPeriod(value: string | { start: string; end: string }, locale?: string): string {
+  if (typeof value === 'string') return value;
+  if (value.start === value.end) return value.start;
+  return `${value.start}${engineUiMessages(locale).rangeTo}${value.end}`;
 }
 
-function defaultFormatter(value: PageParamValue): string {
-  if (typeof value === 'object' && !Array.isArray(value)) return formatPeriod(value);
-  if (Array.isArray(value)) return value.join('、');
+function defaultFormatter(value: PageParamValue, locale?: string): string {
+  if (typeof value === 'object' && !Array.isArray(value)) return formatPeriod(value, locale);
+  if (Array.isArray(value)) return value.join(engineUiMessages(locale).listSeparator);
   return String(value);
 }
 
-function normalizeHeaderIdentities(source:unknown,resolved:unknown):void {
-  const originals=new Map(headerDeclarations(source).map(header=>[header.path,header.props]));
-  for(const header of headerDeclarations(resolved))normalizeHeaderIdentity(header.props,originals.get(header.path));
+function normalizeHeaderIdentities(source: unknown, resolved: unknown, locale?: string): void {
+  const originals = new Map(headerDeclarations(source).map(header => [header.path, header.props]));
+  for (const header of headerDeclarations(resolved)) {
+    normalizeHeaderIdentity(header.props, originals.get(header.path), locale);
+  }
 }
-function normalizeHeaderIdentity(header:Record<string,unknown>,original?:Record<string,unknown>):void {
-  const identity=header.identity as Record<string,unknown>|undefined;
-  if(!identity)return;
-  const originalIdentity=original?.identity as Record<string,unknown>|undefined;
-  if(originalIdentity?.title!==undefined&&!identity.title)identity.title='未命名';
+function normalizeHeaderIdentity(header: Record<string, unknown>, original?: Record<string, unknown>, locale?: string): void {
+  const identity = header.identity as Record<string, unknown> | undefined;
+  if (!identity) return;
+  const originalIdentity = original?.identity as Record<string, unknown> | undefined;
+  if (originalIdentity?.title !== undefined && !identity.title) identity.title = engineUiMessages(locale).untitled;
   const code=identity.code as {label?:unknown;value?:unknown}|undefined;
   if(code&&(!code.value||!code.label))delete identity.code;
   const description=identity.description as {text?:unknown}|undefined;

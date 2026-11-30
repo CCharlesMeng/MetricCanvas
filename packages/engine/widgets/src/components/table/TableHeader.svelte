@@ -3,6 +3,7 @@
   import type { TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
   import type { NamedDataSlots } from '../../shared/component-data';
   import { resolveField } from '../../shared/component-data';
+  import { useUiMessages } from '../../shared/locale-context';
   import type { TableColumnLayout } from './columns';
   import TableControlIcon from './TableControlIcon.svelte';
   import TableHeaderFilter from './TableHeaderFilter.svelte';
@@ -48,6 +49,7 @@
     onsort
   }: Props = $props();
 
+  const readUi = useUiMessages();
   const osTheme = $derived(props.variant !== 'reportCompact');
   const reportCompact = $derived(props.variant === 'reportCompact');
   const sortIndexOf = $derived(new Map(view.sort.map((rule, index) => [rule.field, index])));
@@ -93,7 +95,7 @@
           rowspan={columnLayout.headerRows.length}
           style={`${rowNumberStyle} top: 0px;`}
         >
-          <div class="head"><span>{props.rowNumber.title ?? '序号'}</span></div>
+          <div class="head"><span>{props.rowNumber.title ?? readUi().rowNumberTitle}</span></div>
         </th>
       {/if}
       {#each headerRow as cell (cell.key)}
@@ -268,6 +270,17 @@
     padding-left: 6px;
     overflow-wrap: anywhere;
     white-space: normal;
+  }
+  :global([data-locale^='en']) thead[data-wrap-headers] th,
+  :global([data-locale^='en']) thead[data-wrap-headers] .sort-toggle > span:first-child,
+  :global([data-locale^='en']) thead[data-os-theme] > tr > th,
+  :global([data-locale^='en']) thead[data-os-theme] .head > span:first-child,
+  :global([data-locale^='en']) thead[data-os-theme] .sort-toggle > span:first-child {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  :global([data-locale^='en']) thead[data-os-theme] > tr > th {
+    padding: 4px 10px;
   }
   thead[data-wrap-headers] .head,
   thead[data-wrap-headers] .sort-toggle {

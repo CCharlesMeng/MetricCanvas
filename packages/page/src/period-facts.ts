@@ -1,5 +1,6 @@
 import { daysInGregorianMonth, validateCalendarTimeRange, validateTimePointValue } from './filter';
 import type { FilterDeclaration } from './filter-types';
+import { isEnglishLocale, normalizeLocale } from './i18n/locale';
 import type {
   DataPeriodFact,
   DisplayInputsSnapshot,
@@ -39,11 +40,15 @@ export function availabilityInitial(declaration:FilterDeclaration,snapshot?:Disp
  if((declaration.type!=='timePoint'&&declaration.type!=='timeRange')||!declaration.availability?.initial)return;
  const fact=periodFact(snapshot,declaration.availability.fact,revision);if(fact.status!=='ready')return;return fact[declaration.availability.initial];
 }
-export function formatPeriodFact(snapshot:DisplayInputsSnapshot|undefined,id:string,part:'latest'|'latestComplete'|'refreshedAt'|'generatedAt',revision?:number):string|undefined {
- const fact=periodFact(snapshot,id,revision);if(fact.status!=='ready')return fact.status==='loading'?'等待期间事实':fact.status==='empty'?'暂无期间数据':'期间事实不可用';
+export function formatPeriodFact(snapshot:DisplayInputsSnapshot|undefined,id:string,part:'latest'|'latestComplete'|'refreshedAt'|'generatedAt',revision?:number,locale?:string):string|undefined {
+ const fact=periodFact(snapshot,id,revision);
+ if(fact.status!=='ready'){
+  if(isEnglishLocale(locale))return fact.status==='loading'?'Loading period facts':fact.status==='empty'?'No period data':'Period facts unavailable';
+  return fact.status==='loading'?'等待期间事实':fact.status==='empty'?'暂无期间数据':'期间事实不可用';
+ }
  const value=fact[part];if(!value)return;
  if(part==='latest'||part==='latestComplete')return value;
- return new Intl.DateTimeFormat('zh-CN',{timeZone:snapshot!.timeZone!,dateStyle:'medium',timeStyle:'medium',hour12:false}).format(new Date(value));
+ return new Intl.DateTimeFormat(normalizeLocale(locale),{timeZone:snapshot!.timeZone!,dateStyle:'medium',timeStyle:'medium',hour12:false}).format(new Date(value));
 }
 
 function staticEndpoint(value:string,end=false):string {return value.includes('T')?value:calendarEndpoint(value,end)+(end?'T23:59:59.999':'T00:00');}

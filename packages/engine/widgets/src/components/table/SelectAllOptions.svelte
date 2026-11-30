@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { useUiMessages } from '../../shared/locale-context';
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   let { values, selected, all = false, disabled = false, onchange }: {
     values: readonly (string | number)[];
     selected: readonly (string | number)[];
@@ -21,7 +24,7 @@
 <label class="candidate-option">
   <input type="checkbox" checked={allSelected} indeterminate={someSelected && !allSelected}
     {disabled} onchange={toggle} />
-  <span>全选</span>
+  <span>{ui.selectAll}</span>
 </label>
 
 <style>

@@ -26,10 +26,11 @@
     return value === undefined ? undefined : value?.canExport === true;
   }
   let hostCanExport = $state(untrack(() => readExportPermission(initialInput.permissions)));
+  let locale = $state(untrack(() => initialInput.locale));
   let previousInput = untrack(() => initialInput);
 
   function sameRenderInput(next: RuntimeInput, previous: RuntimeInput): boolean {
-    return Object.keys({...previous,...next}).filter(key=>key!=='onAuthRequired' && key!=='permissions' && key!=='exportHandler')
+    return Object.keys({...previous,...next}).filter(key=>key!=='onAuthRequired' && key!=='permissions' && key!=='exportHandler' && key!=='locale')
       .every(key=>next[key as keyof RuntimeInput]===previous[key as keyof RuntimeInput]);
   }
 
@@ -37,10 +38,12 @@
     hostCanExport = readExportPermission(next.permissions);
     authHandler = next.onAuthRequired;
     exportHandler = next.exportHandler;
-    // Permissions and auth handlers have independent reactive state. Updating only these
+    locale = next.locale;
+    // Permissions, auth handlers and locale have independent reactive state. Updating only these
     // must preserve the mounted session, open dialogs, filters and in-flight reads.
     const hasHostUpdate = next.permissions !== undefined || previousInput.permissions !== undefined ||
-      next.onAuthRequired !== previousInput.onAuthRequired || next.exportHandler !== previousInput.exportHandler;
+      next.onAuthRequired !== previousInput.onAuthRequired || next.exportHandler !== previousInput.exportHandler ||
+      next.locale !== previousInput.locale;
     const keepSession = hasHostUpdate && sameRenderInput(next, previousInput);
     previousInput = next;
     if (keepSession) return;
@@ -55,6 +58,7 @@
 <RuntimeView
   {hostCanExport}
   {exportHandler}
+  {locale}
   displayInputs={facts}
   document={input.document}
   execution={input.execution}

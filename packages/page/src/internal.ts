@@ -60,6 +60,7 @@ export * from './finalization-default';
 // Subdomain: normalize (`./normalize/`)
 // ---------------------------------------------------------------------------
 export * from './header-binding';
+export * from './i18n';
 export { assertNoQueryParamReferences } from './inline-query-params';
 export {
   iocHeaderFilterIds,
@@ -131,6 +132,7 @@ export * from './result-field-contract';
 export { pageAuthoringSchema, pageSchema } from './schema';
 export { compositeCardChildTypes } from './schema/component';
 export type { Condition, ConditionScalar } from './schema/condition';
+export type { LocaleCode, PageI18n, PageLocaleBundle } from './schema/i18n';
 export type { IocHeaderDeclaration } from './schema/ioc-header';
 export {
   type MapGeography,

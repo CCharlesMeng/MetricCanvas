@@ -15,6 +15,8 @@ export interface DataGatewayResult {
 export interface QueryDiagnosticContext {
   pageId?: string;
   pageRevisionId?: string;
+  /** 可选实例级语种，供后端数据网关透传 lang 请求头。 */
+  locale?: string;
   /** 本次执行服务的页面数据源 id;生效查询去重后可能对应多个。 */
   dataSourceIds?: readonly string[];
   sourceCandidates?:
@@ -79,6 +81,7 @@ export type DimensionValuesResult =
  */
 export interface DimensionValuesRequest {
   signal?: AbortSignal;
+  locale?: string;
   /**
    * 级联约束:上游筛选器当前选中值。键是上游维度 code,值是选中取值。
    * 候选值端口按上游当前值收窄下游候选;缺席表示不约束。
@@ -112,7 +115,7 @@ export interface MetricDefinition {
 }
 
 export interface MetricDefinitionsGateway {
-  fetchMetricDefinitions(metricCodes: string[], options?: { signal?: AbortSignal }): Promise<MetricDefinition[]>;
+  fetchMetricDefinitions(metricCodes: string[], options?: { signal?: AbortSignal; locale?: string }): Promise<MetricDefinition[]>;
 }
 
 /** Optional complete filter candidates, owned by the injected Adapter. No HTTP or identity secrets. */
@@ -128,6 +131,7 @@ export interface FilterCandidatesRequest {
   sourceValues?:Readonly<Record<string,import('./filter-values').FilterValue>>;
   filterId:string;
   dimension:string;
+  locale?:string;
   level?:string;
   calendarWindow?:{granularity:'month';from:string;to:string};
   factRevision?:string;permissionRevision?:string;filterRevision?:number;

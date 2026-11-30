@@ -2,7 +2,7 @@
 name: metriccanvas-local-authoring
 description: 解答 MetricCanvas 看板、报表和 IOC 的功能与配置问题，在本地新建、接数、调试或调整页面，包括按指标说明批量补配指标定义气泡。附协议知识、数据分析、升级与校验工具。
 metadata:
-  version: "1.103.1"
+  version: "1.104.0"
 ---
 
 # 本地页面创作
@@ -17,6 +17,7 @@ metadata:
 | 新页面开发 | 按下方“新建与结构调整”从需求和真实输入装配完整页面；核对需求涉及的字段、组件及交互，再执行完整校验。数据未接通时明确区分演示页面与待执行候选。 |
 | 数据对接 | 读[数据识别与接数](references/data-analysis.md)，核对查询依据、结果契约与绑定；有执行入口则验真，无入口按该文交候选和缺口。换源核对共享消费者；保持页面意图的关联按需读[受控换源](references/data-association.md)。 |
 | 批量补配指标定义气泡 | 读[按指标说明补配气泡](references/metric-definition-tips.md)，从指标说明整理查询标识与 ZB 编码，用脚本试跑，再逐页写出并核对候选。 |
+| 存量页面国际化改造 | 读[页面多语言与改造](references/page-i18n.md)，用 `scripts/i18n-page.mjs` 提取增量、复用同源词表无损格式化回写，并用 `check --verify-render` 与 `finish-edit.mjs`（仅放行 `/schemaVersion`、`/i18n`）闭环验证。 |
 | bug调试 | 先按[页面排障交接](references/page-diagnostic-handoff.md)确定输入并复用静态回执，再按[页面调试](references/page-debugging.md)补失败层证据。 |
 | 整页替换 | 按[页面排障交接](references/page-diagnostic-handoff.md)先校验来稿，再核对页头及替换范围。 |
 | 页面调整 | 走下方局部修改；结构调整、删除依赖、页头迁移和升级按[专项路由](references/task-routing.md)选择对应分支。 |

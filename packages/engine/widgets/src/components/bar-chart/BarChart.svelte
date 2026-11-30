@@ -9,6 +9,7 @@
   import { cartesianChartSource } from '../../shared/chart-series-presentation';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/chart-palette';
   import { chartLegendVisible } from '../../shared/display-unit';
+  import { useRuntimeLocale } from '../../shared/locale-context';
   import { barDisplayRows, barLegendProjection, barOption, barSeriesOrder } from './options';
 
   /**
@@ -28,11 +29,19 @@
 
   /* 形态色板从绘图容器的计算样式读(见 shared/chart-palette.ts)。 */
   let chartContainer = $state<HTMLDivElement>();
+  const readLocale = useRuntimeLocale();
   const rows = $derived(barDisplayRows(data, props.order));
-  const projectLegend = $derived(props.stacked && props.showStackTotalLabels ?
-    ((option, selection) => barLegendProjection(option, data, props, selection, rows)) satisfies NonNullable<import('svelte').ComponentProps<typeof EChart>['projectLegend']> : undefined);
+  const projectLegend = $derived.by(() => {
+    void readLocale();
+    return props.stacked && props.showStackTotalLabels
+      ? (((option, selection) => barLegendProjection(option, data, props, selection, rows)) satisfies NonNullable<import('svelte').ComponentProps<typeof EChart>['projectLegend']>)
+      : undefined;
+  });
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY));
-  const source = $derived(cartesianChartSource(() => barOption(data, props, palette, rows), props, diagnostic ?? { componentId: 'direct-bar-chart', componentType: 'barChart', path: '/props/echartsOption' }, barSeriesOrder(props)));
+  const source = $derived.by(() => {
+    void readLocale();
+    return cartesianChartSource(() => barOption(data, props, palette, rows), props, diagnostic ?? { componentId: 'direct-bar-chart', componentType: 'barChart', path: '/props/echartsOption' }, barSeriesOrder(props));
+  });
   const forecast = $derived(props.series.some((series) => series.role === 'forecast'));
   const category = $derived(resolveField(props.categoryField, data));
   const categories = $derived(

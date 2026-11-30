@@ -1,0 +1,360 @@
+import { extractPartsTemplate, isPartsObject, type PartsTemplateInfo } from './parts-template';
+import { looksLikeHtml } from './semantic-html-guard';
+
+export type LocalizableTextKind = 'text' | 'parts' | 'semanticHtml';
+
+export interface LocalizableTextEntry {
+  /** 稳定业务路径，可用于 i18n.overrides 精确覆盖。 */
+  overridePath: string;
+  /** JSON Pointer，用于校验报错与诊断定位。 */
+  jsonPath: string;
+  /** 源文案（动态 parts 归一化为 `{0}` 槽位模板）。 */
+  source: string;
+  kind: LocalizableTextKind;
+  partsInfo?: PartsTemplateInfo;
+  /** 就地替换回调（仅在本地化克隆文档时使用）。 */
+  replace: (nextValue: unknown) => void;
+}
+
+export interface LocalizableUnitEntry {
+  overridePath: string;
+  jsonPath: string;
+  unit: string;
+  replace: (nextUnit: string) => void;
+}
+
+export interface LocalizableVisitCallbacks {
+  onText: (entry: LocalizableTextEntry) => void;
+  onUnit?: (entry: LocalizableUnitEntry) => void;
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function escapePointer(segment: string): string {
+  return segment.replaceAll('~', '~0').replaceAll('/', '~1');
+}
+
+export function emitTextValue(
+  owner: Record<string, unknown>,
+  key: string,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+  allowHtml = false,
+): void {
+  const value = owner[key];
+  if (typeof value === 'string') {
+    if (!value.trim()) return;
+    const kind: LocalizableTextKind = allowHtml && looksLikeHtml(value) ? 'semanticHtml' : 'text';
+    cb.onText({
+      overridePath,
+      jsonPath,
+      source: value,
+      kind,
+      replace: (next) => {
+        owner[key] = next;
+      },
+    });
+    return;
+  }
+  if (isPartsObject(value)) {
+    const info = extractPartsTemplate(value);
+    if (!info) return;
+    cb.onText({
+      overridePath,
+      jsonPath,
+      source: info.template,
+      kind: 'parts',
+      partsInfo: info,
+      replace: (next) => {
+        owner[key] = next;
+      },
+    });
+  }
+}
+
+export function emitUnit(
+  owner: Record<string, unknown>,
+  key: string,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  const value = owner[key];
+  if (typeof value !== 'string' || !value.trim() || !cb.onUnit) return;
+  cb.onUnit({
+    overridePath,
+    jsonPath,
+    unit: value,
+    replace: (next) => {
+      if (next === '') delete owner[key];
+      else owner[key] = next;
+    },
+  });
+}
+
+export function visitBinding(
+  value: unknown,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!isRecord(value)) return;
+  if (isRecord(value.byFilter) && isRecord(value.byFilter.cases)) {
+    for (const [caseKey, branch] of Object.entries(value.byFilter.cases)) {
+      visitBinding(
+        branch,
+        `${overridePath}.case:${caseKey}`,
+        `${jsonPath}/byFilter/cases/${escapePointer(caseKey)}`,
+        cb,
+      );
+    }
+    return;
+  }
+  emitTextValue(value, 'missingText', `${overridePath}.missingText`, `${jsonPath}/missingText`, cb);
+}
+
+export function visitActions(
+  actions: unknown,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  const list = Array.isArray(actions) ? actions : isRecord(actions) ? [actions] : [];
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    if (!isRecord(item) || !isRecord(item.openDetail)) continue;
+    const itemJson = Array.isArray(actions) ? `${jsonPath}/${i}/openDetail` : `${jsonPath}/openDetail`;
+    const itemOvr = Array.isArray(actions) ? `${overridePath}.action:${i}.openDetail` : `${overridePath}.openDetail`;
+    emitTextValue(item.openDetail, 'title', `${itemOvr}.title`, `${itemJson}/title`, cb);
+    if (Array.isArray(item.openDetail.fields)) {
+      item.openDetail.fields.forEach((field, fi) => {
+        if (isRecord(field)) {
+          emitTextValue(field, 'label', `${itemOvr}.field:${fi}.label`, `${itemJson}/fields/${fi}/label`, cb);
+        }
+      });
+    }
+  }
+}
+
+export function visitIocHeaderProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  emitTextValue(props, 'note', `${overridePath}.note`, `${jsonPath}/note`, cb);
+  const identity = props.identity;
+  if (isRecord(identity)) {
+    emitTextValue(identity, 'title', `${overridePath}.identity.title`, `${jsonPath}/identity/title`, cb);
+    if (isRecord(identity.code)) {
+      emitTextValue(identity.code, 'label', `${overridePath}.identity.code.label`, `${jsonPath}/identity/code/label`, cb);
+    }
+    if (isRecord(identity.description)) {
+      emitTextValue(identity.description, 'text', `${overridePath}.identity.description`, `${jsonPath}/identity/description/text`, cb);
+    }
+    if (Array.isArray(identity.tags)) {
+      identity.tags.forEach((tag, i) => {
+        if (isRecord(tag)) {
+          const tid = typeof tag.id === 'string' ? tag.id : String(i);
+          emitTextValue(tag, 'text', `${overridePath}.tag:${tid}`, `${jsonPath}/identity/tags/${i}/text`, cb);
+        }
+      });
+    }
+    if (Array.isArray(identity.facts)) {
+      identity.facts.forEach((fact, i) => {
+        if (isRecord(fact)) {
+          const fid = typeof fact.id === 'string' ? fact.id : String(i);
+          emitTextValue(fact, 'label', `${overridePath}.fact:${fid}.label`, `${jsonPath}/identity/facts/${i}/label`, cb);
+        }
+      });
+    }
+  }
+  if (Array.isArray(props.components)) {
+    props.components.forEach((ctrl, i) => {
+      if (isRecord(ctrl) && isRecord(ctrl.props)) {
+        emitTextValue(ctrl.props, 'title', `${overridePath}.control:${i}.title`, `${jsonPath}/components/${i}/props/title`, cb);
+      }
+    });
+  }
+}
+
+export function visitTableColumns(
+  columns: unknown,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!Array.isArray(columns)) return;
+  columns.forEach((col, i) => {
+    if (!isRecord(col)) return;
+    const cid = typeof col.id === 'string' ? col.id : typeof col.field === 'string' ? col.field : String(i);
+    const colOvr = `${overridePath}.column:${cid}`;
+    const colJson = `${jsonPath}/${i}`;
+    emitTextValue(col, 'title', `${colOvr}.title`, `${colJson}/title`, cb);
+    emitUnit(col, 'unit', `${colOvr}.unit`, `${colJson}/unit`, cb);
+    visitBinding(col.field, `${colOvr}.field`, `${colJson}/field`, cb);
+    visitActions(col.action, `${colOvr}.action`, `${colJson}/action`, cb);
+    if (Array.isArray(col.enumValues)) {
+      col.enumValues.forEach((ev, ei) => {
+        if (isRecord(ev)) {
+          emitTextValue(ev, 'label', `${colOvr}.enum:${String(ev.value ?? ei)}`, `${colJson}/enumValues/${ei}/label`, cb);
+        }
+      });
+    }
+    if (isRecord(col.headerFilter)) {
+      emitTextValue(col.headerFilter, 'placeholder', `${colOvr}.headerFilter.placeholder`, `${colJson}/headerFilter/placeholder`, cb);
+    }
+    if (Array.isArray(col.children)) visitTableColumns(col.children, colOvr, `${colJson}/children`, cb);
+  });
+}
+
+export function visitTableToolbar(
+  toolbar: unknown,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!isRecord(toolbar)) return;
+  if (isRecord(toolbar.search)) {
+    emitTextValue(toolbar.search, 'placeholder', `${overridePath}.search.placeholder`, `${jsonPath}/search/placeholder`, cb);
+    if (Array.isArray(toolbar.search.fields)) {
+      toolbar.search.fields.forEach((f, i) => {
+        if (!isRecord(f)) return;
+        const fid = typeof f.field === 'string' ? f.field : String(i);
+        emitTextValue(f, 'label', `${overridePath}.search.field:${fid}.label`, `${jsonPath}/search/fields/${i}/label`, cb);
+        emitTextValue(f, 'placeholder', `${overridePath}.search.field:${fid}.placeholder`, `${jsonPath}/search/fields/${i}/placeholder`, cb);
+      });
+    }
+  }
+  if (isRecord(toolbar.export)) {
+    emitTextValue(toolbar.export, 'filename', `${overridePath}.export.filename`, `${jsonPath}/export/filename`, cb);
+  }
+}
+
+export function visitMetricRows(
+  rows: unknown,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!Array.isArray(rows)) return;
+  rows.forEach((row, i) => {
+    if (!isRecord(row)) return;
+    const rOvr = `${overridePath}.row:${i}`;
+    const rJson = `${jsonPath}/${i}`;
+    emitTextValue(row, 'label', `${rOvr}.label`, `${rJson}/label`, cb);
+    emitTextValue(row, 'context', `${rOvr}.context`, `${rJson}/context`, cb);
+    emitUnit(row, 'unit', `${rOvr}.unit`, `${rJson}/unit`, cb);
+    visitBinding(row.valueField, `${rOvr}.valueField`, `${rJson}/valueField`, cb);
+    if (Array.isArray(row.changes)) {
+      row.changes.forEach((chg, ci) => {
+        if (!isRecord(chg)) return;
+        emitTextValue(chg, 'label', `${rOvr}.change:${ci}.label`, `${rJson}/changes/${ci}/label`, cb);
+        emitUnit(chg, 'unit', `${rOvr}.change:${ci}.unit`, `${rJson}/changes/${ci}/unit`, cb);
+        visitBinding(chg.field, `${rOvr}.change:${ci}.field`, `${rJson}/changes/${ci}/field`, cb);
+      });
+    }
+  });
+}
+
+export function visitReportHeaderProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  for (const key of ['title', 'subtitle', 'generatedBy', 'badge']) {
+    emitTextValue(props, key, `${overridePath}.${key}`, `${jsonPath}/${key}`, cb);
+  }
+  if (isRecord(props.asOf)) {
+    emitTextValue(props.asOf, 'label', `${overridePath}.asOf.label`, `${jsonPath}/asOf/label`, cb);
+    emitTextValue(props.asOf, 'value', `${overridePath}.asOf.value`, `${jsonPath}/asOf/value`, cb);
+  }
+  if (Array.isArray(props.tags)) {
+    const tags = props.tags as unknown[];
+    tags.forEach((tag, i) => {
+      if (typeof tag === 'string' && tag.trim()) {
+        cb.onText({
+          overridePath: `${overridePath}.tag:${i}`,
+          jsonPath: `${jsonPath}/tags/${i}`,
+          source: tag,
+          kind: 'text',
+          replace: (next) => {
+            tags[i] = next;
+          },
+        });
+      }
+    });
+  }
+  if (Array.isArray(props.metadata)) {
+    props.metadata.forEach((item, i) => {
+      if (isRecord(item)) emitTextValue(item, 'label', `${overridePath}.meta:${i}.label`, `${jsonPath}/metadata/${i}/label`, cb);
+    });
+  }
+  if (Array.isArray(props.exportButtons)) {
+    props.exportButtons.forEach((btn, i) => {
+      if (!isRecord(btn)) return;
+      emitTextValue(btn, 'label', `${overridePath}.export:${i}.label`, `${jsonPath}/exportButtons/${i}/label`, cb);
+      emitTextValue(btn, 'filename', `${overridePath}.export:${i}.filename`, `${jsonPath}/exportButtons/${i}/filename`, cb);
+    });
+  }
+  for (const expKey of ['pdfExport', 'pngExport']) {
+    if (isRecord(props[expKey])) {
+      emitTextValue(props[expKey], 'label', `${overridePath}.${expKey}.label`, `${jsonPath}/${expKey}/label`, cb);
+      emitTextValue(props[expKey], 'filename', `${overridePath}.${expKey}.filename`, `${jsonPath}/${expKey}/filename`, cb);
+    }
+  }
+}
+
+export function visitChartSeriesAndLegend(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (Array.isArray(props.series)) {
+    props.series.forEach((s, i) => {
+      if (!isRecord(s)) return;
+      emitTextValue(s, 'label', `${overridePath}.series:${i}.label`, `${jsonPath}/series/${i}/label`, cb);
+      emitUnit(s, 'unit', `${overridePath}.series:${i}.unit`, `${jsonPath}/series/${i}/unit`, cb);
+      visitBinding(s.field, `${overridePath}.series:${i}.field`, `${jsonPath}/series/${i}/field`, cb);
+    });
+  }
+  if (Array.isArray(props.legendColumns)) {
+    props.legendColumns.forEach((col, i) => {
+      if (!isRecord(col)) return;
+      emitTextValue(col, 'label', `${overridePath}.legendCol:${i}.label`, `${jsonPath}/legendColumns/${i}/label`, cb);
+      emitUnit(col, 'unit', `${overridePath}.legendCol:${i}.unit`, `${jsonPath}/legendColumns/${i}/unit`, cb);
+      visitBinding(col.field, `${overridePath}.legendCol:${i}.field`, `${jsonPath}/legendColumns/${i}/field`, cb);
+    });
+  }
+  if (Array.isArray(props.tooltipFields)) {
+    props.tooltipFields.forEach((tf, i) => {
+      if (isRecord(tf)) emitTextValue(tf, 'label', `${overridePath}.tooltipField:${i}.label`, `${jsonPath}/tooltipFields/${i}/label`, cb);
+    });
+  }
+  if (Array.isArray(props.tooltipRows)) {
+    props.tooltipRows.forEach((tr, i) => {
+      if (isRecord(tr)) emitTextValue(tr, 'label', `${overridePath}.tooltipRow:${i}.label`, `${jsonPath}/tooltipRows/${i}/label`, cb);
+    });
+  }
+  if (isRecord(props.legend)) {
+    emitTextValue(props.legend, 'title', `${overridePath}.legend.title`, `${jsonPath}/legend/title`, cb);
+    if (Array.isArray(props.legend.columns)) {
+      props.legend.columns.forEach((col, i) => {
+        if (!isRecord(col)) return;
+        emitTextValue(col, 'label', `${overridePath}.legend.col:${i}.label`, `${jsonPath}/legend/columns/${i}/label`, cb);
+        emitUnit(col, 'unit', `${overridePath}.legend.col:${i}.unit`, `${jsonPath}/legend/columns/${i}/unit`, cb);
+        visitBinding(col.field, `${overridePath}.legend.col:${i}.field`, `${jsonPath}/legend/columns/${i}/field`, cb);
+      });
+    }
+    if (Array.isArray(props.legend.bands)) {
+      props.legend.bands.forEach((b, i) => {
+        if (isRecord(b)) emitTextValue(b, 'label', `${overridePath}.legend.band:${i}.label`, `${jsonPath}/legend/bands/${i}/label`, cb);
+      });
+    }
+  }
+}

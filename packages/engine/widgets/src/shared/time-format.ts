@@ -1,4 +1,4 @@
-import type { TimeValueFormat } from '@metriccanvas/page/internal';
+import { isEnglishLocale, type TimeValueFormat } from '@metriccanvas/page/internal';
 
 const UTC8_MS = 8 * 60 * 60 * 1000;
 const EPOCH_PATTERN = /^-?(?:0|\d{10}|\d{13})(?:\.\d{1,3})?$/;
@@ -63,8 +63,22 @@ function offsetMinutes(zone: string | undefined): number | undefined {
   return (hour * 60 + minute) * (compact[0] === '-' ? -1 : 1);
 }
 
+function localizeTimePattern(pattern: string, locale?: string): string {
+  if (!isEnglishLocale(locale) || !/[年月日时分秒]/.test(pattern)) return pattern;
+  return pattern
+    .replace(/YYYY年MM月DD日/g, 'YYYY-MM-DD')
+    .replace(/YYYY年MM月/g, 'YYYY-MM')
+    .replace(/MM月DD日/g, 'MM-DD')
+    .replace(/HH时mm分ss秒/g, 'HH:mm:ss')
+    .replace(/HH时mm分/g, 'HH:mm')
+    .replace(/[年月]/g, '-')
+    .replace(/日/g, '')
+    .replace(/[时分]/g, ':')
+    .replace(/秒/g, '');
+}
+
 /** Fixed UTC+8, never the process/browser timezone; invalid inputs retain their text. */
-export function formatTime(value: unknown, format: TimeValueFormat): string {
+export function formatTime(value: unknown, format: TimeValueFormat, locale?: string): string {
   const instant = timeInstant(value);
   if (instant === undefined) return String(value);
   const date = new Date(instant + UTC8_MS);
@@ -73,7 +87,7 @@ export function formatTime(value: unknown, format: TimeValueFormat): string {
     MM: pad(date.getUTCMonth() + 1), DD: pad(date.getUTCDate()),
     HH: pad(date.getUTCHours()), mm: pad(date.getUTCMinutes()), ss: pad(date.getUTCSeconds())
   };
-  return format.pattern.replace(/YYYY|MM|DD|HH|mm|ss/g, token => parts[token]!);
+  return localizeTimePattern(format.pattern, locale).replace(/YYYY|MM|DD|HH|mm|ss/g, token => parts[token]!);
 }
 
 function pad(value: number): string { return String(value).padStart(2, '0'); }

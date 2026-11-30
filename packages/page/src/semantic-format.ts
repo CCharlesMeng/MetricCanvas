@@ -8,7 +8,7 @@ const semanticFormats = new Set<ValueFormatPreset>([
 
 const unitFormats: Readonly<Record<string, ValueFormatPreset>> = {
   '%': 'percent-adaptive', '％': 'percent-adaptive',
-  '人': 'count-adaptive', '户': 'count-adaptive', '个': 'count-adaptive',
+  '人': 'count-adaptive', '户': 'count-adaptive', '个': 'count-adaptive', '家': 'count-adaptive',
   '核': 'resource-adaptive', '卡': 'resource-adaptive', '台': 'resource-adaptive',
   '分钟': 'minutes-adaptive', '条': 'messages-adaptive'
 };

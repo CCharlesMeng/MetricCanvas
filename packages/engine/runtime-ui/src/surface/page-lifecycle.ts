@@ -7,6 +7,7 @@ import {
   collectFilterTextValueReferences,
   type DimensionFilterDeclaration,
   derivePageCapabilities,
+  type FilterTextValueUsage,
   type NumberRangeValue,
   resolveParamTextValues,
   type TimeRangeValue,
@@ -102,6 +103,7 @@ export class PageLifecycleController {
   readonly retainedScreenData = createRetainedScreenData();
   private state: SurfaceLifecycleSnapshot = initialLifecycleSnapshot();
   private declarationPage: Page | undefined;
+  private textBindings: readonly FilterTextValueUsage[] = [];
   private activeGateway: RuntimeDataGateway = inlineGateway;
   private candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined;
   private filterState: RuntimeFilterState | null = null;
@@ -120,6 +122,7 @@ export class PageLifecycleController {
 
   get snapshot(): SurfaceLifecycleSnapshot { return this.state; }
   get currentDeclarationPage(): Page | undefined { return this.declarationPage; }
+  get currentTextBindings(): readonly FilterTextValueUsage[] { return this.textBindings; }
   get currentGateway(): RuntimeDataGateway { return this.activeGateway; }
   get currentFilterState(): RuntimeFilterState | null { return this.filterState; }
   get currentStream(): PageSnapshotStream | null { return this.stream; }
@@ -226,6 +229,7 @@ export class PageLifecycleController {
     this.disposers = [];
     this.filterState = null;
     this.stream = null;
+    this.textBindings = [];
     this.deps.iocNav.clearPendingOffice();
     this.deps.urlSync.resetSessionSearch();
   }
@@ -493,6 +497,7 @@ export class PageLifecycleController {
     const textBindings = collectFilterTextValueReferences(
       resolveParamTextValues(raw, { values: params.values, missingParams: new Set(params.missing) }),
     );
+    this.textBindings = textBindings;
     this.publish({
       fetchMetricDefinitions: this.activeGateway.fetchMetricDefinitions,
       declarations: loaded.filters ?? [],

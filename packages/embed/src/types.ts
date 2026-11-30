@@ -18,6 +18,8 @@ export interface RuntimeInput {
   initialSearch?: string;
   /** 可选应用能力；省略时按普通浏览器链接跳转。 */
   navigation?: RuntimeNavigation;
+  /** 实例级语种（支持 zh-CN / en-US 及 zh_CN / en_US 归一化），支持 update 热切换且不重置会话。 */
+  locale?: string;
 }
 
 /**

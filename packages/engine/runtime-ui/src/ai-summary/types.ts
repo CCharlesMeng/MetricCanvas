@@ -18,6 +18,7 @@ export interface AiSummaryContextInfo {
   region?: { kind: 'section' | 'compositeCard' | 'tab'; id: string; sectionId: string };
   timeFilters: Record<string, FilterValue>;
   dataSources: AiSummaryDataSource[];
+  locale?: string;
 }
 
 /** 集成应用实现；SSE 构建、事件解析和内容累积均在此 Interface 之后。 */

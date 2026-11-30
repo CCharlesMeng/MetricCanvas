@@ -1,5 +1,7 @@
 # 页面示例与验收场景
 
+- [页面多语言与英文数值单位换算（6.143）](capabilities/i18n/README.md)：`/pages/page-i18n-demo`，覆盖顶层 `i18n`、动态 `{ parts }` 语序反转、受控语义 HTML、英文 `K/10K/M/100M/B` 分档、量词隐藏、`d`/`p` 单位与 CNY/USD 展示；内联合成数据。
+
 左右两组主、次指标逐行开启问号的合成场景见[指标定义气泡](capabilities/layout/README.md#指标定义气泡)。
 
 指标卡与页签的页内联动见[指标值切换同页 Tab](capabilities/layout/README.md#指标值切换同页-tab)。
@@ -108,6 +110,7 @@ pages/
 - [capabilities/chart](capabilities/chart/README.md)
 - [capabilities/export](capabilities/export/README.md)
 - [capabilities/filters](capabilities/filters/README.md)
+- [capabilities/i18n](capabilities/i18n/README.md)
 - [capabilities/layout](capabilities/layout/README.md)
 - [capabilities/navigation](capabilities/navigation/README.md)
 - [capabilities/query](capabilities/query/README.md)

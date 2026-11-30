@@ -8,6 +8,7 @@ import {
   resolvePageParams,
 } from '../../packages/page/src/index.ts';
 import {
+  BUILTIN_GLOSSARY_EN_US,
   componentCatalog,
   ERROR_TYPES,
   normalizePageDocument,
@@ -1024,10 +1025,12 @@ function generatedSkillFile(file: string, mode: string): boolean {
       'scripts/upgrade-page.mjs',
       'scripts/associate-data.mjs',
       'scripts/configure-metric-tips.mjs',
+      'scripts/i18n-page.mjs',
       'scripts/validate-page.mjs',
       'scripts/THIRD-PARTY-LICENSES.md',
       'references/knowledge.json',
       'references/map-regions.json',
+      'references/i18n-glossary.json',
       'assets/layouts/overview-map-led.json',
     ].includes(file)
   );
@@ -1065,6 +1068,7 @@ async function localSkillArtifacts(
     ['local-authoring-upgrade', 'upgrade-page'],
     ['local-authoring-association', 'associate-data'],
     ['local-authoring-metric-tips-cli', 'configure-metric-tips'],
+    ['i18n-page', 'i18n-page'],
   ]) {
     for (const [file, content] of await localValidatorOutputs(
       repoRoot,
@@ -1086,6 +1090,16 @@ async function localSkillArtifacts(
           return [name, { regions: map.regions, sourceSha256: map.source.sha256 }];
         }),
       ),
+    }),
+  );
+  generated.set(
+    'references/i18n-glossary.json',
+    json({
+      source: 'metriccanvas-engine-builtin',
+      schemaVersion: versionPolicy.current,
+      locales: {
+        'en-US': BUILTIN_GLOSSARY_EN_US,
+      },
     }),
   );
   const overview = overviewMapLedExample(versionPolicy.current),

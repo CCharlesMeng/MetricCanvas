@@ -19,6 +19,7 @@ export interface ExportRenderState {
   regionSelection?: Pick<import('./region-map').RegionMapViewportRequest,'level'|'value'>;
   viewports?: Map<string,import('./region-map').MapViewport|undefined>;
   page: Page;
+  locale?: string;
   currentYear:number;now?:Date;
   filters: FilterValues;
   sourceCandidates?:ReadonlyMap<string,import('../../runtime/src').DimensionValuesSnapshot>;

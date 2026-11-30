@@ -1,7 +1,11 @@
 import { canonicalizeJson } from '@metriccanvas/page';
 import { chartOptionPaths } from '@metriccanvas/page/internal';
 import { setContext } from 'svelte';
-import { CHART_OPTION_PATHS, TABLE_EXPORT_ALLOWED } from '../../../widgets/src/internal';
+import {
+  CHART_OPTION_PATHS,
+  RUNTIME_LOCALE_CONTEXT,
+  TABLE_EXPORT_ALLOWED,
+} from '../../../widgets/src/internal';
 import { AI_SUMMARY_RUNTIME_CONTEXT, type AiSummaryRuntimeReader } from '../ai-summary';
 import {
   SOURCE_FILTER_CONTEXT,
@@ -44,6 +48,7 @@ export interface SurfaceContextWiring {
   getHostCanExport: () => boolean | undefined;
   getDocument: () => unknown;
   getPageRevisionId: () => string | undefined;
+  getLocale: () => string;
   currentRegionMapSelection: () => SurfaceRegionMapSelection;
 }
 
@@ -91,6 +96,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
 
   setContext(TABLE_EXPORT_HANDLER, wiring.getExportHandler);
   setContext(TABLE_EXPORT_ALLOWED, () => wiring.getHostCanExport() !== false);
+  setContext(RUNTIME_LOCALE_CONTEXT, wiring.getLocale);
   setContext(PRESENTATION_CONTEXT, wiring.getPresentation);
 
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
@@ -120,6 +126,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
       filters: state.filterValues,
       queries: wiring.lifecycle.currentStream?.captureQueries() ?? new Map(),
       tabs: state.tabSelections,
+      locale: wiring.getLocale(),
     };
   };
   setContext(AI_SUMMARY_RUNTIME_CONTEXT, summaryRuntime);

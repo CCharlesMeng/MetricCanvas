@@ -127,4 +127,6 @@ export interface RuntimeViewProps {
   onevent?: (event: RuntimeViewEvent) => void;
   /** 精确修订预览标识，仅用于查询诊断定位。 */
   pageRevisionId?: string;
+  /** 实例级语种（支持 zh-CN / en-US 及 zh_CN / en_US 归一化），支持运行中热更新。 */
+  locale?: string;
 }

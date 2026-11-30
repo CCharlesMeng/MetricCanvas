@@ -1,9 +1,16 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Page } from '@metriccanvas/page';
+  import {
+    DEFAULT_LOCALE,
+    localizeFilterTextUsages,
+    localizePageDocument,
+    normalizeLocale,
+  } from '@metriccanvas/page/internal';
   import { onDestroy, tick, untrack } from 'svelte';
   import { compilePresentation, withExportPermission } from '../../runtime/src/internal';
   import type { RuntimeSurfaceProps } from './composition-types';
+  import { filterTextPage, periodFactPage } from './filter-text';
   import { visiblePendingPeriodModes } from './filters/pending-period-mode';
   import MetricDefinitionLayer from './metric-definition/MetricDefinitionLayer.svelte';
   import { withReportView } from './report-view';
@@ -37,8 +44,10 @@
   let {
     document, hostCanExport, exportHandler, displayInputs, sectionsContent, dataGateway,
     regionMap, aiSummary, initialSearch = '', navigation, filterEditing, onevent,
-    onAuthRequired, pageRevisionId, execution,
+    onAuthRequired, pageRevisionId, execution, locale,
   }: RuntimeSurfaceProps = $props();
+
+  const activeLocale = $derived(normalizeLocale(locale));
 
   let surfaceRoot: HTMLDivElement | undefined;
   const { liveViewports, summaryCapture } = createSurfaceStores();
@@ -116,6 +125,8 @@
     getRegionMap: () => regionMap,
     getLiveViewports: () => liveViewports,
     getSummaryCapture: () => summaryCapture,
+    getLocale: () => activeLocale,
+    getLocalizedPage: () => localizedReadyPage,
     sourceFilterCandidates: (declaration) => lifecycle.sourceFilterCandidatesFor(declaration),
     currentRegionMapSelection: () => iocNav.currentRegionMapSelection(),
     actionAllowed: (component, action, row) => bindings.actionAllowed(component, action, row),
@@ -186,8 +197,29 @@
     visiblePendingPeriodModes(lifecycleState.preparingFilters, lifecycleState.initialPeriodModes, lifecycleState.chosenPendingPeriods),
   );
   const displaySnapshot = $derived(withExportPermission(lifecycleState.sourceSnapshot, hostCanExport));
+  const localizedReadyPage = $derived.by(() => {
+    if (lifecycleState.pageState.phase !== 'ready') return null;
+    const ready = lifecycleState.pageState.page;
+    const sourceLocale = normalizeLocale(ready.i18n?.defaultLocale ?? DEFAULT_LOCALE);
+    if (activeLocale === sourceLocale) return ready;
+    const base = lifecycle.currentDeclarationPage ?? ready;
+    const localized = localizePageDocument(base, activeLocale);
+    const usages = localizeFilterTextUsages(lifecycle.currentTextBindings, localized, activeLocale);
+    return periodFactPage(
+      filterTextPage(
+        localized,
+        usages,
+        lifecycleState.filterValues,
+        new Set(lifecycleState.preparingFilters),
+        activeLocale,
+      ),
+      displaySnapshot,
+      lifecycleState.filterRevision,
+      activeLocale,
+    );
+  });
   const presentationProgram = $derived(
-    lifecycleState.pageState.phase === 'ready' ? compilePresentation(lifecycleState.pageState.page) : null,
+    localizedReadyPage ? compilePresentation(localizedReadyPage) : null,
   );
   const presentation = $derived(
     presentationProgram?.evaluate(
@@ -219,6 +251,7 @@
     getHostCanExport: () => hostCanExport,
     getDocument: () => document,
     getPageRevisionId: () => pageRevisionId,
+    getLocale: () => activeLocale,
     currentRegionMapSelection: iocNav.currentRegionMapSelection,
   });
 
@@ -279,6 +312,7 @@
 
 <div
   class="runtime-view"
+  data-locale={activeLocale}
   data-initializing={lifecycleState.initializing && lifecycleState.pageState.phase === 'ready' ? '' : undefined}
   data-runtime-navigation={navigation?.navigate ? true : undefined}
   bind:this={surfaceRoot}
@@ -286,15 +320,15 @@
   <MetricDefinitionLayer fetchDefinitions={lifecycleState.fetchMetricDefinitions} tabs={lifecycleState.tabSelections}>
     {#if navState.navigationMessage}<p role="alert" data-navigation-error>{navState.navigationMessage}</p>{/if}
     {#if iocState.regionURLIssue}<p role="alert">{iocState.regionURLIssue}</p>{/if}
-    {#if lifecycleState.pageState.phase === 'ready'}
+    {#if lifecycleState.pageState.phase === 'ready' && localizedReadyPage}
       <SurfacePageContent
-        readyPage={lifecycleState.pageState.page}
+        readyPage={localizedReadyPage}
         capabilities={lifecycleState.pageState.capabilities}
         {lifecycleState} {presentation} {timeContext} {sectionsContent} {aiSummary} {navigation} {filterEditing}
         {lifecycle} {bindings} {iocNav} {urlSync}
         onLocateSection={locateSection}
       />
-    {:else}
+    {:else if lifecycleState.pageState.phase !== 'ready'}
       <SurfaceStatusView pageState={lifecycleState.pageState} />
     {/if}
     <SurfaceDetailModal {detailState} {displaySnapshot} filterRevision={lifecycleState.filterRevision} controller={detailModal} />

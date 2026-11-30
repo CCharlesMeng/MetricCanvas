@@ -1,6 +1,7 @@
 import type { CategoryLabels, ValueFormat } from '@metriccanvas/page/internal';
 import type { EChartsOption, GridComponentOption, LegendComponentOption, LabelLayoutOptionCallbackParams } from 'echarts';
 import { format } from './echarts-runtime';
+import { currentWidgetLocale } from './locale-context';
 import { finiteNumber } from './value-format';
 import { formatterValue, formatChartNumber } from './chart-option';
 
@@ -13,12 +14,13 @@ export function categoryLabelOption(labels?: CategoryLabels, showValues = false)
   } };
 }
 
-export function pointValueLabel(valueFormat?: ValueFormat, missingText?: string, unit?: string, displayUnit?: string) {
+export function pointValueLabel(valueFormat?: ValueFormat, missingText?: string, unit?: string, displayUnit?: string, locale?: string) {
+  const activeLocale = currentWidgetLocale(locale);
   return {
     show: true, position: 'top' as const, distance: 5, color: '#191919', fontSize: 11,
     formatter: (params: unknown) => {
       const value = finiteNumber(formatterValue(params));
-      return value === undefined ? '' : formatChartNumber(value, valueFormat, missingText, unit, displayUnit);
+      return value === undefined ? '' : formatChartNumber(value, valueFormat, missingText, unit, displayUnit, activeLocale);
     }
   };
 }

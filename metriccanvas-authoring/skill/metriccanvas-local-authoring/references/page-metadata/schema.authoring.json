@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.142",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.142"
+      "const": "6.143",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.143"
     },
     "id": {
       "type": "string",
@@ -285,6 +285,13 @@
       "items": {
         "$ref": "#/definitions/section"
       }
+    },
+    "i18n": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/pageI18n"
+        }
+      ]
     }
   },
   "required": [
@@ -14384,7 +14391,72 @@
         "maximum": 1000
       },
       "description": "内容分区的受控列轨权重；缺省为 12 条等权列"
+    },
+    "pageI18n": {
+      "type": "object",
+      "properties": {
+        "defaultLocale": {
+          "description": "页面源文本所属语种，省略默认 zh-CN",
+          "allOf": [
+            {
+              "$ref": "#/definitions/localeCode"
+            }
+          ]
+        },
+        "locales": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/definitions/localeCode"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/pageLocaleBundle"
+          },
+          "description": "目标语种编码到译文集合的映射，至少声明一个目标语种"
+        }
+      },
+      "required": [
+        "locales"
+      ],
+      "additionalProperties": false,
+      "description": "页面多语言译文（6.143）：原业务节点保持源语言写法，此处承载自包含目标语种译文与极少数局部覆盖"
+    },
+    "localeCode": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$",
+      "description": "BCP-47 语种编码，例如 zh-CN、en-US"
+    },
+    "pageLocaleBundle": {
+      "type": "object",
+      "properties": {
+        "messages": {
+          "description": "按源文本精确映射的目标语种译文；动态 parts 文本按 {0} 槽位模板映射",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "overrides": {
+          "description": "仅用于同名异义的稳定业务路径局部覆盖，优先于 messages 生效",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.142"
+  "$id": "https://metriccanvas/page/authoring/v6.143"
 }

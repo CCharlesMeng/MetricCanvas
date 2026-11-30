@@ -1,0 +1,360 @@
+import {
+  emitTextValue,
+  emitUnit,
+  escapePointer,
+  isRecord,
+  type LocalizableVisitCallbacks,
+  visitActions,
+  visitBinding,
+  visitChartSeriesAndLegend,
+  visitIocHeaderProps,
+  visitMetricRows,
+  visitReportHeaderProps,
+  visitTableColumns,
+  visitTableToolbar,
+} from './traverse-helpers';
+
+export type {
+  LocalizableTextEntry,
+  LocalizableTextKind,
+  LocalizableUnitEntry,
+  LocalizableVisitCallbacks,
+} from './traverse-helpers';
+
+type ComponentPropsVisitor = (
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+) => void;
+
+function visitMetricCardProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  emitTextValue(props, 'secondaryTitle', `${overridePath}.secondaryTitle`, `${jsonPath}/secondaryTitle`, cb);
+  visitMetricRows(props.rows, `${overridePath}.rows`, `${jsonPath}/rows`, cb);
+  visitMetricRows(props.secondaryRows, `${overridePath}.secondaryRows`, `${jsonPath}/secondaryRows`, cb);
+  if (isRecord(props.progress)) {
+    emitTextValue(props.progress, 'label', `${overridePath}.progress.label`, `${jsonPath}/progress/label`, cb);
+  }
+  if (isRecord(props.before)) {
+    emitTextValue(props.before, 'text', `${overridePath}.before.text`, `${jsonPath}/before/text`, cb);
+  }
+}
+
+function visitTableProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  visitTableColumns(props.columns, overridePath, `${jsonPath}/columns`, cb);
+  visitTableToolbar(props.toolbar, overridePath, `${jsonPath}/toolbar`, cb);
+  if (isRecord(props.rowNumber)) {
+    emitTextValue(props.rowNumber, 'title', `${overridePath}.rowNumber.title`, `${jsonPath}/rowNumber/title`, cb);
+  }
+  if (isRecord(props.expand) && isRecord(props.expand.table)) {
+    visitTableColumns(props.expand.table.columns, `${overridePath}.expand`, `${jsonPath}/expand/table/columns`, cb);
+  }
+}
+
+function visitTextProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  emitTextValue(props, 'body', `${overridePath}.body`, `${jsonPath}/body`, cb, true);
+  if (Array.isArray(props.parts)) {
+    props.parts.forEach((p, i) => {
+      if (isRecord(p)) {
+        const pid = typeof p.id === 'string' ? p.id : String(i);
+        emitTextValue(p, 'text', `${overridePath}.part:${pid}`, `${jsonPath}/parts/${i}/text`, cb, true);
+      }
+    });
+  }
+  if (Array.isArray(props.links)) {
+    props.links.forEach((link, i) => {
+      if (isRecord(link)) emitTextValue(link, 'label', `${overridePath}.link:${i}.label`, `${jsonPath}/links/${i}/label`, cb);
+    });
+  }
+}
+
+function visitAiSummaryProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (typeof props.body === 'string') {
+    emitTextValue(props, 'body', `${overridePath}.body`, `${jsonPath}/body`, cb, true);
+  } else if (isRecord(props.body)) {
+    emitTextValue(props.body, 'body', `${overridePath}.body`, `${jsonPath}/body/body`, cb, true);
+  }
+}
+
+function visitFilterGroupProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!Array.isArray(props.options)) return;
+  props.options.forEach((opt, i) => {
+    if (isRecord(opt)) {
+      emitTextValue(opt, 'label', `${overridePath}.option:${String(opt.value ?? i)}`, `${jsonPath}/options/${i}/label`, cb);
+    }
+  });
+}
+
+function visitKeyValuePanelProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!Array.isArray(props.items)) return;
+  props.items.forEach((item, i) => {
+    if (!isRecord(item)) return;
+    emitTextValue(item, 'label', `${overridePath}.item:${i}.label`, `${jsonPath}/items/${i}/label`, cb);
+    emitUnit(item, 'unit', `${overridePath}.item:${i}.unit`, `${jsonPath}/items/${i}/unit`, cb);
+    visitBinding(item.field, `${overridePath}.item:${i}.field`, `${jsonPath}/items/${i}/field`, cb);
+  });
+}
+
+function visitCategoryBreakdownProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!Array.isArray(props.columns)) return;
+  props.columns.forEach((col, i) => {
+    if (!isRecord(col)) return;
+    emitTextValue(col, 'label', `${overridePath}.column:${i}.label`, `${jsonPath}/columns/${i}/label`, cb);
+    visitBinding(col.field, `${overridePath}.column:${i}.field`, `${jsonPath}/columns/${i}/field`, cb);
+  });
+}
+
+function visitTabContainerProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!Array.isArray(props.tabs)) return;
+  props.tabs.forEach((tab, i) => {
+    if (!isRecord(tab)) return;
+    const tid = typeof tab.id === 'string' ? tab.id : String(i);
+    emitTextValue(tab, 'label', `${overridePath}.tab:${tid}.label`, `${jsonPath}/tabs/${i}/label`, cb);
+    if (isRecord(tab.component)) {
+      visitComponent(tab.component, `${overridePath}.tab:${tid}`, `${jsonPath}/tabs/${i}/component`, cb);
+    }
+    if (Array.isArray(tab.components)) {
+      tab.components.forEach((child, ci) => {
+        visitComponent(child, `${overridePath}.tab:${tid}`, `${jsonPath}/tabs/${i}/components/${ci}`, cb);
+      });
+    }
+  });
+}
+
+function visitCompositeCardProps(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!Array.isArray(props.components)) return;
+  props.components.forEach((child, ci) => {
+    visitComponent(child, overridePath, `${jsonPath}/components/${ci}`, cb);
+  });
+}
+
+const COMPONENT_VISITORS: Readonly<Record<string, ComponentPropsVisitor>> = {
+  iocHeader: visitIocHeaderProps,
+  reportHeader: visitReportHeaderProps,
+  metricCard: visitMetricCardProps,
+  table: visitTableProps,
+  text: visitTextProps,
+  aiSummary: visitAiSummaryProps,
+  filterGroup: visitFilterGroupProps,
+  keyValuePanel: visitKeyValuePanelProps,
+  categoryBreakdown: visitCategoryBreakdownProps,
+  tabContainer: visitTabContainerProps,
+  compositeCard: visitCompositeCardProps,
+};
+
+function visitComponent(
+  node: unknown,
+  parentOverride: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!isRecord(node) || typeof node.type !== 'string' || !isRecord(node.props)) return;
+  const cid = typeof node.id === 'string' ? node.id : node.type;
+  const overridePath = `${parentOverride}.component:${cid}`;
+  const propsJson = `${jsonPath}/props`;
+  const props = node.props;
+  if (node.type !== 'reportHeader') {
+    for (const key of ['title', 'subtitle', 'label', 'categoryLabel', 'metricLabel']) {
+      emitTextValue(props, key, `${overridePath}.${key}`, `${propsJson}/${key}`, cb);
+    }
+    emitUnit(props, 'unit', `${overridePath}.unit`, `${propsJson}/unit`, cb);
+  }
+  visitBinding(props.valueField, `${overridePath}.valueField`, `${propsJson}/valueField`, cb);
+  visitBinding(props.field, `${overridePath}.field`, `${propsJson}/field`, cb);
+  visitActions(props.actions, `${overridePath}.actions`, `${propsJson}/actions`, cb);
+  visitActions(props.action, `${overridePath}.action`, `${propsJson}/action`, cb);
+  const visitor = COMPONENT_VISITORS[node.type] ?? visitChartSeriesAndLegend;
+  visitor(props, overridePath, propsJson, cb);
+}
+
+function visitFilterUnits(
+  units: unknown,
+  fOvr: string,
+  fJson: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!isRecord(units) || !isRecord(units.cases)) return;
+  for (const [caseKey, unitCase] of Object.entries(units.cases)) {
+    if (!isRecord(unitCase)) continue;
+    const cOvr = `${fOvr}.unit:${caseKey}`;
+    const cJson = `${fJson}/units/cases/${escapePointer(caseKey)}`;
+    emitTextValue(unitCase, 'label', `${cOvr}.label`, `${cJson}/label`, cb);
+    if (Array.isArray(unitCase.presets)) {
+      unitCase.presets.forEach((preset, pi) => {
+        if (isRecord(preset)) {
+          const pid = typeof preset.id === 'string' ? preset.id : String(pi);
+          emitTextValue(preset, 'label', `${cOvr}.preset:${pid}`, `${cJson}/presets/${pi}/label`, cb);
+        }
+      });
+    }
+  }
+}
+
+function visitFilters(filters: unknown, cb: LocalizableVisitCallbacks): void {
+  if (!Array.isArray(filters)) return;
+  filters.forEach((flt, i) => {
+    if (!isRecord(flt)) return;
+    const fid = typeof flt.id === 'string' ? flt.id : String(i);
+    const fOvr = `filter:${fid}`;
+    const fJson = `/filters/${i}`;
+    for (const key of ['label', 'emptyLabel', 'hint']) {
+      emitTextValue(flt, key, `${fOvr}.${key}`, `${fJson}/${key}`, cb);
+    }
+    if (Array.isArray(flt.options)) {
+      flt.options.forEach((opt, oi) => {
+        if (isRecord(opt)) {
+          emitTextValue(opt, 'label', `${fOvr}.option:${String(opt.value ?? oi)}`, `${fJson}/options/${oi}/label`, cb);
+        }
+      });
+    }
+    if (Array.isArray(flt.presets)) {
+      flt.presets.forEach((preset, pi) => {
+        if (isRecord(preset)) {
+          const pid = typeof preset.id === 'string' ? preset.id : String(pi);
+          emitTextValue(preset, 'label', `${fOvr}.preset:${pid}`, `${fJson}/presets/${pi}/label`, cb);
+        }
+      });
+    }
+    visitFilterUnits(flt.units, fOvr, fJson, cb);
+  });
+}
+
+function visitFieldMap(
+  fields: unknown,
+  dsOvr: string,
+  dsJson: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!isRecord(fields)) return;
+  for (const [fieldId, field] of Object.entries(fields)) {
+    if (!isRecord(field)) continue;
+    const fOvr = `${dsOvr}.field:${fieldId}`;
+    const fJson = `${dsJson}/${escapePointer(fieldId)}`;
+    emitTextValue(field, 'label', `${fOvr}.label`, `${fJson}/label`, cb);
+    emitUnit(field, 'unit', `${fOvr}.unit`, `${fJson}/unit`, cb);
+    if (isRecord(field.items) && isRecord(field.items.fields)) {
+      visitFieldMap(field.items.fields, `${fOvr}.items`, `${fJson}/items/fields`, cb);
+    }
+  }
+}
+
+function visitDataSources(dataSources: unknown, cb: LocalizableVisitCallbacks): void {
+  if (!isRecord(dataSources)) return;
+  for (const [dsId, ds] of Object.entries(dataSources)) {
+    if (!isRecord(ds) || !isRecord(ds.fields)) continue;
+    const dsOvr = `dataSource:${dsId}`;
+    const dsJson = `/dataSources/${escapePointer(dsId)}/fields`;
+    if (isRecord(ds.fields.dimensions) || isRecord(ds.fields.measures)) {
+      visitFieldMap(ds.fields.dimensions, dsOvr, `${dsJson}/dimensions`, cb);
+      visitFieldMap(ds.fields.measures, dsOvr, `${dsJson}/measures`, cb);
+    } else {
+      visitFieldMap(ds.fields, dsOvr, dsJson, cb);
+    }
+  }
+}
+
+function visitRootExtras(root: Record<string, unknown>, cb: LocalizableVisitCallbacks): void {
+  if (isRecord(root.meta)) {
+    emitTextValue(root.meta, 'title', 'meta.title', '/meta/title', cb);
+    emitTextValue(root.meta, 'description', 'meta.description', '/meta/description', cb);
+  }
+  if (isRecord(root.dashboardToolbar)) {
+    emitTextValue(root.dashboardToolbar, 'note', 'dashboardToolbar.note', '/dashboardToolbar/note', cb);
+  }
+  if (isRecord(root.iocHeader)) visitIocHeaderProps(root.iocHeader, 'iocHeader', '/iocHeader', cb);
+  if (Array.isArray(root.sectionGroups)) {
+    root.sectionGroups.forEach((group, i) => {
+      if (isRecord(group)) {
+        const gid = typeof group.id === 'string' ? group.id : String(i);
+        emitTextValue(group, 'label', `sectionGroup:${gid}.label`, `/sectionGroups/${i}/label`, cb);
+      }
+    });
+  }
+  if (Array.isArray(root.sectionAnchors)) {
+    root.sectionAnchors.forEach((anchor, i) => {
+      if (isRecord(anchor)) {
+        const sid = typeof anchor.sectionId === 'string' ? anchor.sectionId : String(i);
+        emitTextValue(anchor, 'label', `sectionAnchor:${sid}.label`, `/sectionAnchors/${i}/label`, cb);
+      }
+    });
+  }
+}
+
+/**
+ * 沿产品 Schema 定义遍历页面文档内全部用户可见展示文本与单位位置，
+ * 绝不触碰 id、queryField、dimension、value、where、metricCode 等执行键。
+ */
+export function walkLocalizableTexts(document: unknown, cb: LocalizableVisitCallbacks): void {
+  if (!isRecord(document)) return;
+  visitRootExtras(document, cb);
+  visitFilters(document.filters, cb);
+  visitDataSources(document.dataSources, cb);
+  if (Array.isArray(document.sections)) {
+    document.sections.forEach((section, si) => {
+      if (!isRecord(section)) return;
+      const sid = typeof section.id === 'string' ? section.id : String(si);
+      emitTextValue(section, 'title', `section:${sid}.title`, `/sections/${si}/title`, cb);
+      if (Array.isArray(section.components)) {
+        section.components.forEach((comp, ci) => {
+          visitComponent(comp, `section:${sid}`, `/sections/${si}/components/${ci}`, cb);
+        });
+      }
+    });
+  }
+  if (Array.isArray(document.detailViews)) {
+    document.detailViews.forEach((view, vi) => {
+      if (!isRecord(view)) return;
+      const vid = typeof view.id === 'string' ? view.id : String(vi);
+      if (Array.isArray(view.components)) {
+        view.components.forEach((comp, ci) => {
+          visitComponent(comp, `detailView:${vid}`, `/detailViews/${vi}/components/${ci}`, cb);
+        });
+      }
+    });
+  }
+}

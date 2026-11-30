@@ -6,6 +6,7 @@
   import CategoryBreakdown from '../category-breakdown/CategoryBreakdown.svelte';
   import { chartSource, type ChartDiagnostic } from '../../shared/chart-option-extension';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/chart-palette';
+  import { useRuntimeLocale } from '../../shared/locale-context';
   import { PIE_PLOT_EDGE_INSET, pieOption, pieRows, pieTableLegendGeometry } from './options';
   import { pieCategoryDomain, pieLegendData } from './presentation';
 
@@ -24,9 +25,13 @@
      option 随之重建。自定义属性不触发观察器,而形态只随页面整体重渲染变化,
      所以读一次就够,不需要 MapChart 那样的重读时机。 */
   let chartContainer = $state<HTMLDivElement>();
+  const readLocale = useRuntimeLocale();
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY) ??
     (props.legend ? ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'] : undefined));
-  const legend = $derived(props.legend ? pieLegendData(data, props) : undefined);
+  const legend = $derived.by(() => {
+    void readLocale();
+    return props.legend ? pieLegendData(data, props) : undefined;
+  });
   const domain = $derived(pieCategoryDomain(data, props));
   let layoutSize = $state<DOMRectReadOnly>();
   let plotSize = $state<DOMRectReadOnly>();
@@ -44,7 +49,10 @@
         width: Math.round(plotSize.width), height: Math.round(plotSize.height), legendEdge
       })
     : undefined);
-  const source = $derived(chartSource(() => pieOption(data, props, palette, tableGeometry?.series), props, diagnostic ?? { componentId: 'direct-pie-chart', componentType: 'pieChart', path: '/props/echartsOption' }));
+  const source = $derived.by(() => {
+    void readLocale();
+    return chartSource(() => pieOption(data, props, palette, tableGeometry?.series), props, diagnostic ?? { componentId: 'direct-pie-chart', componentType: 'pieChart', path: '/props/echartsOption' });
+  });
 </script>
 
 <div class:compact-ring={props.variant === 'compactRing'} class:has-table-legend={!!legend} class="pie-chart">

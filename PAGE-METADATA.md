@@ -48,6 +48,7 @@
 | 从其他页面通过 URL 打开指定 Tab（6.33） | [Tab 初值](docs/page-metadata/components/tabContainer.md#url-初始化页签633)、[链接传参](docs/page-metadata/actions-and-navigation.md#链接传参与目标页签) | [来源页](pages/capabilities/navigation/tab-url-source.json)、[目标页](pages/capabilities/navigation/tab-url-initialization.json) |
 | 配置每张表的独立搜索与完整 Excel 导出（全部匹配行，普通表每批请求 200 条，准备预算 30 分钟，支持集成应用导出权限） | [表格工具区](docs/table-export.md) | [表格工具区示例](packages/page/fixtures/contract-valid/table-toolbar-page.json) |
 | 配置 IOC 公共页头（6.36 / 6.81 组件化） | [IOC 公共页头](docs/page-metadata/page.md#ioc-公共页头632)、[分区页头](docs/page-metadata/page.md#ioc-页头进入分区681) | [普通](pages/capabilities/ioc-header/scenarios/ioc-header-overview-demo.json)、[密集](pages/capabilities/ioc-header/scenarios/ioc-header-dense-filter-demo.json)、[详情](pages/capabilities/ioc-header/scenarios/ioc-header-detail-demo.json) |
+| 配置页面多语言与英文数值单位换算（6.143） | [页面多语言](docs/page-metadata/page.md#page-i18n)、[英文数值单位换算](docs/page-metadata/field-bindings-and-formats.md#english-unit-localization) | [多语言能力示例](pages/capabilities/i18n/page-i18n-demo.json) |
 | 配置 PDF / PNG 导出按钮（6.31） | [报告页头](docs/page-metadata/components/reportHeader.md#导出按钮631) | [导出图片](pages/capabilities/export/report-png-export.json)、[单张长图](pages/capabilities/export/report-png-long-export.json) |
 | 配置 Report 工具带内置 PDF 下载与按钮文字（6.28） | [报告页头](docs/page-metadata/components/reportHeader.md#内置-pdf-下载628) | [内置 PDF 下载页面](pages/capabilities/export/report-pdf-export.json) |
 | 下载当前筛选范围内的完整报告 PDF | [导出与 PDF 下载接入](docs/report-export.md) | [HTML 接入示例](packages/embed/examples/report-export.html) |

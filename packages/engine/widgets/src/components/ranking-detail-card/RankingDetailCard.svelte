@@ -12,7 +12,10 @@
     publishRowAlignment,
     type RowAlignmentHandle
   } from '../../shared/row-alignment';
+  import { useUiMessages } from '../../shared/locale-context';
   import { buildRankingDetailRows } from './rows';
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   import rankingDeclineIconUrl from '../../assets/ranking-decline.svg?inline';
   import rankingGrowthIconUrl from '../../assets/ranking-growth.svg?inline';
 
@@ -143,7 +146,7 @@
         </div>
         </li>
       {:else}
-        <li class="empty">暂无数据</li>
+        <li class="empty">{ui.emptyData}</li>
       {/each}
       {/if}
     </ol>

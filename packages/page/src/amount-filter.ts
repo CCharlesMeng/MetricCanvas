@@ -1,5 +1,6 @@
 import {queryLeaves,querySelection,selectQuery,type QuerySelectorValue} from './query-selection';
 import {bindingConditionFilterIds} from './query-binding-when';
+import {engineUiMessages} from './i18n/builtin-glossary';
 import type {FilterDeclaration,NumberRangeFilterDeclaration,NumberRangeValue} from './filter';
 import type {DqeQueryDefinition} from './query-primitives';
 
@@ -44,8 +45,9 @@ export function rangeContextIssue(declaration:NumberRangeFilterDeclaration,value
  try{selectedCase(declaration.units.cases,values.get(declaration.units.filterId)?.values);}catch{return '金额单位的币种选择未就绪';}
  return undefined;
 }
-export function appliedAmountRange(declaration:NumberRangeFilterDeclaration,range:NumberRangeValue,values:ReadonlyMap<string,{type:string;values?:readonly string[]}>):string {
+export function appliedAmountRange(declaration:NumberRangeFilterDeclaration,range:NumberRangeValue,values:ReadonlyMap<string,{type:string;values?:readonly string[]}>,locale?:string):string {
  const unit=declaration.units?selectedCase(declaration.units.cases,values.get(declaration.units.filterId)?.values):undefined;
+ const ui=engineUiMessages(locale);
  const from=range.from===undefined?undefined:range.from/(unit?.scale??1),to=range.to===undefined?undefined:range.to/(unit?.scale??1);
- return from===undefined&&to===undefined?'全部':`${from===undefined?'不限':from}～${to===undefined?'不限':to}${unit?.label??''}`;
+ return from===undefined&&to===undefined?ui.all:`${from===undefined?ui.unlimited:from}${ui.rangeDash}${to===undefined?ui.unlimited:to}${unit?.label??''}`;
 }

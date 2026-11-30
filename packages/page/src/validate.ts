@@ -9,6 +9,7 @@ import type { TypedError } from './errors';
 import { fieldSelectionErrors } from './field-selection';
 import { filterGroupErrors, obsoleteChartFilterErrors } from './filter-group';
 import { filterTextValueErrors } from './filter-text-value';
+import { pageI18nErrors } from './i18n/validate';
 import { emptyIocHeaderErrors } from './ioc-header';
 import {
   canonicalIocHeaderControls,
@@ -216,6 +217,7 @@ function pageDeclarationErrors(
     ...paramBindingErrors(document),
     ...queryParamReferenceErrors(document),
     ...filterTextValueErrors(document, filters),
+    ...pageI18nErrors(document),
     ...pageParamErrors(declarations, new Set(filters.map((filter) => filter.id)), document),
   ];
 }

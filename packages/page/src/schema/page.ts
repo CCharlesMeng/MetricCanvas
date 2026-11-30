@@ -4,6 +4,7 @@ import { componentZ } from './component';
 import { visibilityShape } from './condition';
 import { dataSourceDocumentZ } from './data-source';
 import { filterDeclarationZ } from './filter';
+import { pageI18nZ } from './i18n';
 import { iocHeaderZ } from './ioc-header';
 import { mapGeographyZ } from './map-geography';
 import { groupedPageParamsZ, idZ, nonEmptyTextValueZ, pageParamZ } from './primitives';
@@ -156,6 +157,7 @@ export const pageDocumentSchemaZ: z.ZodType = z
       .min(1)
       .optional(),
     sections: z.array(sectionZ).min(1),
+    i18n: pageI18nZ.optional(),
   })
   .strict()
   .meta({ title: '页面' });

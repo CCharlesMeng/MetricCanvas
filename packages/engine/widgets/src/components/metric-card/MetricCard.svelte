@@ -423,6 +423,10 @@
     line-height: var(--mc-metric-label-line-height, 22px);
     white-space: nowrap;
   }
+  :global([data-locale^='en']) .metric-panel :global(.row-label) {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
   .metric-panel :global(.value-line) {
     min-width: 0;
     gap: 0;

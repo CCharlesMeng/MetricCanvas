@@ -3,7 +3,9 @@ import { numericScale } from './numeric-scale';
 
 export function decimalText(value: number, digits = 0, grouped = true): string {
   const text = new Intl.NumberFormat('en-US', {
-    useGrouping: grouped, minimumFractionDigits: 0, maximumFractionDigits: digits
+    useGrouping: grouped,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: digits,
   }).format(value);
   return text === '-0' ? '0' : text;
 }
@@ -23,20 +25,20 @@ export function percentDigits(magnitude: number): number {
   return Math.min(20, Math.max(2, Math.ceil(-Math.log10(magnitude))));
 }
 
-export function cnyPresentation(value: number, mobile: boolean): string {
-  return scaledText(value, 'cny-adaptive', '', mobile);
+export function cnyPresentation(value: number, mobile: boolean, locale?: string): string {
+  return scaledText(value, 'cny-adaptive', '', mobile, locale);
 }
 
-export function usdPresentation(value: number): string {
-  return scaledText(value, 'usd-adaptive');
+export function usdPresentation(value: number, locale?: string): string {
+  return scaledText(value, 'usd-adaptive', '', false, locale);
 }
 
-function countPresentation(value: number, unit: string): string {
-  return scaledText(value, 'count-adaptive', unit);
+function countPresentation(value: number, unit: string, locale?: string): string {
+  return scaledText(value, 'count-adaptive', unit, false, locale);
 }
 
-function resourcePresentation(value: number, unit: string): string {
-  return scaledText(value, 'resource-adaptive', unit);
+function resourcePresentation(value: number, unit: string, locale?: string): string {
+  return scaledText(value, 'resource-adaptive', unit, false, locale);
 }
 
 /** Normalize the declared input prefix, retaining bit/byte and per-second dimensions. */
@@ -44,27 +46,35 @@ export function bytePresentation(value: number, unit = 'Bytes'): string {
   return scaledText(value, 'bytes-adaptive', unit);
 }
 
-function minutesPresentation(value: number): string {
-  return scaledText(value, 'minutes-adaptive');
+function minutesPresentation(value: number, locale?: string): string {
+  return scaledText(value, 'minutes-adaptive', '', false, locale);
 }
 
-function scaledText(value: number, format: ValueFormat, unit = '', mobile = false): string {
-  const scale = numericScale(format, Math.abs(value), unit, mobile)!;
-  return `${decimalText(value / scale.divisor, scale.digits, scale.grouped)}${scale.space ? ' ' : ''}${scale.unit}`;
+function scaledText(value: number, format: ValueFormat, unit = '', mobile = false, locale?: string): string {
+  const scale = numericScale(format, Math.abs(value), unit, mobile, locale)!;
+  const body = decimalText(Math.abs(value) / scale.divisor, scale.digits, scale.grouped);
+  const sign = value < 0 && body !== '0' ? '-' : '';
+  return `${sign}${scale.prefix ?? ''}${body}${scale.space ? ' ' : ''}${scale.unit}`;
 }
 
-export function adaptiveNumericText(value: number, format: ValueFormat, unit = '', mobile = false): string | undefined {
+export function adaptiveNumericText(
+  value: number,
+  format: ValueFormat,
+  unit = '',
+  mobile = false,
+  locale?: string,
+): string | undefined {
   switch (format) {
-    case 'cny-adaptive': return cnyPresentation(value, mobile);
-    case 'usd-adaptive': return usdPresentation(value);
+    case 'cny-adaptive': return cnyPresentation(value, mobile, locale);
+    case 'usd-adaptive': return usdPresentation(value, locale);
     case 'percent-adaptive': return adaptivePercent(value);
     case 'percent-adaptive-signed': return adaptivePercent(value, true);
-    case 'count-adaptive': return countPresentation(value, unit);
-    case 'resource-adaptive': return resourcePresentation(value, unit);
+    case 'count-adaptive': return countPresentation(value, unit, locale);
+    case 'resource-adaptive': return resourcePresentation(value, unit, locale);
     case 'bytes-adaptive': return bytePresentation(value, unit || 'Bytes');
-    case 'minutes-adaptive': return minutesPresentation(value);
-    case 'messages-adaptive': return scaledText(value, format);
-    case 'billing-hours': return scaledText(value, format);
+    case 'minutes-adaptive': return minutesPresentation(value, locale);
+    case 'messages-adaptive': return scaledText(value, format, '', false, locale);
+    case 'billing-hours': return scaledText(value, format, '', false, locale);
     default: return undefined;
   }
 }

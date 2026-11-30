@@ -48,6 +48,13 @@ export {
   TABLE_EXPORT_ALLOWED,
 } from './shared/export-context';
 export { resolvedUnit } from './shared/field-presentation';
+export {
+  currentWidgetLocale,
+  RUNTIME_LOCALE_CONTEXT,
+  type RuntimeLocaleReader,
+  useRuntimeLocale,
+  useUiMessages,
+} from './shared/locale-context';
 export { percentDigits } from './shared/numeric-presentation';
 export { type NumericScale, numericScale } from './shared/numeric-scale';
 export {

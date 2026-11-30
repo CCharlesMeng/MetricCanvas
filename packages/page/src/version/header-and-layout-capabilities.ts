@@ -104,6 +104,12 @@ function presentationCapabilityPaths(document: unknown): string[] {
 }
 
 export const headerAndLayoutCapabilities = {
+  'page-i18n': {
+    minor: 143,
+    legacyReadable: false,
+    description: '顶层可选 i18n 自包含页面多语言译文（ADR-0133）',
+    usedAt: (document: unknown) => (has(record(document), 'i18n') ? ['/i18n'] : [])
+  },
   'ioc-header-title-navigation': {
     minor: 115,
     legacyReadable: false,

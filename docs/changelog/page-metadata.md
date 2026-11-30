@@ -3,7 +3,9 @@
 > 本文归集原 `PAGE-METADATA.md` 中的历次 6.x 次版本能力增量与运行时行为变更记录，便于按版本追溯演进脉络。
 > 当前作者协议版本、可读范围与各能力版本下限的唯一真源为 [`packages/page/src/version.ts`](../../packages/page/src/version.ts)；现行协议总览与模块导航请回到 [`PAGE-METADATA.md`](../../PAGE-METADATA.md)。
 
-## 近期演进与能力增量（逆序，含 6.32–6.142 及零字段引擎增强）
+## 近期演进与能力增量（逆序，含 6.32–6.143 及零字段引擎增强）
+
+Schema 6.143 新增顶层可选 `i18n`（`defaultLocale`、`locales[locale].messages`、`locales[locale].overrides`），统一运行时支持 `locale` 实例级热切换、L1 通用壳文案本地化、英文非金额数值 `K/10K/M/100M/B` 分档换算、中文量词（个/家/户/条/人/次）隐藏、物理单位映射（天→d、分钟→min、小时→h、核→cores、卡→cards、百分点→p）以及导出语种冻结。本地创作 Skill 与 `pnpm i18n:*` 提供同源词表与无损格式化闭环。见[页面多语言](../page-metadata/page.md#page-i18n)、[英文数值单位换算](../page-metadata/field-bindings-and-formats.md#english-unit-localization)与合成入口 `/pages/page-i18n-demo`。
 
 表格单工作表导出支持 Embed 集成应用接收展示值，页面沿用现有导出声明。见[表格导出](../page-metadata/components/table.md#excel-导出621)。
 

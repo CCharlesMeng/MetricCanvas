@@ -4,7 +4,10 @@
       "title": "页面、版本与布局",
       "definitions": [
         "pageLayoutForm",
-        "dashboardToolbar"
+        "dashboardToolbar",
+        "localeCode",
+        "pageLocaleBundle",
+        "pageI18n"
       ],
       "keywords": [
         "page",
@@ -51,7 +54,9 @@
         "packages/page/src/upgrade-chart-filters.ts",
         "packages/page/src/upgrade-types.ts",
         "packages/page/src/header-binding.ts",
-        "packages/page/src/upgrade-ioc-header.ts"
+        "packages/page/src/upgrade-ioc-header.ts",
+        "packages/page/src/schema/i18n.ts",
+        "packages/page/src/i18n/validate.ts"
       ],
       "rules": [
         "page-layout-compatibility",
@@ -2029,7 +2034,12 @@
     "#/definitions/mapGeographyEntry/properties/features": "本行指标着色的底图要素，整体替换，空数组清除。",
     "#/definitions/mapGeographyEntry/properties/viewport": "选中组织后显示的镜头，按子字段覆盖。",
     "#/definitions/mapGeographyEntry/properties/viewport/properties/center": "选中组织后视口中心的经纬度。",
-    "#/definitions/mapGeographyEntry/properties/viewport/properties/zoom": "当前底图适用的有限正数缩放。"
+    "#/definitions/mapGeographyEntry/properties/viewport/properties/zoom": "当前底图适用的有限正数缩放。",
+    "#/properties/i18n": "6.143：页面多语言译文（自包含目标语种译文与极少数路径覆盖）。",
+    "#/definitions/pageI18n/properties/defaultLocale": "页面源文本所属 BCP-47 语种编码，省略默认 zh-CN。",
+    "#/definitions/pageI18n/properties/locales": "目标语种编码到译文集合的映射，至少声明一个目标语种。",
+    "#/definitions/pageLocaleBundle/properties/messages": "按源文本精确映射的目标语种译文，含动态 parts 的 {0} 槽位模板。",
+    "#/definitions/pageLocaleBundle/properties/overrides": "仅用于同名异义场景的稳定业务路径局部覆盖，优先于 messages 生效。"
   },
   "enumNotes": {
     "#/properties/schemaVersion=\"6.124\"": "联动清空时，原本不限的可选平面维度或金额范围可在新范围校验后自动继续。",
@@ -2472,7 +2482,8 @@
     "#/properties/schemaVersion=\"6.139\"": "组织地图共享地理资料与页面级覆盖。",
     "#/properties/schemaVersion=\"6.140\"": "Dashboard 自然期间可从多个定稿名称选取当年最早的有效定稿月。",
     "#/properties/schemaVersion=\"6.141\"": "地图提示可在同一行绑定主指标与对比值，散点名称可带地图指标。",
-    "#/properties/schemaVersion=\"6.142\"": "表格可显式指定屏幕外框总高度。"
+    "#/properties/schemaVersion=\"6.142\"": "表格可显式指定屏幕外框总高度。",
+    "#/properties/schemaVersion=\"6.143\"": "页面顶层可选 i18n 承载多语言译文，统一运行时支持实例级 locale 热切换与英文数值单位换算。"
   },
   "branchExceptions": {
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0": {
@@ -3472,7 +3483,8 @@
       "IOC 公共页头（6.36）",
       "可信期间事实输入（6.39）",
       "唯一页头（6.41）",
-      "IOC 页头进入分区（6.81）"
+      "IOC 页头进入分区（6.81）",
+      "页面多语言（6.143）"
     ],
     "params-and-text-values.md": [
       "URL 缺参的页面呈现",
@@ -3574,6 +3586,7 @@
       "显式数值格式与精度",
       "整数与缺失值的统一显示",
       "统一语义格式（6.93）",
+      "英文数值单位换算与量词隐藏（ADR-0133）",
       "百分比创作与覆盖边界",
       "带符号普通数值（6.17起）",
       "带符号普通数值示例",

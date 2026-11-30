@@ -1,17 +1,20 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { TextSkeleton } from '../../../widgets/src/internal-skeleton';
+  import { useUiMessages } from '../../../widgets/src/internal';
   import { Selection, type UiTreeOption, type TreeSelection } from '@metriccanvas/ui';
   import {structuralTree} from './structural-tree';
   import type {DimensionSelectionExtension} from '@metriccanvas/page/internal';
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
   import { buildFilterTree, type FilterTreeNode } from './tree';
   import { candidatePaging, type CandidatePageReader, type CandidatePages } from './candidate-paging';
-  let {label, emptyLabel = '全部', allSelectedLabel, candidates, value, display = 'select', selection, searchable = true, treeSelection = 'descendants', explicitParents = false, structural = false, treeLevel = '', disabled = false, showExclusions = false, onretry, onchange, pagination}:
+  let {label, emptyLabel, allSelectedLabel, candidates, value, display = 'select', selection, searchable = true, treeSelection = 'descendants', explicitParents = false, structural = false, treeLevel = '', disabled = false, showExclusions = false, onretry, onchange, pagination}:
     {label?: string; emptyLabel?: string; allSelectedLabel?: string; candidates: DimensionValuesSnapshot; value: string[];
      display?: 'select'|'tabs'|'tree'|'search'; selection?: DimensionSelectionExtension['selection']; searchable?: boolean;
      treeSelection?: TreeSelection; explicitParents?:boolean; structural?:boolean; treeLevel?:string; onretry?:()=>void; disabled?: boolean; onchange: (values:string[]) => void;
      pagination?:CandidatePageReader; showExclusions?:boolean} = $props();
+  const readUi = useUiMessages();
+  const effectiveEmptyLabel = $derived(emptyLabel ?? readUi().all);
   const loading = $derived(candidates.status === 'idle' || candidates.status === 'loading');
   let pages = $state<CandidatePages>({candidates:[], loading:false, error:false});
   const browser = candidatePaging(next => { pages = next; });
@@ -44,7 +47,7 @@
   {#if label}<span class="label">{label}</span>{/if}
   {#if display === 'tabs'}
     <div class="tabs" role="tablist" aria-label={label ?? '维度筛选'}>
-      {#if !selection?.required}<button type="button" role="tab" class="tab" class:active={!value.length} aria-selected={!value.length} {disabled} onclick={() => commit([])}>{emptyLabel}</button>{/if}
+      {#if !selection?.required}<button type="button" role="tab" class="tab" class:active={!value.length} aria-selected={!value.length} {disabled} onclick={() => commit([])}>{effectiveEmptyLabel}</button>{/if}
       {#each options as option (option.value)}<button type="button" role="tab" class="tab" class:active={value.includes(option.value)} aria-selected={value.includes(option.value)} disabled={disabled||option.disabled} onclick={() => commit([option.value])}>{option.label}</button>{/each}
     </div>
     {#if loading}<TextSkeleton lines={1} />{:else if statusText}<span role={candidates.status === 'error' ? 'alert' : 'status'} data-candidates-status={candidates.status}>{statusText}</span>{/if}
@@ -52,7 +55,7 @@
     <div class="dropdown" data-candidates-status={candidates.status}>
       <Selection loading={pagination ? pages.loading && !hasRows : loading} label={label ?? '维度筛选'} options={treeResult.options} {value}
         onretry={pagination ? browser.more : onretry} {paging} {showExclusions} tree={display === 'tree'} multiple={selection?.mode !== 'single'} {searchable}
-        treeSelection={structural?'independent':treeSelection} {disabled} required={selection?.required} clearable={!selection?.required} placeholder={emptyLabel} {allSelectedLabel}
+        treeSelection={structural?'independent':treeSelection} {disabled} required={selection?.required} clearable={!selection?.required} placeholder={effectiveEmptyLabel} {allSelectedLabel}
         statusText={pagination ? pages.error && !hasRows ? '候选项加载失败' : undefined : statusText}
         statusError={pagination ? pages.error : treeResult.error || candidates.status === 'error'} onchange={commit}/>
     </div>

@@ -1,5 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { isEnglishLocale } from '@metriccanvas/page/internal';
+  import { useRuntimeLocale, useUiMessages } from '../../shared/locale-context';
   import { DEFAULT_NULL_TEXT } from '../../shared/value-format';
   import { tableFilterPopover } from './filter-popover';
   import TableControlIcon from './TableControlIcon.svelte';
@@ -17,6 +19,10 @@
   }
 
   let { pagination, pageIndex, loading, hasProgress, osTheme, onpage, onpagesize }: Props = $props();
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const en = $derived(isEnglishLocale(readLocale()));
+  const ui = $derived(readUi());
 
   const pageSizeOptions = [10, 20, 50] as const;
 
@@ -46,14 +52,14 @@
 </script>
 
 <div class="pager" data-os-theme={osTheme ? '' : undefined} inert={loading}>
-  <span class="total">总条数： <span>{loading && !hasProgress ? DEFAULT_NULL_TEXT : pagination.totalCount}</span></span>
+  <span class="total">{en ? 'Total: ' : '总条数： '}<span>{loading && !hasProgress ? DEFAULT_NULL_TEXT : pagination.totalCount}</span></span>
   <div class="pager-actions">
     <details class="page-size-select" use:tableFilterPopover>
-      <summary aria-label={`每页 ${pagination.pageSize} 条`}>
+      <summary aria-label={en ? `${pagination.pageSize} per page` : `每页 ${pagination.pageSize} 条`}>
         <span>{pagination.pageSize}</span>
         <span aria-hidden="true" class="page-size-arrow"><TableControlIcon name="down" /></span>
       </summary>
-      <div aria-label="每页显示数量" class="page-size-menu" role="listbox" popover="auto">
+      <div aria-label={en ? 'Items per page' : '每页显示数量'} class="page-size-menu" role="listbox" popover="auto">
         {#each pageSizeOptions as pageSize}
           <button
             aria-selected={pageSize === pagination.pageSize}
@@ -69,7 +75,7 @@
       <button
         type="button"
         class="pager-nav pager-prev"
-        aria-label="上一页"
+        aria-label={ui.prevPage}
         disabled={pageIndex === 0}
         onclick={() => onpage?.(pageIndex - 1)}
       >
@@ -94,16 +100,16 @@
       <button
         type="button"
         class="pager-nav pager-next"
-        aria-label="下一页"
+        aria-label={ui.nextPage}
         disabled={pageIndex + 1 >= totalPages}
         onclick={() => onpage?.(pageIndex + 1)}
       >
         <TableControlIcon name="right" />
       </button>
       <label class="page-jump">
-        <span class="jump-label">跳至</span>
+        <span class="jump-label">{en ? 'Go to' : '跳至'}</span>
         <input
-          aria-label="跳转页码"
+          aria-label={en ? 'Jump to page' : '跳转页码'}
           inputmode="numeric"
           value={pageIndex + 1}
           onkeydown={(event) => {
@@ -114,7 +120,7 @@
           }}
           onchange={(event) => jumpToPage(event.currentTarget)}
         />
-        <span class="jump-suffix">页</span>
+        {#if !en}<span class="jump-suffix">页</span>{/if}
       </label>
     {/if}
   </div>

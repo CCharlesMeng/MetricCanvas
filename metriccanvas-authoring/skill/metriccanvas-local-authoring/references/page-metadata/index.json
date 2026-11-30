@@ -1,12 +1,15 @@
 {
-  "schemaVersion": "6.142",
-  "schemaSha256": "bf1a32d5f1c5cf42ece52dbad4638f9a19fc3e352a91bb6b12e785a2f1a261bb",
+  "schemaVersion": "6.143",
+  "schemaSha256": "af77878736e0cdaa85f7b925349d7b7c3b15dcf473b22cdb1dc1f7dd5a1e47f5",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
       "definitions": [
         "pageLayoutForm",
-        "dashboardToolbar"
+        "dashboardToolbar",
+        "localeCode",
+        "pageLocaleBundle",
+        "pageI18n"
       ],
       "keywords": [
         "page",
@@ -1429,7 +1432,8 @@
         "6.139",
         "6.140",
         "6.141",
-        "6.142"
+        "6.142",
+        "6.143"
       ]
     },
     {
@@ -21207,6 +21211,106 @@
       "required": "独立分支（不合并required）",
       "module": "sections-and-layout.md",
       "ref": "#/definitions/iocHeaderComponent"
+    },
+    {
+      "pointer": "#/properties/i18n",
+      "path": "$.i18n",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/i18n/allOf/0",
+      "path": "$.i18n · allOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "page.md",
+      "ref": "#/definitions/pageI18n"
+    },
+    {
+      "pointer": "#/definitions/pageI18n",
+      "path": "@pageI18n",
+      "required": "类型/分支",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageI18n/properties/defaultLocale",
+      "path": "@pageI18n.defaultLocale",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageI18n/properties/defaultLocale/allOf/0",
+      "path": "@pageI18n.defaultLocale · allOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "page.md",
+      "ref": "#/definitions/localeCode"
+    },
+    {
+      "pointer": "#/definitions/localeCode",
+      "path": "@localeCode",
+      "required": "类型/分支",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageI18n/properties/locales",
+      "path": "@pageI18n.locales",
+      "required": "本分支必填",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageI18n/properties/locales/additionalProperties",
+      "path": "@pageI18n.locales{key}",
+      "required": "动态键的值",
+      "module": "page.md",
+      "ref": "#/definitions/pageLocaleBundle"
+    },
+    {
+      "pointer": "#/definitions/pageLocaleBundle",
+      "path": "@pageLocaleBundle",
+      "required": "类型/分支",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageLocaleBundle/properties/messages",
+      "path": "@pageLocaleBundle.messages",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageLocaleBundle/properties/messages/additionalProperties",
+      "path": "@pageLocaleBundle.messages{key}",
+      "required": "动态键的值",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageLocaleBundle/properties/messages/propertyNames",
+      "path": "@pageLocaleBundle.messages · propertyNames",
+      "required": "条件结构",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageLocaleBundle/properties/overrides",
+      "path": "@pageLocaleBundle.overrides",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageLocaleBundle/properties/overrides/additionalProperties",
+      "path": "@pageLocaleBundle.overrides{key}",
+      "required": "动态键的值",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageLocaleBundle/properties/overrides/propertyNames",
+      "path": "@pageLocaleBundle.overrides · propertyNames",
+      "required": "条件结构",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/definitions/pageI18n/properties/locales/propertyNames",
+      "path": "@pageI18n.locales · propertyNames",
+      "required": "条件结构",
+      "module": "page.md",
+      "ref": "#/definitions/localeCode"
     }
   ],
   "exampleCoverage": [
@@ -24184,5 +24288,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "a5100ab56552f5ded8f5d90a9bf04d0bf0d1ae6dc0d1173734c597ceb847c6c7"
+  "semanticSourceDigest": "a13dc822d9bef5b1c9e7d4b194f0bea9309602ece9a1d3380e784a282614185f"
 }

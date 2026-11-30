@@ -61,7 +61,7 @@
   import { createPlaygroundNavigation } from '$lib/playground-navigation';
   import { page } from '$app/state';
   import PageDocument from '$lib/PageDocument.svelte';
-  import { documentLayoutForm, documentUsesRuntimeBackToolbar } from '@metriccanvas/page/internal';
+  import { documentLayoutForm, documentUsesRuntimeBackToolbar, normalizeLocale } from '@metriccanvas/page/internal';
   import {projectNavigationInputs,withOperationMapRegion,type DataGateway} from '@metriccanvas/engine';
   import {createRegionMapFixture} from '../../../../../../../packages/embed/examples/ioc-region-map-fixture.mjs';
   import {
@@ -91,6 +91,7 @@
   let initialSearch = $state('');
   /** 精确修订预览的修订标识,仅用于查询诊断定位。 */
   let pageRevisionId = $state<string | undefined>(undefined);
+  let activeLocale = $state('zh-CN');
   let activeURL = '';
   let loadSession = 0;
   const regionMapPreview = $derived(createRegionMapFixture(withOperationMapRegion,{
@@ -107,7 +108,7 @@
 
   const returnHref=$derived.by(()=>{returnRevision;page.url.href;return returns.current()?.sourceHref;});
   const navigation: RuntimeNavigation = {
-      preserveSearchParams: ['revision', 'state', 'supplementKey', 'sourceFailure', 'rowFailure', 'recoveryState', 'mapLabels'],
+      preserveSearchParams: ['revision', 'state', 'supplementKey', 'sourceFailure', 'rowFailure', 'recoveryState', 'mapLabels', 'locale'],
       ...createPlaygroundNavigation(pageRepository, {
         baseURL: () => location.href,
         visit: (href, replace) => goto(href, { replaceState: replace }),
@@ -132,6 +133,7 @@
     activeURL = url.href;
     initialSearch = url.searchParams.toString();
     pageRevisionId = url.searchParams.get('revision') ?? undefined;
+    activeLocale = normalizeLocale(url.searchParams.get('locale') ?? undefined);
     void loadPage(pageId);
   });
 
@@ -249,7 +251,7 @@
 <svelte:window onkeydown={releaseCandidateBatch} />
 
 {#if pageState.phase === 'ready' && !framed}
-  <PageDocument pageId={page.params.pageId!} document={pageState.document} />
+  <PageDocument pageId={page.params.pageId!} document={pageState.document} locale={activeLocale} onlocale={(next) => { activeLocale = normalizeLocale(next); }} />
 {/if}
 
 <div class="page-frame" class:frame-dashboard={layoutForm === 'dashboard'}>
@@ -292,6 +294,7 @@
       {initialSearch}
       {navigation}
       {pageRevisionId}
+      locale={activeLocale}
     />
     {/key}
   {/if}

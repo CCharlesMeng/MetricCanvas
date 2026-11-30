@@ -5,7 +5,10 @@
   import { columnBindingKey } from '@metriccanvas/page/internal';
   import type { NamedDataSlots } from '../../shared/component-data';
   import { resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
+  import { useUiMessages } from '../../shared/locale-context';
   import Skeleton from '../../shared/Skeleton.svelte';
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   import { tableValueColor, valueColorStyle } from '../../shared/value-color';
   import { hasDisplayValue } from '../../shared/value-format';
   import type { TableRowTier } from './presentation';
@@ -252,7 +255,7 @@
     <tr>
       <td class="empty-row" colspan={Math.max(leaves.length + leadingColumnCount, 1)}>
         {#snippet emptyContent()}
-          <span>暂无数据</span>
+          <span>{ui.emptyData}</span>
           {#if onemptyretry}
             <button type="button" class="empty-retry" aria-label="重试" title="重试" onclick={onemptyretry}>
               <span aria-hidden="true">↻</span>

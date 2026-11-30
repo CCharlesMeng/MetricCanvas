@@ -7,6 +7,7 @@
   import type { CategoryBreakdownProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList, type ColorList } from '../../shared/chart-palette';
+  import { useRuntimeLocale } from '../../shared/locale-context';
   import { valueColorStyle } from '../../shared/value-color';
   import { categoryBreakdownView, type CategoryColumnPresentation } from './rows';
 
@@ -33,8 +34,12 @@
   /* 类别配色从自身容器的计算样式读(与饼图同一个装置,见 shared/chart-palette.ts)。
      报表形态不定义这个属性,读到空串即色板缺席,色点因此不着色。 */
   let host = $state<HTMLElement | null>(null);
+  const readLocale = useRuntimeLocale();
   const palette = $derived(paletteOverride ?? readColorList(host, CATEGORICAL_PALETTE_PROPERTY));
-  const view = $derived(categoryBreakdownView(data, props, palette, swatchDomain, columnPresentation));
+  const view = $derived.by(() => {
+    void readLocale();
+    return categoryBreakdownView(data, props, palette, swatchDomain, columnPresentation);
+  });
 </script>
 
 <div

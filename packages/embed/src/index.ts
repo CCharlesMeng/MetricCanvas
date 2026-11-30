@@ -161,6 +161,7 @@ function runtimeInput(input: RuntimeInput, navigation: RuntimeInput['navigation'
     ...(input.aiSummary !== undefined
       ? { aiSummary: input.aiSummary }
       : {}),
+    ...(input.locale !== undefined ? { locale: input.locale } : {}),
     initialSearch: resolveInitialSearch(input.initialSearch,window.location)
   };
 }
