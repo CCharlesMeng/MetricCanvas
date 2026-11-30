@@ -38,6 +38,59 @@ export const ALLOWED_ROOT_DIRS = new Set([
 const SRC_TREE_RE = /^(?:apps|packages)\/(?:engine\/)?[^/]+\/src\//;
 const FORBIDDEN_SRC_ARTIFACT_RE =
   /(?:\/evidence\/|(?:^|\/)(?:verification\.md|complexity\.json|[^/]+-complexity-(?:before|after)\.json|[^/]+-browser\.json)$)/;
+export const PLAYGROUND_TESTS_PREFIX = 'apps/playground/tests/';
+const PLAYGROUND_LEGACY_BROWSER_MJS_RE = /^apps\/playground\/tests\/.*(?:[-.]browser)\.mjs$/;
+export const FROZEN_PLAYGROUND_BROWSER_MJS = new Set([
+  'apps/playground/tests/charts/chart-constant-values-browser.mjs',
+  'apps/playground/tests/charts/tab-multiple-tables-browser.mjs',
+  'apps/playground/tests/charts/tab-table-filter-growth-browser.mjs',
+  'apps/playground/tests/charts/tab-url-browser.mjs',
+  'apps/playground/tests/core/authoring-evaluation-browser.mjs',
+  'apps/playground/tests/core/authoring-percent-browser.mjs',
+  'apps/playground/tests/core/dqe-request-timeout-browser.mjs',
+  'apps/playground/tests/core/local-authoring-browser.mjs',
+  'apps/playground/tests/data/global-benchmark-browser.mjs',
+  'apps/playground/tests/data/operation-money-formats-browser.mjs',
+  'apps/playground/tests/data/period-aggregation-browser.mjs',
+  'apps/playground/tests/data/period-comparison-browser.mjs',
+  'apps/playground/tests/data/period-comparison-query-page-browser.mjs',
+  'apps/playground/tests/filters/hierarchy-zero-total-browser.mjs',
+  'apps/playground/tests/filters/page-visibility-browser.mjs',
+  'apps/playground/tests/filters/period-query-defaults.browser.mjs',
+  'apps/playground/tests/filters/period-query-policy-browser.mjs',
+  'apps/playground/tests/filters/quarter-query-browser.mjs',
+  'apps/playground/tests/ioc-header/ioc-header-component-browser.mjs',
+  'apps/playground/tests/ioc-header/ioc-header-selection-browser.mjs',
+  'apps/playground/tests/ioc-header/ioc-header-showcase-browser.mjs',
+  'apps/playground/tests/ioc-header/unified-header-browser.mjs',
+  'apps/playground/tests/navigation/directory-navigation-browser.mjs',
+  'apps/playground/tests/navigation/page-directory-browser.mjs',
+  'apps/playground/tests/navigation/page-folders-browser.mjs',
+  'apps/playground/tests/navigation/playground-routing-browser.mjs',
+  'apps/playground/tests/report/report-pdf-appearance-browser.mjs',
+  'apps/playground/tests/report/report-pdf-browser.mjs',
+  'apps/playground/tests/report/report-pdf-continuous-browser.mjs',
+  'apps/playground/tests/report/report-pdf-fidelity-browser.mjs',
+  'apps/playground/tests/report/report-pdf-partial-browser.mjs',
+  'apps/playground/tests/report/report-pdf-performance-browser.mjs',
+  'apps/playground/tests/report/report-pdf-runtime-fidelity-browser.mjs',
+  'apps/playground/tests/table/empty-supplement-key-browser.mjs',
+  'apps/playground/tests/table/paged-union-composite-key-browser.mjs',
+  'apps/playground/tests/table/paged-union-generated-key-browser.mjs',
+  'apps/playground/tests/table/record-batch-timeout-browser.mjs',
+  'apps/playground/tests/table/record-join-query-params-browser.mjs',
+  'apps/playground/tests/table/record-row-budget-browser.mjs',
+  'apps/playground/tests/table/row-expansion-cache-browser.mjs',
+  'apps/playground/tests/table/table-column-export-browser.mjs',
+  'apps/playground/tests/table/table-column-visibility-browser.mjs',
+  'apps/playground/tests/table/table-data-recovery-browser.mjs',
+  'apps/playground/tests/table/table-detail-width-browser.mjs',
+  'apps/playground/tests/table/table-enhancements-browser.mjs',
+  'apps/playground/tests/table/table-header-defaults-browser.mjs',
+  'apps/playground/tests/table/table-header-params-browser.mjs',
+  'apps/playground/tests/table/table-row-number-browser.mjs',
+  'apps/playground/tests/table/table-search-options-browser.mjs',
+]);
 
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 const SUBMODULE_MODE = '160000';
@@ -148,41 +201,54 @@ export function isForbiddenSrcArtifact(normalized) {
   return SRC_TREE_RE.test(normalized) && FORBIDDEN_SRC_ARTIFACT_RE.test(normalized);
 }
 
-export function evaluateRepoHygiene(entries, options = {}) {
-  const maxBytes = options.maxBytes ?? MAX_FILE_BYTES;
-  const allowedEvidencePaths = options.allowedEvidencePaths ?? ALLOWED_EVIDENCE_PATHS;
-  const enforceRootAllowlist = options.enforceRootAllowlist ?? false;
-  const allowedRootFiles = options.allowedRootFiles ?? ALLOWED_ROOT_FILES;
-  const allowedRootDirs = options.allowedRootDirs ?? ALLOWED_ROOT_DIRS;
-  const violations = [];
+export function isForbiddenLegacyBrowserMjs(
+  normalized,
+  frozenPlaygroundBrowserMjs = FROZEN_PLAYGROUND_BROWSER_MJS,
+) {
+  return (
+    PLAYGROUND_LEGACY_BROWSER_MJS_RE.test(normalized) &&
+    !frozenPlaygroundBrowserMjs.has(normalized)
+  );
+}
 
-  for (const entry of entries) {
-    const normalized = normalizeRepoPath(entry.path);
-    if (entry.size > maxBytes) {
-      violations.push({
-        rule: 'max-file-size',
-        path: normalized,
-        size: entry.size,
-        limit: maxBytes,
-      });
-    }
-    if (normalized.startsWith(EVIDENCE_PREFIX) && !allowedEvidencePaths.has(normalized)) {
-      violations.push({
-        rule: 'forbidden-evidence-path',
-        path: normalized,
-      });
-    }
-    if (isForbiddenSrcArtifact(normalized)) {
-      violations.push({
-        rule: 'forbidden-src-artifact',
-        path: normalized,
-      });
-    }
-    if (enforceRootAllowlist) {
-      const rootViolation = checkRootEntry(normalized, allowedRootFiles, allowedRootDirs);
-      if (rootViolation) violations.push(rootViolation);
-    }
+function collectEntryViolations(entry, options) {
+  const normalized = normalizeRepoPath(entry.path);
+  const items = [];
+  if (entry.size > options.maxBytes) {
+    items.push({
+      rule: 'max-file-size',
+      path: normalized,
+      size: entry.size,
+      limit: options.maxBytes,
+    });
   }
+  if (normalized.startsWith(EVIDENCE_PREFIX) && !options.allowedEvidencePaths.has(normalized)) {
+    items.push({ rule: 'forbidden-evidence-path', path: normalized });
+  }
+  if (isForbiddenSrcArtifact(normalized)) {
+    items.push({ rule: 'forbidden-src-artifact', path: normalized });
+  }
+  if (isForbiddenLegacyBrowserMjs(normalized, options.frozenPlaygroundBrowserMjs)) {
+    items.push({ rule: 'forbidden-legacy-browser-mjs', path: normalized });
+  }
+  if (options.enforceRootAllowlist) {
+    const rootViolation = checkRootEntry(normalized, options.allowedRootFiles, options.allowedRootDirs);
+    if (rootViolation) items.push(rootViolation);
+  }
+  return items;
+}
+
+export function evaluateRepoHygiene(entries, options = {}) {
+  const resolved = {
+    maxBytes: options.maxBytes ?? MAX_FILE_BYTES,
+    allowedEvidencePaths: options.allowedEvidencePaths ?? ALLOWED_EVIDENCE_PATHS,
+    enforceRootAllowlist: options.enforceRootAllowlist ?? false,
+    allowedRootFiles: options.allowedRootFiles ?? ALLOWED_ROOT_FILES,
+    allowedRootDirs: options.allowedRootDirs ?? ALLOWED_ROOT_DIRS,
+    frozenPlaygroundBrowserMjs:
+      options.frozenPlaygroundBrowserMjs ?? FROZEN_PLAYGROUND_BROWSER_MJS,
+  };
+  const violations = entries.flatMap((entry) => collectEntryViolations(entry, resolved));
 
   violations.sort(compareViolations);
   return {
@@ -201,6 +267,9 @@ export function formatViolation(violation) {
   }
   if (violation.rule === 'forbidden-src-artifact') {
     return `[forbidden-src-artifact] ${violation.path}: verification/evidence artifacts must not be tracked under src/`;
+  }
+  if (violation.rule === 'forbidden-legacy-browser-mjs') {
+    return `[forbidden-legacy-browser-mjs] ${violation.path}: legacy *-browser.mjs scripts are frozen under ${PLAYGROUND_TESTS_PREFIX}; write new browser tests as *.browser.ts`;
   }
   return `[forbidden-evidence-path] ${violation.path}: files under ${EVIDENCE_PREFIX} are disallowed except docs/evidence/README.md`;
 }
@@ -221,6 +290,7 @@ export function checkRepoHygiene(options = {}) {
     enforceRootAllowlist: options.enforceRootAllowlist ?? true,
     allowedRootFiles: options.allowedRootFiles,
     allowedRootDirs: options.allowedRootDirs,
+    frozenPlaygroundBrowserMjs: options.frozenPlaygroundBrowserMjs,
   });
 }
 

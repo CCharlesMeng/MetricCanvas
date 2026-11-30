@@ -162,7 +162,7 @@ Platform 页面搭建工作台持有工作副本、检查器、撤销和本地�
 
 ## 7. 页面资产边界
 
-业务调用方依赖内部 `PageAssets` 接口：`list/read/resolve/save/history/restore/remove`。`page-assets.ts` 组合生产实现；`page-assets/java-adapter.ts` 集中 Java URL、字段、状态和响应校验；旧 `page-assets-client.ts` 仅兼容导出。Python 生命周期经 `KnownLifecycleHttp` 处理对应协议。两种语言共享契约样例，前端页面和 Skill 不解释 Java 响应字段。
+业务调用方依赖内部 `PageAssets` 接口：`list/read/resolve/save/history/restore/remove`。`page-assets/index.ts` 组合生产实现；`page-assets/java-adapter.ts` 集中 Java URL、字段、状态和响应校验。Python 生命周期经 `KnownLifecycleHttp` 处理对应协议。两种语言共享契约样例，前端页面和 Skill 不解释 Java 响应字段。
 
 资源 ID 定位持久记录，pageId 对应文档身份，revisionId 是更新基线，三者不能互相推导。读取返回本次服务状态，不保证强一致最新状态或历史精确读取。未提供的哈希、创建人和审计字段保持不可用。
 

@@ -27,7 +27,7 @@
 
 运行 `pnpm dev:playground`，打开 `/pages/query-sort-baseline`，无需 URL 参数或 DQE 服务。该页包含合成 query 初始快照，首次打开平均决策时长列即显示降序，三个代表处依次为乙、丙、甲。点击该列循环清除、升序、降序；移开鼠标后活动方向仍可见。
 
-下方复用行权效率页面中的两段图表声明，时长柱为 6/3/1 并显示固定 2 天基线，人数柱为 8/4/2 并显示固定 5 人基线；悬浮各类别核对指标与基线。常量不用声明 field。页面只验证初始快照、Schema 和浏览器呈现，真实 DQE 返回顺序需在内网另外核对。自动验收入口为 `tests/query-sort-baseline.browser.ts`。
+下方复用行权效率页面中的两段图表声明，时长柱为 6/3/1 并显示固定 2 天基线，人数柱为 8/4/2 并显示固定 5 人基线；悬浮各类别核对指标与基线。常量不用声明 field。页面只验证初始快照、Schema 和浏览器呈现，真实 DQE 返回顺序需在内网另外核对。自动验收入口为 `tests/table/query-sort-baseline.browser.ts`。
 
 ## 审批人下钻查询参数
 
@@ -64,7 +64,7 @@
 入口：`/pages/paged-join-diagnostics`；[页面 JSON](paged-join-diagnostics.json)。启动 `pnpm dev:dqe`，或分别运行 `pnpm sim:dqe` 与 `pnpm dev:playground`，保持统计月份 2026-09。页面沿用普通 DQE Sim 的8个代表处合成数据，所有成员关闭远端选页能力，先完整读取目录成员，再按编码补列。
 
 1. 正常打开：第一页3行，上海、北京、广州，匹配总数8；翻页、排序和搜索保持完整关联行为。
-2. 故障回放：执行 `pnpm --filter playground exec playwright test tests/paged-join-diagnostics.browser.ts --workers=1`。测试直接读取本页，通过 HTTP 响应边界分别将目录首行关联键改为 null、令第二行键与首行相同、将总数改为9、将总数改为1001。测试注入合成身份与响应，无需真实服务；使用空闲的5183端口。
+2. 故障回放：执行 `pnpm --filter playground exec playwright test tests/table/paged-join-diagnostics.browser.ts --workers=1`。测试直接读取本页，通过 HTTP 响应边界分别将目录首行关联键改为 null、令第二行键与首行相同、将总数改为9、将总数改为1001。测试注入合成身份与响应，无需真实服务；使用空闲的5183端口。
 3. null 与重复键均跳过一行并显示可用7行；总数9/返回8行保留8行，缺项诊断只在控制台输出。表格不显示额外提示，控制台打印 TABLE_RESULT_RECOVERED 并定位 office-directory，不包含真实业务值。总数1001超过fallback预算时仍报 DQE_QUERY_REJECTED，保留完整来源定位。
 
 浏览器用例覆盖正常和四种故障，并输出截图至Playwright报告目录。记录模式关联键与原有分页、取消、缓存行为由共享执行回归覆盖。本地Sim和HTTP回放不等于真实DQE/Relay验收。
@@ -366,7 +366,7 @@
 - `/pages/table-missing-sort`：点击数值或文本表头切换升降序，空白、横杠始终排最后，0和有效文本不被误判。
 - `/pages/table-pinned-summary`：需要本地 DQE Sim。每页显示独立中国区汇总，无序号、总数只计地区；翻页及选择地区不改变汇总，切换产品或月份更新两源。按地区编码搜索 `region-2` 只显示华南地区部，搜索 `region-missing` 只显示“暂无数据”；两次均隐藏中国区汇总。清空搜索恢复明细及汇总。汇总场景可选零行、多行、查询失败，后两项仍显示明细但不能完整导出Excel。示例没有真实授权能力，不能作为真实服务权限验收。
 
-隔离端口启动示例：`DQE_SIM_PORT=18229 pnpm sim:dqe`；`DQE_SIM_PORT=18229 pnpm --filter playground exec vite dev --port 5180 --host 127.0.0.1`。浏览器回归：`PLAYGROUND_BASE_URL=http://127.0.0.1:5180 node apps/playground/tests/table-enhancements-browser.mjs`。
+隔离端口启动示例：`DQE_SIM_PORT=18229 pnpm sim:dqe`；`DQE_SIM_PORT=18229 pnpm --filter playground exec vite dev --port 5180 --host 127.0.0.1`。浏览器回归：`PLAYGROUND_BASE_URL=http://127.0.0.1:5180 node apps/playground/tests/table/table-enhancements-browser.mjs`。
 
 ## 多来源字段映射与整体排序
 
@@ -391,7 +391,7 @@
 - `/pages/table-column-visibility-scopes`：内联合成数据，先展开父行，再切换全部隐藏并恢复，确认子表保持收起；仅客户时再次展开只显示产品列，点击客户查看详情表，Tab 内表格沿用相同列条件。
 - `/pages/table-column-visibility-report`：Report 专属验收，顶端筛选切为仅客户后导出 PDF/PNG；开始后切回完整列，文件保持导出开始时列范围。已有行内子表导出限制未解除。
 
-启动：`pnpm dev:playground`；按控制台端口打开上述页面。自动浏览器验收直接读取对应页面，不替换筛选配置：`COLUMN_VISIBILITY_BASE_URL=http://127.0.0.1:5197 node apps/playground/tests/table-column-visibility-browser.mjs`，静态导出另运行同目录 `table-column-export-browser.mjs`。源码规则、边界与说明见[表格协议](../../../docs/page-metadata/components/table.md#table-column-visibility)。
+启动：`pnpm dev:playground`；按控制台端口打开上述页面。自动浏览器验收直接读取对应页面，不替换筛选配置：`COLUMN_VISIBILITY_BASE_URL=http://127.0.0.1:5197 node apps/playground/tests/table/table-column-visibility-browser.mjs`，静态导出另运行同目录 `table-column-export-browser.mjs`。源码规则、边界与说明见[表格协议](../../../docs/page-metadata/components/table.md#table-column-visibility)。
 
 浏览器/inline 和模拟网关集成测试均不证明真实 DQE、Relay、业务事实或权限接入已验收。
 
@@ -431,7 +431,7 @@
 
 地区范围只有一个单选树形下拉，外面没有地区部／代表处按钮或返回按钮。候选基于同一合成夹具的显式归属关系建树；展开箭头只展开节点，不改变筛选。首屏地区部4行，父表每页2行，不查归属及子表。在树内选华东仅保留整体1200，自动展开5个代表处；再次打开同一下拉并展开华东，直接选上海，先定位 O101→R01，再自动展开华东，整体1200、上海360。年度2025为960/288；共同条件刷新后，单行结果重新应用默认展开规则，子页回1，父页保持。改选地区或清空恢复默认；搜索节点、取消弹层不提交草稿，URL保留原始O101与office层级。
 
-候选包含合成“全球”节点；选择全球保留全部4条父记录，页头与URL保留该选择，不执行归属定位。选华东为父1行子5行，选上海为1/1行；从两者切回全球均恢复父4行子17行的完整导出。全球或未选择时只展开华东、子表搜索上海再导出，Excel仍为同一个缩进父子工作表。父搜索和表头条件限定父域，父页与子局部状态不限制完整范围；不展开也可导出。浏览器回归 `apps/playground/tests/table-child-export.browser.ts` 覆盖上述全球切换与下载内容；数据仅为合成 DQE Sim，不代表真实服务验收。
+候选包含合成“全球”节点；选择全球保留全部4条父记录，页头与URL保留该选择，不执行归属定位。选华东为父1行子5行，选上海为1/1行；从两者切回全球均恢复父4行子17行的完整导出。全球或未选择时只展开华东、子表搜索上海再导出，Excel仍为同一个缩进父子工作表。父搜索和表头条件限定父域，父页与子局部状态不限制完整范围；不展开也可导出。浏览器回归 `apps/playground/tests/table/table-child-export.browser.ts` 覆盖上述全球切换与下载内容；数据仅为合成 DQE Sim，不代表真实服务验收。
 
 选择“定位无结果（异常验收）”后，父表保留表头，显示“暂无数据”，总条数为 0。可从 `/pages/table-hierarchy-standard-region?rep-office=O-empty` 直接打开，改选上海可恢复父行及子表。选择“归属不唯一”或“定位失败”时显示对应诊断。三种情况均不展示全量或发出目标子查询。
 
@@ -464,7 +464,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 - 默认混合故障：多来源合并保留6条可用记录（不规则行跳过、重复 key 留首条），记录关联保留8条审批记录（重复基本信息留首条）。缺字段和不可用对象值显示 —；两表不显示额外提示，控制台以 warning 记录来源诊断。
 - 合并表每页3条，第二页仍3条，总数6；搜索、筛选和排序作用于整理后的匹配范围。分别导出两表，数据工作表分别为6/8行，不受当前页影响，另有“数据异常说明”工作表。
 - 访问 `?recoveryState=ready` 模拟数据准备好后刷新：两表恢复8条，控制台不再产生异常整理 warning；正常导出不附说明表。
-- 合成数据与故障注入在 `apps/playground/fixtures/table-recovery.ts`，基础种子在 `decision-opinion/model.ts` 与 `rejection-details/gateway.ts`。自动浏览器检查执行 `node apps/playground/tests/table-data-recovery-browser.mjs`，输出到 `docs/evidence/table-data-recovery/browser/`。
+- 合成数据与故障注入在 `apps/playground/fixtures/table-recovery.ts`，基础种子在 `decision-opinion/model.ts` 与 `rejection-details/gateway.ts`。自动浏览器检查执行 `node apps/playground/tests/table/table-data-recovery-browser.mjs`，输出到 `docs/evidence/table-data-recovery/browser/`。
 
 静态合法、模拟网关、实际浏览器和下载回读属于本地证据；真实 DQE/Relay、真实模型和线上部署不在本轮证据内。预算、权限、网络和取消仍明确失败；异常整理限制见[数据源说明](../../../docs/page-metadata/data-sources.md#table-result-recovery)。
 
@@ -472,7 +472,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 
 入口 `/pages/record-join-batch-timeout`，完整页面 `record-join-batch-timeout.json`，无需 URL 参数。启动 `pnpm --filter playground dev --host 127.0.0.1 --port 5203`。合成适配器位于 `apps/playground/fixtures/rejection-details/gateway.ts`，12条审批、每批2条，主表与补列请求每次延迟60秒，保留旧声明 `records.timeoutMs: 1000`，实际每批采用180秒下限。整轮耗时超过180秒后仍应显示12条完整记录；搜索 `BIZ-00005` 应找到两条审批及当前责任人，翻页和搜索复用完整结果。
 
-加 `?sourceTimeout=true` 将每次请求延迟改为180001ms，179999ms仍加载，单批达到180000ms后出现错误态，无审批行；去掉参数可重新完整读取。字节仍整轮累计，已有字节拒绝回归保持。自动浏览器验收 `node apps/playground/tests/record-batch-timeout-browser.mjs <证据目录>`（`RECORD_TIMEOUT_BASE_URL` 可覆盖默认地址）。自动验收使用浏览器虚拟时钟，无需实际等待三分钟；Node原生 AbortSignal 计时在测试中接入虚拟时钟。本场景仅证明合成适配器下的超时、完整性及缓存行为，不证明真实 DQE/Relay 性能。
+加 `?sourceTimeout=true` 将每次请求延迟改为180001ms，179999ms仍加载，单批达到180000ms后出现错误态，无审批行；去掉参数可重新完整读取。字节仍整轮累计，已有字节拒绝回归保持。自动浏览器验收 `node apps/playground/tests/table/record-batch-timeout-browser.mjs <证据目录>`（`RECORD_TIMEOUT_BASE_URL` 可覆盖默认地址）。自动验收使用浏览器虚拟时钟，无需实际等待三分钟；Node原生 AbortSignal 计时在测试中接入虚拟时钟。本场景仅证明合成适配器下的超时、完整性及缓存行为，不证明真实 DQE/Relay 性能。
 
 ## 组合查询按需分页
 
@@ -480,7 +480,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 
 普通表首屏10行、总数80；可见后在空闲时按所属成员自动读取“项目名称”和补充成员“项目状态”的候选，不执行完整组合读取，下一页从P000011开始。打开状态菜单复用两个候选，过滤“项目状态=已关闭”总数40、筛选标记为黑色，旧审批次数排序清除；本列显式配置 showSelectAll:true，点击“全选”恢复总数80，省略 showSearch 不显示搜索框；项目名称显式 showSearch:true，省略全选开关不显示全选。两种菜单均无无法执行的“为空”入口。再点击审批次数排序，总数回80，状态勾选清除。只有本页键参与补列。记录表首屏10条、总数1205，使用真实合成记录id；补列源选页无法正确表达时保留原页及能力诊断。候选读取不影响主表翻页。
 
-可观察来源：普通预览发布 `metriccanvas:synthetic-paged-join` 事件，含单源生效查询，验证limit/offset和键范围；每页默认10条、补列批次10条。截断、重复与范围外键由执行测试注入并验证失败后没有完整恢复。浏览器脚本 `apps/playground/tests/paged-join-query.browser.ts` 与页面使用同一声明。合成执行、Chrome交互、CI和真实DQE分别验收；真实分页/计数/空值能力未因此获得证明。
+可观察来源：普通预览发布 `metriccanvas:synthetic-paged-join` 事件，含单源生效查询，验证limit/offset和键范围；每页默认10条、补列批次10条。截断、重复与范围外键由执行测试注入并验证失败后没有完整恢复。浏览器脚本 `apps/playground/tests/table/paged-join-query.browser.ts` 与页面使用同一声明。合成执行、Chrome交互、CI和真实DQE分别验收；真实分页/计数/空值能力未因此获得证明。
 
 候选预览另发布 `metriccanvas:synthetic-paged-join-candidates` 事件，包含所属成员的候选请求，可在打开菜单前核对 project-status→项目状态 映射。维度与对象查询编码由执行层回归分别覆盖；本页合成网关不证明真实 DQE 权限或服务完整性。普通及紧凑变体的 select、日期和数值范围黑色标记与清空恢复灰色另由 `/pages/table-tiny-os` 和 `table-filter-active.browser.ts` 验证。
 
@@ -499,7 +499,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 1. 展开北辰科技，子表翻到第2页后收起并重开：仍为C01-011起始的第2页，不新增查询。
 2. 同时展开远山制造：从C02-001开始，数据和页码独立。
 3. 收起后切换父表页码，再返回重开：缓存已失效，重新请求第一页。整页刷新也会清空缓存。
-4. 请求数、隔离和刷新由 `apps/playground/tests/row-expansion-cache-browser.mjs` 验证；条件/参数/上下文变化、错误/空结果、取消迟到响应和20实例上限由运行时回归覆盖。
+4. 请求数、隔离和刷新由 `apps/playground/tests/table/row-expansion-cache-browser.mjs` 验证；条件/参数/上下文变化、错误/空结果、取消迟到响应和20实例上限由运行时回归覆盖。
 
 此为本地仿真与浏览器证据，不代表真实DQE或生产权限联调。用户页面无需新增缓存字段。
 ## 商务类型前端枚举（6.80）
@@ -542,7 +542,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 
 1. 初始每页1条，共16页；选择每页20条后显示全部16条，每页条数选择器继续保留，再选择10条可恢复两页。单页隐藏页码、前后页与跳页控件。
 2. 将分页条数菜单的触发控件滚动到视口底部，菜单向上展开；控件靠近顶部时向下展开。表头数值筛选、搜索字段下拉同样根据空间定位，空间不足时可在菜单内滚动。
-3. `pnpm --filter playground exec playwright test tests/table-pagination-popovers.browser.ts --workers=1` 自动验证16页切单页再切回及上下边缘定位、Escape关闭。UI组件的多选、树、范围、单选、菜单及日期在普通DOM和ShadowRoot中由 `packages/ui/tests/browser/popover-edges.spec.ts` 回归。这里只验证浏览器交互，不作为真实DQE、Relay或部署证明。
+3. `pnpm --filter playground exec playwright test tests/table/table-pagination-popovers.browser.ts --workers=1` 自动验证16页切单页再切回及上下边缘定位、Escape关闭。UI组件的多选、树、范围、单选、菜单及日期在普通DOM和ShadowRoot中由 `packages/ui/tests/browser/popover-edges.spec.ts` 回归。这里只验证浏览器交互，不作为真实DQE、Relay或部署证明。
 
 ### 自定义展示单位
 
@@ -627,7 +627,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 
 首屏左表从合成地区部12开始，右表从合成地区部01开始；左表下一页只含合成地区部02、01。点击一张表的排序列不改变另一张表，清空排序回到输入顺序。结构和行为回归拒绝旧版本、未知或重复字段、空规则、非法方向及远程结果；真实 DQE、权限和 Relay 不在合成验收范围内。
 
-分页外观对照：左表省略 `numbered`，右表保留历史 `numbered:false`，均显示数字页码1、2；点击2或输入跳页只改变当前表。选择每页20条后显示全部12条并隐藏页码，条数选择器仍可用。`/pages/table-row-number` 验证历史 `numbered:true`，其内嵌表格保持不分页、空结果保留条数选择器；`/pages/paged-join-on-demand` 验证查询分页同样显示数字页码与省略号。`numbered:false` 仅作兼容见证，移植到新页面时省略该字段。自动回归 `apps/playground/tests/table-pagination-unified.browser.ts` 消费这些完整页面，不替换交互配置。
+分页外观对照：左表省略 `numbered`，右表保留历史 `numbered:false`，均显示数字页码1、2；点击2或输入跳页只改变当前表。选择每页20条后显示全部12条并隐藏页码，条数选择器仍可用。`/pages/table-row-number` 验证历史 `numbered:true`，其内嵌表格保持不分页、空结果保留条数选择器；`/pages/paged-join-on-demand` 验证查询分页同样显示数字页码与省略号。`numbered:false` 仅作兼容见证，移植到新页面时省略该字段。自动回归 `apps/playground/tests/table/table-pagination-unified.browser.ts` 消费这些完整页面，不替换交互配置。
 
 ## 表头候选搜索开关
 

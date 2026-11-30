@@ -11,7 +11,7 @@
 
 分区组件页头由 Schema 6.81 引入。新页不声明页头时不补默认工具栏。旧根级及旧工具栏回归由契约夹具和浏览器覆盖，兼容虚拟分区不写回原文。导出不含交互或吸顶；条件隐藏不导出，分组按既有展开策略。
 
-自动验收：`PLAYGROUND_BASE_URL=http://127.0.0.1:5189 node apps/playground/tests/ioc-header-component-browser.mjs`。此证据只覆盖本地产品与合成输入，不证明真实DQE、来源返回上下文或部署版本。
+自动验收：`PLAYGROUND_BASE_URL=http://127.0.0.1:5189 node apps/playground/tests/ioc-header/ioc-header-component-browser.mjs`。此证据只覆盖本地产品与合成输入，不证明真实DQE、来源返回上下文或部署版本。
 
 布局与吸顶回归：`pnpm --filter playground test:ioc ioc-header-layout.browser.ts`。切换普通/紧凑、宽/窄屏，检查首行折叠展开、单实例吸顶、回顶状态和页头内部滚动条。正文使用合成文字，无需数据服务。
 

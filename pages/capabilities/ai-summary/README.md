@@ -21,4 +21,4 @@
 5. “区域说明文字” 及未引用的 unreferenced 数据源不出现在总结正文。PDF/PNG 沿用完整结果捕获，不触发额外 AI 生成。
 6. 异常复现：在 Playground 编辑器将卡内 summary 移到图表后，或把其 span 改为 6，校验应在对应组件路径报告顶部/占满列轨错误；scope 与 relatedDataSources 同时声明时报告范围冲突。恢复原页面后重试。
 
-自动浏览器验收：`pnpm --filter playground exec playwright test tests/ai-summary-regions.browser.ts`，直接访问该页，检查宽窄屏、数据源隔离、活动 Tab 与位置。该页不证明真实云宝、DQE/Relay 或内网身份接入。
+自动浏览器验收：`pnpm --filter playground exec playwright test tests/report/ai-summary-regions.browser.ts`，直接访问该页，检查宽窄屏、数据源隔离、活动 Tab 与位置。该页不证明真实云宝、DQE/Relay 或内网身份接入。

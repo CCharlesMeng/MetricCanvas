@@ -12,7 +12,7 @@
     },
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "a93a5ab16ce21edcd49735184080d9e64ca11eb930951d7b86f3933d4657d689"
+      "sha256": "1243c7edf778ab30f945ab82621d0ab936ae7b6c899f1daef2c0db4d442c1f6c"
     },
     {
       "file": "references/example-guides/bar-category-order/bar-category-order.md",
@@ -380,7 +380,7 @@
     },
     {
       "file": "references/page-metadata/components/table.md",
-      "sha256": "1194c03499b240ee9735cf7c16e345afd390e87ecceedd1426d5351f5407261e"
+      "sha256": "3fb019b2eeb159b8b28d50fca0466b963a3d304ece0874db77fb9ed731949995"
     },
     {
       "file": "references/page-metadata/components/text.md",

@@ -14,7 +14,7 @@
 
 独立页面与场景预览均恢复共享DQE网关，删除partner-health专属网关分支、模拟输入登记及模拟提示。合成夹具移至 `tests/fixtures/partner-health/`，仅自动化测试使用。页面的24个query源、字段映射、筛选与详情配置未变；所有inline行仍为空。
 
-回归命令：`pnpm exec vitest run apps/playground/tests/partner-health-dqe.test.ts apps/playground/tests/runtime-config.test.ts tests/partner-health-preview.test.ts tests/partner-health-object-preview.test.ts tests/partner-health-scores.test.ts`，36项通过。新测试在修复前复现指标/对象查询HTTP调用均为0；修复后按页面声明向execute端点POST，覆盖空结果和传输失败不回填演示数据。页面试验场类型检查通过。
+回归命令：`pnpm exec vitest run apps/playground/tests/filters/partner-health-dqe.test.ts apps/playground/tests/core/runtime-config.test.ts tests/partner-health-preview.test.ts tests/partner-health-object-preview.test.ts tests/partner-health-scores.test.ts`，36项通过。新测试在修复前复现指标/对象查询HTTP调用均为0；修复后按页面声明向execute端点POST，覆盖空结果和传输失败不回填演示数据。页面试验场类型检查通过。
 
 浏览器入口 `http://localhost:5193/pages/partner-health` 已移除模拟提示，不再显示预设地区行；收到服务返回 `DQE_QUERY_REJECTED / DQE_SIM_UNSUPPORTED_QUERY`。本机默认开发代理仍连接本地DQE Sim，故这只证明页面已恢复HTTP查询，真实业务服务的成功返回及鉴权仍待对应环境验收。真实端点与凭据由既有运行配置供给，Windows gray开发代理配置不受本次修改影响。未修改页面协议或本地创作Skill的声明规则。
 

@@ -237,4 +237,4 @@ Relay 侧部署时将归档解压至独立目录（保留四项同级目录结�
 
 - **Layer 1（确定性算子离线回放，0 模型）**：`python3 tools/authoring-e2e/layer1_replay.py`
 - **Layer 2（Mini-Relay 三工具本地 Agent A/B 评测）**：`python3 tools/authoring-e2e/layer2_mini_relay.py`（内置 18 条口语用例 `ab_cases.json`，支持 `--driver openai` 接入任意兼容 API 做旧 34 MB 包 vs 新 515 KB 包的 A/B 指标对比）
-- **Layer 3（Playground 正式渲染引擎 + Playwright 无头浏览器交互验收）**：`pnpm --filter playground exec playwright test tests/authoring-governed-e2e.browser.ts`
+- **Layer 3（Playground 正式渲染引擎 + Playwright 无头浏览器交互验收）**：`pnpm --filter playground exec playwright test tests/core/authoring-governed-e2e.browser.ts`

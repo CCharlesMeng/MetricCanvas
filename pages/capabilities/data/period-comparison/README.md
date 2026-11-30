@@ -13,7 +13,7 @@
 5. 导出按当前条件和顺序逐页补查、计算全部匹配对象；普通状态导出23条数据，保留数值和百分比/百分点格式，非当前10条。
 6. `?state=large` 为十万对象，首屏仍仅选一页并补两期；`?state=error` 去年同期失败，仅保留用户配置的表格内容，不显示额外按钮或失败说明，展开客户筛选仍显示当期23个候选；选择候选保留勾选，持续失败时不展示残缺比较行。`?state=retry` 首次失败，展开候选并筛选C000023后触发新查询，恢复1行完整比较结果；`?state=duplicate|truncated` 展示补查重复键/截断失败，不回退全集扫描。
 
-浏览器脚本 `apps/playground/tests/period-comparison-query-page-browser.mjs` 读取同一页面声明，核对真实显示、合成请求、翻页、四种模式、失败重试和导出。取消、迟到回执、事实刷新、批次、零值和非法能力由行为测试补充。验收证据见 `docs/evidence/period-comparison-query-page/acceptance.md`；真实服务的指标聚合、分页稳定性、键粒度、权限和总数单列待验。
+浏览器脚本 `apps/playground/tests/data/period-comparison-query-page-browser.mjs` 读取同一页面声明，核对真实显示、合成请求、翻页、四种模式、失败重试和导出。取消、迟到回执、事实刷新、批次、零值和非法能力由行为测试补充。验收证据见 `docs/evidence/period-comparison-query-page/acceptance.md`；真实服务的指标聚合、分页稳定性、键粒度、权限和总数单列待验。
 
 ## 使用配置（Schema 6.77）
 

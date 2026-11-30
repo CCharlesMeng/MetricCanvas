@@ -254,7 +254,7 @@
 3. 在月度列排序后切年，再切回月，原用户排序不复活；导出 XLSX 只含当前模式可见列。
 4. 查询体保留 is_aggregate，不写 period/start/end；协议测试覆盖固定年扩大范围、按选择的能力拒绝、未应用选择、非法混写与旧声明兼容。工作台验收入口 `apps/platform/tests/browser/report-date-editor.html?dashboard`，逐查询主动迁移、选择固定策略或按选择策略，预览实际请求期间。
 
-自动浏览器入口：`node apps/playground/tests/period-query-policy-browser.mjs <证据目录>`，默认页面试验场端口 5198、编辑器端口 5199，支持 PERIOD_POLICY_BASE_URL / PERIOD_EDITOR_BASE_URL。真实 DQE/Relay 未验收；季度支持 quarter 与 YYYY-Qn 编码，原示例仍显式固定日/月覆盖整季。
+自动浏览器入口：`node apps/playground/tests/filters/period-query-policy-browser.mjs <证据目录>`，默认页面试验场端口 5198、编辑器端口 5199，支持 PERIOD_POLICY_BASE_URL / PERIOD_EDITOR_BASE_URL。真实 DQE/Relay 未验收；季度支持 quarter 与 YYYY-Qn 编码，原示例仍显式固定日/月覆盖整季。
 
 
 ## 重点国代筛选集成
@@ -306,14 +306,14 @@
 
 默认选择 2026-Q3，IOC Header 认领的时间绑定仅声明 `target:"time"`，没有 periodPolicy，旧查询体保留 month 用于验证引擎统一交集。首次请求发送 `filter.time:{period:"quarter",start:"2026-Q3",end:"2026-Q3",is_aggregate:true}`；切换月、年时分别发送 month、year，近一年发送 month 和已应用的十二个自然月范围，聚合开关保留。显式 fixed/selection、期间比较、字段时间绑定的优先级由自动测试覆盖；月度趋势例外见 `ioc-header-demo` 的 trend 查询。Q0/Q5、日/月格式混入季度和倒置范围继续在发送前拒绝。
 
-自动验收：`node apps/playground/tests/quarter-query-browser.mjs <证据目录>`，环境变量 `QUARTER_QUERY_BASE_URL` 指向页面试验场（默认端口 5208）。浏览器测试按页面 JSON 驱动控件，以合成 HTTP 回执验证实际请求编码和表格渲染；未调用真实 DQE/Relay，页面脱离测试运行时需要可用的数据网关。
+自动验收：`node apps/playground/tests/filters/quarter-query-browser.mjs <证据目录>`，环境变量 `QUARTER_QUERY_BASE_URL` 指向页面试验场（默认端口 5208）。浏览器测试按页面 JSON 驱动控件，以合成 HTTP 回执验证实际请求编码和表格渲染；未调用真实 DQE/Relay，页面脱离测试运行时需要可用的数据网关。
 ## 旧工具栏期间默认规则
 
 入口：`/pages/period-query-defaults-legacy`；[页面 JSON](period-query-defaults-legacy.json)。此能力回归场景刻意保留旧 `dashboardToolbar`，不迁移页头，Schema 6.95 没有新增字段。
 
 启动 `pnpm dev:playground` 并接入可用数据网关。默认 2026-Q3，同一选择驱动三条真实 DQE 请求：普通时间绑定发送 quarter/2026-Q3；显式 fixed month 发送 month/2026-07～2026-09；自定义账期字段发送 >=20260701、<=20260930，不增加指标时间条件。切换年、月、近一年后三者继续遵守各自规则，月趋势不会被季度默认覆盖。
 
-自动验收：先用 `DQE_SIM_PORT=18348 pnpm --filter playground dev --host 127.0.0.1 --port 5218 --strictPort` 启动页面试验场，再运行 `node apps/playground/tests/period-query-defaults.browser.mjs <证据目录>`。测试自行启动 18348 的合成 HTTP 服务，`PERIOD_QUERY_BASE_URL` 可改页面试验场地址，`PERIOD_QUERY_BACKEND_PORT` 应与代理端口一致。原生 HTTP 验证传参、表格和服务不支持时不回退，原有错误事件由集成应用处理；不证明真实 DQE 指标口径。非期间日期范围、时间点窗口、期间比较和对象查询由定向回归验证。月趋势例外沿用现有 periodPolicy，未声明策略的旧 period 不再承担固定粒度含义。
+自动验收：先用 `DQE_SIM_PORT=18348 pnpm --filter playground dev --host 127.0.0.1 --port 5218 --strictPort` 启动页面试验场，再运行 `node apps/playground/tests/filters/period-query-defaults.browser.mjs <证据目录>`。测试自行启动 18348 的合成 HTTP 服务，`PERIOD_QUERY_BASE_URL` 可改页面试验场地址，`PERIOD_QUERY_BACKEND_PORT` 应与代理端口一致。原生 HTTP 验证传参、表格和服务不支持时不回退，原有错误事件由集成应用处理；不证明真实 DQE 指标口径。非期间日期范围、时间点窗口、期间比较和对象查询由定向回归验证。月趋势例外沿用现有 periodPolicy，未声明策略的旧 period 不再承担固定粒度含义。
 
 ## 数据源候选与静态组织树
 
@@ -368,7 +368,7 @@
 
 `?state=partial` 仅返回合同数据的 2026-09-30，总览页选 9 月、禁选 10 月，「近一年」查询 2025-10 至 2026-09，定稿查询仍为 1 次。`?state=error` 模拟请求失败，missing 无记录、invalid 非法日期、conflict 同名不同日期、timeout 超时；无可用日期时回退执行环境当前月。切换近一年后，比如当时为 2026-11，查询范围为 2025-12 至 2026-11。URL明确传入例如 `?period-filter=month%3A2026-08` 时，定稿查询仍执行一次，再由既有导航流程应用8月。
 
-浏览器自动验收：`pnpm --filter playground exec playwright test tests/finalization-default.browser.ts`。场景仅证明协议与引擎，不证明真实截止表、DQE、Relay或生产权限接入。
+浏览器自动验收：`pnpm --filter playground exec playwright test tests/data/finalization-default.browser.ts`。场景仅证明协议与引擎，不证明真实截止表、DQE、Relay或生产权限接入。
 
 在来源页选「近一年」，点「按详情页定稿月查看近一年」。合成详情页定稿月为 11 月，查询变为 2025 年 12 月至 2026 年 11 月。再点「按总览页定稿月查看近一年」，回到 10 月定稿月，查询范围为 2025 年 11 月至 2026 年 10 月。两个按钮只传期间值。
 
@@ -384,7 +384,7 @@
 3. “所选区域”再勾选南区：包含两表显示全部三行，对象排除为空；清空后各普通维度表恢复三行。组织筛选独立保持，层级表不随普通区域选择变化。
 4. 各表 XLSX 导出使用本表完整筛选结果。`?state=error` 通过 `metriccanvas:dimension-operator-runtime` 上抛实际运行时 data-error（表格沿用空占位），`?state=empty` 显示空结果且不产生 data-error；非法 operator 如 `<>` 或版本低于6.114的显式 operator 由校验拒绝。
 
-自动验收：`pnpm --filter playground exec playwright test tests/dimension-binding-operator.browser.ts`。浏览器读取此 JSON 验证交互、层级切换和异常；执行层回归补充表头交集、关联键、缓存、完整读取与候选。合成 Adapter 调用实际 DQE 编码后筛选三条合成记录，不证明真实 DQE、Relay、空值或生产授权。
+自动验收：`pnpm --filter playground exec playwright test tests/filters/dimension-binding-operator.browser.ts`。浏览器读取此 JSON 验证交互、层级切换和异常；执行层回归补充表头交集、关联键、缓存、完整读取与候选。合成 Adapter 调用实际 DQE 编码后筛选三条合成记录，不证明真实 DQE、Relay、空值或生产授权。
 ## 异步条件准备
 
 入口 `/pages/ioc-async-preparation`；启动 `pnpm dev:playground`，无需 DQE 服务。页面显式使用 Schema 6.120 与 dashboard 布局，用于同时验收名单和定稿。旧版名单兼容使用下文的独立场景。
@@ -407,7 +407,7 @@
 2. 勾选「仅看重点国代」。旧宽范围数据撤下，无关表仍可见；合成名单延迟1秒后，业务查询携带上海、深圳代表处条件。取消勾选后恢复原范围。
 3. 用 `&key-national-only=true&state=empty` 或 `&key-national-only=true&state=error` 打开页面，观察空名单与失败均不下发宽范围业务查询。
 
-自动验收 `pnpm --filter playground exec playwright test tests/async-preparation.browser.ts`。该场景不证明真实 DQE、名单权限或部署状态。
+自动验收 `pnpm --filter playground exec playwright test tests/core/async-preparation.browser.ts`。该场景不证明真实 DQE、名单权限或部署状态。
 
 ## 动态排除候选独立加载
 
@@ -415,7 +415,7 @@
 
 打开云服务排除下拉选择甲云服务01，再将范围切到乙。图表继续显示，甲云服务01 的标准选中项保持，可通过原移除按钮取消；下拉显示乙范围候选，没有新增范围状态标签或确认文案。访问 `?state=candidate-pending` 时候选持续加载，`?state=candidate-error` 显示标准重试交互，`?state=empty` 显示标准空列表；三种情况下图表均独立显示。候选查询仍消费范围条件，业务查询仍携带范围与已有排除集合。
 
-自动验收读取该页面：`pnpm --filter playground exec playwright test tests/exclusion-candidates.browser.ts`。旧版行为保留在 `/pages/filter-source-query-pagination`，包含式及混合消费不套用排除规则。真实权限、DQE 和部署需另验。
+自动验收读取该页面：`pnpm --filter playground exec playwright test tests/filters/exclusion-candidates.browser.ts`。旧版行为保留在 `/pages/filter-source-query-pagination`，包含式及混合消费不套用排除规则。真实权限、DQE 和部署需另验。
 
 ## 排除项联动默认值
 
@@ -426,4 +426,4 @@
 3. 用 `?state=candidate-pending` 打开。移到控件右侧并点击，面板立即打开，加载状态供辅助技术读取。图表仍完成查询，点击已选项可直接取消；面板内可清空。
 4. 用 `?state=candidate-error` 检查首批失败，用 `?state=page-failure` 滚到底检查续取失败，失败时点击重试图标。用 `?state=empty` 检查无候选时已选项仍可撤销。用 `?service=` 打开可核对显式清空。
 
-浏览器验收使用 `tests/exclusion-candidates.browser.ts`，合成 Adapter 不连接真实 DQE。
+浏览器验收使用 `tests/filters/exclusion-candidates.browser.ts`，合成 Adapter 不连接真实 DQE。

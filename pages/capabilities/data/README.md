@@ -2,13 +2,13 @@
 
 ## 条件显隐与关联依赖
 
-入口 `/pages/conditional-compute-demand`，显式 Dashboard，使用 IOC 页头和页面中真实的图表／表格声明。无必填 URL 参数；在仓库根执行 `pnpm --filter playground exec playwright test tests/conditional-compute-demand.browser.ts --workers=1`，浏览器在 DQE HTTP 边界注入合成响应。手动访问需配置能返回 `name`、`amount`、`baseline`、`change-month/quarter/year` 的合成数据网关，不代表真实业务数据。
+入口 `/pages/conditional-compute-demand`，显式 Dashboard，使用 IOC 页头和页面中真实的图表／表格声明。无必填 URL 参数；在仓库根执行 `pnpm --filter playground exec playwright test tests/data/conditional-compute-demand.browser.ts --workers=1`，浏览器在 DQE HTTP 边界注入合成响应。手动访问需配置能返回 `name`、`amount`、`baseline`、`change-month/quarter/year` 的合成数据网关，不代表真实业务数据。
 
 切换月／季／年，观察图表始终保留当前值与全局均值，仅显示本模式的变化系列；共享表格的变化列同步切换。Network 中每个活动消费者组只出现对应的 `change-*` 查询，另外两个变化源不查询且不报错。点击表格“导出”，Excel 只包含当前模式的变化列与相同合成值。需要移植时保留 `trend.compute` 的关联关系、期间能力和列／系列条件；将合成查询、字段及筛选绑定替换为可信业务定义，不复制合成值。共享消费者、后续计算、真实错误、查询视图和迟到响应的边界由 `conditional-compute-demand.test.ts` 补充验收。
 
 ## 条件显隐与按需取数
 
-入口 `/pages/conditional-query-demand`，显式 Dashboard，表格和柱线组合图复用现有布尔及维度筛选。页面声明合成查询；自动浏览器验收拦截 DQE HTTP 并返回合成数据，执行 `pnpm --filter playground exec playwright test tests/conditional-query-demand.browser.ts` 即可启动页面试验场并观察。手动浏览需向已配置的数据网关提供同名合成字段，不代表真实业务查询。
+入口 `/pages/conditional-query-demand`，显式 Dashboard，表格和柱线组合图复用现有布尔及维度筛选。页面声明合成查询；自动浏览器验收拦截 DQE HTTP 并返回合成数据，执行 `pnpm --filter playground exec playwright test tests/data/conditional-query-demand.browser.ts` 即可启动页面试验场并观察。手动浏览需向已配置的数据网关提供同名合成字段，不代表真实业务查询。
 
 初始勾选“显示明细”时查询评分与达成率；取消后评分列消失且补充查询停止，图表只请求销售额，类别维度保持。此时切换到“合成范围B”，评分和达成率仍不查询；重新勾选后两者以 B 范围恢复。浏览器 Network 中检查 `dsl_list[].output_metrics` 及范围条件；页面操作和自动断言消费同一份 JSON。共享消费者、默认排序、计算依赖、零业务列、外部事实等待/错误、取消及迟到响应另由运行时集成测试覆盖。合成 HTTP、静态校验和真实 DQE/Relay 分层报告。
 
@@ -20,7 +20,7 @@
 
 悬停任一代表处可同时查看当前值和均值，两组颜色、图例独立。图例可隐藏/恢复任一系列，点击均值不触发原始行联动。宽窄屏均检查并排柱及旋转类别文字。把两系列改绑时长字段时，近一年6.5和0参与计算、均值3.25。非法配置可将均值系列改成折线，或设置 stacked:true，或将 aggregate 改为 sum；校验须给出系列路径错误。
 
-数据是预览 Adapter 的合成月度回执，不代表真实DQE/Relay验真；算术均值也不是加权业务口径。浏览器脚本 `apps/playground/tests/bar-series-average.browser.ts` 覆盖当前值/均值提示、期间重算、分页、宽窄屏和截断状态。
+数据是预览 Adapter 的合成月度回执，不代表真实DQE/Relay验真；算术均值也不是加权业务口径。浏览器脚本 `apps/playground/tests/charts/bar-series-average.browser.ts` 覆盖当前值/均值提示、期间重算、分页、宽窄屏和截断状态。
 
 ## 近一年字段聚合（6.97）
 
@@ -28,7 +28,7 @@
 
 切换“月”后只执行普通单月查询，甲10次、时长为月份数字；切回“近一年”恢复120与6.5。`?state=missing` 在每年2月缺少乙记录，乙为55次、0天，平均分母不补缺月；`?state=error|truncated|duplicate` 分别提供失败、总数不一致、同月重复键，均拒绝输出部分年度值。表格保留表头，诊断在控制台；完整导出同样失败。
 
-浏览器验收脚本 `apps/playground/tests/period-aggregation-browser.mjs`，默认服务端口5276，可用 `PLAYGROUND_BASE_URL` 覆盖。脚本覆盖表格、Chart tooltip、切换、分页、Excel 原值和截断错误。取消、空值、字段引用及版本由定向测试覆盖。该场景不证明真实 DQE 月度口径、Relay 或部署。
+浏览器验收脚本 `apps/playground/tests/data/period-aggregation-browser.mjs`，默认服务端口5276，可用 `PLAYGROUND_BASE_URL` 覆盖。脚本覆盖表格、Chart tooltip、切换、分页、Excel 原值和截断错误。取消、空值、字段引用及版本由定向测试覆盖。该场景不证明真实 DQE 月度口径、Relay 或部署。
 
 ## 金额单位与舍入（6.88）
 
@@ -36,7 +36,7 @@
 
 下方对照表同时显示人民币 A/B、美元与旧格式：999 分别为 999、999元、999$；12,345 为 1.2万、1.2万、12.3K；99,999,999元保留 10,000万；-105,000元为 -11万；-1,005,500美元为 -1,006K；-0.4 显示 0、0元、0$；缺失为 —。通用金额列从6.93起去尾零，小额美元取整；A/B和美元$个性化格式保留。点击选择表格“导出”可下载基本单位原数值 250000000，标题按所选币种变化。
 
-浏览器验收：`node apps/playground/tests/operation-money-formats-browser.mjs /tmp/mc-money-browser`（先在5267启动 Playground，或设置 PLAYGROUND_BASE_URL）。脚本直接访问本页，核对卡片、表格、图表 tooltip、切换、Excel 原值和窄屏，并记录截图和结果。非法币种、旧版本使用新格式及非有限数值由定向行为测试补充。本地通过不证明真实旧系统库输出、DQE、Relay、模型或部署。
+浏览器验收：`node apps/playground/tests/data/operation-money-formats-browser.mjs /tmp/mc-money-browser`（先在5267启动 Playground，或设置 PLAYGROUND_BASE_URL）。脚本直接访问本页，核对卡片、表格、图表 tooltip、切换、Excel 原值和窄屏，并记录截图和结果。非法币种、旧版本使用新格式及非有限数值由定向行为测试补充。本地通过不证明真实旧系统库输出、DQE、Relay、模型或部署。
 
 ## 创作百分比与覆盖边界
 
@@ -90,14 +90,14 @@ PC下人民币显示1.23万，视口缩至390px后为1.2万；美元为12.3K。�
 
 移植边界：映射实际数字字段及数据源，整数能力要求版本至少6.113；合成数据无需移植。`number-0-signed` 未提供，原值与计算、排序保持。
 
-可观察预期与环境：执行 `pnpm dev:playground`，无参数、无需外部服务。末三列 `1234.4 → 1234`、`1234.5 → 1235`、`-1234.5 → -1235`、`±0.4 → 0`，空值为 `—`。分区目标显示13，整数指标卡显示1234，整数柱图标签及提示显示整数。Excel 保留原始数值，以相同整数文本展示。将 schemaVersion 改为6.112应因整数能力被拒绝；自动验收见 `apps/playground/tests/number-integer.browser.ts`。不代表真实 DQE/Relay 或部署验真。
+可观察预期与环境：执行 `pnpm dev:playground`，无参数、无需外部服务。末三列 `1234.4 → 1234`、`1234.5 → 1235`、`-1234.5 → -1235`、`±0.4 → 0`，空值为 `—`。分区目标显示13，整数指标卡显示1234，整数柱图标签及提示显示整数。Excel 保留原始数值，以相同整数文本展示。将 schemaVersion 改为6.112应因整数能力被拒绝；自动验收见 `apps/playground/tests/data/number-integer.browser.ts`。不代表真实 DQE/Relay 或部署验真。
 
 
 ## Excel 基础数字精度统一
 
 入口 `/pages/numeric-precision-export`、`/pages/number-precision-five` 和 `/pages/numeric-value-display`，运行 `pnpm dev:playground`，无需 URL 参数或真实服务。三个页面均使用 inline 合成数据。页面普通及带符号的 number-0 至 number-5 按最大精度四舍五入、去尾零，舍入零为0。导出表格后核对原值未变，基础精度列不再使用固定显示文本；将单元格改成整数、小数或舍入零，Excel 原生数字格式与条件格式继续按列精度生效，不出现尾随小数点或正负零。父子表及分组表头沿最终工作表行列生成规则。
 
-`packages/engine/runtime-ui/tests/workbook-number-format.test.ts` 使用独立 ExcelJS 读取器验证真实 XLSX 的原值、类型、数字格式、条件公式及合并区域；`apps/playground/tests/numeric-precision-export.browser.ts` 覆盖0至5位页面显示和浏览器下载，`number-precision-five.browser.ts` 覆盖颜色与箭头。桌面 Excel 的实际打开与编辑属于另行验收，不以结构回读冒充。显式展示单位、自适应数字与百分比仍沿各自已定义的导出策略。
+`packages/engine/runtime-ui/tests/workbook-number-format.test.ts` 使用独立 ExcelJS 读取器验证真实 XLSX 的原值、类型、数字格式、条件公式及合并区域；`apps/playground/tests/data/numeric-precision-export.browser.ts` 覆盖0至5位页面显示和浏览器下载，`number-precision-five.browser.ts` 覆盖颜色与箭头。桌面 Excel 的实际打开与编辑属于另行验收，不以结构回读冒充。显式展示单位、自适应数字与百分比仍沿各自已定义的导出策略。
 
 ## 字段绑定默认 main
 

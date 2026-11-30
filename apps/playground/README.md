@@ -99,6 +99,19 @@ Windows 首次使用还需：
 
 体验步骤、启动条件、真实服务限制与关联页面在页面所在目录的 README.md 维护，文档不参与渲染。现有说明已迁到各主题目录；入口见 [页面目录](../../pages/README.md)。无需给普通业务页面添加其他配置文件，也不通过页面名猜测服务环境。
 
-验收见 `tests/page-directory.test.ts`、`tests/directory-navigation-state.test.ts`、`tests/page-directory-browser.mjs`、`tests/page-folders-browser.mjs` 和 `tests/directory-navigation-browser.mjs`。
+验收见 `tests/navigation/page-directory.test.ts`、`tests/navigation/directory-navigation-state.test.ts`、`tests/navigation/page-directory-browser.mjs`、`tests/navigation/page-folders-browser.mjs` 和 `tests/navigation/directory-navigation-browser.mjs`。
+
+### 测试目录与评审/原型路由边界
+
+- **测试按领域分目录（`apps/playground/tests/`）**：按 `table/`、`filters/`、`ioc-header/`、`report/`、`charts/`、`data/`、`navigation/`、`core/` 划分。新增浏览器回归统一使用 Playwright `*.browser.ts`；遗留 `*-browser.mjs` / `*.browser.mjs` 脚本数量已通过 `pnpm hygiene:check` 冻结（只降不升，禁止新增）。
+- **合成评审入口（保留且受 Playwright 回归与文档引用）**：
+  - `/auth-required-review`：鉴权失效回调（`onAuthRequired`）401/403/419 仿真演示，由 `tests/core/auth-required.browser.ts`、`docs/host-contract.md`、`docs/page-metadata/validation.md` 引用。
+  - `/ioc-header-review`：IOC 页头七主题合成候选与异常状态集中验收入口，由 `playwright.config.ts`、`tests/ioc-header/ioc-business-review.browser.ts`、`docs/page-metadata/page.md` 引用。
+  - `/loading-components-review`：19 类组件与 IOC 页头加载骨架集中重播入口，由 `tests/charts/loading-structure.browser.ts`、`pages/capabilities/layout/README.md` 引用。
+  - `/progressive-columns-review`：表格分批补列手动节奏与失败演示入口，由 `tests/table/progressive-columns.browser.ts`、`docs/page-metadata/data-sources.md` 引用。
+- **兼容性重定向与审核留档路由**：
+  - `/prototypes/chart-filter-toolbar`：307 重定向至 `/pages/filter-group-page`（供 `docs/page-metadata/components/filterGroup.md` 历史链接兼容）。
+  - `/prototypes/report-layout-review`：Report 12 项布局审核结论留档页（仅开发环境开放，正式构建返回 404）。
+  - `/operation-map/opportunity-page`：旧业务路径兼容性重定向至 `/pages/ioc-opportunity-analysis`（由 `tests/navigation/legacy-page-route.test.ts` 守门）。
 
 旧应用名为 Canvas；目录和包名现为 `apps/playground`／`playground`。边界裁决见 [ADR-0075](../../docs/adr/0075-page-playground-as-development-tool.md)。

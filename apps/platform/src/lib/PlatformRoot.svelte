@@ -54,9 +54,9 @@
     DevView=null;
     if (import.meta.env.DEV) {
       const labs:Record<string,()=>Promise<{default:import('svelte').Component}>>={
-        '/dialogue':()=>import('./views/dialogue.svelte'), '/language':()=>import('./views/language.svelte'),
-        '/language-recovery':()=>import('./views/language-recovery.svelte'), '/publication':()=>import('./views/publication.svelte'),
-        '/apply-page':()=>import('./views/apply-page.svelte')
+        '/dialogue':()=>import('./views/labs/DialogueLab.svelte'), '/language':()=>import('./views/labs/LanguageLab.svelte'),
+        '/language-recovery':()=>import('./views/labs/LanguageRecoveryLab.svelte'), '/publication':()=>import('./views/labs/PublicationLab.svelte'),
+        '/apply-page':()=>import('./views/labs/ApplyPageLab.svelte')
       };
       let cancelled=false;
       if(labs[path]) void labs[path]().then(m=>{if(!cancelled)DevView=m.default;});

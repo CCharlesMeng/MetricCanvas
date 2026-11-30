@@ -4,11 +4,11 @@
 
 入口：`/pages/region-auth-norms-detail`，[页面 JSON](region-auth-norms-detail.json)。按2026-11-10用户提供的完整页面更新。旧紧凑工具栏已迁为首分区首组件 `iocHeader`，Schema 采用该结构的最低版本6.81；保留标题、工具栏说明、统计期间、区域与客户分类筛选、默认值、查询绑定、Tab及下钻。合并及关联明细的页大小按本轮原稿使用10条。
 
-启动 `pnpm dev:dqe`，无必填URL参数；真实业务查询仍需要实际DQE服务。本地浏览器回归 `apps/playground/tests/region-auth-norms-search.browser.ts` 读取本页，拦截业务响应提供合成数据，核对审批人与评审组织人包含搜索均向商务及合同两个成员发出包含条件、成功零匹配时显示“暂无数据”并保留表头及关键词，清空搜索恢复原行集。该回归不证明真实业务数据或真实DQE搜索已接通。
+启动 `pnpm dev:dqe`，无必填URL参数；真实业务查询仍需要实际DQE服务。本地浏览器回归 `apps/playground/tests/filters/region-auth-norms-search.browser.ts` 读取本页，拦截业务响应提供合成数据，核对审批人与评审组织人包含搜索均向商务及合同两个成员发出包含条件、成功零匹配时显示“暂无数据”并保留表头及关键词，清空搜索恢复原行集。该回归不证明真实业务数据或真实DQE搜索已接通。
 
 本页 `decision-valid-table` 与 `reviewer-rejection-table` 各声明一个 `toolbar.search.options` 字段。输入审批人或评审组织人姓名的一部分即可匹配；单字段输入框沿用页面原有提示。两表经 `pagedUnion` 分别对商务及合同成员的“商务审批人”和“审批人名称”追加 `operator:"contains"`。移植时保留成员的字段映射。紧急决策两表使用完整关联结果的本地搜索。真实 DQE 的字段支持、条件叠加与匹配总数仍需联调。
 
-行权规范情况入口：`/pages/region-authorization-norms`，[JSON](region-authorization-norms.json)。无必填 URL 参数。地区部和代表处表格的标题右侧均显示 12 px 灰字「— 代表本周期没有合同单/商务单」，间距 16 px。IOC 页头仍提供重点国代、统计期间、Region 和客户级别。沿用页面默认统计期间，Region 空选时立即发起地区部、代表处和三张趋势图的查询，不必先选全球。全球不添加区域谓词，选择地区部或代表处后按对应字段筛选。地区部表在全球层级显示，切换到地区部或代表处层级后隐藏。Playground 使用合成组织候选，业务查询仍走 DQE 网关；可先运行 `pnpm dev:dqe` 和 `pnpm dev:playground`。打开 Region，展开长组织树并缩短窗口时，只滚动候选列表，搜索框固定。自动回归 `apps/playground/tests/authorization-norms.browser.ts` 拦截业务响应，覆盖首屏请求、区域切换、单层滚动及正常/空/失败状态，不代表真实 DQE 或线上部署验收。
+行权规范情况入口：`/pages/region-authorization-norms`，[JSON](region-authorization-norms.json)。无必填 URL 参数。地区部和代表处表格的标题右侧均显示 12 px 灰字「— 代表本周期没有合同单/商务单」，间距 16 px。IOC 页头仍提供重点国代、统计期间、Region 和客户级别。沿用页面默认统计期间，Region 空选时立即发起地区部、代表处和三张趋势图的查询，不必先选全球。全球不添加区域谓词，选择地区部或代表处后按对应字段筛选。地区部表在全球层级显示，切换到地区部或代表处层级后隐藏。Playground 使用合成组织候选，业务查询仍走 DQE 网关；可先运行 `pnpm dev:dqe` 和 `pnpm dev:playground`。打开 Region，展开长组织树并缩短窗口时，只滚动候选列表，搜索框固定。自动回归 `apps/playground/tests/filters/authorization-norms.browser.ts` 拦截业务响应，覆盖首屏请求、区域切换、单层滚动及正常/空/失败状态，不代表真实 DQE 或线上部署验收。
 
 - 行权效率：`/pages/rep-office-execution-efficiency`，[JSON](rep-office-execution-efficiency.json)。
 - 业务结果指标：`/pages/rep-business-result`，[JSON](rep-business-result.json)。
@@ -41,7 +41,7 @@
 
 商务编号单字段包含搜索可下推到主查询；合同项目名称、客户名称来自补充源，搜索走完整关联，合同编号包含搜索可走快路径。清空、提交搜索回第一页。表头候选基于完整匹配范围，打开候选可能触发完整读取。Excel 始终冻结当前完整条件并完整读取，保留重复关联键，按实际匹配行数导出。快路径字节预算计入本页实际读取和投影，完整路径计入全部读取；单批180秒预算不变。查询失败不触发快路径的全量补救扫描；完整路径保留既有异常兼容与告警。
 
-浏览器回归 `apps/playground/tests/rep-business-result-search.browser.ts` 直接加载本页，配套 `rep-business-result-complete-fixture.ts` 在 DQE HTTP 边界注入合成响应：100000个商务编号加一条同编号不同站点记录，共100001行。冻结两个补列响应时，前10行、重复商务编码与准确总数已显示，主请求仅一次 offset=0/limit=10，两个补列已同时发出，补列返回后原位补齐。另验证默认合同查询与末页直达、补列字段全局排序、跨成员筛选、包含搜索与清空、完整Excel、缺补列、空结果、请求失败、12002条风险记录及150秒风险响应。运行 `pnpm --filter playground exec playwright test tests/rep-business-result-search.browser.ts --workers=1`。真实 DQE 的字段过滤、键唯一性、日期原值、准确总数、跨页顺序与实际延迟仍须在用户环境复验；合成数据不证明真实业务接通。
+浏览器回归 `apps/playground/tests/table/rep-business-result-search.browser.ts` 直接加载本页，配套 `rep-business-result-complete-fixture.ts` 在 DQE HTTP 边界注入合成响应：100000个商务编号加一条同编号不同站点记录，共100001行。冻结两个补列响应时，前10行、重复商务编码与准确总数已显示，主请求仅一次 offset=0/limit=10，两个补列已同时发出，补列返回后原位补齐。另验证默认合同查询与末页直达、补列字段全局排序、跨成员筛选、包含搜索与清空、完整Excel、缺补列、空结果、请求失败、12002条风险记录及150秒风险响应。运行 `pnpm --filter playground exec playwright test tests/table/rep-business-result-search.browser.ts --workers=1`。真实 DQE 的字段过滤、键唯一性、日期原值、准确总数、跨页顺序与实际延迟仍须在用户环境复验；合成数据不证明真实业务接通。
 
 
 ## 行权效率首个 Tab 的三份查询
@@ -52,7 +52,7 @@
 
 引擎先独立按责任人或客户名称查 `approval-basic`，完整取得匹配商务编号，再将编号与审批时长查询原条件取交集，以每批最多1000个 ID 完整读取主记录并补查人数，统一筛选、排序、计数后分页。整次搜索独立限制累计100000行、64 MiB及180秒；超过1000个匹配编号继续分批，超预算或回执不完整明确失败。切换选项立即使用当前输入搜索；清空回到第一页及原范围。统计期间、代表处参数、排序和其他条件保留。移植时须保留主表与补充槽同名行键、查询字段映射及既有单条结果绑定，不能只复制搜索字段。
 
-浏览器回归 `apps/playground/tests/table-slot-search.browser.ts` 使用本页的跨槽搜索测试配置与24条合成记录，验证责任人命中第12/24条、客户名称命中第11/22条、总数、空结果和清空恢复；执行回归另验分页、导出、约束交集与取消。真实服务对象字段、总数及分页稳定性未在本批复验。
+浏览器回归 `apps/playground/tests/table/table-slot-search.browser.ts` 使用本页的跨槽搜索测试配置与24条合成记录，验证责任人命中第12/24条、客户名称命中第11/22条、总数、空结果和清空恢复；执行回归另验分页、导出、约束交集与取消。真实服务对象字段、总数及分页稳定性未在本批复验。
 
 
 当前 `rep-office-execution-efficiency` 使用 Schema 6.109、首分区首位 `iocHeader`，页头沿用最新原稿的统计期间与客户分类。首个 Tab 将两个指标拆开，人数按最新确认仅按商务编号分组：
@@ -79,7 +79,7 @@
 
 启动 Playground 后打开该入口，展开地区部再点击“导出”；父子表格应在下载前后保持正确行序、列对齐与展开状态。复现数据可固定为父表一个地区部、子表一个代表处；浏览器注入响应只能验证页面呈现与下载，真实业务数据需要实际 DQE 服务。移植时须一并映射对象字段、查询字段映射、行键、隐藏筛选及父级定位关系。页面原说明中关于 geo 层级、父表 Region 绑定及 datetime 账期的描述与实际声明存在差异，本轮原样保留，不作为真实查询能力已验收的依据。
 
-浏览器回归 `apps/playground/tests/authorization-norms-child-export.browser.ts` 直接读取本页，注入对象查询的合成响应，覆盖单地区部单代表处在四种屏宽下连续导出、收起子表，以及超过十二条父行时同时展开两个子表。断言展开内容完整位于父表可视区域内；此检查不代表真实 DQE 接通。
+浏览器回归 `apps/playground/tests/filters/authorization-norms-child-export.browser.ts` 直接读取本页，注入对象查询的合成响应，覆盖单地区部单代表处在四种屏宽下连续导出、收起子表，以及超过十二条父行时同时展开两个子表。断言展开内容完整位于父表可视区域内；此检查不代表真实 DQE 接通。
 
 在 `/pages/authorization-norms` 验证失败状态时，先让地区部查询返回零行，再让它返回 HTTP 504，两次都应保留“地区部授权与规则情况”、表头和“暂无数据”。单独让代表处查询失败，已展开子表保留列头，父行继续显示。错误原因在浏览器控制台查看。
 
