@@ -3,9 +3,17 @@
   "id": "golden-dashboard-detail-table",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：单源明细宽表（defaultSort + 表头筛选搜索/全选/默认值 + 趋势箭头 + 固定高度 + 整行展开）",
-    "description": "演示单源完整结果表的本地默认排序、列头枚举筛选（带搜索、全选与默认值）、趋势箭头、序号列、固定高度与整行展开。"
+    "title": "黄金示例：单源明细宽表（defaultSort + 表头筛选默认值 + 趋势箭头 + 列条件显隐 + 固定高度）",
+    "description": "演示单源完整结果表的本地默认排序、列头枚举筛选（带搜索、全选与默认值）、趋势箭头、序号列、列级 visibleWhen 条件显隐、固定高度与整行展开。"
   },
+  "filters": [
+    {
+      "id": "show-change",
+      "type": "boolean",
+      "label": "显示环比变化列",
+      "default": true
+    }
+  ],
   "dataSources": {
     "opportunities": {
       "fields": {
@@ -35,6 +43,7 @@
           "layout": { "span": 12 },
           "props": {
             "identity": { "title": "机会点明细宽表" },
+            "filterIds": ["show-change"],
             "presentation": { "layout": "inline", "collapse": "none" }
           }
         },
@@ -74,6 +83,7 @@
                 "width": 140,
                 "align": "right",
                 "sortable": true,
+                "visibleWhen": { "filter": "show-change", "part": "value", "op": "eq", "value": true },
                 "arrowRule": { "mode": "sign", "positive": "up", "negative": "down" }
               }
             ]

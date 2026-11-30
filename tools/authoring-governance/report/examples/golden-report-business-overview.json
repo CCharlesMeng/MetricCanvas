@@ -150,6 +150,20 @@
           }
         },
         {
+          "id": "growth-line",
+          "type": "lineChart",
+          "layout": { "span": 12 },
+          "data": { "main": "monthly-trend" },
+          "props": {
+            "title": "月度环比增速折线",
+            "xField": "month",
+            "smooth": true,
+            "series": [
+              { "field": "growth", "label": "环比增速" }
+            ]
+          }
+        },
+        {
           "id": "region-table",
           "type": "table",
           "layout": { "span": 12 },
@@ -168,11 +182,25 @@
         {
           "id": "closing-note",
           "type": "text",
-          "layout": { "span": 12 },
+          "layout": { "span": 9 },
           "props": {
             "title": "口径说明",
             "bodyFormat": "semanticHtml",
             "body": "<span><span class=\"detail-title\">统计口径：</span>以上数据为报告采集时点冻结快照。</span>"
+          }
+        },
+        {
+          "id": "open-dashboard-btn",
+          "type": "button",
+          "layout": { "span": 3 },
+          "props": {
+            "label": "前往实时报表",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/golden-dashboard-ioc-overview"
+              }
+            }
           }
         }
       ]

@@ -1,16 +1,18 @@
 {
   "format": "metriccanvas-authoring-governance-catalog/1",
   "profile": "dashboard",
-  "pilotScope": "dashboard canonical L1 library (8 golden examples) + multi-source L2 regression baseline (18 pages)",
+  "pilotScope": "dashboard canonical L1 library (10 golden examples, 18/18 components) + multi-source L2 regression baseline (18 pages)",
   "decisionTree": [
     {
       "id": "Q1",
       "question": "当前报表以概览布局/图表筛选为主，还是以明细表格为主？",
       "branches": [
         { "answer": "IOC 概览页（组合卡 + 指标卡 + Tab 混合内容 + 下钻）", "next": "golden-dashboard-ioc-overview" },
+        { "answer": "区域地图 + 独立筛选组 + 排行榜与分类明细", "next": "golden-dashboard-map-and-ranking" },
+        { "answer": "时间序列折线趋势 + 达成仪表盘 + 键值摘要 + 字段文本", "next": "golden-dashboard-line-gauge-kv" },
         { "answer": "图表联动、布尔/区间筛选、条件显隐或 6.143 多语言（i18n）", "next": "golden-dashboard-charts-and-filters" },
         { "answer": "跨源比率计算、同比百分点与带符号/不分组格式", "next": "golden-dashboard-period-comparison" },
-        { "answer": "单源完整结果宽表（本地默认排序 + 表头筛选搜索/全选 + 趋势箭头 + 展开）", "next": "golden-dashboard-detail-table" },
+        { "answer": "单源完整结果宽表（本地默认排序 + 表头筛选默认值 + 趋势箭头 + 条件列 + 行内子表格）", "next": "golden-dashboard-detail-table" },
         { "answer": "单明细源 + 顶部独立汇总置顶行 / 搜索选择器", "next": "golden-multi-slot-pinned-table" },
         { "answer": "多个查询源合并到同一张表格行中", "next": "Q2" }
       ]
@@ -217,6 +219,38 @@
       ],
       "askIfMissing": [
         "请确认计算口径的分子与分母字段及零分母处理策略？"
+      ],
+      "covers": ["ds:inline"]
+    },
+    {
+      "id": "golden-dashboard-map-and-ranking",
+      "file": "examples/golden-dashboard-map-and-ranking.json",
+      "profile": "dashboard",
+      "pattern": "patterns/map-and-ranking.md",
+      "whenToUse": [
+        "需要中国/世界地图热力分布（legend.bands + tooltipFields），并配套 filterGroup 独立筛选组、button 操作、categoryBreakdown、rankingCard 与 rankingDetailCard"
+      ],
+      "whenNotToUse": [
+        "仅需多源明细宽表 -> 改选多源表格 L1 示例"
+      ],
+      "askIfMissing": [
+        "请确认地图底图范围（china 或 world）及区域字段是否匹配标准底图地名？"
+      ],
+      "covers": ["ds:query", "query:filterBindings"]
+    },
+    {
+      "id": "golden-dashboard-line-gauge-kv",
+      "file": "examples/golden-dashboard-line-gauge-kv.json",
+      "profile": "dashboard",
+      "pattern": "patterns/line-gauge-summary.md",
+      "whenToUse": [
+        "需要时间序列双轴折线图（lineChart）、目标达成仪表盘（gauge）、单行结构化键值面板（keyValuePanel）与数据源驱动字段文本（fieldText）"
+      ],
+      "whenNotToUse": [
+        "需要柱线混合对比 -> 改选 golden-dashboard-charts-and-filters"
+      ],
+      "askIfMissing": [
+        "请确认折线图横轴时间维度及仪表盘目标量程（min/max）？"
       ],
       "covers": ["ds:inline"]
     }

@@ -17,6 +17,13 @@ from python_closure import closure
 from relay_content import annotate, content_error_codes
 from interface_resources import publish_interface
 from frozen_consumer import snapshot_json
+from profile_pack import (
+    PROFILE_PYTHON_MODULES,
+    build_profile_content,
+    copy_minimal_resources,
+    filter_operations_and_samples,
+    write_profile_tools_guide,
+)
 from release import canonical, digest, read_json, require, seal, verify, PUBLIC_PATHS
 
 HERE = Path(__file__).resolve().parent
@@ -77,7 +84,7 @@ def add_operations(operations, handlers, descriptions, handler):
         handlers[name] = handler
 
 
-def add_python(root, target, modules, operations, handlers, samples):
+def add_python(root, target, modules, operations, handlers, samples, profile="all"):
     source = root / "metriccanvas-authoring" / "tool"
     files, dependencies = closure(source, modules)
     for file in files.values():
@@ -94,10 +101,15 @@ def add_python(root, target, modules, operations, handlers, samples):
         require(not required or (target / "mc-tools/scripts/authoring-page-program.mjs").is_file(),
                 "PRODUCT_PROGRAM_MISSING", "Python page validation requires the prebuilt page program")
         descriptions = resolved_descriptions(target, module)
+        module_samples = list(module.SELF_TESTS)
+        if profile != "all":
+            descriptions, module_samples = filter_operations_and_samples(profile, descriptions, module_samples)
+        if not descriptions:
+            continue
         hooks = postprocess_metadata(module, operations, handlers)
         add_operations(operations, handlers, descriptions,
                        {"kind": "python", "module": name, "resources": required, "postprocess": hooks})
-        samples.extend(module.SELF_TESTS)
+        samples.extend(module_samples)
     return dependencies
 
 
@@ -149,8 +161,13 @@ def record_schema_binding(target, module, property_name, relative, resolved):
     write_json(report, records)
 
 
-def add_node(source, target, operations, handlers, samples):
+def add_node(source, target, operations, handlers, samples, profile="all"):
     descriptions = read_json(source / "operations.json")
+    node_samples = read_json(source / "self-tests.json")
+    if profile != "all" and (source / "governance-operations.json").is_file():
+        descriptions.update(read_json(source / "governance-operations.json"))
+        node_samples.extend(read_json(source / "governance-self-tests.json"))
+        descriptions, node_samples = filter_operations_and_samples(profile, descriptions, node_samples)
     program_info = read_json(source / "program-info.json")
     shared = read_json(source / "evaluation-schema.json")
     write_json(target / "mc-tools/resources/contracts/exported/temporal-evaluation.schema.json", shared)
@@ -161,7 +178,7 @@ def add_node(source, target, operations, handlers, samples):
     program = "scripts/authoring-page-program.mjs"
     require((target / "mc-tools" / program).is_file(), "PRODUCT_PROGRAM_MISSING", program)
     add_operations(operations, handlers, descriptions, {"kind": "node", "path": program})
-    samples.extend(read_json(source / "self-tests.json"))
+    samples.extend(node_samples)
 
 
 def dependency_constraints(root, names):
@@ -186,28 +203,38 @@ def dependency_constraints(root, names):
     return dict(sorted(constraints.items()))
 
 
-def build(root, target, release_version, node_bundle=None, modules=(), interface_version="2.0.0"):
+def build(root, target, release_version, node_bundle=None, modules=(), interface_version="2.0.0", profile="all"):
     require(not target.exists(), "PRODUCT_OUTPUT_EXISTS", "Use a new candidate directory: " + str(target))
     bundle = root / "metriccanvas-authoring"
-    copy_tree(bundle / "mc-content", target / "mc-content")
-    annotate(target / "mc-content")
     install_private(target)
     resources = target / "mc-tools" / "resources"
     resources.mkdir()
-    copy_resources(bundle, resources)
+    if profile == "all":
+        copy_tree(bundle / "mc-content", target / "mc-content")
+        annotate(target / "mc-content")
+        copy_resources(bundle, resources)
+    else:
+        require(node_bundle is not None, "PRODUCT_PROGRAM_MISSING", "Profile build requires node bundle")
+        build_profile_content(root, target, profile, node_bundle)
+        copy_minimal_resources(bundle, resources)
     import content_operation
     operations, handlers, samples = {}, {}, []
     content_descriptions = deepcopy(content_operation.OPERATIONS)
-    content_descriptions["content.read"]["errorCodes"] = content_error_codes(target / "mc-content")
+    content_descriptions["content.read"]["errorCodes"] = (
+        content_error_codes(target / "mc-content")
+        if profile == "all"
+        else list(content_operation.PROFILE_CONTENT_ERROR_CODES)
+    )
     add_operations(operations, handlers, content_descriptions,
                    {"kind": "python", "module": "content_operation"})
     samples.extend(content_operation.SELF_TESTS)
     dependencies = {"jsonschema"}
     if node_bundle:
-        add_node(node_bundle, target, operations, handlers, samples)
-    if modules:
-        dependencies.update(add_python(root, target, modules, operations, handlers, samples))
-    return finish(root, target, release_version, operations, handlers, samples, dependencies, interface_version)
+        add_node(node_bundle, target, operations, handlers, samples, profile=profile)
+    selected_modules = modules or (PROFILE_PYTHON_MODULES[profile] if profile != "all" else ())
+    if selected_modules:
+        dependencies.update(add_python(root, target, selected_modules, operations, handlers, samples, profile=profile))
+    return finish(root, target, release_version, operations, handlers, samples, dependencies, interface_version, profile=profile)
 
 
 def write_examples(target, samples):
@@ -224,7 +251,7 @@ def write_examples(target, samples):
         "scope": "frozen synthetic inputs; not live execution, authorization or save evidence", "examples": entries})
 
 
-def finish(root, target, release_version, operations, handlers, samples, dependencies, interface_version):
+def finish(root, target, release_version, operations, handlers, samples, dependencies, interface_version, profile="all"):
     require(set(operations) <= {sample["operation"] for sample in samples},
             "PRODUCT_SELF_TEST_MISSING", "Every advertised operation needs a fixed product sample")
     write_json(target / "mc-tools/_impl/handlers.json", handlers)
@@ -235,7 +262,10 @@ def finish(root, target, release_version, operations, handlers, samples, depende
         "publicPaths": sorted(PUBLIC_PATHS | {"mc-tools/examples/index.json"}),
         "operations": operations}
     write_json(target / "mc-tools/interface.json", interface)
-    publish_interface(target / "mc-content", interface)
+    if profile == "all":
+        publish_interface(target / "mc-content", interface)
+    else:
+        write_profile_tools_guide(target, profile, operations)
     policy = read_json(target / "mc-content/protocols/version-policy.json")
     constraints = dependency_constraints(root, dependencies)
     (target / "mc-tools/requirements.txt").write_bytes("".join(name + pin + "\n" for name, pin in constraints.items()).encode("utf-8"))
@@ -252,12 +282,13 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--release-version", default="0.1.0")
     parser.add_argument("--interface-version", default="2.0.0")
+    parser.add_argument("--profile", choices=["all", "report", "dashboard"], default="all")
     parser.add_argument("--node-bundle", type=Path)
     parser.add_argument("--python-operations", action="append", default=[])
     args = parser.parse_args()
     manifest = build(args.root.resolve(), args.output.resolve(), args.release_version,
-                     args.node_bundle, args.python_operations, args.interface_version)
-    print(canonical({"status": "ok", "releaseId": manifest["releaseId"],
+                     args.node_bundle, args.python_operations, args.interface_version, profile=args.profile)
+    print(canonical({"status": "ok", "profile": args.profile, "releaseId": manifest["releaseId"],
                      "scope": "candidate export; product and Relay acceptance are separate"}).decode())
 
 

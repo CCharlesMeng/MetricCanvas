@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-dashboard-line-gauge-kv",
+  "layout": "dashboard",
+  "meta": {
+    "title": "黄金示例：折线趋势、达成仪表盘、键值摘要与字段文本（lineChart + gauge + keyValuePanel + fieldText）",
+    "description": "演示时间序列折线图（双轴平滑渐变）、仪表盘 gauge、结构化键值面板 keyValuePanel 与动态字段文本 fieldText。"
+  },
+  "dataSources": {
+    "delivery-trend": {
+      "fields": {
+        "month": { "type": "string", "role": "dimension", "label": "月份", "nullable": false },
+        "delivered": { "type": "number", "role": "measure", "unit": "单", "label": "交付单量", "defaultFormat": "number-grouped" },
+        "sla": { "type": "number", "role": "measure", "unit": "%", "label": "准时率", "defaultFormat": "percent-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "month": "2026-07", "delivered": 1120, "sla": 93.4 },
+          { "month": "2026-08", "delivered": 1280, "sla": 95.1 },
+          { "month": "2026-09", "delivered": 1410, "sla": 96.8 }
+        ]
+      }
+    },
+    "delivery-summary": {
+      "fields": {
+        "completion": { "type": "number", "role": "measure", "unit": "%", "label": "季度达成率", "defaultFormat": "percent-1" },
+        "on-time": { "type": "number", "role": "measure", "label": "准时交付单", "defaultFormat": "number-grouped" },
+        "overdue": { "type": "number", "role": "measure", "label": "延期单", "defaultFormat": "number-grouped" },
+        "avg-days": { "type": "number", "role": "measure", "label": "平均交付周期", "defaultFormat": "number-1" },
+        "brief": { "type": "string", "role": "dimension", "label": "交付综述" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "completion": 88.5,
+            "on-time": 3620,
+            "overdue": 190,
+            "avg-days": 5.4,
+            "brief": "三季度交付准时率连续三个月爬升至 96.8%，延期单占比降至 5.0% 以下。"
+          }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "交付趋势与达成看板" },
+            "presentation": { "layout": "inline", "collapse": "none" }
+          }
+        },
+        {
+          "id": "delivery-brief",
+          "type": "fieldText",
+          "layout": { "span": 12 },
+          "data": { "main": "delivery-summary" },
+          "props": {
+            "title": "阶段交付综述",
+            "field": "brief",
+            "variant": "narrativeProgress"
+          }
+        },
+        {
+          "id": "delivery-line",
+          "type": "lineChart",
+          "layout": { "span": 8 },
+          "data": { "main": "delivery-trend" },
+          "props": {
+            "title": "月度交付量与准时率趋势",
+            "xField": "month",
+            "smooth": true,
+            "areaGradient": true,
+            "dualAxis": true,
+            "series": [
+              { "field": "delivered", "label": "交付单量" },
+              { "field": "sla", "label": "准时率" }
+            ]
+          }
+        },
+        {
+          "id": "completion-gauge",
+          "type": "gauge",
+          "layout": { "span": 4 },
+          "data": { "main": "delivery-summary" },
+          "props": {
+            "title": "季度目标达成率",
+            "valueField": "completion",
+            "min": 0,
+            "max": 100,
+            "unit": "%",
+            "label": "季度达成"
+          }
+        },
+        {
+          "id": "delivery-kv",
+          "type": "keyValuePanel",
+          "layout": { "span": 12 },
+          "data": { "main": "delivery-summary" },
+          "props": {
+            "title": "核心交付指标",
+            "variant": "detailSummary",
+            "columns": 3,
+            "items": [
+              { "label": "准时交付单", "field": "on-time", "unit": "单" },
+              { "label": "延期单", "field": "overdue", "unit": "单" },
+              { "label": "平均交付周期", "field": "avg-days", "unit": "天" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

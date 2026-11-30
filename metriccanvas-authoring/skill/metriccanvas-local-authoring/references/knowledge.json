@@ -84,23 +84,83 @@
     },
     {
       "file": "references/governed/catalog.json",
-      "sha256": "4d4780ceb87a5e02e3f97fe74150ff405414c96f0f2e18d4474dbb8af02273b5"
+      "sha256": "8647e0392f5682d00507a777dfc9348a32c2b36ed51bd7a9aae0ce54b18b131c"
     },
     {
-      "file": "references/governed/components/chart.md",
-      "sha256": "492beefbc89f8da3e3d871a90de454f28607376db84be98160f21c4e61217abc"
+      "file": "references/governed/components/barChart.md",
+      "sha256": "7bc740217745c315fb8c3240786c2e9b9eecddcf2ca92371778481fa4238d5f3"
+    },
+    {
+      "file": "references/governed/components/button.md",
+      "sha256": "3278fb62bef38f0a40c67c5ab4e84e65f1538d6fe1a0500a358c55f3a932afc3"
+    },
+    {
+      "file": "references/governed/components/categoryBreakdown.md",
+      "sha256": "da450911525612c719fd796be756b37ba69fde89b2896a59ced89414505ac6ca"
+    },
+    {
+      "file": "references/governed/components/compositeCard.md",
+      "sha256": "94c1a5b777915d2b51a079d8c07918b4c2751df64c0311bb1afafb67bb0d0118"
+    },
+    {
+      "file": "references/governed/components/fieldText.md",
+      "sha256": "ca1e1db193dcb623d9583661fc16c908f40fceb8bca30b665a1949abad8a23e1"
+    },
+    {
+      "file": "references/governed/components/filterGroup.md",
+      "sha256": "c54ed3043632ea2b48f95ca58842ac526099fe7ebbc88894a11c2c33aa9d2861"
+    },
+    {
+      "file": "references/governed/components/gauge.md",
+      "sha256": "de3f13c4e61c02cd32a9d64651e0df47a46360f7120bf533623115a1b055ea44"
+    },
+    {
+      "file": "references/governed/components/index.md",
+      "sha256": "228a729aae0798a24a2915296869e1fd764a8dd758ea60532f17f0c79b9c627c"
     },
     {
       "file": "references/governed/components/iocHeader.md",
-      "sha256": "cc48830733a834bd8aafb664ff659f8c61926ba068c782331f63d12487a82b33"
+      "sha256": "deeb50adc81d365e12683ce10e336ac9a009c031220fdd8ff5464d2c3d23120f"
+    },
+    {
+      "file": "references/governed/components/keyValuePanel.md",
+      "sha256": "52299a90ff51b4bd6a9ff7d86ed164094565c9718a22f770a11ec3fc1bb19156"
+    },
+    {
+      "file": "references/governed/components/lineChart.md",
+      "sha256": "b7da865207a66d3d796e929f84b4dc2a9dcd9148411cbdf556626af0b8fa7113"
+    },
+    {
+      "file": "references/governed/components/mapChart.md",
+      "sha256": "e846cd51304fe51bf665e5ced562c710bb217e122e7c557c2236810b2bddbbc4"
     },
     {
       "file": "references/governed/components/metricCard.md",
-      "sha256": "37e5bcb6ad0f32f878fa21369aaaec035cb826d514610c25ee6aed3d70dcc5e6"
+      "sha256": "b3317cc9dd6179f341e09e1195c5404b964bf18e37fc7b3ef42a19aabfde31a7"
+    },
+    {
+      "file": "references/governed/components/pieChart.md",
+      "sha256": "a0e4e0d50a8268051dea5ba6cb43d7996cda470dc27fd635b395e28ef0ee1cec"
+    },
+    {
+      "file": "references/governed/components/rankingCard.md",
+      "sha256": "188a1134e15564b15b7ce82bc9c5388f4dc5c07e1036f31dd86abc213ef5e288"
+    },
+    {
+      "file": "references/governed/components/rankingDetailCard.md",
+      "sha256": "68a6efd11140fd95b4e7817ea49c51629c868678316af5d9e90b282cce3eba1a"
+    },
+    {
+      "file": "references/governed/components/tabContainer.md",
+      "sha256": "dba30ca19f1dce0a1c20097d41a4fd272c01539e5cbe0a0799d267fceee58444"
     },
     {
       "file": "references/governed/components/table.md",
-      "sha256": "594058a7082c9940b575a10a146715ae032f0bfd3d96dfaff89f0d122a8fee56"
+      "sha256": "8874646e46b5a88571300817f0cc7f4d2af91fa1138ff77d6eb4c263254e24e7"
+    },
+    {
+      "file": "references/governed/components/text.md",
+      "sha256": "a14c9a2194fd685984a9343944309a1b31b8536bdfbb21a764b5d5a2c881f047"
     },
     {
       "file": "references/governed/examples/golden-dashboard-charts-and-filters.json",
@@ -108,11 +168,19 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-detail-table.json",
-      "sha256": "16a4f2cf7b4f7e376029217858b4fc87038c127cb9daee450578fa2f2181c1ce"
+      "sha256": "58c2559f06b4cc30d28d347a66a22951b5876ca978353374e1cb7aa09233eb74"
     },
     {
       "file": "references/governed/examples/golden-dashboard-ioc-overview.json",
-      "sha256": "63cc21158482bb99f00fdc12dc4fafd6b999aa95f0bebc7080d648d946d19654"
+      "sha256": "ee0c2dce7fa9720db594a3afc9216657345d43fcb33f227ed9e3e8b259371313"
+    },
+    {
+      "file": "references/governed/examples/golden-dashboard-line-gauge-kv.json",
+      "sha256": "19058d1b2cccaf7ac6925866741d134a985bb2c946ba957c9da412f73cd5f61e"
+    },
+    {
+      "file": "references/governed/examples/golden-dashboard-map-and-ranking.json",
+      "sha256": "9d460a97f8ef492be31298077fe09ccd2c02eb8db056334a9dec34761cd62fab"
     },
     {
       "file": "references/governed/examples/golden-dashboard-period-comparison.json",
@@ -136,7 +204,7 @@
     },
     {
       "file": "references/governed/mc-content.md",
-      "sha256": "30ca1915f6aa3bb3622283057ce45dd8bd635cefbdd9449663e0c286d06b8c2a"
+      "sha256": "e251bf0cfa5258d0d95b3933a73f731dd8d197f912ffc0967cceaa06d0cf2986"
     },
     {
       "file": "references/governed/patterns/charts-and-filters.md",
@@ -145,6 +213,14 @@
     {
       "file": "references/governed/patterns/detail-table.md",
       "sha256": "d586d034a79a285a5a47566326d0b3349a9f20dce327aa7efacc7b6210fece6f"
+    },
+    {
+      "file": "references/governed/patterns/line-gauge-summary.md",
+      "sha256": "d343d6b63f9d4449d84f2a9e5cf029273261176a9012dc30369ff4386e6f540f"
+    },
+    {
+      "file": "references/governed/patterns/map-and-ranking.md",
+      "sha256": "386d4dbb170cab6c7c0e61da730e9991cbdb82d109794e4b31022f2a9d5223c4"
     },
     {
       "file": "references/governed/patterns/multi-metric-table.md",
@@ -4024,7 +4100,7 @@
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "24e72c92139133d08a513e5e67030eb79068a661c18311187cb0e1502f7606b8"
+      "sha256": "f3df7dba81d1d134b77ada623d556531c502032943f7ed6336ef4ced9c18f991"
     },
     {
       "file": "scripts/read-knowledge.mjs",
@@ -4032,7 +4108,7 @@
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "7579e623edd04a6ad6e43cfeed90fdb71bbd75f306a3f424411cff97a582c9ca"
+      "sha256": "79820da1fb5800c834e35486820408f982abe501d0c33b7cc82b1a62e426a1c4"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4044,7 +4120,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "f0b307b8ebc762d138fa3858cccf8c5c1caa679a48e36c757488bacb0b6f507e"
+      "sha256": "149972fb9d6353e1f46b31d96c19059fa8cda66efd86b39f370210b0895b15e0"
     }
   ]
 }

@@ -1,0 +1,281 @@
+"""Layer 1: 0-model second-level deterministic offline toolchain replay.
+
+Chains real `mc-tools/cli.py invoke <op>` across both converged `report` and
+`dashboard` Relay 4-artifact packs using local `schema-metadata` + Mock DQE.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "tools" / "relay-reference"))
+
+from build import build_profile
+from mock_dqe import execute_prepared_queries, load_local_data_context
+
+SCAFFOLD_KINDS = (
+    "multi-metric-paged-join",
+    "multi-metric-record-join",
+    "multi-object-paged-union",
+    "pinned-summary",
+)
+
+
+def invoke_op(pack_dir: Path, operation: str, payload: dict, req_id: str) -> tuple[int, dict]:
+    envelope = {"format": "metriccanvas-mc-request/1", "requestId": req_id, "input": payload}
+    proc = subprocess.run(
+        [sys.executable, str(pack_dir / "mc-tools" / "cli.py"), "invoke", operation],
+        input=json.dumps(envelope, ensure_ascii=False),
+        text=True,
+        capture_output=True,
+        timeout=60,
+    )
+    return proc.returncode, json.loads(proc.stdout)
+
+
+def _must_ok(pack_dir: Path, operation: str, payload: dict, req_id: str) -> dict:
+    code, result = invoke_op(pack_dir, operation, payload, req_id)
+    if code != 0 or result.get("status") not in {"ok", "partial"}:
+        raise RuntimeError(f"{operation} failed (code={code}): {result}")
+    return result
+
+
+def _report_build_spec(data_context: dict) -> dict:
+    return {
+        "question": "上个月各区域的 Tokens 请求量是多少？",
+        "description": "区域 Tokens 请求量月度报告",
+        "dataContextVersion": data_context["version"],
+        "units": [
+            {
+                "dataSourceId": "region-tokens",
+                "businessDomain": "运营分析",
+                "metrics": [{"kind": "metric", "name": "Tokens请求量"}],
+                "groupBy": ["区域"],
+                "filters": [],
+                "time": {"granularity": "month", "start": "2026-08", "end": "2026-08", "providedBy": "user"},
+                "title": "各区域 Tokens 请求量",
+                "intent": "comparison",
+                "pinnedComponent": "barChart",
+            }
+        ],
+    }
+
+
+def _build_compose_records(normalized_data: dict, executions: list[dict], spec: dict) -> tuple[dict, str, str, str]:
+    sources = normalized_data.get("sources") or {}
+    ds_id = next(iter(sources))
+    source_obj = json.loads(json.dumps(sources[ds_id]))
+    source_obj["source"]["resultScope"] = "complete"
+    dim_field = next(k for k, v in source_obj["fields"].items() if v.get("role") == "dimension")
+    measure_field = next(k for k, v in source_obj["fields"].items() if v.get("role") == "measure")
+    raw_rows = executions[0]["rows"]
+    time_spec = spec["units"][0]["time"]
+    record = {
+        "source": source_obj,
+        "rows": raw_rows,
+        "totalCount": executions[0]["totalCount"],
+        "request": {"time": {"start": time_spec["start"], "end": time_spec["end"], "granularity": time_spec["granularity"]}},
+    }
+    return {ds_id: record, f"{ds_id}-prior": record}, ds_id, dim_field, measure_field
+
+
+def run_report_chain(report_pack: Path) -> dict:
+    started = time.perf_counter()
+    steps = []
+    read_res = _must_ok(report_pack, "content.read", {"topic": "components", "key": "index"}, "rep-1")
+    steps.append({"op": "content.read", "status": read_res["status"]})
+
+    data_context = load_local_data_context()
+    spec = _report_build_spec(data_context)
+    prep = _must_ok(report_pack, "query.prepare", {"spec": spec, "dataContext": data_context}, "rep-2")
+    steps.append({"op": "query.prepare", "status": prep["status"]})
+
+    executions = execute_prepared_queries(prep["data"])
+    norm = _must_ok(
+        report_pack,
+        "results.normalize.v2",
+        {"spec": spec, "dataContext": data_context, "executions": executions},
+        "rep-3",
+    )
+    steps.append({"op": "results.normalize.v2", "status": norm["status"]})
+
+    records, ds_id, dim_field, measure_field = _build_compose_records(norm["data"], executions, spec)
+    prior_id = f"{ds_id}-prior"
+    compose_req = {
+        "title": "区域 Tokens 月度经营报告",
+        "layout": "report",
+        "sources": {ds_id: ds_id, prior_id: prior_id},
+        "sections": [
+            {
+                "id": "overview",
+                "pattern": "custom",
+                "blocks": [
+                    {
+                        "id": "region-chart",
+                        "type": "data",
+                        "component": "barChart",
+                        "source": ds_id,
+                        "fields": [dim_field, measure_field],
+                        "title": "各区域 Tokens 请求量",
+                        "purpose": "comparison",
+                    }
+                ],
+            }
+        ],
+    }
+    composed = _must_ok(
+        report_pack,
+        "page.compose.v2",
+        {"pageId": "layer1-report-replay", "request": compose_req, "resultRecords": records},
+        "rep-4",
+    )
+    steps.append({"op": "page.compose.v2", "status": composed["status"]})
+
+    doc = composed["data"]["document"]
+    edited = _must_ok(
+        report_pack,
+        "page.edit.v2",
+        {
+            "baseline": doc,
+            "request": {
+                "operations": [
+                    {
+                        "id": "add-detail",
+                        "type": "add_multislot_table",
+                        "sectionId": "overview",
+                        "block": {
+                            "id": "region-table",
+                            "type": "data",
+                            "component": "table",
+                            "source": ds_id,
+                            "fields": [dim_field, measure_field],
+                            "title": "各区域 Tokens 期间对比明细",
+                            "purpose": "reconciliation",
+                            "rowKey": dim_field,
+                            "tableSlots": {"prior": {"source": prior_id, "fields": [measure_field]}},
+                            "periods": {
+                                "main": {"start": "2026-08", "end": "2026-08", "granularity": "month"},
+                                "prior": {"start": "2026-08", "end": "2026-08", "granularity": "month"},
+                            },
+                            "pagination": {"mode": "local", "pageSize": 10},
+                        },
+                        "resultRefs": {"main": ds_id, "prior": prior_id},
+                    }
+                ]
+            },
+            "resultRecords": records,
+        },
+        "rep-5",
+    )
+    steps.append({"op": "page.edit.v2", "status": edited["status"]})
+
+    final_doc = edited["data"]["document"]
+    pres = _must_ok(report_pack, "page.presentation", {"document": final_doc}, "rep-6")
+    val = _must_ok(report_pack, "page.validate", {"document": final_doc, "expectedLayout": "report"}, "rep-7")
+    lint = _must_ok(report_pack, "page.lint", {"document": final_doc}, "rep-8")
+    steps.extend(
+        [
+            {"op": "page.presentation", "status": pres["status"]},
+            {"op": "page.validate", "status": val["status"]},
+            {"op": "page.lint", "status": lint["status"], "warnings": len(lint["data"]["warnings"])},
+        ]
+    )
+    return {
+        "chain": "report",
+        "ok": val["status"] == "ok" and lint["data"]["ok"] is True,
+        "elapsedMs": round((time.perf_counter() - started) * 1000, 1),
+        "steps": steps,
+        "pageId": final_doc["id"],
+    }
+
+
+def run_dashboard_chain(dashboard_pack: Path) -> dict:
+    started = time.perf_counter()
+    steps = []
+    cat = _must_ok(dashboard_pack, "content.read", {"topic": "root", "key": "catalog"}, "dash-1")
+    steps.append({"op": "content.read", "status": cat["status"], "examples": len(cat["data"]["json"]["examples"])})
+
+    scaffolded_docs = {}
+    for idx, kind in enumerate(SCAFFOLD_KINDS, 1):
+        scaf = _must_ok(
+            dashboard_pack,
+            "table.scaffold",
+            {"kind": kind, "pageId": f"layer1-{kind}", "title": f"回放测试：{kind}"},
+            f"dash-scaf-{idx}",
+        )
+        doc = scaf["data"]["document"]
+        scaffolded_docs[kind] = doc
+        val = _must_ok(dashboard_pack, "page.validate", {"document": doc, "expectedLayout": "dashboard"}, f"dash-val-{idx}")
+        lint = _must_ok(dashboard_pack, "page.lint", {"document": doc}, f"dash-lint-{idx}")
+        steps.append(
+            {
+                "kind": kind,
+                "validate": val["status"],
+                "lintWarnings": len(lint["data"]["warnings"]),
+                "preconditions": len(lint["data"]["runtimePreconditions"]),
+            }
+        )
+
+    sample_doc = scaffolded_docs["multi-metric-paged-join"]
+    scan = _must_ok(dashboard_pack, "page.scan", {"document": sample_doc}, "dash-scan")
+    proj = _must_ok(dashboard_pack, "page.project", {"document": sample_doc}, "dash-proj")
+    params = _must_ok(
+        dashboard_pack,
+        "page.parameters",
+        {"action": "extract", "document": sample_doc, "context": {"baseline": "layer1-replay"}},
+        "dash-params",
+    )
+    pres = _must_ok(dashboard_pack, "page.presentation", {"document": sample_doc}, "dash-pres")
+    upg = _must_ok(dashboard_pack, "page.upgrade", {"document": sample_doc}, "dash-upg")
+
+    # Negative check: defaultSort under pagedJoin must surface TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION
+    broken = json.loads(json.dumps(sample_doc))
+    broken["sections"][0]["components"][1]["props"]["defaultSort"] = [{"field": "item-code", "direction": "desc"}]
+    _, broken_lint = invoke_op(dashboard_pack, "page.lint", {"document": broken}, "dash-lint-neg")
+    codes = [w["code"] for w in broken_lint["data"].get("warnings", [])]
+    steps.append(
+        {
+            "opsChecked": ["page.scan", "page.project", "page.parameters", "page.presentation", "page.upgrade"],
+            "statuses": [scan["status"], proj["status"], params["status"], pres["status"], upg["status"]],
+            "negativeLintCaught": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes,
+        }
+    )
+    return {
+        "chain": "dashboard",
+        "ok": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes
+        and all(item.get("lintWarnings", 0) == 0 for item in steps if "lintWarnings" in item),
+        "elapsedMs": round((time.perf_counter() - started) * 1000, 1),
+        "steps": steps,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report-pack", type=Path)
+    parser.add_argument("--dashboard-pack", type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="mc-layer1-replay-") as tmp:
+        report_pack = args.report_pack or (Path(tmp) / "report")
+        dashboard_pack = args.dashboard_pack or (Path(tmp) / "dashboard")
+        if not args.report_pack:
+            build_profile(report_pack, "report", root=ROOT)
+        if not args.dashboard_pack:
+            build_profile(dashboard_pack, "dashboard", root=ROOT)
+        report_res = run_report_chain(report_pack)
+        dashboard_res = run_dashboard_chain(dashboard_pack)
+        summary = {"ok": report_res["ok"] and dashboard_res["ok"], "report": report_res, "dashboard": dashboard_res}
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        if not summary["ok"]:
+            sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -6,11 +6,11 @@ PR 和推送到 `main` 时运行 `CI`。各任务使用同一 GitHub SHA，工�
 
 | 任务 | 验证 |
 |---|---|
-| architecture | 新增循环和跨层依赖 |
-| authoring | 复杂度、页面文档、中立契约生成一致性、Skill 工具类型 |
+| architecture | 仓库卫生（单文件 ≤ 1 MB 与证据目录）、Biome 静态检查、设计事实结构、文档术语与协议版本一致性、新增循环与跨层依赖 |
+| authoring | Python 公共模块复杂度、全项目复杂度棘轮、页面文档校验、契约物化与指纹锁无漂移、中立契约一致性、MC 内容覆盖率、Skill 工具类型、ADR 索引 |
 | tests | 常规 Vitest 分三片并行，含 SvelteKit sync 前置步骤 |
-| types | 完整项目类型检查 |
-| build | 产品构建、Embed 逐文件体积和分包闭合、Chrome 挂载与 ES/global 接入冒烟 |
+| types | 完整项目类型检查（`pnpm check`） |
+| build | 产品构建、工作区包导出检查、Embed 逐文件体积和分包闭合、Chrome 挂载与 ES/global 接入冒烟 |
 
 GitHub 必需状态 `ci` 汇总以上任务。失败、取消、跳过或缺失均使汇总失败。`tests/ci-workflow.test.ts` 检查两个工作流的任务归属与汇总规则。
 

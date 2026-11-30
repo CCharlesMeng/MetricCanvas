@@ -2,7 +2,7 @@
 name: metriccanvas-local-authoring
 description: 解答 MetricCanvas 看板、报表和 IOC 的功能与配置问题，在本地新建、接数、调试或调整页面，包括按指标说明批量补配指标定义气泡。附协议知识、数据分析、升级与校验工具。
 metadata:
-  version: "1.105.0"
+  version: "1.106.0"
 ---
 
 # 本地页面创作
@@ -13,7 +13,7 @@ metadata:
 
 | 任务 | 入口与交付 |
 |---|---|
-| 报表新建与清晰知识入口（推荐优先） | 先读[报表治理总入口](references/governed/mc-content.md)与[业务决策索引](references/governed/catalog.json)（按 `workflows` 选流程、`patterns` 选拓扑、`components` 查组件、封闭 4 张 `specs` 查横切机制，并复用 8 份 6.143 纯净 L1 黄金示例）。 |
+| 报表新建与清晰知识入口（推荐优先） | 先读[报表治理总入口](references/governed/mc-content.md)与[业务决策索引](references/governed/catalog.json)（按 `workflows` 选流程、`patterns` 选拓扑、`components/index.md` 路由 18 张 1:1 组件卡、封闭 4 张 `specs` 查横切机制，并复用 10 份 6.143 纯净 L1 黄金示例，覆盖全部 18/18 报表组件）。 |
 | 多指标 / 多对象 / 置顶复杂表格搭建 | 先用 `scripts/scaffold-table.mjs` 按表型生成对齐骨架，再运行 `scripts/validate-page.mjs --lint` 同时检查协议错误、表格静态预警与外部 DQE/网关运行前置。 |
 | 功能咨询（能否配置、怎么配置） | 按[知识与示例渐进读取](references/knowledge-consumption.md)的「配置能力答复」核对产品支持范围和入口，先给结论，再给配置方法或限制。仅咨询时可直接答复，明确要求修改时再进入页面调整。 |
 | 新页面开发 | 按下方“新建与结构调整”从需求和真实输入装配完整页面；核对需求涉及的字段、组件及交互，再执行完整校验。数据未接通时明确区分演示页面与待执行候选。 |

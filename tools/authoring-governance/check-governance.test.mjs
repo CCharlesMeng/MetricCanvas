@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   checkCapabilityMatrix,
+  checkComponentCardBijection,
+  checkComponentL1Coverage,
   checkReportProfile,
   runFullGovernanceChecks,
 } from './check-governance.mjs';
@@ -23,13 +25,34 @@ function withTempGovernance(fn) {
   }
 }
 
-describe('full authoring governance checks (Phase 1)', () => {
-  it('passes dashboard + report profiles, 264-page inventory, and 213-capability matrix', () => {
+describe('full authoring governance checks (Batch 1)', () => {
+  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), 264-page inventory, and 213-capability matrix', () => {
     const result = runFullGovernanceChecks(repoRoot, governanceRoot);
     assert.equal(result.ok, true, result.violations.join('\n'));
     assert.ok(result.summary.pagesInventoried >= 264);
     assert.ok(result.summary.totalCapabilities >= 213);
     assert.equal(result.summary.pilotUncovered, 0);
+    assert.equal(result.summary.dashboardComponents, '18/18');
+    assert.equal(result.summary.reportComponents, '15/15');
+  });
+
+  it('Gate A rejects missing or orphan component cards against profile schema enum', () => {
+    withTempGovernance((tempDir) => {
+      unlinkSync(join(tempDir, 'dashboard/components/gauge.md'));
+      writeFileSync(join(tempDir, 'dashboard/components/chart.md'), '# merged\n');
+      const result = checkComponentCardBijection(repoRoot, tempDir, 'dashboard');
+      assert.ok(result.violations.includes('COMPONENT_CARD_MISSING(dashboard): components/gauge.md'));
+      assert.ok(result.violations.includes('COMPONENT_CARD_EXTRA(dashboard): components/chart.md'));
+    });
+  });
+
+  it('Gate B rejects uncovered component types in L1 golden examples', () => {
+    withTempGovernance((tempDir) => {
+      unlinkSync(join(tempDir, 'dashboard/examples/golden-dashboard-line-gauge-kv.json'));
+      const result = checkComponentL1Coverage(repoRoot, tempDir, 'dashboard');
+      assert.ok(result.violations.includes('COMPONENT_L1_UNCOVERED(dashboard): lineChart'));
+      assert.ok(result.violations.includes('COMPONENT_L1_UNCOVERED(dashboard): gauge'));
+    });
   });
 
   it('rejects dashboard-only specs added into report profile', () => {
@@ -41,14 +64,17 @@ describe('full authoring governance checks (Phase 1)', () => {
     });
   });
 
-  it('detects missing capabilities when capability-matrix drops an entry', () => {
+  it('detects missing capabilities and broken LINTER_AND_CARD references in capability-matrix', () => {
     withTempGovernance((tempDir) => {
       const path = join(tempDir, 'capability-matrix.json');
       const matrix = JSON.parse(readFileSync(path, 'utf8'));
       matrix.entries = matrix.entries.filter((item) => item.capability !== 'page-i18n');
+      const cardEntry = matrix.entries.find((item) => item.disposition === 'LINTER_AND_CARD');
+      cardEntry.componentCard = 'dashboard/components/nonexistent.md';
       writeFileSync(path, JSON.stringify(matrix));
       const result = checkCapabilityMatrix(repoRoot, tempDir);
       assert.ok(result.violations.includes('CAPABILITY_UNCOVERED: page-i18n'));
+      assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_CARD(')));
     });
   });
 });

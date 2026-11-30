@@ -427,7 +427,15 @@ describe('独立本地创作 Skill', () => {
       examples: Array<{ id: string; file: string; pattern: string }>;
     };
     expect(catalog.profile).toBe('dashboard');
-    expect(catalog.examples.length).toBeGreaterThanOrEqual(8);
+    expect(catalog.examples.length).toBeGreaterThanOrEqual(10);
+    expect(files.has('references/governed/components/index.md')).toBe(true);
+    const componentCards = [...files.keys()].filter(
+      (key) =>
+        key.startsWith('references/governed/components/') &&
+        key.endsWith('.md') &&
+        key !== 'references/governed/components/index.md',
+    );
+    expect(componentCards.length).toBe(18);
     for (const example of catalog.examples) {
       expect(files.has(`references/governed/${example.file}`), example.file).toBe(true);
       expect(files.has(`references/governed/${example.pattern}`), example.pattern).toBe(true);

@@ -105,6 +105,7 @@ export function checkMarkdownBoundaries(profileDir) {
   }
   checkWorkflowDir(join(profileDir, 'workflows'), violations);
   checkKnowledgeDir(join(profileDir, 'patterns'), 'patterns', violations);
+  checkKnowledgeDir(join(profileDir, 'components'), 'components', violations);
   checkKnowledgeDir(specsDir, 'specs', violations);
   return violations;
 }
