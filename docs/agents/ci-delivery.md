@@ -33,7 +33,7 @@ GitHub 必需状态 `ci` 汇总以上任务。失败、取消、跳过或缺失�
 
 兼容性产物只包含诊断摘要、日志、tarball、消费者 manifest/lockfile、浏览器结果和失败附件。`node_modules` 和临时源码工作区可由 SHA 与锁文件重建，不上传。各命令的耗时/结果进入 summary，便于后续定位关键路径。
 
-范围交付以仓库 [scoped-main-delivery Skill](../../.agents/skills/scoped-main-delivery/SKILL.md) 为入口。独立修改尽早在隔离 worktree 实施，保存已确认范围及验证输入；提交阶段复用同输入的验收，转移基线或源码变化才重跑相关检查。
+范围交付以仓库 [scoped-main-delivery Skill](../../.agents/skills/scoped-main-delivery/SKILL.md) 为入口。独立修改尽早在隔离 worktree 实施，保存已确认范围及验证输入；高频连续增强同一领域时采用该 Skill 定义的**集中增强波次模式**，复用单一波次 worktree 按 L1 快检累加原子 checkpoint，至波次收口再执行 L2 全量预检与单次 PR/CI 交付。提交阶段复用同输入的验收，转移基线或源码变化才重跑相关检查。
 
 ```sh
 pnpm ci:wait <完整提交SHA>

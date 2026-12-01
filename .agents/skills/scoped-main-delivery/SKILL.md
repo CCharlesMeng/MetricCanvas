@@ -1,6 +1,6 @@
 ---
 name: scoped-main-delivery
-description: 在 MetricCanvas 开始或恢复开发前同步工作树基线，按累计已确认范围交付代码、核对远端与 CI，并清理已合并分支和工作树。
+description: 在 MetricCanvas 开始或恢复开发前同步工作树基线，支持高频集中增强的波次复用与分层验证，按累计已确认范围交付代码、核对远端与 CI，并清理已合并分支和工作树。
 ---
 
 # 范围交付
@@ -17,6 +17,52 @@ description: 在 MetricCanvas 开始或恢复开发前同步工作树基线，�
 独立改动在合适的干净 worktree 中实施，优先复用本任务已有、适合该基线的 worktree。混合工作区的依赖改动若是必要前提，明确纳入范围或先解决基线，不能靠拷贝整个目录带入。阶段结束仍未交付的修改，按任务授权保存在任务分支检查点或可恢复快照中，并标明待交付状态。
 
 普通的“提交并 push”检查本批路径、相关文件的累计修改、当前提交与目标远端；输出范围摘要。用户要求合并其他分支、全仓盘点或范围不明时，才扩展到其他路径的 worktree 和分支历史。
+
+## 集中增强波次模式（Batch / Sprint Mode）
+
+短时间内围绕同一领域/引擎持续涌现多个增量需求（例如按小时陆续追加要求）时，采用波次模式替代“一需求一 worktree 一 PR”，消除热点聚合文件冲突与重复全量回归：
+
+### 1. 开工前碰撞面识别（每条新需求必做）
+
+每接到一条新需求，在决定复用现有波次 worktree 还是新建 worktree 之前，先完成 3 步快速核对：
+
+1. **声明本需求预期改动范围**：对照 [代码架构改动落点决策树](../../../ARCHITECTURE.md#3-维护者改动落点决策树) 列出预计触碰的包/子域目录，并标记是否会触碰两类**共享热点**：
+   - **A 类（核心编排与协议热点）**：`packages/page/src/`（尤其 Schema、`version.ts`、`version-bounds.ts`、`normalize/compatibility.ts`）、`packages/engine/runtime-ui/src/RuntimeView.svelte`、`packages/engine/runtime-ui/src/ComponentRenderer.svelte`、`packages/engine/runtime-ui/src/widget-host-state.ts`、`packages/engine/runtime/src/` 与 `packages/data-execution/src/` 的公共编排/导出入口。
+   - **B 类（派生镜像与聚合账本）**：`contracts/metriccanvas/page/schema.json`、`contracts/metriccanvas/page/schema.authoring.json`、`contracts/authoring-mirrors.lock.json`、`tools/scripts/complexity-debt.json`、`PAGE-METADATA.md`、`pages/README.md`。
+2. **机械扫描活跃波次已改集合**：对 `.worktrees/` 下正在进行的波次 worktree 执行一次只读扫描（不凭记忆猜测）：
+   ```sh
+   git -C <波次worktree> diff --name-only origin/main...HEAD && git -C <波次worktree> status --short
+   ```
+3. **按 4 条规则自上而下判定落位（命中首条即定；拿不准时宁合勿拆）**：
+   - **规则 1（紧急独立发布）**：属于线上热修或须立即单独合入 `main` → 从最新 `origin/main` 单独开临时 worktree 独立交付，不进波次。
+   - **规则 2（路径重叠或同碰 A 类热点）**：本需求预期路径与活跃波次已改文件有交集，或双方都会修改同一 **A 类共享热点** → **直接并入该波次 worktree** 顺序推进。
+   - **规则 3（前置依赖）**：虽无直接文件重叠，但依赖该波次尚未合入 `main` 的新能力/接口/样例 → **直接并入该波次 worktree**。
+   - **规则 4（严格正交且需并行）**：路径无交集、不共用 A 类热点、无前置依赖，且确实需要多会话并行提速 → 才另开子 worktree（同波次上限 2–3 个）；若是单会话串行开发，直接复用当前波次 worktree，避免重复装配环境。
+
+### 2. Worktree 按碰撞面切分（不按需求条数切分）
+
+| 场景 | Worktree 与分支策略 | 约束 |
+| :--- | :--- | :--- |
+| **命中规则 2 / 3，或单会话连续增强（默认）** | 仅建 **1 个波次 worktree**（`.worktrees/<波次名>`，如 `.worktrees/engine-sprint-<周期>`）与特性分支，后续增量需求在同一 worktree 顺序叠加 | 每个小需求落 **1 个独立原子 checkpoint commit**（便于单独 `git revert`）；复用常驻依赖、物化镜像与页面试验场服务 |
+| **命中规则 4（正交模块多会话并行）** | 按无重叠目录最多拆 2–3 个子 worktree，分别开发后先汇入同一波次集成分支 | 子分支只改各自源码与定向单测，**禁止在子分支提前改 B 类派生/聚合文件**，统一在集成分支做 L2 生成与校验 |
+| **命中规则 1（紧急修复 / 独立发布支线）** | 单独从最新 `origin/main` 开临时 worktree 独立合入 `main` | 不阻塞波次分支，也不把波次内未收口改动带入热修 |
+
+### 3. 验证分层（L1 开发态快检 vs L2 波次收口全检）
+
+- **L1｜单需求开发态（每条需求完成时，秒级）**
+  - 只跑受影响包的定向单测（如 `pnpm test:engine`、`pnpm test:page`、`pnpm test:data-execution` 或 `pnpm test <受影响测试路径>`）与秒级治理门禁 `pnpm verify:fast`。
+  - 涉及 UI / 交互时，在常驻页面试验场刷新复核可观察行为。
+  - **暂不执行**全量 `pnpm check`、`pnpm build`、`pnpm packages:check`、`pnpm --filter @metriccanvas/embed check:dist`、全量契约物化校验与远端 PR CI；通过 L1 后在波次分支落本地原子 checkpoint commit，并在答复中明确标明为“波次本地 checkpoint（待统一收口）”，不自动 push 或创建 PR。
+  - 若某条需求必须调整页面协议 Schema，仍须先按 `AGENTS.md` Stage 0 确认最小协议方案再编码，并尽量将同一波次的 Schema 变更合并评审，减少重复物化与版本变动。
+- **L2｜波次收口交付态（按半天 / 一天 / 里程碑统一执行一次）**
+  1. 执行 `git fetch origin main` 并同步基线（若期间 `origin/main` 无前进，则零合并成本）。
+  2. 一次性执行 `pnpm authoring:materialize`，按下方 `交付前本地预检` 补齐本波次全部命中项（含一次性运行 `complexity:check` 收紧 `tools/scripts/complexity-debt.json`、`pnpm check`、`pnpm build`、`pnpm packages:check`、`pnpm --filter @metriccanvas/embed check:dist`、本地创作 Skill 校验及页面试验场浏览器回归）。
+  3. 统一以 **1 个波次 PR**（或按模块拆为少量无文件重叠的 PR）推送、跑 1 次远端 CI，绿灯合入 `main` 后按收口流程清理波次 worktree 与分支。
+
+### 4. 默认切换判据
+
+- 波次进行中，用户连续提出新需求且未要求交付时，默认复用当前波次 worktree，按 **L1 快检 + 本地 checkpoint commit** 推进。
+- 仅当用户明确要求“本波收口 / 提交推送 / 提 PR / 合并到 main”时，转入 **L2 全量预检与远端交付**。
 
 ## 交付前本地预检（与 `.github/workflows/ci.yml` 对齐）
 
