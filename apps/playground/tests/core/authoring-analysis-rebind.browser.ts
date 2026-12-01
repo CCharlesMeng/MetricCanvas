@@ -4,7 +4,7 @@ test('shared-source association baseline renders two consumers and an independen
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.setViewportSize({width:1440,height:1000});
-  await page.goto('/pages/authoring-analysis-rebind');
+  await page.goto('/pages/authoring-capabilities#shared');
   for(const id of ['sales-main','sales-shared']) {
     const table=page.locator(`[data-component="shared/${id}"]`);
     await expect(table).toContainText('CN');await expect(table).toContainText('EU');

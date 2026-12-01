@@ -10,7 +10,7 @@ try{
   const errors=[],warnings=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',message=>{if(message.type()==='warning')warnings.push(message.text());});
-  await page.goto(`${base}/pages/query-zero-total-hierarchy`);
+  await page.goto(`${base}/pages/query-execution-and-objects#qzth-counts`);
   // The fixture may add a section prefix to the component identity.
   const parent=page.locator('[data-component]').filter({has:page.getByText('父表总数0，实际2行：可翻页、筛选和展开',{exact:true})}).last();
   await expect(parent.locator('tbody').first()).toContainText('甲地区部');
@@ -24,8 +24,9 @@ try{
   await page.screenshot({path:path.join(output,'parent-child-zero-total.png'),fullPage:true});
   await parent.getByRole('button',{name:'收起子表格',exact:true}).click();
   await expect(parent.locator('tbody').first()).not.toContainText('甲代表处');
-  await page.getByRole('button',{name:'地区范围',exact:true}).click();
-  await page.getByRole('button',{name:'乙地区部',exact:true}).click();
+  const region=page.locator('[data-filter-id="qzth-region"]');
+  await region.getByRole('button',{name:'地区范围',exact:true}).click();
+  await region.getByRole('button',{name:'乙地区部',exact:true}).click();
   await expect(parent.locator('tbody').first()).toContainText('乙地区部');
   await expect(parent.locator('tbody').first()).not.toContainText('甲地区部');
   expect(warnings.some(message=>message.includes('TOTAL_COUNT_MISMATCH'))).toBe(true);

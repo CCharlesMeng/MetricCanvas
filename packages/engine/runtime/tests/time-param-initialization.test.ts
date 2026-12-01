@@ -12,7 +12,7 @@ import {
 } from '../src';
 
 const document = () =>
-  JSON.parse(readFileSync('pages/business/report/flow/flow-analysis-report-params.json', 'utf8'));
+  JSON.parse(readFileSync('packages/page/fixtures/compat/flow-analysis-report-params.json', 'utf8'));
 function parse(raw: unknown): Page {
   const parsed = parsePage(raw);
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));

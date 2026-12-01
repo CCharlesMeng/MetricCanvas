@@ -114,7 +114,7 @@ class FixtureStabilityTest(unittest.TestCase):
         self.assertNotEqual(fixtures.snapshot_value(file, changed, self.manifest), normalized)
 
     def test_only_three_layout_snapshots_use_placeholders_and_new_identity_paths_require_review(self):
-        page_file = ROOT / 'pages/capabilities/layout/mc-layout-business-report.json'
+        page_file = ROOT / 'packages/page/fixtures/compat/mc-layout-business-report.json'
         self.assertIs(fixtures.snapshot_value(page_file, self.report, self.manifest), self.report)
         unknown = fixtures.LAYOUT_FIXTURES / 'unreviewed.json'
         with self.assertRaisesRegex(ValueError, 'identity fields'):

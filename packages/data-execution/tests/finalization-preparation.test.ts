@@ -7,7 +7,7 @@ import type {RuntimeDataGateway,DataGatewayResult} from '../src/ports';
 import type {FilterValues} from '../src/query/filter-values';
 import {requiredMinorVersion,versionErrors,versionPolicy} from '../../page/src/version';
 function page(version='6.120'):Page {
-  const value=JSON.parse(readFileSync('pages/capabilities/filters/ioc-async-preparation.json','utf8'));value.schemaVersion=version;return value;
+  const value=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/ioc-async-preparation.json','utf8'));value.schemaVersion=version;return value;
 }
 function deferred<T>() {let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return {promise,resolve};}
 const now=new Date(2026,10,14,12);

@@ -14,8 +14,8 @@ try {
   page.on('request', request => {
     if (request.method() === 'POST' && request.url().endsWith('/dsl/execute')) requests.push(...JSON.parse(request.postData()).dsl_list);
   });
-  await page.goto(base + '/pages/table-value-tolerance');
-  let table = page.locator('[data-component="main/records"]');
+  await page.goto(base + '/pages/table-presentation-and-columns#table-value-tolerance');
+  let table = page.locator('[data-component="table-value-tolerance/tvt-records"]');
   await expect(table.locator('tbody')).toContainText('2026-09 ~ 2026-10');
   await expect(table.locator('tbody')).toContainText('待确认');
   await expect(table.locator('tbody')).toContainText('123');
@@ -29,8 +29,8 @@ try {
   expect(workbook.worksheets[0].getCell('E3').value).toBe('待确认');
   await page.screenshot({path:path.join(output,'tolerance.png'),fullPage:true});
 
-  await page.goto(base + '/pages/table-missing-sort');
-  table = page.locator('[data-component="main/records"]');
+  await page.goto(base + '/pages/table-presentation-and-columns#table-missing-sort');
+  table = page.locator('[data-component="table-missing-sort/tms-records"]');
   const sort = table.locator('th[data-column-field="value"] button').first();
   await expect(table.locator('tbody tr')).toHaveCount(8);
   await sort.click();
@@ -41,8 +41,8 @@ try {
   await expect(table.locator('tbody tr').last()).toContainText('长横杠');
   await page.screenshot({path:path.join(output,'missing-sort.png'),fullPage:true});
 
-  await page.goto(base + '/pages/table-pinned-summary');
-  table = page.locator('[data-component="main/regional-table"]');
+  await page.goto(base + '/pages/table-presentation-and-columns#table-pinned-summary');
+  table = page.locator('[data-component="table-pinned-summary/regional-table"]');
   await expect(table.locator('tbody tr')).toHaveCount(3);
   await expect(table.locator('[data-pinned-top] [data-row-number]')).toHaveText('');
   await expect(table.locator('tbody tr').first()).toContainText('中国区');

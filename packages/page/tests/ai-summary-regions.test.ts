@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../pages/capabilities/ai-summary/report-ai-summary-regions.json';
-import legacy from '../../../pages/capabilities/ai-summary/report-ai-summary.json';
+import fixture from '../fixtures/contract-valid/report-ai-summary-regions.json';
+import legacy from '../fixtures/contract-valid/report-ai-summary.json';
 import { aiSummaryRelatedData, flattenPageComponents, normalizePageDocument, parsePage, validate,
   type Page } from '../src/internal';
 import { automaticQueryTableSources } from '../../data-execution/src/source-program/table-pagination';

@@ -7,12 +7,13 @@ import type {RuntimeDataGateway} from '../src/ports';
 const gateway:RuntimeDataGateway={async fetchData(){throw Error('candidate trust must not execute a query');}};
 const files={
  'ioc-project-overview':'pages/business/dashboard/ioc/project/ioc-project-overview.json',
- 'ioc-header-unconfigured':'pages/capabilities/ioc-header/business/ioc-header-unconfigured.json'
+ 'ioc-header-unconfigured':'packages/page/fixtures/compat/ioc-header-business/ioc-header-unconfigured.json'
 };
 function load(id:keyof typeof files){const parsed=parsePage(JSON.parse(readFileSync(files[id],'utf8')));if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));return parsed.page;}
 it('ordinary optional empty single choices preserve initial rows; selected values require a receipt',()=>{
  const raw=JSON.parse(readFileSync(files['ioc-project-overview'],'utf8'));
  delete raw.iocHeader;
+ raw.sections=raw.sections.filter((section:any)=>section.components?.[0]?.type!=='iocHeader');
  // Ordinary hierarchy dimensions retain the legacy presentation and receipt rules.
  delete raw.filters.find((filter:any)=>filter.id==='region').treeSelection;
  const parsed=parsePage(raw);expect(parsed.ok).toBe(true);if(!parsed.ok)return;

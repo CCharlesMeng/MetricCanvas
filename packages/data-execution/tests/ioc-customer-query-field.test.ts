@@ -8,16 +8,20 @@ import type {FilterValue} from '../src/query/filter-values';
 import {createSourceProgram} from '../src/source-program/session';
 import {createKeyOfficePriorityGateway} from '../../../apps/playground/fixtures/key-office-filter/gateway';
 
-const raw=JSON.parse(readFileSync('pages/capabilities/filters/ioc-customer-query-field.json','utf8'));
+const raw=JSON.parse(readFileSync('pages/capabilities/filters/filters-key-office.json','utf8'));
 function customerPage(id:string,component:boolean):Page {
   const document=structuredClone(raw);
-  const header=document.sections[0].components[0].props;
+  const headerComp=structuredClone(document.sections[0].components[0]);
+  const resultsSection=structuredClone(document.sections.find((section:{id:string})=>section.id==='icqf-results'));
+  const header=headerComp.props;
+  document.filters=document.filters.filter((filter:{id:string})=>['region','mtime','customer-category','key-office'].includes(filter.id));
   document.filters.find((filter:{id:string})=>filter.id==='customer-category').id=id;
   header.filterIds=header.filterIds.map((value:string)=>value==='customer-category'?id:value);
-  const bindings=document.dataSources.offices.source.query.filterBindings;
+  const bindings=document.dataSources['icqf-offices'].source.query.filterBindings;
   delete bindings['customer-category'];bindings[id]={target:'dimension',queryField:'客户类型'};
+  document.dataSources={'icqf-offices':document.dataSources['icqf-offices']};
+  document.sections=[{...resultsSection,components:component?[headerComp,...resultsSection.components]:resultsSection.components}];
   if(!component){
-    document.sections[0].components.shift();
     document.iocHeader=header;document.dashboardToolbar='hidden';
   }
   const result=parsePage(document);
@@ -27,7 +31,7 @@ function customerPage(id:string,component:boolean):Page {
 function compose(page:Page,id:string,selected=true){
   const values=new Map<string,FilterValue>();
   if(selected)values.set(id,{type:'dimension',dimension:'customer-level',values:['战略']});
-  return composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources.offices as QueryDataSource},values,0,[],{});
+  return composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources['icqf-offices'] as QueryDataSource},values,0,[],{});
 }
 
 describe('IOC Header owns the customer query field',()=>{
@@ -63,7 +67,7 @@ describe('IOC Header owns the customer query field',()=>{
     try{
       for(const purpose of ['screen','complete'] as const){
         const updates=[];
-        for await(const update of program.read({roots:['offices'],conditions,purpose,freshness:'refresh'}))updates.push(update);
+        for await(const update of program.read({roots:['icqf-offices'],conditions,purpose,freshness:'refresh'}))updates.push(update);
         expect(updates.at(-1)?.snapshot).toMatchObject({status:'ready',rows:[{office:'上海代表处'},{office:'广州代表处'}]});
       }
       expect(queries).toHaveLength(2);

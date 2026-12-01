@@ -401,7 +401,7 @@ inline 和已声明完整且未截断的 query 从完整行集枚举；计算产
 
 - 源码/验证定位：`packages/data-execution/fixtures/business-rejection-details-pagination-10.json`、`packages/data-execution/tests/object-column-candidates.test.ts`。
 
-远程完整读取示例：`/pages/table-column-candidates-query`（`pages/capabilities/table/table-column-candidates-query.json`），620条合成 DQE 原始记录、80个去重代表处，部分候选在前三批200行之后才出现。使用平台实际注册的共用网关，以合成 HTTP 信封验证非空指标、跨批读取和多列联动；`?state=over-limit` 演示1001条原始结果在默认1000上限下拒绝候选，`?state=raised-limit` 以显式1200上限完整读取同一1001条记录；`?state=progressive-candidates` 演示首批选项可立即勾选及后续追加；`?state=late-truncated` 演示撤回暂存项，`?state=candidate-retry` 演示网络失败后保留单项与重试；`?state=truncated` 演示首批截断失败，`?state=blocked-candidates` 让候选一直不返回，表格仍显示20行且能翻到第21行，后台候选被抢占取消。不代表真实 DQE/Relay 已验收。操作见页面目录 README。
+远程完整读取示例：`/pages/table-search-and-filters`（`pages/capabilities/table/table-search-and-filters.json`），620条合成 DQE 原始记录、80个去重代表处，部分候选在前三批200行之后才出现。使用平台实际注册的共用网关，以合成 HTTP 信封验证非空指标、跨批读取和多列联动；`?state=over-limit` 演示1001条原始结果在默认1000上限下拒绝候选，`?state=raised-limit` 以显式1200上限完整读取同一1001条记录；`?state=progressive-candidates` 演示首批选项可立即勾选及后续追加；`?state=late-truncated` 演示撤回暂存项，`?state=candidate-retry` 演示网络失败后保留单项与重试；`?state=truncated` 演示首批截断失败，`?state=blocked-candidates` 让候选一直不返回，表格仍显示20行且能翻到第21行，后台候选被抢占取消。不代表真实 DQE/Relay 已验收。操作见页面目录 README。
 
 ## 自动序号列（6.48）
 
@@ -479,7 +479,7 @@ Table 通过单个 `data.main` 消费分页合并源 `pagedUnion`；列继续绑
 
 ## 层级筛选联动（6.70）
 
-完整 Dashboard 声明见 [table-hierarchy-selection](../../../contracts/metriccanvas/page/reference/examples/table-hierarchy-selection.json)，产品页面为 `pages/capabilities/table/table-hierarchy-selection.json`，入口 `/pages/table-hierarchy-selection`，使用显式标记的合成 DQE Sim。该页的父表数字 `row-id` 与字符串 `region-id` 不同，代表处响应没有 parent；父级归属由独立普通查询提供。
+完整 Dashboard 声明见 [table-hierarchy-selection](../../../contracts/metriccanvas/page/reference/examples/table-hierarchy-selection.json)，产品页面为 `pages/capabilities/table/table-hierarchy-and-expansion.json`，入口 `/pages/table-hierarchy-and-expansion`，使用显式标记的合成 DQE Sim。该页的父表数字 `row-id` 与字符串 `region-id` 不同，代表处响应没有 parent；父级归属由独立普通查询提供。
 
 | 声明 | 基数、引用与省略语义 |
 |---|---|

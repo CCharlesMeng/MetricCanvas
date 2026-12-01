@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { chooseTree, closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
 
 type QueryReceipt = { filterValues: Array<{ queryField: string; values: string[] }> };
-const target = '/pages/ioc-region-url-demo';
-const tableRows = (page: Page) => page.locator('.runtime-view tbody tr');
+const target = '/pages/filters-region-url-and-back-hidden';
+const tableRows = (page: Page) => page.locator('[data-component="rurl-results/office-table"] tbody tr');
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -92,7 +92,7 @@ test('最后空值被拒绝，未知候选阻断业务查询及导出', async ({
   await page.goto(`${target}?rep-office=未授权代表处`);
   await expect(page.locator('[data-ioc-header]')).not.toContainText('等待筛选确认');
   await expect.poll(()=>warnings.join('\n')).toContain('等待筛选确认');
-  await expect(page.getByRole('button', { name: '导出', exact: true })).toBeDisabled();
+  await expect(page.locator('[data-component="rurl-results/office-table"]').getByRole('button', { name: '导出', exact: true })).toBeDisabled();
   expect(await page.evaluate(() => (window as typeof window & { regionURLCalls: QueryReceipt[] }).regionURLCalls)).toEqual([]);
 });
 

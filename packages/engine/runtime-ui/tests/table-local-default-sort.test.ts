@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import document from '../../../../pages/capabilities/table/table-default-sort.json';
+import document from '../../../page/fixtures/contract-valid/table-default-sort.json';
 import { parsePage } from '@metriccanvas/page';
 import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { createTableController } from '../src/table/controller';

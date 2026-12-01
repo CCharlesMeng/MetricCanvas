@@ -3,7 +3,7 @@
   "kind": "structural-pattern",
   "source": {
     "pageId": "ioc-project-detail",
-    "sha256": "d327818655a68d7690b73e6d4f1787ed517404da34e9b082703859ccef7e6b4d"
+    "sha256": "e2d8b6373239d93914fa11da2a601255e120d8953083a818095be6afd6cdde15"
   },
   "layout": "dashboard",
   "legacyHeader": "content",

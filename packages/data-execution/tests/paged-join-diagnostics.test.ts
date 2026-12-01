@@ -1,12 +1,12 @@
 import {describe,expect,it,vi} from 'vitest';
 import {parsePage,type Page} from '@metriccanvas/page';
 import type {DataSnapshot,EffectiveQuery} from '@metriccanvas/page/internal';
-import fixture from '../../../pages/capabilities/table/paged-join-diagnostics.json';
+import fixture from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import {createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
 import {createDqeGateway} from '../src/dqe/dqe';
 import {executeDqeItem} from '../../../tools/dqe-sim/src/execute';
 
-const root='office-overview';
+const root='pjd-office-overview';
 function parsed():Page {
   const result=parsePage(fixture);
   if(!result.ok)throw Error(JSON.stringify(result.errors));
@@ -39,22 +39,22 @@ async function read(mode:string,records=false){
 describe('pagedJoin member recovery provenance',()=>{
   it.each(['null','empty-key','duplicate','truncated'])('reports recovered %s by source without business values',async mode=>{
     const {snapshot,logs}=await read(mode);
-    expect(snapshot).toMatchObject({status:'ready',warnings:expect.arrayContaining([expect.objectContaining({sourceId:'office-directory'})])});
+    expect(snapshot).toMatchObject({status:'ready',warnings:expect.arrayContaining([expect.objectContaining({sourceId:'pjd-office-directory'})])});
     const diagnostics=JSON.stringify(snapshot && 'warnings' in snapshot?snapshot.warnings:[]);
     expect(diagnostics).not.toContain('上海');
     expect(logs).toEqual([]);
   });
   it('retains resource rejection and its source locator',async()=>{
     const {snapshot}=await read('budget');
-    expect(snapshot).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED',message:expect.stringContaining('office-directory')}});
+    expect(snapshot).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED',message:expect.stringContaining('pjd-office-directory')}});
   });
   it.each([false,true])('reports a supplement duplicate in records=%s',async records=>{
     const {snapshot}=await read('supplement-duplicate',records);
-    expect(snapshot).toMatchObject({status:'ready',warnings:expect.arrayContaining([expect.objectContaining({sourceId:'office-support',message:expect.stringContaining('重复')})])});
+    expect(snapshot).toMatchObject({status:'ready',warnings:expect.arrayContaining([expect.objectContaining({sourceId:'pjd-office-support',message:expect.stringContaining('重复')})])});
   });
   it('skips missing association keys in record mode too',async()=>{
     const {snapshot}=await read('null',true);
-    expect(snapshot).toMatchObject({status:'ready',totalCount:7,warnings:expect.arrayContaining([expect.objectContaining({sourceId:'office-directory'})])});
+    expect(snapshot).toMatchObject({status:'ready',totalCount:7,warnings:expect.arrayContaining([expect.objectContaining({sourceId:'pjd-office-directory'})])});
   });
   it('keeps successful joins unchanged',async()=>{
     const {snapshot}=await read('ready');

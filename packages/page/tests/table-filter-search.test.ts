@@ -6,7 +6,7 @@ import { requiredMinorVersion } from '../src/version';
 import { legacyTableCandidateSearch } from '../src/table/candidate-search';
 
 function fixture(version = '6.112') {
-  const document = JSON.parse(readFileSync('pages/capabilities/table/table-header-select-all.json', 'utf8'));
+  const document = JSON.parse(readFileSync('packages/page/fixtures/contract-valid/table-header-select-all.json', 'utf8'));
   document.schemaVersion = version;
   document.sections = [document.sections[0]];
   document.sections[0].components = document.sections[0].components.filter((component: {type:string}) => component.type === 'table').slice(0, 2);

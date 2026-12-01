@@ -1,0 +1,3632 @@
+{
+  "schemaVersion": "6.143",
+  "id": "filters-controls-exclusions-and-visibility",
+  "layout": "dashboard",
+  "meta": {
+    "title": "局部筛选组、包含排除、候选分页与可见性联动能力集",
+    "description": "局部筛选组、平行选择、绑定生效条件、运维包含/排除、候选来源分页与条件显隐联动 L2 合集。"
+  },
+  "filters": [
+    {
+      "id": "fg-metric",
+      "type": "dimension",
+      "dimension": "toolbar_metric",
+      "label": "指标切换",
+      "default": [
+        "revenue"
+      ]
+    },
+    {
+      "id": "fg-region",
+      "type": "dimension",
+      "dimension": "toolbar_region",
+      "label": "区域",
+      "default": [
+        "all"
+      ]
+    },
+    {
+      "id": "fgp-metric",
+      "type": "dimension",
+      "dimension": "toolbar_parallel_metric",
+      "label": "指标切换",
+      "default": [
+        "revenue"
+      ]
+    },
+    {
+      "id": "fgp-region",
+      "type": "dimension",
+      "dimension": "toolbar_parallel_region",
+      "label": "区域",
+      "default": [
+        "all"
+      ]
+    },
+    {
+      "id": "fgp-channel",
+      "type": "dimension",
+      "dimension": "toolbar_parallel_channel",
+      "label": "渠道",
+      "default": [
+        "all"
+      ]
+    },
+    {
+      "id": "scope",
+      "type": "dimension",
+      "dimension": "scope",
+      "label": "业务范围",
+      "options": [
+        {
+          "label": "国内业务",
+          "value": "DOMESTIC"
+        },
+        {
+          "label": "海外业务",
+          "value": "OVERSEAS"
+        }
+      ],
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "default": [
+        "DOMESTIC"
+      ]
+    },
+    {
+      "id": "fgs-channel",
+      "type": "dimension",
+      "dimension": "chart_demo_region",
+      "label": "经营渠道",
+      "default": [
+        "CN"
+      ]
+    },
+    {
+      "id": "card-region",
+      "type": "dimension",
+      "dimension": "chart_demo_region",
+      "label": "卡内区域",
+      "default": [
+        "CN"
+      ]
+    },
+    {
+      "id": "fbw-region",
+      "type": "dimension",
+      "dimension": "demo_geo",
+      "label": "区域",
+      "display": "tree",
+      "treeSelection": "level",
+      "selection": {
+        "mode": "single"
+      },
+      "hierarchy": [
+        {
+          "id": "geo",
+          "dimension": "demo_geo",
+          "label": "全球"
+        },
+        {
+          "id": "dept",
+          "dimension": "demo_dept",
+          "label": "地区部"
+        },
+        {
+          "id": "office",
+          "dimension": "demo_office",
+          "label": "代表处"
+        }
+      ],
+      "defaultLevel": "geo"
+    },
+    {
+      "id": "site",
+      "type": "dimension",
+      "dimension": "demo_site",
+      "label": "站点",
+      "default": [
+        "国内"
+      ]
+    },
+    {
+      "id": "area",
+      "type": "dimension",
+      "dimension": "demo_area",
+      "label": "所选区域",
+      "default": [
+        "北区"
+      ],
+      "options": [
+        {
+          "value": "北区",
+          "label": "北区"
+        },
+        {
+          "value": "南区",
+          "label": "南区"
+        }
+      ],
+      "selection": {
+        "mode": "multiple"
+      }
+    },
+    {
+      "id": "dimop-organization",
+      "type": "dimension",
+      "dimension": "demo_organization",
+      "label": "排除组织",
+      "display": "tree",
+      "treeSelection": "level",
+      "selection": {
+        "mode": "single"
+      },
+      "hierarchy": [
+        {
+          "id": "area",
+          "dimension": "demo_org_area",
+          "label": "区域层级"
+        },
+        {
+          "id": "office",
+          "dimension": "demo_org_office",
+          "label": "代表处层级"
+        }
+      ],
+      "defaultLevel": "area",
+      "default": [
+        "北区"
+      ]
+    },
+    {
+      "id": "include-office",
+      "type": "dimension",
+      "dimension": "demo_office",
+      "label": "包含范围",
+      "emptyLabel": "全部代表处",
+      "selection": {
+        "mode": "multiple",
+        "allBehavior": "values"
+      },
+      "default": [
+        "北京",
+        "天津",
+        "广州"
+      ],
+      "candidates": {
+        "dataSource": "office-options",
+        "valueField": "office",
+        "labelField": "office"
+      }
+    },
+    {
+      "id": "exclude-office",
+      "type": "dimension",
+      "dimension": "demo_office",
+      "label": "排除范围",
+      "emptyLabel": "不排除",
+      "selection": {
+        "mode": "multiple",
+        "allBehavior": "values"
+      },
+      "default": [
+        "北京"
+      ],
+      "candidates": {
+        "dataSource": "office-options",
+        "valueField": "office",
+        "labelField": "office"
+      }
+    },
+    {
+      "id": "business",
+      "type": "dimension",
+      "dimension": "business_mode",
+      "label": "业务口径",
+      "default": [
+        "contracts"
+      ]
+    },
+    {
+      "id": "qmode-region",
+      "type": "dimension",
+      "dimension": "business_region",
+      "label": "区域",
+      "default": [
+        "east"
+      ]
+    },
+    {
+      "id": "pvis-organization",
+      "type": "dimension",
+      "dimension": "world",
+      "label": "组织层级",
+      "hierarchy": [
+        {
+          "id": "global",
+          "dimension": "world",
+          "label": "全球"
+        },
+        {
+          "id": "department",
+          "dimension": "department",
+          "label": "地区部"
+        },
+        {
+          "id": "office",
+          "dimension": "office",
+          "label": "代表处"
+        }
+      ],
+      "defaultLevel": "global"
+    },
+    {
+      "id": "mode",
+      "type": "dimension",
+      "dimension": "mode",
+      "visible": false,
+      "default": [
+        "base"
+      ]
+    },
+    {
+      "id": "fsc-organization",
+      "type": "dimension",
+      "dimension": "org",
+      "label": "组织",
+      "display": "tree",
+      "treeSelection": "independent",
+      "selection": {
+        "mode": "multiple"
+      },
+      "candidates": {
+        "dataSource": "organization-options",
+        "valueField": "code",
+        "labelField": "name",
+        "parentField": "parent"
+      }
+    },
+    {
+      "id": "fsc-channel",
+      "type": "dimension",
+      "dimension": "channel",
+      "label": "渠道",
+      "selection": {
+        "mode": "single"
+      },
+      "candidates": {
+        "dataSource": "channel-options",
+        "valueField": "code",
+        "labelField": "name"
+      }
+    },
+    {
+      "id": "fscl-organization",
+      "type": "dimension",
+      "dimension": "department",
+      "label": "组织",
+      "display": "tree",
+      "treeSelection": "level",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "hierarchy": [
+        {
+          "id": "department",
+          "dimension": "department",
+          "label": "区域"
+        },
+        {
+          "id": "office",
+          "dimension": "office",
+          "label": "城市"
+        }
+      ],
+      "defaultLevel": "department",
+      "default": [
+        "north"
+      ],
+      "candidates": {
+        "dataSource": "organizations",
+        "valueField": "code",
+        "labelField": "name",
+        "parentField": "parent",
+        "levelField": "level"
+      }
+    },
+    {
+      "id": "fscp-service-scope",
+      "type": "dimension",
+      "dimension": "scope",
+      "label": "范围",
+      "default": [
+        "甲"
+      ],
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "label": "甲",
+          "value": "甲"
+        },
+        {
+          "label": "乙",
+          "value": "乙"
+        }
+      ]
+    },
+    {
+      "id": "fscp-service",
+      "type": "dimension",
+      "dimension": "service",
+      "label": "云服务排除项",
+      "searchable": true,
+      "selection": {
+        "mode": "multiple",
+        "allBehavior": "values"
+      },
+      "candidates": {
+        "dataSource": "fscp-service-options",
+        "valueField": "service",
+        "labelField": "service"
+      },
+      "candidateContext": {
+        "filterIds": [
+          "fscp-service-scope"
+        ],
+        "reconcile": "clear"
+      }
+    },
+    {
+      "id": "fexc-service-scope",
+      "type": "dimension",
+      "dimension": "scope",
+      "label": "范围",
+      "default": [
+        "甲"
+      ],
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "label": "甲",
+          "value": "甲"
+        },
+        {
+          "label": "乙",
+          "value": "乙"
+        }
+      ]
+    },
+    {
+      "id": "fexc-service",
+      "type": "dimension",
+      "dimension": "service",
+      "label": "云服务排除项",
+      "searchable": true,
+      "selection": {
+        "mode": "multiple",
+        "allBehavior": "values"
+      },
+      "candidates": {
+        "dataSource": "fexc-service-options",
+        "valueField": "service",
+        "labelField": "service"
+      },
+      "candidateContext": {
+        "filterIds": [
+          "fexc-service-scope"
+        ],
+        "reconcile": "clear"
+      }
+    },
+    {
+      "id": "fced-service-scope",
+      "type": "dimension",
+      "dimension": "scope",
+      "label": "范围",
+      "default": [
+        "甲"
+      ],
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "label": "甲",
+          "value": "甲"
+        },
+        {
+          "label": "乙",
+          "value": "乙"
+        },
+        {
+          "label": "丙",
+          "value": "丙"
+        }
+      ]
+    },
+    {
+      "id": "fced-service",
+      "type": "dimension",
+      "dimension": "service",
+      "label": "云服务排除项",
+      "searchable": true,
+      "selection": {
+        "mode": "multiple",
+        "allBehavior": "values"
+      },
+      "candidates": {
+        "dataSource": "fced-service-options",
+        "valueField": "service",
+        "labelField": "service"
+      },
+      "candidateContext": {
+        "filterIds": [
+          "fced-service-scope"
+        ],
+        "reconcile": "clear"
+      },
+      "default": [
+        "甲云服务01",
+        "预设专属服务"
+      ],
+      "defaultWhen": {
+        "filter": "fced-service-scope",
+        "part": "values",
+        "op": "containsAny",
+        "values": [
+          "甲",
+          "乙"
+        ]
+      }
+    }
+  ],
+  "dataSources": {
+    "fg-trend-data": {
+      "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "toolbar_month"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "toolbar_value"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fg-metric": {
+              "target": "dimension",
+              "queryField": "toolbar_metric"
+            },
+            "fg-region": {
+              "target": "dimension",
+              "queryField": "toolbar_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "toolbar_month"
+                ],
+                "output_metrics": [
+                  "toolbar_value"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fg-summary-data": {
+      "fields": {
+        "total": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "toolbar_total"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fg-metric": {
+              "target": "dimension",
+              "queryField": "toolbar_metric"
+            },
+            "fg-region": {
+              "target": "dimension",
+              "queryField": "toolbar_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "toolbar_total"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fgp-trend-data": {
+      "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "toolbar_parallel_month"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "toolbar_parallel_value"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fgp-metric": {
+              "target": "dimension",
+              "queryField": "toolbar_parallel_metric"
+            },
+            "fgp-region": {
+              "target": "dimension",
+              "queryField": "toolbar_parallel_region"
+            },
+            "fgp-channel": {
+              "target": "dimension",
+              "queryField": "toolbar_parallel_channel"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "toolbar_parallel_month"
+                ],
+                "output_metrics": [
+                  "toolbar_parallel_value"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fgp-summary-data": {
+      "fields": {
+        "total": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "toolbar_parallel_total"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fgp-metric": {
+              "target": "dimension",
+              "queryField": "toolbar_parallel_metric"
+            },
+            "fgp-region": {
+              "target": "dimension",
+              "queryField": "toolbar_parallel_region"
+            },
+            "fgp-channel": {
+              "target": "dimension",
+              "queryField": "toolbar_parallel_channel"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "toolbar_parallel_total"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "orders-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_category"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_orders"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fgs-channel": {
+              "target": "dimension",
+              "queryField": "chart_demo_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_category"
+                ],
+                "output_metrics": [
+                  "chart_demo_orders"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "revenue-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_category"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_revenue"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fgs-channel": {
+              "target": "dimension",
+              "queryField": "chart_demo_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_category"
+                ],
+                "output_metrics": [
+                  "chart_demo_revenue"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "control-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_category"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_orders"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_category"
+                ],
+                "output_metrics": [
+                  "chart_demo_orders"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "card-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_category"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_orders"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "card-region": {
+              "target": "dimension",
+              "queryField": "chart_demo_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_category"
+                ],
+                "output_metrics": [
+                  "chart_demo_orders"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "offices": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "office"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "office"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "site": {
+              "target": "dimension",
+              "queryField": "site",
+              "when": {
+                "filter": "fbw-region",
+                "part": "level",
+                "op": "eq",
+                "value": "geo"
+              }
+            },
+            "fbw-region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo",
+                "dept": "dept",
+                "office": "office"
+              }
+            }
+          }
+        }
+      }
+    },
+    "included": {
+      "fields": {
+        "area": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域"
+        },
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "区域",
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "金额"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "area": {
+              "target": "dimension",
+              "queryField": "区域"
+            }
+          }
+        }
+      }
+    },
+    "explicit": {
+      "fields": {
+        "area": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域"
+        },
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "区域",
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "金额"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "area": {
+              "target": "dimension",
+              "queryField": "区域",
+              "operator": "="
+            }
+          }
+        }
+      }
+    },
+    "excluded": {
+      "fields": {
+        "area": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域"
+        },
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "OperatorDemo",
+                "output_fields": [
+                  "区域",
+                  "代表处",
+                  "金额"
+                ],
+                "filter": {
+                  "fields": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "area": {
+              "target": "dimension",
+              "queryField": "区域",
+              "operator": "!="
+            }
+          }
+        }
+      }
+    },
+    "hierarchy": {
+      "fields": {
+        "area": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域"
+        },
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "区域",
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "金额"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "dimop-organization": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "area": "区域",
+                "office": "代表处"
+              },
+              "operator": "!="
+            }
+          }
+        }
+      }
+    },
+    "office-options": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "office": "北京"
+          },
+          {
+            "office": "天津"
+          },
+          {
+            "office": "广州"
+          }
+        ]
+      }
+    },
+    "office-data": {
+      "fields": {
+        "area": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域"
+        },
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "OperatorDemo",
+                "output_fields": [
+                  "区域",
+                  "代表处",
+                  "金额"
+                ],
+                "filter": {
+                  "fields": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "include-office": {
+              "target": "dimension",
+              "queryField": "代表处",
+              "operator": "="
+            },
+            "exclude-office": {
+              "target": "dimension",
+              "queryField": "代表处",
+              "operator": "!="
+            }
+          }
+        }
+      }
+    },
+    "amount-trend": {
+      "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "unit": "元",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "queryModes": {
+            "filterId": "business",
+            "cases": {
+              "contracts": {
+                "body": {
+                  "dsl_list": [
+                    {
+                      "output_dims": [
+                        "月份"
+                      ],
+                      "output_metrics": [
+                        "签约金额"
+                      ],
+                      "filter": {
+                        "dims": [],
+                        "metrics": []
+                      },
+                      "order": {}
+                    }
+                  ]
+                },
+                "filterBindings": {
+                  "qmode-region": {
+                    "target": "dimension",
+                    "queryField": "签约区域"
+                  }
+                },
+                "fieldMappings": {
+                  "month": "月份",
+                  "amount": "签约金额"
+                }
+              },
+              "opportunities": {
+                "body": {
+                  "dsl_list": [
+                    {
+                      "output_dims": [
+                        "月份"
+                      ],
+                      "output_metrics": [
+                        "商机金额"
+                      ],
+                      "filter": {
+                        "dims": [],
+                        "metrics": []
+                      },
+                      "order": {}
+                    }
+                  ]
+                },
+                "filterBindings": {
+                  "qmode-region": {
+                    "target": "dimension",
+                    "queryField": "商机区域"
+                  }
+                },
+                "fieldMappings": {
+                  "month": "月份",
+                  "amount": "商机金额"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "amount-total": {
+      "fields": {
+        "amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "unit": "元",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "queryModes": {
+            "filterId": "business",
+            "cases": {
+              "contracts": {
+                "body": {
+                  "dsl_list": [
+                    {
+                      "output_dims": [],
+                      "output_metrics": [
+                        "签约金额"
+                      ],
+                      "filter": {
+                        "dims": [],
+                        "metrics": []
+                      },
+                      "order": {}
+                    }
+                  ]
+                },
+                "filterBindings": {
+                  "qmode-region": {
+                    "target": "dimension",
+                    "queryField": "签约区域"
+                  }
+                },
+                "fieldMappings": {
+                  "amount": "签约金额"
+                }
+              },
+              "opportunities": {
+                "body": {
+                  "dsl_list": [
+                    {
+                      "output_dims": [],
+                      "output_metrics": [
+                        "商机金额"
+                      ],
+                      "filter": {
+                        "dims": [],
+                        "metrics": []
+                      },
+                      "order": {}
+                    }
+                  ]
+                },
+                "filterBindings": {
+                  "qmode-region": {
+                    "target": "dimension",
+                    "queryField": "商机区域"
+                  }
+                },
+                "fieldMappings": {
+                  "amount": "商机金额"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rows": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "kind": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "d",
+            "name": "地区部规范",
+            "kind": "department",
+            "amount": 100
+          },
+          {
+            "id": "a",
+            "name": "代表处 A",
+            "kind": "office",
+            "amount": 60
+          },
+          {
+            "id": "b",
+            "name": "代表处 B",
+            "kind": "office",
+            "amount": 40
+          }
+        ]
+      }
+    },
+    "organization-options": {
+      "fields": {
+        "code": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "parent": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "code": "north",
+            "name": "北区",
+            "parent": null
+          },
+          {
+            "code": "shanghai",
+            "name": "上海",
+            "parent": "north"
+          },
+          {
+            "code": "beijing",
+            "name": "北京",
+            "parent": "north"
+          },
+          {
+            "code": "south",
+            "name": "南区",
+            "parent": null
+          },
+          {
+            "code": "shenzhen",
+            "name": "深圳",
+            "parent": "south"
+          }
+        ]
+      }
+    },
+    "channel-options": {
+      "fields": {
+        "code": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "code"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "weight": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "weight"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {},
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "code",
+                  "name"
+                ],
+                "output_metrics": [
+                  "weight"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "limit": 2,
+                  "offset": 0
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fsc-chart-data": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "org"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fsc-organization": {
+              "target": "dimension",
+              "queryField": "org"
+            },
+            "fsc-channel": {
+              "target": "dimension",
+              "queryField": "channel"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "org"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "organizations": {
+      "fields": {
+        "code": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "parent": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "level": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "code": "north",
+            "name": "北区",
+            "parent": null,
+            "level": "department"
+          },
+          {
+            "code": "beijing",
+            "name": "北京",
+            "parent": "north",
+            "level": "office"
+          },
+          {
+            "code": "south",
+            "name": "南区",
+            "parent": null,
+            "level": "department"
+          },
+          {
+            "code": "shenzhen",
+            "name": "深圳",
+            "parent": "south",
+            "level": "office"
+          }
+        ]
+      }
+    },
+    "layered-chart-data": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "org"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fscl-organization": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "department": "org",
+                "office": "office"
+              }
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "org"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fscp-service-options": {
+      "fields": {
+        "service": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "云服务"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fscp-service-scope": {
+              "target": "dimension",
+              "queryField": "范围"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "云服务"
+                ],
+                "output_metrics": [],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "云服务",
+                  "type": "asc",
+                  "offset": 0,
+                  "limit": 10
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fscp-chart-data": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "org"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fscp-service": {
+              "target": "dimension",
+              "queryField": "云服务",
+              "operator": "!="
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "org"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fexc-service-options": {
+      "fields": {
+        "service": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "云服务"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fexc-service-scope": {
+              "target": "dimension",
+              "queryField": "范围"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "云服务"
+                ],
+                "output_metrics": [],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "云服务",
+                  "type": "asc",
+                  "offset": 0,
+                  "limit": 10
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fexc-chart-data": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "org"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fexc-service": {
+              "target": "dimension",
+              "queryField": "云服务",
+              "operator": "!="
+            },
+            "fexc-service-scope": {
+              "target": "dimension",
+              "queryField": "范围"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "org"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fced-service-options": {
+      "fields": {
+        "service": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "云服务"
+        },
+        "net-payment": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "净付费金额",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fced-service-scope": {
+              "target": "dimension",
+              "queryField": "范围"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "云服务"
+                ],
+                "output_metrics": [
+                  "净付费金额"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "云服务",
+                  "type": "desc",
+                  "offset": 0,
+                  "limit": 20
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fced-chart-data": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "org"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fced-service": {
+              "target": "dimension",
+              "queryField": "云服务",
+              "operator": "!="
+            },
+            "fced-service-scope": {
+              "target": "dimension",
+              "queryField": "范围"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "org"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "fg-trend",
+      "components": [
+        {
+          "id": "fg-chart-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "metricGrid",
+            "components": [
+              {
+                "id": "fg-metric-switch",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fg-metric",
+                  "options": [
+                    {
+                      "label": "营业收入",
+                      "value": "revenue"
+                    },
+                    {
+                      "label": "订单量",
+                      "value": "orders"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "fg-region-select",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fg-region",
+                  "display": "select",
+                  "align": "right",
+                  "options": [
+                    {
+                      "label": "全部区域",
+                      "value": "all"
+                    },
+                    {
+                      "label": "华东",
+                      "value": "east"
+                    },
+                    {
+                      "label": "华南",
+                      "value": "south"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "fg-revenue-trend",
+                "type": "lineChart",
+                "layout": {
+                  "span": 12
+                },
+                "visibleWhen": {
+                  "filter": "fg-metric",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "revenue"
+                  ]
+                },
+                "data": {
+                  "main": "fg-trend-data"
+                },
+                "props": {
+                  "title": "营业收入（万元）",
+                  "xField": "month",
+                  "series": [
+                    {
+                      "field": "value",
+                      "label": "营业收入"
+                    }
+                  ],
+                  "smooth": true
+                }
+              },
+              {
+                "id": "fg-orders-trend",
+                "type": "lineChart",
+                "layout": {
+                  "span": 12
+                },
+                "visibleWhen": {
+                  "filter": "fg-metric",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "orders"
+                  ]
+                },
+                "data": {
+                  "main": "fg-trend-data"
+                },
+                "props": {
+                  "title": "订单量（笔）",
+                  "xField": "month",
+                  "series": [
+                    {
+                      "field": "value",
+                      "label": "订单量"
+                    }
+                  ],
+                  "smooth": true
+                }
+              },
+              {
+                "id": "fg-revenue-total",
+                "type": "metricCard",
+                "layout": {
+                  "span": 12
+                },
+                "visibleWhen": {
+                  "filter": "fg-metric",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "revenue"
+                  ]
+                },
+                "data": {
+                  "main": "fg-summary-data"
+                },
+                "props": {
+                  "variant": "compactStrip",
+                  "rows": [
+                    {
+                      "label": "上半年营业收入合计（万元）",
+                      "valueField": {
+                        "data": "main",
+                        "field": "total",
+                        "format": "number-grouped"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "fg-orders-total",
+                "type": "metricCard",
+                "layout": {
+                  "span": 12
+                },
+                "visibleWhen": {
+                  "filter": "fg-metric",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "orders"
+                  ]
+                },
+                "data": {
+                  "main": "fg-summary-data"
+                },
+                "props": {
+                  "variant": "compactStrip",
+                  "rows": [
+                    {
+                      "label": "上半年订单量合计（笔）",
+                      "valueField": {
+                        "data": "main",
+                        "field": "total",
+                        "format": "number-grouped"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fgp-trend",
+      "components": [
+        {
+          "id": "fgp-chart-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "经营趋势",
+            "variant": "metricGrid",
+            "components": [
+              {
+                "id": "fgp-metric-switch",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fgp-metric",
+                  "options": [
+                    {
+                      "label": "营业收入",
+                      "value": "revenue"
+                    },
+                    {
+                      "label": "订单量",
+                      "value": "orders"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "fgp-region-select",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 3
+                },
+                "props": {
+                  "filterId": "fgp-region",
+                  "display": "select",
+                  "align": "right",
+                  "options": [
+                    {
+                      "label": "全部区域",
+                      "value": "all"
+                    },
+                    {
+                      "label": "华东",
+                      "value": "east"
+                    },
+                    {
+                      "label": "华南",
+                      "value": "south"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "channel-select",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 3
+                },
+                "props": {
+                  "filterId": "fgp-channel",
+                  "display": "select",
+                  "align": "right",
+                  "options": [
+                    {
+                      "label": "全部渠道",
+                      "value": "all"
+                    },
+                    {
+                      "label": "直营",
+                      "value": "direct"
+                    },
+                    {
+                      "label": "合作伙伴",
+                      "value": "partner"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "fgp-revenue-trend",
+                "type": "lineChart",
+                "layout": {
+                  "span": 12
+                },
+                "visibleWhen": {
+                  "filter": "fgp-metric",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "revenue"
+                  ]
+                },
+                "data": {
+                  "main": "fgp-trend-data"
+                },
+                "props": {
+                  "title": "营业收入（万元）",
+                  "xField": "month",
+                  "series": [
+                    {
+                      "field": "value",
+                      "label": "营业收入"
+                    }
+                  ],
+                  "smooth": true
+                }
+              },
+              {
+                "id": "fgp-orders-trend",
+                "type": "lineChart",
+                "layout": {
+                  "span": 12
+                },
+                "visibleWhen": {
+                  "filter": "fgp-metric",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "orders"
+                  ]
+                },
+                "data": {
+                  "main": "fgp-trend-data"
+                },
+                "props": {
+                  "title": "订单量（笔）",
+                  "xField": "month",
+                  "series": [
+                    {
+                      "field": "value",
+                      "label": "订单量"
+                    }
+                  ],
+                  "smooth": true
+                }
+              },
+              {
+                "id": "fgp-revenue-total",
+                "type": "metricCard",
+                "layout": {
+                  "span": 12
+                },
+                "visibleWhen": {
+                  "filter": "fgp-metric",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "revenue"
+                  ]
+                },
+                "data": {
+                  "main": "fgp-summary-data"
+                },
+                "props": {
+                  "variant": "compactStrip",
+                  "rows": [
+                    {
+                      "label": "上半年营业收入合计（万元）",
+                      "valueField": {
+                        "data": "main",
+                        "field": "total",
+                        "format": "number-grouped"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "fgp-orders-total",
+                "type": "metricCard",
+                "layout": {
+                  "span": 12
+                },
+                "visibleWhen": {
+                  "filter": "fgp-metric",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "orders"
+                  ]
+                },
+                "data": {
+                  "main": "fgp-summary-data"
+                },
+                "props": {
+                  "variant": "compactStrip",
+                  "rows": [
+                    {
+                      "label": "上半年订单量合计（笔）",
+                      "valueField": {
+                        "data": "main",
+                        "field": "total",
+                        "format": "number-grouped"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "filterLayout": "toolbar"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fgs-controls",
+      "components": [
+        {
+          "id": "channel-filter",
+          "type": "filterGroup",
+          "layout": {
+            "span": 12
+          },
+          "visibleWhen": {
+            "filter": "scope",
+            "part": "values",
+            "op": "containsAny",
+            "values": [
+              "DOMESTIC"
+            ]
+          },
+          "props": {
+            "filterId": "fgs-channel",
+            "options": [
+              {
+                "label": "直营",
+                "value": "CN"
+              },
+              {
+                "label": "加盟",
+                "value": "OVERSEAS"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fgs-metrics",
+      "title": "经营指标（筛选器隐藏后仍保留当前口径）",
+      "components": [
+        {
+          "id": "orders-metric",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "orders-data"
+          },
+          "props": {
+            "title": "订单指标",
+            "rows": [
+              {
+                "label": "订单指标",
+                "valueField": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-signed"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "revenue-metric",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "revenue-data"
+          },
+          "props": {
+            "title": "收入指标",
+            "rows": [
+              {
+                "label": "收入指标",
+                "valueField": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-signed"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "views",
+      "components": [
+        {
+          "id": "trend",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "visibleWhen": {
+            "filter": "scope",
+            "part": "values",
+            "op": "containsAny",
+            "values": [
+              "DOMESTIC"
+            ]
+          },
+          "data": {
+            "main": "revenue-data"
+          },
+          "props": {
+            "title": "国内业务趋势（内容单独声明显隐）",
+            "xField": "category",
+            "series": [
+              {
+                "field": "value",
+                "label": "收入"
+              }
+            ]
+          }
+        },
+        {
+          "id": "control",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "control-data"
+          },
+          "props": {
+            "title": "全区域对照（保持不变）",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "value",
+                "label": "订单对比"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "nested",
+      "components": [
+        {
+          "id": "nested-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "metricGrid",
+            "title": "组合卡内独立筛选",
+            "components": [
+              {
+                "id": "card-filter",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 12
+                },
+                "props": {
+                  "filterId": "card-region",
+                  "options": [
+                    {
+                      "label": "中国区",
+                      "value": "CN"
+                    },
+                    {
+                      "label": "海外",
+                      "value": "OVERSEAS"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "card-metric",
+                "type": "metricCard",
+                "layout": {
+                  "span": 6
+                },
+                "data": {
+                  "main": "card-data"
+                },
+                "props": {
+                  "title": "卡内指标",
+                  "rows": [
+                    {
+                      "label": "卡内指标",
+                      "valueField": {
+                        "data": "main",
+                        "field": "value",
+                        "format": "number-signed"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fbw-trend",
+      "container": "card",
+      "components": [
+        {
+          "id": "site-buttons",
+          "type": "filterGroup",
+          "layout": {
+            "span": 12
+          },
+          "visibleWhen": {
+            "filter": "fbw-region",
+            "part": "level",
+            "op": "eq",
+            "value": "geo"
+          },
+          "props": {
+            "filterId": "site",
+            "options": [
+              {
+                "label": "中国区",
+                "value": "国内"
+              },
+              {
+                "label": "海外",
+                "value": "海外"
+              }
+            ]
+          }
+        },
+        {
+          "id": "offices-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "offices"
+          },
+          "props": {
+            "title": "代表处金额（合成数据）",
+            "categoryField": "office",
+            "series": [
+              {
+                "field": "amount",
+                "label": "金额"
+              }
+            ]
+          }
+        },
+        {
+          "id": "offices-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "offices"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "office",
+                "title": "代表处"
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "筛选生效条件"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "dimop-results",
+      "container": "card",
+      "components": [
+        {
+          "id": "included-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "included"
+          },
+          "props": {
+            "title": "省略 operator：包含",
+            "columns": [
+              {
+                "field": "area",
+                "title": "区域"
+              },
+              {
+                "field": "office",
+                "title": "代表处"
+              },
+              {
+                "field": "amount",
+                "title": "金额"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "included"
+              }
+            }
+          }
+        },
+        {
+          "id": "explicit-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "explicit"
+          },
+          "props": {
+            "title": "显式 =：包含",
+            "columns": [
+              {
+                "field": "area",
+                "title": "区域"
+              },
+              {
+                "field": "office",
+                "title": "代表处"
+              },
+              {
+                "field": "amount",
+                "title": "金额"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "explicit"
+              }
+            }
+          }
+        },
+        {
+          "id": "excluded-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "excluded"
+          },
+          "props": {
+            "title": "显式 !=：排除（对象查询）",
+            "columns": [
+              {
+                "field": "area",
+                "title": "区域"
+              },
+              {
+                "field": "office",
+                "title": "代表处"
+              },
+              {
+                "field": "amount",
+                "title": "金额"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "excluded"
+              }
+            }
+          }
+        },
+        {
+          "id": "hierarchy-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "hierarchy"
+          },
+          "props": {
+            "title": "层级 !=：排除（指标查询）",
+            "columns": [
+              {
+                "field": "area",
+                "title": "区域"
+              },
+              {
+                "field": "office",
+                "title": "代表处"
+              },
+              {
+                "field": "amount",
+                "title": "金额"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "hierarchy"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "incex-results",
+      "components": [
+        {
+          "id": "office-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "代表处筛选：先包含，再排除（合成演示）",
+            "variant": "metricGrid",
+            "filterLayout": "toolbar",
+            "components": [
+              {
+                "id": "include-office-picker",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "include-office",
+                  "display": "select",
+                  "align": "right"
+                }
+              },
+              {
+                "id": "exclude-office-picker",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "exclude-office",
+                  "display": "select",
+                  "align": "right"
+                }
+              },
+              {
+                "id": "office-chart",
+                "type": "barChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "office-data"
+                },
+                "props": {
+                  "title": "代表处金额",
+                  "categoryField": "office",
+                  "series": [
+                    {
+                      "field": "amount",
+                      "label": "金额"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "office-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "office-data"
+          },
+          "props": {
+            "title": "同一次查询的明细",
+            "columns": [
+              {
+                "field": "area",
+                "title": "区域"
+              },
+              {
+                "field": "office",
+                "title": "代表处"
+              },
+              {
+                "field": "amount",
+                "title": "金额"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "intro",
+      "components": [
+        {
+          "id": "demo-note",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "本地合成数据演示：签约与商机使用两组独立固定数据；切换口径会改变请求指标及区域字段。普通指标保留原名，由页面映射为图表字段。未验证真实 DQE 的指标、表路由、权限与业务口径。",
+            "variant": "plain"
+          }
+        }
+      ]
+    },
+    {
+      "id": "qmode-overview",
+      "components": [
+        {
+          "id": "amount-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "metricGrid",
+            "components": [
+              {
+                "id": "business-switch",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "business",
+                  "options": [
+                    {
+                      "label": "签约金额",
+                      "value": "contracts"
+                    },
+                    {
+                      "label": "商机金额",
+                      "value": "opportunities"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "qmode-region-select",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "qmode-region",
+                  "display": "select",
+                  "align": "right",
+                  "options": [
+                    {
+                      "label": "华东",
+                      "value": "east"
+                    },
+                    {
+                      "label": "华南",
+                      "value": "south"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "amount-chart",
+                "type": "lineChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "amount-trend"
+                },
+                "props": {
+                  "title": "2026 年上半年金额趋势（元）",
+                  "xField": "month",
+                  "series": [
+                    {
+                      "field": "amount",
+                      "label": "金额"
+                    }
+                  ],
+                  "smooth": true
+                }
+              },
+              {
+                "id": "amount-total-card",
+                "type": "metricCard",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "amount-total"
+                },
+                "props": {
+                  "variant": "compactStrip",
+                  "rows": [
+                    {
+                      "label": "上半年金额合计",
+                      "valueField": {
+                        "data": "main",
+                        "field": "amount",
+                        "format": "number-grouped"
+                      },
+                      "unit": "元"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "qmode-details",
+      "title": "月度金额明细",
+      "components": [
+        {
+          "id": "monthly-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "amount-trend"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "month",
+                "title": "月份"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "amount",
+                  "format": "number-grouped"
+                },
+                "title": "金额（元）"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            },
+            "rowKey": "month"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pvis-controls",
+      "container": "card",
+      "title": "交互入口",
+      "components": [
+        {
+          "id": "show-more",
+          "type": "button",
+          "layout": {
+            "span": 3
+          },
+          "props": {
+            "label": "显示扩展内容",
+            "action": {
+              "on": "click",
+              "writeFilter": "mode",
+              "value": "extended"
+            }
+          }
+        },
+        {
+          "id": "show-base",
+          "type": "button",
+          "layout": {
+            "span": 3
+          },
+          "props": {
+            "label": "恢复基础内容",
+            "action": {
+              "on": "click",
+              "writeFilter": "mode",
+              "value": "base"
+            }
+          }
+        },
+        {
+          "id": "explanation",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "切到地区部层级时，下面整个行权规范分区隐藏。父容器不因子项隐藏而自动收起。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "department-norms",
+      "title": "地区部行权规范情况",
+      "container": "card",
+      "visibleWhen": {
+        "filter": "pvis-organization",
+        "part": "level",
+        "op": "ne",
+        "value": "department"
+      },
+      "components": [
+        {
+          "id": "department-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rows"
+          },
+          "props": {
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "name",
+                "title": "名称"
+              },
+              {
+                "field": "amount",
+                "title": "金额"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "retained-container",
+      "title": "保留的父容器",
+      "container": "card",
+      "components": [
+        {
+          "id": "conditional-child",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "此子项只在非地区部层级显示。"
+          },
+          "visibleWhen": {
+            "filter": "pvis-organization",
+            "part": "level",
+            "op": "ne",
+            "value": "department"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rows-and-tabs",
+      "container": "card",
+      "title": "行投影、Tab 与文字",
+      "components": [
+        {
+          "id": "projected-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rows"
+          },
+          "props": {
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "name",
+                "title": "名称",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/report-filters-and-queries",
+                  "visibleWhen": {
+                    "row": "kind",
+                    "op": "eq",
+                    "value": "office"
+                  },
+                  "enabledWhen": {
+                    "filter": "mode",
+                    "part": "values",
+                    "op": "containsAny",
+                    "values": [
+                      "extended"
+                    ]
+                  }
+                }
+              },
+              {
+                "field": "amount",
+                "title": "金额"
+              }
+            ],
+            "rowVisibleWhen": {
+              "any": [
+                {
+                  "row": "kind",
+                  "op": "ne",
+                  "value": "department"
+                },
+                {
+                  "filter": "pvis-organization",
+                  "part": "level",
+                  "op": "ne",
+                  "value": "department"
+                }
+              ]
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            }
+          }
+        },
+        {
+          "id": "conditional-text",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "parts": [
+              {
+                "id": "base",
+                "text": "当前展示："
+              },
+              {
+                "id": "dept",
+                "text": "地区部，",
+                "visibleWhen": {
+                  "filter": "pvis-organization",
+                  "part": "level",
+                  "op": "eq",
+                  "value": "department"
+                }
+              },
+              {
+                "id": "other",
+                "text": "其他层级，",
+                "visibleWhen": {
+                  "filter": "pvis-organization",
+                  "part": "level",
+                  "op": "ne",
+                  "value": "department"
+                }
+              },
+              {
+                "id": "end",
+                "text": "文字使用同一条件求值。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "tabs",
+          "type": "tabContainer",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "defaultTab": "department",
+            "initialTabUrlParam": "view",
+            "tabs": [
+              {
+                "id": "department",
+                "label": "地区部",
+                "visibleWhen": {
+                  "filter": "pvis-organization",
+                  "part": "level",
+                  "op": "ne",
+                  "value": "department"
+                },
+                "component": {
+                  "id": "tab-department",
+                  "type": "table",
+                  "layout": {
+                    "span": 12
+                  },
+                  "data": {
+                    "main": "rows"
+                  },
+                  "props": {
+                    "rowKey": "id",
+                    "columns": [
+                      {
+                        "field": "name",
+                        "title": "名称"
+                      },
+                      {
+                        "field": "amount",
+                        "title": "金额"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "office",
+                "label": "代表处",
+                "component": {
+                  "id": "tab-office",
+                  "type": "table",
+                  "layout": {
+                    "span": 12
+                  },
+                  "data": {
+                    "main": "rows"
+                  },
+                  "props": {
+                    "rowKey": "id",
+                    "columns": [
+                      {
+                        "field": "name",
+                        "title": "名称"
+                      },
+                      {
+                        "field": "amount",
+                        "title": "金额"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "extra",
+      "title": "扩展内容",
+      "visibleWhen": {
+        "filter": "mode",
+        "part": "values",
+        "op": "containsAny",
+        "values": [
+          "extended"
+        ]
+      },
+      "components": [
+        {
+          "id": "extra-text",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "按钮通过共享筛选状态改变分区资格。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "group-a",
+      "title": "组A内容",
+      "components": [
+        {
+          "id": "group-a-text",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "组A恢复资格时保留当前有效选择。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "group-b",
+      "title": "组B空内容时仍保留",
+      "components": [
+        {
+          "id": "group-b-text",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "visibleWhen": {
+            "filter": "pvis-organization",
+            "part": "level",
+            "op": "ne",
+            "value": "department"
+          },
+          "props": {
+            "body": "切到地区部仅隐藏此子项，保留组B入口。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fsc-filters-chart",
+      "components": [
+        {
+          "id": "fsc-candidate-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "metricGrid",
+            "filterLayout": "toolbar",
+            "components": [
+              {
+                "id": "fsc-organization-picker",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fsc-organization",
+                  "display": "select",
+                  "align": "right"
+                }
+              },
+              {
+                "id": "channel-picker",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fsc-channel",
+                  "display": "select",
+                  "align": "right"
+                }
+              },
+              {
+                "id": "organization-chart",
+                "type": "barChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "fsc-chart-data"
+                },
+                "props": {
+                  "title": "按选中节点自身值筛选",
+                  "series": [
+                    {
+                      "field": "amount",
+                      "label": "金额"
+                    }
+                  ],
+                  "categoryField": "org"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "organization-chart",
+      "components": [
+        {
+          "id": "organization-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "组织指标",
+            "variant": "metricGrid",
+            "filterLayout": "toolbar",
+            "components": [
+              {
+                "id": "fscl-organization-picker",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fscl-organization",
+                  "display": "select",
+                  "align": "right"
+                }
+              },
+              {
+                "id": "organization-bars",
+                "type": "barChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "layered-chart-data"
+                },
+                "props": {
+                  "categoryField": "org",
+                  "series": [
+                    {
+                      "field": "amount",
+                      "label": "金额"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fscp-filters-chart",
+      "components": [
+        {
+          "id": "fscp-candidate-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "metricGrid",
+            "filterLayout": "toolbar",
+            "components": [
+              {
+                "id": "fscp-service-picker",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fscp-service",
+                  "display": "select",
+                  "align": "right"
+                }
+              },
+              {
+                "id": "fscp-service-chart",
+                "type": "barChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "fscp-chart-data"
+                },
+                "props": {
+                  "title": "云服务排除项影响的查询",
+                  "categoryField": "org",
+                  "series": [
+                    {
+                      "field": "amount",
+                      "label": "金额"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fexc-filters-chart",
+      "components": [
+        {
+          "id": "fexc-candidate-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "metricGrid",
+            "filterLayout": "toolbar",
+            "components": [
+              {
+                "id": "fexc-service-picker",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fexc-service",
+                  "display": "select",
+                  "align": "right"
+                }
+              },
+              {
+                "id": "fexc-service-chart",
+                "type": "barChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "fexc-chart-data"
+                },
+                "props": {
+                  "title": "云服务排除项影响的查询",
+                  "categoryField": "org",
+                  "series": [
+                    {
+                      "field": "amount",
+                      "label": "金额"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fced-filters-chart",
+      "components": [
+        {
+          "id": "fced-candidate-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "metricGrid",
+            "filterLayout": "toolbar",
+            "components": [
+              {
+                "id": "fced-service-picker",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fced-service",
+                  "display": "select",
+                  "align": "right"
+                }
+              },
+              {
+                "id": "fced-service-chart",
+                "type": "barChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "fced-chart-data"
+                },
+                "props": {
+                  "title": "云服务排除项影响的查询",
+                  "categoryField": "org",
+                  "series": [
+                    {
+                      "field": "amount",
+                      "label": "金额"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "sectionGroups": [
+    {
+      "id": "overview-group",
+      "label": "条件组A",
+      "sectionIds": [
+        "group-a"
+      ],
+      "visibleWhen": {
+        "all": [
+          {
+            "filter": "pvis-organization",
+            "part": "level",
+            "op": "ne",
+            "value": "department"
+          },
+          {
+            "filter": "mode",
+            "part": "values",
+            "op": "containsAny",
+            "values": [
+              "base"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "detail-group",
+      "label": "条件组B",
+      "sectionIds": [
+        "group-b"
+      ],
+      "visibleWhen": {
+        "filter": "mode",
+        "part": "values",
+        "op": "containsAny",
+        "values": [
+          "base"
+        ]
+      }
+    }
+  ],
+  "defaultSectionGroup": "overview-group"
+}

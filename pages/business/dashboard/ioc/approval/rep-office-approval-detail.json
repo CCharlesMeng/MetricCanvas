@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.101",
+  "schemaVersion": "6.143",
   "id": "rep-office-approval-detail",
   "meta": {
     "title": "行权效率-代表处-商务审批明细",
@@ -278,7 +278,8 @@
                 "field": "decisionStage",
                 "title": "决策阶段",
                 "filterable": {
-                  "mode": "select"
+                  "mode": "select",
+                  "showSearch": true
                 }
               }
             ],

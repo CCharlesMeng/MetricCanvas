@@ -22,9 +22,9 @@ export function createPagedJoinPreview(count=80,supplementKey='ready',nulls='non
     return previewSort(rows,sort,nulls);
   }
   const dataGateway:DataGateway={
-    async fetchData(query){
+    async fetchData(query, context){
       calls.push(structuredClone(query));
-      if(typeof globalThis.dispatchEvent==='function')globalThis.dispatchEvent(new CustomEvent('metriccanvas:synthetic-paged-join',{detail:query}));
+      if(typeof globalThis.dispatchEvent==='function')globalThis.dispatchEvent(new CustomEvent('metriccanvas:synthetic-paged-join',{detail:{...query,dataSourceIds:context?.dataSourceIds}}));
       const rows=matching(query),window=query.pagination;
       const selected=window?rows.slice(window.offset,window.offset+window.limit):rows;
       const result={rows:selected.map(row=>Object.fromEntries(Object.keys(query.fieldMappings).map(field=>[field,row[field]]))),totalCount:rows.length};

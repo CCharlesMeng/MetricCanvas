@@ -1,6 +1,6 @@
 import { pageEntry } from '../src/lib/page-entry';
 
-const documents = import.meta.glob<{ default: unknown }>('../../../pages/capabilities/ioc-header/scenarios/*-demo.json', { eager: true });
+const documents = import.meta.glob<{ default: unknown }>('../../../packages/page/fixtures/compat/ioc-header-scenarios/*-demo.json', { eager: true });
 const scenes = Object.entries(documents).map(([path, module]) => {
   const id = path.split('/').pop()!.slice(0, -5);
   const entry = pageEntry(module.default, id);
@@ -20,7 +20,7 @@ export function headerSceneKey(id: string) { return scenes.find(entry => entry.i
 export function headerSceneHref(scene: string) {
   const suffix = scene === 'navigation-list' ? '?origin=专题直接入口'
     : scene === 'navigation-detail' ? '?project-id=P-001&project-name=示例项目甲&origin=专题直接入口&month=2026-09' : '';
-  return `/pages/${headerScene(scene)?.id}${suffix}`;
+  return `/compat/${headerScene(scene)?.id}${suffix}`;
 }
 
 export function resolveHeaderSelection(topic: string | null, scene: string | null) {

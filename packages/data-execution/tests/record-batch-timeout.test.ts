@@ -8,8 +8,8 @@ import type {DataGateway} from '../src/ports';
 import {createSourceProgram,initialFilterValues} from '../src/runtime';
 import {createRejectionPreview} from '../../../apps/playground/fixtures/rejection-details/gateway';
 
-const document=JSON.parse(fs.readFileSync(new URL('../../../pages/capabilities/table/record-join-batch-timeout.json',import.meta.url),'utf8'));
-const root='rejection-overview';
+const document=JSON.parse(fs.readFileSync(new URL('../../../pages/capabilities/table/table-joins-union-and-recovery.json',import.meta.url),'utf8'));
+const root='rjbt-rejection-overview';
 function setup(gateway:DataGateway,timeoutMs=1000){
   const parsed=parsePage(document);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));

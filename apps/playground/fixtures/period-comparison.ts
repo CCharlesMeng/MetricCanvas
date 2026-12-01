@@ -30,7 +30,7 @@ export function createPeriodComparisonPreview(state='ready') {
   const displayInputs:DisplayInputs={getSnapshot:()=>inputs,subscribe(run){run(inputs);return ()=>{};}};
   const dataGateway:RuntimeDataGateway={async fetchData(query,context,signal){
     signal?.throwIfAborted();requests.push(structuredClone(query));
-    if((state==='error'||state==='retry'&&!failed)&&context?.dataSourceIds?.includes('year-ago')) {failed=true;throw new Error('合成比较期查询失败');}
+    if((state==='error'||state==='retry'&&!failed)&&context?.dataSourceIds?.some(id=>id==='year-ago'||id.endsWith('-year-ago'))) {failed=true;throw new Error('合成比较期查询失败');}
     const rows=comparisonRows(query);
     if(state==='duplicate'&&rows.length)rows.push(rows[0]);
     return {rows,totalCount:rows.length};

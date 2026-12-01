@@ -5,7 +5,7 @@ import {independentExclusionFilterIds} from '../src/filters/exclusion-filters';
 import {canonicalLayoutDocument} from '../src/normalize/layout-compatibility';
 
 function page(){
-  const parsed=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/filter-exclusion-candidates.json','utf8')));
+  const parsed=parsePage(JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-exclusion-candidates.json','utf8')));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   return parsed.page;
 }

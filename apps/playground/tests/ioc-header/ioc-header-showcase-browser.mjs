@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const base = process.env.PLAYGROUND_BASE_URL ?? 'http://127.0.0.1:5173';
 const output = process.argv[2] ?? '/tmp/metriccanvas-ioc-header-showcase';
-const entries = (await readdir(new URL('../../../../pages/capabilities/ioc-header/scenarios/', import.meta.url))).filter(file => file.endsWith('.json')).map(file => ({ id: file.slice(0, -5), scenario: file.slice('ioc-header-'.length, -'-demo.json'.length) }));
+const entries = (await readdir(new URL('../../../../packages/page/fixtures/compat/ioc-header-scenarios/', import.meta.url))).filter(file => file.endsWith('.json')).map(file => ({ id: file.slice(0, -5), scenario: file.slice('ioc-header-'.length, -'-demo.json'.length) }));
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel:'chrome' });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });

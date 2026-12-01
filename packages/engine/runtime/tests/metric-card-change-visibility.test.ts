@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import example from '../../../../pages/capabilities/layout/metric-card-change-visibility.json';
+import example from '../../../page/fixtures/contract-valid/metric-card-change-visibility.json';
 import { parsePage, validate } from '@metriccanvas/page';
 import type { ConditionContext } from '@metriccanvas/page/internal';
 import { compilePresentation } from '../src/presentation';

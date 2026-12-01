@@ -1,0 +1,2708 @@
+{
+  "schemaVersion": "6.143",
+  "id": "query-execution-and-objects",
+  "layout": "dashboard",
+  "meta": {
+    "title": "DQE 对象查询、独立并发、零总数与账期绑定能力集",
+    "description": "数据源诊断、15 卡独立查询、DQE 对象查询/级联、对象账期绑定、缺度量容错、层级零总数与现成计数度量 L2 合集。"
+  },
+  "filters": [
+    {
+      "id": "qzth-region",
+      "type": "dimension",
+      "dimension": "demo-region",
+      "label": "地区范围",
+      "display": "tree",
+      "treeSelection": "level",
+      "selection": {
+        "mode": "single"
+      },
+      "hierarchy": [
+        {
+          "id": "region-dept",
+          "dimension": "demo-region",
+          "label": "地区部"
+        },
+        {
+          "id": "office",
+          "dimension": "demo-office",
+          "label": "代表处"
+        }
+      ],
+      "defaultLevel": "region-dept"
+    },
+    {
+      "id": "lookup-office",
+      "type": "dimension",
+      "dimension": "demo-office",
+      "visible": false
+    },
+    {
+      "id": "detail-region",
+      "type": "dimension",
+      "dimension": "demo-region",
+      "visible": false
+    },
+    {
+      "id": "detail-office",
+      "type": "dimension",
+      "dimension": "demo-office",
+      "visible": false
+    },
+    {
+      "id": "opq-period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "date",
+      "required": true,
+      "default": {
+        "mode": "month",
+        "value": "2026-10"
+      }
+    },
+    {
+      "id": "dqeobj-period",
+      "type": "timeRange",
+      "label": "审批日期",
+      "precision": "date",
+      "default": {
+        "from": "2025-01-01",
+        "to": "2025-01-31"
+      }
+    },
+    {
+      "id": "dqeobj-region",
+      "type": "dimension",
+      "dimension": "object_region",
+      "label": "区域",
+      "options": [
+        {
+          "label": "东区",
+          "value": "东区"
+        },
+        {
+          "label": "西区",
+          "value": "西区"
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "type": "dimension",
+      "dimension": "object_business",
+      "label": "选中商务",
+      "visible": false,
+      "options": [
+        {
+          "label": "B001",
+          "value": "B001"
+        },
+        {
+          "label": "B002",
+          "value": "B002"
+        },
+        {
+          "label": "B003",
+          "value": "B003"
+        },
+        {
+          "label": "B004",
+          "value": "B004"
+        },
+        {
+          "label": "B005",
+          "value": "B005"
+        },
+        {
+          "label": "B006",
+          "value": "B006"
+        },
+        {
+          "label": "B007",
+          "value": "B007"
+        },
+        {
+          "label": "B008",
+          "value": "B008"
+        },
+        {
+          "label": "B009",
+          "value": "B009"
+        },
+        {
+          "label": "B010",
+          "value": "B010"
+        },
+        {
+          "label": "B011",
+          "value": "B011"
+        },
+        {
+          "label": "B012",
+          "value": "B012"
+        },
+        {
+          "label": "B013",
+          "value": "B013"
+        },
+        {
+          "label": "B014",
+          "value": "B014"
+        }
+      ]
+    },
+    {
+      "id": "amount",
+      "type": "numberRange",
+      "label": "审批金额"
+    },
+    {
+      "id": "scm-region",
+      "type": "dimension",
+      "dimension": "stored-region",
+      "label": "区域",
+      "default": [],
+      "options": [
+        {
+          "value": "东区",
+          "label": "东区"
+        },
+        {
+          "value": "南区",
+          "label": "南区"
+        },
+        {
+          "value": "零值区",
+          "label": "零值区"
+        },
+        {
+          "value": "缺失区",
+          "label": "缺失区"
+        }
+      ],
+      "selection": {
+        "mode": "single",
+        "required": false
+      }
+    }
+  ],
+  "dataSources": {
+    "qzth-zero": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "地区部"
+        },
+        "score": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Zero Total/zero",
+                "output_fields": [
+                  "地区部",
+                  "得分"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "lookup": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "地区部"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Zero Total/lookup",
+                "output_fields": [
+                  "地区部"
+                ],
+                "filter": {
+                  "fields": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "lookup-office": {
+              "target": "dimension",
+              "queryField": "代表处"
+            }
+          }
+        }
+      }
+    },
+    "detail": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处"
+        },
+        "score": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Zero Total/detail",
+                "output_fields": [
+                  "代表处",
+                  "得分"
+                ],
+                "filter": {
+                  "fields": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 2
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "detail-region": {
+              "target": "dimension",
+              "queryField": "地区部"
+            },
+            "detail-office": {
+              "target": "dimension",
+              "queryField": "代表处"
+            }
+          }
+        }
+      }
+    },
+    "auto": {
+      "fields": {
+        "request": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "请求条件"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Period Query Echo",
+                "output_fields": [
+                  "请求条件"
+                ],
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "业务状态",
+                      "value_list": [
+                        "有效"
+                      ],
+                      "operator": "="
+                    }
+                  ]
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "opq-period": {
+              "target": "time"
+            }
+          }
+        }
+      }
+    },
+    "fixed": {
+      "fields": {
+        "request": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "请求条件"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Period Query Echo",
+                "output_fields": [
+                  "请求条件"
+                ],
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "业务状态",
+                      "value_list": [
+                        "有效"
+                      ],
+                      "operator": "="
+                    }
+                  ]
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "opq-period": {
+              "target": "time",
+              "periodPolicy": {
+                "kind": "fixed",
+                "period": "month"
+              }
+            }
+          }
+        }
+      }
+    },
+    "custom": {
+      "fields": {
+        "request": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "请求条件"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Period Query Echo",
+                "output_fields": [
+                  "请求条件"
+                ],
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "业务状态",
+                      "value_list": [
+                        "有效"
+                      ],
+                      "operator": "="
+                    }
+                  ]
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "opq-period": {
+              "target": "time",
+              "queryField": "审批完成时间",
+              "valueFormat": "datetime"
+            }
+          }
+        }
+      }
+    },
+    "manual": {
+      "fields": {
+        "request": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "请求条件"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Period Query Echo",
+                "output_fields": [
+                  "请求条件"
+                ],
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "业务状态",
+                      "value_list": [
+                        "有效"
+                      ],
+                      "operator": "="
+                    },
+                    {
+                      "field_name": "自定义期间",
+                      "value_list": [
+                        "FY2026"
+                      ],
+                      "operator": "="
+                    }
+                  ]
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "sales": {
+      "fields": {
+        "region": {
+          "queryField": "地区部",
+          "type": "string",
+          "role": "dimension",
+          "nullable": false
+        },
+        "amount": {
+          "queryField": "收入",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "收入"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-10-30T00:00:00Z",
+          "rows": [
+            {
+              "地区部": "示例地区部",
+              "收入": 12
+            }
+          ],
+          "totalCount": 1
+        }
+      }
+    },
+    "query-01": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值01",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值01"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-02": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值02",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值02"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-03": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值03",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值03"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-04": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值04",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值04"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-05": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值05",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值05"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-06": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值06",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值06"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-07": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值07",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值07"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-08": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值08",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值08"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-09": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值09",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值09"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-10": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值10",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值10"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-11": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值11",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值11"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-12": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值12",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值12"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-13": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值13",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值13"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-14": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值14",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值14"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "query-15": {
+      "fields": {
+        "value": {
+          "queryField": "合成数值15",
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "合成数值15"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "records": {
+      "fields": {
+        "record": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "审批记录ID",
+          "label": "审批记录ID",
+          "nullable": false
+        },
+        "business": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "商务编号",
+          "label": "商务编号",
+          "nullable": false
+        },
+        "approved": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "特价审批通过时间",
+          "label": "特价审批通过时间",
+          "nullable": false
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域",
+          "label": "区域",
+          "nullable": false
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "审批金额",
+          "label": "审批金额",
+          "nullable": false
+        },
+        "budget": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "预算金额",
+          "label": "预算金额",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Approval Details",
+                "output_fields": [
+                  "审批记录ID",
+                  "商务编号",
+                  "特价审批通过时间",
+                  "区域",
+                  "审批金额",
+                  "预算金额"
+                ],
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "特价审批通过时间",
+                      "value_list": [
+                        "2025-01-01 00:00:00"
+                      ],
+                      "operator": ">="
+                    },
+                    {
+                      "field_name": "特价审批通过时间",
+                      "value_list": [
+                        "2025-01-31 23:59:59"
+                      ],
+                      "operator": "<="
+                    }
+                  ]
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 5,
+                  "order_by_field": "审批记录ID",
+                  "type": "asc"
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "dqeobj-period": {
+              "target": "time",
+              "queryField": "特价审批通过时间",
+              "valueFormat": "datetime"
+            },
+            "dqeobj-region": {
+              "target": "dimension",
+              "queryField": "区域"
+            },
+            "business": {
+              "target": "dimension",
+              "queryField": "商务编号"
+            },
+            "amount": {
+              "target": "numberRange",
+              "metric": "审批金额"
+            }
+          }
+        }
+      }
+    },
+    "complete": {
+      "fields": {
+        "record": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "审批记录ID",
+          "label": "审批记录ID",
+          "nullable": false
+        },
+        "business": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "商务编号",
+          "label": "商务编号",
+          "nullable": false
+        },
+        "approved": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "特价审批通过时间",
+          "label": "特价审批通过时间",
+          "nullable": false
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域",
+          "label": "区域",
+          "nullable": false
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "审批金额",
+          "label": "审批金额",
+          "nullable": false
+        },
+        "budget": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "预算金额",
+          "label": "预算金额",
+          "nullable": false
+        },
+        "gap": {
+          "type": "number",
+          "role": "measure",
+          "label": "预算差额"
+        },
+        "contract": {
+          "type": "number",
+          "role": "measure",
+          "label": "关联合同金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Approval Details",
+                "output_fields": [
+                  "审批记录ID",
+                  "商务编号",
+                  "特价审批通过时间",
+                  "区域",
+                  "审批金额",
+                  "预算金额"
+                ],
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "特价审批通过时间",
+                      "value_list": [
+                        "2025-01-01 00:00:00"
+                      ],
+                      "operator": ">="
+                    },
+                    {
+                      "field_name": "特价审批通过时间",
+                      "value_list": [
+                        "2025-01-31 23:59:59"
+                      ],
+                      "operator": "<="
+                    }
+                  ]
+                },
+                "order": {
+                  "order_by_field": "审批记录ID",
+                  "type": "asc"
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "dqeobj-period": {
+              "target": "time",
+              "queryField": "特价审批通过时间",
+              "valueFormat": "datetime"
+            },
+            "dqeobj-region": {
+              "target": "dimension",
+              "queryField": "区域"
+            },
+            "business": {
+              "target": "dimension",
+              "queryField": "商务编号"
+            },
+            "amount": {
+              "target": "numberRange",
+              "metric": "审批金额"
+            }
+          }
+        },
+        "resultScope": "complete"
+      },
+      "compute": [
+        {
+          "op": "delta",
+          "minuend": "budget",
+          "subtrahend": "amount",
+          "output": "gap"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "metrics",
+          "keys": [
+            {
+              "local": "business",
+              "foreign": "business"
+            }
+          ],
+          "values": [
+            {
+              "field": "contract",
+              "output": "contract",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        }
+      ]
+    },
+    "metrics": {
+      "fields": {
+        "business": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "商务编号"
+        },
+        "contract": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "示例合同金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "商务编号"
+                ],
+                "output_metrics": [
+                  "示例合同金额"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "linked": {
+      "fields": {
+        "business": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "商务编号"
+        },
+        "contract": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "示例合同金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "商务编号"
+                ],
+                "output_metrics": [
+                  "示例合同金额"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "resultBindings": [
+            {
+              "source": "records",
+              "field": "business",
+              "target": "dimension",
+              "queryField": "商务编号",
+              "maxValues": 1000
+            }
+          ]
+        }
+      }
+    },
+    "reverse": {
+      "fields": {
+        "record": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "审批记录ID",
+          "label": "审批记录ID",
+          "nullable": false
+        },
+        "business": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "商务编号",
+          "label": "商务编号",
+          "nullable": false
+        },
+        "approved": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "特价审批通过时间",
+          "label": "特价审批通过时间",
+          "nullable": false
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域",
+          "label": "区域",
+          "nullable": false
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "审批金额",
+          "label": "审批金额",
+          "nullable": false
+        },
+        "budget": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "预算金额",
+          "label": "预算金额",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Approval Details",
+                "output_fields": [
+                  "审批记录ID",
+                  "商务编号",
+                  "特价审批通过时间",
+                  "区域",
+                  "审批金额",
+                  "预算金额"
+                ],
+                "filter": {
+                  "fields": []
+                },
+                "order": {
+                  "order_by_field": "审批记录ID",
+                  "type": "asc"
+                }
+              }
+            ]
+          },
+          "resultBindings": [
+            {
+              "source": "metrics",
+              "field": "business",
+              "target": "dimension",
+              "queryField": "商务编号",
+              "maxValues": 1000
+            }
+          ]
+        }
+      }
+    },
+    "samples": {
+      "fields": {
+        "sample": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "样例",
+          "nullable": false,
+          "label": "样例"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "数值",
+          "nullable": false,
+          "label": "数值",
+          "defaultFormat": "number-1"
+        },
+        "amount": {
+          "type": "money",
+          "role": "measure",
+          "queryField": "金额",
+          "nullable": false,
+          "currency": "CNY",
+          "label": "金额",
+          "defaultFormat": "number-2"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "样例"
+                ],
+                "output_metrics": [
+                  "数值",
+                  "金额"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "start": "2026-10",
+                    "end": "2026-10"
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-10-31T00:00:00Z",
+          "rows": [
+            {
+              "样例": "未返回数值"
+            },
+            {
+              "样例": "真实零",
+              "数值": 0
+            },
+            {
+              "样例": "负数",
+              "数值": -4
+            }
+          ],
+          "totalCount": 3
+        }
+      }
+    },
+    "qztd-zero": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "地区部"
+        },
+        "score": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Zero Total/zero",
+                "output_fields": [
+                  "地区部",
+                  "得分"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "normal": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "地区部"
+        },
+        "base-score": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Zero Total/normal",
+                "output_fields": [
+                  "地区部",
+                  "得分"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "empty": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "地区部"
+        },
+        "score": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Zero Total/empty",
+                "output_fields": [
+                  "地区部",
+                  "得分"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "counts": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "存量区域"
+        },
+        "regionId": {
+          "type": "number",
+          "role": "dimension",
+          "queryField": "存量区域编号"
+        },
+        "projects": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "存量项目数量",
+          "unit": "个",
+          "nullable": true
+        },
+        "completed": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "存量已完成数量",
+          "unit": "个",
+          "nullable": false
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "initial": {
+          "capturedAt": "2026-10-23T00:00:00Z",
+          "rows": [
+            {
+              "存量区域": "东区",
+              "存量区域编号": 101,
+              "存量项目数量": 12,
+              "存量已完成数量": 9
+            },
+            {
+              "存量区域": "南区",
+              "存量区域编号": 102,
+              "存量项目数量": 7,
+              "存量已完成数量": 5
+            },
+            {
+              "存量区域": "零值区",
+              "存量区域编号": 103,
+              "存量项目数量": 0,
+              "存量已完成数量": 0
+            },
+            {
+              "存量区域": "缺失区",
+              "存量区域编号": 104,
+              "存量项目数量": null,
+              "存量已完成数量": 3
+            }
+          ],
+          "totalCount": 4
+        },
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "存量区域",
+                  "存量区域编号",
+                  "存量项目数量",
+                  "存量已完成数量"
+                ],
+                "output_metrics": [],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "scm-region": {
+              "target": "dimension",
+              "queryField": "存量区域"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "DQE 对象查询、独立并发、零总数与账期绑定能力集"
+            },
+            "filterIds": [
+              "qzth-region",
+              "opq-period",
+              "dqeobj-period",
+              "dqeobj-region",
+              "scm-region"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "overflow"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "qzth-counts",
+      "title": "合成数据：总数异常不阻断显示",
+      "container": "card",
+      "components": [
+        {
+          "id": "qzth-zero-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "qzth-zero"
+          },
+          "props": {
+            "title": "父表总数0，实际2行：可翻页、筛选和展开",
+            "rowKey": "region",
+            "columns": [
+              {
+                "field": "region",
+                "title": "地区部"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "score",
+                  "format": "number-1"
+                },
+                "title": "得分"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 1,
+              "numbered": true
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "零总数完整性回归",
+                "rowExpansion": {
+                  "scope": "all",
+                  "parentFields": [
+                    "region"
+                  ]
+                }
+              }
+            },
+            "rowExpansion": {
+              "mode": "multiple",
+              "selection": {
+                "filter": "qzth-region",
+                "parentLevel": "region-dept",
+                "parentField": "region",
+                "childLevel": "office",
+                "parentLookup": {
+                  "source": "lookup",
+                  "field": "region",
+                  "filters": [
+                    "lookup-office"
+                  ],
+                  "bindings": {
+                    "lookup-office": {
+                      "source": "filter",
+                      "id": "qzth-region"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "type": "query",
+                "source": "detail",
+                "filters": [
+                  "detail-region",
+                  "detail-office"
+                ],
+                "bindings": {
+                  "detail-region": {
+                    "source": "row",
+                    "field": "region"
+                  },
+                  "detail-office": {
+                    "source": "selection"
+                  }
+                }
+              },
+              "table": {
+                "title": "代表处（合成数据）",
+                "rowKey": "office",
+                "columns": [
+                  {
+                    "field": "office",
+                    "title": "代表处"
+                  },
+                  {
+                    "field": "score",
+                    "title": "得分"
+                  }
+                ],
+                "pagination": {
+                  "mode": "query"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "object-period-query",
+      "components": [
+        {
+          "id": "auto-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "auto"
+          },
+          "props": {
+            "title": "默认账期",
+            "columns": [
+              {
+                "field": "request",
+                "title": "实际 DQE filter.fields"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "id": "fixed-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "fixed"
+          },
+          "props": {
+            "title": "固定月账期",
+            "columns": [
+              {
+                "field": "request",
+                "title": "实际 DQE filter.fields"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "id": "custom-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "custom"
+          },
+          "props": {
+            "title": "自定义审批日期",
+            "columns": [
+              {
+                "field": "request",
+                "title": "实际 DQE filter.fields"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "id": "manual-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "manual"
+          },
+          "props": {
+            "title": "手写对象条件",
+            "columns": [
+              {
+                "field": "request",
+                "title": "实际 DQE filter.fields"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "example",
+      "title": "页面数据源分支诊断（合成）",
+      "container": "panel",
+      "components": [
+        {
+          "id": "sales-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "sales"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "region",
+                "title": "地区部"
+              },
+              {
+                "field": "amount",
+                "title": "收入"
+              }
+            ]
+          }
+        },
+        {
+          "id": "instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "复制完整页面到 JSON 即时预览；将唯一的查询项复制一份后，应该只报告查询条数错误。恢复一项后正常显示。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "requests",
+      "title": "快查询独立返回",
+      "components": [
+        {
+          "id": "card-01",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-01"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 01",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-02",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-02"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 02",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-03",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-03"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 03",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-04",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-04"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 04",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-05",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-05"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 05",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-06",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-06"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 06",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-07",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-07"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 07",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-08",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-08"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 08",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-09",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-09"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 09",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-10",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-10"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 10",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-11",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-11"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 11",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-12",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-12"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 12",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-13",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-13"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 13",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-14",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-14"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 14",
+                "valueField": "value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-15",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "query-15"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "独立查询 15",
+                "valueField": "value"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "object",
+      "components": [
+        {
+          "id": "object-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "records"
+          },
+          "props": {
+            "title": "审批明细（合成数据，查询分页）",
+            "rowKey": "record",
+            "columns": [
+              {
+                "field": "record",
+                "sortable": true
+              },
+              {
+                "field": "business",
+                "sortable": true,
+                "selection": {
+                  "writes": {
+                    "business": {
+                      "field": "business"
+                    }
+                  }
+                }
+              },
+              {
+                "field": "approved",
+                "sortable": true
+              },
+              {
+                "field": "region",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "field": "budget",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "query"
+            },
+            "toolbar": {
+              "search": {
+                "options": [
+                  {
+                    "value": "business",
+                    "label": "商务编号",
+                    "field": "business",
+                    "placeholder": "输入完整编号，如 B003"
+                  }
+                ]
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "审批明细（合成数据，查询分页）"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "full",
+      "components": [
+        {
+          "id": "complete-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "complete"
+          },
+          "props": {
+            "title": "完整审批、差额计算与指标关联",
+            "rowKey": "record",
+            "columns": [
+              {
+                "field": "record",
+                "sortable": true
+              },
+              {
+                "field": "business",
+                "sortable": true
+              },
+              {
+                "field": "approved",
+                "sortable": true
+              },
+              {
+                "field": "region",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "field": "budget",
+                "sortable": true
+              },
+              {
+                "field": "gap"
+              },
+              {
+                "field": "contract"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5
+            },
+            "toolbar": {
+              "search": {
+                "options": [
+                  {
+                    "value": "business",
+                    "label": "商务编号",
+                    "field": "business",
+                    "placeholder": "输入完整编号，如 B003"
+                  }
+                ]
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "完整审批、差额计算与指标关联"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "cascade",
+      "components": [
+        {
+          "id": "linked-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "linked"
+          },
+          "props": {
+            "title": "当前查询窗口 → 指标查询",
+            "rowKey": "business",
+            "columns": [
+              {
+                "field": "business"
+              },
+              {
+                "field": "contract"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5
+            },
+            "toolbar": {
+              "search": {
+                "options": [
+                  {
+                    "value": "business",
+                    "label": "商务编号",
+                    "field": "business",
+                    "placeholder": "输入完整编号，如 B003"
+                  }
+                ]
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "当前查询窗口 → 指标查询"
+              }
+            }
+          }
+        },
+        {
+          "id": "reverse-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "reverse"
+          },
+          "props": {
+            "title": "指标查询结果 → 对象查询",
+            "rowKey": "record",
+            "columns": [
+              {
+                "field": "record",
+                "sortable": true
+              },
+              {
+                "field": "business",
+                "sortable": true
+              },
+              {
+                "field": "approved",
+                "sortable": true
+              },
+              {
+                "field": "region",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "field": "budget",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5
+            },
+            "toolbar": {
+              "search": {
+                "options": [
+                  {
+                    "value": "business",
+                    "label": "商务编号",
+                    "field": "business",
+                    "placeholder": "输入完整编号，如 B003"
+                  }
+                ]
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "指标查询结果 → 对象查询"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "query-missing-measures",
+      "components": [
+        {
+          "id": "missing-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "samples"
+          },
+          "props": {
+            "title": "缺失指标保留列 · 合成数据",
+            "columns": [
+              {
+                "field": "sample",
+                "title": "样例"
+              },
+              {
+                "field": "value",
+                "title": "数值",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "title": "金额（元）",
+                "sortable": true
+              }
+            ],
+            "rowKey": "sample"
+          }
+        }
+      ]
+    },
+    {
+      "id": "qztd-counts",
+      "title": "合成数据：总数异常不阻断显示",
+      "container": "card",
+      "components": [
+        {
+          "id": "qztd-zero-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "qztd-zero"
+          },
+          "props": {
+            "title": "主查询：总数0，实际2行",
+            "rowKey": "region",
+            "columns": [
+              {
+                "field": "region",
+                "title": "地区部"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "score",
+                  "format": "number-1"
+                },
+                "title": "得分"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        },
+        {
+          "id": "aux-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "normal",
+            "aux": "qztd-zero"
+          },
+          "props": {
+            "title": "辅助查询：总数0，仍按地区部对齐",
+            "rowKey": "region",
+            "columns": [
+              {
+                "field": "region",
+                "title": "地区部"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "base-score",
+                  "format": "number-1"
+                },
+                "title": "得分"
+              },
+              {
+                "field": {
+                  "data": "aux",
+                  "field": "score",
+                  "format": "number-1"
+                },
+                "title": "辅助查询得分"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        },
+        {
+          "id": "empty-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "empty"
+          },
+          "props": {
+            "title": "正常空结果：总数0，实际0行",
+            "rowKey": "region",
+            "columns": [
+              {
+                "field": "region",
+                "title": "地区部"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "score",
+                  "format": "number-1"
+                },
+                "title": "得分"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "scm-overview",
+      "components": [
+        {
+          "id": "counts-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "counts"
+          },
+          "props": {
+            "title": "项目数量与已完成数量",
+            "categoryField": "region",
+            "series": [
+              {
+                "field": "projects",
+                "label": "项目数量"
+              },
+              {
+                "field": "completed",
+                "label": "已完成数量"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "counts-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "counts"
+          },
+          "props": {
+            "title": "区域明细",
+            "rowKey": "regionId",
+            "columns": [
+              {
+                "field": "region",
+                "title": "区域"
+              },
+              {
+                "field": "regionId",
+                "title": "区域编号"
+              },
+              {
+                "field": "projects",
+                "title": "项目数量"
+              },
+              {
+                "field": "completed",
+                "title": "已完成数量"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

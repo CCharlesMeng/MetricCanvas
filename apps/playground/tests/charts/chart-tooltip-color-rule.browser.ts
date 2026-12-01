@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
-const route = '/pages/chart-tooltip-color-rule';
+const route = '/pages/charts-presentation-and-series#tipc-charts';
 const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const green = 'rgb(82, 196, 26)';
 const red = 'rgb(245, 34, 45)';
@@ -25,7 +25,7 @@ function value(tooltip: Locator, label: string) {
 
 test('bar tooltip keeps color rules with series when rendering order changes', async ({ page }) => {
   await page.goto(route);
-  const chart = page.locator('[data-component="charts/bar"]');
+  const chart = page.locator('[data-component="tipc-charts/tipc-bar"]');
   const january = await hoverMonth(chart, '1 月');
   await expect(value(january, '同比')).toHaveText('+8.5%');
   await expect(value(january, '同比')).toHaveCSS('color', green);
@@ -38,7 +38,7 @@ test('bar tooltip keeps color rules with series when rendering order changes', a
 
 test('line tooltip follows signed rounding, fixed zero and custom missing text', async ({ page }) => {
   await page.goto(route);
-  const chart = page.locator('[data-component="charts/line"]');
+  const chart = page.locator('[data-component="tipc-charts/tipc-line"]');
   const january = await hoverMonth(chart, '1 月');
   await expect(value(january, '占比变化')).toHaveText('0P');
   await expect(value(january, '占比变化')).not.toHaveCSS('color', green);
@@ -55,7 +55,7 @@ test('line tooltip follows signed rounding, fixed zero and custom missing text',
 
 test('mixed tooltip colors the line value alongside the bar value and its unit', async ({ page }) => {
   await page.goto(route);
-  const chart = page.locator('[data-component="charts/mixed"]');
+  const chart = page.locator('[data-component="tipc-charts/tipc-mixed"]');
   const january = await hoverMonth(chart, '1 月');
   await expect(value(january, '客户数')).toHaveText('20 家');
   await expect(value(january, '客户数')).not.toHaveCSS('color', green);

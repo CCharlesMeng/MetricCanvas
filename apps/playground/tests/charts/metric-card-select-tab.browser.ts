@@ -28,50 +28,51 @@ test('metric value activates the same page’s Tab with the currently applied fi
   const regions = await captureDetailRequests(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/pages/metric-card-select-tab?demo-context=订单监控');
-  const summary = page.getByRole('tab', { name: '订单概览' });
-  const details = page.getByRole('tab', { name: '超期明细' });
-  const overview = page.locator('[data-tab-panel="overview"]');
-  const overdue = page.locator('[data-tab-panel="overdue"]');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?demo-context=订单监控#orders');
+  const orders = page.locator('[data-section="orders"]');
+  const summary = orders.getByRole('tab', { name: '订单概览' });
+  const details = orders.getByRole('tab', { name: '超期明细' });
+  const overview = orders.locator('[data-tab-panel="overview"]');
+  const overdue = orders.locator('[data-tab-panel="overdue"]');
   await expect(summary).toHaveAttribute('aria-selected', 'true');
   await expect(overdue).toHaveCount(0);
   const initialPanel = await overview.elementHandle();
   const initialHistoryLength = await page.evaluate(() => history.length);
-  const filter = page.getByRole('button', { name: '海外', exact: true });
+  const filter = orders.getByRole('button', { name: '海外', exact: true });
   await filter.click();
   await expect(filter).toHaveAttribute('aria-pressed', 'true');
-  await expect(page).toHaveURL(/orders-region=OVERSEAS/);
+  await expect(page).toHaveURL(/mcst-orders-region=OVERSEAS/);
   expect(regions).toEqual([]);
 
-  await page.getByText('超期单数', { exact: true }).click();
+  await orders.getByText('超期单数', { exact: true }).click();
   await expect(summary).toHaveAttribute('aria-selected', 'true');
-  const metric = page.getByRole('button', { name: '超期单数 12' });
+  const metric = orders.getByRole('button', { name: '超期单数 12' });
   await expect(metric).not.toHaveAttribute('href');
   await metric.click();
   await expect(details).toHaveAttribute('aria-selected', 'true');
   await expect(overdue.getByRole('row').nth(1)).toContainText('20');
   await expect(filter).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('heading', { name: '订单监控' })).toBeVisible();
+  await expect(orders.getByRole('heading', { name: '订单监控' })).toBeVisible();
   const search = new URL(page.url()).searchParams;
   expect(search.get('tab.order-detail-tabs')).toBe('overdue');
-  expect(search.get('orders-region')).toBe('OVERSEAS');
+  expect(search.get('mcst-orders-region')).toBe('OVERSEAS');
   expect(search.get('demo-context')).toBe('订单监控');
 
   await metric.click();
   await expect(details).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('button', { name: '历史详情入口 12' }).click();
+  await orders.getByRole('button', { name: '历史详情入口 12' }).click();
   await expect(page.getByRole('dialog', { name: '历史详情' })).toBeVisible();
   await expect(details).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: '零值指标 0' }).press('Enter');
+  await orders.getByRole('button', { name: '零值指标 0' }).press('Enter');
   await expect(summary).toHaveAttribute('aria-selected', 'true');
   expect(await initialPanel!.evaluate(node => node.isConnected)).toBe(true);
   await metric.click();
   await expect(details).toHaveAttribute('aria-selected', 'true');
   await expect(overdue.getByRole('row').nth(1)).toContainText('20');
-  await expect(page.getByRole('button', { name: /缺失指标/ })).toHaveCount(0);
+  await expect(orders.getByRole('button', { name: /缺失指标/ })).toHaveCount(0);
   expect(await page.evaluate(() => history.length)).toBe(initialHistoryLength);
   expect(regions).toEqual([['OVERSEAS']]);
   expect(errors).toEqual([]);
@@ -79,7 +80,7 @@ test('metric value activates the same page’s Tab with the currently applied fi
 
 test('metric value switches Tab in the JSON preview without an address adapter', async ({ page }) => {
   const regions = await captureDetailRequests(page);
-  const document = readFileSync(new URL('../../../../pages/capabilities/layout/metric-card-select-tab.json', import.meta.url), 'utf8');
+  const document = readFileSync(new URL('../../../../packages/page/fixtures/contract-valid/metric-card-select-tab.json', import.meta.url), 'utf8');
   await page.goto('/preview');
   await page.getByRole('textbox', { name: 'Page JSON 编辑器' }).fill(document);
   await expect(page.getByRole('tab', { name: '订单概览' })).toHaveAttribute('aria-selected', 'true');
@@ -94,19 +95,20 @@ test('metric value switches Tab in the JSON preview without an address adapter',
 });
 
 test('the metric anchor and click use the same eligible navigation', async ({ page, context }) => {
-  await page.goto('/pages/metric-card-select-tab');
-  const link = page.getByRole('link', { name: '区域超期单数 12' });
-  await expect(link).toHaveAttribute('href', '/pages/ioc-header-title-link-target?project=P001');
+  await page.goto('/pages/layout-cards-tabs-and-i18n#orders');
+  const orders = page.locator('[data-section="orders"]');
+  const link = orders.getByRole('link', { name: '区域超期单数 12' });
+  await expect(link).toHaveAttribute('href', '/pages/navigation-target-capabilities?project=P001');
 
-  await page.getByRole('button', { name: '其他区域', exact: true }).click();
-  const unavailable = page.getByRole('button', { name: '区域超期单数 12' });
+  await orders.getByRole('button', { name: '其他区域', exact: true }).click();
+  const unavailable = orders.getByRole('button', { name: '区域超期单数 12' });
   await expect(unavailable).not.toHaveAttribute('href');
   const source = page.url();
   await unavailable.press('Enter');
   await expect(page).toHaveURL(source);
 
-  await page.getByRole('button', { name: '海外', exact: true }).click();
-  const target = '/pages/playground-route-target?project-id=ORDERS';
+  await orders.getByRole('button', { name: '海外', exact: true }).click();
+  const target = '/pages/navigation-target-capabilities?project-id=ORDERS';
   await expect(link).toHaveAttribute('href', target);
   const destination = new URL(target, page.url()).href;
   const opened = context.waitForEvent('page');
@@ -120,7 +122,7 @@ test('the metric anchor and click use the same eligible navigation', async ({ pa
 
 test('the IOC page routes the configured metric values and keeps the applied header filters', async ({ page }) => {
   const url = new URLSearchParams({ period: 'month:2026-11', 'customer-category': '卓越NA' });
-  await page.goto(`/pages/rep-office-execution-efficiency-tab-demo?${url}`);
+  await page.goto(`/pages/layout-cards-tabs-and-i18n?${url}#kpi-section`);
   const people = page.getByRole('button', { name: /商务代表处SDT平均决策人数/ });
   await expect(people.locator('.row-value')).toHaveCSS('text-decoration-line', 'underline');
   await expect(people.locator('.unit')).toHaveText('人');

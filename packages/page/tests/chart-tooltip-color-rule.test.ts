@@ -4,7 +4,7 @@ import { validate } from '../src/validate';
 import { requiredMinorVersion } from '../src/version';
 
 function definition() {
-  return JSON.parse(readFileSync(new URL('../../../pages/capabilities/chart/chart-tooltip-color-rule.json', import.meta.url), 'utf8'));
+  return JSON.parse(readFileSync(new URL('../fixtures/contract-valid/chart-tooltip-color-rule.json', import.meta.url), 'utf8'));
 }
 
 describe('chart tooltip color rule protocol', () => {

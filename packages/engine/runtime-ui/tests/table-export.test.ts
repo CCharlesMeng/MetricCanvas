@@ -132,9 +132,9 @@ it.each([
 });
 
 it('exports generated row numbers across all sorted matches with a merged header', async () => {
-  const input = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-row-number.json', import.meta.url), 'utf8'));
+  const input = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
   const parsed = parsePage(input); if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
-  const page = parsed.page; const component = page.sections[0].components[0] as TableComponent;
+  const page = parsed.page; const component = page.sections.find(section => section.id === 'table-row-number')!.components.find(item => item.id === 'trn-records-table') as TableComponent;
   const data = await prepareTableExport({ page, component,
     state: { currentYear:2026, filters:new Map(), tables:{[component.id]:{pageIndex:2,sort:[{field:'value',direction:'desc'}],headerFilters:{},searchQuery:'客户2'}}, headerFilters:{} },
     queries:new Map(), controller:new AbortController(), gateway:{async fetchData(){throw new Error('inline');}} });

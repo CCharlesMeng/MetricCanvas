@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const viewerSource = readFileSync(
-  fileURLToPath(new URL('../../src/routes/(viewer)/pages/[pageId]/+page.svelte', import.meta.url)),
+  fileURLToPath(new URL('../../src/lib/PageViewer.svelte', import.meta.url)),
   'utf8'
 );
 

@@ -4,25 +4,25 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/semantic-numeric-display.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
 
 test('semantic values react to the device while explicit SLO and headcount formats remain exact', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}#rules`);
   const component = (id: string) => page.locator(`[data-component="rules/${id}"]`);
   for (const [id, expected] of [
-    ['cny-card', '1.23万'], ['usd-card', '12.3K'], ['rate-card', '12.3%'],
+    ['cny-card', '1.23万'], ['usd-card', '12.3K'], ['semnum-rate-card', '12.3%'],
     ['tiny-card', '0.001%'], ['limit-card', '>500%'], ['slo-card', '99.999%'],
     ['users-card', '1.2万户'], ['people-card', '12,345'], ['resource-card', '1.23万核'],
     ['resource-tb-card', '1.23万TB'], ['storage-card', '1 TB'], ['bandwidth-card', '1 Gb/s'],
     ['minutes-card', '1.23千分钟'], ['messages-card', '1.23万条'], ['billing-card', '1.02小时'],
-    ['missing-card', '—']
+    ['semnum-missing-card', '—']
   ]) await expect(component(id!).locator('.row-value')).toHaveText(expected!);
   await expect(component('cny-card').locator('.unit')).toHaveCount(0);
   await expect(component('slo-card').locator('.unit')).toHaveCount(0);
   await expect(component('people-card').locator('.unit')).toHaveText('个');
-  await expect(component('rate-card').locator('.change-value')).toHaveText('+12.3%');
-  await expect(component('rate-card').locator('.trend-arrow')).toHaveCount(0);
+  await expect(component('semnum-rate-card').locator('.change-value')).toHaveText('+12.3%');
+  await expect(component('semnum-rate-card').locator('.trend-arrow')).toHaveCount(0);
   await page.screenshot({ path: '/tmp/semantic-numeric-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(component('cny-card').locator('.row-value')).toHaveText('1.2万');

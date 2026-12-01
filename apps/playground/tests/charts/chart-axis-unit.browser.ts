@@ -50,33 +50,34 @@ test('numeric axes share unit placement, scale, visibility and explicit override
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
-  await page.goto('/pages/chart-axis-unit');
+  await page.goto('/pages/charts-presentation-and-series#axis-charts');
   for (const [id, names, tick] of [
     ['duration', ['天'], '5000'], ['count', ['万人'], '0.5'],
-    ['mixed', ['万元', undefined], '0.5'], ['bytes', ['GB/s'], '4.88'],
-    ['baseline', ['人', '人'], '5000'], ['override', ['定制天数'], '5000 天']
+    ['axis-mixed', ['万元', undefined], '0.5'], ['bytes', ['GB/s'], '4.88'],
+    ['baseline', ['人', '人'], '5000'], ['axis-override', ['定制天数'], '5000 天']
   ] as const) {
-    const chart = page.locator(`[data-component="charts/${id}"] .echart`);
+    const chart = page.locator(`[data-component="axis-charts/${id}"] .echart`);
     await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
     const state = await axes(chart, id === 'bytes');
     expect(state.map((axis: { name: string }) => axis.name)).toEqual(names);
     expect(state[0]).toMatchObject({ location: 'end', rotate: 0, tick });
   }
-  const baseline = page.locator('[data-component="charts/baseline"] .echart');
+  const baseline = page.locator('[data-component="axis-charts/baseline"] .echart');
   await expect.poll(() => unitAlignment(baseline)).toBeLessThan(0.5);
-  const mixed = page.locator('[data-component="charts/mixed"] .echart');
+  const mixed = page.locator('[data-component="axis-charts/axis-mixed"] .echart');
   expect((await axes(mixed))[1].tick).toBe('5000%');
-  await expect.poll(() => horizontalUnitFits(page.locator('[data-component="charts/bytes"] .echart'))).toBe(true);
+  await expect.poll(() => horizontalUnitFits(page.locator('[data-component="axis-charts/bytes"] .echart'))).toBe(true);
   await page.screenshot({ path: info.outputPath('axis-units-desktop.png'), fullPage: true });
-  await page.getByRole('checkbox', { name: '显示闭环率', exact: true }).uncheck();
+  const axisToggle = page.locator('[data-filter-id="axis-show-rate"]').getByRole('checkbox', { name: '显示闭环率', exact: true });
+  await axisToggle.uncheck();
   await expect.poll(async () => (await axes(mixed))[1].show).toBe(false);
   expect((await axes(mixed))[1].name).toBe('');
-  await page.getByRole('checkbox', { name: '显示闭环率', exact: true }).check();
+  await axisToggle.check();
   await expect.poll(async () => (await axes(mixed))[1].show).not.toBe(false);
   expect((await axes(mixed))[1]).toMatchObject({ name: undefined, tick: '5000%' });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expect.poll(() => horizontalUnitFits(page.locator('[data-component="charts/bytes"] .echart'))).toBe(true);
+  await expect.poll(() => horizontalUnitFits(page.locator('[data-component="axis-charts/bytes"] .echart'))).toBe(true);
   await expect.poll(() => unitAlignment(baseline)).toBeLessThan(0.5);
   await page.screenshot({ path: info.outputPath('axis-units-mobile.png'), fullPage: true });
   expect(errors).toEqual([]);

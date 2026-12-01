@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import document from '../../../pages/capabilities/table/paged-join-search.json';
+import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage } from '../src';
 import { reconcilePagedJoinView, type PagedJoinDataSource, type TableQueryView } from '../src/internal';
 

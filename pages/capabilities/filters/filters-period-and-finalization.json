@@ -1,0 +1,771 @@
+{
+  "schemaVersion": "6.143",
+  "id": "filters-period-and-finalization",
+  "layout": "dashboard",
+  "meta": {
+    "title": "期间筛选、定稿默认日期与季度查询能力集",
+    "description": "看板年份筛选、定稿默认日期、期间动态列与季度查询策略 L2 合集。"
+  },
+  "filters": [
+    {
+      "id": "fin-period-filter",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "date",
+      "label": "统计期间",
+      "required": true,
+      "default": {
+        "mode": "month",
+        "finalizationName": [
+          "合同数据",
+          "经营数据"
+        ]
+      }
+    },
+    {
+      "id": "dpf-period-filter",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "date",
+      "label": "统计年份",
+      "required": true,
+      "default": {
+        "mode": "year"
+      },
+      "periodModes": [
+        "year"
+      ]
+    },
+    {
+      "id": "pqc-statistics-period",
+      "type": "timeRange",
+      "display": "period",
+      "label": "统计期间",
+      "required": true,
+      "default": {
+        "mode": "month",
+        "value": "2026-10"
+      }
+    },
+    {
+      "id": "qtr-statistics-period",
+      "type": "timeRange",
+      "display": "period",
+      "label": "统计期间",
+      "required": true,
+      "default": {
+        "mode": "quarter",
+        "value": "2026-Q3"
+      },
+      "periodModes": [
+        "year",
+        "quarter",
+        "month",
+        "last12Months"
+      ]
+    }
+  ],
+  "dataSources": {
+    "fin-sales": {
+      "fields": {
+        "entry": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "entry"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "entry"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": false
+                  }
+                },
+                "order": {
+                  "limit": 10,
+                  "offset": 0
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "fin-period-filter": {
+              "target": "time"
+            }
+          }
+        }
+      }
+    },
+    "dpf-sales": {
+      "fields": {
+        "entry": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "entry"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "entry"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": false
+                  }
+                },
+                "order": {
+                  "limit": 10,
+                  "offset": 0
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "dpf-period-filter": {
+              "target": "time"
+            }
+          }
+        }
+      }
+    },
+    "fixed": {
+      "fields": {
+        "entry": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "entry"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "unbound_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "entry"
+                ],
+                "output_metrics": [
+                  "unbound_amount"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": false,
+                    "start": "2026-01-01",
+                    "end": "2026-01-31"
+                  }
+                },
+                "order": {
+                  "limit": 10,
+                  "offset": 0
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "scores": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "name"
+        },
+        "annual": {
+          "type": "number",
+          "role": "measure",
+          "label": "annual"
+        },
+        "quarterly": {
+          "type": "number",
+          "role": "measure",
+          "label": "quarterly"
+        },
+        "monthly": {
+          "type": "number",
+          "role": "measure",
+          "label": "monthly"
+        },
+        "rolling": {
+          "type": "number",
+          "role": "measure",
+          "label": "rolling"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "合成地区甲",
+            "annual": 80,
+            "quarterly": 81,
+            "monthly": 82,
+            "rolling": 83
+          },
+          {
+            "name": "合成地区乙",
+            "annual": 90,
+            "quarterly": 91,
+            "monthly": 92,
+            "rolling": 93
+          }
+        ]
+      }
+    },
+    "query-day": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域",
+          "label": "区域"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "Tokens消耗量",
+          "label": "Tokens消耗量"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "区域"
+                ],
+                "output_metrics": [
+                  "Tokens消耗量"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "pqc-statistics-period": {
+              "target": "time",
+              "periodPolicy": {
+                "kind": "fixed",
+                "period": "day"
+              }
+            }
+          }
+        }
+      }
+    },
+    "query-month": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域",
+          "label": "区域"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "Tokens消耗量",
+          "label": "Tokens消耗量"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "区域"
+                ],
+                "output_metrics": [
+                  "Tokens消耗量"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "pqc-statistics-period": {
+              "target": "time",
+              "periodPolicy": {
+                "kind": "fixed",
+                "period": "month"
+              }
+            }
+          }
+        }
+      }
+    },
+    "quarter-query": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域",
+          "label": "区域"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "Tokens消耗量",
+          "label": "Tokens消耗量"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "区域"
+                ],
+                "output_metrics": [
+                  "Tokens消耗量"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": true,
+                    "period": "month"
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "qtr-statistics-period": {
+              "target": "time"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "期间筛选、定稿默认日期与季度查询能力集"
+            },
+            "filterIds": [
+              "fin-period-filter",
+              "dpf-period-filter",
+              "pqc-statistics-period",
+              "qtr-statistics-period"
+            ],
+            "presentation": {
+              "layout": "inline"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fin-detail",
+      "container": "plain",
+      "title": "经营明细",
+      "components": [
+        {
+          "id": "fin-sales-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "fin-sales"
+          },
+          "props": {
+            "title": "经营明细",
+            "columns": [
+              {
+                "field": "entry",
+                "title": "生效查询范围",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "open-detail",
+          "type": "button",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "label": "查看同期间下钻页",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/navigation-target-capabilities",
+                "validateTargetInputs": true,
+                "query": {
+                  "period-filter": {
+                    "source": "filter",
+                    "id": "fin-period-filter",
+                    "part": "value"
+                  },
+                  "period-filter.from": {
+                    "source": "filter",
+                    "id": "fin-period-filter",
+                    "part": "from"
+                  },
+                  "period-filter.to": {
+                    "source": "filter",
+                    "id": "fin-period-filter",
+                    "part": "to"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "open-november-cutoff",
+          "type": "button",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "label": "按详情页定稿月查看近一年",
+            "action": {
+              "on": "click",
+              "enabledWhen": {
+                "filter": "fin-period-filter",
+                "part": "mode",
+                "op": "eq",
+                "value": "last12Months"
+              },
+              "navigate": {
+                "href": "/pages/navigation-target-capabilities?state=november",
+                "query": {
+                  "period-filter": {
+                    "source": "filter",
+                    "id": "fin-period-filter",
+                    "part": "value"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "dpf-detail",
+      "container": "plain",
+      "title": "经营明细",
+      "components": [
+        {
+          "id": "dpf-sales-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "dpf-sales"
+          },
+          "props": {
+            "title": "经营明细",
+            "columns": [
+              {
+                "field": "entry",
+                "title": "生效查询范围",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "query"
+            }
+          }
+        },
+        {
+          "id": "fixed-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "fixed"
+          },
+          "props": {
+            "title": "未绑定查询",
+            "columns": [
+              {
+                "field": "entry",
+                "title": "生效查询范围",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "query"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "period-demo",
+      "components": [
+        {
+          "id": "score-columns",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "scores"
+          },
+          "props": {
+            "title": "按用户所选期间显示列（独立合成值）",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "title": "地区",
+                "width": 140
+              },
+              {
+                "kind": "group",
+                "id": "annual-group",
+                "title": "年度得分分组",
+                "visibleWhen": {
+                  "filter": "pqc-statistics-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "year"
+                },
+                "children": [
+                  {
+                    "field": "annual",
+                    "title": "年度得分",
+                    "sortable": true
+                  }
+                ]
+              },
+              {
+                "kind": "group",
+                "id": "quarterly-group",
+                "title": "季度得分分组",
+                "visibleWhen": {
+                  "filter": "pqc-statistics-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "quarter"
+                },
+                "children": [
+                  {
+                    "field": "quarterly",
+                    "title": "季度得分",
+                    "sortable": true
+                  }
+                ]
+              },
+              {
+                "kind": "group",
+                "id": "monthly-group",
+                "title": "月度得分分组",
+                "visibleWhen": {
+                  "filter": "pqc-statistics-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "month"
+                },
+                "children": [
+                  {
+                    "field": "monthly",
+                    "title": "月度得分",
+                    "sortable": true
+                  }
+                ]
+              },
+              {
+                "kind": "group",
+                "id": "rolling-group",
+                "title": "近一年得分分组",
+                "visibleWhen": {
+                  "filter": "pqc-statistics-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "last12Months"
+                },
+                "children": [
+                  {
+                    "field": "rolling",
+                    "title": "近一年得分",
+                    "sortable": true
+                  }
+                ]
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "期间可见列"
+              }
+            }
+          }
+        },
+        {
+          "id": "query-day-table",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "query-day"
+          },
+          "props": {
+            "title": "固定按日查询（DQE Sim 合成数据）",
+            "columns": [
+              {
+                "field": "region",
+                "title": "区域"
+              },
+              {
+                "field": "amount",
+                "title": "Tokens消耗量"
+              }
+            ]
+          }
+        },
+        {
+          "id": "query-month-table",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "query-month"
+          },
+          "props": {
+            "title": "固定按月查询（DQE Sim 合成数据）",
+            "columns": [
+              {
+                "field": "region",
+                "title": "区域"
+              },
+              {
+                "field": "amount",
+                "title": "Tokens消耗量"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "quarter-query-section",
+      "components": [
+        {
+          "id": "quarter-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "quarter-query"
+          },
+          "props": {
+            "title": "季度查询结果（传输验收使用合成回执）",
+            "columns": [
+              {
+                "field": "region",
+                "title": "区域"
+              },
+              {
+                "field": "amount",
+                "title": "Tokens消耗量"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

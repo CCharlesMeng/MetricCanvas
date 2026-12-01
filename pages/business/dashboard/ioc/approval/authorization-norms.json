@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.101",
+  "schemaVersion": "6.143",
   "id": "authorization-norms",
   "layout": "dashboard",
   "meta": {
@@ -215,7 +215,12 @@
     },
     "office-region-lookup": {
       "fields": {
-        "located-region-dept": { "type": "string", "role": "dimension", "label": "地区部", "queryField": "地区部" }
+        "located-region-dept": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        }
       },
       "source": {
         "type": "query",
@@ -281,7 +286,9 @@
               {
                 "id": "authorization-period-control",
                 "type": "filterControl",
-                "props": { "filterId": "mtime" }
+                "props": {
+                  "filterId": "mtime"
+                }
               },
               {
                 "id": "authorization-region-control",
@@ -342,7 +349,8 @@
                 "width": 258,
                 "fixed": "left",
                 "filterable": {
-                  "mode": "select"
+                  "mode": "select",
+                  "showSearch": true
                 }
               },
               {

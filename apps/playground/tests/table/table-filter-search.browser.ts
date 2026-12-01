@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import document from '../../../../pages/capabilities/table/table-header-filter-search.json' with { type:'json' };
+import document from '../../../../pages/capabilities/table/table-search-and-filters.json' with { type:'json' };
 
 for (const kind of ['static', 'dynamic']) {
   for (const setting of ['true', 'false', 'omitted']) {
     test(`${kind} showSearch=${setting}`, async ({ page }) => {
-      await page.goto(`/pages/${document.id}`);
-      const table = page.locator('.table-widget').filter({has:page.getByRole('heading',{name:`${kind}-${setting}`,exact:true})});
+      await page.goto(`/pages/${document.id}#thfs-search-options`);
+      const table = page.locator('[data-section-id="thfs-search-options"] .table-widget').filter({has:page.getByRole('heading',{name:`${kind}-${setting}`,exact:true})});
       const header = table.locator('th[data-column-field="status"]');
       await header.locator('summary').click();
       await expect(header.getByRole('checkbox',{name:'否',exact:true})).toBeVisible();
@@ -32,8 +32,8 @@ for (const kind of ['static', 'dynamic']) {
 }
 
 test('old pages keep their dynamic candidate search without a new declaration', async ({ page }) => {
-  await page.goto('/pages/table-column-candidates');
-  const table = page.locator('.table-widget').first(), header = table.locator('th[data-column-field="office"]');
+  await page.goto('/pages/table-search-and-filters#candidate-table-section');
+  const table = page.locator('[data-component="candidate-table-section/candidate-table"]'), header = table.locator('th[data-column-field="office"]');
   await header.locator('summary').click();
   await expect(header.getByRole('searchbox')).toBeVisible();
   await header.getByRole('searchbox').fill('办事处64');
@@ -42,10 +42,12 @@ test('old pages keep their dynamic candidate search without a new declaration', 
 
 for (const title of ['静态枚举：不配置全选', '动态候选：不配置全选']) {
   test(`${title} still supports search and individual selection`, async ({ page }) => {
-    const component = document.sections[0].components.find(component => component.props.title === title)!;
-    expect(component.props.columns[1].filterable).not.toHaveProperty('showSelectAll');
-    await page.goto(`/pages/${document.id}`);
-    const table = page.locator('.table-widget').filter({has:page.getByRole('heading',{name:title,exact:true})});
+    const searchSection = document.sections.find(section => section.id === 'thfs-search-options')!;
+    const component = searchSection.components.find((component): component is typeof component & { props: { title: string; columns: Array<{ filterable?: Record<string, unknown> }> } } =>
+      'title' in component.props && component.props.title === title && 'columns' in component.props)!;
+    expect(component.props.columns[1]!.filterable).not.toHaveProperty('showSelectAll');
+    await page.goto(`/pages/${document.id}#thfs-search-options`);
+    const table = page.locator('[data-section-id="thfs-search-options"] .table-widget').filter({has:page.getByRole('heading',{name:title,exact:true})});
     const header = table.locator('th[data-column-field="status"]');
     await header.locator('summary').click();
     await expect(header.getByRole('checkbox',{name:'否',exact:true})).toBeVisible();

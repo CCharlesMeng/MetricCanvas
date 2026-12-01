@@ -1,0 +1,4175 @@
+{
+  "schemaVersion": "6.143",
+  "id": "table-presentation-and-columns",
+  "layout": "dashboard",
+  "meta": {
+    "title": "表格呈现、排序、容错、置顶汇总与分页弹层能力集",
+    "description": "固定基线排序、绝对值阈值、默认排序、定高、长文本、置顶汇总、序号列、时间格式、Tiny OS、趋势箭头与视口限制 L2 合集。"
+  },
+  "filters": [
+    {
+      "id": "period",
+      "type": "timeRange",
+      "label": "统计月份",
+      "precision": "month",
+      "required": true,
+      "default": {
+        "from": "2026-09",
+        "to": "2026-09"
+      }
+    },
+    {
+      "id": "tps-region",
+      "type": "dimension",
+      "dimension": "region_code",
+      "label": "地区",
+      "selection": {
+        "mode": "single"
+      },
+      "options": [
+        {
+          "value": "region-1",
+          "label": "华东地区部"
+        },
+        {
+          "value": "region-2",
+          "label": "华南地区部"
+        },
+        {
+          "value": "region-3",
+          "label": "华北地区部"
+        },
+        {
+          "value": "region-4",
+          "label": "西南地区部"
+        },
+        {
+          "value": "region-5",
+          "label": "西北地区部"
+        },
+        {
+          "value": "region-6",
+          "label": "东北地区部"
+        }
+      ]
+    },
+    {
+      "id": "product",
+      "type": "dimension",
+      "dimension": "product_code",
+      "label": "产品",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "default": [
+        "standard"
+      ],
+      "options": [
+        {
+          "value": "standard",
+          "label": "标准产品"
+        },
+        {
+          "value": "premium",
+          "label": "高级产品"
+        }
+      ]
+    },
+    {
+      "id": "summary-mode",
+      "type": "dimension",
+      "dimension": "summary_mode",
+      "label": "汇总场景",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "default": [
+        "ready"
+      ],
+      "options": [
+        {
+          "value": "ready",
+          "label": "正常"
+        },
+        {
+          "value": "empty",
+          "label": "零行"
+        },
+        {
+          "value": "multiple",
+          "label": "多行"
+        },
+        {
+          "value": "error",
+          "label": "查询失败"
+        }
+      ]
+    }
+  ],
+  "dataSources": {
+    "scores": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "base": {
+          "type": "number",
+          "role": "measure"
+        },
+        "bonus": {
+          "type": "number",
+          "role": "measure"
+        },
+        "total-score": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "region": "合成地区部08",
+            "base": 8,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部02",
+            "base": 2,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部12",
+            "base": 12,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部04",
+            "base": 4,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部10",
+            "base": 10,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部06",
+            "base": 6,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部01",
+            "base": 1,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部09",
+            "base": 9,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部03",
+            "base": 3,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部11",
+            "base": 11,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部05",
+            "base": 5,
+            "bonus": 1
+          },
+          {
+            "region": "合成地区部07",
+            "base": 7,
+            "bonus": 1
+          }
+        ]
+      },
+      "compute": [
+        {
+          "op": "sumFields",
+          "fields": [
+            "base",
+            "bonus"
+          ],
+          "output": "total-score",
+          "onMissing": "zero"
+        }
+      ]
+    },
+    "opinions": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "opinion": {
+          "type": "string",
+          "role": "dimension",
+          "label": "审批意见",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "长意见",
+            "opinion": "经审核，该项目商务条款总体符合审批要求。请业务部门在合同签署前补充客户信用评估、付款保障措施和履约风险说明，并由法务部门复核责任边界。对涉及分期付款的部分，应明确每期付款条件、验收标准和逾期处理方式，确保合同执行过程可追溯。最终审批结论：同意按上述要求完善后实施。"
+          },
+          {
+            "id": "短意见",
+            "opinion": "同意，按流程执行。"
+          },
+          {
+            "id": "未配置导航",
+            "opinion": "等待补充材料。"
+          },
+          {
+            "id": "空意见",
+            "opinion": null
+          },
+          {
+            "id": "80字边界",
+            "opinion": "意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意"
+          },
+          {
+            "id": "81字边界",
+            "opinion": "意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意意末"
+          },
+          {
+            "id": "组合字符",
+            "opinion": "👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻👩🏽‍💻"
+          },
+          {
+            "id": "多行意见",
+            "opinion": "第一条：保留原有换行。\n第二条：经审核，该项目商务条款总体符合审批要求。请业务部门在合同签署前补充客户信用评估、付款保障措施和履约风险说明，并由法务部门复核责任边界。对涉及分期付款的部分，应明确每期付款条件、验收标准和逾期处理方式，确保合同执行过程可追溯。最终审批结论：同意按上述要求完善后实施。\n末条：按此执行。"
+          }
+        ]
+      }
+    },
+    "regions": {
+      "fields": {
+        "region-id": {
+          "queryField": "region_code",
+          "type": "string",
+          "role": "dimension"
+        },
+        "region-name": {
+          "queryField": "region_name",
+          "type": "string",
+          "role": "dimension"
+        },
+        "target": {
+          "queryField": "regional_target",
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY"
+        },
+        "actual": {
+          "queryField": "regional_actual",
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY"
+        },
+        "rate": {
+          "queryField": "regional_rate",
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "region_code",
+                  "region_name"
+                ],
+                "output_metrics": [
+                  "regional_target",
+                  "regional_actual",
+                  "regional_rate"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true,
+                    "start": "202609",
+                    "end": "202609"
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 2
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "period": {
+              "target": "time"
+            },
+            "product": {
+              "target": "dimension",
+              "queryField": "product_code"
+            },
+            "tps-region": {
+              "target": "dimension",
+              "queryField": "region_code"
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "fields": {
+        "scope-name": {
+          "queryField": "summary_scope",
+          "type": "string",
+          "role": "dimension"
+        },
+        "summary-target": {
+          "queryField": "summary_target",
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY"
+        },
+        "summary-actual": {
+          "queryField": "summary_actual",
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY"
+        },
+        "summary-rate": {
+          "queryField": "summary_rate",
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "summary_scope"
+                ],
+                "output_metrics": [
+                  "summary_target",
+                  "summary_actual",
+                  "summary_rate"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true,
+                    "start": "202609",
+                    "end": "202609"
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "period": {
+              "target": "time"
+            },
+            "product": {
+              "target": "dimension",
+              "queryField": "product_code"
+            },
+            "summary-mode": {
+              "target": "dimension",
+              "queryField": "summary_mode"
+            }
+          }
+        }
+      }
+    },
+    "decision-validity-trend": {
+      "fields": {
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
+        },
+        "sdt-avg-duration": {
+          "type": "number",
+          "role": "measure",
+          "label": "代表处SDT平均决策时长",
+          "unit": "天",
+          "queryField": "商审SDT平均决策时长"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "商审SDT平均决策时长"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": false
+                  }
+                },
+                "order": {
+                  "order_by_field": "商审SDT平均决策时长",
+                  "type": "desc"
+                }
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-11-06T00:00:00Z",
+          "rows": [
+            {
+              "代表处": "乙代表处",
+              "商审SDT平均决策时长": 6
+            },
+            {
+              "代表处": "丙代表处",
+              "商审SDT平均决策时长": 3
+            },
+            {
+              "代表处": "甲代表处",
+              "商审SDT平均决策时长": 1
+            }
+          ],
+          "totalCount": 3
+        }
+      }
+    },
+    "urgent-decision-trend": {
+      "fields": {
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
+        },
+        "sdt-avg-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "代表处SDT平均决策人数",
+          "unit": "人",
+          "queryField": "商审SDT平均决策人数"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "商审SDT平均决策人数"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": false
+                  }
+                },
+                "order": {
+                  "order_by_field": "商审SDT平均决策人数",
+                  "type": "desc"
+                }
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-11-06T00:00:00Z",
+          "rows": [
+            {
+              "代表处": "乙代表处",
+              "商审SDT平均决策人数": 8
+            },
+            {
+              "代表处": "丙代表处",
+              "商审SDT平均决策人数": 4
+            },
+            {
+              "代表处": "甲代表处",
+              "商审SDT平均决策人数": 2
+            }
+          ],
+          "totalCount": 3
+        }
+      }
+    },
+    "tadl-sample": {
+      "fields": {
+        "label": {
+          "type": "string",
+          "role": "dimension",
+          "label": "情况"
+        },
+        "raw": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "change": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "label": "正值超限",
+            "raw": 650,
+            "change": 650
+          },
+          {
+            "label": "负值超限",
+            "raw": -650,
+            "change": -650
+          },
+          {
+            "label": "正边界",
+            "raw": 500,
+            "change": 500
+          },
+          {
+            "label": "负边界",
+            "raw": -500,
+            "change": -500
+          },
+          {
+            "label": "略超正边界",
+            "raw": 500.0001,
+            "change": 500.0001
+          },
+          {
+            "label": "略超负边界",
+            "raw": -500.0001,
+            "change": -500.0001
+          },
+          {
+            "label": "略低正边界",
+            "raw": 499.9999,
+            "change": 499.9999
+          },
+          {
+            "label": "略低负边界",
+            "raw": -499.9999,
+            "change": -499.9999
+          },
+          {
+            "label": "零",
+            "raw": 0,
+            "change": 0
+          },
+          {
+            "label": "缺失",
+            "raw": null,
+            "change": null
+          }
+        ]
+      }
+    },
+    "tfh-records": {
+      "fields": {
+        "item": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "item": "记录 01"
+          },
+          {
+            "item": "记录 02"
+          },
+          {
+            "item": "记录 03"
+          },
+          {
+            "item": "记录 04"
+          },
+          {
+            "item": "记录 05"
+          },
+          {
+            "item": "记录 06"
+          },
+          {
+            "item": "记录 07"
+          },
+          {
+            "item": "记录 08"
+          },
+          {
+            "item": "记录 09"
+          },
+          {
+            "item": "记录 10"
+          },
+          {
+            "item": "记录 11"
+          },
+          {
+            "item": "记录 12"
+          },
+          {
+            "item": "记录 13"
+          },
+          {
+            "item": "记录 14"
+          },
+          {
+            "item": "记录 15"
+          },
+          {
+            "item": "记录 16"
+          },
+          {
+            "item": "记录 17"
+          },
+          {
+            "item": "记录 18"
+          },
+          {
+            "item": "记录 19"
+          },
+          {
+            "item": "记录 20"
+          }
+        ]
+      }
+    },
+    "tms-samples": {
+      "fields": {
+        "sample": {
+          "queryField": "展示样例",
+          "type": "string",
+          "role": "dimension"
+        },
+        "date": {
+          "queryField": "展示时间",
+          "type": "date",
+          "role": "dimension"
+        },
+        "text": {
+          "queryField": "展示文本",
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "queryField": "展示数值",
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "展示样例",
+                  "展示时间",
+                  "展示文本"
+                ],
+                "output_metrics": [
+                  "展示数值"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true,
+                    "start": "202609",
+                    "end": "202609"
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-10-26T00:00:00Z",
+          "rows": [
+            {
+              "展示样例": "正常",
+              "展示时间": "2026-10-01",
+              "展示文本": "0012",
+              "展示数值": 10
+            },
+            {
+              "展示样例": "组合时间",
+              "展示时间": "2026-09 ~ 2026-10",
+              "展示文本": 123,
+              "展示数值": "待确认"
+            },
+            {
+              "展示样例": "横杠",
+              "展示时间": "--",
+              "展示文本": "--",
+              "展示数值": "--"
+            },
+            {
+              "展示样例": "空串",
+              "展示时间": null,
+              "展示文本": "",
+              "展示数值": ""
+            },
+            {
+              "展示样例": "空白",
+              "展示时间": null,
+              "展示文本": "  ",
+              "展示数值": " "
+            },
+            {
+              "展示样例": "零值",
+              "展示时间": "2026-09-01",
+              "展示文本": false,
+              "展示数值": 0
+            },
+            {
+              "展示样例": "负数",
+              "展示时间": "2026-08-01",
+              "展示文本": "A-01",
+              "展示数值": -3
+            },
+            {
+              "展示样例": "长横杠",
+              "展示时间": null,
+              "展示文本": "——",
+              "展示数值": " —–- "
+            }
+          ],
+          "totalCount": 8
+        }
+      }
+    },
+    "tpp-records": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "客户1",
+            "value": 1
+          },
+          {
+            "name": "客户2",
+            "value": 2
+          },
+          {
+            "name": "客户3",
+            "value": 3
+          },
+          {
+            "name": "客户4",
+            "value": 4
+          },
+          {
+            "name": "客户5",
+            "value": 5
+          },
+          {
+            "name": "客户6",
+            "value": 6
+          },
+          {
+            "name": "客户7",
+            "value": 7
+          },
+          {
+            "name": "客户8",
+            "value": 8
+          },
+          {
+            "name": "客户9",
+            "value": 9
+          },
+          {
+            "name": "客户10",
+            "value": 10
+          },
+          {
+            "name": "客户11",
+            "value": 11
+          },
+          {
+            "name": "客户12",
+            "value": 12
+          },
+          {
+            "name": "客户13",
+            "value": 13
+          },
+          {
+            "name": "客户14",
+            "value": 14
+          },
+          {
+            "name": "客户15",
+            "value": 15
+          },
+          {
+            "name": "客户16",
+            "value": 16
+          }
+        ]
+      }
+    },
+    "trn-records": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "客户1",
+            "value": 1
+          },
+          {
+            "name": "客户2",
+            "value": 2
+          },
+          {
+            "name": "客户3",
+            "value": 3
+          },
+          {
+            "name": "客户4",
+            "value": 4
+          },
+          {
+            "name": "客户5",
+            "value": 5
+          },
+          {
+            "name": "客户6",
+            "value": 6
+          },
+          {
+            "name": "客户7",
+            "value": 7
+          },
+          {
+            "name": "客户8",
+            "value": 8
+          },
+          {
+            "name": "客户9",
+            "value": 9
+          },
+          {
+            "name": "客户10",
+            "value": 10
+          },
+          {
+            "name": "客户11",
+            "value": 11
+          },
+          {
+            "name": "客户12",
+            "value": 12
+          },
+          {
+            "name": "客户13",
+            "value": 13
+          },
+          {
+            "name": "客户14",
+            "value": 14
+          },
+          {
+            "name": "客户15",
+            "value": 15
+          },
+          {
+            "name": "客户16",
+            "value": 16
+          },
+          {
+            "name": "客户17",
+            "value": 17
+          },
+          {
+            "name": "客户18",
+            "value": 18
+          },
+          {
+            "name": "客户19",
+            "value": 19
+          },
+          {
+            "name": "客户20",
+            "value": 20
+          },
+          {
+            "name": "客户21",
+            "value": 21
+          },
+          {
+            "name": "客户22",
+            "value": 22
+          },
+          {
+            "name": "客户23",
+            "value": 23
+          },
+          {
+            "name": "客户24",
+            "value": 24
+          },
+          {
+            "name": "客户25",
+            "value": 25
+          }
+        ]
+      }
+    },
+    "trn-sample": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "客户1",
+            "value": 1
+          },
+          {
+            "name": "客户2",
+            "value": 2
+          },
+          {
+            "name": "客户3",
+            "value": 3
+          }
+        ]
+      }
+    },
+    "empty": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      }
+    },
+    "ttf-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "createdAt": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "raw": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "dayAt": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "isoDayAt": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "minuteAt": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "clockAt": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "chineseDayAt": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "1",
+            "createdAt": "2026-11-09T18:30:00Z",
+            "raw": "2026-11-09T18:30:00Z",
+            "dayAt": "2026-11-09T18:30:00Z",
+            "isoDayAt": "2026-11-09T18:30:00Z",
+            "minuteAt": "2026-11-09T18:30:00Z",
+            "clockAt": "2026-11-09T18:30:00Z",
+            "chineseDayAt": "2026-11-09T18:30:00Z"
+          },
+          {
+            "id": "2",
+            "createdAt": "2026-11-10T02:30:00+08:00",
+            "raw": "2026-11-10T02:30:00+08:00",
+            "dayAt": "2026-11-10T02:30:00+08:00",
+            "isoDayAt": "2026-11-10T02:30:00+08:00",
+            "minuteAt": "2026-11-10T02:30:00+08:00",
+            "clockAt": "2026-11-10T02:30:00+08:00",
+            "chineseDayAt": "2026-11-10T02:30:00+08:00"
+          },
+          {
+            "id": "3",
+            "createdAt": "2026-11-09 18:30:00",
+            "raw": "2026-11-09 18:30:00",
+            "dayAt": "2026-11-09 18:30:00",
+            "isoDayAt": "2026-11-09 18:30:00",
+            "minuteAt": "2026-11-09 18:30:00",
+            "clockAt": "2026-11-09 18:30:00",
+            "chineseDayAt": "2026-11-09 18:30:00"
+          },
+          {
+            "id": "4",
+            "createdAt": "2026/11/9 18:30",
+            "raw": "2026/11/9 18:30",
+            "dayAt": "2026/11/9 18:30",
+            "isoDayAt": "2026/11/9 18:30",
+            "minuteAt": "2026/11/9 18:30",
+            "clockAt": "2026/11/9 18:30",
+            "chineseDayAt": "2026/11/9 18:30"
+          },
+          {
+            "id": "5",
+            "createdAt": "20261109183000",
+            "raw": "20261109183000",
+            "dayAt": "20261109183000",
+            "isoDayAt": "20261109183000",
+            "minuteAt": "20261109183000",
+            "clockAt": "20261109183000",
+            "chineseDayAt": "20261109183000"
+          },
+          {
+            "id": "6",
+            "createdAt": "1794249000",
+            "raw": "1794249000",
+            "dayAt": "1794249000",
+            "isoDayAt": "1794249000",
+            "minuteAt": "1794249000",
+            "clockAt": "1794249000",
+            "chineseDayAt": "1794249000"
+          },
+          {
+            "id": "7",
+            "createdAt": "1794249000000",
+            "raw": "1794249000000",
+            "dayAt": "1794249000000",
+            "isoDayAt": "1794249000000",
+            "minuteAt": "1794249000000",
+            "clockAt": "1794249000000",
+            "chineseDayAt": "1794249000000"
+          },
+          {
+            "id": "8",
+            "createdAt": "2026-12-31T18:30:00Z",
+            "raw": "2026-12-31T18:30:00Z",
+            "dayAt": "2026-12-31T18:30:00Z",
+            "isoDayAt": "2026-12-31T18:30:00Z",
+            "minuteAt": "2026-12-31T18:30:00Z",
+            "clockAt": "2026-12-31T18:30:00Z",
+            "chineseDayAt": "2026-12-31T18:30:00Z"
+          },
+          {
+            "id": "9",
+            "createdAt": "2026-02-30T18:30:00Z",
+            "raw": "2026-02-30T18:30:00Z",
+            "dayAt": "2026-02-30T18:30:00Z",
+            "isoDayAt": "2026-02-30T18:30:00Z",
+            "minuteAt": "2026-02-30T18:30:00Z",
+            "clockAt": "2026-02-30T18:30:00Z",
+            "chineseDayAt": "2026-02-30T18:30:00Z"
+          },
+          {
+            "id": "10",
+            "createdAt": null,
+            "raw": null,
+            "dayAt": null,
+            "isoDayAt": null,
+            "minuteAt": null,
+            "clockAt": null,
+            "chineseDayAt": null
+          }
+        ]
+      }
+    },
+    "tto-records": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure"
+        },
+        "created": {
+          "type": "date",
+          "role": "dimension"
+        },
+        "note": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "客户01",
+            "value": 100,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户02",
+            "value": 200,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户03",
+            "value": 300,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "已完成"
+          },
+          {
+            "name": "客户04",
+            "value": 400,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户05",
+            "value": 500,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户06",
+            "value": 600,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "进行中"
+          },
+          {
+            "name": "客户07",
+            "value": 700,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户08",
+            "value": 800,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户09",
+            "value": 900,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "已完成"
+          },
+          {
+            "name": "客户10",
+            "value": 1000,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户11",
+            "value": 1100,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户12",
+            "value": 1200,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "进行中"
+          },
+          {
+            "name": "客户13",
+            "value": 1300,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户14",
+            "value": 1400,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户15",
+            "value": 1500,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "已完成"
+          },
+          {
+            "name": "客户16",
+            "value": 1600,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户17",
+            "value": 1700,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户18",
+            "value": 1800,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "进行中"
+          },
+          {
+            "name": "客户19",
+            "value": 1900,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户20",
+            "value": 2000,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户21",
+            "value": 2100,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "已完成"
+          },
+          {
+            "name": "客户22",
+            "value": 2200,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户23",
+            "value": 2300,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户24",
+            "value": 2400,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "进行中"
+          },
+          {
+            "name": "客户25",
+            "value": 2500,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          }
+        ]
+      }
+    },
+    "tta-sample": {
+      "fields": {
+        "label": {
+          "type": "string",
+          "role": "dimension",
+          "label": "情况"
+        },
+        "growth": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "cost": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "tiny": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "defaultFormat": "number-1-signed"
+        },
+        "off": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "legacy": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "enum": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "label": "正值",
+            "growth": 2.5,
+            "cost": 2.5,
+            "rate": 2.5,
+            "tiny": 2.5,
+            "off": 2.5,
+            "legacy": 2.5,
+            "enum": 2.5
+          },
+          {
+            "label": "负值",
+            "growth": -1.2,
+            "cost": -1.2,
+            "rate": -1.2,
+            "tiny": -1.2,
+            "off": -1.2,
+            "legacy": -1.2,
+            "enum": -1.2
+          },
+          {
+            "label": "零",
+            "growth": 0,
+            "cost": 0,
+            "rate": 0,
+            "tiny": 0,
+            "off": 0,
+            "legacy": 0,
+            "enum": 0
+          },
+          {
+            "label": "缺失",
+            "growth": null,
+            "cost": null,
+            "rate": null,
+            "tiny": null,
+            "off": null,
+            "legacy": null,
+            "enum": null
+          },
+          {
+            "label": "舍入为零（正）",
+            "growth": 0.04,
+            "cost": 0.04,
+            "rate": 0.04,
+            "tiny": 0.04,
+            "off": 0.04,
+            "legacy": 0.04,
+            "enum": 0.04
+          },
+          {
+            "label": "舍入为零（负）",
+            "growth": -0.04,
+            "cost": -0.04,
+            "rate": -0.04,
+            "tiny": -0.04,
+            "off": -0.04,
+            "legacy": -0.04,
+            "enum": -0.04
+          },
+          {
+            "label": "舍入非零（正）",
+            "growth": 0.05,
+            "cost": 0.05,
+            "rate": 0.05,
+            "tiny": 0.05,
+            "off": 0.05,
+            "legacy": 0.05,
+            "enum": 0.05
+          },
+          {
+            "label": "舍入非零（负）",
+            "growth": -0.05,
+            "cost": -0.05,
+            "rate": -0.05,
+            "tiny": -0.05,
+            "off": -0.05,
+            "legacy": -0.05,
+            "enum": -0.05
+          }
+        ]
+      }
+    },
+    "t12v-records": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure"
+        },
+        "created": {
+          "type": "date",
+          "role": "dimension"
+        },
+        "note": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "客户01",
+            "value": 100,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户02",
+            "value": 200,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户03",
+            "value": 300,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "已完成"
+          },
+          {
+            "name": "客户04",
+            "value": 400,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户05",
+            "value": 500,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户06",
+            "value": 600,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "进行中"
+          },
+          {
+            "name": "客户07",
+            "value": 700,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户08",
+            "value": 800,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户09",
+            "value": 900,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "已完成"
+          },
+          {
+            "name": "客户10",
+            "value": 1000,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户11",
+            "value": 1100,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户12",
+            "value": 1200,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "进行中"
+          },
+          {
+            "name": "客户13",
+            "value": 1300,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户14",
+            "value": 1400,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户15",
+            "value": 1500,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "已完成"
+          },
+          {
+            "name": "客户16",
+            "value": 1600,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户17",
+            "value": 1700,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户18",
+            "value": 1800,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "进行中"
+          },
+          {
+            "name": "客户19",
+            "value": 1900,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户20",
+            "value": 2000,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户21",
+            "value": 2100,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "已完成"
+          },
+          {
+            "name": "客户22",
+            "value": 2200,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "进行中"
+          },
+          {
+            "name": "客户23",
+            "value": 2300,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          },
+          {
+            "name": "客户24",
+            "value": 2400,
+            "created": "2026-09-01",
+            "note": "较长的项目说明用于验证窄列中的自然换行与行高撑开",
+            "status": "进行中"
+          },
+          {
+            "name": "客户25",
+            "value": 2500,
+            "created": "2026-09-01",
+            "note": "单行内容",
+            "status": "已完成"
+          }
+        ]
+      }
+    },
+    "tvt-samples": {
+      "fields": {
+        "sample": {
+          "queryField": "展示样例",
+          "type": "string",
+          "role": "dimension"
+        },
+        "date": {
+          "queryField": "展示时间",
+          "type": "date",
+          "role": "dimension"
+        },
+        "text": {
+          "queryField": "展示文本",
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "queryField": "展示数值",
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "展示样例",
+                  "展示时间",
+                  "展示文本"
+                ],
+                "output_metrics": [
+                  "展示数值"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true,
+                    "start": "202609",
+                    "end": "202609"
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-10-26T00:00:00Z",
+          "rows": [
+            {
+              "展示样例": "正常",
+              "展示时间": "2026-10-01",
+              "展示文本": "0012",
+              "展示数值": 10
+            },
+            {
+              "展示样例": "组合时间",
+              "展示时间": "2026-09 ~ 2026-10",
+              "展示文本": 123,
+              "展示数值": "待确认"
+            },
+            {
+              "展示样例": "横杠",
+              "展示时间": "--",
+              "展示文本": "--",
+              "展示数值": "--"
+            },
+            {
+              "展示样例": "空串",
+              "展示时间": null,
+              "展示文本": "",
+              "展示数值": ""
+            },
+            {
+              "展示样例": "空白",
+              "展示时间": null,
+              "展示文本": "  ",
+              "展示数值": " "
+            },
+            {
+              "展示样例": "零值",
+              "展示时间": "2026-09-01",
+              "展示文本": false,
+              "展示数值": 0
+            },
+            {
+              "展示样例": "负数",
+              "展示时间": "2026-08-01",
+              "展示文本": "A-01",
+              "展示数值": -3
+            },
+            {
+              "展示样例": "长横杠",
+              "展示时间": null,
+              "展示文本": "——",
+              "展示数值": " —–- "
+            }
+          ],
+          "totalCount": 8
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "表格呈现、排序、容错、置顶汇总与分页弹层能力集"
+            },
+            "filterIds": [
+              "period",
+              "tps-region",
+              "product",
+              "summary-mode"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-default-sort",
+      "components": [
+        {
+          "id": "descending",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "scores"
+          },
+          "props": {
+            "title": "desc · 同源独立排序",
+            "rowKey": "region",
+            "defaultSort": [
+              {
+                "field": "total-score",
+                "direction": "desc"
+              }
+            ],
+            "columns": [
+              {
+                "field": "region",
+                "title": "地区部"
+              },
+              {
+                "field": "total-score",
+                "title": "健康度总分",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        },
+        {
+          "id": "ascending",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "scores"
+          },
+          "props": {
+            "title": "asc · 同源独立排序",
+            "rowKey": "region",
+            "defaultSort": [
+              {
+                "field": "total-score",
+                "direction": "asc"
+              }
+            ],
+            "columns": [
+              {
+                "field": "region",
+                "title": "地区部"
+              },
+              {
+                "field": "total-score",
+                "title": "健康度总分",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10,
+              "numbered": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-long-text",
+      "container": "card",
+      "components": [
+        {
+          "id": "tlt-default",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "opinions"
+          },
+          "props": {
+            "title": "default · 审批意见",
+            "fit": "container",
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "审批意见全文"
+              }
+            },
+            "columns": [
+              {
+                "field": "id",
+                "title": "场景",
+                "width": 150
+              },
+              {
+                "field": "opinion",
+                "title": "审批意见",
+                "width": 650,
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "embedded",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "opinions"
+          },
+          "props": {
+            "title": "embedded · 审批意见",
+            "variant": "embedded",
+            "fit": "container",
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "审批意见全文"
+              }
+            },
+            "columns": [
+              {
+                "field": "id",
+                "title": "场景",
+                "width": 150
+              },
+              {
+                "field": "opinion",
+                "title": "审批意见",
+                "width": 650,
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "forecast-matrix",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "opinions"
+          },
+          "props": {
+            "title": "forecastMatrix · 审批意见",
+            "variant": "forecastMatrix",
+            "fit": "container",
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "审批意见全文"
+              }
+            },
+            "columns": [
+              {
+                "field": "id",
+                "title": "场景",
+                "width": 150
+              },
+              {
+                "field": "opinion",
+                "title": "审批意见",
+                "width": 650,
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "report-compact",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "opinions"
+          },
+          "props": {
+            "title": "reportCompact · 审批意见",
+            "variant": "reportCompact",
+            "fit": "container",
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "审批意见全文"
+              }
+            },
+            "columns": [
+              {
+                "field": "id",
+                "title": "场景",
+                "width": 150
+              },
+              {
+                "field": "opinion",
+                "title": "审批意见",
+                "width": 650,
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "link-fallback",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "opinions"
+          },
+          "props": {
+            "title": "链接未命中时保留普通文本",
+            "fit": "container",
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "链接回退审批意见"
+              }
+            },
+            "columns": [
+              {
+                "field": "id",
+                "title": "场景",
+                "width": 150
+              },
+              {
+                "field": "opinion",
+                "title": "审批意见",
+                "width": 650,
+                "link": true,
+                "navigateBySource": {
+                  "field": "id",
+                  "cases": {
+                    "短意见": {
+                      "href": "/pages/table-presentation-and-columns"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-pinned-summary",
+      "title": "中国区独立汇总置顶",
+      "components": [
+        {
+          "id": "regional-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "regions",
+            "china": "summary"
+          },
+          "props": {
+            "title": "地区明细与独立中国区汇总",
+            "rowKey": "region-id",
+            "rowNumber": {},
+            "pinnedTop": {
+              "data": "china"
+            },
+            "pagination": {
+              "mode": "query"
+            },
+            "toolbar": {
+              "search": {
+                "options": [
+                  {
+                    "value": "region",
+                    "label": "地区编码",
+                    "field": "region-id",
+                    "placeholder": "输入 region-1 至 region-6；其他编码无匹配"
+                  }
+                ],
+                "defaultValue": "region"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "地区与中国区"
+              }
+            },
+            "columns": [
+              {
+                "field": "region-name",
+                "title": "地区",
+                "fixed": "left",
+                "pinnedTop": {
+                  "field": {
+                    "data": "china",
+                    "field": "scope-name"
+                  }
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "target",
+                  "format": "cny-adaptive"
+                },
+                "title": "目标金额",
+                "sortable": true,
+                "pinnedTop": {
+                  "field": {
+                    "data": "china",
+                    "field": "summary-target"
+                  }
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "actual",
+                  "format": "cny-adaptive"
+                },
+                "title": "完成金额",
+                "sortable": true,
+                "pinnedTop": {
+                  "field": {
+                    "data": "china",
+                    "field": "summary-actual"
+                  }
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "rate",
+                  "format": "percent-1"
+                },
+                "title": "完成率",
+                "sortable": true,
+                "pinnedTop": {
+                  "field": {
+                    "data": "china",
+                    "field": "summary-rate"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sorted",
+      "components": [
+        {
+          "id": "duration-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "decision-validity-trend"
+          },
+          "props": {
+            "title": "首屏显示查询降序",
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "columns": [
+              {
+                "field": "rep-office",
+                "title": "代表处",
+                "sortable": true
+              },
+              {
+                "field": "sdt-avg-duration",
+                "title": "平均决策时长",
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "sdt-duration-bar-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "decision-validity-trend"
+          },
+          "props": {
+            "categoryField": "rep-office",
+            "dualAxis": true,
+            "series": [
+              {
+                "field": "sdt-avg-duration",
+                "label": "代表处SDT平均决策时长",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "value": 2,
+                "label": "基线",
+                "kind": "line",
+                "axis": "secondary",
+                "unit": "天"
+              }
+            ],
+            "categoryLabels": {
+              "mode": "all",
+              "rotate": -45
+            },
+            "echartsOption": {
+              "grid": {
+                "bottom": 44
+              },
+              "legend": {
+                "top": null,
+                "bottom": 0,
+                "left": "center"
+              },
+              "series": [
+                {
+                  "barWidth": 16
+                },
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "id": "sdt-count-bar-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "urgent-decision-trend"
+          },
+          "props": {
+            "categoryField": "rep-office",
+            "dualAxis": true,
+            "series": [
+              {
+                "field": "sdt-avg-count",
+                "label": "代表处SDT平均决策人数",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "value": 5,
+                "label": "基线",
+                "kind": "line",
+                "axis": "secondary",
+                "unit": "人"
+              }
+            ],
+            "categoryLabels": {
+              "mode": "all",
+              "rotate": -45
+            },
+            "echartsOption": {
+              "grid": {
+                "bottom": 44
+              },
+              "legend": {
+                "top": null,
+                "bottom": 0,
+                "left": "center"
+              },
+              "series": [
+                {
+                  "barWidth": 16
+                },
+                {}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-absolute-display-limit",
+      "components": [
+        {
+          "id": "limit-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tadl-sample"
+          },
+          "props": {
+            "title": "超过500时仅显示阈值，原值用于排序",
+            "toolbar": {
+              "export": {
+                "filename": "绝对值阈值",
+                "format": "xlsx"
+              }
+            },
+            "columns": [
+              {
+                "title": "情况",
+                "field": "label",
+                "width": 96
+              },
+              {
+                "title": "原始值",
+                "field": "raw",
+                "sortable": true,
+                "width": 140
+              },
+              {
+                "kind": "group",
+                "id": "limits",
+                "title": "绝对值阈值500",
+                "children": [
+                  {
+                    "title": "阈值与方向",
+                    "field": {
+                      "data": "main",
+                      "field": "change",
+                      "format": "number-1-signed"
+                    },
+                    "absoluteDisplayLimit": 500,
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "arrowRule": {
+                      "mode": "sign",
+                      "positive": "up",
+                      "negative": "down"
+                    },
+                    "sortable": true,
+                    "width": 140
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tadl-variants",
+      "components": [
+        {
+          "id": "compact-limit-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tadl-sample"
+          },
+          "props": {
+            "title": "紧凑表格",
+            "variant": "reportCompact",
+            "columns": [
+              {
+                "field": "label",
+                "width": 96
+              },
+              {
+                "title": "阈值与方向",
+                "field": {
+                  "data": "main",
+                  "field": "change",
+                  "format": "number-1-signed"
+                },
+                "absoluteDisplayLimit": 500,
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "green",
+                  "negative": "red"
+                },
+                "arrowRule": {
+                  "mode": "sign",
+                  "positive": "up",
+                  "negative": "down"
+                },
+                "sortable": true,
+                "width": 140
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tfh-comparison",
+      "container": "plain",
+      "components": [
+        {
+          "id": "fixed",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "tfh-records"
+          },
+          "props": {
+            "height": 320,
+            "expand": true,
+            "title": "固定高度",
+            "columns": [
+              {
+                "field": "item",
+                "title": "记录"
+              }
+            ]
+          }
+        },
+        {
+          "id": "tfh-default",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "tfh-records"
+          },
+          "props": {
+            "title": "默认高度",
+            "columns": [
+              {
+                "field": "item",
+                "title": "记录"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-missing-sort",
+      "title": "表格横杠与空白尾排",
+      "components": [
+        {
+          "id": "tms-records",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tms-samples"
+          },
+          "props": {
+            "rowNumber": {},
+            "pagination": {
+              "mode": "local",
+              "pageSize": 20
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            },
+            "title": "升降序均尾排",
+            "columns": [
+              {
+                "field": "sample",
+                "title": "样例"
+              },
+              {
+                "field": "text",
+                "title": "文本",
+                "sortable": true
+              },
+              {
+                "field": "value",
+                "title": "数值",
+                "sortable": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-pagination-popovers",
+      "components": [
+        {
+          "id": "tpp-records-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tpp-records"
+          },
+          "props": {
+            "title": "分页与弹层边缘定位（16条合成记录）",
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "客户明细"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 1,
+              "numbered": true
+            },
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "sortable": true,
+                "width": 160,
+                "fixed": "left"
+              },
+              {
+                "kind": "group",
+                "id": "metrics",
+                "title": "业务指标",
+                "children": [
+                  {
+                    "field": "value",
+                    "title": "金额",
+                    "sortable": true,
+                    "width": 160,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "rowNumber": {
+              "fixed": "left"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-row-number",
+      "components": [
+        {
+          "id": "trn-records-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "trn-records"
+          },
+          "props": {
+            "title": "客户明细 · 连续编号",
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "客户明细"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10,
+              "numbered": true
+            },
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "sortable": true,
+                "width": 160,
+                "fixed": "left"
+              },
+              {
+                "kind": "group",
+                "id": "metrics",
+                "title": "业务指标",
+                "children": [
+                  {
+                    "field": "value",
+                    "title": "金额",
+                    "sortable": true,
+                    "width": 160,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "rowNumber": {
+              "fixed": "left"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "trn-embedded",
+      "components": [
+        {
+          "id": "trn-embedded-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "trn-sample"
+          },
+          "props": {
+            "title": "内嵌表格",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "sortable": true,
+                "width": 160,
+                "fixed": "left"
+              },
+              {
+                "kind": "group",
+                "id": "metrics",
+                "title": "业务指标",
+                "children": [
+                  {
+                    "field": "value",
+                    "title": "金额",
+                    "sortable": true,
+                    "width": 160,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "rowNumber": {
+              "title": "编号",
+              "width": 80
+            },
+            "variant": "embedded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "forecast-matrix",
+      "components": [
+        {
+          "id": "forecast-matrix-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "trn-sample"
+          },
+          "props": {
+            "title": "预测矩阵表格",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "sortable": true,
+                "width": 160,
+                "fixed": "left"
+              },
+              {
+                "kind": "group",
+                "id": "metrics",
+                "title": "业务指标",
+                "children": [
+                  {
+                    "field": "value",
+                    "title": "金额",
+                    "sortable": true,
+                    "width": 160,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "rowNumber": {
+              "title": "编号",
+              "width": 80
+            },
+            "variant": "forecastMatrix"
+          }
+        }
+      ]
+    },
+    {
+      "id": "report-compact",
+      "components": [
+        {
+          "id": "report-compact-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "trn-sample"
+          },
+          "props": {
+            "title": "紧凑报表表格",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "sortable": true,
+                "width": 160,
+                "fixed": "left"
+              },
+              {
+                "kind": "group",
+                "id": "metrics",
+                "title": "业务指标",
+                "children": [
+                  {
+                    "field": "value",
+                    "title": "金额",
+                    "sortable": true,
+                    "width": 160,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "rowNumber": {
+              "title": "编号",
+              "width": 80
+            },
+            "variant": "reportCompact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "components": [
+        {
+          "id": "empty-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "empty"
+          },
+          "props": {
+            "title": "空结果保留序号表头",
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "客户明细"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10,
+              "numbered": true
+            },
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "sortable": true,
+                "width": 160,
+                "fixed": "left"
+              },
+              {
+                "kind": "group",
+                "id": "metrics",
+                "title": "业务指标",
+                "children": [
+                  {
+                    "field": "value",
+                    "title": "金额",
+                    "sortable": true,
+                    "width": 160,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "rowNumber": {
+              "fixed": "left"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-time-format",
+      "container": "card",
+      "components": [
+        {
+          "id": "times",
+          "type": "table",
+          "data": {
+            "main": "ttf-records"
+          },
+          "props": {
+            "title": "时间转换（无时区输入按 UTC，显示为 UTC+8）",
+            "rowKey": "id",
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "time-format"
+              }
+            },
+            "columns": [
+              {
+                "title": "原始值",
+                "field": "raw"
+              },
+              {
+                "title": "UTC+8 时间",
+                "field": {
+                  "data": "main",
+                  "field": "createdAt",
+                  "format": {
+                    "type": "time",
+                    "pattern": "YYYY-MM-DD HH:mm:ss"
+                  }
+                }
+              },
+              {
+                "title": "UTC+8 日期",
+                "field": {
+                  "data": "main",
+                  "field": "dayAt",
+                  "format": {
+                    "type": "time",
+                    "pattern": "YYYY/MM/DD"
+                  }
+                }
+              },
+              {
+                "title": "YYYY-MM-DD",
+                "field": {
+                  "data": "main",
+                  "field": "isoDayAt",
+                  "format": {
+                    "type": "time",
+                    "pattern": "YYYY-MM-DD"
+                  }
+                }
+              },
+              {
+                "title": "YYYY-MM-DD HH:mm",
+                "field": {
+                  "data": "main",
+                  "field": "minuteAt",
+                  "format": {
+                    "type": "time",
+                    "pattern": "YYYY-MM-DD HH:mm"
+                  }
+                }
+              },
+              {
+                "title": "HH:mm:ss",
+                "field": {
+                  "data": "main",
+                  "field": "clockAt",
+                  "format": {
+                    "type": "time",
+                    "pattern": "HH:mm:ss"
+                  }
+                }
+              },
+              {
+                "title": "YYYY年MM月DD日",
+                "field": {
+                  "data": "main",
+                  "field": "chineseDayAt",
+                  "format": {
+                    "type": "time",
+                    "pattern": "YYYY年MM月DD日"
+                  }
+                }
+              }
+            ]
+          },
+          "layout": {
+            "span": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "tto-ordinary",
+      "title": "普通 Table",
+      "components": [
+        {
+          "id": "tto-ordinary-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tto-records"
+          },
+          "props": {
+            "title": "普通 Table",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "普通 Table"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5,
+              "numbered": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tto-forecast",
+      "title": "销售预测矩阵",
+      "components": [
+        {
+          "id": "tto-forecast-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tto-records"
+          },
+          "props": {
+            "title": "销售预测矩阵",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "销售预测矩阵"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5,
+              "numbered": true
+            },
+            "variant": "forecastMatrix"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tto-embedded",
+      "title": "内嵌 Table",
+      "components": [
+        {
+          "id": "tto-embedded-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tto-records"
+          },
+          "props": {
+            "title": "内嵌 Table",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "内嵌 Table"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5,
+              "numbered": true
+            },
+            "variant": "embedded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tto-compact",
+      "title": "reportCompact（外观保留）",
+      "components": [
+        {
+          "id": "tto-compact-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tto-records"
+          },
+          "props": {
+            "title": "reportCompact（外观保留）",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "reportCompact（外观保留）"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5,
+              "numbered": true
+            },
+            "variant": "reportCompact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tto-multi",
+      "title": "多级表头",
+      "components": [
+        {
+          "id": "tto-multi-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tto-records"
+          },
+          "props": {
+            "title": "多级表头与固定列",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "kind": "group",
+                "children": [
+                  {
+                    "kind": "group",
+                    "children": [
+                      {
+                        "field": "value",
+                        "width": 150,
+                        "align": "right",
+                        "sortable": true,
+                        "filterable": {
+                          "mode": "numberRange"
+                        },
+                        "title": "金额（元）"
+                      },
+                      {
+                        "field": "created",
+                        "width": 180,
+                        "filterable": {
+                          "mode": "dateRange"
+                        },
+                        "title": "创建日期"
+                      }
+                    ],
+                    "title": "经营指标",
+                    "id": "group-1"
+                  },
+                  {
+                    "field": "note",
+                    "width": 320,
+                    "title": "项目说明"
+                  }
+                ],
+                "title": "业务字段分组标题：用长标题验证换行后的实际表头偏移",
+                "id": "group-0"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "多级表头与固定列"
+              }
+            },
+            "pagination": {
+              "mode": "none"
+            },
+            "fit": "container"
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-trend-arrows",
+      "title": "正负、零、缺失与精度",
+      "components": [
+        {
+          "id": "trend-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tta-sample"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "label",
+                "title": "情况"
+              },
+              {
+                "kind": "group",
+                "id": "changes",
+                "title": "颜色与方向独立",
+                "children": [
+                  {
+                    "field": {
+                      "data": "main",
+                      "field": "growth",
+                      "format": "number-1-signed"
+                    },
+                    "title": "收入变化 · 默认前置",
+                    "unit": "万元",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "arrowRule": {
+                      "mode": "sign",
+                      "positive": "up",
+                      "negative": "down"
+                    }
+                  },
+                  {
+                    "field": {
+                      "data": "main",
+                      "field": "cost",
+                      "format": "number-1-signed"
+                    },
+                    "title": "耗时变化 · 反向后置",
+                    "unit": "天",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    },
+                    "arrowRule": {
+                      "mode": "sign",
+                      "positive": "down",
+                      "negative": "up",
+                      "position": "after"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "rate",
+                  "format": "percent-2-signed"
+                },
+                "title": "固定下箭头 · 后置",
+                "colorRule": {
+                  "mode": "fixed",
+                  "color": "green"
+                },
+                "arrowRule": {
+                  "mode": "fixed",
+                  "arrow": "down",
+                  "position": "after"
+                }
+              },
+              {
+                "field": "tiny",
+                "title": "仅负值箭头 · 显式前置",
+                "unit": "天",
+                "arrowRule": {
+                  "mode": "sign",
+                  "positive": "none",
+                  "negative": "down",
+                  "position": "before"
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "off",
+                  "format": "number-1-signed"
+                },
+                "title": "规则显式隐藏",
+                "unit": "天",
+                "arrowRule": {
+                  "mode": "fixed",
+                  "arrow": "none"
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "legacy",
+                  "format": "number-1-signed"
+                },
+                "title": "未声明 · 兼容旧页",
+                "unit": "天"
+              },
+              {
+                "field": "enum",
+                "title": "枚举标签不加箭头",
+                "enumValues": [
+                  {
+                    "value": 2.5,
+                    "label": "已达标"
+                  }
+                ],
+                "arrowRule": {
+                  "mode": "sign",
+                  "positive": "up",
+                  "negative": "down"
+                }
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "表格箭头"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tta-variants",
+      "title": "紧凑表格与进度条",
+      "components": [
+        {
+          "id": "compact-trend-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tta-sample"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "label",
+                "title": "情况"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "growth",
+                  "format": "number-1-signed"
+                },
+                "title": "变化",
+                "unit": "天",
+                "visual": "signed",
+                "arrowRule": {
+                  "mode": "sign",
+                  "positive": "down",
+                  "negative": "up",
+                  "position": "before"
+                }
+              }
+            ],
+            "variant": "reportCompact"
+          }
+        },
+        {
+          "id": "rate-trend-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tta-sample"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "label",
+                "title": "情况"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "cost",
+                  "format": "number-1-signed"
+                },
+                "title": "进度条变化",
+                "unit": "天",
+                "visual": "rateBar",
+                "arrowRule": {
+                  "mode": "fixed",
+                  "arrow": "up"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t12v-ordinary",
+      "title": "普通 Table",
+      "components": [
+        {
+          "id": "t12v-ordinary-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "t12v-records"
+          },
+          "props": {
+            "title": "普通 Table（最多十二行）",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "普通 Table"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 20,
+              "numbered": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t12v-forecast",
+      "title": "销售预测矩阵",
+      "components": [
+        {
+          "id": "t12v-forecast-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "t12v-records"
+          },
+          "props": {
+            "title": "销售预测矩阵（最多十二行）",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "销售预测矩阵"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 20,
+              "numbered": true
+            },
+            "variant": "forecastMatrix"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t12v-embedded",
+      "title": "内嵌 Table",
+      "components": [
+        {
+          "id": "t12v-embedded-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "t12v-records"
+          },
+          "props": {
+            "title": "内嵌 Table（最多十二行）",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "内嵌 Table"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 20,
+              "numbered": true
+            },
+            "variant": "embedded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t12v-compact",
+      "title": "reportCompact（外观保留）",
+      "components": [
+        {
+          "id": "t12v-compact-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "t12v-records"
+          },
+          "props": {
+            "title": "reportCompact（外观保留）（最多十二行）",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "reportCompact（外观保留）"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 20,
+              "numbered": true
+            },
+            "variant": "reportCompact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t12v-multi",
+      "title": "多级表头",
+      "components": [
+        {
+          "id": "t12v-multi-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "t12v-records"
+          },
+          "props": {
+            "title": "多级表头（最多十二行）",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "kind": "group",
+                "children": [
+                  {
+                    "kind": "group",
+                    "children": [
+                      {
+                        "field": "value",
+                        "width": 150,
+                        "align": "right",
+                        "sortable": true,
+                        "filterable": {
+                          "mode": "numberRange"
+                        },
+                        "title": "金额（元）"
+                      },
+                      {
+                        "field": "created",
+                        "width": 180,
+                        "filterable": {
+                          "mode": "dateRange"
+                        },
+                        "title": "创建日期"
+                      }
+                    ],
+                    "title": "经营指标",
+                    "id": "group-1"
+                  },
+                  {
+                    "field": "note",
+                    "width": 320,
+                    "title": "项目说明"
+                  }
+                ],
+                "title": "业务字段分组标题：用长标题验证换行后的实际表头偏移",
+                "id": "group-0"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "多级表头与固定列"
+              }
+            },
+            "pagination": {
+              "mode": "none"
+            },
+            "fit": "container"
+          }
+        }
+      ]
+    },
+    {
+      "id": "short",
+      "title": "不足十二行",
+      "components": [
+        {
+          "id": "short-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "t12v-records"
+          },
+          "props": {
+            "title": "普通 Table（最多十二行）",
+            "rowKey": "name",
+            "columns": [
+              {
+                "field": "name",
+                "width": 180,
+                "fixed": "left",
+                "sortable": true,
+                "title": "客户"
+              },
+              {
+                "field": "value",
+                "width": 150,
+                "align": "right",
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "title": "金额（元）"
+              },
+              {
+                "field": "created",
+                "width": 180,
+                "filterable": {
+                  "mode": "dateRange"
+                },
+                "title": "创建日期"
+              },
+              {
+                "field": "note",
+                "width": 320,
+                "title": "项目说明"
+              },
+              {
+                "field": "status",
+                "width": 120,
+                "fixed": "right",
+                "filterable": {
+                  "mode": "select"
+                },
+                "title": "状态"
+              }
+            ],
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name"
+                ],
+                "placeholder": "搜索客户"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "普通 Table"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10,
+              "numbered": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-value-tolerance",
+      "title": "表格异常标量原文展示",
+      "components": [
+        {
+          "id": "tvt-records",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tvt-samples"
+          },
+          "props": {
+            "rowNumber": {},
+            "pagination": {
+              "mode": "local",
+              "pageSize": 3
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            },
+            "title": "原文容错",
+            "columns": [
+              {
+                "field": "sample",
+                "title": "样例"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "date",
+                  "format": "date"
+                },
+                "title": "时间"
+              },
+              {
+                "field": "text",
+                "title": "字符串字段"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-1"
+                },
+                "title": "数值",
+                "sortable": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

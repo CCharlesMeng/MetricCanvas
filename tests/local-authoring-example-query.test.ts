@@ -115,7 +115,7 @@ describe('可复用示例渐进查询', () => {
   });
 
   it('真实时间格式示例的 source.type 标量可继续读取，源对象仍受保护', () => {
-    const content = readFileSync('pages/capabilities/table/table-time-format.json', 'utf8');
+    const content = readFileSync('packages/page/fixtures/contract-valid/table-time-format.json', 'utf8');
     const page = JSON.parse(content);
     const examples = buildExampleIndex(new Map([['examples/table-time-format.json', content]]));
     const model: QueryKnowledge = {schemaVersion: page.schemaVersion, schema: {}, topics: {}, modules: {}, nodes: [], examples};

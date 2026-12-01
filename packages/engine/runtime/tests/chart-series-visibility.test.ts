@@ -7,7 +7,7 @@ import type {
   LineChartProps,
 } from '@metriccanvas/page/internal';
 import { expect, it } from 'vitest';
-import sample from '../../../../pages/capabilities/chart/chart-series-visibility.json';
+import sample from '../../../page/fixtures/contract-valid/chart-series-visibility.json';
 import { barOption, barSeriesOrder } from '../../widgets/src/components/bar-chart/options';
 import { lineOption } from '../../widgets/src/components/line-chart/options';
 import { cartesianChartSource } from '../../widgets/src/shared/charts/chart-series-presentation';

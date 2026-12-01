@@ -46,7 +46,7 @@ it('黄金矩阵保留原始旧输入，包括缺省和双字段', () => {
 });
 
 it.each(['6.123','6.124'])('layout normalization preserves the confirmation boundary for %s', schemaVersion => {
-  const fixture = JSON.parse(readFileSync('pages/capabilities/filters/filter-source-query-pagination.json','utf8'));
+  const fixture = JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-source-query-pagination.json','utf8'));
   const result = normalizePageDocument({...fixture,schemaVersion});
   expect(result).toMatchObject({ok:true,document:{schemaVersion}});
   if (result.ok) expect(normalizePageDocument(result.document)).toEqual(result);

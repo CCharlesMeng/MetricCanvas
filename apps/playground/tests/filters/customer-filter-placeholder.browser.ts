@@ -1,13 +1,13 @@
 import {readFileSync} from 'node:fs';
 import {test, expect} from '@playwright/test';
 
-const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/ioc-header/business/ioc-header-demo.json', import.meta.url), 'utf8'));
+const document = JSON.parse(readFileSync(new URL('../../../../packages/page/fixtures/compat/ioc-header-business/ioc-header-demo.json', import.meta.url), 'utf8'));
 const filter = document.filters.find((candidate: {id: string}) => candidate.id === 'customer-type');
 const placeholder = '请选择客户分类';
 const allSelected = '全部客户分类';
 
 test('customer placeholder stays in the trigger through selection and clearing', async ({page}) => {
-  await page.goto('/pages/ioc-header-demo');
+  await page.goto('/compat/ioc-header-demo');
   const trigger = page.getByRole('button', {name: filter.label, exact: true});
   const popup = page.getByRole('dialog', {name: `${filter.label}候选`});
   await expect(trigger).toHaveText(placeholder);
@@ -34,7 +34,7 @@ test('customer placeholder stays in the trigger through selection and clearing',
 });
 
 test('all customer categories share one summary when the dropdown closes', async ({page}) => {
-  await page.goto('/pages/ioc-header-demo');
+  await page.goto('/compat/ioc-header-demo');
   const trigger = page.getByRole('button', {name: filter.label, exact: true});
   const popup = page.getByRole('dialog', {name: `${filter.label}候选`});
   const tags = page.getByRole('group', {name: `${filter.label}已选标签`});
@@ -65,7 +65,7 @@ test('all customer categories share one summary when the dropdown closes', async
 });
 
 test('an explicit empty label takes precedence in an IOC enum dropdown', async ({page}) => {
-  await page.goto('/pages/chart-customer-series');
+  await page.goto('/pages/ioc-header-controls-and-map#chart-customer-series');
   const trigger = page.getByRole('button', {name: '客户分类', exact: true});
   await expect(trigger).toHaveText('全部客户分类');
   await trigger.click();

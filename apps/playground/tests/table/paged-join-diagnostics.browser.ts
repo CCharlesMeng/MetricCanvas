@@ -17,39 +17,42 @@ for(const mode of ['ready','null','duplicate','truncated','budget'] as const){
       const body=route.request().postDataJSON();
       requests.push(body.dsl_list.map((item:{output_metrics:string[]})=>item.output_metrics.join(',')));
       const results=body.dsl_list.map(executeDqeItem);
-      const domain=body.dsl_list.findIndex((item:{output_metrics:string[]})=>item.output_metrics.length===0);
-      if(domain>=0){
-        const result=results[domain];
-        if(mode==='null')result.data[0].rep_office_code=null;
-        if(mode==='duplicate')result.data[1].rep_office_code=result.data[0].rep_office_code;
-        if(mode==='truncated')result.total_count=9;
-        if(mode==='budget')result.total_count=1001;
+      for (let idx = 0; idx < body.dsl_list.length; idx++) {
+        const item = body.dsl_list[idx];
+        if (item.output_metrics.length === 0 && item.output_dims?.includes('rep_office_code')) {
+          const result=results[idx];
+          if(mode==='null')result.data[0].rep_office_code=null;
+          if(mode==='duplicate')result.data[1].rep_office_code=result.data[0].rep_office_code;
+          if(mode==='truncated')result.total_count=9;
+          if(mode==='budget')result.total_count=1001;
+        }
       }
       await route.fulfill({json:{retCode:'CBC.0000',results}});
     });
-    await page.goto('/pages/paged-join-diagnostics');
-    const table=page.locator('[data-component="overview/office-overview-table"]');
+    await page.goto('/pages/table-joins-union-and-recovery#pjd-overview');
+    const table=page.locator('[data-component="pjd-overview/pjd-office-overview-table"]');
     await expect(table.getByRole('table')).toBeVisible();
     if(mode==='ready'){
       await expect(table.locator('tbody tr')).toHaveCount(3);
       await expect(table.getByRole('cell',{name:'上海代表处',exact:true})).toBeVisible();
-      expect(requests.flat()).toHaveLength(6);
+      expect(requests.filter(batch=>batch.length===5).length).toBeGreaterThanOrEqual(1);
     }else if(mode!=='budget'){
       await expect(table.locator('tbody tr')).toHaveCount(3);
       await expect(table.locator('.total')).toContainText(mode==='truncated'?'8':'7');
       await expect(table.getByText('部分数据异常，当前展示可用结果',{exact:true})).toHaveCount(0);
       await expect.poll(async()=>JSON.stringify(await Promise.all(logs))).toContain('TABLE_RESULT_RECOVERED');
       const text=JSON.stringify(await Promise.all(logs));
-      expect(text).toContain('office-directory');expect(text).not.toContain('上海');expect(text).not.toContain('SH-01');
+      expect(text).toContain('pjd-office-directory');expect(text).not.toContain('上海');expect(text).not.toContain('SH-01');
     }else{
       await expect(table.getByRole('cell',{name:'暂无数据',exact:true})).toBeVisible();
       const code='DQE_QUERY_REJECTED';
       await expect.poll(async()=>JSON.stringify(await Promise.all(logs))).toContain(code);
       const output=await Promise.all(logs),text=JSON.stringify(output);
-      for(const locator of ['office-overview','directory','office-directory','rep-office-code','rep_office_code','/dataSources/office-overview/source/members/directory/key'])expect(text).toContain(locator);
+      for(const locator of ['pjd-office-overview','directory','pjd-office-directory','rep-office-code','rep_office_code','/dataSources/pjd-office-overview/source/members/directory/key'])expect(text).toContain(locator);
       expect(text).toContain('maxRows=1000');
       expect(text).not.toContain('上海');expect(text).not.toContain('SH-01');
-      expect(requests.flat()).toHaveLength(1);
+      expect(requests.filter(batch=>batch.length===1 && batch[0]==='').length).toBeGreaterThanOrEqual(1);
+      expect(requests.some(batch=>batch.length===5)).toBe(false);
       await expect(table.getByText(code)).toHaveCount(0);
     }
     await page.screenshot({path:info.outputPath(`${mode}.png`),fullPage:true});

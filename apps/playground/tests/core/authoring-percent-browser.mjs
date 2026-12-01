@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const base = process.env.PLAYGROUND_BASE_URL ?? 'http://127.0.0.1:5197';
 const output = process.argv[2] ?? '/tmp/metriccanvas-authoring-percent';
-const document = JSON.parse(await readFile(new URL('../../../../pages/capabilities/data/authoring-percent-coverage.json', import.meta.url), 'utf8'));
+const document = JSON.parse(await readFile(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: 'chrome' });
 const page = await browser.newPage();
@@ -25,7 +25,7 @@ try {
     await expect(table.locator('tbody tr').nth(2)).toContainText('-0.00%');
     await expect(table.locator('tbody tr').nth(3)).toContainText('0.00%');
     await expect(table.locator('tbody tr').nth(4)).toContainText('—');
-    await expect(page.locator('[data-component="percentage/rate-card"]')).toContainText('12.50%');
+    await expect(page.locator('[data-component="percentage/pct-rate-card"]')).toContainText('12.50%');
     receipts.push({ width, rows: await table.locator('tbody').innerText() });
     await page.screenshot({ path: path.join(output, `page-${width}.png`), fullPage: true });
     await table.getByRole('button', { name: '继承百分比', exact: true }).click();

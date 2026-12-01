@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const appRoot = resolve(repo, 'apps/platform');
 const output = process.argv[2] ?? '/tmp/metriccanvas-chart-value-editor';
-const sample = JSON.parse(await readFile(resolve(repo, 'pages/capabilities/chart/chart-constant-values-page.json'), 'utf8'));
+const sample = JSON.parse(await readFile(resolve(repo, 'packages/page/fixtures/contract-valid/chart-constant-values-page.json'), 'utf8'));
 process.chdir(appRoot);
 const server = await createServer({root: appRoot, configFile: false, plugins: [svelte()],
   resolve: {alias: {$lib: resolve(appRoot, 'src/lib'), $pages: resolve(repo, 'pages'), $fixtures: resolve(repo, 'docs/examples')}},

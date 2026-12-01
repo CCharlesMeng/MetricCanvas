@@ -2,25 +2,121 @@
   "domain": "charts",
   "summary": "图表组件（柱线、饼图、仪表盘、地图）与轴图例能力",
   "entries": [
-    {"capability":"map-tooltip-rows","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-region-map-demo#global-overview"},
-    {"capability":"map-point-label-value","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-region-map-demo#global-overview"},
-    {"capability":"map-geography-overrides","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:ioc-region-map-demo#region-header","componentCard":"dashboard/components/mapChart.md","reason":"底图别名与根级 mapOverrides 约定已沉淀至 mapChart 1:1 组件卡"},
-    {"capability":"bar-line-marker-color","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:bar-line-marker-color#net-discount"},
-    {"capability":"bar-series-average","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:sdt-period-aggregation#efficiency"},
-    {"capability":"chart-series-visibility","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-axis-unit#charts"},
-    {"capability":"bar-category-order","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#tabs-section"},
-    {"capability":"pie-legend-color-rule","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:pie-legend-color-rule#main","componentCard":"dashboard/components/pieChart.md","linterCode":"PIE_LEGEND_TABLE_MISSING_FIELD","reason":"饼图表格图例字段存在性已下沉至静态 Linter 与 pieChart 组件卡"},
-    {"capability":"chart-tooltip-color-rule","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-tooltip-color-rule#charts"},
-    {"capability":"chart-table-display-unit","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:chart-axis-unit#charts","componentCard":"dashboard/components/barChart.md","linterCode":"CHART_DUAL_AXIS_MISSING_UNIT","reason":"双轴图表单位契约检查已下沉至静态 Linter 与 barChart 组件卡"},
-    {"capability":"pie-legend-table","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"},
-    {"capability":"chart-constant-values","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:chart-axis-unit#charts","componentCard":"dashboard/components/lineChart.md","linterCode":"CHART_DUAL_AXIS_MISSING_UNIT","reason":"双轴单位与常量参考线约束已下沉至静态 Linter 与 lineChart 组件卡"},
-    {"capability":"chart-echarts-option","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:bar-width-defaults#bars"},
-    {"capability":"chart-label-presentation","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"mixed-chart-series","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"},
-    {"capability":"gauge-component","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"},
-    {"capability":"map-hierarchy-filter","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:ioc-region-map-demo#china-overview","componentCard":"dashboard/components/mapChart.md","linterCode":"MAP_HIERARCHY_FILTER_MISMATCH","reason":"跨节点层级筛选器绑定已下沉至静态 Linter 与 mapChart 1:1 组件卡"},
-    {"capability":"map-legend-bands","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-map-and-ranking#map-and-ranking-section"},
-    {"capability":"map-tooltip-fields","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-map-and-ranking#map-and-ranking-section"},
-    {"capability":"map-regional-overview","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:chart-constant-values-page#charts","componentCard":"dashboard/components/mapChart.md","reason":"铺底层安全区与区域概览形态约定已沉淀至 mapChart 1:1 组件卡"}
+    {
+      "capability": "map-tooltip-rows",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-controls-and-map#global-overview"
+    },
+    {
+      "capability": "map-point-label-value",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-controls-and-map#global-overview"
+    },
+    {
+      "capability": "map-geography-overrides",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-controls-and-map#page-header-section",
+      "componentCard": "dashboard/components/mapChart.md",
+      "reason": "底图别名与根级 mapOverrides 约定已沉淀至 mapChart 1:1 组件卡"
+    },
+    {
+      "capability": "bar-line-marker-color",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#net-discount"
+    },
+    {
+      "capability": "bar-series-average",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#efficiency"
+    },
+    {
+      "capability": "chart-series-visibility",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#axis-charts"
+    },
+    {
+      "capability": "bar-category-order",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#tabs-section"
+    },
+    {
+      "capability": "pie-legend-color-rule",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#pie-legend-color-rule",
+      "componentCard": "dashboard/components/pieChart.md",
+      "linterCode": "PIE_LEGEND_TABLE_MISSING_FIELD",
+      "reason": "饼图表格图例字段存在性已下沉至静态 Linter 与 pieChart 组件卡"
+    },
+    {
+      "capability": "chart-tooltip-color-rule",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#tipc-charts"
+    },
+    {
+      "capability": "chart-table-display-unit",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#axis-charts",
+      "componentCard": "dashboard/components/barChart.md",
+      "linterCode": "CHART_DUAL_AXIS_MISSING_UNIT",
+      "reason": "双轴图表单位契约检查已下沉至静态 Linter 与 barChart 组件卡"
+    },
+    {
+      "capability": "pie-legend-table",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"
+    },
+    {
+      "capability": "chart-constant-values",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#axis-charts",
+      "componentCard": "dashboard/components/lineChart.md",
+      "linterCode": "CHART_DUAL_AXIS_MISSING_UNIT",
+      "reason": "双轴单位与常量参考线约束已下沉至静态 Linter 与 lineChart 组件卡"
+    },
+    {
+      "capability": "chart-echarts-option",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#bars"
+    },
+    {
+      "capability": "chart-label-presentation",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "mixed-chart-series",
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"
+    },
+    {
+      "capability": "gauge-component",
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"
+    },
+    {
+      "capability": "map-hierarchy-filter",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-controls-and-map#china-overview",
+      "componentCard": "dashboard/components/mapChart.md",
+      "linterCode": "MAP_HIERARCHY_FILTER_MISMATCH",
+      "reason": "跨节点层级筛选器绑定已下沉至静态 Linter 与 mapChart 1:1 组件卡"
+    },
+    {
+      "capability": "map-legend-bands",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-map-and-ranking#map-and-ranking-section"
+    },
+    {
+      "capability": "map-tooltip-fields",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-map-and-ranking#map-and-ranking-section"
+    },
+    {
+      "capability": "map-regional-overview",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#constv-charts",
+      "componentCard": "dashboard/components/mapChart.md",
+      "reason": "铺底层安全区与区域概览形态约定已沉淀至 mapChart 1:1 组件卡"
+    }
   ]
 }

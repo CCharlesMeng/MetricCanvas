@@ -5,7 +5,7 @@ test.beforeEach(async({page})=>{await page.clock.install({time:new Date('2026-10
 const endpoint='/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
 test('ordinary header consumes its real page, period anchor and queries; narrow layout',async({page},info)=>{
   const requests:any[]=[];page.on('request',request=>{if(request.url().includes(endpoint)&&request.method()==='POST')requests.push(...request.postDataJSON().dsl_list);});
-  await page.goto('/pages/ioc-header-overview-demo');const header=page.locator('[data-ioc-header]'),period=header.locator('[data-period-filter]');
+  await page.goto('/compat/ioc-header-overview-demo');const header=page.locator('[data-ioc-header]'),period=header.locator('[data-period-filter]');
   await expect(header.getByRole('heading',{name:'项目概览'})).toBeVisible();await expect(page.locator('[data-filter-id="region"]')).toHaveCount(1);await expect(page.getByText('合成 · 2026-09 至 2026-09；geo_pc_code=R05',{exact:true})).toBeVisible();
   await period.getByRole('button',{name:'季',exact:true}).click();await expect(period.getByRole('combobox')).toHaveValue('2026 年 Q3');
   await period.getByRole('button',{name:'年',exact:true}).click();await period.getByRole('button',{name:'月',exact:true}).click();await expect(period.getByRole('combobox')).toHaveValue('2026-09');
@@ -18,7 +18,7 @@ test('ordinary header consumes its real page, period anchor and queries; narrow 
 });
 test('dense measured collapse, candidate retry, recursive gate and export safety',async({page},info)=>{
   const requests:any[]=[];page.on('request',request=>{if(request.url().includes(endpoint)&&request.method()==='POST')requests.push(...request.postDataJSON().dsl_list);});
-  await page.setViewportSize({width:1024,height:900});await page.goto('/pages/ioc-header-dense-filter-demo');
+  await page.setViewportSize({width:1024,height:900});await page.goto('/compat/ioc-header-dense-filter-demo');
   const header=page.locator('[data-ioc-header]');await expect(header.getByRole('button',{name:'展开筛选'})).toBeVisible();
   await expect(page.getByText('合成 · 2026-09 至 2026-09；geo_pc_code=R05；mtime=202609',{exact:true})).toBeVisible();
   const before=requests.length;await header.getByRole('button',{name:'展开筛选'}).click();await header.getByRole('button',{name:'收起筛选'}).click();expect(requests.length).toBe(before);
@@ -40,7 +40,7 @@ test('dense measured collapse, candidate retry, recursive gate and export safety
 });
 test('detail single month, optional facts, legal back intent and readonly update',async({page},info)=>{
   const warnings:string[]=[];page.on('console',message=>{if(message.type()==='warning')warnings.push(message.text());});
-  await page.goto('/pages/ioc-header-detail-demo');const header=page.locator('[data-ioc-header]');await expect(header.locator('[data-ioc-tag]')).toHaveCount(1);await expect(header.locator('[data-ioc-fact]')).toHaveCount(1);
+  await page.goto('/compat/ioc-header-detail-demo');const header=page.locator('[data-ioc-header]');await expect(header.locator('[data-ioc-tag]')).toHaveCount(1);await expect(header.locator('[data-ioc-fact]')).toHaveCount(1);
   await expect(header.locator('.note')).toHaveCount(0);await expect(header).not.toContainText('页头状态诊断仅输出控制台');expect(warnings.join('\n')).not.toContain('页头状态诊断仅输出控制台');await expect(header.getByRole('button',{name:'返回上一页'})).toHaveCount(0);
   const month=header.getByRole('combobox');await month.fill('2026-08');await month.press('Enter');await expect(header.locator('[data-ioc-fact]')).toContainText('2026-08');await expect(page.getByText(/mtime=202608/)).toBeVisible();
   await header.getByRole('button',{name:'打开日期选择器'}).click();await expect(page.getByRole('dialog')).toBeVisible();
@@ -49,7 +49,7 @@ test('detail single month, optional facts, legal back intent and readonly update
   await page.setViewportSize({width:390,height:850});expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);await page.screenshot({path:info.outputPath('detail-390.png'),fullPage:true});
 });
 test('titleless header keeps a discrete January/March predicate',async({page})=>{
-  await page.goto('/pages/ioc-header-month-set-demo');const header=page.locator('[data-ioc-header]');await expect(header.getByRole('heading')).toHaveCount(0);const month=header.locator('[data-filter-id="months"]');await openSelection(month);await month.getByRole('option',{name:'2026-01',exact:true}).click();await month.getByRole('option',{name:'2026-03',exact:true}).click();await expect(page.getByText('合成 · month_code=2026-01,2026-03',{exact:true})).toBeVisible();
+  await page.goto('/compat/ioc-header-month-set-demo');const header=page.locator('[data-ioc-header]');await expect(header.getByRole('heading')).toHaveCount(0);const month=header.locator('[data-filter-id="months"]');await openSelection(month);await month.getByRole('option',{name:'2026-01',exact:true}).click();await month.getByRole('option',{name:'2026-03',exact:true}).click();await expect(page.getByText('合成 · month_code=2026-01,2026-03',{exact:true})).toBeVisible();
 });
 
 test('selected URL value waits for candidates; failed candidates retry current request without broadening',async({page})=>{
@@ -62,14 +62,14 @@ test('selected URL value waits for candidates; failed candidates retry current r
     const items=route.request().postDataJSON().dsl_list;
     business.push(...items.filter((item:any)=>item.output_dims[0]==='ioc_header_scope'&&item.filter?.time));await route.continue();
   });
-  await page.goto('/pages/ioc-header-overview-demo?region=R99');const region=page.locator('[data-filter-id="region"]');await openSelection(region);await expect(region.locator('[data-candidates-status="error"]')).toBeVisible();await expect(page.locator('[data-ioc-header] > .note')).toHaveCount(0);expect(business).toHaveLength(0);
+  await page.goto('/compat/ioc-header-overview-demo?region=R99');const region=page.locator('[data-filter-id="region"]');await openSelection(region);await expect(region.locator('[data-candidates-status="error"]')).toBeVisible();await expect(page.locator('[data-ioc-header] > .note')).toHaveCount(0);expect(business).toHaveLength(0);
   await region.getByRole('button',{name:'重试',exact:true}).click();await openSelection(region);await expect(region.locator('[role="treeitem"][aria-selected="true"]')).toContainText('中国');await expect(page.getByText(/合成 · .*geo_pc_code=R99/)).toBeVisible();expect(business).toHaveLength(1);
 });
 
 test('two embedded instances own their month anchors and destroy independently',async({page})=>{
   // Exercise metadata arriving after the host document has loaded.
-  await page.route('**/pages/ioc-header-overview-demo.json',async route=>{await new Promise(resolve=>setTimeout(resolve,150));await route.continue();});
-  await page.goto('/pages/ioc-header-overview-demo');
+  await page.route('**/compat/ioc-header-overview-demo.json',async route=>{await new Promise(resolve=>setTimeout(resolve,150));await route.continue();});
+  await page.goto('/compat/ioc-header-overview-demo');
   const first=page.locator('#dashboard [data-period-filter]');
   await expect(first.getByRole('combobox')).toHaveValue('2026-09');
   await page.evaluate(()=>{const w=window as any;const target=document.createElement('main');target.id='second-ioc';document.body.append(target);w.secondRuntime=MetricCanvas.mount(target,{document:w.pageDocument,dataGateway:w.dataGateway});});

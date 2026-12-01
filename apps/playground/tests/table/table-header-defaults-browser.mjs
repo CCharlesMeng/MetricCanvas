@@ -7,7 +7,7 @@ const ExcelJS=createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs
 const base=process.env.HEADER_DEFAULTS_BASE_URL??'http://127.0.0.1:5202';
 const output=process.argv[2]??'/tmp/mc-table-header-defaults';
 await mkdir(output,{recursive:true});
-const document=JSON.parse(await readFile(new URL('../../../../pages/capabilities/table/table-header-filter-defaults.json',import.meta.url),'utf8'));
+const document=JSON.parse(await readFile(new URL('../../../../pages/capabilities/table/table-search-and-filters.json',import.meta.url),'utf8'));
 const simRows=JSON.parse(await readFile(new URL('../../../../tools/dqe-sim/fixtures/object-query.json',import.meta.url),'utf8'));
 const eastCount=simRows.filter(row=>row['区域']==='东区').length;
 const browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -35,7 +35,7 @@ async function exportRows(target,filename){
   return workbook.worksheets[0].rowCount-1;
 }
 async function localDefaults(){
-  await page.goto(base+'/pages/'+document.id);
+  await page.goto(base+'/pages/'+document.id+'#tables');
   const first=table('待审批且编码为1'),second=table('同源独立默认值'),missing=table('默认值当前无匹配记录');
   await expect(first.getByRole('cell',{name:'A001',exact:true})).toBeVisible();
   await expect(first.getByRole('cell',{name:'A003',exact:true})).toBeVisible();
@@ -67,14 +67,14 @@ function mainQueries(){
 }
 async function remoteDefaults(){
   await page.setViewportSize({width:1440,height:1100});
-  await page.goto(base+'/pages/table-header-filter-defaults-query');
+  await page.goto(base+'/pages/'+document.id+'#static-defaults');
   const target=table('东区审批记录（合成 DQE）');
   await expect(target.getByRole('cell',{name:'R001',exact:true})).toBeVisible();
   await expect(target.getByRole('cell',{name:'R003',exact:true})).toBeVisible();
-  expect(mainQueries()[0].filter.fields).toEqual([{field_name:'区域',operator:'=',value_list:['东区']}]);
+  expect(mainQueries().find(query=>query.filter.fields.length>0).filter.fields).toEqual([{field_name:'区域',operator:'=',value_list:['东区']}]);
   await target.getByRole('button',{name:'下一页',exact:true}).click();
   await expect(target.getByRole('cell',{name:'R005',exact:true})).toBeVisible();
-  expect(mainQueries().at(-1).filter.fields).toEqual(mainQueries()[0].filter.fields);
+  expect(mainQueries().at(-1).filter.fields).toEqual([{field_name:'区域',operator:'=',value_list:['东区']}]);
   expect(await exportRows(target,'remote-defaults.xlsx')).toBe(eastCount);
   await clear(target,'区域');
   await expect(target.getByRole('cell',{name:'R002',exact:true})).toBeVisible();

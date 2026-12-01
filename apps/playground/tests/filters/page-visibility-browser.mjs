@@ -7,37 +7,39 @@ const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1000}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const section=id=>page.locator(`[data-section-id="${id}"]`);
+const pvisFilter=page.locator('[data-filter-id="pvis-organization"]');
+const pvisTabs=section('rows-and-tabs').locator('.tab-container');
 try{
- await page.goto(`${base}/pages/page-visibility-region-linkage`);
+ await page.goto(`${base}/pages/filters-controls-exclusions-and-visibility#pvis-controls`);
  await expect(section('department-norms')).toBeVisible();
- await page.getByRole('tab',{name:'地区部',exact:true}).first().click();
+ await pvisFilter.getByRole('tab',{name:'地区部',exact:true}).click();
  await expect(section('department-norms')).toHaveCount(0);
  await expect(section('retained-container')).toBeVisible();
  await expect(page.getByRole('button',{name:'条件组A',exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'条件组B',exact:true})).toHaveAttribute('aria-pressed','true');
  await expect(section('group-b').locator('article')).toHaveCount(0);
  await expect(section('retained-container').locator('article')).toHaveCount(0);
- await expect(page.locator('.tab-container').getByRole('tab',{name:'地区部',exact:true})).toHaveCount(0);
- await expect(page.locator('.tab-container').getByRole('tab',{name:'代表处',exact:true})).toHaveAttribute('aria-selected','true');
- await expect(page.getByText('当前展示：地区部，文字使用同一条件求值。',{exact:true})).toBeVisible();
- expect(new URL(page.url()).searchParams.get('organization.level')).toBe('department');
+ await expect(pvisTabs.getByRole('tab',{name:'地区部',exact:true})).toHaveCount(0);
+ await expect(pvisTabs.getByRole('tab',{name:'代表处',exact:true})).toHaveAttribute('aria-selected','true');
+ await expect(section('rows-and-tabs').getByText('当前展示：地区部，文字使用同一条件求值。',{exact:true})).toBeVisible();
+ expect(new URL(page.url()).searchParams.get('pvis-organization.level')).toBe('department');
  await page.reload();await expect(section('department-norms')).toHaveCount(0);
  await expect(section('retained-container')).toBeVisible();
- await page.getByRole('tab',{name:'全球',exact:true}).click();
+ await pvisFilter.getByRole('tab',{name:'全球',exact:true}).click();
  await expect(section('department-norms')).toBeVisible();
  await expect(section('retained-container').locator('article')).toHaveCount(1);
  await expect(page.getByRole('button',{name:'条件组B',exact:true})).toHaveAttribute('aria-pressed','true');
- await page.getByRole('button',{name:'显示扩展内容',exact:true}).click();await expect(section('extra')).toBeVisible();
+ await section('pvis-controls').getByRole('button',{name:'显示扩展内容',exact:true}).click();await expect(section('extra')).toBeVisible();
  await expect(page.getByRole('button',{name:'条件组A',exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'条件组B',exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'恢复基础内容',exact:true}).click();await expect(section('extra')).toHaveCount(0);
+ await section('pvis-controls').getByRole('button',{name:'恢复基础内容',exact:true}).click();await expect(section('extra')).toHaveCount(0);
  await page.screenshot({path:path.join(output,'wide.png'),fullPage:true});
  await page.setViewportSize({width:390,height:844});
- await page.getByRole('tab',{name:'地区部',exact:true}).first().click();
+ await pvisFilter.getByRole('tab',{name:'地区部',exact:true}).click();
  await expect(section('retained-container')).toBeVisible();await expect(section('department-norms')).toHaveCount(0);
  await page.screenshot({path:path.join(output,'narrow.png'),fullPage:true});
  // Fact and revision updates keep the existing instance.
- await page.goto(`${base}/pages/page-visibility-inputs`);
+ await page.goto(`${base}/pages/report-filters-and-queries#intro`);
  await expect(section('intro')).toBeVisible();await expect(section('protected')).toHaveCount(0);
  await page.getByRole('button',{name:'允许',exact:true}).click();await expect(section('protected')).toBeVisible();await expect(section('fact')).toBeVisible();
  await page.getByRole('button',{name:'拒绝',exact:true}).click();await expect(section('protected')).toHaveCount(0);await expect(section('intro')).toBeVisible();
@@ -48,7 +50,7 @@ try{
  await page.getByRole('button',{name:'拒绝',exact:true}).click();await expect(section('protected')).toHaveCount(0);
  await page.getByRole('button',{name:'允许',exact:true}).click();await expect(section('protected')).toBeVisible();
  await page.setViewportSize({width:1440,height:1000});
- await page.goto(`${base}/pages/page-visibility-report?organization.level=department`);
+ await page.goto(`${base}/pages/report-filters-and-queries?organization.level=department#pvr-report-header`);
  await expect(section('department-norms')).toHaveCount(0);
  await page.evaluate(()=>{
   const Original=window.Worker;window.visibilityWorker=Original;window.visibilityExports=[];
@@ -66,11 +68,11 @@ try{
  const captured=await page.evaluate(()=>window.visibilityExports[0]);
  expect(captured.sections).not.toContain('department-norms');expect(captured.retainedChildren).toBe(0);expect(captured.tabs).toEqual(['office']);expect(captured.rows).toHaveLength(2);
  await page.evaluate(()=>window.Worker=window.visibilityWorker);
- await page.getByRole('tab',{name:'地区部',exact:true}).first().click();
+ await page.locator('[data-filter-id="organization"]').getByRole('tab',{name:'地区部',exact:true}).click();
  download=page.waitForEvent('download');await page.getByRole('button',{name:'下载条件PNG',exact:true}).click();await(await download).saveAs(path.join(output,'visibility.png'));
  download=page.waitForEvent('download');await page.locator('[data-component="rows-and-tabs/projected-table"]').getByRole('button',{name:'导出',exact:true}).click();await(await download).saveAs(path.join(output,'visibility.xlsx'));
  // A revision-only update during PDF generation leaves the captured export running.
- await page.goto(`${base}/pages/page-visibility-inputs`);await page.getByRole('button',{name:'允许',exact:true}).click();
+ await page.goto(`${base}/pages/report-filters-and-queries#intro`);await page.getByRole('button',{name:'允许',exact:true}).click();
  await page.evaluate(()=>{const Original=window.Worker;window.visibilityWorker=Original;window.Worker=class extends Original{constructor(...args){super(...args);queueMicrotask(()=>[...document.querySelectorAll('[data-sim-facts] button')].find(button=>button.textContent==='更新权限修订号')?.click());}};});
  download=page.waitForEvent('download');
  await page.getByRole('button',{name:'导出Sim权限PDF',exact:true}).click();
@@ -80,8 +82,8 @@ try{
  await expect(page.locator('[data-report-export-frame]')).toHaveCount(0);
  await page.evaluate(()=>window.Worker=window.visibilityWorker);
  // Public JS API receives the same source, without Playground-specific wiring.
- await page.goto(`${base}/pages/page-visibility-region-linkage`);
- const inputDocument=JSON.parse(await readFile(new URL('../../../../pages/capabilities/filters/page-visibility-inputs.json',import.meta.url),'utf8'));
+ await page.goto(`${base}/pages/filters-controls-exclusions-and-visibility#pvis-controls`);
+ const inputDocument=JSON.parse(await readFile(new URL('../../../../packages/page/fixtures/contract-valid/page-visibility-inputs.json',import.meta.url),'utf8'));
  const embedModule='/@fs'+new URL('../../../../packages/embed/src/index.ts',import.meta.url).pathname;
  await page.evaluate(async({document:metadata,embedModule})=>{
   const {mount}=await import(embedModule);

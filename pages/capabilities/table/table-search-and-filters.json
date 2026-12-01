@@ -1,0 +1,3999 @@
+{
+  "schemaVersion": "6.143",
+  "id": "table-search-and-filters",
+  "layout": "dashboard",
+  "meta": {
+    "title": "表格列候选、表头筛选、显隐与全选入口能力集",
+    "description": "列候选、枚举列、列显隐与作用域、表头筛选默认值/参数/搜索/占位尾列、全选入口（静态及查询）L2 合集。"
+  },
+  "params": {
+    "query": {
+      "dimensions": [
+        {
+          "id": "is-valid",
+          "dim_name": "是否有效意见",
+          "required": false
+        },
+        {
+          "id": "region-input",
+          "dim_name": "区域",
+          "required": false
+        }
+      ]
+    }
+  },
+  "filters": [
+    {
+      "id": "show-status",
+      "type": "dimension",
+      "dimension": "column-visibility",
+      "label": "审批状态列",
+      "default": [
+        "show"
+      ],
+      "options": [
+        {
+          "value": "show",
+          "label": "显示审批状态"
+        },
+        {
+          "value": "hide",
+          "label": "隐藏审批状态"
+        }
+      ],
+      "selection": {
+        "mode": "single",
+        "required": true
+      }
+    },
+    {
+      "id": "tcv-columns",
+      "type": "dimension",
+      "dimension": "column-mode",
+      "label": "列范围",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "value": "full",
+          "label": "完整列"
+        },
+        {
+          "value": "summary",
+          "label": "仅客户"
+        },
+        {
+          "value": "none",
+          "label": "全部隐藏"
+        }
+      ],
+      "default": [
+        "full"
+      ]
+    },
+    {
+      "id": "tcvs-columns",
+      "type": "dimension",
+      "dimension": "column-mode",
+      "label": "列范围",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "value": "full",
+          "label": "完整列"
+        },
+        {
+          "value": "summary",
+          "label": "仅客户"
+        },
+        {
+          "value": "none",
+          "label": "全部隐藏"
+        }
+      ],
+      "default": [
+        "full"
+      ]
+    }
+  ],
+  "dataSources": {
+    "thfd-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "code": {
+          "type": "number",
+          "role": "dimension"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "A001",
+            "status": "pending",
+            "code": 1,
+            "region": "华东"
+          },
+          {
+            "id": "A002",
+            "status": "approved",
+            "code": 1,
+            "region": "华南"
+          },
+          {
+            "id": "A003",
+            "status": "pending",
+            "code": 1,
+            "region": "华北"
+          },
+          {
+            "id": "A004",
+            "status": "pending",
+            "code": 2,
+            "region": "华东"
+          },
+          {
+            "id": "A005",
+            "status": "approved",
+            "code": 2,
+            "region": "华北"
+          },
+          {
+            "id": "A006",
+            "status": "rejected",
+            "code": 1,
+            "region": "华南"
+          }
+        ]
+      }
+    },
+    "decisions": {
+      "fields": {
+        "record-id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "is-valid": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "record-id": "有效记录",
+            "is-valid": "是"
+          },
+          {
+            "record-id": "无效记录",
+            "is-valid": "否"
+          },
+          {
+            "record-id": "空值记录",
+            "is-valid": null
+          },
+          {
+            "record-id": "未知记录",
+            "is-valid": "待定"
+          }
+        ]
+      }
+    },
+    "thfdq-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "审批记录ID"
+        },
+        "business": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "商务编号"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "审批金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Approval Details",
+                "output_fields": [
+                  "审批记录ID",
+                  "商务编号",
+                  "区域",
+                  "审批金额"
+                ],
+                "filter": {
+                  "fields": []
+                },
+                "order": {
+                  "order_by_field": "审批记录ID",
+                  "type": "ASC",
+                  "offset": 0,
+                  "limit": 2
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "param-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "审批记录ID"
+        },
+        "business": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "商务编号"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "区域"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "审批金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Demo/Approval Details",
+                "output_fields": [
+                  "审批记录ID",
+                  "商务编号",
+                  "区域",
+                  "审批金额"
+                ],
+                "filter": {
+                  "fields": []
+                },
+                "order": {
+                  "order_by_field": "审批记录ID",
+                  "type": "ASC",
+                  "offset": 0,
+                  "limit": 2
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "tcc-records": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "区域"
+        },
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处"
+        },
+        "grade": {
+          "type": "number",
+          "role": "dimension",
+          "label": "级别编码"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "region": "华北",
+            "office": "办事处01",
+            "grade": 0,
+            "amount": 10000
+          },
+          {
+            "region": "华南",
+            "office": "办事处02",
+            "grade": 1,
+            "amount": 20000
+          },
+          {
+            "region": "华北",
+            "office": "办事处03",
+            "grade": 2,
+            "amount": 30000
+          },
+          {
+            "region": "华南",
+            "office": "办事处04",
+            "grade": 0,
+            "amount": 40000
+          },
+          {
+            "region": "华北",
+            "office": "办事处05",
+            "grade": 1,
+            "amount": 50000
+          },
+          {
+            "region": "华南",
+            "office": "办事处06",
+            "grade": 2,
+            "amount": 60000
+          },
+          {
+            "region": "华北",
+            "office": "办事处07",
+            "grade": 0,
+            "amount": 70000
+          },
+          {
+            "region": "华南",
+            "office": "办事处08",
+            "grade": 1,
+            "amount": 80000
+          },
+          {
+            "region": "华北",
+            "office": "办事处09",
+            "grade": 2,
+            "amount": 90000
+          },
+          {
+            "region": "华南",
+            "office": "办事处10",
+            "grade": 0,
+            "amount": 100000
+          },
+          {
+            "region": "华北",
+            "office": "办事处11",
+            "grade": 1,
+            "amount": 110000
+          },
+          {
+            "region": "华南",
+            "office": "办事处12",
+            "grade": 2,
+            "amount": 120000
+          },
+          {
+            "region": "华北",
+            "office": "办事处13",
+            "grade": 0,
+            "amount": 130000
+          },
+          {
+            "region": "华南",
+            "office": "办事处14",
+            "grade": 1,
+            "amount": 140000
+          },
+          {
+            "region": "华北",
+            "office": "办事处15",
+            "grade": 2,
+            "amount": 150000
+          },
+          {
+            "region": "华南",
+            "office": "办事处16",
+            "grade": 0,
+            "amount": 160000
+          },
+          {
+            "region": "华北",
+            "office": "办事处17",
+            "grade": 1,
+            "amount": 170000
+          },
+          {
+            "region": "华南",
+            "office": "办事处18",
+            "grade": 2,
+            "amount": 180000
+          },
+          {
+            "region": "华北",
+            "office": "办事处19",
+            "grade": 0,
+            "amount": 190000
+          },
+          {
+            "region": "华南",
+            "office": "办事处20",
+            "grade": 1,
+            "amount": 200000
+          },
+          {
+            "region": "华北",
+            "office": "办事处21",
+            "grade": 2,
+            "amount": 210000
+          },
+          {
+            "region": "华南",
+            "office": "办事处22",
+            "grade": 0,
+            "amount": 220000
+          },
+          {
+            "region": "华北",
+            "office": "办事处23",
+            "grade": 1,
+            "amount": 230000
+          },
+          {
+            "region": "华南",
+            "office": "办事处24",
+            "grade": 2,
+            "amount": 240000
+          },
+          {
+            "region": "华北",
+            "office": "办事处25",
+            "grade": 0,
+            "amount": 250000
+          },
+          {
+            "region": "华南",
+            "office": "办事处26",
+            "grade": 1,
+            "amount": 260000
+          },
+          {
+            "region": "华北",
+            "office": "办事处27",
+            "grade": 2,
+            "amount": 270000
+          },
+          {
+            "region": "华南",
+            "office": "办事处28",
+            "grade": 0,
+            "amount": 280000
+          },
+          {
+            "region": "华北",
+            "office": "办事处29",
+            "grade": 1,
+            "amount": 290000
+          },
+          {
+            "region": "华南",
+            "office": "办事处30",
+            "grade": 2,
+            "amount": 300000
+          },
+          {
+            "region": "华北",
+            "office": "办事处31",
+            "grade": 0,
+            "amount": 310000
+          },
+          {
+            "region": "华南",
+            "office": "办事处32",
+            "grade": 1,
+            "amount": 320000
+          },
+          {
+            "region": "华北",
+            "office": "办事处33",
+            "grade": 2,
+            "amount": 330000
+          },
+          {
+            "region": "华南",
+            "office": "办事处34",
+            "grade": 0,
+            "amount": 340000
+          },
+          {
+            "region": "华北",
+            "office": "办事处35",
+            "grade": 1,
+            "amount": 350000
+          },
+          {
+            "region": "华南",
+            "office": "办事处36",
+            "grade": 2,
+            "amount": 360000
+          },
+          {
+            "region": "华北",
+            "office": "办事处37",
+            "grade": 0,
+            "amount": 370000
+          },
+          {
+            "region": "华南",
+            "office": "办事处38",
+            "grade": 1,
+            "amount": 380000
+          },
+          {
+            "region": "华北",
+            "office": "办事处39",
+            "grade": 2,
+            "amount": 390000
+          },
+          {
+            "region": "华南",
+            "office": "办事处40",
+            "grade": 0,
+            "amount": 400000
+          },
+          {
+            "region": "华北",
+            "office": "办事处41",
+            "grade": 1,
+            "amount": 410000
+          },
+          {
+            "region": "华南",
+            "office": "办事处42",
+            "grade": 2,
+            "amount": 420000
+          },
+          {
+            "region": "华北",
+            "office": "办事处43",
+            "grade": 0,
+            "amount": 430000
+          },
+          {
+            "region": "华南",
+            "office": "办事处44",
+            "grade": 1,
+            "amount": 440000
+          },
+          {
+            "region": "华北",
+            "office": "办事处45",
+            "grade": 2,
+            "amount": 450000
+          },
+          {
+            "region": "华南",
+            "office": "办事处46",
+            "grade": 0,
+            "amount": 460000
+          },
+          {
+            "region": "华北",
+            "office": "办事处47",
+            "grade": 1,
+            "amount": 470000
+          },
+          {
+            "region": "华南",
+            "office": "办事处48",
+            "grade": 2,
+            "amount": 480000
+          },
+          {
+            "region": "华北",
+            "office": "办事处49",
+            "grade": 0,
+            "amount": 490000
+          },
+          {
+            "region": "华南",
+            "office": "办事处50",
+            "grade": 1,
+            "amount": 500000
+          },
+          {
+            "region": "华北",
+            "office": "办事处51",
+            "grade": 2,
+            "amount": 510000
+          },
+          {
+            "region": "华南",
+            "office": "办事处52",
+            "grade": 0,
+            "amount": 520000
+          },
+          {
+            "region": "华北",
+            "office": "办事处53",
+            "grade": 1,
+            "amount": 530000
+          },
+          {
+            "region": "华南",
+            "office": "办事处54",
+            "grade": 2,
+            "amount": 540000
+          },
+          {
+            "region": "华北",
+            "office": "办事处55",
+            "grade": 0,
+            "amount": 550000
+          },
+          {
+            "region": "华南",
+            "office": "办事处56",
+            "grade": 1,
+            "amount": 560000
+          },
+          {
+            "region": "华北",
+            "office": "办事处57",
+            "grade": 2,
+            "amount": 570000
+          },
+          {
+            "region": "华南",
+            "office": "办事处58",
+            "grade": 0,
+            "amount": 580000
+          },
+          {
+            "region": "华北",
+            "office": "办事处59",
+            "grade": 1,
+            "amount": 590000
+          },
+          {
+            "region": "华南",
+            "office": "办事处60",
+            "grade": 2,
+            "amount": 600000
+          },
+          {
+            "region": "华北",
+            "office": "办事处61",
+            "grade": 0,
+            "amount": 610000
+          },
+          {
+            "region": "华南",
+            "office": "办事处62",
+            "grade": 1,
+            "amount": 620000
+          },
+          {
+            "region": "华北",
+            "office": "办事处63",
+            "grade": 2,
+            "amount": 630000
+          },
+          {
+            "region": "华南",
+            "office": "办事处64",
+            "grade": 0,
+            "amount": 640000
+          }
+        ]
+      }
+    },
+    "tccq-records": {
+      "fields": {
+        "id": {
+          "queryField": "编号",
+          "type": "number",
+          "role": "dimension",
+          "label": "编号"
+        },
+        "region": {
+          "queryField": "区域",
+          "type": "string",
+          "role": "dimension",
+          "label": "区域"
+        },
+        "office": {
+          "queryField": "代表处",
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处"
+        },
+        "amount": {
+          "queryField": "收入",
+          "type": "number",
+          "role": "measure",
+          "label": "收入"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "编号",
+                  "区域",
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "收入"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "start": "202601",
+                    "end": "202609",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "编号",
+                  "type": "ASC",
+                  "offset": 0,
+                  "limit": 20
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "businesses": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "biz-type": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "numeric-code": {
+          "type": "number",
+          "role": "dimension",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "B-1",
+            "biz-type": "0",
+            "numeric-code": 0
+          },
+          {
+            "id": "B-2",
+            "biz-type": "1",
+            "numeric-code": 1
+          },
+          {
+            "id": "B-3",
+            "biz-type": "9",
+            "numeric-code": 9
+          },
+          {
+            "id": "B-4",
+            "biz-type": null,
+            "numeric-code": null
+          }
+        ]
+      }
+    },
+    "tcv-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "编号"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户"
+        },
+        "project": {
+          "type": "string",
+          "role": "dimension",
+          "label": "项目"
+        },
+        "owner": {
+          "type": "string",
+          "role": "dimension",
+          "label": "负责人"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "a",
+            "name": "华南客户",
+            "project": "甲项目",
+            "owner": "张三",
+            "amount": 300
+          },
+          {
+            "id": "b",
+            "name": "北方客户",
+            "project": "华南项目",
+            "owner": "李四",
+            "amount": 100
+          },
+          {
+            "id": "c",
+            "name": "华南二部",
+            "project": "乙项目",
+            "owner": "王五",
+            "amount": 200
+          }
+        ]
+      }
+    },
+    "tcvs-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "编号"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户"
+        },
+        "project": {
+          "type": "string",
+          "role": "dimension",
+          "label": "项目"
+        },
+        "owner": {
+          "type": "string",
+          "role": "dimension",
+          "label": "负责人"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额"
+        },
+        "orders": {
+          "type": "recordList",
+          "role": "detail",
+          "items": {
+            "fields": {
+              "id": {
+                "type": "string",
+                "role": "dimension"
+              },
+              "product": {
+                "type": "string",
+                "role": "dimension"
+              },
+              "amount": {
+                "type": "number",
+                "role": "measure"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "a",
+            "name": "华南客户",
+            "project": "甲项目",
+            "owner": "张三",
+            "amount": 300,
+            "orders": [
+              {
+                "id": "a1",
+                "product": "服务A",
+                "amount": 1
+              },
+              {
+                "id": "a2",
+                "product": "服务B",
+                "amount": 2
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "name": "北方客户",
+            "project": "华南项目",
+            "owner": "李四",
+            "amount": 100,
+            "orders": [
+              {
+                "id": "b1",
+                "product": "服务A",
+                "amount": 1
+              },
+              {
+                "id": "b2",
+                "product": "服务B",
+                "amount": 2
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "name": "华南二部",
+            "project": "乙项目",
+            "owner": "王五",
+            "amount": 200,
+            "orders": [
+              {
+                "id": "c1",
+                "product": "服务A",
+                "amount": 1
+              },
+              {
+                "id": "c2",
+                "product": "服务B",
+                "amount": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "thfs-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "编号"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true,
+          "label": "状态"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "A",
+            "status": "是"
+          },
+          {
+            "id": "B",
+            "status": "否"
+          },
+          {
+            "id": "C",
+            "status": "待定"
+          },
+          {
+            "id": "D",
+            "status": null
+          }
+        ]
+      }
+    },
+    "thpl-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "编号"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true,
+          "label": "状态"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "A",
+            "status": "--"
+          },
+          {
+            "id": "B",
+            "status": "是"
+          },
+          {
+            "id": "C",
+            "status": "否"
+          },
+          {
+            "id": "D",
+            "status": null
+          }
+        ]
+      }
+    },
+    "thsa-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "area": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "A",
+            "status": "是",
+            "area": "东区"
+          },
+          {
+            "id": "B",
+            "status": "否",
+            "area": "东区"
+          },
+          {
+            "id": "C",
+            "status": "待定",
+            "area": "西区"
+          },
+          {
+            "id": "D",
+            "status": null,
+            "area": "东区"
+          }
+        ]
+      }
+    },
+    "null-records": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "area": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "E",
+            "status": null,
+            "area": "东区"
+          }
+        ]
+      }
+    },
+    "thsaq-records": {
+      "fields": {
+        "id": {
+          "queryField": "编号",
+          "type": "number",
+          "role": "dimension",
+          "label": "编号"
+        },
+        "region": {
+          "queryField": "区域",
+          "type": "string",
+          "role": "dimension",
+          "label": "区域"
+        },
+        "office": {
+          "queryField": "代表处",
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处"
+        },
+        "amount": {
+          "queryField": "收入",
+          "type": "number",
+          "role": "measure",
+          "label": "收入"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "编号",
+                  "区域",
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "收入"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "start": "202601",
+                    "end": "202609",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "编号",
+                  "type": "ASC",
+                  "offset": 0,
+                  "limit": 20
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "tso-records": {
+      "fields": {
+        "code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "项目编码"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "项目名称"
+        },
+        "owner": {
+          "type": "string",
+          "role": "dimension",
+          "label": "责任人"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "code": "00123",
+            "name": "星河项目",
+            "owner": "张三",
+            "amount": 100
+          },
+          {
+            "code": "00124",
+            "name": "星河项目二期",
+            "owner": "李四",
+            "amount": 200
+          },
+          {
+            "code": "00003",
+            "name": "其他项目",
+            "owner": "星河项目",
+            "amount": 300
+          },
+          {
+            "code": "ABC",
+            "name": "英文编码",
+            "owner": "张三",
+            "amount": 400
+          },
+          {
+            "code": "abc",
+            "name": "小写编码",
+            "owner": "李四",
+            "amount": 500
+          },
+          {
+            "code": "A%_",
+            "name": "字面量",
+            "owner": "张三",
+            "amount": 600
+          },
+          {
+            "code": "00125",
+            "name": "星河项目",
+            "owner": "李四",
+            "amount": 700
+          }
+        ]
+      }
+    },
+    "queried": {
+      "fields": {
+        "code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "项目编码",
+          "queryField": "search_demo_code"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "项目名称",
+          "queryField": "search_demo_name"
+        },
+        "owner": {
+          "type": "string",
+          "role": "dimension",
+          "label": "责任人",
+          "queryField": "search_demo_owner"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额",
+          "unit": "元",
+          "queryField": "search_demo_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "search_demo_code",
+                  "search_demo_name",
+                  "search_demo_owner"
+                ],
+                "output_metrics": [
+                  "search_demo_amount"
+                ],
+                "filter": {
+                  "dims": [
+                    {
+                      "dim_name": "search_demo_owner",
+                      "dim_value_list": [
+                        "张三",
+                        "李四",
+                        "星河项目"
+                      ]
+                    }
+                  ],
+                  "metrics": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 2
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "表格列候选、表头筛选、显隐与全选入口能力集"
+            },
+            "filterIds": [
+              "show-status"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "components": [
+        {
+          "id": "description",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "内联合成数据。点击入口切换 URL，打开表头查看勾选；手动选择或清空后，翻页与导出保持当前条件。下方保留固定默认值对照。"
+          }
+        },
+        {
+          "id": "thfd-url-0",
+          "type": "button",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "label": "URL：是",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters?is-valid=%E6%98%AF"
+              }
+            }
+          }
+        },
+        {
+          "id": "thfd-url-1",
+          "type": "button",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "label": "URL：否",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters?is-valid=%E5%90%A6"
+              }
+            }
+          }
+        },
+        {
+          "id": "thfd-url-2",
+          "type": "button",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "label": "URL：不限",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "parameter-initialization",
+      "components": [
+        {
+          "id": "param-unrestricted",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "decisions"
+          },
+          "props": {
+            "title": "参数初值（全选不限）",
+            "columns": [
+              {
+                "field": "record-id",
+                "title": "记录"
+              },
+              {
+                "field": "is-valid",
+                "title": "是否有效意见",
+                "enumValues": [
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  }
+                ],
+                "filterable": {
+                  "mode": "select",
+                  "initialParam": "is-valid",
+                  "allBehavior": "unrestricted"
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "param-unrestricted"
+              }
+            }
+          }
+        },
+        {
+          "id": "param-values",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "decisions"
+          },
+          "props": {
+            "title": "参数初值（显式值集合）",
+            "columns": [
+              {
+                "field": "record-id",
+                "title": "记录"
+              },
+              {
+                "field": "is-valid",
+                "title": "是否有效意见",
+                "enumValues": [
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  }
+                ],
+                "filterable": {
+                  "mode": "select",
+                  "initialParam": "is-valid",
+                  "allBehavior": "values"
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "param-values"
+              }
+            }
+          }
+        },
+        {
+          "id": "param-tabs",
+          "type": "tabContainer",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "tabs": [
+              {
+                "id": "details",
+                "label": "参数明细",
+                "component": {
+                  "id": "param-tab-records",
+                  "type": "table",
+                  "layout": {
+                    "span": 12
+                  },
+                  "data": {
+                    "main": "decisions"
+                  },
+                  "props": {
+                    "title": "参数 Tab 会话",
+                    "columns": [
+                      {
+                        "field": "record-id",
+                        "title": "记录"
+                      },
+                      {
+                        "field": "is-valid",
+                        "title": "是否有效意见",
+                        "enumValues": [
+                          {
+                            "value": "是",
+                            "label": "是"
+                          },
+                          {
+                            "value": "否",
+                            "label": "否"
+                          }
+                        ],
+                        "filterable": {
+                          "mode": "select",
+                          "initialParam": "is-valid",
+                          "allBehavior": "unrestricted"
+                        }
+                      }
+                    ],
+                    "pagination": {
+                      "mode": "local",
+                      "pageSize": 2
+                    },
+                    "toolbar": {
+                      "export": {
+                        "format": "xlsx",
+                        "filename": "param-unrestricted"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "other",
+                "label": "其他面板",
+                "component": {
+                  "id": "tab-text",
+                  "type": "text",
+                  "layout": {
+                    "span": 12
+                  },
+                  "props": {
+                    "body": "返回参数明细时保留用户选择。"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tables",
+      "components": [
+        {
+          "id": "default-records",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thfd-records"
+          },
+          "props": {
+            "title": "待审批且编码为1",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "记录编号",
+                "width": 120
+              },
+              {
+                "field": "status",
+                "title": "审批状态",
+                "enumValues": [
+                  {
+                    "value": "pending",
+                    "label": "待审批"
+                  },
+                  {
+                    "value": "approved",
+                    "label": "已通过"
+                  },
+                  {
+                    "value": "rejected",
+                    "label": "已拒绝"
+                  }
+                ],
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "pending"
+                  ]
+                },
+                "visibleWhen": {
+                  "filter": "show-status",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "show"
+                  ]
+                },
+                "width": 140
+              },
+              {
+                "field": "code",
+                "title": "数值编码",
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    1
+                  ],
+                  "showSearch": true
+                },
+                "width": 120
+              },
+              {
+                "field": "region",
+                "title": "区域",
+                "width": 120
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "default-records"
+              }
+            }
+          }
+        },
+        {
+          "id": "other-records",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thfd-records"
+          },
+          "props": {
+            "title": "同源独立默认值",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "记录编号",
+                "width": 120
+              },
+              {
+                "field": "status",
+                "title": "审批状态",
+                "enumValues": [
+                  {
+                    "value": "pending",
+                    "label": "待审批"
+                  },
+                  {
+                    "value": "approved",
+                    "label": "已通过"
+                  },
+                  {
+                    "value": "rejected",
+                    "label": "已拒绝"
+                  }
+                ],
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "approved"
+                  ]
+                },
+                "width": 140
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "other-records"
+              }
+            }
+          }
+        },
+        {
+          "id": "missing-records",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thfd-records"
+          },
+          "props": {
+            "title": "默认值当前无匹配记录",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "记录编号",
+                "width": 120
+              },
+              {
+                "field": "status",
+                "title": "审批状态",
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "archived"
+                  ],
+                  "showSearch": true
+                },
+                "width": 140
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "missing-records"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-header-filter-defaults-query",
+      "components": [
+        {
+          "id": "thfdq-url-0",
+          "type": "button",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "label": "URL：东区",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters?region-input=%E4%B8%9C%E5%8C%BA"
+              }
+            }
+          }
+        },
+        {
+          "id": "thfdq-url-1",
+          "type": "button",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "label": "URL：西区",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters?region-input=%E8%A5%BF%E5%8C%BA"
+              }
+            }
+          }
+        },
+        {
+          "id": "thfdq-url-2",
+          "type": "button",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "label": "URL：不限",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "parameter-queries",
+      "components": [
+        {
+          "id": "param-query-records",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "param-records"
+          },
+          "props": {
+            "title": "参数初始化区域（合成 DQE）",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "记录编号",
+                "width": 120
+              },
+              {
+                "field": "business",
+                "title": "商务编号",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                },
+                "width": 120
+              },
+              {
+                "field": "region",
+                "title": "区域",
+                "enumValues": [
+                  {
+                    "value": "东区",
+                    "label": "东区"
+                  },
+                  {
+                    "value": "西区",
+                    "label": "西区"
+                  }
+                ],
+                "filterable": {
+                  "mode": "select",
+                  "initialParam": "region-input",
+                  "allBehavior": "unrestricted"
+                },
+                "width": 120
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "width": 120
+              }
+            ],
+            "pagination": {
+              "mode": "query"
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "默认东区审批记录"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "static-defaults",
+      "components": [
+        {
+          "id": "query-records",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thfdq-records"
+          },
+          "props": {
+            "title": "东区审批记录（合成 DQE）",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "记录编号",
+                "width": 120
+              },
+              {
+                "field": "business",
+                "title": "商务编号",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                },
+                "width": 120
+              },
+              {
+                "field": "region",
+                "title": "区域",
+                "enumValues": [
+                  {
+                    "value": "东区",
+                    "label": "东区"
+                  },
+                  {
+                    "value": "西区",
+                    "label": "西区"
+                  }
+                ],
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "东区"
+                  ]
+                },
+                "width": 120
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "width": 120
+              }
+            ],
+            "pagination": {
+              "mode": "query"
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "默认东区审批记录"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-header-filter-param-source",
+      "components": [
+        {
+          "id": "valid",
+          "type": "button",
+          "layout": {
+            "span": 3
+          },
+          "props": {
+            "label": "有效意见数",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters?is-valid=%E6%98%AF"
+              }
+            }
+          }
+        },
+        {
+          "id": "all",
+          "type": "button",
+          "layout": {
+            "span": 3
+          },
+          "props": {
+            "label": "决策总次数",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters?is-valid=%E6%98%AF&is-valid=%E5%90%A6"
+              }
+            }
+          }
+        },
+        {
+          "id": "direct",
+          "type": "button",
+          "layout": {
+            "span": 3
+          },
+          "props": {
+            "label": "直接打开",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters"
+              }
+            }
+          }
+        },
+        {
+          "id": "remote",
+          "type": "button",
+          "layout": {
+            "span": 3
+          },
+          "props": {
+            "label": "西区查询分页",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/table-search-and-filters?region-input=%E8%A5%BF%E5%8C%BA"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcc-header",
+      "container": "plain",
+      "components": [
+        {
+          "id": "header-title",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "64 行合成数据 · 两张表独立筛选。\n打开「代表处」可搜索选项，滚动到底部自动加载后续选项；先选择代表处，再将金额下限设为 650000，可查看已选项在无匹配时的保留状态。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "candidate-table-section",
+      "container": "card",
+      "components": [
+        {
+          "id": "candidate-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tcc-records"
+          },
+          "props": {
+            "title": "多列联动与候选搜索",
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "office"
+                ],
+                "placeholder": "搜索表格代表处"
+              }
+            },
+            "columns": [
+              {
+                "field": "region",
+                "filterable": {
+                  "mode": "select"
+                },
+                "sortable": true
+              },
+              {
+                "field": "office",
+                "filterable": {
+                  "mode": "select"
+                },
+                "sortable": true
+              },
+              {
+                "field": "grade",
+                "filterable": {
+                  "mode": "select"
+                },
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "sortable": true
+              }
+            ],
+            "fit": "container"
+          }
+        }
+      ]
+    },
+    {
+      "id": "independent-table-section",
+      "container": "card",
+      "components": [
+        {
+          "id": "independent-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tcc-records"
+          },
+          "props": {
+            "title": "同一数据源，独立表格条件",
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "office"
+                ],
+                "placeholder": "搜索表格代表处"
+              }
+            },
+            "columns": [
+              {
+                "field": "region",
+                "filterable": {
+                  "mode": "select"
+                },
+                "sortable": true
+              },
+              {
+                "field": "office",
+                "filterable": {
+                  "mode": "select"
+                },
+                "sortable": true
+              },
+              {
+                "field": "grade",
+                "filterable": {
+                  "mode": "select"
+                },
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "filterable": {
+                  "mode": "numberRange"
+                },
+                "sortable": true
+              }
+            ],
+            "fit": "container"
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-column-candidates-query",
+      "title": "表头筛选",
+      "components": [
+        {
+          "id": "tccq-records-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tccq-records"
+          },
+          "props": {
+            "rowKey": "id",
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "记录明细"
+              }
+            },
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "region",
+                "title": "区域",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true,
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "office",
+                "title": "代表处",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "amount",
+                "title": "收入",
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "query"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-column-enums",
+      "container": "card",
+      "components": [
+        {
+          "id": "business-types",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "businesses"
+          },
+          "props": {
+            "title": "商务类型（合成数据）",
+            "rowKey": "id",
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "商务类型枚举"
+              }
+            },
+            "columns": [
+              {
+                "field": "id",
+                "title": "商务ID",
+                "width": 150
+              },
+              {
+                "field": "biz-type",
+                "title": "商务类型",
+                "width": 240,
+                "filterable": {
+                  "mode": "select"
+                },
+                "enumValues": [
+                  {
+                    "value": "0",
+                    "label": "项目商务框架"
+                  },
+                  {
+                    "value": "1",
+                    "label": "项目非框架"
+                  }
+                ]
+              },
+              {
+                "field": "numeric-code",
+                "title": "数值编码",
+                "width": 150,
+                "enumValues": [
+                  {
+                    "value": 0,
+                    "label": "数值零"
+                  },
+                  {
+                    "value": 1,
+                    "label": "数值一"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "visibility-0",
+      "components": [
+        {
+          "id": "column-table-0",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tcv-records"
+          },
+          "props": {
+            "title": "基础表：多字段搜索",
+            "rowKey": "id",
+            "rowNumber": {},
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "secondaryField": "owner",
+                "sortable": true,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                },
+                "fixed": "left",
+                "visibleWhen": {
+                  "filter": "tcv-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full",
+                    "summary"
+                  ]
+                }
+              },
+              {
+                "kind": "group",
+                "id": "project-group",
+                "title": "项目资料",
+                "visibleWhen": {
+                  "filter": "tcv-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full"
+                  ]
+                },
+                "children": [
+                  {
+                    "field": "project",
+                    "title": "项目",
+                    "sortable": true
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额",
+                    "sortable": true,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name",
+                  "project",
+                  "owner"
+                ],
+                "placeholder": "搜索客户、项目或负责人"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "可见列"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "visibility-1",
+      "components": [
+        {
+          "id": "column-table-1",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tcv-records"
+          },
+          "props": {
+            "title": "内嵌表：搜索字段选择",
+            "rowKey": "id",
+            "rowNumber": {},
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "secondaryField": "owner",
+                "sortable": true,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                },
+                "fixed": "left",
+                "visibleWhen": {
+                  "filter": "tcv-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full",
+                    "summary"
+                  ]
+                }
+              },
+              {
+                "kind": "group",
+                "id": "project-group",
+                "title": "项目资料",
+                "visibleWhen": {
+                  "filter": "tcv-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full"
+                  ]
+                },
+                "children": [
+                  {
+                    "field": "project",
+                    "title": "项目",
+                    "sortable": true
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额",
+                    "sortable": true,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "options": [
+                  {
+                    "value": "name",
+                    "label": "客户",
+                    "field": "name"
+                  },
+                  {
+                    "value": "project",
+                    "label": "项目",
+                    "field": "project"
+                  }
+                ],
+                "defaultValue": "project"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "可见列"
+              }
+            },
+            "variant": "embedded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "visibility-2",
+      "components": [
+        {
+          "id": "column-table-2",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tcv-records"
+          },
+          "props": {
+            "title": "预测矩阵外观",
+            "rowKey": "id",
+            "rowNumber": {},
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "secondaryField": "owner",
+                "sortable": true,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                },
+                "fixed": "left",
+                "visibleWhen": {
+                  "filter": "tcv-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full",
+                    "summary"
+                  ]
+                }
+              },
+              {
+                "kind": "group",
+                "id": "project-group",
+                "title": "项目资料",
+                "visibleWhen": {
+                  "filter": "tcv-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full"
+                  ]
+                },
+                "children": [
+                  {
+                    "field": "project",
+                    "title": "项目",
+                    "sortable": true
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额",
+                    "sortable": true,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name",
+                  "project",
+                  "owner"
+                ],
+                "placeholder": "搜索客户、项目或负责人"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "可见列"
+              }
+            },
+            "variant": "forecastMatrix"
+          }
+        }
+      ]
+    },
+    {
+      "id": "visibility-3",
+      "components": [
+        {
+          "id": "column-table-3",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tcv-records"
+          },
+          "props": {
+            "title": "紧凑表外观",
+            "rowKey": "id",
+            "rowNumber": {},
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "secondaryField": "owner",
+                "sortable": true,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                },
+                "fixed": "left",
+                "visibleWhen": {
+                  "filter": "tcv-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full",
+                    "summary"
+                  ]
+                }
+              },
+              {
+                "kind": "group",
+                "id": "project-group",
+                "title": "项目资料",
+                "visibleWhen": {
+                  "filter": "tcv-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full"
+                  ]
+                },
+                "children": [
+                  {
+                    "field": "project",
+                    "title": "项目",
+                    "sortable": true
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额",
+                    "sortable": true,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name",
+                  "project",
+                  "owner"
+                ],
+                "placeholder": "搜索客户、项目或负责人"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "可见列"
+              }
+            },
+            "variant": "reportCompact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scope-main",
+      "components": [
+        {
+          "id": "scope-parent",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tcvs-records"
+          },
+          "props": {
+            "title": "展开与详情入口",
+            "rowKey": "id",
+            "rowNumber": {},
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "secondaryField": "owner",
+                "sortable": true,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                },
+                "fixed": "left",
+                "visibleWhen": {
+                  "filter": "tcvs-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full",
+                    "summary"
+                  ]
+                },
+                "link": true,
+                "openDetail": {
+                  "surface": "drawer",
+                  "view": "column-detail"
+                }
+              },
+              {
+                "kind": "group",
+                "id": "project-group",
+                "title": "项目资料",
+                "visibleWhen": {
+                  "filter": "tcvs-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full"
+                  ]
+                },
+                "children": [
+                  {
+                    "field": "project",
+                    "title": "项目",
+                    "sortable": true
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额",
+                    "sortable": true,
+                    "filterable": {
+                      "mode": "numberRange"
+                    }
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name",
+                  "project",
+                  "owner"
+                ],
+                "placeholder": "搜索客户、项目或负责人"
+              }
+            },
+            "rowExpansion": {
+              "data": {
+                "type": "recordList",
+                "field": "orders"
+              },
+              "table": {
+                "title": "订单子表",
+                "rowKey": "id",
+                "columns": [
+                  {
+                    "field": "product",
+                    "title": "产品",
+                    "visibleWhen": {
+                      "filter": "tcvs-columns",
+                      "part": "values",
+                      "op": "containsAny",
+                      "values": [
+                        "full",
+                        "summary"
+                      ]
+                    }
+                  },
+                  {
+                    "field": "amount",
+                    "title": "子表金额",
+                    "visibleWhen": {
+                      "filter": "tcvs-columns",
+                      "part": "values",
+                      "op": "containsAny",
+                      "values": [
+                        "full"
+                      ]
+                    }
+                  }
+                ],
+                "toolbar": {
+                  "search": {
+                    "fields": [
+                      "product"
+                    ]
+                  }
+                },
+                "pagination": {
+                  "mode": "local",
+                  "pageSize": 1,
+                  "numbered": true
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "scope-tab",
+      "components": [
+        {
+          "id": "column-tabs",
+          "type": "tabContainer",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "tabs": [
+              {
+                "id": "one",
+                "label": "表格",
+                "component": {
+                  "id": "column-tab-table",
+                  "type": "table",
+                  "layout": {
+                    "span": 12
+                  },
+                  "data": {
+                    "main": "tcvs-records"
+                  },
+                  "props": {
+                    "title": "Tab 内表格",
+                    "rowKey": "id",
+                    "rowNumber": {},
+                    "columns": [
+                      {
+                        "field": "name",
+                        "title": "客户",
+                        "secondaryField": "owner",
+                        "sortable": true,
+                        "filterable": {
+                          "mode": "select",
+                          "showSearch": true
+                        },
+                        "fixed": "left",
+                        "visibleWhen": {
+                          "filter": "tcvs-columns",
+                          "part": "values",
+                          "op": "containsAny",
+                          "values": [
+                            "full",
+                            "summary"
+                          ]
+                        }
+                      },
+                      {
+                        "kind": "group",
+                        "id": "project-group",
+                        "title": "项目资料",
+                        "visibleWhen": {
+                          "filter": "tcvs-columns",
+                          "part": "values",
+                          "op": "containsAny",
+                          "values": [
+                            "full"
+                          ]
+                        },
+                        "children": [
+                          {
+                            "field": "project",
+                            "title": "项目",
+                            "sortable": true
+                          },
+                          {
+                            "field": "amount",
+                            "title": "金额",
+                            "sortable": true,
+                            "filterable": {
+                              "mode": "numberRange"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "pagination": {
+                      "mode": "local",
+                      "pageSize": 2,
+                      "numbered": true
+                    },
+                    "toolbar": {
+                      "search": {
+                        "fields": [
+                          "name",
+                          "project",
+                          "owner"
+                        ],
+                        "placeholder": "搜索客户、项目或负责人"
+                      },
+                      "export": {
+                        "format": "xlsx",
+                        "filename": "可见列"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "thfs-search-options",
+      "components": [
+        {
+          "id": "thfs-static-true",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thfs-records"
+          },
+          "props": {
+            "title": "static-true",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true,
+                  "showSearch": true
+                },
+                "enumValues": [
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  },
+                  {
+                    "value": "待定",
+                    "label": "待定"
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            }
+          }
+        },
+        {
+          "id": "static-false",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thfs-records"
+          },
+          "props": {
+            "title": "static-false",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true,
+                  "showSearch": false
+                },
+                "enumValues": [
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  },
+                  {
+                    "value": "待定",
+                    "label": "待定"
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            }
+          }
+        },
+        {
+          "id": "static-omitted",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thfs-records"
+          },
+          "props": {
+            "title": "static-omitted",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true
+                },
+                "enumValues": [
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  },
+                  {
+                    "value": "待定",
+                    "label": "待定"
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            }
+          }
+        },
+        {
+          "id": "thfs-dynamic-true",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thfs-records"
+          },
+          "props": {
+            "title": "dynamic-true",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true,
+                  "showSearch": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            }
+          }
+        },
+        {
+          "id": "dynamic-false",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thfs-records"
+          },
+          "props": {
+            "title": "dynamic-false",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true,
+                  "showSearch": false
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            }
+          }
+        },
+        {
+          "id": "dynamic-omitted",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thfs-records"
+          },
+          "props": {
+            "title": "dynamic-omitted",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            }
+          }
+        },
+        {
+          "id": "static-no-select-all",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thfs-records"
+          },
+          "props": {
+            "title": "静态枚举：不配置全选",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                },
+                "enumValues": [
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  },
+                  {
+                    "value": "待定",
+                    "label": "待定"
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            }
+          }
+        },
+        {
+          "id": "dynamic-no-select-all",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thfs-records"
+          },
+          "props": {
+            "title": "动态候选：不配置全选",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "thpl-search-options",
+      "components": [
+        {
+          "id": "thpl-static-true",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thpl-records"
+          },
+          "props": {
+            "title": "static-true",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true,
+                  "showSearch": true
+                },
+                "enumValues": [
+                  {
+                    "value": "--",
+                    "label": "--"
+                  },
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        },
+        {
+          "id": "thpl-dynamic-true",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "thpl-records"
+          },
+          "props": {
+            "title": "dynamic-true",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true,
+                  "showSearch": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "thsa-examples",
+      "components": [
+        {
+          "id": "static-all",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thsa-records"
+          },
+          "props": {
+            "title": "静态候选：显示全选",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "是否有效",
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "是"
+                  ],
+                  "showSelectAll": true
+                },
+                "enumValues": [
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  }
+                ]
+              },
+              {
+                "field": "area",
+                "title": "区域",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "static-all"
+              }
+            }
+          }
+        },
+        {
+          "id": "dynamic-all",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thsa-records"
+          },
+          "props": {
+            "title": "动态候选：显示全选",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "是否有效",
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "是"
+                  ],
+                  "showSelectAll": true,
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "area",
+                "title": "区域",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "dynamic-all"
+              }
+            }
+          }
+        },
+        {
+          "id": "omitted-all",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thsa-records"
+          },
+          "props": {
+            "title": "省略开关：不显示全选",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "是否有效",
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "是"
+                  ]
+                },
+                "enumValues": [
+                  {
+                    "value": "是",
+                    "label": "是"
+                  },
+                  {
+                    "value": "否",
+                    "label": "否"
+                  }
+                ]
+              },
+              {
+                "field": "area",
+                "title": "区域",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "omitted-all"
+              }
+            }
+          }
+        },
+        {
+          "id": "disabled-all",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thsa-records"
+          },
+          "props": {
+            "title": "false：不显示全选",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "是否有效",
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "是"
+                  ],
+                  "showSelectAll": false,
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "area",
+                "title": "区域",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "disabled-all"
+              }
+            }
+          }
+        },
+        {
+          "id": "selection-tabs",
+          "type": "tabContainer",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "tabs": [
+              {
+                "id": "details",
+                "label": "参数明细",
+                "component": {
+                  "id": "tab-all",
+                  "type": "table",
+                  "layout": {
+                    "span": 12
+                  },
+                  "data": {
+                    "main": "thsa-records"
+                  },
+                  "props": {
+                    "title": "Tab 内动态全选",
+                    "rowKey": "id",
+                    "columns": [
+                      {
+                        "field": "id",
+                        "title": "编号"
+                      },
+                      {
+                        "field": "status",
+                        "title": "是否有效",
+                        "filterable": {
+                          "mode": "select",
+                          "defaultValues": [
+                            "是"
+                          ],
+                          "showSelectAll": true,
+                          "showSearch": true
+                        }
+                      },
+                      {
+                        "field": "area",
+                        "title": "区域",
+                        "filterable": {
+                          "mode": "select",
+                          "showSearch": true
+                        }
+                      }
+                    ],
+                    "pagination": {
+                      "mode": "local",
+                      "pageSize": 2
+                    },
+                    "toolbar": {
+                      "export": {
+                        "format": "xlsx",
+                        "filename": "tab-all"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "other",
+                "label": "其他面板",
+                "component": {
+                  "id": "other-text",
+                  "type": "text",
+                  "layout": {
+                    "span": 12
+                  },
+                  "props": {
+                    "body": "切回参数明细，保留全选。"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "null-only-all",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "null-records"
+          },
+          "props": {
+            "title": "仅空值：全选仍不限",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "status",
+                "title": "是否有效",
+                "filterable": {
+                  "mode": "select",
+                  "defaultValues": [
+                    "是"
+                  ],
+                  "showSelectAll": true,
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "area",
+                "title": "区域",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "null-only-all"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-header-select-all-query",
+      "title": "表头筛选",
+      "components": [
+        {
+          "id": "thsaq-records-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "thsaq-records"
+          },
+          "props": {
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "id",
+                "title": "编号"
+              },
+              {
+                "field": "region",
+                "title": "区域",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "office",
+                "title": "代表处",
+                "filterable": {
+                  "mode": "select",
+                  "showSelectAll": true,
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "amount",
+                "title": "收入",
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "query"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-search-options-demo",
+      "components": [
+        {
+          "id": "local-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tso-records"
+          },
+          "props": {
+            "title": "本地按选定字段搜索（合成数据）",
+            "toolbar": {
+              "search": {
+                "options": [
+                  {
+                    "value": "code",
+                    "label": "项目编码",
+                    "field": "code",
+                    "placeholder": "搜索项目编码"
+                  },
+                  {
+                    "value": "name",
+                    "label": "项目名称",
+                    "field": "name",
+                    "placeholder": "搜索项目名称"
+                  },
+                  {
+                    "value": "owner",
+                    "label": "责任人",
+                    "field": "owner",
+                    "placeholder": "搜索责任人姓名"
+                  }
+                ],
+                "defaultValue": "name"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "本地按选定字段搜索（合成数据）"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "columns": [
+              {
+                "field": "code",
+                "sortable": true
+              },
+              {
+                "field": "name",
+                "sortable": true
+              },
+              {
+                "field": "owner",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "query-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "queried"
+          },
+          "props": {
+            "title": "DQE 按选定字段搜索（DQE 仿真）",
+            "toolbar": {
+              "search": {
+                "options": [
+                  {
+                    "value": "code",
+                    "label": "项目编码",
+                    "field": "code",
+                    "placeholder": "搜索项目编码"
+                  },
+                  {
+                    "value": "name",
+                    "label": "项目名称",
+                    "field": "name",
+                    "placeholder": "搜索项目名称"
+                  },
+                  {
+                    "value": "owner",
+                    "label": "责任人",
+                    "field": "owner",
+                    "placeholder": "搜索责任人姓名"
+                  }
+                ],
+                "defaultValue": "name"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "DQE 按选定字段搜索（DQE 仿真）"
+              }
+            },
+            "pagination": {
+              "mode": "query"
+            },
+            "columns": [
+              {
+                "field": "code",
+                "sortable": true
+              },
+              {
+                "field": "name",
+                "sortable": true
+              },
+              {
+                "field": "owner",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "legacy-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tso-records"
+          },
+          "props": {
+            "title": "多字段包含搜索（合成数据）",
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "code",
+                  "name",
+                  "owner"
+                ],
+                "placeholder": "搜索编码、项目或责任人"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "多字段包含搜索（合成数据）"
+              }
+            },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "columns": [
+              {
+                "field": "code",
+                "sortable": true
+              },
+              {
+                "field": "name",
+                "sortable": true
+              },
+              {
+                "field": "owner",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "sortable": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "detailViews": [
+    {
+      "id": "column-detail",
+      "mode": "snapshot",
+      "components": [
+        {
+          "id": "column-detail-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tcvs-records"
+          },
+          "props": {
+            "title": "详情表的可见列",
+            "rowKey": "id",
+            "rowNumber": {},
+            "columns": [
+              {
+                "field": "name",
+                "title": "客户",
+                "secondaryField": "owner",
+                "sortable": true,
+                "fixed": "left",
+                "visibleWhen": {
+                  "filter": "tcvs-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full",
+                    "summary"
+                  ]
+                }
+              },
+              {
+                "kind": "group",
+                "id": "project-group",
+                "title": "项目资料",
+                "visibleWhen": {
+                  "filter": "tcvs-columns",
+                  "part": "values",
+                  "op": "containsAny",
+                  "values": [
+                    "full"
+                  ]
+                },
+                "children": [
+                  {
+                    "field": "project",
+                    "title": "项目",
+                    "sortable": true
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额",
+                    "sortable": true
+                  }
+                ]
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "name",
+                  "project",
+                  "owner"
+                ],
+                "placeholder": "搜索客户、项目或负责人"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "可见列"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

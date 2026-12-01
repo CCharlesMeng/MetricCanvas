@@ -2,8 +2,8 @@ import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 for (const [pageId, expectedGap] of [
-  ['chart-axis-unit', 0],
-  ['table-child-keyless', 16]
+  ['charts-presentation-and-series', 0],
+  ['table-hierarchy-and-expansion', 16]
 ] as const) {
   test(`${pageId} keeps one gap below the IOC header and the expected section spacing`, async ({ page }) => {
     await page.goto(`/pages/${pageId}`);
@@ -42,7 +42,7 @@ async function expectNoHeaderScrollbars(header: Locator) {
 
 test('ordinary overflow header has no reserved title column and pins the same controls', async ({ page }) => {
   await page.setViewportSize({ width: 1360, height: 800 });
-  await page.goto('/pages/ioc-header-flow-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toHaveCount(1);
   const gap = await header.evaluate(node => node.querySelector('[data-ioc-filter]')!.getBoundingClientRect().left
@@ -62,7 +62,7 @@ test('ordinary overflow header has no reserved title column and pins the same co
 });
 
 test('integrating application dropdown covers the pinned header and IOC filters still open', async ({ page }) => {
-  await page.goto('/pages/ioc-header-section-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toBeVisible();
   await page.evaluate(() => window.scrollBy(0, 700));
@@ -93,7 +93,7 @@ test('integrating application dropdown covers the pinned header and IOC filters 
 
 test('pinned header does not drift between a scroll event and the next animation frame', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 500 });
-  await page.goto('/pages/ioc-header-flow-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   await expect(page.locator('[data-ioc-header]')).toBeVisible();
   await page.mouse.wheel(0, 400);
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
@@ -116,7 +116,7 @@ test('pinned header does not drift between a scroll event and the next animation
 
 test('dedicated IOC header stays pinned as the scroll position changes before any event', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 650 });
-  await page.goto('/pages/ioc-header-flow-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   await expect(page.locator('[data-ioc-header]')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
@@ -145,8 +145,9 @@ test('dedicated IOC header stays pinned as the scroll position changes before an
 
 test('compact header wraps every control without either scrollbar and still pins', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto('/pages/ioc-header-section-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
+  await header.getByRole('button', { name: '展开筛选' }).click();
   await expect(header.getByRole('checkbox', { name: '仅看已签约项目' })).toBeVisible();
   await expectNoHeaderScrollbars(header);
   await header.getByRole('checkbox', { name: '仅看本年新增' }).check();
@@ -160,7 +161,7 @@ test('compact header wraps every control without either scrollbar and still pins
 
 test('measured first-row collapse still expands naturally without internal scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto('/pages/ioc-header-dense-filter-demo');
+  await page.goto('/compat/ioc-header-dense-filter-demo');
   const header = page.locator('[data-ioc-header]');
   await header.getByRole('button', { name: '展开筛选' }).click();
   await expect(header.locator('[data-ioc-filter][inert]')).toHaveCount(0);
@@ -227,7 +228,7 @@ test('business result packs primary filters after the title and right-aligns the
 });
 
 test('explicit rows work with filterIds and retain applied values while hidden', async ({ page }) => {
-  await page.goto('/pages/ioc-header-filter-rows');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   const rows = header.locator('[data-ioc-filter-row]');
   await expect(rows).toHaveCount(2);
@@ -236,6 +237,7 @@ test('explicit rows work with filterIds and retain applied values while hidden',
   const recordFilters = rows.first().locator('[data-ioc-filter]');
   await expect(recordFilters.first()).toHaveAttribute('data-ioc-filter', 'include-archived');
   await expect(recordFilters.last()).toHaveAttribute('data-ioc-filter', 'include-pending');
+  await header.getByRole('button', { name: '展开筛选' }).click();
   const showAudit = header.getByRole('checkbox', { name: '显示审核筛选' });
   const audit = header.getByRole('checkbox', { name: '包含审核记录' });
   await audit.check();
@@ -313,9 +315,13 @@ test('shadow-mounted header pins at the scaled scroll region edge without changi
 });
 
 test('more filters stays inside the viewport when its trigger wraps onto another row', async ({ page }) => {
-  const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/ioc-header/section-component/ioc-header-flow-sticky.json', import.meta.url), 'utf8'));
+  const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json', import.meta.url), 'utf8'));
   document.filters = Array.from({ length: 6 }, (_, index) => ({ id: `flag-${index}`, type: 'boolean', label: `条件${index + 1}`, default: false }));
   document.sections[0].components[0].props.filterIds = document.filters.map((filter: { id: string }) => filter.id);
+  delete document.sections[0].components[0].props.filterRows;
+  document.sections = [document.sections[0]];
+  document.sectionGroups = undefined;
+  document.defaultSectionGroup = undefined;
   await page.setViewportSize({ width: 600, height: 850 });
   await page.goto('/preview');
   await page.getByRole('textbox', { name: 'Page JSON 编辑器' }).fill(JSON.stringify(document));

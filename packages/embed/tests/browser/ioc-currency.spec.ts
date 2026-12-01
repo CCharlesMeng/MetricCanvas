@@ -6,7 +6,7 @@ test.use({timezoneId:'Asia/Shanghai'});
 test.beforeEach(async({page})=>{page.on('pageerror',error=>{throw error;});await page.clock.install({time:new Date('2026-10-19T12:00:00+08:00')});});
 test('amount draft cancel, strict constraints, presets and basic-unit query',async({page})=>{
  const requests:any[]=[];page.on('request',r=>{if(r.url().includes(endpoint)&&r.method()==='POST')requests.push(...r.postDataJSON().dsl_list);});
- await page.goto('/pages/ioc-header-currency-demo');const amount=page.locator('[data-filter-id="amount"]'),table=page.locator('[data-component="body/amount-table"]');
+ await page.goto('/compat/ioc-header-currency-demo');const amount=page.locator('[data-filter-id="amount"]'),table=page.locator('[data-component="body/amount-table"]');
  await expect(table.getByRole('cell',{name:'甲项目',exact:true})).toBeVisible();const start=requests.length;
  await amount.locator('summary').click();await amount.getByRole('textbox',{name:'预签金额下限',exact:true}).fill('100');await amount.getByRole('button',{name:'取消',exact:true}).click();expect(requests).toHaveLength(start);expect(new URL(page.url()).searchParams.has('amount.from')).toBe(false);
  await amount.locator('summary').click();await amount.getByRole('textbox',{name:'预签金额下限',exact:true}).fill('-1');await amount.getByRole('button',{name:'确定',exact:true}).click();await expect(amount.getByRole('alert')).toBeVisible();expect(requests).toHaveLength(start);
@@ -16,7 +16,7 @@ test('amount draft cancel, strict constraints, presets and basic-unit query',asy
 });
 test('currency clears amount in one commit, closes old draft and selects static USD data and workbook',async({page},info)=>{
  const requests:any[]=[];page.on('request',r=>{if(r.url().includes(endpoint)&&r.method()==='POST')requests.push(...r.postDataJSON().dsl_list);});
- await page.goto('/pages/ioc-header-currency-demo');const amount=page.locator('[data-filter-id="amount"]'),currency=page.locator('[data-filter-id="currency"]'),table=page.locator('[data-component="body/amount-table"]');
+ await page.goto('/compat/ioc-header-currency-demo');const amount=page.locator('[data-filter-id="amount"]'),currency=page.locator('[data-filter-id="currency"]'),table=page.locator('[data-component="body/amount-table"]');
  await expect(table).toContainText('2,200,000');await amount.locator('summary').click();await amount.getByRole('button',{name:'100万及以上',exact:true}).click();await amount.getByRole('button',{name:'确定',exact:true}).click();await expect(table).toContainText('1000000');
  await amount.locator('summary').click();await amount.getByRole('textbox',{name:'预签金额下限',exact:true}).fill('999');const count=requests.length;
  await currency.getByRole('button',{name:'币种',exact:true}).click();await currency.getByRole('option',{name:'美元',exact:true}).click();await expect(amount.locator('details')).not.toHaveAttribute('open');await expect(amount.locator('[data-filter-confirmation]')).toContainText('筛选范围已变更，请重新选择');expect(requests).toHaveLength(count);expect(new URL(page.url()).searchParams.has('amount.from')).toBe(false);
@@ -28,12 +28,12 @@ test('currency clears amount in one commit, closes old draft and selects static 
 });
 
 test('6.124 updates USD data without confirmation when the amount was already unrestricted', async ({page}) => {
-  await page.route('**/pages/ioc-header-currency-demo.json', async route => {
+  await page.route('**/compat/ioc-header-currency-demo.json', async route => {
     const response = await route.fetch();
     const page = await response.json();
     await route.fulfill({response,json:{...page,schemaVersion:'6.124'}});
   });
-  await page.goto('/pages/ioc-header-currency-demo');
+  await page.goto('/compat/ioc-header-currency-demo');
   const currency = page.locator('[data-filter-id="currency"]');
   const table = page.locator('[data-component="body/amount-table"]');
   await expect(table).toContainText('2,200,000');

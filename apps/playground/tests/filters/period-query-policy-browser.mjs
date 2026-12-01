@@ -7,7 +7,8 @@ const ExcelJS=createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs
 const base=process.env.PERIOD_POLICY_BASE_URL??'http://127.0.0.1:5198';
 const editorBase=process.env.PERIOD_EDITOR_BASE_URL??'http://127.0.0.1:5199';
 const output=process.argv[2]??'/tmp/metriccanvas-period-policy/browser';
-const fixture=JSON.parse(await readFile(new URL('../../../../pages/capabilities/filters/period-query-columns-demo.json',import.meta.url),'utf8'));
+const fixture=JSON.parse(await readFile(new URL('../../../../pages/capabilities/filters/filters-period-and-finalization.json',import.meta.url),'utf8'));
+const scoreColumnsTitle=fixture.sections.find(section=>section.id==='period-demo').components[0].props.title;
 await mkdir(output,{recursive:true});
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const page=await browser.newPage({viewport:{width:1440,height:1050},acceptDownloads:true});
@@ -16,13 +17,14 @@ page.on('pageerror',error=>errors.push(error.message));
 page.on('request',request=>{
   if(request.method()==='POST'&&request.url().endsWith('/dsl/execute'))requests.push(JSON.parse(request.postData()).dsl_list);
 });
-const main=()=>page.locator('.table-widget').filter({has:page.getByRole('heading',{name:fixture.sections[0].components[0].props.title,exact:true})});
+const periodControl=()=>page.locator('[data-filter-id="pqc-statistics-period"]');
+const main=()=>page.locator('.table-widget').filter({has:page.getByRole('heading',{name:scoreColumnsTitle,exact:true})});
 async function changeMode(label,column){
-  await page.getByRole('button',{name:label,exact:true}).click();
+  await periodControl().getByRole('button',{name:label,exact:true}).click();
   await expect(main().getByRole('columnheader',{name:column,exact:true})).toBeVisible();
 }
 async function projectedColumns(){
-  await page.goto(`${base}/pages/${fixture.id}`);
+  await page.goto(`${base}/pages/${fixture.id}#period-demo`);
   await expect(main().getByRole('columnheader',{name:'月度得分',exact:true})).toBeVisible();
   await expect.poll(()=>requests.flat().filter(item=>item.filter.time.period==='day').length).toBeGreaterThan(0);
   await expect.poll(()=>requests.flat().filter(item=>item.filter.time.period==='month').length).toBeGreaterThan(0);

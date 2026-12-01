@@ -1,0 +1,5614 @@
+{
+  "schemaVersion": "6.143",
+  "id": "data-formats-and-compute",
+  "layout": "dashboard",
+  "meta": {
+    "title": "数值格式、语义展示、条件计算与同期对比能力集",
+    "description": "百分比覆盖、五位精度、整数导出、千分位、币种自适应、同比百分点、条件按需计算/查询与同期对比 L2 合集。"
+  },
+  "params": [
+    {
+      "id": "year",
+      "type": "number",
+      "required": true,
+      "default": 2026
+    },
+    {
+      "id": "target",
+      "type": "number",
+      "required": true,
+      "default": 12.5
+    }
+  ],
+  "filters": [
+    {
+      "id": "condc-period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "periodModes": [
+        "year",
+        "quarter",
+        "month"
+      ],
+      "default": {
+        "mode": "month",
+        "value": "2026-09"
+      }
+    },
+    {
+      "id": "condc-scope",
+      "type": "dimension",
+      "dimension": "scope",
+      "label": "合成范围",
+      "options": [
+        {
+          "value": "A",
+          "label": "合成范围A"
+        },
+        {
+          "value": "B",
+          "label": "合成范围B"
+        }
+      ],
+      "default": [
+        "A"
+      ],
+      "selection": {
+        "mode": "single",
+        "required": true
+      }
+    },
+    {
+      "id": "show-detail",
+      "type": "boolean",
+      "label": "显示明细",
+      "default": true
+    },
+    {
+      "id": "condq-scope",
+      "type": "dimension",
+      "dimension": "scope",
+      "label": "合成范围",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "value": "A",
+          "label": "合成范围A"
+        },
+        {
+          "value": "B",
+          "label": "合成范围B"
+        }
+      ],
+      "default": [
+        "A"
+      ]
+    },
+    {
+      "id": "currency",
+      "type": "dimension",
+      "dimension": "currency_code",
+      "label": "币种",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "value": "RMB",
+          "label": "人民币"
+        },
+        {
+          "value": "USD",
+          "label": "美元"
+        }
+      ],
+      "default": [
+        "RMB"
+      ]
+    },
+    {
+      "id": "pcmp-period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "date",
+      "label": "统计期间",
+      "required": true,
+      "default": {
+        "mode": "month",
+        "value": "2026-10"
+      }
+    },
+    {
+      "id": "pcmpq-period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "date",
+      "label": "统计期间",
+      "required": true,
+      "default": {
+        "mode": "month",
+        "value": "2026-10"
+      }
+    },
+    {
+      "id": "sdtagg-period",
+      "type": "timeRange",
+      "display": "period",
+      "label": "统计期间",
+      "required": true,
+      "default": {
+        "mode": "last12Months"
+      },
+      "periodModes": [
+        "month",
+        "last12Months"
+      ]
+    }
+  ],
+  "dataSources": {
+    "condc-trend": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount",
+          "unit": "合成单位"
+        },
+        "average": {
+          "type": "number",
+          "role": "measure",
+          "unit": "合成单位"
+        },
+        "change-month": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "合成单位"
+        },
+        "change-quarter": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "合成单位"
+        },
+        "change-year": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "合成单位"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "name"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {}
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "condc-period": {
+              "target": "time"
+            },
+            "condc-scope": {
+              "target": "dimension",
+              "queryField": "scope"
+            }
+          }
+        }
+      },
+      "compute": [
+        {
+          "op": "joinAggregate",
+          "source": "baseline",
+          "keys": [],
+          "values": [
+            {
+              "field": "value",
+              "output": "average",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "change-month",
+          "keys": [
+            {
+              "local": "name",
+              "foreign": "name"
+            }
+          ],
+          "values": [
+            {
+              "field": "value",
+              "output": "change-month",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "change-quarter",
+          "keys": [
+            {
+              "local": "name",
+              "foreign": "name"
+            }
+          ],
+          "values": [
+            {
+              "field": "value",
+              "output": "change-quarter",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "change-year",
+          "keys": [
+            {
+              "local": "name",
+              "foreign": "name"
+            }
+          ],
+          "values": [
+            {
+              "field": "value",
+              "output": "change-year",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        }
+      ]
+    },
+    "baseline": {
+      "fields": {
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "baseline",
+          "unit": "合成单位"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "baseline"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {}
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "condc-period": {
+              "target": "time"
+            },
+            "condc-scope": {
+              "target": "dimension",
+              "queryField": "scope"
+            }
+          }
+        }
+      }
+    },
+    "change-month": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "change-month",
+          "unit": "合成单位"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "name"
+                ],
+                "output_metrics": [
+                  "change-month"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {}
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "condc-period": {
+              "target": "time",
+              "periodPolicy": {
+                "kind": "selection",
+                "supportedPeriods": [
+                  "month"
+                ]
+              }
+            },
+            "condc-scope": {
+              "target": "dimension",
+              "queryField": "scope"
+            }
+          }
+        }
+      }
+    },
+    "change-quarter": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "change-quarter",
+          "unit": "合成单位"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "name"
+                ],
+                "output_metrics": [
+                  "change-quarter"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {}
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "condc-period": {
+              "target": "time",
+              "periodPolicy": {
+                "kind": "selection",
+                "supportedPeriods": [
+                  "quarter"
+                ]
+              }
+            },
+            "condc-scope": {
+              "target": "dimension",
+              "queryField": "scope"
+            }
+          }
+        }
+      }
+    },
+    "change-year": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "change-year",
+          "unit": "合成单位"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "name"
+                ],
+                "output_metrics": [
+                  "change-year"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {}
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "condc-period": {
+              "target": "time",
+              "periodPolicy": {
+                "kind": "selection",
+                "supportedPeriods": [
+                  "year"
+                ]
+              }
+            },
+            "condc-scope": {
+              "target": "dimension",
+              "queryField": "scope"
+            }
+          }
+        }
+      }
+    },
+    "records": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount",
+          "unit": "合成单位"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "name"
+                ],
+                "output_metrics": [
+                  "amount"
+                ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "condq-scope": {
+              "target": "dimension",
+              "queryField": "scope"
+            }
+          }
+        }
+      }
+    },
+    "details": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "score": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "score",
+          "unit": "合成单位"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "name"
+                ],
+                "output_metrics": [
+                  "score"
+                ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "condq-scope": {
+              "target": "dimension",
+              "queryField": "scope"
+            }
+          }
+        }
+      }
+    },
+    "condq-trend": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "sales": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "sales",
+          "unit": "合成单位"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rate",
+          "unit": "合成单位"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "name"
+                ],
+                "output_metrics": [
+                  "sales",
+                  "rate"
+                ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "condq-scope": {
+              "target": "dimension",
+              "queryField": "scope"
+            }
+          }
+        }
+      }
+    },
+    "rates": {
+      "fields": {
+        "case": {
+          "type": "string",
+          "role": "dimension",
+          "label": "场景"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "nullable": true,
+          "defaultFormat": "percent-2"
+        },
+        "raw": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "nullable": true,
+          "defaultFormat": "percent-2"
+        },
+        "explicit": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "nullable": true,
+          "defaultFormat": "percent-2"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "case": "普通百分比",
+            "rate": 12.5,
+            "raw": 12.5,
+            "explicit": 12.5
+          },
+          {
+            "case": "微小正值",
+            "rate": 0.0001,
+            "raw": 0.0001,
+            "explicit": 0.0001
+          },
+          {
+            "case": "微小负值",
+            "rate": -0.0001,
+            "raw": -0.0001,
+            "explicit": -0.0001
+          },
+          {
+            "case": "真实零",
+            "rate": 0,
+            "raw": 0,
+            "explicit": 0
+          },
+          {
+            "case": "缺失",
+            "rate": null,
+            "raw": null,
+            "explicit": null
+          }
+        ]
+      }
+    },
+    "a": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "org": "甲",
+            "value": 0
+          },
+          {
+            "org": null,
+            "value": 0
+          },
+          {
+            "org": "  ",
+            "value": 5
+          }
+        ]
+      }
+    },
+    "b": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "org": "乙",
+            "value": null
+          },
+          {
+            "org": "丙",
+            "value": -2
+          },
+          {
+            "org": "",
+            "value": 9
+          }
+        ]
+      }
+    },
+    "combined": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "a": {
+          "type": "number",
+          "role": "measure"
+        },
+        "b": {
+          "type": "number",
+          "role": "measure"
+        },
+        "total": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      },
+      "compute": [
+        {
+          "op": "unionKeys",
+          "sources": [
+            "a",
+            "b"
+          ],
+          "keys": [
+            "org"
+          ]
+        },
+        {
+          "op": "joinAggregate",
+          "source": "a",
+          "keys": [
+            {
+              "local": "org",
+              "foreign": "org"
+            }
+          ],
+          "values": [
+            {
+              "field": "value",
+              "output": "a",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "b",
+          "keys": [
+            {
+              "local": "org",
+              "foreign": "org"
+            }
+          ],
+          "values": [
+            {
+              "field": "value",
+              "output": "b",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "sumFields",
+          "fields": [
+            "a",
+            "b"
+          ],
+          "output": "total",
+          "onMissing": "zero"
+        }
+      ]
+    },
+    "empty-orgs": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "org": null
+          },
+          {
+            "org": " "
+          }
+        ]
+      }
+    },
+    "empty-result": {
+      "fields": {
+        "org": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      },
+      "compute": [
+        {
+          "op": "unionKeys",
+          "sources": [
+            "empty-orgs"
+          ],
+          "keys": [
+            "org"
+          ]
+        }
+      ]
+    },
+    "numg-samples": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "defaulted": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-2-ungrouped",
+          "nullable": true
+        },
+        "value-2": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-3": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-4": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-5": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-6": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-7": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-8": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-9": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-10": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-11": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "value-12": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "正数",
+            "value": 12345.6789012345,
+            "defaulted": 12345.6789012345,
+            "value-2": 12345.6789012345,
+            "value-3": 12345.6789012345,
+            "value-4": 12345.6789012345,
+            "value-5": 12345.6789012345,
+            "value-6": 12345.6789012345,
+            "value-7": 12345.6789012345,
+            "value-8": 12345.6789012345,
+            "value-9": 12345.6789012345,
+            "value-10": 12345.6789012345,
+            "value-11": 12345.6789012345,
+            "value-12": 12345.6789012345
+          },
+          {
+            "name": "负数",
+            "value": -12345.6789012345,
+            "defaulted": -12345.6789012345,
+            "value-2": -12345.6789012345,
+            "value-3": -12345.6789012345,
+            "value-4": -12345.6789012345,
+            "value-5": -12345.6789012345,
+            "value-6": -12345.6789012345,
+            "value-7": -12345.6789012345,
+            "value-8": -12345.6789012345,
+            "value-9": -12345.6789012345,
+            "value-10": -12345.6789012345,
+            "value-11": -12345.6789012345,
+            "value-12": -12345.6789012345
+          },
+          {
+            "name": "零",
+            "value": 0,
+            "defaulted": 0,
+            "value-2": 0,
+            "value-3": 0,
+            "value-4": 0,
+            "value-5": 0,
+            "value-6": 0,
+            "value-7": 0,
+            "value-8": 0,
+            "value-9": 0,
+            "value-10": 0,
+            "value-11": 0,
+            "value-12": 0
+          },
+          {
+            "name": "舍入零",
+            "value": -0.004,
+            "defaulted": -0.004,
+            "value-2": -0.004,
+            "value-3": -0.004,
+            "value-4": -0.004,
+            "value-5": -0.004,
+            "value-6": -0.004,
+            "value-7": -0.004,
+            "value-8": -0.004,
+            "value-9": -0.004,
+            "value-10": -0.004,
+            "value-11": -0.004,
+            "value-12": -0.004
+          },
+          {
+            "name": "缺失",
+            "value": null,
+            "defaulted": null,
+            "value-2": null,
+            "value-3": null,
+            "value-4": null,
+            "value-5": null,
+            "value-6": null,
+            "value-7": null,
+            "value-8": null,
+            "value-9": null,
+            "value-10": null,
+            "value-11": null,
+            "value-12": null
+          }
+        ]
+      }
+    },
+    "nump5-samples": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "场景"
+        },
+        "plain3": {
+          "type": "number",
+          "role": "measure",
+          "label": "number-3",
+          "nullable": true,
+          "defaultFormat": "number-3"
+        },
+        "signed3": {
+          "type": "number",
+          "role": "measure",
+          "label": "number-3-signed",
+          "nullable": true,
+          "defaultFormat": "number-3-signed"
+        },
+        "plain4": {
+          "type": "number",
+          "role": "measure",
+          "label": "number-4",
+          "nullable": true,
+          "defaultFormat": "number-4"
+        },
+        "signed4": {
+          "type": "number",
+          "role": "measure",
+          "label": "number-4-signed",
+          "nullable": true,
+          "defaultFormat": "number-4-signed"
+        },
+        "plain5": {
+          "type": "number",
+          "role": "measure",
+          "label": "number-5",
+          "nullable": true,
+          "defaultFormat": "number-5"
+        },
+        "signed5": {
+          "type": "number",
+          "role": "measure",
+          "label": "number-5-signed",
+          "nullable": true,
+          "defaultFormat": "number-5-signed"
+        },
+        "integerRaw": {
+          "type": "number",
+          "role": "measure",
+          "label": "整数原值",
+          "nullable": true
+        },
+        "integerExplicit": {
+          "type": "number",
+          "role": "measure",
+          "label": "显式整数",
+          "nullable": true
+        },
+        "integerDefault": {
+          "type": "number",
+          "role": "measure",
+          "label": "默认整数",
+          "nullable": true,
+          "defaultFormat": "number-0"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "正数",
+            "plain3": 1234.12345678,
+            "signed3": 1234.12345678,
+            "plain4": 1234.12345678,
+            "signed4": 1234.12345678,
+            "plain5": 1234.12345678,
+            "signed5": 1234.12345678,
+            "integerRaw": 1234.4,
+            "integerExplicit": 1234.4,
+            "integerDefault": 1234.4
+          },
+          {
+            "name": "负数",
+            "plain3": -1234.12345678,
+            "signed3": -1234.12345678,
+            "plain4": -1234.12345678,
+            "signed4": -1234.12345678,
+            "plain5": -1234.12345678,
+            "signed5": -1234.12345678,
+            "integerRaw": -1234.5,
+            "integerExplicit": -1234.5,
+            "integerDefault": -1234.5
+          },
+          {
+            "name": "去尾零",
+            "plain3": 12.3,
+            "signed3": 12.3,
+            "plain4": 12.3,
+            "signed4": 12.3,
+            "plain5": 12.3,
+            "signed5": 12.3,
+            "integerRaw": 1234.5,
+            "integerExplicit": 1234.5,
+            "integerDefault": 1234.5
+          },
+          {
+            "name": "进位",
+            "plain3": 9.999999,
+            "signed3": 9.999999,
+            "plain4": 9.999999,
+            "signed4": 9.999999,
+            "plain5": 9.999999,
+            "signed5": 9.999999,
+            "integerRaw": 9.999,
+            "integerExplicit": 9.999,
+            "integerDefault": 9.999
+          },
+          {
+            "name": "三位正边界",
+            "plain3": 0.0005,
+            "signed3": 0.0005,
+            "plain4": 0.0005,
+            "signed4": 0.0005,
+            "plain5": 0.0005,
+            "signed5": 0.0005,
+            "integerRaw": 0.5,
+            "integerExplicit": 0.5,
+            "integerDefault": 0.5
+          },
+          {
+            "name": "三位负边界",
+            "plain3": -0.0005,
+            "signed3": -0.0005,
+            "plain4": -0.0005,
+            "signed4": -0.0005,
+            "plain5": -0.0005,
+            "signed5": -0.0005,
+            "integerRaw": -0.5,
+            "integerExplicit": -0.5,
+            "integerDefault": -0.5
+          },
+          {
+            "name": "四位正边界",
+            "plain3": 0.00005,
+            "signed3": 0.00005,
+            "plain4": 0.00005,
+            "signed4": 0.00005,
+            "plain5": 0.00005,
+            "signed5": 0.00005,
+            "integerRaw": 0.4,
+            "integerExplicit": 0.4,
+            "integerDefault": 0.4
+          },
+          {
+            "name": "四位负边界",
+            "plain3": -0.00005,
+            "signed3": -0.00005,
+            "plain4": -0.00005,
+            "signed4": -0.00005,
+            "plain5": -0.00005,
+            "signed5": -0.00005,
+            "integerRaw": -0.4,
+            "integerExplicit": -0.4,
+            "integerDefault": -0.4
+          },
+          {
+            "name": "五位正边界",
+            "plain3": 0.000005,
+            "signed3": 0.000005,
+            "plain4": 0.000005,
+            "signed4": 0.000005,
+            "plain5": 0.000005,
+            "signed5": 0.000005,
+            "integerRaw": 12.4,
+            "integerExplicit": 12.4,
+            "integerDefault": 12.4
+          },
+          {
+            "name": "五位负边界",
+            "plain3": -0.000005,
+            "signed3": -0.000005,
+            "plain4": -0.000005,
+            "signed4": -0.000005,
+            "plain5": -0.000005,
+            "signed5": -0.000005,
+            "integerRaw": -12.4,
+            "integerExplicit": -12.4,
+            "integerDefault": -12.4
+          },
+          {
+            "name": "正向舍入零",
+            "plain3": 0.000004,
+            "signed3": 0.000004,
+            "plain4": 0.000004,
+            "signed4": 0.000004,
+            "plain5": 0.000004,
+            "signed5": 0.000004,
+            "integerRaw": 0.4,
+            "integerExplicit": 0.4,
+            "integerDefault": 0.4
+          },
+          {
+            "name": "负向舍入零",
+            "plain3": -0.000004,
+            "signed3": -0.000004,
+            "plain4": -0.000004,
+            "signed4": -0.000004,
+            "plain5": -0.000004,
+            "signed5": -0.000004,
+            "integerRaw": -0.4,
+            "integerExplicit": -0.4,
+            "integerDefault": -0.4
+          },
+          {
+            "name": "零",
+            "plain3": 0,
+            "signed3": 0,
+            "plain4": 0,
+            "signed4": 0,
+            "plain5": 0,
+            "signed5": 0,
+            "integerRaw": 0,
+            "integerExplicit": 0,
+            "integerDefault": 0
+          },
+          {
+            "name": "缺失",
+            "plain3": null,
+            "signed3": null,
+            "plain4": null,
+            "signed4": null,
+            "plain5": null,
+            "signed5": null,
+            "integerRaw": null,
+            "integerExplicit": null,
+            "integerDefault": null
+          }
+        ]
+      }
+    },
+    "metrics": {
+      "fields": {
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "label": "数值"
+        },
+        "delta30": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-3-signed"
+        },
+        "delta31": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-3-signed"
+        },
+        "delta32": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-3-signed"
+        },
+        "delta40": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-4-signed"
+        },
+        "delta41": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-4-signed"
+        },
+        "delta42": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-4-signed"
+        },
+        "delta50": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-5-signed"
+        },
+        "delta51": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-5-signed"
+        },
+        "delta52": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "number-5-signed"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "value": 1.2345678,
+            "delta30": 0.0005,
+            "delta31": -0.0005,
+            "delta32": 0.0004,
+            "delta40": 0.00005,
+            "delta41": -0.00005,
+            "delta42": 0.00004,
+            "delta50": 0.000005,
+            "delta51": -0.000005,
+            "delta52": 0.000004000000000000001
+          }
+        ]
+      }
+    },
+    "binding-samples": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "change": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "explicitChange": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "a",
+            "name": "正数",
+            "change": 1.234,
+            "explicitChange": 1.234
+          },
+          {
+            "id": "b",
+            "name": "负数",
+            "change": -1.234,
+            "explicitChange": -1.234
+          },
+          {
+            "id": "c",
+            "name": "舍入零",
+            "change": -0.004,
+            "explicitChange": -0.004
+          },
+          {
+            "id": "d",
+            "name": "缺失",
+            "change": null,
+            "explicitChange": null
+          }
+        ]
+      }
+    },
+    "binding-supplement": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "change": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "a",
+            "name": "正数",
+            "change": 50
+          },
+          {
+            "id": "b",
+            "name": "负数",
+            "change": 51
+          },
+          {
+            "id": "c",
+            "name": "舍入零",
+            "change": 52
+          },
+          {
+            "id": "d",
+            "name": "缺失",
+            "change": 53
+          }
+        ]
+      }
+    },
+    "numexp-sample": {
+      "fields": {
+        "case": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "raw": {
+          "type": "number",
+          "role": "measure"
+        },
+        "p0": {
+          "type": "number",
+          "role": "measure"
+        },
+        "p1": {
+          "type": "number",
+          "role": "measure"
+        },
+        "p2": {
+          "type": "number",
+          "role": "measure"
+        },
+        "p3": {
+          "type": "number",
+          "role": "measure"
+        },
+        "p4": {
+          "type": "number",
+          "role": "measure"
+        },
+        "p5": {
+          "type": "number",
+          "role": "measure"
+        },
+        "signed": {
+          "type": "number",
+          "role": "measure"
+        },
+        "grouped": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "case": "整数",
+            "raw": 50,
+            "p0": 50,
+            "p1": 50,
+            "p2": 50,
+            "p3": 50,
+            "p4": 50,
+            "p5": 50,
+            "signed": 50,
+            "grouped": 50
+          },
+          {
+            "case": "小数",
+            "raw": 12.345678,
+            "p0": 12.345678,
+            "p1": 12.345678,
+            "p2": 12.345678,
+            "p3": 12.345678,
+            "p4": 12.345678,
+            "p5": 12.345678,
+            "signed": 12.345678,
+            "grouped": 12.345678
+          },
+          {
+            "case": "负值",
+            "raw": -12.345678,
+            "p0": -12.345678,
+            "p1": -12.345678,
+            "p2": -12.345678,
+            "p3": -12.345678,
+            "p4": -12.345678,
+            "p5": -12.345678,
+            "signed": -12.345678,
+            "grouped": -12.345678
+          },
+          {
+            "case": "负零",
+            "raw": -1e-7,
+            "p0": -1e-7,
+            "p1": -1e-7,
+            "p2": -1e-7,
+            "p3": -1e-7,
+            "p4": -1e-7,
+            "p5": -1e-7,
+            "signed": -1e-7,
+            "grouped": -1e-7
+          },
+          {
+            "case": "进位",
+            "raw": 9.999999,
+            "p0": 9.999999,
+            "p1": 9.999999,
+            "p2": 9.999999,
+            "p3": 9.999999,
+            "p4": 9.999999,
+            "p5": 9.999999,
+            "signed": 9.999999,
+            "grouped": 9.999999
+          },
+          {
+            "case": "缺失",
+            "raw": null,
+            "p0": null,
+            "p1": null,
+            "p2": null,
+            "p3": null,
+            "p4": null,
+            "p5": null,
+            "signed": null,
+            "grouped": null
+          }
+        ]
+      }
+    },
+    "numv-sample": {
+      "fields": {
+        "case": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "defaultFormat": "number-2"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "defaultFormat": "percent-2"
+        },
+        "compact": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "defaultFormat": "compact-wan-1"
+        },
+        "literal": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "custom": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "defaultFormat": "number-2"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "case": "整数",
+            "amount": 50,
+            "rate": 50,
+            "compact": 500000,
+            "custom": 50,
+            "literal": "-"
+          },
+          {
+            "case": "小数",
+            "amount": 12.5,
+            "rate": 12.5,
+            "compact": 125000,
+            "custom": 12.5,
+            "literal": "—"
+          },
+          {
+            "case": "零",
+            "amount": 0,
+            "rate": 0,
+            "compact": 0,
+            "custom": 0,
+            "literal": "–"
+          },
+          {
+            "case": "负整数",
+            "amount": -12,
+            "rate": -12,
+            "compact": -120000,
+            "custom": -12,
+            "literal": null
+          },
+          {
+            "case": "缺失",
+            "amount": null,
+            "rate": null,
+            "compact": null,
+            "custom": null,
+            "literal": "--"
+          }
+        ]
+      }
+    },
+    "cases": {
+      "fields": {
+        "case": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "raw": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "cny-a": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "defaultFormat": "cny-adaptive-trimmed-no-yuan",
+          "nullable": true
+        },
+        "cny-b": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "defaultFormat": "cny-adaptive-trimmed",
+          "nullable": true
+        },
+        "usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD",
+          "defaultFormat": "usd-adaptive-km",
+          "nullable": true
+        },
+        "legacy-cny": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "defaultFormat": "cny-adaptive",
+          "nullable": true
+        },
+        "legacy-usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD",
+          "defaultFormat": "usd-adaptive",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "case": "999",
+            "raw": 999,
+            "cny-a": 999,
+            "cny-b": 999,
+            "usd": 999,
+            "legacy-cny": 999,
+            "legacy-usd": 999
+          },
+          {
+            "case": "9999.6",
+            "raw": 9999.6,
+            "cny-a": 9999.6,
+            "cny-b": 9999.6,
+            "usd": 9999.6,
+            "legacy-cny": 9999.6,
+            "legacy-usd": 9999.6
+          },
+          {
+            "case": "10000",
+            "raw": 10000,
+            "cny-a": 10000,
+            "cny-b": 10000,
+            "usd": 10000,
+            "legacy-cny": 10000,
+            "legacy-usd": 10000
+          },
+          {
+            "case": "12345",
+            "raw": 12345,
+            "cny-a": 12345,
+            "cny-b": 12345,
+            "usd": 12345,
+            "legacy-cny": 12345,
+            "legacy-usd": 12345
+          },
+          {
+            "case": "50000",
+            "raw": 50000,
+            "cny-a": 50000,
+            "cny-b": 50000,
+            "usd": 50000,
+            "legacy-cny": 50000,
+            "legacy-usd": 50000
+          },
+          {
+            "case": "99999",
+            "raw": 99999,
+            "cny-a": 99999,
+            "cny-b": 99999,
+            "usd": 99999,
+            "legacy-cny": 99999,
+            "legacy-usd": 99999
+          },
+          {
+            "case": "100000",
+            "raw": 100000,
+            "cny-a": 100000,
+            "cny-b": 100000,
+            "usd": 100000,
+            "legacy-cny": 100000,
+            "legacy-usd": 100000
+          },
+          {
+            "case": "105000",
+            "raw": 105000,
+            "cny-a": 105000,
+            "cny-b": 105000,
+            "usd": 105000,
+            "legacy-cny": 105000,
+            "legacy-usd": 105000
+          },
+          {
+            "case": "1500000",
+            "raw": 1500000,
+            "cny-a": 1500000,
+            "cny-b": 1500000,
+            "usd": 1500000,
+            "legacy-cny": 1500000,
+            "legacy-usd": 1500000
+          },
+          {
+            "case": "99999999",
+            "raw": 99999999,
+            "cny-a": 99999999,
+            "cny-b": 99999999,
+            "usd": 99999999,
+            "legacy-cny": 99999999,
+            "legacy-usd": 99999999
+          },
+          {
+            "case": "100000000",
+            "raw": 100000000,
+            "cny-a": 100000000,
+            "cny-b": 100000000,
+            "usd": 100000000,
+            "legacy-cny": 100000000,
+            "legacy-usd": 100000000
+          },
+          {
+            "case": "250000000",
+            "raw": 250000000,
+            "cny-a": 250000000,
+            "cny-b": 250000000,
+            "usd": 250000000,
+            "legacy-cny": 250000000,
+            "legacy-usd": 250000000
+          },
+          {
+            "case": "1000000000",
+            "raw": 1000000000,
+            "cny-a": 1000000000,
+            "cny-b": 1000000000,
+            "usd": 1000000000,
+            "legacy-cny": 1000000000,
+            "legacy-usd": 1000000000
+          },
+          {
+            "case": "-105000",
+            "raw": -105000,
+            "cny-a": -105000,
+            "cny-b": -105000,
+            "usd": -105000,
+            "legacy-cny": -105000,
+            "legacy-usd": -105000
+          },
+          {
+            "case": "-1005500",
+            "raw": -1005500,
+            "cny-a": -1005500,
+            "cny-b": -1005500,
+            "usd": -1005500,
+            "legacy-cny": -1005500,
+            "legacy-usd": -1005500
+          },
+          {
+            "case": "-15000000",
+            "raw": -15000000,
+            "cny-a": -15000000,
+            "cny-b": -15000000,
+            "usd": -15000000,
+            "legacy-cny": -15000000,
+            "legacy-usd": -15000000
+          },
+          {
+            "case": "-0.4",
+            "raw": -0.4,
+            "cny-a": -0.4,
+            "cny-b": -0.4,
+            "usd": -0.4,
+            "legacy-cny": -0.4,
+            "legacy-usd": -0.4
+          },
+          {
+            "case": "0",
+            "raw": 0,
+            "cny-a": 0,
+            "cny-b": 0,
+            "usd": 0,
+            "legacy-cny": 0,
+            "legacy-usd": 0
+          },
+          {
+            "case": "缺失",
+            "raw": null,
+            "cny-a": null,
+            "cny-b": null,
+            "usd": null,
+            "legacy-cny": null,
+            "legacy-usd": null
+          }
+        ]
+      }
+    },
+    "summary": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "cny": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "金额",
+          "unit": "元"
+        },
+        "usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD",
+          "label": "金额",
+          "unit": "美元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "示例金额",
+            "cny": 250000000,
+            "usd": 250000000
+          }
+        ]
+      }
+    },
+    "pcmp-current": {
+      "fields": {
+        "customer": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "customer"
+        },
+        "sales": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "sales"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rate"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "customer"
+                ],
+                "output_metrics": [
+                  "sales",
+                  "rate"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": true
+                  }
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "pcmp-period": {
+              "target": "time",
+              "periodComparison": {
+                "kind": "current",
+                "fact": "sales-through"
+              }
+            }
+          }
+        }
+      }
+    },
+    "pcmp-previous": {
+      "fields": {
+        "customer": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "customer"
+        },
+        "sales": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "sales"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rate"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "customer"
+                ],
+                "output_metrics": [
+                  "sales",
+                  "rate"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": true
+                  }
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "pcmp-period": {
+              "target": "time",
+              "periodComparison": {
+                "kind": "previousPeriod",
+                "fact": "sales-through"
+              }
+            }
+          }
+        }
+      }
+    },
+    "pcmp-year-ago": {
+      "fields": {
+        "customer": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "customer"
+        },
+        "sales": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "sales"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rate"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "customer"
+                ],
+                "output_metrics": [
+                  "sales",
+                  "rate"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": true
+                  }
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "pcmp-period": {
+              "target": "time",
+              "periodComparison": {
+                "kind": "previousYear",
+                "fact": "sales-through"
+              }
+            }
+          }
+        }
+      }
+    },
+    "pcmp-comparison": {
+      "fields": {
+        "customer": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "current-sales": {
+          "type": "number",
+          "role": "measure"
+        },
+        "current-rate": {
+          "type": "number",
+          "role": "measure"
+        },
+        "previous-sales": {
+          "type": "number",
+          "role": "measure"
+        },
+        "previous-rate": {
+          "type": "number",
+          "role": "measure"
+        },
+        "year-ago-sales": {
+          "type": "number",
+          "role": "measure"
+        },
+        "year-ago-rate": {
+          "type": "number",
+          "role": "measure"
+        },
+        "previous-sales-delta": {
+          "type": "number",
+          "role": "measure"
+        },
+        "previous-rate-delta": {
+          "type": "number",
+          "role": "measure"
+        },
+        "previous-growth": {
+          "type": "number",
+          "role": "measure"
+        },
+        "year-ago-sales-delta": {
+          "type": "number",
+          "role": "measure"
+        },
+        "year-ago-rate-delta": {
+          "type": "number",
+          "role": "measure"
+        },
+        "year-ago-growth": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      },
+      "compute": [
+        {
+          "op": "unionKeys",
+          "sources": [
+            "pcmp-current",
+            "pcmp-previous",
+            "pcmp-year-ago"
+          ],
+          "keys": [
+            "customer"
+          ]
+        },
+        {
+          "op": "joinAggregate",
+          "source": "pcmp-current",
+          "keys": [
+            {
+              "local": "customer",
+              "foreign": "customer"
+            }
+          ],
+          "values": [
+            {
+              "field": "sales",
+              "output": "current-sales",
+              "aggregate": "unique",
+              "onMissing": "zero"
+            },
+            {
+              "field": "rate",
+              "output": "current-rate",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "pcmp-previous",
+          "keys": [
+            {
+              "local": "customer",
+              "foreign": "customer"
+            }
+          ],
+          "values": [
+            {
+              "field": "sales",
+              "output": "previous-sales",
+              "aggregate": "unique",
+              "onMissing": "zero"
+            },
+            {
+              "field": "rate",
+              "output": "previous-rate",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "pcmp-year-ago",
+          "keys": [
+            {
+              "local": "customer",
+              "foreign": "customer"
+            }
+          ],
+          "values": [
+            {
+              "field": "sales",
+              "output": "year-ago-sales",
+              "aggregate": "unique",
+              "onMissing": "zero"
+            },
+            {
+              "field": "rate",
+              "output": "year-ago-rate",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "delta",
+          "minuend": "current-sales",
+          "subtrahend": "previous-sales",
+          "output": "previous-sales-delta"
+        },
+        {
+          "op": "delta",
+          "minuend": "current-rate",
+          "subtrahend": "previous-rate",
+          "output": "previous-rate-delta"
+        },
+        {
+          "op": "ratio",
+          "numerator": "previous-sales-delta",
+          "denominator": "previous-sales",
+          "output": "previous-growth",
+          "scale": 100,
+          "onZeroDenominator": "null"
+        },
+        {
+          "op": "delta",
+          "minuend": "current-sales",
+          "subtrahend": "year-ago-sales",
+          "output": "year-ago-sales-delta"
+        },
+        {
+          "op": "delta",
+          "minuend": "current-rate",
+          "subtrahend": "year-ago-rate",
+          "output": "year-ago-rate-delta"
+        },
+        {
+          "op": "ratio",
+          "numerator": "year-ago-sales-delta",
+          "denominator": "year-ago-sales",
+          "output": "year-ago-growth",
+          "scale": 100,
+          "onZeroDenominator": "null"
+        }
+      ]
+    },
+    "pcmpq-current": {
+      "fields": {
+        "customer": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "customer",
+          "nullable": false
+        },
+        "sales": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "sales",
+          "nullable": false
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rate",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "customer"
+                ],
+                "output_metrics": [
+                  "sales",
+                  "rate"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": true
+                  }
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "pcmpq-period": {
+              "target": "time",
+              "periodComparison": {
+                "kind": "current",
+                "fact": "sales-through"
+              }
+            }
+          }
+        }
+      }
+    },
+    "pcmpq-previous": {
+      "fields": {
+        "customer": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "customer",
+          "nullable": false
+        },
+        "sales": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "sales",
+          "nullable": true
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rate",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "customer"
+                ],
+                "output_metrics": [
+                  "sales",
+                  "rate"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": true
+                  }
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "pcmpq-period": {
+              "target": "time",
+              "periodComparison": {
+                "kind": "previousPeriod",
+                "fact": "sales-through"
+              }
+            }
+          }
+        }
+      }
+    },
+    "pcmpq-year-ago": {
+      "fields": {
+        "customer": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "customer",
+          "nullable": false
+        },
+        "sales": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "sales",
+          "nullable": true
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rate",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "customer"
+                ],
+                "output_metrics": [
+                  "sales",
+                  "rate"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": true
+                  }
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "pcmpq-period": {
+              "target": "time",
+              "periodComparison": {
+                "kind": "previousYear",
+                "fact": "sales-through"
+              }
+            }
+          }
+        }
+      }
+    },
+    "pcmpq-comparison": {
+      "fields": {
+        "customer": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false
+        },
+        "current-sales": {
+          "type": "number",
+          "role": "measure",
+          "nullable": false
+        },
+        "current-rate": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "previous-sales": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "previous-rate": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "year-ago-sales": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "year-ago-rate": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "previous-sales-delta": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "previous-rate-delta": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "previous-growth": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "year-ago-sales-delta": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "year-ago-rate-delta": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "year-ago-growth": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "pagedJoin",
+        "rowKey": "customer",
+        "domainMember": "current",
+        "members": {
+          "current": {
+            "source": "pcmpq-current",
+            "key": {
+              "field": "customer",
+              "queryField": "customer"
+            },
+            "canSelectPage": true
+          },
+          "previous": {
+            "source": "pcmpq-previous",
+            "key": {
+              "field": "customer",
+              "queryField": "customer"
+            },
+            "canSelectPage": false
+          },
+          "year-ago": {
+            "source": "pcmpq-year-ago",
+            "key": {
+              "field": "customer",
+              "queryField": "customer"
+            },
+            "canSelectPage": false
+          }
+        },
+        "projection": {
+          "customer": {
+            "member": "current",
+            "field": "customer"
+          },
+          "current-sales": {
+            "member": "current",
+            "field": "sales"
+          },
+          "current-rate": {
+            "member": "current",
+            "field": "rate"
+          },
+          "previous-sales": {
+            "member": "previous",
+            "field": "sales",
+            "onMissing": "zero"
+          },
+          "previous-rate": {
+            "member": "previous",
+            "field": "rate"
+          },
+          "year-ago-sales": {
+            "member": "year-ago",
+            "field": "sales",
+            "onMissing": "zero"
+          },
+          "year-ago-rate": {
+            "member": "year-ago",
+            "field": "rate"
+          }
+        },
+        "ordering": {
+          "default": [
+            {
+              "field": "current-sales",
+              "direction": "desc"
+            }
+          ],
+          "sortableFields": [
+            "customer",
+            "current-sales"
+          ],
+          "nulls": "last"
+        },
+        "pagination": {
+          "mode": "query",
+          "pageSize": 10,
+          "batchSize": 10
+        },
+        "onMissing": "null"
+      },
+      "compute": [
+        {
+          "op": "delta",
+          "minuend": "current-sales",
+          "subtrahend": "previous-sales",
+          "output": "previous-sales-delta"
+        },
+        {
+          "op": "delta",
+          "minuend": "current-rate",
+          "subtrahend": "previous-rate",
+          "output": "previous-rate-delta"
+        },
+        {
+          "op": "ratio",
+          "numerator": "previous-sales-delta",
+          "denominator": "previous-sales",
+          "output": "previous-growth",
+          "scale": 100,
+          "onZeroDenominator": "null"
+        },
+        {
+          "op": "delta",
+          "minuend": "current-sales",
+          "subtrahend": "year-ago-sales",
+          "output": "year-ago-sales-delta"
+        },
+        {
+          "op": "delta",
+          "minuend": "current-rate",
+          "subtrahend": "year-ago-rate",
+          "output": "year-ago-rate-delta"
+        },
+        {
+          "op": "ratio",
+          "numerator": "year-ago-sales-delta",
+          "denominator": "year-ago-sales",
+          "output": "year-ago-growth",
+          "scale": 100,
+          "onZeroDenominator": "null"
+        }
+      ]
+    },
+    "rep-office-efficiency": {
+      "fields": {
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
+        },
+        "avg-decision-time": {
+          "type": "number",
+          "role": "measure",
+          "label": "商审SDT平均决策时长",
+          "defaultFormat": "number-2",
+          "unit": "天",
+          "queryField": "商审SDT平均决策时长"
+        },
+        "decision-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "商审审批人决策次数",
+          "defaultFormat": "number",
+          "unit": "次",
+          "queryField": "商审审批人决策次数"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_metrics": [
+                  "商审SDT平均决策时长",
+                  "商审审批人决策次数"
+                ],
+                "output_dims": [
+                  "代表处"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": true
+                  },
+                  "dims": [
+                    {
+                      "dim_name": "阶段名称",
+                      "dim_value_list": [
+                        "代表处SDT"
+                      ]
+                    }
+                  ],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "商审SDT平均决策时长",
+                  "type": "DESC"
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "sdtagg-period": {
+              "target": "time",
+              "periodPolicy": {
+                "kind": "fixed",
+                "period": "month"
+              }
+            }
+          },
+          "periodAggregation": {
+            "filterId": "sdtagg-period",
+            "cases": {
+              "last12Months": {
+                "groupBy": [
+                  "rep-office"
+                ],
+                "aggregations": [
+                  {
+                    "field": "decision-count",
+                    "aggregate": "sum"
+                  },
+                  {
+                    "field": "avg-decision-time",
+                    "aggregate": "avg"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "resultScope": "complete"
+      }
+    },
+    "values": {
+      "fields": {
+        "cny": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "defaultFormat": "compact-wan-1"
+        },
+        "usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "defaultFormat": "percent-2"
+        },
+        "tiny": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%"
+        },
+        "limit": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%"
+        },
+        "slo": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%"
+        },
+        "users": {
+          "type": "number",
+          "role": "measure",
+          "unit": "户"
+        },
+        "people": {
+          "type": "number",
+          "role": "measure",
+          "unit": "人"
+        },
+        "resource": {
+          "type": "number",
+          "role": "measure",
+          "unit": "核"
+        },
+        "resource-tb": {
+          "type": "number",
+          "role": "measure",
+          "unit": "TB",
+          "defaultFormat": "resource-adaptive"
+        },
+        "storage": {
+          "type": "number",
+          "role": "measure",
+          "unit": "GB"
+        },
+        "bandwidth": {
+          "type": "number",
+          "role": "measure",
+          "unit": "Mbps"
+        },
+        "minutes": {
+          "type": "number",
+          "role": "measure",
+          "unit": "分钟"
+        },
+        "messages": {
+          "type": "number",
+          "role": "measure",
+          "unit": "条"
+        },
+        "billing": {
+          "type": "number",
+          "role": "measure",
+          "unit": "秒",
+          "defaultFormat": "billing-hours"
+        },
+        "missing": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "%"
+        },
+        "province": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "cny": 12345,
+            "usd": 12345,
+            "rate": 12.345,
+            "tiny": 0.001,
+            "limit": 650,
+            "slo": 99.999,
+            "users": 12345,
+            "people": 12345,
+            "resource": 12345,
+            "resource-tb": 12345,
+            "storage": 1024,
+            "bandwidth": 1024,
+            "minutes": 1234,
+            "messages": 12345,
+            "billing": 3666,
+            "missing": null,
+            "province": "上海市"
+          }
+        ]
+      }
+    },
+    "growth": {
+      "fields": {
+        "case": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "current": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "base": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "change": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "growth": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "%",
+          "defaultFormat": "percent-2-signed"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "case": "正常",
+            "current": 112.345,
+            "base": 100
+          },
+          {
+            "case": "零基期",
+            "current": 10,
+            "base": 0
+          },
+          {
+            "case": "缺失基期",
+            "current": 10,
+            "base": null
+          },
+          {
+            "case": "负基期",
+            "current": 10,
+            "base": -10
+          },
+          {
+            "case": "边界500",
+            "current": 600,
+            "base": 100
+          },
+          {
+            "case": "下降",
+            "current": 50,
+            "base": 100
+          },
+          {
+            "case": "正变化超过500%",
+            "current": 750,
+            "base": 100
+          },
+          {
+            "case": "负变化超过500%",
+            "current": -550,
+            "base": 100
+          }
+        ]
+      },
+      "compute": [
+        {
+          "op": "delta",
+          "minuend": "current",
+          "subtrahend": "base",
+          "output": "change"
+        },
+        {
+          "op": "ratio",
+          "numerator": "change",
+          "denominator": "base",
+          "output": "growth",
+          "scale": 100,
+          "onZeroDenominator": "null"
+        }
+      ]
+    },
+    "storage-chart": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "GB"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "甲",
+            "value": 1024
+          },
+          {
+            "category": "乙",
+            "value": 2048
+          },
+          {
+            "category": "缺失",
+            "value": null
+          }
+        ]
+      }
+    },
+    "empty-pie": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "甲",
+            "value": 0
+          },
+          {
+            "category": "乙",
+            "value": 0
+          }
+        ]
+      }
+    },
+    "scores": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "a": {
+          "type": "number",
+          "role": "measure"
+        },
+        "b": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk": {
+          "type": "number",
+          "role": "measure"
+        },
+        "category": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "total": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "region": "部分缺项",
+            "a": 8,
+            "b": null,
+            "risk": -2
+          },
+          {
+            "region": "全部缺项",
+            "a": null,
+            "b": null,
+            "risk": null
+          },
+          {
+            "region": "真实零分",
+            "a": 0,
+            "b": 0,
+            "risk": 0
+          }
+        ]
+      },
+      "compute": [
+        {
+          "op": "sumFields",
+          "fields": [
+            "a",
+            "b"
+          ],
+          "output": "category",
+          "onMissing": "zero"
+        },
+        {
+          "op": "sumFields",
+          "fields": [
+            "risk"
+          ],
+          "output": "risk-score",
+          "onMissing": "zero"
+        },
+        {
+          "op": "sumFields",
+          "fields": [
+            "category",
+            "risk-score"
+          ],
+          "output": "total",
+          "onMissing": "zero"
+        }
+      ]
+    },
+    "yoyp-sample": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "场景"
+        },
+        "yoy": {
+          "type": "number",
+          "role": "measure",
+          "label": "同比",
+          "nullable": true,
+          "defaultFormat": "yoy-p-signed"
+        },
+        "rawYoy": {
+          "type": "number",
+          "role": "measure",
+          "label": "同比",
+          "nullable": true,
+          "defaultFormat": "number"
+        },
+        "defaultYoy": {
+          "type": "number",
+          "role": "measure",
+          "label": "同比",
+          "nullable": true,
+          "defaultFormat": "yoy-p-signed"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "正数",
+            "yoy": 0.123456,
+            "rawYoy": 0.123456,
+            "defaultYoy": 0.123456
+          },
+          {
+            "name": "负数",
+            "yoy": -0.05678,
+            "rawYoy": -0.05678,
+            "defaultYoy": -0.05678
+          },
+          {
+            "name": "浮点乘法",
+            "yoy": 0.29,
+            "rawYoy": 0.29,
+            "defaultYoy": 0.29
+          },
+          {
+            "name": "正向舍入零",
+            "yoy": 0.004,
+            "rawYoy": 0.004,
+            "defaultYoy": 0.004
+          },
+          {
+            "name": "负向舍入零",
+            "yoy": -0.004,
+            "rawYoy": -0.004,
+            "defaultYoy": -0.004
+          },
+          {
+            "name": "正向边界",
+            "yoy": 0.005,
+            "rawYoy": 0.005,
+            "defaultYoy": 0.005
+          },
+          {
+            "name": "负向边界",
+            "yoy": -0.005,
+            "rawYoy": -0.005,
+            "defaultYoy": -0.005
+          },
+          {
+            "name": "零",
+            "yoy": 0,
+            "rawYoy": 0,
+            "defaultYoy": 0
+          },
+          {
+            "name": "缺失",
+            "yoy": null,
+            "rawYoy": null,
+            "defaultYoy": null
+          },
+          {
+            "name": "正好 500P",
+            "yoy": 5,
+            "rawYoy": 5,
+            "defaultYoy": 5
+          },
+          {
+            "name": "正好 -500P",
+            "yoy": -5,
+            "rawYoy": -5,
+            "defaultYoy": -5
+          },
+          {
+            "name": "超过 500P",
+            "yoy": 5.001,
+            "rawYoy": 5.001,
+            "defaultYoy": 5.001
+          },
+          {
+            "name": "低于 -500P",
+            "yoy": -5.001,
+            "rawYoy": -5.001,
+            "defaultYoy": -5.001
+          }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "数值格式、语义展示、条件计算与同期对比能力集"
+            },
+            "filterIds": [
+              "condc-period",
+              "condc-scope",
+              "condq-scope",
+              "currency",
+              "pcmp-period",
+              "pcmpq-period",
+              "sdtagg-period"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "components": [
+        {
+          "id": "trend-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "condc-trend"
+          },
+          "props": {
+            "title": "期间变化与全局均值",
+            "categoryField": "name",
+            "series": [
+              {
+                "field": "amount",
+                "label": "当前值",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "average",
+                "label": "全局均值",
+                "kind": "line",
+                "axis": "primary"
+              },
+              {
+                "field": "change-month",
+                "label": "月变化",
+                "kind": "line",
+                "visibleWhen": {
+                  "filter": "condc-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "month"
+                },
+                "axis": "primary"
+              },
+              {
+                "field": "change-quarter",
+                "label": "季变化",
+                "kind": "line",
+                "visibleWhen": {
+                  "filter": "condc-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "quarter"
+                },
+                "axis": "primary"
+              },
+              {
+                "field": "change-year",
+                "label": "年变化",
+                "kind": "line",
+                "visibleWhen": {
+                  "filter": "condc-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "year"
+                },
+                "axis": "primary"
+              }
+            ]
+          }
+        },
+        {
+          "id": "trend-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "condc-trend"
+          },
+          "props": {
+            "title": "共享计算结果",
+            "columns": [
+              {
+                "field": "name",
+                "kind": "field",
+                "title": "组织"
+              },
+              {
+                "field": "amount",
+                "kind": "field",
+                "title": "当前值"
+              },
+              {
+                "field": "change-month",
+                "visibleWhen": {
+                  "filter": "condc-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "month"
+                },
+                "kind": "field",
+                "title": "月变化"
+              },
+              {
+                "field": "change-quarter",
+                "visibleWhen": {
+                  "filter": "condc-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "quarter"
+                },
+                "kind": "field",
+                "title": "季变化"
+              },
+              {
+                "field": "change-year",
+                "visibleWhen": {
+                  "filter": "condc-period",
+                  "part": "mode",
+                  "op": "eq",
+                  "value": "year"
+                },
+                "kind": "field",
+                "title": "年变化"
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "condq-body",
+      "components": [
+        {
+          "id": "records-table",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "records",
+            "detail": "details"
+          },
+          "props": {
+            "title": "列独占补充查询",
+            "columns": [
+              {
+                "field": "name",
+                "title": "名称"
+              },
+              {
+                "field": "amount",
+                "title": "销售额"
+              },
+              {
+                "field": {
+                  "data": "detail",
+                  "field": "score"
+                },
+                "title": "评分",
+                "visibleWhen": {
+                  "filter": "show-detail",
+                  "part": "value",
+                  "op": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            },
+            "rowKey": "name"
+          }
+        },
+        {
+          "id": "conditional-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "condq-trend"
+          },
+          "props": {
+            "title": "系列共用查询",
+            "categoryField": "name",
+            "dualAxis": true,
+            "series": [
+              {
+                "field": "sales",
+                "label": "销售额",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "rate",
+                "label": "达成率",
+                "kind": "line",
+                "axis": "secondary",
+                "visibleWhen": {
+                  "filter": "show-detail",
+                  "part": "value",
+                  "op": "eq",
+                  "value": true
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "percentage",
+      "components": [
+        {
+          "id": "pct-rate-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rates"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "百分比",
+                "valueField": "rate"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rate-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rates"
+          },
+          "props": {
+            "title": "百分比与原值",
+            "columns": [
+              {
+                "field": "case",
+                "title": "场景",
+                "width": 160
+              },
+              {
+                "field": "rate",
+                "title": "继承百分比",
+                "width": 160,
+                "sortable": true
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "raw",
+                  "format": "number"
+                },
+                "title": "原值核对",
+                "width": 160
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "explicit",
+                  "format": "percent-1"
+                },
+                "title": "显式一位",
+                "width": 160
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "scores",
+      "components": [
+        {
+          "id": "scores-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "combined"
+          },
+          "props": {
+            "rowKey": "org",
+            "columns": [
+              {
+                "title": "org",
+                "field": {
+                  "data": "main",
+                  "field": "org",
+                  "missingText": "--"
+                }
+              },
+              {
+                "title": "a",
+                "field": {
+                  "data": "main",
+                  "field": "a",
+                  "missingText": "--"
+                }
+              },
+              {
+                "title": "b",
+                "field": {
+                  "data": "main",
+                  "field": "b",
+                  "missingText": "--"
+                }
+              },
+              {
+                "title": "total",
+                "field": {
+                  "data": "main",
+                  "field": "total",
+                  "missingText": "--"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "title": "引擎默认兼容空组织键：有效组织保留零分、缺项与负分"
+    },
+    {
+      "id": "strict-section",
+      "title": "所有组织键为空：空态与跳过数量",
+      "components": [
+        {
+          "id": "empty-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "empty-result"
+          },
+          "props": {
+            "rowKey": "org",
+            "columns": [
+              {
+                "title": "org",
+                "field": {
+                  "data": "main",
+                  "field": "org",
+                  "missingText": "--"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "numg-comparison",
+      "components": [
+        {
+          "id": "grouping-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "numg-samples"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "name",
+                "title": "场景"
+              },
+              {
+                "field": "value",
+                "title": "未配置格式"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-2",
+                  "format": "number"
+                },
+                "title": "number"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-3",
+                  "format": "number-0"
+                },
+                "title": "number-0"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-4",
+                  "format": "number-2"
+                },
+                "title": "number-2"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-5",
+                  "format": "number-5"
+                },
+                "title": "number-5"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-6",
+                  "format": "number-grouped"
+                },
+                "title": "number-grouped"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-7",
+                  "format": "number-2-signed"
+                },
+                "title": "number-2-signed"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-8",
+                  "format": "number-ungrouped"
+                },
+                "title": "number-ungrouped"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-9",
+                  "format": "number-0-ungrouped"
+                },
+                "title": "number-0-ungrouped"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-10",
+                  "format": "number-2-ungrouped"
+                },
+                "title": "number-2-ungrouped"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-11",
+                  "format": "number-5-ungrouped"
+                },
+                "title": "number-5-ungrouped"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value-12",
+                  "format": "number-2-ungrouped-signed"
+                },
+                "title": "number-2-ungrouped-signed"
+              },
+              {
+                "field": "defaulted",
+                "title": "字段默认不分组"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "默认千分位与显式关闭"
+              }
+            }
+          }
+        },
+        {
+          "id": "grouping-metric",
+          "type": "metricCard",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "numg-samples"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "默认千分位",
+                "valueField": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-2"
+                }
+              },
+              {
+                "label": "显式不分组",
+                "valueField": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-2-ungrouped"
+                }
+              },
+              {
+                "label": "字段默认不分组",
+                "valueField": "defaulted"
+              }
+            ],
+            "title": "共享数值展示"
+          }
+        },
+        {
+          "id": "grouped-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numg-samples"
+          },
+          "props": {
+            "title": "number-2",
+            "categoryField": "name",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-2"
+                }
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "ungrouped-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numg-samples"
+          },
+          "props": {
+            "title": "number-2-ungrouped",
+            "categoryField": "name",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-2-ungrouped"
+                }
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "constant-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "numg-samples"
+          },
+          "props": {
+            "title": "常量不分组",
+            "categoryField": "name",
+            "series": [
+              {
+                "value": 12345.6789,
+                "format": "number-2-ungrouped",
+                "label": "显式不分组常量"
+              }
+            ],
+            "showValueLabels": true
+          }
+        }
+      ],
+      "title": {
+        "parts": [
+          "默认千分位（合成数据）年份 ",
+          {
+            "param": "year",
+            "format": "number-0-ungrouped"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nump5-precision",
+      "components": [
+        {
+          "id": "nump5-precision-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "nump5-samples"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "name"
+              },
+              {
+                "title": "最多3位",
+                "field": {
+                  "data": "main",
+                  "field": "plain3",
+                  "format": "number-3"
+                }
+              },
+              {
+                "title": "最多3位带符号",
+                "field": "signed3",
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "red",
+                  "negative": "green"
+                }
+              },
+              {
+                "title": "最多4位",
+                "field": {
+                  "data": "main",
+                  "field": "plain4",
+                  "format": "number-4"
+                }
+              },
+              {
+                "title": "最多4位带符号",
+                "field": "signed4",
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "red",
+                  "negative": "green"
+                }
+              },
+              {
+                "title": "最多5位",
+                "field": {
+                  "data": "main",
+                  "field": "plain5",
+                  "format": "number-5"
+                }
+              },
+              {
+                "title": "最多5位带符号",
+                "field": "signed5",
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "red",
+                  "negative": "green"
+                }
+              },
+              {
+                "title": "整数原值",
+                "field": {
+                  "data": "main",
+                  "field": "integerRaw",
+                  "format": "number"
+                }
+              },
+              {
+                "title": "显式整数",
+                "field": {
+                  "data": "main",
+                  "field": "integerExplicit",
+                  "format": "number-0"
+                }
+              },
+              {
+                "title": "默认整数",
+                "field": "integerDefault"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 20
+            }
+          }
+        },
+        {
+          "id": "precision-metrics",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "metrics"
+          },
+          "props": {
+            "title": "舍入方向与箭头",
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "最多3位",
+                "valueField": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-3"
+                },
+                "changes": [
+                  {
+                    "label": "正数",
+                    "field": "delta30",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  },
+                  {
+                    "label": "负数",
+                    "field": "delta31",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  },
+                  {
+                    "label": "舍入零",
+                    "field": "delta32",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "最多4位",
+                "valueField": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-4"
+                },
+                "changes": [
+                  {
+                    "label": "正数",
+                    "field": "delta40",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  },
+                  {
+                    "label": "负数",
+                    "field": "delta41",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  },
+                  {
+                    "label": "舍入零",
+                    "field": "delta42",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "最多5位",
+                "valueField": {
+                  "data": "main",
+                  "field": "value",
+                  "format": "number-5"
+                },
+                "changes": [
+                  {
+                    "label": "正数",
+                    "field": "delta50",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  },
+                  {
+                    "label": "负数",
+                    "field": "delta51",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  },
+                  {
+                    "label": "舍入零",
+                    "field": "delta52",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "precision-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "nump5-samples"
+          },
+          "props": {
+            "title": "五位小数图表",
+            "categoryField": "name",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "signed5",
+                  "format": "number-5-signed"
+                },
+                "label": "最多五位带符号"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "integer-metric",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "nump5-samples"
+          },
+          "props": {
+            "title": "首行整数",
+            "rows": [
+              {
+                "label": "四舍五入",
+                "valueField": {
+                  "data": "main",
+                  "field": "integerExplicit",
+                  "format": "number-0"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "integer-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "nump5-samples"
+          },
+          "props": {
+            "categoryField": "name",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "integerExplicit",
+                  "format": "number-0"
+                },
+                "label": "整数"
+              }
+            ],
+            "showValueLabels": true
+          }
+        }
+      ],
+      "title": {
+        "parts": [
+          "整数格式（合成数据）目标：",
+          {
+            "param": "target",
+            "format": "number-0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "default-main",
+      "components": [
+        {
+          "id": "single-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "binding-samples"
+          },
+          "props": {
+            "title": "单数据源：简写与显式绑定一致",
+            "rowKey": "id",
+            "columns": [
+              {
+                "title": "场景",
+                "field": "name"
+              },
+              {
+                "title": "省略槽名",
+                "field": {
+                  "field": "change",
+                  "format": "number-2-signed"
+                }
+              },
+              {
+                "title": "显式 main",
+                "field": {
+                  "data": "main",
+                  "field": "explicitChange",
+                  "format": "number-2-signed"
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "id": "multi-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "binding-samples",
+            "extra": "binding-supplement"
+          },
+          "props": {
+            "title": "多数据源：省略始终读取 main",
+            "rowKey": "id",
+            "columns": [
+              {
+                "title": "场景",
+                "field": "name"
+              },
+              {
+                "title": "省略槽名",
+                "field": {
+                  "field": "change",
+                  "format": "number-2-signed"
+                }
+              },
+              {
+                "title": "显式补充槽",
+                "field": {
+                  "data": "extra",
+                  "field": "change",
+                  "format": "number-2-signed"
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "id": "summary",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "binding-samples"
+          },
+          "props": {
+            "title": "指标卡共享默认槽",
+            "rows": [
+              {
+                "label": "正数变化",
+                "valueField": {
+                  "field": "change",
+                  "format": "number-2-signed",
+                  "match": {
+                    "field": "id",
+                    "equals": "a"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "binding-samples"
+          },
+          "props": {
+            "title": "图表共享默认槽",
+            "categoryField": {
+              "field": "name"
+            },
+            "series": [
+              {
+                "field": {
+                  "field": "change",
+                  "format": "number-2-signed"
+                },
+                "label": "变化量"
+              }
+            ],
+            "showValueLabels": true
+          }
+        }
+      ],
+      "title": "对象字段绑定默认 main"
+    },
+    {
+      "id": "numexp-precision",
+      "container": "card",
+      "components": [
+        {
+          "id": "numexp-precision-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "numexp-sample"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "case",
+                "title": "场景"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "raw",
+                  "format": "number"
+                },
+                "title": "原值"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "p0",
+                  "format": "number-0"
+                },
+                "title": "最多0位"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "p1",
+                  "format": "number-1"
+                },
+                "title": "最多1位"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "p2",
+                  "format": "number-2"
+                },
+                "title": "最多2位"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "p3",
+                  "format": "number-3"
+                },
+                "title": "最多3位"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "p4",
+                  "format": "number-4"
+                },
+                "title": "最多4位"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "p5",
+                  "format": "number-5"
+                },
+                "title": "最多5位"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "signed",
+                  "format": "number-3-signed"
+                },
+                "title": "带符号3位"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "grouped",
+                  "format": "number-grouped"
+                },
+                "title": "千分位"
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "基础数字精度"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "values",
+      "container": "plain",
+      "components": [
+        {
+          "id": "integer-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numv-sample"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "整数百分比",
+                "valueField": "rate"
+              }
+            ]
+          }
+        },
+        {
+          "id": "numv-missing-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numv-sample"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "缺失数值",
+                "valueField": {
+                  "data": "main",
+                  "field": "amount",
+                  "match": {
+                    "field": "case",
+                    "equals": "缺失"
+                  },
+                  "missingText": "—"
+                }
+              }
+            ],
+            "progress": {
+              "valueField": {
+                "data": "main",
+                "field": "rate",
+                "match": {
+                  "field": "case",
+                  "equals": "缺失"
+                },
+                "missingText": "--"
+              }
+            }
+          }
+        },
+        {
+          "id": "values-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "numv-sample"
+          },
+          "props": {
+            "title": "统一格式",
+            "subtitle": "— 代表本周期暂无数值",
+            "columns": [
+              {
+                "field": "case",
+                "title": "场景"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "amount",
+                  "missingText": "--"
+                },
+                "title": "数值"
+              },
+              {
+                "field": "rate",
+                "title": "百分比"
+              },
+              {
+                "field": "compact",
+                "title": "万单位"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "custom",
+                  "missingText": "未提供"
+                },
+                "title": "自定义缺失"
+              },
+              {
+                "field": "literal",
+                "title": "原始文本"
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            },
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "id": "untitled-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "numv-sample"
+          },
+          "props": {
+            "subtitle": "— 代表本周期暂无数值",
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "case"
+                ]
+              }
+            },
+            "columns": [
+              {
+                "field": "case",
+                "title": "场景"
+              },
+              {
+                "field": "rate",
+                "title": "百分比"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "id": "custom-subtitle-table",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numv-sample"
+          },
+          "props": {
+            "title": "自定义副标题",
+            "subtitle": "数值来自内联合成数据",
+            "columns": [
+              {
+                "field": "case",
+                "title": "场景"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "id": "hidden-subtitle-table",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numv-sample"
+          },
+          "props": {
+            "title": "关闭副标题",
+            "subtitle": "",
+            "columns": [
+              {
+                "field": "case",
+                "title": "场景"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "money-body",
+      "components": [
+        {
+          "id": "selected-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "summary"
+          },
+          "props": {
+            "title": "所选币种金额",
+            "rows": [
+              {
+                "label": "示例金额",
+                "valueField": {
+                  "byFilter": {
+                    "filterId": "currency",
+                    "cases": {
+                      "RMB": {
+                        "data": "main",
+                        "field": "cny",
+                        "format": "cny-adaptive-trimmed"
+                      },
+                      "USD": {
+                        "data": "main",
+                        "field": "usd",
+                        "format": "usd-adaptive-km"
+                      }
+                    }
+                  }
+                },
+                "unit": "元"
+              }
+            ]
+          }
+        },
+        {
+          "id": "selected-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 8
+          },
+          "data": {
+            "main": "summary"
+          },
+          "props": {
+            "title": "所选币种图表",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": {
+                  "byFilter": {
+                    "filterId": "currency",
+                    "cases": {
+                      "RMB": {
+                        "data": "main",
+                        "field": "cny",
+                        "format": "cny-adaptive-trimmed"
+                      },
+                      "USD": {
+                        "data": "main",
+                        "field": "usd",
+                        "format": "usd-adaptive-km"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "selected-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "summary"
+          },
+          "props": {
+            "title": "币种选择与原始金额导出",
+            "rowKey": "category",
+            "columns": [
+              {
+                "field": "category",
+                "title": "场景"
+              },
+              {
+                "field": {
+                  "byFilter": {
+                    "filterId": "currency",
+                    "cases": {
+                      "RMB": {
+                        "data": "main",
+                        "field": "cny",
+                        "format": "cny-adaptive-trimmed"
+                      },
+                      "USD": {
+                        "data": "main",
+                        "field": "usd",
+                        "format": "usd-adaptive-km"
+                      }
+                    }
+                  }
+                },
+                "title": "金额"
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "金额格式验收"
+              }
+            }
+          }
+        },
+        {
+          "id": "format-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "cases"
+          },
+          "props": {
+            "title": "分档边界与兼容对照",
+            "rowKey": "case",
+            "columns": [
+              {
+                "field": "case",
+                "title": "输入"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "cny-a"
+                },
+                "title": "人民币 A"
+              },
+              {
+                "field": "cny-b",
+                "title": "人民币 B"
+              },
+              {
+                "field": "usd",
+                "title": "美元 K/M"
+              },
+              {
+                "field": "legacy-cny",
+                "title": "旧人民币"
+              },
+              {
+                "field": "legacy-usd",
+                "title": "旧美元"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pcmp-comparison",
+      "components": [
+        {
+          "id": "pcmp-comparison-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "pcmp-comparison"
+          },
+          "props": {
+            "rowKey": "customer",
+            "columns": [
+              {
+                "title": "客户",
+                "field": {
+                  "data": "main",
+                  "field": "customer",
+                  "missingText": "—"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              },
+              {
+                "title": "当期销售额",
+                "field": {
+                  "data": "main",
+                  "field": "current-sales",
+                  "missingText": "—",
+                  "format": "number-1"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "title": "上期销售额",
+                "field": {
+                  "data": "main",
+                  "field": "previous-sales",
+                  "missingText": "—",
+                  "format": "number-1"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "title": "去年同期销售额",
+                "field": {
+                  "data": "main",
+                  "field": "year-ago-sales",
+                  "missingText": "—",
+                  "format": "number-1"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "title": "环比增长率",
+                "field": {
+                  "data": "main",
+                  "field": "previous-growth",
+                  "missingText": "—",
+                  "format": "percent-2-signed"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "title": "同比增长率",
+                "field": {
+                  "data": "main",
+                  "field": "year-ago-growth",
+                  "missingText": "—",
+                  "format": "percent-2-signed"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "title": "当期达成率",
+                "field": {
+                  "data": "main",
+                  "field": "current-rate",
+                  "missingText": "—",
+                  "format": "percent-1"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "title": "环比差值",
+                "field": {
+                  "data": "main",
+                  "field": "previous-rate-delta",
+                  "missingText": "—",
+                  "format": "points-1-signed"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "title": "同比差值",
+                "field": {
+                  "data": "main",
+                  "field": "year-ago-rate-delta",
+                  "missingText": "—",
+                  "format": "points-1-signed"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "同比环比"
+              },
+              "search": {
+                "fields": [
+                  "customer"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pcmpq-comparison",
+      "components": [
+        {
+          "id": "pcmpq-comparison-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "pcmpq-comparison"
+          },
+          "props": {
+            "rowKey": "customer",
+            "columns": [
+              {
+                "title": "客户",
+                "field": {
+                  "data": "main",
+                  "field": "customer",
+                  "missingText": "—"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              },
+              {
+                "title": "当期销售额",
+                "field": {
+                  "data": "main",
+                  "field": "current-sales",
+                  "missingText": "—",
+                  "format": "number-1"
+                },
+                "sortable": true,
+                "filterable": {
+                  "mode": "numberRange"
+                }
+              },
+              {
+                "title": "上期销售额",
+                "field": {
+                  "data": "main",
+                  "field": "previous-sales",
+                  "missingText": "—",
+                  "format": "number-1"
+                }
+              },
+              {
+                "title": "去年同期销售额",
+                "field": {
+                  "data": "main",
+                  "field": "year-ago-sales",
+                  "missingText": "—",
+                  "format": "number-1"
+                }
+              },
+              {
+                "title": "环比增长率",
+                "field": {
+                  "data": "main",
+                  "field": "previous-growth",
+                  "missingText": "—",
+                  "format": "percent-2-signed"
+                }
+              },
+              {
+                "title": "同比增长率",
+                "field": {
+                  "data": "main",
+                  "field": "year-ago-growth",
+                  "missingText": "—",
+                  "format": "percent-2-signed"
+                }
+              },
+              {
+                "title": "环比差值",
+                "field": {
+                  "data": "main",
+                  "field": "previous-rate-delta",
+                  "missingText": "—",
+                  "format": "points-1-signed"
+                }
+              },
+              {
+                "title": "同比差值",
+                "field": {
+                  "data": "main",
+                  "field": "year-ago-rate-delta",
+                  "missingText": "—",
+                  "format": "points-1-signed"
+                }
+              }
+            ],
+            "pagination": {
+              "mode": "query"
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "同比环比"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "efficiency",
+      "components": [
+        {
+          "id": "efficiency-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rep-office-efficiency"
+          },
+          "props": {
+            "title": "代表处决策次数与时长",
+            "rowKey": "rep-office",
+            "columns": [
+              {
+                "field": "rep-office",
+                "title": "代表处",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "decision-count",
+                "title": "决策次数",
+                "sortable": true
+              },
+              {
+                "field": "avg-decision-time",
+                "title": "月均决策时长",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2
+            },
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "代表处SDT期间聚合"
+              }
+            }
+          }
+        },
+        {
+          "id": "efficiency-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rep-office-efficiency"
+          },
+          "props": {
+            "categoryField": "rep-office",
+            "dualAxis": true,
+            "series": [
+              {
+                "field": "decision-count",
+                "label": "决策次数",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "avg-decision-time",
+                "label": "月均决策时长的平均值",
+                "kind": "line",
+                "axis": "secondary"
+              }
+            ]
+          }
+        },
+        {
+          "id": "efficiency-average-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rep-office-efficiency"
+          },
+          "props": {
+            "title": "代表处决策次数：当前值与均值",
+            "categoryField": "rep-office",
+            "showValueLabels": true,
+            "categoryLabels": {
+              "mode": "all",
+              "rotate": 45
+            },
+            "series": [
+              {
+                "field": "decision-count",
+                "label": "当前值",
+                "unit": "次"
+              },
+              {
+                "field": "decision-count",
+                "label": "均值",
+                "aggregate": "avg",
+                "unit": "次"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "container": "plain",
+      "components": [
+        {
+          "id": "cny-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "人民币金额",
+                "valueField": "cny",
+                "unit": "元"
+              }
+            ]
+          }
+        },
+        {
+          "id": "usd-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "美元金额",
+                "valueField": "usd",
+                "unit": "美元"
+              }
+            ]
+          }
+        },
+        {
+          "id": "semnum-rate-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "比率",
+                "valueField": "rate",
+                "unit": "%",
+                "changes": [
+                  {
+                    "label": "同比变化",
+                    "field": "rate",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  }
+                ]
+              }
+            ],
+            "showTrendArrows": true
+          }
+        },
+        {
+          "id": "tiny-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "微小比率",
+                "valueField": "tiny",
+                "unit": "%"
+              }
+            ]
+          }
+        },
+        {
+          "id": "limit-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "高比率",
+                "valueField": {
+                  "data": "main",
+                  "field": "limit",
+                  "format": "number-1"
+                },
+                "unit": "%"
+              }
+            ]
+          }
+        },
+        {
+          "id": "slo-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "SLO精度",
+                "valueField": {
+                  "data": "main",
+                  "field": "slo",
+                  "format": "percent-raw"
+                },
+                "unit": "%"
+              }
+            ]
+          }
+        },
+        {
+          "id": "users-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "用户数",
+                "valueField": "users",
+                "unit": "户"
+              }
+            ]
+          }
+        },
+        {
+          "id": "people-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "精确人力",
+                "valueField": {
+                  "data": "main",
+                  "field": "people",
+                  "format": "number-grouped"
+                },
+                "unit": "个"
+              }
+            ]
+          }
+        },
+        {
+          "id": "resource-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "资源量",
+                "valueField": "resource",
+                "unit": "核"
+              }
+            ]
+          }
+        },
+        {
+          "id": "resource-tb-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "资源TB",
+                "valueField": "resource-tb",
+                "unit": "TB"
+              }
+            ]
+          }
+        },
+        {
+          "id": "storage-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "存储量",
+                "valueField": "storage",
+                "unit": "GB"
+              }
+            ]
+          }
+        },
+        {
+          "id": "bandwidth-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "带宽",
+                "valueField": "bandwidth",
+                "unit": "Mbps"
+              }
+            ]
+          }
+        },
+        {
+          "id": "minutes-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "套餐时长",
+                "valueField": "minutes",
+                "unit": "分钟"
+              }
+            ]
+          }
+        },
+        {
+          "id": "messages-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "消息条数",
+                "valueField": "messages",
+                "unit": "条"
+              }
+            ]
+          }
+        },
+        {
+          "id": "billing-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "按需计费",
+                "valueField": "billing",
+                "unit": "小时"
+              }
+            ]
+          }
+        },
+        {
+          "id": "semnum-missing-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "缺失比率",
+                "valueField": "missing",
+                "unit": "%"
+              }
+            ]
+          }
+        },
+        {
+          "id": "growth-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "growth"
+          },
+          "props": {
+            "title": "基期边界",
+            "columns": [
+              {
+                "field": "case",
+                "title": "场景"
+              },
+              {
+                "field": "current",
+                "title": "本期"
+              },
+              {
+                "field": "base",
+                "title": "基期"
+              },
+              {
+                "field": "growth",
+                "title": "增长率"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            },
+            "toolbar": {
+              "export": {
+                "filename": "数值呈现规则",
+                "format": "xlsx"
+              }
+            }
+          }
+        },
+        {
+          "id": "storage-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "storage-chart"
+          },
+          "props": {
+            "title": "图表单位与缺失值",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "value",
+                "label": "存储量"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "missing-pie",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "empty-pie"
+          },
+          "props": {
+            "title": "图表缺失符号间距",
+            "categoryField": "category",
+            "valueField": "value",
+            "labelLine": true
+          }
+        },
+        {
+          "id": "rate-map",
+          "type": "mapChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "values"
+          },
+          "props": {
+            "title": "地图百分比提示",
+            "scatter": "point",
+            "map": "china",
+            "nameField": "province",
+            "valueField": {
+              "data": "main",
+              "field": "limit",
+              "format": "percent-raw"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "summiss-body",
+      "components": [
+        {
+          "id": "score-table",
+          "type": "table",
+          "data": {
+            "main": "scores"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "region"
+              },
+              {
+                "field": "category",
+                "title": "分类得分"
+              },
+              {
+                "field": "risk-score",
+                "title": "风险扣分"
+              },
+              {
+                "field": "total",
+                "title": "总分"
+              }
+            ]
+          },
+          "layout": {
+            "span": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "yoyp-comparison",
+      "components": [
+        {
+          "id": "yoyp-header",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "heading",
+            "title": "同比 P 格式（合成数据）"
+          }
+        },
+        {
+          "id": "yoy-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "yoyp-sample"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "name"
+              },
+              {
+                "title": "原始值",
+                "field": {
+                  "data": "main",
+                  "field": "rawYoy",
+                  "format": "number"
+                }
+              },
+              {
+                "title": "同比（显式格式）",
+                "field": {
+                  "data": "main",
+                  "field": "yoy",
+                  "format": "yoy-p-signed"
+                },
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "red",
+                  "negative": "green"
+                }
+              },
+              {
+                "title": "同比（字段默认）",
+                "field": "defaultYoy",
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "red",
+                  "negative": "green"
+                }
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "同比 P 格式"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@ const install = path.join(root, 'skill');
 const script = path.join(install, 'scripts/read-knowledge.mjs');
 const baselineScript = path.join(install, 'scripts/baseline-read-knowledge.mjs');
 const target = path.join(root, 'input page.json');
-const at = '/sections/0/components/3/props/columns/1/field';
+const at = '/sections/10/components/3/props/columns/1/field';
 const base = ['resolve', '--document', target, '--at', at, '--aspect', 'numeric-format', '--limit', '1'];
 function execute(args: string[], entry = script) {
   return spawnSync(process.execPath, [entry, ...args], { cwd: root, encoding: 'utf8', timeout: 15_000 });
@@ -22,7 +22,7 @@ function read(args: string[]) {
   return JSON.parse(result.stdout);
 }
 function resetPage() {
-  cpSync('pages/capabilities/data/numeric-value-display.json', target);
+  cpSync('pages/capabilities/data/data-formats-and-compute.json', target);
 }
 beforeAll(async () => {
   cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', install, { recursive: true });

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/pages/table-pagination-popovers');
-  await expect(page.locator('.table-widget tbody tr')).toHaveCount(1, { timeout: 15_000 });
+  await page.goto('/pages/table-presentation-and-columns#table-pagination-popovers');
+  await expect(page.locator('[data-component="table-pagination-popovers/tpp-records-table"] tbody tr')).toHaveCount(1, { timeout: 15_000 });
 });
 
 test('page size remains available after sixteen pages become one', async ({ page }) => {
-  const table = page.locator('.table-widget');
+  const table = page.locator('[data-component="table-pagination-popovers/tpp-records-table"]');
   await table.getByLabel('每页 1 条', { exact: true }).click();
   await table.getByRole('option', { name: '20', exact: true }).click();
   await expect(table.locator('tbody tr')).toHaveCount(16);
@@ -20,7 +20,7 @@ test('page size remains available after sixteen pages become one', async ({ page
 for (const edge of ['start', 'end'] as const) {
   test(`page size menu flips at viewport ${edge}`, async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 480 });
-    const trigger = page.getByLabel('每页 1 条', { exact: true });
+    const trigger = page.locator('[data-component="table-pagination-popovers/tpp-records-table"]').getByLabel('每页 1 条', { exact: true });
     await page.locator('body').evaluate(body => {
       body.style.paddingTop = '100vh';
       body.style.paddingBottom = '100vh';

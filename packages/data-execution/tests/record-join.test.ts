@@ -6,15 +6,15 @@ import {parsePage} from '@metriccanvas/page';
 import type {Page,DataSnapshot,TableQueryView} from '@metriccanvas/page/internal';
 import {createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
 import {createRejectionPreview} from '../../../apps/playground/fixtures/rejection-details/gateway';
-const document=JSON.parse(fs.readFileSync(new URL('../../../pages/business-rejection-details.json',import.meta.url),'utf8'));
+const document=JSON.parse(fs.readFileSync(new URL('../../page/fixtures/compat/business-rejection-details.json',import.meta.url),'utf8'));
 const root='rejection-overview';
 function parsed():Page{const result=parsePage(document);if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;}
-function setup(options:Parameters<typeof createRejectionPreview>[0]={},page=parsed()){
+function setup(options:Parameters<typeof createRejectionPreview>[0]={},page=parsed(),sourceId=root){
   const preview=createRejectionPreview(options),program=createSourceProgram(page,{gateway:preview.dataGateway});
   const conditions=initialFilterValues(page.filters??[]);
   async function read(patch:Partial<TableQueryView>={},extra:Partial<Parameters<typeof program.read>[0]>={}){
     let snapshot:DataSnapshot|undefined;
-    for await(const result of program.read({roots:[root],conditions,views:new Map([[root,{...defaultSourceView(page,root),...patch}]]),...extra}))if(result.sourceId===root)snapshot=result.snapshot;
+    for await(const result of program.read({roots:[sourceId],conditions,views:new Map([[sourceId,{...defaultSourceView(page,sourceId),...patch}]]),...extra}))if(result.sourceId===sourceId)snapshot=result.snapshot;
     return snapshot!;
   }
   return {...preview,program,conditions,read,page};
@@ -137,12 +137,12 @@ function dateValue(value:string,format:'iso'|'compact'|'invalid'):string{
 
 
 it('fully joins more than 100000 records without maxRows and searches the final record',async()=>{
-  const document=JSON.parse(fs.readFileSync(new URL('../../../pages/capabilities/table/record-join-no-row-limit.json',import.meta.url),'utf8'));
+  const document=JSON.parse(fs.readFileSync(new URL('../../../pages/capabilities/table/table-joins-union-and-recovery.json',import.meta.url),'utf8'));
   const result=parsePage(document);if(!result.ok)throw Error(JSON.stringify(result.errors));
-  const source=result.page.dataSources[root].source;
+  const source=result.page.dataSources['rjnl-rejection-overview'].source;
   if(source.type!=='pagedJoin')throw Error('join');
   expect(source.records!.maxRows).toBeUndefined();
-  const test=setup({rows:100001},result.page);
+  const test=setup({rows:100001},result.page,'rjnl-rejection-overview');
   try{
     const snapshot=await test.read({pageSize:10});
     expect(snapshot).toMatchObject({status:'ready',totalCount:100001});

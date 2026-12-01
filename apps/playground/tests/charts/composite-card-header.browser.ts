@@ -24,7 +24,7 @@ async function expectBelow(heading: Locator, control: Locator) {
 
 test('left and right filters share a row below the title', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/pages/filter-group-parallel-selects');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility#fgp-trend');
   const heading = page.getByRole('heading', { name: '经营趋势', exact: true });
   const header = page.locator('.composite-header').filter({ has: heading });
   const left = header.getByRole('button', { name: '营业收入', exact: true });
@@ -79,7 +79,7 @@ test('IOC cards move the toolbar when Region hides or reveals the left filter', 
 
 test('a table title is bold and centered with its search field selector', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/pages/table-column-visibility');
+  await page.goto('/pages/table-search-and-filters#scope-tab');
   const heading = page.getByRole('heading', { name: '内嵌表：搜索字段选择', exact: true });
   const toolbar = page.locator('.table-heading').filter({ has: heading });
   await expect(heading).toBeVisible();
@@ -90,7 +90,7 @@ test('a table title is bold and centered with its search field selector', async 
 });
 
 test('chart titles use the same bold type as table headings', async ({ page }) => {
-  await page.goto('/pages/chart-axis-unit');
+  await page.goto('/pages/charts-presentation-and-series#axis-charts');
   for (const title of ['普通数字：轴顶单位与刻度右对齐', '自适应计数：整轴统一万人']) {
     const heading = page.getByRole('heading', { name: title, exact: true });
     await expect(heading).toHaveCSS('font-weight', '600');

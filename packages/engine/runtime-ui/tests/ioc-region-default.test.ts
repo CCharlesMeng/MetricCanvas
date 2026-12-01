@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { standardIocRegionFilter } from '@metriccanvas/page/internal';
-import raw from '../../../../pages/capabilities/ioc-header/controls/ioc-header-controls.json';
+import raw from '../../../page/fixtures/contract-valid/ioc-header-controls.json';
 import { createIocRegionDefault } from '../src/ioc-region-default';
 import { candidateScopeKey, type DimensionValuesSnapshot } from '../../runtime/src/dimension-values';
 import type { FilterCandidate } from '../../runtime/src';

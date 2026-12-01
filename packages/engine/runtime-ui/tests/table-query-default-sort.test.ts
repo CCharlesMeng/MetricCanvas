@@ -6,9 +6,10 @@ import { createTableController } from '../src/table/controller';
 import { orchestrate } from '../../runtime/src/orchestrator';
 
 function fixture() {
-  const parsed = parsePage(JSON.parse(readFileSync('pages/capabilities/table/query-sort-baseline.json', 'utf8')));
+  const parsed = parsePage(JSON.parse(readFileSync('pages/capabilities/table/table-presentation-and-columns.json', 'utf8')));
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  return { page: parsed.page, table: parsed.page.sections[0].components[0] as TableComponent };
+  const sortedSection = parsed.page.sections.find(section => section.id === 'sorted')!;
+  return { page: { ...parsed.page, sections: [sortedSection] }, table: sortedSection.components[0] as TableComponent };
 }
 
 it('shows the declared DQE direction on first render using the page field ID', () => {

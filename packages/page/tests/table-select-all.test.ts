@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
-const original=JSON.parse(readFileSync(new URL('../../../pages/capabilities/table/table-header-select-all.json',import.meta.url),'utf8'));
+const original=JSON.parse(readFileSync(new URL('../fixtures/contract-valid/table-header-select-all.json',import.meta.url),'utf8'));
 it('accepts true, false and omission without enum or allBehavior',()=>{
   expect(parsePage(original).errors).toEqual([]);
   expect(original.sections[0].components[1].props.columns[1]).toEqual({field:'status',title:'是否有效',filterable:{mode:'select',defaultValues:['是'],showSelectAll:true}});

@@ -8,7 +8,7 @@ import { barOption } from '../../../packages/engine/widgets/src/components/bar-c
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 
 it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写查询或聚合', async () => {
-  const document = JSON.parse(readFileSync('pages/capabilities/query/stored-count-measures.json', 'utf8'));
+  const document = JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8'));
   const parsed = parsePage(document);
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
   const server = createDqeSimServer({ logger: false });
@@ -43,14 +43,14 @@ it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写�
     const result = await read('screen', 'refresh');
     expect(requests.length).toBeGreaterThan(beforeRefresh);
     expect(result).toMatchObject({ status: 'ready', rows: initial?.rows });
-    const chart = parsed.page.sections[0].components[0];
+    const chart = parsed.page.sections.find(section => section.id === 'scm-overview')!.components[0];
     if (chart.type !== 'barChart' || result?.status !== 'ready') throw new Error('chart snapshot');
     const option = barOption({ main: { fields: parsed.page.dataSources.counts.fields, snapshot: result } }, chart.props);
     expect(option.series).toMatchObject([
       { type: 'bar', data: [{ value: 12 }, { value: 7 }, { value: 0 }, null] },
       { type: 'bar', data: [{ value: 9 }, { value: 5 }, { value: 0 }, { value: 3 }] }
     ]);
-    conditions.set('region', { type: 'dimension', dimension: 'stored-region', values: ['南区'] });
+    conditions.set('scm-region', { type: 'dimension', dimension: 'stored-region', values: ['南区'] });
     expect(await read('screen')).toMatchObject({ status: 'ready', rows: [{ region: '南区', regionId: 102, projects: 7, completed: 5 }] });
     expect(await read('complete')).toMatchObject({ rows: [{ projects: 7, completed: 5 }] });
     expect(requests.length).toBeGreaterThanOrEqual(2);

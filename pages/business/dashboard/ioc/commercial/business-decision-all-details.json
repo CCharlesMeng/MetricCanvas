@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.80",
+  "schemaVersion": "6.143",
   "id": "business-decision-all-details",
   "layout": "dashboard",
   "meta": {
@@ -431,6 +431,34 @@
   },
   "sections": [
     {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "商务决策明细(全部)"
+            },
+            "filterIds": [
+              "mtime",
+              "region"
+            ],
+            "note": "区域与统计期间筛选驱动全页查询；责任人及商务类型为当前快照",
+            "presentation": {
+              "layout": "inline",
+              "density": "normal",
+              "collapse": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "notice",
       "container": "plain",
       "components": [
@@ -564,20 +592,5 @@
         }
       ]
     }
-  ],
-  "iocHeader": {
-    "identity": {
-      "title": "商务决策明细(全部)"
-    },
-    "filterIds": [
-      "mtime",
-      "region"
-    ],
-    "note": "区域与统计期间筛选驱动全页查询；责任人及商务类型为当前快照",
-    "presentation": {
-      "layout": "inline",
-      "density": "normal",
-      "collapse": "none"
-    }
-  }
+  ]
 }

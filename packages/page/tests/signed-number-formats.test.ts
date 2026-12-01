@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { validate } from '../src';
 import { formatSuitsParamType } from '../src/params/page-param';
 import { requiredMinorVersion } from '../src/version';
-import report from '../../../pages/business/report/sdt/business-sdt-cascade-example.json';
+import report from '../../../pages/capabilities/report/report-filters-and-queries.json';
 
 const document = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/inline-report.json', 'utf8'));
 
@@ -65,7 +65,15 @@ it('does not inspect raw data or query bodies for presentation formats', () => {
 it('configures exactly the eight comparison bindings without changing their source defaults', () => {
   expect(validate(report)).toEqual([]);
   const formats: string[] = [];
-  for (const section of report.sections) for (const component of section.components) {
+  const sdtSections = report.sections.filter(section => [
+    'sdtc-report-header',
+    'rep-office-sdt-overview',
+    'rep-office-efficiency-section',
+    'region-efficiency-section',
+    'project-efficiency-section',
+    'decision-maker-efficiency-section',
+  ].includes(section.id));
+  for (const section of sdtSections) for (const component of section.components) {
     const props: any = component.props;
     if (component.type === 'metricCard') for (const row of props.rows) for (const change of row.changes ?? []) {
       formats.push(change.field.format);
@@ -77,7 +85,8 @@ it('configures exactly the eight comparison bindings without changing their sour
   }
   expect(formats.filter(format => format === 'number-1-signed')).toHaveLength(5);
   expect(formats.filter(format => format === 'number-signed')).toHaveLength(3);
-  for (const source of Object.values(report.dataSources)) for (const field of Object.values(source.fields)) {
+  const sdtSourceIds = new Set<string>(sdtSections.flatMap(section => section.components.flatMap((component: any) => Object.values((component.data ?? {}) as Record<string, string>))));
+  for (const sourceId of sdtSourceIds) for (const field of Object.values((report.dataSources as Record<string, any>)[sourceId].fields) as Array<{ defaultFormat?: string }>) {
     if ('defaultFormat' in field) expect(field.defaultFormat).not.toMatch(/signed$/);
   }
 });

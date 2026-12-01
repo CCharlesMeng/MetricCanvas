@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
 
 function example() {
-  return JSON.parse(readFileSync('pages/capabilities/data/sdt-period-aggregation.json', 'utf8'));
+  return JSON.parse(readFileSync('packages/page/fixtures/contract-valid/sdt-period-aggregation.json', 'utf8'));
 }
 it('accepts the declared field/aggregate shape and preserves the source document', () => {
   const document = example(), before = structuredClone(document);

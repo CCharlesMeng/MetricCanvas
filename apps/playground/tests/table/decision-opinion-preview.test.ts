@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { isQueryDataSource, type EffectiveQuery, type TableHeaderFilters, type TableSortRule } from '@metriccanvas/page/internal';
-import pageDocument from '../../../../pages/capabilities/table/decision-opinion-details.json';
+import pageDocument from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { composeEffectiveQuery } from '../../../../packages/data-execution/src/query/effective-query';
 import { sortTableRows } from '../../../../packages/data-execution/src/table/table-view';
 import { createDecisionOpinionPreview } from '../../fixtures/decision-opinion/preview';
@@ -12,7 +12,7 @@ import { createCandidateGatewaySession } from '../../../../packages/data-executi
 function request(pageIndex = 0, type: MemberId | 'all' = 'all', sort: TableSortRule[] = [], pageSize = 20): EffectiveQuery {
   const parsed = parsePage(pageDocument);
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
-  const source = parsed.page.dataSources.opinions;
+  const source = parsed.page.dataSources['dod-opinions'];
   if (!isQueryDataSource(source)) throw new Error('expected query');
   const headers: TableHeaderFilters = type === 'all' ? {} : { businessType: { mode: 'select', values: [memberLabels[type]] } };
   return composeEffectiveQuery({ dataSource: source, pagination: { limit: pageSize } }, new Map(), pageIndex, sort, headers);
@@ -61,7 +61,7 @@ describe('决策意见明细 Playground 预览', () => {
     const preview = createDecisionOpinionPreview({ delayMs: 0 });
     const session = createCandidateGatewaySession(preview.dataGateway);
     const program = createSourceProgram(parsed.page, { gateway: session.gateway });
-    const input = { sourceId: 'opinions', field: 'businessType', conditions: new Map(),
+    const input = { sourceId: 'dod-opinions', field: 'businessType', conditions: new Map(),
       view: { pageIndex: 5, pageSize: 20, sort: [], predicates: [{ field: 'businessType', op: 'in', values: ['合同'] }] } } satisfies Parameters<typeof program.readColumnCandidates>[0];
     try {
       expect(await program.readColumnCandidates(input)).toEqual({ kind: 'values', candidates: [

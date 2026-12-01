@@ -1,0 +1,3783 @@
+{
+  "schemaVersion": "6.143",
+  "id": "charts-presentation-and-series",
+  "layout": "dashboard",
+  "meta": {
+    "title": "图表系列、坐标轴单位、局部筛选与全局均值能力集",
+    "description": "柱线分类排序、折线正负标点、常量参考线、数字格式、系列显隐、悬浮提示着色、饼图图例、局部筛选与全局均值对比 L2 合集。"
+  },
+  "filters": [
+    {
+      "id": "axis-show-rate",
+      "type": "boolean",
+      "label": "显示闭环率",
+      "default": true
+    },
+    {
+      "id": "scope",
+      "type": "dimension",
+      "dimension": "demo_scope",
+      "label": "统计范围",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "value": "global",
+          "label": "全球"
+        },
+        {
+          "value": "office",
+          "label": "代表处"
+        }
+      ],
+      "default": [
+        "office"
+      ]
+    },
+    {
+      "id": "vis-show-rate",
+      "type": "boolean",
+      "label": "显示达成率",
+      "default": true
+    },
+    {
+      "id": "orders-region",
+      "type": "dimension",
+      "dimension": "chart_demo_region",
+      "label": "订单对比区域",
+      "default": [
+        "CN"
+      ]
+    },
+    {
+      "id": "revenue-region",
+      "type": "dimension",
+      "dimension": "chart_demo_region",
+      "label": "收入趋势区域",
+      "default": [
+        "OVERSEAS"
+      ]
+    },
+    {
+      "id": "share-region",
+      "type": "dimension",
+      "dimension": "chart_demo_region",
+      "label": "渠道占比区域",
+      "default": [
+        "APAC"
+      ]
+    },
+    {
+      "id": "map-region",
+      "type": "dimension",
+      "dimension": "chart_demo_region",
+      "label": "区域分布区域",
+      "default": [
+        "CN"
+      ]
+    },
+    {
+      "id": "dept",
+      "type": "dimension",
+      "dimension": "dept",
+      "label": "地区部",
+      "display": "select",
+      "options": [
+        {
+          "label": "东区",
+          "value": "东区"
+        },
+        {
+          "label": "西区",
+          "value": "西区"
+        }
+      ]
+    },
+    {
+      "id": "month",
+      "type": "dimension",
+      "dimension": "month",
+      "label": "统计月份",
+      "display": "select",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "default": [
+        "2026-10"
+      ],
+      "options": [
+        {
+          "label": "2026-10",
+          "value": "2026-10"
+        },
+        {
+          "label": "2026-11",
+          "value": "2026-11"
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "type": "dimension",
+      "dimension": "site",
+      "label": "站点",
+      "display": "select",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "default": [
+        "国内"
+      ],
+      "options": [
+        {
+          "label": "国内",
+          "value": "国内"
+        },
+        {
+          "label": "海外",
+          "value": "海外"
+        }
+      ]
+    }
+  ],
+  "dataSources": {
+    "axis-sample": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "duration": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天"
+        },
+        "count": {
+          "type": "number",
+          "role": "measure",
+          "unit": "人"
+        },
+        "amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "unit": "元"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%"
+        },
+        "bytes": {
+          "type": "number",
+          "role": "measure",
+          "unit": "MB/s"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "正值",
+            "duration": 12.5,
+            "count": 125000,
+            "amount": 125000,
+            "rate": 25,
+            "bytes": 2048
+          },
+          {
+            "category": "零",
+            "duration": 0,
+            "count": 0,
+            "amount": 0,
+            "rate": 0,
+            "bytes": 0
+          },
+          {
+            "category": "负值",
+            "duration": -2,
+            "count": -5000,
+            "amount": -5000,
+            "rate": -2,
+            "bytes": -512
+          }
+        ]
+      }
+    },
+    "trend": {
+      "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "sales": {
+          "type": "number",
+          "role": "measure",
+          "label": "销售额",
+          "unit": "万元"
+        },
+        "plan": {
+          "type": "number",
+          "role": "measure",
+          "label": "目标额",
+          "unit": "万元"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "达成率",
+          "unit": "%",
+          "defaultFormat": "percent-0"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "month": "一月",
+            "sales": 120,
+            "plan": 150,
+            "rate": 80
+          },
+          {
+            "month": "二月",
+            "sales": 190,
+            "plan": 200,
+            "rate": 95
+          },
+          {
+            "month": "三月",
+            "sales": 180,
+            "plan": 200,
+            "rate": 90
+          }
+        ]
+      }
+    },
+    "contracts": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "signedCount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "pendingCount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "totalCount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "region": "C 区",
+            "signedCount": 3,
+            "pendingCount": 4
+          },
+          {
+            "region": "B 区",
+            "signedCount": 9,
+            "pendingCount": 2
+          },
+          {
+            "region": "D 区",
+            "signedCount": null,
+            "pendingCount": null
+          },
+          {
+            "region": "A 区",
+            "signedCount": 6,
+            "pendingCount": 5
+          },
+          {
+            "region": "E 区",
+            "signedCount": 0,
+            "pendingCount": 0
+          }
+        ]
+      },
+      "compute": [
+        {
+          "op": "sumFields",
+          "fields": [
+            "signedCount",
+            "pendingCount"
+          ],
+          "output": "totalCount",
+          "onMissing": "ignore"
+        }
+      ]
+    },
+    "marker-sample": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "discount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%"
+        },
+        "change": {
+          "type": "number",
+          "role": "measure",
+          "unit": "P",
+          "defaultFormat": "number-1-signed",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "office": "负值",
+            "discount": 24,
+            "change": -2
+          },
+          {
+            "office": "零",
+            "discount": 25,
+            "change": 0
+          },
+          {
+            "office": "正值",
+            "discount": 27,
+            "change": 2
+          },
+          {
+            "office": "缺失",
+            "discount": 23,
+            "change": null
+          },
+          {
+            "office": "微小负值",
+            "discount": 26,
+            "change": -0.004
+          }
+        ]
+      }
+    },
+    "barw-sample": {
+      "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "actual": {
+          "type": "number",
+          "role": "measure",
+          "unit": "件"
+        },
+        "previous": {
+          "type": "number",
+          "role": "measure",
+          "unit": "件"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "month": "一月",
+            "actual": 120,
+            "previous": 80
+          },
+          {
+            "month": "二月",
+            "actual": 160,
+            "previous": 110
+          },
+          {
+            "month": "三月",
+            "actual": 140,
+            "previous": 90
+          }
+        ]
+      }
+    },
+    "main": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区"
+        },
+        "actual": {
+          "type": "number",
+          "role": "measure",
+          "label": "实际值",
+          "unit": "个",
+          "defaultFormat": "number"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "北京",
+            "actual": 1
+          },
+          {
+            "category": "上海",
+            "actual": 3
+          },
+          {
+            "category": "广东",
+            "actual": 4
+          }
+        ]
+      }
+    },
+    "empty": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区"
+        },
+        "actual": {
+          "type": "number",
+          "role": "measure",
+          "label": "实际值",
+          "unit": "个",
+          "defaultFormat": "number"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      }
+    },
+    "numf-sample": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "label": "类别"
+        },
+        "raw": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "件"
+        },
+        "formatted": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "compact-wan-1",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "正值",
+            "raw": 12345.6789,
+            "formatted": 12345.6789
+          },
+          {
+            "category": "零",
+            "raw": 0,
+            "formatted": 0
+          },
+          {
+            "category": "负值",
+            "raw": -2345.6789,
+            "formatted": -2345.6789
+          },
+          {
+            "category": "缺失",
+            "raw": null,
+            "formatted": null
+          }
+        ]
+      }
+    },
+    "pie": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "甲",
+            "amount": 1.2499
+          },
+          {
+            "category": "乙",
+            "amount": 98.7501
+          },
+          {
+            "category": "零",
+            "amount": 0
+          },
+          {
+            "category": "缺失",
+            "amount": null
+          }
+        ]
+      }
+    },
+    "pie-zero": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "甲",
+            "amount": 0
+          },
+          {
+            "category": "乙",
+            "amount": 0
+          }
+        ]
+      }
+    },
+    "pie-thirds": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "甲",
+            "amount": 1
+          },
+          {
+            "category": "乙",
+            "amount": 1
+          },
+          {
+            "category": "丙",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "changes": {
+      "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "customers": {
+          "type": "number",
+          "role": "measure",
+          "unit": "家"
+        },
+        "yoy": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "defaultFormat": "percent-2-signed",
+          "nullable": true
+        },
+        "mom": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "defaultFormat": "percent-2-signed",
+          "nullable": true
+        },
+        "points": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "points-1-signed",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "month": "1 月",
+            "customers": 20,
+            "yoy": 8.5,
+            "mom": -3.2,
+            "points": 0.04
+          },
+          {
+            "month": "2 月",
+            "customers": 22,
+            "yoy": -3.2,
+            "mom": 5.1,
+            "points": -2.5
+          },
+          {
+            "month": "3 月",
+            "customers": 24,
+            "yoy": 0,
+            "mom": 0,
+            "points": 0
+          },
+          {
+            "month": "4 月",
+            "customers": 18,
+            "yoy": null,
+            "mom": 4.8,
+            "points": null
+          }
+        ]
+      }
+    },
+    "customers-by-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "customers": {
+          "type": "number",
+          "role": "measure"
+        },
+        "yoy": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "percent-2-signed",
+          "nullable": true
+        },
+        "mom": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "shareDelta": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "points-1-signed",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "region": "华东",
+            "customers": 96,
+            "yoy": 8.5,
+            "mom": -3.2,
+            "shareDelta": 0.04
+          },
+          {
+            "region": "华北",
+            "customers": 72,
+            "yoy": -3.2,
+            "mom": 5.1,
+            "shareDelta": -2.5
+          },
+          {
+            "region": "华南",
+            "customers": 0,
+            "yoy": 0,
+            "mom": 0,
+            "shareDelta": 0
+          },
+          {
+            "region": "西南",
+            "customers": 48,
+            "yoy": null,
+            "mom": null,
+            "shareDelta": null
+          }
+        ]
+      }
+    },
+    "bands": {
+      "fields": {
+        "band": {
+          "type": "string",
+          "role": "dimension",
+          "label": "执行率区间"
+        },
+        "customers": {
+          "type": "number",
+          "role": "measure",
+          "label": "客户数量",
+          "unit": "家",
+          "nullable": true
+        },
+        "share": {
+          "type": "number",
+          "role": "measure",
+          "label": "占比",
+          "defaultFormat": "percent-1",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "band": "0–25%",
+            "customers": 96,
+            "share": 24
+          },
+          {
+            "band": "25–50%",
+            "customers": 184,
+            "share": 46
+          },
+          {
+            "band": "50–75%",
+            "customers": 72,
+            "share": 18
+          },
+          {
+            "band": "75–125%",
+            "customers": 48,
+            "share": 12
+          }
+        ]
+      }
+    },
+    "changed": {
+      "fields": {
+        "band": {
+          "type": "string",
+          "role": "dimension",
+          "label": "执行率区间"
+        },
+        "customers": {
+          "type": "number",
+          "role": "measure",
+          "label": "客户数量",
+          "unit": "家",
+          "nullable": true
+        },
+        "share": {
+          "type": "number",
+          "role": "measure",
+          "label": "占比",
+          "defaultFormat": "percent-1",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "band": "75–125%",
+            "customers": 80,
+            "share": 20
+          },
+          {
+            "band": "50–75%",
+            "customers": 90,
+            "share": 22.5
+          },
+          {
+            "band": "25–50%",
+            "customers": 20,
+            "share": 5
+          },
+          {
+            "band": "0–25%",
+            "customers": 210,
+            "share": 52.5
+          }
+        ]
+      }
+    },
+    "missing": {
+      "fields": {
+        "band": {
+          "type": "string",
+          "role": "dimension",
+          "label": "执行率区间"
+        },
+        "customers": {
+          "type": "number",
+          "role": "measure",
+          "label": "客户数量",
+          "unit": "家",
+          "nullable": true
+        },
+        "share": {
+          "type": "number",
+          "role": "measure",
+          "label": "占比",
+          "defaultFormat": "percent-1",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "band": "缺失数量",
+            "customers": null,
+            "share": null
+          },
+          {
+            "band": "真实零",
+            "customers": 0,
+            "share": 0
+          },
+          {
+            "band": "有效",
+            "customers": 12,
+            "share": 100
+          }
+        ]
+      }
+    },
+    "all-zero": {
+      "fields": {
+        "band": {
+          "type": "string",
+          "role": "dimension",
+          "label": "执行率区间"
+        },
+        "customers": {
+          "type": "number",
+          "role": "measure",
+          "label": "客户数量",
+          "unit": "家",
+          "nullable": true
+        },
+        "share": {
+          "type": "number",
+          "role": "measure",
+          "label": "占比",
+          "defaultFormat": "percent-1",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "band": "零客户",
+            "customers": 0,
+            "share": 0
+          }
+        ]
+      }
+    },
+    "ctunit-sample": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "label": "类别"
+        },
+        "duration": {
+          "type": "number",
+          "role": "measure",
+          "label": "时长",
+          "unit": "天",
+          "nullable": true
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "label": "金额",
+          "unit": "元",
+          "nullable": true
+        },
+        "count": {
+          "type": "number",
+          "role": "measure",
+          "label": "客户数量",
+          "nullable": true
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "mixAmount": {
+          "type": "number",
+          "role": "measure",
+          "label": "对照金额",
+          "unit": "元",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "category": "正值",
+            "duration": 12.5,
+            "amount": 125000,
+            "count": 12,
+            "rate": 25,
+            "mixAmount": 25000
+          },
+          {
+            "category": "零",
+            "duration": 0,
+            "amount": 0,
+            "count": 0,
+            "rate": 0,
+            "mixAmount": 100000
+          },
+          {
+            "category": "负值",
+            "duration": -2,
+            "amount": -20000,
+            "count": 3,
+            "rate": -2,
+            "mixAmount": -4000
+          },
+          {
+            "category": "缺失",
+            "duration": null,
+            "amount": null,
+            "count": null,
+            "rate": null,
+            "mixAmount": null
+          }
+        ]
+      }
+    },
+    "summary": {
+      "fields": {
+        "duration": {
+          "type": "number",
+          "role": "measure",
+          "label": "时长",
+          "unit": "天",
+          "nullable": true,
+          "queryField": "duration"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "duration"
+                ]
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-11-06T00:00:00Z",
+          "rows": [
+            {
+              "duration": 10.5
+            }
+          ],
+          "totalCount": 1
+        }
+      }
+    },
+    "orders-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_category"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_orders"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "orders-region": {
+              "target": "dimension",
+              "queryField": "chart_demo_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_category"
+                ],
+                "output_metrics": [
+                  "chart_demo_orders"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "revenue-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_category"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_revenue"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "revenue-region": {
+              "target": "dimension",
+              "queryField": "chart_demo_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_category"
+                ],
+                "output_metrics": [
+                  "chart_demo_revenue"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "share-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_category"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_share"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "share-region": {
+              "target": "dimension",
+              "queryField": "chart_demo_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_category"
+                ],
+                "output_metrics": [
+                  "chart_demo_share"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "map-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_country"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_map"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "map-region": {
+              "target": "dimension",
+              "queryField": "chart_demo_region"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_country"
+                ],
+                "output_metrics": [
+                  "chart_demo_map"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "control-data": {
+      "fields": {
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "chart_demo_category"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "chart_demo_orders"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "chart_demo_category"
+                ],
+                "output_metrics": [
+                  "chart_demo_orders"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "offices": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处"
+        },
+        "actual": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "defaultFormat": "percent-1",
+          "queryField": "演示净商务折扣"
+        },
+        "mom": {
+          "type": "number",
+          "role": "measure",
+          "unit": "P",
+          "defaultFormat": "points-1-signed",
+          "queryField": "演示净商务折扣环比"
+        },
+        "yoy": {
+          "type": "number",
+          "role": "measure",
+          "unit": "P",
+          "defaultFormat": "points-1-signed",
+          "queryField": "演示净商务折扣同比"
+        },
+        "average": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "defaultFormat": "percent-1",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "演示净商务折扣",
+                  "演示净商务折扣环比",
+                  "演示净商务折扣同比"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "month": {
+              "target": "dimension",
+              "queryField": "统计月份"
+            },
+            "site": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            },
+            "dept": {
+              "target": "dimension",
+              "queryField": "地区部"
+            }
+          }
+        }
+      },
+      "compute": [
+        {
+          "op": "joinAggregate",
+          "source": "benchmark",
+          "keys": [],
+          "values": [
+            {
+              "field": "average",
+              "output": "average",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        }
+      ]
+    },
+    "benchmark": {
+      "fields": {
+        "average": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "defaultFormat": "percent-1",
+          "nullable": true,
+          "queryField": "演示净商务折扣均值"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "演示净商务折扣均值"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "month": {
+              "target": "dimension",
+              "queryField": "统计月份"
+            },
+            "site": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "图表系列、坐标轴单位、局部筛选与全局均值能力集"
+            },
+            "note": "全部为合成演示数据；图例按区间固定，数量变化不重排。",
+            "filterIds": [
+              "axis-show-rate",
+              "scope",
+              "vis-show-rate",
+              "dept",
+              "month",
+              "site"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "axis-charts",
+      "container": "plain",
+      "components": [
+        {
+          "id": "duration",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "axis-sample"
+          },
+          "props": {
+            "title": "普通数字：轴顶单位与刻度右对齐",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "duration",
+                  "format": "number-1"
+                },
+                "unit": "天"
+              }
+            ]
+          }
+        },
+        {
+          "id": "count",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "axis-sample"
+          },
+          "props": {
+            "title": "自适应计数：整轴统一万人",
+            "xField": "category",
+            "series": [
+              {
+                "field": "count"
+              }
+            ]
+          }
+        },
+        {
+          "id": "axis-mixed",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "axis-sample"
+          },
+          "props": {
+            "title": "双轴：万元对齐，刻度逐行带%",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "amount",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "rate",
+                "kind": "line",
+                "axis": "secondary",
+                "visibleWhen": {
+                  "filter": "axis-show-rate",
+                  "part": "value",
+                  "op": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "dualAxis": true
+          }
+        },
+        {
+          "id": "bytes",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "axis-sample"
+          },
+          "props": {
+            "title": "横向数值轴：统一GB/s",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "bytes"
+              }
+            ],
+            "horizontal": true
+          }
+        },
+        {
+          "id": "baseline",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "axis-sample"
+          },
+          "props": {
+            "title": "双轴：左单位右对齐，右单位左对齐",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "count",
+                  "format": "number-1"
+                },
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "value": 5,
+                "kind": "line",
+                "axis": "secondary",
+                "unit": "人",
+                "format": "number-1"
+              }
+            ],
+            "dualAxis": true
+          }
+        },
+        {
+          "id": "axis-override",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "axis-sample"
+          },
+          "props": {
+            "title": "高级显式覆盖继续优先",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "duration",
+                  "format": "number-1"
+                }
+              }
+            ],
+            "echartsOption": {
+              "yAxis": {
+                "name": "定制天数",
+                "axisLabel": {
+                  "formatter": "{value} 天"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "vis-charts",
+      "container": "plain",
+      "components": [
+        {
+          "id": "vis-mixed",
+          "type": "barChart",
+          "layout": {
+            "span": 8
+          },
+          "data": {
+            "main": "trend"
+          },
+          "props": {
+            "title": "销售额与目标额；代表处可查看达成率",
+            "categoryField": "month",
+            "dualAxis": true,
+            "series": [
+              {
+                "field": "sales",
+                "label": "销售额",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "plan",
+                "label": "目标额",
+                "kind": "line",
+                "axis": "primary"
+              },
+              {
+                "field": "rate",
+                "label": "达成率",
+                "kind": "line",
+                "axis": "secondary",
+                "visibleWhen": {
+                  "all": [
+                    {
+                      "filter": "scope",
+                      "part": "values",
+                      "op": "containsAny",
+                      "values": [
+                        "office"
+                      ]
+                    },
+                    {
+                      "filter": "vis-show-rate",
+                      "part": "value",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                }
+              }
+            ],
+            "echartsOption": {
+              "animation": false,
+              "series": [
+                {},
+                {
+                  "lineStyle": {
+                    "type": "dashed"
+                  }
+                },
+                {
+                  "lineStyle": {
+                    "width": 4
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "rate-only",
+          "type": "lineChart",
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "trend"
+          },
+          "props": {
+            "title": "单系列对照：隐藏后保留标题",
+            "xField": "month",
+            "series": [
+              {
+                "field": "rate",
+                "label": "达成率",
+                "visibleWhen": {
+                  "all": [
+                    {
+                      "filter": "scope",
+                      "part": "values",
+                      "op": "containsAny",
+                      "values": [
+                        "office"
+                      ]
+                    },
+                    {
+                      "filter": "vis-show-rate",
+                      "part": "value",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                }
+              }
+            ],
+            "echartsOption": {
+              "animation": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "bar-category-order",
+      "components": [
+        {
+          "id": "by-total",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "contracts"
+          },
+          "props": {
+            "title": "按合同总数降序",
+            "categoryField": "region",
+            "series": [
+              {
+                "field": "signedCount",
+                "label": "已签"
+              },
+              {
+                "field": "pendingCount",
+                "label": "待签"
+              }
+            ],
+            "stacked": true,
+            "showStackTotalLabels": true,
+            "order": {
+              "field": "totalCount",
+              "direction": "desc"
+            },
+            "actions": [
+              {
+                "on": "click",
+                "openDetail": {
+                  "surface": "drawer",
+                  "title": {
+                    "parts": [
+                      {
+                        "field": "region"
+                      },
+                      "合同明细"
+                    ]
+                  },
+                  "fields": [
+                    {
+                      "field": "region",
+                      "label": "地区"
+                    },
+                    {
+                      "field": "totalCount",
+                      "label": "总数"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "by-region",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "contracts"
+          },
+          "props": {
+            "title": "按地区升序",
+            "categoryField": "region",
+            "series": [
+              {
+                "field": "signedCount",
+                "label": "已签"
+              },
+              {
+                "field": "pendingCount",
+                "label": "待签"
+              }
+            ],
+            "horizontal": true,
+            "order": {
+              "field": "region",
+              "direction": "asc"
+            }
+          }
+        },
+        {
+          "id": "source-order",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "contracts"
+          },
+          "props": {
+            "title": "数据源行序",
+            "categoryField": "region",
+            "series": [
+              {
+                "field": "signedCount",
+                "label": "已签"
+              },
+              {
+                "field": "pendingCount",
+                "label": "待签"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "net-discount",
+      "container": "card",
+      "components": [
+        {
+          "id": "change-chart",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "marker-sample"
+          },
+          "props": {
+            "title": "净商务折扣执行情况",
+            "categoryField": "office",
+            "dualAxis": true,
+            "series": [
+              {
+                "field": "discount",
+                "label": "净商务折扣",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "change",
+                "label": "环比",
+                "kind": "line",
+                "axis": "secondary",
+                "markerColorRule": {
+                  "negative": "red",
+                  "nonNegative": "green"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bars",
+      "container": "plain",
+      "components": [
+        {
+          "id": "normal",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "barw-sample"
+          },
+          "props": {
+            "categoryField": "month",
+            "series": [
+              {
+                "field": "actual",
+                "label": "本期"
+              }
+            ],
+            "title": "普通柱状图"
+          }
+        },
+        {
+          "id": "grouped",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "barw-sample"
+          },
+          "props": {
+            "categoryField": "month",
+            "series": [
+              {
+                "field": "actual",
+                "label": "本期"
+              },
+              {
+                "field": "previous",
+                "label": "上期"
+              }
+            ],
+            "title": "分组柱状图"
+          }
+        },
+        {
+          "id": "barw-stacked",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "barw-sample"
+          },
+          "props": {
+            "categoryField": "month",
+            "series": [
+              {
+                "field": "actual",
+                "label": "本期"
+              },
+              {
+                "field": "previous",
+                "label": "上期"
+              }
+            ],
+            "stacked": true,
+            "title": "堆叠柱状图"
+          }
+        },
+        {
+          "id": "barw-horizontal",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "barw-sample"
+          },
+          "props": {
+            "categoryField": "month",
+            "series": [
+              {
+                "field": "actual",
+                "label": "本期"
+              }
+            ],
+            "horizontal": true,
+            "title": "横向条形图"
+          }
+        },
+        {
+          "id": "forecast",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "barw-sample"
+          },
+          "props": {
+            "categoryField": "month",
+            "series": [
+              {
+                "field": "actual",
+                "label": "实际",
+                "role": "actual"
+              },
+              {
+                "field": "previous",
+                "label": "预测",
+                "role": "forecast"
+              }
+            ],
+            "variant": "reportForecast",
+            "title": "报告预测柱状图"
+          }
+        },
+        {
+          "id": "barw-mixed",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "barw-sample"
+          },
+          "props": {
+            "categoryField": "month",
+            "series": [
+              {
+                "field": "actual",
+                "label": "本期",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "previous",
+                "label": "上期",
+                "kind": "line",
+                "axis": "secondary"
+              }
+            ],
+            "dualAxis": true,
+            "title": "柱线混合图"
+          }
+        },
+        {
+          "id": "barw-override",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "barw-sample"
+          },
+          "props": {
+            "categoryField": "month",
+            "series": [
+              {
+                "field": "actual",
+                "label": "本期"
+              }
+            ],
+            "echartsOption": {
+              "series": [
+                {
+                  "barWidth": 32
+                }
+              ]
+            },
+            "title": "显式32px覆盖对照"
+          }
+        }
+      ]
+    },
+    {
+      "id": "constv-charts",
+      "title": "配置项常量取值（合成内联演示）",
+      "components": [
+        {
+          "id": "constv-line",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "折线：实际值 + 固定 2",
+            "xField": "category",
+            "series": [
+              {
+                "field": "actual"
+              },
+              {
+                "value": 2,
+                "label": "基线"
+              }
+            ],
+            "showValueLabels": true
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "constv-mixed",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "柱线混合：固定折线 2",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "actual",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "value": 2,
+                "label": "基线",
+                "kind": "line",
+                "axis": "primary",
+                "unit": "个"
+              }
+            ],
+            "showValueLabels": true
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "constv-horizontal",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "横向柱：固定值 2",
+            "categoryField": "category",
+            "horizontal": true,
+            "series": [
+              {
+                "value": 2,
+                "label": "固定值"
+              }
+            ],
+            "showValueLabels": true
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "constv-stacked",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "堆叠柱：包含固定段 2",
+            "categoryField": "category",
+            "stacked": true,
+            "series": [
+              {
+                "field": "actual"
+              },
+              {
+                "value": 2,
+                "label": "固定段",
+                "format": "number"
+              }
+            ],
+            "showStackTotalLabels": true
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "area",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "面积：固定值 2",
+            "xField": "category",
+            "series": [
+              {
+                "value": 2,
+                "label": "固定值"
+              }
+            ],
+            "areaGradient": true,
+            "smooth": true
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "constv-pie",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "饼图：三个现有类别均为 2",
+            "categoryField": "category",
+            "value": 2
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "ring",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "环图：常量取值",
+            "categoryField": "category",
+            "value": 2,
+            "variant": "compactRing"
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "constv-map",
+          "type": "mapChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "地图与散点：现有地域均为 2",
+            "nameField": "category",
+            "value": 2,
+            "map": "china",
+            "scatter": "point",
+            "tooltipFields": [
+              {
+                "label": "固定目标",
+                "value": 2
+              },
+              {
+                "label": "实际值",
+                "field": "actual"
+              }
+            ],
+            "nameMap": {
+              "北京": "北京市",
+              "上海": "上海市",
+              "广东": "广东省"
+            }
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "map-summary",
+          "type": "mapChart",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "地域概览：固定摘要取值",
+            "nameField": "category",
+            "value": 2,
+            "map": "china",
+            "variant": "regionalOverview",
+            "pinnedSummary": {
+              "matchField": "category",
+              "matchValue": "北京",
+              "titleField": "category",
+              "fields": [
+                {
+                  "label": "固定目标",
+                  "value": 2
+                },
+                {
+                  "label": "实际值",
+                  "field": "actual"
+                }
+              ]
+            },
+            "nameMap": {
+              "北京": "北京市",
+              "上海": "上海市",
+              "广东": "广东省"
+            }
+          },
+          "data": {
+            "main": "main"
+          }
+        },
+        {
+          "id": "gauge",
+          "type": "gauge",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "title": "仪表：无数据源，固定值 2",
+            "value": 2,
+            "min": 0,
+            "max": 5,
+            "unit": "个"
+          }
+        },
+        {
+          "id": "gauge-empty-default",
+          "type": "gauge",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "title": "查询空结果：默认不显示常量",
+            "value": 2,
+            "min": 0,
+            "max": 5
+          },
+          "data": {
+            "main": "empty"
+          }
+        },
+        {
+          "id": "gauge-empty-show",
+          "type": "gauge",
+          "layout": {
+            "span": 4
+          },
+          "props": {
+            "title": "查询空结果：显式显示常量 2",
+            "value": 2,
+            "min": 0,
+            "max": 5,
+            "emptyBehavior": "showConstants"
+          },
+          "data": {
+            "main": "empty"
+          }
+        },
+        {
+          "id": "empty-line",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "title": "空横轴：保留空图，不伪造类别",
+            "xField": "category",
+            "series": [
+              {
+                "value": 2,
+                "label": "固定值"
+              }
+            ],
+            "emptyBehavior": "showConstants"
+          },
+          "data": {
+            "main": "empty"
+          }
+        },
+        {
+          "id": "zero",
+          "type": "gauge",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "variant": "mini",
+            "value": 0,
+            "max": 5,
+            "label": "零值"
+          }
+        }
+      ]
+    },
+    {
+      "id": "numf-charts",
+      "container": "plain",
+      "components": [
+        {
+          "id": "bar-raw",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numf-sample"
+          },
+          "props": {
+            "title": "柱状图 · 默认两位小数",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "raw",
+                "label": "2026 数值"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "line-raw",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numf-sample"
+          },
+          "props": {
+            "title": "折线图 · 默认两位小数",
+            "xField": "category",
+            "series": [
+              {
+                "field": "raw",
+                "label": "2026 数值"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "bar-inherit",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numf-sample"
+          },
+          "props": {
+            "title": "柱状图 · 继承万单位",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "formatted",
+                "label": "2026 数值"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "line-override",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numf-sample"
+          },
+          "props": {
+            "title": "折线图 · 显式保留原值",
+            "xField": "category",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "formatted",
+                  "format": "number"
+                },
+                "label": "2026 数值"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "bar-legacy",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numf-sample"
+          },
+          "props": {
+            "title": "堆叠合计 · 默认两位小数",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "raw",
+                "label": "2026 数值"
+              }
+            ],
+            "showStackTotalLabels": true,
+            "stacked": true
+          }
+        },
+        {
+          "id": "line-legacy",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numf-sample"
+          },
+          "props": {
+            "title": "旧节点标签 · 默认两位小数",
+            "xField": "category",
+            "series": [
+              {
+                "field": "raw",
+                "label": "2026 数值"
+              }
+            ],
+            "showPointLabels": true
+          }
+        },
+        {
+          "id": "bar-forecast",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numf-sample"
+          },
+          "props": {
+            "title": "预测柱图 · 默认两位小数",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "raw",
+                "label": "2026 数值"
+              }
+            ],
+            "variant": "reportForecast",
+            "showSegmentLabels": true
+          }
+        },
+        {
+          "id": "numf-mixed",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "numf-sample"
+          },
+          "props": {
+            "title": "混合图 · 默认两位小数",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "raw",
+                "label": "柱",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "value": 10000,
+                "unit": "件",
+                "label": "参考线",
+                "kind": "line",
+                "axis": "primary"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "pie-outer",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "pie"
+          },
+          "props": {
+            "title": "饼图 · 占比一位小数",
+            "categoryField": "category",
+            "valueField": "amount"
+          }
+        },
+        {
+          "id": "pie-table",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "pie"
+          },
+          "props": {
+            "title": "饼图 · 外围与图例占比对照",
+            "categoryField": "category",
+            "valueField": "amount",
+            "legend": {
+              "type": "table",
+              "columns": [
+                {
+                  "label": "占比",
+                  "value": "percentage"
+                }
+              ]
+            },
+            "labelLine": true
+          }
+        },
+        {
+          "id": "pie-zero",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "pie-zero"
+          },
+          "props": {
+            "title": "饼图 · 零合计",
+            "categoryField": "category",
+            "valueField": "amount",
+            "labelLine": true
+          }
+        },
+        {
+          "id": "pie-thirds",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "pie-thirds"
+          },
+          "props": {
+            "title": "饼图 · 独立舍入",
+            "categoryField": "category",
+            "valueField": "amount"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tipc-charts",
+      "components": [
+        {
+          "id": "tipc-bar",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "changes"
+          },
+          "props": {
+            "title": "柱图 · 同比和环比",
+            "categoryField": "month",
+            "series": [
+              {
+                "field": "yoy",
+                "label": "同比",
+                "stackOrder": 20,
+                "tooltip": {
+                  "colorRule": {
+                    "mode": "sign",
+                    "positive": "green",
+                    "negative": "red"
+                  }
+                }
+              },
+              {
+                "field": "mom",
+                "label": "环比",
+                "stackOrder": 10,
+                "tooltip": {
+                  "colorRule": {
+                    "mode": "sign",
+                    "positive": "red",
+                    "negative": "green"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "tipc-line",
+          "type": "lineChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "changes"
+          },
+          "props": {
+            "title": "折线图 · 零值和缺失值",
+            "xField": "month",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "yoy",
+                  "missingText": "暂无同比"
+                },
+                "label": "同比",
+                "tooltip": {
+                  "colorRule": {
+                    "mode": "sign",
+                    "positive": "green",
+                    "negative": "red"
+                  }
+                }
+              },
+              {
+                "field": "mom",
+                "label": "环比",
+                "tooltip": {
+                  "colorRule": {
+                    "mode": "fixed",
+                    "color": "red"
+                  }
+                }
+              },
+              {
+                "field": "points",
+                "label": "占比变化",
+                "tooltip": {
+                  "colorRule": {
+                    "mode": "sign",
+                    "positive": "green",
+                    "negative": "red"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "tipc-mixed",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "changes"
+          },
+          "props": {
+            "title": "柱线组合图 · 客户数和同比",
+            "categoryField": "month",
+            "dualAxis": true,
+            "series": [
+              {
+                "field": "customers",
+                "label": "客户数",
+                "kind": "bar",
+                "axis": "primary",
+                "unit": "家"
+              },
+              {
+                "field": "yoy",
+                "label": "同比",
+                "kind": "line",
+                "axis": "secondary",
+                "tooltip": {
+                  "colorRule": {
+                    "mode": "sign",
+                    "positive": "green",
+                    "negative": "red"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pie-legend-color-rule",
+      "components": [
+        {
+          "id": "changes",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "customers-by-region"
+          },
+          "props": {
+            "title": "区域客户数与变化",
+            "categoryField": "region",
+            "valueField": "customers",
+            "ring": "46%",
+            "legend": {
+              "type": "table",
+              "columns": [
+                {
+                  "label": "同比",
+                  "field": "yoy",
+                  "colorRule": {
+                    "mode": "sign",
+                    "positive": "green",
+                    "negative": "red"
+                  }
+                },
+                {
+                  "label": "环比",
+                  "field": {
+                    "data": "main",
+                    "field": "mom",
+                    "format": "percent-2-signed"
+                  },
+                  "colorRule": {
+                    "mode": "sign",
+                    "positive": "red",
+                    "negative": "green"
+                  }
+                },
+                {
+                  "label": "占比变化",
+                  "field": "shareDelta",
+                  "colorRule": {
+                    "mode": "sign",
+                    "positive": "green",
+                    "negative": "red"
+                  }
+                },
+                {
+                  "label": "客户数",
+                  "field": "customers",
+                  "unit": "家",
+                  "colorRule": {
+                    "mode": "fixed",
+                    "color": "red"
+                  }
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "centered-pair",
+      "title": "饼图与表格式图例整体居中",
+      "components": [
+        {
+          "id": "execution-distribution",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "框架执行率分布区间的客户数及占比",
+            "categoryField": "band",
+            "valueField": "customers",
+            "ring": "58%",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers",
+                  "unit": "家",
+                  "align": "right"
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1",
+                  "align": "right"
+                }
+              ]
+            },
+            "actions": [
+              {
+                "on": "click",
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "band",
+                  "fields": [
+                    {
+                      "label": "区间",
+                      "field": "band"
+                    },
+                    {
+                      "label": "客户数量",
+                      "field": "customers"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "execution-by-interval",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "各区间框架执行率客户数",
+            "categoryField": {
+              "data": "main",
+              "field": "band"
+            },
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "customers"
+                },
+                "label": "客户数量"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pietbl-default",
+      "components": [
+        {
+          "id": "stable",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "框架执行率分布区间的客户数及占比",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers",
+                  "unit": "家"
+                },
+                {
+                  "label": "占比",
+                  "field": {
+                    "data": "main",
+                    "field": "share",
+                    "format": "percent-1"
+                  }
+                }
+              ]
+            },
+            "ring": "46%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unit-align",
+      "components": [
+        {
+          "id": "unit-align",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "列呈现：客户数量居中，占比左对齐",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers",
+                  "unit": "家",
+                  "align": "center"
+                },
+                {
+                  "label": "占比",
+                  "field": {
+                    "data": "main",
+                    "field": "share",
+                    "format": "percent-1"
+                  },
+                  "align": "left"
+                }
+              ]
+            },
+            "ring": "46%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "changed",
+      "components": [
+        {
+          "id": "changed-values",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "changed"
+          },
+          "props": {
+            "title": "数量变化及反向输入，仍保持区间顺序",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers",
+                  "unit": "家",
+                  "align": "left"
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1",
+                  "align": "right"
+                }
+              ]
+            },
+            "ring": "46%",
+            "categoryOrder": [
+              "0–25%",
+              "25–50%",
+              "50–75%",
+              "75–125%"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "narrow",
+      "components": [
+        {
+          "id": "narrow-table-legend",
+          "type": "pieChart",
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "窄卡片：图例移到下方",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers"
+                },
+                {
+                  "label": "占比",
+                  "field": {
+                    "data": "main",
+                    "field": "share",
+                    "format": "percent-1"
+                  }
+                }
+              ]
+            },
+            "ring": "46%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "left",
+      "components": [
+        {
+          "id": "left-pie",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "左侧图例 · 自动计算占比",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "left",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers"
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1"
+                }
+              ]
+            },
+            "actions": [
+              {
+                "on": "click",
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "band",
+                  "fields": [
+                    {
+                      "label": "区间",
+                      "field": "band"
+                    },
+                    {
+                      "label": "客户数量",
+                      "field": "customers"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sorting",
+      "components": [
+        {
+          "id": "descending",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "显式数量降序",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers"
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1"
+                }
+              ]
+            },
+            "ring": "46%",
+            "sort": "desc"
+          }
+        },
+        {
+          "id": "ascending",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "显式数量升序",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers"
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1"
+                }
+              ]
+            },
+            "ring": "46%",
+            "sort": "asc"
+          }
+        }
+      ]
+    },
+    {
+      "id": "custom",
+      "components": [
+        {
+          "id": "custom-order",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "bands"
+          },
+          "props": {
+            "title": "自定义顺序 · 未列出的类别接在末尾",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers"
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1"
+                }
+              ]
+            },
+            "ring": "46%",
+            "categoryOrder": [
+              "50–75%",
+              "0–25%"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "components": [
+        {
+          "id": "missing-values",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "missing"
+          },
+          "props": {
+            "title": "缺失数量不展示，真实零保留",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers"
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1"
+                }
+              ]
+            },
+            "ring": "46%"
+          }
+        },
+        {
+          "id": "zero-total",
+          "type": "pieChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "all-zero"
+          },
+          "props": {
+            "title": "合计为零时，占比显示缺失值",
+            "categoryField": "band",
+            "valueField": "customers",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": "customers"
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1"
+                }
+              ]
+            },
+            "ring": "46%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo",
+      "components": [
+        {
+          "id": "ctunit-bar",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "ctunit-sample"
+          },
+          "props": {
+            "title": "柱图 · 图例与数字单位",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "duration",
+                  "format": "number-1"
+                },
+                "label": "审批时长",
+                "unit": "天"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "ctunit-line",
+          "type": "lineChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "ctunit-sample"
+          },
+          "props": {
+            "title": "折线 · 零与负值",
+            "xField": "category",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "duration",
+                  "format": "number-1"
+                },
+                "label": "平均用时",
+                "unit": "天"
+              }
+            ],
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "ctunit-mixed",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "ctunit-sample"
+          },
+          "props": {
+            "title": "柱线混合 · 独立单位",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": {
+                  "data": "main",
+                  "field": "duration",
+                  "format": "number-1"
+                },
+                "label": "审批时长",
+                "kind": "bar",
+                "axis": "primary",
+                "unit": "天"
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "mixAmount",
+                  "format": "compact-wan-1"
+                },
+                "label": "金额",
+                "kind": "line",
+                "axis": "secondary",
+                "unit": "万元"
+              }
+            ],
+            "dualAxis": true,
+            "showValueLabels": true
+          }
+        },
+        {
+          "id": "ctunit-pie",
+          "type": "pieChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "ctunit-sample"
+          },
+          "props": {
+            "title": "饼图 · 表格式图例",
+            "categoryField": "category",
+            "valueField": "count",
+            "legend": {
+              "position": "right",
+              "columns": [
+                {
+                  "label": "客户数量",
+                  "field": {
+                    "data": "main",
+                    "field": "count",
+                    "format": "number"
+                  },
+                  "unit": "家"
+                }
+              ],
+              "type": "table"
+            }
+          }
+        },
+        {
+          "id": "table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "ctunit-sample",
+            "summary": "summary"
+          },
+          "props": {
+            "title": "表格 · 分组列与置顶汇总",
+            "rowKey": "category",
+            "pinnedTop": {
+              "data": "summary"
+            },
+            "columns": [
+              {
+                "field": "category",
+                "title": "类别",
+                "pinnedTop": {
+                  "text": "合计"
+                }
+              },
+              {
+                "kind": "group",
+                "id": "values",
+                "title": "自定义单位",
+                "children": [
+                  {
+                    "field": {
+                      "data": "main",
+                      "field": "duration",
+                      "format": "number-1"
+                    },
+                    "title": "时长",
+                    "unit": "天",
+                    "sortable": true,
+                    "secondaryField": "category",
+                    "pinnedTop": {
+                      "field": {
+                        "data": "summary",
+                        "field": "duration"
+                      }
+                    }
+                  },
+                  {
+                    "field": {
+                      "data": "main",
+                      "field": "amount",
+                      "format": "compact-wan-1"
+                    },
+                    "title": "金额",
+                    "unit": "万元"
+                  },
+                  {
+                    "field": {
+                      "data": "main",
+                      "field": "rate",
+                      "format": "percent-1"
+                    },
+                    "title": "比率",
+                    "unit": "%"
+                  }
+                ]
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx",
+                "filename": "自定义单位"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "localf-charts",
+      "components": [
+        {
+          "id": "orders-group",
+          "type": "compositeCard",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "variant": "metricGrid",
+            "components": [
+              {
+                "id": "orders-filter",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 12
+                },
+                "props": {
+                  "filterId": "orders-region",
+                  "options": [
+                    {
+                      "label": "中国区",
+                      "value": "CN"
+                    },
+                    {
+                      "label": "海外",
+                      "value": "OVERSEAS"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "orders",
+                "type": "barChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "orders-data"
+                },
+                "props": {
+                  "title": "订单对比",
+                  "categoryField": "category",
+                  "series": [
+                    {
+                      "field": "value",
+                      "label": "订单对比"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "revenue-group",
+          "type": "compositeCard",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "variant": "metricGrid",
+            "components": [
+              {
+                "id": "revenue-filter",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 12
+                },
+                "props": {
+                  "filterId": "revenue-region",
+                  "options": [
+                    {
+                      "label": "中国区",
+                      "value": "CN"
+                    },
+                    {
+                      "label": "海外",
+                      "value": "OVERSEAS"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "revenue",
+                "type": "lineChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "revenue-data"
+                },
+                "props": {
+                  "title": "收入趋势",
+                  "xField": "category",
+                  "series": [
+                    {
+                      "field": "value",
+                      "label": "收入趋势"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "share-group",
+          "type": "compositeCard",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "variant": "metricGrid",
+            "components": [
+              {
+                "id": "share-filter",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 12
+                },
+                "props": {
+                  "filterId": "share-region",
+                  "options": [
+                    {
+                      "label": "国内",
+                      "value": "CN"
+                    },
+                    {
+                      "label": "亚太",
+                      "value": "APAC"
+                    },
+                    {
+                      "label": "欧洲（空结果）",
+                      "value": "EU"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "share",
+                "type": "pieChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "share-data"
+                },
+                "props": {
+                  "title": "渠道占比",
+                  "categoryField": "category",
+                  "valueField": "value"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "map-group",
+          "type": "compositeCard",
+          "layout": {
+            "span": 6
+          },
+          "props": {
+            "variant": "metricGrid",
+            "components": [
+              {
+                "id": "map-filter",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 12
+                },
+                "props": {
+                  "filterId": "map-region",
+                  "options": [
+                    {
+                      "label": "中国区",
+                      "value": "CN"
+                    },
+                    {
+                      "label": "海外",
+                      "value": "OVERSEAS"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "localf-map",
+                "type": "mapChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "map-data"
+                },
+                "props": {
+                  "title": "区域分布",
+                  "nameField": "category",
+                  "valueField": "value",
+                  "map": "world",
+                  "nameMap": {
+                    "中国": "China",
+                    "日本": "Japan",
+                    "美国": "United States of America",
+                    "德国": "Germany",
+                    "澳大利亚": "Australia"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "control",
+          "type": "barChart",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "control-data"
+          },
+          "props": {
+            "title": "全区域对照（保持不变）",
+            "categoryField": "category",
+            "series": [
+              {
+                "field": "value",
+                "label": "订单对比"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bench-comparison",
+      "components": [
+        {
+          "id": "bench-mixed",
+          "type": "barChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "offices"
+          },
+          "props": {
+            "categoryField": "office",
+            "dualAxis": true,
+            "showValueLabels": true,
+            "series": [
+              {
+                "field": "actual",
+                "label": "净商务折扣",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "average",
+                "label": "全局均值",
+                "kind": "bar",
+                "axis": "primary"
+              },
+              {
+                "field": "mom",
+                "label": "环比",
+                "kind": "line",
+                "axis": "secondary"
+              },
+              {
+                "field": "yoy",
+                "label": "同比",
+                "kind": "line",
+                "axis": "secondary"
+              }
+            ]
+          }
+        },
+        {
+          "id": "values",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "offices"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "office",
+                "title": "代表处"
+              },
+              {
+                "field": "actual",
+                "title": "净商务折扣"
+              },
+              {
+                "field": "average",
+                "title": "全局均值"
+              },
+              {
+                "field": "mom",
+                "title": "环比"
+              },
+              {
+                "field": "yoy",
+                "title": "同比"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

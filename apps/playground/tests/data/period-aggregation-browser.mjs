@@ -18,7 +18,8 @@ const table = page.locator('[data-component="efficiency/efficiency-table"]');
 const chart = page.locator('[data-component="efficiency/efficiency-chart"]');
 try {
   await page.clock.install({ time: new Date('2026-11-07T04:00:00Z') });
-  await page.goto(`${base}/pages/sdt-period-aggregation`);
+  await page.goto(`${base}/pages/data-formats-and-compute#efficiency`);
+  const period = page.locator('[data-filter-id="sdtagg-period"]');
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('合成代表处甲');
@@ -45,14 +46,14 @@ try {
   expect(sheet.rowCount).toBe(4);
   expect(sheet.getCell('B2').value).toBe(120);
   expect(sheet.getCell('C2').value).toBe(6.5);
-  await page.getByRole('button', { name: '月', exact: true }).click();
+  await period.getByRole('button', { name: '月', exact: true }).click();
   await expect(rows.filter({ hasText: '合成代表处甲' })).toContainText('10');
   await expect(table).not.toContainText('120');
-  await page.getByRole('button', { name: '近一年', exact: true }).click();
+  await period.getByRole('button', { name: '近一年', exact: true }).click();
   await expect(rows.filter({ hasText: '合成代表处甲' })).toContainText('120');
   await page.clock.runFor(1500);
   await page.screenshot({ path: path.join(output, 'annual.png'), fullPage: true });
-  await page.goto(`${base}/pages/sdt-period-aggregation?state=truncated`);
+  await page.goto(`${base}/pages/data-formats-and-compute?state=truncated#efficiency`);
   await expect(table.getByRole('columnheader', { name: '代表处', exact: true })).toBeVisible();
   await expect(table).not.toContainText('合成代表处甲');
   await expect(table).not.toContainText('正在加载');

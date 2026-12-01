@@ -13,6 +13,7 @@ interface PreviewNavigationOptions {
   returns?: BrowserDrillReturn;
   onReturnChange?(): void;
   rememberSource?: boolean;
+  routeBase?: string;
 }
 
 type LocalTarget =
@@ -21,7 +22,7 @@ type LocalTarget =
   | { kind: 'missing'; href: string };
 
 /** Development-only routing: a URL's final path segment must exactly match a page filename/ID. */
-export function resolvePlaygroundTarget(href: string, baseURL: string, pages: PreviewPages): LocalTarget {
+export function resolvePlaygroundTarget(href: string, baseURL: string, pages: PreviewPages, routeBase = '/pages'): LocalTarget {
   const url = new URL(href, baseURL);
   if (href.startsWith('#') || !['http:', 'https:'].includes(url.protocol)) return { kind: 'native', href };
   const segment = url.pathname.split('/').filter(Boolean).at(-1) ?? '';
@@ -29,7 +30,7 @@ export function resolvePlaygroundTarget(href: string, baseURL: string, pages: Pr
   try { pageId = decodeURIComponent(segment); }
   catch { return missingTarget(url); }
   if (!pages.has(pageId)) return missingTarget(url);
-  return { kind: 'page', pageId, href: `/pages/${encodeURIComponent(pageId)}${url.search}${url.hash}` };
+  return { kind: 'page', pageId, href: `${routeBase}/${encodeURIComponent(pageId)}${url.search}${url.hash}` };
 }
 
 function missingTarget(url: URL): LocalTarget {
@@ -37,12 +38,13 @@ function missingTarget(url: URL): LocalTarget {
 }
 
 export function createPlaygroundNavigation(pages: PreviewPages, options: PreviewNavigationOptions): RuntimeNavigation {
+  const routeBase = options.routeBase ?? '/pages';
   return {
     resolveHref(href) {
-      return resolvePlaygroundTarget(href, options.baseURL(), pages).href;
+      return resolvePlaygroundTarget(href, options.baseURL(), pages, routeBase).href;
     },
     async resolveTargetInputs(href, { signal }) {
-      const target = resolvePlaygroundTarget(href, options.baseURL(), pages);
+      const target = resolvePlaygroundTarget(href, options.baseURL(), pages, routeBase);
       if (target.kind !== 'page' || signal.aborted) return undefined;
       const document = await pages.load(target.pageId);
       if (signal.aborted) return undefined;
@@ -53,7 +55,7 @@ export function createPlaygroundNavigation(pages: PreviewPages, options: Preview
       const base = new URL(options.baseURL());
       const url = new URL(target.href, base);
       if (url.origin !== base.origin) return false;
-      const match = /^\/pages\/([^/]+)$/.exec(url.pathname);
+      const match = /^\/(?:pages|compat)\/([^/]+)$/.exec(url.pathname);
       if (!match && url.pathname !== '/navigation-target') return false;
       const href = `${url.pathname}${url.search}${url.hash}`;
       if (target.replace) {

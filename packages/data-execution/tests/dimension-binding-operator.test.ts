@@ -11,7 +11,7 @@ import {createQueryRunner} from '../src/query-runner';
 import {createSourceProgram} from '../src/source-program/session';
 import {createDimensionOperatorPreview} from '../../../apps/playground/fixtures/dimension-binding-operator';
 function setup(){
-  const parsed=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/dimension-binding-operator.json','utf8')));
+  const parsed=parsePage(JSON.parse(readFileSync('packages/page/fixtures/contract-valid/dimension-binding-operator.json','utf8')));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const page=parsed.page,values=initialFilterValues(page.filters!);
   const query=(id='excluded',headers:Parameters<typeof composeEffectiveQuery>[4]={})=>composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources[id] as QueryDataSource},values,0,[],headers);

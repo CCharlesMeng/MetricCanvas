@@ -115,7 +115,7 @@
 
 可点击指标的下划线只覆盖数值文本，包含数字格式生成的百分号。单独显示的单位、普通数值和缺失占位都没有下划线。
 
-验收入口：`/pages/metric-card-primary-detail`，完整页面为 `pages/capabilities/layout/metric-card-primary-detail.json`；仅内联合成数据，覆盖0/1/3/6行等高、长名称、零、缺失值与显式链接。该场景不证明真实DQE/Relay接入。
+验收入口：`/pages/layout-cards-tabs-and-i18n`，完整页面为 `pages/capabilities/layout/layout-cards-tabs-and-i18n.json`；仅内联合成数据，覆盖0/1/3/6行等高、长名称、零、缺失值与显式链接。该场景不证明真实DQE/Relay接入。
 
 Dashboard 白底内容容器（Tab、`container: "card"` / `"panel"` 分区）中的指标卡自动使用 1px、黑色10%透明度的实线边框和16px圆角，与连接指标卡同样保留独立卡面；无需新增页面字段。灰底画布保持既有呈现，Report保留原有边框。普通卡的外框包住完整内容，紧凑型卡的每个指标面板分别带框；组合卡只绘制外层边框，内部指标不重复套框。可观察场景：[`tab-mixed-content`](../../../contracts/metriccanvas/page/reference/examples/tab-mixed-content.json)。
 <a id="metric-card-before"></a>
@@ -130,7 +130,7 @@ Dashboard 的 plain/card 内容分区可以在顶层相邻指标卡的 `layout.b
 
 原文档第一张卡的 before 保留声明但不显示；其他位置的前项必须是相邻指标卡。只有原相邻两项均呈现时显示连接文字，不跨隐藏项重连，也不以查询加载或错误代替可见性判断。页面搭建移动或删除打断相邻关系时清除失效前缀，撤销会一起恢复。
 
-第一版仅支持 Dashboard、plain/card、默认 12 列的顶层指标卡；不支持 Report、columnTracks、panel、backdrop、connectPrevious、嵌套及 after。非法组合由页面校验明确拒绝。连接只表达展示关系，不执行等式计算。完整验收入口为 `pages/capabilities/layout/metric-card-equation.json`，包括 `=`、`+` 和“其中”，第一组使用DQE Sim合成区域查询，第二组为静态对照。
+第一版仅支持 Dashboard、plain/card、默认 12 列的顶层指标卡；不支持 Report、columnTracks、panel、backdrop、connectPrevious、嵌套及 after。非法组合由页面校验明确拒绝。连接只表达展示关系，不执行等式计算。完整验收入口为 `pages/capabilities/layout/layout-cards-tabs-and-i18n.json`，包括 `=`、`+` 和“其中”，第一组使用DQE Sim合成区域查询，第二组为静态对照。
 
 在白底无边框的同一分区里放置小标题、筛选按钮及连接指标卡时，使用 section.container:card 与 section.title，先声明占满12列的 filterGroup，再声明相邻指标卡。分区负责外观，连接行只负责排布；详见[内容分区](../sections-and-layout.md)。演示 `/pages/metric-card-equation` 的区域按钮通过显式查询绑定联动四卡，第二组静态指标保持不变。
 

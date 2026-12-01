@@ -8,7 +8,7 @@ import {createGlobalBenchmarkPreview} from '../../../apps/playground/fixtures/gl
 
 const op:JoinAggregateOperator={op:'joinAggregate',source:'benchmark',keys:[],values:[{field:'average',output:'average',aggregate:'unique'}],onMissing:'null'};
 const fixture=()=> {
-  const result=parsePage(JSON.parse(readFileSync(new URL('../../../pages/capabilities/chart/chart-global-benchmark.json',import.meta.url),'utf8')));
+  const result=parsePage(JSON.parse(readFileSync(new URL('../../page/fixtures/contract-valid/chart-global-benchmark.json',import.meta.url),'utf8')));
   if(!result.ok)throw Error(JSON.stringify(result.errors));
   return result.page;
 };

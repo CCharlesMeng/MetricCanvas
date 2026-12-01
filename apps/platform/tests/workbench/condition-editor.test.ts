@@ -3,8 +3,8 @@ import type {Condition} from '@metriccanvas/page/internal';
 import {basicConditionSelection,basicFilterCondition,conditionSummary,filterConditionChoices,presentationLabel} from '../../src/lib/workbench/condition-editor';
 import {createCanvasAuthoringDraft} from '../../src/lib/workbench/document-edit';
 import {editProperty,presentationControls,propertyControls} from '../../src/lib/workbench/property-edit';
-import scenario from '../../../../pages/platform/platform-canvas-experience.json';
-import auditScenario from '../../../../pages/platform/platform-interaction-audit.json';
+import scenario from './fixtures/platform-canvas-experience.json';
+import auditScenario from './fixtures/platform-interaction-audit.json';
 
 const filters=[{id:'region',label:'区域',type:'dimension'},{id:'month',label:'月份',type:'timePoint'},{id:'period',label:'时间范围',type:'timeRange'}];
 

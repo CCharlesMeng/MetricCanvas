@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import document from '../../../../pages/capabilities/table/paged-join-search.json';
+import document from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, EffectiveQuery } from '@metriccanvas/page/internal';
 import { createContractPreviewGateway } from '../../../../apps/playground/fixtures/contract-closure-search';
@@ -9,7 +9,8 @@ import { createTableController } from '../src/table/controller';
 
 it('pauses B ordering during A search, paginates the search, and atomically restores B default on clear', async () => {
   const parsed = parsePage(document); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const page = parsed.page, table = page.sections[0].components.find(component => component.type === 'table');
+  const section = parsed.page.sections.find(item => item.id === 'paged-join-search')!;
+  const page = { ...parsed.page, sections: [section] }, table = section.components.find(component => component.type === 'table');
   if (table?.type !== 'table') throw Error('table');
   const now = new Date('2026-11-11T00:00:00+08:00');
   const calls: EffectiveQuery[] = [], base = createContractPreviewGateway();

@@ -11,7 +11,7 @@ import type {FilterValues,FilterValue} from '../src/query/filter-values';
 import {createSourceProgram} from '../src/source-program/session';
 import {createKeyOfficePriorityGateway,prepareIocHeaderFilters} from '../../../apps/playground/fixtures/key-office-filter/gateway';
 
-const raw=JSON.parse(readFileSync('pages/capabilities/filters/key-office-priority-demo.json','utf8'));
+const raw=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/key-office-priority-demo.json','utf8'));
 function load(document:unknown=raw):Page {
   const result=parsePage(document);
   if(!result.ok)throw Error(JSON.stringify(result.errors));

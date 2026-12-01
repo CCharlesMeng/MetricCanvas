@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../../pages/capabilities/navigation/tab-url-initialization.json';
-import source from '../../../../pages/capabilities/navigation/tab-url-source.json';
+import fixture from '../../../page/fixtures/contract-valid/tab-url-initialization.json';
+import source from '../../../page/fixtures/contract-valid/tab-url-source.json';
 import { parsePage } from '@metriccanvas/page';
 import { navigationHref } from '../../runtime/src/navigate';
 import { resolveActiveTab } from '../../widgets/src/components/tab-container/tabs';

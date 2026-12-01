@@ -47,9 +47,9 @@ test('header selections requery and update all four groups without changing seri
     });
   });
   await page.setViewportSize({width: 1440, height: 1100});
-  await page.goto('/pages/chart-customer-series');
-  const chart = page.locator('[data-component="main/sales-chart"] .echart');
-  const detail = page.locator('[data-component="main/sales-detail"]');
+  await page.goto('/pages/ioc-header-controls-and-map#chart-customer-series');
+  const chart = page.locator('[data-component="chart-customer-series/sales-chart"] .echart');
+  const detail = page.locator('[data-component="chart-customer-series/sales-detail"]');
   const control = page.getByRole('group', {name: '客户分类', exact: true});
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   await expectValues(chart, [200, 160, 120, 70], [80, 120, 100, 60]);
@@ -83,14 +83,14 @@ test('header selections requery and update all four groups without changing seri
 
 test('narrow screens retain the header and empty synthetic results do not invent groups', async ({page}, info) => {
   await page.setViewportSize({width: 390, height: 844});
-  await page.goto('/pages/chart-customer-series');
-  await expect(page.locator('[data-component="main/sales-detail"]')).toContainText('华东');
+  await page.goto('/pages/ioc-header-controls-and-map#chart-customer-series');
+  await expect(page.locator('[data-component="chart-customer-series/sales-detail"]')).toContainText('华东');
   await expect(page.getByRole('group', {name: '客户分类', exact: true})).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.waitForTimeout(1100);
   await page.screenshot({path: info.outputPath('mobile.png'), fullPage: true});
-  await page.goto('/pages/chart-customer-series?state=empty');
-  await expect(page.locator('[data-component="main/sales-detail"]')).toContainText('暂无数据');
+  await page.goto('/pages/ioc-header-controls-and-map?state=empty#chart-customer-series');
+  await expect(page.locator('[data-component="chart-customer-series/sales-detail"]')).toContainText('暂无数据');
   await expect(page.getByRole('group', {name: '客户分类', exact: true})).toBeVisible();
 });
 
@@ -103,12 +103,12 @@ test('URL restoration and query failures keep their real runtime states', async 
       window.captureCustomerRuntime((event as CustomEvent).detail);
     });
   });
-  await page.goto('/pages/chart-customer-series?customer-category='+encodeURIComponent('战略'));
-  const chart = page.locator('[data-component="main/sales-chart"] .echart');
+  await page.goto('/pages/ioc-header-controls-and-map?customer-category='+encodeURIComponent('战略')+'#chart-customer-series');
+  const chart = page.locator('[data-component="chart-customer-series/sales-chart"] .echart');
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   await expectValues(chart, [40, 30, 20, 0], [null, null, null, null]);
-  await page.goto('/pages/chart-customer-series?state=error');
+  await page.goto('/pages/ioc-header-controls-and-map?state=error#chart-customer-series');
   await expect.poll(() => events).toContainEqual(expect.objectContaining({type: 'data-error'}));
-  await expect(page.locator('[data-component="main/sales-detail"]')).not.toContainText('华东');
+  await expect(page.locator('[data-component="chart-customer-series/sales-detail"]')).not.toContainText('华东');
   await expect(page.getByRole('group', {name: '客户分类', exact: true})).toBeVisible();
 });

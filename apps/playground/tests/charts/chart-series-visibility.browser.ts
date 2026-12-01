@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/chart/chart-series-visibility.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/chart/charts-presentation-and-series.json', import.meta.url), 'utf8'));
 
 async function chartState(chart: Locator) {
   return chart.evaluate(async element => {
@@ -26,9 +26,9 @@ test('top filters remove and restore the actual series, legend, tooltip and unus
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}`);
-  const mixed = page.locator('[data-component="charts/mixed"] .echart');
-  const single = page.locator('[data-component="charts/rate-only"] .echart');
+  await page.goto(`/pages/${fixture.id}#vis-charts`);
+  const mixed = page.locator('[data-component="vis-charts/vis-mixed"] .echart');
+  const single = page.locator('[data-component="vis-charts/rate-only"] .echart');
   await expect(mixed).toHaveAttribute('_echarts_instance_', /.+/);
   const before = await chartState(mixed);
   expect(before.series.map((series: { name: string }) => series.name)).toEqual(['销售额', '目标额', '达成率']);
@@ -37,7 +37,7 @@ test('top filters remove and restore the actual series, legend, tooltip and unus
   await page.mouse.move(0, 0);
   await page.screenshot({ path: info.outputPath('series-visible.png'), fullPage: true });
 
-  const checkbox = page.getByRole('checkbox', { name: '显示达成率', exact: true });
+  const checkbox = page.locator('[data-filter-id="vis-show-rate"]').getByRole('checkbox', { name: '显示达成率', exact: true });
   await checkbox.uncheck();
   await expect.poll(async () => (await chartState(mixed)).series.length).toBe(2);
   const hidden = await chartState(mixed);

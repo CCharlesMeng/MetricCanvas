@@ -7,7 +7,7 @@ import {comparisonCapabilityPaths} from '../src/validate/period-comparison-valid
 import type {DisplayInputsSnapshot} from '../src/period/period-facts';
 const now=new Date(2026,9,29);
 const inputs=(latest='2026-10-28'):DisplayInputsSnapshot=>({permissions:{},values:{},permissionRevision:'test',timeZone:'Asia/Shanghai',periods:{sales:{status:'ready',latest,granularity:'date'}}});
-const document=()=>JSON.parse(readFileSync(new URL('../../../pages/capabilities/data/period-comparison/period-comparison-demo.json',import.meta.url),'utf8'));
+const document=()=>JSON.parse(readFileSync(new URL('../fixtures/contract-valid/period-comparison-demo.json',import.meta.url),'utf8'));
 it('inspects untrusted capability declarations without interpreting opaque data',()=>{
   expect(comparisonCapabilityPaths({dataSources:{bad:null,malformed:{source:{query:{timeModes:{cases:null},filterBindings:{bad:null}}},compute:[null,{op:'joinAggregate',values:[null]}]}}})).toEqual([]);
   expect(comparisonCapabilityPaths({dataSources:{raw:{source:{query:{body:{periodComparison:{kind:'current'}}}},compute:[{op:'other',values:[{onMissing:'zero'}]}]}}})).toEqual([]);

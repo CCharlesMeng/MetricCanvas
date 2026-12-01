@@ -4,7 +4,7 @@ test('Report region summaries stay above their own content and isolate card/Tab 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto('/pages/report-ai-summary-regions');
+  await page.goto('/pages/report-ai-summary-and-export');
   const runtime = page.locator('.runtime-view');
   const pageSummary = runtime.locator('[data-component="page-summary/page-ai"] .ai-summary');
   await expect(pageSummary).toContainText('comparison：2 行');
@@ -29,8 +29,13 @@ test('Report region summaries stay above their own content and isolate card/Tab 
   await tabRegion.getByRole('tab', { name: '对照视角' }).click();
   await expect(tabRegion.locator('.ai-summary:visible')).toContainText('comparison：2 行');
   await expect(tabRegion.locator('.ai-summary:visible')).not.toContainText('usage：');
-  await expect(runtime.locator('.ai-summary:visible')).toHaveCount(5);
-  for (const summary of await runtime.locator('.ai-summary').all()) {
+  const scopedSummaries = runtime.locator(
+    '[data-section-id="page-summary"] .ai-summary, [data-section-id="full-region"] .ai-summary, [data-section-id="parallel"] .ai-summary, [data-section-id="tabs-region"] .ai-summary'
+  );
+  await expect(runtime.locator(
+    '[data-section-id="page-summary"] .ai-summary:visible, [data-section-id="full-region"] .ai-summary:visible, [data-section-id="parallel"] .ai-summary:visible, [data-section-id="tabs-region"] .ai-summary:visible'
+  )).toHaveCount(5);
+  for (const summary of await scopedSummaries.all()) {
     await expect(summary).not.toContainText('区域说明文字');
     await expect(summary).not.toContainText('unreferenced');
   }

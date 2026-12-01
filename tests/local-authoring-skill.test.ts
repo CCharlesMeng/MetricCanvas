@@ -376,7 +376,7 @@ describe('独立本地创作 Skill', () => {
   });
 
   it('仓外安装支持绝对值阈值示例，并拒绝非正数配置', async () => {
-    const page = JSON.parse(await readFile('pages/capabilities/table/table-absolute-display-limit.json', 'utf8'));
+    const page = JSON.parse(await readFile('packages/page/fixtures/contract-valid/table-absolute-display-limit.json', 'utf8'));
     const target = path.join(isolated, `${page.id}.json`);
     await writeFile(target, JSON.stringify(page));
     const valid = run([target]);

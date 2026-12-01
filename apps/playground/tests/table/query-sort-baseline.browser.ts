@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/query-sort-baseline.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
 
 declare global {
   interface Window { __sortCategoryPaints: Array<{ chart: string; text: string; x: number }> }
@@ -28,15 +28,17 @@ test('query default direction is visible before clicking, with constant baseline
     };
   });
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto(`/pages/${fixture.id}`);
-  const table = page.locator('.table-widget');
+  await page.goto(`/pages/${fixture.id}#sorted`);
+  const table = page.locator('[data-component="sorted/duration-table"]');
   const duration = table.getByRole('button', { name: /平均决策时长/ });
   await expect(duration.locator('.sort-state')).toHaveAttribute('aria-label', '排序:desc');
   await expect(duration.locator('.sort-state')).toHaveCSS('opacity', '1');
-  await expect(page.locator('[_echarts_instance_]')).toHaveCount(2);
+  const charts = page.locator('[data-component="sorted/sdt-duration-bar-chart"] [_echarts_instance_], [data-component="sorted/sdt-count-bar-chart"] [_echarts_instance_]');
+  await expect(charts).toHaveCount(2);
+  const sortedSection = fixture.sections.find((section: { id: string }) => section.id === 'sorted')!;
   for (const [index, values] of [[6, 3, 1], [8, 4, 2]].entries()) {
-    const chart = page.locator('[_echarts_instance_]').nth(index);
-    const baseline = fixture.sections[0].components[index + 1].props.series[1];
+    const chart = charts.nth(index);
+    const baseline = sortedSection.components[index + 1].props.series[1];
     const id = (await chart.getAttribute('_echarts_instance_'))!;
     await expect.poll(async () => (await categoryPaints(page, id)).filter(Boolean).length).toBe(3);
     const paints = await categoryPaints(page, id);

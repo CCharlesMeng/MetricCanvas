@@ -3,8 +3,8 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 const base=process.env.RECORD_TIMEOUT_BASE_URL??'http://127.0.0.1:5203';
 const output=process.argv[2]??'/tmp/metriccanvas-record-batch-timeout/browser';
-const fixture=JSON.parse(await readFile(new URL('../../../../pages/capabilities/table/record-join-batch-timeout.json',import.meta.url),'utf8'));
-const declaredTimeoutMs=fixture.dataSources['rejection-overview'].source.records.timeoutMs;
+const fixture=JSON.parse(await readFile(new URL('../../../../pages/capabilities/table/table-joins-union-and-recovery.json',import.meta.url),'utf8'));
+const declaredTimeoutMs=fixture.dataSources['rjbt-rejection-overview'].source.records.timeoutMs;
 await mkdir(output,{recursive:true});
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const page=await browser.newPage({viewport:{width:1440,height:1000}});
@@ -21,10 +21,10 @@ await page.route('**/favicon.ico',route=>route.fulfill({status:204}));
 const errors=[],consoleErrors=[];
 page.on('pageerror',error=>errors.push(error.message));
 page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
-const table=page.locator('.table-widget');
+const table=page.locator('[data-component="record-join-batch-timeout/rjbt-rejection-details-table"]');
 async function openScenario(query = '') {
   await page.clock.resume();
-  await page.goto(`${base}/pages/${fixture.id}${query}`);
+  await page.goto(`${base}/pages/${fixture.id}${query}#record-join-batch-timeout`);
   await expect(table).toHaveAttribute('aria-busy','true',{timeout:15000});
   await page.clock.pauseAt(await page.evaluate(() => Date.now()));
 }

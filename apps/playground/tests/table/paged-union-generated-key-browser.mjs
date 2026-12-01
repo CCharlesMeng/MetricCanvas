@@ -11,9 +11,9 @@ const pageErrors = [], consoleErrors = [];
 page.on('pageerror', error => pageErrors.push(error.message));
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 await page.route('**/favicon.ico', route => route.fulfill({ status: 204 }));
-const table = page.locator('.table-widget');
+const table = page.locator('[data-component="multi-source-generated-key/msgk-opinions-table"]');
 try {
-  await page.goto(`${base}/pages/multi-source-generated-key`);
+  await page.goto(`${base}/pages/table-joins-union-and-recovery#multi-source-generated-key`);
   await expect(table.locator('.total')).toContainText('256', { timeout: 45000 });
   await table.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(table.locator('button[aria-current="page"]')).toHaveText('2');
@@ -30,13 +30,13 @@ try {
   expect((await readFile(filename)).subarray(0, 2).toString()).toBe('PK');
   expect(consoleErrors).toEqual([]);
   for (const failure of ['missing-composite-key', 'duplicate-composite']) {
-    await page.goto(`${base}/pages/multi-source-generated-key?rowFailure=${failure}`);
+    await page.goto(`${base}/pages/table-joins-union-and-recovery?rowFailure=${failure}#multi-source-generated-key`);
     await expect(table.locator('.total')).toContainText('256');
     await expect(table.locator('tbody tr')).toHaveCount(20);
     await page.screenshot({ path: path.join(output, `${failure}.png`), fullPage: true });
     expect(consoleErrors).toEqual([]);
   }
-  await page.goto(`${base}/pages/multi-source-generated-key?rowFailure=order`);
+  await page.goto(`${base}/pages/table-joins-union-and-recovery?rowFailure=order#multi-source-generated-key`);
   await expect(table.locator('.total')).toContainText('256');
   await expect(table.getByText('部分数据异常，当前展示可用结果',{exact:true})).toHaveCount(0);
   expect(consoleErrors).toEqual([]);

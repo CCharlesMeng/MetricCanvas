@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import fixture from '../../../page/fixtures/contract-valid/report-date-filters-page.json';
 import { exportComponentData, exportComponentSnapshot, type ExportRenderState } from '../src/export-render-state';
-import constants from '../../../../pages/capabilities/chart/chart-constant-values-page.json';
+import constants from '../../../page/fixtures/contract-valid/chart-constant-values-page.json';
 import { resolveComponentValue } from '../../widgets/src/shared/component-value';
 
 it('preserves successful table slots when a secondary source fails during report export', () => {

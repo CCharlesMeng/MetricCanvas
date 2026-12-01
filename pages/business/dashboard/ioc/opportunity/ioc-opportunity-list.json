@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.84",
+  "schemaVersion": "6.143",
   "id": "ioc-opportunity-list",
   "meta": {
     "title": "机会点清单",
@@ -778,6 +778,41 @@
   },
   "sections": [
     {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "机会点清单"
+            },
+            "back": true,
+            "filterIds": [
+              "mtime",
+              "key-office",
+              "industry-type",
+              "region",
+              "na-type",
+              "industry-l1",
+              "industry-l2",
+              "overdue",
+              "opportunity-stage",
+              "bidding-amount"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "overflow"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "list",
       "container": "card",
       "components": [
@@ -794,7 +829,9 @@
             "toolbar": {
               "export": {
                 "format": "xlsx",
-                "visibleWhen": { "permission": "canExport" }
+                "visibleWhen": {
+                  "permission": "canExport"
+                }
               }
             },
             "columns": [
@@ -898,7 +935,8 @@
                 "title": "未刷新机会点",
                 "width": 110,
                 "filterable": {
-                  "mode": "select"
+                  "mode": "select",
+                  "showSearch": true
                 }
               },
               {
@@ -921,7 +959,8 @@
                 "title": "立项状态",
                 "width": 110,
                 "filterable": {
-                  "mode": "select"
+                  "mode": "select",
+                  "showSearch": true
                 }
               },
               {
@@ -929,7 +968,8 @@
                 "title": "应立项级别",
                 "width": 110,
                 "filterable": {
-                  "mode": "select"
+                  "mode": "select",
+                  "showSearch": true
                 }
               },
               {
@@ -1097,27 +1137,5 @@
       ]
     }
   ],
-  "layout": "dashboard",
-  "iocHeader": {
-    "identity": {
-      "title": "机会点清单"
-    },
-    "back": true,
-    "filterIds": [
-      "mtime",
-      "key-office",
-      "industry-type",
-      "region",
-      "na-type",
-      "industry-l1",
-      "industry-l2",
-      "overdue",
-      "opportunity-stage",
-      "bidding-amount"
-    ],
-    "presentation": {
-      "layout": "inline",
-      "collapse": "overflow"
-    }
-  }
+  "layout": "dashboard"
 }

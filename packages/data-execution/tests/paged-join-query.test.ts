@@ -1,8 +1,7 @@
 import { useDqeTimeoutClock } from '../../../tests/helpers/dqe-timeout-clock';
 import {afterEach,describe,it,expect,vi} from 'vitest';
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
-import pageDocument from '../../../pages/capabilities/table/paged-join-on-demand.json';
-import recordDocument from '../../../pages/capabilities/table/record-join-on-demand.json';
+import pageDocument from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import {parsePage} from '@metriccanvas/page';
 import {dqeRecord,type JsonObject,type DataSnapshot,type Page,type TableQueryView,type EffectiveQuery} from '@metriccanvas/page/internal';
 import {createDqeGateway} from '../src/dqe/dqe';
@@ -14,7 +13,7 @@ import type {DataGateway} from '../src';
 function parsed(document:unknown=pageDocument):Page{
   const result=parsePage(document);if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;
 }
-async function read(page:Page,gateway:DataGateway,patch:Partial<TableQueryView>={},root='projects',complete=false){
+async function read(page:Page,gateway:DataGateway,patch:Partial<TableQueryView>={},root='pjod-projects',complete=false){
   const program=createSourceProgram(page,{gateway});let snapshot:DataSnapshot|undefined;
   try{
     for await(const update of program.read({roots:[root],conditions:initialFilterValues(page.filters??[]),views:new Map([[root,{...defaultSourceView(page,root),...patch}]]),purpose:complete?'complete':'screen'}))if(update.sourceId===root)snapshot=update.snapshot;
@@ -24,7 +23,7 @@ async function read(page:Page,gateway:DataGateway,patch:Partial<TableQueryView>=
 function rows(snapshot:DataSnapshot){if(snapshot.status!=='ready')throw Error(JSON.stringify(snapshot));return snapshot.rows;}
 describe('query-paged join',()=>{
   it('rejects an unmapped source default sort when a filter has no explicit table sort',async()=>{
-    const page=parsed(),member=page.dataSources['project-information'];
+    const page=parsed(),member=page.dataSources['pjod-project-information'];
     if(member.source.type!=='query')throw Error('query');
     member.source.query.body!.dsl_list[0].order={order_by_field:'未声明字段',type:'asc'};
     const preview=createPagedJoinPreview();
@@ -44,23 +43,23 @@ describe('query-paged join',()=>{
     expect(dqeRecord(requests[1].filter).dims).toContainEqual({dim_name:'项目编号',dim_value_list:rows(snapshot).map(row=>row['project-id'])});
   });
   it('applies the record byte budget to a page without retrying a complete read',async()=>{
-    const page=parsed(recordDocument),source=page.dataSources['rejection-overview'].source;
+    const page=parsed(),source=page.dataSources['rjod-rejection-overview'].source;
     if(source.type!=='pagedJoin'||!source.records)throw Error('records');
     source.records.maxBytes=1024;
     const preview=createRejectionPreview({rows:30});
-    expect(await read(page,preview.dataGateway,{},'rejection-overview')).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});
+    expect(await read(page,preview.dataGateway,{},'rjod-rejection-overview')).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});
     expect(preview.calls).toHaveLength(2);
   });
   it('floors per-request timeout at 180s and never starts supplements after it',async()=>{
     useDqeTimeoutClock();
-    const page=parsed(recordDocument),source=page.dataSources['rejection-overview'].source;
+    const page=parsed(),source=page.dataSources['rjod-rejection-overview'].source;
     if(source.type!=='pagedJoin'||!source.records)throw Error('records');source.records.timeoutMs=5;
     const calls:EffectiveQuery[]=[];
     const gateway:DataGateway={async fetchData(query,_context,signal){
       calls.push(query);
       return new Promise<never>((_resolve,reject)=>signal?.addEventListener('abort',()=>reject(signal.reason),{once:true}));
     }};
-    const pending=read(page,gateway,{},'rejection-overview');
+    const pending=read(page,gateway,{},'rjod-rejection-overview');
     await vi.advanceTimersByTimeAsync(180_000);
     expect(await pending).toMatchObject({status:'error',error:{code:'DQE_TIMEOUT'}});
     expect(calls).toHaveLength(1);
@@ -73,7 +72,7 @@ describe('query-paged join',()=>{
     expect(preview.calls[1].filterValues.find(value=>value.target==='dimension')).toMatchObject({values:rows(snapshot).map(row=>row['project-id'])});
   });
   it('keeps display page size separate from bounded supplement batches',async()=>{
-    const page=parsed(),source=page.dataSources.projects.source;if(source.type!=='pagedJoin'||!('batchSize' in source.pagination))throw Error('query join');
+    const page=parsed(),source=page.dataSources['pjod-projects'].source;if(source.type!=='pagedJoin'||!('batchSize' in source.pagination))throw Error('query join');
     source.pagination.batchSize=3;
     const preview=createPagedJoinPreview(),snapshot=await read(page,preview.dataGateway,{pageIndex:2});
     expect(rows(snapshot)).toHaveLength(10);expect(preview.calls[0].pagination).toEqual({offset:20,limit:10});
@@ -85,11 +84,11 @@ describe('query-paged join',()=>{
     expect(preview.calls[0].fieldMappings).toHaveProperty('project-status');expect(preview.calls[0].sort).toEqual([{queryField:'项目编号',direction:'asc'}]);
   });
   it('exports the captured view through pages rather than returning only the screen window',async()=>{
-    const preview=createPagedJoinPreview(25),snapshot=await read(parsed(),preview.dataGateway,{},'projects',true);
+    const preview=createPagedJoinPreview(25),snapshot=await read(parsed(),preview.dataGateway,{},'pjod-projects',true);
     expect(rows(snapshot)).toHaveLength(25);expect(preview.calls.filter(query=>'approval-count' in query.fieldMappings).map(query=>query.pagination?.offset)).toEqual([0,10,20]);
   });
   it('preserves record identities and repeated association keys without collecting all records',async()=>{
-    const preview=createRejectionPreview({rows:1205}),snapshot=await read(parsed(recordDocument),preview.dataGateway,{},'rejection-overview');
+    const preview=createRejectionPreview({rows:1205}),snapshot=await read(parsed(),preview.dataGateway,{},'rjod-rejection-overview');
     expect(snapshot).toMatchObject({status:'ready',totalCount:1205});expect(rows(snapshot)).toHaveLength(10);
     expect(new Set(rows(snapshot).map(row=>row['record-id'])).size).toBe(10);
     const main=preview.calls.filter(query=>'approval-stage' in query.fieldMappings);
@@ -98,7 +97,7 @@ describe('query-paged join',()=>{
   });
   it('rejects record-mode B operations before making requests',async()=>{
     const preview=createRejectionPreview({rows:12});
-    const snapshot=await read(parsed(recordDocument),preview.dataGateway,{sort:[],predicates:[{field:'life-status',op:'in',values:['已关闭']}]},'rejection-overview');
+    const snapshot=await read(parsed(),preview.dataGateway,{sort:[],predicates:[{field:'life-status',op:'in',values:['已关闭']}]},'rjod-rejection-overview');
     expect(snapshot).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});expect(preview.calls).toHaveLength(0);
   });
   it.each(['duplicate','truncated','extra'] as const)('fails %s supplement responses without complete recovery',async fault=>{
@@ -117,9 +116,9 @@ describe('query-paged join',()=>{
   it('preloads B candidates with no A condition without reading the full join',async()=>{
     const page=parsed(),preview=createPagedJoinPreview(),program=createSourceProgram(page,{gateway:preview.dataGateway});
     try{
-      const view={...defaultSourceView(page,'projects'),predicates:[{field:'approval-count',op:'gte' as const,value:70}]};
-      expect(await program.readColumnCandidates({sourceId:'projects',field:'project-status',conditions:new Map(),view,preload:true})).toMatchObject({kind:'values',totalCount:2});
-      expect(await program.readColumnCandidates({sourceId:'projects',field:'project-status',conditions:new Map(),view})).toMatchObject({kind:'values',totalCount:2});
+      const view={...defaultSourceView(page,'pjod-projects'),predicates:[{field:'approval-count',op:'gte' as const,value:70}]};
+      expect(await program.readColumnCandidates({sourceId:'pjod-projects',field:'project-status',conditions:new Map(),view,preload:true})).toMatchObject({kind:'values',totalCount:2});
+      expect(await program.readColumnCandidates({sourceId:'pjod-projects',field:'project-status',conditions:new Map(),view})).toMatchObject({kind:'values',totalCount:2});
       expect(preview.calls).toHaveLength(0);
     }finally{program.dispose();}
   });

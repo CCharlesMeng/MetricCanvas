@@ -1,7 +1,19 @@
 <script lang="ts">
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import type { RuntimeDataGateway } from '@metriccanvas/engine';
-  import document from '../../../../../../pages/capabilities/table/paged-join-progressive.json';
+  import fullDocument from '../../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
+  const document = {
+    schemaVersion: fullDocument.schemaVersion,
+    id: 'paged-join-progressive',
+    layout: fullDocument.layout,
+    meta: fullDocument.meta,
+    dataSources: {
+      'pjp-project-approvals': fullDocument.dataSources['pjp-project-approvals'],
+      'pjp-project-information': fullDocument.dataSources['pjp-project-information'],
+      'pjp-projects': fullDocument.dataSources['pjp-projects'],
+    },
+    sections: [fullDocument.sections.find(section => section.id === 'paged-join-progressive')!],
+  };
   import { createPagedJoinPreview } from '../../../../fixtures/query-join-gateway';
   import type { EffectiveQuery } from '@metriccanvas/page/internal';
 

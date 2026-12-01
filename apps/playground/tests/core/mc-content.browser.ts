@@ -36,14 +36,14 @@ test('MC diagnostics render in the product engine with sorting and narrow scroll
 
 test('MC composed Report examples and migrated legacy page retain actual values', async ({page}, info) => {
   for (const scene of ['business-report', 'usage-report']) {
-    await page.goto(`/pages/mc-layout-${scene}`);
+    await page.goto(`/compat/mc-layout-${scene}`);
     await expect(page.getByText('合成用量', {exact: true}).first()).toBeVisible();
     await expect(page.locator('table').first()).toContainText('2026-01');
     await expect(page.locator('table').first()).toContainText('20');
     await expect(page.locator('table').first()).toContainText('30');
     await page.screenshot({path: info.outputPath(`${scene}.png`), fullPage: true});
   }
-  await page.goto('/pages/schema-upgrade-demo');
+  await page.goto('/compat/schema-upgrade-demo');
   await expect(page.getByText('继续开发：GMV', {exact: true})).toBeVisible();
   const table = page.locator('table').first();
   await expect(table).toContainText('华东');

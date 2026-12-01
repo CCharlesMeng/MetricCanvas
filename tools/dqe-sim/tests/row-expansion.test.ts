@@ -12,7 +12,7 @@ it('executes the registered query page through the real gateway and Sim with iso
     JSON.parse(
       readFileSync(
         new URL(
-          '../../../pages/capabilities/table/table-row-expansion-query.json',
+          '../../../pages/capabilities/table/table-hierarchy-and-expansion.json',
           import.meta.url,
         ),
         'utf8',
@@ -24,7 +24,7 @@ it('executes the registered query page through the real gateway and Sim with iso
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') throw Error('server');
-  const table = parsed.page.sections[0]!.components[0] as TableComponent;
+  const table = parsed.page.sections.find((section) => section.id === 'treq-default')!.components[0] as TableComponent;
   const gateway = createDqeGateway({
     endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
   });

@@ -6,10 +6,10 @@ import {compilePresentation,resolvePresentationRow} from '../src/presentation';
 import {alignTableRows} from '../../widgets/src/components/table/model/rows';
 import type {NamedDataSlots} from '../../widgets/src/shared/component-data';
 
-const parsed=parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/table-multi-source-navigation.json',import.meta.url),'utf8')));
+const parsed=parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/navigation-source-capabilities.json',import.meta.url),'utf8')));
 if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
 const page=parsed.page;
-const table=page.sections[0]!.components.find(component=>component.type==='table');
+const table=page.sections.find(section=>section.id==='table-multi-source-navigation')!.components.find(component=>component.type==='table');
 if(!table||table.type!=='table')throw Error('missing table');
 const slots:NamedDataSlots={};
 for(const [slot,id] of Object.entries(table.data)){

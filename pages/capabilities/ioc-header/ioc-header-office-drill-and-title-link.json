@@ -1,0 +1,264 @@
+{
+  "schemaVersion": "6.143",
+  "id": "ioc-header-office-drill-and-title-link",
+  "layout": "dashboard",
+  "meta": {
+    "title": "IOC 代表处下钻与页头标题跳转能力集",
+    "description": "IOC 代表处直接下钻与页头标题条件跳转 L2 合集（合成数据）。"
+  },
+  "params": [
+    {
+      "id": "project",
+      "type": "string",
+      "required": true,
+      "default": "P001"
+    }
+  ],
+  "filters": [
+    {
+      "id": "show-link",
+      "type": "boolean",
+      "label": "显示标题链接",
+      "default": true
+    },
+    {
+      "id": "allow-navigation",
+      "type": "boolean",
+      "label": "允许标题跳转",
+      "default": true
+    },
+    {
+      "id": "reviewed",
+      "type": "boolean",
+      "label": "已审核",
+      "default": false
+    },
+    {
+      "id": "stat-period",
+      "type": "timeRange",
+      "display": "period",
+      "periodModes": [
+        "year",
+        "quarter",
+        "month",
+        "last12Months"
+      ],
+      "precision": "month",
+      "default": {
+        "mode": "quarter",
+        "value": "2026-Q3"
+      },
+      "label": "统计期间",
+      "urlParams": {
+        "value": "period",
+        "from": "period-from",
+        "to": "period-to"
+      }
+    }
+  ],
+  "dataSources": {
+    "scope": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "生效组织",
+          "queryField": "地区部"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "label": "合成金额",
+          "queryField": "金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "金额"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "地理区",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
+            "stat-period": {
+              "target": "time"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "经营概览",
+              "titleNavigate": {
+                "href": "/pages/navigation-target-capabilities?source=header#htlt-details",
+                "validateTargetInputs": true,
+                "query": {
+                  "project": {
+                    "source": "param",
+                    "id": "project"
+                  },
+                  "reviewed": {
+                    "source": "filter",
+                    "id": "reviewed"
+                  }
+                },
+                "visibleWhen": {
+                  "filter": "show-link",
+                  "op": "eq",
+                  "value": true,
+                  "part": "value"
+                },
+                "enabledWhen": {
+                  "filter": "allow-navigation",
+                  "op": "eq",
+                  "value": true,
+                  "part": "value"
+                }
+              }
+            },
+            "components": [
+              {
+                "id": "year-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "stat-period"
+                }
+              },
+              {
+                "id": "region-control",
+                "type": "regionFilter",
+                "props": {
+                  "officeNavigate": {
+                    "href": "/pages/navigation-target-capabilities",
+                    "query": {
+                      "period": {
+                        "source": "filter",
+                        "id": "stat-period",
+                        "part": "value"
+                      },
+                      "period-from": {
+                        "source": "filter",
+                        "id": "stat-period",
+                        "part": "from"
+                      },
+                      "period-to": {
+                        "source": "filter",
+                        "id": "stat-period",
+                        "part": "to"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "show-link-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "show-link"
+                }
+              },
+              {
+                "id": "allow-navigation-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "allow-navigation"
+                }
+              },
+              {
+                "id": "reviewed-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "reviewed"
+                }
+              }
+            ],
+            "presentation": {
+              "layout": "inline"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-header-title-link",
+      "container": "plain",
+      "components": [
+        {
+          "id": "instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成验收，无真实 DQE 请求。点击标题跳转目标页并携带 project 页面参数、reviewed 筛选值；取消允许标题跳转后保留禁用标题，取消显示标题链接后保留普通标题。可用 Tab 聚焦标题后按 Enter，或通过浏览器在新标签页打开链接。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-office-drill-overview",
+      "components": [
+        {
+          "id": "results",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "scope"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "region",
+                "title": "生效组织"
+              },
+              {
+                "field": "amount",
+                "title": "合成金额"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

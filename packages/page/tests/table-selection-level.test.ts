@@ -3,7 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
 import {requiredMinorVersion} from '../src/version';
 
-const sample=()=>JSON.parse(readFileSync('pages/capabilities/ioc-header/controls/ioc-header-controls.json','utf8'));
+const sample=()=>JSON.parse(readFileSync('packages/page/fixtures/contract-valid/ioc-header-controls.json','utf8'));
 const selectionPath='/sections/0/components/1/props/columns/1/selection/writes/region';
 
 describe('table selection level',()=>{

@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 test('table search shows an empty state and recovers after clearing', async ({ page }) => {
-  await page.goto('/pages/table-search-options-demo');
+  await page.goto('/pages/table-search-and-filters#table-search-options-demo');
   for (const id of ['local-table', 'query-table', 'legacy-table']) {
-    const table = page.locator(`[data-component="main/${id}"]`);
+    const table = page.locator(`[data-component="table-search-options-demo/${id}"]`);
     const search = table.getByRole('searchbox');
     await expect(table.getByRole('cell', { name: '星河项目', exact: true })).toBeVisible();
     await search.fill('不存在的项目');
@@ -26,8 +26,8 @@ test('rapid typing in a query table sends a single DQE search for the final term
       if (search) terms.push(...search.dim_value_list);
     }
   });
-  await page.goto('/pages/table-search-options-demo');
-  const table = page.locator('[data-component="main/query-table"]');
+  await page.goto('/pages/table-search-and-filters#table-search-options-demo');
+  const table = page.locator('[data-component="table-search-options-demo/query-table"]');
   await expect(table.getByRole('cell', { name: '星河项目', exact: true })).toBeVisible();
   const search = table.getByRole('searchbox');
   await search.fill('星');
@@ -39,8 +39,8 @@ test('rapid typing in a query table sends a single DQE search for the final term
 });
 
 test('applied table search hides the independent summary until cleared', async ({ page }) => {
-  await page.goto('/pages/table-pinned-summary');
-  const table = page.locator('[data-component="main/regional-table"]');
+  await page.goto('/pages/table-presentation-and-columns#table-pinned-summary');
+  const table = page.locator('[data-component="table-pinned-summary/regional-table"]');
   const summary = table.locator('[data-pinned-top]');
   const search = table.getByRole('searchbox');
   await search.focus();

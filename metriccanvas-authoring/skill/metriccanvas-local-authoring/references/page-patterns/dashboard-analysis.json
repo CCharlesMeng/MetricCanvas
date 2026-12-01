@@ -3,7 +3,7 @@
   "kind": "structural-pattern",
   "source": {
     "pageId": "ioc-opportunity-analysis",
-    "sha256": "c7153120fc25518f6f20a72c3787369cb167a3e47530c0aa73799f1258e569cb"
+    "sha256": "91c2adc1f0aaa295cf156e35d614b24e8280f6940e6bd6ad0027ee24ad3e26e3"
   },
   "layout": "dashboard",
   "iocHeader": {
@@ -39,6 +39,17 @@
     }
   ],
   "sections": [
+    {
+      "container": "plain",
+      "components": [
+        {
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          }
+        }
+      ]
+    },
     {
       "container": "plain",
       "columnTracks": [

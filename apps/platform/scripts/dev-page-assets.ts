@@ -8,7 +8,7 @@ import {pageFilesById} from '../../../tools/scripts/page-files.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const collection = '/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata';
-const seeds = ['demo', 'sales-detail', 'tokens-report', 'flow-analysis-report', 'report-date-filter-example'];
+const seeds = ['layout-cards-tabs-and-i18n', 'ioc-project-overview', 'tokens-report', 'flow-analysis-report', 'report-filters-and-queries'];
 interface RecordValue {
   page_metadata_id: string;
   page_id: string;

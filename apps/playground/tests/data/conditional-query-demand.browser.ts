@@ -1,5 +1,4 @@
 import { expect, test, type Locator } from '@playwright/test';
-import example from '../../../../pages/capabilities/data/conditional-query-demand.json' with { type: 'json' };
 import { closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
 
 interface Item { output_dims?: string[]; output_metrics?: string[]; filter?: { dims?: {dim_name:string;dim_value_list:string[]}[] } }
@@ -20,20 +19,23 @@ test('table and chart visibility control real request outputs and recover curren
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async route => {
     const items: Item[] = route.request().postDataJSON().dsl_list;
-    requests.push(...items);
+    for (const item of items) {
+      if (item.output_metrics?.some(metric => ['sales', 'rate', 'score'].includes(metric))) requests.push(item);
+    }
     await route.fulfill({json:{retCode:'CBC.0000',results:items.map(item => ({code:'SUCCESS',total_count:1,data:[{
       name:'合成对象',...Object.fromEntries((item.output_metrics ?? []).map(field => [field,10]))
     }]}))}});
   });
-  await page.goto(`/pages/${example.id}`);
-  const table = page.getByRole('article').filter({has:page.getByRole('heading',{name:'列独占补充查询',exact:true})});
-  const chart = page.getByRole('article').filter({has:page.getByRole('heading',{name:'系列共用查询',exact:true})}).locator('.echart');
+  await page.goto('/pages/data-formats-and-compute#condq-body');
+  const section = page.locator('[data-section="condq-body"]');
+  const table = section.getByRole('article').filter({has:section.getByRole('heading',{name:'列独占补充查询',exact:true})});
+  const chart = section.getByRole('article').filter({has:section.getByRole('heading',{name:'系列共用查询',exact:true})}).locator('.echart');
   await expect(table.getByRole('columnheader',{name:'评分',exact:true})).toBeVisible();
   await expect(table.getByRole('cell',{name:'合成对象',exact:true})).toBeVisible();
   await expect.poll(() => requests.some(item => item.output_metrics?.includes('score'))).toBe(true);
   await expect(chart).toHaveAttribute('_echarts_instance_',/.+/);
   await expect.poll(() => seriesNames(chart)).toEqual(['销售额','达成率']);
-  const checkbox = page.getByRole('checkbox',{name:'显示明细',exact:true});
+  const checkbox = page.locator('[data-filter-id="show-detail"]').getByRole('checkbox',{name:'显示明细',exact:true});
   const beforeHide = requests.length;
   await checkbox.uncheck();
   await expect(table.getByRole('columnheader',{name:'评分',exact:true})).toHaveCount(0);
@@ -41,7 +43,7 @@ test('table and chart visibility control real request outputs and recover curren
   await expect.poll(() => requests.length).toBeGreaterThan(beforeHide);
   expect(requests.slice(beforeHide).every(item => !item.output_metrics?.includes('score') && !item.output_metrics?.includes('rate'))).toBe(true);
   const beforeScope = requests.length;
-  const scope = page.getByRole('group',{name:'合成范围',exact:true});
+  const scope = page.locator('[data-filter-id="condq-scope"]');
   await openSelection(scope);
   await scope.getByRole('option',{name:'合成范围B',exact:true}).click();
   await closeSelection(scope);

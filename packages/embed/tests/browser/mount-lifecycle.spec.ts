@@ -26,7 +26,7 @@ test('生命周期示例连续 mount 保持一个根，ES 与 global 共享实�
   const shared = await page.evaluate(async () => {
     const entry = '/dist/metriccanvas-runtime.es.js';
     const esm = await import(entry);
-    const response = await fetch('/pages/embed-mount-lifecycle.json');
+    const response = await fetch('/fixtures/embed-mount-lifecycle.json');
     const document = await response.json();
     const root = window.document.querySelector('[data-metriccanvas-runtime]');
     const original = window.runtime;

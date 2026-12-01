@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {parsePage} from '../src/validate';
-const original=JSON.parse(fs.readFileSync(new URL('../../../pages/business-rejection-details.json',import.meta.url),'utf8'));
+const original=JSON.parse(fs.readFileSync(new URL('../fixtures/compat/business-rejection-details.json',import.meta.url),'utf8'));
 const root='rejection-overview';
 describe('record join protocol',()=>{
   it('accepts the business page and preserves the input',()=>{const page=structuredClone(original);expect(parsePage(page).errors).toEqual([]);expect(page).toEqual(original);});

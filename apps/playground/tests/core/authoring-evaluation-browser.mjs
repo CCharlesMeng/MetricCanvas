@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const base = process.env.PLAYGROUND_BASE_URL ?? 'http://127.0.0.1:5191';
 const output = process.argv[2] ?? '/tmp/metriccanvas-authoring-evaluation';
-const document = JSON.parse(await readFile(new URL('../../../../pages/capabilities/authoring/evaluation-context/authoring-evaluation-context.json', import.meta.url), 'utf8'));
+const document = JSON.parse(await readFile(new URL('../../../../pages/capabilities/authoring/authoring-capabilities.json', import.meta.url), 'utf8'));
 const validationModule = `/@fs/${path.resolve('packages/page/src/validate.ts')}`;
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: 'chrome' });

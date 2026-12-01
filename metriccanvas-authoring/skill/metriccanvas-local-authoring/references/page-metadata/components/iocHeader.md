@@ -35,7 +35,7 @@ RegionFilter 固定提供可搜索、可清空的单选组织树，层级为 `ge
 
 6.95 起，表格列可通过 `selection.writes.region: {field:"office-value",level:"office"}` 更新这个公共筛选，页头自动回显并沿用相同查询刷新链路。`regionFilter` 子控件 ID 无需被表格引用，页面无需重复声明 `filters.region`。详见[单元格点击与筛选联动](table.md#table-cell-selection)。
 
-完整合成验收入口 `/pages/ioc-header-controls`，声明与操作见场景目录 `pages/capabilities/ioc-header/controls/README.md`。真实 Operation Map 接口与 DQE 数据由集成环境另验。
+完整合成验收入口 `/pages/ioc-header-controls-and-map`，声明与操作见场景目录 `pages/capabilities/ioc-header/README.md`。真实 Operation Map 接口与 DQE 数据由集成环境另验。
 
 ## 标题跳转（6.115）
 
@@ -114,7 +114,7 @@ RegionFilter 固定提供可搜索、可清空的单选组织树，层级为 `ge
 
 配置后，在 IOC 页头选中一个代表处会直接打开目标页，保留来源页原有筛选和历史记录。初始化时已有一个代表处（例如 URL 输入）会在概览渲染和业务查询前导航，并替换当前历史记录。`back: true` 及兼容的 `back: "auto"` 沿用浏览器后退行为。目标使用独立详情页，避免指回概览。地区部的子节点数量不影响当前页筛选。省略 `officeNavigate` 时，代表处仍可作为页内筛选使用。
 
-统计期间使用当前已应用值。近一年显式映射模式值及起止范围，以便目标页恢复同一窗口。目标 URL 键由其实际筛选声明决定。合成入口 `/pages/ioc-office-drill-overview` 与 `/pages/ioc-office-drill-detail`，操作见 `pages/capabilities/ioc-header/controls/README.md`。
+统计期间使用当前已应用值。近一年显式映射模式值及起止范围，以便目标页恢复同一窗口。目标 URL 键由其实际筛选声明决定。合成入口 `/pages/ioc-header-office-drill-and-title-link` 与 `/pages/navigation-target-capabilities`，操作见 `pages/capabilities/ioc-header/README.md`。
 
 
 页面协议 6.143。结构真源为本册[schema.json](../schema.json)，SHA256 `af77878736e0cdaa85f7b925349d7b7c3b15dcf473b22cdb1dc1f7dd5a1e47f5`。字段表自动生成；可选不等于有默认值。

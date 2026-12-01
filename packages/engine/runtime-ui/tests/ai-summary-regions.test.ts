@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../../pages/capabilities/ai-summary/report-ai-summary-regions.json';
+import fixture from '../../../page/fixtures/contract-valid/report-ai-summary-regions.json';
 import { parsePage } from '@metriccanvas/page';
 import { aiSummaryRelatedData, flattenPageComponents, type AiSummaryComponent, type DataSnapshot, type Page } from '@metriccanvas/page/internal';
 import { assembleGenerationInput, type AiSummaryRuntimeContext } from '../src/ai-summary/runtime/input';

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { flattenPageComponents, parsePage, resolveDataSourceFields } from '@metriccanvas/page/internal';
-import scene from '../../../../pages/capabilities/chart/bar-line-marker-color.json';
+import scene from '../../../page/fixtures/contract-valid/bar-line-marker-color.json';
 import { barOption } from '../src/components/bar-chart/options';
 import type { MainDataSlots } from '../src/shared/component-data';
 

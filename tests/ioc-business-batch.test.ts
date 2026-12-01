@@ -15,7 +15,7 @@ import { pageFilesById } from '../tools/scripts/page-files.mjs';
 import { recentMonthOptions } from '../tools/scripts/recent-month-options';
 
 function load(id: string) {
-  const parsed = parsePage(JSON.parse(readFileSync(pageFilesById('pages').get(`${id}`)!, 'utf8')));
+  const parsed = parsePage(JSON.parse(readFileSync(pageFilesById('packages/page/fixtures/compat/ioc-header-business').get(`${id}`)!, 'utf8')));
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   return parsed.page;
 }

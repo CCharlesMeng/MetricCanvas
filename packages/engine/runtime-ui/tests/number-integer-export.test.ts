@@ -7,7 +7,7 @@ import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { prepareTableExport } from '../src/table/export/prepare';
 
 it('exports integer display while retaining raw numeric values', async () => {
-  const raw = JSON.parse(readFileSync('pages/capabilities/data/number-precision-five.json', 'utf8'));
+  const raw = JSON.parse(readFileSync('packages/page/fixtures/contract-valid/number-precision-five.json', 'utf8'));
   const parsed = parsePage(raw);
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   const page = parsed.page;

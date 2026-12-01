@@ -55,9 +55,10 @@ test('computed health scores sort before local pagination, compose row titles an
     CanvasRenderingContext2D.prototype.fillText=function(...args){paints.push(args[0]);return fillText.apply(this,args);};
   });
   await page.setViewportSize({width:1440,height:1100});
-  await page.goto('/pages/partner-health-interactions');
-  const table=page.locator('[data-component="main/region-table"]');
+  await page.goto('/pages/table-joins-union-and-recovery#partner-health-interactions');
+  const table=page.locator('[data-component="partner-health-interactions/region-table"]');
   await expect(table.getByRole('cell',{name:'合成地区部08',exact:true})).toBeVisible();
+  const beforeSort=calls.length;
   const sort=table.getByRole('button',{name:/^伙伴健康度得分/});
   await sort.click();
   await expect(table.locator('tbody tr').first()).toContainText('合成地区部01');
@@ -71,15 +72,15 @@ test('computed health scores sort before local pagination, compose row titles an
   await dialog.getByRole('button',{name:'关闭',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>Reflect.get(window,'healthTotalPaints'))).toEqual(expect.arrayContaining(['36','29','39']));
   await page.screenshot({path:'/tmp/partner-health-interactions.png',fullPage:true});
-  expect(calls).toEqual([]);
+  expect(calls.slice(beforeSort)).toEqual([]);
   expect(errors).toEqual([]);
 });
 
 test('legend filters move the stack totals without changing their values', async ({page}) => {
-  const chartSelector = '.bar-chart [_echarts_instance_]';
+  const chartSelector = '[data-component="partner-health-interactions/regional-chart"] [_echarts_instance_]';
   const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
   await page.setViewportSize({width:1440,height:1100});
-  await page.goto('/pages/partner-health-interactions');
+  await page.goto('/pages/table-joins-union-and-recovery#partner-health-interactions');
   await expect(page.locator(chartSelector)).toBeVisible();
   const chartState = (name?: string) => page.evaluate(async ({selector, url, name}) => {
     const echarts = await import(url);

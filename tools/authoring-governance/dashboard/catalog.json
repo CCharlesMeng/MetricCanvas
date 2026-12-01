@@ -1,36 +1,72 @@
 {
   "format": "metriccanvas-authoring-governance-catalog/1",
   "profile": "dashboard",
-  "pilotScope": "dashboard canonical L1 library (10 golden examples, 18/18 components) + multi-source L2 regression baseline (18 pages)",
+  "pilotScope": "dashboard canonical L1 library (10 golden examples, 18/18 components) + consolidated multi-source L2 regression baseline",
   "decisionTree": [
     {
       "id": "Q1",
       "question": "当前报表以概览布局/图表筛选为主，还是以明细表格为主？",
       "branches": [
-        { "answer": "IOC 概览页（组合卡 + 指标卡 + Tab 混合内容 + 下钻）", "next": "golden-dashboard-ioc-overview" },
-        { "answer": "区域地图 + 独立筛选组 + 排行榜与分类明细", "next": "golden-dashboard-map-and-ranking" },
-        { "answer": "时间序列折线趋势 + 达成仪表盘 + 键值摘要 + 字段文本", "next": "golden-dashboard-line-gauge-kv" },
-        { "answer": "图表联动、布尔/区间筛选、条件显隐或 6.143 多语言（i18n）", "next": "golden-dashboard-charts-and-filters" },
-        { "answer": "跨源比率计算、同比百分点与带符号/不分组格式", "next": "golden-dashboard-period-comparison" },
-        { "answer": "单源完整结果宽表（本地默认排序 + 表头筛选默认值 + 趋势箭头 + 条件列 + 行内子表格）", "next": "golden-dashboard-detail-table" },
-        { "answer": "单明细源 + 顶部独立汇总置顶行 / 搜索选择器", "next": "golden-multi-slot-pinned-table" },
-        { "answer": "多个查询源合并到同一张表格行中", "next": "Q2" }
+        {
+          "answer": "IOC 概览页（组合卡 + 指标卡 + Tab 混合内容 + 下钻）",
+          "next": "golden-dashboard-ioc-overview"
+        },
+        {
+          "answer": "区域地图 + 独立筛选组 + 排行榜与分类明细",
+          "next": "golden-dashboard-map-and-ranking"
+        },
+        {
+          "answer": "时间序列折线趋势 + 达成仪表盘 + 键值摘要 + 字段文本",
+          "next": "golden-dashboard-line-gauge-kv"
+        },
+        {
+          "answer": "图表联动、布尔/区间筛选、条件显隐或 6.143 多语言（i18n）",
+          "next": "golden-dashboard-charts-and-filters"
+        },
+        {
+          "answer": "跨源比率计算、同比百分点与带符号/不分组格式",
+          "next": "golden-dashboard-period-comparison"
+        },
+        {
+          "answer": "单源完整结果宽表（本地默认排序 + 表头筛选默认值 + 趋势箭头 + 条件列 + 行内子表格）",
+          "next": "golden-dashboard-detail-table"
+        },
+        {
+          "answer": "单明细源 + 顶部独立汇总置顶行 / 搜索选择器",
+          "next": "golden-multi-slot-pinned-table"
+        },
+        {
+          "answer": "多个查询源合并到同一张表格行中",
+          "next": "Q2"
+        }
       ]
     },
     {
       "id": "Q2",
       "question": "多个查询源之间是横向补列（LEFT JOIN），还是上下纵向合并（UNION ALL）？",
       "branches": [
-        { "answer": "横向补列（同一对象按业务键从其他源补列）", "next": "Q3" },
-        { "answer": "纵向合并（多个独立业务列表合在一起统一排序）", "next": "golden-multi-object-paged-union" }
+        {
+          "answer": "横向补列（同一对象按业务键从其他源补列）",
+          "next": "Q3"
+        },
+        {
+          "answer": "纵向合并（多个独立业务列表合在一起统一排序）",
+          "next": "golden-multi-object-paged-union"
+        }
       ]
     },
     {
       "id": "Q3",
       "question": "横向补列时，主表关联键是否唯一且全部成员支持同一套筛选？",
       "branches": [
-        { "answer": "是（一键一行 + 筛选一致）", "next": "golden-multi-metric-paged-join" },
-        { "answer": "否（主表一对多记录，或补列源不支持部分筛选如账期）", "next": "golden-multi-metric-record-join" }
+        {
+          "answer": "是（一键一行 + 筛选一致）",
+          "next": "golden-multi-metric-paged-join"
+        },
+        {
+          "answer": "否（主表一对多记录，或补列源不支持部分筛选如账期）",
+          "next": "golden-multi-metric-record-join"
+        }
       ]
     }
   ],
@@ -172,7 +208,15 @@
       "askIfMissing": [
         "请确认该表是否走完整结果本地分页，还是大结果集后端查询分页？"
       ],
-      "covers": ["col:filterable", "col:fixed", "col:sortable", "ds:inline", "table.export", "table.pagination:local", "table.search:fields"]
+      "covers": [
+        "col:filterable",
+        "col:fixed",
+        "col:sortable",
+        "ds:inline",
+        "table.export",
+        "table.pagination:local",
+        "table.search:fields"
+      ]
     },
     {
       "id": "golden-dashboard-ioc-overview",
@@ -188,7 +232,10 @@
       "askIfMissing": [
         "请确认页头需要承载哪些筛选器，以及 Tab 内分别展示表格还是图表？"
       ],
-      "covers": ["col:sortable", "ds:inline"]
+      "covers": [
+        "col:sortable",
+        "ds:inline"
+      ]
     },
     {
       "id": "golden-dashboard-charts-and-filters",
@@ -204,7 +251,9 @@
       "askIfMissing": [
         "请确认是否需要开启英文多语言词典，以及双轴图表各系列的展示单位？"
       ],
-      "covers": ["ds:inline"]
+      "covers": [
+        "ds:inline"
+      ]
     },
     {
       "id": "golden-dashboard-period-comparison",
@@ -220,7 +269,9 @@
       "askIfMissing": [
         "请确认计算口径的分子与分母字段及零分母处理策略？"
       ],
-      "covers": ["ds:inline"]
+      "covers": [
+        "ds:inline"
+      ]
     },
     {
       "id": "golden-dashboard-map-and-ranking",
@@ -236,7 +287,10 @@
       "askIfMissing": [
         "请确认地图底图范围（china 或 world）及区域字段是否匹配标准底图地名？"
       ],
-      "covers": ["ds:query", "query:filterBindings"]
+      "covers": [
+        "ds:query",
+        "query:filterBindings"
+      ]
     },
     {
       "id": "golden-dashboard-line-gauge-kv",
@@ -252,7 +306,9 @@
       "askIfMissing": [
         "请确认折线图横轴时间维度及仪表盘目标量程（min/max）？"
       ],
-      "covers": ["ds:inline"]
+      "covers": [
+        "ds:inline"
+      ]
     }
   ],
   "schemaOnly": [
@@ -262,23 +318,7 @@
     }
   ],
   "l2RegressionSources": [
-    "pages/capabilities/table/paged-join-on-demand.json",
-    "pages/capabilities/table/paged-join-progressive.json",
-    "pages/capabilities/table/paged-join-search.json",
-    "pages/capabilities/table/paged-join-diagnostics.json",
-    "pages/capabilities/table/record-join-demo.json",
-    "pages/capabilities/table/record-join-on-demand.json",
-    "pages/capabilities/table/record-join-query-params.json",
-    "pages/capabilities/table/record-join-batch-timeout.json",
-    "pages/capabilities/table/record-join-no-row-limit.json",
-    "pages/capabilities/table/multi-source-table.json",
-    "pages/capabilities/table/multi-source-composite-key.json",
-    "pages/capabilities/table/multi-source-generated-key.json",
-    "pages/capabilities/table/multi-source-commercial-detail.json",
-    "pages/capabilities/table/multi-source-contract-detail.json",
-    "pages/capabilities/table/multi-query-table.json",
-    "pages/capabilities/table/table-data-recovery.json",
-    "pages/capabilities/table/table-pinned-summary.json",
-    "pages/capabilities/table/decision-opinion-details.json"
+    "pages/capabilities/table/table-joins-union-and-recovery.json",
+    "pages/capabilities/table/table-presentation-and-columns.json"
   ]
 }

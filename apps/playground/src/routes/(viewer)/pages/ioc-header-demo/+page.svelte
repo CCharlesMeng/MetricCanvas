@@ -8,13 +8,13 @@
   import { RuntimeSurface, RuntimeSection } from '@metriccanvas/engine/ui/composition';
   import { Select } from '@metriccanvas/ui';
   import type { RuntimeNavigation } from '@metriccanvas/engine/ui';
-  import { pageRepository } from '$lib/services';
+  import { compatPageRepository } from '$lib/services';
   import { createPlaygroundPageReturn } from '$lib/page-return';
   import {preserveNavigationEntry} from '@metriccanvas/engine/ui/navigation';
   import { createIocBusinessPreview } from '$lib/ioc-business-preview';
 
   const pageId=decodeURIComponent(page.url.pathname.split('/').filter(Boolean).at(-1) ?? '');
-  const document=pageRepository.load(pageId);
+  const document=compatPageRepository.load(pageId);
   const dataGateway=createIocBusinessPreview(pageId).dataGateway;
   const initialSearch=page.url.searchParams.toString();
   let chartType=$state('bar');

@@ -19,7 +19,7 @@ it.each([fixture, october])(
     const document = JSON.parse(
       readFileSync(
         new URL(
-          '../../../pages/business/report/sdt/business-sdt-cascade-example.json',
+          '../../../pages/capabilities/report/report-filters-and-queries.json',
           import.meta.url,
         ),
         'utf8',
@@ -78,7 +78,7 @@ it.each([fixture, october])(
     const document = JSON.parse(
       readFileSync(
         new URL(
-          '../../../pages/business/report/sdt/business-sdt-cascade-example.json',
+          '../../../pages/capabilities/report/report-filters-and-queries.json',
           import.meta.url,
         ),
         'utf8',
@@ -94,6 +94,18 @@ it.each([fixture, october])(
       }
     const parsed = parsePage(document);
     if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+    const sdtSections = new Set([
+      'sdtc-report-header',
+      'rep-office-sdt-overview',
+      'rep-office-efficiency-section',
+      'region-efficiency-section',
+      'project-efficiency-section',
+      'decision-maker-efficiency-section',
+    ]);
+    const scenarioPage = {
+      ...parsed.page,
+      sections: parsed.page.sections.filter((section) => sdtSections.has(section.id)),
+    };
     const exchanges: Array<{
       request: { dsl_list: Array<Record<string, unknown>> };
       response: unknown;
@@ -105,7 +117,7 @@ it.each([fixture, october])(
     const gateway = createDqeGateway({
       endpoint: `http://127.0.0.1:${(server.address() as AddressInfo).port}${DQE_EXECUTE_PATH}`,
     });
-    const stream = orchestrate(parsed.page, gateway);
+    const stream = orchestrate(scenarioPage, gateway);
     let snapshots: PageDataSnapshots = new Map();
     const stop = stream.subscribe((value) => (snapshots = value));
     try {

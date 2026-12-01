@@ -120,13 +120,18 @@ describe('README example guides', () => {
   });
 
   it('消费真实时间格式与枚举维护样板，保留操作、依赖与未验边界', () => {
-    const ids = ['table-time-format', 'table-column-enums', 'table-header-placeholder-last', 'table-absolute-display-limit'];
     const readme = 'pages/capabilities/table/README.md';
-    const pages = new Map(ids.map(id => [`examples/${id}.json`, readFileSync(`pages/capabilities/table/${id}.json`, 'utf8')]));
+    const pages = new Map([
+      ['examples/table-presentation-and-columns.json', readFileSync('pages/capabilities/table/table-presentation-and-columns.json', 'utf8')],
+      ['examples/table-search-and-filters.json', readFileSync('pages/capabilities/table/table-search-and-filters.json', 'utf8')],
+    ]);
     const index = buildExampleGuides(new Map([[readme, readFileSync(readme, 'utf8')]]), pages);
-    expect([...index.byPageId.keys()]).toEqual(['table-column-enums', 'table-time-format', 'table-header-placeholder-last', 'table-absolute-display-limit']);
-    const time = index.byPageId.get('table-time-format')![0]!;
-    const enums = index.byPageId.get('table-column-enums')![0]!;
+    const searchGuides = index.byPageId.get('table-search-and-filters')!;
+    const presGuides = index.byPageId.get('table-presentation-and-columns')!;
+    const enums = searchGuides.find(item => item.task === 'column-enums')!;
+    const placeholder = searchGuides.find(item => item.task === 'placeholder-last')!;
+    const time = presGuides.find(item => item.task === 'time-format')!;
+    const limit = presGuides.find(item => item.task === 'absolute-display-limit')!;
     expect(time.components).toEqual(['times']);
     expect(enums.components).toEqual(['business-types']);
     expect(Object.values(time.fields).every(field => field.status === 'provided')).toBe(true);
@@ -134,10 +139,8 @@ describe('README example guides', () => {
     expect(enums.fields.expectations.summary).toContain('真实查询的下推行为另');
     expect(time.verified).toEqual([]);
     expect(index.references.get(time.content.file)).not.toContain('无行键子表');
-    const placeholder = index.byPageId.get('table-header-placeholder-last')![0]!;
-    expect(placeholder.components).toEqual(['static-true', 'dynamic-true']);
+    expect(placeholder.components).toEqual(['thpl-static-true', 'thpl-dynamic-true']);
     expect(placeholder.fields.expectations.summary).toContain('`--` 均在最后');
-    const limit = index.byPageId.get('table-absolute-display-limit')![0]!;
     expect(limit.components).toEqual(['limit-table', 'compact-limit-table']);
     expect(limit.fields.expectations.summary).toContain('650 显示绿色 `↑ > 500`');
   });

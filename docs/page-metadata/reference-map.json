@@ -390,7 +390,6 @@
         "finalization-default-time-detail",
         "finalization-date-defaults",
         "ioc-async-preparation",
-        "ioc-legacy-key-office",
         "filter-exclusion-candidates",
         "filter-conditional-exclusion-default",
         "business-result-metrics"

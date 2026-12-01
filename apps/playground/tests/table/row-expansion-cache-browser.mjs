@@ -8,8 +8,8 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1100}});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.addInitScript(()=>{window.__cacheRequests=[];window.addEventListener('metriccanvas:row-cache-query',event=>window.__cacheRequests.push(event.detail));});
- await page.goto(`${base}/pages/table-row-expansion-cache`);
- const parent=page.locator('[data-component="default/customers-default"]');
+ await page.goto(`${base}/pages/table-hierarchy-and-expansion#trec-default`);
+ const parent=page.locator('[data-component="trec-default/trec-customers-default"]');
  const queries=()=>page.evaluate(()=>window.__cacheRequests.length);
  await parent.getByRole('button',{name:'展开子表格',exact:true}).first().click();
  const children=parent.getByRole('region',{name:'子表格',exact:true});
@@ -33,6 +33,6 @@ try{
  await parent.getByRole('button',{name:'展开子表格',exact:true}).first().click();
  await expect(children.first()).toContainText('C01-001');expect(await queries()).toBe(1);
  expect(errors).toEqual([]);
- const report={url:`${base}/pages/table-row-expansion-cache`,passed:['reopen retains page 2 with no query','different parents isolated','parent view change invalidates','page reload invalidates'],pageErrors:errors,data:'synthetic normalized gateway; real DQE not exercised'};
+ const report={url:`${base}/pages/table-hierarchy-and-expansion#trec-default`,passed:['reopen retains page 2 with no query','different parents isolated','parent view change invalidates','page reload invalidates'],pageErrors:errors,data:'synthetic normalized gateway; real DQE not exercised'};
  await writeFile(`${output}/browser.json`,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
 }finally{await browser.close();}

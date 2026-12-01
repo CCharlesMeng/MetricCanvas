@@ -1,4 +1,4 @@
-import { iocHeaderDeclaration } from '../../../packages/page/src/ioc/header-binding';
+import { iocHeaderDeclaration, resolveHeaderBinding } from '../../../packages/page/src/ioc/header-binding';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -56,7 +56,7 @@ export function pagePattern(source: PatternSource, content: string) {
       presentation:header.presentation,
       readOnly:header.readOnly
     } : undefined,
-    legacyHeader:page.dashboardToolbar==='hidden'&&!header?'content':undefined,
+    legacyHeader:(page.dashboardToolbar==='hidden'||(page.layout==='dashboard'&&!resolveHeaderBinding(page)))&&!header?'content':undefined,
     filters: (page.filters ?? []).map(filter => ({type: filter.type})),
     sections: page.sections.map(section => ({
       container: section.container,

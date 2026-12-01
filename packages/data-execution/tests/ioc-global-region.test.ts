@@ -11,7 +11,7 @@ import type {FilterValue} from '../src/query/filter-values';
 import {createKeyOfficePriorityGateway,prepareIocHeaderFilters,normalizeIocRegionCandidates} from '../../../apps/playground/fixtures/key-office-filter/gateway';
 import {pageFilesById} from '../../../tools/scripts/page-files.mjs';
 
-const raw=JSON.parse(readFileSync('pages/capabilities/filters/key-office-priority-demo.json','utf8'));
+const raw=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/key-office-priority-demo.json','utf8'));
 const selected=()=>new Map<string,FilterValue>([
  ['region',{type:'dimension',dimension:'demo_geo',level:'geo',values:['全球']}],
  ['mtime',{type:'timePoint',granularity:'month',value:'2026-04'}],

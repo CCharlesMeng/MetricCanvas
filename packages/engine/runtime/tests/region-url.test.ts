@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import document from '../../../../pages/capabilities/filters/ioc-region-url-demo.json';
+import document from '../../../../pages/capabilities/filters/filters-region-url-and-back-hidden.json';
 import { parsePage } from '@metriccanvas/page';
 import { filterURLKeys } from '@metriccanvas/page/internal';
 import { createFilterState, initialFilterValues, parseFilterSearch, filterSearch, type FilterValue } from '../src/filter-state';
@@ -7,10 +7,23 @@ import { filterInputIssue, navigationInputIssue, projectNavigationInputs } from 
 import { resolveNavigationTarget } from '../src/navigate';
 import { createSharedFilterBridge } from '../../../embed/examples/shared-filter-bridge';
 
-const parsed = parsePage(document);
+const fullParsed = parsePage(document);
+if (!fullParsed.ok) throw Error(JSON.stringify(fullParsed.errors));
+const rurlDocument = {
+  ...document,
+  params: undefined,
+  filters: document.filters.filter(filter => filter.id === 'region'),
+  dataSources: { offices: document.dataSources.offices },
+  sections: document.sections
+    .filter(section => section.id === 'page-header-section' || section.id === 'rurl-results')
+    .map(section => section.id === 'page-header-section'
+      ? { ...section, components: section.components.map(component => ({ ...component, props: { ...component.props, filterIds: ['region'] } })) }
+      : section),
+};
+const parsed = parsePage(rurlDocument);
 if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
 const filters = parsed.page.filters!;
-const contract = projectNavigationInputs(document);
+const contract = projectNavigationInputs(rurlDocument);
 
 describe('Region URL 参数名表示层级', () => {
   it.each([
@@ -25,7 +38,7 @@ describe('Region URL 参数名表示层级', () => {
   ])('解析 %s', (search, level, dimension, value) => {
     expect(parseFilterSearch(search, filters, undefined, contract.iocRegion).get('region')).toEqual({ type: 'dimension', level, dimension, values: [value] });
     expect(filterInputIssue(search, filters, undefined, contract.iocRegion)).toBeUndefined();
-    expect(navigationInputIssue(`/pages/ioc-region-url-demo?${search}`, contract)).toBeUndefined();
+    expect(navigationInputIssue(`/pages/filters-region-url-and-back-hidden?${search}`, contract)).toBeUndefined();
   });
 
   it('候选稳定值含中文、连接符及 URL 特殊字符，原样往返', () => {
@@ -87,7 +100,7 @@ describe('Region URL 参数名表示层级', () => {
 
   it('导航校验使用参数名推导层级，拒绝把代表处值送进地区部参数', () => {
     const values = parseFilterSearch('rep-office=上海代表处', filters, undefined, contract.iocRegion);
-    const target = { href: '/pages/ioc-region-url-demo', validateTargetInputs: true as const, query: { 'rep-office': { source: 'filter' as const, id: 'region' } } };
+    const target = { href: '/pages/filters-region-url-and-back-hidden', validateTargetInputs: true as const, query: { 'rep-office': { source: 'filter' as const, id: 'region' } } };
     expect(resolveNavigationTarget(target, values, new Map(), {}, contract).ok).toBe(true);
     const bad = { ...target, query: { 'region-dept': { source: 'filter' as const, id: 'region' } } };
     expect(resolveNavigationTarget(bad, values, new Map(), {}, contract)).toMatchObject({ ok: false, code: 'NAVIGATION_INPUT_INVALID' });
@@ -107,7 +120,7 @@ it('disabled dimensions are omitted from URL state and destination inputs', () =
   const original = filters.find(filter => filter.id === 'region');
   if (original?.type !== 'dimension') throw Error('Missing fixture region');
   const local = { ...original, urlParams: false as const };
-  const raw = { ...document, schemaVersion: '6.131', filters: [local] };
+  const raw = { ...rurlDocument, schemaVersion: '6.131', filters: [local] };
   const destination = projectNavigationInputs(raw);
   expect(destination.filters.some(filter => filter.id === 'region')).toBe(false);
   expect(navigationInputIssue('/test?rep-office=上海代表处', destination)).toMatch(/目标未声明URL输入/);

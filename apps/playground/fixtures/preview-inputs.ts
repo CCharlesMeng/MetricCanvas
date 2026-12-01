@@ -7,7 +7,7 @@ const goldenQueryPages = new Set([
   'golden-multi-object-paged-union',
   'golden-multi-slot-pinned-table'
 ]);
-const businessPages = new Set(Object.keys(import.meta.glob('../../../pages/capabilities/ioc-header/business/*.json')).map(path => path.split('/').pop()!.slice(0, -5)));
+const businessPages = new Set(Object.keys(import.meta.glob('../../../packages/page/fixtures/compat/ioc-header-business/*.json')).map(path => path.split('/').pop()!.slice(0, -5)));
 const exactInputs = new Map([
   ['metric-card-definition-tip','metric-definition-tip'],
   ['rep-office-execution-efficiency-tab-demo','execution-efficiency-tabs'],
@@ -57,7 +57,24 @@ const exactInputs = new Map([
   ['record-join-batch-timeout', 'record-join'],
   ['decision-opinion-details', 'decision-opinion'],
   ['page-visibility-inputs', 'visibility'],
-  ['ioc-header-selection', 'selection']
+  ['ioc-header-selection', 'selection'],
+  ['charts-presentation-and-series', 'l2-charts'],
+  ['data-formats-and-compute', 'l2-data'],
+  ['filters-controls-exclusions-and-visibility', 'l2-filters-controls'],
+  ['filters-ioc-async-preparation', 'async-preparation'],
+  ['filters-key-office', 'l2-key-office'],
+  ['filters-period-and-finalization', 'l2-period-finalization'],
+  ['filters-region-url-and-back-hidden', 'l2-region-url'],
+  ['ioc-header-controls-and-map', 'l2-header-map'],
+  ['ioc-header-layout-and-selection', 'selection'],
+  ['ioc-header-office-drill-and-title-link', 'header-controls'],
+  ['layout-cards-tabs-and-i18n', 'l2-layout'],
+  ['navigation-target-capabilities', 'l2-navigation-target'],
+  ['query-execution-and-objects', 'l2-query'],
+  ['report-filters-and-queries', 'l2-report'],
+  ['table-hierarchy-and-expansion', 'l2-table-hierarchy'],
+  ['table-joins-union-and-recovery', 'l2-table-joins'],
+  ['table-search-and-filters', 'l2-table-search']
 ]);
 
 /** Fixture routing belongs to preview adapters; directory discovery has no registrations. */

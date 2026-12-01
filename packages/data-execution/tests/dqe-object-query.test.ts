@@ -7,7 +7,7 @@ import { composeEffectiveQuery } from '../src/query/effective-query';
 import { initialFilterValues } from '../src/query/filter-values';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
 import { executeDqeItem } from '../../../tools/dqe-sim/src/execute';
-const load=():Page=>{const result=parsePage(JSON.parse(readFileSync('pages/capabilities/query/dqe-object-query-demo.json','utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;};
+const load=():Page=>{const result=parsePage(JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json','utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;};
 function composed(page=load()):EffectiveQuery {
   const dataSource=page.dataSources.records;if(dataSource.source.type!=='query')throw Error('source');
   return composeEffectiveQuery({dataSource:dataSource as any,filters:page.filters,pagination:{limit:5}},initialFilterValues(page.filters??[]),0,[],{});
@@ -51,7 +51,7 @@ describe('object gateway and shared source execution',()=>{
   });
   it('replaces the default January range with February and narrows by a table number range',async()=>{
     const page=load(),{gateway}=port(),program=createSourceProgram(page,{gateway}),conditions=initialFilterValues(page.filters??[]);
-    conditions.set('period',{type:'timeRange',from:'2025-02-01',to:'2025-02-28'});
+    conditions.set('dqeobj-period',{type:'timeRange',from:'2025-02-01',to:'2025-02-28'});
     const view={...defaultSourceView(page,'records'),predicates:[{field:'amount',op:'gte' as const,value:2700}]};
     const results=await read(program,{roots:['records'],conditions,views:new Map([['records',view]])});
     expect(results.at(-1)?.raw).toMatchObject({totalCount:2,rows:[{record:'R027'},{record:'R028'}]});program.dispose();
@@ -96,7 +96,7 @@ it('keeps object context and excludes only the current header in candidate reque
 
 it('clears a bound date without restoring literal January conditions',async()=>{
  const page=load(),{gateway}=port(),program=createSourceProgram(page,{gateway}),conditions=initialFilterValues(page.filters??[]);
- conditions.delete('period');const results=await read(program,{roots:['records'],conditions});
+ conditions.delete('dqeobj-period');const results=await read(program,{roots:['records'],conditions});
  expect(results.at(-1)?.raw).toMatchObject({totalCount:28});program.dispose();
 });
 it('formats a same-field date header with the explicit object timestamp boundaries',()=>{

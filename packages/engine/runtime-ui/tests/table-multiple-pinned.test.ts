@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import ExcelJS from 'exceljs';
-import fixture from '../../../../pages/capabilities/table/table-pinned-summary.json';
+import fixture from '../../../../pages/capabilities/table/table-presentation-and-columns.json';
 import {parsePage,versionPolicy} from '@metriccanvas/page';
 import {projectTableRows,tableRowColumn,alignedCellLoading,alignedCellText} from '../../widgets/src/components/table/model/rows';
 import {hostRenderSnapshot} from '../src/widget-host-state';
@@ -15,7 +15,7 @@ function document() {
   value.schemaVersion=versionPolicy.current;
   value.dataSources.extra=structuredClone(value.dataSources.summary);
   value.dataSources.extra.source.query.body.dsl_list[0].filter.dims.push({dim_name:'synthetic_slot',dim_value_list:['extra']});
-  const table=value.sections[0].components[0];
+  const table=value.sections.find((section:{id:string})=>section.id==='table-pinned-summary').components[0];
   table.data.extra='extra';
   table.props.pinnedTop.additionalData=['extra'];
   table.props.columns[0].pinnedTop={text:'合计'};
@@ -25,7 +25,7 @@ function document() {
 function setup() {
   const parsed=parsePage(document());
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const component=parsed.page.sections[0].components[0] as TableComponent;
+  const component=parsed.page.sections.find(section=>section.id==='table-pinned-summary')!.components[0] as TableComponent;
   const fields=parsed.page.dataSources.summary.fields;
   return {component,data:{
     main:{fields:parsed.page.dataSources.regions.fields,snapshot:{status:'ready' as const,rows:[{'region-id':'x','region-name':'区域',target:100,actual:80,rate:80}],totalCount:1}},
@@ -87,10 +87,10 @@ it('projects a screen-only summary during loading and fills its ready slots', ()
 it('rejects duplicate, shared, truncated and old-version declarations',()=>{
   const old=document();old.schemaVersion='6.78';expect(parsePage(old).ok).toBe(false);
   for(const mutate of [
-    (v:ReturnType<typeof document>)=>{v.sections[0].components[0].props.pinnedTop.additionalData=['china'];},
-    (v:ReturnType<typeof document>)=>{v.sections[0].components[0].data.extra='regions';},
+    (v:ReturnType<typeof document>)=>{v.sections.find((s:{id:string})=>s.id==='table-pinned-summary').components[0].props.pinnedTop.additionalData=['china'];},
+    (v:ReturnType<typeof document>)=>{v.sections.find((s:{id:string})=>s.id==='table-pinned-summary').components[0].data.extra='regions';},
     (v:ReturnType<typeof document>)=>{v.dataSources.extra.source.query.body.dsl_list[0].order.limit=1;},
-    (v:ReturnType<typeof document>)=>{v.sections[0].components[0].props.columns[0].pinnedTop={text:'合计',field:{data:'china',field:'scope-name'}};}
+    (v:ReturnType<typeof document>)=>{v.sections.find((s:{id:string})=>s.id==='table-pinned-summary').components[0].props.columns[0].pinnedTop={text:'合计',field:{data:'china',field:'scope-name'}};}
   ]){const value=document();mutate(value);expect(parsePage(value).ok).toBe(false);}
 });
 

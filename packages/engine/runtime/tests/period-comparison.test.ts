@@ -8,7 +8,7 @@ import {prepareExportSnapshots} from '../src/export-snapshots';
 import type {DataGateway} from '../src/ports';
 import {createPeriodComparisonPreview,comparisonInputs} from '../../../../apps/playground/fixtures/period-comparison';
 const now=new Date(2026,9,29);
-function fixture(){const p=parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/period-comparison/period-comparison-demo.json',import.meta.url),'utf8')));if(!p.ok)throw Error(JSON.stringify(p.errors));return p.page;}
+function fixture(){const p=parsePage(JSON.parse(readFileSync(new URL('../../../page/fixtures/contract-valid/period-comparison-demo.json',import.meta.url),'utf8')));if(!p.ok)throw Error(JSON.stringify(p.errors));return p.page;}
 function conditions(){return new Map([['period',{type:'timeRange' as const,...resolvePeriodSelection({mode:'month',value:'2026-10'},now)}]]);}
 it('refreshes the unchanged selection when trusted cutoff changes and discards late old receipts',async()=>{
   const page=fixture();let inputs:DisplayInputsSnapshot=structuredClone(comparisonInputs);

@@ -1,15 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/chart/chart-number-format.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/chart/charts-presentation-and-series.json', import.meta.url), 'utf8'));
+const numfCount = fixture.sections.find((s: { id: string }) => s.id === 'numf-charts').components.length;
 
 test('chart labels and real hover tooltips share the declared numeric format', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}`);
-  const charts = page.locator('[_echarts_instance_]');
-  await expect(charts).toHaveCount(fixture.sections[0].components.length);
+  await page.goto(`/pages/${fixture.id}#numf-charts`);
+  const section = page.locator('[data-section="numf-charts"]');
+  const charts = section.locator('[_echarts_instance_]');
+  await expect(charts).toHaveCount(numfCount);
   const expected = ['12,345.68', '12,345.68', '1.2万', '12,345.6789', '12,345.68', '12,345.68', '12,345.68', '12,345.68'];
   for (let index = 0; index < expected.length; index++) {
     const chart = charts.nth(index);
@@ -52,12 +54,13 @@ test('pie outer percentages use the common formatter on the actual canvas', asyn
     };
   });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}`);
-  await expect(page.locator('[_echarts_instance_]')).toHaveCount(fixture.sections[0].components.length);
+  await page.goto(`/pages/${fixture.id}#numf-charts`);
+  const section = page.locator('[data-section="numf-charts"]');
+  await expect(section.locator('[_echarts_instance_]')).toHaveCount(numfCount);
   for (const label of ['甲: 1.25%', '乙: 98.8%', '零: 0%', '甲: - -%', '乙: - -%', '甲: 33.3%', '乙: 33.3%', '丙: 33.3%']) {
     await expect.poll(() => page.evaluate(() => window.__pieLabels)).toContain(label);
   }
-  const legends = page.locator('[aria-label="表格式图例"]');
+  const legends = section.locator('[aria-label="表格式图例"]');
   await expect(legends.first().getByText('1.25%', { exact: true })).toBeVisible();
   await expect(legends.first().getByText('0%', { exact: true })).toBeVisible();
   await page.screenshot({ path: '/tmp/pie-percentage-wide.png', fullPage: true });

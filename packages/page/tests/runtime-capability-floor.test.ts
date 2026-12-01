@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import example from '../../../pages/capabilities/chart/bar-category-order.json';
+import example from '../fixtures/contract-valid/bar-category-order.json';
 import { normalizePageDocument, parsePage, versionPolicy } from '../src';
 import { parseRuntimePage } from '../src/internal';
 

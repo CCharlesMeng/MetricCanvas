@@ -10,7 +10,7 @@ import {resolvePageHeader,pageFiltersReadOnly} from '../../engine/runtime-ui/src
 import {compatibilityHeaderSection} from '../../engine/runtime-ui/src/ioc-header/render-plan';
 import {visibleSections} from '../../engine/runtime-ui/src/section-navigation';
 
-const load=(id='placement')=>JSON.parse(readFileSync(`pages/capabilities/ioc-header/section-component/ioc-header-section-${id}.json`,'utf8'));
+const load=(id='placement')=>JSON.parse(readFileSync(`packages/page/fixtures/contract-valid/ioc-header-section-${id}.json`,'utf8'));
 function page(document=load()){
  const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));return parsed.page;
 }

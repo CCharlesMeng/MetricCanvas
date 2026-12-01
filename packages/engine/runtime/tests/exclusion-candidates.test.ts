@@ -8,7 +8,7 @@ import {orchestrate} from '../src/orchestrator';
 import type {RuntimeDataGateway} from '../src/ports';
 
 function page(version='6.125',operator:'!='|'='='!='):Page {
-  const raw=JSON.parse(readFileSync('pages/capabilities/filters/filter-source-query-pagination.json','utf8'));
+  const raw=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-source-query-pagination.json','utf8'));
   const parsed=parsePage(raw);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const result=parsed.page;
@@ -75,7 +75,7 @@ it.each(['6.124','include'])('keeps the existing candidate gate for %s',version=
 });
 
 function conditionalFilters() {
-  const raw=JSON.parse(readFileSync('pages/capabilities/filters/filter-conditional-exclusion-default.json','utf8'));
+  const raw=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-conditional-exclusion-default.json','utf8'));
   const parsed=parsePage(raw);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   return parsed.page.filters!;

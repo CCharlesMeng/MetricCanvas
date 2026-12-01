@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import example from '../../../../pages/capabilities/navigation/missing-url-inputs.json';
+import example from '../../../page/fixtures/contract-valid/missing-url-inputs.json';
 import account from '../../../../pages/business/dashboard/ioc/approval/rep-business-result-account-detail.json';
 import { parsePage, resolvePageParams as resolveExecutionInputs } from '@metriccanvas/page';
 import { type Page, type EffectiveQuery, type DataSnapshot, type TableComponent } from '@metriccanvas/page/internal';

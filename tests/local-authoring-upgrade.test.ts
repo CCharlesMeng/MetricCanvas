@@ -22,7 +22,7 @@ describe('旧页面的显式创作期升级', () => {
     result.document.meta = { ...result.document.meta, title: '已升级：继续开发旧页面' };
     const card = result.document.sections[0]!.components[0]!;
     if (card.type === 'metricCard') card.props.title = '继续开发：GMV';
-    const demo = JSON.parse(readFileSync('pages/capabilities/layout/schema-upgrade-demo.json', 'utf8'));
+    const demo = JSON.parse(readFileSync('packages/page/fixtures/compat/schema-upgrade-demo.json', 'utf8'));
     expect(demo).toEqual(result.document);
     expect(parsePage(demo).ok).toBe(true);
   });

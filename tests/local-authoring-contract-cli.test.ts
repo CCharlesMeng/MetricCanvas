@@ -8,7 +8,7 @@ const root = mkdtempSync(path.join(tmpdir(), 'authoring-contract-installed-'));
 const skill = path.join(root, 'skill');
 const bridge = path.join(root, 'mc');
 const target = path.join(root, 'page.json');
-const at = '/sections/0/components/3/props/columns/1/field';
+const at = '/sections/10/components/3/props/columns/1/field';
 function execute(args: string[]) {
   return spawnSync(process.execPath, [path.join(skill, 'scripts/read-knowledge.mjs'), ...args], {
     cwd: root, encoding: 'utf8', timeout: 15_000, env: {PATH: process.env.PATH}
@@ -31,7 +31,7 @@ function allItems(limit: string) {
   return items;
 }
 function original() {
-  return JSON.parse(readFileSync('pages/capabilities/data/numeric-value-display.json', 'utf8'));
+  return JSON.parse(readFileSync('pages/capabilities/data/data-formats-and-compute.json', 'utf8'));
 }
 function save(value: unknown) { writeFileSync(target, JSON.stringify(value)); }
 beforeAll(() => {
@@ -53,9 +53,9 @@ describe('仓外安装的目标关联契约', () => {
 
   it('同名导出format不冒充字段格式，未登记返回缺口', () => {
     const page = original();
-    page.sections[0].components[3].props.toolbar = {export: {format: 'xlsx'}};
+    page.sections[10].components[3].props.toolbar = {export: {format: 'xlsx'}};
     save(page);
-    const result = execute(['resolve', '--document', target, '--at', '/sections/0/components/3/props/toolbar/export/format', '--aspect', 'numeric-format']);
+    const result = execute(['resolve', '--document', target, '--at', '/sections/10/components/3/props/toolbar/export/format', '--aspect', 'numeric-format']);
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout).coverage).not.toBe('registered');
     expect(result.stdout).not.toContain('小数末尾零');
