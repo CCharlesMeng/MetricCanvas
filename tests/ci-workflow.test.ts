@@ -59,11 +59,19 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(architectureCommands).toContain('pnpm lint');
     expect(architectureCommands).toContain('pnpm design:facts:check');
     expect(architectureCommands).toContain('pnpm docs:check');
-    const architecture = checks.architecture.steps.at(-1);
+    expect(architectureCommands).toContain('pnpm test:governance:check');
+    const architecture = checks.architecture.steps.find((step: { run?: string }) =>
+      step.run?.includes('pnpm architecture:check'),
+    );
     expect(architecture.env.METRICCANVAS_ARCHITECTURE_BASE).toBe(
       '${{ github.event.pull_request.base.sha || github.event.before }}',
     );
     expect(architecture.run.trim().split('\n').at(-1)).toBe('pnpm architecture:check');
+    const testGovernance = checks.architecture.steps.at(-1);
+    expect(testGovernance.env.METRICCANVAS_TEST_BASE).toBe(
+      '${{ github.event.pull_request.base.sha || github.event.before }}',
+    );
+    expect(testGovernance.run).toBe('pnpm test:governance:check');
     // Source checks execute independently, rather than serially behind other jobs.
     for (const job of Object.values(checks)) expect(job).not.toHaveProperty('needs');
   });
@@ -177,6 +185,8 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(commands).toContain('pnpm packages:check');
     expect(commands).toContain('check:dist');
     expect(commands).toContain('playwright test mount-lifecycle.spec.ts distribution.spec.ts');
+    expect(commands).toContain('pnpm --filter @metriccanvas/ui exec playwright test --project=chrome');
+    expect(commands).toContain('pnpm --filter @metriccanvas/metric-canvas exec playwright test');
     expect(commands).not.toContain('webpack-consumer.spec.ts');
     const distribution = full.jobs['embed-distribution'];
     expect(full.jobs['ci-full'].needs).toContain('embed-distribution');

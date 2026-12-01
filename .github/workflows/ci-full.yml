@@ -36,6 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
+      - name: 严格检查测试健康体检台账新鲜度与治理门禁
+        run: node tools/scripts/check-test-governance.mjs --strict-freshness
       - run: pnpm check
 
   authoring-distribution:

@@ -10,6 +10,7 @@ out/
 metriccanvas-page-assets/**/target/
 test-results/
 playwright-report/
+coverage/
 *.log
 __pycache__/
 *.py[cod]

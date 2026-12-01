@@ -1,0 +1,44 @@
+{
+  "format": "metriccanvas-test-health-ledger/1",
+  "lastAuditAt": "2026-12-01T11:00:00.000Z",
+  "lastAuditCommit": "938fff789d0a3a18b936077f8aaf2ea0e79048ff",
+  "thresholds": {
+    "advisoryDays": 14,
+    "advisoryCommits": 30,
+    "strictDays": 30,
+    "strictCommits": 80
+  },
+  "debt": {
+    "waitForTimeout": [
+      "apps/platform/tests/workbench/authoring-browser.mjs",
+      "apps/platform/tests/workbench/authoring-storage-browser.mjs",
+      "apps/platform/tests/workbench/main-flow-browser.mjs",
+      "apps/platform/tests/workbench/property-edit-browser.mjs",
+      "apps/playground/tests/charts/chart-customer-series.browser.ts",
+      "apps/playground/tests/core/async-preparation.browser.ts",
+      "apps/playground/tests/data/conditional-compute-demand.browser.ts",
+      "apps/playground/tests/table/paged-join-query.browser.ts",
+      "packages/embed/tests/browser/auth-required.spec.ts"
+    ],
+    "browserSetTimeout": [
+      "apps/platform/tests/microfrontend/production-browser.mjs",
+      "apps/platform/tests/workbench/authoring-browser.mjs",
+      "apps/platform/tests/workbench/authoring-language-browser.mjs",
+      "apps/platform/tests/workbench/authoring-storage-browser.mjs",
+      "apps/platform/tests/workbench/main-flow-browser.mjs",
+      "apps/playground/tests/report/report-pdf-browser.mjs",
+      "apps/playground/tests/report/report-pdf-performance-browser.mjs",
+      "packages/embed/tests/browser/ioc-header.spec.ts",
+      "packages/embed/tests/browser/tab-mixed-content.spec.ts"
+    ]
+  },
+  "snapshot": {
+    "vitestFiles": 647,
+    "playwrightFiles": 179,
+    "legacyBrowserMjs": 71,
+    "pagesJsonTotal": 265,
+    "pagesTemporary": 9,
+    "pagesDeprecatedRootKeys": 60
+  },
+  "acknowledged": []
+}

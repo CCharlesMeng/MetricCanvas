@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 const port = process.env.MC_EMBED_EXAMPLE_PORT ?? '4175';
 export default defineConfig({
+  forbidOnly: !!process.env.CI,
   testDir: './tests/browser',
   timeout: 30_000,
   use: {

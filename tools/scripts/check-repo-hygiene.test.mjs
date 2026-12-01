@@ -8,7 +8,10 @@ import {
   checkRepoHygiene,
   evaluateRepoHygiene,
   formatHygieneReport,
+  FROZEN_LEGACY_BROWSER_MJS,
+  FROZEN_PLATFORM_BROWSER_MJS,
   FROZEN_PLAYGROUND_BROWSER_MJS,
+  FROZEN_ROOT_BROWSER_MJS,
   MAX_FILE_BYTES,
   parseStageIndex,
 } from './check-repo-hygiene.mjs';
@@ -113,14 +116,17 @@ describe('evaluateRepoHygiene', () => {
     assert.equal(map.has('vendor/sub'), false);
   });
 
-  it('freezes legacy playground *-browser.mjs scripts and rejects new ones while allowing *.browser.ts', () => {
+  it('freezes all 71 legacy *-browser.mjs scripts repo-wide and rejects new ones while allowing *.browser.ts', () => {
     assert.equal(FROZEN_PLAYGROUND_BROWSER_MJS.size, 49);
-    const frozenEntries = [...FROZEN_PLAYGROUND_BROWSER_MJS].map((path) => ({ path, size: 128 }));
+    assert.equal(FROZEN_PLATFORM_BROWSER_MJS.size, 21);
+    assert.equal(FROZEN_ROOT_BROWSER_MJS.size, 1);
+    assert.equal(FROZEN_LEGACY_BROWSER_MJS.size, 71);
+    const frozenEntries = [...FROZEN_LEGACY_BROWSER_MJS].map((path) => ({ path, size: 128 }));
     const clean = evaluateRepoHygiene(
       [
         ...frozenEntries,
         { path: 'apps/playground/tests/table/new-regression.browser.ts', size: 128 },
-        { path: 'apps/platform/tests/workbench/actions-browser.mjs', size: 128 },
+        { path: 'apps/platform/tests/workbench/new-workbench.browser.ts', size: 128 },
       ],
       { enforceRootAllowlist: true },
     );
@@ -130,8 +136,8 @@ describe('evaluateRepoHygiene', () => {
       [
         ...frozenEntries.slice(1),
         { path: 'apps/playground/tests/table/new-legacy-browser.mjs', size: 128 },
-        { path: 'apps/playground/tests/new-flat-browser.mjs', size: 128 },
-        { path: 'apps/playground/tests/filters/new-dot.browser.mjs', size: 128 },
+        { path: 'apps/platform/tests/workbench/new-platform-browser.mjs', size: 128 },
+        { path: 'tests/new-root-browser.mjs', size: 128 },
       ],
       { enforceRootAllowlist: true },
     );
@@ -139,9 +145,9 @@ describe('evaluateRepoHygiene', () => {
     assert.deepEqual(
       added.violations.map((item) => [item.rule, item.path]),
       [
-        ['forbidden-legacy-browser-mjs', 'apps/playground/tests/filters/new-dot.browser.mjs'],
-        ['forbidden-legacy-browser-mjs', 'apps/playground/tests/new-flat-browser.mjs'],
+        ['forbidden-legacy-browser-mjs', 'apps/platform/tests/workbench/new-platform-browser.mjs'],
         ['forbidden-legacy-browser-mjs', 'apps/playground/tests/table/new-legacy-browser.mjs'],
+        ['forbidden-legacy-browser-mjs', 'tests/new-root-browser.mjs'],
       ],
     );
     assert.match(
