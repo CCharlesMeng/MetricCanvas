@@ -45,6 +45,7 @@
   } = $props();
 
   let activeTab = $state<'query' | 'formula' | 'filters' | 'fields'>('query');
+  let drilledSourceId = $state<string | null>(null);
   let previewRows = $state<Record<string, unknown>[]>([]);
   let previewLoading = $state(false);
   let previewError = $state('');
@@ -56,16 +57,29 @@
     source: 'page-and-local',
   });
 
-  const summary = $derived(inspectDataSource(draft.pageDocument as Record<string, unknown>, dataSourceId));
+  const activeSourceId = $derived(drilledSourceId ?? dataSourceId);
+  const rootSummary = $derived(inspectDataSource(draft.pageDocument as Record<string, unknown>, dataSourceId));
+  const summary = $derived(inspectDataSource(draft.pageDocument as Record<string, unknown>, activeSourceId));
   const otherConsumers = $derived(
-    (summary?.consumers ?? []).filter((c) => c.componentId !== locator.componentId),
+    (rootSummary?.consumers ?? []).filter((c) => c.componentId !== locator.componentId),
   );
 
   $effect(() => {
     void dataSourceId;
+    drilledSourceId = null;
+  });
+
+  $effect(() => {
+    void activeSourceId;
     previewRows = [];
     previewError = '';
     previewRan = false;
+  });
+
+  $effect(() => {
+    if (summary?.kind === 'composite' && activeTab === 'formula') {
+      activeTab = 'query';
+    }
   });
 
   $effect(() => {
@@ -97,7 +111,7 @@
       const controller = new AbortController();
       const result = await executeDataSourcePreview(
         draft.pageDocument as unknown as PageDocument,
-        dataSourceId,
+        activeSourceId,
         dataGateway,
         controller.signal,
       );
@@ -121,6 +135,15 @@
     <Alert type="error">未找到对应的数据配置。</Alert>
   {:else}
     <div class="studio" data-testid="data-source-studio">
+      {#if drilledSourceId && rootSummary}
+        <div class="drill-bar">
+          <button type="button" class="drill-back" onclick={() => (drilledSourceId = null)}>
+            ‹ 返回{rootSummary.kindLabel}
+          </button>
+          <span class="muted">正在编辑子来源</span>
+        </div>
+      {/if}
+
       <div class="studio-meta">
         <Tag type={summary.kind === 'object' ? 'warning' : 'info'}>{summary.kindLabel}</Tag>
         {#if summary.objectType}
@@ -129,7 +152,7 @@
         <span class="time-follow">时间粒度跟随整页筛选</span>
       </div>
 
-      {#if otherConsumers.length > 0}
+      {#if !drilledSourceId && otherConsumers.length > 0}
         <div class="shared-bar">
           <Alert type="warning" compact>
             <div class="shared-content">
@@ -142,7 +165,9 @@
 
       <div class="studio-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={activeTab === 'query'} class:active={activeTab === 'query'} onclick={() => (activeTab = 'query')}>数据内容</button>
-        <button type="button" role="tab" aria-selected={activeTab === 'formula'} class:active={activeTab === 'formula'} onclick={() => (activeTab = 'formula')}>公式列（{summary.formulaItems.length}）</button>
+        {#if summary.kind !== 'composite'}
+          <button type="button" role="tab" aria-selected={activeTab === 'formula'} class:active={activeTab === 'formula'} onclick={() => (activeTab = 'formula')}>公式列（{summary.formulaItems.length}）</button>
+        {/if}
         <button type="button" role="tab" aria-selected={activeTab === 'filters'} class:active={activeTab === 'filters'} onclick={() => (activeTab = 'filters')}>联动筛选（{summary.filterLinks.filter((f) => f.enabled).length}）</button>
         <button type="button" role="tab" aria-selected={activeTab === 'fields'} class:active={activeTab === 'fields'} onclick={() => (activeTab = 'fields')}>全部列与预览（{summary.fields.length}）</button>
       </div>
@@ -156,6 +181,10 @@
           {busy}
           {onApplyDraft}
           onSwitchToFormula={() => (activeTab = 'formula')}
+          onInspectSource={(nextId) => {
+            drilledSourceId = nextId;
+            activeTab = 'query';
+          }}
         />
       {:else if activeTab === 'formula'}
         <DataSourceFormulaEditor
@@ -169,19 +198,26 @@
           {#if summary.filterLinks.length === 0}
             <p class="muted">当前页面暂无筛选条件。</p>
           {:else}
+            {#if summary.kind === 'composite'}
+              <Alert type="info" compact>多表关联的筛选联动由各组成来源分别控制，点「数据内容」进入对应子来源即可开关。</Alert>
+            {/if}
             {#each summary.filterLinks as link (link.filterId)}
               <div class="filter-row">
                 <div class="filter-copy">
                   <b>{link.filterLabel}</b>
                   <span class="muted">{link.targetDescription}</span>
                 </div>
-                <Switch
-                  label={`联动 ${link.filterLabel}`}
-                  value={link.enabled}
-                  disabled={busy || summary.kind === 'inline'}
-                  onchange={(checked) =>
-                    onApplyDraft(toggleDataSourceFilterBinding(draft, summary.id, link.filterId, checked))}
-                />
+                {#if summary.kind === 'composite'}
+                  <span class="muted">{link.enabled ? '已联动' : '未联动'}</span>
+                {:else}
+                  <Switch
+                    label={`联动 ${link.filterLabel}`}
+                    value={link.enabled}
+                    disabled={busy || summary.kind === 'inline'}
+                    onchange={(checked) =>
+                      onApplyDraft(toggleDataSourceFilterBinding(draft, summary.id, link.filterId, checked))}
+                  />
+                {/if}
               </div>
             {/each}
           {/if}
@@ -210,7 +246,7 @@
                     />
                   </td>
                   <td>{fieldRoleLabel(field.role, field.isComputed)}</td>
-                  <td class="muted">{field.isComputed ? '公式计算' : field.queryField}</td>
+                  <td class="muted">{field.originLabel}</td>
                 </tr>
               {/each}
             </tbody>
@@ -257,6 +293,26 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+  .drill-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--tv-color-border-divider, #f0f0f0);
+  }
+  .drill-back {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--tv-color-bg-active-control, #1476ff);
+    font: inherit;
+    font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .drill-back:hover {
+    text-decoration: underline;
   }
   .studio-meta {
     display: flex;

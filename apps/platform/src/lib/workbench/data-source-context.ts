@@ -148,14 +148,14 @@ function readWindowLocalSnapshot(): DataContextSnapshot | null {
  */
 export async function resolveDataContextCatalog(input: {
   document: Record<string, unknown>;
-  kind: 'metric' | 'object' | 'inline';
+  kind: 'metric' | 'object' | 'composite' | 'inline';
   objectType?: string;
   dataContextPort?: DataContextPort;
   signal?: AbortSignal;
 }): Promise<ResolvedDataCatalog> {
   const pageSnap = extractPageDataContext(input.document);
   let portalSnap: DataContextSnapshot | null = null;
-  if (input.dataContextPort && input.kind !== 'inline') {
+  if (input.dataContextPort && (input.kind === 'metric' || input.kind === 'object')) {
     try {
       portalSnap = await input.dataContextPort.read(
         { kind: input.kind, objectType: input.objectType },

@@ -28,6 +28,7 @@
     busy = false,
     onApplyDraft,
     onSwitchToFormula,
+    onInspectSource,
   }: {
     draft: CanvasAuthoringDraft;
     summary: DataSourceSummary;
@@ -36,6 +37,7 @@
     busy?: boolean;
     onApplyDraft: (result: DocumentEditResult) => void;
     onSwitchToFormula: () => void;
+    onInspectSource?: (sourceId: string) => void;
   } = $props();
 
   let manualMetric = $state('');
@@ -239,6 +241,52 @@
       <h4>静态数据</h4>
       <span class="muted">共 {summary.fields.length} 列，可在「全部列与预览」调整展示名称。</span>
     </div>
+  {:else if summary.kind === 'composite'}
+    <div class="group-card">
+      <h4>组成数据来源（{summary.compositeMembers.length}）</h4>
+      <div class="member-list">
+        {#each summary.compositeMembers as member (member.memberKey)}
+          <div class="member-card">
+            <div class="member-head">
+              <div class="member-title">
+                <span class="role-badge" class:primary={member.roleLabel === '主表'}>{member.roleLabel}</span>
+                <b>{member.kindLabel}</b>
+                {#if member.joinKey}
+                  <span class="muted">按「{member.joinKey}」对齐</span>
+                {/if}
+              </div>
+              {#if onInspectSource && member.sourceId}
+                <Button onclick={() => onInspectSource?.(member.sourceId)}>编辑此来源 ›</Button>
+              {/if}
+            </div>
+            {#if member.objectType}
+              <div class="muted">所属对象：{member.objectType}</div>
+            {/if}
+            {#if member.columnLabels.length > 0}
+              <div class="chip-row">
+                {#each member.columnLabels as colLabel}
+                  <span class="chip">{colLabel}</span>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/each}
+      </div>
+    </div>
+
+    {#if summary.compositeOrdering || summary.compositePageSize}
+      <div class="group-card">
+        <h4>排序与分页</h4>
+        <div class="composite-meta">
+          {#if summary.compositeOrdering}
+            <span>默认排序：<b>{summary.compositeOrdering}</b></span>
+          {/if}
+          {#if summary.compositePageSize}
+            <span>每页条数：<b>{summary.compositePageSize} 条</b></span>
+          {/if}
+        </div>
+      </div>
+    {/if}
   {:else if summary.kind === 'metric'}
     <div class="group-card">
       <div class="card-head">
@@ -395,7 +443,7 @@
     </div>
   {/if}
 
-  {#if summary.kind !== 'inline'}
+  {#if summary.kind === 'metric' || summary.kind === 'object'}
     <div class="group-card">
       <div class="card-head">
         <h4>固定过滤条件</h4>
@@ -552,7 +600,14 @@
         {#each nonFormulaSteps as step, idx}
           <li>
             <span class="step-tag">{idx + 1}. {step.label}</span>
-            <span>{step.detail}</span>
+            <span class="step-detail">{step.detail}</span>
+            {#if onInspectSource && step.sourceId}
+              <button
+                type="button"
+                class="step-link"
+                onclick={() => onInspectSource?.(step.sourceId!)}
+              >编辑来源 ›</button>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -702,6 +757,71 @@
   .step-tag {
     flex: none;
     font-weight: 600;
+    color: var(--tv-color-text, #191919);
+  }
+  .step-detail {
+    flex: 1;
+    min-width: 0;
+  }
+  .step-link {
+    flex: none;
+    border: 0;
+    background: transparent;
+    padding: 0 4px;
+    color: var(--tv-color-bg-active-control, #1476ff);
+    font-size: var(--tv-font-size-sm, 12px);
+    cursor: pointer;
+  }
+  .step-link:hover {
+    text-decoration: underline;
+  }
+  .member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .member-card {
+    padding: 10px 12px;
+    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    border-radius: var(--tv-border-radius-md, 6px);
+    background: var(--tv-color-bg, #fafafa);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .member-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .member-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--tv-font-size-sm, 12px);
+  }
+  .role-badge {
+    padding: 2px 7px;
+    border-radius: var(--tv-border-radius-sm, 4px);
+    background: var(--tv-color-warn-bg-light, #ffebd1);
+    color: #a64d00;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .role-badge.primary {
+    background: var(--tv-color-bg-active-emphasize-light, #f0f7ff);
+    color: var(--tv-color-bg-active-control, #1476ff);
+  }
+  .composite-meta {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: var(--tv-font-size-sm, 12px);
+    color: var(--tv-color-text-secondary, #595959);
+  }
+  .composite-meta b {
     color: var(--tv-color-text, #191919);
   }
   .muted {

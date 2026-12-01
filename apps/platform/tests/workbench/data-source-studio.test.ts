@@ -56,6 +56,15 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     expect(objectInfo?.kindLabel).toBe('对象表');
     expect(objectInfo?.objectType).toBe('Business/Commercial Review Decision Details');
     expect(objectInfo?.objectFields).toContain('项目名称');
+
+    const compositeInfo = inspectDataSource(details, 'decision-overview');
+    expect(compositeInfo?.kind).toBe('composite');
+    expect(compositeInfo?.kindLabel).toBe('多表关联');
+    expect(compositeInfo?.compositeMembers.map((m) => m.sourceId)).toEqual(['decision-details', 'business-basic']);
+    expect(compositeInfo?.compositeMembers[0].roleLabel).toBe('主表');
+    expect(compositeInfo?.compositeMembers[0].joinKey).toBe('商务ID');
+    expect(compositeInfo?.filterLinks.some((f) => f.enabled)).toBe(true);
+    expect(compositeInfo?.fields.every((f) => !f.isComputed)).toBe(true);
   });
 
   it('lists multi-slot data bindings with shared consumers and detaches cleanly into an isolated copy', () => {
