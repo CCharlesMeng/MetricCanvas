@@ -39,7 +39,8 @@ const SRC_TREE_RE = /^(?:apps|packages)\/(?:engine\/)?[^/]+\/src\//;
 const FORBIDDEN_SRC_ARTIFACT_RE =
   /(?:\/evidence\/|(?:^|\/)(?:verification\.md|complexity\.json|[^/]+-complexity-(?:before|after)\.json|[^/]+-browser\.json)$)/;
 export const PLAYGROUND_TESTS_PREFIX = 'apps/playground/tests/';
-const PLAYGROUND_LEGACY_BROWSER_MJS_RE = /^apps\/playground\/tests\/.*(?:[-.]browser)\.mjs$/;
+const LEGACY_BROWSER_MJS_RE =
+  /^(?:apps\/(?:playground|platform)\/tests|tests)\/.*(?:[-.]browser)\.mjs$/;
 export const FROZEN_PLAYGROUND_BROWSER_MJS = new Set([
   'apps/playground/tests/charts/chart-constant-values-browser.mjs',
   'apps/playground/tests/charts/tab-multiple-tables-browser.mjs',
@@ -90,6 +91,35 @@ export const FROZEN_PLAYGROUND_BROWSER_MJS = new Set([
   'apps/playground/tests/table/table-header-params-browser.mjs',
   'apps/playground/tests/table/table-row-number-browser.mjs',
   'apps/playground/tests/table/table-search-options-browser.mjs',
+]);
+export const FROZEN_PLATFORM_BROWSER_MJS = new Set([
+  'apps/platform/tests/microfrontend/debug-browser.mjs',
+  'apps/platform/tests/microfrontend/pangu-deployment-browser.mjs',
+  'apps/platform/tests/microfrontend/production-browser.mjs',
+  'apps/platform/tests/workbench/actions-browser.mjs',
+  'apps/platform/tests/workbench/apply-page-browser.mjs',
+  'apps/platform/tests/workbench/authoring-browser.mjs',
+  'apps/platform/tests/workbench/authoring-history-browser.mjs',
+  'apps/platform/tests/workbench/authoring-language-browser.mjs',
+  'apps/platform/tests/workbench/authoring-language-recovery-browser.mjs',
+  'apps/platform/tests/workbench/authoring-publication-browser.mjs',
+  'apps/platform/tests/workbench/authoring-recovery-browser.mjs',
+  'apps/platform/tests/workbench/authoring-storage-browser.mjs',
+  'apps/platform/tests/workbench/canvas-experience-browser.mjs',
+  'apps/platform/tests/workbench/chart-value-browser.mjs',
+  'apps/platform/tests/workbench/inline-parameter-browser.mjs',
+  'apps/platform/tests/workbench/ioc-auto-back-browser.mjs',
+  'apps/platform/tests/workbench/java-assets-browser.mjs',
+  'apps/platform/tests/workbench/main-flow-browser.mjs',
+  'apps/platform/tests/workbench/platform-management-browser.mjs',
+  'apps/platform/tests/workbench/property-edit-browser.mjs',
+  'apps/platform/tests/workbench/revision-preview-execution-browser.mjs',
+]);
+export const FROZEN_ROOT_BROWSER_MJS = new Set(['tests/dev-server-proxy-browser.mjs']);
+export const FROZEN_LEGACY_BROWSER_MJS = new Set([
+  ...FROZEN_PLAYGROUND_BROWSER_MJS,
+  ...FROZEN_PLATFORM_BROWSER_MJS,
+  ...FROZEN_ROOT_BROWSER_MJS,
 ]);
 
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
@@ -203,12 +233,9 @@ export function isForbiddenSrcArtifact(normalized) {
 
 export function isForbiddenLegacyBrowserMjs(
   normalized,
-  frozenPlaygroundBrowserMjs = FROZEN_PLAYGROUND_BROWSER_MJS,
+  frozenLegacyBrowserMjs = FROZEN_LEGACY_BROWSER_MJS,
 ) {
-  return (
-    PLAYGROUND_LEGACY_BROWSER_MJS_RE.test(normalized) &&
-    !frozenPlaygroundBrowserMjs.has(normalized)
-  );
+  return LEGACY_BROWSER_MJS_RE.test(normalized) && !frozenLegacyBrowserMjs.has(normalized);
 }
 
 function collectEntryViolations(entry, options) {
@@ -246,7 +273,9 @@ export function evaluateRepoHygiene(entries, options = {}) {
     allowedRootFiles: options.allowedRootFiles ?? ALLOWED_ROOT_FILES,
     allowedRootDirs: options.allowedRootDirs ?? ALLOWED_ROOT_DIRS,
     frozenPlaygroundBrowserMjs:
-      options.frozenPlaygroundBrowserMjs ?? FROZEN_PLAYGROUND_BROWSER_MJS,
+      options.frozenLegacyBrowserMjs ??
+      options.frozenPlaygroundBrowserMjs ??
+      FROZEN_LEGACY_BROWSER_MJS,
   };
   const violations = entries.flatMap((entry) => collectEntryViolations(entry, resolved));
 
@@ -269,7 +298,7 @@ export function formatViolation(violation) {
     return `[forbidden-src-artifact] ${violation.path}: verification/evidence artifacts must not be tracked under src/`;
   }
   if (violation.rule === 'forbidden-legacy-browser-mjs') {
-    return `[forbidden-legacy-browser-mjs] ${violation.path}: legacy *-browser.mjs scripts are frozen under ${PLAYGROUND_TESTS_PREFIX}; write new browser tests as *.browser.ts`;
+    return `[forbidden-legacy-browser-mjs] ${violation.path}: legacy *-browser.mjs scripts are frozen repo-wide; write new browser tests as Playwright *.browser.ts`;
   }
   return `[forbidden-evidence-path] ${violation.path}: files under ${EVIDENCE_PREFIX} are disallowed except docs/evidence/README.md`;
 }

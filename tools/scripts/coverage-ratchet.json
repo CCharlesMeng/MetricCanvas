@@ -1,0 +1,61 @@
+{
+  "format": "metriccanvas-coverage-ratchet/1",
+  "updatedAt": "2026-12-01T03:16:24.991Z",
+  "packages": {
+    "apps/platform": {
+      "maxUncoveredBranches": 1243,
+      "totalBranches": 4426,
+      "branchPct": 71.92
+    },
+    "packages/application-runtime": {
+      "maxUncoveredBranches": 5,
+      "totalBranches": 68,
+      "branchPct": 92.65
+    },
+    "packages/data-execution": {
+      "maxUncoveredBranches": 708,
+      "totalBranches": 5266,
+      "branchPct": 86.56
+    },
+    "packages/embed": {
+      "maxUncoveredBranches": 34,
+      "totalBranches": 54,
+      "branchPct": 37.04
+    },
+    "packages/engine/data-gateway": {
+      "maxUncoveredBranches": 0,
+      "totalBranches": 0,
+      "branchPct": 100
+    },
+    "packages/engine/runtime": {
+      "maxUncoveredBranches": 222,
+      "totalBranches": 2151,
+      "branchPct": 89.68
+    },
+    "packages/engine/runtime-ui": {
+      "maxUncoveredBranches": 4504,
+      "totalBranches": 6575,
+      "branchPct": 31.5
+    },
+    "packages/engine/widgets": {
+      "maxUncoveredBranches": 353,
+      "totalBranches": 2206,
+      "branchPct": 84
+    },
+    "packages/metric-canvas": {
+      "maxUncoveredBranches": 47,
+      "totalBranches": 88,
+      "branchPct": 46.59
+    },
+    "packages/page": {
+      "maxUncoveredBranches": 1343,
+      "totalBranches": 11279,
+      "branchPct": 88.09
+    },
+    "packages/ui": {
+      "maxUncoveredBranches": 91,
+      "totalBranches": 254,
+      "branchPct": 64.17
+    }
+  }
+}

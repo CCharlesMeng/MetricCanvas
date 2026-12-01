@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
+  forbidOnly: !!process.env.CI,
   testDir: './tests/browser',
   timeout: 30_000,
   use: {

@@ -50,6 +50,7 @@
 - **逻辑复杂度门禁（必选）**：每次新增、修改或重构可执行代码，均执行 [`docs/agents/code-complexity.md`](docs/agents/code-complexity.md) 与 `pnpm complexity:check`——编码前识别职责与分支，编码后实测修改函数及全部新增辅助函数（含嵌套闭包），确保新增 `selfCC ≤ 15`、生产/工具嵌套闭包 `subtreeCC ≤ 45`、全仓平均 `< 5`，存量台账只降不升。实测下降时在同一改动中收紧 `tools/scripts/complexity-debt.json`；完成说明须给出测量口径、相关函数前后结果及未关闭项。**文件行数不再硬阻断 CI**（`complexity:audit` 对 TS >600 行与 Svelte 剔除 `<style>` 后 >400 行仅作审计提醒）；**内聚优先于行数**，禁止为凑行数拆出无独立业务语义的微碎文件或单行转发壳。
 - **页面样式归属（必选）**：先定位负责呈现的组件、引擎和样式入口；共用样式落到正式组件或引擎，纯渲染子组件统一声明 `<svelte:options css="injected" />` 严守 Embed Shadow DOM，页面特有差异优先用已有页面配置表达。复用预览时逐项核对本地覆盖并显式标明；验收使用同一份交付 JSON 在关闭预览覆盖的标准入口复现，面向 Embed 交付时用实际构建产物复验。
 - **活文档就地同步**：移动、重命名、拆分模块入口或改变核心状态机时，同批更新同目录贴身 `README.md` 与对应架构文档，详见 [`docs/agents/03-docs-and-onboarding.md`](docs/agents/03-docs-and-onboarding.md)。
+- **测试演进与失败修复红线（必选）**：严守 [`docs/agents/testing-governance.md`](docs/agents/testing-governance.md) 的 T1–T7 宪法——正交单点验真（禁止 Vitest / 页面试验场 / Embed 三层重复验证组件渲染）、按域归并（禁止一 Bug 一新文件）、零 `skip`/`only`/`fixme`、禁止新增 `waitForTimeout` 与遗留 `*-browser.mjs`。**测试不通过时，未经用户明确确认规格变更，严禁修改、放宽或删除既有断言使 CI 变绿**，亦严禁靠特例补丁掩盖根因。
 
 ### Stage 3：契约、示例与 Skill 构建
 
@@ -62,7 +63,7 @@
 
 ### Stage 4：一致性检查与分发验收
 
-- **快速治理与活文档门禁（必选）**：每次改动完成后执行 `pnpm verify:fast`（依次运行 `pnpm lint`、`pnpm hygiene:check`、`pnpm architecture:check`、`pnpm docs:check`）。CI 汇总与全量门禁见 [`docs/agents/ci-delivery.md`](docs/agents/ci-delivery.md)。
+- **快速治理与活文档门禁（必选）**：每次改动完成后执行 `pnpm verify:fast`（依次运行 `pnpm lint`、`pnpm hygiene:check`、`pnpm architecture:check`、`pnpm docs:check`、`pnpm test:governance:check`）。CI 汇总与全量门禁见 [`docs/agents/ci-delivery.md`](docs/agents/ci-delivery.md)。
 - **Embed 分发基线（必选）**：修改运行时、组件、依赖或打包配置并交付 embed 时，执行 [`docs/agents/embed-distribution.md`](docs/agents/embed-distribution.md)：每个发布 JS 文件未压缩体积 `≤ 1,000,000` 字节，ES/global 公共入口、完整分包闭合与浏览器接入均须通过构建门禁。
 
 ### Stage 5：提交、交付与收口

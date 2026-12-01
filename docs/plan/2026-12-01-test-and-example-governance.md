@@ -1,0 +1,35 @@
+# 全仓测试体系、示例资产与 CI 分层治理主计划（Wave T1–T5）
+
+> **立项日期**：2026-12-01  
+> **起始基线**：`origin/main` @ `938fff789d0a3a18b936077f8aaf2ea0e79048ff`（Wave 1–5 源码架构与活文档治理收口之后）  
+> **配套权威规范**：[`docs/agents/testing-governance.md`](../agents/testing-governance.md)  
+> **跨会话执行约定**：每个波次作为独立 PR 按 [`scoped-main-delivery`](../../.agents/skills/scoped-main-delivery/SKILL.md) 交付合入 `origin/main`；每波次收口后更新本页进度表，并在需要时拉起新会话承接下一波次，保持单会话上下文清晰。
+
+## 1. 起始基线量化审计（2026-12-01 实测）
+
+1. **分包密度与盲区**：
+   - 越界/碎片热区：`packages/embed` 5 源文件配 78 Playwright spec（273 用例 / 9,358 行，测试/源码比 16.20）；`apps/playground` 52 源文件配 95 `.browser.ts` + 49 遗留 `.mjs`（140/144 不进任何 CI）；`packages/engine/runtime` 33 源文件配 85 Vitest 文件（2.58x）；根 `tests/` 71 文件含 `local-authoring-*` 27 个、`partner-health-*` 10 个。
+   - 显性盲区：`packages/application-runtime` 0 测试；`packages/ui` 27 源文件仅 2 Vitest + 4 Playwright（其中 3 个不进 CI）；`packages/metric-canvas` 2 浏览器 spec 不进 PR CI；`apps/platform` 18 个工作台 `*-browser.mjs` 全部游离 CI。
+2. **`pages/` 265 页引用摸底**：
+   - 共 265 份 JSON（4.04 MB、116 个 `schemaVersion`、`6.5`–`6.143`），192 页 `< 6.100`，60 页带废弃根键；
+   - 37 页同时被 Playground `.browser.ts` 与 Embed `.spec.ts` 双重测试；45 页仅在 Embed 浏览器测试（瘦身 Embed 前须先转移覆盖）；37 页仅被遗留 `.mjs` 引用；7 页全仓零引用；`pages/temporary/` 9 页中有 7 页仍被单测/DQE Sim 强引用（须迁夹具而非盲删）。
+3. **静态卫生基线**：全仓 897 个 TS/JS 测试文件 `skip = 0`、`only = 0`、`fixme = 0`；`waitForTimeout` 9 处；浏览器裸 `setTimeout` 7 处。
+4. **`capability-matrix.json` 冗余**：48 KB / 1,286 行 / 213 项能力，其中 111 条 `SCHEMA_ONLY` 重复同一句 100 字节样板 `reason`（~11 KB）且未登记 L2/测试真源。
+
+## 2. 分波次实施路线与状态跟踪
+
+| 波次 | 范围与核心交付 | 退出条件 | 状态 | PR / 合并提交 |
+|---|---|---|---|---|
+| **Wave T1** | 立宪（`docs/agents/testing-governance.md` + `AGENTS.md`/`docs/agents/README.md` 路由）、`test:governance:check`（零 skip/only/fixme、Flake 原语棘轮、PR Test-Tampering Diff 审计、体检台账新鲜度提醒）、`test:audit` + `test-health-ledger.json`、71 个遗留 `.mjs` 全仓棘轮、`@vitest/coverage-v8` 与分包未覆盖分支棘轮、`packages/application-runtime` 单测、全 Playwright `forbidOnly`、`packages/ui` 与 `packages/metric-canvas` 接入 PR CI | `verify:fast`、`test:governance:check`、`coverage:check`、`complexity:check`、`tests/ci-workflow.test.ts` 与 PR CI 全绿 | **进行中** | — |
+| **Wave T2A** | `capability-matrix.json` 按 7 域拆瘦至 `tools/authoring-governance/capabilities/*.json`（删 111 样板 `reason` + 页面能力自动扫描 + `verificationTarget` 五维锚点）；12 份 L1 黄金示例与 `pages/` 四合一合流；`pages/temporary/` 9 页迁夹具并清零 | `check-governance.mjs` 213 项 `UNCOVERED = 0`、`pages/temporary/` = 0、Skill/MC 导出与单测全绿 | 待启动 | — |
+| **Wave T2B** | 228 个 `pages/capabilities/` 碎片页按正交分区重组为 ~15–20 份 L2 能力合集页；纯历史兼容旧 JSON 迁出 `pages/` 入 `packages/page/fixtures/compat/`；精选 L3 业务页与补齐新 `6.143` 零引用页归属 | `pages/` 压降至 ~35–45 份规范页、0 废弃根键滞留 `pages/`、`validate` & `authoring:contracts:check` 全绿 | 待启动 | — |
+| **Wave T3** | Playground vs Embed 正交瘦身（先转移仅存在 Embed 的 ~45 页覆盖进 Playground 合集 `.browser.ts`，剥离 12 组同名重叠，Embed 78 → ~15 个纯分发与集成应用边界 spec，瘦身 `consumer-fixtures.mjs`）；Playground CI 改跑 `vite preview` + 禁动画 + `fullyParallel`；清零 9 处 `waitForTimeout` 与 7 处浏览器裸 `setTimeout` | Playground 合集 `--repeat-each=3` 零抖动、Embed + `compatibility:check` 全绿、Flake 债务归零 | 待启动 | — |
+| **Wave T4** | 71 个遗留 `*-browser.mjs` 全清退（49 Playground `.mjs` 审计归并/退场；21 Platform `.mjs` 中工作台 18 个整合为 ~5–6 个 Playwright spec、微前端补齐 `production` 进 CI；1 个 `dev-server-proxy-browser.mjs` 收拢） | 全仓遗留 `*-browser.mjs` 棘轮归零、Platform 工作台 Playwright 3 连跑全绿 | 待启动 | — |
+| **Wave T5** | 零黑洞分层 CI 闭环（PR 路径感知精确浏览器回归 ≤ 3.5–5 min + Chrome 缓存；`CI full` 100% 保留浏览器分片 ≤ 12–15 min；`ci-workflow.test.ts` 强制校验 0 孤儿测试）；Vitest 碎片热点按域归并（`engine/runtime` 85 → ~25、根 `tests/` `partner-health-*` 与 `local-authoring-*`、`packages/page/tests/`）；纯逻辑核 Stryker 增量变异审计接入与正式 `test:audit --write-ledger` 收口归档 | 全仓 0 游离测试黑洞、PR CI ≤ 5 min、`CI full` 全绿、主计划归档至 `docs/archive/` | 待启动 | — |
+
+## 3. 跨会话接力标准交接协议
+
+每个波次合并到 `origin/main` 后，若继续下一波次，新建会话必须包含：
+1. 当前最新 `origin/main` SHA 与上一波次 PR 链接；
+2. 本主计划路径 `docs/plan/2026-12-01-test-and-example-governance.md` 与规范真源 `docs/agents/testing-governance.md`；
+3. 本次只做目标波次（如 Wave T2A），按 `scoped-main-delivery` 建独立 `.worktrees/wave-<id>`、本地预检、PR 交付、等 CI 绿、合入、清理 worktree、回写本表状态，并自动拉起下一波次会话。
