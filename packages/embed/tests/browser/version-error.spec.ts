@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { supportedVersions, versionPolicy } from '@metriccanvas/page';
 import type { MountOptions } from '../../src/types';
-import table from '../../../../contracts/metriccanvas/page/reference/examples/table-expand.json' with { type: 'json' };
+import table from '../../../page/fixtures/contract-valid/table-expand.json' with { type: 'json' };
 
 const supported = supportedVersions();
 const [major, minor] = versionPolicy.current.split('.').map(Number);
