@@ -7,7 +7,7 @@ import {
   type DocumentEditResult,
 } from './document-edit';
 
-export type DataSourceKind = 'metric' | 'object' | 'inline';
+export type DataSourceKind = 'metric' | 'object' | 'composite' | 'inline';
 
 export interface ComponentDataSlotInfo {
   slot: string;
@@ -20,6 +20,19 @@ export interface DataSourceComputeSummary {
   op: string;
   label: string;
   detail: string;
+  sourceId?: string;
+}
+
+export interface DataSourceCompositeMember {
+  memberKey: string;
+  sourceId: string;
+  roleLabel: string;
+  kind: DataSourceKind;
+  kindLabel: string;
+  objectType?: string;
+  joinKey?: string;
+  columnLabels: string[];
+  fieldCount: number;
 }
 
 export interface DataSourceFieldItem {
@@ -28,6 +41,36 @@ export interface DataSourceFieldItem {
   role: 'dimension' | 'measure' | string;
   type: string;
   queryField: string;
+  isComputed: boolean;
+  originLabel: string;
+}
+
+export interface DataSourceFilterItem {
+  index: number;
+  fieldName: string;
+  operator: '=' | '!=' | 'in' | 'not in' | 'like';
+  values: string[];
+  isParamRef: boolean;
+  summary: string;
+}
+
+export interface DataSourceSortConfig {
+  field: string;
+  direction: 'asc' | 'desc';
+  limit?: number;
+}
+
+export interface DataSourceFormulaItem {
+  computeIndex: number;
+  op: 'delta' | 'ratio' | 'sumFields';
+  opLabel: string;
+  outputFieldId: string;
+  outputLabel: string;
+  leftFieldId: string;
+  leftLabel: string;
+  rightFieldId: string;
+  rightLabel: string;
+  expressionText: string;
 }
 
 export interface DataSourceFilterLink {
@@ -42,13 +85,21 @@ export interface DataSourceSummary {
   id: string;
   kind: DataSourceKind;
   kindLabel: string;
+  supportsLimit: boolean;
+  compositeMode?: 'pagedJoin' | 'pagedUnion';
+  compositeMembers: DataSourceCompositeMember[];
+  compositeOrdering?: string;
+  compositePageSize?: number;
   /** For metric tables: output_metrics & output_dims; for object tables: object_type & output_fields */
   objectType?: string;
   metrics: string[];
   dimensions: string[];
   objectFields: string[];
   filterConditions: string[];
+  filterItems: DataSourceFilterItem[];
+  sortConfig: DataSourceSortConfig;
   computeSteps: DataSourceComputeSummary[];
+  formulaItems: DataSourceFormulaItem[];
   fields: DataSourceFieldItem[];
   filterLinks: DataSourceFilterLink[];
   consumers: Array<{ componentId: string; title: string }>;
@@ -138,10 +189,12 @@ function summarizeJoinStep(raw: Record<string, unknown>): DataSourceComputeSumma
   const keys = keyItems.map((k) => `${String(k!.local)} = ${String(k!.foreign)}`).join('、');
   const valItems = Array.isArray(raw.values) ? raw.values.map(asObject).filter(Boolean) : [];
   const outputs = valItems.map((v) => String(v!.output ?? v!.field ?? '')).join('、');
+  const sourceId = String(raw.source ?? '');
   return {
     op: 'joinAggregate',
     label: '合并数据',
-    detail: `合并「${String(raw.source ?? '')}」（对齐：${keys || '按行'}）→ 带入 ${outputs || '列'}`,
+    detail: `合并「${sourceId}」（对齐：${keys || '按行'}）→ 带入 ${outputs || '列'}`,
+    sourceId: sourceId || undefined,
   };
 }
 
@@ -159,18 +212,175 @@ function summarizeComputeStep(raw: Record<string, unknown>): DataSourceComputeSu
   return { op, label: '衍生计算', detail: String(raw.output ?? op) };
 }
 
+function collectComputedFieldIds(rawCompute: unknown): Set<string> {
+  const ids = new Set<string>();
+  if (!Array.isArray(rawCompute)) return ids;
+  for (const raw of rawCompute) {
+    const step = asObject(raw);
+    if (!step) continue;
+    if (typeof step.output === 'string' && step.output) ids.add(step.output);
+    if (Array.isArray(step.values)) {
+      for (const v of step.values) {
+        const out = asObject(v)?.output;
+        if (typeof out === 'string' && out) ids.add(out);
+      }
+    }
+    if (Array.isArray(step.columns)) {
+      for (const c of step.columns) {
+        const out = asObject(c)?.output;
+        if (typeof out === 'string' && out) ids.add(out);
+      }
+    }
+  }
+  return ids;
+}
+
+function buildFieldOriginLabel(
+  fieldId: string,
+  queryField: string,
+  isComputed: boolean,
+  source: Record<string, unknown> | null,
+): string {
+  if (isComputed) return '公式计算';
+  if (queryField) return queryField;
+  if (source?.type === 'pagedJoin') {
+    const proj = asObject(asObject(source.projection)?.[fieldId]);
+    const member = typeof proj?.member === 'string' ? proj.member : '';
+    if (!member) return '系统主键';
+    return member === source.domainMember ? '主表字段' : '关联表字段';
+  }
+  if (source?.type === 'pagedUnion') return '多表合并列';
+  return '静态列';
+}
+
 function readDataSourceFields(ds: Record<string, unknown>): DataSourceFieldItem[] {
   const fieldsObj = asObject(ds.fields) ?? {};
+  const computedIds = collectComputedFieldIds(ds.compute);
+  const source = asObject(ds.source);
   return Object.entries(fieldsObj).map(([fieldId, raw]) => {
     const f = asObject(raw) ?? {};
+    const hasQueryField = typeof f.queryField === 'string' && f.queryField.trim().length > 0;
+    const queryField = hasQueryField ? String(f.queryField).trim() : '';
+    const explicitLabel = typeof f.label === 'string' && f.label.trim() ? f.label.trim() : '';
+    const isComputed = !hasQueryField && computedIds.has(fieldId);
     return {
       fieldId,
-      label: typeof f.label === 'string' && f.label.trim() ? f.label : fieldId,
+      label: explicitLabel || queryField || fieldId,
       role: String(f.role ?? 'dimension'),
       type: String(f.type ?? 'string'),
-      queryField: String(f.queryField ?? fieldId),
+      queryField,
+      isComputed,
+      originLabel: buildFieldOriginLabel(fieldId, queryField, isComputed, source),
     };
   });
+}
+
+function normalizeFilterOperator(value: unknown): DataSourceFilterItem['operator'] {
+  if (value === '!=' || value === 'in' || value === 'not in' || value === 'like') return value;
+  return '=';
+}
+
+function readFilterItems(dsl: Record<string, unknown>, isObjectQuery: boolean): DataSourceFilterItem[] {
+  const filter = asObject(dsl.filter);
+  const rawList = isObjectQuery ? filter?.fields : filter?.dims;
+  if (!Array.isArray(rawList)) return [];
+  const items: DataSourceFilterItem[] = [];
+  rawList.forEach((raw, index) => {
+    const item = asObject(raw);
+    if (!item) return;
+    const fieldName = String(item.dim_name ?? item.field_name ?? item.name ?? '').trim();
+    if (!fieldName) return;
+    const rawVals = isObjectQuery ? item.value_list : item.dim_value_list;
+    const isParamRef = Boolean(asObject(rawVals)?.param);
+    const values = Array.isArray(rawVals)
+      ? rawVals.map((v) => String(v))
+      : !isParamRef && item.value !== undefined
+        ? [String(item.value)]
+        : [];
+    const operator = normalizeFilterOperator(item.operator);
+    const summary = isParamRef
+      ? `${fieldName}（联动参数）`
+      : `${fieldName} ${operator} ${values.join('、')}`;
+    items.push({ index, fieldName, operator, values, isParamRef, summary });
+  });
+  return items;
+}
+
+function readSortConfig(dsl: Record<string, unknown>): DataSourceSortConfig {
+  const order = asObject(dsl.order);
+  const field = typeof order?.order_by_field === 'string' ? order.order_by_field : '';
+  const direction = order?.type === 'asc' ? 'asc' : 'desc';
+  const limit = typeof order?.limit === 'number' && order.limit > 0 ? order.limit : undefined;
+  return { field, direction, limit };
+}
+
+function fieldLabelOf(fields: DataSourceFieldItem[], fieldId: string): string {
+  return fields.find((item) => item.fieldId === fieldId)?.label ?? fieldId;
+}
+
+const FORMULA_META: Record<
+  DataSourceFormulaItem['op'],
+  { label: string; symbol: string }
+> = {
+  delta: { label: '差值', symbol: '−' },
+  ratio: { label: '占比', symbol: '÷' },
+  sumFields: { label: '求和', symbol: '+' },
+};
+
+function readFormulaOperands(
+  step: Record<string, unknown>,
+  op: DataSourceFormulaItem['op'],
+): { leftFieldId: string; rightFieldId: string } {
+  if (op === 'delta') {
+    return { leftFieldId: String(step.minuend ?? ''), rightFieldId: String(step.subtrahend ?? '') };
+  }
+  if (op === 'ratio') {
+    return { leftFieldId: String(step.numerator ?? ''), rightFieldId: String(step.denominator ?? '') };
+  }
+  const list = Array.isArray(step.fields) ? step.fields : [];
+  return { leftFieldId: String(list[0] ?? ''), rightFieldId: String(list[1] ?? '') };
+}
+
+function parseFormulaItem(
+  raw: unknown,
+  computeIndex: number,
+  fields: DataSourceFieldItem[],
+): DataSourceFormulaItem | null {
+  const step = asObject(raw);
+  if (!step) return null;
+  const op = step.op;
+  if (op !== 'delta' && op !== 'ratio' && op !== 'sumFields') return null;
+  const outputFieldId = String(step.output ?? '');
+  const { leftFieldId, rightFieldId } = readFormulaOperands(step, op);
+  const { label: opLabel, symbol } = FORMULA_META[op];
+  const leftLabel = fieldLabelOf(fields, leftFieldId);
+  const rightLabel = fieldLabelOf(fields, rightFieldId);
+  const outputLabel = fieldLabelOf(fields, outputFieldId);
+  return {
+    computeIndex,
+    op,
+    opLabel,
+    outputFieldId,
+    outputLabel,
+    leftFieldId,
+    leftLabel,
+    rightFieldId,
+    rightLabel,
+    expressionText: `${leftLabel} ${symbol} ${rightLabel}`,
+  };
+}
+
+function readFormulaItems(
+  rawCompute: unknown,
+  fields: DataSourceFieldItem[],
+): DataSourceFormulaItem[] {
+  if (!Array.isArray(rawCompute)) return [];
+  const items: DataSourceFormulaItem[] = [];
+  rawCompute.forEach((raw, computeIndex) => {
+    const parsed = parseFormulaItem(raw, computeIndex, fields);
+    if (parsed) items.push(parsed);
+  });
+  return items;
 }
 
 function describeBindingTarget(binding: Record<string, unknown> | null): string {
@@ -202,60 +412,177 @@ function readFilterLinks(
 const KIND_LABELS: Record<DataSourceKind, string> = {
   metric: '指标表',
   object: '对象表',
+  composite: '多表关联',
   inline: '静态数据',
 };
 
 function resolveDataSourceKind(sourceType: string, dsl: Record<string, unknown>): DataSourceKind {
   if (sourceType === 'inline') return 'inline';
+  if (sourceType === 'pagedJoin' || sourceType === 'pagedUnion') return 'composite';
   return dsl.query_type === 'object' ? 'object' : 'metric';
 }
 
-function summarizeFilterConditions(dsl: Record<string, unknown>, isObjectQuery: boolean): string[] {
-  const filter = asObject(dsl.filter);
-  if (!filter) return [];
-  const list = isObjectQuery ? filter.fields : filter.dims;
-  if (!Array.isArray(list)) return [];
-  return list
-    .map(asObject)
-    .filter((item): item is Record<string, unknown> => item !== null)
-    .map((item) => {
-      const name = String(item.dim_name ?? item.field_name ?? item.name ?? '');
-      const op = String(item.operator ?? '=');
-      const vals = Array.isArray(item.dim_value_list)
-        ? item.dim_value_list.join('、')
-        : Array.isArray(item.value_list)
-          ? item.value_list.join('、')
-          : String(item.value ?? '');
-      return name ? `${name} ${op} ${vals}` : '';
-    })
-    .filter(Boolean);
+function readCompositeMemberColumns(
+  source: Record<string, unknown>,
+  memberKey: string,
+  memberObj: Record<string, unknown>,
+  fields: DataSourceFieldItem[],
+): string[] {
+  const labelOf = (fid: string) => fields.find((f) => f.fieldId === fid)?.label ?? fid;
+  if (source.type === 'pagedJoin') {
+    const proj = asObject(source.projection) ?? {};
+    return Object.entries(proj)
+      .filter(([, raw]) => asObject(raw)?.member === memberKey)
+      .map(([fid]) => labelOf(fid));
+  }
+  const memberProj = asObject(memberObj.projection) ?? {};
+  return Object.keys(memberProj).map(labelOf);
 }
 
-/** Inspects a dataSource cleanly, distinguishing metric tables vs object tables (no per-source time granularity). */
-export function inspectDataSource(doc: Record<string, unknown>, dataSourceId: string): DataSourceSummary | null {
-  const ds = asObject(asObject(doc.dataSources)?.[dataSourceId]);
-  if (!ds) return null;
-  const source = asObject(ds.source);
-  const query = asObject(source?.query);
-  const dslList = Array.isArray(asObject(query?.body)?.dsl_list) ? (asObject(query?.body)?.dsl_list as unknown[]) : [];
-  const dsl = asObject(dslList[0]) ?? {};
-  const kind = resolveDataSourceKind(String(source?.type ?? 'inline'), dsl);
-  const computeSteps = Array.isArray(ds.compute)
-    ? ds.compute.map(asObject).filter((item): item is Record<string, unknown> => item !== null).map(summarizeComputeStep)
-    : [];
+function readCompositeMembers(
+  doc: Record<string, unknown>,
+  source: Record<string, unknown>,
+  fields: DataSourceFieldItem[],
+): DataSourceCompositeMember[] {
+  if (source.type !== 'pagedJoin' && source.type !== 'pagedUnion') return [];
+  const membersObj = asObject(source.members) ?? {};
+  const allSources = asObject(doc.dataSources) ?? {};
+  return Object.entries(membersObj).map(([memberKey, rawMember]) => {
+    const m = asObject(rawMember) ?? {};
+    const sourceId = String(m.source ?? '');
+    const childDs = asObject(allSources[sourceId]);
+    const childSource = asObject(childDs?.source);
+    const childDslList = Array.isArray(asObject(asObject(childSource?.query)?.body)?.dsl_list)
+      ? (asObject(asObject(childSource?.query)?.body)?.dsl_list as unknown[])
+      : [];
+    const childDsl = asObject(childDslList[0]) ?? {};
+    const childKind = resolveDataSourceKind(String(childSource?.type ?? 'inline'), childDsl);
+    const keyObj = asObject(m.key);
+    const joinKey = typeof keyObj?.queryField === 'string' ? keyObj.queryField : undefined;
+    const roleLabel =
+      source.type === 'pagedJoin'
+        ? memberKey === source.domainMember
+          ? '主表'
+          : '关联表'
+        : '合并来源';
+    const columnLabels = readCompositeMemberColumns(source, memberKey, m, fields);
+    return {
+      memberKey,
+      sourceId,
+      roleLabel,
+      kind: childKind,
+      kindLabel: KIND_LABELS[childKind],
+      objectType: childKind === 'object' ? String(childDsl.object_type ?? '') : undefined,
+      joinKey,
+      columnLabels,
+      fieldCount: Object.keys(asObject(childDs?.fields) ?? {}).length,
+    };
+  });
+}
 
+function readCompositeOrderingText(
+  source: Record<string, unknown>,
+  fields: DataSourceFieldItem[],
+): string | undefined {
+  const ordering = asObject(source.ordering);
+  const first = Array.isArray(ordering?.default) ? asObject(ordering.default[0]) : null;
+  if (!first || typeof first.field !== 'string') return undefined;
+  const label = fieldLabelOf(fields, first.field);
+  const dir = first.direction === 'asc' ? '从低到高' : '从高到低';
+  return `${label}（${dir}）`;
+}
+
+function collectCompositeFilterBindings(
+  doc: Record<string, unknown>,
+  members: DataSourceCompositeMember[],
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = {};
+  const allSources = asObject(doc.dataSources) ?? {};
+  for (const member of members) {
+    const childDs = asObject(allSources[member.sourceId]);
+    const childBindings = asObject(asObject(asObject(childDs?.source)?.query)?.filterBindings) ?? {};
+    for (const [fid, binding] of Object.entries(childBindings)) {
+      if (!(fid in merged)) merged[fid] = binding;
+    }
+  }
+  return merged;
+}
+
+function extractFirstDsl(source: Record<string, unknown>): Record<string, unknown> {
+  const query = asObject(source.query);
+  const dslList = Array.isArray(asObject(query?.body)?.dsl_list)
+    ? (asObject(query?.body)?.dsl_list as unknown[])
+    : [];
+  return asObject(dslList[0]) ?? {};
+}
+
+function buildCompositeMetadata(
+  doc: Record<string, unknown>,
+  source: Record<string, unknown>,
+  sourceType: string,
+  fields: DataSourceFieldItem[],
+) {
+  const compositeMembers = readCompositeMembers(doc, source, fields);
+  const pageSize = asObject(source.pagination)?.pageSize;
   return {
-    id: dataSourceId,
-    kind,
-    kindLabel: KIND_LABELS[kind],
+    compositeMode: (sourceType === 'pagedUnion' ? 'pagedUnion' : 'pagedJoin') as 'pagedJoin' | 'pagedUnion',
+    compositeMembers,
+    compositeOrdering: readCompositeOrderingText(source, fields),
+    compositePageSize: typeof pageSize === 'number' ? pageSize : undefined,
+    effectiveBindings: collectCompositeFilterBindings(doc, compositeMembers),
+  };
+}
+
+function buildQuerySummaryFields(kind: DataSourceKind, dsl: Record<string, unknown>) {
+  const isQuery = kind === 'metric' || kind === 'object';
+  const filterItems = isQuery ? readFilterItems(dsl, kind === 'object') : [];
+  return {
+    isQuery,
     objectType: kind === 'object' ? String(dsl.object_type ?? '') : undefined,
     metrics: kind === 'metric' ? readStringArray(dsl.output_metrics) : [],
     dimensions: kind === 'metric' ? readStringArray(dsl.output_dims) : [],
     objectFields: kind === 'object' ? readStringArray(dsl.output_fields) : [],
-    filterConditions: summarizeFilterConditions(dsl, kind === 'object'),
+    filterItems,
+    filterConditions: filterItems.map((item) => item.summary),
+  };
+}
+
+/** Inspects a dataSource cleanly, distinguishing metric, object, composite (pagedJoin/pagedUnion), and inline sources. */
+export function inspectDataSource(doc: Record<string, unknown>, dataSourceId: string): DataSourceSummary | null {
+  const ds = asObject(asObject(doc.dataSources)?.[dataSourceId]);
+  if (!ds) return null;
+  const source = asObject(ds.source) ?? {};
+  const sourceType = String(source.type ?? 'inline');
+  const dsl = extractFirstDsl(source);
+  const kind = resolveDataSourceKind(sourceType, dsl);
+  const fields = readDataSourceFields(ds);
+  const queryPart = buildQuerySummaryFields(kind, dsl);
+  const composite = kind === 'composite' ? buildCompositeMetadata(doc, source, sourceType, fields) : null;
+  const computeSteps = Array.isArray(ds.compute)
+    ? ds.compute.map(asObject).filter((item): item is Record<string, unknown> => item !== null).map(summarizeComputeStep)
+    : [];
+  const bindings = composite?.effectiveBindings ?? asObject(asObject(source.query)?.filterBindings) ?? {};
+
+  return {
+    id: dataSourceId,
+    kind,
+    kindLabel: sourceType === 'pagedUnion' ? '多表合并' : KIND_LABELS[kind],
+    supportsLimit: queryPart.isQuery && source.resultScope !== 'complete',
+    compositeMode: composite?.compositeMode,
+    compositeMembers: composite?.compositeMembers ?? [],
+    compositeOrdering: composite?.compositeOrdering,
+    compositePageSize: composite?.compositePageSize,
+    objectType: queryPart.objectType,
+    metrics: queryPart.metrics,
+    dimensions: queryPart.dimensions,
+    objectFields: queryPart.objectFields,
+    filterConditions: queryPart.filterConditions,
+    filterItems: queryPart.filterItems,
+    sortConfig: readSortConfig(dsl),
     computeSteps,
-    fields: readDataSourceFields(ds),
-    filterLinks: readFilterLinks(doc, asObject(query?.filterBindings) ?? {}),
+    formulaItems: readFormulaItems(ds.compute, fields),
+    fields,
+    filterLinks: readFilterLinks(doc, bindings),
     consumers: collectConsumers(doc, dataSourceId),
   };
 }

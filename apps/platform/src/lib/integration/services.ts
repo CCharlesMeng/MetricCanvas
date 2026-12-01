@@ -1,6 +1,6 @@
 import {createDialogueSessions} from '../dialogue/sessions';
 import {createPageInfoPort} from '../page-assets/info';
-import type {PageInfoPort, ReadPanguDeployment} from './contract';
+import type {DataContextPort, PageInfoPort, ReadPanguDeployment} from './contract';
 import {platformFilterCandidates} from './filter-candidates';
 import {isDisplayInputs} from '@metriccanvas/engine';
 import {createWorkSession} from '../workbench/work-session';
@@ -15,7 +15,7 @@ import { createPanguDialogueAdapter, panguDialogueAdapter } from '../dialogue/ru
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
 export const PLATFORM_CONTEXT = Symbol('platform-services');
 export function createPlatformServices(session: ReturnType<typeof createPlatformSession>, navigation: PlatformNavigation, options: {
-  embedded: boolean; displayInputs?:unknown; filterCandidates?:unknown; dialogueAdapter?: DialogueAdapter; readPanguDeployment?: ReadPanguDeployment; authoring?: AuthoringIntegration; pageInfo?:PageInfoPort;
+  embedded: boolean; displayInputs?:unknown; filterCandidates?:unknown; dialogueAdapter?: DialogueAdapter; readPanguDeployment?: ReadPanguDeployment; authoring?: AuthoringIntegration; pageInfo?:PageInfoPort; dataContext?:DataContextPort;
 }) {
   if(options.displayInputs!==undefined&&!isDisplayInputs(options.displayInputs))throw Error('displayInputs必须实现getSnapshot/subscribe');
   const displayInputs=isDisplayInputs(options.displayInputs)?options.displayInputs:undefined;
@@ -33,7 +33,7 @@ export function createPlatformServices(session: ReturnType<typeof createPlatform
     workbenchGateway:{...createWorkbenchDqeGateway(session.fetchImpl,session.readConfig),...candidates},
     dataGateway:{...createInjectedDqeGateway(session.fetchImpl,undefined,session.readConfig),...candidates},
     embedded:options.embedded,
-    dialogueAdapter, authoring:options.authoring};
+    dialogueAdapter, authoring:options.authoring, dataContext:options.dataContext};
 }
 export type PlatformServices = ReturnType<typeof createPlatformServices>;
 export function usePlatformServices(): PlatformServices {

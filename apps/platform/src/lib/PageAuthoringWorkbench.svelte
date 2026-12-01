@@ -286,6 +286,7 @@
       slot={dataStudioSlot.slot}
       dataSourceId={dataStudioSlot.dataSourceId}
       {dataGateway}
+      dataContextPort={services.dataContext}
       busy={savePending || previewOpen || loading}
       onClose={() => { dataStudioSlot = null; }}
       onApplyDraft={(result) => {
@@ -327,7 +328,7 @@
   }
   .canvas {
     grid-column: 2; grid-row: 2; display: flex; flex-direction: column;
-    min-width: 0; min-height: 0; background: var(--bg);
+    min-width: 0; min-height: 0; overflow: hidden; background: var(--bg);
   }
   .inspector-track {
     grid-column: 3; grid-row: 2; min-width: 0; min-height: 0; overflow: hidden;
