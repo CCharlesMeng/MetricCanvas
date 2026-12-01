@@ -16,7 +16,7 @@
 
 - **本仓随仓交付的 Skill**（位于 `.agents/skills/`）：
   - `repair-page-metadata`：页面元数据排障与回归修复，由本仓直接维护。
-  - `scoped-main-delivery`：工作树基线同步、范围交付、CI 等待与分支/工作树清理，由本仓直接维护。
+  - `scoped-main-delivery`：工作树基线同步、集中增强波次模式、范围交付、CI 等待与分支/工作树清理，由本仓直接维护。
   - `metriccanvas-local-authoring`：指向本仓独立分发的 `metriccanvas-authoring/skill/metriccanvas-local-authoring/`。新增、更新或交付时须执行 [`docs/agents/local-authoring-skill-maintenance.md`](docs/agents/local-authoring-skill-maintenance.md)，从产品真源生成知识与校验器并确保仓外安装闭合。
 - **可选上游软链接 Skill**（本机接入 `moon-skills` 时存在，已在 `.gitignore` 排除、不随本仓交付）：SDD 系列（`sdd-dev-frontend`、`sdd-init-frontend`、`sdd-task-frontend`、`sdd-review-frontend`、`sdd-task`）与 `session-optimize`。软链内容一律以上游为准，不要就地修改。
 
