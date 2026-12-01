@@ -126,6 +126,7 @@ describe('README example guides', () => {
       ['examples/table-search-and-filters.json', readFileSync('pages/capabilities/table/table-search-and-filters.json', 'utf8')],
     ]);
     const index = buildExampleGuides(new Map([[readme, readFileSync(readme, 'utf8')]]), pages);
+    expect([...index.byPageId.keys()].sort()).toEqual(['table-presentation-and-columns', 'table-search-and-filters']);
     const searchGuides = index.byPageId.get('table-search-and-filters')!;
     const presGuides = index.byPageId.get('table-presentation-and-columns')!;
     const enums = searchGuides.find(item => item.task === 'column-enums')!;
