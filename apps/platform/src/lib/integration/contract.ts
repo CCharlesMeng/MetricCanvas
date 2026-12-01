@@ -61,6 +61,25 @@ export interface PageInfoPort {
   read(target:PageInfoTarget,signal?:AbortSignal):Promise<PageInfoRecord>;
   update(target:PageInfoTarget&{revisionId:string},changes:PageInfoChanges):Promise<PageInfoRecord>;
 }
+export interface DataContextFieldCandidate {
+  queryField: string;
+  label?: string;
+  type?: 'string' | 'number' | 'money' | 'date' | 'datetime';
+  role?: 'dimension' | 'measure';
+  defaultFormat?: string;
+}
+export interface DataContextSnapshot {
+  metrics?: readonly DataContextFieldCandidate[];
+  dimensions?: readonly DataContextFieldCandidate[];
+  objectFieldsByType?: Readonly<Record<string, readonly DataContextFieldCandidate[]>>;
+}
+/** Optional read-only catalog port for auto-discovering available metrics/dimensions/object fields. */
+export interface DataContextPort {
+  read(
+    input?: { kind?: 'metric' | 'object'; objectType?: string },
+    signal?: AbortSignal,
+  ): Promise<DataContextSnapshot> | DataContextSnapshot;
+}
 export interface PlatformPortalProps<TrustedAuthoring = never> {
   routeBase: string;
   readConfig: () => Partial<PlatformRuntimeConfig> | null | undefined;
@@ -80,6 +99,8 @@ export interface PlatformPortalProps<TrustedAuthoring = never> {
   displayInputs?: unknown;
   /** Optional engine FilterCandidatesGateway, owned by the trusted deployment Adapter. */
   filterCandidates?: unknown;
+  /** Optional read-only data context catalog port; local preview falls back to page & local snapshot. */
+  dataContext?: DataContextPort;
 }
 
 /** Versioned deployment seam. Implementations live outside the platform repository. */

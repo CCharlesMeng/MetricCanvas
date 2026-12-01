@@ -28,6 +28,35 @@ export interface DataSourceFieldItem {
   role: 'dimension' | 'measure' | string;
   type: string;
   queryField: string;
+  isComputed: boolean;
+}
+
+export interface DataSourceFilterItem {
+  index: number;
+  fieldName: string;
+  operator: '=' | '!=' | 'in' | 'not in' | 'like';
+  values: string[];
+  isParamRef: boolean;
+  summary: string;
+}
+
+export interface DataSourceSortConfig {
+  field: string;
+  direction: 'asc' | 'desc';
+  limit?: number;
+}
+
+export interface DataSourceFormulaItem {
+  computeIndex: number;
+  op: 'delta' | 'ratio' | 'sumFields';
+  opLabel: string;
+  outputFieldId: string;
+  outputLabel: string;
+  leftFieldId: string;
+  leftLabel: string;
+  rightFieldId: string;
+  rightLabel: string;
+  expressionText: string;
 }
 
 export interface DataSourceFilterLink {
@@ -42,13 +71,17 @@ export interface DataSourceSummary {
   id: string;
   kind: DataSourceKind;
   kindLabel: string;
+  supportsLimit: boolean;
   /** For metric tables: output_metrics & output_dims; for object tables: object_type & output_fields */
   objectType?: string;
   metrics: string[];
   dimensions: string[];
   objectFields: string[];
   filterConditions: string[];
+  filterItems: DataSourceFilterItem[];
+  sortConfig: DataSourceSortConfig;
   computeSteps: DataSourceComputeSummary[];
+  formulaItems: DataSourceFormulaItem[];
   fields: DataSourceFieldItem[];
   filterLinks: DataSourceFilterLink[];
   consumers: Array<{ componentId: string; title: string }>;
@@ -163,14 +196,126 @@ function readDataSourceFields(ds: Record<string, unknown>): DataSourceFieldItem[
   const fieldsObj = asObject(ds.fields) ?? {};
   return Object.entries(fieldsObj).map(([fieldId, raw]) => {
     const f = asObject(raw) ?? {};
+    const hasQueryField = typeof f.queryField === 'string' && f.queryField.trim().length > 0;
+    const queryField = hasQueryField ? String(f.queryField).trim() : '';
+    const explicitLabel = typeof f.label === 'string' && f.label.trim() ? f.label.trim() : '';
     return {
       fieldId,
-      label: typeof f.label === 'string' && f.label.trim() ? f.label : fieldId,
+      label: explicitLabel || queryField || fieldId,
       role: String(f.role ?? 'dimension'),
       type: String(f.type ?? 'string'),
-      queryField: String(f.queryField ?? fieldId),
+      queryField,
+      isComputed: !hasQueryField,
     };
   });
+}
+
+function normalizeFilterOperator(value: unknown): DataSourceFilterItem['operator'] {
+  if (value === '!=' || value === 'in' || value === 'not in' || value === 'like') return value;
+  return '=';
+}
+
+function readFilterItems(dsl: Record<string, unknown>, isObjectQuery: boolean): DataSourceFilterItem[] {
+  const filter = asObject(dsl.filter);
+  const rawList = isObjectQuery ? filter?.fields : filter?.dims;
+  if (!Array.isArray(rawList)) return [];
+  const items: DataSourceFilterItem[] = [];
+  rawList.forEach((raw, index) => {
+    const item = asObject(raw);
+    if (!item) return;
+    const fieldName = String(item.dim_name ?? item.field_name ?? item.name ?? '').trim();
+    if (!fieldName) return;
+    const rawVals = isObjectQuery ? item.value_list : item.dim_value_list;
+    const isParamRef = Boolean(asObject(rawVals)?.param);
+    const values = Array.isArray(rawVals)
+      ? rawVals.map((v) => String(v))
+      : !isParamRef && item.value !== undefined
+        ? [String(item.value)]
+        : [];
+    const operator = normalizeFilterOperator(item.operator);
+    const summary = isParamRef
+      ? `${fieldName}（联动参数）`
+      : `${fieldName} ${operator} ${values.join('、')}`;
+    items.push({ index, fieldName, operator, values, isParamRef, summary });
+  });
+  return items;
+}
+
+function readSortConfig(dsl: Record<string, unknown>): DataSourceSortConfig {
+  const order = asObject(dsl.order);
+  const field = typeof order?.order_by_field === 'string' ? order.order_by_field : '';
+  const direction = order?.type === 'asc' ? 'asc' : 'desc';
+  const limit = typeof order?.limit === 'number' && order.limit > 0 ? order.limit : undefined;
+  return { field, direction, limit };
+}
+
+function fieldLabelOf(fields: DataSourceFieldItem[], fieldId: string): string {
+  return fields.find((item) => item.fieldId === fieldId)?.label ?? fieldId;
+}
+
+const FORMULA_META: Record<
+  DataSourceFormulaItem['op'],
+  { label: string; symbol: string }
+> = {
+  delta: { label: '差值', symbol: '−' },
+  ratio: { label: '占比', symbol: '÷' },
+  sumFields: { label: '求和', symbol: '+' },
+};
+
+function readFormulaOperands(
+  step: Record<string, unknown>,
+  op: DataSourceFormulaItem['op'],
+): { leftFieldId: string; rightFieldId: string } {
+  if (op === 'delta') {
+    return { leftFieldId: String(step.minuend ?? ''), rightFieldId: String(step.subtrahend ?? '') };
+  }
+  if (op === 'ratio') {
+    return { leftFieldId: String(step.numerator ?? ''), rightFieldId: String(step.denominator ?? '') };
+  }
+  const list = Array.isArray(step.fields) ? step.fields : [];
+  return { leftFieldId: String(list[0] ?? ''), rightFieldId: String(list[1] ?? '') };
+}
+
+function parseFormulaItem(
+  raw: unknown,
+  computeIndex: number,
+  fields: DataSourceFieldItem[],
+): DataSourceFormulaItem | null {
+  const step = asObject(raw);
+  if (!step) return null;
+  const op = step.op;
+  if (op !== 'delta' && op !== 'ratio' && op !== 'sumFields') return null;
+  const outputFieldId = String(step.output ?? '');
+  const { leftFieldId, rightFieldId } = readFormulaOperands(step, op);
+  const { label: opLabel, symbol } = FORMULA_META[op];
+  const leftLabel = fieldLabelOf(fields, leftFieldId);
+  const rightLabel = fieldLabelOf(fields, rightFieldId);
+  const outputLabel = fieldLabelOf(fields, outputFieldId);
+  return {
+    computeIndex,
+    op,
+    opLabel,
+    outputFieldId,
+    outputLabel,
+    leftFieldId,
+    leftLabel,
+    rightFieldId,
+    rightLabel,
+    expressionText: `${leftLabel} ${symbol} ${rightLabel}`,
+  };
+}
+
+function readFormulaItems(
+  rawCompute: unknown,
+  fields: DataSourceFieldItem[],
+): DataSourceFormulaItem[] {
+  if (!Array.isArray(rawCompute)) return [];
+  const items: DataSourceFormulaItem[] = [];
+  rawCompute.forEach((raw, computeIndex) => {
+    const parsed = parseFormulaItem(raw, computeIndex, fields);
+    if (parsed) items.push(parsed);
+  });
+  return items;
 }
 
 function describeBindingTarget(binding: Record<string, unknown> | null): string {
@@ -210,27 +355,6 @@ function resolveDataSourceKind(sourceType: string, dsl: Record<string, unknown>)
   return dsl.query_type === 'object' ? 'object' : 'metric';
 }
 
-function summarizeFilterConditions(dsl: Record<string, unknown>, isObjectQuery: boolean): string[] {
-  const filter = asObject(dsl.filter);
-  if (!filter) return [];
-  const list = isObjectQuery ? filter.fields : filter.dims;
-  if (!Array.isArray(list)) return [];
-  return list
-    .map(asObject)
-    .filter((item): item is Record<string, unknown> => item !== null)
-    .map((item) => {
-      const name = String(item.dim_name ?? item.field_name ?? item.name ?? '');
-      const op = String(item.operator ?? '=');
-      const vals = Array.isArray(item.dim_value_list)
-        ? item.dim_value_list.join('、')
-        : Array.isArray(item.value_list)
-          ? item.value_list.join('、')
-          : String(item.value ?? '');
-      return name ? `${name} ${op} ${vals}` : '';
-    })
-    .filter(Boolean);
-}
-
 /** Inspects a dataSource cleanly, distinguishing metric tables vs object tables (no per-source time granularity). */
 export function inspectDataSource(doc: Record<string, unknown>, dataSourceId: string): DataSourceSummary | null {
   const ds = asObject(asObject(doc.dataSources)?.[dataSourceId]);
@@ -240,6 +364,8 @@ export function inspectDataSource(doc: Record<string, unknown>, dataSourceId: st
   const dslList = Array.isArray(asObject(query?.body)?.dsl_list) ? (asObject(query?.body)?.dsl_list as unknown[]) : [];
   const dsl = asObject(dslList[0]) ?? {};
   const kind = resolveDataSourceKind(String(source?.type ?? 'inline'), dsl);
+  const fields = readDataSourceFields(ds);
+  const filterItems = readFilterItems(dsl, kind === 'object');
   const computeSteps = Array.isArray(ds.compute)
     ? ds.compute.map(asObject).filter((item): item is Record<string, unknown> => item !== null).map(summarizeComputeStep)
     : [];
@@ -248,13 +374,17 @@ export function inspectDataSource(doc: Record<string, unknown>, dataSourceId: st
     id: dataSourceId,
     kind,
     kindLabel: KIND_LABELS[kind],
+    supportsLimit: kind !== 'inline' && source?.resultScope !== 'complete',
     objectType: kind === 'object' ? String(dsl.object_type ?? '') : undefined,
     metrics: kind === 'metric' ? readStringArray(dsl.output_metrics) : [],
     dimensions: kind === 'metric' ? readStringArray(dsl.output_dims) : [],
     objectFields: kind === 'object' ? readStringArray(dsl.output_fields) : [],
-    filterConditions: summarizeFilterConditions(dsl, kind === 'object'),
+    filterConditions: filterItems.map((item) => item.summary),
+    filterItems,
+    sortConfig: readSortConfig(dsl),
     computeSteps,
-    fields: readDataSourceFields(ds),
+    formulaItems: readFormulaItems(ds.compute, fields),
+    fields,
     filterLinks: readFilterLinks(doc, asObject(query?.filterBindings) ?? {}),
     consumers: collectConsumers(doc, dataSourceId),
   };

@@ -87,4 +87,4 @@
   {/if}
 </PlatformFrame>
 
-<style>.empty-workbench{padding:24px;max-width:900px;margin:auto;font-size:14px}.empty-workbench h1{font-size:20px;line-height:28px;font-weight:600}.empty-workbench p{color:#595959;line-height:1.6}.work-stack{height:100%;min-height:0}.work-stack.work-stack-hidden{display:none}.work-task{height:100%;min-height:0}.work-task[hidden]{display:none}</style>
+<style>.empty-workbench{padding:24px;max-width:900px;margin:auto;font-size:14px}.empty-workbench h1{font-size:20px;line-height:28px;font-weight:600}.empty-workbench p{color:#595959;line-height:1.6}.work-stack{height:100%;min-width:0;min-height:0}.work-stack.work-stack-hidden{display:none}.work-task{height:100%;min-width:0;min-height:0}.work-task[hidden]{display:none}</style>
