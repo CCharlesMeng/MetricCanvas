@@ -397,7 +397,8 @@ inline 和已声明完整且未截断的 query 从完整行集枚举；计算产
 
 可观察示例：table-column-candidates（pages/capabilities/table/table-column-candidates.json），在 Playground 的 /pages/table-column-candidates 打开。使用64行内联合成数据，演示跨页候选、继续加载、搜索、多列联动、数字编码与两表隔离。远程编码通过合成网关契约测试；真实 DQE/Relay 尚待外部服务核验。产品决策与兼容例外见 ADR-0114。
 
-对象查询表头候选：普通查询分页表沿原对象的当前匹配条件，仅查询目标列 output_fields；过滤条件统一使用 filter.fields，原表格仍按10条或声明的页大小查询。候选投影完整返回后去重，响应总数不符则报错，不用当前页冒充完整候选；固定TopN保留业务范围并使用已配置的完整查询兜底或可信适配。参见[对象查询参数与候选](../queries-and-bindings.md#object-query-parameters)，可观察入口 `/pages/business-rejection-details-pagination-10`。
+对象查询表头候选：普通查询分页表沿原对象的当前匹配条件，仅查询目标列 output_fields；过滤条件统一使用 filter.fields，原表格仍按10条或声明的页大小查询。候选投影完整返回后去重，响应总数不符则报错，不用当前页冒充完整候选；固定TopN保留业务范围并使用已配置的完整查询兜底或可信适配。参见[对象查询参数与候选](../queries-and-bindings.md#object-query-parameters)。
+
 
 远程完整读取示例：`/pages/table-column-candidates-query`（`pages/capabilities/table/table-column-candidates-query.json`），620条合成 DQE 原始记录、80个去重代表处，部分候选在前三批200行之后才出现。使用平台实际注册的共用网关，以合成 HTTP 信封验证非空指标、跨批读取和多列联动；`?state=over-limit` 演示1001条原始结果在默认1000上限下拒绝候选，`?state=raised-limit` 以显式1200上限完整读取同一1001条记录；`?state=progressive-candidates` 演示首批选项可立即勾选及后续追加；`?state=late-truncated` 演示撤回暂存项，`?state=candidate-retry` 演示网络失败后保留单项与重试；`?state=truncated` 演示首批截断失败，`?state=blocked-candidates` 让候选一直不返回，表格仍显示20行且能翻到第21行，后台候选被抢占取消。不代表真实 DQE/Relay 已验收。操作见页面目录 README。
 

@@ -1,7 +1,7 @@
 import {parsePage} from '../../../packages/page/src';
 import {isQueryDataSource} from '../../../packages/page/src/internal';
 import {dqeDimensionConditions, dqeRecord} from '../../../packages/page/src/query/dqe-object';
-import document from '../../../pages/temporary/partner-health-union-null-probe/partner-health-union-null-probe.json';
+import document from '../../../apps/playground/fixtures/organization-union/partner-health-union-null-probe.json';
 import mock from '../../../apps/playground/fixtures/organization-union/mock.json';
 import {selectOrganizationRows} from '../../../apps/playground/fixtures/organization-union/organizations';
 

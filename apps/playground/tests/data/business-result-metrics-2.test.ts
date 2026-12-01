@@ -8,7 +8,7 @@ import {effectiveDqeItem} from '../../../../packages/data-execution/src/dqe/dqe'
 import {applyComputation} from '../../../../packages/data-execution/src/compute';
 import type {FilterValues} from '../../../../packages/data-execution/src/query/filter-values';
 
-const result=parsePage(JSON.parse(readFileSync(new URL('../../../../pages/temporary/business-result-config-audit-20261105/business-result-metrics-2.json',import.meta.url),'utf8')));
+const result=parsePage(JSON.parse(readFileSync(new URL('../../../../tools/dqe-sim/fixtures/business-result-metrics-2.json',import.meta.url),'utf8')));
 if(!result.ok)throw Error(JSON.stringify(result.errors));
 const page=result.page;
 const now=new Date('2026-11-05T04:00:00Z');

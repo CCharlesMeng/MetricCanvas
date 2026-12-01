@@ -30,6 +30,7 @@ import { iocSelectionGateway } from '../../fixtures/selection-gateway';
 import { createDecisionOpinionPreview } from '../../fixtures/decision-opinion/preview';
 import { dataGateway } from './services';
 import { createMetricDefinitionPreview } from '../../fixtures/metric-definition-tip';
+import { createGoldenL1Preview } from '../../fixtures/golden-l1-preview';
 
 /** Called only with an example ID resolved from the trusted scenario index, never from edited JSON. */
 export function scenarioEnvironment(exampleId: string, state = 'ready') {
@@ -54,6 +55,7 @@ export function scenarioEnvironment(exampleId: string, state = 'ready') {
 
 function simpleGatewayPreview(kind: string | undefined) {
   switch (kind) {
+    case 'golden-l1': return createGoldenL1Preview();
     case 'metric-definition-tip':
       return { dataGateway: createMetricDefinitionPreview(globalThis.location?.origin ?? 'http://localhost') };
     case 'hierarchy': return { dataGateway: createHierarchyGateway() };

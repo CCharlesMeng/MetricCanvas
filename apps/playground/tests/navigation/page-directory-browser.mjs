@@ -2,12 +2,12 @@ import { chromium, expect } from '../../../../packages/embed/node_modules/@playw
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { pageFiles } from '../../../../tools/scripts/page-files.mjs';
+import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 
 const base = process.env.PLAYGROUND_BASE_URL ?? 'http://127.0.0.1:5173';
 const output = process.argv[2] ?? '/tmp/metriccanvas-page-directory';
-const files = pageFiles(fileURLToPath(new URL('../../../../pages/', import.meta.url)));
-const ids = files.map(file => path.basename(file, '.json'));
+const entries = playgroundPageEntries(fileURLToPath(new URL('../../../..', import.meta.url)));
+const ids = entries.map(entry => entry.id);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });

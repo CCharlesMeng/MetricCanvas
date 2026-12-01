@@ -15,7 +15,7 @@ const charts = [
 ] as const;
 
 function setup(region: string) {
-  const parsed = parsePage(JSON.parse(readFileSync('pages/temporary/governance-compliance-20261027/governance-compliance.json', 'utf8')));
+  const parsed = parsePage(JSON.parse(readFileSync('pages/business/dashboard/ioc/commercial/governance-compliance.json', 'utf8')));
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   const page = parsed.page;
   const filters = new Map([...initialFilterValues(page.filters ?? []), ...parseFilterSearch(`${search}&${region}`, page.filters ?? [], new Date('2026-11-10T00:00:00Z'), true)]);

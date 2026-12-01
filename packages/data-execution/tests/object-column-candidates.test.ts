@@ -18,7 +18,7 @@ beforeAll(async()=>{
 afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));});
 
 function setup(){
-  const parsed=parsePage(JSON.parse(readFileSync('pages/temporary/business-rejection-pagination-10/business-rejection-details-pagination-10.json','utf8')));
+  const parsed=parsePage(JSON.parse(readFileSync('packages/data-execution/fixtures/business-rejection-details-pagination-10.json','utf8')));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const page=parsed.page,requests:JsonObject[]=[];
   const gateway=createDqeGateway({endpoint,fetchImpl:async(url,init)=>{

@@ -1,7 +1,7 @@
 // THROWAWAY: five layout families, twelve alternatives, one PC review page.
 // Same synthetic fixtures as the previous demonstration. No production styles changed.
 import type { FieldDefinition, Row, MetricCardProps, TableProps, RankingDetailCardProps, CategoryBreakdownProps } from '@metriccanvas/page/internal';
-import source from '../../../../../../pages/temporary/report-layout-patterns-20261026/report-layout-patterns-1026.json';
+import source from './report-layout-patterns-1026.json';
 import userReview from './user-review.json';
 import userReviewSupplement from './user-review-supplement.json';
 

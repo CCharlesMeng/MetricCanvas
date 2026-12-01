@@ -24,7 +24,7 @@ it('rejects unknown predicates and unsupported operators rather than broadening 
   expect(executeRejectionDetails(input)).toMatchObject({code:'DQE_SIM_UNSUPPORTED_QUERY'});
 });
 it('serves the exact ten-row Playground page fields and keeps time filtering in both windows',()=>{
-  const page=JSON.parse(readFileSync('pages/temporary/business-rejection-pagination-10/business-rejection-details-pagination-10.json','utf8'));
+  const page=JSON.parse(readFileSync('packages/data-execution/fixtures/business-rejection-details-pagination-10.json','utf8'));
   const item=page.dataSources['rejection-details'].source.query.body.dsl_list[0];
   const filter={fields:[{field_name:'审批时间',operator:'>=',value_list:['2026-09-01 00:00:00']},{field_name:'审批时间',operator:'<=',value_list:['2026-09-30 23:59:59']}]};
   const first=executeRejectionDetails({...item,filter});

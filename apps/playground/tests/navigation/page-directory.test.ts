@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { pageFiles } from '../../../../tools/scripts/page-files.mjs';
+import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 import { pageEntry } from '../../src/lib/page-entry';
 import { pageFolders, filterPageDirectory, folderIncludes, organizePageDirectory } from '../../src/lib/page-directory';
 import { indexPagePaths, relativePagePath } from '../../src/lib/page-file-index';
 
-const pages = pageFiles('pages').map(file => ({
-  ...pageEntry(JSON.parse(readFileSync(`pages/${file}`, 'utf8')), file), filePath: file
+const pages = playgroundPageEntries('.').map(item => ({
+  ...pageEntry(JSON.parse(readFileSync(item.fullPath, 'utf8')), item.filePath), filePath: item.filePath
 }));
 const groups = organizePageDirectory(pages);
 const ids = (folder: string) => filterPageDirectory(groups, '', 'all', 'all', 'all', folder)
@@ -66,6 +66,9 @@ describe('页面目录：文件与文档是唯一输入', () => {
     expect(pageFolders([root]).map(folder => folder.path)).toEqual(['.']);
     expect(() => indexPagePaths(['$pages/a/demo.json', '$pages/b/demo.json'])).toThrow(/重复页面 ID demo/);
     expect(relativePagePath('C:\\repo\\pages\\business\\report\\demo.json')).toBe('business/report/demo.json');
+    expect(relativePagePath('$governed/dashboard/examples/golden-dashboard-detail-table.json')).toBe('golden/dashboard/golden-dashboard-detail-table.json');
+    expect(ids('golden/dashboard')).toHaveLength(10);
+    expect(ids('golden/report')).toHaveLength(2);
     expect(indexPagePaths(['/repo/pages/business/report/demo.json']).get('demo')).toBe('/repo/pages/business/report/demo.json');
   });
 });

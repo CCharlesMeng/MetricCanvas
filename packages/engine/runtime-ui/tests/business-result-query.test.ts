@@ -3,7 +3,7 @@ import {parsePage} from '@metriccanvas/page';
 import {mainColumnField,resolvePeriodSelection,tableColumnLeaves,type DataSnapshot,type EffectiveQuery,type Page} from '@metriccanvas/page/internal';
 import {createSourceProgram,type FilterValue} from '@metriccanvas/data-execution/runtime';
 import type {RuntimeDataGateway} from '../../runtime/src';
-import business from '../../../../pages/temporary/business-result-pinned-diagnosis-20261102/business-result-metrics.json';
+import business from '../../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json';
 
 const now=new Date('2026-11-13T04:00:00Z');
 function conditionsFor(page:Page) {

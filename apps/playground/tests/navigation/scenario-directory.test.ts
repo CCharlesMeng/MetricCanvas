@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { componentCatalog, validate } from '@metriccanvas/page';
-import { pageFiles } from '../../../../tools/scripts/page-files.mjs';
+import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 import { scenes } from '../../scenarios/catalog';
 import { pageEntry } from '../../src/lib/page-entry';
 import { availableScenes, scenesForTopic, searchScenes, resolveScene, directoryLocation, directoryTopics, catalogHref, exampleHref, sceneRelations, belongsTo } from '../../src/lib/scenario-directory';
 import { guideSection, guideBlocks, sourceFacts, componentConfiguration, isolatedDocument } from '../../src/lib/scenario-guide';
 
-const documents = pageFiles('pages').map(file => ({ file, document: JSON.parse(readFileSync(`pages/${file}`, 'utf8')) }));
+const documents = playgroundPageEntries('.').map(item => ({ file: item.filePath, document: JSON.parse(readFileSync(item.fullPath, 'utf8')) }));
 const pages = documents.map(({ file, document }) => ({ ...pageEntry(document, file), filePath: file }));
 const available = availableScenes(pages);
 

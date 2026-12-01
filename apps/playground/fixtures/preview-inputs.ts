@@ -1,5 +1,12 @@
 const zeroTotalPages = new Set(['query-zero-total-demo', 'query-zero-total-hierarchy']);
 const unionPages = new Set(['multi-source-table', 'multi-source-composite-key', 'multi-source-generated-key']);
+const goldenQueryPages = new Set([
+  'golden-dashboard-map-and-ranking',
+  'golden-multi-metric-paged-join',
+  'golden-multi-metric-record-join',
+  'golden-multi-object-paged-union',
+  'golden-multi-slot-pinned-table'
+]);
 const businessPages = new Set(Object.keys(import.meta.glob('../../../pages/capabilities/ioc-header/business/*.json')).map(path => path.split('/').pop()!.slice(0, -5)));
 const exactInputs = new Map([
   ['metric-card-definition-tip','metric-definition-tip'],
@@ -60,6 +67,7 @@ export function pageExternalInputs(id: string | undefined) {
   if (exact) return exact;
   if (zeroTotalPages.has(id)) return 'zero-total';
   if (unionPages.has(id)) return 'paged-union';
+  if (goldenQueryPages.has(id)) return 'golden-l1';
   if (businessPages.has(id)) return 'ioc-business';
   if (id.startsWith('ioc-header-') && id.endsWith('-demo')) return 'ioc-header';
   return undefined;

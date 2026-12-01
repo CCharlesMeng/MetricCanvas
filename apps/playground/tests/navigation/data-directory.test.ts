@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { pageFiles } from '../../../../tools/scripts/page-files.mjs';
+import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 import { scenes } from '../../scenarios/catalog';
 import { dataFeatures } from '../../scenarios/data-features';
 import { pageEntry } from '../../src/lib/page-entry';
 import { availableScenes, sceneRelations } from '../../src/lib/scenario-directory';
 import { dataLayout, featureExamples, featuresForLayout, resolveFeature, featureHref, featureSearch } from '../../src/lib/data-directory';
 
-const pages = pageFiles('pages').map(file => ({ ...pageEntry(JSON.parse(readFileSync(`pages/${file}`, 'utf8')), file), filePath: file }));
+const pages = playgroundPageEntries('.').map(item => ({ ...pageEntry(JSON.parse(readFileSync(item.fullPath, 'utf8')), item.filePath), filePath: item.filePath }));
 const available = availableScenes(pages);
 const dashboard = featuresForLayout(available, pages, 'dashboard');
 const report = featuresForLayout(available, pages, 'report');

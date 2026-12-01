@@ -8,7 +8,7 @@ import {createSourceProgram,initialFilterValues} from '../../../packages/data-ex
 import {executeDqeItem} from '../src/execute';
 import {createDqeSimServer,DQE_EXECUTE_PATH} from '../src/server';
 
-const raw = JSON.parse(readFileSync('pages/temporary/business-result-config-audit-20261105/business-result-metrics-2.json','utf8'));
+const raw = JSON.parse(readFileSync('tools/dqe-sim/fixtures/business-result-metrics-2.json','utf8'));
 const parsed = parsePage(raw);
 if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
 const page = parsed.page;

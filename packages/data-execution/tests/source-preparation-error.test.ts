@@ -6,7 +6,7 @@ import {createSourceProgram,initialFilterValues} from '../src/runtime';
 import {effectiveDqeItem} from '../src/dqe/dqe';
 
 function setup() {
-  const parsed=parsePage(JSON.parse(readFileSync('pages/temporary/business-result-config-audit-20261105/business-result-metrics-2.json','utf8')));
+  const parsed=parsePage(JSON.parse(readFileSync('tools/dqe-sim/fixtures/business-result-metrics-2.json','utf8')));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   for(const source of Object.values(parsed.page.dataSources))if(source.source.type==='query')for(const binding of Object.values(source.source.query.filterBindings??{}))if(binding.target==='time'&&binding.periodComparison){binding.periodComparison.fact='net-discount-through';const item=source.source.query.body!.dsl_list[0];(item.filter as {time:{period:string}}).time.period='day';}
   const page=parsed.page, now=new Date('2026-11-05T04:00:00Z');

@@ -43,7 +43,6 @@
       <div class="review-progress" aria-live="polite"><strong>{reviewed}<span> / 12</span></strong><p>已审核</p></div>
       <Button onclick={copyReview}>{copyState}</Button>
       <p class="save-note">本轮审核结论已落盘。页面中的临时修改可复制；刷新会还原为你提交的结论。</p>
-      <a class="old-link" href="/pages/report-layout-patterns-1026" target="_blank" rel="noreferrer">查看上一版展示 ↗</a>
     </aside>
     <div class="options">
       {#each groups as group (group.id)}
@@ -90,7 +89,6 @@
   .review-progress strong span { font-size: 14px; color: #9aa1ad; }
   .review-progress p { font-size: 12px; color: #8a919e; margin: 4px 0 0; }
   .save-note { font-size: 11px; color: #8a919e; line-height: 1.8; margin: 14px 0 22px; }
-  .old-link { font-size: 12px; color: #646b78; text-decoration: none; }
   .group { scroll-margin-top: 28px; margin-bottom: 60px; }
   .group-heading { display: flex; gap: 14px; align-items: baseline; margin: 0 0 20px; }
   .group-heading > span { font-size: 13px; color: #5671e8; }
@@ -119,6 +117,6 @@
   .review-record p, summary { font-size: 13px; color: #646b78; line-height: 1.8; }
   summary { cursor: pointer; }
   pre { max-height: 400px; overflow: auto; padding: 20px; font-size: 12px; background: #fff; border: 1px solid #e4e8ef; border-radius: 8px; }
-  @media (max-width: 1100px) { main { padding: 32px 24px 60px; } .intro { margin-left: 0; } .review-layout { grid-template-columns: 1fr; } .directory { position: static; } nav { display: flex; flex-wrap: wrap; gap: 20px; } .review-progress, .save-note, .old-link { display: none; } .directory > :global(button) { margin-top: 12px; } }
+  @media (max-width: 1100px) { main { padding: 32px 24px 60px; } .intro { margin-left: 0; } .review-layout { grid-template-columns: 1fr; } .directory { position: static; } nav { display: flex; flex-wrap: wrap; gap: 20px; } .review-progress, .save-note { display: none; } .directory > :global(button) { margin-top: 12px; } }
   @media (max-width: 700px) { .preview { padding: 18px; } footer { flex-wrap: wrap; gap: 12px; } .scope { gap: 10px; flex-wrap: wrap; } h1 { font-size: 28px; } }
 </style>

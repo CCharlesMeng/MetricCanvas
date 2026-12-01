@@ -4,7 +4,7 @@
 
 ```sh
 pnpm exec tsx .agents/skills/repair-page-metadata/scripts/diagnose-region-candidates.ts \
-  pages/temporary/business-result-pinned-diagnosis-20261102/business-result-metrics.json \
+  pages/business/dashboard/ioc/commercial/business-result-metrics.json \
   --source cloud-service-options --search 'mtime=month:2026-10&region=安徽代表处'
 ```
 

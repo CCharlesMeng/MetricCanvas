@@ -276,7 +276,8 @@ SourceProgram、Node执行入口、分页/组合查询、导出统一选择合�
 该范例确认的是对象参数结构，不是返回字段类型或后端自动去重保证。对象条件统一为 `field_name/value_list/operator`；不发送指标查询的 `filter.dims/filter.metrics`、`dim_name/dim_value_list` 或 `output_dims/output_metrics`。等值条件使用 `=`，既有范围条件和排序分页继续使用本节已定义的运算符及 `order` 字段。传输层可批量多个独立逻辑查询；每个页面数据源仍只声明一个查询项。精确范例由确定性编码回归核对。
 
 
-对象列候选沿同一结构查询原 `object_type`，仅将 `output_fields` 改为目标列的真实查询字段；保留区域、时间、业务条件、搜索和其他列条件，仅移除本列条件及表格排序分页。默认请求 `order:{}`，不读取其他明细输出字段。显式配置 `columnCandidates.maxRows` 或集成配置 `columnCandidatesMaxRows` 时，投影也遵守该上限，使用对应 limit/offset 限制单次返回；超过上限报告 `DQE_CANDIDATE_LIMIT_EXCEEDED`，不返回部分候选。服务可能返回重复值，前端只对这份候选投影去重、搜索和分页；不会改变主查询行数或把当前10条的取值当成完整候选。必须返回准确 `total_count`，与返回行数不符（含缺失总数、默认截断、非空却报0）时不接受部分候选，也不偷偷扩大为全字段扫描。此方式完整读取目标字段的匹配投影，不等于后端 DISTINCT。仅声明 limit 的固定TopN不自动移除业务窗口，配置了 fullQuery 时沿既有完整查询兜底保留业务范围，否则要求可信候选适配；显式 `encodeColumnCandidates` 优先。验收页 `/pages/business-rejection-details-pagination-10` 使用本地HTTP合成数据，真实服务的投影完整性、权限和隐式上限仍单列验真。
+对象列候选沿同一结构查询原 `object_type`，仅将 `output_fields` 改为目标列的真实查询字段；保留区域、时间、业务条件、搜索和其他列条件，仅移除本列条件及表格排序分页。默认请求 `order:{}`，不读取其他明细输出字段。显式配置 `columnCandidates.maxRows` 或集成配置 `columnCandidatesMaxRows` 时，投影也遵守该上限，使用对应 limit/offset 限制单次返回；超过上限报告 `DQE_CANDIDATE_LIMIT_EXCEEDED`，不返回部分候选。服务可能返回重复值，前端只对这份候选投影去重、搜索和分页；不会改变主查询行数或把当前10条的取值当成完整候选。必须返回准确 `total_count`，与返回行数不符（含缺失总数、默认截断、非空却报0）时不接受部分候选，也不偷偷扩大为全字段扫描。此方式完整读取目标字段的匹配投影，不等于后端 DISTINCT。仅声明 limit 的固定TopN不自动移除业务窗口，配置了 fullQuery 时沿既有完整查询兜底保留业务范围，否则要求可信候选适配；显式 `encodeColumnCandidates` 优先。本地HTTP合成数据回归对应每页10条对象分页与列候选约束，真实服务的投影完整性、权限和隐式上限仍单列验真。
+
 
 对象条件使用 `filter.fields:[{field_name,value_list,operator}]`。静态原始条件保持；显式页面绑定接管其目标字段的默认条件，清空可选筛选后不恢复该字段的静态默认条件；未绑定字段保持。表头筛选、搜索继续以 AND 收窄，日期表头使用同字段已声明的时间格式。维度、层级、布尔、数值区间及查询结果绑定消费现有页面状态；对象数值区间直接落在字段条件，不发送 `filter.metrics`。`operator:'='` 的多值列表按集合等值语义编码，其真实后端行为须验真。原始未知运算符保留给上游，不能由页面端清洗删除。
 
@@ -350,7 +351,8 @@ SourceProgram、Node执行入口、分页/组合查询、导出统一选择合�
 
 这条路径的指标查询明确使用 `filter.time:{"period":"month","is_aggregate":true}`，保留范围内的服务端聚合；例如2026年10月请求2026-10与2025-10，季度请求对应三个月，年度请求十二个月。显式 `fact` 的旧声明仍按下文可信截止进度查询日范围，缺失或过期时继续拒绝，不能悄悄回退完整期间。两种口径不可混用到同一比较组。
 
-业务完整场景 `/pages/business-result-metrics-2` 使用普通 DQE 网关，无专属集成应用事实或候选字典。全局、地区部、代表处、时间切换和独立合计说明见 `pages/temporary/business-result-config-audit-20261105/README.md`。普通维度候选可以复用网关的真实维度查询，并附上请求已声明的层级；不编造跨层级父子归属，时间/布尔上下文不受支持时明确不可用。
+业务完整对比场景使用普通 DQE 网关，无专属集成应用事实或候选字典。全局、地区部、代表处、时间切换和独立合计说明以 `/pages/business-result-metrics` 及产品契约为准。普通维度候选可以复用网关的真实维度查询，并附上请求已声明的层级；不编造跨层级父子归属，时间/布尔上下文不受支持时明确不可用。
+
 
 ### 按可信统计截止日期比较（6.77）
 

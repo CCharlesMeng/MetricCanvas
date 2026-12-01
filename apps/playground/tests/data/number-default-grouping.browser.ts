@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(import.meta.url)('../../../../packages/engine/node_modules/exceljs');
@@ -49,11 +50,15 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   await page.screenshot({ path: testInfo.outputPath('number-grouping-narrow.png'), fullPage: true });
 });
 
-for (const id of ['report-layout-patterns-1026', 'service-operations-report-202609-qtlle05j']) {
+for (const [id, fixturePath] of [
+  ['report-layout-patterns-1026', '../../src/lib/prototypes/report-layout-review/report-layout-patterns-1026.json'],
+  ['service-operations-report-202609-qtlle05j', './fixtures/service-operations-report-202609-qtlle05j.json'],
+] as const) {
   test(`stored report ${id} renders grouped values without changing its JSON`, async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`/pages/${id}`);
+    await page.goto('/preview');
+    await page.getByLabel('Page JSON 编辑器').fill(readFileSync(new URL(fixturePath, import.meta.url), 'utf8'));
     await expect(page.getByText('1,200', { exact: true }).first()).toBeVisible();
     await expect(page.locator('table').first()).toBeVisible();
     expect(errors).toEqual([]);

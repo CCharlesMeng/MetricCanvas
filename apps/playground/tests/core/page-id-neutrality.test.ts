@@ -1,4 +1,4 @@
-import { pageFiles } from '../../../../tools/scripts/page-files.mjs';
+import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,8 +95,8 @@ describe('页面 id 中立性', () => {
   });
 
   it('产品源码不得根据任何正式页面 id 分支', () => {
-    const pageIds = pageFiles(resolve(repoRoot, 'pages'))
-      .map((name) => JSON.parse(readFileSync(resolve(repoRoot, 'pages', name), 'utf8')) as { id: string })
+    const pageIds = playgroundPageEntries(repoRoot)
+      .map((item) => JSON.parse(readFileSync(item.fullPath, 'utf8')) as { id: string })
       .map((page) => page.id);
     const violations = productSourceRoots.flatMap(productSourceFiles).flatMap((file) => {
       const source = pageIdCheckSource(file, readFileSync(file, 'utf8'));

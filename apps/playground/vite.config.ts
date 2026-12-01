@@ -1,11 +1,18 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig, type Plugin } from 'vite';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { candidateHttpPreview } from './fixtures/full-query-candidate-http';
 import { CLOUDIOC_DEV_DOMAIN, createCloudIocDevProxy, createDqeDevProxy, readCloudIocDevConfig } from '../../tools/dev-server';
 
 const pagesDir = fileURLToPath(new URL('../../pages', import.meta.url));
+const governedDir = fileURLToPath(new URL('../../tools/authoring-governance', import.meta.url));
+const watchedDirectories = [
+  pagesDir,
+  resolve(governedDir, 'dashboard/examples'),
+  resolve(governedDir, 'report/examples')
+];
 const appRoot = fileURLToPath(new URL('.', import.meta.url));
 const dqePath = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
 
@@ -13,14 +20,15 @@ const dqePath = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
  * 页面资产目录在 Vite root 之外，watcher 默认只盯已加载过的 JSON。
  * 显式监听目录并整页刷新，使页面增删和内容修改都能立即反映。
  */
-function watchPageAssets(directory: string): Plugin {
+function watchPageAssets(directories: string[]): Plugin {
   return {
     name: 'metriccanvas:watch-page-assets',
     apply: 'serve',
     configureServer(server) {
-      server.watcher.add(directory);
+      for (const directory of directories) server.watcher.add(directory);
       const reloadOnPageChange = (file: string) => {
-        if (!file.startsWith(directory) || !file.endsWith('.json')) return;
+        if (!file.endsWith('.json')) return;
+        if (!directories.some((directory) => file.startsWith(directory))) return;
         server.hot.send({ type: 'full-reload' });
       };
       server.watcher.on('add', reloadOnPageChange);
@@ -38,11 +46,12 @@ export default defineConfig((config) => {
   }
   return {
     ...(cloudIoc ? {define: {'import.meta.env.PLAYGROUND_CLOUDIOC_CFTK': JSON.stringify(cloudIoc.cftk)}} : {}),
-    plugins: [candidateHttpPreview(), sveltekit(), watchPageAssets(pagesDir), ...(cloudIoc ? [basicSsl({ domains: [CLOUDIOC_DEV_DOMAIN] })] : [])],
+    plugins: [candidateHttpPreview(), sveltekit(), watchPageAssets(watchedDirectories), ...(cloudIoc ? [basicSsl({ domains: [CLOUDIOC_DEV_DOMAIN] })] : [])],
     resolve: {
       alias: {
         // 页面资产目录固定别名,避免源码内的多级相对路径
-        $pages: pagesDir
+        $pages: pagesDir,
+        $governed: governedDir
       }
     },
     server: {
