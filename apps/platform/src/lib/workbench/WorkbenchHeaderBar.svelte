@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Input, Select } from '@metriccanvas/ui';
+  import { Input, Select, Tag } from '@metriccanvas/ui';
   import PrimaryAction from '../PrimaryAction.svelte';
   import ReadingHeader from '../ReadingHeader.svelte';
   import ToolAction from '../ToolAction.svelte';
@@ -113,18 +113,18 @@
         <strong class="canvas-title">{displayTitle}</strong>
       {/if}
       {#if pageModel && !previewOpen}
-        <span class="badge" class:transient={pageModel.transient}>
+        <Tag type={pageModel.transient ? 'warning' : authoring.dirty ? 'warning' : 'info'}>
           {pageModel.transient ? '临时页面态' : authoring.dirty ? '未保存工作副本' : '已保存页面修订'}
-        </span>
+        </Tag>
         {#if pageModel.adHocFormulas.length > 0}
           <!-- 临时指标与已定义指标视觉可区分(ADR-0036、#67):文档含现场
                生成的 formula 口径时,结果区常驻警示徽标。 -->
-          <span class="badge adhoc" title={pageModel.adHocFormulas.join(';')}>
-            临时指标 ×{pageModel.adHocFormulas.length}
+          <span title={pageModel.adHocFormulas.join(';')}>
+            <Tag type="warning">临时指标 ×{pageModel.adHocFormulas.length}</Tag>
           </span>
         {/if}
       {:else if !pageModel}
-        <span class="badge idle">尚无页面文档</span>
+        <Tag type="info">尚无页面文档</Tag>
       {/if}
     </div>
     <div class="r" data-testid="document-actions">
@@ -222,25 +222,5 @@
     color: var(--text);
     font-size: 14px;
     font-weight: 500;
-  }
-  .badge {
-    padding: 2px 7px;
-    color: #3730a3;
-    background: #eef2ff;
-    border-radius: 5px;
-    font-size: 12px;
-    font-weight: 500;
-  }
-  .badge.transient,
-  .badge.adhoc {
-    color: #92400e;
-    background: #fef3c7;
-  }
-  .badge.adhoc {
-    border: 1px solid #fde68a;
-  }
-  .badge.idle {
-    color: #71717a;
-    background: #f4f4f5;
   }
 </style>

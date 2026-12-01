@@ -69,19 +69,53 @@
   .platform-app :global(*::after) {
     box-sizing: border-box;
   }
-  /* Platform 壳层 token：只服务全局导航与工具面，不覆盖统一运行时 --mc-*。 */
+  /* Platform 壳层 token：对齐 OpenTiny OS Theme 3.32.0，不覆盖统一运行时 --mc-*。 */
   .platform-app {
+    --tv-color-text: #191919;
+    --tv-color-text-secondary: #595959;
+    --tv-color-text-weaken: #808080;
+    --tv-color-text-disabled: #c2c2c2;
+    --tv-color-text-inverse: #ffffff;
+    --tv-color-icon: #808080;
+    --tv-color-icon-hover: #191919;
+    --tv-color-icon-control-active: #1476ff;
+    --tv-color-bg: #f5f5f5;
+    --tv-color-bg-3: #ffffff;
+    --tv-color-bg-hover: #f5f5f5;
+    --tv-color-bg-disabled: #f0f0f0;
+    --tv-color-bg-active-control: #1476ff;
+    --tv-color-bg-active-emphasize-light: #f0f7ff;
+    --tv-color-border: #c2c2c2;
+    --tv-color-border-active: #191919;
+    --tv-color-border-disabled: #dbdbdb;
+    --tv-color-border-divider: #f0f0f0;
+    --tv-color-info-bg-light: #deecff;
+    --tv-color-success-bg-light: #e6f2d5;
+    --tv-color-success-icon: #5cb300;
+    --tv-color-warn-bg-light: #ffebd1;
+    --tv-color-warn-icon: #ff8800;
+    --tv-color-error-bg-light: #fce3e1;
+    --tv-color-error-icon: #f23030;
+    --tv-border-radius-xs: 2px;
+    --tv-border-radius-sm: 4px;
+    --tv-border-radius-md: 6px;
+    --tv-border-radius-lg: 8px;
+    --tv-font-size-sm: 12px;
+    --tv-font-size-default: 14px;
     --bg: #f5f5f5;
     --surface: #ffffff;
-    --surface-subtle: #f9fafb;
+    --surface-subtle: #fafafa;
     --line: #f0f0f0;
-    --line-soft: #f1f3f5;
+    --line-soft: #f5f5f5;
+    --border: #dbdbdb;
     --text: #191919;
-    --muted: #6b7280;
-    --faint: #9ca3af;
+    --muted: #595959;
+    --faint: #808080;
     --accent: #191919;
     --accent-strong: #191919;
     --accent-soft: #f5f5f5;
+    --info: #1476ff;
+    --info-soft: #f0f7ff;
     --rail: #ffffff;
     --rail-hover: #f5f5f5;
     --rail-active: #f0f0f0;
@@ -89,13 +123,13 @@
     --rail-muted: #808080;
     --rail-line: #f0f0f0;
     --text-on-strong: #fff;
-    --control-line: #d1d5db;
-    --warn-bg: #fffbeb;
-    --warn-line: #fde68a;
-    --warn-text: #92400e;
-    --ok: #16a34a;
-    --down: #dc2626;
-    --down-strong: #b91c1c;
+    --control-line: #c2c2c2;
+    --warn-bg: #ffebd1;
+    --warn-line: #fcd5a4;
+    --warn-text: #a64d00;
+    --ok: #5cb300;
+    --down: #f23030;
+    --down-strong: #bf0a1c;
     --shell-rail-w: 60px;
     --contextbar-h: 46px;
     --analysis-rail-w: 400px;
@@ -163,7 +197,7 @@
     height: 40px;
     padding: 0;
     color: var(--rail-muted);
-    border-radius: 8px;
+    border-radius: var(--tv-border-radius-md, 6px);
     text-decoration: none;
     transition:
       color 0.15s ease,
@@ -187,7 +221,7 @@
     background: var(--rail-active);
   }
   .nav-link:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--info);
     outline-offset: -2px;
   }
   .sr-only {
