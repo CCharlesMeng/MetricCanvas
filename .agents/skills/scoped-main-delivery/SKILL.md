@@ -70,7 +70,7 @@ description: 在 MetricCanvas 开始或恢复开发前同步工作树基线，�
 
 | 改动范围 | 本地必跑预检命令 |
 | :--- | :--- |
-| 任意改动（必选） | `pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check`）、`pnpm design:facts:check`、`pnpm adr:index:check` |
+| 任意改动（必选） | `pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `test:governance:check` + `floor:check`）、`pnpm design:facts:check`、`pnpm adr:index:check` |
 | 任意可执行代码（必选） | `METRICCANVAS_COMPLEXITY_BASE=<baseSHA> pnpm complexity:check`；改动 Python 公共模块时追加 `python tools/scripts/check-authoring-complexity.py` |
 | 页面协议 / `pages/` / 契约 / Skill | `pnpm validate`、`pnpm authoring:materialize`、`pnpm authoring:contracts:check`、`pnpm mc:content:coverage`、`pnpm exec tsc --noEmit -p tools/tsconfig.skills.json` |
 | 治理知识树 / Relay 四项包 | `node tools/authoring-governance/check-governance.mjs`、对应单测与 `tests/local-authoring-skill.test.ts` |
@@ -83,10 +83,21 @@ description: 在 MetricCanvas 开始或恢复开发前同步工作树基线，�
 
 1. 交付前再次 `git fetch origin main`，审阅本批 diff，按 [提交内容与文件体积](../../../AGENTS.md#提交内容与文件体积必选) 排除验证过程文件、evidence 与其他本地产物；验证结果写入答复或 PR。显式暂存文件或属于本批的 hunks。混合文件仅移入本批变更；保留并行修改，不使用全仓暂存。语义冲突交由用户决定。
    同一页面或文件按累计已确认需求验收，保留前序已确认但尚未交付的功能；不能只抽取本轮差异而遗漏这些功能。未确认或超出本任务授权的差异保持独立，并明确列出未包含项。
-2. 暂存后**必跑** `node tools/scripts/check-repo-hygiene.mjs --staged`，核对实际暂存区文件清单、各 blob 字节数（上限 1,000,000 字节）与 `docs/evidence/` 拦截规则。超过上限或属于过程附件的文件，未获逐文件明确确认就移出本批提交；不能用工作区大小代替暂存区 blob，生成文件、锁文件、历史夹具及已跟踪的 evidence 均不自动豁免。收口时报告是否存在例外。
-3. 推送并确认远端 ref（推送被拒时 fetch 后重新核对，不 force push）：
-   - **特性分支 PR 合入（默认）**：`ci.yml` 仅在 `pull_request` 和 `push: branches: [main]` 触发，普通分支 `git push -u origin <branch>` 不会触发 CI；推送后必须执行 `gh pr create`（或在已有开放 PR 上追加 push）再等待 PR CI。
+2. 暂存后**必跑** `node tools/scripts/check-repo-hygiene.mjs --staged && node tools/scripts/check-diff-floor.mjs --staged`，核对实际暂存区文件清单、各 blob 字节数（上限 1,000,000 字节）、`docs/evidence/` 拦截规则，以及 Diff 级防降标守卫（禁新增消音注释、跳过测试/清零断言、生产空 `catch`/占位抛错、维护 TS/Svelte 新增裸 `any` 与脱敏凭据泄漏）。超过上限或属于过程附件的文件，未获逐文件明确确认就移出本批提交；不能用工作区大小代替暂存区 blob，生成文件、锁文件、历史夹具及已跟踪的 evidence 均不自动豁免。收口时报告是否存在例外。
+3. 整理提交历史（如 squash/rebase 清理提交）前后，**必须**用 `git rev-parse HEAD^{tree}` 核验树哈希完全一致，确保整理过程未引入或丢失任何文件内容变化。
+4. 推送并确认远端 ref（严禁对 `main` 或他人共享分支 force push；普通推送被拒时先 fetch 重新核对）：
+   - **特性分支 PR 合入（默认）**：`ci.yml` 仅在 `pull_request` 和 `push: branches: [main]` 触发，普通分支 `git push -u origin <branch>` 不会触发 CI；推送后必须执行 `gh pr create`（或在已有开放 PR 上追加 push）再等待 PR CI。若仅针对**自有特性分支** rebase 整理历史后需重推，先记录远端预期 SHA，并严格使用：
+     ```sh
+     git push --force-with-lease=refs/heads/<branch>:<captured-sha> origin <branch>
+     ```
    - **直推 `main`（仅用户明确要求时）**：确认基线无前进后推送 `HEAD:main`，读取远端 ref 确认包含本次提交，再等待 `main` CI。
+5. **PR 正文简报模板**（高信噪比，控制在 40 行内，不倾倒长篇原始命令日志）：
+   ```md
+   - Door: One-way | Two-way（推进协议次版本或变更对外契约标 One-way，常规内部可回退改动标 Two-way）
+   - Blast Radius: <受影响包/运行面与关键安全事实实证摘要>
+   - Tree Invariance: <若执行过 rebase/整理提交，附整理前后一致的 `git rev-parse HEAD^{tree}`；未整理可写 N/A>
+   - Verification: <关键门禁命令、退出码与新增/修改函数复杂度实测>
+   ```
 
 ## 等待 CI 与合入
 
@@ -100,7 +111,13 @@ pnpm ci:wait <完整提交SHA>
 
 工具（`tools/scripts/wait-ci.mjs`）按该 SHA 定位 `CI` workflow，用一个 watcher 等待，只输出新增的完成/失败步骤，最后核对提交和完整结论。正常等待复用这个进程；仅在失败、取消、查询错误或状态异常时额外诊断。进度说明聚焦新结果，不重复抄送未变化的阶段。
 
-PR 合入 `main` 时：确认 PR CI 全部绿后执行 `gh pr merge`，再 `git fetch origin main` 核对合并提交已落入 `origin/main`（必要时对合并提交执行 `pnpm ci:wait <merge_sha>` 确认 `main` CI 状态）。
+PR 合入 `main` 时：确认 PR CI 全部绿后，锁定已验证的完整 head SHA 执行合入（防止 CI 变绿到合入窗口期分支头发生意外变动）：
+
+```sh
+gh pr merge <PR> --match-head-commit <已验证完整SHA>
+```
+
+随后 `git fetch origin main` 核对合并提交已落入 `origin/main`（必要时对合并提交执行 `pnpm ci:wait <merge_sha>` 确认 `main` CI 状态）。
 
 用户明确要求只完成 push、后台通知或其他完成点时，按其要求执行，清楚报告尚未完成的 CI；未来通知按用户授权使用可用调度工具，不能假称已安排。
 
