@@ -75,7 +75,8 @@ flowchart TB
 
 | 门禁命令 | 守护的不变式 | 规则说明 |
 |---|---|---|
-| `pnpm verify:fast` | 一次跑通 `lint` + `hygiene:check` + `architecture:check` + `docs:check` + `test:governance:check`（秒级本地必跑基线） | [ci-delivery.md](docs/agents/ci-delivery.md) |
+| `pnpm verify:fast` | 一次跑通 `lint` + `hygiene:check` + `architecture:check` + `docs:check` + `test:governance:check` + `floor:check`（秒级本地必跑基线） | [ci-delivery.md](docs/agents/ci-delivery.md) |
+| `pnpm floor:check` | Diff 级防降标守卫（仅扫描新增/修改行与未跟踪文本）：拦截消音注释、测试弱化、生产空 `catch`/占位抛错、维护 TS/Svelte 新增裸 `any` 与脱敏凭据泄漏（提交前支持 `--staged`） | [worker-contract.md](docs/agents/worker-contract.md) |
 | `pnpm architecture:check` | 零新增循环依赖、跨层违规与跨层深路径绕过（覆盖 `packages/` 全部层与 `apps/platform`、`apps/playground`）；五个纯逻辑层禁止引入 Svelte/ECharts/导出编码依赖 | [architecture-ratchet.md](docs/agents/architecture-ratchet.md) |
 | `pnpm complexity:check` | TS/JS/Svelte 与 Python 各自平均 `CC < 5`；新增函数 `selfCC ≤ 15`；生产/工具嵌套闭包 `subtreeCC ≤ 45`；存量台账只降不升（文件行数改为非阻断审计提醒，Svelte 剔除 `<style>` 统计） | [code-complexity.md](docs/agents/code-complexity.md) |
 | `pnpm hygiene:check` | 全部跟踪文件（加 `--staged` 查暂存区 blob）单文件 `≤ 1,000,000` 字节；`docs/evidence/` 仅留 `README.md`；强制根路径白名单、`src/` 过程件禁令与全仓 71 个遗留 `*-browser.mjs` 只降不升棘轮 | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
@@ -93,7 +94,7 @@ flowchart TB
 3. **双视图 Schema（Compat Read vs Strict Authoring）**：运行期读取保持兼容（`contracts/metriccanvas/page/schema.json`）；面向 AI 与文档的纯净规范态视图（`contracts/metriccanvas/page/schema.authoring.json`，由 `packages/page/src/schema-canonical.ts` 同源派生）仅暴露单一当前版本并自动剥离所有 `.meta({ deprecated: true })` 字段。
 4. **深模块与显式边界（Deep Modules & Zero Bypass）**：禁止跨包或跨子目录绕过显式入口（`internal.ts`）深路径直连私有源码；对外公开包（`embed`、`engine`）不得重新导出 `@metriccanvas/page/internal`；`packages/engine/widgets` 保持纯渲染隔离，不发起查询也不读全局筛选状态。
 5. **声明式扩展与编译期穷尽（OCP）**：组件校验注册表、版本能力探测、一致性向量按领域/组件内聚组织；`ComponentRenderer.svelte` 与 `widget-host-state.ts` 采用三层 `Record<Component['type'], ...>` 编译期穷尽派发（漏接即 `pnpm check` 报错），纯渲染子组件统一声明 `<svelte:options css="injected" />` 严守 Embed Shadow DOM。
-6. **轻指令、重护栏（Harness-First AI-Native）**：凡能由 Biome、TypeScript、`svelte-check`、`architecture:check`、`complexity:check`、`hygiene:check`、`docs:check` 与 CI 拦截的规则，不依赖自然语言提示词；新 clone 或新建 worktree 在运行依赖契约夹具的测试（如 `pnpm test:page`、`pnpm authoring:check`、`pnpm mc:content:check`）前先执行一次 `pnpm authoring:materialize`。
+6. **轻指令、重护栏（Harness-First AI-Native）**：凡能由 Biome、TypeScript、`svelte-check`、`architecture:check`、`complexity:check`、`hygiene:check`、`docs:check`、`floor:check` 与 CI 拦截的规则，不依赖自然语言提示词；新 clone 或新建 worktree 在运行依赖契约夹具的测试（如 `pnpm test:page`、`pnpm authoring:check`、`pnpm mc:content:check`）前先执行一次 `pnpm authoring:materialize`。
 
 ## 3. 维护者改动落点决策树
 
