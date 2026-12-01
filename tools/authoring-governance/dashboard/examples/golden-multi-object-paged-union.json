@@ -9,10 +9,35 @@
   "dataSources": {
     "contract": {
       "fields": {
-        "c-row-id": { "type": "string", "role": "dimension", "queryField": "contract_local_row_id", "label": "来源行ID", "nullable": false },
-        "c-approver": { "type": "string", "role": "dimension", "queryField": "contract_approver_name", "label": "审批人", "nullable": false },
-        "c-office": { "type": "string", "role": "dimension", "queryField": "contract_office_name", "label": "代表处", "nullable": false },
-        "c-count": { "type": "number", "role": "measure", "queryField": "contract_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped", "nullable": false }
+        "c-row-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "contract_local_row_id",
+          "label": "来源行ID",
+          "nullable": false
+        },
+        "c-approver": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "contract_approver_name",
+          "label": "审批人",
+          "nullable": false
+        },
+        "c-office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "contract_office_name",
+          "label": "代表处",
+          "nullable": false
+        },
+        "c-count": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "contract_decision_count",
+          "label": "决策总次数",
+          "defaultFormat": "number-grouped",
+          "nullable": false
+        }
       },
       "source": {
         "type": "query",
@@ -21,7 +46,11 @@
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["contract_local_row_id", "contract_approver_name", "contract_office_name"],
+                "output_dims": [
+                  "contract_local_row_id",
+                  "contract_approver_name",
+                  "contract_office_name"
+                ],
                 "output_metrics": ["contract_decision_count"],
                 "filter": { "dims": [], "metrics": [] },
                 "order": {}
@@ -33,10 +62,35 @@
     },
     "commercial": {
       "fields": {
-        "m-row-id": { "type": "string", "role": "dimension", "queryField": "commercial_local_row_id", "label": "来源行ID", "nullable": false },
-        "m-approver": { "type": "string", "role": "dimension", "queryField": "commercial_approver_name", "label": "审批人", "nullable": false },
-        "m-office": { "type": "string", "role": "dimension", "queryField": "commercial_office_name", "label": "代表处", "nullable": false },
-        "m-count": { "type": "number", "role": "measure", "queryField": "commercial_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped", "nullable": false }
+        "m-row-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "commercial_local_row_id",
+          "label": "来源行ID",
+          "nullable": false
+        },
+        "m-approver": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "commercial_approver_name",
+          "label": "审批人",
+          "nullable": false
+        },
+        "m-office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "commercial_office_name",
+          "label": "代表处",
+          "nullable": false
+        },
+        "m-count": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "commercial_decision_count",
+          "label": "决策总次数",
+          "defaultFormat": "number-grouped",
+          "nullable": false
+        }
       },
       "source": {
         "type": "query",
@@ -45,7 +99,11 @@
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["commercial_local_row_id", "commercial_approver_name", "commercial_office_name"],
+                "output_dims": [
+                  "commercial_local_row_id",
+                  "commercial_approver_name",
+                  "commercial_office_name"
+                ],
                 "output_metrics": ["commercial_decision_count"],
                 "filter": { "dims": [], "metrics": [] },
                 "order": {}
@@ -57,9 +115,28 @@
     },
     "special": {
       "fields": {
-        "s-approver": { "type": "string", "role": "dimension", "queryField": "special_approver_name", "label": "审批人", "nullable": true },
-        "s-office": { "type": "string", "role": "dimension", "queryField": "special_office_name", "label": "代表处", "nullable": true },
-        "s-count": { "type": "number", "role": "measure", "queryField": "special_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped", "nullable": false }
+        "s-approver": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "special_approver_name",
+          "label": "审批人",
+          "nullable": true
+        },
+        "s-office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "special_office_name",
+          "label": "代表处",
+          "nullable": true
+        },
+        "s-count": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "special_decision_count",
+          "label": "决策总次数",
+          "defaultFormat": "number-grouped",
+          "nullable": false
+        }
       },
       "source": {
         "type": "query",
@@ -81,12 +158,33 @@
     "opinions": {
       "fields": {
         "rowKey": { "type": "string", "role": "dimension", "label": "合并行键", "nullable": false },
-        "memberId": { "type": "string", "role": "dimension", "label": "来源标识", "nullable": false },
-        "localRowId": { "type": "string", "role": "dimension", "label": "来源行ID", "nullable": true },
+        "memberId": {
+          "type": "string",
+          "role": "dimension",
+          "label": "来源标识",
+          "nullable": false
+        },
+        "localRowId": {
+          "type": "string",
+          "role": "dimension",
+          "label": "来源行ID",
+          "nullable": true
+        },
         "approver": { "type": "string", "role": "dimension", "label": "审批人", "nullable": true },
         "office": { "type": "string", "role": "dimension", "label": "代表处", "nullable": true },
-        "businessType": { "type": "string", "role": "dimension", "label": "类型", "nullable": false },
-        "decisionCount": { "type": "number", "role": "measure", "label": "决策总次数", "defaultFormat": "number-grouped", "nullable": false },
+        "businessType": {
+          "type": "string",
+          "role": "dimension",
+          "label": "类型",
+          "nullable": false
+        },
+        "decisionCount": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策总次数",
+          "defaultFormat": "number-grouped",
+          "nullable": false
+        },
         "sourceNote": { "type": "string", "role": "dimension", "label": "说明", "nullable": true }
       },
       "source": {
@@ -187,8 +285,19 @@
                 }
               },
               { "field": "office", "title": "代表处", "width": 140 },
-              { "field": "businessType", "title": "类型", "width": 100, "filterable": { "mode": "select" } },
-              { "field": "decisionCount", "title": "决策总次数", "width": 150, "align": "right", "sortable": true },
+              {
+                "field": "businessType",
+                "title": "类型",
+                "width": 100,
+                "filterable": { "mode": "select" }
+              },
+              {
+                "field": "decisionCount",
+                "title": "决策总次数",
+                "width": 150,
+                "align": "right",
+                "sortable": true
+              },
               { "field": "sourceNote", "title": "说明", "width": 140 }
             ],
             "toolbar": {

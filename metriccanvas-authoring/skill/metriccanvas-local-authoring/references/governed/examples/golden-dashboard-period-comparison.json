@@ -3,17 +3,55 @@
   "id": "golden-dashboard-period-comparison",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：比率计算、同比百分点与带符号金额格式",
-    "description": "演示 dataSource.compute 比率计算、自适应金额格式、yoy-p-signed 同比百分点格式及不分组数字格式。"
+    "title": "黄金示例：IOC 投标-商务-合同决策闭环率计算与同比百分点（DQE 查询 + compute.ratio）",
+    "description": "基于 IOC 合同商务决策闭环场景演示纯 DQE 查询源上的 dataSource.compute 比率派生计算、自适应金额格式、yoy-p-signed 同比百分点格式及不分组整数格式。"
   },
+  "filters": [
+    {
+      "id": "mtime",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "required": true,
+      "default": { "mode": "month" }
+    }
+  ],
   "dataSources": {
     "current-period": {
       "fields": {
-        "closed": { "type": "number", "role": "measure", "label": "闭环数" },
-        "total": { "type": "number", "role": "measure", "label": "总数" },
-        "rate": { "type": "number", "role": "measure", "label": "闭环率", "defaultFormat": "percent-1" },
-        "amount": { "type": "money", "role": "measure", "currency": "CNY", "label": "签约额" },
-        "yoy-diff": { "type": "number", "role": "measure", "label": "闭环率同比", "defaultFormat": "yoy-p-signed" }
+        "closed": {
+          "type": "number",
+          "role": "measure",
+          "label": "已闭环任务数",
+          "queryField": "已闭环任务数(投标-商务-合同)"
+        },
+        "total": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策闭环任务总数",
+          "queryField": "决策闭环任务总数(投标-商务-合同)"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "总体决策闭环率",
+          "defaultFormat": "percent-1"
+        },
+        "amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "框架已达成金额",
+          "queryField": "框架已达成金额"
+        },
+        "yoy-diff": {
+          "type": "number",
+          "role": "measure",
+          "label": "闭环率同比变化",
+          "defaultFormat": "yoy-p-signed",
+          "queryField": "决策闭环任务总体闭环率年变化"
+        }
       },
       "compute": [
         {
@@ -26,8 +64,40 @@
         }
       ],
       "source": {
-        "type": "inline",
-        "rows": [{ "closed": 420, "total": 500, "amount": 96500000, "yoy-diff": 4.6 }]
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": { "target": "time" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "已闭环任务数(投标-商务-合同)",
+                  "决策闭环任务总数(投标-商务-合同)",
+                  "框架已达成金额",
+                  "决策闭环任务总体闭环率年变化"
+                ],
+                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "已闭环任务数(投标-商务-合同)": 420,
+              "决策闭环任务总数(投标-商务-合同)": 500,
+              "框架已达成金额": 96500000,
+              "决策闭环任务总体闭环率年变化": 4.6
+            }
+          ]
+        }
       }
     }
   },
@@ -40,7 +110,8 @@
           "type": "iocHeader",
           "layout": { "span": 12 },
           "props": {
-            "identity": { "title": "计算指标与同比格式演示" },
+            "identity": { "title": "投标-商务-合同决策闭环与框架达成" },
+            "filterIds": ["mtime"],
             "presentation": { "layout": "inline", "collapse": "none" }
           }
         },
@@ -51,7 +122,7 @@
           "data": { "main": "current-period" },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "闭环率", "valueField": "rate" }],
+            "rows": [{ "label": "决策闭环任务总体闭环率", "valueField": "rate" }],
             "secondaryRows": [{ "label": "同比变化", "valueField": "yoy-diff" }]
           }
         },
@@ -62,8 +133,18 @@
           "data": { "main": "current-period" },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "签约额", "valueField": { "field": "amount", "format": "cny-adaptive" } }],
-            "secondaryRows": [{ "label": "闭环件数", "valueField": { "field": "closed", "format": "number-ungrouped" } }]
+            "rows": [
+              {
+                "label": "框架已达成金额",
+                "valueField": { "field": "amount", "format": "cny-adaptive" }
+              }
+            ],
+            "secondaryRows": [
+              {
+                "label": "已闭环任务件数",
+                "valueField": { "field": "closed", "format": "number-ungrouped" }
+              }
+            ]
           }
         }
       ]

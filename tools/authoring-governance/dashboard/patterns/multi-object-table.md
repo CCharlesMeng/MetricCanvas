@@ -4,7 +4,7 @@
 
 ## 1. 权威参考
 
-- L1 黄金示例：[golden-multi-object-paged-union.json](../examples/golden-multi-object-paged-union.json)
+- L1 黄金示例：[golden-multi-object-paged-union.json](../examples/golden-multi-object-paged-union.json)（脚手架 `table.scaffold` 传 `kind: "multi-object-paged-union"`）
 
 ## 2. 跨节点对齐清单（5 处必须一致）
 

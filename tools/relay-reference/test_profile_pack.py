@@ -28,7 +28,7 @@ PRUNED_LEGACY_OPS = {
 def _invoke_cli(pack_dir: Path, args: list[str], payload: dict | None = None):
     stdin = json.dumps(payload, ensure_ascii=False) if payload is not None else None
     proc = subprocess.run(
-        [sys.executable, str(pack_dir / "mc-tools" / "cli.py"), *args],
+        ["node", str(pack_dir / "mc-tools" / "cli.mjs"), *args],
         input=stdin,
         text=True,
         capture_output=True,

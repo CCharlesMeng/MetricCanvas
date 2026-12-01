@@ -112,11 +112,36 @@
     },
     "contract-joined": {
       "fields": {
-        "contract-id": { "type": "string", "role": "dimension", "label": "合同ID", "nullable": false },
-        "contract-code": { "type": "string", "role": "dimension", "label": "合同编码", "nullable": false },
-        "contract-type": { "type": "string", "role": "dimension", "label": "合同类型", "nullable": true },
-        "owner-name": { "type": "string", "role": "dimension", "label": "责任人", "nullable": true },
-        "create-time": { "type": "string", "role": "dimension", "label": "创建时间", "nullable": true }
+        "contract-id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同ID",
+          "nullable": false
+        },
+        "contract-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同编码",
+          "nullable": false
+        },
+        "contract-type": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同类型",
+          "nullable": true
+        },
+        "owner-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "责任人",
+          "nullable": true
+        },
+        "create-time": {
+          "type": "string",
+          "role": "dimension",
+          "label": "创建时间",
+          "nullable": true
+        }
       },
       "source": {
         "type": "pagedJoin",
@@ -177,8 +202,18 @@
             "rowNumber": { "title": "序号", "width": 60 },
             "columns": [
               { "field": "contract-code", "title": "合同编号", "width": 180, "sortable": true },
-              { "field": "contract-type", "title": "合同类型", "width": 120, "filterable": { "mode": "select" } },
-              { "field": "owner-name", "title": "责任人", "width": 120, "filterable": { "mode": "select" } },
+              {
+                "field": "contract-type",
+                "title": "合同类型",
+                "width": 120,
+                "filterable": { "mode": "select" }
+              },
+              {
+                "field": "owner-name",
+                "title": "责任人",
+                "width": 120,
+                "filterable": { "mode": "select" }
+              },
               { "field": "create-time", "title": "创建时间", "width": 200, "sortable": true }
             ],
             "toolbar": {

@@ -157,7 +157,12 @@ function runTableScaffold(input: Record<string, unknown>): OperationReceipt {
       status: 'error',
       data: {},
       diagnostics: [
-        { code: 'INVALID_REQUEST', path: '/', message: 'kind, pageId, and title are required valid strings' },
+        {
+          code: 'INVALID_REQUEST',
+          path: '/',
+          message:
+            'kind must be one of multi-metric-paged-join | multi-metric-record-join | multi-object-paged-union | pinned-summary, and pageId/title must be non-empty strings',
+        },
       ],
     };
   }

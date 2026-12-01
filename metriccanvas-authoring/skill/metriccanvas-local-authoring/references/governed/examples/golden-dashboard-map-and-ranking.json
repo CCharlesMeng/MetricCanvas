@@ -18,11 +18,39 @@
   "dataSources": {
     "province-metrics": {
       "fields": {
-        "province": { "type": "string", "role": "dimension", "label": "省份", "nullable": false, "queryField": "province_name" },
-        "revenue": { "type": "money", "role": "measure", "currency": "CNY", "label": "签约收入", "queryField": "signed_revenue" },
-        "growth": { "type": "number", "role": "measure", "label": "同比增速", "defaultFormat": "percent-adaptive-signed", "queryField": "yoy_growth" },
-        "tier": { "type": "string", "role": "dimension", "label": "梯队", "queryField": "region_tier" },
-        "comment": { "type": "string", "role": "dimension", "label": "重点点评", "queryField": "biz_comment" }
+        "province": {
+          "type": "string",
+          "role": "dimension",
+          "label": "省份",
+          "nullable": false,
+          "queryField": "province_name"
+        },
+        "revenue": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "签约收入",
+          "queryField": "signed_revenue"
+        },
+        "growth": {
+          "type": "number",
+          "role": "measure",
+          "label": "同比增速",
+          "defaultFormat": "percent-adaptive-signed",
+          "queryField": "yoy_growth"
+        },
+        "tier": {
+          "type": "string",
+          "role": "dimension",
+          "label": "梯队",
+          "queryField": "region_tier"
+        },
+        "comment": {
+          "type": "string",
+          "role": "dimension",
+          "label": "重点点评",
+          "queryField": "biz_comment"
+        }
       },
       "source": {
         "type": "query",
@@ -45,9 +73,27 @@
         "initial": {
           "capturedAt": "2026-09-30T00:00:00Z",
           "rows": [
-            { "province_name": "北京市", "signed_revenue": 86000000, "yoy_growth": 16.4, "region_tier": "头部", "biz_comment": "头部政企大单集中落地" },
-            { "province_name": "上海市", "signed_revenue": 74000000, "yoy_growth": 11.8, "region_tier": "头部", "biz_comment": "金融云续费率保持高位" },
-            { "province_name": "四川省", "signed_revenue": 42000000, "yoy_growth": -2.1, "region_tier": "成长", "biz_comment": "区域渠道交付周期略有拉长" }
+            {
+              "province_name": "北京市",
+              "signed_revenue": 86000000,
+              "yoy_growth": 16.4,
+              "region_tier": "头部",
+              "biz_comment": "头部政企大单集中落地"
+            },
+            {
+              "province_name": "上海市",
+              "signed_revenue": 74000000,
+              "yoy_growth": 11.8,
+              "region_tier": "头部",
+              "biz_comment": "金融云续费率保持高位"
+            },
+            {
+              "province_name": "四川省",
+              "signed_revenue": 42000000,
+              "yoy_growth": -2.1,
+              "region_tier": "成长",
+              "biz_comment": "区域渠道交付周期略有拉长"
+            }
           ]
         }
       }

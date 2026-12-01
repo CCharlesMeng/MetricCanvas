@@ -3,14 +3,14 @@
   "id": "golden-dashboard-charts-and-filters",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：图表、多类筛选器与 6.143 多语言（i18n）",
-    "description": "演示柱线图类目排序、饼图表格图例、布尔/数值区间筛选、条件显隐 visibleWhen 与 Schema 6.143 顶层 i18n 词典。"
+    "title": "黄金示例：IOC 重点国代商务审批图表、区间筛选与多语言（i18n）",
+    "description": "基于 IOC 商务审批场景演示纯 DQE 查询下的仅看重点国代布尔筛选、金额区间筛选、双轴柱线图、饼图表格图例、条件显隐 visibleWhen 与顶层 i18n 中英双语词典。"
   },
   "filters": [
     {
       "id": "key-only",
       "type": "boolean",
-      "label": "仅看重点客户",
+      "label": "仅看重点国代",
       "default": false
     },
     {
@@ -22,17 +22,77 @@
   "dataSources": {
     "line-summary": {
       "fields": {
-        "biz-line": { "type": "string", "role": "dimension", "label": "业务线" },
-        "orders": { "type": "number", "role": "measure", "unit": "单", "label": "订单数", "defaultFormat": "count-adaptive" },
-        "days": { "type": "number", "role": "measure", "unit": "天", "label": "平均周期", "defaultFormat": "number-1" }
+        "biz-line": {
+          "type": "string",
+          "role": "dimension",
+          "label": "云服务类型",
+          "nullable": false,
+          "queryField": "云服务类型"
+        },
+        "orders": {
+          "type": "number",
+          "role": "measure",
+          "unit": "单",
+          "label": "审批通过商务申请数",
+          "defaultFormat": "count-adaptive",
+          "queryField": "审批通过商务申请数量"
+        },
+        "days": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "商审SDT平均决策时长",
+          "defaultFormat": "number-1",
+          "queryField": "商审SDT平均决策时长"
+        }
       },
       "source": {
-        "type": "inline",
-        "rows": [
-          { "biz-line": "云服务", "orders": 24000, "days": 6.2 },
-          { "biz-line": "计算", "orders": 18500, "days": 8.4 },
-          { "biz-line": "存储", "orders": 12200, "days": 5.1 }
-        ]
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "key-only": {
+              "target": "boolean",
+              "queryField": "是否重点国代",
+              "whenTrue": ["是"]
+            },
+            "amount-range": {
+              "target": "numberRange",
+              "metric": "净付费金额"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["云服务类型"],
+                "output_metrics": ["审批通过商务申请数量", "商审SDT平均决策时长"],
+                "filter": { "dims": [], "metrics": [] },
+                "order": { "order_by_field": "审批通过商务申请数量", "type": "desc" }
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "云服务类型": "公有云核心服务",
+              "审批通过商务申请数量": 2400,
+              "商审SDT平均决策时长": 1.6
+            },
+            {
+              "云服务类型": "AI算力服务",
+              "审批通过商务申请数量": 1850,
+              "商审SDT平均决策时长": 2.1
+            },
+            {
+              "云服务类型": "数据库与大数据",
+              "审批通过商务申请数量": 1220,
+              "商审SDT平均决策时长": 1.4
+            }
+          ]
+        }
       }
     }
   },
@@ -45,7 +105,7 @@
           "type": "iocHeader",
           "layout": { "span": 12 },
           "props": {
-            "identity": { "title": "图表与多语言能力演示" },
+            "identity": { "title": "商审通过量与SDT决策时长分析" },
             "filterIds": ["key-only", "amount-range"],
             "presentation": { "layout": "inline", "collapse": "none" }
           }
@@ -56,12 +116,24 @@
           "layout": { "span": 7 },
           "data": { "main": "line-summary" },
           "props": {
-            "title": "业务线订单与周期",
+            "title": "各云服务商审通过量与SDT平均决策时长",
             "categoryField": "biz-line",
             "dualAxis": true,
             "series": [
-              { "field": "orders", "label": "订单数", "kind": "bar", "axis": "primary", "unit": "单" },
-              { "field": "days", "label": "平均周期", "kind": "line", "axis": "secondary", "unit": "天" }
+              {
+                "field": "orders",
+                "label": "商审通过量",
+                "kind": "bar",
+                "axis": "primary",
+                "unit": "单"
+              },
+              {
+                "field": "days",
+                "label": "SDT平均决策时长",
+                "kind": "line",
+                "axis": "secondary",
+                "unit": "天"
+              }
             ]
           }
         },
@@ -71,12 +143,12 @@
           "layout": { "span": 5 },
           "data": { "main": "line-summary" },
           "props": {
-            "title": "订单占比分布",
+            "title": "商审申请结构分布",
             "categoryField": "biz-line",
             "valueField": "orders",
             "legend": {
               "type": "table",
-              "columns": [{ "label": "订单数", "field": "orders" }]
+              "columns": [{ "label": "商审通过量", "field": "orders" }]
             }
           }
         },
@@ -86,8 +158,8 @@
           "layout": { "span": 12 },
           "visibleWhen": { "filter": "key-only", "part": "value", "op": "eq", "value": true },
           "props": {
-            "title": "重点客户口径说明",
-            "body": "当前已开启仅看重点客户筛选。"
+            "title": "重点国代口径提示",
+            "body": "当前已开启仅看重点国代筛选，不含混合云（HCS）数据。"
           }
         }
       ]
@@ -98,15 +170,15 @@
     "locales": {
       "en-US": {
         "messages": {
-          "图表与多语言能力演示": "Charts & i18n Capability Demo",
-          "仅看重点客户": "Key Customers Only",
+          "商审通过量与SDT决策时长分析": "Commercial Approval Volume & SDT Duration",
+          "仅看重点国代": "Key Rep Offices Only",
           "合同金额区间": "Contract Amount Range",
-          "业务线订单与周期": "Orders & Cycle by Business Line",
-          "订单占比分布": "Order Share Distribution",
-          "订单数": "Orders",
-          "平均周期": "Avg Cycle",
-          "重点客户口径说明": "Key Customer Scope Note",
-          "当前已开启仅看重点客户筛选。": "Key-customer-only filter is currently active."
+          "各云服务商审通过量与SDT平均决策时长": "Approved Applications & Avg SDT Duration by Service",
+          "商审申请结构分布": "Approved Applications Breakdown",
+          "商审通过量": "Approved Apps",
+          "SDT平均决策时长": "Avg SDT Duration",
+          "重点国代口径提示": "Key Rep Office Scope Note",
+          "当前已开启仅看重点国代筛选，不含混合云（HCS）数据。": "Filtered to key representative offices only; excludes HCS data."
         }
       }
     }

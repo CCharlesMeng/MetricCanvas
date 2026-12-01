@@ -45,7 +45,7 @@ def build_profile(candidate, profile, root=ROOT, release_version="1.0.0", interf
         "node",
         "--import",
         "tsx",
-        str(root / "tools/scripts/export-relay-reference.ts"),
+        str(root / "tools/authoring-governance/build-profile-pack.ts"),
         "--profile",
         profile,
         "--output",
@@ -55,16 +55,7 @@ def build_profile(candidate, profile, root=ROOT, release_version="1.0.0", interf
         "--interface-version",
         interface_version,
     ]
-    subprocess.run(
-        command,
-        cwd=root,
-        env={
-            **os.environ,
-            "METRICCANVAS_PYTHON": python_executable(root),
-            "PYTHONDONTWRITEBYTECODE": "1",
-        },
-        check=True,
-    )
+    subprocess.run(command, cwd=root, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, check=True)
 
 
 def main():

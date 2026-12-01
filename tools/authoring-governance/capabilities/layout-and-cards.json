@@ -2,41 +2,208 @@
   "domain": "layout-and-cards",
   "summary": "页面布局、指标卡、容器、文本细节与条件呈现能力",
   "entries": [
-    {"capability":"metric-card-value-color-rule","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"metric-card-change-visibility","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"metric-card-row-definition-tip","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:metric-card-definition-tip#operating-metrics","componentCard":"dashboard/components/metricCard.md","reason":"卡级与行级 tipCode 命名规范已沉淀至 metricCard 1:1 组件卡"},
-    {"capability":"metric-card-definition-tip","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"},
-    {"capability":"metric-card-select-tab","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:metric-card-select-tab#orders","componentCard":"dashboard/components/metricCard.md","linterCode":"TAB_DEFAULT_NOT_FOUND","reason":"指标卡联动页签约束已下沉至静态 Linter 与 metricCard 组件卡"},
-    {"capability":"detail-title","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:bar-category-order#main"},
-    {"capability":"metric-primary-details","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"},
-    {"capability":"tab-content-layout","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:report-ai-summary-regions#tabs-region","componentCard":"dashboard/components/tabContainer.md","linterCode":"TAB_DEFAULT_NOT_FOUND","reason":"页签默认选中与内容布局规则已下沉至静态 Linter 与 tabContainer 组件卡"},
-    {"capability":"metric-card-before","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:metric-card-equation#equation"},
-    {"capability":"tab-url-initial-state","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#tabs-section"},
-    {"capability":"explicit-value-colors","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"binding-missing-text","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"detail-views","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:page-visibility-region-linkage#rows-and-tabs","componentCard":"dashboard/components/button.md","reason":"页内详情视图弹窗/抽屉入口约定已沉淀至 button 1:1 组件卡"},
-    {"capability":"section-navigation","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:component-foundations#gauge","componentCard":"dashboard/components/button.md","reason":"分区组与章节锚点跳转入口已沉淀至 button 1:1 组件卡"},
-    {"capability":"open-detail-action","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:bar-category-order#main","componentCard":"dashboard/components/button.md","linterCode":"CONDITION_MISSING_FILTER_REF","reason":"按钮与详情视图触发条件校验已下沉至静态 Linter 与 button 组件卡"},
-    {"capability":"page-layout","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:report-ai-summary-regions#header"},
-    {"capability":"page-layout-form","disposition":"SCHEMA_ONLY","verificationTarget":"L3_EMBED_BOUNDARY"},
-    {"capability":"key-value-panel-six-columns","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"component-backdrop-layer","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:ioc-project-overview#map-board","componentCard":"dashboard/components/mapChart.md","reason":"铺底层与安全区运行时边界已沉淀至 mapChart 1:1 组件卡"},
-    {"capability":"key-value-panel-component","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"},
-    {"capability":"field-text-component","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"},
-    {"capability":"tab-container-component","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#tabs-section"},
-    {"capability":"composite-card-component","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"},
-    {"capability":"category-breakdown-component","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-map-and-ranking#map-and-ranking-section"},
-    {"capability":"key-value-panel-single-column","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"section-column-tracks","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"metric-row-context","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"composite-card-compact","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"tab-container-compact","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"key-value-item-unit","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"},
-    {"capability":"widget-symbol-icons","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
-    {"capability":"metric-row-link","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:metric-card-primary-detail#edge-cases"},
-    {"capability":"tab-container-multi-table","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:report-ai-summary-regions#tabs-region","componentCard":"dashboard/components/tabContainer.md","linterCode":"TAB_DEFAULT_NOT_FOUND","reason":"多表格页签结构约定已下沉至静态 Linter 与 tabContainer 组件卡"},
-    {"capability":"tab-container-analysis-stack","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:tab-multiple-tables#analysis-stack","componentCard":"dashboard/components/tabContainer.md","linterCode":"TAB_DEFAULT_NOT_FOUND","reason":"分析堆叠页签结构约定已下沉至静态 Linter 与 tabContainer 组件卡"},
-    {"capability":"composite-card-metric-grid","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-local-filter-page#charts"},
-    {"capability":"conditional-presentation","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"}
+    {
+      "capability": "metric-card-value-color-rule",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "metric-card-change-visibility",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "metric-card-row-definition-tip",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-definition-tip#operating-metrics",
+      "componentCard": "dashboard/components/metricCard.md",
+      "reason": "卡级与行级 tipCode 命名规范已沉淀至 metricCard 1:1 组件卡"
+    },
+    {
+      "capability": "metric-card-definition-tip",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"
+    },
+    {
+      "capability": "metric-card-select-tab",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-select-tab#orders",
+      "componentCard": "dashboard/components/metricCard.md",
+      "linterCode": "TAB_DEFAULT_NOT_FOUND",
+      "reason": "指标卡联动页签约束已下沉至静态 Linter 与 metricCard 组件卡"
+    },
+    {
+      "capability": "detail-title",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:bar-category-order#main"
+    },
+    {
+      "capability": "metric-primary-details",
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"
+    },
+    {
+      "capability": "tab-content-layout",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-regions#tabs-region",
+      "componentCard": "dashboard/components/tabContainer.md",
+      "linterCode": "TAB_DEFAULT_NOT_FOUND",
+      "reason": "页签默认选中与内容布局规则已下沉至静态 Linter 与 tabContainer 组件卡"
+    },
+    {
+      "capability": "metric-card-before",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-equation#equation"
+    },
+    {
+      "capability": "tab-url-initial-state",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#tabs-section"
+    },
+    {
+      "capability": "explicit-value-colors",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "binding-missing-text",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "detail-views",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:page-visibility-region-linkage#rows-and-tabs",
+      "componentCard": "dashboard/components/button.md",
+      "reason": "页内详情视图弹窗/抽屉入口约定已沉淀至 button 1:1 组件卡"
+    },
+    {
+      "capability": "section-navigation",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:component-foundations#gauge",
+      "componentCard": "dashboard/components/button.md",
+      "reason": "分区组与章节锚点跳转入口已沉淀至 button 1:1 组件卡"
+    },
+    {
+      "capability": "open-detail-action",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:bar-category-order#main",
+      "componentCard": "dashboard/components/button.md",
+      "linterCode": "CONDITION_MISSING_FILTER_REF",
+      "reason": "按钮与详情视图触发条件校验已下沉至静态 Linter 与 button 组件卡"
+    },
+    {
+      "capability": "page-layout",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-regions#header"
+    },
+    {
+      "capability": "page-layout-form",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_EMBED_BOUNDARY"
+    },
+    {
+      "capability": "key-value-panel-six-columns",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "component-backdrop-layer",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:ioc-project-overview#map-board",
+      "componentCard": "dashboard/components/mapChart.md",
+      "reason": "铺底层与安全区运行时边界已沉淀至 mapChart 1:1 组件卡"
+    },
+    {
+      "capability": "key-value-panel-component",
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"
+    },
+    {
+      "capability": "field-text-component",
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"
+    },
+    {
+      "capability": "tab-container-component",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#tabs-section"
+    },
+    {
+      "capability": "composite-card-component",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"
+    },
+    {
+      "capability": "category-breakdown-component",
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-map-and-ranking#map-and-ranking-section"
+    },
+    {
+      "capability": "key-value-panel-single-column",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "section-column-tracks",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "metric-row-context",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "composite-card-compact",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "tab-container-compact",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "key-value-item-unit",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"
+    },
+    {
+      "capability": "widget-symbol-icons",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L2_COMPONENT"
+    },
+    {
+      "capability": "metric-row-link",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-primary-detail#edge-cases"
+    },
+    {
+      "capability": "tab-container-multi-table",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-regions#tabs-region",
+      "componentCard": "dashboard/components/tabContainer.md",
+      "linterCode": "TAB_DEFAULT_NOT_FOUND",
+      "reason": "多表格页签结构约定已下沉至静态 Linter 与 tabContainer 组件卡"
+    },
+    {
+      "capability": "tab-container-analysis-stack",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:tab-multiple-tables#analysis-stack",
+      "componentCard": "dashboard/components/tabContainer.md",
+      "linterCode": "TAB_DEFAULT_NOT_FOUND",
+      "reason": "分析堆叠页签结构约定已下沉至静态 Linter 与 tabContainer 组件卡"
+    },
+    {
+      "capability": "composite-card-metric-grid",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:chart-local-filter-page#charts"
+    },
+    {
+      "capability": "conditional-presentation",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"
+    }
   ]
 }

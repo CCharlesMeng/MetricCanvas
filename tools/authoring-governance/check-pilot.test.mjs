@@ -47,18 +47,22 @@ describe('authoring-governance Phase 0 pilot checks', () => {
       );
       const violations = checkMarkdownBoundaries(join(tempDir, 'dashboard'));
       assert.ok(violations.some((item) => item.startsWith('WORKFLOW_HAS_JSON_BLOCK:')));
-      assert.ok(violations.some((item) => item.includes('WORKFLOW_LEAKS_DSL_FIELD(canSelectPage)')));
+      assert.ok(
+        violations.some((item) => item.includes('WORKFLOW_LEAKS_DSL_FIELD(canSelectPage)')),
+      );
     });
   });
 
-  it('blocks workflow steps, version history prose, and >4KB bloat inside knowledge cards', () => {
+  it('blocks workflow steps and version history prose inside knowledge cards while keeping size advisory-only', () => {
     withTempPilot((tempDir) => {
       writeFileSync(
         join(tempDir, 'dashboard/specs/data-sources.md'),
-        `# 机制\n6.72 起支持新特性；第一步先执行 snapshot-attempt。\n${'a'.repeat(4200)}\n`,
+        `# 机制\n6.72 起支持新特性；第一步先执行 snapshot-attempt。\n${'a'.repeat(8500)}\n`,
       );
-      const violations = checkMarkdownBoundaries(join(tempDir, 'dashboard'));
-      assert.ok(violations.some((item) => item.startsWith('CARD_OVER_BUDGET')));
+      const advisories = [];
+      const violations = checkMarkdownBoundaries(join(tempDir, 'dashboard'), advisories);
+      assert.ok(advisories.some((item) => item.startsWith('CARD_SIZE_ADVISORY')));
+      assert.ok(!violations.some((item) => item.startsWith('CARD_OVER_BUDGET')));
       assert.ok(violations.some((item) => item.startsWith('KNOWLEDGE_HAS_WORKFLOW_STEP:')));
       assert.ok(violations.some((item) => item.startsWith('KNOWLEDGE_HAS_VERSION_HISTORY:')));
     });
@@ -68,7 +72,9 @@ describe('authoring-governance Phase 0 pilot checks', () => {
     withTempPilot((tempDir) => {
       const catalogPath = join(tempDir, 'dashboard/catalog.json');
       const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
-      catalog.examples = catalog.examples.filter((item) => item.id !== 'golden-multi-slot-pinned-table');
+      catalog.examples = catalog.examples.filter(
+        (item) => item.id !== 'golden-multi-slot-pinned-table',
+      );
       catalog.examples[0].covers.push('table.pinnedRow');
       const result = checkCoverageAndCatalog(repoRoot, join(tempDir, 'dashboard'), catalog);
       assert.ok(result.violations.some((item) => item.includes('FALSE_COVER_CLAIM')));

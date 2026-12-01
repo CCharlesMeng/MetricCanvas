@@ -31,8 +31,14 @@ SCAFFOLD_KINDS = (
 
 def invoke_op(pack_dir: Path, operation: str, payload: dict, req_id: str) -> tuple[int, dict]:
     envelope = {"format": "metriccanvas-mc-request/1", "requestId": req_id, "input": payload}
+    mjs_cli = pack_dir / "mc-tools" / "cli.mjs"
+    cmd = (
+        ["node", str(mjs_cli), "invoke", operation]
+        if mjs_cli.is_file()
+        else [sys.executable, str(pack_dir / "mc-tools" / "cli.py"), "invoke", operation]
+    )
     proc = subprocess.run(
-        [sys.executable, str(pack_dir / "mc-tools" / "cli.py"), "invoke", operation],
+        cmd,
         input=json.dumps(envelope, ensure_ascii=False),
         text=True,
         capture_output=True,

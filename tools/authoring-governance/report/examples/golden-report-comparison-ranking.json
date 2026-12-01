@@ -11,7 +11,12 @@
       "fields": {
         "completed": { "type": "number", "role": "measure", "label": "完成数" },
         "target": { "type": "number", "role": "measure", "label": "目标数" },
-        "rate": { "type": "number", "role": "measure", "label": "总体达成率", "defaultFormat": "percent-1" },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "总体达成率",
+          "defaultFormat": "percent-1"
+        },
         "summaryText": { "type": "string", "role": "dimension", "label": "阶段评语" }
       },
       "compute": [
@@ -26,14 +31,30 @@
       ],
       "source": {
         "type": "inline",
-        "rows": [{ "completed": 82, "target": 100, "summaryText": "当前总体达成率 82.0%，头部区域表现突出。" }]
+        "rows": [
+          {
+            "completed": 82,
+            "target": 100,
+            "summaryText": "当前总体达成率 82.0%，头部区域表现突出。"
+          }
+        ]
       }
     },
     "team-ranking": {
       "fields": {
         "team": { "type": "string", "role": "dimension", "label": "团队" },
-        "score": { "type": "number", "role": "measure", "label": "得分", "defaultFormat": "number-1" },
-        "change": { "type": "number", "role": "measure", "label": "环比变化", "defaultFormat": "points-1-signed" },
+        "score": {
+          "type": "number",
+          "role": "measure",
+          "label": "得分",
+          "defaultFormat": "number-1"
+        },
+        "change": {
+          "type": "number",
+          "role": "measure",
+          "label": "环比变化",
+          "defaultFormat": "points-1-signed"
+        },
         "note": { "type": "string", "role": "dimension", "label": "说明" }
       },
       "source": {

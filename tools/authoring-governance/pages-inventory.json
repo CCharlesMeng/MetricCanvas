@@ -24,9 +24,7 @@
       "schemaVersion": "6.69",
       "bytes": 14268,
       "tier": "L3-business",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -114,9 +112,7 @@
       "schemaVersion": "6.80",
       "bytes": 16249,
       "tier": "L3-business",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -160,9 +156,7 @@
       "schemaVersion": "6.84",
       "bytes": 70777,
       "tier": "L3-business",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -173,9 +167,7 @@
       "schemaVersion": "6.84",
       "bytes": 36348,
       "tier": "L3-business",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -186,9 +178,7 @@
       "schemaVersion": "6.12",
       "bytes": 65327,
       "tier": "L3-business",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -199,9 +189,7 @@
       "schemaVersion": "6.84",
       "bytes": 70386,
       "tier": "L3-business",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -355,9 +343,7 @@
       "schemaVersion": "6.82",
       "bytes": 3668,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -390,9 +376,7 @@
       "schemaVersion": "6.48",
       "bytes": 5268,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -447,9 +431,7 @@
       "schemaVersion": "6.83",
       "bytes": 6918,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -471,9 +453,7 @@
       "schemaVersion": "6.74",
       "bytes": 9454,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -517,9 +497,7 @@
       "schemaVersion": "6.66",
       "bytes": 3786,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -541,9 +519,7 @@
       "schemaVersion": "6.64",
       "bytes": 16513,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -675,9 +651,7 @@
       "schemaVersion": "6.77",
       "bytes": 13367,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -688,9 +662,7 @@
       "schemaVersion": "6.78",
       "bytes": 12724,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -800,9 +772,7 @@
       "schemaVersion": "6.41",
       "bytes": 4368,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -967,9 +937,7 @@
       "schemaVersion": "6.102",
       "bytes": 6017,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -980,9 +948,7 @@
       "schemaVersion": "6.78",
       "bytes": 2896,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1070,9 +1036,7 @@
       "schemaVersion": "6.67",
       "bytes": 8437,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1083,9 +1047,7 @@
       "schemaVersion": "6.95",
       "bytes": 6150,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1151,10 +1113,7 @@
       "schemaVersion": "6.46",
       "bytes": 9655,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1165,10 +1124,7 @@
       "schemaVersion": "6.46",
       "bytes": 6508,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1190,10 +1146,7 @@
       "schemaVersion": "6.46",
       "bytes": 6927,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1204,10 +1157,7 @@
       "schemaVersion": "6.46",
       "bytes": 1306,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1218,10 +1168,7 @@
       "schemaVersion": "6.46",
       "bytes": 3311,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1232,10 +1179,7 @@
       "schemaVersion": "6.46",
       "bytes": 3725,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1246,10 +1190,7 @@
       "schemaVersion": "6.46",
       "bytes": 3755,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1260,10 +1201,7 @@
       "schemaVersion": "6.46",
       "bytes": 5454,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1274,10 +1212,7 @@
       "schemaVersion": "6.46",
       "bytes": 4170,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1288,10 +1223,7 @@
       "schemaVersion": "6.46",
       "bytes": 3436,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1302,10 +1234,7 @@
       "schemaVersion": "6.46",
       "bytes": 3852,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1316,10 +1245,7 @@
       "schemaVersion": "6.46",
       "bytes": 4677,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1374,10 +1300,7 @@
       "schemaVersion": "6.39",
       "bytes": 6221,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1388,9 +1311,7 @@
       "schemaVersion": "6.37",
       "bytes": 5190,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1401,10 +1322,7 @@
       "schemaVersion": "6.37",
       "bytes": 7542,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1415,10 +1333,7 @@
       "schemaVersion": "6.37",
       "bytes": 7653,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1429,10 +1344,7 @@
       "schemaVersion": "6.39",
       "bytes": 8254,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1443,10 +1355,7 @@
       "schemaVersion": "6.38",
       "bytes": 12515,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1457,10 +1366,7 @@
       "schemaVersion": "6.37",
       "bytes": 7061,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1471,9 +1377,7 @@
       "schemaVersion": "6.41",
       "bytes": 4249,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1484,10 +1388,7 @@
       "schemaVersion": "6.36",
       "bytes": 2500,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1498,9 +1399,7 @@
       "schemaVersion": "6.40",
       "bytes": 6289,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1511,10 +1410,7 @@
       "schemaVersion": "6.40",
       "bytes": 5193,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1525,10 +1421,7 @@
       "schemaVersion": "6.40",
       "bytes": 3386,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1539,10 +1432,7 @@
       "schemaVersion": "6.75",
       "bytes": 5820,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1553,10 +1443,7 @@
       "schemaVersion": "6.39",
       "bytes": 8312,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -1567,10 +1454,7 @@
       "schemaVersion": "6.39",
       "bytes": 5900,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2252,9 +2136,7 @@
       "schemaVersion": "6.70",
       "bytes": 7320,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2276,9 +2158,7 @@
       "schemaVersion": "6.51",
       "bytes": 7011,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2311,9 +2191,7 @@
       "schemaVersion": "6.72",
       "bytes": 18297,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2335,9 +2213,7 @@
       "schemaVersion": "6.73",
       "bytes": 18729,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2348,9 +2224,7 @@
       "schemaVersion": "6.61",
       "bytes": 18121,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2427,9 +2301,7 @@
       "schemaVersion": "6.69",
       "bytes": 14180,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2440,9 +2312,7 @@
       "schemaVersion": "6.69",
       "bytes": 14167,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2453,9 +2323,7 @@
       "schemaVersion": "6.69",
       "bytes": 14169,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2466,9 +2334,7 @@
       "schemaVersion": "6.76",
       "bytes": 13709,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2479,9 +2345,7 @@
       "schemaVersion": "6.69",
       "bytes": 4843,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2602,10 +2466,7 @@
       "schemaVersion": "6.74",
       "bytes": 31098,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader",
-        "dashboardToolbar"
-      ],
+      "deprecatedRootKeys": ["iocHeader", "dashboardToolbar"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },
@@ -2770,9 +2631,7 @@
       "schemaVersion": "6.49",
       "bytes": 10611,
       "tier": "L2-capability-regression",
-      "deprecatedRootKeys": [
-        "iocHeader"
-      ],
+      "deprecatedRootKeys": ["iocHeader"],
       "approxCodeRefs": 0,
       "exportToAiPack": false
     },

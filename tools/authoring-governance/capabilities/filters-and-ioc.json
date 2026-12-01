@@ -2,51 +2,247 @@
   "domain": "filters-and-ioc",
   "summary": "筛选器、IOC 页头、导航传参与全局控制能力",
   "entries": [
-    {"capability":"finalization-name-list","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:finalization-default-time#header-section"},
-    {"capability":"native-ioc-filter-preparation","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:finalization-default-time#header-section"},
-    {"capability":"ioc-header-title-navigation","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:ioc-header-title-link#main","componentCard":"dashboard/components/iocHeader.md","linterCode":"IOC_HEADER_POSITION_NOT_FIRST","reason":"IOC 页头规范位置与标题导航约定已下沉至静态 Linter 与 iocHeader 组件卡"},
-    {"capability":"ioc-region-office-navigation","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:ioc-office-drill-overview#main","componentCard":"dashboard/components/iocHeader.md","linterCode":"IOC_HEADER_POSITION_NOT_FIRST","reason":"IOC 区域/代表处页头导航约束已下沉至静态 Linter 与 iocHeader 组件卡"},
-    {"capability":"ioc-header-back-hidden","disposition":"SCHEMA_ONLY","verificationTarget":"L3_EMBED_BOUNDARY"},
-    {"capability":"ioc-header-controls","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:chart-customer-series#main","componentCard":"dashboard/components/iocHeader.md","linterCode":"IOC_HEADER_FILTER_NOT_DECLARED","reason":"页头控件与顶层筛选器对齐已下沉至静态 Linter 与 iocHeader 组件卡"},
-    {"capability":"filter-source-candidates","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-include-exclude#results"},
-    {"capability":"independent-exclusion-candidates","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"ioc-header-filter-rows","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:ioc-header-filter-rows#header-section","componentCard":"dashboard/components/iocHeader.md","linterCode":"IOC_HEADER_FILTER_NOT_DECLARED","reason":"页头筛选行引用一致性已下沉至静态 Linter 与 iocHeader 组件卡"},
-    {"capability":"dimension-filter-url-opt-out","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"conditional-dimension-default","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:filter-conditional-exclusion-default#filters-chart"},
-    {"capability":"unrestricted-filter-clear","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"filter-source-candidate-levels","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:filter-source-candidate-levels#organization-chart"},
-    {"capability":"ioc-header-component","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"},
-    {"capability":"boolean-filter-overrides","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-customer-query-field#results"},
-    {"capability":"boolean-filter-enabled","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"boolean-candidate-context","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"composite-filter-toolbar","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-include-exclude#results"},
-    {"capability":"filter-group-presentation","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-map-and-ranking#header-section"},
-    {"capability":"currency-range-presets","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-header-currency#main"},
-    {"capability":"independent-filter-candidates","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-header-business#main"},
-    {"capability":"required-multiple-selection","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-header-groups#main"},
-    {"capability":"filter-group","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-map-and-ranking#header-section"},
-    {"capability":"dimension-search-tree-policy","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:filter-conditional-exclusion-default#filters-chart"},
-    {"capability":"period-filter-modes","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:conditional-compute-demand#header"},
-    {"capability":"unified-page-header","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:relay-multislot-presentation#main"},
-    {"capability":"navigation-inputs","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:finalization-default-time#detail"},
-    {"capability":"time-availability","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-header-dense#main"},
-    {"capability":"time-presets","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-header-time#main"},
-    {"capability":"business-filter-selection","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-customer-series#main"},
-    {"capability":"business-filter-context","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:filter-conditional-exclusion-default#filters-chart"},
-    {"capability":"amount-range","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-header-currency#main"},
-    {"capability":"field-selection","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:operation-money-formats#body"},
-    {"capability":"filter-hint","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-header-business-detail-demo#body"},
-    {"capability":"finalization-default","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:finalization-default-time-detail#header-section"},
-    {"capability":"period-filter","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"},
-    {"capability":"time-point-disable-future","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:authoring-evaluation-context#current-selection"},
-    {"capability":"time-point-min","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:report-date-filter-example#title-composition"},
-    {"capability":"filter-boolean","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"},
-    {"capability":"filter-time-point","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:authoring-evaluation-context#current-selection"},
-    {"capability":"filter-number-range","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"},
-    {"capability":"filter-search","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-content-navigation#common"},
-    {"capability":"filter-hierarchy","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:dimension-binding-operator#results"},
-    {"capability":"filter-depends-on","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-opportunity-list#list"},
-    {"capability":"filter-relative-time","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"filter-empty-label","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-customer-series#main"}
+    {
+      "capability": "finalization-name-list",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:finalization-default-time#header-section"
+    },
+    {
+      "capability": "native-ioc-filter-preparation",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:finalization-default-time#header-section"
+    },
+    {
+      "capability": "ioc-header-title-navigation",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-title-link#main",
+      "componentCard": "dashboard/components/iocHeader.md",
+      "linterCode": "IOC_HEADER_POSITION_NOT_FIRST",
+      "reason": "IOC 页头规范位置与标题导航约定已下沉至静态 Linter 与 iocHeader 组件卡"
+    },
+    {
+      "capability": "ioc-region-office-navigation",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:ioc-office-drill-overview#main",
+      "componentCard": "dashboard/components/iocHeader.md",
+      "linterCode": "IOC_HEADER_POSITION_NOT_FIRST",
+      "reason": "IOC 区域/代表处页头导航约束已下沉至静态 Linter 与 iocHeader 组件卡"
+    },
+    {
+      "capability": "ioc-header-back-hidden",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_EMBED_BOUNDARY"
+    },
+    {
+      "capability": "ioc-header-controls",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:chart-customer-series#main",
+      "componentCard": "dashboard/components/iocHeader.md",
+      "linterCode": "IOC_HEADER_FILTER_NOT_DECLARED",
+      "reason": "页头控件与顶层筛选器对齐已下沉至静态 Linter 与 iocHeader 组件卡"
+    },
+    {
+      "capability": "filter-source-candidates",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:chart-include-exclude#results"
+    },
+    {
+      "capability": "independent-exclusion-candidates",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "ioc-header-filter-rows",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-filter-rows#header-section",
+      "componentCard": "dashboard/components/iocHeader.md",
+      "linterCode": "IOC_HEADER_FILTER_NOT_DECLARED",
+      "reason": "页头筛选行引用一致性已下沉至静态 Linter 与 iocHeader 组件卡"
+    },
+    {
+      "capability": "dimension-filter-url-opt-out",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "conditional-dimension-default",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filter-conditional-exclusion-default#filters-chart"
+    },
+    {
+      "capability": "unrestricted-filter-clear",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "filter-source-candidate-levels",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filter-source-candidate-levels#organization-chart"
+    },
+    {
+      "capability": "ioc-header-component",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"
+    },
+    {
+      "capability": "boolean-filter-overrides",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-customer-query-field#results"
+    },
+    {
+      "capability": "boolean-filter-enabled",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "boolean-candidate-context",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "composite-filter-toolbar",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:chart-include-exclude#results"
+    },
+    {
+      "capability": "filter-group-presentation",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-map-and-ranking#header-section"
+    },
+    {
+      "capability": "currency-range-presets",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-currency#main"
+    },
+    {
+      "capability": "independent-filter-candidates",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-business#main"
+    },
+    {
+      "capability": "required-multiple-selection",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-groups#main"
+    },
+    {
+      "capability": "filter-group",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-map-and-ranking#header-section"
+    },
+    {
+      "capability": "dimension-search-tree-policy",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filter-conditional-exclusion-default#filters-chart"
+    },
+    {
+      "capability": "period-filter-modes",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:conditional-compute-demand#header"
+    },
+    {
+      "capability": "unified-page-header",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:relay-multislot-presentation#main"
+    },
+    {
+      "capability": "navigation-inputs",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:finalization-default-time#detail"
+    },
+    {
+      "capability": "time-availability",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-dense#main"
+    },
+    {
+      "capability": "time-presets",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-time#main"
+    },
+    {
+      "capability": "business-filter-selection",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:chart-customer-series#main"
+    },
+    {
+      "capability": "business-filter-context",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filter-conditional-exclusion-default#filters-chart"
+    },
+    {
+      "capability": "amount-range",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-currency#main"
+    },
+    {
+      "capability": "field-selection",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:operation-money-formats#body"
+    },
+    {
+      "capability": "filter-hint",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-business-detail-demo#body"
+    },
+    {
+      "capability": "finalization-default",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:finalization-default-time-detail#header-section"
+    },
+    {
+      "capability": "period-filter",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"
+    },
+    {
+      "capability": "time-point-disable-future",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:authoring-evaluation-context#current-selection"
+    },
+    {
+      "capability": "time-point-min",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:report-date-filter-example#title-composition"
+    },
+    {
+      "capability": "filter-boolean",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"
+    },
+    {
+      "capability": "filter-time-point",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:authoring-evaluation-context#current-selection"
+    },
+    {
+      "capability": "filter-number-range",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"
+    },
+    {
+      "capability": "filter-search",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-content-navigation#common"
+    },
+    {
+      "capability": "filter-hierarchy",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:dimension-binding-operator#results"
+    },
+    {
+      "capability": "filter-depends-on",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-opportunity-list#list"
+    },
+    {
+      "capability": "filter-relative-time",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "filter-empty-label",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:chart-customer-series#main"
+    }
   ]
 }

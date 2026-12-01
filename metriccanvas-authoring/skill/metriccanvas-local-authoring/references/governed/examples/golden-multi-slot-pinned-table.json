@@ -20,10 +20,34 @@
   "dataSources": {
     "regions": {
       "fields": {
-        "region-id": { "queryField": "region_code", "type": "string", "role": "dimension", "label": "地区编码", "nullable": false },
-        "region-name": { "queryField": "region_name", "type": "string", "role": "dimension", "label": "地区", "nullable": false },
-        "target": { "queryField": "regional_target", "type": "money", "role": "measure", "currency": "CNY", "label": "目标金额" },
-        "actual": { "queryField": "regional_actual", "type": "money", "role": "measure", "currency": "CNY", "label": "完成金额" }
+        "region-id": {
+          "queryField": "region_code",
+          "type": "string",
+          "role": "dimension",
+          "label": "地区编码",
+          "nullable": false
+        },
+        "region-name": {
+          "queryField": "region_name",
+          "type": "string",
+          "role": "dimension",
+          "label": "地区",
+          "nullable": false
+        },
+        "target": {
+          "queryField": "regional_target",
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "目标金额"
+        },
+        "actual": {
+          "queryField": "regional_actual",
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "完成金额"
+        }
       },
       "source": {
         "type": "query",
@@ -51,9 +75,27 @@
     },
     "summary": {
       "fields": {
-        "scope-name": { "queryField": "summary_scope", "type": "string", "role": "dimension", "label": "汇总范围", "nullable": false },
-        "summary-target": { "queryField": "summary_target", "type": "money", "role": "measure", "currency": "CNY", "label": "目标金额" },
-        "summary-actual": { "queryField": "summary_actual", "type": "money", "role": "measure", "currency": "CNY", "label": "完成金额" }
+        "scope-name": {
+          "queryField": "summary_scope",
+          "type": "string",
+          "role": "dimension",
+          "label": "汇总范围",
+          "nullable": false
+        },
+        "summary-target": {
+          "queryField": "summary_target",
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "目标金额"
+        },
+        "summary-actual": {
+          "queryField": "summary_actual",
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "完成金额"
+        }
       },
       "source": {
         "type": "query",
@@ -108,7 +150,12 @@
             "toolbar": {
               "search": {
                 "options": [
-                  { "value": "region", "label": "地区编码", "field": "region-id", "placeholder": "输入地区编码搜索" }
+                  {
+                    "value": "region",
+                    "label": "地区编码",
+                    "field": "region-id",
+                    "placeholder": "输入地区编码搜索"
+                  }
                 ],
                 "defaultValue": "region"
               },

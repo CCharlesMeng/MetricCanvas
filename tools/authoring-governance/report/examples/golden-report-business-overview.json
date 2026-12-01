@@ -20,8 +20,18 @@
     "summary-kpi": {
       "fields": {
         "revenue": { "type": "money", "role": "measure", "currency": "CNY", "label": "累计收入" },
-        "yoy": { "type": "number", "role": "measure", "label": "同比增速", "defaultFormat": "percent-adaptive-signed" },
-        "customers": { "type": "number", "role": "measure", "label": "活跃客户数", "defaultFormat": "number-grouped" }
+        "yoy": {
+          "type": "number",
+          "role": "measure",
+          "label": "同比增速",
+          "defaultFormat": "percent-adaptive-signed"
+        },
+        "customers": {
+          "type": "number",
+          "role": "measure",
+          "label": "活跃客户数",
+          "defaultFormat": "number-grouped"
+        }
       },
       "source": {
         "type": "inline",
@@ -31,8 +41,20 @@
     "monthly-trend": {
       "fields": {
         "month": { "type": "string", "role": "dimension", "label": "月份" },
-        "revenue": { "type": "money", "role": "measure", "currency": "CNY", "unit": "元", "label": "月度收入" },
-        "growth": { "type": "number", "role": "measure", "unit": "%", "label": "环比增速", "defaultFormat": "percent-adaptive-signed" }
+        "revenue": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "unit": "元",
+          "label": "月度收入"
+        },
+        "growth": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "label": "环比增速",
+          "defaultFormat": "percent-adaptive-signed"
+        }
       },
       "source": {
         "type": "inline",
@@ -47,7 +69,12 @@
       "fields": {
         "region": { "type": "string", "role": "dimension", "label": "区域" },
         "revenue": { "type": "money", "role": "measure", "currency": "CNY", "label": "区域收入" },
-        "share": { "type": "number", "role": "measure", "label": "占比", "defaultFormat": "percent-1" }
+        "share": {
+          "type": "number",
+          "role": "measure",
+          "label": "占比",
+          "defaultFormat": "percent-1"
+        }
       },
       "source": {
         "type": "inline",
@@ -98,11 +125,12 @@
           "props": {
             "variant": "primaryDetail",
             "rows": [
-              { "label": "累计收入", "valueField": { "field": "revenue", "format": "cny-adaptive" } }
+              {
+                "label": "累计收入",
+                "valueField": { "field": "revenue", "format": "cny-adaptive" }
+              }
             ],
-            "secondaryRows": [
-              { "label": "同比增速", "valueField": "yoy" }
-            ]
+            "secondaryRows": [{ "label": "同比增速", "valueField": "yoy" }]
           }
         },
         {
@@ -112,9 +140,7 @@
           "data": { "main": "summary-kpi" },
           "props": {
             "variant": "primaryDetail",
-            "rows": [
-              { "label": "活跃客户数", "valueField": "customers" }
-            ]
+            "rows": [{ "label": "活跃客户数", "valueField": "customers" }]
           }
         }
       ]
@@ -158,9 +184,7 @@
             "title": "月度环比增速折线",
             "xField": "month",
             "smooth": true,
-            "series": [
-              { "field": "growth", "label": "环比增速" }
-            ]
+            "series": [{ "field": "growth", "label": "环比增速" }]
           }
         },
         {
@@ -174,7 +198,12 @@
             "pagination": { "mode": "local", "pageSize": 10 },
             "columns": [
               { "field": "region", "title": "区域" },
-              { "field": { "field": "revenue", "format": "cny-adaptive" }, "title": "区域收入", "align": "right", "sortable": true },
+              {
+                "field": { "field": "revenue", "format": "cny-adaptive" },
+                "title": "区域收入",
+                "align": "right",
+                "sortable": true
+              },
               { "field": "share", "title": "占比", "align": "right", "sortable": true }
             ]
           }

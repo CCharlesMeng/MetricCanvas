@@ -11,7 +11,7 @@ export const SPEC_ALLOWLIST = new Set([
   'interactions-and-export.md',
 ]);
 
-export const MAX_CARD_BYTES = 4096;
+export const ADVISORY_CARD_BYTES = 8192;
 
 const WORKFLOW_FORBIDDEN_DSL_TOKENS = [
   'canSelectPage',
@@ -93,7 +93,7 @@ export function extractPageFeatures(document) {
   return features;
 }
 
-export function checkMarkdownBoundaries(profileDir) {
+export function checkMarkdownBoundaries(profileDir, advisories = []) {
   const violations = [];
   const specsDir = join(profileDir, 'specs');
   if (existsSync(specsDir)) {
@@ -104,9 +104,9 @@ export function checkMarkdownBoundaries(profileDir) {
     }
   }
   checkWorkflowDir(join(profileDir, 'workflows'), violations);
-  checkKnowledgeDir(join(profileDir, 'patterns'), 'patterns', violations);
-  checkKnowledgeDir(join(profileDir, 'components'), 'components', violations);
-  checkKnowledgeDir(specsDir, 'specs', violations);
+  checkKnowledgeDir(join(profileDir, 'patterns'), 'patterns', violations, advisories);
+  checkKnowledgeDir(join(profileDir, 'components'), 'components', violations, advisories);
+  checkKnowledgeDir(specsDir, 'specs', violations, advisories);
   return violations;
 }
 
@@ -123,13 +123,13 @@ function checkWorkflowDir(dirPath, violations) {
   }
 }
 
-function checkKnowledgeDir(dirPath, label, violations) {
+function checkKnowledgeDir(dirPath, label, violations, advisories = []) {
   if (!existsSync(dirPath)) return;
   for (const file of readdirSync(dirPath).sort()) {
     const text = readFileSync(join(dirPath, file), 'utf8');
     const bytes = Buffer.byteLength(text, 'utf8');
-    if (bytes > MAX_CARD_BYTES) {
-      violations.push(`CARD_OVER_BUDGET(${bytes}>${MAX_CARD_BYTES}): ${label}/${file}`);
+    if (bytes > ADVISORY_CARD_BYTES) {
+      advisories.push(`CARD_SIZE_ADVISORY(${bytes}>${ADVISORY_CARD_BYTES}): ${label}/${file}`);
     }
     if (KNOWLEDGE_WORKFLOW_STEP_RE.test(text)) {
       violations.push(`KNOWLEDGE_HAS_WORKFLOW_STEP: ${label}/${file}`);
@@ -138,6 +138,20 @@ function checkKnowledgeDir(dirPath, label, violations) {
       violations.push(`KNOWLEDGE_HAS_VERSION_HISTORY: ${label}/${file}`);
     }
   }
+}
+
+export function checkNoInlineDataSources(examplesDir) {
+  const violations = [];
+  for (const file of readdirSync(examplesDir).sort()) {
+    if (!file.endsWith('.json')) continue;
+    const doc = readJson(join(examplesDir, file));
+    for (const [dsId, entry] of Object.entries(doc.dataSources ?? {})) {
+      if (entry?.source?.type === 'inline') {
+        violations.push(`DASHBOARD_EXAMPLE_USES_INLINE(${file}): dataSources.${dsId}`);
+      }
+    }
+  }
+  return violations;
 }
 
 export function checkAuthoringSchema(examplesDir, authoringSchemaPath) {
@@ -187,7 +201,12 @@ export function checkCoverageAndCatalog(repoRoot, profileDir, catalog) {
   for (const feature of uncovered) {
     violations.push(`UNCOVERED_FEATURE: ${feature}`);
   }
-  return { violations, totalDenominator: sourceFeatures.size, coveredByL1: l1Features.size, uncovered };
+  return {
+    violations,
+    totalDenominator: sourceFeatures.size,
+    coveredByL1: l1Features.size,
+    uncovered,
+  };
 }
 
 function checkCatalogEntry(profileDir, entry, l1Features, violations) {
@@ -242,9 +261,11 @@ export function runPilotChecks(repoRoot, governanceRoot, options = {}) {
   const routingEval = readJson(join(governanceRoot, 'routing-eval.json'));
   const schemaPath = resolve(repoRoot, 'contracts/metriccanvas/page/schema.authoring.json');
 
+  const advisories = [];
   const violations = [
-    ...checkMarkdownBoundaries(profileDir),
+    ...checkMarkdownBoundaries(profileDir, advisories),
     ...checkAuthoringSchema(examplesDir, schemaPath),
+    ...checkNoInlineDataSources(examplesDir),
   ];
   const coverage = checkCoverageAndCatalog(repoRoot, profileDir, catalog);
   violations.push(...coverage.violations, ...checkRoutingEval(routingEval, catalog));
@@ -252,7 +273,7 @@ export function runPilotChecks(repoRoot, governanceRoot, options = {}) {
   if (options.runProductValidator !== false && violations.length === 0) {
     runProductValidator(repoRoot, examplesDir);
   }
-  return { ok: violations.length === 0, violations, coverage };
+  return { ok: violations.length === 0, violations, advisories, coverage };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

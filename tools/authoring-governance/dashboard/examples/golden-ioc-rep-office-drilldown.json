@@ -1,0 +1,592 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-ioc-rep-office-drilldown",
+  "layout": "dashboard",
+  "meta": {
+    "title": "黄金示例：IOC 业务结果与行权规范-代表处穿透页（URL代表处参数 + 4大指标卡联动切Tab + 框架执行区间环图色点对 + 高风险合同pagedJoin明细表）",
+    "description": "提炼自 IOC 业务结果指标-代表处与行权效率-代表处真实页面：承接上级 URL 传入的代表处查询参数 rep-office-name、iocHeader 返回页头、4张核心指标卡（点击主指标 selectTab 切换对应明细页签）、pieChart+categoryBreakdown 框架执行区间分布及高风险合同条款 pagedJoin 关联表。"
+  },
+  "params": {
+    "query": {
+      "dimensions": [
+        {
+          "id": "rep-office-name",
+          "dim_name": "代表处",
+          "required": false,
+          "label": "代表处"
+        }
+      ]
+    }
+  },
+  "filters": [
+    {
+      "id": "mtime",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "required": true,
+      "default": { "mode": "month" }
+    },
+    {
+      "id": "customer-category",
+      "type": "dimension",
+      "dimension": "customerCategory",
+      "label": "客户分类",
+      "display": "select",
+      "emptyLabel": "客户分类",
+      "selection": { "mode": "multiple", "allBehavior": "values" },
+      "searchable": true,
+      "options": [
+        { "label": "卓越NA", "value": "卓越NA" },
+        { "label": "战略NA", "value": "战略NA" },
+        { "label": "核心NA", "value": "核心NA" }
+      ]
+    }
+  ],
+  "dataSources": {
+    "rep-kpi-summary": {
+      "fields": {
+        "net-discount": {
+          "type": "number",
+          "role": "measure",
+          "label": "净商务折扣（原价）",
+          "defaultFormat": "percent-1",
+          "queryField": "净商务折扣（原价）"
+        },
+        "net-discount-yoy": {
+          "type": "number",
+          "role": "measure",
+          "label": "同比变化",
+          "defaultFormat": "points-1-signed",
+          "queryField": "净商务折扣（原价）年变化"
+        },
+        "framework-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "框架执行率",
+          "defaultFormat": "percent-1",
+          "queryField": "框架执行率"
+        },
+        "closure-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策总体闭环率",
+          "defaultFormat": "percent-1",
+          "queryField": "决策闭环任务总体闭环率(投标-商务-合同)"
+        },
+        "high-risk-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "重大高风险合同率",
+          "defaultFormat": "percent-1",
+          "queryField": "重大高风险合同率"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": { "target": "time" },
+            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+          },
+          "paramBindings": {
+            "rep-office-name": { "target": "dimension", "queryField": "代表处" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "净商务折扣（原价）",
+                  "净商务折扣（原价）年变化",
+                  "框架执行率",
+                  "决策闭环任务总体闭环率(投标-商务-合同)",
+                  "重大高风险合同率"
+                ],
+                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "净商务折扣（原价）": 66.8,
+              "净商务折扣（原价）年变化": 1.9,
+              "框架执行率": 91.4,
+              "决策闭环任务总体闭环率(投标-商务-合同)": 95.6,
+              "重大高风险合同率": 1.8
+            }
+          ]
+        }
+      }
+    },
+    "framework-interval-share": {
+      "fields": {
+        "interval-band": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "框架执行率区间",
+          "queryField": "执行率区间档位"
+        },
+        "achieved-amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "框架已达成金额",
+          "queryField": "框架已达成金额"
+        },
+        "customer-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "协议客户数",
+          "defaultFormat": "number-0",
+          "queryField": "框架协议客户数"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": { "target": "time" },
+            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+          },
+          "paramBindings": {
+            "rep-office-name": { "target": "dimension", "queryField": "代表处" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["执行率区间档位"],
+                "output_metrics": ["框架已达成金额", "框架协议客户数"],
+                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "order": { "order_by_field": "框架已达成金额", "type": "desc" }
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "执行率区间档位": "75% - 125%（健康达成）",
+              "框架已达成金额": 142000000,
+              "框架协议客户数": 28
+            },
+            {
+              "执行率区间档位": "> 125%（超额消费）",
+              "框架已达成金额": 68000000,
+              "框架协议客户数": 11
+            },
+            {
+              "执行率区间档位": "25% - 75%（需督办）",
+              "框架已达成金额": 39000000,
+              "框架协议客户数": 9
+            },
+            {
+              "执行率区间档位": "0 - 25%（低执行预警）",
+              "框架已达成金额": 11000000,
+              "框架协议客户数": 4
+            }
+          ]
+        }
+      }
+    },
+    "contract-risk-clause": {
+      "fields": {
+        "contract-code": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "合同编码",
+          "queryField": "合同编码"
+        },
+        "risk-clause-type": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "风险条款类型",
+          "queryField": "风险条款类型"
+        },
+        "contract-amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "合同金额",
+          "queryField": "合同含税金额"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": { "target": "time", "queryField": "签约日期", "valueFormat": "iso" },
+            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+          },
+          "paramBindings": {
+            "rep-office-name": { "target": "dimension", "queryField": "代表处" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Contract-Contract_Risk_Clause_Metric_Detail",
+                "output_fields": ["合同编码", "风险条款类型", "合同含税金额"],
+                "filter": { "fields": [] },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "合同编码": "CT20260801",
+              "风险条款类型": "超长账期与非标违约责任",
+              "合同含税金额": 42000000
+            },
+            {
+              "合同编码": "CT20260819",
+              "风险条款类型": "无限连带赔偿除外条款",
+              "合同含税金额": 29500000
+            }
+          ]
+        }
+      }
+    },
+    "contract-basic-info": {
+      "fields": {
+        "contract-code": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "合同编码",
+          "queryField": "合同编码"
+        },
+        "customer-name": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true,
+          "label": "客户名称",
+          "queryField": "客户名称"
+        },
+        "owner-name": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true,
+          "label": "合同责任人",
+          "queryField": "责任人姓名"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Contract/Customer Contract Basic Information",
+                "output_fields": ["合同编码", "客户名称", "责任人姓名"],
+                "filter": { "fields": [] },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            { "合同编码": "CT20260801", "客户名称": "浦江商业银行", "责任人姓名": "陈立" },
+            { "合同编码": "CT20260819", "客户名称": "华东航运集团", "责任人姓名": "周婷" }
+          ]
+        }
+      }
+    },
+    "contract-risk-joined": {
+      "fields": {
+        "contract-code": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "合同编码"
+        },
+        "customer-name": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true,
+          "label": "客户名称"
+        },
+        "risk-clause-type": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "风险条款类型"
+        },
+        "owner-name": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true,
+          "label": "合同责任人"
+        },
+        "contract-amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "合同金额"
+        }
+      },
+      "source": {
+        "type": "pagedJoin",
+        "rowKey": "contract-code",
+        "domainMember": "risk",
+        "members": {
+          "risk": {
+            "source": "contract-risk-clause",
+            "key": { "field": "contract-code", "queryField": "合同编码" },
+            "canSelectPage": true
+          },
+          "basic": {
+            "source": "contract-basic-info",
+            "key": { "field": "contract-code", "queryField": "合同编码" },
+            "canSelectPage": false,
+            "notApplicableFilters": ["mtime", "customer-category"]
+          }
+        },
+        "projection": {
+          "contract-code": { "member": "risk", "field": "contract-code" },
+          "customer-name": { "member": "basic", "field": "customer-name" },
+          "risk-clause-type": { "member": "risk", "field": "risk-clause-type" },
+          "owner-name": { "member": "basic", "field": "owner-name" },
+          "contract-amount": { "member": "risk", "field": "contract-amount" }
+        },
+        "ordering": {
+          "default": [{ "field": "contract-amount", "direction": "desc" }],
+          "sortableFields": ["contract-amount"],
+          "nulls": "last"
+        },
+        "pagination": { "mode": "query", "pageSize": 10, "batchSize": 10 },
+        "onMissing": "null",
+        "records": { "maxBytes": 67108864, "timeoutMs": 60000 }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "业务结果指标-代表处" },
+            "filterIds": ["mtime", "customer-category"],
+            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" },
+            "back": "auto"
+          }
+        }
+      ]
+    },
+    {
+      "id": "top-note-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "hcs-note",
+          "type": "text",
+          "layout": { "span": 12 },
+          "props": {
+            "body": "注：不含混合云（HCS）的数据；点击下方指标卡数值可切换对应专题页签。",
+            "variant": "plain"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kpi-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "net-discount-metric",
+          "type": "metricCard",
+          "layout": { "span": 3 },
+          "data": { "main": "rep-kpi-summary" },
+          "props": {
+            "variant": "primaryDetail",
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "净商务折扣（原价）",
+                "valueField": "net-discount",
+                "action": {
+                  "on": "click",
+                  "selectTab": { "componentId": "detail-tabs", "tabId": "framework-tab" }
+                }
+              }
+            ],
+            "secondaryRows": [{ "label": "同比变化", "valueField": "net-discount-yoy" }]
+          }
+        },
+        {
+          "id": "framework-execution-metric",
+          "type": "metricCard",
+          "layout": { "span": 3 },
+          "data": { "main": "rep-kpi-summary" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "框架执行率",
+                "valueField": "framework-rate",
+                "action": {
+                  "on": "click",
+                  "selectTab": { "componentId": "detail-tabs", "tabId": "framework-tab" }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "total-closure-metric",
+          "type": "metricCard",
+          "layout": { "span": 3 },
+          "data": { "main": "rep-kpi-summary" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [{ "label": "决策总体闭环率", "valueField": "closure-rate" }]
+          }
+        },
+        {
+          "id": "high-risk-contract-metric",
+          "type": "metricCard",
+          "layout": { "span": 3 },
+          "data": { "main": "rep-kpi-summary" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "重大高风险合同率",
+                "valueField": "high-risk-rate",
+                "action": {
+                  "on": "click",
+                  "selectTab": { "componentId": "detail-tabs", "tabId": "risk-contract-tab" }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "detail-section",
+      "container": "card",
+      "components": [
+        {
+          "id": "detail-tabs",
+          "type": "tabContainer",
+          "layout": { "span": 12 },
+          "props": {
+            "defaultTab": "framework-tab",
+            "initialTabUrlParam": "tab",
+            "contentLayout": "grid",
+            "tabs": [
+              {
+                "id": "framework-tab",
+                "label": "框架协议执行区间分布",
+                "components": [
+                  {
+                    "id": "framework-interval-pie",
+                    "type": "pieChart",
+                    "layout": { "span": 5 },
+                    "data": { "main": "framework-interval-share" },
+                    "props": {
+                      "title": "各执行率档位已达成金额分布",
+                      "categoryField": "interval-band",
+                      "valueField": "achieved-amount",
+                      "ring": "60%"
+                    }
+                  },
+                  {
+                    "id": "framework-interval-breakdown",
+                    "type": "categoryBreakdown",
+                    "layout": { "span": 7 },
+                    "data": { "main": "framework-interval-share" },
+                    "props": {
+                      "title": "各档位达成金额与协议客户数",
+                      "categoryField": "interval-band",
+                      "swatches": true,
+                      "columns": [
+                        {
+                          "label": "已达成金额",
+                          "field": { "field": "achieved-amount", "format": "cny-adaptive" }
+                        },
+                        { "label": "协议客户数", "field": "customer-count" }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "risk-contract-tab",
+                "label": "重大高风险合同条款台账",
+                "components": [
+                  {
+                    "id": "risk-contract-table",
+                    "type": "table",
+                    "layout": { "span": 12 },
+                    "data": { "main": "contract-risk-joined" },
+                    "props": {
+                      "rowKey": "contract-code",
+                      "pagination": { "mode": "query" },
+                      "toolbar": {
+                        "search": { "fields": ["contract-code"], "placeholder": "搜索合同编码" },
+                        "export": { "format": "xlsx", "filename": "代表处高风险合同明细" }
+                      },
+                      "columns": [
+                        { "field": "contract-code", "title": "合同编码", "fixed": "left" },
+                        {
+                          "field": "customer-name",
+                          "title": "客户名称",
+                          "link": true,
+                          "navigate": {
+                            "href": "/pages/rep-business-result-account-detail",
+                            "query": {
+                              "customer-name": { "source": "row", "field": "customer-name" },
+                              "rep-office": { "source": "param", "id": "rep-office-name" }
+                            }
+                          }
+                        },
+                        { "field": "risk-clause-type", "title": "风险条款类型" },
+                        { "field": "owner-name", "title": "合同责任人" },
+                        {
+                          "field": { "field": "contract-amount", "format": "cny-adaptive" },
+                          "title": "合同金额",
+                          "align": "right",
+                          "sortable": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

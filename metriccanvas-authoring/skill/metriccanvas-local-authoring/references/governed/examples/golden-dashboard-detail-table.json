@@ -3,10 +3,19 @@
   "id": "golden-dashboard-detail-table",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：单源明细宽表（defaultSort + 表头筛选默认值 + 趋势箭头 + 列条件显隐 + 固定高度）",
-    "description": "演示单源完整结果表的本地默认排序、列头枚举筛选（带搜索、全选与默认值）、趋势箭头、序号列、列级 visibleWhen 条件显隐、固定高度与整行展开。"
+    "title": "黄金示例：IOC 机会点清单宽表（DQE 查询 + 表头枚举筛选初值 + 趋势箭头 + 列条件显隐 + 固定高度）",
+    "description": "基于 IOC 机会点清单场景演示纯 DQE 查询宽表：本地默认排序、列头枚举筛选（带搜索、全选与默认值）、趋势箭头、序号列、列级 visibleWhen 条件显隐、固定高度与整行展开。"
   },
   "filters": [
+    {
+      "id": "mtime",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "required": true,
+      "default": { "mode": "month" }
+    },
     {
       "id": "show-change",
       "type": "boolean",
@@ -17,19 +26,87 @@
   "dataSources": {
     "opportunities": {
       "fields": {
-        "opp-id": { "type": "string", "role": "dimension", "label": "机会点ID", "nullable": false },
-        "opp-name": { "type": "string", "role": "dimension", "label": "机会点名称", "nullable": false },
-        "stage": { "type": "string", "role": "dimension", "label": "阶段", "nullable": false },
-        "amount": { "type": "money", "role": "measure", "currency": "CNY", "label": "预签金额" },
-        "change": { "type": "number", "role": "measure", "label": "环比变化", "defaultFormat": "percent-adaptive-signed" }
+        "opp-id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "机会点编码",
+          "nullable": false,
+          "queryField": "opportunity_code"
+        },
+        "opp-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "机会点名称",
+          "nullable": false,
+          "queryField": "opportunity_name"
+        },
+        "stage": {
+          "type": "string",
+          "role": "dimension",
+          "label": "机会点阶段",
+          "nullable": false,
+          "queryField": "opportunity_step"
+        },
+        "amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "预签金额",
+          "queryField": "bidding_amount"
+        },
+        "change": {
+          "type": "number",
+          "role": "measure",
+          "label": "环比变化",
+          "defaultFormat": "percent-adaptive-signed",
+          "queryField": "bidding_amount_mom"
+        }
       },
       "source": {
-        "type": "inline",
-        "rows": [
-          { "opp-id": "OPP-01", "opp-name": "华东金融云迁移", "stage": "立项", "amount": 28000000, "change": 12.5 },
-          { "opp-id": "OPP-02", "opp-name": "华南政务大数据", "stage": "报价", "amount": 19500000, "change": -4.2 },
-          { "opp-id": "OPP-03", "opp-name": "华北制造数智化", "stage": "立项", "amount": 15000000, "change": 8.0 }
-        ]
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": { "target": "time" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["opportunity_code", "opportunity_name", "opportunity_step"],
+                "output_metrics": ["bidding_amount", "bidding_amount_mom"],
+                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "order": { "order_by_field": "bidding_amount", "type": "desc" }
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "opportunity_code": "OPP20260901",
+              "opportunity_name": "华东卓越NA核心云框架采购",
+              "opportunity_step": "立项",
+              "bidding_amount": 38500000,
+              "bidding_amount_mom": 14.5
+            },
+            {
+              "opportunity_code": "OPP20260902",
+              "opportunity_name": "华南战略NA智算专属区扩容",
+              "opportunity_step": "商务评审",
+              "bidding_amount": 26200000,
+              "bidding_amount_mom": -3.8
+            },
+            {
+              "opportunity_code": "OPP20260903",
+              "opportunity_name": "华北核心NA灾备云底座续签",
+              "opportunity_step": "立项",
+              "bidding_amount": 19800000,
+              "bidding_amount_mom": 9.2
+            }
+          ]
+        }
       }
     }
   },
@@ -42,8 +119,8 @@
           "type": "iocHeader",
           "layout": { "span": 12 },
           "props": {
-            "identity": { "title": "机会点明细宽表" },
-            "filterIds": ["show-change"],
+            "identity": { "title": "机会点清单明细宽表" },
+            "filterIds": ["mtime", "show-change"],
             "presentation": { "layout": "inline", "collapse": "none" }
           }
         },
@@ -61,14 +138,14 @@
             "pagination": { "mode": "local", "pageSize": 10 },
             "toolbar": {
               "search": { "fields": ["opp-name"], "placeholder": "搜索机会点名称" },
-              "export": { "format": "xlsx", "filename": "机会点明细" }
+              "export": { "format": "xlsx", "filename": "机会点清单明细" }
             },
             "columns": [
-              { "field": "opp-name", "title": "机会点名称", "width": 200, "fixed": "left" },
+              { "field": "opp-name", "title": "机会点名称", "width": 220, "fixed": "left" },
               {
                 "field": "stage",
-                "title": "阶段",
-                "width": 120,
+                "title": "机会点阶段",
+                "width": 130,
                 "filterable": {
                   "mode": "select",
                   "showSearch": true,
@@ -76,14 +153,25 @@
                   "defaultValues": ["立项"]
                 }
               },
-              { "field": { "field": "amount", "format": "cny-adaptive" }, "title": "预签金额", "width": 160, "align": "right", "sortable": true },
+              {
+                "field": { "field": "amount", "format": "cny-adaptive" },
+                "title": "预签金额",
+                "width": 160,
+                "align": "right",
+                "sortable": true
+              },
               {
                 "field": "change",
                 "title": "环比变化",
                 "width": 140,
                 "align": "right",
                 "sortable": true,
-                "visibleWhen": { "filter": "show-change", "part": "value", "op": "eq", "value": true },
+                "visibleWhen": {
+                  "filter": "show-change",
+                  "part": "value",
+                  "op": "eq",
+                  "value": true
+                },
                 "arrowRule": { "mode": "sign", "positive": "up", "negative": "down" }
               }
             ]

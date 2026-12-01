@@ -1,0 +1,378 @@
+{
+  "schemaVersion": "6.143",
+  "id": "golden-ioc-governance-efficiency-board",
+  "layout": "dashboard",
+  "meta": {
+    "title": "黄金示例：IOC 行权效率与业务结果专题看板（重点国代开关 + 三级组织树 + 地区部/代表处双级表 + 卡内独立站点筛选柱线图）",
+    "description": "提炼自 IOC 行权效率与业务结果指标真实页面：首分区 iocHeader（布尔开关 + 期间 + 三级组织树 + 卓越/战略/核心NA多选）、HCS 口径提示、按组织层级切换的汇总表，以及 compositeCard 内嵌局部 filterGroup（中国区/海外切换）配基线参考线双轴柱图。"
+  },
+  "filters": [
+    {
+      "id": "key-rep-only",
+      "type": "boolean",
+      "label": "仅看重点国代",
+      "default": false
+    },
+    {
+      "id": "mtime",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "数据期间",
+      "required": true,
+      "default": { "mode": "month" }
+    },
+    {
+      "id": "region",
+      "type": "dimension",
+      "dimension": "geo-pc-code",
+      "label": "区域",
+      "emptyLabel": "区域",
+      "selection": { "mode": "single", "required": false },
+      "hierarchy": [
+        { "id": "geo", "dimension": "geo-pc-code", "label": "全球" },
+        { "id": "region-dept", "dimension": "region-dept-code", "label": "地区部" },
+        { "id": "office", "dimension": "rep-office-code", "label": "代表处" }
+      ],
+      "defaultLevel": "geo",
+      "display": "tree",
+      "treeSelection": "level",
+      "searchable": true
+    },
+    {
+      "id": "customer-category",
+      "type": "dimension",
+      "dimension": "customerCategory",
+      "label": "客户分类",
+      "display": "select",
+      "emptyLabel": "客户分类",
+      "selection": { "mode": "multiple", "allBehavior": "values" },
+      "searchable": true,
+      "options": [
+        { "label": "卓越NA", "value": "卓越NA" },
+        { "label": "战略NA", "value": "战略NA" },
+        { "label": "核心NA", "value": "核心NA" }
+      ]
+    },
+    {
+      "id": "sdt-duration-site",
+      "type": "dimension",
+      "dimension": "data-site-type",
+      "label": "站点范围",
+      "default": ["国内"]
+    }
+  ],
+  "dataSources": {
+    "rep-office-norms": {
+      "fields": {
+        "rep-office-name": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "代表处",
+          "queryField": "代表处"
+        },
+        "biz-sdt-duration": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "商务代表处SDT平均决策时长",
+          "defaultFormat": "number-1",
+          "queryField": "商审SDT平均决策时长"
+        },
+        "biz-sdt-headcount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "人",
+          "label": "商务代表处平均决策人数",
+          "defaultFormat": "number-0",
+          "queryField": "商审SDT平均决策人数"
+        },
+        "biz-closure-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "商务代表处闭环率",
+          "defaultFormat": "percent-1",
+          "queryField": "区域商审闭环率"
+        },
+        "contract-closure-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "合同决策代表处闭环率",
+          "defaultFormat": "percent-1",
+          "queryField": "销售合同决策代表处闭环率"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "key-rep-only": {
+              "target": "boolean",
+              "queryField": "是否重点国代",
+              "whenTrue": ["是"]
+            },
+            "mtime": { "target": "time" },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "地理PC编码",
+                "region-dept": "地区部编码",
+                "office": "代表处编码"
+              }
+            },
+            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["代表处"],
+                "output_metrics": [
+                  "商审SDT平均决策时长",
+                  "商审SDT平均决策人数",
+                  "区域商审闭环率",
+                  "销售合同决策代表处闭环率"
+                ],
+                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "order": { "order_by_field": "商审SDT平均决策时长", "type": "desc" }
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "代表处": "上海代表处",
+              "商审SDT平均决策时长": 1.4,
+              "商审SDT平均决策人数": 4,
+              "区域商审闭环率": 96.5,
+              "销售合同决策代表处闭环率": 95.8
+            },
+            {
+              "代表处": "广东代表处",
+              "商审SDT平均决策时长": 1.7,
+              "商审SDT平均决策人数": 5,
+              "区域商审闭环率": 94.2,
+              "销售合同决策代表处闭环率": 93.6
+            },
+            {
+              "代表处": "四川代表处",
+              "商审SDT平均决策时长": 2.3,
+              "商审SDT平均决策人数": 6,
+              "区域商审闭环率": 89.4,
+              "销售合同决策代表处闭环率": 88.1
+            }
+          ]
+        }
+      }
+    },
+    "sdt-duration-by-site": {
+      "fields": {
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "代表处",
+          "queryField": "代表处"
+        },
+        "sdt-avg-duration": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "代表处SDT平均决策时长",
+          "defaultFormat": "number-1",
+          "queryField": "商审SDT平均决策时长"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": { "target": "time" },
+            "customer-category": { "target": "dimension", "queryField": "客户分类" },
+            "sdt-duration-site": { "target": "dimension", "queryField": "数据站点类型" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["代表处"],
+                "output_metrics": ["商审SDT平均决策时长"],
+                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "order": { "order_by_field": "商审SDT平均决策时长", "type": "desc" }
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            { "代表处": "四川代表处", "商审SDT平均决策时长": 2.3 },
+            { "代表处": "江苏代表处", "商审SDT平均决策时长": 1.9 },
+            { "代表处": "广东代表处", "商审SDT平均决策时长": 1.7 },
+            { "代表处": "北京代表处", "商审SDT平均决策时长": 1.5 },
+            { "代表处": "上海代表处", "商审SDT平均决策时长": 1.4 }
+          ]
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "行权效率" },
+            "filterIds": ["key-rep-only", "mtime", "region", "customer-category"],
+            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "notice-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "data-scope-notice",
+          "type": "text",
+          "layout": { "span": 12 },
+          "props": {
+            "body": "注：不含混合云（HCS）的数据；点击代表处名称可穿透查看该代表处行权效率与商审闭环明细。",
+            "variant": "plain"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rep-office-norms-section",
+      "container": "card",
+      "components": [
+        {
+          "id": "rep-office-norms-table",
+          "type": "table",
+          "layout": { "span": 12 },
+          "data": { "main": "rep-office-norms" },
+          "props": {
+            "title": "代表处行权效率情况",
+            "rowKey": "rep-office-name",
+            "rowNumber": { "title": "序号", "width": 60, "fixed": "left" },
+            "defaultSort": [{ "field": "biz-sdt-duration", "direction": "desc" }],
+            "pagination": { "mode": "local", "pageSize": 10 },
+            "toolbar": {
+              "search": { "fields": ["rep-office-name"], "placeholder": "搜索代表处" },
+              "export": { "format": "xlsx", "filename": "代表处行权效率指标" }
+            },
+            "columns": [
+              {
+                "field": "rep-office-name",
+                "title": "代表处",
+                "fixed": "left",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/golden-ioc-rep-office-drilldown",
+                  "query": { "rep-office-name": { "source": "row", "field": "rep-office-name" } }
+                }
+              },
+              {
+                "field": "biz-sdt-duration",
+                "title": "商务代表处SDT平均决策时长",
+                "unit": "天",
+                "align": "right",
+                "sortable": true
+              },
+              {
+                "field": "biz-sdt-headcount",
+                "title": "商务代表处平均决策人数",
+                "unit": "人",
+                "align": "right",
+                "sortable": true
+              },
+              {
+                "field": "biz-closure-rate",
+                "title": "商务代表处闭环率",
+                "align": "right",
+                "sortable": true
+              },
+              {
+                "field": "contract-closure-rate",
+                "title": "合同决策代表处闭环率",
+                "align": "right",
+                "sortable": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sdt-duration-chart-section",
+      "container": "card",
+      "components": [
+        {
+          "id": "sdt-duration-card",
+          "type": "compositeCard",
+          "layout": { "span": 12 },
+          "props": {
+            "variant": "metricGrid",
+            "filterLayout": "toolbar",
+            "title": "代表处SDT平均决策时长（含2天标准基线）",
+            "components": [
+              {
+                "id": "sdt-duration-site-filter",
+                "type": "filterGroup",
+                "layout": { "span": 6 },
+                "props": {
+                  "filterId": "sdt-duration-site",
+                  "display": "buttons",
+                  "align": "left",
+                  "options": [
+                    { "label": "中国区", "value": "国内" },
+                    { "label": "海外", "value": "海外" }
+                  ]
+                },
+                "visibleWhen": { "filter": "region", "part": "level", "op": "eq", "value": "geo" }
+              },
+              {
+                "id": "sdt-duration-bar-chart",
+                "type": "barChart",
+                "layout": { "span": 12 },
+                "data": { "main": "sdt-duration-by-site" },
+                "props": {
+                  "categoryField": "rep-office",
+                  "dualAxis": true,
+                  "categoryLabels": { "mode": "all", "rotate": -45 },
+                  "series": [
+                    {
+                      "field": "sdt-avg-duration",
+                      "label": "代表处SDT平均决策时长",
+                      "kind": "bar",
+                      "axis": "primary",
+                      "unit": "天"
+                    },
+                    {
+                      "value": 2,
+                      "label": "2天达标基线",
+                      "kind": "line",
+                      "axis": "secondary",
+                      "unit": "天"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

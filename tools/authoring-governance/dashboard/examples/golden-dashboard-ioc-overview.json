@@ -3,12 +3,12 @@
   "id": "golden-dashboard-ioc-overview",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 概览页（组件化 iocHeader + 组合卡 + 指标定义气泡 + Tab 混合内容 + 独立筛选组 + 下钻）",
-    "description": "演示 IOC 概览页的规范写法：首 section 组件化 iocHeader、compositeCard 组合卡、metricCard 定义气泡与正负色、filterGroup 独立筛选组、tabContainer 混合内容与行下钻导航。"
+    "title": "黄金示例：IOC 机会点与商务管线概览（组件化 iocHeader + 组合卡 + 指标定义气泡 + Tab 混合内容 + 按行查询展开与下钻）",
+    "description": "演示 IOC 机会点与商务概览页的纯 DQE 查询写法：首分区组件化 iocHeader、compositeCard 组合卡、metricCard 定义气泡与同比、tabContainer 混合表格与柱图、按父行查询子表格展开与代表处下钻。"
   },
   "filters": [
     {
-      "id": "period",
+      "id": "mtime",
       "type": "timeRange",
       "display": "period",
       "precision": "month",
@@ -17,73 +17,221 @@
       "default": { "mode": "month" }
     },
     {
-      "id": "biz-line",
+      "id": "customer-category",
       "type": "dimension",
-      "dimension": "bizLine",
-      "label": "产业",
-      "display": "tabs",
-      "selection": { "mode": "single" },
-      "default": ["all"],
+      "dimension": "customerCategory",
+      "label": "客户分类",
+      "display": "select",
+      "selection": { "mode": "multiple", "allBehavior": "values" },
+      "searchable": true,
       "options": [
-        { "label": "全部产业", "value": "all" },
-        { "label": "云服务", "value": "cloud" },
-        { "label": "计算", "value": "compute" }
+        { "label": "卓越NA", "value": "卓越NA" },
+        { "label": "战略NA", "value": "战略NA" },
+        { "label": "核心NA", "value": "核心NA" }
       ]
+    },
+    {
+      "id": "row-office",
+      "type": "dimension",
+      "dimension": "rep_office_code",
+      "label": "展开子表代表处输入",
+      "visible": false
     }
   ],
   "dataSources": {
     "overview-kpi": {
       "fields": {
-        "pipeline": { "type": "money", "role": "measure", "currency": "CNY", "label": "管道金额" },
-        "win-rate": { "type": "number", "role": "measure", "label": "赢单率", "defaultFormat": "percent-1" },
-        "win-rate-yoy": { "type": "number", "role": "measure", "label": "同比变化", "defaultFormat": "points-1-signed" }
+        "pipeline": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "机会点预签总额",
+          "queryField": "bidding_amount"
+        },
+        "support-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "Pipeline支撑率",
+          "defaultFormat": "percent-1",
+          "queryField": "pipeline_support_rate"
+        },
+        "support-rate-yoy": {
+          "type": "number",
+          "role": "measure",
+          "label": "同比变化",
+          "defaultFormat": "points-1-signed",
+          "queryField": "pipeline_support_rate_yoy"
+        }
       },
       "source": {
-        "type": "inline",
-        "rows": [{ "pipeline": 480000000, "win-rate": 38.6, "win-rate-yoy": 2.4 }]
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": { "target": "time" },
+            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "bidding_amount",
+                  "pipeline_support_rate",
+                  "pipeline_support_rate_yoy"
+                ],
+                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "bidding_amount": 480000000,
+              "pipeline_support_rate": 138.6,
+              "pipeline_support_rate_yoy": 6.4
+            }
+          ]
+        }
       }
     },
     "office-list": {
       "fields": {
-        "office-id": { "type": "string", "role": "dimension", "label": "代表处编码", "nullable": false },
-        "office-name": { "type": "string", "role": "dimension", "label": "代表处", "nullable": false },
-        "pipeline": { "type": "money", "role": "measure", "currency": "CNY", "label": "管道金额" },
-        "win-rate": { "type": "number", "role": "measure", "label": "赢单率", "defaultFormat": "percent-1" },
-        "top-deals": {
-          "type": "recordList",
-          "role": "detail",
-          "label": "重点项目明细",
-          "items": {
-            "fields": {
-              "deal-name": { "type": "string", "role": "dimension", "label": "项目名称" },
-              "owner": { "type": "string", "role": "dimension", "label": "责任人" },
-              "stage": { "type": "string", "role": "dimension", "label": "当前阶段" }
-            }
-          }
+        "office-id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处编码",
+          "nullable": false,
+          "queryField": "rep_office_code"
+        },
+        "office-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "nullable": false,
+          "queryField": "代表处"
+        },
+        "pipeline": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "机会点预签额",
+          "queryField": "bidding_amount"
+        },
+        "support-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "Pipeline支撑率",
+          "defaultFormat": "percent-1",
+          "queryField": "pipeline_support_rate"
         }
       },
       "source": {
-        "type": "inline",
-        "rows": [
-          {
-            "office-id": "SH",
-            "office-name": "上海代表处",
-            "pipeline": 180000000,
-            "win-rate": 41.2,
-            "top-deals": [
-              { "deal-name": "华东金融云核心升级", "owner": "张敏", "stage": "商务谈判" }
-            ]
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": { "target": "time" },
+            "customer-category": { "target": "dimension", "queryField": "客户分类" }
           },
-          {
-            "office-id": "SZ",
-            "office-name": "深圳代表处",
-            "pipeline": 160000000,
-            "win-rate": 39.5,
-            "top-deals": [
-              { "deal-name": "湾区智算底座扩容", "owner": "李雷", "stage": "方案评审" }
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["rep_office_code", "代表处"],
+                "output_metrics": ["bidding_amount", "pipeline_support_rate"],
+                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "order": { "order_by_field": "bidding_amount", "type": "desc" }
+              }
             ]
           }
-        ]
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "rep_office_code": "SH",
+              "代表处": "上海代表处",
+              "bidding_amount": 180000000,
+              "pipeline_support_rate": 145.2
+            },
+            {
+              "rep_office_code": "GD",
+              "代表处": "广东代表处",
+              "bidding_amount": 160000000,
+              "pipeline_support_rate": 132.5
+            }
+          ]
+        }
+      }
+    },
+    "office-top-deals": {
+      "fields": {
+        "deal-code": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "机会点编码",
+          "queryField": "机会点编码"
+        },
+        "deal-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "项目名称",
+          "queryField": "机会点名称"
+        },
+        "owner": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务责任人",
+          "queryField": "Owner"
+        },
+        "stage": {
+          "type": "string",
+          "role": "dimension",
+          "label": "当前阶段",
+          "queryField": "销售阶段"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "row-office": { "target": "dimension", "queryField": "rep_office_code" }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["机会点编码", "机会点名称", "Owner", "销售阶段"],
+                "output_metrics": [],
+                "filter": { "dims": [], "metrics": [] },
+                "order": { "offset": 0, "limit": 10 }
+              }
+            ]
+          }
+        },
+        "initial": {
+          "capturedAt": "2026-09-30T00:00:00Z",
+          "rows": [
+            {
+              "机会点编码": "OPP202609001",
+              "机会点名称": "浦江核心云框架续签",
+              "Owner": "张敏",
+              "销售阶段": "商务评审"
+            },
+            {
+              "机会点编码": "OPP202609002",
+              "机会点名称": "华南政务专属云二期",
+              "Owner": "李雷",
+              "销售阶段": "合同决策"
+            }
+          ]
+        }
       }
     }
   },
@@ -96,8 +244,8 @@
           "type": "iocHeader",
           "layout": { "span": 12 },
           "props": {
-            "identity": { "title": "项目作战概览" },
-            "filterIds": ["period", "biz-line"],
+            "identity": { "title": "机会点与商务管线概览" },
+            "filterIds": ["mtime", "customer-category"],
             "presentation": { "layout": "inline", "density": "normal", "collapse": "none" },
             "back": "auto"
           }
@@ -116,19 +264,24 @@
                 "data": { "main": "overview-kpi" },
                 "props": {
                   "variant": "primaryDetail",
-                  "tipCode": "ZB000001",
-                  "rows": [{ "label": "管道金额", "valueField": { "field": "pipeline", "format": "cny-adaptive" } }]
+                  "tipCode": "ZB0000942",
+                  "rows": [
+                    {
+                      "label": "机会点预签总额",
+                      "valueField": { "field": "pipeline", "format": "cny-adaptive" }
+                    }
+                  ]
                 }
               },
               {
-                "id": "card-win-rate",
+                "id": "card-support-rate",
                 "type": "metricCard",
                 "layout": { "span": 6 },
                 "data": { "main": "overview-kpi" },
                 "props": {
                   "variant": "primaryDetail",
-                  "rows": [{ "label": "赢单率", "valueField": "win-rate" }],
-                  "secondaryRows": [{ "label": "同比变化", "valueField": "win-rate-yoy" }]
+                  "rows": [{ "label": "Pipeline支撑率", "valueField": "support-rate" }],
+                  "secondaryRows": [{ "label": "同比变化", "valueField": "support-rate-yoy" }]
                 }
               }
             ]
@@ -149,7 +302,7 @@
             "tabs": [
               {
                 "id": "office-overview",
-                "label": "代表处概览",
+                "label": "代表处管线概览",
                 "components": [
                   {
                     "id": "office-table",
@@ -160,13 +313,21 @@
                       "rowKey": "office-id",
                       "rowExpansion": {
                         "mode": "single",
-                        "data": { "type": "recordList", "field": "top-deals" },
+                        "data": {
+                          "type": "query",
+                          "source": "office-top-deals",
+                          "filters": ["row-office"],
+                          "bindings": {
+                            "row-office": { "source": "row", "field": "office-id" }
+                          }
+                        },
                         "table": {
-                          "title": "重点项目明细",
-                          "pagination": { "mode": "none" },
+                          "rowKey": "deal-code",
+                          "title": "重点商审项目明细",
+                          "pagination": { "mode": "query" },
                           "columns": [
                             { "field": "deal-name", "title": "项目名称" },
-                            { "field": "owner", "title": "责任人" },
+                            { "field": "owner", "title": "商务责任人" },
                             { "field": "stage", "title": "当前阶段" }
                           ]
                         }
@@ -177,12 +338,24 @@
                           "title": "代表处",
                           "link": true,
                           "navigate": {
-                            "href": "/pages/golden-dashboard-detail-table",
-                            "query": { "office": { "source": "row", "field": "office-id" } }
+                            "href": "/pages/golden-ioc-rep-office-drilldown",
+                            "query": {
+                              "rep-office-name": { "source": "row", "field": "office-name" }
+                            }
                           }
                         },
-                        { "field": { "field": "pipeline", "format": "cny-adaptive" }, "title": "管道金额", "align": "right", "sortable": true },
-                        { "field": "win-rate", "title": "赢单率", "align": "right", "sortable": true }
+                        {
+                          "field": { "field": "pipeline", "format": "cny-adaptive" },
+                          "title": "机会点预签额",
+                          "align": "right",
+                          "sortable": true
+                        },
+                        {
+                          "field": "support-rate",
+                          "title": "Pipeline支撑率",
+                          "align": "right",
+                          "sortable": true
+                        }
                       ]
                     }
                   }
@@ -190,7 +363,7 @@
               },
               {
                 "id": "office-trend",
-                "label": "对比柱图",
+                "label": "代表处预签对比",
                 "components": [
                   {
                     "id": "office-bar",
@@ -198,10 +371,10 @@
                     "layout": { "span": 12 },
                     "data": { "main": "office-list" },
                     "props": {
-                      "title": "代表处管道金额对比",
+                      "title": "代表处机会点预签额对比",
                       "categoryField": "office-name",
                       "order": { "field": "pipeline", "direction": "desc" },
-                      "series": [{ "field": "pipeline", "label": "管道金额" }]
+                      "series": [{ "field": "pipeline", "label": "机会点预签额" }]
                     }
                   }
                 ]
