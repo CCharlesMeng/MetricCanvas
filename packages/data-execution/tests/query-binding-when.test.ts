@@ -17,7 +17,7 @@ function setup(){
 }
 describe('conditional dimension predicate execution',()=>{
   it('applies the same rule to all four governance charts without removing their controls',()=>{
-    const parsed=parsePage(JSON.parse(readFileSync('pages/temporary/governance-compliance-20261027/governance-compliance.json','utf8')));
+    const parsed=parsePage(JSON.parse(readFileSync('pages/business/dashboard/ioc/commercial/governance-compliance.json','utf8')));
     if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
     const page=parsed.page,values=initialFilterValues(page.filters??[]);
     for(const id of ['decision-validity-trend','urgent-decision-trend','apply-norm-trend','contract-decision-trend']){

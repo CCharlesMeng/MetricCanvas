@@ -49,7 +49,7 @@
 
 ## 组织键并集
 
-启动 `pnpm dev:playground` 后打开 `/pages/union-keys-demo`（inline 合成）。三个组织按键并集显示：甲真实0、乙单项全缺但总分0、丙负数-2；单项缺失显示 `—`。Schema6.74。完整查询响应验证入口 `/pages/partner-health-union-null-probe`，见对应临时页 README；正式 `/pages/partner-health` 继续使用真实 DQE。
+启动 `pnpm dev:playground` 后打开 `/pages/union-keys-demo`（inline 合成）。三个组织按键并集显示：甲真实0、乙单项全缺但总分0、丙负数-2；单项缺失显示 `—`。Schema6.74。完整查询响应与零总数并集回归由 `apps/playground/fixtures/organization-union/partner-health-union-null-probe.json` 与 `tests/partner-health-union.test.ts` 覆盖；正式 `/pages/partner-health` 继续使用真实 DQE。
 
 ## 缺项得分归零
 

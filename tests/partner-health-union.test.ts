@@ -64,7 +64,7 @@ describe('partner-health 正式页面使用完整组织并集',()=>{
     expect(pageExternalInputs('partner-health-union-null-probe')).toBe('organization-union');
     const real={async fetchData(){return {rows:[]};}};
     expect(partnerHealthUnionGateway('partner-health',real)).toBe(real);
-    const preview=JSON.parse(readFileSync('pages/temporary/partner-health-union-null-probe/partner-health-union-null-probe.json','utf8'));
+    const preview=JSON.parse(readFileSync('apps/playground/fixtures/organization-union/partner-health-union-null-probe.json','utf8'));
     for (const [id, source] of Object.entries(document.dataSources)) {
       if (id !== 'health-overview') expect(preview.dataSources[id]).toEqual(source);
     }

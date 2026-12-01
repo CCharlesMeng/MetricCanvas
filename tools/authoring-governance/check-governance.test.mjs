@@ -26,10 +26,10 @@ function withTempGovernance(fn) {
 }
 
 describe('full authoring governance checks (Batch 1)', () => {
-  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), 264-page inventory, and 213-capability matrix', () => {
+  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), 257-page inventory, and 213-capability matrix', () => {
     const result = runFullGovernanceChecks(repoRoot, governanceRoot);
     assert.equal(result.ok, true, result.violations.join('\n'));
-    assert.ok(result.summary.pagesInventoried >= 264);
+    assert.ok(result.summary.pagesInventoried >= 257);
     assert.ok(result.summary.totalCapabilities >= 213);
     assert.equal(result.summary.pilotUncovered, 0);
     assert.equal(result.summary.dashboardComponents, '18/18');
@@ -64,17 +64,24 @@ describe('full authoring governance checks (Batch 1)', () => {
     });
   });
 
-  it('detects missing capabilities and broken LINTER_AND_CARD references in capability-matrix', () => {
+  it('detects missing capabilities, invalid verificationTarget, and broken LINTER_AND_CARD references in capabilities/*.json', () => {
     withTempGovernance((tempDir) => {
-      const path = join(tempDir, 'capability-matrix.json');
-      const matrix = JSON.parse(readFileSync(path, 'utf8'));
-      matrix.entries = matrix.entries.filter((item) => item.capability !== 'page-i18n');
-      const cardEntry = matrix.entries.find((item) => item.disposition === 'LINTER_AND_CARD');
-      cardEntry.componentCard = 'dashboard/components/nonexistent.md';
-      writeFileSync(path, JSON.stringify(matrix));
+      const reportPath = join(tempDir, 'capabilities', 'report-and-export.json');
+      const reportDomain = JSON.parse(readFileSync(reportPath, 'utf8'));
+      reportDomain.entries = reportDomain.entries.filter((item) => item.capability !== 'page-i18n');
+      const cardEntry = reportDomain.entries.find((item) => item.disposition === 'LINTER_AND_CARD');
+      cardEntry.componentCard = 'report/components/nonexistent.md';
+      writeFileSync(reportPath, JSON.stringify(reportDomain));
+
+      const tablePath = join(tempDir, 'capabilities', 'table.json');
+      const tableDomain = JSON.parse(readFileSync(tablePath, 'utf8'));
+      tableDomain.entries[0].verificationTarget = 'L3_PLAYGROUND:nonexistent-page#main';
+      writeFileSync(tablePath, JSON.stringify(tableDomain));
+
       const result = checkCapabilityMatrix(repoRoot, tempDir);
       assert.ok(result.violations.includes('CAPABILITY_UNCOVERED: page-i18n'));
       assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_CARD(')));
+      assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_PLAYGROUND_TARGET(')));
     });
   });
 });

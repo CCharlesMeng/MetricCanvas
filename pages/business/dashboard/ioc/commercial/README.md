@@ -38,3 +38,11 @@ DQE_SIM_PORT=18387 pnpm --filter playground dev --host 127.0.0.1 --port 5187 --s
 合同商务总览地理资料由 Operation Map 统一接入，部署时同步提供 regionDepartment 展示事实。详见 [OM 地图接入](../../../../../docs/operation-map-geography.md)。
 
 合同商务总览中，全球、地区部和代表处的明细表均占四栏，外框总高 576 px。表体显示全部返回的行，超过可用高度时在表内滚动，放大或还原表格时沿用该高度。
+
+## 业务结果指标：独立合计与 IOC 页头
+
+入口 `/pages/business-result-metrics`（[页面 JSON](business-result-metrics.json)）。Dashboard 页面在 IOC 页头首行展示重点国代开关、统计期间、区域和客户分类，第二行展示「净商务折扣筛选项」（业务类型与云服务排除项）。云服务排除项禁用 URL 同步，按业务类型应用联动默认值；汇总行与代表处多来源并集由合成 DQE 回归覆盖（详见 `apps/playground/tests/filters/business-result-summary-time.browser.ts`、`business-result-slow-period.browser.ts`、`business-type-levels.browser.ts`、`apps/playground/tests/charts/composite-card-header.browser.ts` 与 `apps/playground/tests/ioc-header/ioc-header-layout.browser.ts`）。
+
+## 行权效率：区域层级与站点筛选
+
+入口 `/pages/governance-compliance`（[页面 JSON](governance-compliance.json)）。Schema 6.113 完整查询页面：顶部保留重点国代 `key-rep-only`，Region 处于 `geo` 层级或 `全球` 时显示四组「中国区 / 海外」按钮并消费对应站点筛选；进入具体地区部或代表处时隐藏按钮并通过绑定 `when` 暂停对应谓词。回归入口：`apps/playground/tests/filters/governance-compliance-filters.browser.ts` 与 `tests/governance-compliance-filters.test.ts`。

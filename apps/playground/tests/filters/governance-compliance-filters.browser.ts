@@ -63,7 +63,7 @@ test('specific department and office URLs hide controls and omit site predicates
 });
 
 for (const regionName of ['全球', '海外地区部']) test(`legacy key-rep-only refreshes all queries and intersects ${regionName}`, async ({ page }) => {
-  const document = JSON.parse(readFileSync('../../pages/temporary/governance-compliance-20261027/governance-compliance.json', 'utf8'));
+  const document = JSON.parse(readFileSync('../../pages/business/dashboard/ioc/commercial/governance-compliance.json', 'utf8'));
   expect(document.filters[0].id).toBe('key-rep-only');
   const region = document.filters.find((filter: { id: string }) => filter.id === 'region');
   region.default = [regionName];

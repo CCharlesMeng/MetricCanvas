@@ -637,7 +637,7 @@ Tab 多表格滚动验收：[`tab-multiple-tables`](capabilities/layout/tab-mult
 
 - [层级筛选联动父子表格](capabilities/table/README.md#层级筛选联动父子表格)：显式归属定位、共同条件刷新及完整双工作表 Excel，入口 `/pages/table-hierarchy-selection`。
 
-- 缺项得分归零能力：`/pages/sum-fields-missing-values`、组织键并集 `/pages/union-keys-demo`、空组织键兼容 `/pages/missing-organization-key`（inline合成），说明见[数据计算](capabilities/data/README.md)；伙伴健康度真实查询页 `/pages/partner-health` 与独立 Mock 验收 `/pages/partner-health-union-null-probe` 见[临时业务页面](temporary/README.md)。
+- 缺项得分归零能力：`/pages/sum-fields-missing-values`、组织键并集 `/pages/union-keys-demo`、空组织键兼容 `/pages/missing-organization-key`（inline合成），说明见[数据计算](capabilities/data/README.md)；伙伴健康度真实查询页 `/pages/partner-health`（并集与缺项 Mock 夹具见 `apps/playground/fixtures/organization-union/partner-health-union-null-probe.json`）。
 - 父子表总数为0但已有父行：`/pages/query-zero-total-hierarchy`（本地合成HTTP），验证本地分页、层级选择、展开与严格完整导出；步骤见[查询场景](capabilities/query/README.md#父子表的零总数兼容)。
 - 查询总数为0但已有行：`/pages/query-zero-total-demo`（本地合成HTTP），展示主槽/辅助槽保留返回行及控制台定位告警；步骤见[查询场景](capabilities/query/README.md#零总数与已有行)。
 
@@ -647,9 +647,9 @@ Tab 多表格滚动验收：[`tab-multiple-tables`](capabilities/layout/tab-mult
 
 - [自动同比环比](capabilities/data/period-comparison/README.md)：四种期间、历史对象并集、增长率/百分点、全表排序筛选及导出。
 
-- [云服务排除项关闭 URL 同步](temporary/business-result-pinned-diagnosis-20261102/README.md#云服务排除项只在页内生效)，入口 `/pages/business-result-metrics`，通过本地合成 DQE 观察筛选查询与地址栏。
+- [云服务排除项关闭 URL 同步](business/dashboard/ioc/commercial/README.md#业务结果指标独立合计与-ioc-页头)，入口 `/pages/business-result-metrics`，通过本地合成 DQE 观察筛选查询与地址栏。
 
-- [对象参数与表头候选HTTP验收](temporary/business-rejection-pagination-10/README.md)：审批结果/审批阶段按单字段对象查询取候选，主表每页10条。
+- 对象参数与表头候选单测夹具：`packages/data-execution/fixtures/business-rejection-details-pagination-10.json`（审批准入与 10 条分页对应正式页 `/pages/business-rejection-details`）。
 
 父子表折叠缓存：[table-row-expansion-cache](capabilities/table/table-row-expansion-cache.json)，入口 `/pages/table-row-expansion-cache`；内存仿真Gateway，验证重开复用、父行隔离及父表翻页失效。
 

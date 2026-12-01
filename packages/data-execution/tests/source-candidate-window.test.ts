@@ -130,7 +130,7 @@ it('recognizes only explicit single-dimension windows and rejects invalid page t
   expect(sourceCandidateWindow(page,filter)?.limit).toBe(10);
   const complete = document('filter-source-candidates');
   expect(sourceCandidateWindow(complete,complete.filters![1] as DimensionFilterDeclaration)).toBeUndefined();
-  const business = loadPage(new URL('../../../pages/temporary/business-result-pinned-diagnosis-20261102/business-result-metrics.json',import.meta.url));
+  const business = loadPage(new URL('../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json',import.meta.url));
   const services = business.filters!.find(item => item.id === 'cloud-service') as DimensionFilterDeclaration;
   expect(sourceCandidateWindow(business,services)).toMatchObject({sourceId:'cloud-service-options'});
   const fetchData = vi.fn(async (_query:EffectiveQuery) => ({rows:[{service:'甲云服务01'}]}));
@@ -140,7 +140,7 @@ it('recognizes only explicit single-dimension windows and rejects invalid page t
 });
 
 function keyOfficeBusinessPage() {
-  const path = new URL('../../../pages/temporary/business-result-pinned-diagnosis-20261102/business-result-metrics.json',import.meta.url);
+  const path = new URL('../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json',import.meta.url);
   const document = JSON.parse(readFileSync(path, 'utf8').replaceAll('"key-account-only"', '"key-national-only"'));
   const result = parsePage(document);
   if (!result.ok) throw new Error(JSON.stringify(result.errors));

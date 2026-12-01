@@ -1,0 +1,29 @@
+{
+  "domain": "report-and-export",
+  "summary": "Report 页头与导出、AI 总结、国际化及数值/时间/文本格式化能力",
+  "entries": [
+    {"capability":"page-i18n","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"},
+    {"capability":"number-ungrouped","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-period-comparison#main"},
+    {"capability":"number-integer","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-customer-series#main"},
+    {"capability":"number-precision-five","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:number-default-grouping#comparison"},
+    {"capability":"time-value-format","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:rep-office-execution-efficiency-tab-demo#detail-section"},
+    {"capability":"semantic-numeric-formats","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"},
+    {"capability":"adaptive-money-trimmed","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:operation-money-formats#body"},
+    {"capability":"yoy-p-format","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-dashboard-period-comparison#main"},
+    {"capability":"percentage-point-format","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"},
+    {"capability":"table-complete-hierarchy-export","disposition":"LINTER_AND_CARD","verificationTarget":"L3_EMBED_BOUNDARY","componentCard":"dashboard/components/table.md","linterCode":"TABLE_ROW_EXPANSION_EXPORT_CONFLICT","reason":"行展开与导出互斥规则已下沉至静态 Linter 与 table 组件卡"},
+    {"capability":"ai-summary-container-scope","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:report-ai-summary-regions#full-region","componentCard":"report/components/aiSummary.md","linterCode":"AI_SUMMARY_RELATED_SECTION_MISSING","reason":"AI 总结作用域与关联章节校验已下沉至静态 Linter 与 aiSummary 组件卡"},
+    {"capability":"ai-summary-body-routing","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:report-ai-summary#provided","componentCard":"report/components/aiSummary.md","reason":"静态正文与受控生成双模式选型已沉淀至 aiSummary 1:1 组件卡"},
+    {"capability":"ai-summary-plural-source-references","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:report-ai-summary-regions#page-summary","componentCard":"report/components/aiSummary.md","linterCode":"AI_SUMMARY_RELATED_SOURCE_MISSING","reason":"多关联数据源引用完整性已下沉至静态 Linter 与 aiSummary 组件卡"},
+    {"capability":"ai-summary-report-modes","disposition":"L1-report","verificationTarget":"L3_PLAYGROUND:golden-report-business-overview#overview"},
+    {"capability":"money-usd","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:operation-money-formats#body"},
+    {"capability":"report-header-export-buttons","disposition":"L1-report","verificationTarget":"L3_PLAYGROUND:golden-report-business-overview#header"},
+    {"capability":"text-value-composition","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:number-default-grouping#comparison"},
+    {"capability":"signed-number-format-family","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
+    {"capability":"signed-number-formats","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
+    {"capability":"filter-text-values","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:authoring-evaluation-context#current-selection"},
+    {"capability":"report-header-date-filters","disposition":"L1-report","verificationTarget":"L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"},
+    {"capability":"million-formats","disposition":"SCHEMA_ONLY","verificationTarget":"L2_COMPONENT"},
+    {"capability":"text-value-reference","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:number-default-grouping#comparison"}
+  ]
+}

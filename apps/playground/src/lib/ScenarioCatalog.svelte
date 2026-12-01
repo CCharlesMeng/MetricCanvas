@@ -49,7 +49,7 @@
 <main class="catalog-page">
   <header class="catalog-heading">
     <h1>页面试验场</h1>
-    <nav aria-label="其他示例"><a href="/files?scope=business">业务示例</a><a href="/files?scope=temporary">临时评测</a><a href="/files">全部文件</a><a href="/preview">JSON 即时预览</a></nav>
+    <nav aria-label="其他示例"><a href="/files?scope=business">业务示例</a><a href="/files?scope=golden">L1 黄金示例</a><a href="/files">全部文件</a><a href="/preview">JSON 即时预览</a></nav>
   </header>
   <div class="catalog-tools"><Tabs options={dimensions} value={location.dimension} onchange={changeDimension} label="浏览维度" />
     <div class="search"><Input type="search" label={location.dimension === 'data' ? '搜索数据功能' : '搜索推荐场景'} placeholder="搜索组件、功能或页面 ID" value={query} oninput={setQuery} /></div>

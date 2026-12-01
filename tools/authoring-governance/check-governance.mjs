@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,25 @@ import {
 } from './check-pilot.mjs';
 
 export const REPORT_SPEC_ALLOWLIST = new Set(['data-sources.md', 'formats-and-conditions.md']);
+
+export const CAPABILITY_DOMAIN_FILES = [
+  'table.json',
+  'charts.json',
+  'filters-and-ioc.json',
+  'layout-and-cards.json',
+  'data-and-query.json',
+  'report-and-export.json',
+  'compat.json',
+];
+
+const STATIC_VERIFICATION_TARGETS = new Set([
+  'L1_VITEST',
+  'L2_COMPONENT',
+  'L3_EMBED_BOUNDARY',
+  'COMPAT_FIXTURE',
+]);
+
+const PLAYGROUND_TARGET_RE = /^L3_PLAYGROUND:([a-z0-9-]+)#([A-Za-z0-9_-]+)$/;
 
 const VALID_DISPOSITIONS = new Set([
   'L1-dashboard',
@@ -144,41 +164,111 @@ export function checkPagesInventory(repoRoot, governanceRoot) {
   return { violations, totalPages: actual.size };
 }
 
+function runPageCapabilityScan(repoRoot, governanceRoot) {
+  const scanScript = resolve(fileURLToPath(import.meta.url), '..', 'scan-page-capabilities.ts');
+  const raw = execFileSync(
+    process.execPath,
+    ['--import', 'tsx', scanScript, repoRoot, governanceRoot],
+    { cwd: repoRoot, encoding: 'utf8' }
+  );
+  return JSON.parse(raw);
+}
+
+function loadCapabilityEntries(governanceRoot, violations) {
+  const capDir = join(governanceRoot, 'capabilities');
+  if (!existsSync(capDir)) {
+    violations.push('CAPABILITY_DIR_MISSING: capabilities');
+    return [];
+  }
+  const actualFiles = new Set(readdirSync(capDir).filter((file) => file.endsWith('.json')));
+  const expectedFiles = new Set(CAPABILITY_DOMAIN_FILES);
+  const entries = [];
+  for (const file of CAPABILITY_DOMAIN_FILES) {
+    if (!actualFiles.has(file)) {
+      violations.push(`CAPABILITY_DOMAIN_MISSING: capabilities/${file}`);
+      continue;
+    }
+    const domain = readJson(join(capDir, file));
+    for (const entry of domain.entries ?? []) entries.push(entry);
+  }
+  for (const file of actualFiles) {
+    if (!expectedFiles.has(file)) {
+      violations.push(`CAPABILITY_DOMAIN_EXTRA: capabilities/${file}`);
+    }
+  }
+  return entries;
+}
+
+function validateVerificationTarget(entry, pageSections, violations) {
+  const target = entry.verificationTarget;
+  if (typeof target !== 'string') {
+    violations.push(`CAPABILITY_MISSING_VERIFICATION_TARGET(${entry.capability})`);
+    return;
+  }
+  if (STATIC_VERIFICATION_TARGETS.has(target)) return;
+  const match = PLAYGROUND_TARGET_RE.exec(target);
+  if (!match) {
+    violations.push(`CAPABILITY_INVALID_VERIFICATION_TARGET(${entry.capability}): ${target}`);
+    return;
+  }
+  const [, pageId, sectionId] = match;
+  const sections = pageSections?.[pageId];
+  if (!Array.isArray(sections) || !sections.includes(sectionId)) {
+    violations.push(`CAPABILITY_MISSING_PLAYGROUND_TARGET(${entry.capability}): ${target}`);
+  }
+}
+
+function validateL1Coverage(entry, scan, violations) {
+  const cap = entry.capability;
+  const dashHits = scan.l1Dashboard?.[cap] ?? [];
+  const reportHits = scan.l1Report?.[cap] ?? [];
+  if (entry.disposition === 'L1-dashboard' && dashHits.length === 0) {
+    violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): dashboard`);
+  } else if (entry.disposition === 'L1-report' && reportHits.length === 0) {
+    violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): report`);
+  } else if (entry.disposition === 'L1-shared' && (dashHits.length === 0 || reportHits.length === 0)) {
+    violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): shared`);
+  }
+}
+
+function countDerivedCapabilities(scan) {
+  const l1Set = new Set([
+    ...Object.keys(scan.l1Dashboard ?? {}),
+    ...Object.keys(scan.l1Report ?? {}),
+  ]);
+  const l2Set = new Set(Object.keys(scan.l2Pages ?? {}));
+  return { derivedL1Covered: l1Set.size, derivedL2Covered: l2Set.size };
+}
+
 export function checkCapabilityMatrix(repoRoot, governanceRoot) {
-  const matrix = readJson(join(governanceRoot, 'capability-matrix.json'));
   const liveCaps = new Set(parseVersionCapabilities(repoRoot));
-  const exampleIds = collectAllL1Ids(governanceRoot);
+  const scan = runPageCapabilityScan(repoRoot, governanceRoot);
   const violations = [];
+  const entries = loadCapabilityEntries(governanceRoot, violations);
   const seen = new Set();
 
-  for (const entry of matrix.entries ?? []) {
-    validateMatrixEntry(governanceRoot, entry, liveCaps, exampleIds, seen, violations);
+  for (const entry of entries) {
+    validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violations);
   }
   for (const cap of liveCaps) {
     if (!seen.has(cap)) violations.push(`CAPABILITY_UNCOVERED: ${cap}`);
   }
-  return { violations, totalCapabilities: liveCaps.size };
+  return {
+    violations,
+    totalCapabilities: liveCaps.size,
+    ...countDerivedCapabilities(scan),
+  };
 }
 
-function collectAllL1Ids(governanceRoot) {
-  const ids = new Set();
-  for (const profile of ['dashboard', 'report']) {
-    const catalog = readJson(join(governanceRoot, profile, 'catalog.json'));
-    for (const item of catalog.examples ?? []) ids.add(item.id);
-  }
-  return ids;
-}
-
-function validateMatrixEntry(governanceRoot, entry, liveCaps, exampleIds, seen, violations) {
+function validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violations) {
   if (!liveCaps.has(entry.capability)) violations.push(`CAPABILITY_UNKNOWN: ${entry.capability}`);
   if (seen.has(entry.capability)) violations.push(`CAPABILITY_DUPLICATE: ${entry.capability}`);
   seen.add(entry.capability);
   if (!VALID_DISPOSITIONS.has(entry.disposition)) {
     violations.push(`CAPABILITY_INVALID_DISPOSITION(${entry.capability}): ${entry.disposition}`);
   }
-  if (entry.disposition?.startsWith('L1-') && !exampleIds.has(entry.exampleId)) {
-    violations.push(`CAPABILITY_MISSING_EXAMPLE(${entry.capability}): ${entry.exampleId}`);
-  }
+  validateL1Coverage(entry, scan, violations);
+  validateVerificationTarget(entry, scan.pageSections, violations);
   if (
     entry.disposition === 'LINTER_AND_CARD' &&
     (!entry.componentCard || !existsSync(join(governanceRoot, entry.componentCard)))
@@ -240,6 +330,8 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
     summary: {
       pagesInventoried: pages.totalPages,
       totalCapabilities: capabilities.totalCapabilities,
+      derivedL1Covered: capabilities.derivedL1Covered,
+      derivedL2Covered: capabilities.derivedL2Covered,
       pilotDenominator: dashboard.coverage.totalDenominator,
       pilotUncovered: dashboard.coverage.uncovered.length,
       dashboardComponents: `${dashCoverage.coveredCount}/${dashBijection.expectedCount}`,

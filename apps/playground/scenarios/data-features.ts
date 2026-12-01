@@ -79,5 +79,15 @@ export const dataFeatures: readonly DataFeature[] = [
   { id: 'png', topic: 'output', title: 'PNG 导出与长内容', description: '导出整页图片，比较长报表与缩放回退边界。',
     examples: [{ scene: 'export', pages: ['report-png-export', 'report-png-long-export', 'report-export-scale-fallback'] }] },
   { id: 'ai-summary', topic: 'output', title: 'AI 总结', description: '使用显式关联数据生成总结，观察请求与缓存边界。',
-    examples: [{ scene: 'summary', pages: ['report-ai-summary'] }] }
+    examples: [{ scene: 'summary', pages: ['report-ai-summary'] }] },
+  { id: 'golden-l1-dashboard', topic: 'sources', title: 'L1 黄金标准（Dashboard）', description: '复用 authoring-governance 唯一真源的 6.143 Dashboard 黄金示例。',
+    examples: [
+      { scene: 'golden-dashboard-tables', pages: ['golden-dashboard-detail-table', 'golden-multi-object-paged-union', 'golden-multi-slot-pinned-table'] },
+      { scene: 'golden-dashboard-charts', pages: ['golden-dashboard-charts-and-filters', 'golden-dashboard-ioc-overview'] },
+      { scene: 'golden-dashboard-metrics-and-maps', pages: ['golden-dashboard-period-comparison', 'golden-dashboard-line-gauge-kv', 'golden-dashboard-map-and-ranking'] }
+    ] },
+  { id: 'golden-l1-report', topic: 'output', title: 'L1 黄金标准（Report）', description: '复用 authoring-governance 唯一真源的 2 份 6.143 Report 黄金示例。',
+    examples: [
+      { scene: 'golden-report-overview', pages: ['golden-report-business-overview', 'golden-report-comparison-ranking'] }
+    ] }
 ];

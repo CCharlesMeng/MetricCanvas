@@ -12,7 +12,7 @@
     },
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "1243c7edf778ab30f945ab82621d0ab936ae7b6c899f1daef2c0db4d442c1f6c"
+      "sha256": "b646a8e9652b3e94570b70f62de2f1f5c786cbc44af81780639740dea64758e8"
     },
     {
       "file": "references/example-guides/bar-category-order/bar-category-order.md",
@@ -380,7 +380,7 @@
     },
     {
       "file": "references/page-metadata/components/table.md",
-      "sha256": "3fb019b2eeb159b8b28d50fca0466b963a3d304ece0874db77fb9ed731949995"
+      "sha256": "bb5d82d00da4764e28cca2f052fff478ad2418458cb4706d2b7d2ecd54c4a117"
     },
     {
       "file": "references/page-metadata/components/text.md",
@@ -388,7 +388,7 @@
     },
     {
       "file": "references/page-metadata/compute.md",
-      "sha256": "d2475db86d6c44b2858568c6885fbe050eb37d670da9c8c2b5e8a5286034b92f"
+      "sha256": "b5d0a057714e28dc7755becd0dbabba0e1f3ff635e5456bac7091a58085b7bad"
     },
     {
       "file": "references/page-metadata/conditions.md",
@@ -396,7 +396,7 @@
     },
     {
       "file": "references/page-metadata/data-sources.md",
-      "sha256": "b16e05965c07dde1b589374f36c9f180c727ba21e356c393ae517ab74a054751"
+      "sha256": "d479900ed6d8f15d3b9df3ce87c35cf937a1ba27453ebba216c427a664e0a59b"
     },
     {
       "file": "references/page-metadata/errors/actual-after-captured-month.json",
@@ -4008,11 +4008,11 @@
     },
     {
       "file": "references/page-metadata/fields.md",
-      "sha256": "ad909fe6dd56e3540bead98e20389a7ca6786992a13e3b54d4710c2e0fbf75ce"
+      "sha256": "3d98004432f8495416dbdadc0ea6c5ed65400cfba6cce52744102503a16706ff"
     },
     {
       "file": "references/page-metadata/filters.md",
-      "sha256": "3c271ebd227098b121e5a19635f9dcb7577379608e9e7cedb36da74bfd851199"
+      "sha256": "bd1bbb6f34ecebd9c8660c91c56acedb4a6a0f4995631a0bb6d482be720d801c"
     },
     {
       "file": "references/page-metadata/index.json",
@@ -4028,7 +4028,7 @@
     },
     {
       "file": "references/page-metadata/queries-and-bindings.md",
-      "sha256": "3349f0f4ae0c3a97560c9d3c50482f5bbb265f832bbbd0b7f6c4ed506cc834bd"
+      "sha256": "ab3714866eeaf17dae5995513b503c3811f16534506eeff5f14376cc0244fe99"
     },
     {
       "file": "references/page-metadata/README.md",
@@ -4120,7 +4120,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "802c1df0f8fb9b37f513e4a52fa7f2c3b4680e56901f09435484885f8042b0da"
+      "sha256": "575a3ea782bc2bdba5181b4ab03a67bb1f8172ba4aa9bab44bb3f719ab6997c1"
     }
   ]
 }

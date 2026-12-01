@@ -2,13 +2,14 @@ import { chromium, expect } from '../../../../packages/embed/node_modules/@playw
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pageFiles } from '../../../../tools/scripts/page-files.mjs';
+import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 
 const base = process.env.PLAYGROUND_BASE_URL ?? 'http://127.0.0.1:5173';
 const output = process.argv[2] ?? '/tmp/metriccanvas-page-folders';
-const pagesRoot = fileURLToPath(new URL('../../../../pages/', import.meta.url));
+const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
+const pagesRoot = path.join(repoRoot, 'pages');
 const temporary = path.join(pagesRoot, 'business/dashboard/folder-migration-check');
-const files = pageFiles(pagesRoot);
+const files = playgroundPageEntries(repoRoot).map(entry => entry.filePath);
 const total = files.length;
 const subtreeCount = folder => files.filter(file => file.startsWith(`${folder}/`)).length;
 await mkdir(output, { recursive: true });

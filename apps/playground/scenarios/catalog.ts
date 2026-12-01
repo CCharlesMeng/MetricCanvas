@@ -66,7 +66,19 @@ export const scenes: readonly Scene[] = [
   { id: 'headings', title: '布局形态与分区标题', owner: 'layouts/sections', components: ['text'], topics: [], layouts: ['dashboard', 'report', 'sections'],
     pages: ['dashboard-title-styles', 'report-title-styles', 'empty-state-showcase'], question: '页面外框、分区容器和组件标题各自控制哪一层？' },
   { id: 'foundations', title: '基础组件与共享内联数据', owner: 'data/sources', components: ['gauge', 'rankingCard', 'rankingDetailCard', 'keyValuePanel', 'categoryBreakdown', 'fieldText'], topics: ['sources', 'relationships'], layouts: ['dashboard', 'sections'], isolateComponents: true,
-    pages: ['component-foundations'], question: '同一份内联记录怎样供给排行、分类明细、信息面板与长文本？' }
+    pages: ['component-foundations'], question: '同一份内联记录怎样供给排行、分类明细、信息面板与长文本？' },
+  { id: 'golden-dashboard-tables', title: 'L1 黄金示例：看板表格与多源拼接', owner: 'components/table', components: ['iocHeader', 'table'], topics: ['results', 'relationships'], layouts: ['dashboard'],
+    pages: ['golden-dashboard-detail-table', 'golden-multi-metric-paged-join', 'golden-multi-metric-record-join', 'golden-multi-object-paged-union', 'golden-multi-slot-pinned-table'],
+    question: 'L1 治理单表、横向/一对多关联、纵向合并与置顶汇总的标准协议怎样组织？' },
+  { id: 'golden-dashboard-charts', title: 'L1 黄金示例：看板总览与图表筛选', owner: 'layouts/dashboard', components: ['iocHeader', 'barChart'], topics: ['conditions', 'sources'], layouts: ['dashboard'],
+    pages: ['golden-dashboard-charts-and-filters', 'golden-dashboard-ioc-overview'],
+    question: '看板总览、组合卡指标切换与柱饼图表联动在最新 6.143 协议下的标准写法？' },
+  { id: 'golden-dashboard-metrics-and-maps', title: 'L1 黄金示例：看板指标、仪表与地图排行', owner: 'layouts/dashboard', components: ['iocHeader'], topics: ['sources', 'conditions'], layouts: ['dashboard'],
+    pages: ['golden-dashboard-period-comparison', 'golden-dashboard-line-gauge-kv', 'golden-dashboard-map-and-ranking'],
+    question: '同环比指标、折线仪表属性组与地图/排行联动在看板中怎样标准声明？' },
+  { id: 'golden-report-overview', title: 'L1 黄金示例：Report 经营总结与对比排行', owner: 'layouts/report', components: ['reportHeader'], topics: ['output', 'sources'], layouts: ['report'],
+    pages: ['golden-report-business-overview', 'golden-report-comparison-ranking'],
+    question: 'Report 定宽报告页头导出、AI 总结与排名对比在最新协议下怎样标准表达？' }
 ];
 
 export const pageSearchInputs: Readonly<Record<string, string>> = {

@@ -7,7 +7,7 @@
 服务端读取 `apps/playground/fixtures/organization-union/mock.json`，按页面中的查询签名返回独立原始行；未知查询拒绝执行。
 1、10、13条返回由浏览器运行时合并为15个组织，覆盖null、真实0、缺项和零总数。
 普通请求不携带选择器，继续使用原有DQE Sim路由。场景是HTTP链路验收，不代表内网真实DQE验收。
-完整状态及操作见 `pages/temporary/partner-health-union-null-probe/README.md`。
+完整夹具真源为 `apps/playground/fixtures/organization-union/partner-health-union-null-probe.json`，并通过 `tests/partner-health-union.test.ts` 与 `tools/dqe-sim/src/partner-health.ts` 回归验证。
 
 ## 商务驳回明细的原始元数据模拟验收
 

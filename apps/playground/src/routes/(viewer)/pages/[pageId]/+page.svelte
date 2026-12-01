@@ -13,6 +13,7 @@
   import {createGlobalBenchmarkPreview} from '../../../../../fixtures/global-benchmark';
   import {createRowCachePreview} from '../../../../../fixtures/row-expansion-cache';
   import { createPagedJoinPreview } from '../../../../../fixtures/query-join-gateway';
+  import { createGoldenL1Preview } from '../../../../../fixtures/golden-l1-preview';
   import { createContractPreviewGateway } from '../../../../../fixtures/contract-closure-search';
   import {createPeriodComparisonPreview} from "../../../../../fixtures/period-comparison";
   import {createQueryComparisonPreview} from "../../../../../fixtures/query-comparison-gateway";
@@ -188,6 +189,7 @@
   }
 
   function combinationTableGateway(input: ReturnType<typeof pageExternalInputs>): DataGateway | undefined {
+    if(input==='golden-l1')return createGoldenL1Preview().dataGateway;
     if(input==='execution-efficiency-tabs')return createExecutionEfficiencyTabPreview();
     if(input==='contract-search')return createContractPreviewGateway();
     if(input==='query-join')return createPagedJoinPreview(80,page.url.searchParams.get('supplementKey')??'ready',page.url.searchParams.get('nulls')??'none').dataGateway;
