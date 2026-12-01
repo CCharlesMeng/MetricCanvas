@@ -4,7 +4,7 @@ test('Playground cleans unknown inputs while retaining declared inputs and its o
   await page.addInitScript(() => {
     sessionStorage.setItem('url-cleanup-document-loads', String(Number(sessionStorage.getItem('url-cleanup-document-loads')) + 1));
   });
-  await page.goto('/pages/url-input-cleanup?account=A%2BB&active=true&view=detail&state=ready&unused=x#main');
+  await page.goto('/pages/navigation-url-input-cleanup?account=A%2BB&active=true&view=detail&state=ready&unused=x#main');
   await expect(page.getByText('A+B', { exact: true })).toBeVisible();
   await expect(page.getByText('true', { exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: '明细', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -21,7 +21,7 @@ test('Playground cleans unknown inputs while retaining declared inputs and its o
 });
 
 test('invalid known inputs are still diagnosed and leave the original URL unchanged', async ({ page }) => {
-  await page.goto('/pages/url-input-cleanup?account=A&active=invalid&unused=x');
+  await page.goto('/pages/navigation-url-input-cleanup?account=A&active=invalid&unused=x');
   await expect(page.getByRole('heading', { name: '页面输入不完整或无效', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('unused')).toBe('x');
 });

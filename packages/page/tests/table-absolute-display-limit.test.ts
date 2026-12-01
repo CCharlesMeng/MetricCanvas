@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
 import { requiredMinorVersion } from '../src/version';
-const sample = () => JSON.parse(readFileSync('pages/capabilities/table/table-absolute-display-limit.json', 'utf8'));
+const sample = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/table-absolute-display-limit.json', 'utf8'));
 const path = '/sections/0/components/0/props/columns/2/children/0/absoluteDisplayLimit';
 it('accepts the agreed single-field declaration without modifying authored values', () => {
   const page = sample(), before = structuredClone(page);

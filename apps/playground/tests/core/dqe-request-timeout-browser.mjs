@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const base = process.env.DQE_TIMEOUT_BASE_URL ?? 'http://127.0.0.1:5204';
 const output = process.argv[2] ?? '/tmp/metriccanvas-dqe-request-timeout/browser';
-const fixture = JSON.parse(await readFile(new URL('../../../../pages/capabilities/query/dqe-request-timeout.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(await readFile(new URL('../../../../packages/page/fixtures/compat/dqe-request-timeout.json', import.meta.url), 'utf8'));
 const request = fixture.dataSources.records.source.query.body;
 const row = { '审批记录ID': 'TIMEOUT-OK', '商务编号': 'B001', '特价审批通过时间': '2025-01-15', '区域': '东区', '审批金额': 120, '预算金额': 200 };
 const response = { retCode: 'CBC.0000', results: [{ code: 'SUCCESS', data: [row], total_count: 1 }] };
@@ -22,7 +22,7 @@ async function scenario(mode) {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   try {
-    await page.goto(`${base}/pages/${fixture.id}`);
+    await page.goto(`${base}/compat/${fixture.id}`);
     await expect.poll(() => Boolean(heldRoute)).toBe(true);
     expect(heldRoute.request().postDataJSON()).toEqual(request);
     await page.clock.pauseAt(await page.evaluate(() => Date.now()));

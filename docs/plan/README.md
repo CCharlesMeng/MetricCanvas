@@ -7,7 +7,7 @@
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
 | 跨仓与外部联调待跟进台账 | 本仓实现与本地验收已完成，真实外部环境待联调/补验 | [外部联调台账](external-integration-tracker.md)：集中跟踪真实 DQE、Relay/MC 采用、CloudIOC/IOC 页头、云宝 AI 总结、内网盘古对话、目标集成门户微前端及 CodeCheck 发布复验 |
-| 全仓测试体系、示例资产与 CI 分层治理（Wave T1–T5） | Wave T1 已合入（PR #228、`e3c3d0e56`）；Wave T2A 已完成本仓交付（能力矩阵 7 域拆分与自动派生、12 份 L1 黄金示例合流、清零 `pages/temporary/`），待接续 T2B → T5 | [主计划](2026-12-01-test-and-example-governance.md)、[测试治理规范](../agents/testing-governance.md)：正交五层测试宪法、反作弊与零债务修复协议、`capability-matrix` 按域拆瘦、`pages/` 与 L1 黄金示例合流重组、Embed/Playground 去重瘦身、71 个遗留 `.mjs` 清退及零黑洞分层 CI 闭环 |
+| 全仓测试体系、示例资产与 CI 分层治理（Wave T1–T5） | Wave T1 已合入（PR #228、`e3c3d0e56`）；Wave T2A 已合入（PR #229、`b17fcb14a`）；Wave T2B 已完成本仓交付（`pages/` 压降至 44 份全 `6.143` 规范页、历史兼容 JSON 迁入 `packages/page/fixtures/compat/`、能力矩阵与引用全同步），待接续 T3 → T5（含纯历史兼容 UI 测试与冗余遗留 `.mjs` 退场） | [主计划](2026-12-01-test-and-example-governance.md)、[测试治理规范](../agents/testing-governance.md)：正交五层测试宪法、反作弊与零债务修复协议、`capability-matrix` 按域拆瘦、`pages/` 与 L1 黄金示例合流重组、Embed/Playground 去重瘦身、71 个遗留 `.mjs` 清退及零黑洞分层 CI 闭环 |
 | 报告与报表双包拆分、知识入口重构及示例治理 | Phase 0–3 及 `local-authoring` 接入本仓实现与本地门禁完成；真实 Relay 采用待验 | [主计划](2026-11-30-authoring-profile-split-and-example-governance.md)、[治理目录](../../tools/authoring-governance/README.md)：`report`/`dashboard` 双包裁剪、封闭集合知识树、L1–L4 示例治理、能力覆盖矩阵、三步自然语言路由与表格 Linter/脚手架 |
 | 平台打包与源码调试 | 第一期独立调试包本地完成，第二期真正分块未实施 | [两期计划](2026-10-14-platform-microfrontend-build.md)、[打包与调试](../platform-build.md)：后续测量分块收益，再冻结工具链并实施 |
 | **本次 Report 与 Dashboard 生成** | **方案已认可，生产实现未开始** | **[统一主计划](2026-10-12-report-dashboard-authoring-plan.md)**：六份分稿合并，集中目标、文本流程、`computed`、架构、C00–C11、协议、R/J/D 依赖和验收；接口/部署选型仍待冻结 |

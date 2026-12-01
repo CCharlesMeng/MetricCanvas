@@ -3,14 +3,14 @@
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { pageRepository } from '$lib/services';
+  import { compatPageRepository } from '$lib/services';
   import { businessReviewPages, businessScenarios, createIocBusinessPreview } from '$lib/ioc-business-preview';
 
   const selected=$derived(businessReviewPages.some(item=>item.value===page.url.searchParams.get('view'))
     ?page.url.searchParams.get('view')!:businessReviewPages[0]!.value);
   let scenario=$state('ready'),context=$state(1);
   const preview=$derived(createIocBusinessPreview(selected,scenario,`review-${context}`));
-  const document=$derived(pageRepository.load(selected));
+  const document=$derived(compatPageRepository.load(selected));
   const labels:Record<string,string>={ready:'正常',slow:'慢请求',error:'失败与重试',empty:'成功为空',forbidden:'无权限',unconfigured:'未配置',partial:'候选不完整','read-only':'只读'};
   const navigation={returnContext:{entryId:'/',label:'返回'},back:()=>void goto('/')};
 </script>
@@ -21,7 +21,7 @@
   <div class="controls">
     <Select label="合成输入场景" value={scenario} options={businessScenarios.map(value=>({value,label:labels[value]!}))} onchange={value=>scenario=value}/>
     <Button onclick={()=>context+=1}>切换合成上下文</Button>
-    <a href={`/pages/${selected}`}>独立打开当前页面</a>
+    <a href={`/compat/${selected}`}>独立打开当前页面</a>
   </div>
   <p>本页用于一次查看B组组件与交互。候选、权限对象和查询均含合成数据；原始字典、真实服务与逐源接线的缺口在各场景正文说明。</p>
 </div>

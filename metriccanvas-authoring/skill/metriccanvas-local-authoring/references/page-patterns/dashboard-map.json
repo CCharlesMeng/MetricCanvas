@@ -3,7 +3,7 @@
   "kind": "structural-pattern",
   "source": {
     "pageId": "ioc-project-overview",
-    "sha256": "07fde73d20c632c4572d1e8edb877a4c23aa3566b908457ee796faa1e1397c2c"
+    "sha256": "02387401cef4b5d33ee0a2b4f784327462ffae0a604fbcbd3236049ece3b1a02"
   },
   "layout": "dashboard",
   "iocHeader": {
@@ -35,6 +35,17 @@
     }
   ],
   "sections": [
+    {
+      "container": "plain",
+      "components": [
+        {
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          }
+        }
+      ]
+    },
     {
       "container": "plain",
       "columnTracks": [

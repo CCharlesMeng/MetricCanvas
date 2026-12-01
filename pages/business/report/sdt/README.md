@@ -48,7 +48,7 @@
 
 ## 查询结果绑定与两条级联链｜SDT
 
-入口：`/pages/business-sdt-cascade-example`；[页面 JSON](business-sdt-cascade-example.json)。
+入口：`/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`，或 `pnpm dev:dqe`。
 

@@ -6,10 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
-const SAMPLE_PAGE_PATH = 'pages/capabilities/layout/demo.json';
+const SAMPLE_PAGE_PATH = 'pages/capabilities/layout/layout-cards-tabs-and-i18n.json';
 const SAMPLE_PAGE = JSON.parse(
   readFileSync(resolve(REPO_ROOT, SAMPLE_PAGE_PATH), 'utf8'),
 ) as Record<string, unknown>;
+const SAMPLE_PAGE_ID = String(SAMPLE_PAGE.id);
+const SAMPLE_PAGE_FILE = `${SAMPLE_PAGE_ID}.json`;
 
 interface CapturedRun {
   code: number;
@@ -67,8 +69,8 @@ describe('validate CLI', () => {
         kind === 'empty'
           ? []
           : kind === 'duplicate'
-            ? ['demo.json', 'nested/deep/demo.json']
-            : ['nested/deep/demo.json'];
+            ? [SAMPLE_PAGE_FILE, `nested/deep/${SAMPLE_PAGE_FILE}`]
+            : [`nested/deep/${SAMPLE_PAGE_FILE}`];
       for (const file of files) {
         writeJsonFile(
           directory,
@@ -83,7 +85,7 @@ describe('validate CLI', () => {
         empty: '没有找到页面文档',
         nested: '共 1 个页面文档,1 通过,0 失败',
         wrong: '与 Page.id(wrong)不一致',
-        duplicate: '重复页面 ID demo',
+        duplicate: `重复页面 ID ${SAMPLE_PAGE_ID}`,
       };
       expect(result.stdout + result.stderr).toContain(expected[kind]);
     });
@@ -100,17 +102,17 @@ describe('validate CLI', () => {
 
   it('无参数默认校验当前工作目录下的 pages/（覆盖全通过与含失败页）', () => {
     withTempDir((workspace) => {
-      writeJsonFile(workspace, 'pages/demo.json', SAMPLE_PAGE);
+      writeJsonFile(workspace, `pages/${SAMPLE_PAGE_FILE}`, SAMPLE_PAGE);
       const okRun = captureRun([], workspace);
       expect(okRun.code).toBe(0);
-      expect(okRun.stdout).toContain('✓ demo.json');
+      expect(okRun.stdout).toContain(`✓ ${SAMPLE_PAGE_FILE}`);
       expect(okRun.stdout).toContain('共 1 个页面文档,1 通过,0 失败');
       expect(okRun.stderr).toBe('');
 
       writeJsonFile(workspace, 'pages/nested/broken.json', { id: 'broken' });
       const failRun = captureRun([], workspace);
       expect(failRun.code).toBe(1);
-      expect(failRun.stdout).toContain('✓ demo.json');
+      expect(failRun.stdout).toContain(`✓ ${SAMPLE_PAGE_FILE}`);
       expect(failRun.stderr).toContain('✗ nested/broken.json');
       expect(failRun.stdout).toContain('共 2 个页面文档,1 通过,1 失败');
     });
@@ -118,7 +120,7 @@ describe('validate CLI', () => {
 
   it('单文件校验：合法文档、Schema 非法文档、文件名不匹配与非法 JSON 语法', () => {
     withTempDir((workspace) => {
-      writeJsonFile(workspace, 'valid/demo.json', SAMPLE_PAGE);
+      writeJsonFile(workspace, `valid/${SAMPLE_PAGE_FILE}`, SAMPLE_PAGE);
       writeJsonFile(workspace, 'invalid/bad-schema.json', {
         id: 'bad-schema',
         title: 'Missing fields',
@@ -126,9 +128,9 @@ describe('validate CLI', () => {
       writeJsonFile(workspace, 'invalid/mismatch.json', SAMPLE_PAGE);
       writeTextFile(workspace, 'invalid/malformed.json', '{ not valid json');
 
-      const validRun = captureRun(['valid/demo.json'], workspace);
+      const validRun = captureRun([`valid/${SAMPLE_PAGE_FILE}`], workspace);
       expect(validRun.code).toBe(0);
-      expect(validRun.stdout).toContain('✓ valid/demo.json');
+      expect(validRun.stdout).toContain(`✓ valid/${SAMPLE_PAGE_FILE}`);
       expect(validRun.stdout).toContain('共 1 个页面文档,1 通过,0 失败');
       expect(validRun.stderr).toBe('');
 
@@ -139,7 +141,7 @@ describe('validate CLI', () => {
 
       const mismatchFail = captureRun(['invalid/mismatch.json'], workspace);
       expect(mismatchFail.code).toBe(1);
-      expect(mismatchFail.stderr).toContain('与 Page.id(demo)不一致');
+      expect(mismatchFail.stderr).toContain(`与 Page.id(${SAMPLE_PAGE_ID})不一致`);
 
       const syntaxFail = captureRun(['invalid/malformed.json'], workspace);
       expect(syntaxFail.code).toBe(1);
@@ -149,11 +151,11 @@ describe('validate CLI', () => {
 
   it('支持 --json 输出结构与确定性退出码（0 / 1 / 2）', () => {
     withTempDir((workspace) => {
-      writeJsonFile(workspace, 'ok/demo.json', SAMPLE_PAGE);
+      writeJsonFile(workspace, `ok/${SAMPLE_PAGE_FILE}`, SAMPLE_PAGE);
       writeJsonFile(workspace, 'bad/broken.json', { id: 'broken' });
       writeTextFile(workspace, 'bad/syntax.json', '{invalid');
 
-      const okRun = captureRun(['--json', 'ok/demo.json'], workspace);
+      const okRun = captureRun(['--json', `ok/${SAMPLE_PAGE_FILE}`], workspace);
       expect(okRun.code).toBe(0);
       expect(okRun.stderr).toBe('');
       const okPayload = JSON.parse(okRun.stdout) as ValidateJsonOutput;
@@ -163,7 +165,7 @@ describe('validate CLI', () => {
         failedCount: 0,
         results: [
           {
-            file: 'ok/demo.json',
+            file: `ok/${SAMPLE_PAGE_FILE}`,
             ok: true,
             errors: [],
           },
@@ -171,7 +173,7 @@ describe('validate CLI', () => {
       });
 
       const mixedRun = captureRun(
-        ['ok/demo.json', 'bad/broken.json', 'bad/syntax.json', '--json'],
+        [`ok/${SAMPLE_PAGE_FILE}`, 'bad/broken.json', 'bad/syntax.json', '--json'],
         workspace,
       );
       expect(mixedRun.code).toBe(1);
@@ -181,7 +183,7 @@ describe('validate CLI', () => {
       expect(mixedPayload.checkedCount).toBe(3);
       expect(mixedPayload.failedCount).toBe(2);
       expect(mixedPayload.results.map((item) => [item.file, item.ok])).toEqual([
-        ['ok/demo.json', true],
+        [`ok/${SAMPLE_PAGE_FILE}`, true],
         ['bad/broken.json', false],
         ['bad/syntax.json', false],
       ]);

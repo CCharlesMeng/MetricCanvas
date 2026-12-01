@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import document from '../../../pages/capabilities/table/table-column-enums.json';
+import document from '../fixtures/contract-valid/table-column-enums.json';
 import {parsePage} from '../src/validate';
 
 it('accepts front-end enum metadata and rejects use before its capability version',()=>{

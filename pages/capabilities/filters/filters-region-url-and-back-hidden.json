@@ -1,0 +1,366 @@
+{
+  "schemaVersion": "6.143",
+  "id": "filters-region-url-and-back-hidden",
+  "layout": "dashboard",
+  "meta": {
+    "title": "Region URL 恢复、URL 缺参空态与显式隐藏返回能力集",
+    "description": "IOC Region URL 恢复、strictURLInputs 缺参空态保护与显式 back:false 隐藏返回 L2 合集。"
+  },
+  "strictURLInputs": true,
+  "params": {
+    "query": {
+      "dimensions": [
+        {
+          "id": "entity",
+          "dim_name": "对象"
+        }
+      ]
+    }
+  },
+  "filters": [
+    {
+      "id": "region",
+      "type": "dimension",
+      "dimension": "demo_region",
+      "label": "Region",
+      "selection": {
+        "mode": "single"
+      },
+      "display": "tree",
+      "treeSelection": "level",
+      "hierarchy": [
+        {
+          "id": "region-dept",
+          "dimension": "demo_region",
+          "label": "地区部"
+        },
+        {
+          "id": "office",
+          "dimension": "demo_office",
+          "label": "代表处"
+        }
+      ],
+      "defaultLevel": "region-dept",
+      "default": [
+        "中国地区部"
+      ]
+    },
+    {
+      "id": "period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "required": true,
+      "default": {
+        "mode": "month"
+      },
+      "periodModes": [
+        "year",
+        "quarter",
+        "month"
+      ]
+    }
+  ],
+  "dataSources": {
+    "offices": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "demo_office"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "demo_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "demo_office"
+                ],
+                "output_metrics": [
+                  "demo_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "region-dept": "demo_region",
+                "office": "demo_office"
+              }
+            }
+          }
+        }
+      }
+    },
+    "detail": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "queryField": "对象名称"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": false,
+          "queryField": "金额",
+          "defaultFormat": "number"
+        }
+      },
+      "source": {
+        "type": "query",
+        "initial": {
+          "capturedAt": "2026-11-12T00:00:00Z",
+          "rows": [
+            {
+              "对象名称": "不得复用的旧数据",
+              "金额": 999
+            }
+          ],
+          "totalCount": 1
+        },
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "对象名称"
+                ],
+                "output_metrics": [
+                  "金额"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": false
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "limit": 10,
+                  "offset": 0
+                }
+              }
+            ]
+          },
+          "paramBindings": {
+            "entity": {
+              "target": "dimension",
+              "queryField": "对象"
+            }
+          },
+          "filterBindings": {
+            "period": {
+              "target": "time"
+            }
+          }
+        }
+      }
+    },
+    "static": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "静态内容仍可见",
+            "amount": 123
+          }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "显式隐藏返回"
+            },
+            "back": false,
+            "filterIds": [
+              "region",
+              "period"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-back-hidden",
+      "components": [
+        {
+          "id": "instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "静态合成演示。back:false 显式关闭返回，即使浏览器能后退或集成应用提供返回函数也不显示。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rurl-results",
+      "components": [
+        {
+          "id": "office-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "offices"
+          },
+          "props": {
+            "rowKey": "office",
+            "columns": [
+              {
+                "title": "代表处",
+                "field": {
+                  "data": "main",
+                  "field": "office"
+                }
+              },
+              {
+                "title": "金额",
+                "field": {
+                  "data": "main",
+                  "field": "amount"
+                }
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "missing-url-inputs",
+      "components": [
+        {
+          "id": "note",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成预览：移除 entity 后相关表格为空，页头、筛选与静态内容始终保留。"
+          }
+        },
+        {
+          "id": "detail-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "detail"
+          },
+          "props": {
+            "title": {
+              "parts": [
+                {
+                  "param": "entity"
+                },
+                "：相关明细"
+              ]
+            },
+            "columns": [
+              {
+                "field": "name",
+                "title": "对象名称",
+                "filterable": {
+                  "mode": "select"
+                }
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "sortable": true
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            },
+            "pagination": {
+              "mode": "query"
+            },
+            "rowKey": "name"
+          }
+        },
+        {
+          "id": "static-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "static"
+          },
+          "props": {
+            "title": "无关内容",
+            "columns": [
+              {
+                "field": "name",
+                "title": "内容"
+              },
+              {
+                "field": "amount",
+                "title": "数值"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

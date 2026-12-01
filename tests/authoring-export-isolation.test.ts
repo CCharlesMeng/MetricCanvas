@@ -414,7 +414,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
           previous.alignedWith.pageSchemaVersion.split('.')[0] + '.' + (Number(match[1]) + 1);
         const oldFile = path.join(
           folder,
-          'pages/capabilities/layout/mc-layout-business-report.json',
+          'packages/page/fixtures/compat/mc-layout-business-report.json',
         );
         const bytes = readFileSync(oldFile);
         writeFileSync(
@@ -671,7 +671,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
         const generated = runExport([], folder);
         expect(generated.status, generated.stderr).toBe(0);
         const scripts = path.join(folder, 'metriccanvas-authoring/mc-content/scripts');
-        const input = path.join(folder, 'pages/capabilities/layout/mc-layout-business-report.json');
+        const input = path.join(folder, 'packages/page/fixtures/compat/mc-layout-business-report.json');
         const before = readFileSync(input);
         const report = spawnSync(
           process.execPath,

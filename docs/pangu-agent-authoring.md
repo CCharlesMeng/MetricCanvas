@@ -53,6 +53,6 @@ flowchart LR
 
 ## 接入与验收边界
 
-`pnpm --filter platform dev:agent-flow` 启动真实 MC 界面 + 合成云宝/元数据服务的本地夹具。页面源与 Playground 共用 `pages/platform/flow-page.json`。不注入 agent 的旧 mount-only 部署继续现有 v1 行为，不宣称已启用最新工作副本模式。默认 `runtime.ts` 只具备已经核实的 SDK 挂载能力，不能替代私有 SDK 接线。
+`pnpm --filter platform dev:agent-flow` 启动真实 MC 界面 + 合成云宝/元数据服务的本地夹具；调试使用页面目录中的受支持页面作为起始页。不注入 agent 的旧 mount-only 部署继续现有 v1 行为，不宣称已启用最新工作副本模式。默认 `runtime.ts` 只具备已经核实的 SDK 挂载能力，不能替代私有 SDK 接线。
 
 本地单元、浏览器、打包与独立契约检查见验收记录。真实云宝会话新建/恢复、发送前拦截、结构化上下文进入 Agent、现有组件更新顺序、真实保存/发布与路径更新均需要内网真实服务验收，当前为 NOT_RUN。

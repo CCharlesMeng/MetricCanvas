@@ -5,7 +5,7 @@ import { parsePage, type TableComponent } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 function fixture() {
-  const result = parsePage(JSON.parse(readFileSync('pages/capabilities/table/table-absolute-display-limit.json', 'utf8')));
+  const result = parsePage(JSON.parse(readFileSync('packages/page/fixtures/contract-valid/table-absolute-display-limit.json', 'utf8')));
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
   const page = result.page;
   const component = page.sections[0].components[0] as TableComponent;

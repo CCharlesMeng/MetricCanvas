@@ -33,7 +33,7 @@ try{
  checks.push('single canonical header; 4 primary + 6 overflow; failed candidate retries; 1440/1024/390 layout');
  await page.goto(`${base}/pages/ioc-opportunity-analysis`);await expect(header).toHaveClass(/compact/);await expect(header.locator('[data-filter-control]')).toHaveCount(7);await expect(header).not.toContainText('合成演示数据，非生产口径；重点国代完整名单由集成应用接入');await expect.poll(()=>warnings.join('\n')).toContain('合成演示数据，非生产口径；重点国代完整名单由集成应用接入');
  for(const width of [1440,1024,390]){await page.setViewportSize({width,height:900});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);await page.screenshot({path:path.join(output,`compact-${width}.png`),fullPage:false});}checks.push('compact seven-filter header preserves controls and logs note without displaying it');
- requests.length=0;await page.goto(`${base}/pages/dashboard-period-filter`);
+ requests.length=0;await page.goto(`${base}/compat/dashboard-period-filter`);
  const input=header.getByRole('combobox');await expect(header).toHaveCount(1);await expect(input).toHaveValue('2026 年');await expect(header.getByRole('group',{name:'时间粒度'})).toHaveCount(0);
  await expect.poll(()=>requests.length).toBe(2);await input.click();await expect(page.getByRole('button',{name:'2027',exact:true})).toBeDisabled();await page.getByRole('button',{name:'2024',exact:true}).click();
  await expect(input).toHaveValue('2024 年');await expect.poll(()=>requests.length).toBe(3);expect(requests.at(-1).filter.time).toMatchObject({period:'year',start:'2024',end:'2024'});
@@ -41,8 +41,8 @@ try{
  await expect(page.getByText('2024~2024',{exact:true})).toBeVisible();
  await page.screenshot({path:path.join(output,'year-1440.png'),fullPage:false});
  await input.fill('2025');await input.press('Enter');await expect(input).toHaveValue('2025 年');
- await page.goto(`${base}/pages/dashboard-period-filter?period-filter=year%3A2023`);await expect(input).toHaveValue('2023 年');
- for(const raw of ['month:2025-01','quarter:2025-Q1','last12Months','year:2027','year:bad']){await page.goto(`${base}/pages/dashboard-period-filter?period-filter=${encodeURIComponent(raw)}`);await expect(input).toHaveValue('2026 年');}
+ await page.goto(`${base}/compat/dashboard-period-filter?period-filter=year%3A2023`);await expect(input).toHaveValue('2023 年');
+ for(const raw of ['month:2025-01','quarter:2025-Q1','last12Months','year:2027','year:bad']){await page.goto(`${base}/compat/dashboard-period-filter?period-filter=${encodeURIComponent(raw)}`);await expect(input).toHaveValue('2026 年');}
  await page.setViewportSize({width:390,height:850});await input.click();await expect(page.getByRole('button',{name:'2026',exact:true})).toBeEnabled();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);await page.screenshot({path:path.join(output,'year-390.png'),fullPage:false});
  checks.push('single year input in unified header; full natural-year query; unbound query unchanged; typed year and URL restoration; disallowed/future URLs preserve default; narrow picker');
  expect(errors).toEqual([]);await writeFile(path.join(output,'results.json'),JSON.stringify({status:'pass',base,checks,errors,data:'synthetic DQE responses and IOC fixture data'},null,2)+'\n');console.log(JSON.stringify({status:'pass',checks,output}));

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import document from '../../../../pages/capabilities/table/table-header-placeholder-last.json' with { type: 'json' };
+import document from '../../../../pages/capabilities/table/table-search-and-filters.json' with { type: 'json' };
 
 for (const kind of ['static', 'dynamic']) {
   test(`${kind} keeps -- last through search, selection and all`, async ({ page }) => {
-    await page.goto(`/pages/${document.id}`);
-    const table = page.locator('.table-widget').filter({ has: page.getByRole('heading', { name: `${kind}-true`, exact: true }) });
+    await page.goto(`/pages/${document.id}#thpl-search-options`);
+    const table = page.locator('[data-section-id="thpl-search-options"] .table-widget').filter({ has: page.getByRole('heading', { name: `${kind}-true`, exact: true }) });
     const header = table.locator('th[data-column-field="status"]');
     await header.locator('summary').click();
     const options = header.locator('label').filter({ has: page.getByRole('checkbox') });

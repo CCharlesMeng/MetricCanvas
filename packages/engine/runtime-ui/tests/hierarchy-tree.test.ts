@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { pageFilesById } from '../../../../tools/scripts/page-files.mjs';
-import type { FilterHierarchyLevel } from '@metriccanvas/page/internal';
+import { iocHeaderDeclaration, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
 import type { DimensionValuesSnapshot } from '../../runtime/src';
 import { hierarchyTreeOptions, hierarchyTreeSelection, hierarchyTreeSnapshot, usesHierarchyTree } from '../src/filters/hierarchy-tree';
 
@@ -18,7 +18,11 @@ it('all actual IOC Header region defaults use one single tree; map-owned explici
   let checked = 0;
   for (const file of pageFilesById('pages').values()) {
     const document = JSON.parse(readFileSync(file, 'utf8'));
-    if (!document.iocHeader?.filterIds?.includes('region') && !document.dashboardToolbar) continue;
+    const header = iocHeaderDeclaration(document);
+    const ownsRegion = header?.filterIds?.includes('region') || header?.components?.some(
+      (component) => component.type === 'regionFilter' || (component.type === 'filterControl' && component.props.filterId === 'region'),
+    );
+    if (!ownsRegion && !document.dashboardToolbar) continue;
     const region = document.filters?.find((filter: { id: string }) => filter.id === 'region');
     if (!region?.hierarchy || region.hierarchyPicker !== undefined) continue;
     expect(region.selection?.mode, file).toBe('single');

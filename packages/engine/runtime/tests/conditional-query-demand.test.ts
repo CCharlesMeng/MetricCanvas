@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import example from '../../../../pages/capabilities/data/conditional-query-demand.json';
+import example from '../../../page/fixtures/contract-valid/conditional-query-demand.json';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, DisplaySnapshot, EffectiveQuery, Page, TableComponent } from '@metriccanvas/page/internal';
 import { activeSourceIds, presentationQuerySources, createSourceProgram } from '@metriccanvas/data-execution/runtime';

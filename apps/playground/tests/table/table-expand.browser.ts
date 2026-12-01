@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('table expands across its row and keeps its sort and neighboring rows', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/pages/table-expand');
+  await page.goto('/pages/table-hierarchy-and-expansion#regions');
   const grid = page.locator('[data-section-id="regions"] > .section-grid');
-  const table = page.locator('[data-component="regions/details"]');
+  const table = page.locator('[data-component="regions/texp-details"]');
   const peer = page.getByText('同行说明', { exact: true });
   const firstRow = table.getByRole('row').nth(1);
   const expand = table.getByRole('button', { name: '放大表格' });
@@ -36,8 +36,9 @@ test('table expands across its row and keeps its sort and neighboring rows', asy
 
 test('a stacked table is already full width', async ({ page }) => {
   await page.setViewportSize({ width: 680, height: 900 });
-  await page.goto('/pages/table-expand');
-  await expect(page.getByRole('heading', { name: '地区指标明细' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '放大表格' })).toHaveCount(0);
-  await expect(page.getByText('同行说明', { exact: true })).toBeVisible();
+  await page.goto('/pages/table-hierarchy-and-expansion#regions');
+  const table = page.locator('[data-component="regions/texp-details"]');
+  await expect(table.getByRole('heading', { name: '地区指标明细' })).toBeVisible();
+  await expect(table.getByRole('button', { name: '放大表格' })).toHaveCount(0);
+  await expect(page.locator('[data-section-id="regions"]').getByText('同行说明', { exact: true })).toBeVisible();
 });

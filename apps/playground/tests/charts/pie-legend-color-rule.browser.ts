@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import example from '../../../../pages/capabilities/chart/pie-legend-color-rule.json' with { type: 'json' };
+import example from '../../../../packages/page/fixtures/contract-valid/pie-legend-color-rule.json' with { type: 'json' };
 
-const route = '/pages/pie-legend-color-rule';
+const route = '/pages/charts-presentation-and-series#pie-legend-color-rule';
 const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const green = 'var(--mc-color-positive, #52c41a)';
 const red = 'var(--mc-color-negative, #f5222d)';
@@ -17,7 +17,7 @@ const colors = [
 test('colors the numeric cells while keeping swatches aligned with sectors', async ({ page }) => {
   await page.setViewportSize({ width: 1360, height: 860 });
   await page.goto(route);
-  const chart = page.locator('[data-component="main/changes"]');
+  const chart = page.locator('[data-component="pie-legend-color-rule/changes"]');
   const legend = chart.getByRole('table');
   const rows = legend.locator('tbody tr');
   await expect(rows).toHaveCount(4);

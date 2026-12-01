@@ -104,7 +104,7 @@ test('Report time switching preserves background tasks, exact cache and independ
   expect(errors).toEqual([]);
 });
 
-const sdtReport = JSON.parse(await readFile(new URL('../../../../pages/business/report/sdt/business-sdt-report.json', import.meta.url), 'utf8'));
+const sdtReport = JSON.parse(await readFile(new URL('../fixtures/business-sdt-report.json', import.meta.url), 'utf8'));
 const sdtHeader = sdtReport.sections.flatMap((section: { components: Array<{ type: string; props: { subtitle: string; subtitleFormat: string } }> }) => section.components).find((component: { type: string }) => component.type === 'reportHeader');
 
 test('AI Summary shares the exact SDT report summary presentation at wide and narrow widths', async ({ page }, info) => {

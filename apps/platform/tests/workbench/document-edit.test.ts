@@ -1,4 +1,4 @@
-import iocHeaderPage from '../../../../pages/capabilities/ioc-header/section-component/ioc-header-section-placement.json';
+import iocHeaderPage from '../../../../packages/page/fixtures/contract-valid/ioc-header-section-placement.json';
 import { describe, expect, it } from 'vitest';
 import { validate } from '@metriccanvas/page';
 import documentFixture from './fixtures/document-edit.json';

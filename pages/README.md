@@ -1,71 +1,71 @@
 # 页面示例与验收场景
 
-- [页面多语言与英文数值单位换算（6.143）](capabilities/i18n/README.md)：`/pages/page-i18n-demo`，覆盖顶层 `i18n`、动态 `{ parts }` 语序反转、受控语义 HTML、英文 `K/10K/M/100M/B` 分档、量词隐藏、`d`/`p` 单位与 CNY/USD 展示；内联合成数据。
+- [页面多语言与英文数值单位换算（6.143）](capabilities/i18n/README.md)：`/pages/layout-cards-tabs-and-i18n`，覆盖顶层 `i18n`、动态 `{ parts }` 语序反转、受控语义 HTML、英文 `K/10K/M/100M/B` 分档、量词隐藏、`d`/`p` 单位与 CNY/USD 展示；内联合成数据。
 
 左右两组主、次指标逐行开启问号的合成场景见[指标定义气泡](capabilities/layout/README.md#指标定义气泡)。
 
 指标卡与页签的页内联动见[指标值切换同页 Tab](capabilities/layout/README.md#指标值切换同页-tab)。
 
-指标卡主值按正负着色见[指标卡主值着色](capabilities/layout/README.md#指标卡主值着色)。`/pages/metric-card-value-color` 使用内联合成数据。
+指标卡主值按正负着色见[指标卡主值着色](capabilities/layout/README.md#指标卡主值着色)。`/pages/layout-cards-tabs-and-i18n` 使用内联合成数据。
 
-主、次指标的同比、环比随期间切换见[指标卡变化项显隐](capabilities/layout/README.md#指标卡变化项显隐)。`/pages/metric-card-change-visibility` 使用内联合成数据。
+主、次指标的同比、环比随期间切换见[指标卡变化项显隐](capabilities/layout/README.md#指标卡变化项显隐)。`/pages/layout-cards-tabs-and-i18n` 使用内联合成数据。
 
-- [默认千分位与显式关闭](capabilities/data/README.md#普通数值默认千分位6123)：`/pages/number-default-grouping`，默认、精度、符号、ungrouped、图表及导出对照；内联合成数据。
+- [默认千分位与显式关闭](capabilities/data/README.md#普通数值默认千分位6123)：`/pages/data-formats-and-compute`，默认、精度、符号、ungrouped、图表及导出对照；内联合成数据。
 
 新增、修改或推荐可复用示例，遵循 [Playground 示例维护约定](../docs/agents/playground-example-maintenance.md)。完整 JSON 保持唯一运行真源，目录 README 维护用途、参考对象、移植边界和可观察预期；后续 Skill 索引与局部读取按 [整体规划](../docs/plan/2026-11-09-local-authoring-knowledge-consumption.md) 实施。
 
-- [图表工具栏的层级维度筛选](capabilities/filters/README.md#图表工具栏的层级维度筛选) 在 `/pages/filter-source-candidate-levels` 演示父子节点分别绑定不同查询字段。
-- [排除项联动默认值](capabilities/filters/README.md#排除项联动默认值) 在 `/pages/filter-conditional-exclusion-default` 演示切换范围时恢复或清空预设名单。
+- [图表工具栏的层级维度筛选](capabilities/filters/README.md#图表工具栏的层级维度筛选) 在 `/pages/filters-controls-exclusions-and-visibility` 演示父子节点分别绑定不同查询字段。
+- [排除项联动默认值](capabilities/filters/README.md#排除项联动默认值) 在 `/pages/filters-controls-exclusions-and-visibility` 演示切换范围时恢复或清空预设名单。
 
-- [最多五位小数](capabilities/data/README.md#最多五位小数6107)：`/pages/number-precision-five`，三至五位普通及带符号格式、舍入零和颜色箭头；内联合成数据。
+- [最多五位小数](capabilities/data/README.md#最多五位小数6107)：`/pages/data-formats-and-compute`，三至五位普通及带符号格式、舍入零和颜色箭头；内联合成数据。
 
-- [伙伴健康度交互](capabilities/table/README.md#伙伴健康度计算排序与组合标题)：`/pages/partner-health-interactions`，前端计算总分的本地排序、组合弹窗标题及堆叠合计；仅合成内联数据。
+- [伙伴健康度交互](capabilities/table/README.md#伙伴健康度计算排序与组合标题)：`/pages/table-joins-union-and-recovery`，前端计算总分的本地排序、组合弹窗标题及堆叠合计；仅合成内联数据。
 
-- [柱图按字段排序](capabilities/chart/README.md#柱图按字段排序6132)：`/pages/bar-category-order`，对照计算合计降序、维度升序及数据源行序。
+- [柱图按字段排序](capabilities/chart/README.md#柱图按字段排序6132)：`/pages/charts-presentation-and-series`，对照计算合计降序、维度升序及数据源行序。
 
-- [当前值与前端均值并排柱](capabilities/data/README.md#当前值与前端均值并排柱)：`/pages/sdt-period-aggregation`，每个代表处并排显示当前值与前端统一计算的均值，随期间切换重算；合成数据。
+- [当前值与前端均值并排柱](capabilities/data/README.md#当前值与前端均值并排柱)：`/pages/data-formats-and-compute`，每个代表处并排显示当前值与前端统一计算的均值，随期间切换重算；合成数据。
 
-- [金额单位与舍入](capabilities/data/README.md#金额单位与舍入688)：`/pages/operation-money-formats`，人民币 A/B、美元 K/M、旧格式兼容、币种切换及原值导出；内联合成数据。
+- [金额单位与舍入](capabilities/data/README.md#金额单位与舍入688)：`/pages/data-formats-and-compute`，人民币 A/B、美元 K/M、旧格式兼容、币种切换及原值导出；内联合成数据。
 
-- [同比 P 格式](capabilities/table/yoy-p-format/README.md)：`/pages/yoy-p-format-demo`，先保留2位再乘100，正负号及颜色一致；内联合成数据。
+- [同比 P 格式](capabilities/table/yoy-p-format/README.md)：`/pages/data-formats-and-compute`，先保留2位再乘100，正负号及颜色一致；内联合成数据。
 
 - [Embed 重复挂载](capabilities/layout/README.md#embed-重复挂载)：`/pages/embed-mount-lifecycle` 的合成计数页面，与 embed `/examples/mount-lifecycle.html` 共用 JSON；后者可操作验证重复挂载只保留一个实例及销毁后重挂载。
 
-- [独立全局均值与柱线混合图](capabilities/chart/README.md#独立全局均值683)：`/pages/chart-global-benchmark`，代表处柱旁显示相同全局均值，区域不影响均值，月份与站点同步刷新；合成数据。
+- [独立全局均值与柱线混合图](capabilities/chart/README.md#独立全局均值683)：`/pages/charts-presentation-and-series`，代表处柱旁显示相同全局均值，区域不影响均值，月份与站点同步刷新；合成数据。
 
 
-- [指标卡混排等高](capabilities/layout/README.md#主指标与多行次级指标)：`/pages/metric-card-primary-detail` 的 `mixed-variants` 分区，单面板 `compactStack` 与 `primaryDetail` 保留各自视觉、同排卡面等高，窄屏自然高度；仅内联合成数据。
+- [指标卡混排等高](capabilities/layout/README.md#主指标与多行次级指标)：`/pages/layout-cards-tabs-and-i18n` 的 `mixed-variants` 分区，单面板 `compactStack` 与 `primaryDetail` 保留各自视觉、同排卡面等高，窄屏自然高度；仅内联合成数据。
 
 - [代表处指标卡业务页](business/dashboard/ioc/approval/README.md)：用户提供的行权效率与业务结果页面，保留查询及已确认视觉；顶部卡面同排等高，真实取数尚未验收。
 
-- [商务类型前端枚举](capabilities/table/README.md#商务类型前端枚举680)：`/pages/table-column-enums`，静态筛选、中文展示与导出，原始编码保留。
+- [商务类型前端枚举](capabilities/table/README.md#商务类型前端枚举680)：`/pages/table-search-and-filters`，静态筛选、中文展示与导出，原始编码保留。
 
 - [商务决策明细审批人筛选](business/dashboard/ioc/commercial/README.md)：原业务页的 `approver-name` 只下推主表，动态标题与 IOC Header；数据经 DQE Sim execute HTTP，分页保留原方式。
 
-- [审批人下钻查询参数](capabilities/table/README.md#审批人下钻查询参数)：记录模式的主表和补列源各自绑定查询参数，不枚举审批人候选值；入口 `/pages/record-join-query-params?approver-name=合成审批人甲`，经标准 execute HTTP 调用 DQE Sim。
+- [审批人下钻查询参数](capabilities/table/README.md#审批人下钻查询参数)：记录模式的主表和补列源各自绑定查询参数，不枚举审批人候选值；入口 `/pages/table-joins-union-and-recovery?approver-name=合成审批人甲`，经标准 execute HTTP 调用 DQE Sim。
 
-- [加载时保留组件结构](capabilities/layout/README.md#加载时保留组件结构)覆盖首次取数、筛选、查询翻页、展开明细与 Tab 激活。`/loading-components-review` 可重播 19 种组件及 IOC 页头的加载过程。[指标卡首次取数和重查](capabilities/layout/README.md#指标卡首次取数和重查共用加载骨架)可在 `/pages/metric-card-loading` 观察。两处均使用 DQE Sim 合成数据。
+- [加载时保留组件结构](capabilities/layout/README.md#加载时保留组件结构)覆盖首次取数、筛选、查询翻页、展开明细与 Tab 激活。`/loading-components-review` 可重播 19 种组件及 IOC 页头的加载过程。[指标卡首次取数和重查](capabilities/layout/README.md#指标卡首次取数和重查共用加载骨架)可在 `/pages/layout-cards-tabs-and-i18n` 观察。两处均使用 DQE Sim 合成数据。
 
 - [商务驳回明细原始元数据](business-rejection-details.json)：审批object主表、责任人与生命状态补列的完整模拟验收；入口 `/pages/business-rejection-details`，操作及1205/402/201条预期见 [DQE Sim说明](../tools/dqe-sim/README.md#商务驳回明细的原始元数据模拟验收)。
 
 - [对象查询作为记录关联主表](capabilities/query/README.md#对象查询作为记录关联主表)：object 分批完整读取、同商务多条审批与指标补列；入口 `/pages/object-record-join-demo`，使用 DQE Sim。
 
-[旧版 IOC 重点国代](capabilities/filters/README.md#旧版-ioc-重点国代)，入口 `/pages/ioc-legacy-key-office`，原版 6.102 页面无需装载前桥接即可异步取名单。
+[旧版 IOC 重点国代](capabilities/filters/README.md#旧版-ioc-重点国代)，入口 `/compat/ioc-legacy-key-office`，原版 6.102 页面无需装载前桥接即可异步取名单。
 
-[定稿月上限](capabilities/filters/README.md#定稿日期默认期间)，入口 `/pages/finalization-default-time`，可查看定稿月之后禁选及越界链接回退。
+[定稿月上限](capabilities/filters/README.md#定稿日期默认期间)，入口 `/pages/filters-period-and-finalization`，可查看定稿月之后禁选及越界链接回退。
 
 期间查询策略与按年/季/月切换列：[period-query-columns-demo](capabilities/filters/period-query-columns-demo.json)，操作及数据边界见[筛选示例说明](capabilities/filters/README.md)。
 
 - [MC 内容包、布局与 Schema 兼容](capabilities/layout/README.md#mc-内容包布局与版本检查)：真实本地诊断生成的合成页面、旧文件升级流程及未验范围；入口 `/pages/mc-content-layout-demo`。
 
-- [决策意见明细](capabilities/table/README.md#决策意见明细)：合同与商务分页模拟源、默认降序、全局排序、类型筛选和任意页跳转；直接入口 `/pages/decision-opinion-details`，无需额外服务。
+- [决策意见明细](capabilities/table/README.md#决策意见明细)：合同与商务分页模拟源、默认降序、全局排序、类型筛选和任意页跳转；直接入口 `/pages/table-joins-union-and-recovery`，无需额外服务。
 
 - [双轴刻度对齐](capabilities/chart/README.md#双轴刻度对齐与单套网格线)：双轴柱图、折线图、柱线混合图和单轴对照；入口 `/pages/dual-axis-alignment`，使用内联合成数据。
 
-- [记录关联省略行数预算](capabilities/table/README.md#记录关联省略行数预算669)：100001条合成审批记录完整关联，入口 `/pages/record-join-no-row-limit`。
+- [记录关联省略行数预算](capabilities/table/README.md#记录关联省略行数预算669)：100001条合成审批记录完整关联，入口 `/pages/table-joins-union-and-recovery`。
 
-- [IOC Region URL 输入](capabilities/filters/README.md#ioc-region-参数名表示层级)：地区部 `region-dept`、代表处 `rep-office`，同组按 URL 顺序取最后项；合成入口 `/pages/ioc-region-url-demo`。
-- [IOC Region 地图与列表联动](capabilities/ioc-header/region-map/README.md)，合成入口 `/pages/ioc-region-map-demo`。
+- [IOC Region URL 输入](capabilities/filters/README.md#ioc-region-参数名表示层级)：地区部 `region-dept`、代表处 `rep-office`，同组按 URL 顺序取最后项；合成入口 `/pages/filters-region-url-and-back-hidden`。
+- [IOC Region 地图与列表联动](capabilities/ioc-header/region-map/README.md)，合成入口 `/pages/ioc-header-controls-and-map`。
 
 ## 目录组织
 
@@ -92,12 +92,12 @@ pages/
 
 主题说明：
 
-- 多阶段明细按商务编号关联补充数据并逐行跳转：[导航示例](capabilities/navigation/README.md#多阶段明细点击跳转)，入口 `/pages/table-multi-source-navigation`。
+- 多阶段明细按商务编号关联补充数据并逐行跳转：[导航示例](capabilities/navigation/README.md#多阶段明细点击跳转)，入口 `/pages/navigation-source-capabilities`。
 
 - 旧页面升级后继续开发：[步骤与边界](capabilities/layout/README.md#旧页面升级后继续开发)、[实际页面](capabilities/layout/schema-upgrade-demo.json)。
-- 饼图表格式图例与固定类别顺序：[图表场景](capabilities/chart/README.md)，入口 `/pages/pie-table-legend`。
-- [饼图图例数字着色](capabilities/chart/README.md#饼图图例数字着色6133)，入口 `/pages/pie-legend-color-rule`。
-- [悬浮提示数字着色](capabilities/chart/README.md#悬浮提示数字着色6134)，入口 `/pages/chart-tooltip-color-rule`。
+- 饼图表格式图例与固定类别顺序：[图表场景](capabilities/chart/README.md)，入口 `/pages/charts-presentation-and-series`。
+- [饼图图例数字着色](capabilities/chart/README.md#饼图图例数字着色6133)，入口 `/pages/charts-presentation-and-series`。
+- [悬浮提示数字着色](capabilities/chart/README.md#悬浮提示数字着色6134)，入口 `/pages/charts-presentation-and-series`。
 
 - IOC 公共页头：组件目录 `/catalog/components/iocHeader`；[专题场景](capabilities/ioc-header/scenarios/README.md)、[业务确认](capabilities/ioc-header/business/README.md)、[选择回执](capabilities/ioc-header/selection/README.md)。
 
@@ -140,20 +140,20 @@ pages/
 
 ### 本地创作：指标匹配与字段呈现
 
-- 页面：[local-authoring-knowledge-demo.json](capabilities/layout/local-authoring-knowledge-demo.json)，入口 `/pages/local-authoring-knowledge-demo`；`pnpm dev:playground` 启动，无 URL 参数或外部服务，使用内联合成数据。
-- 局部接数：[共享指标与独立内容](capabilities/layout/README.md#局部接数共享指标与独立内容)，入口 `/pages/local-authoring-scoped-data-demo`；组件范围读取、共享消费者和临时快照隔离，内联合成数据。
+- 页面：[authoring-capabilities.json](capabilities/layout/local-authoring-knowledge-demo.json)，入口 `/pages/authoring-capabilities`；`pnpm dev:playground` 启动，无 URL 参数或外部服务，使用内联合成数据。
+- 局部接数：[共享指标与独立内容](capabilities/layout/README.md#局部接数共享指标与独立内容)，入口 `/pages/authoring-capabilities`；组件范围读取、共享消费者和临时快照隔离，内联合成数据。
 - 签约金额为 4,200.0万，达成率为 42.0%；明细表显示同一数据，三列声明宽度分别为 180/200/160px。窄屏通过现有表格布局查看，百分格式不把 42 再乘 100。
 - 指标材料：[合成说明](../tools/fixtures/local-authoring-data/metrics.md)。用 local-authoring 的 analyze-data.mjs 扫描页面、检索说明并输出报告；“签约金额”有当期/累计两种口径，“达成率”缺目标口径与 DQE 标识，须报告候选/缺口，不直接写真实数据源。
 - 静态/仓外工具回归见 `tests/local-authoring-tools.test.ts`；浏览器直接读取本页面。脚本与运行时呈现、真实查询分层验收。
 
 ### 表格缺省值点击边界
 
-- [table-missing-cell-actions.json](capabilities/table/table-missing-cell-actions.json)，入口 `/pages/table-missing-cell-actions`；无必填 URL 参数，`pnpm dev:playground` 启动，无需 DQE。
+- [table-hierarchy-and-expansion.json](capabilities/table/table-missing-cell-actions.json)，入口 `/pages/table-hierarchy-and-expansion`；无必填 URL 参数，`pnpm dev:playground` 启动，无需 DQE。
 - 四种表格变体的缺省文案只呈现普通文本，选择、导航与详情均不可点；真实 `0` 和 `—` 保留正常交互。[操作与验收](capabilities/table/README.md#表格缺省值不响应点击)。
 
 ### 表格单元格点击与筛选联动
 
-- 页面：[table-cell-selection.json](capabilities/table/table-cell-selection.json)，入口 `/pages/table-cell-selection`；无必填 URL 参数。启动 `pnpm sim:dqe` 与 `pnpm dev:playground`，使用 DQE Sim 合成数据。
+- 页面：[table-hierarchy-and-expansion.json](capabilities/table/table-cell-selection.json)，入口 `/pages/table-hierarchy-and-expansion`；无必填 URL 参数。启动 `pnpm sim:dqe` 与 `pnpm dev:playground`，使用 DQE Sim 合成数据。
 - 点击上表带下划线的“华南地区部”，下表仅显示“深圳代表处”；点击“华东地区部”切换为“杭州代表处”。上表不订阅筛选，因此保留全部选择入口；重复点击同值保持选中。代表处链接列也显示下划线。
 - `selection.writes.region` 写入页面筛选器，下游查询通过 `filterBindings.region` 显式订阅。内联入口可写入具有可观察结果的筛选；未订阅的查询与内联数据不会自动过滤。维度值通过页面显式枚举确认。
 - 浏览器回归：`pnpm --filter @metriccanvas/embed exec playwright test table-cell-selection.spec.ts`（先执行该包 `build`）。覆盖正常选择、键盘选择、重复点击、缺少下游绑定、纯内联入口和四种表格变体下划线。仅证明本地运行时与合成数据链路，不代表真实 DQE、Relay 或模型验收。
@@ -161,7 +161,7 @@ pages/
 
 ### TinyVue OS 表格外观
 
-- 页面：[table-tiny-os.json](capabilities/table/table-tiny-os.json)，直接打开 [TinyVue OS 表格样式验收](http://localhost:5173/pages/table-tiny-os)。启动 `pnpm dev:playground`，无需 DQE。
+- 页面：[table-presentation-and-columns.json](capabilities/table/table-tiny-os.json)，直接打开 [TinyVue OS 表格样式验收](http://localhost:5173/pages/table-presentation-and-columns)。启动 `pnpm dev:playground`，无需 DQE。
 - 普通、预测矩阵、内嵌三种表格显示灰色 40px 表头、短分隔线、SVG 排序图标与统一网格间距；`reportCompact` 保持原外观。点击金额列切换排序，搜索客户25、清空、翻页，展开数值下限与日期筛选后清除；导出沿用完整匹配结果范围。
 - 窄屏在表格内部横滚，固定列随实际列宽定位；下方多级表头按实际层高定位。维度候选值端口未注入时显示不可用，不用假候选项冒充真实取值。
 - 浏览器验证直接读取上述 JSON：`packages/embed/tests/browser/table-tiny-os.spec.ts`。冻结官方 CSS 与相同数据/宽度的局部像素比较只证明对应网格场景，不代表所有业务页面和全部交互状态均已像素一致；真实 DQE/Relay 未在本场景验收。
@@ -211,10 +211,10 @@ pages/
 
 ### 指标卡与文字混排、内容导航
 
-主指标下方的多行小指标与同排等高：[主指标与多行次级指标](capabilities/layout/metric-card-primary-detail.json)，入口 `/pages/metric-card-primary-detail`；仅内联合成数据，无需外部服务。操作和预期见[布局场景说明](capabilities/layout/README.md#主指标与多行次级指标)。
+主指标下方的多行小指标与同排等高：[主指标与多行次级指标](capabilities/layout/metric-card-primary-detail.json)，入口 `/pages/layout-cards-tabs-and-i18n`；仅内联合成数据，无需外部服务。操作和预期见[布局场景说明](capabilities/layout/README.md#主指标与多行次级指标)。
 
-- [metric-card-equation](capabilities/layout/metric-card-equation.json)，入口 `/pages/metric-card-equation`：白底无边框分区内依次展示标题、左对齐筛选与 Before 四卡；DQE Sim 提供合成区域联动，第二组为静态对照。符号只表达展示关系。
-- [ioc-content-navigation](capabilities/navigation/ioc-content-navigation.json)，入口 `/pages/ioc-content-navigation`：内联合成数据，无需额外服务。在分区 A 翻页，切到 B 再返回 A，检查局部状态保留。它是匿名导航样例，不是 IOC 来源页面。
+- [metric-card-equation](capabilities/layout/metric-card-equation.json)，入口 `/pages/layout-cards-tabs-and-i18n`：白底无边框分区内依次展示标题、左对齐筛选与 Before 四卡；DQE Sim 提供合成区域联动，第二组为静态对照。符号只表达展示关系。
+- [ioc-content-navigation](capabilities/navigation/ioc-content-navigation.json)，入口 `/pages/navigation-source-capabilities`：内联合成数据，无需额外服务。在分区 A 翻页，切到 B 再返回 A，检查局部状态保留。它是匿名导航样例，不是 IOC 来源页面。
 
 ### Platform 搭建画布体验
 
@@ -226,11 +226,11 @@ pages/
 - 修改与删除可用顶部「撤销上一步」恢复；点击「保存草稿」才提交。本地浏览器测试证明交互、文档投影与受控保存回读，不能替代真实 Java 资产服务或部署验收。
 ## 表格与明细
 
-- [右上角展开表格](capabilities/table/README.md#右上角展开表格)，入口 `/pages/table-expand`。
+- [右上角展开表格](capabilities/table/README.md#右上角展开表格)，入口 `/pages/table-hierarchy-and-expansion`。
 
 ### 三层表头
 
-- 页面：[table-toolbar-demo.json](capabilities/table/table-toolbar-demo.json)，入口：[三层表头示例](http://localhost:5173/pages/table-toolbar-demo)。目录中可搜索 `table-toolbar-demo`。
+- 页面：[report-filters-and-queries.json](capabilities/table/table-toolbar-demo.json)，入口：[三层表头示例](http://localhost:5173/pages/report-filters-and-queries)。目录中可搜索 `table-toolbar-demo`。
 - 数据：6 个区域的 `inline` 静态演示数据，无需 DQE；沿用原页 Report 布局及下方客户搜索、导出场景。
 - 初次打开：顶部表格显示三行表头，“经营指标 → 收入／利润 → 目标／实际”；区域跨三行，客户数跨两行，经营指标跨五列，收入和利润各跨两列。
 - 点击收入的“实际”列排序：升序首行为西北（420），降序首行为华东（1,320）；数据保持 6 行，表头结构保持三层。
@@ -238,23 +238,23 @@ pages/
 
 ### 表格点击与详情弹窗
 
-- 页面：[table-detail-overlay.json](capabilities/table/table-detail-overlay.json)，试验场「功能演示」，直接打开 [表格点击与详情弹窗](http://localhost:5173/pages/table-detail-overlay)。
+- 页面：[table-hierarchy-and-expansion.json](capabilities/table/table-detail-overlay.json)，试验场「功能演示」，直接打开 [表格点击与详情弹窗](http://localhost:5173/pages/table-hierarchy-and-expansion)。
 - 数据：2026年9月的内联合成数据，无需 DQE。主表汇总8笔订单、3笔待交付、0笔异常，金额合计861,000元；三个列入口分别引用预先准备的完整快照。
 - 点击「订单数（弹窗）」的8：居中显示全部订单表格，每页5笔；支持搜索、原始金额排序与Excel导出。点击「待交付（抽屉）」的3：右侧只显示3笔待交付订单。点击「异常订单（空结果）」的0：打开空表格。关闭按钮、Esc与背板可关闭浮层，URL保持不变。
 - 含表格详情自动使用宽版浮层，支持普通字段详情与指标卡入口对比；[宽度、窄屏滚动与验收步骤](capabilities/table/README.md#表格详情浮层宽度)。此页复用 `openDetail.view` 和 `detailViews.mode: snapshot`，不新增协议字段。它不证明按任意点击行动态过滤、query详情传参或真实DQE取数；查询取消与迟到响应由既有详情视图测试覆盖。
 
 ### 表头候选预加载与增量呈现
 
-入口 `/pages/table-column-candidates-query` 使用合成 DQE 响应。附加 `?state=progressive-candidates` 观察首批先显示、后续增加，截断和重试入口见[表格场景](capabilities/table/README.md#表头候选完整查询与前端去重)。
+入口 `/pages/table-search-and-filters` 使用合成 DQE 响应。附加 `?state=progressive-candidates` 观察首批先显示、后续增加，截断和重试入口见[表格场景](capabilities/table/README.md#表头候选完整查询与前端去重)。
 
 ### 组合查询错误定位
 
-页面：[paged-join-diagnostics.json](capabilities/table/paged-join-diagnostics.json)，入口 `/pages/paged-join-diagnostics`。正常与空键、重复键、截断、超限的控制台定位验收见[使用步骤](capabilities/table/README.md#组合查询错误定位)。数据为本地合成，故障由浏览器回归在HTTP响应边界注入。
+页面：[table-joins-union-and-recovery.json](capabilities/table/paged-join-diagnostics.json)，入口 `/pages/table-joins-union-and-recovery`。正常与空键、重复键、截断、超限的控制台定位验收见[使用步骤](capabilities/table/README.md#组合查询错误定位)。数据为本地合成，故障由浏览器回归在HTTP响应边界注入。
 
 ### 多查询表格
 
-- 页面：[multi-query-table.json](capabilities/table/multi-query-table.json)，试验场「验收样例 → 多查询表格验收（仿真）」。
-- 启动：在仓库根运行 `pnpm dev:dqe`，打开 [多查询表格](http://localhost:5173/pages/multi-query-table)。该命令同时启动 DQE Sim 与页面试验场；保持统计月份为 2026-09。
+- 页面：[table-joins-union-and-recovery.json](capabilities/table/multi-query-table.json)，试验场「验收样例 → 多查询表格验收（仿真）」。
+- 启动：在仓库根运行 `pnpm dev:dqe`，打开 [多查询表格](http://localhost:5173/pages/table-joins-union-and-recovery)。该命令同时启动 DQE Sim 与页面试验场；保持统计月份为 2026-09。
 - 数据：8 个代表处的合成数据，仅支持本地 DQE Sim；页面无真实业务查询或能力证明。顶部月份改变到其他期间会显式失败。
 
 页面同时提供两张独立组合表，共用普通查询定义。场景一的「序号」由 `ordinalField` 在当前排序/筛选后编号；场景二的「预签金额排名」来自普通查询字段 `bidding_rank`，在完整统计月份行域按预签金额降序计算，再按代表处编码投影。场景二的表格排序、筛选和搜索保留原名次；同额按编码升序打破并列。本组合源不计算固定业务排名，真实接入需上游返回已验真的排名字段。
@@ -294,8 +294,8 @@ pages/
 
 | 页面 | 入口 | 覆盖能力 |
 |---|---|---|
-| [Report 时间选择与联动](capabilities/filters/report-date-filter-example.json) | `/pages/report-date-filter-example` | 单月、月份范围、标题及正文联动、清空、参数初值、禁止未来月份及日期 |
-| [Dashboard 期间选择与查询](capabilities/filters/dashboard-period-filter.json) | `/pages/dashboard-period-filter` | 统一页头中的单年份筛选，以及完整自然年查询与未绑定查询对照 |
+| [Report 时间选择与联动](capabilities/filters/report-date-filter-example.json) | `/pages/report-filters-and-queries` | 单月、月份范围、标题及正文联动、清空、参数初值、禁止未来月份及日期 |
+| [Dashboard 期间选择与查询](capabilities/filters/dashboard-period-filter.json) | `/pages/filters-period-and-finalization` | 统一页头中的单年份筛选，以及完整自然年查询与未绑定查询对照 |
 
 Report 页面按三节组织，控件相互独立：
 
@@ -317,7 +317,7 @@ Report 页面按三节组织，控件相互独立：
 
 ### Dashboard 图表独立筛选
 
-- 页面：[chart-local-filter-page.json](capabilities/chart/chart-local-filter-page.json)，页面试验场 `capabilities/chart/` 目录，入口 `/pages/chart-local-filter-page`。启动 `pnpm dev:dqe`，数据由本地 DQE Sim 提供，为固定合成数据。
+- 页面：[charts-presentation-and-series.json](capabilities/chart/chart-local-filter-page.json)，页面试验场 `capabilities/chart/` 目录，入口 `/pages/charts-presentation-and-series`。启动 `pnpm dev:dqe`，数据由本地 DQE Sim 提供，为固定合成数据。
 - 四张图左上角分别显示圆角单选按钮组，选中项黑底白字：订单默认中国区、收入默认海外、渠道默认亚太、地图默认中国区。每个选项的显示名称与查询值可在页面创作时配置，例如“中国区”对应 CN、“海外”对应 OVERSEAS。
 - 将订单切到海外：只重新查询订单，图中从国内一组/二组变为海外一组/二组；其他三个筛选和全区域对照图保持原值。收入与地图也能独立切换。
 - 渠道切到“欧洲（空结果）”：图表为空，但标题和筛选仍可操作；切回亚太恢复两组数据。查询失败同样保留筛选。
@@ -345,8 +345,8 @@ Report 页面按三节组织，控件相互独立：
 
 ### 查询数值容错
 
-- 页面：[query-numeric-tolerance.json](capabilities/query/query-numeric-tolerance.json)，试验场 `capabilities/query/` 目录，或直接打开 [数值容错](http://localhost:5173/pages/query-numeric-tolerance)。
-- 响应漏返指标属性：[query-missing-measures.json](capabilities/query/query-missing-measures.json)，[保留列与空值](http://localhost:5173/pages/query-missing-measures)；合成初始行展示整列金额缺失、单格数值缺失、真实零和负数，操作见[查询场景说明](capabilities/query/README.md#响应漏返数值指标保留行与列)。
+- 页面：[report-filters-and-queries.json](capabilities/query/query-numeric-tolerance.json)，试验场 `capabilities/query/` 目录，或直接打开 [数值容错](http://localhost:5173/pages/report-filters-and-queries)。
+- 响应漏返指标属性：[query-execution-and-objects.json](capabilities/query/query-missing-measures.json)，[保留列与空值](http://localhost:5173/pages/query-execution-and-objects)；合成初始行展示整列金额缺失、单格数值缺失、真实零和负数，操作见[查询场景说明](capabilities/query/README.md#响应漏返数值指标保留行与列)。
 - 数据：八行固定合成数据，含正常数值、占位符、null、数字字符串、真实零、负数、布尔和空串；首屏使用 initial，本地动态查询由 DQE Sim 提供相同原始值。
 - 操作：启动 `pnpm dev:dqe` 后打开页面；表格应保留八行，数值依次为 10.0、—、—、12.5、0.0、-4.0、—、—，完成率按相同缺失规则计算。折线保留 10、12.5、0、-4 四个有效点及其间缺口。排序后八行仍保留。两张指标卡分别显示缺失占位符和真实的 0%，缺失值进度环不能显示 0%。
 - 动态链路：自动行为测试直接读取此页面，通过真实网关和 Sim 执行函数验证无 initial 的动态结果、告警计数、计算、保存与重开；内嵌首屏不请求 DQE。
@@ -357,34 +357,34 @@ Report 页面按三节组织，控件相互独立：
 
 ### 商务SDT级联查询保留场景
 
-[business-sdt-cascade-example.json](business/report/sdt/business-sdt-cascade-example.json)，试验场 `business/report/sdt/` 目录。它保存原有Top5项目→阶段明细的完整配置，替代人工业务报告作为自动级联与展示格式的回归输入。运行本地DQE Sim后，9/10月HTTP验收检查两条独立链使用各自商务编号，并验证导出与屏幕结果一致；不证明真实业务数据。
+[report-filters-and-queries.json](business/report/sdt/business-sdt-cascade-example.json)，试验场 `business/report/sdt/` 目录。它保存原有Top5项目→阶段明细的完整配置，替代人工业务报告作为自动级联与展示格式的回归输入。运行本地DQE Sim后，9/10月HTTP验收检查两条独立链使用各自商务编号，并验证导出与屏幕结果一致；不证明真实业务数据。
 
 ### 查询分页、排序与级联
 
-[query-result-where-page](capabilities/query/query-result-where-page.json)，入口 `/pages/query-result-where-page`，使用本地 DQE Sim。改变主表任意列排序后回到第一页，翻页后两张下游评估表随当前窗口项目更新；大额与小额条件各自过滤输入。下游读取当前查询窗口，不是全部 80 个项目。配置解读见[查询定义与绑定](../docs/page-metadata/queries-and-bindings.md)。
+[query-result-where-page](capabilities/query/query-result-where-page.json)，入口 `/pages/report-filters-and-queries`，使用本地 DQE Sim。改变主表任意列排序后回到第一页，翻页后两张下游评估表随当前窗口项目更新；大额与小额条件各自过滤输入。下游读取当前查询窗口，不是全部 80 个项目。配置解读见[查询定义与绑定](../docs/page-metadata/queries-and-bindings.md)。
 
 ## 导航与页面参数
 
 先从来源页进入目标页，再比较 URL、筛选条件与对象标识；单独打开目标页只使用其默认参数，不能展示完整上下文传递。
 
-- `/pages/demo` → `/pages/sales-detail`：本地 DQE Sim 支持区域、渠道与销售明细场景。
+- `/pages/report-filters-and-queries` → `/pages/report-filters-and-queries`：本地 DQE Sim 支持区域、渠道与销售明细场景。
 - `/pages/ioc-opportunity-list` → `/pages/ioc-project-detail`：查询源带合成内嵌初始行，动态交互需对应网关；真实业务接入另验。
 - `/pages/flow-analysis-report-params`：查看打开时固定的代表处和报告月份，以及各查询显式声明的时间窗口。初始行供预览，实际查询需要对应业务服务。
 
 ## 导出与分享
 
-推荐先体验 `/pages/report-png-export` 的统一导出按钮，再按需查看 PDF 单独配置、长图与无效倍率场景。业务应用使用 SDT 月报，业务数据仍需对应服务。Excel 导出使用上方表格主示例。
+推荐先体验 `/pages/report-ai-summary-and-export` 的统一导出按钮，再按需查看 PDF 单独配置、长图与无效倍率场景。业务应用使用 SDT 月报，业务数据仍需对应服务。Excel 导出使用上方表格主示例。
 
 ### Report 内置 PDF 下载
 
-[report-pdf-export.json](capabilities/export/report-pdf-export.json)（页面 id：`report-pdf-export`，页面试验场 `/pages/report-pdf-export`）使用纯 inline 合成数据，无外部网关。顶部更改月份后点击“下载经营报告”，预期下载包含全部45行的多页PDF，文件名和正文期间使用点击时已应用的月份；日期与下载工具带不进入PDF。第二个页头不配置日期，`pdfExport: {}` 显示默认“下载 PDF”；最后一个页头未配置导出，不显示按钮。点击任意按钮均下载整页，文件名取触发按钮所在页头的配置或标题。
+[report-pdf-export.json](capabilities/export/report-pdf-export.json)（页面 id：`report-pdf-export`，页面试验场 `/compat/report-pdf-export`）使用纯 inline 合成数据，无外部网关。顶部更改月份后点击“下载经营报告”，预期下载包含全部45行的多页PDF，文件名和正文期间使用点击时已应用的月份；日期与下载工具带不进入PDF。第二个页头不配置日期，`pdfExport: {}` 显示默认“下载 PDF”；最后一个页头未配置导出，不显示按钮。点击任意按钮均下载整页，文件名取触发按钮所在页头的配置或标题。
 
 生成失败、实例更新/销毁、并发和宽内容由对应行为回归覆盖；高于一页的块按原布局连续切片。图片和PDF编码在Worker，DOM按时间预算分批处理；无取消入口，旧withExportView已移除。浏览器需要Worker/ImageBitmap/OffscreenCanvas及允许Blob Worker的CSP。合成数据验收不代表真实DQE、内网浏览器或部署已验证。
 按钮使用白底描边，准备／生成状态在按钮内显示，成功后恢复配置名称；失败可重试，悬停可看原因。自动回归检查 Worker、实际文件和临时资源清理。
 
 ### Report 导出图片
 
-- `report-png-export`：本地合成12行，包含日期、图表、表格、2倍PDF+3倍图片、4倍PDF+4倍图片及未启用对照。Playground `/pages/report-png-export`；页头直接显示“导出 PDF”和“导出图片”，点击按元数据倍率下载；无格式/清晰度弹窗或二次保存。文件名与标题使用点击时的月份。
+- `report-png-export`：本地合成12行，包含日期、图表、表格、2倍PDF+3倍图片、4倍PDF+4倍图片及未启用对照。Playground `/pages/report-ai-summary-and-export`；页头直接显示“导出 PDF”和“导出图片”，点击按元数据倍率下载；无格式/清晰度弹窗或二次保存。文件名与标题使用点击时的月份。
 - `report-png-long-export`：本地合成140行；`/pages/report-png-long-export`。3倍导出跨多个内部截图块，最终仍只有一张完整长PNG。不能按当前表格10行分页截取；无ZIP或其他格式。
 - HTML单文件接入：`packages/embed/examples/report-image-download.html`消费同一作者页面，`?page=report-png-long-export`切换长图。水印由浏览器测试在父文档注入，业务页面不声明水印。合成场景不证明实际门户、真实DQE/Relay、生产部署或终端扩展隔离。
 
@@ -401,7 +401,7 @@ Report 页面按三节组织，控件相互独立：
 
 ## Tab 混合内容与按需加载
 
-入口 `/pages/tab-mixed-content`，目录搜索“Tab”可发现。`pnpm sim:dqe` 启动本地DQE Sim，再运行 `pnpm dev:playground`；Report AI 总结使用独立云宝助手 mock，Dashboard 的区域说明使用普通文本。全部业务数值和总结为合成演示，不证明真实模型、DQE/Relay或内网接入。
+入口 `/pages/layout-cards-tabs-and-i18n`，目录搜索“Tab”可发现。`pnpm sim:dqe` 启动本地DQE Sim，再运行 `pnpm dev:playground`；Report AI 总结使用独立云宝助手 mock，Dashboard 的区域说明使用普通文本。全部业务数值和总结为合成演示，不证明真实模型、DQE/Relay或内网接入。
 
 1. 概览显示两列指标卡/组合卡、说明链接和图表，仅请求订单图所需数据；明细尚未挂载，不请求收入或总结数据。
 2. 切到明细后首次请求收入、总结数据，显示表格和AI总结；表格搜索客户21，切回概览再返回，搜索和已生成文本保留。
@@ -411,9 +411,9 @@ Report 页面按三节组织，控件相互独立：
 
 协议非法输入由 `packages/page/tests/tab-mixed-content.test.ts` 复现：页头、嵌套Tab、子内容backdrop、低于6.49。Report全展开与未访问AI空态由导出行为及浏览器验收覆盖；Dashboard不新增整页下载按钮。
 
-Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直接点击“导出混合内容”下载PNG，或“导出 PDF”下载PDF，预期展开概览、明细和30行客户，未访问总结显示空态且不触发AI请求。先访问明细生成总结再导出，则包含点击时已有文字。此页隐藏页面筛选并移除Dashboard专属图表筛选控件；其余混合内容声明与Dashboard页一致。
+Report验收入口 `/pages/report-filters-and-queries`：初始停留概览，直接点击“导出混合内容”下载PNG，或“导出 PDF”下载PDF，预期展开概览、明细和30行客户，未访问总结显示空态且不触发AI请求。先访问明细生成总结再导出，则包含点击时已有文字。此页隐藏页面筛选并移除Dashboard专属图表筛选控件；其余混合内容声明与Dashboard页一致。
 
-`/pages/tab-mixed-content` 的概览同时展示白底Tab中的普通指标卡和组合卡：均有1px黑色10%透明度实线边框、16px圆角；组合卡内的指标不重复带框。宽屏并排、窄屏换行，Report仍使用其既有呈现。
+`/pages/layout-cards-tabs-and-i18n` 的概览同时展示白底Tab中的普通指标卡和组合卡：均有1px黑色10%透明度实线边框、16px圆角；组合卡内的指标不重复带框。宽屏并排、窄屏换行，Report仍使用其既有呈现。
 
 `tab-mixed-content` 概览中的指标组合使用 `metricGrid` 随内容定高；订单柱状图默认柱宽16px，宽屏类别较少时也不膨胀。
 ### Windows gray 开发环境
@@ -430,13 +430,13 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 ## 图表高级呈现扩展（6.32）
 
-入口：[chart-echarts-option-page.json](capabilities/chart/chart-echarts-option-page.json)，页面 id 与文件名一致，Playground 注册于验证分组。全部为 inline 演示数据，无外部查询依赖。
+入口：[report-filters-and-queries.json](capabilities/chart/chart-echarts-option-page.json)，页面 id 与文件名一致，Playground 注册于验证分组。全部为 inline 演示数据，无外部查询依赖。
 
 查看柱图声明序/stackOrder 的颜色对应、折线平滑与标签模板、饼图半径数组；调整容器宽度并下载 PDF/PNG。移除 echartsOption 后应恢复普通属性效果。缺失行不绘成零，真实零保留。页面不出现诊断文案；错误、单次回退和导出终止由浏览器故障注入用例验证，详情仅 console；保护路径拒绝由契约向量验证。静态/浏览器证据不等于真实 DQE 或真实模型验收。
 
 ## URL 初始化 Tab 与跨页链接
 
-- 入口 `/pages/tab-url-source`（[来源页](capabilities/navigation/tab-url-source.json)）及 `/pages/tab-url-initialization`（[目标页](capabilities/navigation/tab-url-initialization.json)）。使用内联合成数据，无需 DQE 服务。
+- 入口 `/pages/report-filters-and-queries`（[来源页](capabilities/navigation/tab-url-source.json)）及 `/pages/report-filters-and-queries`（[目标页](capabilities/navigation/tab-url-initialization.json)）。使用内联合成数据，无需 DQE 服务。
 - 来源页点击“固定打开明细与已关闭工单”，目标两个独立容器分别选中“销售明细”和“已关闭工单”；URL 保留 `#tabs` 锚点，引擎不额外负责定位滚动。
 - 点击“页面参数打开明细”或表格中的当前行链接，核对 `sales-tab` 来自来源页参数或行字段，目标选中对应页签。参数绑定不自动携带其他来源页输入。
 - 直接打开目标页时，销售容器选中已声明默认“销售概览”（不是第一项），工单容器选中第一项“未关闭工单”。来源页的无效、空值、重复值链接均回退同样的默认页签。
@@ -447,15 +447,15 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 使用 `pnpm --filter playground dev --port 5185` 启动；以下页面均为 inline 本地演示，不需要 DQE。自动验收直接消费这三份页面：`node apps/playground/tests/filters/page-visibility-browser.mjs /tmp/visibility-browser`；使用其他端口时设置 `VISIBILITY_BASE_URL`。
 
-- `/pages/page-visibility-region-linkage`：切换“地区部”，地区部行权规范分区消失；“保留父容器”仍保留标题和空容器；局部文字、Tab 与表格行一起变化。切回全球，内容恢复；Tab 保持仍有效的当前项。URL 可只携带 `?organization.level=department`，刷新仍保留层级。“显示扩展内容／恢复基础内容”由独立按钮写入同一个筛选状态。
-- `/pages/page-visibility-inputs`：Sim 控制在页面文档之外，初始等待时只展示独立内容；允许、拒绝、等待、错误即时改变依赖内容。更新权限修订号时页面继续显示，进行中的导出继续执行。JS/平台接入通过 `displayInputs` 提供已有权限结果和有限具名事实。
-- `/pages/page-visibility-report`：在地区部层级下载 PDF、PNG、表格 XLSX，核对地区部分区未导出、允许的空父容器保留、所有允许 Tab 展开、条件表格只保留两行代表处记录。导出捕获后普通筛选变化不改变本次内容。
+- `/pages/filters-controls-exclusions-and-visibility`：切换“地区部”，地区部行权规范分区消失；“保留父容器”仍保留标题和空容器；局部文字、Tab 与表格行一起变化。切回全球，内容恢复；Tab 保持仍有效的当前项。URL 可只携带 `?organization.level=department`，刷新仍保留层级。“显示扩展内容／恢复基础内容”由独立按钮写入同一个筛选状态。
+- `/pages/report-filters-and-queries`：Sim 控制在页面文档之外，初始等待时只展示独立内容；允许、拒绝、等待、错误即时改变依赖内容。更新权限修订号时页面继续显示，进行中的导出继续执行。JS/平台接入通过 `displayInputs` 提供已有权限结果和有限具名事实。
+- `/pages/report-filters-and-queries`：在地区部层级下载 PDF、PNG、表格 XLSX，核对地区部分区未导出、允许的空父容器保留、所有允许 Tab 展开、条件表格只保留两行代表处记录。导出捕获后普通筛选变化不改变本次内容。
 
 规则非法来源、未知层级、类型错误、深度超限、重复片段 id 和缺少稳定行键由共享 conformance 向量验证；异步候选隔离、迟到响应和筛选级联由行为测试验证。宽窄屏、页面导出和公共 JS 输入由上述 Chrome 脚本验证。本地 Sim、inline 以及模型受控 HTTP 替身不代表真实 CloudIOC、Java、DQE 或 Relay 验收。
 
 ## 指标卡前置连接文字
 
-入口：`/pages/metric-card-equation`（`pages/capabilities/layout/metric-card-equation.json`），`pnpm dev:playground` 后在页面目录选择“指标卡与文字混排｜收入构成”。无需 URL 参数；区域联动需 `pnpm sim:dqe`，或一起启动 `pnpm dev:dqe`，数据为固定合成行。
+入口：`/pages/layout-cards-tabs-and-i18n`（`pages/capabilities/layout/layout-cards-tabs-and-i18n.json`），`pnpm dev:playground` 后在页面目录选择“指标卡与文字混排｜收入构成”。无需 URL 参数；区域联动需 `pnpm sim:dqe`，或一起启动 `pnpm dev:dqe`，数据为固定合成行。
 
 观察四张 span 3 指标卡在默认 12 列中等宽同行，`=`、`+` 和“其中”按内容占宽，两侧各为 8 CSS px；缩小集成应用容器时转为单列，文字在两卡之间且纵向双侧仍为 8px。宽度不足的部分跨列组合同样不能撑出页面。页面搭建中编辑前置文字和间距，保存重开仍保留；移动/删除打断相邻关系后只清理失效前缀，撤销一起恢复。
 
@@ -516,14 +516,14 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 - `/pages/ioc-opportunity-list`：明确声明 iocHeader，前四项常驻，“更多筛选”收纳其余六项，只有一个页头、一个标题。展开候选失败项可重试；将 iocHeader.readOnly 设为 true 并重开后，主区域和更多面板都显示只读，写入不会触发查询。
 - `/pages/ioc-project-overview`：同一页头呈现普通布局，五项可见筛选全部常驻。
 - `/pages/ioc-opportunity-analysis`：同一页头以 inline + compact 呈现七个筛选和既有说明，保留原查询绑定。
-- `/pages/dashboard-period-filter`：单个年份框，无年季月切换栏；默认当前年。选择 2024 后绑定表回显 `2024-01-01~2024-12-31`，未绑定表不重取。`?period-filter=year%3A2025` 恢复年份；月、季度、近一年、未来或非法年份 URL 不覆盖合法默认年。
+- `/pages/filters-period-and-finalization`：单个年份框，无年季月切换栏；默认当前年。选择 2024 后绑定表回显 `2024-01-01~2024-12-31`，未绑定表不重取。`?period-filter=year%3A2025` 恢复年份；月、季度、近一年、未来或非法年份 URL 不覆盖合法默认年。
 - 1440/1024/390 宿主宽度下检查更多面板及年份面板不导致页面横向溢出。历史 compact/readOnly、无显式页头和 hidden 文档由完整夹具回归，运行时只有 IocHeader 实现。
 
 非法声明夹具包括 unified-header-version、unified-header-conflict、period-modes-empty、period-modes-duplicate、period-modes-default、period-modes-plain-range。参数模式冲突、只读写入与候选重试由契约和浏览器测试补充。真实 DQE／Relay／CloudIOC／门户／模型未由这些场景验收。
 
 ## 表格搜索字段切换（6.42）
 
-- 页面：[table-search-options-demo.json](capabilities/table/table-search-options-demo.json)，目录「Dashboard · 看板 → 功能演示」，入口 `/pages/table-search-options-demo`，不需要 URL 参数。使用标准 Dashboard 页头、满宽画布与表格卡片；右上角保留字段选择、搜索和导出。
+- 页面：[table-search-and-filters.json](capabilities/table/table-search-options-demo.json)，目录「Dashboard · 看板 → 功能演示」，入口 `/pages/table-search-and-filters`，不需要 URL 参数。使用标准 Dashboard 页头、满宽画布与表格卡片；右上角保留字段选择、搜索和导出。
 - 根目录运行 `pnpm dev:dqe`，同时启动页面试验场和 DQE Sim。第一、三张表使用 inline 合成数据，第二张表使用真实 HTTP 链路访问本地 DQE Sim；均不包含真实业务数据。
 - 默认选「项目名称」。输入「星河项目」并 Enter：按项目名称搜索的本地表显示3条匹配，包含「星河项目二期」。
 - 保留「星河项目」切到「责任人」：立即匹配责任人为该文本的「其他项目」记录；切换 placeholder。输入「00123」后切到「项目编码」：立即匹配含该字符串的编码。清空保留「项目编码」，恢复7行并回第一页。
@@ -538,16 +538,16 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 ### IOC页头选择控件
 
-`/pages/ioc-header-selection`：6.43协议，沿用对象selection；本地合成候选与查询夹具。区域树单选替换稳定代码，行业父子独立，业务仅叶子，多标签固定单行横向滚动，模型关闭搜索，存量路径树父选后代。支持名称/代码/路径搜索；搜索与展开不改URL/查询。协议见[筛选说明](../docs/page-metadata/filters.md)，历史验收见[固定版本](https://github.com/CCharlesMeng/MetricCanvas/tree/5dba4d40a0474f47bdf55cb2d0998bfbdb86ae2e/docs/plan/ioc-header-selection)；真实DQE/Relay未运行。
+`/pages/ioc-header-layout-and-selection`：6.43协议，沿用对象selection；本地合成候选与查询夹具。区域树单选替换稳定代码，行业父子独立，业务仅叶子，多标签固定单行横向滚动，模型关闭搜索，存量路径树父选后代。支持名称/代码/路径搜索；搜索与展开不改URL/查询。协议见[筛选说明](../docs/page-metadata/filters.md)，历史验收见[固定版本](https://github.com/CCharlesMeng/MetricCanvas/tree/5dba4d40a0474f47bdf55cb2d0998bfbdb86ae2e/docs/plan/ioc-header-selection)；真实DQE/Relay未运行。
 
 ## 行内子表格（6.44）
-- `/pages/table-row-expansion-inline`：内联合成数据，无需DQE。第一张父表展开北辰和远山，子表默认无标题/搜索/排序控件，白底并复用现有页码、每页条数与跳页。北辰翻到第2页显示C01-011，远山保持C02-001；折叠重开回第1页。父表第2页的海川为空明细。第二张表显式启用标题、搜索和列排序，搜索C01-025命中未加载页；single模式展开另一父行时关闭前一行。
-- `/pages/table-row-expansion-query`：本地DQE Sim合成数据，需启动`pnpm sim:dqe`及`pnpm dev:playground`；默认代理使用18228，同机隔离可在两个进程统一设置DQE_SIM_PORT，再给Vite设置未占用端口。首屏不请求子表源；展开后每页10条，翻页/改变每页条数仅请求该父行窗口。第二张表按需标题、上游排序与single展开；搜索真实编码依赖网关，独立查询搜索和失败/取消通过同一页面元数据的注入网关浏览器测试覆盖。此页不宣称真实DQE/Relay接通。
+- `/pages/table-hierarchy-and-expansion`：内联合成数据，无需DQE。第一张父表展开北辰和远山，子表默认无标题/搜索/排序控件，白底并复用现有页码、每页条数与跳页。北辰翻到第2页显示C01-011，远山保持C02-001；折叠重开回第1页。父表第2页的海川为空明细。第二张表显式启用标题、搜索和列排序，搜索C01-025命中未加载页；single模式展开另一父行时关闭前一行。
+- `/pages/table-hierarchy-and-expansion`：本地DQE Sim合成数据，需启动`pnpm sim:dqe`及`pnpm dev:playground`；默认代理使用18228，同机隔离可在两个进程统一设置DQE_SIM_PORT，再给Vite设置未占用端口。首屏不请求子表源；展开后每页10条，翻页/改变每页条数仅请求该父行窗口。第二张表按需标题、上游排序与single展开；搜索真实编码依赖网关，独立查询搜索和失败/取消通过同一页面元数据的注入网关浏览器测试覆盖。此页不宣称真实DQE/Relay接通。
 
 
 ## 表格列筛选候选值
 
-入口：[table-column-candidates.json](capabilities/table/table-column-candidates.json)，Playground /pages/table-column-candidates；Dashboard 布局，复用统一工具栏与独立表格面板；无 URL 参数，pnpm dev:playground 即可运行。64行内联合成数据，不请求真实 DQE。
+入口：[table-search-and-filters.json](capabilities/table/table-column-candidates.json)，Playground /pages/table-search-and-filters；Dashboard 布局，复用统一工具栏与独立表格面板；无 URL 参数，pnpm dev:playground 即可运行。64行内联合成数据，不请求真实 DQE。
 
 1. 打开第一张表的代表处筛选，当前表格每页仅5行，候选首先显示50项，点击“加载更多”可取得64项。
 2. 搜索候选“办事处64”，表格本身仍保持64行；勾选该项后表格变成1行。清空候选搜索后仍可选其他代表处。
@@ -558,16 +558,16 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 ## Report与Dashboard独立标题
 
-运行`pnpm dev:playground`，从目录打开`/pages/dashboard-title-styles`和`/pages/report-title-styles`，无需URL参数或额外服务。两页只有静态内容，分别覆盖默认、plain、panel、card分区标题及text.heading。Dashboard全部为黑色16px、中等字重、左对齐、无装饰；Report保留20px默认/plain方块标题、32px居中panel/heading图标标题与20pxcard标题。宽窄屏均保持所属形态，不存在plain共用标题回退。指标卡连接页也应无蓝色方块，白色小卡和双侧8px保持。此验收不证明DQE或线上环境。
+运行`pnpm dev:playground`，从目录打开`/pages/layout-cards-tabs-and-i18n`和`/pages/report-filters-and-queries`，无需URL参数或额外服务。两页只有静态内容，分别覆盖默认、plain、panel、card分区标题及text.heading。Dashboard全部为黑色16px、中等字重、左对齐、无装饰；Report保留20px默认/plain方块标题、32px居中panel/heading图标标题与20pxcard标题。宽窄屏均保持所属形态，不存在plain共用标题回退。指标卡连接页也应无蓝色方块，白色小卡和双侧8px保持。此验收不证明DQE或线上环境。
 
 
 ### 独立筛选按钮组
 
-- 页面：[filter-group-state-page.json](capabilities/filters/filter-group-state-page.json)，已注册页面试验场验收目录，直接入口 `/pages/filter-group-state-page`。启动 `pnpm dev:dqe` 使用本地 DQE Sim 合成数据。
+- 页面：[filters-controls-exclusions-and-visibility.json](capabilities/filters/filter-group-state-page.json)，已注册页面试验场验收目录，直接入口 `/pages/filters-controls-exclusions-and-visibility`。启动 `pnpm dev:dqe` 使用本地 DQE Sim 合成数据。
 - 切换“直营 / 加盟”，两张带符号指标卡和趋势图同时更新；全区域对照不变。点击已选项不重复提交。
 - 页头“业务范围”切换到“海外业务”，独立按钮组和趋势分别按自身条件隐藏；两张指标卡继续显示原已选口径。切回“国内业务”恢复已有按钮选择，不清空条件，不额外取数。
 - 组合卡内的区域组只通过 card-region 绑定影响卡内查询。切换后复制 URL 或重新加载，两个按钮组分别恢复；非法或多值 URL 使用各自默认项。
-- 四类旧图表页面保留 `/pages/chart-local-filter-page` 入口，声明已全部迁移至独立组件。旧 props.filter 反例由产品契约矩阵和校验测试验证，外部分发由 local-authoring 独立安装测试验证。
+- 四类旧图表页面保留 `/pages/charts-presentation-and-series` 入口，声明已全部迁移至独立组件。旧 props.filter 反例由产品契约矩阵和校验测试验证，外部分发由 local-authoring 独立安装测试验证。
 - 浏览器测试直接消费以上 pages 中的配置，覆盖宽窄屏、请求范围、隐藏恢复、URL、只读、加载、查询失败和迟到响应。静态导出显示捕获的所选标签，共用统一显隐投影。
 - 证据边界：静态、运行时、浏览器与 DQE Sim 可分别验证；本示例不证明真实 DQE、Relay、线上服务或真实模型验收。
 
@@ -584,9 +584,9 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 ### 图表卡内左侧按钮与右侧下拉（6.47）
 
-左侧按钮组、右侧双下拉版本见 [filter-group-parallel-selects.json](capabilities/filters/filter-group-parallel-selects.json)，入口 `/pages/filter-group-parallel-selects`，也可在条件驱动查询的“局部筛选与查询订阅”中选择。显式 `filterLayout:"toolbar"` 保证两个下拉紧凑排列并整体贴右，区域、渠道与指标共同筛选趋势和合计；操作与合成数据边界见[筛选示例说明](capabilities/filters/README.md)。
+左侧按钮组、右侧双下拉版本见 [filters-controls-exclusions-and-visibility.json](capabilities/filters/filter-group-parallel-selects.json)，入口 `/pages/filters-controls-exclusions-and-visibility`，也可在条件驱动查询的“局部筛选与查询订阅”中选择。显式 `filterLayout:"toolbar"` 保证两个下拉紧凑排列并整体贴右，区域、渠道与指标共同筛选趋势和合计；操作与合成数据边界见[筛选示例说明](capabilities/filters/README.md)。
 
-- 页面：[filter-group-page.json](capabilities/filters/filter-group-page.json)，入口 `/pages/filter-group-page`；替换原独立筛选示例的主入口，原型入口 `/prototypes/chart-filter-toolbar` 自动转入本页。原显隐与指标卡场景移至 `/pages/filter-group-state-page`。
+- 页面：[filters-controls-exclusions-and-visibility.json](capabilities/filters/filter-group-page.json)，入口 `/pages/filters-controls-exclusions-and-visibility`；替换原独立筛选示例的主入口，原型入口 `/prototypes/chart-filter-toolbar` 自动转入本页。原显隐与指标卡场景移至 `/pages/filters-controls-exclusions-and-visibility`。
 - 启动 `pnpm dev:dqe` 与 `pnpm dev:playground`，使用 DQE Sim 合成数据。既有筛选器演示服务重启后加载新增夹具；不需要业务服务或真实权限。
 - 左上在营业收入／订单量间切换，右上在全部区域／华东／华南间选择。两个控件共同过滤图表和合计查询；宽屏左右对齐，窄屏按组合卡布局换行。
 - 初始全部区域收入合计 1,710 万元，切换订单合计 5,579 笔，选择华东为 3,095 笔；切回收入为 951 万元。两项选择写入 URL，刷新恢复；非法或多值输入回退各自默认项。只读时禁用两个控件，静态导出仅显示已选 label。
@@ -594,7 +594,7 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 ### 表格自动序号列
 
-入口：`/pages/table-row-number`；无需URL参数或DQE，`pnpm dev:playground` 后从目录搜索「序号」进入。内联合成数据。
+入口：`/pages/table-presentation-and-columns`；无需URL参数或DQE，`pnpm dev:playground` 后从目录搜索「序号」进入。内联合成数据。
 
 1. 第一张表默认序号1—10，切到第2页显示11—20。
 2. 按金额降序回到第1页，客户25对应序号1；搜索客户25后只显示序号1，清空恢复25行。
@@ -604,7 +604,7 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 ## IOC Header 独立经营概览
 
-- 默认入口：`/pages/ioc-header-demo`；`/pages/ioc-header-demo?back=1` 由展示宿主显式提供“返回目录”的可信上下文，显示左侧小箭头。无来源直接进入时隐藏箭头。
+- 默认入口：`/pages/layout-cards-tabs-and-i18n`；`/pages/layout-cards-tabs-and-i18n?back=1` 由展示宿主显式提供“返回目录”的可信上下文，显示左侧小箭头。无来源直接进入时隐藏箭头。
 - 启动：`pnpm dev:playground`，不需要 DQE Sim 或 IOC 服务。布局显式为 Dashboard，复用正式 IOC Header、筛选、指标卡、Tab 表格及图表。
 - 页头依次为标题、重点国代、时间（年／季／月／近一年）、Region（单个下拉框内的全球／地区部／代表处树形单选，无外置层级按钮）、客户分类标签多选。期间默认 2026 年；近一年沿正式期间规则取当前月之前的 12 个完整月。
 - Header组件自带16px底部外间距。正文：四张白底指标卡（现有组合卡 + compactStack，指标名在上、数值在下）、经营趋势、地区部／代表处 Tab 明细。趋势左上按钮切签约额／收入，仅重算趋势；右上已有 Select 切柱状图／折线图，保持当前页头条件及活动明细 Tab。
@@ -614,16 +614,16 @@ Report验收入口 `/pages/tab-mixed-content-report`：初始停留概览，直�
 
 ## 柱状图默认柱宽
 
-入口 `/pages/bar-width-defaults`，从目录搜索“柱宽”进入；`pnpm dev:playground` 后即可查看，无需DQE。内联合成数据对照普通、分组、堆叠、横向条形、报告预测、柱线混合图：所有内置柱系列默认16 CSS px，横向表示条形厚度；缩窄窗口保持该默认值。最后一张显式声明32px高级覆盖，作为仍可定制的对照。当前IOC Header独立展示页的柱图同步使用这个公共默认值。此项不新增协议字段或版本，不改变折线系列。
+入口 `/pages/charts-presentation-and-series`，从目录搜索“柱宽”进入；`pnpm dev:playground` 后即可查看，无需DQE。内联合成数据对照普通、分组、堆叠、横向条形、报告预测、柱线混合图：所有内置柱系列默认16 CSS px，横向表示条形厚度；缩窄窗口保持该默认值。最后一张显式声明32px高级覆盖，作为仍可定制的对照。当前IOC Header独立展示页的柱图同步使用这个公共默认值。此项不新增协议字段或版本，不改变折线系列。
 
-跨表查询分支：筛选主题中的 [签约与商机金额趋势](capabilities/filters/query-mode-chart-demo.json)，直接入口 `/pages/query-mode-chart-demo`；演示同一 Chart 按固定单选提交不同指标查询，并由页面映射原始响应字段；两组本地固定数据不证明真实 DQE 跨表路由。
+跨表查询分支：筛选主题中的 [签约与商机金额趋势](capabilities/filters/query-mode-chart-demo.json)，直接入口 `/pages/filters-controls-exclusions-and-visibility`；演示同一 Chart 按固定单选提交不同指标查询，并由页面映射原始响应字段；两组本地固定数据不证明真实 DQE 跨表路由。
 
 - [Report 区域 AI 总结](capabilities/ai-summary/README.md)：后端正文、时间切换生成、单文件云宝 mock 与后台缓存。
 
-DQE 对象查询及对象/指标联动：见[查询能力目录](capabilities/query/README.md#dqe-对象查询)，入口 `/pages/dqe-object-query-demo`（DQE Sim 合成数据）。
+DQE 对象查询及对象/指标联动：见[查询能力目录](capabilities/query/README.md#dqe-对象查询)，入口 `/pages/query-execution-and-objects`（DQE Sim 合成数据）。
 
-现成计数绘图：[各区域项目数量](capabilities/query/stored-count-measures.json)，入口 `/pages/stored-count-measures`；DQE `output_dims` 返回已有计数，页面显式声明数值度量。初始合成数据可直接预览，区域筛选需本地 DQE Sim；步骤及零值/缺失预期见[查询场景](capabilities/query/README.md#已存储计数直接绘制柱状图656)。
-- AI Summary 容器组合与顶部规则：[`report-ai-summary-regions`](capabilities/ai-summary/report-ai-summary-regions.json)，入口 `/pages/report-ai-summary-regions`；合成 inline 数据 + 本地 Mock，操作见[主题说明](capabilities/ai-summary/README.md#容器组合与顶部摘要)。
+现成计数绘图：[各区域项目数量](capabilities/query/stored-count-measures.json)，入口 `/pages/query-execution-and-objects`；DQE `output_dims` 返回已有计数，页面显式声明数值度量。初始合成数据可直接预览，区域筛选需本地 DQE Sim；步骤及零值/缺失预期见[查询场景](capabilities/query/README.md#已存储计数直接绘制柱状图656)。
+- AI Summary 容器组合与顶部规则：[`report-ai-summary-regions`](capabilities/ai-summary/report-ai-summary-regions.json)，入口 `/pages/report-ai-summary-and-export`；合成 inline 数据 + 本地 Mock，操作见[主题说明](capabilities/ai-summary/README.md#容器组合与顶部摘要)。
 
 平台创作：[云宝会话、最新工作副本与管理信息](platform/README.md#云宝创作与最新工作副本)，内容预览 `/pages/flow-page`，完整交互使用真实 Platform 本地夹具。
 - [图表配置项常量取值](capabilities/chart/README.md#图表配置项常量取值)：全部图表、仪表、图表级空态与无数据源场景。
@@ -631,19 +631,19 @@ DQE 对象查询及对象/指标联动：见[查询能力目录](capabilities/qu
 多来源逐行合并、同列异字段映射和整体默认排序：[`multi-source-table`](capabilities/table/README.md#多来源字段映射与整体排序)，使用产品 `pagedUnion` 与本地模拟分页接口。
 表格列条件显隐：见[表格能力目录](capabilities/table/README.md#顶部筛选联动列显隐)，包含 Dashboard、私有作用域与 Report 导出三个入口。
 
-审批记录多对一补列及审批期间查询下推：见[表格场景](capabilities/table/README.md#审批记录关联与全局筛选)，入口 `/pages/record-join-demo`（合成数据）。
+审批记录多对一补列及审批期间查询下推：见[表格场景](capabilities/table/README.md#审批记录关联与全局筛选)，入口 `/pages/table-joins-union-and-recovery`（合成数据）。
 
 Tab 多表格滚动验收：[`tab-multiple-tables`](capabilities/layout/tab-multiple-tables.json)，操作与预期见[布局场景说明](capabilities/layout/README.md#tab-多表格自然展开)。
 
-- [层级筛选联动父子表格](capabilities/table/README.md#层级筛选联动父子表格)：显式归属定位、共同条件刷新及完整双工作表 Excel，入口 `/pages/table-hierarchy-selection`。
+- [层级筛选联动父子表格](capabilities/table/README.md#层级筛选联动父子表格)：显式归属定位、共同条件刷新及完整双工作表 Excel，入口 `/pages/table-hierarchy-and-expansion`。
 
-- 缺项得分归零能力：`/pages/sum-fields-missing-values`、组织键并集 `/pages/union-keys-demo`、空组织键兼容 `/pages/missing-organization-key`（inline合成），说明见[数据计算](capabilities/data/README.md)；伙伴健康度真实查询页 `/pages/partner-health`（并集与缺项 Mock 夹具见 `apps/playground/fixtures/organization-union/partner-health-union-null-probe.json`）。
-- 父子表总数为0但已有父行：`/pages/query-zero-total-hierarchy`（本地合成HTTP），验证本地分页、层级选择、展开与严格完整导出；步骤见[查询场景](capabilities/query/README.md#父子表的零总数兼容)。
-- 查询总数为0但已有行：`/pages/query-zero-total-demo`（本地合成HTTP），展示主槽/辅助槽保留返回行及控制台定位告警；步骤见[查询场景](capabilities/query/README.md#零总数与已有行)。
+- 缺项得分归零能力：`/pages/data-formats-and-compute`、组织键并集 `/pages/union-keys-demo`、空组织键兼容 `/pages/data-formats-and-compute`（inline合成），说明见[数据计算](capabilities/data/README.md)；伙伴健康度真实查询页 `/pages/partner-health`（并集与缺项 Mock 夹具见 `apps/playground/fixtures/organization-union/partner-health-union-null-probe.json`）。
+- 父子表总数为0但已有父行：`/pages/query-execution-and-objects`（本地合成HTTP），验证本地分页、层级选择、展开与严格完整导出；步骤见[查询场景](capabilities/query/README.md#父子表的零总数兼容)。
+- 查询总数为0但已有行：`/pages/query-execution-and-objects`（本地合成HTTP），展示主槽/辅助槽保留返回行及控制台定位告警；步骤见[查询场景](capabilities/query/README.md#零总数与已有行)。
 
-组合表格异常兼容：`/pages/table-data-recovery`，合成空值、不规则行、重复 key、缺项 Excel 与恢复后刷新；步骤见[表格示例](capabilities/table/README.md#异常数据兼容与缺项导出)。
+组合表格异常兼容：`/pages/table-joins-union-and-recovery`，合成空值、不规则行、重复 key、缺项 Excel 与恢复后刷新；步骤见[表格示例](capabilities/table/README.md#异常数据兼容与缺项导出)。
 
-记录关联单批超时：`/pages/record-join-batch-timeout`，操作与合成数据边界见 [表格场景](capabilities/table/README.md#记录关联单批超时)。
+记录关联单批超时：`/pages/table-joins-union-and-recovery`，操作与合成数据边界见 [表格场景](capabilities/table/README.md#记录关联单批超时)。
 
 - [自动同比环比](capabilities/data/period-comparison/README.md)：四种期间、历史对象并集、增长率/百分点、全表排序筛选及导出。
 
@@ -651,39 +651,39 @@ Tab 多表格滚动验收：[`tab-multiple-tables`](capabilities/layout/tab-mult
 
 - 对象参数与表头候选单测夹具：`packages/data-execution/fixtures/business-rejection-details-pagination-10.json`（审批准入与 10 条分页对应正式页 `/pages/business-rejection-details`）。
 
-父子表折叠缓存：[table-row-expansion-cache](capabilities/table/table-row-expansion-cache.json)，入口 `/pages/table-row-expansion-cache`；内存仿真Gateway，验证重开复用、父行隔离及父表翻页失效。
+父子表折叠缓存：[table-row-expansion-cache](capabilities/table/table-row-expansion-cache.json)，入口 `/pages/table-hierarchy-and-expansion`；内存仿真Gateway，验证重开复用、父行隔离及父表翻页失效。
 
-- 同比环比按页补查：[使用与合成数据说明](capabilities/data/period-comparison/README.md#按页补查schema-678)，入口 `/pages/period-comparison-query-page`。
+- 同比环比按页补查：[使用与合成数据说明](capabilities/data/period-comparison/README.md#按页补查schema-678)，入口 `/pages/data-formats-and-compute`。
 
-列头筛选固定默认值：`/pages/table-header-filter-defaults`（内联）与 `/pages/table-header-filter-defaults-query`（HTTP/DQE Sim）。操作与预期结果见[表格场景](capabilities/table/README.md#列头筛选默认选中值)。
+列头筛选固定默认值：`/pages/table-search-and-filters`（内联）与 `/pages/table-search-and-filters`（HTTP/DQE Sim）。操作与预期结果见[表格场景](capabilities/table/README.md#列头筛选默认选中值)。
 - [IOC Header 分区组件](capabilities/ioc-header/section-component/README.md)：首分区混排、显隐、分组与吸顶。
 
-按页补列空关联键兼容：`/pages/paged-join-on-demand?supplementKey=empty`，说明及异常参数见[表格场景](capabilities/table/README.md#按页补列空关联编号兼容)。合成数据，不连接真实DQE。
+按页补列空关联键兼容：`/pages/table-joins-union-and-recovery?supplementKey=empty`，说明及异常参数见[表格场景](capabilities/table/README.md#按页补列空关联编号兼容)。合成数据，不连接真实DQE。
 
 ## 创作期工具与时间上下文
 
-[显式评估时间与业务时区](capabilities/authoring/evaluation-context/README.md)：`/pages/authoring-evaluation-context`，Dashboard 原有时间点筛选及正文引用，2020 年日常初值；不依赖数据服务，工具上下文不写页面 JSON。覆盖边界见同目录 README。百分比创作的呈现与原值对照见[数据场景](capabilities/data/README.md#创作百分比与覆盖边界)。
+[显式评估时间与业务时区](capabilities/authoring/evaluation-context/README.md)：`/pages/authoring-capabilities`，Dashboard 原有时间点筛选及正文引用，2020 年日常初值；不依赖数据服务，工具上下文不写页面 JSON。覆盖边界见同目录 README。百分比创作的呈现与原值对照见[数据场景](capabilities/data/README.md#创作百分比与覆盖边界)。
 
 Embed 自动读取 URL（含 hash 路由）：[账号参数场景](capabilities/navigation/README.md#embed-自动读取-url-参数)，入口 `/pages/embed-url-params?account-name=合成账号甲`，实际 ES 包示例为 `examples/url-params.html`。
 
-创作关联与普通换源：[/pages/authoring-analysis-rebind](capabilities/authoring/analysis-rebind/README.md)，覆盖共享消费者和原子拒绝。受控多槽与 Tokens 呈现：[/pages/relay-multislot-presentation](capabilities/authoring/relay-multislot-presentation/README.md)，覆盖乱序、缺匹配和百万显示，均为合成数据。
+创作关联与普通换源：[/pages/authoring-capabilities](capabilities/authoring/analysis-rebind/README.md)，覆盖共享消费者和原子拒绝。受控多槽与 Tokens 呈现：[/pages/authoring-capabilities](capabilities/authoring/relay-multislot-presentation/README.md)，覆盖乱序、缺匹配和百万显示，均为合成数据。
 
-表头参数初值：`/pages/table-header-filter-param-source` 提供下钻入口；场景与启动步骤见[表格示例](capabilities/table/README.md#表头参数初始化schema-685)。
+表头参数初值：`/pages/table-search-and-filters` 提供下钻入口；场景与启动步骤见[表格示例](capabilities/table/README.md#表头参数初始化schema-685)。
 
-- [折线圆点按数值正负着色](capabilities/chart/README.md#bar-line-marker-color)：`/pages/bar-line-marker-color`，内联合成数据。
-- [柱线组合的系列条件显隐](capabilities/chart/README.md#系列条件显隐687)：`/pages/chart-series-visibility`，内联合成数据。
+- [折线圆点按数值正负着色](capabilities/chart/README.md#bar-line-marker-color)：`/pages/charts-presentation-and-series`，内联合成数据。
+- [柱线组合的系列条件显隐](capabilities/chart/README.md#系列条件显隐687)：`/pages/charts-presentation-and-series`，内联合成数据。
 
-- [IOC 页头筛选行](capabilities/ioc-header/section-component/README.md)：`/pages/ioc-header-filter-rows`，展示多条带标题的独立筛选行和条件显隐。
-- [IOC Header 子控件](capabilities/ioc-header/controls/README.md)：`/pages/ioc-header-controls`，显式 RegionFilter、应用级 Adapter 与原查询绑定。
-- [IOC Region 代表处下钻](capabilities/ioc-header/controls/README.md#office-navigation)：`/pages/ioc-office-drill-overview` 到 `/pages/ioc-office-drill-detail`，覆盖期间传递、概览返回和直达替换历史。
-数值显示：[整数与缺失值](capabilities/data/numeric-value-display.json)，入口 `/pages/numeric-value-display`；合成数据覆盖整数百分比、单位缩放、真实零、自定义缺失、指标卡进度环和表格显式副标题（有标题、无标题、自定义与空字符串关闭），步骤见[数据场景说明](capabilities/data/README.md#整数与缺失值显示)。
+- [IOC 页头筛选行](capabilities/ioc-header/section-component/README.md)：`/pages/ioc-header-layout-and-selection`，展示多条带标题的独立筛选行和条件显隐。
+- [IOC Header 子控件](capabilities/ioc-header/controls/README.md)：`/pages/ioc-header-controls-and-map`，显式 RegionFilter、应用级 Adapter 与原查询绑定。
+- [IOC Region 代表处下钻](capabilities/ioc-header/controls/README.md#office-navigation)：`/pages/ioc-header-office-drill-and-title-link` 到 `/pages/navigation-target-capabilities`，覆盖期间传递、概览返回和直达替换历史。
+数值显示：[整数与缺失值](capabilities/data/numeric-value-display.json)，入口 `/pages/data-formats-and-compute`；合成数据覆盖整数百分比、单位缩放、真实零、自定义缺失、指标卡进度环和表格显式副标题（有标题、无标题、自定义与空字符串关闭），步骤见[数据场景说明](capabilities/data/README.md#整数与缺失值显示)。
 
-全局语义数值规范：[semantic-numeric-display](capabilities/data/semantic-numeric-display.json)，入口 `/pages/semantic-numeric-display`，涵盖移动/PC金额、比率、数量、资源、存储与计费及例外，见[数据场景](capabilities/data/README.md#全局语义数值规范)。
+全局语义数值规范：[semantic-numeric-display](capabilities/data/semantic-numeric-display.json)，入口 `/pages/data-formats-and-compute`，涵盖移动/PC金额、比率、数量、资源、存储与计费及例外，见[数据场景](capabilities/data/README.md#全局语义数值规范)。
 
-URL 参数清理与宿主地址同步：[初始化与清理场景](capabilities/navigation/README.md#url-参数清理与地址同步)，入口 `/pages/url-input-cleanup?account=合成账号&active=true&view=detail&unused=删除`，Angular 接入示例见 `packages/embed/examples/angular-navigation.ts`。
+URL 参数清理与宿主地址同步：[初始化与清理场景](capabilities/navigation/README.md#url-参数清理与地址同步)，入口 `/pages/navigation-url-input-cleanup?account=合成账号&active=true&view=detail&unused=删除`，Angular 接入示例见 `packages/embed/examples/angular-navigation.ts`。
 
 - [下钻详情页自动返回](capabilities/navigation/README.md#下钻详情页自动返回)：IOC 浏览器返回、旧 auto 兼容、同页历史及显式关闭的合成演示。
 
-完整月报场景 `/pages/report-monthly-complete`：Report 月份切换联动标题、四个指标卡、趋势、区域图和明细，并下载当前月份 PDF。`pnpm dev:playground` 使用专属本地合成数据网关，无需 DQE；操作和预期见[筛选场景说明](capabilities/filters/README.md#完整经营分析月报合成演示)。
+完整月报场景 `/pages/report-filters-and-queries`：Report 月份切换联动标题、四个指标卡、趋势、区域图和明细，并下载当前月份 PDF。`pnpm dev:playground` 使用专属本地合成数据网关，无需 DQE；操作和预期见[筛选场景说明](capabilities/filters/README.md#完整经营分析月报合成演示)。
 
-- [前端计算总分默认排序](capabilities/table/README.md#前端计算总分默认排序6108)：`/pages/table-default-sort`，完整结果计算后排序、本地分页和同源实例隔离；仅合成数据。
+- [前端计算总分默认排序](capabilities/table/README.md#前端计算总分默认排序6108)：`/pages/table-presentation-and-columns`，完整结果计算后排序、本地分页和同源实例隔离；仅合成数据。

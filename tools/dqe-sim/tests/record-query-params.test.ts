@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import document from '../../../pages/capabilities/table/record-join-query-params.json';
+import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import {executeDqeItem} from '../src/execute';
 
 const main=()=>structuredClone(document.dataSources.decisions.source.query.body.dsl_list[0]);

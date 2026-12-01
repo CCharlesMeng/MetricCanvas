@@ -10,10 +10,10 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 const errors = [];
 const results = [];
 page.on('pageerror', error => errors.push(error.message));
-const source = `${base}/pages/tab-url-source`;
-const target = `${base}/pages/tab-url-initialization`;
+const source = `${base}/pages/report-filters-and-queries#links`;
+const target = `${base}/pages/report-filters-and-queries`;
 async function selected(sales, support) {
-  const containers = page.locator('.tab-container');
+  const containers = page.locator('[data-section="tabs"] .tab-container');
   await expect(containers).toHaveCount(2);
   await expect(containers.nth(0).getByRole('tab', { name: sales, exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(containers.nth(1).getByRole('tab', { name: support, exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -32,7 +32,7 @@ try {
   ]) {
     await page.goto(source);
     const anchor = page.getByRole('link', { name: new RegExp(`^${link}(?: →)?$`) });
-    await expect(anchor).toHaveAttribute('href', /\/pages\/tab-url-initialization/);
+    await expect(anchor).toHaveAttribute('href', /\/pages\/report-filters-and-queries/);
     await anchor.click();
     await selected(sales, support);
     if (link === '固定打开明细与已关闭工单') expect(new URL(page.url()).hash).toBe('#tabs');

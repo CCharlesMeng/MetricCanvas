@@ -12,7 +12,7 @@ import {createCandidateGatewaySession} from '../src/candidates/candidate-session
 import {withOperationMapRegion} from '../src/ioc/operation-map-region';
 
 function document(version='6.120',id='key-office') {
-  const page=JSON.parse(readFileSync('pages/capabilities/filters/key-office-priority-demo.json','utf8').replaceAll('key-office',id));
+  const page=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/key-office-priority-demo.json','utf8').replaceAll('key-office',id));
   page.schemaVersion=version;
   delete page.dataSources.offices.source.query.filterBindings[id];
   return page;

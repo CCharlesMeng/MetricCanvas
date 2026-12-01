@@ -4,10 +4,10 @@ import {parsePage,normalizePageDocument} from '../src/validate';
 import {iocHeaderDeclaration} from '../src/ioc/header-binding';
 import {iocOfficeNavigation,standardIocRegionFilter} from '../src/ioc/ioc-header-controls';
 
-const sample=()=>JSON.parse(readFileSync('pages/capabilities/ioc-header/controls/ioc-header-controls.json','utf8'));
+const sample=()=>JSON.parse(readFileSync('packages/page/fixtures/contract-valid/ioc-header-controls.json','utf8'));
 describe('IOC Header controls',()=>{
   it('retains office navigation when validating or writing a parsed page', () => {
-    const source = JSON.parse(readFileSync('pages/capabilities/ioc-header/controls/ioc-office-drill-overview.json', 'utf8'));
+    const source = JSON.parse(readFileSync('packages/page/fixtures/contract-valid/ioc-office-drill-overview.json', 'utf8'));
     const first = parsePage(source);
     if (!first.ok) throw new Error(JSON.stringify(first.errors));
     const again = parsePage(first.page);

@@ -13,7 +13,7 @@ import {createDqeGateway} from '../src/dqe/dqe';
 import {createQueryRunner} from '../src/query-runner';
 import {createSourceProgram} from '../src/source-program/session';
 
-const document=readFileSync('pages/capabilities/filters/key-office-priority-demo.json','utf8');
+const document=readFileSync('packages/page/fixtures/contract-valid/key-office-priority-demo.json','utf8');
 const options=()=>({signal:new AbortController().signal});
 describe.each(['key-office','key-national-only','key-rep-only'])('IOC upstream-format-independent candidate bridge: %s',filterId=>{
   const raw=JSON.parse(document.replaceAll('key-office',filterId));

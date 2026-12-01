@@ -7,9 +7,10 @@ import { prepareTableExport } from '../src/table/export/prepare';
 import { orchestrate, type PageDataSnapshots } from '../../runtime/src/orchestrator';
 
 function fixture() {
-  const result = parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-search-options-demo.json', import.meta.url), 'utf8')));
+  const result = parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-search-and-filters.json', import.meta.url), 'utf8')));
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
-  return result.page;
+  const section = result.page.sections.find(item => item.id === 'table-search-options-demo')!;
+  return { ...result.page, sections: [section] };
 }
 it('uses the first static option when no explicit default is configured', () => {
   const page = fixture(), table = page.sections[0].components[0] as TableComponent;
@@ -45,7 +46,7 @@ it('switches using the current draft, keeps instance state isolated and clears w
   controller.selectSearchOption(table, 'code');
   expect(controller.view(table)).toMatchObject({ pageIndex: 0, sort: [{ field: 'amount', direction: 'desc' }],
     predicates: [{ field: 'owner', op: 'in', values: ['张三'] }], search: { fields: ['code'], query: '00123' } });
-  const source = page.dataSources.records;
+  const source = page.dataSources['tso-records'];
   if (source.source.type !== 'inline') throw new Error('Expected inline fixture');
   expect(controller.present(table, source.source.rows, true).rows.map(row => row.code)).toEqual(['00123']);
   const before = controller.view(table);

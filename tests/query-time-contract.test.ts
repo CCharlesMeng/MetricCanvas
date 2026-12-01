@@ -39,7 +39,7 @@ describe('authoring and runtime query time contract', () => {
 });
 
 it('executes the exact Playground rejection fixture before transport', async () => {
-  const page = JSON.parse(readFileSync('pages/capabilities/query/authoring-contract-reliability.json', 'utf8'));
+  const page = JSON.parse(readFileSync('pages/capabilities/authoring/authoring-capabilities.json', 'utf8'));
   const source = page.dataSources['invalid-time'];
   const fetchImpl = vi.fn();
   await expect(createDqeGateway({fetchImpl}).fetchData({language: 'dqe', body: source.source.query.body,

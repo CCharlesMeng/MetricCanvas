@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 test('same field names across table slots retain independent rendered columns', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/pages/relay-multislot-presentation');
-  const table = page.locator('.runtime-view [data-component="main/comparison"] table');
+  await page.goto('/pages/authoring-capabilities#relay-multislot-presentation');
+  const table = page.locator('.runtime-view [data-component="relay-multislot-presentation/comparison"] table');
   await expect(table.locator('tbody > tr')).toHaveCount(2);
   await expect(table.locator('thead th')).toHaveCount(3);
   await expect(table.locator('colgroup col')).toHaveCount(3);

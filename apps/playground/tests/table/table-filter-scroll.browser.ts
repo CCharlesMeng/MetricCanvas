@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import example from '../../../../pages/capabilities/table/table-column-candidates.json' with { type: 'json' };
+import example from '../../../../pages/capabilities/table/table-search-and-filters.json' with { type: 'json' };
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 1280, height: 360 }, { width: 390, height: 360 }]) {
   test(`candidate options are the only scroll area at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto(`/pages/${example.id}`);
-    const table = page.locator('.table-widget').first();
+    await page.goto(`/pages/${example.id}#candidate-table-section`);
+    const table = page.locator('[data-component="candidate-table-section/candidate-table"]');
     const header = table.locator('th[data-column-field="office"]');
     await header.locator('summary').click();
     await expect(header.getByRole('checkbox', { name: '办事处01', exact: true })).toBeVisible();

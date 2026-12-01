@@ -1,13 +1,13 @@
 import {test,expect} from '@playwright/test';
-import document from '../../../../pages/capabilities/table/paged-join-on-demand.json' with {type:'json'};
+import document from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json' with {type:'json'};
 
 for(const nulls of ['first','last']){
   test(`nullable amount keeps backend nulls ${nulls} through sorting and paging`,async({page})=>{
-    expect(document.dataSources['project-information'].fields['contract-amount'].nullable).toBe(true);
+    expect(document.dataSources['pjod-project-information'].fields['contract-amount'].nullable).toBe(true);
     const errors:string[]=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.goto(`/pages/${document.id}?nulls=${nulls}`);
-    const table=page.locator('.runtime-view .table-widget');
+    await page.goto(`/pages/${document.id}?nulls=${nulls}#paged-join-on-demand`);
+    const table=page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
     await expect(table).toContainText('总条数： 80');
     const amount=table.locator('th[data-column-field="contract-amount"] button');
     await amount.click();
@@ -34,10 +34,13 @@ for(const nulls of ['first','last']){
 test('query join keeps a ten-row page, performs source replacement and has no idle full read',async({page})=>{
   await page.addInitScript(()=>{
     const calls:unknown[]=[];Object.assign(window,{pagedJoinCalls:calls});
-    window.addEventListener('metriccanvas:synthetic-paged-join',event=>calls.push((event as CustomEvent).detail));
+    window.addEventListener('metriccanvas:synthetic-paged-join',event=>{
+      const detail=(event as CustomEvent<{dataSourceIds?:string[]}>).detail;
+      if(detail.dataSourceIds?.includes('pjod-projects'))calls.push(detail);
+    });
   });
-  await page.goto('/pages/paged-join-on-demand');
-  const table=page.locator('.runtime-view .table-widget');
+  await page.goto('/pages/table-joins-union-and-recovery#paged-join-on-demand');
+  const table=page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
   await expect(table).toContainText('总条数： 80');await expect(table.locator('tbody tr')).toHaveCount(10);
   const calls=()=>page.evaluate(()=>(window as typeof window&{pagedJoinCalls:Array<{pagination?:{limit:number;offset:number}}>}).pagedJoinCalls);
   await expect.poll(async()=>await calls()).toHaveLength(2);
@@ -61,8 +64,8 @@ test('preloads the supplementary member before opening its menu and supports exp
     Object.assign(window,{joinCandidateRequests:requests});
     window.addEventListener('metriccanvas:synthetic-paged-join-candidates',event=>requests.push((event as CustomEvent).detail));
   });
-  await page.goto(`/pages/${document.id}`);
-  const table=page.locator('.runtime-view .table-widget');
+  await page.goto(`/pages/${document.id}#paged-join-on-demand`);
+  const table=page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
   const requests=()=>page.evaluate(()=>(window as typeof window&{joinCandidateRequests:Array<{field:string;queryField:string}>}).joinCandidateRequests);
   await expect(table).toContainText('总条数： 80');
   await expect.poll(async()=>(await requests()).some(request=>request.field==='project-status'&&request.queryField==='项目状态')).toBe(true);
@@ -85,8 +88,8 @@ test('preloads the supplementary member before opening its menu and supports exp
 });
 
 test('record join preserves ten record rows without offering unsupported empty filtering',async({page})=>{
-  await page.goto('/pages/record-join-on-demand');
-  const table=page.locator('.runtime-view .table-widget');
+  await page.goto('/pages/table-joins-union-and-recovery#record-join-on-demand');
+  const table=page.locator('[data-component="record-join-on-demand/rjod-rejection-details-table"]');
   await expect(table).toContainText('总条数： 1205');await expect(table.locator('tbody tr')).toHaveCount(10);
   const filter=table.locator('th details.filter').first();
   await filter.locator('summary').click();

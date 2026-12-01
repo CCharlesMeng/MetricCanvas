@@ -6,8 +6,9 @@ import {createSourceProgram,initialFilterValues} from '../../../packages/data-ex
 import {createDqeSimServer,DQE_EXECUTE_PATH} from '../src/server';
 
 it('ordinary demo metrics use native names, never unsupported name/alias objects',()=>{
-  const page=JSON.parse(readFileSync('pages/capabilities/filters/query-mode-chart-demo.json','utf8'));
-  for(const source of Object.values(page.dataSources) as any[]){
+  const page=JSON.parse(readFileSync('pages/capabilities/filters/filters-controls-exclusions-and-visibility.json','utf8'));
+  for(const id of ['amount-trend','amount-total'] as const){
+    const source=page.dataSources[id];
     const cases=source.source.query.queryModes.cases;
     expect(cases.contracts.body.dsl_list[0].output_metrics).toEqual(['签约金额']);
     expect(cases.opportunities.body.dsl_list[0].output_metrics).toEqual(['商机金额']);
@@ -15,7 +16,7 @@ it('ordinary demo metrics use native names, never unsupported name/alias objects
 });
 
 it('the actual demo normalizes native HTTP response keys and exports the selected synthetic branch',async()=>{
-  const parsed=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/query-mode-chart-demo.json','utf8')));if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
+  const parsed=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/filters-controls-exclusions-and-visibility.json','utf8')));if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const server=createDqeSimServer({logger:false});await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   const address=server.address();if(!address||typeof address==='string')throw Error('server');
   const exchanges:Array<{request:any;response:any}>=[];
@@ -30,7 +31,7 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
   try{
     let result=await read();expect(result.get('amount-total')).toMatchObject({rows:[{amount:810000}]});expect(result.get('amount-trend')).toMatchObject({rows:[{month:'2026-01',amount:110000},{amount:120000},{amount:130000},{amount:140000},{amount:150000},{amount:160000}]});
     values.set('business',{type:'dimension',dimension:'business_mode',values:['opportunities']});result=await read();expect(result.get('amount-total')).toMatchObject({rows:[{amount:2430000}]});
-    values.set('region',{type:'dimension',dimension:'business_region',values:['south']});result=await read('complete');expect(result.get('amount-total')).toMatchObject({rows:[{amount:1890000}]});expect(result.get('amount-trend')).toMatchObject({rows:[{amount:240000},{amount:270000},{amount:300000},{amount:330000},{amount:360000},{amount:390000}]});
+    values.set('qmode-region',{type:'dimension',dimension:'business_region',values:['south']});result=await read('complete');expect(result.get('amount-total')).toMatchObject({rows:[{amount:1890000}]});expect(result.get('amount-trend')).toMatchObject({rows:[{amount:240000},{amount:270000},{amount:300000},{amount:330000},{amount:360000},{amount:390000}]});
     values.set('business',{type:'dimension',dimension:'business_mode',values:['contracts']});result=await read();expect(result.get('amount-total')).toMatchObject({rows:[{amount:630000}]});
     for(const exchange of exchanges){
       for(const item of exchange.request.dsl_list){

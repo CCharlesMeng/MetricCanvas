@@ -11,7 +11,7 @@ import {executeDqeItem} from '../../../tools/dqe-sim/src/execute';
 
 const root='approval-overview';
 function load(){
-  const result=parsePage(JSON.parse(readFileSync('pages/capabilities/query/object-record-join-demo.json','utf8')));
+  const result=parsePage(JSON.parse(readFileSync('packages/page/fixtures/compat/object-record-join-demo.json','utf8')));
   if(!result.ok)throw Error(JSON.stringify(result.errors));
   return result.page;
 }

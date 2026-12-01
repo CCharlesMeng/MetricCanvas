@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/sdt-period-aggregation.json', import.meta.url), 'utf8'));
-const chartId = fixture.sections[0].components.find((component: { id: string }) => component.id === 'efficiency-average-chart').id;
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
+const chartId = fixture.sections.find((s: { id: string }) => s.id === 'efficiency').components.find((component: { id: string }) => component.id === 'efficiency-average-chart').id;
 const selector = `[data-component="efficiency/${chartId}"]`;
 const chartRuntime = `/@fs${fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url))}`;
 
@@ -71,10 +71,11 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   await table.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(table.locator('tbody tr')).toHaveCount(1);
   await expectPair(page, '合成代表处乙', 60, 90);
-  await page.getByRole('button', { name: '月', exact: true }).click();
+  const period = page.locator('[data-filter-id="sdtagg-period"]');
+  await period.getByRole('button', { name: '月', exact: true }).click();
   await expectPair(page, '合成代表处甲', 10, 7.5);
   await expectPair(page, '合成代表处乙', 5, 7.5);
-  await page.getByRole('button', { name: '近一年', exact: true }).click();
+  await period.getByRole('button', { name: '近一年', exact: true }).click();
   await expectPair(page, '合成代表处甲', 120, 90);
   await page.clock.runFor(1500);
   await page.mouse.move(0, 0);

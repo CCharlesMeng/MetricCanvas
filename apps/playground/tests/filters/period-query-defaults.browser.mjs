@@ -6,7 +6,7 @@ import path from 'node:path';
 const base=process.env.PERIOD_QUERY_BASE_URL??'http://127.0.0.1:5218';
 const port=Number(process.env.PERIOD_QUERY_BACKEND_PORT??18348);
 const output=process.argv[2]??'/tmp/metriccanvas-period-defaults';
-const fixture=JSON.parse(await readFile(new URL('../../../../pages/capabilities/filters/period-query-defaults-legacy.json',import.meta.url),'utf8'));
+const fixture=JSON.parse(await readFile(new URL('../../../../packages/page/fixtures/compat/period-query-defaults-legacy.json',import.meta.url),'utf8'));
 let rejectQuarter=false;
 const server=createServer(async(request,response)=>{
   const chunks=[];
@@ -30,7 +30,7 @@ page.on('request',request=>{
 const items=()=>requests.flatMap(body=>body.dsl_list);
 try{
   await page.clock.install({time:new Date('2026-10-15T04:00:00Z')});
-  await page.goto(`${base}/pages/${fixture.id}`);
+  await page.goto(`${base}/compat/${fixture.id}`);
   await expect(page.getByText('合成地区',{exact:true})).toHaveCount(3);
   expect(items()).toEqual(expect.arrayContaining([
     expect.objectContaining({filter:expect.objectContaining({time:{is_aggregate:true,period:'quarter',start:'2026-Q3',end:'2026-Q3'}})}),
@@ -44,7 +44,7 @@ try{
     await expect(page.getByText('合成地区',{exact:true})).toHaveCount(3);
   }
   rejectQuarter=true;requests.length=0;
-  await page.goto(`${base}/pages/${fixture.id}`);
+  await page.goto(`${base}/compat/${fixture.id}`);
   await expect(page.getByText('合成地区',{exact:true})).toHaveCount(2);
   expect(items().filter(item=>item.filter.time?.period==='quarter')).toHaveLength(1);
   expect(items().filter(item=>item.filter.time?.period==='month')).toHaveLength(1);

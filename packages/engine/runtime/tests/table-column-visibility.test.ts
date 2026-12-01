@@ -15,7 +15,7 @@ function fixture(): {
     JSON.parse(
       readFileSync(
         new URL(
-          '../../../../pages/capabilities/table/table-column-visibility.json',
+          '../../../page/fixtures/contract-valid/table-column-visibility.json',
           import.meta.url,
         ),
         'utf8',

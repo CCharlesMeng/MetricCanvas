@@ -10,7 +10,7 @@ import { mergeChartOption } from '../src/shared/charts/chart-option-extension';
 interface Scene { type: 'barChart' | 'lineChart'; id: string; props: BarChartProps | LineChartProps }
 interface Fixture { dataSources: { sample: { fields: MainDataSlots['main']['fields']; source: { rows: MainDataSlots['main']['snapshot']['rows'] } } }; sections: Array<{ components: Scene[] }> }
 
-const page: Fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/chart/dual-axis-alignment.json', import.meta.url), 'utf8'));
+const page: Fixture = JSON.parse(readFileSync(new URL('../../../page/fixtures/contract-valid/dual-axis-alignment.json', import.meta.url), 'utf8'));
 const source = page.dataSources.sample;
 const data: MainDataSlots = { main: { fields: source.fields, snapshot: { status: 'ready', rows: source.source.rows } } };
 

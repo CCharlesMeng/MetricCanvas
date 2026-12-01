@@ -4,7 +4,7 @@ import { referenceProjection } from '../tools/scripts/local-authoring/local-auth
 import { parsePage } from '../packages/page/src/validate';
 
 it.each(['dynamic','static','current'])('preserves candidate search when projecting %s examples with a legacy toolbar', kind => {
-  const document = JSON.parse(readFileSync('pages/capabilities/table/table-header-filter-search.json','utf8'));
+  const document = JSON.parse(readFileSync('packages/page/fixtures/contract-valid/table-header-filter-search.json','utf8'));
   const index = kind === 'static' ? 0 : 3;
   document.schemaVersion = kind === 'current' ? '6.112' : '6.111';
   document.dashboardToolbar = 'hidden';

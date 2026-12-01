@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../pages/capabilities/table/table-toolbar-demo.json';
+import fixture from '../../../pages/capabilities/report/report-filters-and-queries.json';
 import joined from '../../page/fixtures/contract-valid/paged-join-page.json';
 import { parsePage } from '@metriccanvas/page';
 import type { EffectiveQuery, Page, TableQueryView } from '@metriccanvas/page/internal';
@@ -22,7 +22,7 @@ describe('table result column candidates', () => {
   });
   it('reads complete inline data beyond current page; candidate pagination/search are independent', async () => {
     const page = parsed(), program = createSourceProgram(page, { gateway: { fetchData: async () => { throw Error('inline must not query'); } } });
-    const base = { sourceId: 'records', field: 'name', view: view(), conditions: new Map() };
+    const base = { sourceId: 'ttd-records', field: 'name', view: view(), conditions: new Map() };
     try {
       expect(await program.readColumnCandidates({ ...base, pageSize: 2 })).toMatchObject({ kind: 'values', totalCount: 25, candidates: expect.any(Array) });
       expect(await program.readColumnCandidates({ ...base, candidateSearch: '客户25' })).toEqual({ kind: 'values', candidates: [{ value: '客户25', label: '客户25' }], totalCount: 1 });
@@ -88,7 +88,7 @@ it('detects disjoint fixed/table scalar ranges without an HTTP request', async (
 
 it('remote source candidate context preserves business bindings and removes only its own table predicate', async () => {
   const page = parsed();
-  page.dataSources.records = {
+  page.dataSources['ttd-records'] = {
     fields: { name: { type: 'string', role: 'dimension', queryField: '客户' }, value: { type: 'number', role: 'measure', queryField: '收入' } },
     source: { type: 'query', query: { language: 'dqe', body: { dsl_list: [{ output_dims: ['客户'], output_metrics: ['收入'], filter: { dims: [{ dim_name: '业务类型', dim_value_list: ['固定'] }] } }] },
       filterBindings: { customer: { target: 'dimension', queryField: '客户' } } } }
@@ -98,7 +98,7 @@ it('remote source candidate context preserves business bindings and removes only
   const conditions = new Map<string, import('../src/runtime').FilterValue>([['customer', { type: 'dimension', dimension: '客户', values: ['页面约束'] }]]);
   const state: TableQueryView = { ...view(), predicates: [{ field: 'name', op: 'in', values: ['表头值'] }, { field: 'value', op: 'gte', value: 100 }], search: { fields: ['name'], query: '字面搜索' } };
   try {
-    await program.readColumnCandidates({ sourceId: 'records', field: 'name', conditions, view: state });
+    await program.readColumnCandidates({ sourceId: 'ttd-records', field: 'name', conditions, view: state });
     expect(calls[0].query.bindingValues).toEqual([{ target: 'dimension', queryField: '客户', values: ['页面约束'] }]);
     expect(calls[0].query.tableFilters).toEqual([{ target: 'metricRange', metric: '收入', from: 100 }]);
     expect(calls[0].query.filterValues).toContainEqual({ target: 'metricRange', metric: '收入', from: 100 });
@@ -110,8 +110,8 @@ it('remote source candidate context preserves business bindings and removes only
 
 it('does not broaden an empty upstream result binding for remote candidates', async () => {
   const page = parsed();
-  page.dataSources.upstream = page.dataSources.records;
-  page.dataSources.records = {
+  page.dataSources.upstream = page.dataSources['ttd-records'];
+  page.dataSources['ttd-records'] = {
     fields: { name: { type: 'string', role: 'dimension', queryField: '客户' } },
     source: { type: 'query', query: { language: 'dqe', body: { dsl_list: [{ output_dims: ['客户'], output_metrics: [] }] },
       resultBindings: [{ target: 'dimension', source: 'upstream', field: 'name', queryField: '客户', maxValues: 100 }] } }
@@ -119,7 +119,7 @@ it('does not broaden an empty upstream result binding for remote candidates', as
   let called = false;
   const program = createSourceProgram(page, { gateway: { fetchData: async () => ({ rows: [] }), fetchColumnCandidates: async () => { called = true; return { kind: 'unavailable' }; } } });
   try {
-    const result = await program.readColumnCandidates({ sourceId: 'records', field: 'name', conditions: new Map(), view: view(), seeds: new Map([['upstream', { status: 'empty', totalCount: 0 }]]) });
+    const result = await program.readColumnCandidates({ sourceId: 'ttd-records', field: 'name', conditions: new Map(), view: view(), seeds: new Map([['upstream', { status: 'empty', totalCount: 0 }]]) });
     expect(result).toEqual({ kind: 'values', candidates: [], totalCount: 0 }); expect(called).toBe(false);
   } finally { program.dispose(); }
 });
@@ -136,12 +136,12 @@ it('rejects candidate enumeration above the existing joined row bound', async ()
 
 it('passes the fixed business TopN unchanged to the verified remote encoder', async () => {
   const page = parsed();
-  page.dataSources.records = { fields: { name: { type: 'string', role: 'dimension', queryField: '客户' } },
+  page.dataSources['ttd-records'] = { fields: { name: { type: 'string', role: 'dimension', queryField: '客户' } },
     source: { type: 'query', query: { language: 'dqe', body: { dsl_list: [{ output_dims: ['客户'], output_metrics: [], order: { limit: 5, order_by_field: '客户', type: 'desc' } }] } } } };
   const received: ColumnCandidatesQuery[] = [];
   const program = createSourceProgram(page, { gateway: { fetchData: async () => ({ rows: [] }), fetchColumnCandidates: async request => { received.push(request); return { kind: 'values', candidates: [], totalCount: 0 }; } } });
   try {
-    await program.readColumnCandidates({ sourceId: 'records', field: 'name', conditions: new Map(), view: { ...view(), sort: [{ field: 'name', direction: 'asc' }] } });
+    await program.readColumnCandidates({ sourceId: 'ttd-records', field: 'name', conditions: new Map(), view: { ...view(), sort: [{ field: 'name', direction: 'asc' }] } });
     expect(received[0].query.body.dsl_list[0].order).toEqual({ limit: 5, order_by_field: '客户', type: 'desc' });
     expect(received[0].query.pagination).toBeUndefined(); expect(received[0].query.sort).toBeUndefined();
   } finally { program.dispose(); }
@@ -157,7 +157,7 @@ it('does not replace an opaque existing filter with a broader table predicate', 
 
 function remoteCandidatePage() {
   const page = parsed();
-  page.dataSources.records = { fields: { name: { type: 'string', role: 'dimension', queryField: '客户' } },
+  page.dataSources['ttd-records'] = { fields: { name: { type: 'string', role: 'dimension', queryField: '客户' } },
     source: { type: 'query', query: { language: 'dqe', body: { dsl_list: [{ output_dims: ['客户'], output_metrics: [] }] },
       filterBindings: { customer: { target: 'dimension', queryField: '客户' } } } } };
   return page;
@@ -170,10 +170,10 @@ it('validates declared page filter choices before sending remote column candidat
   const conditions = initialFilterValues(page.filters);
   conditions.set('customer', { type: 'dimension', dimension: '客户', values: ['outside'] });
   try {
-    await expect(program.readColumnCandidates({ sourceId: 'records', field: 'name', conditions, view: view() })).rejects.toMatchObject({ code: 'DQE_QUERY_REJECTED' });
+    await expect(program.readColumnCandidates({ sourceId: 'ttd-records', field: 'name', conditions, view: view() })).rejects.toMatchObject({ code: 'DQE_QUERY_REJECTED' });
     expect(calls).toBe(0);
     conditions.set('customer', { type: 'dimension', dimension: '客户', values: ['allowed'] });
-    await expect(program.readColumnCandidates({ sourceId: 'records', field: 'name', conditions, view: view() })).resolves.toMatchObject({ kind: 'values' });
+    await expect(program.readColumnCandidates({ sourceId: 'ttd-records', field: 'name', conditions, view: view() })).resolves.toMatchObject({ kind: 'values' });
     expect(calls).toBe(1);
   } finally { program.dispose(); }
 });
@@ -183,7 +183,7 @@ it('isolates cached column candidates across trusted display context revisions',
   const program = createSourceProgram(page, { displayInputs: () => ({ permissionRevision: revision, permissions: {}, values: {} }), gateway: {
     fetchData: async () => ({ rows: [] }), fetchColumnCandidates: async () => { calls++; return { kind: 'values', candidates: [{ value: revision, label: revision }], totalCount: 1 }; }
   } });
-  const request = { sourceId: 'records', field: 'name', conditions: new Map(), view: view() };
+  const request = { sourceId: 'ttd-records', field: 'name', conditions: new Map(), view: view() };
   try {
     expect(await program.readColumnCandidates(request)).toMatchObject({ candidates: [{ value: 'one' }] });
     await program.readColumnCandidates(request); expect(calls).toBe(1);

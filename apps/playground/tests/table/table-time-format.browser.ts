@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-time-format.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
 
 test('time format renders UTC+8 independently of browser timezone and exports it', async ({ page }) => {
-  await page.goto(`/pages/${fixture.id}`);
-  const table = page.locator('[data-component="main/times"]');
+  await page.goto(`/pages/${fixture.id}#table-time-format`);
+  const table = page.locator('[data-component="table-time-format/times"]');
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(10);
   for (let index = 0; index < 7; index++) {

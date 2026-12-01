@@ -2,7 +2,7 @@
   "baseline": "552ef5c1228ce292ad9a2ec66673fa82e1c67ba4",
   "cases": [
     {
-      "page": "pages/capabilities/layout/local-authoring-knowledge-demo.json",
+      "page": "tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json",
       "components": [
         "summary-table"
       ],
@@ -11,7 +11,7 @@
       "diagnostics": []
     },
     {
-      "page": "pages/capabilities/layout/local-authoring-scoped-data-demo.json",
+      "page": "tools/fixtures/local-authoring-data/frozen-pages/local-authoring-scoped-data-demo.json",
       "components": [
         "region-table"
       ],
@@ -20,7 +20,7 @@
       "diagnostics": []
     },
     {
-      "page": "pages/capabilities/table/table-row-expansion-query.json",
+      "page": "tools/fixtures/local-authoring-data/frozen-pages/table-row-expansion-query.json",
       "components": [
         "customers-default"
       ],
@@ -29,14 +29,14 @@
       "diagnostics": []
     },
     {
-      "page": "pages/capabilities/table/table-row-expansion-inline.json",
+      "page": "tools/fixtures/local-authoring-data/frozen-pages/table-row-expansion-inline.json",
       "components": [],
       "scanSha256": "6ef4313e006669dcddbb0062f9dcb4ff142b9f9a59c12a2d0c279e5d67b0ef9f",
       "scopeSha256": null,
       "diagnostics": []
     },
     {
-      "page": "pages/capabilities/table/table-hierarchy-selection.json",
+      "page": "packages/page/fixtures/contract-valid/table-hierarchy-selection.json",
       "components": [],
       "scanSha256": "5bf46507429e3282136f1d227d17aaeae5b7e0cb89c748f71964359f8f89a681",
       "scopeSha256": null,

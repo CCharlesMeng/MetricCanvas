@@ -2,16 +2,66 @@
   "domain": "compat",
   "summary": "向后兼容旧写法与历史兼容/渐进迁移边界能力",
   "entries": [
-    {"capability":"ioc-header-auto-back","disposition":"L1-dashboard","verificationTarget":"COMPAT_FIXTURE"},
-    {"capability":"metric-field-time-binding","disposition":"SCHEMA_ONLY","verificationTarget":"COMPAT_FIXTURE"},
-    {"capability":"ai-summary-source-references","disposition":"LINTER_AND_CARD","verificationTarget":"COMPAT_FIXTURE","componentCard":"report/components/aiSummary.md","linterCode":"AI_SUMMARY_RELATED_SOURCE_MISSING","reason":"关联数据源引用完整性已下沉至静态 Linter 与 aiSummary 组件卡"},
-    {"capability":"ioc-header","disposition":"LEGACY_COMPAT","verificationTarget":"COMPAT_FIXTURE","reason":"运行时向后兼容旧写法，schema.authoring 已废弃或替换"},
-    {"capability":"chart-local-filter","disposition":"LEGACY_COMPAT","verificationTarget":"COMPAT_FIXTURE","reason":"运行时向后兼容旧写法，schema.authoring 已废弃或替换"},
-    {"capability":"report-header-png-export","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:report-export-scale-fallback#no-date"},
-    {"capability":"report-header-pdf-export","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:report-pdf-export#header"},
-    {"capability":"dashboard-toolbar-visibility","disposition":"SCHEMA_ONLY","verificationTarget":"L3_EMBED_BOUNDARY"},
-    {"capability":"project-detail-restoration-variants","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:query-result-where-page#scenario-intro"},
-    {"capability":"filter-hierarchy-picker","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"dashboard-toolbar-compact-read-only","disposition":"LEGACY_COMPAT","verificationTarget":"COMPAT_FIXTURE","reason":"运行时向后兼容旧写法，schema.authoring 已废弃或替换"}
+    {
+      "capability": "ioc-header-auto-back",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "COMPAT_FIXTURE"
+    },
+    {
+      "capability": "metric-field-time-binding",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "COMPAT_FIXTURE"
+    },
+    {
+      "capability": "ai-summary-source-references",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "COMPAT_FIXTURE",
+      "componentCard": "report/components/aiSummary.md",
+      "linterCode": "AI_SUMMARY_RELATED_SOURCE_MISSING",
+      "reason": "关联数据源引用完整性已下沉至静态 Linter 与 aiSummary 组件卡"
+    },
+    {
+      "capability": "ioc-header",
+      "disposition": "LEGACY_COMPAT",
+      "verificationTarget": "COMPAT_FIXTURE",
+      "reason": "运行时向后兼容旧写法，schema.authoring 已废弃或替换"
+    },
+    {
+      "capability": "chart-local-filter",
+      "disposition": "LEGACY_COMPAT",
+      "verificationTarget": "COMPAT_FIXTURE",
+      "reason": "运行时向后兼容旧写法，schema.authoring 已废弃或替换"
+    },
+    {
+      "capability": "report-header-png-export",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-and-export#no-date"
+    },
+    {
+      "capability": "report-header-pdf-export",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "COMPAT_FIXTURE"
+    },
+    {
+      "capability": "dashboard-toolbar-visibility",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_EMBED_BOUNDARY"
+    },
+    {
+      "capability": "project-detail-restoration-variants",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#scenario-intro"
+    },
+    {
+      "capability": "filter-hierarchy-picker",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "dashboard-toolbar-compact-read-only",
+      "disposition": "LEGACY_COMPAT",
+      "verificationTarget": "COMPAT_FIXTURE",
+      "reason": "运行时向后兼容旧写法，schema.authoring 已废弃或替换"
+    }
   ]
 }

@@ -26,7 +26,7 @@ describe('页面目录：文件与文档是唯一输入', () => {
   });
 
   it('新业务目录直接出现，标题和说明来自文档，空目录和已删除文件不出现', () => {
-    const source = JSON.parse(readFileSync('pages/capabilities/layout/demo.json', 'utf8'));
+    const source = JSON.parse(readFileSync('pages/capabilities/layout/layout-cards-tabs-and-i18n.json', 'utf8'));
     source.id = 'supply-overview'; source.layout = 'dashboard'; source.meta.description = '供应链测试';
     const entry = { ...pageEntry(source, source.id), filePath: 'business/dashboard/供应链/supply-overview.json' };
     const expanded = organizePageDirectory([...pages, entry]);
@@ -44,13 +44,13 @@ describe('页面目录：文件与文档是唯一输入', () => {
     expect(project.dataKind).toBe('query');
     expect(project.componentTypes).toContain('table');
     expect(project.componentTypes).toContain('iocHeader');
-    expect(filterPageDirectory(groups, 'ioc-header-demo', 'dashboard', 'iocHeader', 'query')
-      .flatMap(group => group.pages).map(page => page.id)).toEqual(['ioc-header-demo']);
-    const matches = filterPageDirectory(groups, 'multi-query-table', 'dashboard', 'table', 'query', 'capabilities/table')
+    expect(filterPageDirectory(groups, 'ioc-header-controls-and-map', 'dashboard', 'iocHeader', 'query')
+      .flatMap(group => group.pages).map(page => page.id)).toEqual(['ioc-header-controls-and-map']);
+    const matches = filterPageDirectory(groups, 'table-joins-union-and-recovery', 'dashboard', 'table', 'query', 'capabilities/table')
       .flatMap(group => group.pages);
-    expect(matches.map(page => page.id)).toEqual(['multi-query-table']);
-    expect(filterPageDirectory(groups, 'multi-query-table', 'dashboard', 'table', 'inline')).toEqual([]);
-    expect(pages.find(page => page.id === 'table-detail-overlay')?.dataKind).toBe('inline');
+    expect(matches.map(page => page.id)).toEqual(['table-joins-union-and-recovery']);
+    expect(filterPageDirectory(groups, 'table-joins-union-and-recovery', 'dashboard', 'table', 'inline')).toEqual([]);
+    expect(pages.find(page => page.id === 'navigation-source-capabilities')?.dataKind).toBe('inline');
   });
 
   it('无效文档不猜测组件和数据，布局与正式渲染一致', () => {

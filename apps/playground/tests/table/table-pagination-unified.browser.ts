@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 test('local pagination uses numeric pages for omitted and false numbered values', async ({ page }) => {
-  await page.goto('/pages/table-default-sort');
-  const tables = page.locator('.table-widget');
-  const descending = tables.nth(0);
-  const ascending = tables.nth(1);
+  await page.goto('/pages/table-presentation-and-columns#table-default-sort');
+  const descending = page.locator('[data-component="table-default-sort/descending"]');
+  const ascending = page.locator('[data-component="table-default-sort/ascending"]');
   for (const table of [descending, ascending]) {
     await expect(table.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(table.getByRole('button', { name: '2', exact: true })).toBeVisible();
@@ -28,22 +27,21 @@ test('local pagination uses numeric pages for omitted and false numbered values'
 });
 
 test('legacy true, no pagination and empty results retain their controls', async ({ page }) => {
-  await page.goto('/pages/table-row-number');
-  const tables = page.locator('.table-widget');
-  const paged = tables.nth(0);
+  await page.goto('/pages/table-presentation-and-columns#table-row-number');
+  const paged = page.locator('[data-component="table-row-number/trn-records-table"]');
   await paged.getByRole('button', { name: '2', exact: true }).click();
   await expect(paged.locator('tbody tr').first()).toContainText('客户11');
   await expect(paged.getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(tables.nth(1).locator('.pager')).toHaveCount(0);
-  const empty = tables.last();
+  await expect(page.locator('[data-component="trn-embedded/trn-embedded-table"] .pager')).toHaveCount(0);
+  const empty = page.locator('[data-component="empty/empty-table"]');
   await expect(empty).toContainText('暂无数据');
   await expect(empty.locator('.page-button')).toHaveCount(0);
   await expect(empty.getByLabel('每页 10 条', { exact: true })).toBeVisible();
 });
 
 test('query pagination uses the same numeric controls and queries the next window', async ({ page }) => {
-  await page.goto('/pages/paged-join-on-demand');
-  const table = page.locator('.table-widget');
+  await page.goto('/pages/table-joins-union-and-recovery#paged-join-on-demand');
+  const table = page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
   await expect(table).toContainText('总条数： 80');
   await expect(table.locator('.ellipsis')).toHaveText('…');
   await table.getByRole('button', { name: '2', exact: true }).click();

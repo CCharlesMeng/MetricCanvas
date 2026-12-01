@@ -4,9 +4,9 @@
 
 ## 图表包含与排除范围
 
-<!-- example-guide: task=include-exclude; page=chart-include-exclude; components=office-card,office-chart; lifecycle=recommended; verified=structure,browser -->
+<!-- example-guide: task=include-exclude; page=filters-controls-exclusions-and-visibility; components=office-card,office-chart; lifecycle=recommended; verified=structure,browser -->
 
-入口 `/pages/chart-include-exclude`；[页面 JSON](chart-include-exclude.json)。启动 `pnpm dev:playground`，使用已有维度排除合成 Adapter，无需 DQE 服务。
+入口 `/pages/filters-controls-exclusions-and-visibility`；[页面 JSON](filters-controls-exclusions-and-visibility.json)。启动 `pnpm dev:playground`，使用已有维度排除合成 Adapter，无需 DQE 服务。
 
 复用用途：在图表右上角配置两个可多选、可清空的下拉框，分别限定包含范围与排除范围，两项共同作用于同一次对象查询。
 
@@ -18,7 +18,7 @@
 
 ## 按钮显隐与查询生效条件
 
-入口 `/pages/filter-binding-when`；启动 `pnpm dev:playground`，使用页面专属本地合成 Adapter，无需 DQE 服务。
+入口 `/pages/filters-controls-exclusions-and-visibility`；启动 `pnpm dev:playground`，使用页面专属本地合成 Adapter，无需 DQE 服务。
 
 1. 全球层级默认“中国区”，图表和表格显示北京；切换“海外”后显示巴黎。
 2. 在区域树选择海外地区部或巴黎代表处，按钮隐藏。即便此前选的是“中国区”，仍显示巴黎，查询只使用具体区域。
@@ -29,7 +29,7 @@
 
 ## 完整经营分析月报（合成演示）
 
-入口 `/pages/report-monthly-complete`；[页面 JSON](report-monthly-complete.json)。启动 `pnpm dev:playground`，无需 URL 参数或 DQE 服务。此页专门验收 Report 时间工具带、完整内容联动与 PDF 下载，显式使用 `layout: "report"`。
+入口 `/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。启动 `pnpm dev:playground`，无需 URL 参数或 DQE 服务。此页专门验收 Report 时间工具带、完整内容联动与 PDF 下载，显式使用 `layout: "report"`。
 
 1. 默认 2026-10：营业收入 1,186 万元、订单 4,380 单、毛利率 22.1%、目标完成率 95.6%；同时展示近六个月收入趋势、区域收入分布和四行区域明细。
 2. 将“报告月份”改成 2026-09：标题、四个指标、两张图和区域表同步更新；收入为 1,144.6 万元，订单为 4,272 单。刷新页面保留月份。
@@ -40,7 +40,7 @@
 
 ## Report 时间选择、查询与标题联动
 
-入口：`/pages/report-date-filter-example`；[页面 JSON](report-date-filter-example.json)。
+入口：`/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`，或 `pnpm dev:dqe`。
 
@@ -57,13 +57,13 @@
 
 关键声明：`filters`, `params`, `dataSources.*.source.query.filterBindings`, `sections[].components[].props.filterIds`。
 
-关联：[dashboard-period-filter](dashboard-period-filter.json)。
+关联：[dashboard-period-filter](filters-period-and-finalization.json)。
 
 关联：[business-sdt-report-monthly](../../business/report/sdt/business-sdt-report-monthly.json)。
 
 ## 统一页头 · 仅选年份
 
-入口：`/pages/dashboard-period-filter`；[页面 JSON](dashboard-period-filter.json)。
+入口：`/pages/filters-period-and-finalization`；[页面 JSON](filters-period-and-finalization.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`，或 `pnpm dev:dqe`。
 
@@ -80,13 +80,13 @@
 
 关键声明：`iocHeader`, `filters`, `dataSources.*.source.query.filterBindings`。
 
-关联：[report-date-filter-example](report-date-filter-example.json)。
+关联：[report-date-filter-example](report-filters-and-queries.json)。
 
 关联：[chart-local-filter-page](../chart/chart-local-filter-page.json)。
 
 ## 图表筛选：左侧按钮与右侧下拉
 
-入口：`/pages/filter-group-page`；[页面 JSON](filter-group-page.json)。
+入口：`/pages/filters-controls-exclusions-and-visibility`；[页面 JSON](filters-controls-exclusions-and-visibility.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`，或 `pnpm dev:dqe`。
 
@@ -104,13 +104,13 @@
 
 关键声明：`filters`, `sections[].components[].props.components[].props.display`, `sections[].components[].props.components[].props.align`, `dataSources.*.source.query.filterBindings`。
 
-关联：[filter-group-state-page](filter-group-state-page.json)。
+关联：[filter-group-state-page](filters-controls-exclusions-and-visibility.json)。
 
 关联：[chart-local-filter-page](../chart/chart-local-filter-page.json)。
 
 ## 左侧按钮组与右侧双下拉
 
-入口：`/pages/filter-group-parallel-selects`；[页面 JSON](filter-group-parallel-selects.json)。目录：数据与联动 → 条件驱动查询 → 局部筛选与查询订阅 → 左侧按钮组与右侧双下拉（合成演示）。
+入口：`/pages/filters-controls-exclusions-and-visibility`；[页面 JSON](filters-controls-exclusions-and-visibility.json)。目录：数据与联动 → 条件驱动查询 → 局部筛选与查询订阅 → 左侧按钮组与右侧双下拉（合成演示）。
 
 启动：`pnpm dev:dqe`，或 `pnpm dev:playground` 与 `pnpm sim:dqe`。夹具更新后需重启本地 DQE Sim。
 
@@ -127,13 +127,13 @@
 
 关键声明：`sections[].components[].props.filterLayout`, `filterGroup.props.align`, `filters`, `dataSources.*.source.query.filterBindings`。
 
-关联：[filter-group-page](filter-group-page.json)。
+关联：[filter-group-page](filters-controls-exclusions-and-visibility.json)。
 
 渠道为独立合成数据集，直营约占 60%，合作伙伴为剩余部分；按每月取整后汇总，保持每月与总计闭合。`all` 是显式汇总成员。页面校验、浏览器与本地 Sim 不代表真实 DQE、Relay 或生产接入验收。
 
 ## 独立筛选：指标卡、一控多与条件显隐
 
-入口：`/pages/filter-group-state-page`；[页面 JSON](filter-group-state-page.json)。
+入口：`/pages/filters-controls-exclusions-and-visibility`；[页面 JSON](filters-controls-exclusions-and-visibility.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`，或 `pnpm dev:dqe`。
 
@@ -153,11 +153,11 @@
 
 关联：[chart-local-filter-page](../chart/chart-local-filter-page.json)。
 
-关联：[page-visibility-region-linkage](page-visibility-region-linkage.json)。
+关联：[page-visibility-region-linkage](filters-controls-exclusions-and-visibility.json)。
 
 ## 统一条件显隐与地区层级联动
 
-入口：`/pages/page-visibility-region-linkage`；[页面 JSON](page-visibility-region-linkage.json)。
+入口：`/pages/filters-controls-exclusions-and-visibility`；[页面 JSON](filters-controls-exclusions-and-visibility.json)。
 
 启动：`pnpm dev:playground`。
 
@@ -174,13 +174,13 @@
 
 关键声明：`filters`, `sections[].visibleWhen`, `sections[].components[].props`。
 
-关联：[page-visibility-inputs](page-visibility-inputs.json)。
+关联：[page-visibility-inputs](report-filters-and-queries.json)。
 
-关联：[page-visibility-report](page-visibility-report.json)。
+关联：[page-visibility-report](report-filters-and-queries.json)。
 
 ## 已有权限与业务事实显隐
 
-入口：`/pages/page-visibility-inputs`；[页面 JSON](page-visibility-inputs.json)。
+入口：`/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。
 
 启动：`pnpm dev:playground`。
 
@@ -198,13 +198,13 @@
 
 关键声明：`sections[].visibleWhen`。
 
-关联：[page-visibility-region-linkage](page-visibility-region-linkage.json)。
+关联：[page-visibility-region-linkage](filters-controls-exclusions-and-visibility.json)。
 
-关联：[page-visibility-report](page-visibility-report.json)。
+关联：[page-visibility-report](report-filters-and-queries.json)。
 
 ## 条件显隐报告与导出
 
-入口：`/pages/page-visibility-report`；[页面 JSON](page-visibility-report.json)。
+入口：`/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。
 
 启动：`pnpm dev:playground`。
 
@@ -221,13 +221,13 @@
 
 关键声明：`filters`, `sections[].visibleWhen`, `sections[].components[].props`。
 
-关联：[page-visibility-region-linkage](page-visibility-region-linkage.json)。
+关联：[page-visibility-region-linkage](filters-controls-exclusions-and-visibility.json)。
 
-关联：[page-visibility-inputs](page-visibility-inputs.json)。
+关联：[page-visibility-inputs](report-filters-and-queries.json)。
 
 ## 筛选选择跨表查询 · 签约与商机
 
-入口：`/pages/query-mode-chart-demo`；[页面 JSON](query-mode-chart-demo.json)。
+入口：`/pages/filters-controls-exclusions-and-visibility`；[页面 JSON](filters-controls-exclusions-and-visibility.json)。
 
 启动：`pnpm dev:dqe`（已有服务时直接打开页面）。隔离工作区演示使用 `DQE_SIM_PORT=18231 pnpm sim:dqe` 与 `DQE_SIM_PORT=18231 pnpm --filter playground dev --host 127.0.0.1 --port 5174 --strictPort`。
 
@@ -245,7 +245,7 @@
 
 ## 查询独立期间策略与时间列显隐
 
-入口：`/pages/period-query-columns-demo`；[页面 JSON](period-query-columns-demo.json)。
+入口：`/pages/filters-period-and-finalization`；[页面 JSON](filters-period-and-finalization.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`。页面使用静态合成得分和 DQE Sim 合成 Tokens 数据；年/季/月得分是独立示例值，不由月度数据聚合生成。
 
@@ -259,7 +259,7 @@
 
 ## 重点国代筛选集成
 
-入口：[重点国代联动](./key-office-filter-demo.json) `/pages/key-office-filter-demo`；[目标页](./key-office-filter-target.json) `/pages/key-office-filter-target`。Region 必须为单个可搜索的单选组织树，不存在第二个地区部或代表处下拉。两页均为 Dashboard，查询和候选完全使用 `apps/playground/fixtures/key-office-filter/gateway.ts` 的合成数据：A1 重点 10、A2 普通 20、B1 重点 30、B2 普通 40。
+入口：[重点国代联动](./key-office-filter-demo.json) `/pages/filters-key-office`；[目标页](./key-office-filter-target.json) `/pages/navigation-target-capabilities`。Region 必须为单个可搜索的单选组织树，不存在第二个地区部或代表处下拉。两页均为 Dashboard，查询和候选完全使用 `apps/playground/fixtures/key-office-filter/gateway.ts` 的合成数据：A1 重点 10、A2 普通 20、B1 重点 30、B2 普通 40。
 
 启动 `pnpm dev:playground -- --host 127.0.0.1 --port 5183 --strictPort`，按实际启动日志确认端口。无需选择 Region 即可勾选。选择地区 A 时显示 A1/A2，勾选后仅显示 A1，取消后恢复 A1/A2。选择普通代表处 A2 再勾选，结果为空，Region 仍保留 A2，完整组织候选不收窄；取消后恢复 A2。勾选期间改选地区 B，立即显示 B1，取消后显示 B1/B2。导出 XLSX 使用相同范围。两页均省略 overridesFilters，验证引擎统一交集。
 
@@ -269,11 +269,11 @@
 
 ## IOC Region 参数名表示层级
 
-页面：`/pages/ioc-region-url-demo`，文件 `ioc-region-url-demo.json`。IOC Header 默认启用组织 URL 参数，页面不包含 URL 映射字段，旧 IOC 页面也无需增加配置。先运行 `pnpm dev:playground`；该场景由 Playground 注入完整的合成组织树及合成查询 Adapter，无需真实 DQE 服务。
+页面：`/pages/filters-region-url-and-back-hidden`，文件 `filters-region-url-and-back-hidden.json`。IOC Header 默认启用组织 URL 参数，页面不包含 URL 映射字段，旧 IOC 页面也无需增加配置。先运行 `pnpm dev:playground`；该场景由 Playground 注入完整的合成组织树及合成查询 Adapter，无需真实 DQE 服务。
 
-- `/pages/ioc-region-url-demo?region-dept=中国地区部`：树内选中中国地区部，表格显示上海、北京两条记录。
-- `/pages/ioc-region-url-demo?rep-office=上海代表处`：树内选中上海代表处，表格只有上海一条。
-- `/pages/ioc-region-url-demo?region-dept=中国地区部&rep-office=上海代表处`：取第二项代表处；反过来 `?rep-office=上海代表处&region-dept=中国地区部` 取地区部。
+- `/pages/filters-region-url-and-back-hidden?region-dept=中国地区部`：树内选中中国地区部，表格显示上海、北京两条记录。
+- `/pages/filters-region-url-and-back-hidden?rep-office=上海代表处`：树内选中上海代表处，表格只有上海一条。
+- `/pages/filters-region-url-and-back-hidden?region-dept=中国地区部&rep-office=上海代表处`：取第二项代表处；反过来 `?rep-office=上海代表处&region-dept=中国地区部` 取地区部。
 - `?rep-office=北京代表处&rep-office=上海代表处`：重复键也取最后值。
 - `?region=上海代表处&region.level=office`：旧格式继续选中上海；交互选择后回写新键，并删除旧键。
 - `?region=上海代表处`：各层候选就绪后唯一命中代表处，表格显示上海一条记录，URL 回写为 `?rep-office=上海代表处`。
@@ -285,9 +285,9 @@
 
 ### 重点国代与 Region 交集（中文筛选值）
 
-入口：`/pages/key-office-priority-demo`、`/pages/key-office-priority-target`。运行 `pnpm dev:playground`，两页自动加载 `createKeyOfficePriorityGateway` 合成候选及查询，无需真实 DQE。完整声明分别为同目录两个 JSON。
+入口：`/pages/filters-key-office`、`/pages/navigation-target-capabilities`。运行 `pnpm dev:playground`，两页自动加载 `createKeyOfficePriorityGateway` 合成候选及查询，无需真实 DQE。完整声明分别为同目录两个 JSON。
 
-1. 打开 `/pages/key-office-priority-demo?rep-office=南京代表处`，只显示南京。
+1. 打开 `/pages/filters-key-office?rep-office=南京代表处`，只显示南京。
 2. 勾选“仅看重点国代”，显示空结果，Region 仍显示南京；取消勾选恢复南京。
 3. 勾选期间选择华东地区部立即只显示上海；XLSX 完整导出只包含上海；取消后显示上海、南京。
 4. 客户类型候选值为战略/卓越，对应业务查询字段为 `客户级别`；它与时间等条件不被覆盖。
@@ -295,21 +295,21 @@
 
 两组重点国代场景均省略 `overridesFilters`，由引擎统一与 Region 取交集，不把 Region 的候选依赖到重点国代。普通布尔筛选的候选依赖和显式覆盖仍由独立行为测试验证。所有组织、金额及 `重点国代=true` 字段均是合成输入；浏览器通过不证明生产重点名单、授权或 DQE 字段已接通。
 
-异常入口：`/pages/key-office-priority-demo?state=empty&key-office=true` 返回完整空名单，表格显示暂无数据；取消勾选后恢复四条普通数据。`?state=denied&key-office=true` 显示名单未就绪的加载错误，不进入全量查询。名单桥接与中文组织候选的真实服务接线由集成应用实现；完整说明在仓库 `docs/evidence/2026-11-04-ioc-header-filters/integration.md`。
+异常入口：`/pages/filters-key-office?state=empty&key-office=true` 返回完整空名单，表格显示暂无数据；取消勾选后恢复四条普通数据。`?state=denied&key-office=true` 显示名单未就绪的加载错误，不进入全量查询。名单桥接与中文组织候选的真实服务接线由集成应用实现；完整说明在仓库 `docs/evidence/2026-11-04-ioc-header-filters/integration.md`。
 
-全球验收：`/pages/key-office-priority-demo?region.level=geo&region=全球&mtime=2026-04&customer-category=战略` 显示上海、广州，完整 XLSX 同范围；勾选重点后仅上海，取消恢复两行。合成 Adapter 将上游 `WORLD/全球` 节点归一为中文 value，查询不携带全球编码、地区部或代表处条件。仅全球节点不限，中国/海外等节点仍过滤；普通组织树规则不变。原生 HTTP 验收 `/pages/ioc-opportunity-list?region.level=geo&region=全球&mtime=2026-04` 首屏5行，保留月份谓词；原页未配置导出按钮，浏览器探针临时启用现有表格导出后验证完整10行。仅为本地合成服务证明。
+全球验收：`/pages/filters-key-office?region.level=geo&region=全球&mtime=2026-04&customer-category=战略` 显示上海、广州，完整 XLSX 同范围；勾选重点后仅上海，取消恢复两行。合成 Adapter 将上游 `WORLD/全球` 节点归一为中文 value，查询不携带全球编码、地区部或代表处条件。仅全球节点不限，中国/海外等节点仍过滤；普通组织树规则不变。原生 HTTP 验收 `/pages/ioc-opportunity-list?region.level=geo&region=全球&mtime=2026-04` 首屏5行，保留月份谓词；原页未配置导出按钮，浏览器探针临时启用现有表格导出后验证完整10行。仅为本地合成服务证明。
 
 
 ## 季度查询编码
 
-入口：`/pages/quarter-query-period`；[页面 JSON](quarter-query-period.json)。启动 `pnpm dev:playground`。
+入口：`/pages/filters-period-and-finalization`；[页面 JSON](filters-period-and-finalization.json)。启动 `pnpm dev:playground`。
 
 默认选择 2026-Q3，IOC Header 认领的时间绑定仅声明 `target:"time"`，没有 periodPolicy，旧查询体保留 month 用于验证引擎统一交集。首次请求发送 `filter.time:{period:"quarter",start:"2026-Q3",end:"2026-Q3",is_aggregate:true}`；切换月、年时分别发送 month、year，近一年发送 month 和已应用的十二个自然月范围，聚合开关保留。显式 fixed/selection、期间比较、字段时间绑定的优先级由自动测试覆盖；月度趋势例外见 `ioc-header-demo` 的 trend 查询。Q0/Q5、日/月格式混入季度和倒置范围继续在发送前拒绝。
 
 自动验收：`node apps/playground/tests/filters/quarter-query-browser.mjs <证据目录>`，环境变量 `QUARTER_QUERY_BASE_URL` 指向页面试验场（默认端口 5208）。浏览器测试按页面 JSON 驱动控件，以合成 HTTP 回执验证实际请求编码和表格渲染；未调用真实 DQE/Relay，页面脱离测试运行时需要可用的数据网关。
 ## 旧工具栏期间默认规则
 
-入口：`/pages/period-query-defaults-legacy`；[页面 JSON](period-query-defaults-legacy.json)。此能力回归场景刻意保留旧 `dashboardToolbar`，不迁移页头，Schema 6.95 没有新增字段。
+入口：`/compat/period-query-defaults-legacy`；[页面 JSON](period-query-defaults-legacy.json)。此能力回归场景刻意保留旧 `dashboardToolbar`，不迁移页头，Schema 6.95 没有新增字段。
 
 启动 `pnpm dev:playground` 并接入可用数据网关。默认 2026-Q3，同一选择驱动三条真实 DQE 请求：普通时间绑定发送 quarter/2026-Q3；显式 fixed month 发送 month/2026-07～2026-09；自定义账期字段发送 >=20260701、<=20260930，不增加指标时间条件。切换年、月、近一年后三者继续遵守各自规则，月趋势不会被季度默认覆盖。
 
@@ -317,7 +317,7 @@
 
 ## 数据源候选与静态组织树
 
-入口：`/pages/filter-source-candidates`；[页面 JSON](filter-source-candidates.json)。
+入口：`/pages/filters-controls-exclusions-and-visibility`；[页面 JSON](filters-controls-exclusions-and-visibility.json)。
 
 启动：`pnpm dev:playground`，不需要 DQE Sim。使用本地合成查询 Adapter。
 
@@ -332,9 +332,9 @@
 
 ## 图表工具栏的层级维度筛选
 
-<!-- example-guide: task=source-candidate-levels; page=filter-source-candidate-levels; components=organization-picker; verified=structure,browser -->
+<!-- example-guide: task=source-candidate-levels; page=filters-controls-exclusions-and-visibility; components=fscl-organization-picker; verified=structure,browser -->
 
-入口 `/pages/filter-source-candidate-levels`，启动 `pnpm dev:playground` 即可操作。页面使用合成数据和内联候选，无需查询服务。
+入口 `/pages/filters-controls-exclusions-and-visibility`，启动 `pnpm dev:playground` 即可操作。页面使用合成数据和内联候选，无需查询服务。
 
 参考对象是 `organization` 筛选器、`organizations` 内联页面数据源、`layered-chart-data` 查询和 `organization-picker`。每行按 `levelField` 声明层级，`parentField` 指向上一层的稳定值，消费查询的 `levelQueryFields` 以层级 ID 为键。
 
@@ -342,9 +342,9 @@
 
 ## 页面数据源候选按需分页
 
-<!-- example-guide: task=source-candidate-query-pagination; page=filter-source-query-pagination; components=service-picker; verified=structure,browser -->
+<!-- example-guide: task=source-candidate-query-pagination; page=filters-controls-exclusions-and-visibility; components=fscp-service-picker; verified=structure,browser -->
 
-复用用途：为平面维度下拉配置后端分页，滚动追加候选值。入口 `/pages/filter-source-query-pagination`。
+复用用途：为平面维度下拉配置后端分页，滚动追加候选值。入口 `/pages/filters-controls-exclusions-and-visibility`。
 
 参考对象：筛选器 `service`、查询页面数据源 `service-options` 和通用下拉 `service-picker`。用 `candidates.dataSource` 关联页面数据源，在查询的 `order` 设置初始 offset、每批 limit 和稳定排序。
 
@@ -356,13 +356,13 @@
 
 ## IOC 客户类型固定查询字段
 
-入口 `/pages/ioc-customer-query-field?customer-category=战略`，完整页面 `ioc-customer-query-field.json` 使用首分区首个 `iocHeader` 组件，复用重点国代合成网关。启动 `pnpm dev:playground` 后直接打开。此回归页故意把客户类型绑定写成旧名 `客户类型`；组件查询规则仍固定传 `客户级别`，表格应显示上海、广州两行，XLSX 完整导出相同。改选卓越显示南京、深圳，清空选择恢复四行；勾选重点国代继续与客户条件共同生效。未认领的普通筛选沿用页面显式字段，不能按显示文案推断客户语义。
+入口 `/pages/filters-key-office?customer-category=战略`，完整页面 `filters-key-office.json` 使用首分区首个 `iocHeader` 组件，复用重点国代合成网关。启动 `pnpm dev:playground` 后直接打开。此回归页故意把客户类型绑定写成旧名 `客户类型`；组件查询规则仍固定传 `客户级别`，表格应显示上海、广州两行，XLSX 完整导出相同。改选卓越显示南京、深圳，清空选择恢复四行；勾选重点国代继续与客户条件共同生效。未认领的普通筛选沿用页面显式字段，不能按显示文案推断客户语义。
 
 客户类型约定标识为 `customer-category`、`customer-type`、`na-type`；规则仅作用于页头认领且已绑定的平面维度筛选，不自动订阅数据源。该页为合成数据，仅证明统一运行时和查询投影，不证明真实 DQE、权限或部署。
 
 ## 定稿日期默认期间
 
-入口：`/pages/finalization-default-time` 与 `/pages/finalization-default-time-detail`。启动 `pnpm dev:playground` 后直接访问；使用确定性合成网关，不需要 DQE Sim。
+入口：`/pages/filters-period-and-finalization` 与 `/pages/navigation-target-capabilities`。启动 `pnpm dev:playground` 后直接访问；使用确定性合成网关，不需要 DQE Sim。
 
 总览页使用 `default:{mode:"month",finalizationName:["合同数据","经营数据"]}`，明细页使用单名称字符串。合成截止日期分别为 2026-11-08 和 2026-10-18。浏览器时钟在 2026 年 11 月时，总览页首次选择 10 月，明细显示实际查询期间和“定稿查询1次”。打开月份面板，10 月可选，11 月及以后立即置灰，已禁选的当前月也不会显示深色描边；手输 2026-11 后回车，查询仍为 10 月。直接打开带 `?period-filter=month:2026-11` 的链接也回到 10 月。切到「季」可选择完整 Q4。将月份改为 2026-08，再点「近一年」。查询范围为 2025-11 至 2026-10，定稿查询计数仍为 1。点击「查看同期间下钻页」后保留已应用模式和起止。直接打开明细页，或在来源页使用 `?period-filter=last12Months`，均以定稿月计算范围。页头使用首section首组件iocHeader。
 
@@ -375,7 +375,7 @@
 ## 维度绑定包含与排除
 
 <!-- example:dimension-binding-operator -->
-入口：`/pages/dimension-binding-operator`；[页面 JSON](dimension-binding-operator.json)。启动 `pnpm dev:playground`，使用专属本地合成 Adapter，无需 DQE Sim。
+入口：`/pages/filters-controls-exclusions-and-visibility`；[页面 JSON](filters-controls-exclusions-and-visibility.json)。启动 `pnpm dev:playground`，使用专属本地合成 Adapter，无需 DQE Sim。
 
 用途：复用普通和层级维度绑定的包含/排除声明。稳定参考对象是同页四张表及其查询；移植时替换真实查询字段与层级字段映射，不把合成组织或金额当业务依据。
 
@@ -387,7 +387,7 @@
 自动验收：`pnpm --filter playground exec playwright test tests/filters/dimension-binding-operator.browser.ts`。浏览器读取此 JSON 验证交互、层级切换和异常；执行层回归补充表头交集、关联键、缓存、完整读取与候选。合成 Adapter 调用实际 DQE 编码后筛选三条合成记录，不证明真实 DQE、Relay、空值或生产授权。
 ## 异步条件准备
 
-入口 `/pages/ioc-async-preparation`；启动 `pnpm dev:playground`，无需 DQE 服务。页面显式使用 Schema 6.120 与 dashboard 布局，用于同时验收名单和定稿。旧版名单兼容使用下文的独立场景。
+入口 `/pages/filters-ioc-async-preparation`；启动 `pnpm dev:playground`，无需 DQE 服务。页面显式使用 Schema 6.120 与 dashboard 布局，用于同时验收名单和定稿。旧版名单兼容使用下文的独立场景。
 
 用途：将名单与定稿日期准备移出全页呈现等待，同时观察首个业务查询的条件完整性。参考对象为首组件 `ioc-header`、`office-table` 的 Region/期间绑定，以及不依赖这两项的 `unrelated-table`。不增加页面字段；移植时须升级匹配引擎、确认真实名单 Adapter 和 finalizationSource，合成名称及数据不可当成生产查询配置。
 
@@ -401,9 +401,9 @@
 
 ## 旧版 IOC 重点国代
 
-入口 `/pages/ioc-legacy-key-office`，启动 `pnpm dev:playground`，数据由合成 Adapter 提供。保留 Schema 6.102 和根级 IOC 页头以验证向后兼容。参考对象为 `iocHeader.filterIds`、`office-table` 及 `offices` 查询的 Region 绑定。
+入口 `/compat/ioc-legacy-key-office`，启动 `pnpm dev:playground`，数据由合成 Adapter 提供。保留 Schema 6.102 和根级 IOC 页头以验证向后兼容。参考对象为 `iocHeader.filterIds`、`office-table` 及 `offices` 查询的 Region 绑定。
 
-1. 打开 `/pages/ioc-legacy-key-office?mtime=month:2026-04`。页面直接显示，无名单请求，表中包含南京代表处。
+1. 打开 `/compat/ioc-legacy-key-office?mtime=month:2026-04`。页面直接显示，无名单请求，表中包含南京代表处。
 2. 勾选「仅看重点国代」。旧宽范围数据撤下，无关表仍可见；合成名单延迟1秒后，业务查询携带上海、深圳代表处条件。取消勾选后恢复原范围。
 3. 用 `&key-national-only=true&state=empty` 或 `&key-national-only=true&state=error` 打开页面，观察空名单与失败均不下发宽范围业务查询。
 
@@ -411,15 +411,15 @@
 
 ## 动态排除候选独立加载
 
-入口 `/pages/filter-exclusion-candidates`，执行 `pnpm dev:playground` 后访问。页面使用 Schema 6.125 和合成查询，无真实 DQE 依赖。复用现有 `service.candidates`、`candidateContext` 及查询 `operator:"!="`，未增加筛选声明字段。
+入口 `/pages/filters-controls-exclusions-and-visibility`，执行 `pnpm dev:playground` 后访问。页面使用 Schema 6.125 和合成查询，无真实 DQE 依赖。复用现有 `service.candidates`、`candidateContext` 及查询 `operator:"!="`，未增加筛选声明字段。
 
 打开云服务排除下拉选择甲云服务01，再将范围切到乙。图表继续显示，甲云服务01 的标准选中项保持，可通过原移除按钮取消；下拉显示乙范围候选，没有新增范围状态标签或确认文案。访问 `?state=candidate-pending` 时候选持续加载，`?state=candidate-error` 显示标准重试交互，`?state=empty` 显示标准空列表；三种情况下图表均独立显示。候选查询仍消费范围条件，业务查询仍携带范围与已有排除集合。
 
-自动验收读取该页面：`pnpm --filter playground exec playwright test tests/filters/exclusion-candidates.browser.ts`。旧版行为保留在 `/pages/filter-source-query-pagination`，包含式及混合消费不套用排除规则。真实权限、DQE 和部署需另验。
+自动验收读取该页面：`pnpm --filter playground exec playwright test tests/filters/exclusion-candidates.browser.ts`。旧版行为保留在 `/pages/filters-controls-exclusions-and-visibility`，包含式及混合消费不套用排除规则。真实权限、DQE 和部署需另验。
 
 ## 排除项联动默认值
 
-启动 `pnpm dev:playground`，访问 `/pages/filter-conditional-exclusion-default`。此合成场景可复用 `service.defaultWhen` 与 `chart-data` 的排除绑定。上线页面应替换范围编码、名单和数据源。
+启动 `pnpm dev:playground`，访问 `/pages/filters-controls-exclusions-and-visibility`。此合成场景可复用 `service.defaultWhen` 与 `chart-data` 的排除绑定。上线页面应替换范围编码、名单和数据源。
 
 1. 初始范围为「甲」，已选「甲云服务01」和候选里没有的「预设专属服务」。移除任一项后切到「乙」，恢复完整名单。
 2. 下拉关闭时先预加载首批 20 条。打开时复用首批，继续滚动才发出第二批；切换范围时重新预加载对应候选。切到「丙」，排除项清空。候选按云服务降序，请求同时输出「净付费金额」，列表只显示服务名。

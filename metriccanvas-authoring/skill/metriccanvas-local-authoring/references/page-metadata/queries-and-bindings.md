@@ -67,7 +67,7 @@ sum 累加有效月值，avg 对有效月值取算术平均。0 参与，null �
 
 屏幕、列候选、完整导出共用生效查询。受影响查询及依赖的旧 initial/seeds 无粒度证明，重新取数；捕获视图可复用，时间谓词按冻结选择重算。失败不回退，原文及 selection 不变，Schema 字段和版本净增为零。
 
-验收：`quarter-query-period`（季度）、`period-query-defaults-legacy`（旧工具栏、固定月、自定义字段）、`period-query-columns-demo`（固定日/月与列显隐）。均为合成传输，操作及真实服务边界见页面目录 README。
+验收：L2 合集页 `/pages/filters-period-and-finalization` 覆盖 `quarter-query-period`（季度）与 `period-query-columns-demo`（固定日/月与列显隐）；历史兼容入口 `/compat/period-query-defaults-legacy`（旧工具栏、固定月、自定义字段）。均为合成传输，操作及真实服务边界见 `pages/capabilities/filters/README.md`。
 
 6.56 起，`output_dims` 中的现成数值可在结果字段契约中显式声明为数值度量；查询体、行粒度和筛选绑定保持作者声明。平铺与分组写法、普通查询与各静态查询分支使用相同规则。声明及限制见[结果字段角色](fields.md#dqe-output-measures)，完整示例为 `stored-count-measures`。
 
@@ -372,7 +372,7 @@ SourceProgram、Node执行入口、分页/组合查询、导出统一选择合�
 
 完整比较表复用 `unionKeys → joinAggregate → delta → ratio`，以各期稳定业务键并集保留本期和历史对象；完整计算后才做本地排序、表头筛选、分页与导出。屏幕比较每个查询最多读取10000行、限时180秒；Excel 读取全部匹配行，准备限时30分钟，超过预算明确失败，不以当前页冒充全量。比较期失败不补零；依赖表格显示失败，导出不得产生不完整文件。大于该预算的业务需要上游提供完整比较结果，不能把该方案当作无限规模浏览器关联。
 
-完整可操作场景：`/pages/period-comparison-demo`，页面及合成数据说明见 `pages/capabilities/data/period-comparison/README.md`。合成网关验证运行链，真实 DQE 聚合与集成应用事实需集成方另外验收。
+完整可操作场景：`/pages/data-formats-and-compute`，页面及合成数据说明见 `pages/capabilities/data/README.md` 与 `pages/capabilities/data/data-formats-and-compute.json`。合成网关验证运行链，真实 DQE 聚合与集成应用事实需集成方另外验收。
 
 <a id="period-comparison-query-page"></a>
 

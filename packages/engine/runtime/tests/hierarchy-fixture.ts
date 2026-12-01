@@ -8,7 +8,7 @@ export function hierarchyFixture() {
   const document = JSON.parse(
     readFileSync(
       new URL(
-        '../../../../pages/capabilities/table/table-hierarchy-selection.json',
+        '../../../page/fixtures/contract-valid/table-hierarchy-selection.json',
         import.meta.url,
       ),
       'utf8',

@@ -74,7 +74,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({pag
       }
     };
   });
-  await page.goto('/examples/report-image-download.html?page=report-png-long-export');
+  await page.goto('/examples/report-image-download.html?page=fixtures/report-png-long-export');
   let count=0;page.on('download',()=>count++);
   const pending=page.waitForEvent('download',{timeout:90_000});
   await page.locator('[data-report-image-download]').click();
@@ -102,7 +102,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({pag
 
 test('Worker失败可重试，销毁清理准备中的独立文档', async ({page}) => {
   await page.addInitScript(()=>{const Original=Worker;(window as any).OriginalWorker=Original;window.Worker=class extends Original{constructor(url:string|URL,options?:WorkerOptions){super(url,options);this.terminate();throw Error('PNG_WORKER_FAILURE');}};});
-  await page.goto('/examples/report-image-download.html?page=report-png-long-export');
+  await page.goto('/examples/report-image-download.html?page=fixtures/report-png-long-export');
   await page.locator('[data-report-image-download]').click();
   await expect(page.getByRole('alert')).toContainText('PNG_WORKER_FAILURE');
   await expect(page.locator('[data-report-image-download]')).toBeEnabled();
@@ -199,7 +199,7 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
       }
     };
   });
-  await page.goto('/examples/report-image-download.html?page=report-export-scale-fallback');
+  await page.goto('/examples/report-image-download.html?page=fixtures/report-export-scale-fallback');
   await expect(page.locator('[data-report-pdf-download]')).toBeVisible();
   for (const index of [0,1]) {
     const pending=page.waitForEvent('download',{timeout:60_000});

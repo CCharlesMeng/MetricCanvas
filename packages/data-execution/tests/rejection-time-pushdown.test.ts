@@ -22,7 +22,7 @@ it.each([
 });
 
 function businessPage():Page {
-  const document=JSON.parse(readFileSync('pages/business-rejection-details.json','utf8'));
+  const document=JSON.parse(readFileSync('packages/page/fixtures/compat/business-rejection-details.json','utf8'));
   const result=parsePage(document);if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;
 }
 function inPeriod(row:Row,conditions:JsonObject[]):boolean {

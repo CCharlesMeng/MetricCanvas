@@ -6,7 +6,7 @@ import {initialFilterValues} from '../src/query/filter-values';
 import {createSourceProgram} from '../src/source-program/session';
 import {createCustomerSeriesPreview} from '../../../apps/playground/fixtures/customer-series';
 
-const document = JSON.parse(readFileSync('pages/capabilities/chart/chart-customer-series.json', 'utf8'));
+const document = JSON.parse(readFileSync('packages/page/fixtures/contract-valid/chart-customer-series.json', 'utf8'));
 const cases = [
   {selection: [], na: [200, 160, 120, 70], commercial: [80, 120, 100, 60]},
   {selection: ['战略'], na: [40, 30, 20, 0], commercial: [null, null, null, null]},

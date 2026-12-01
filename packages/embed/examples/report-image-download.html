@@ -3,5 +3,5 @@
 <script src="../dist/metriccanvas-runtime.global.js"></script>
 <script type="module">
       await MetricCanvas.ready;
-(async()=>{const name=new URL(location.href).searchParams.get('page')||'report-png-export';const document=await fetch('/pages/'+name+'.json').then(r=>r.json());window.runtime=MetricCanvas.mount('#app',{document});})();
+(async()=>{const name=new URL(location.href).searchParams.get('page')||'report-png-export';const document=await fetch((name.startsWith('fixtures/')?'/':'/pages/')+name+'.json').then(r=>r.json());window.runtime=MetricCanvas.mount('#app',{document});})();
 </script></body></html>

@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import document from '../../../pages/capabilities/table/table-header-filter-defaults.json';
+import document from '../fixtures/contract-valid/table-header-filter-defaults.json';
 import {parsePage} from '../src/validate';
 import {columnDefaultPaths} from '../src/table/columns';
 import joinSample from '../fixtures/contract-valid/paged-join-query-page.json';

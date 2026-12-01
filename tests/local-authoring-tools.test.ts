@@ -11,7 +11,7 @@ import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring
 
 const source='metriccanvas-authoring/skill/metriccanvas-local-authoring';
 const model=decodeKnowledge(readFileSync(`${source}/references/authoring-knowledge/model.json`,'utf8'));
-const page=JSON.parse(readFileSync('pages/capabilities/layout/local-authoring-knowledge-demo.json','utf8'));
+const page=JSON.parse(readFileSync('tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json','utf8'));
 const md=readFileSync('tools/fixtures/local-authoring-data/metrics.md','utf8');
 const pageText=JSON.stringify(page);
 const isolated=mkdtempSync(path.join(tmpdir(),'local-authoring-tools-'));
@@ -19,7 +19,7 @@ const run=(script:string,args:string[])=>spawnSync(process.execPath,[path.join(i
 beforeAll(()=>cpSync(source,path.join(isolated,'skill'),{recursive:true}));
 afterAll(()=>rmSync(isolated,{recursive:true,force:true}));
 
-const scopedPage=()=>JSON.parse(readFileSync('pages/capabilities/layout/local-authoring-scoped-data-demo.json','utf8'));
+const scopedPage=()=>JSON.parse(readFileSync('tools/fixtures/local-authoring-data/frozen-pages/local-authoring-scoped-data-demo.json','utf8'));
 const scopedScan=(document:any,ids:string[])=>scopePageData(document,scanPageData(document,model.schema),ids);
 
 describe('局部读取保持共享消费者与完整验收边界',()=>{
@@ -171,8 +171,9 @@ describe('按需协议知识',()=>{
 
 describe('页面用数和指标材料',()=>{
   it('嵌套图例与表格同名时仍识别真实组件及其字段',()=>{
-    const fixture=JSON.parse(readFileSync('pages/capabilities/chart/pie-table-legend.json','utf8'));
-    const component=fixture.sections[0].components[0];
+    const fixture=JSON.parse(readFileSync('pages/capabilities/chart/charts-presentation-and-series.json','utf8'));
+    const section=fixture.sections.find((s:any)=>s.id==='left');
+    const component=section.components.find((c:any)=>c.id==='left-pie');
     const category=component.props.categoryField;
     const value=component.props.valueField;
     component.type='table';
@@ -186,11 +187,11 @@ describe('页面用数和指标材料',()=>{
   it('合流后的独立筛选按钮组可查阅，卡内与正文绑定均被发现',()=>{
     const result=knowledgeSelection(model,['filterGroup.core']) as any;
     expect(result.semantics[0].blocks.join('\n')).toContain('旧图表 `props.filter` 已移除');
-    const fixture=JSON.parse(readFileSync('pages/capabilities/filters/filter-group-state-page.json','utf8'));
+    const fixture=JSON.parse(readFileSync('pages/capabilities/filters/filters-controls-exclusions-and-visibility.json','utf8'));
     const scan=scanPageData(fixture,model.schema);
     expect(scan.diagnostics).toEqual([]);
     const filterIds=scan.uses.filter(use=>use.componentType==='filterGroup').map(use=>use.declaration?.filterId);
-    expect(filterIds).toContain('channel');
+    expect(filterIds).toContain('fgs-channel');
     expect(filterIds).toContain('card-region');
   });
   it('递归覆盖容器，保留字段标签，不把初始行或演示行传给模型',()=>{

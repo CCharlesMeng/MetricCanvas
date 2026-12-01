@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../pages/capabilities/export/report-png-export.json';
-import longFixture from '../../../pages/capabilities/export/report-png-long-export.json';
+import fixture from '../fixtures/contract-valid/report-export-buttons.json';
+import longFixture from '../../embed/tests/fixtures/report-png-long-export.json';
 import legacy from '../fixtures/contract-valid/report-png-export.json';
-import fallback from '../../../pages/capabilities/export/report-export-scale-fallback.json';
+import fallback from '../fixtures/contract-valid/report-export-scale-fallback.json';
 import { parsePage, normalizePageDocument, resolvePageParams } from '../src';
 
 describe('Report 统一导出按钮', () => {

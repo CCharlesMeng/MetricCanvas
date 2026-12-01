@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import fixture from '../../../../pages/capabilities/table/table-pinned-summary.json';
+import fixture from '../../../../pages/capabilities/table/table-presentation-and-columns.json';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
 import { propertyControls, editProperty } from '../../src/lib/workbench/property-edit';
 import { versionPolicy } from '@metriccanvas/page/internal';
@@ -8,7 +8,7 @@ it('edits the pinned source and its fields atomically and preserves body configu
   const original = { ...structuredClone(fixture), schemaVersion: versionPolicy.current };
   const created = createCanvasAuthoringDraft(original);
   if (!created.ok) throw Error(created.message);
-  const locator = {sectionId:'main',componentId:'regional-table'};
+  const locator = {sectionId:'table-pinned-summary',componentId:'regional-table'};
   const control = propertyControls(created.draft, locator).find(control => control.id === 'table-pinned');
   expect(control?.kind).toBe('json');
   expect(control?.value).toMatchObject({slot:'china',source:'summary',cells:expect.any(Array)});

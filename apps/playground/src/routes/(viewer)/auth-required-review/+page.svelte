@@ -1,7 +1,7 @@
 <script lang="ts">
   import { RuntimeView, type AuthRequiredEvent, type RuntimeViewEvent } from '@metriccanvas/engine/ui';
   import { createDqeGateway } from '@metriccanvas/engine/dqe';
-  import document from '../../../../../../pages/capabilities/query/dqe-request-timeout.json';
+  import document from '../../../../../../packages/page/fixtures/compat/dqe-request-timeout.json';
 
   let attempt=$state(0), instance=$state(0), enabled=$state(true);
   let status=200;

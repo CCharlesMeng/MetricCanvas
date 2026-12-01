@@ -4,23 +4,23 @@
 
 ## 指标卡主值着色
 
-运行 `pnpm dev:playground` 后打开 `/pages/metric-card-value-color`，无需 URL 参数，使用内联合成数据。正值和负值按声明分别呈绿色和红色。零值、缺失和未配置规则的卡片保留默认主值颜色。正值卡的同比、环比默认纵排，标签保持灰色。两项使用 `points-1-signed` 显示合成的 500.01 和 -500.01，预期为 `>500P` 和 `<-500P`。
+运行 `pnpm dev:playground` 后打开 `/pages/layout-cards-tabs-and-i18n`，无需 URL 参数，使用内联合成数据。正值和负值按声明分别呈绿色和红色。零值、缺失和未配置规则的卡片保留默认主值颜色。正值卡的同比、环比默认纵排，标签保持灰色。两项使用 `points-1-signed` 显示合成的 500.01 和 -500.01，预期为 `>500P` 和 `<-500P`。
 
 ## 指标卡变化项显隐
 
-<!-- example-guide: task=metric-card-change-visibility; page=metric-card-change-visibility; components=rates -->
+<!-- example-guide: task=metric-card-change-visibility; page=layout-cards-tabs-and-i18n; components=rates -->
 
 复用用途：在一张卡内按已应用的统计期间切换同比、环比，保留主、次指标值。
 
-参考对象：[页面 JSON](metric-card-change-visibility.json) 的 `rates` 指标卡及 `period` 筛选器。两组变化项分别在 `rows` 和 `secondaryRows` 下声明。
+参考对象：[页面 JSON](layout-cards-tabs-and-i18n.json) 的 `rates` 指标卡及 `period` 筛选器。两组变化项分别在 `rows` 和 `secondaryRows` 下声明。
 
 移植边界：映射目标页的期间筛选器 ID 和同口径同比、环比字段。示例数值来自内联合成数据。
 
-可观察预期与环境：运行 `pnpm dev:playground`，打开 `/pages/metric-card-change-visibility`，无需 URL 参数。默认月显示两行环比，切换年、季显示两行同比，切换近一年时只保留次指标「较目标」。签约完成率、回款完成率始终可见。签约完成率的同比、环比正值按显式规则呈红色，标签保持灰色。回款完成率的变化项沿用默认正负配色。自动验收使用同一份 JSON 校验典型非法条件，并在报表宿主中核对 PDF/PNG 的冻结展示。
+可观察预期与环境：运行 `pnpm dev:playground`，打开 `/pages/layout-cards-tabs-and-i18n`，无需 URL 参数。默认月显示两行环比，切换年、季显示两行同比，切换近一年时只保留次指标「较目标」。签约完成率、回款完成率始终可见。签约完成率的同比、环比正值按显式规则呈红色，标签保持灰色。回款完成率的变化项沿用默认正负配色。自动验收使用同一份 JSON 校验典型非法条件，并在报表宿主中核对 PDF/PNG 的冻结展示。
 
 ## 指标定义气泡
 
-入口 `/pages/metric-card-definition-tip`。[页面 JSON](metric-card-definition-tip.json)。
+入口 `/pages/layout-cards-tabs-and-i18n`。[页面 JSON](layout-cards-tabs-and-i18n.json)。
 
 运行 `pnpm dev:playground`。指标值来自内联数据，定义由页面试验场的合成端口延迟 400 毫秒返回。
 
@@ -41,9 +41,9 @@
 
 ## 指标值切换同页 Tab
 
-入口 `/pages/metric-card-select-tab`。[页面 JSON](metric-card-select-tab.json)。
+入口 `/pages/layout-cards-tabs-and-i18n`。[页面 JSON](layout-cards-tabs-and-i18n.json)。
 
-同页「区域超期单数」使用卡片级条件导航。选择中国区时进入 `/pages/ioc-header-title-link-target?project=P001`，选择海外时进入 `/pages/playground-route-target?project-id=ORDERS`，选择其他区域时无跨页地址。主指标的普通点击、键盘与新标签页打开从相同状态解析地址。合成数据内联，检查链接无需连接 DQE。
+同页「区域超期单数」使用卡片级条件导航。选择中国区时进入 `/pages/navigation-target-capabilities?project=P001`，选择海外时进入 `/pages/navigation-target-capabilities?project-id=ORDERS`，选择其他区域时无跨页地址。主指标的普通点击、键盘与新标签页打开从相同状态解析地址。合成数据内联，检查链接无需连接 DQE。
 
 启动 `pnpm dev:dqe`，或分别运行 `pnpm dev:playground` 与 `pnpm sim:dqe`。可用 `?demo-context=订单监控` 覆盖卡片标题。数值和明细为合成演示，明细查询通过本地 DQE Sim 执行。
 
@@ -56,7 +56,7 @@
 
 ## IOC 行权效率指标与明细联动
 
-入口 `/pages/rep-office-execution-efficiency-tab-demo`。[页面 JSON](rep-office-execution-efficiency-tab-demo.json)。
+入口 `/pages/layout-cards-tabs-and-i18n`。[页面 JSON](layout-cards-tabs-and-i18n.json)。
 
 该页复用「行权效率-代表处」的布局、筛选、数据源及三个明细页签。运行 `pnpm dev:playground`，页面专用仿真网关提供 2026 年 11 月的合成 KPI 和明细。可先选「卓越NA」，再点顶部的决策时长、人数或闭环率数值。两张 SDT 指标卡进入「商务审批明细」，两张闭环率指标卡分别进入商务和合同闭环率明细。页头客户分类和统计期间在切换后保留。
 
@@ -64,7 +64,7 @@
 
 ## 主指标与多行次级指标
 
-入口：`/pages/metric-card-primary-detail`；[页面 JSON](metric-card-primary-detail.json)。
+入口：`/pages/layout-cards-tabs-and-i18n`；[页面 JSON](layout-cards-tabs-and-i18n.json)。
 
 启动：`pnpm dev:playground`，无需URL参数或额外服务；仅内联合成数据。
 
@@ -110,7 +110,7 @@ Report 专属布局验收：[经营报告](mc-layout-business-report.json)与[�
 
 ## 指标卡与文字混排｜收入构成
 
-入口：`/pages/metric-card-equation`；[页面 JSON](metric-card-equation.json)。
+入口：`/pages/layout-cards-tabs-and-i18n`；[页面 JSON](layout-cards-tabs-and-i18n.json)。
 
 启动：已有试验场时运行 `pnpm sim:dqe`；一起启动用 `pnpm dev:dqe`。
 
@@ -131,7 +131,7 @@ Report 专属布局验收：[经营报告](mc-layout-business-report.json)与[�
 
 ## 看板标题｜布局形态独立样式
 
-入口：`/pages/dashboard-title-styles`；[页面 JSON](dashboard-title-styles.json)。
+入口：`/pages/layout-cards-tabs-and-i18n`；[页面 JSON](layout-cards-tabs-and-i18n.json)。
 
 启动：`pnpm dev:playground`。
 
@@ -148,13 +148,13 @@ Report 专属布局验收：[经营报告](mc-layout-business-report.json)与[�
 
 关键声明：`layout`, `sections[].container`, `sections[].title`, `sections[].components[].props.variant`。
 
-关联：[report-title-styles](report-title-styles.json)。
+关联：[report-title-styles](report-filters-and-queries.json)。
 
-关联：[metric-card-equation](metric-card-equation.json)。
+关联：[metric-card-equation](layout-cards-tabs-and-i18n.json)。
 
 ## 报表标题｜布局形态独立样式
 
-入口：`/pages/report-title-styles`；[页面 JSON](report-title-styles.json)。
+入口：`/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。
 
 启动：`pnpm dev:playground`。
 
@@ -171,13 +171,13 @@ Report 专属布局验收：[经营报告](mc-layout-business-report.json)与[�
 
 关键声明：`layout`, `sections[].container`, `sections[].title`, `sections[].components[].props.variant`。
 
-关联：[dashboard-title-styles](dashboard-title-styles.json)。
+关联：[dashboard-title-styles](layout-cards-tabs-and-i18n.json)。
 
-关联：[metric-card-equation](metric-card-equation.json)。
+关联：[metric-card-equation](layout-cards-tabs-and-i18n.json)。
 
 ## 筛选、页内下钻与跨页导航
 
-入口：`/pages/demo`；[页面 JSON](demo.json)。
+入口：`/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`，或 `pnpm dev:dqe`。
 
@@ -200,7 +200,7 @@ Report 专属布局验收：[经营报告](mc-layout-business-report.json)与[�
 
 ## 空数据下的组件呈现
 
-入口：`/pages/empty-state-showcase`；[页面 JSON](empty-state-showcase.json)。
+入口：`/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。
 
 启动：`pnpm dev:playground`。
 
@@ -221,7 +221,7 @@ Report 专属布局验收：[经营报告](mc-layout-business-report.json)与[�
 
 ## 本地创作：指标匹配与字段呈现
 
-入口：`/pages/local-authoring-knowledge-demo`；[页面 JSON](local-authoring-knowledge-demo.json)。
+入口：`/pages/authoring-capabilities`；[页面 JSON](authoring-capabilities.json)。
 
 启动：`pnpm dev:playground`。
 
@@ -240,7 +240,7 @@ Report 专属布局验收：[经营报告](mc-layout-business-report.json)与[�
 
 ## Tab 混合内容与按需加载
 
-入口：`/pages/tab-mixed-content`；[页面 JSON](tab-mixed-content.json)。
+入口：`/pages/layout-cards-tabs-and-i18n`；[页面 JSON](layout-cards-tabs-and-i18n.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`，或 `pnpm dev:dqe`。
 
@@ -258,11 +258,11 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 
 关键声明：`sections[].components[].props.contentLayout`, `sections[].components[].props.tabs`。
 
-关联：[tab-mixed-content-report](tab-mixed-content-report.json)。
+关联：[tab-mixed-content-report](report-filters-and-queries.json)。
 
 ## Tab 混合内容全展开导出
 
-入口：`/pages/tab-mixed-content-report`；[页面 JSON](tab-mixed-content-report.json)。
+入口：`/pages/report-filters-and-queries`；[页面 JSON](report-filters-and-queries.json)。
 
 启动：`pnpm dev:playground` 与 `pnpm sim:dqe`，或 `pnpm dev:dqe`。
 
@@ -280,7 +280,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 
 关键声明：`sections[].components[].props.contentLayout`, `sections[].components[].props.tabs`。
 
-关联：[tab-mixed-content](tab-mixed-content.json)。
+关联：[tab-mixed-content](layout-cards-tabs-and-i18n.json)。
 
 ### MC 补全回放
 
@@ -290,7 +290,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 
 ## 局部接数：共享指标与独立内容
 
-入口：`/pages/local-authoring-scoped-data-demo`；[页面 JSON](local-authoring-scoped-data-demo.json)。运行 `pnpm dev:playground`，无需 URL 参数或 DQE。两张表共用内联合成数据，独立指标使用另一页面数据源。
+入口：`/pages/authoring-capabilities`；[页面 JSON](authoring-capabilities.json)。运行 `pnpm dev:playground`，无需 URL 参数或 DQE。两张表共用内联合成数据，独立指标使用另一页面数据源。
 
 1. 两张表均显示东区50.0%、南区0.0%、北区100.0%，独立指标为999。点击第一张表的闭环率列排序，确认南区移至首行，而第二张表仍按原顺序；零值保持0.0%。
 2. 从完整独立 Skill 运行 `node <skill-dir>/scripts/analyze-data.mjs scan --page <page.json> --component region-table`：selectedComponents 仅选中该表；consumers 包含两张表，sources 仅含 voice-closure，数据行不输出。选中 other-card 时只返回独立源；多个 --component 可合并读取。
@@ -302,7 +302,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 
 ## Tab 多表格自然展开
 
-入口：`/pages/tab-multiple-tables`；[页面 JSON](tab-multiple-tables.json)。运行 `pnpm dev:playground`，无 URL 参数，无服务依赖；24 条内联合成记录。
+入口：`/pages/layout-cards-tabs-and-i18n`；[页面 JSON](layout-cards-tabs-and-i18n.json)。运行 `pnpm dev:playground`，无 URL 参数，无服务依赖；24 条内联合成记录。
 
 1. 默认、compact、analysisStack、grid 四组页签均包含两个表格。面板随内容增高，没有 Tab 级滚动条，后续分区位于内容下方。
 2. 切换到“单个表格”，compact 恢复原有 524px 高度；切回“多个表格”时恢复自然高度，已访问页签保留状态。
@@ -316,7 +316,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 
 统一入口：[全部组件加载总览](http://localhost:5173/loading-components-review)。同一页面同时渲染 Dashboard 与 Report，覆盖组件目录全部19种类型及根级 IOC 页头。Dashboard 中放18种组件，Report 中验收专属 AI 总结，遵守 filterGroup 仅 Dashboard、AI 总结仅 Report 的布局约束。
 
-页面 JSON：[Dashboard](loading-structure-demo.json)、[Report](loading-ai-summary-demo.json)，原独立入口 `/pages/loading-structure-demo` 保留。示例显式使用 `MC_LOADING_STRUCTURE_DEMO`，合成行位于 `tools/dqe-sim/fixtures/loading-structure-gallery.json`，原订单分页数据在 `tools/dqe-sim/src/loading-structure.ts`，不访问真实业务服务。
+页面 JSON：[Dashboard](layout-cards-tabs-and-i18n.json)、[Report](report-ai-summary-and-export.json)，原独立入口 `/pages/layout-cards-tabs-and-i18n` 保留。示例显式使用 `MC_LOADING_STRUCTURE_DEMO`，合成行位于 `tools/dqe-sim/fixtures/loading-structure-gallery.json`，原订单分页数据在 `tools/dqe-sim/src/loading-structure.ts`，不访问真实业务服务。
 
 启动 Playground 与 Sim：`pnpm dev:playground`，另开终端 `DQE_LOADING_DEMO_DELAY_MS=3000 pnpm sim:dqe`。延迟只作用于此命名演示查询，默认0；AI 总结走本地 Mock，自有生成等待。
 
@@ -330,7 +330,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 
 ## Tab 表格筛选后动态高度
 
-入口：`/pages/tab-table-filter-growth`；[页面 JSON](tab-table-filter-growth.json)。运行 `pnpm dev:playground`，无 URL 参数，无服务依赖；上表 20 条、下表 10 条内联合成记录。
+入口：`/pages/layout-cards-tabs-and-i18n`；[页面 JSON](layout-cards-tabs-and-i18n.json)。运行 `pnpm dev:playground`，无 URL 参数，无服务依赖；上表 20 条、下表 10 条内联合成记录。
 
 1. 默认、compact、analysisStack、grid 和 reportCompact 五组布局中，在上表搜索“第一组”，上下表均显示 10 行。
 2. 清空上表搜索，上表恢复 20 行，下表仍为 10 行。上表按内容增高，下表及后续分区下移，各组件外层完整包含内容，没有覆盖。analysisStack 保持既有表体最大高度和内部滚动。
@@ -341,7 +341,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 
 ## 指标卡首次取数和重查共用加载骨架
 
-打开 `/pages/metric-card-loading` 查看[完整合成页面](metric-card-loading.json)。启动 `pnpm dev:playground`，另开终端运行 `DQE_LOADING_DEMO_DELAY_MS=3000 pnpm sim:dqe`。页面使用 `MC_LOADING_STRUCTURE_DEMO` 合成查询，无需 URL 参数。
+打开 `/pages/layout-cards-tabs-and-i18n` 查看[完整合成页面](layout-cards-tabs-and-i18n.json)。启动 `pnpm dev:playground`，另开终端运行 `DQE_LOADING_DEMO_DELAY_MS=3000 pnpm sim:dqe`。页面使用 `MC_LOADING_STRUCTURE_DEMO` 合成查询，无需 URL 参数。
 
 1. 刷新页面。全部 8 种形态的主数值、次级指标、变化值和完成率均在原位显示灰色扫光骨架，标题、标签和完成率环形轨道保留。首次响应返回后，主数值显示 72。
 2. 将区域从“中国区”切到“海外”。取数期间出现同样的骨架，响应返回后主数值直接更新到 86。切回已缓存的“中国区”可直接显示结果。
@@ -350,3 +350,47 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 自动验收：`pnpm --filter playground exec playwright test loading-structure.browser.ts`。浏览器暂停同一页面的合成 HTTP 回执，覆盖首次加载、筛选重查、小幅数值变化、成功、空结果和 HTTP 错误；错误或空结果后显示缺失占位，不残留单位或趋势箭头；在390px窄屏检查加载时无横向溢出。该场景不证明真实 DQE／Relay 接入。
 
 独立请求与返回补充验收：同一轮每个 HTTP 请求仅含一个 DQE 项；挂起慢查询时其他组件先显示。同一引擎实例切到另一页面再返回时，指标卡在重新查询期间继续使用扫光骨架。整页刷新或销毁实例后清除展示回执。数据网关更换时只复用匹配当前网关的缓存。缓存仅服务屏幕展示，执行和导出仍检查当前快照。
+
+---
+
+# 基础组件与共享内联数据
+
+## 六类基础组件
+
+页面 `component-foundations`，独立入口 `/pages/layout-cards-tabs-and-i18n`。运行 `pnpm dev:playground`，无需额外服务或 URL 参数。布局明确为 Dashboard，采用主题分析范式，按组件分区对比数据消费方式。
+
+所有数据均为内联合成数据。区域行按签约数量 72、45、30 的给定顺序排列；变化分别为 8、-3、2，不代表真实增长口径。单行来源显式保存华东记录。仪表的示例完成率为 72%，刻度为 0 至 100，不做比例换算。
+
+1. 从组件目录进入仪表、排行卡、详细排行卡、信息面板、分类明细或字段长文本，各自只展示对应的组件分区。
+2. 仪表显示 72%；排行卡和详细排行卡按华东、华南、华北展示；详细排行卡附带变化与合成说明。
+3. 信息面板显示华东及数量 72；字段长文本读取单行来源中的说明；分类明细列出三地的数量。
+4. 从数据与联动的「定义取数」或「数据关联与组合」进入同一场景，可以同时看到六个分区。多行来源被排行和分类组件共享，单行来源供信息与长文本消费；这里不执行关联查询或重新聚合。
+5. 点击「在此基础上试改」，修改内联华东数量后，使用该来源的组件更新。制造 JSON 语法错误后应显示错误，修复后恢复；「恢复当前示例」还原运行输入，不改仓库文件。
+
+关键声明：`dataSources`、组件的 `data.main` 和 `props` 字段绑定；完整页面中 `sectionAnchors` 提供分区定位。组件目录的分区投影只服务本场景，实际数据来源不被重新定义。
+
+本例不请求 DQE，不证明真实查询、权限或生产接入。单行来源与多行来源是两份显式内联数据，不宣称两者存在动态派生关系。
+
+---
+
+# 页面多语言与单位换算能力示例（6.143）
+
+- **入口**：`/pages/layout-cards-tabs-and-i18n`（英文直达：`/pages/layout-cards-tabs-and-i18n?locale=en-US`）
+- **数据来源**：全内联合成数据（不依赖 DQE 后端），用于验收 Schema `6.143` 顶层 `i18n` 与统一运行时本地化能力。
+
+## 可观察验收点（切换右上角 `中文 / English`）
+
+1. **动态标题语序重排**：`2026-09 国际化能力概览` ↔ `i18n Capability Overview (2026-09)`。
+2. **指标卡与表格单位换算**：
+   - 非金额数量分档与隐藏量词：`2.5万家` ↔ `25K`、`1.5亿` ↔ `150M`、`12亿` ↔ `1.2B`；
+   - 真实单位映射：`3.5 天` ↔ `3.5 d`、`+1.2P` ↔ `+1.2p`；
+   - 金额不换汇：`150万` ↔ `¥1.5M`、`9,500美元` ↔ `$9.5K`。
+3. **7 张图表实时中英文单位对照**（轴单位、刻度数字、数据标签、图例与悬浮提示同步切换）：
+   - 非金额计数柱图（`count-adaptive` + `家`）：中文 `万家` ↔ 英文 `K`/`M`（隐藏中文量词）；
+   - 超大非金额柱图（`compact-yi-1`）：中文 `亿` ↔ 英文 `M`/`B` 国际分档；
+   - 双轴柱线组合图：`天` ↔ `d`（左轴）、`P` ↔ `p`（右轴）；
+   - 双轴折线图：`核` ↔ `cores`（左轴）、`分钟` ↔ `min`（右轴）；
+   - 人民币柱图（`cny-adaptive-trimmed`）：中文 `亿元`/`万` ↔ 英文 `¥M` / `¥K`（不换汇）；
+   - 美元柱图（`usd-adaptive`）：中文 `美元`/`K`/`M` ↔ 英文 `$M` / `$K`（不换汇）；
+   - 饼图 + 表格式图例：`个` 量词在英文隐藏，`%` 保持不变。
+4. **受控语义 HTML**：`亮点：` ↔ `Highlight:`，`<data>25000</data>` 数值字面量严格保留。

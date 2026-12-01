@@ -7,6 +7,7 @@ import { candidateHttpPreview } from './fixtures/full-query-candidate-http';
 import { CLOUDIOC_DEV_DOMAIN, createCloudIocDevProxy, createDqeDevProxy, readCloudIocDevConfig } from '../../tools/dev-server';
 
 const pagesDir = fileURLToPath(new URL('../../pages', import.meta.url));
+const compatDir = fileURLToPath(new URL('../../packages/page/fixtures/compat', import.meta.url));
 const governedDir = fileURLToPath(new URL('../../tools/authoring-governance', import.meta.url));
 const watchedDirectories = [
   pagesDir,
@@ -51,6 +52,7 @@ export default defineConfig((config) => {
       alias: {
         // 页面资产目录固定别名,避免源码内的多级相对路径
         $pages: pagesDir,
+        $compat: compatDir,
         $governed: governedDir
       }
     },

@@ -6,7 +6,7 @@ import { alignTableRows, alignedFieldValue } from '../src/components/table/model
 import type { NamedDataSlots } from '../src/shared/component-data';
 
 function multislotFixture() {
-  const parsed = parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/authoring/relay-multislot-presentation/relay-multislot-presentation.json', import.meta.url), 'utf8')));
+  const parsed = parsePage(JSON.parse(readFileSync(new URL('../../../page/fixtures/contract-valid/relay-multislot-presentation.json', import.meta.url), 'utf8')));
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
   const component = parsed.page.sections[0].components[0];
   if (component.type !== 'table') throw new Error('expected table');

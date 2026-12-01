@@ -3,7 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
 import {queryFilterIds} from '../src/filters/amount-filter';
 
-const document=()=>JSON.parse(readFileSync('pages/capabilities/filters/filter-binding-when.json','utf8'));
+const document=()=>JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json','utf8'));
 describe('dimension binding applicability',()=>{
   it('accepts a filter condition and subscribes to its controller without binding that controller',()=>{
     const input=document(),result=parsePage(input);

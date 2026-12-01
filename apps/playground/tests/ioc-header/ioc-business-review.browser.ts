@@ -71,7 +71,7 @@ test('slow superseded model responses cannot restore an old date selection',asyn
 
 test('additional formal header pages run directly with the canonical period facts',async({page})=>{
  for(const id of ['standard','dense','detail','time','inputs']){
-  await page.goto(`/pages/ioc-header-${id}?project-name=示例项目`);await expect(page.locator('[data-ioc-header] h1')).toBeVisible();await expect(page.getByText('页面加载失败',{exact:true})).toHaveCount(0);
+  await page.goto(`/compat/ioc-header-${id}?project-name=示例项目`);await expect(page.locator('[data-ioc-header] h1')).toBeVisible();await expect(page.getByText('页面加载失败',{exact:true})).toHaveCount(0);
  }
  await expect(page.getByText('合成模型结果',{exact:true})).toBeVisible();await expect(page.locator('[data-filter-id="month"]').getByRole('combobox')).toHaveValue('2026-10');
 });

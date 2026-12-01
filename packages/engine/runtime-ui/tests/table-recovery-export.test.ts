@@ -2,18 +2,19 @@ import { expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
 import type { TableComponent } from '@metriccanvas/page/internal';
-import fixture from '../../../../pages/capabilities/table/table-data-recovery.json';
+import fixture from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createTableRecoveryPreview } from '../../../../apps/playground/fixtures/table-recovery';
 import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 
-for (const source of ['opinions','rejection-overview']) {
+for (const source of ['opinions','recov-rejection-overview']) {
   it(`exports usable ${source} rows with a persistent warning worksheet`, async () => {
     const parsed = parsePage(fixture);
     if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
     const page = parsed.page;
-    const component = page.sections.flatMap(section=>section.components).find(component=>component.type==='table'&&component.data.main===source) as TableComponent;
+    const dataMain = source === 'opinions' ? 'recov-opinions' : source;
+    const component = page.sections.flatMap(section=>section.components).find(component=>component.type==='table'&&component.data.main===dataMain) as TableComponent;
     const data = await prepareTableExport({ page, component, queries:new Map(), controller:new AbortController(),
       gateway:createTableRecoveryPreview().dataGateway,
       state:{currentYear:2026,filters:initialFilterValues(page.filters??[]),tables:{},headerFilters:{}} });

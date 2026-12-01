@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
-const original=JSON.parse(readFileSync(new URL('../../../pages/capabilities/filters/filter-source-candidates.json',import.meta.url),'utf8'));
+const original=JSON.parse(readFileSync(new URL('../fixtures/contract-valid/filter-source-candidates.json',import.meta.url),'utf8'));
 it('accepts source-backed inline trees and a paginated query output without duplicate header controls',()=>{
   const result=parsePage(original);expect(result.errors).toEqual([]);expect(result.ok).toBe(true);
 });

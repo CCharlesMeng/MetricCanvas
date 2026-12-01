@@ -6,13 +6,13 @@ import {createTableController} from '../packages/engine/runtime-ui/src/table/con
 import {createRowExpansionController} from '../packages/engine/runtime/src/table/expansion';
 import {prepareHierarchyExport} from '../packages/engine/runtime-ui/src/table/export/hierarchy';
 import {createZeroTotalPreview} from '../apps/playground/fixtures/zero-total-gateway';
-import document from '../pages/capabilities/query/query-zero-total-hierarchy.json';
+import document from '../pages/capabilities/query/query-execution-and-objects.json';
 
 afterEach(()=>vi.restoreAllMocks());
 function fixture(){
   const parsed=parsePage(structuredClone(document));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,table=page.sections[0]!.components[0]!;
+  const page=parsed.page,table=page.sections[1]!.components[0]!;
   if(table.type!=='table')throw Error('table fixture');
   const filters=initialFilterValues(page.filters??[]),gateway=createZeroTotalPreview().dataGateway;
   const controller=createTableController(page,()=>null,()=>{},()=>filters,()=>({}),()=>({filters,params:new Map(),gateway}));
@@ -22,7 +22,7 @@ function fixture(){
 async function parentSnapshot(page:Page,gateway:ReturnType<typeof createZeroTotalPreview>['dataGateway']){
   const program=createSourceProgram(page,{gateway});
   let snapshot:DataSnapshot|undefined;
-  try{for await(const update of program.read({roots:['zero'],conditions:initialFilterValues(page.filters??[])}))snapshot=update.snapshot;}
+  try{for await(const update of program.read({roots:['qzth-zero'],conditions:initialFilterValues(page.filters??[])}))snapshot=update.snapshot;}
   finally{program.dispose();}
   if(snapshot?.status!=='ready')throw Error('expected returned parent rows');
   return snapshot;
@@ -47,7 +47,7 @@ it('projects a selected parent from the same provisional parent rows',async()=>{
   const {page,table,filters,gateway,controller}=fixture();
   try{
     const snapshot=await parentSnapshot(page,gateway);
-    filters.set('region',{type:'dimension',dimension:'demo-region',level:'region-dept',values:['乙地区部']});
+    filters.set('qzth-region',{type:'dimension',dimension:'demo-region',level:'region-dept',values:['乙地区部']});
     controller.captureTables(page.sections);
     await vi.waitFor(()=>expect(controller.hierarchy(table)?.status).toBe('selected'));
     expect(controller.hierarchySnapshot(table,snapshot)).toBe(snapshot);

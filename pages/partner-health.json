@@ -1,1912 +1,1915 @@
 {
-    "schemaVersion": "6.108",
-    "id": "partner-health",
-    "layout": "dashboard",
-    "meta": {
-      "title": "伙伴健康度"
+  "schemaVersion": "6.143",
+  "id": "partner-health",
+  "layout": "dashboard",
+  "meta": {
+    "title": "伙伴健康度"
+  },
+  "filters": [
+    {
+      "id": "stat-year",
+      "type": "timeRange",
+      "display": "period",
+      "periodModes": [
+        "year"
+      ],
+      "default": {
+        "mode": "year",
+        "value": "2026"
+      },
+      "label": "统计日期",
+      "precision": "month"
     },
-    "filters": [
-      {
-        "id": "stat-year",
-        "type": "timeRange",
-        "display": "period",
-        "periodModes": ["year"],
-        "default": {
-          "mode": "year",
-          "value": "2026"
+    {
+      "id": "china-overseas",
+      "type": "dimension",
+      "dimension": "china-overseas",
+      "label": "中国区/海外",
+      "default": [
+        "国内"
+      ]
+    },
+    {
+      "id": "level",
+      "type": "dimension",
+      "dimension": "level",
+      "label": "层级",
+      "default": [
+        "地区部"
+      ],
+      "visible": false
+    },
+    {
+      "id": "voice-closure-region",
+      "type": "dimension",
+      "dimension": "voice-closure-region",
+      "label": "伙伴声音闭环率-地区部",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "csp-payment-ratio-region",
+      "type": "dimension",
+      "dimension": "csp-payment-ratio-region",
+      "label": "CSP价值客户付费占比-地区部",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "cloud-dealer-payment-ratio-region",
+      "type": "dimension",
+      "dimension": "cloud-dealer-payment-ratio-region",
+      "label": "价值云经销商付费占比-地区部",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "csp-growth-region",
+      "type": "dimension",
+      "dimension": "csp-growth-region",
+      "label": "CSP价值客户数量增长-地区部",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "csp-growth-representative",
+      "type": "dimension",
+      "dimension": "csp-growth-representative",
+      "label": "CSP价值客户数量增长-代表处",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "cloud-dealer-growth-region",
+      "type": "dimension",
+      "dimension": "cloud-dealer-growth-region",
+      "label": "价值云经销商数量增长-地区部",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "cloud-dealer-payment-ratio-representative",
+      "type": "dimension",
+      "dimension": "cloud-dealer-payment-ratio-representative",
+      "label": "价值云经销商付费占比-代表处",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "csp-payment-ratio-representative",
+      "type": "dimension",
+      "dimension": "csp-payment-ratio-representative",
+      "label": "CSP价值客户付费占比-代表处",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "cloud-dealer-growth-representative",
+      "type": "dimension",
+      "dimension": "cloud-dealer-growth-representative",
+      "label": "价值云经销商数量增长-代表处",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "service-capability-region",
+      "type": "dimension",
+      "dimension": "service-capability-region",
+      "label": "具备服务能力标签-地区部",
+      "default": [],
+      "visible": false
+    },
+    {
+      "id": "service-capability-representative",
+      "type": "dimension",
+      "dimension": "service-capability-representative",
+      "label": "具备服务能力标签-代表处",
+      "default": [],
+      "visible": false
+    }
+  ],
+  "dataSources": {
+    "health-overview": {
+      "fields": {
+        "perception-willingness": {
+          "type": "number",
+          "role": "measure",
+          "label": "合作意愿感知评分"
         },
-        "label": "统计日期",
-        "precision": "month"
+        "perception-feedback": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴声音闭环率得分"
+        },
+        "satisfaction-evaluation": {
+          "type": "number",
+          "role": "measure",
+          "label": "客户对伙伴的评价得分"
+        },
+        "contribution-business": {
+          "type": "number",
+          "role": "measure",
+          "label": "收入得分"
+        },
+        "contribution-human": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域专职团队认证达标率得分"
+        },
+        "csp-customer-payment-ratio": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域价值客户付费占比得分"
+        },
+        "csp-customer-growth": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域价值客户数增长得分"
+        },
+        "cloud-dealer-payment-ratio": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域价值云经销商付费占比得分"
+        },
+        "cloud-dealer-growth": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域价值云经销商数增长得分"
+        },
+        "service-capability-ratio": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域能力标签伙伴得分"
+        },
+        "risk-control": {
+          "type": "number",
+          "role": "measure",
+          "label": "扣分"
+        },
+        "perception-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "satisfaction-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "total-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "china-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外"
+        },
+        "perception-score-china": {
+          "type": "number",
+          "role": "measure"
+        },
+        "perception-score-overseas": {
+          "type": "number",
+          "role": "measure"
+        },
+        "satisfaction-score-china": {
+          "type": "number",
+          "role": "measure"
+        },
+        "satisfaction-score-overseas": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-score-china": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-score-overseas": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-score-china": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-score-overseas": {
+          "type": "number",
+          "role": "measure"
+        },
+        "total-score-china": {
+          "type": "number",
+          "role": "measure"
+        },
+        "total-score-overseas": {
+          "type": "number",
+          "role": "measure"
+        },
+        "perception-score-by-scope": {
+          "type": "number",
+          "role": "measure"
+        },
+        "satisfaction-score-by-scope": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-score-by-scope": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-score-by-scope": {
+          "type": "number",
+          "role": "measure"
+        },
+        "total-score-by-scope": {
+          "type": "number",
+          "role": "measure"
+        }
       },
-      {
-        "id": "china-overseas",
-        "type": "dimension",
-        "dimension": "china-overseas",
-        "label": "中国区/海外",
-        "default": [
-          "国内"
-        ]
+      "source": {
+        "type": "inline",
+        "rows": []
       },
-      {
-        "id": "level",
-        "type": "dimension",
-        "dimension": "level",
-        "label": "层级",
-        "default": [
-          "地区部"
-        ],
-        "visible": false
+      "compute": [
+        {
+          "op": "unionKeys",
+          "sources": [
+            "perception-willingness-score-overview",
+            "voice-closure-score-overview",
+            "customer-eval-score-overview",
+            "contribution-business-score-overview",
+            "cert-compliance-score-overview",
+            "csp-customer-payment-score-overview",
+            "csp-customer-growth-score-overview",
+            "cloud-dealer-payment-score-overview",
+            "cloud-dealer-growth-score-overview",
+            "service-capability-score-overview",
+            "risk-control-score-overview"
+          ],
+          "keys": [
+            "china-overseas"
+          ]
+        },
+        {
+          "op": "joinAggregate",
+          "source": "perception-willingness-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "perception-willingness-rate",
+              "output": "perception-willingness",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "voice-closure-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "closure-rate",
+              "output": "perception-feedback",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "customer-eval-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "customer-eval-rate",
+              "output": "satisfaction-evaluation",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "contribution-business-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "contribution-business-rate",
+              "output": "contribution-business",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "cert-compliance-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "cert-compliance-rate",
+              "output": "contribution-human",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "csp-customer-payment-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "csp-customer-payment-rate",
+              "output": "csp-customer-payment-ratio",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "csp-customer-growth-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "csp-customer-growth-rate",
+              "output": "csp-customer-growth",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "cloud-dealer-payment-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "cloud-dealer-payment-rate",
+              "output": "cloud-dealer-payment-ratio",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "cloud-dealer-growth-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "cloud-dealer-growth-rate",
+              "output": "cloud-dealer-growth",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "service-capability-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "service-capability-rate",
+              "output": "service-capability-ratio",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "risk-control-score-overview",
+          "keys": [
+            {
+              "local": "china-overseas",
+              "foreign": "china-overseas"
+            }
+          ],
+          "values": [
+            {
+              "field": "risk-control-rate",
+              "output": "risk-control",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "sumFields",
+          "fields": [
+            "perception-willingness",
+            "perception-feedback"
+          ],
+          "output": "perception-score-by-scope",
+          "onMissing": "ignore"
+        },
+        {
+          "op": "sumFields",
+          "fields": [
+            "satisfaction-evaluation"
+          ],
+          "output": "satisfaction-score-by-scope",
+          "onMissing": "ignore"
+        },
+        {
+          "op": "sumFields",
+          "fields": [
+            "contribution-business",
+            "contribution-human",
+            "csp-customer-payment-ratio",
+            "csp-customer-growth",
+            "cloud-dealer-payment-ratio",
+            "cloud-dealer-growth",
+            "service-capability-ratio"
+          ],
+          "output": "contribution-score-by-scope",
+          "onMissing": "ignore"
+        },
+        {
+          "op": "sumFields",
+          "fields": [
+            "risk-control"
+          ],
+          "output": "risk-score-by-scope",
+          "onMissing": "ignore"
+        },
+        {
+          "op": "sumFields",
+          "fields": [
+            "perception-score-by-scope",
+            "satisfaction-score-by-scope",
+            "contribution-score-by-scope",
+            "risk-score-by-scope"
+          ],
+          "output": "total-score-by-scope",
+          "onMissing": "zero"
+        },
+        {
+          "op": "pivot",
+          "categoryField": "china-overseas",
+          "valueField": "total-score-by-scope",
+          "keyFields": [],
+          "columns": [
+            {
+              "valueField": "perception-score-by-scope",
+              "output": "perception-score-china",
+              "categories": [
+                "国内"
+              ]
+            },
+            {
+              "valueField": "perception-score-by-scope",
+              "output": "perception-score-overseas",
+              "categories": [
+                "海外"
+              ]
+            },
+            {
+              "valueField": "satisfaction-score-by-scope",
+              "output": "satisfaction-score-china",
+              "categories": [
+                "国内"
+              ]
+            },
+            {
+              "valueField": "satisfaction-score-by-scope",
+              "output": "satisfaction-score-overseas",
+              "categories": [
+                "海外"
+              ]
+            },
+            {
+              "valueField": "contribution-score-by-scope",
+              "output": "contribution-score-china",
+              "categories": [
+                "国内"
+              ]
+            },
+            {
+              "valueField": "contribution-score-by-scope",
+              "output": "contribution-score-overseas",
+              "categories": [
+                "海外"
+              ]
+            },
+            {
+              "valueField": "risk-score-by-scope",
+              "output": "risk-score-china",
+              "categories": [
+                "国内"
+              ]
+            },
+            {
+              "valueField": "risk-score-by-scope",
+              "output": "risk-score-overseas",
+              "categories": [
+                "海外"
+              ]
+            },
+            {
+              "valueField": "total-score-by-scope",
+              "output": "total-score-china",
+              "categories": [
+                "国内"
+              ]
+            },
+            {
+              "valueField": "total-score-by-scope",
+              "output": "total-score-overseas",
+              "categories": [
+                "海外"
+              ]
+            }
+          ]
+        },
+        {
+          "op": "selectField",
+          "filter": "china-overseas",
+          "cases": {
+            "海外": "perception-score-overseas",
+            "国内": "perception-score-china"
+          },
+          "defaultMode": "国内",
+          "output": "perception-score"
+        },
+        {
+          "op": "selectField",
+          "filter": "china-overseas",
+          "cases": {
+            "海外": "satisfaction-score-overseas",
+            "国内": "satisfaction-score-china"
+          },
+          "defaultMode": "国内",
+          "output": "satisfaction-score"
+        },
+        {
+          "op": "selectField",
+          "filter": "china-overseas",
+          "cases": {
+            "海外": "contribution-score-overseas",
+            "国内": "contribution-score-china"
+          },
+          "defaultMode": "国内",
+          "output": "contribution-score"
+        },
+        {
+          "op": "selectField",
+          "filter": "china-overseas",
+          "cases": {
+            "海外": "risk-score-overseas",
+            "国内": "risk-score-china"
+          },
+          "defaultMode": "国内",
+          "output": "risk-score"
+        },
+        {
+          "op": "selectField",
+          "filter": "china-overseas",
+          "cases": {
+            "海外": "total-score-overseas",
+            "国内": "total-score-china"
+          },
+          "defaultMode": "国内",
+          "output": "total-score"
+        }
+      ]
+    },
+    "regional-comparison": {
+      "fields": {
+        "level": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "perception-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "satisfaction-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-score": {
+          "type": "number",
+          "role": "measure"
+        }
       },
-      {
-        "id": "voice-closure-region",
-        "type": "dimension",
-        "dimension": "voice-closure-region",
-        "label": "伙伴声音闭环率-地区部",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "csp-payment-ratio-region",
-        "type": "dimension",
-        "dimension": "csp-payment-ratio-region",
-        "label": "CSP价值客户付费占比-地区部",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "cloud-dealer-payment-ratio-region",
-        "type": "dimension",
-        "dimension": "cloud-dealer-payment-ratio-region",
-        "label": "价值云经销商付费占比-地区部",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "csp-growth-region",
-        "type": "dimension",
-        "dimension": "csp-growth-region",
-        "label": "CSP价值客户数量增长-地区部",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "csp-growth-representative",
-        "type": "dimension",
-        "dimension": "csp-growth-representative",
-        "label": "CSP价值客户数量增长-代表处",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "cloud-dealer-growth-region",
-        "type": "dimension",
-        "dimension": "cloud-dealer-growth-region",
-        "label": "价值云经销商数量增长-地区部",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "cloud-dealer-payment-ratio-representative",
-        "type": "dimension",
-        "dimension": "cloud-dealer-payment-ratio-representative",
-        "label": "价值云经销商付费占比-代表处",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "csp-payment-ratio-representative",
-        "type": "dimension",
-        "dimension": "csp-payment-ratio-representative",
-        "label": "CSP价值客户付费占比-代表处",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "cloud-dealer-growth-representative",
-        "type": "dimension",
-        "dimension": "cloud-dealer-growth-representative",
-        "label": "价值云经销商数量增长-代表处",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "service-capability-region",
-        "type": "dimension",
-        "dimension": "service-capability-region",
-        "label": "具备服务能力标签-地区部",
-        "default": [],
-        "visible": false
-      },
-      {
-        "id": "service-capability-representative",
-        "type": "dimension",
-        "dimension": "service-capability-representative",
-        "label": "具备服务能力标签-代表处",
-        "default": [],
-        "visible": false
+      "source": {
+        "type": "inline",
+        "rows": []
       }
-    ],
-    "dataSources": {
-      "health-overview": {
-        "fields": {
-          "perception-willingness": {
-            "type": "number",
-            "role": "measure",
-            "label": "合作意愿感知评分"
-          },
-          "perception-feedback": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴声音闭环率得分"
-          },
-          "satisfaction-evaluation": {
-            "type": "number",
-            "role": "measure",
-            "label": "客户对伙伴的评价得分"
-          },
-          "contribution-business": {
-            "type": "number",
-            "role": "measure",
-            "label": "收入得分"
-          },
-          "contribution-human": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域专职团队认证达标率得分"
-          },
-          "csp-customer-payment-ratio": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域价值客户付费占比得分"
-          },
-          "csp-customer-growth": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域价值客户数增长得分"
-          },
-          "cloud-dealer-payment-ratio": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域价值云经销商付费占比得分"
-          },
-          "cloud-dealer-growth": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域价值云经销商数增长得分"
-          },
-          "service-capability-ratio": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域能力标签伙伴得分"
-          },
-          "risk-control": {
-            "type": "number",
-            "role": "measure",
-            "label": "扣分"
-          },
-          "perception-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "satisfaction-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "risk-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "total-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "china-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外"
-          },
-          "perception-score-china": {
-            "type": "number",
-            "role": "measure"
-          },
-          "perception-score-overseas": {
-            "type": "number",
-            "role": "measure"
-          },
-          "satisfaction-score-china": {
-            "type": "number",
-            "role": "measure"
-          },
-          "satisfaction-score-overseas": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-score-china": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-score-overseas": {
-            "type": "number",
-            "role": "measure"
-          },
-          "risk-score-china": {
-            "type": "number",
-            "role": "measure"
-          },
-          "risk-score-overseas": {
-            "type": "number",
-            "role": "measure"
-          },
-          "total-score-china": {
-            "type": "number",
-            "role": "measure"
-          },
-          "total-score-overseas": {
-            "type": "number",
-            "role": "measure"
-          },
-          "perception-score-by-scope": {
-            "type": "number",
-            "role": "measure"
-          },
-          "satisfaction-score-by-scope": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-score-by-scope": {
-            "type": "number",
-            "role": "measure"
-          },
-          "risk-score-by-scope": {
-            "type": "number",
-            "role": "measure"
-          },
-          "total-score-by-scope": {
-            "type": "number",
-            "role": "measure"
-          }
+    },
+    "representative-comparison": {
+      "fields": {
+        "level": {
+          "type": "string",
+          "role": "dimension"
         },
-        "source": {
-          "type": "inline",
-          "rows": []
+        "region": {
+          "type": "string",
+          "role": "dimension"
         },
-        "compute": [
-          {
-            "op": "unionKeys",
-            "sources": [
-              "perception-willingness-score-overview",
-              "voice-closure-score-overview",
-              "customer-eval-score-overview",
-              "contribution-business-score-overview",
-              "cert-compliance-score-overview",
-              "csp-customer-payment-score-overview",
-              "csp-customer-growth-score-overview",
-              "cloud-dealer-payment-score-overview",
-              "cloud-dealer-growth-score-overview",
-              "service-capability-score-overview",
-              "risk-control-score-overview"
-            ],
-            "keys": [
-              "china-overseas"
-            ]
-          },
-          {
-            "op": "joinAggregate",
-            "source": "perception-willingness-score-overview",
-            "keys": [
+        "perception-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "satisfaction-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-score": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      }
+    },
+    "health-detail-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "partner-name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "detail-title": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "total-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "perception-willingness": {
+          "type": "number",
+          "role": "measure"
+        },
+        "perception-feedback": {
+          "type": "number",
+          "role": "measure"
+        },
+        "satisfaction-evaluation": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-business": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-human": {
+          "type": "number",
+          "role": "measure"
+        },
+        "csp-customer-payment-ratio": {
+          "type": "number",
+          "role": "measure"
+        },
+        "csp-customer-growth": {
+          "type": "number",
+          "role": "measure"
+        },
+        "cloud-dealer-payment-ratio": {
+          "type": "number",
+          "role": "measure"
+        },
+        "cloud-dealer-growth": {
+          "type": "number",
+          "role": "measure"
+        },
+        "service-capability-ratio": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-control": {
+          "type": "number",
+          "role": "measure"
+        },
+        "cert-compliance-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "区域专职团队认证达标率得分"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      }
+    },
+    "health-detail-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "partner-name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "detail-title": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "total-score": {
+          "type": "number",
+          "role": "measure"
+        },
+        "perception-willingness": {
+          "type": "number",
+          "role": "measure"
+        },
+        "perception-feedback": {
+          "type": "number",
+          "role": "measure"
+        },
+        "satisfaction-evaluation": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-business": {
+          "type": "number",
+          "role": "measure"
+        },
+        "contribution-human": {
+          "type": "number",
+          "role": "measure"
+        },
+        "csp-customer-payment-ratio": {
+          "type": "number",
+          "role": "measure"
+        },
+        "csp-customer-growth": {
+          "type": "number",
+          "role": "measure"
+        },
+        "cloud-dealer-payment-ratio": {
+          "type": "number",
+          "role": "measure"
+        },
+        "cloud-dealer-growth": {
+          "type": "number",
+          "role": "measure"
+        },
+        "service-capability-ratio": {
+          "type": "number",
+          "role": "measure"
+        },
+        "risk-control": {
+          "type": "number",
+          "role": "measure"
+        },
+        "cert-compliance-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "区域专职团队认证达标率得分"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      }
+    },
+    "voice-closure-detail": {
+      "fields": {
+        "representative": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处",
+          "label": "代表处"
+        },
+        "voice-count": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "伙伴声音总数",
+          "label": "伙伴声音总数"
+        },
+        "closed-count": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "伙伴声音闭环数",
+          "label": "伙伴声音闭环数"
+        },
+        "closure-rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "伙伴声音闭环率",
+          "label": "伙伴声音闭环率"
+        },
+        "score": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "伙伴声音闭环率得分",
+          "label": "伙伴声音闭环率得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
               {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "perception-willingness-rate",
-                "output": "perception-willingness",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "voice-closure-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "closure-rate",
-                "output": "perception-feedback",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "customer-eval-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "customer-eval-rate",
-                "output": "satisfaction-evaluation",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "contribution-business-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "contribution-business-rate",
-                "output": "contribution-business",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "cert-compliance-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "cert-compliance-rate",
-                "output": "contribution-human",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "csp-customer-payment-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "csp-customer-payment-rate",
-                "output": "csp-customer-payment-ratio",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "csp-customer-growth-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "csp-customer-growth-rate",
-                "output": "csp-customer-growth",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "cloud-dealer-payment-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "cloud-dealer-payment-rate",
-                "output": "cloud-dealer-payment-ratio",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "cloud-dealer-growth-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "cloud-dealer-growth-rate",
-                "output": "cloud-dealer-growth",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "service-capability-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "service-capability-rate",
-                "output": "service-capability-ratio",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "joinAggregate",
-            "source": "risk-control-score-overview",
-            "keys": [
-              {
-                "local": "china-overseas",
-                "foreign": "china-overseas"
-              }
-            ],
-            "values": [
-              {
-                "field": "risk-control-rate",
-                "output": "risk-control",
-                "aggregate": "unique"
-              }
-            ],
-            "onMissing": "null"
-          },
-          {
-            "op": "sumFields",
-            "fields": [
-              "perception-willingness",
-              "perception-feedback"
-            ],
-            "output": "perception-score-by-scope",
-            "onMissing": "ignore"
-          },
-          {
-            "op": "sumFields",
-            "fields": [
-              "satisfaction-evaluation"
-            ],
-            "output": "satisfaction-score-by-scope",
-            "onMissing": "ignore"
-          },
-          {
-            "op": "sumFields",
-            "fields": [
-              "contribution-business",
-              "contribution-human",
-              "csp-customer-payment-ratio",
-              "csp-customer-growth",
-              "cloud-dealer-payment-ratio",
-              "cloud-dealer-growth",
-              "service-capability-ratio"
-            ],
-            "output": "contribution-score-by-scope",
-            "onMissing": "ignore"
-          },
-          {
-            "op": "sumFields",
-            "fields": [
-              "risk-control"
-            ],
-            "output": "risk-score-by-scope",
-            "onMissing": "ignore"
-          },
-          {
-            "op": "sumFields",
-            "fields": [
-              "perception-score-by-scope",
-              "satisfaction-score-by-scope",
-              "contribution-score-by-scope",
-              "risk-score-by-scope"
-            ],
-            "output": "total-score-by-scope",
-            "onMissing": "zero"
-          },
-          {
-            "op": "pivot",
-            "categoryField": "china-overseas",
-            "valueField": "total-score-by-scope",
-            "keyFields": [],
-            "columns": [
-              {
-                "valueField": "perception-score-by-scope",
-                "output": "perception-score-china",
-                "categories": [
-                  "国内"
-                ]
-              },
-              {
-                "valueField": "perception-score-by-scope",
-                "output": "perception-score-overseas",
-                "categories": [
-                  "海外"
-                ]
-              },
-              {
-                "valueField": "satisfaction-score-by-scope",
-                "output": "satisfaction-score-china",
-                "categories": [
-                  "国内"
-                ]
-              },
-              {
-                "valueField": "satisfaction-score-by-scope",
-                "output": "satisfaction-score-overseas",
-                "categories": [
-                  "海外"
-                ]
-              },
-              {
-                "valueField": "contribution-score-by-scope",
-                "output": "contribution-score-china",
-                "categories": [
-                  "国内"
-                ]
-              },
-              {
-                "valueField": "contribution-score-by-scope",
-                "output": "contribution-score-overseas",
-                "categories": [
-                  "海外"
-                ]
-              },
-              {
-                "valueField": "risk-score-by-scope",
-                "output": "risk-score-china",
-                "categories": [
-                  "国内"
-                ]
-              },
-              {
-                "valueField": "risk-score-by-scope",
-                "output": "risk-score-overseas",
-                "categories": [
-                  "海外"
-                ]
-              },
-              {
-                "valueField": "total-score-by-scope",
-                "output": "total-score-china",
-                "categories": [
-                  "国内"
-                ]
-              },
-              {
-                "valueField": "total-score-by-scope",
-                "output": "total-score-overseas",
-                "categories": [
-                  "海外"
-                ]
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "伙伴声音闭环率",
+                  "伙伴声音总数",
+                  "伙伴声音闭环率得分",
+                  "伙伴声音闭环数"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": false
+                  },
+                  "dims": [],
+                  "metrics": []
+                }
               }
             ]
           },
-          {
-            "op": "selectField",
-            "filter": "china-overseas",
-            "cases": {
-              "海外": "perception-score-overseas",
-              "国内": "perception-score-china"
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
             },
-            "defaultMode": "国内",
-            "output": "perception-score"
-          },
-          {
-            "op": "selectField",
-            "filter": "china-overseas",
-            "cases": {
-              "海外": "satisfaction-score-overseas",
-              "国内": "satisfaction-score-china"
-            },
-            "defaultMode": "国内",
-            "output": "satisfaction-score"
-          },
-          {
-            "op": "selectField",
-            "filter": "china-overseas",
-            "cases": {
-              "海外": "contribution-score-overseas",
-              "国内": "contribution-score-china"
-            },
-            "defaultMode": "国内",
-            "output": "contribution-score"
-          },
-          {
-            "op": "selectField",
-            "filter": "china-overseas",
-            "cases": {
-              "海外": "risk-score-overseas",
-              "国内": "risk-score-china"
-            },
-            "defaultMode": "国内",
-            "output": "risk-score"
-          },
-          {
-            "op": "selectField",
-            "filter": "china-overseas",
-            "cases": {
-              "海外": "total-score-overseas",
-              "国内": "total-score-china"
-            },
-            "defaultMode": "国内",
-            "output": "total-score"
+            "voice-closure-region": {
+              "target": "dimension",
+              "queryField": "地区部"
+            }
           }
-        ]
-      },
-      "regional-comparison": {
-        "fields": {
-          "level": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "region": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "perception-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "satisfaction-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "risk-score": {
-            "type": "number",
-            "role": "measure"
-          }
+        }
+      }
+    },
+    "voice-closure-score-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
         },
-        "source": {
-          "type": "inline",
-          "rows": []
+        "closure-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴声音闭环率得分",
+          "queryField": "伙伴声音闭环率得分"
         }
       },
-      "representative-comparison": {
-        "fields": {
-          "level": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "region": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "perception-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "satisfaction-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "risk-score": {
-            "type": "number",
-            "role": "measure"
-          }
-        },
-        "source": {
-          "type": "inline",
-          "rows": []
-        }
-      },
-      "health-detail-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "partner-name": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "detail-title": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "total-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "perception-willingness": {
-            "type": "number",
-            "role": "measure"
-          },
-          "perception-feedback": {
-            "type": "number",
-            "role": "measure"
-          },
-          "satisfaction-evaluation": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-business": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-human": {
-            "type": "number",
-            "role": "measure"
-          },
-          "csp-customer-payment-ratio": {
-            "type": "number",
-            "role": "measure"
-          },
-          "csp-customer-growth": {
-            "type": "number",
-            "role": "measure"
-          },
-          "cloud-dealer-payment-ratio": {
-            "type": "number",
-            "role": "measure"
-          },
-          "cloud-dealer-growth": {
-            "type": "number",
-            "role": "measure"
-          },
-          "service-capability-ratio": {
-            "type": "number",
-            "role": "measure"
-          },
-          "risk-control": {
-            "type": "number",
-            "role": "measure"
-          },
-          "cert-compliance-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "区域专职团队认证达标率得分"
-          }
-        },
-        "source": {
-          "type": "inline",
-          "rows": []
-        }
-      },
-      "health-detail-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "partner-name": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "detail-title": {
-            "type": "string",
-            "role": "dimension"
-          },
-          "total-score": {
-            "type": "number",
-            "role": "measure"
-          },
-          "perception-willingness": {
-            "type": "number",
-            "role": "measure"
-          },
-          "perception-feedback": {
-            "type": "number",
-            "role": "measure"
-          },
-          "satisfaction-evaluation": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-business": {
-            "type": "number",
-            "role": "measure"
-          },
-          "contribution-human": {
-            "type": "number",
-            "role": "measure"
-          },
-          "csp-customer-payment-ratio": {
-            "type": "number",
-            "role": "measure"
-          },
-          "csp-customer-growth": {
-            "type": "number",
-            "role": "measure"
-          },
-          "cloud-dealer-payment-ratio": {
-            "type": "number",
-            "role": "measure"
-          },
-          "cloud-dealer-growth": {
-            "type": "number",
-            "role": "measure"
-          },
-          "service-capability-ratio": {
-            "type": "number",
-            "role": "measure"
-          },
-          "risk-control": {
-            "type": "number",
-            "role": "measure"
-          },
-          "cert-compliance-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "区域专职团队认证达标率得分"
-          }
-        },
-        "source": {
-          "type": "inline",
-          "rows": []
-        }
-      },
-      "voice-closure-detail": {
-        "fields": {
-          "representative": {
-            "type": "string",
-            "role": "dimension",
-            "queryField": "代表处",
-            "label": "代表处"
-          },
-          "voice-count": {
-            "type": "number",
-            "role": "measure",
-            "queryField": "伙伴声音总数",
-            "label": "伙伴声音总数"
-          },
-          "closed-count": {
-            "type": "number",
-            "role": "measure",
-            "queryField": "伙伴声音闭环数",
-            "label": "伙伴声音闭环数"
-          },
-          "closure-rate": {
-            "type": "number",
-            "role": "measure",
-            "queryField": "伙伴声音闭环率",
-            "label": "伙伴声音闭环率"
-          },
-          "score": {
-            "type": "number",
-            "role": "measure",
-            "queryField": "伙伴声音闭环率得分",
-            "label": "伙伴声音闭环率得分"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "代表处"
-                  ],
-                  "output_metrics": [
-                    "伙伴声音闭环率",
-                    "伙伴声音总数",
-                    "伙伴声音闭环率得分",
-                    "伙伴声音闭环数"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": false
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "伙伴声音闭环率得分"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
                 }
-              ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
             },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "voice-closure-region": {
-                "target": "dimension",
-                "queryField": "地区部"
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           }
         }
-      },
-      "voice-closure-score-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "地区部",
-            "queryField": "地区部"
-          },
-          "closure-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴声音闭环率得分",
-            "queryField": "伙伴声音闭环率得分"
-          }
+      }
+    },
+    "voice-closure-score-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
         },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "地区部"
-                  ],
-                  "output_metrics": [
-                    "伙伴声音闭环率得分"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": true
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
+        "closure-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴声音闭环率得分",
+          "queryField": "伙伴声音闭环率得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "伙伴声音闭环率得分"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
                 }
-              ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
             },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
+            "china-overseas": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            }
+          }
+        }
+      }
+    },
+    "cert-compliance-score-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "cert-compliance-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域专职团队认证达标率得分",
+          "queryField": "伙伴健康度-区域专职团队认证达标率得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "伙伴健康度-区域专职团队认证达标率得分"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
                 }
+              }
+            ]
+          },
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           }
         }
-      },
-      "voice-closure-score-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "代表处",
-            "queryField": "代表处"
-          },
-          "closure-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴声音闭环率得分",
-            "queryField": "伙伴声音闭环率得分"
-          }
+      }
+    },
+    "cert-compliance-score-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
         },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "代表处"
-                  ],
-                  "output_metrics": [
-                    "伙伴声音闭环率得分"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": true
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
+        "cert-compliance-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域专职团队认证达标率得分",
+          "queryField": "伙伴健康度-区域专职团队认证达标率得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "伙伴健康度-区域专职团队认证达标率得分"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
                 }
-              ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
             },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              },
-              "china-overseas": {
-                "target": "dimension",
-                "queryField": "国内或海外"
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
+            "china-overseas": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            }
+          }
+        }
+      }
+    },
+    "risk-control-score-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "risk-control-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "扣分",
+          "queryField": "扣分"
+        },
+        "domestic-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外",
+          "queryField": "国内或海外"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Partner Health/Partner Deduction Score",
+                "output_fields": [
+                  "地区部",
+                  "扣分",
+                  "国内或海外"
+                ],
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           }
         }
-      },
-      "cert-compliance-score-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "地区部",
-            "queryField": "地区部"
-          },
-          "cert-compliance-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域专职团队认证达标率得分",
-            "queryField": "伙伴健康度-区域专职团队认证达标率得分"
-          }
+      }
+    },
+    "risk-control-score-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
         },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "地区部"
-                  ],
-                  "output_metrics": [
-                    "伙伴健康度-区域专职团队认证达标率得分"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": true
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
+        "risk-control-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "扣分",
+          "queryField": "扣分"
+        },
+        "domestic-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外",
+          "queryField": "国内或海外"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Partner Health/Partner Deduction Score",
+                "output_fields": [
+                  "代表处",
+                  "扣分",
+                  "国内或海外"
+                ],
+                "order": {},
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "国内或海外",
+                      "value_list": [
+                        "国内",
+                        "海外"
+                      ],
+                      "operator": "="
+                    }
+                  ]
                 }
-              ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
             },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
+            "china-overseas": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            }
+          }
+        }
+      }
+    },
+    "customer-eval-score-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "customer-eval-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "客户对伙伴的评价得分",
+          "queryField": "客户对伙伴的评价得分"
+        },
+        "domestic-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外",
+          "queryField": "国内或海外"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Partner Health/Custormer Partner Evaluation Score",
+                "output_fields": [
+                  "地区部",
+                  "客户对伙伴的评价得分",
+                  "国内或海外"
+                ],
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           }
         }
-      },
-      "cert-compliance-score-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "代表处",
-            "queryField": "代表处"
-          },
-          "cert-compliance-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域专职团队认证达标率得分",
-            "queryField": "伙伴健康度-区域专职团队认证达标率得分"
-          }
+      }
+    },
+    "customer-eval-score-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
         },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "代表处"
-                  ],
-                  "output_metrics": [
-                    "伙伴健康度-区域专职团队认证达标率得分"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": true
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
+        "customer-eval-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "客户对伙伴的评价得分",
+          "queryField": "客户对伙伴的评价得分"
+        },
+        "domestic-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外",
+          "queryField": "国内或海外"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Partner Health/Custormer Partner Evaluation Score",
+                "output_fields": [
+                  "代表处",
+                  "客户对伙伴的评价得分",
+                  "国内或海外"
+                ],
+                "order": {},
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "国内或海外",
+                      "value_list": [
+                        "国内",
+                        "海外"
+                      ],
+                      "operator": "="
+                    }
+                  ]
                 }
-              ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
             },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              },
-              "china-overseas": {
-                "target": "dimension",
-                "queryField": "国内或海外"
+            "china-overseas": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            }
+          }
+        }
+      }
+    },
+    "contribution-business-score-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "contribution-business-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "收入得分",
+          "queryField": "收入得分"
+        },
+        "domestic-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外",
+          "queryField": "国内或海外"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Partner Health/Partner Core Income Score",
+                "output_fields": [
+                  "地区部",
+                  "收入得分",
+                  "国内或海外"
+                ],
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           }
         }
-      },
-      "risk-control-score-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "地区部",
-            "queryField": "地区部"
-          },
-          "risk-control-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "扣分",
-            "queryField": "扣分"
-          },
-          "domestic-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外",
-            "queryField": "国内或海外"
-          }
+      }
+    },
+    "contribution-business-score-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
         },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "query_type": "object",
-                  "object_type": "Partner Health/Partner Deduction Score",
-                  "output_fields": [
-                    "地区部",
-                    "扣分",
-                    "国内或海外"
-                  ],
-                  "order": {}
+        "contribution-business-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "收入得分",
+          "queryField": "收入得分"
+        },
+        "domestic-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外",
+          "queryField": "国内或海外"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Partner Health/Partner Core Income Score",
+                "output_fields": [
+                  "代表处",
+                  "收入得分",
+                  "国内或海外"
+                ],
+                "order": {},
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "国内或海外",
+                      "value_list": [
+                        "国内",
+                        "海外"
+                      ],
+                      "operator": "="
+                    }
+                  ]
                 }
-              ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
             },
-            "filterBindings": {
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
+            "china-overseas": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            }
+          }
+        }
+      }
+    },
+    "perception-willingness-score-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "perception-willingness-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "合作意愿感知评分",
+          "queryField": "合作意愿感知评分"
+        },
+        "domestic-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外",
+          "queryField": "国内或海外"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Partner Health/Cooperate Willingness Score",
+                "output_fields": [
+                  "地区部",
+                  "合作意愿感知评分",
+                  "国内或海外"
+                ],
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           }
         }
-      },
-      "risk-control-score-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "代表处",
-            "queryField": "代表处"
-          },
-          "risk-control-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "扣分",
-            "queryField": "扣分"
-          },
-          "domestic-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外",
-            "queryField": "国内或海外"
-          }
+      }
+    },
+    "perception-willingness-score-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
         },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "query_type": "object",
-                  "object_type": "Partner Health/Partner Deduction Score",
-                  "output_fields": [
-                    "代表处",
-                    "扣分",
-                    "国内或海外"
-                  ],
-                  "order": {},
-                  "filter": {
-                    "fields": [
-                      {
-                        "field_name": "国内或海外",
-                        "value_list": [
-                          "国内",
-                          "海外"
-                        ],
-                        "operator": "="
-                      }
-                    ]
-                  }
+        "perception-willingness-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "合作意愿感知评分",
+          "queryField": "合作意愿感知评分"
+        },
+        "domestic-overseas": {
+          "type": "string",
+          "role": "dimension",
+          "label": "国内或海外",
+          "queryField": "国内或海外"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Partner Health/Cooperate Willingness Score",
+                "output_fields": [
+                  "代表处",
+                  "合作意愿感知评分",
+                  "国内或海外"
+                ],
+                "order": {},
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "国内或海外",
+                      "value_list": [
+                        "国内",
+                        "海外"
+                      ],
+                      "operator": "="
+                    }
+                  ]
                 }
-              ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
             },
-            "filterBindings": {
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
+            "china-overseas": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            }
+          }
+        }
+      }
+    },
+    "cloud-dealer-growth-score-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "cloud-dealer-growth-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域价值云经销商数增长得分",
+          "queryField": "伙伴健康度-区域价值云经销商数增长得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "伙伴健康度-区域价值云经销商数增长得分"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
                 }
-              },
-              "china-overseas": {
-                "target": "dimension",
-                "queryField": "国内或海外"
+              }
+            ]
+          },
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           }
         }
-      },
-      "customer-eval-score-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "地区部",
-            "queryField": "地区部"
-          },
-          "customer-eval-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "客户对伙伴的评价得分",
-            "queryField": "客户对伙伴的评价得分"
-          },
-          "domestic-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外",
-            "queryField": "国内或海外"
-          }
+      }
+    },
+    "cloud-dealer-growth-score-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
         },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "query_type": "object",
-                  "object_type": "Partner Health/Custormer Partner Evaluation Score",
-                  "output_fields": [
-                    "地区部",
-                    "客户对伙伴的评价得分",
-                    "国内或海外"
-                  ],
-                  "order": {}
+        "cloud-dealer-growth-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域价值云经销商数增长得分",
+          "queryField": "伙伴健康度-区域价值云经销商数增长得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "伙伴健康度-区域价值云经销商数增长得分"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
                 }
-              ]
+              }
+            ]
+          },
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
             },
-            "filterBindings": {
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
+            "china-overseas": {
+              "target": "dimension",
+              "queryField": "国内或海外"
+            }
+          }
+        }
+      }
+    },
+    "csp-customer-growth-score-region": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "csp-customer-growth-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域价值客户数增长得分",
+          "queryField": "伙伴健康度-区域价值客户数增长得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "伙伴健康度-区域价值客户数增长得分"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
                 }
+              }
+            ]
+          },
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           }
         }
-      },
-      "customer-eval-score-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "代表处",
-            "queryField": "代表处"
-          },
-          "customer-eval-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "客户对伙伴的评价得分",
-            "queryField": "客户对伙伴的评价得分"
-          },
-          "domestic-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外",
-            "queryField": "国内或海外"
-          }
+      }
+    },
+    "csp-customer-growth-score-representative": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
         },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "query_type": "object",
-                  "object_type": "Partner Health/Custormer Partner Evaluation Score",
-                  "output_fields": [
-                    "代表处",
-                    "客户对伙伴的评价得分",
-                    "国内或海外"
-                  ],
-                  "order": {},
-                  "filter": {
-                    "fields": [
-                      {
-                        "field_name": "国内或海外",
-                        "value_list": [
-                          "国内",
-                          "海外"
-                        ],
-                        "operator": "="
-                      }
-                    ]
-                  }
+        "csp-customer-growth-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "伙伴健康度-区域价值客户数增长得分",
+          "queryField": "伙伴健康度-区域价值客户数增长得分"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "伙伴健康度-区域价值客户数增长得分"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
                 }
-              ]
-            },
-            "filterBindings": {
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              },
-              "china-overseas": {
-                "target": "dimension",
-                "queryField": "国内或海外"
               }
+            ]
+          },
+          "filterBindings": {
+            "stat-year": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
+            "china-overseas": {
+              "target": "dimension",
+              "queryField": "国内或海外"
             }
           }
         }
-      },
-      "contribution-business-score-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "地区部",
-            "queryField": "地区部"
-          },
-          "contribution-business-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "收入得分",
-            "queryField": "收入得分"
-          },
-          "domestic-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外",
-            "queryField": "国内或海外"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "query_type": "object",
-                  "object_type": "Partner Health/Partner Core Income Score",
-                  "output_fields": [
-                    "地区部",
-                    "收入得分",
-                    "国内或海外"
-                  ],
-                  "order": {}
-                }
-              ]
-            },
-            "filterBindings": {
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              }
-            }
-          }
-        }
-      },
-      "contribution-business-score-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "代表处",
-            "queryField": "代表处"
-          },
-          "contribution-business-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "收入得分",
-            "queryField": "收入得分"
-          },
-          "domestic-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外",
-            "queryField": "国内或海外"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "query_type": "object",
-                  "object_type": "Partner Health/Partner Core Income Score",
-                  "output_fields": [
-                    "代表处",
-                    "收入得分",
-                    "国内或海外"
-                  ],
-                  "order": {},
-                  "filter": {
-                    "fields": [
-                      {
-                        "field_name": "国内或海外",
-                        "value_list": [
-                          "国内",
-                          "海外"
-                        ],
-                        "operator": "="
-                      }
-                    ]
-                  }
-                }
-              ]
-            },
-            "filterBindings": {
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              },
-              "china-overseas": {
-                "target": "dimension",
-                "queryField": "国内或海外"
-              }
-            }
-          }
-        }
-      },
-      "perception-willingness-score-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "地区部",
-            "queryField": "地区部"
-          },
-          "perception-willingness-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "合作意愿感知评分",
-            "queryField": "合作意愿感知评分"
-          },
-          "domestic-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外",
-            "queryField": "国内或海外"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "query_type": "object",
-                  "object_type": "Partner Health/Cooperate Willingness Score",
-                  "output_fields": [
-                    "地区部",
-                    "合作意愿感知评分",
-                    "国内或海外"
-                  ],
-                  "order": {}
-                }
-              ]
-            },
-            "filterBindings": {
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              }
-            }
-          }
-        }
-      },
-      "perception-willingness-score-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "代表处",
-            "queryField": "代表处"
-          },
-          "perception-willingness-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "合作意愿感知评分",
-            "queryField": "合作意愿感知评分"
-          },
-          "domestic-overseas": {
-            "type": "string",
-            "role": "dimension",
-            "label": "国内或海外",
-            "queryField": "国内或海外"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "query_type": "object",
-                  "object_type": "Partner Health/Cooperate Willingness Score",
-                  "output_fields": [
-                    "代表处",
-                    "合作意愿感知评分",
-                    "国内或海外"
-                  ],
-                  "order": {},
-                  "filter": {
-                    "fields": [
-                      {
-                        "field_name": "国内或海外",
-                        "value_list": [
-                          "国内",
-                          "海外"
-                        ],
-                        "operator": "="
-                      }
-                    ]
-                  }
-                }
-              ]
-            },
-            "filterBindings": {
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              },
-              "china-overseas": {
-                "target": "dimension",
-                "queryField": "国内或海外"
-              }
-            }
-          }
-        }
-      },
-      "cloud-dealer-growth-score-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "地区部",
-            "queryField": "地区部"
-          },
-          "cloud-dealer-growth-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域价值云经销商数增长得分",
-            "queryField": "伙伴健康度-区域价值云经销商数增长得分"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "地区部"
-                  ],
-                  "output_metrics": [
-                    "伙伴健康度-区域价值云经销商数增长得分"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": true
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
-                }
-              ]
-            },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              }
-            }
-          }
-        }
-      },
-      "cloud-dealer-growth-score-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "代表处",
-            "queryField": "代表处"
-          },
-          "cloud-dealer-growth-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域价值云经销商数增长得分",
-            "queryField": "伙伴健康度-区域价值云经销商数增长得分"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "代表处"
-                  ],
-                  "output_metrics": [
-                    "伙伴健康度-区域价值云经销商数增长得分"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": true
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
-                }
-              ]
-            },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              },
-              "china-overseas": {
-                "target": "dimension",
-                "queryField": "国内或海外"
-              }
-            }
-          }
-        }
-      },
-      "csp-customer-growth-score-region": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "地区部",
-            "queryField": "地区部"
-          },
-          "csp-customer-growth-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域价值客户数增长得分",
-            "queryField": "伙伴健康度-区域价值客户数增长得分"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "地区部"
-                  ],
-                  "output_metrics": [
-                    "伙伴健康度-区域价值客户数增长得分"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": true
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
-                }
-              ]
-            },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              }
-            }
-          }
-        }
-      },
-      "csp-customer-growth-score-representative": {
-        "fields": {
-          "region": {
-            "type": "string",
-            "role": "dimension",
-            "label": "代表处",
-            "queryField": "代表处"
-          },
-          "csp-customer-growth-rate": {
-            "type": "number",
-            "role": "measure",
-            "label": "伙伴健康度-区域价值客户数增长得分",
-            "queryField": "伙伴健康度-区域价值客户数增长得分"
-          }
-        },
-        "source": {
-          "type": "query",
-          "resultScope": "complete",
-          "query": {
-            "language": "dqe",
-            "body": {
-              "dsl_list": [
-                {
-                  "output_dims": [
-                    "代表处"
-                  ],
-                  "output_metrics": [
-                    "伙伴健康度-区域价值客户数增长得分"
-                  ],
-                  "filter": {
-                    "time": {
-                      "period": "month",
-                      "is_aggregate": true
-                    },
-                    "dims": [],
-                    "metrics": []
-                  }
-                }
-              ]
-            },
-            "filterBindings": {
-              "stat-year": {
-                "target": "time"
-              },
-              "region": {
-                "target": "dimension",
-                "levelQueryFields": {
-                  "geo": "geo_pc_code",
-                  "region-dept": "地区部",
-                  "office": "代表处"
-                }
-              },
-              "china-overseas": {
-                "target": "dimension",
-                "queryField": "国内或海外"
-              }
-            }
-          }
-        }
-      },"csp-payment-ratio-detail": {
+      }
+    },
+    "csp-payment-ratio-detail": {
       "fields": {
         "representative": {
           "type": "string",
@@ -3831,7 +3834,8 @@
           }
         }
       }
-    },"customer-eval-score-overview": {
+    },
+    "customer-eval-score-overview": {
       "fields": {
         "china-overseas": {
           "type": "string",
@@ -4420,42 +4424,42 @@
     }
   },
   "sections": [
-      {
-        "id": "page-header",
-        "container": "plain",
-        "components": [
-          {
-            "id": "partner-header",
-            "type": "iocHeader",
-            "layout": {
-              "span": 12
+    {
+      "id": "page-header",
+      "container": "plain",
+      "components": [
+        {
+          "id": "partner-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "伙伴健康度"
             },
-            "props": {
-              "identity": {
-                "title": "伙伴健康度"
-              },
-              "presentation": {
-                "layout": "inline",
-                "density": "normal",
-                "collapse": "overflow"
-              },
-              "components": [
-                {
-                  "id": "year-control",
-                  "type": "filterControl",
-                  "props": {
-                    "filterId": "stat-year"
-                  }
-                },
-                {
-                  "id": "region-control",
-                  "type": "regionFilter"
+            "presentation": {
+              "layout": "inline",
+              "density": "normal",
+              "collapse": "overflow"
+            },
+            "components": [
+              {
+                "id": "year-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "stat-year"
                 }
-              ]
-            }
+              },
+              {
+                "id": "region-control",
+                "type": "regionFilter"
+              }
+            ]
           }
-        ]
-      },
+        }
+      ]
+    },
     {
       "id": "health-overview",
       "title": "健康度总览",
@@ -5420,7 +5424,12 @@
                       "main": "health-scores-region"
                     },
                     "props": {
-                      "defaultSort": [{"field": "total-score", "direction": "desc"}],
+                      "defaultSort": [
+                        {
+                          "field": "total-score",
+                          "direction": "desc"
+                        }
+                      ],
                       "rowKey": "region",
                       "columns": [
                         {
@@ -5480,7 +5489,19 @@
                                   "link": true,
                                   "openDetail": {
                                     "surface": "modal",
-                                    "title": {"parts": [{"field": "region"}, " · 伙伴声音闭环率(5%) · 当前值 ", {"field": "perception-feedback", "format": "number-1"}, " · 明细"]},
+                                    "title": {
+                                      "parts": [
+                                        {
+                                          "field": "region"
+                                        },
+                                        " · 伙伴声音闭环率(5%) · 当前值 ",
+                                        {
+                                          "field": "perception-feedback",
+                                          "format": "number-1"
+                                        },
+                                        " · 明细"
+                                      ]
+                                    },
                                     "view": "voice-closure-detail-view",
                                     "bindings": {
                                       "voice-closure-region": {
@@ -5746,7 +5767,12 @@
                       "main": "health-scores-representative"
                     },
                     "props": {
-                      "defaultSort": [{"field": "total-score", "direction": "desc"}],
+                      "defaultSort": [
+                        {
+                          "field": "total-score",
+                          "direction": "desc"
+                        }
+                      ],
                       "rowKey": "region",
                       "columns": [
                         {
@@ -6063,7 +6089,8 @@
         }
       ]
     }
-  ],"detailViews": [
+  ],
+  "detailViews": [
     {
       "id": "region-detail",
       "mode": "snapshot",

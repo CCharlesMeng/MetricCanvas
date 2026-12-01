@@ -1,7 +1,7 @@
 import {expect,it} from 'vitest';
 import ExcelJS from 'exceljs';
 import {parsePage} from '@metriccanvas/page';
-import fixture from '../../../../pages/capabilities/data/missing-organization-key.json';
+import fixture from '../../../page/fixtures/contract-valid/missing-organization-key.json';
 import {prepareTableExport} from '../src/table/export/prepare';
 import {encodeTableWorkbook} from '../src/table/export/workbook';
 

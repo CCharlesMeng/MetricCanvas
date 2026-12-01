@@ -1,31 +1,32 @@
 import { expect, it, vi } from 'vitest';
-import fixture from '../../../../pages/capabilities/table/table-column-candidates.json';
+import fixture from '../../../../pages/capabilities/table/table-search-and-filters.json';
 import { parsePage } from '@metriccanvas/page';
 import { orchestrate } from '../../runtime/src/orchestrator';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
 import { createTableController } from '../src/table/controller';
-import comparisonFixture from '../../../../pages/capabilities/data/period-comparison/period-comparison-query-page.json';
+import comparisonFixture from '../../../page/fixtures/contract-valid/period-comparison-query-page.json';
 import { createQueryComparisonPreview } from '../../../../apps/playground/fixtures/query-comparison-gateway';
 import { initialFilterValues } from '../../runtime/src/filter-state';
-import joinFixture from '../../../../pages/capabilities/table/paged-join-on-demand.json';
+import joinFixture from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createPagedJoinPreview } from '../../../../apps/playground/fixtures/query-join-gateway';
 
 it('automatically reads supplementary-member candidates on idle and reuses them on open', async () => {
   const parsed = parsePage(joinFixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const table = parsed.page.sections[0].components[0]; if (table.type !== 'table') throw Error('table');
+  const section = parsed.page.sections.find(item => item.id === 'paged-join-on-demand')!;
+  const page = { ...parsed.page, sections: [section] }, table = section.components[0]; if (table.type !== 'table') throw Error('table');
   const preview = createPagedJoinPreview();
   const fetchCandidates = vi.spyOn(preview.dataGateway, 'fetchColumnCandidates');
-  const stream = orchestrate(parsed.page, preview.dataGateway);
-  const stop = stream.subscribe(() => {}), controller = createTableController(parsed.page, () => stream, () => {});
+  const stream = orchestrate(page, preview.dataGateway);
+  const stop = stream.subscribe(() => {}), controller = createTableController(page, () => stream, () => {});
   try {
-    await vi.waitFor(() => expect(stream.captureRawSnapshots().get('projects')?.status).toBe('ready'));
+    await vi.waitFor(() => expect(stream.captureRawSnapshots().get('pjod-projects')?.status).toBe('ready'));
     controller.candidateBinding(table).oncandidatepreloadvisible(true);
     await vi.waitFor(() => expect(controller.candidateBinding(table).columnCandidates['project-status']).toMatchObject({status:'ready',totalCount:2}));
     expect(fetchCandidates.mock.calls.some(([request]) => request.field === 'project-status' && request.queryField === '项目状态')).toBe(true);
     const count = fetchCandidates.mock.calls.length;
     controller.candidateBinding(table).oncandidateopen('project-status', true);
     expect(fetchCandidates).toHaveBeenCalledTimes(count);
-    expect(stream.getQueryView('projects')?.predicates).toEqual([]);
+    expect(stream.getQueryView('pjod-projects')?.predicates).toEqual([]);
     expect(preview.calls).toHaveLength(2);
   } finally { controller.dispose(); stop(); }
 });
@@ -51,12 +52,14 @@ it('reads candidates from the owning member despite a failed comparison suppleme
 
 it('preloads actual main-field IDs, including explicit bindings, without opening a filter', async () => {
   const parsed = parsePage(fixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const table = parsed.page.sections.flatMap(section => section.components).find(component => component.type === 'table'); if (!table || table.type !== 'table') throw Error('table');
+  const candidateSections = parsed.page.sections.filter(section => section.id === 'candidate-table-section' || section.id === 'independent-table-section');
+  const page = { ...parsed.page, sections: candidateSections };
+  const table = candidateSections.flatMap(section => section.components).find(component => component.type === 'table'); if (!table || table.type !== 'table') throw Error('table');
   const column = table.props.columns.find(value => 'field' in value && value.field === 'office');
   if (!column || !('field' in column)) throw Error('office');
   column.field = { data: 'main', field: 'office' };
-  const stream = orchestrate(parsed.page, { fetchData: async () => { throw Error('inline must not query'); } });
-  const stop = stream.subscribe(() => {}), controller = createTableController(parsed.page, () => stream, () => {});
+  const stream = orchestrate(page, { fetchData: async () => { throw Error('inline must not query'); } });
+  const stop = stream.subscribe(() => {}), controller = createTableController(page, () => stream, () => {});
   try {
     controller.candidateBinding(table).oncandidatepreloadvisible(true);
     await vi.waitFor(() => expect(controller.candidateBinding(table).columnCandidates.office?.totalCount).toBe(64));
@@ -66,7 +69,8 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
 
 it('refreshes only affected candidates and isolates same-source table state', async () => {
   const parsed = parsePage(fixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const page = parsed.page, tables = page.sections.flatMap(section => section.components).filter(component => component.type === 'table');
+  const candidateSections = parsed.page.sections.filter(section => section.id === 'candidate-table-section' || section.id === 'independent-table-section');
+  const page = { ...parsed.page, sections: candidateSections }, tables = candidateSections.flatMap(section => section.components).filter(component => component.type === 'table');
   const first = tables[0], second = tables[1];
   if (first.type !== 'table' || second.type !== 'table') throw Error('expected tables');
   const stream = orchestrate(page, { fetchData: async () => { throw Error('inline must not query'); } });

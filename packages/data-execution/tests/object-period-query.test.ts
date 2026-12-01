@@ -8,7 +8,7 @@ import {initialFilterValues,type FilterValue} from '../src/query/filter-values';
 import {createSourceProgram,defaultSourceView} from '../src/source-program/session';
 import {createObjectPeriodPreview} from '../../../apps/playground/fixtures/object-period-query';
 
-const raw=JSON.parse(readFileSync('pages/capabilities/query/object-period-query.json','utf8'));
+const raw=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/object-period-query.json','utf8'));
 const now=new Date(2026,10,9);
 const field=(name:string,value:string,operator='=')=>({field_name:name,value_list:[value],operator});
 function load(input=structuredClone(raw)):Page {

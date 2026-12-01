@@ -5,7 +5,7 @@ import { projectFieldSelections } from '../src/fields/field-selection';
 import { requiredMinorVersion, capabilityFloorErrors } from '../src/version';
 import { formatSuitsParamType } from '../src/params/page-param';
 
-const fixture = () => JSON.parse(readFileSync('pages/capabilities/data/operation-money-formats.json', 'utf8'));
+const fixture = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/operation-money-formats.json', 'utf8'));
 
 it('validates the complete observable scenario and both static currency selections', () => {
   const input = fixture(), result = parsePage(input);

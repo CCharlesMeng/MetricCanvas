@@ -26,20 +26,20 @@ try {
   await page.screenshot({ path: path.join(output, 'directory-desktop.png'), fullPage: true });
   await page.getByLabel('组件类型', { exact: true }).selectOption('table');
   await page.getByLabel('数据来源', { exact: true }).selectOption('inline');
-  await page.getByRole('searchbox').fill('table-detail-overlay');
+  await page.getByRole('searchbox').fill('golden-dashboard-detail-table');
   await expect(page.locator('.page-card')).toHaveCount(1);
   const card = page.locator('.page-card').first();
   await card.scrollIntoViewIfNeeded();
   const scrollY = await page.evaluate(() => window.scrollY);
   await card.click();
-  await expect(page).toHaveURL(`${base}/pages/table-detail-overlay`);
+  await expect(page).toHaveURL(`${base}/pages/golden-dashboard-detail-table`);
   await page.reload();
   await page.getByRole('link', { name: '← 页面目录' }).click();
-  await expect(page.getByRole('searchbox')).toHaveValue('table-detail-overlay');
+  await expect(page.getByRole('searchbox')).toHaveValue('golden-dashboard-detail-table');
   await expect(page.getByLabel('组件类型', { exact: true })).toHaveValue('table');
   await expect(page.getByLabel('数据来源', { exact: true })).toHaveValue('inline');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
-  await page.getByRole('searchbox').fill('multi-query-table');
+  await page.getByRole('searchbox').fill('table-hierarchy-and-expansion');
   await expect(page.getByRole('heading', { name: '没有找到匹配页面' })).toBeVisible();
   await page.getByLabel('数据来源', { exact: true }).selectOption('query');
   await expect(page.locator('.page-card')).toHaveCount(1);
@@ -54,16 +54,16 @@ try {
     await expect(page.locator('.page-frame > .error-page'), id).toHaveCount(0);
   }
   facts.pages = ids.length;
-  await page.goto(`${base}/pages/table-detail-overlay`);
+  await page.goto(`${base}/pages/table-hierarchy-and-expansion`);
   const document = page.getByRole('complementary', { name: '页面 JSON' });
   await document.locator('summary').click();
   const downloadEvent = page.waitForEvent('download');
   await document.getByRole('link', { name: '下载完整 JSON' }).click();
   const download = await downloadEvent;
   const raw = JSON.parse(await readFile(await download.path(), 'utf8'));
-  expect(raw.id).toBe('table-detail-overlay');
+  expect(raw.id).toBe('table-hierarchy-and-expansion');
   expect(raw.detailViews).toBeDefined();
-  expect(download.suggestedFilename()).toBe('table-detail-overlay.json');
+  expect(download.suggestedFilename()).toBe('table-hierarchy-and-expansion.json');
   facts.download = true;
 
   await page.setViewportSize({ width: 390, height: 844 });

@@ -27,8 +27,8 @@ describe('ioc-opportunity-list 骨架', () => {
     const page = loadPage();
     expect(page.layout).toBe('dashboard');
     expect(page.meta?.title).toBe('机会点清单');
-    expect(page.sections.map((section) => section.container)).toEqual(['card']);
-    expect(page.sections.map((section) => section.id)).toEqual(['list']);
+    expect(page.sections.map((section) => section.container)).toEqual(['plain', 'card']);
+    expect(page.sections.map((section) => section.id)).toEqual(['page-header-section', 'list']);
     expect(
       page.sections
         .flatMap((section) => section.components)
@@ -47,7 +47,7 @@ describe('ioc-opportunity-list 骨架', () => {
 
   it('页面通过解析，筛选状态可往返', () => {
     const page = loadPage();
-    expect(page.schemaVersion).toBe('6.111');
+    expect(page.schemaVersion).toBe('6.143');
     expect(page.filters).toHaveLength(10);
     const table = page.sections
       .flatMap((section) => section.components)

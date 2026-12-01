@@ -6,7 +6,7 @@ import {orchestrate,type PageDataSnapshots} from '../src/orchestrator';
 import {createFilterState} from '../src/filter-state';
 import {initialFilterValues} from '@metriccanvas/data-execution/runtime';
 import {createRejectionPreview} from '../../../../apps/playground/fixtures/rejection-details/gateway';
-const original=JSON.parse(fs.readFileSync(new URL('../../../../pages/business-rejection-details.json',import.meta.url),'utf8'));
+const original=JSON.parse(fs.readFileSync(new URL('../../../page/fixtures/compat/business-rejection-details.json',import.meta.url),'utf8'));
 const flush=()=>new Promise(resolve=>setTimeout(resolve,0));
 it('invalidates the record source and resets paging when only a local time filter changes',async()=>{
   const parsed=parsePage(original);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));

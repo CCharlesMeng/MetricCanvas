@@ -1,0 +1,774 @@
+{
+  "schemaVersion": "6.143",
+  "id": "navigation-target-capabilities",
+  "layout": "dashboard",
+  "meta": {
+    "title": "页面下钻详情、导航目标与返回历史落地能力集",
+    "description": "IOC 自动返回详情/子详情、标题跳转目标、重点国代目标、代表处下钻目标、定稿期间下钻目标与多源行详情目标 L2 合集。"
+  },
+  "strictURLInputs": true,
+  "params": {
+    "query": {
+      "dimensions": [
+        {
+          "id": "prt-region",
+          "dim_name": "demo_region",
+          "dim_value_list": [
+            "north",
+            "south"
+          ]
+        }
+      ]
+    },
+    "display": [
+      {
+        "id": "project",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "reviewed",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "id": "source",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "project-name",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "rep-office-name",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "stage-name",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "project-id",
+        "type": "string",
+        "required": false
+      }
+    ]
+  },
+  "filters": [
+    {
+      "id": "active",
+      "type": "boolean",
+      "label": "仅有效",
+      "default": false
+    },
+    {
+      "id": "stat-period",
+      "type": "timeRange",
+      "display": "period",
+      "periodModes": [
+        "year",
+        "quarter",
+        "month",
+        "last12Months"
+      ],
+      "precision": "month",
+      "default": {
+        "mode": "quarter",
+        "value": "2026-Q3"
+      },
+      "label": "统计期间",
+      "urlParams": {
+        "value": "period",
+        "from": "period-from",
+        "to": "period-to"
+      }
+    },
+    {
+      "id": "key-office",
+      "type": "boolean",
+      "label": "仅看重点国代"
+    },
+    {
+      "id": "mtime",
+      "type": "timePoint",
+      "granularity": "month",
+      "label": "数据月份"
+    },
+    {
+      "id": "customer-category",
+      "type": "dimension",
+      "dimension": "customer-level",
+      "label": "客户类型",
+      "selection": {
+        "mode": "multiple"
+      },
+      "options": [
+        {
+          "value": "战略",
+          "label": "战略"
+        },
+        {
+          "value": "卓越",
+          "label": "卓越"
+        }
+      ]
+    },
+    {
+      "id": "period-filter",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "date",
+      "label": "统计期间",
+      "required": true,
+      "default": {
+        "mode": "last12Months",
+        "finalizationName": "经营数据"
+      }
+    }
+  ],
+  "dataSources": {
+    "koft-offices": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "demo_office"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "demo_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "demo_office"
+                ],
+                "output_metrics": [
+                  "demo_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "demo_geo",
+                "region-dept": "demo_region",
+                "office": "demo_office"
+              }
+            },
+            "key-office": {
+              "target": "boolean",
+              "queryField": "demo_key_office",
+              "whenTrue": [
+                "true"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "kopt-offices": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "金额"
+        },
+        "customer": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "客户级别"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处",
+                  "客户级别"
+                ],
+                "output_metrics": [
+                  "金额"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "全球编码",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
+            "key-office": {
+              "target": "boolean",
+              "queryField": "重点国代",
+              "whenTrue": [
+                "true"
+              ]
+            },
+            "customer-category": {
+              "target": "dimension",
+              "queryField": "客户级别"
+            },
+            "mtime": {
+              "target": "timePoint",
+              "queryField": "数据月份",
+              "valueFormat": "compact"
+            }
+          }
+        }
+      }
+    },
+    "sales": {
+      "fields": {
+        "entry": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "entry"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "entry"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "day",
+                    "is_aggregate": false
+                  }
+                },
+                "order": {
+                  "limit": 10,
+                  "offset": 0
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "period-filter": {
+              "target": "time"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "页面下钻详情、导航目标与返回历史落地能力集"
+            },
+            "back": true,
+            "components": [
+              {
+                "id": "year-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "stat-period"
+                }
+              },
+              {
+                "id": "region-control",
+                "type": "regionFilter"
+              },
+              {
+                "id": "active-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "active"
+                }
+              },
+              {
+                "id": "key-office-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "key-office"
+                }
+              },
+              {
+                "id": "mtime-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "mtime"
+                }
+              },
+              {
+                "id": "customer-category-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "customer-category"
+                }
+              },
+              {
+                "id": "period-filter-control",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "period-filter"
+                }
+              }
+            ],
+            "presentation": {
+              "layout": "inline"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-auto-back-detail",
+      "components": [
+        {
+          "id": "iabd-project",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": {
+              "param": "project"
+            }
+          }
+        },
+        {
+          "id": "iabd-instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成演示。浏览器可后退时显示返回；点击退到浏览器上一条历史记录，修改参数后也遵循原生历史。",
+            "links": [
+              {
+                "label": "继续下钻",
+                "href": "/pages/navigation-target-capabilities#ioc-auto-back-subdetail"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-auto-back-subdetail",
+      "components": [
+        {
+          "id": "iabsd-instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成演示。返回刚才的项目详情，再返回清单。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-default-back-target",
+      "components": [
+        {
+          "id": "idbt-instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成演示。声明 back:true 后，默认调用浏览器 history.back()；无需集成应用提供返回函数。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-office-drill-detail",
+      "components": [
+        {
+          "id": "detail-note",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "下钻页从 URL 初始化代表处与统计期间。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "htlt-details",
+      "container": "plain",
+      "components": [
+        {
+          "id": "values",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": {
+              "param": "project"
+            },
+            "body": {
+              "parts": [
+                "已审核：",
+                {
+                  "param": "reviewed"
+                }
+              ]
+            },
+            "links": [
+              {
+                "label": "返回标题跳转验收页",
+                "href": "/pages/ioc-header-office-drill-and-title-link"
+              }
+            ]
+          }
+        },
+        {
+          "id": "origin",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "来源",
+            "body": {
+              "param": "source"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "koft-results",
+      "components": [
+        {
+          "id": "koft-office-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "koft-offices"
+          },
+          "props": {
+            "rowKey": "office",
+            "columns": [
+              {
+                "title": "代表处",
+                "field": {
+                  "data": "main",
+                  "field": "office"
+                }
+              },
+              {
+                "title": "金额",
+                "field": {
+                  "data": "main",
+                  "field": "amount"
+                }
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            }
+          }
+        },
+        {
+          "id": "koft-next-page",
+          "type": "button",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "label": "切换页面",
+            "action": {
+              "navigate": {
+                "href": "/pages/filters-key-office"
+              },
+              "on": "click"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "kopt-results",
+      "components": [
+        {
+          "id": "kopt-office-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "kopt-offices"
+          },
+          "props": {
+            "rowKey": "office",
+            "columns": [
+              {
+                "title": "代表处",
+                "field": {
+                  "data": "main",
+                  "field": "office"
+                }
+              },
+              {
+                "title": "金额",
+                "field": {
+                  "data": "main",
+                  "field": "amount"
+                }
+              },
+              {
+                "title": "客户级别",
+                "field": {
+                  "data": "main",
+                  "field": "customer"
+                }
+              }
+            ],
+            "toolbar": {
+              "export": {
+                "format": "xlsx"
+              }
+            }
+          }
+        },
+        {
+          "id": "kopt-next-page",
+          "type": "button",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "label": "切换页面",
+            "action": {
+              "navigate": {
+                "href": "/pages/filters-key-office",
+                "query": {
+                  "key-office": {
+                    "source": "filter",
+                    "id": "key-office",
+                    "part": "value"
+                  },
+                  "region": {
+                    "source": "filter",
+                    "id": "region",
+                    "part": "value"
+                  },
+                  "region.level": {
+                    "source": "filter",
+                    "id": "region",
+                    "part": "level"
+                  },
+                  "mtime": {
+                    "source": "filter",
+                    "id": "mtime",
+                    "part": "value"
+                  },
+                  "customer-category": {
+                    "source": "filter",
+                    "id": "customer-category",
+                    "part": "value"
+                  }
+                }
+              },
+              "on": "click"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-multi-source-navigation-detail",
+      "components": [
+        {
+          "id": "project-name",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "项目名称",
+            "body": {
+              "param": "project-name"
+            }
+          }
+        },
+        {
+          "id": "rep-office-name",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "代表处",
+            "body": {
+              "param": "rep-office-name"
+            }
+          }
+        },
+        {
+          "id": "stage-name",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "决策阶段",
+            "body": {
+              "param": "stage-name"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "components": [
+        {
+          "id": "prt-project",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": {
+              "parts": [
+                "收到的项目编码 · ",
+                {
+                  "param": "prt-region"
+                }
+              ]
+            },
+            "body": {
+              "param": "project-id"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "detail",
+      "container": "plain",
+      "title": "经营明细",
+      "components": [
+        {
+          "id": "sales-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "sales"
+          },
+          "props": {
+            "title": "经营明细",
+            "columns": [
+              {
+                "field": "entry",
+                "title": "生效查询范围",
+                "sortable": true
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "open-october-cutoff",
+          "type": "button",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "label": "按总览页定稿月查看近一年",
+            "action": {
+              "on": "click",
+              "enabledWhen": {
+                "filter": "period-filter",
+                "part": "mode",
+                "op": "eq",
+                "value": "last12Months"
+              },
+              "navigate": {
+                "href": "/pages/filters-period-and-finalization",
+                "query": {
+                  "fin-period-filter": {
+                    "source": "filter",
+                    "id": "period-filter",
+                    "part": "value"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

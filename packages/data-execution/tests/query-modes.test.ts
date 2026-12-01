@@ -8,7 +8,7 @@ import type {EffectiveQuery} from '@metriccanvas/page/internal';
 import {composeEffectiveQuery} from '../src/query/effective-query';
 import {defaultSourceView} from '../src/runtime';
 import {officeGateway} from './fixtures/office-gateway';
-const load=()=>{const result=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/query-mode-chart-demo.json','utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;};
+const load=()=>{const result=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/filters-controls-exclusions-and-visibility.json','utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;};
 async function collect(program:ReturnType<typeof createSourceProgram>,request:Parameters<ReturnType<typeof createSourceProgram>['read']>[0]){const updates=[];for await(const update of program.read(request))updates.push(update);return updates;}
 const gateway=()=>({fetchData:vi.fn(async(query:EffectiveQuery)=>({rows:[{month:'2026-01',amount:JSON.stringify(query.body).includes('商机金额')?330000:110000}],totalCount:1}))});
 
@@ -67,8 +67,8 @@ describe('query mode source execution',()=>{
     expect((await read()).at(-1)?.snapshot).toMatchObject({rows:[{amount:110000}]});
     values.set('business',{type:'dimension',dimension:'business_mode',values:['opportunities']});expect((await read()).at(-1)?.snapshot).toMatchObject({rows:[{amount:330000}]});
     expect(port.fetchData.mock.calls[1][0]).toMatchObject({filterValues:[{queryField:'商机区域',values:['east']}]});
-    values.set('region',{type:'dimension',dimension:'business_region',values:['south']});await read();expect(port.fetchData.mock.calls[2][0]).toMatchObject({filterValues:[{queryField:'商机区域',values:['south']}]});
-    values.set('business',{type:'dimension',dimension:'business_mode',values:['contracts']});values.set('region',{type:'dimension',dimension:'business_region',values:['east']});await read();expect(port.fetchData).toHaveBeenCalledTimes(3);program.dispose();
+    values.set('qmode-region',{type:'dimension',dimension:'business_region',values:['south']});await read();expect(port.fetchData.mock.calls[2][0]).toMatchObject({filterValues:[{queryField:'商机区域',values:['south']}]});
+    values.set('business',{type:'dimension',dimension:'business_mode',values:['contracts']});values.set('qmode-region',{type:'dimension',dimension:'business_region',values:['east']});await read();expect(port.fetchData).toHaveBeenCalledTimes(3);program.dispose();
   });
   it('does not reuse unproved initial rows or seeds for a branch',async()=>{
     const page=load(),source=page.dataSources['amount-trend'].source;if(source.type!=='query')throw Error('query');source.initial={capturedAt:'2026-10-22T00:00:00Z',rows:[{'月份':'old','金额':999}]};

@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
 
-const document=()=>JSON.parse(readFileSync(new URL('../../../pages/capabilities/data/period-comparison/period-comparison-query-page.json',import.meta.url),'utf8'));
+const document=()=>JSON.parse(readFileSync(new URL('../fixtures/contract-valid/period-comparison-query-page.json',import.meta.url),'utf8'));
 it('accepts a complete query-paged comparison without mutating the author document',()=>{
   const raw=document(),before=structuredClone(raw);
   expect(parsePage(raw)).toMatchObject({ok:true});expect(raw).toEqual(before);

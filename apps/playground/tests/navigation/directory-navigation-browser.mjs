@@ -36,13 +36,13 @@ try {
   await page.getByLabel('组件类型', { exact: true }).selectOption('table');
   await page.getByRole('button', { name: /^Dashboard/ }).click();
   await page.getByLabel('数据来源', { exact: true }).selectOption('inline');
-  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('详情弹窗');
-  await expectFilters('详情弹窗');
-  const firstY = await openCard('table-detail-overlay');
+  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('单源明细宽表');
+  await expectFilters('单源明细宽表');
+  const firstY = await openCard('golden-dashboard-detail-table');
   expect(firstY).toBeGreaterThan(0);
   await page.reload();
   await page.getByRole('link', { name: '← 页面目录' }).click();
-  await expectFilters('详情弹窗');
+  await expectFilters('单源明细宽表');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(firstY, 0);
   facts.directoryLinkAfterDetailReload = true;
   facts.scrollRestored = true;
@@ -50,24 +50,24 @@ try {
 
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('');
   await page.getByRole('button', { name: /^Report/ }).click();
-  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('table-toolbar-demo');
-  await expectFilters('table-toolbar-demo', 'Report');
-  const secondY = await openCard('table-toolbar-demo');
+  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('golden-report-business-overview');
+  await expectFilters('golden-report-business-overview', 'Report');
+  const secondY = await openCard('golden-report-business-overview');
   await page.goBack();
-  await expectFilters('table-toolbar-demo', 'Report');
+  await expectFilters('golden-report-business-overview', 'Report');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(secondY, 0);
   await page.goBack();
-  await expect(page).toHaveURL(`${base}/pages/table-detail-overlay`);
+  await expect(page).toHaveURL(`${base}/pages/golden-dashboard-detail-table`);
   await page.goBack();
-  await expectFilters('详情弹窗');
+  await expectFilters('单源明细宽表');
   await page.goForward();
-  await expect(page).toHaveURL(`${base}/pages/table-detail-overlay`);
+  await expect(page).toHaveURL(`${base}/pages/golden-dashboard-detail-table`);
   await page.goForward();
-  await expectFilters('table-toolbar-demo', 'Report');
+  await expectFilters('golden-report-business-overview', 'Report');
   facts.historyEntriesIndependent = true;
 
   await page.reload();
-  await expectFilters('table-toolbar-demo', 'Report');
+  await expectFilters('golden-report-business-overview', 'Report');
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('不存在的目录结果');
   await expect(page.getByRole('heading', { name: '没有找到匹配页面' })).toBeVisible();
   await page.reload();
@@ -78,17 +78,17 @@ try {
   await expect(page.getByRole('navigation', { name: '布局形态' }).getByRole('button', { name: /^Report/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('组件类型', { exact: true })).toHaveValue('table');
   await expect(page.getByLabel('数据来源', { exact: true })).toHaveValue('inline');
-  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('table-toolbar-demo');
-  await expectFilters('table-toolbar-demo', 'Report');
+  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('golden-report-business-overview');
+  await expectFilters('golden-report-business-overview', 'Report');
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('不存在的目录结果');
   facts.emptyResultsRetainSelections = true;
 
   await page.locator('.empty').getByRole('button', { name: '重置筛选' }).click();
   const total = await page.locator('.page-card').count();
   expect(total).toBeGreaterThan(1);
-  await openCard('table-detail-overlay');
+  await openCard('golden-dashboard-detail-table');
   // 直接访问另一页面后也能返回最近的目录，不依赖上一历史记录为目录。
-  await page.goto(`${base}/pages/table-toolbar-demo`);
+  await page.goto(`${base}/pages/golden-report-business-overview`);
   await page.getByRole('link', { name: '← 页面目录' }).click();
   await expect(page.getByRole('searchbox', { name: '搜索页面', exact: true })).toHaveValue('');
   await expect(page.locator('.page-card')).toHaveCount(total);
@@ -97,10 +97,10 @@ try {
   expect(await page.getByLabel('组件类型', { exact: true }).locator('option').count()).toBeGreaterThan(1);
   facts.resetAndDirectNavigation = true;
 
-  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('table-detail-overlay');
-  await openCard('table-detail-overlay');
+  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('golden-dashboard-detail-table');
+  await openCard('golden-dashboard-detail-table');
   const fresh = await page.context().newPage();
-  await fresh.goto(`${base}/pages/table-detail-overlay`);
+  await fresh.goto(`${base}/pages/golden-dashboard-detail-table`);
   await fresh.getByRole('link', { name: '← 页面目录' }).click();
   await expect(fresh.getByRole('searchbox', { name: '搜索页面', exact: true })).toHaveValue('');
   await expect(fresh.locator('.page-card')).toHaveCount(total);
@@ -113,10 +113,10 @@ try {
   });
   blocked.on('pageerror', (error) => errors.push(error.message));
   await blocked.goto(`${base}/files`);
-  await blocked.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('table-detail-overlay');
-  await blocked.locator('.page-card[href="/pages/table-detail-overlay"]').click();
+  await blocked.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('golden-dashboard-detail-table');
+  await blocked.locator('.page-card[href="/pages/golden-dashboard-detail-table"]').click();
   await blocked.getByRole('link', { name: '← 页面目录' }).click();
-  await expect(blocked.getByRole('searchbox', { name: '搜索页面', exact: true })).toHaveValue('table-detail-overlay');
+  await expect(blocked.getByRole('searchbox', { name: '搜索页面', exact: true })).toHaveValue('golden-dashboard-detail-table');
   await expect(blocked.locator('.page-card')).toHaveCount(1);
   await blocked.close();
   facts.storageUnavailable = true;

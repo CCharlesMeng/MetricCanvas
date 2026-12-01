@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import scenario from '../../../../pages/platform/platform-canvas-experience.json';
+import scenario from './fixtures/platform-canvas-experience.json';
 import {componentListMove} from '../../src/lib/workbench/component-list-order';
 import {createCanvasAuthoringDraft, moveComponent} from '../../src/lib/workbench/document-edit';
 

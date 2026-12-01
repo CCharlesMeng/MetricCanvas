@@ -69,8 +69,8 @@ test('multiple search dimensions still show the selector and changing it searche
   await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', route => route.fulfill({
     json: { retCode: 'CBC.0000', results: [{ code: 'SUCCESS', data: [], total_count: 0 }] }
   }));
-  await page.goto('/pages/table-search-options-demo');
-  const table = page.locator('[data-component="main/local-table"]');
+  await page.goto('/pages/table-search-and-filters#table-search-options-demo');
+  const table = page.locator('[data-component="table-search-options-demo/local-table"]');
   const selector = table.getByRole('button', { name: '表格搜索字段', exact: true });
   await expect(selector).toBeVisible();
   await table.getByRole('searchbox').fill('00123');

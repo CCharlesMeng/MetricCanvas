@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest';
 import ExcelJS from 'exceljs';
-import document from '../../../../pages/capabilities/table/table-column-enums.json';
+import document from '../../../page/fixtures/contract-valid/table-column-enums.json';
 import {parsePage} from '@metriccanvas/page';
 import {alignedCellText,projectTableRows} from '../../widgets/src/components/table/model/rows';
 import {tableEnumLabel} from '../../widgets/src/components/table/model/cell-presentation';

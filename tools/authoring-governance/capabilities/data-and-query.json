@@ -2,53 +2,257 @@
   "domain": "data-and-query",
   "summary": "数据源查询、分页联查并集、参数绑定与衍生计算能力",
   "entries": [
-    {"capability":"paged-join-auto-pagination","disposition":"LINTER_AND_CARD","verificationTarget":"L1_VITEST","componentCard":"dashboard/components/table.md","linterCode":"TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION","reason":"pagedJoin 后端分页排序互斥规则已下沉至静态 Linter 与 table 组件卡"},
-    {"capability":"paged-join-record-timeout-180","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"dimension-binding-operator","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-include-exclude#results"},
-    {"capability":"field-binding-default-main","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:number-precision-five#default-main"},
-    {"capability":"object-period-binding","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:object-period-query#main"},
-    {"capability":"query-binding-when","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:filter-binding-when#trend"},
-    {"capability":"period-aggregation","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:sdt-period-aggregation#efficiency"},
-    {"capability":"selection-period-comparison","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"quarter-query-period","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:conditional-compute-demand#header"},
-    {"capability":"compute-scalar-join","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:chart-global-benchmark#comparison"},
-    {"capability":"boolean-empty-membership","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"paged-join-row-compute","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:period-comparison-query-page#comparison","componentCard":"dashboard/components/table.md","linterCode":"TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER","reason":"pagedJoin 选页成员与排序限制已下沉至静态 Linter 与 table 组件卡"},
-    {"capability":"paged-period-comparison","disposition":"LINTER_AND_CARD","verificationTarget":"L3_PLAYGROUND:period-comparison-query-page#comparison","componentCard":"dashboard/components/table.md","linterCode":"PAGED_JOIN_ASYMMETRIC_FILTERS","reason":"多源期间对比筛选对齐检查已下沉至静态 Linter 与 table 组件卡"},
-    {"capability":"paged-join-query-pagination","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-multi-metric-paged-join#main"},
-    {"capability":"period-comparison","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:period-comparison-demo#comparison"},
-    {"capability":"compute-union-keys","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:missing-organization-key#scores"},
-    {"capability":"paged-union-generated-key","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-multi-object-paged-union#main"},
-    {"capability":"paged-union-composite-key","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-multi-object-paged-union#main"},
-    {"capability":"sum-fields-zero","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:missing-organization-key#scores"},
-    {"capability":"paged-join-unbounded-rows","disposition":"LINTER_AND_CARD","verificationTarget":"L1_VITEST","componentCard":"dashboard/components/table.md","linterCode":"RECORD_JOIN_UNIQUE_KEY_VERIFICATION_REQUIRED","reason":"records 模式行键唯一性前置已下沉至 Linter 与 table 组件卡"},
-    {"capability":"period-query-policy","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:conditional-compute-demand#header"},
-    {"capability":"paged-join-records","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-multi-metric-record-join#main"},
-    {"capability":"query-cell-display-evidence","disposition":"SCHEMA_ONLY","verificationTarget":"L3_EMBED_BOUNDARY"},
-    {"capability":"paged-union","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-multi-object-paged-union#main"},
-    {"capability":"query-dimension-measures","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:stored-count-measures#overview"},
-    {"capability":"query-mode-field-mappings","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:query-mode-chart-demo#intro"},
-    {"capability":"dqe-object-query","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-multi-metric-paged-join#main"},
-    {"capability":"query-modes","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:query-mode-chart-demo#intro"},
-    {"capability":"time-modes","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-header-calendar-window-demo#body"},
-    {"capability":"paged-join","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-multi-metric-paged-join#main"},
-    {"capability":"query-result-page-window","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:dqe-object-query-demo#object"},
-    {"capability":"query-result-row-filter","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:query-result-where-page#scenario-intro"},
-    {"capability":"query-result-bindings","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:dqe-object-query-demo#object"},
-    {"capability":"multi-value-pivot","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:business-sdt-cascade-example#report-header"},
-    {"capability":"folding-all-missing","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-project-detail#page-header"},
-    {"capability":"cross-source-computation","disposition":"L1-dashboard","verificationTarget":"L3_PLAYGROUND:golden-multi-metric-paged-join#main"},
-    {"capability":"initial-param-beyond-flat-dimensions","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"filter-binding-non-dimension-targets","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:ioc-customer-query-field#results"},
-    {"capability":"filter-binding-level-query-fields","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:dimension-binding-operator#results"},
-    {"capability":"grouped-params","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"inline-page-params","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"named-to-date-windows","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:flow-analysis-report-params#report-header"},
-    {"capability":"time-params","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"dimension-params","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"page-params","disposition":"SCHEMA_ONLY","verificationTarget":"L1_VITEST"},
-    {"capability":"data-source-computation","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-period-comparison#main"},
-    {"capability":"collapsible-measure","disposition":"SCHEMA_ONLY","verificationTarget":"L3_PLAYGROUND:query-numeric-tolerance#samples"},
-    {"capability":"ratio-scale","disposition":"L1-shared","verificationTarget":"L3_PLAYGROUND:golden-dashboard-period-comparison#main"}
+    {
+      "capability": "paged-join-auto-pagination",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L1_VITEST",
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION",
+      "reason": "pagedJoin 后端分页排序互斥规则已下沉至静态 Linter 与 table 组件卡"
+    },
+    {
+      "capability": "paged-join-record-timeout-180",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "dimension-binding-operator",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#incex-results"
+    },
+    {
+      "capability": "field-binding-default-main",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#default-main"
+    },
+    {
+      "capability": "object-period-binding",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#object-period-query"
+    },
+    {
+      "capability": "query-binding-when",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#fbw-trend"
+    },
+    {
+      "capability": "period-aggregation",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#efficiency"
+    },
+    {
+      "capability": "selection-period-comparison",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "quarter-query-period",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#page-header-section"
+    },
+    {
+      "capability": "compute-scalar-join",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#bench-comparison"
+    },
+    {
+      "capability": "boolean-empty-membership",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "paged-join-row-compute",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#pcmpq-comparison",
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER",
+      "reason": "pagedJoin 选页成员与排序限制已下沉至静态 Linter 与 table 组件卡"
+    },
+    {
+      "capability": "paged-period-comparison",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#pcmpq-comparison",
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "PAGED_JOIN_ASYMMETRIC_FILTERS",
+      "reason": "多源期间对比筛选对齐检查已下沉至静态 Linter 与 table 组件卡"
+    },
+    {
+      "capability": "paged-join-query-pagination",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-multi-metric-paged-join#main"
+    },
+    {
+      "capability": "period-comparison",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#pcmp-comparison"
+    },
+    {
+      "capability": "compute-union-keys",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#scores"
+    },
+    {
+      "capability": "paged-union-generated-key",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-multi-object-paged-union#main"
+    },
+    {
+      "capability": "paged-union-composite-key",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-multi-object-paged-union#main"
+    },
+    {
+      "capability": "sum-fields-zero",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#scores"
+    },
+    {
+      "capability": "paged-join-unbounded-rows",
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L1_VITEST",
+      "componentCard": "dashboard/components/table.md",
+      "linterCode": "RECORD_JOIN_UNIQUE_KEY_VERIFICATION_REQUIRED",
+      "reason": "records 模式行键唯一性前置已下沉至 Linter 与 table 组件卡"
+    },
+    {
+      "capability": "period-query-policy",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#page-header-section"
+    },
+    {
+      "capability": "paged-join-records",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-multi-metric-record-join#main"
+    },
+    {
+      "capability": "query-cell-display-evidence",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_EMBED_BOUNDARY"
+    },
+    {
+      "capability": "paged-union",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-multi-object-paged-union#main"
+    },
+    {
+      "capability": "query-dimension-measures",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#scm-overview"
+    },
+    {
+      "capability": "query-mode-field-mappings",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#intro"
+    },
+    {
+      "capability": "dqe-object-query",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-multi-metric-paged-join#main"
+    },
+    {
+      "capability": "query-modes",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#intro"
+    },
+    {
+      "capability": "time-modes",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "COMPAT_FIXTURE"
+    },
+    {
+      "capability": "paged-join",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-multi-metric-paged-join#main"
+    },
+    {
+      "capability": "query-result-page-window",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#object"
+    },
+    {
+      "capability": "query-result-row-filter",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#scenario-intro"
+    },
+    {
+      "capability": "query-result-bindings",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#object"
+    },
+    {
+      "capability": "multi-value-pivot",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#sdtc-report-header"
+    },
+    {
+      "capability": "folding-all-missing",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:ioc-project-detail#page-header"
+    },
+    {
+      "capability": "cross-source-computation",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-multi-metric-paged-join#main"
+    },
+    {
+      "capability": "initial-param-beyond-flat-dimensions",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "filter-binding-non-dimension-targets",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filters-key-office#icqf-results"
+    },
+    {
+      "capability": "filter-binding-level-query-fields",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#dimop-results"
+    },
+    {
+      "capability": "grouped-params",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "inline-page-params",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "named-to-date-windows",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "COMPAT_FIXTURE"
+    },
+    {
+      "capability": "time-params",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "dimension-params",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "page-params",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L1_VITEST"
+    },
+    {
+      "capability": "data-source-computation",
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-period-comparison#main"
+    },
+    {
+      "capability": "collapsible-measure",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#samples"
+    },
+    {
+      "capability": "ratio-scale",
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-period-comparison#main"
+    }
   ]
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../pages/capabilities/filters/report-date-filter-example.json';
+import fixture from '../fixtures/contract-valid/text-composition-page.json';
 import { parsePage, resolvePageParams, normalizePageDocument } from '../src';
 import { collectFilterTextValueReferences } from '../src/filters/filter-text-value';
 import { resolveParamTextValues, resolveTextValues } from '../src/params/text-value';

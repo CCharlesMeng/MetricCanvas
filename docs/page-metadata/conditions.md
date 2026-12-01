@@ -38,4 +38,4 @@ PDF/PNG导出捕获当前条件和筛选，展开所有允许的分区/Tab，不
 
 组合、取值比较、已有权限、页面事实和行条件完整保留，使用“高级：JSON 条件”编辑。高级规则切换至基础表单时，只有显式应用才替换原规则，取消不修改文档。JSON 解析及完整页面校验成功后原子应用；引用不存在筛选器、非法操作或缺少行上下文均拒绝，错误在编辑窗口中解释。移除规则恢复未声明状态，修改进入工作副本，确认保存后持久化。不新增或放宽 Condition 协议。
 
-可观察页：`pages/platform/platform-interaction-audit.json`；在 Playground 观察已有规则及页面内容，在 Platform 验证摘要、新增、取消、非法输入和保存流程。操作与环境说明见 `pages/platform/README.md`。
+可观察规则与条件显隐能力见 `pages/capabilities/filters/filters-controls-exclusions-and-visibility.json`；在 Playground 观察已有规则及页面内容，在工作台验证摘要、新增、取消、非法输入和保存流程，入口与说明见 `pages/README.md`。

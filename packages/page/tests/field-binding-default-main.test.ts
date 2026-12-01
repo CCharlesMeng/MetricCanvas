@@ -9,7 +9,7 @@ import { fieldReferenceZ, staticFieldBindingZ } from '../src/schema/primitives';
 import currencyPage from '../fixtures/contract-valid/currency-selection-page.json';
 
 function document() {
-  const scene = JSON.parse(readFileSync(new URL('../../../pages/capabilities/data/number-precision-five.json', import.meta.url), 'utf8'));
+  const scene = JSON.parse(readFileSync(new URL('../fixtures/contract-valid/number-precision-five.json', import.meta.url), 'utf8'));
   const { params: _params, ...focused } = scene;
   return { ...focused, sections: [scene.sections.at(-1)] };
 }

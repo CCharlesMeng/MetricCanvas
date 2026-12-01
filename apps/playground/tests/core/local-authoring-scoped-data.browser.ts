@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/layout/local-authoring-scoped-data-demo.json', import.meta.url), 'utf8'));
+const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/authoring/authoring-capabilities.json', import.meta.url), 'utf8'));
 
 test('局部接数示例保留两表共享数值、独立排序和零值', async ({ page }, info) => {
   const errors: string[] = [];

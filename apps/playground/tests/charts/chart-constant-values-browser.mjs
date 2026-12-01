@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const base = process.env.CHART_VALUES_BASE_URL ?? 'http://127.0.0.1:5173';
 const output = process.argv[2] ?? '/tmp/metriccanvas-chart-values';
-const sample = JSON.parse(await readFile(new URL('../../../../pages/capabilities/chart/chart-constant-values-page.json', import.meta.url), 'utf8'));
+const sample = JSON.parse(await readFile(new URL('../../../../packages/page/fixtures/contract-valid/chart-constant-values-page.json', import.meta.url), 'utf8'));
 await mkdir(output, {recursive: true});
 const browser = await chromium.launch({headless: true, channel: 'chrome'});
 const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
@@ -13,7 +13,7 @@ page.on('pageerror', error => errors.push(error.message));
 page.on('request', request => {
   if (request.url().includes('/dsl/execute')) requests.push(request.url());
 });
-const component = id => page.locator(`[data-component="charts/${id}"]`);
+const component = id => page.locator(`[data-component="constv-charts/${id}"]`);
 
 async function drawnPixels(canvas) {
   return canvas.evaluate(node => {
@@ -27,27 +27,27 @@ async function drawnPixels(canvas) {
 }
 
 try {
-  await page.goto(`${base}/pages/${sample.id}`);
+  await page.goto(`${base}/pages/charts-presentation-and-series#constv-charts`);
   await expect(component('gauge').locator('strong')).toHaveText('2');
   await expect(component('gauge-empty-default').locator('strong')).toHaveText('—');
   await expect(component('gauge-empty-show').locator('strong')).toHaveText('2');
   await expect(component('zero').locator('strong')).toHaveText('0');
   await expect(component('map-summary')).toContainText('固定目标');
   checks.push('standalone gauge, zero, successful-empty default/showConstants and map summary');
-  for (const id of ['line', 'mixed', 'horizontal', 'stacked', 'area', 'pie', 'ring', 'map', 'map-summary', 'empty-line']) {
+  for (const id of ['constv-line', 'constv-mixed', 'constv-horizontal', 'constv-stacked', 'area', 'constv-pie', 'ring', 'constv-map', 'map-summary', 'empty-line']) {
     const canvas = component(id).locator('canvas').first();
     await expect(canvas).toBeAttached();
     await expect.poll(() => drawnPixels(canvas)).toBeGreaterThan(10);
   }
   checks.push('all four chart types and existing variants draw in real Chrome');
-  const canvas = component('line').locator('canvas').first();
+  const canvas = component('constv-line').locator('canvas').first();
   const box = await canvas.boundingBox();
   await canvas.hover({position: {x: box.width / 2, y: box.height / 2}});
-  await expect(component('line')).toContainText('基线');
-  await expect(component('line')).toContainText('2');
+  await expect(component('constv-line')).toContainText('基线');
+  await expect(component('constv-line')).toContainText('2');
   checks.push('constant line participates in axis tooltip');
   await page.mouse.move(0, 0);
-  await component('line').screenshot({path: path.join(output, 'baseline-line.png')});
+  await component('constv-line').screenshot({path: path.join(output, 'baseline-line.png')});
   await page.screenshot({path: path.join(output, 'charts-1440.png'), fullPage: true});
   for (const width of [1024, 390]) {
     await page.setViewportSize({width, height: 900});

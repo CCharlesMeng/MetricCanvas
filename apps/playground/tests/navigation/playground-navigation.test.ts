@@ -4,7 +4,7 @@ import { normalizePageDocument } from '@metriccanvas/page';
 import { createPlaygroundNavigation, resolvePlaygroundTarget } from '../../src/lib/playground-navigation';
 
 const baseURL = 'http://localhost:5173/pages/source';
-const rawTarget = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/playground-route-target.json', import.meta.url), 'utf8'));
+const rawTarget = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/navigation-target-capabilities.json', import.meta.url), 'utf8'));
 const normalizedTarget = normalizePageDocument({ ...rawTarget, id: 'detail' });
 if (!normalizedTarget.ok) throw new Error('路由目标演示必须有效');
 const document = normalizedTarget.document;
@@ -60,7 +60,10 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
     const controller = new AbortController();
     const contract = await navigation.resolveTargetInputs?.(href, { signal: controller.signal });
     expect(pages.load).toHaveBeenCalledWith('detail');
-    expect(contract).toMatchObject({ pageId: 'detail', params: [{ id: 'region', type: 'dimension', multiple: true }, { id: 'project-id', required: true }] });
+    expect(contract).toMatchObject({ pageId: 'detail', params: expect.arrayContaining([
+      expect.objectContaining({ id: 'prt-region', type: 'dimension', multiple: true }),
+      expect.objectContaining({ id: 'project-id' }),
+    ]) });
     const localHref = navigation.resolveHref!(href);
     expect(navigation.navigate?.({ href: localHref, sourcePageId: 'source', sourceSearch: 'filter=north' })).toBe(true);
     expect(visit).toHaveBeenCalledWith('/pages/detail?project-id=P001#summary');

@@ -1,0 +1,1945 @@
+{
+  "schemaVersion": "6.143",
+  "id": "ioc-header-layout-and-selection",
+  "layout": "dashboard",
+  "meta": {
+    "title": "IOC 页头排版、吸顶、筛选行与独立选择控件能力集",
+    "description": "IOC 页头分区放置、筛选分组、筛选行、流式吸顶与独立维度选择控件 L2 合集。"
+  },
+  "filters": [
+    {
+      "id": "team",
+      "type": "dimension",
+      "dimension": "team",
+      "label": "团队",
+      "selection": {
+        "mode": "single"
+      },
+      "options": [
+        {
+          "value": "A",
+          "label": "团队甲"
+        },
+        {
+          "value": "B",
+          "label": "团队乙"
+        }
+      ],
+      "default": [
+        "A"
+      ]
+    },
+    {
+      "id": "show-header",
+      "type": "boolean",
+      "label": "显示首分区",
+      "default": true
+    },
+    {
+      "id": "flag-1",
+      "type": "boolean",
+      "label": "仅看重点项目",
+      "default": false
+    },
+    {
+      "id": "flag-2",
+      "type": "boolean",
+      "label": "仅看本年新增",
+      "default": false
+    },
+    {
+      "id": "flag-3",
+      "type": "boolean",
+      "label": "仅看已完成项目",
+      "default": false
+    },
+    {
+      "id": "flag-4",
+      "type": "boolean",
+      "label": "仅看已签约项目",
+      "default": false
+    },
+    {
+      "id": "period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "required": true,
+      "periodModes": [
+        "year",
+        "quarter",
+        "month"
+      ],
+      "default": {
+        "mode": "year",
+        "value": "2026"
+      }
+    },
+    {
+      "id": "show-audit",
+      "type": "boolean",
+      "label": "显示审核筛选",
+      "default": true
+    },
+    {
+      "id": "include-pending",
+      "type": "boolean",
+      "label": "包含待处理",
+      "default": false
+    },
+    {
+      "id": "include-archived",
+      "type": "boolean",
+      "label": "包含归档",
+      "default": false
+    },
+    {
+      "id": "include-audit",
+      "type": "boolean",
+      "label": "包含审核记录",
+      "default": false,
+      "visibleWhen": {
+        "filter": "show-audit",
+        "part": "value",
+        "op": "eq",
+        "value": true
+      }
+    },
+    {
+      "id": "sel-region",
+      "type": "dimension",
+      "dimension": "demo_region",
+      "label": "区域",
+      "display": "tree",
+      "selection": {
+        "mode": "single"
+      },
+      "searchable": true,
+      "default": [
+        "CN-SZ"
+      ],
+      "treeSelection": "independent"
+    },
+    {
+      "id": "industry",
+      "type": "dimension",
+      "dimension": "demo_industry",
+      "label": "行业",
+      "display": "tree",
+      "selection": {
+        "mode": "multiple"
+      },
+      "searchable": true,
+      "default": [
+        "AUTO-EV"
+      ],
+      "treeSelection": "independent"
+    },
+    {
+      "id": "business",
+      "type": "dimension",
+      "dimension": "demo_business",
+      "label": "业务类型",
+      "display": "tree",
+      "selection": {
+        "mode": "multiple"
+      },
+      "searchable": true,
+      "default": [],
+      "treeSelection": "leaf"
+    },
+    {
+      "id": "category",
+      "type": "dimension",
+      "dimension": "demo_category",
+      "label": "客户分类",
+      "display": "select",
+      "selection": {
+        "mode": "multiple"
+      },
+      "searchable": true,
+      "default": [
+        "NA1",
+        "NA2",
+        "NA3",
+        "SMB"
+      ]
+    },
+    {
+      "id": "model",
+      "type": "dimension",
+      "dimension": "demo_model",
+      "label": "模型",
+      "display": "select",
+      "selection": {
+        "mode": "single"
+      },
+      "searchable": false,
+      "default": []
+    },
+    {
+      "id": "legacy",
+      "type": "dimension",
+      "dimension": "demo_legacy",
+      "label": "存量路径树",
+      "display": "tree",
+      "selection": {
+        "mode": "multiple"
+      },
+      "searchable": true,
+      "default": []
+    }
+  ],
+  "dataSources": {
+    "projects": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "name"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "region"
+        },
+        "category": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "category"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "name",
+                  "region",
+                  "category"
+                ],
+                "output_metrics": [
+                  "amount"
+                ],
+                "filter": {
+                  "dims": []
+                },
+                "order": {
+                  "limit": 100,
+                  "offset": 0
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "industry": {
+              "target": "dimension",
+              "queryField": "demo_industry"
+            },
+            "business": {
+              "target": "dimension",
+              "queryField": "demo_business"
+            },
+            "category": {
+              "target": "dimension",
+              "queryField": "demo_category"
+            },
+            "model": {
+              "target": "dimension",
+              "queryField": "demo_model"
+            },
+            "legacy": {
+              "target": "dimension",
+              "queryField": "demo_legacy"
+            },
+            "sel-region": {
+              "target": "dimension",
+              "queryField": "demo_region"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sectionGroups": [
+    {
+      "id": "overview",
+      "label": "概览",
+      "sectionIds": [
+        "page-header-section",
+        "ioc-header-section-sticky",
+        "hss-persistent",
+        "hfs-body",
+        "records",
+        "hsp-persistent",
+        "ioc-header-selection"
+      ]
+    },
+    {
+      "id": "details",
+      "label": "明细",
+      "sectionIds": [
+        "hsg-persistent"
+      ]
+    }
+  ],
+  "defaultSectionGroup": "overview",
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": {
+                "parts": [
+                  "当前团队：",
+                  {
+                    "filter": "team"
+                  }
+                ]
+              }
+            },
+            "back": true,
+            "filterIds": [
+              "period",
+              "flag-1",
+              "flag-2",
+              "team",
+              "flag-3",
+              "flag-4",
+              "show-audit",
+              "include-archived",
+              "include-pending",
+              "include-audit",
+              "industry",
+              "business",
+              "model",
+              "legacy"
+            ],
+            "filterRows": [
+              {
+                "title": "记录范围",
+                "filterIds": [
+                  "include-archived",
+                  "include-pending"
+                ]
+              },
+              {
+                "title": "审核筛选",
+                "filterIds": [
+                  "include-audit"
+                ]
+              }
+            ],
+            "presentation": {
+              "layout": "inline",
+              "density": "normal",
+              "collapse": "overflow"
+            }
+          }
+        },
+        {
+          "id": "same-section-body",
+          "type": "text",
+          "layout": {
+            "span": 3
+          },
+          "props": {
+            "body": "页头与这一段正文属于同一个 section。"
+          }
+        }
+      ],
+      "visibleWhen": {
+        "filter": "show-header",
+        "part": "value",
+        "op": "eq",
+        "value": true
+      },
+      "columnTracks": [
+        1,
+        2,
+        1
+      ]
+    },
+    {
+      "id": "ioc-header-section-sticky",
+      "container": "plain",
+      "visibleWhen": {
+        "filter": "show-header",
+        "part": "value",
+        "op": "eq",
+        "value": true
+      },
+      "components": [
+        {
+          "id": "hss-same-section-body",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "页头与这一段正文属于同一个 section。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hss-persistent",
+      "container": "plain",
+      "components": [
+        {
+          "id": "scroll-row-0",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 0"
+          }
+        },
+        {
+          "id": "scroll-row-1",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 1"
+          }
+        },
+        {
+          "id": "scroll-row-2",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 2"
+          }
+        },
+        {
+          "id": "scroll-row-3",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 3"
+          }
+        },
+        {
+          "id": "scroll-row-4",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 4"
+          }
+        },
+        {
+          "id": "scroll-row-5",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 5"
+          }
+        },
+        {
+          "id": "scroll-row-6",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 6"
+          }
+        },
+        {
+          "id": "scroll-row-7",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 7"
+          }
+        },
+        {
+          "id": "scroll-row-8",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 8"
+          }
+        },
+        {
+          "id": "scroll-row-9",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 9"
+          }
+        },
+        {
+          "id": "scroll-row-10",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 10"
+          }
+        },
+        {
+          "id": "scroll-row-11",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 11"
+          }
+        },
+        {
+          "id": "scroll-row-12",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 12"
+          }
+        },
+        {
+          "id": "scroll-row-13",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 13"
+          }
+        },
+        {
+          "id": "scroll-row-14",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 14"
+          }
+        },
+        {
+          "id": "scroll-row-15",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 15"
+          }
+        },
+        {
+          "id": "scroll-row-16",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 16"
+          }
+        },
+        {
+          "id": "scroll-row-17",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 17"
+          }
+        },
+        {
+          "id": "scroll-row-18",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 18"
+          }
+        },
+        {
+          "id": "scroll-row-19",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 19"
+          }
+        },
+        {
+          "id": "scroll-row-20",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 20"
+          }
+        },
+        {
+          "id": "scroll-row-21",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 21"
+          }
+        },
+        {
+          "id": "scroll-row-22",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 22"
+          }
+        },
+        {
+          "id": "scroll-row-23",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 23"
+          }
+        },
+        {
+          "id": "scroll-row-24",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 24"
+          }
+        },
+        {
+          "id": "scroll-row-25",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 25"
+          }
+        },
+        {
+          "id": "scroll-row-26",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 26"
+          }
+        },
+        {
+          "id": "scroll-row-27",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 27"
+          }
+        },
+        {
+          "id": "scroll-row-28",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 28"
+          }
+        },
+        {
+          "id": "scroll-row-29",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 29"
+          }
+        },
+        {
+          "id": "scroll-row-30",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 30"
+          }
+        },
+        {
+          "id": "scroll-row-31",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 31"
+          }
+        },
+        {
+          "id": "scroll-row-32",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 32"
+          }
+        },
+        {
+          "id": "scroll-row-33",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 33"
+          }
+        },
+        {
+          "id": "scroll-row-34",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 34"
+          }
+        },
+        {
+          "id": "scroll-row-35",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 35"
+          }
+        },
+        {
+          "id": "scroll-row-36",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 36"
+          }
+        },
+        {
+          "id": "scroll-row-37",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 37"
+          }
+        },
+        {
+          "id": "scroll-row-38",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 38"
+          }
+        },
+        {
+          "id": "scroll-row-39",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 39"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hfs-body",
+      "container": "plain",
+      "components": [
+        {
+          "id": "row-0",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "在季、月、年模式分别选择 2025 年 Q3、2023 年 8 月、2024 年。切回任一模式，应恢复刚才选择的完整期间。刷新只恢复当前已应用期间。"
+          }
+        },
+        {
+          "id": "row-1",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 2"
+          }
+        },
+        {
+          "id": "row-2",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 3"
+          }
+        },
+        {
+          "id": "row-3",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 4"
+          }
+        },
+        {
+          "id": "row-4",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 5"
+          }
+        },
+        {
+          "id": "row-5",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 6"
+          }
+        },
+        {
+          "id": "row-6",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 7"
+          }
+        },
+        {
+          "id": "row-7",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 8"
+          }
+        },
+        {
+          "id": "row-8",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 9"
+          }
+        },
+        {
+          "id": "row-9",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 10"
+          }
+        },
+        {
+          "id": "row-10",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 11"
+          }
+        },
+        {
+          "id": "row-11",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 12"
+          }
+        },
+        {
+          "id": "row-12",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 13"
+          }
+        },
+        {
+          "id": "row-13",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 14"
+          }
+        },
+        {
+          "id": "row-14",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 15"
+          }
+        },
+        {
+          "id": "row-15",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 16"
+          }
+        },
+        {
+          "id": "row-16",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 17"
+          }
+        },
+        {
+          "id": "row-17",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 18"
+          }
+        },
+        {
+          "id": "row-18",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 19"
+          }
+        },
+        {
+          "id": "row-19",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 20"
+          }
+        },
+        {
+          "id": "row-20",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 21"
+          }
+        },
+        {
+          "id": "row-21",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 22"
+          }
+        },
+        {
+          "id": "row-22",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 23"
+          }
+        },
+        {
+          "id": "row-23",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 24"
+          }
+        },
+        {
+          "id": "row-24",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 25"
+          }
+        },
+        {
+          "id": "row-25",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 26"
+          }
+        },
+        {
+          "id": "row-26",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 27"
+          }
+        },
+        {
+          "id": "row-27",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 28"
+          }
+        },
+        {
+          "id": "row-28",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 29"
+          }
+        },
+        {
+          "id": "row-29",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 30"
+          }
+        },
+        {
+          "id": "row-30",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 31"
+          }
+        },
+        {
+          "id": "row-31",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 32"
+          }
+        },
+        {
+          "id": "row-32",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 33"
+          }
+        },
+        {
+          "id": "row-33",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 34"
+          }
+        },
+        {
+          "id": "row-34",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 35"
+          }
+        },
+        {
+          "id": "row-35",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 36"
+          }
+        },
+        {
+          "id": "row-36",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 37"
+          }
+        },
+        {
+          "id": "row-37",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 38"
+          }
+        },
+        {
+          "id": "row-38",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 39"
+          }
+        },
+        {
+          "id": "row-39",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 40"
+          }
+        },
+        {
+          "id": "row-40",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 41"
+          }
+        },
+        {
+          "id": "row-41",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 42"
+          }
+        },
+        {
+          "id": "row-42",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 43"
+          }
+        },
+        {
+          "id": "row-43",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 44"
+          }
+        },
+        {
+          "id": "row-44",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 45"
+          }
+        },
+        {
+          "id": "row-45",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 46"
+          }
+        },
+        {
+          "id": "row-46",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 47"
+          }
+        },
+        {
+          "id": "row-47",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 48"
+          }
+        },
+        {
+          "id": "row-48",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 49"
+          }
+        },
+        {
+          "id": "row-49",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 50"
+          }
+        },
+        {
+          "id": "row-50",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 51"
+          }
+        },
+        {
+          "id": "row-51",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 52"
+          }
+        },
+        {
+          "id": "row-52",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 53"
+          }
+        },
+        {
+          "id": "row-53",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 54"
+          }
+        },
+        {
+          "id": "row-54",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 55"
+          }
+        },
+        {
+          "id": "row-55",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 56"
+          }
+        },
+        {
+          "id": "row-56",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 57"
+          }
+        },
+        {
+          "id": "row-57",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 58"
+          }
+        },
+        {
+          "id": "row-58",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 59"
+          }
+        },
+        {
+          "id": "row-59",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 60"
+          }
+        },
+        {
+          "id": "row-60",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 61"
+          }
+        },
+        {
+          "id": "row-61",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 62"
+          }
+        },
+        {
+          "id": "row-62",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 63"
+          }
+        },
+        {
+          "id": "row-63",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 64"
+          }
+        },
+        {
+          "id": "row-64",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 65"
+          }
+        },
+        {
+          "id": "row-65",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 66"
+          }
+        },
+        {
+          "id": "row-66",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 67"
+          }
+        },
+        {
+          "id": "row-67",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 68"
+          }
+        },
+        {
+          "id": "row-68",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 69"
+          }
+        },
+        {
+          "id": "row-69",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 70"
+          }
+        },
+        {
+          "id": "row-70",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 71"
+          }
+        },
+        {
+          "id": "row-71",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 72"
+          }
+        },
+        {
+          "id": "row-72",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 73"
+          }
+        },
+        {
+          "id": "row-73",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 74"
+          }
+        },
+        {
+          "id": "row-74",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 75"
+          }
+        },
+        {
+          "id": "row-75",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 76"
+          }
+        },
+        {
+          "id": "row-76",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 77"
+          }
+        },
+        {
+          "id": "row-77",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 78"
+          }
+        },
+        {
+          "id": "row-78",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 79"
+          }
+        },
+        {
+          "id": "row-79",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 80"
+          }
+        },
+        {
+          "id": "row-80",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 81"
+          }
+        },
+        {
+          "id": "row-81",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 82"
+          }
+        },
+        {
+          "id": "row-82",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 83"
+          }
+        },
+        {
+          "id": "row-83",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 84"
+          }
+        },
+        {
+          "id": "row-84",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 85"
+          }
+        },
+        {
+          "id": "row-85",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 86"
+          }
+        },
+        {
+          "id": "row-86",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 87"
+          }
+        },
+        {
+          "id": "row-87",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 88"
+          }
+        },
+        {
+          "id": "row-88",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 89"
+          }
+        },
+        {
+          "id": "row-89",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 90"
+          }
+        },
+        {
+          "id": "row-90",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 91"
+          }
+        },
+        {
+          "id": "row-91",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 92"
+          }
+        },
+        {
+          "id": "row-92",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 93"
+          }
+        },
+        {
+          "id": "row-93",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 94"
+          }
+        },
+        {
+          "id": "row-94",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 95"
+          }
+        },
+        {
+          "id": "row-95",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 96"
+          }
+        },
+        {
+          "id": "row-96",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 97"
+          }
+        },
+        {
+          "id": "row-97",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 98"
+          }
+        },
+        {
+          "id": "row-98",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 99"
+          }
+        },
+        {
+          "id": "row-99",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成滚动内容 100"
+          }
+        }
+      ]
+    },
+    {
+      "id": "records",
+      "components": [
+        {
+          "id": "applied-filters",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": {
+              "parts": [
+                "包含待处理：",
+                {
+                  "filter": "include-pending"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "hsg-persistent",
+      "container": "plain",
+      "components": [
+        {
+          "id": "hsg-persistent-body",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "切换显示首分区后，页头和正文一起隐藏；团队筛选值仍保留。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hsp-persistent",
+      "container": "plain",
+      "components": [
+        {
+          "id": "hsp-persistent-body",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "切换显示首分区后，页头和正文一起隐藏；团队筛选值仍保留。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-header-selection",
+      "components": [
+        {
+          "id": "title",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "IOC 项目经营概览 · 选择控件"
+          }
+        },
+        {
+          "id": "notice",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "本地合成数据。区域单选；行业父子独立；业务仅选叶子；模型演示关闭搜索；存量路径树保留父选后代。搜索与展开不会触发查询。"
+          }
+        },
+        {
+          "id": "applied",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": {
+              "parts": [
+                "当前区域：",
+                {
+                  "filter": "sel-region"
+                },
+                "；客户分类：",
+                {
+                  "filter": "category"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "projects-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "name",
+                "title": "项目名称"
+              },
+              {
+                "field": "region",
+                "title": "区域"
+              },
+              {
+                "field": "category",
+                "title": "客户分类"
+              },
+              {
+                "field": "amount",
+                "title": "金额"
+              }
+            ]
+          },
+          "data": {
+            "main": "projects"
+          }
+        }
+      ]
+    }
+  ]
+}

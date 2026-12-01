@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import document from '../../../pages/capabilities/table/table-time-format.json';
+import document from '../fixtures/contract-valid/table-time-format.json';
 import { parsePage } from '../src/validate';
 
 it('accepts time patterns, rejects malformed declarations and gates the new format by version', () => {

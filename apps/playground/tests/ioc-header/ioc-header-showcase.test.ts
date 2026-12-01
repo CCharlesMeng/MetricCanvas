@@ -12,7 +12,8 @@ describe('IOC 公共页头统一入口', () => {
   it('页头页面按实际文件夹发现，业务页面保留各自路径与预览适配器', () => {
     const entries = [...pageFilesById('pages')].map(([id, file]) => ({ ...pageEntry(JSON.parse(readFileSync(file, 'utf8')), id), filePath: file.slice('pages/'.length) }));
     const groups = organizePageDirectory(entries);
-    const matches = filterPageDirectory(groups, '', 'all', 'all', 'all', 'capabilities/ioc-header/scenarios').flatMap(group => group.pages);
+    const scenarioEntries = [...pageFilesById('packages/page/fixtures/compat/ioc-header-scenarios')].map(([id, file]) => ({ ...pageEntry(JSON.parse(readFileSync(file, 'utf8')), id), filePath: file.slice('packages/page/fixtures/compat/'.length) }));
+    const matches = filterPageDirectory(organizePageDirectory(scenarioEntries), '', 'all', 'all', 'all', 'ioc-header-scenarios').flatMap(group => group.pages);
     expect(matches).toHaveLength(15);
     expect(matches.every(entry => pageExternalInputs(entry.id) === 'ioc-header')).toBe(true);
     const commercial = filterPageDirectory(groups, '', 'all', 'all', 'all', 'business/dashboard/ioc/commercial').flatMap(group => group.pages);
@@ -27,7 +28,7 @@ describe('IOC 公共页头统一入口', () => {
 
   it('完整演示与四个专题覆盖全部原场景，并为直接入口补充必要演示参数', () => {
     const scenes = new Set(headerTopics.flatMap(topic => [...topic.scenes]));
-    expect([...scenes].map(scene => headerScene(scene)?.id).sort()).toEqual([...pageFilesById('pages')].filter(([, file]) => file.includes('/ioc-header/scenarios/')).map(([id]) => id).sort());
+    expect([...scenes].map(scene => headerScene(scene)?.id).sort()).toEqual([...pageFilesById('packages/page/fixtures/compat/ioc-header-scenarios')].map(([id]) => id).sort());
     expect(headerTopics).toHaveLength(5);
     for (const scene of scenes) expect(pageExternalInputs(headerScene(scene)?.id)).toBe('ioc-header');
     expect(headerSceneHref('navigation-detail')).toContain('project-id=P-001');

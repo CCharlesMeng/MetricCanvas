@@ -3,14 +3,14 @@ import {parsePage} from '@metriccanvas/page';
 import {dqeRecord,dqeDimensionConditions,hasQueryFieldMapping,type DataSnapshot,type JsonObject,type Page,type TableQueryView} from '@metriccanvas/page/internal';
 import type {DataGateway} from '../src';
 import {createSourceProgram,defaultSourceView} from '../src/runtime';
-import document from '../../../pages/capabilities/table/paged-join-on-demand.json';
+import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import {createPagedJoinPreview} from '../../../apps/playground/fixtures/query-join-gateway';
 import {createDqeGateway} from '../src/dqe/dqe';
 
 function pageForSort(direction:'asc'|'desc',defaults:boolean,nullable:boolean|undefined):Page{
   const parsed=parsePage(document);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const member=parsed.page.dataSources['project-information'];
+  const member=parsed.page.dataSources['pjod-project-information'];
   if(member.source.type!=='query')throw Error('query');
   if(nullable===undefined)delete member.fields['contract-amount'].nullable;
   else member.fields['contract-amount'].nullable=nullable;
@@ -22,7 +22,7 @@ async function read(page:Page,gateway:DataGateway,view:Partial<TableQueryView>,c
   const program=createSourceProgram(page,{gateway});
   let snapshot:DataSnapshot|undefined;
   try{
-    for await(const update of program.read({roots:['projects'],conditions:new Map(),views:new Map([['projects',{...defaultSourceView(page,'projects'),...view}]]),purpose:complete?'complete':'screen'}))snapshot=update.snapshot;
+    for await(const update of program.read({roots:['pjod-projects'],conditions:new Map(),views:new Map([['pjod-projects',{...defaultSourceView(page,'pjod-projects'),...view}]]),purpose:complete?'complete':'screen'}))snapshot=update.snapshot;
   }finally{program.dispose();}
   if(snapshot?.status!=='ready')throw Error(JSON.stringify(snapshot));
   return snapshot;
@@ -71,9 +71,9 @@ it.each([
   {object:true,field:'project-name',queryField:'项目名称'}
 ])('preserves backend null and tied-key order through native DQE, object=$object, field=$field',async({object,field,queryField})=>{
   const page=pageForSort('desc',false,true);
-  page.dataSources['project-approvals'].fields['project-name'].nullable=true;
-  page.dataSources.projects.fields['project-name'].nullable=true;
-  const source=page.dataSources.projects.source;
+  page.dataSources['pjod-project-approvals'].fields['project-name'].nullable=true;
+  page.dataSources['pjod-projects'].fields['project-name'].nullable=true;
+  const source=page.dataSources['pjod-projects'].source;
   if(source.type!=='pagedJoin')throw Error('pagedJoin');
   source.ordering.sortableFields.push('project-name');
   if(object)for(const source of Object.values(page.dataSources)){

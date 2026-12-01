@@ -28,7 +28,7 @@ Tab和组合卡是受控容器组件，子项允许类型由各自Schema分支�
 
 移动、宽度和删除共用工作台的本地保护、撤销和显式保存流程。整页预览与保存期间停止搭建操作；输入控件内的 Delete 仍是文字编辑。搭建画布只发出意图，工作台拥有文档改写和撤销。独立集成应用须显式启用 `allowDelete` 并处理 `delete_component` 才展示删除入口。搭建画布配置 `inlineControls: false` 时，标题与宽度交给外部属性面板，同时在选中组件旁提供上移/下移及已启用的删除操作；默认行内标题/宽度入口保留。
 
-完整验收场景为 `pages/platform/platform-canvas-experience.json`，运行步骤及受控端口的证据边界见 `pages/README.md`。本次交互调整未改变 Schema 版本或运行时组件语义。
+页面搭建画布的移动、重排与受控端口验证见工作台测试与 `pages/README.md`。本次交互调整未改变 Schema 版本或运行时组件语义。
 
 ## 工作台中的保存与组件定位
 
@@ -38,7 +38,7 @@ Tab和组合卡是受控容器组件，子项允许类型由各自Schema分支�
 
 组件目录选择后定位到目标并显示选框，属性面板的“切换组件”可继续选择其他组件；组件清单拖动排序仍通过原移动意图处理。查询组件的形态选项默认仅展示现有能力约束允许的形态，“查看不可用形态及原因”按需显示候选契约中的全部原因，不放宽数据要求，也不把内联数据转换为查询数据。
 
-完整静态演示为 `pages/platform/platform-interaction-audit.json`，Platform/Playground 入口、合成数据及形态验收的查询页入口见 `pages/platform/README.md`。本批不改变单步撤销模型，也不改变编辑/预览切换的状态所有权。
+完整规则说明及形态验收的查询页入口见 `pages/README.md` 与 `pages/capabilities/authoring/authoring-capabilities.json`。本批不改变单步撤销模型，也不改变编辑/预览切换的状态所有权。
 
 ## 查阅方式
 

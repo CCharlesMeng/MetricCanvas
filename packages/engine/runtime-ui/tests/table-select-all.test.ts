@@ -6,7 +6,7 @@ import {createTableController} from '../src/table/controller';
 import {filterTableRowsByHeaders} from '../src/table/state';
 import {prepareTableExport} from '../src/table/export/prepare';
 function fixture(){
-  const result=parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-header-select-all.json',import.meta.url),'utf8')));
+  const result=parsePage(JSON.parse(readFileSync(new URL('../../../page/fixtures/contract-valid/table-header-select-all.json',import.meta.url),'utf8')));
   if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;
 }
 it.each([0,1])('keeps all as display intent while queries and export are unrestricted: %s',async index=>{

@@ -119,15 +119,15 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
 });
 
 test('独立示例支持搜索并恢复子层节点', async ({ page }) => {
-  await page.goto('/pages/filter-source-candidate-levels');
-  const control = page.locator('[data-filter-group="organization"]');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility#organization-chart');
+  const control = page.locator('[data-filter-group="fscl-organization"]');
   const trigger = control.getByRole('button', { name: '组织', exact: true });
   await expect(trigger).toHaveText('北区');
   await trigger.click();
   await control.getByRole('textbox').fill('深圳');
   await control.getByRole('tree').getByRole('button', { name: '深圳', exact: true }).click();
   await expect(trigger).toHaveText('深圳');
-  await expect(page).toHaveURL(/organization.level=office/);
+  await expect(page).toHaveURL(/fscl-organization\.level=office/);
   await page.reload();
   await expect(trigger).toHaveText('深圳');
 });
