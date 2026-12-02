@@ -45,11 +45,26 @@ it.each(['6.97', '6.98', '5.4'])('rejects arrow declarations in %s at the nested
   if (!parsed.ok) expect(parsed.errors).toContainEqual(expect.objectContaining({ path }));
 });
 
-it.each(['yes', null, 1, true, false, {}, { mode: 'sign', positive: 'up' }, { mode: 'sign', positive: 'up', negative: 'left' }, { mode: 'fixed' }, { mode: 'fixed', arrow: 'up', positive: 'down' }])('rejects invalid arrow rules %j', setting => {
+it.each([
+  ['yes', path, 'TYPE_MISMATCH'],
+  [null, path, 'TYPE_MISMATCH'],
+  [1, path, 'TYPE_MISMATCH'],
+  [true, path, 'TYPE_MISMATCH'],
+  [false, path, 'TYPE_MISMATCH'],
+  [{}, `${path}/mode`, 'MISSING_REQUIRED_FIELD'],
+  [{ mode: 'sign', positive: 'up' }, `${path}/negative`, 'MISSING_REQUIRED_FIELD'],
+  [{ mode: 'sign', positive: 'up', negative: 'left' }, `${path}/negative`, 'INVALID_ENUM'],
+  [{ mode: 'fixed' }, `${path}/arrow`, 'MISSING_REQUIRED_FIELD'],
+  [{ mode: 'fixed', arrow: 'up', positive: 'down' }, `${path}/positive`, 'UNKNOWN_FIELD'],
+] as const)('rejects invalid arrow rules %j', (setting, expectedPath, expectedCode) => {
   const page = sample(); page.sections[0].components[0].props.columns[1].children[0].arrowRule = setting;
   const parsed = parsePage(page);
   expect(parsed.ok).toBe(false);
-  if (!parsed.ok) expect(parsed.errors).toContainEqual(expect.objectContaining({ path }));
+  if (!parsed.ok) {
+    expect(parsed.errors).toContainEqual(
+      expect.objectContaining({ path: expectedPath, code: expectedCode }),
+    );
+  }
 });
 
 it.each([{ mode: 'sign', positive: 'down', negative: 'up' }, { mode: 'fixed', arrow: 'none' }])('rejects arrows on a text field with %j', rule => {

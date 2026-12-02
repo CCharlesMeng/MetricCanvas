@@ -1,6 +1,7 @@
 import { Ajv, type AnySchemaObject, type ErrorObject, type ValidateFunction } from 'ajv';
 import { pageSchema } from '../schema';
 import { jsonRecord } from './helpers';
+import { hasDiscreteUnionBranch } from './schema-diagnostic-context';
 
 type FieldBindingKind = 'fieldBinding' | 'staticFieldBinding';
 
@@ -14,10 +15,14 @@ const TAB_CHILD_PATH_RE =
   /^\/(?:sections|detailViews)\/\d+\/components\/\d+\/props\/tabs\/\d+\/(?:components\/\d+|component)(?=\/|$)/;
 const COMPOSITE_CHILD_PATH_RE =
   /^\/(?:sections|detailViews)\/\d+\/components\/\d+(?:\/props\/tabs\/\d+\/(?:components\/\d+|component))?\/props\/components\/\d+(?=\/|$)/;
+const IOC_HEADER_CHILD_PATH_RE =
+  /^(?:\/(?:sections|detailViews)\/\d+\/components\/\d+\/props|\/iocHeader)\/components\/\d+(?=\/|$)/;
+const SECTION_CONTAINER_PATH_RE = /^\/sections\/\d+\/container$/;
 const FILTER_PATH_RE = /^\/filters\/\d+(?=\/|$)/;
 const PARAMS_ROOT_RE = /^\/params(?=\/|$)/;
 const LEGACY_PARAM_ITEM_RE = /^\/params\/\d+(?=\/|$)/;
 const BY_FILTER_CASE_RE = /^(\/byFilter\/cases\/[^/]+)(?=\/|$)/;
+const COLUMN_CHILD_RE = /^(\/children\/\d+)(?=\/|$)/;
 
 const COMPONENT_PROPS_PATTERNS = [
   /^(\/(?:sections|detailViews)\/\d+\/components\/\d+(?:\/props\/tabs\/\d+\/(?:components\/\d+|component))?\/props\/components\/\d+)(\/props\/.+)$/,
@@ -34,19 +39,22 @@ function resolve(schema: AnySchemaObject): AnySchemaObject {
     : schema;
 }
 
-function discriminatorMap(branches: readonly AnySchemaObject[]): Map<string, AnySchemaObject> {
+function discriminatorMap(
+  branches: readonly AnySchemaObject[],
+  key = 'type',
+): Map<string, AnySchemaObject> {
   const result = new Map<string, AnySchemaObject>();
   for (const branch of branches) {
     const schema = resolve(branch);
-    const typeProp = jsonRecord(schema.properties)?.type as
+    const prop = jsonRecord(schema.properties)?.[key] as
       | { const?: unknown; enum?: unknown[] }
       | undefined;
-    if (typeof typeProp?.const === 'string') {
-      result.set(typeProp.const, schema);
+    if (typeof prop?.const === 'string') {
+      result.set(prop.const, schema);
       continue;
     }
-    if (Array.isArray(typeProp?.enum)) {
-      for (const value of typeProp.enum) {
+    if (Array.isArray(prop?.enum)) {
+      for (const value of prop.enum) {
         if (typeof value === 'string') result.set(value, schema);
       }
     }
@@ -61,10 +69,16 @@ const tabContentSchemas = discriminatorMap(definitions.tabContent.oneOf as AnySc
 const compositeCardChildSchemas = discriminatorMap(
   definitions.compositeCardChild.oneOf as AnySchemaObject[],
 );
+const iocHeaderControlSchemas = discriminatorMap(
+  definitions.iocHeaderComponent.properties.props.properties.components.items
+    .oneOf as AnySchemaObject[],
+);
 const filterSchemas = discriminatorMap(
   rootSchema.properties.filters.items.oneOf as AnySchemaObject[],
 );
 const pageParamSchemas = discriminatorMap(definitions.pageParam.anyOf as AnySchemaObject[]);
+const colorRuleSchemas = discriminatorMap(definitions.colorRule.oneOf as AnySchemaObject[], 'mode');
+const arrowRuleSchemas = discriminatorMap(definitions.arrowRule.oneOf as AnySchemaObject[], 'mode');
 
 const legacyParamsSchema = (rootSchema.properties.params.anyOf as AnySchemaObject[])[0];
 const groupedParamsSchema = definitions.groupedPageParams;
@@ -84,10 +98,45 @@ const fieldFormatObjectSchema = (
 )[1];
 const fieldBindingByFilterSchema = (definitions.fieldBinding.anyOf as AnySchemaObject[])[1];
 
+const tableColumnSchema = definitions.tableColumn;
+const tableColumnGroupSchema = definitions.tableColumnGroup;
+const tableColumnFilterableSelectSchema = (
+  tableColumnSchema.properties.filterable.anyOf as AnySchemaObject[]
+)[0];
+const tableColumnFilterableRangeSchema = (
+  tableColumnSchema.properties.filterable.anyOf as AnySchemaObject[]
+)[1];
+const tableColumnPinnedTopFieldSchema = (
+  tableColumnSchema.properties.pinnedTop.anyOf as AnySchemaObject[]
+)[0];
+const tableColumnPinnedTopTextSchema = (
+  tableColumnSchema.properties.pinnedTop.anyOf as AnySchemaObject[]
+)[1];
+
+const componentActionBranches = definitions.componentAction.anyOf as AnySchemaObject[];
+const writeFilterFieldActionSchema = (componentActionBranches[0].anyOf as AnySchemaObject[])[0];
+const writeFilterValueActionSchema = (componentActionBranches[0].anyOf as AnySchemaObject[])[1];
+const navigateActionSchema = componentActionBranches[1];
+const openDetailActionSchema = componentActionBranches[2];
+const openDetailFieldsSchema = (
+  openDetailActionSchema.properties.openDetail.anyOf as AnySchemaObject[]
+)[0];
+const openDetailViewSchema = (
+  openDetailActionSchema.properties.openDetail.anyOf as AnySchemaObject[]
+)[1];
+
+const FIELD_BINDING_REFS = new Set([
+  '#/definitions/fieldBinding',
+  '#/definitions/staticFieldBinding',
+]);
+const TABLE_COLUMN_REFS = new Set(['#/definitions/tableColumnNode']);
+const COMPONENT_ACTION_REFS = new Set(['#/definitions/componentAction']);
+const MODE_RULE_REFS = new Set(['#/definitions/colorRule', '#/definitions/arrowRule']);
+
 function compileSchema(schema: AnySchemaObject): ValidateFunction {
   let validate = validators.get(schema);
   if (!validate) {
-    ajv ??= new Ajv({ allErrors: true, strict: false });
+    ajv ??= new Ajv({ allErrors: true, strict: false, verbose: true });
     validate = ajv.compile({ ...schema, definitions });
     validators.set(schema, validate);
   }
@@ -146,13 +195,45 @@ function discriminatorError(
   path: string,
   schemaPath: string,
   allowedValues: readonly string[],
+  key = 'type',
 ): ErrorObject[] {
   return [
     {
       keyword: 'enum',
-      instancePath: `${path}/type`,
+      instancePath: `${path}/${key}`,
       schemaPath,
       params: { allowedValues: [...allowedValues], discriminator: true },
+    },
+  ];
+}
+
+function objectTypeError(path: string, schemaPath: string): ErrorObject[] {
+  return [
+    {
+      keyword: 'type',
+      instancePath: path,
+      schemaPath,
+      params: { type: 'object' },
+      message: 'must be object',
+    },
+  ];
+}
+
+function missingDiscriminatorError(
+  path: string,
+  schemaPath: string,
+  key: string,
+  allowedValues: readonly string[],
+): ErrorObject[] {
+  return [
+    {
+      keyword: 'required',
+      instancePath: path,
+      schemaPath: `${schemaPath}/required`,
+      params: { missingProperty: key },
+      parentSchema: {
+        properties: { [key]: { type: 'string', enum: [...allowedValues] } },
+      },
     },
   ];
 }
@@ -227,6 +308,25 @@ function isCompositeCardChild(document: unknown, path: string): boolean {
   return parentComponentType(document, path, /\/props\/components\/\d+$/) === 'compositeCard';
 }
 
+function isIocHeaderChild(document: unknown, path: string): boolean {
+  if (path.startsWith('/iocHeader/')) return true;
+  return parentComponentType(document, path, /\/props\/components\/\d+$/) === 'iocHeader';
+}
+
+function narrowSectionContainer(errors: ErrorObject[]): ErrorObject[] {
+  const enumPaths = new Set(
+    errors
+      .filter(
+        (error) => error.keyword === 'enum' && SECTION_CONTAINER_PATH_RE.test(error.instancePath),
+      )
+      .map((error) => error.instancePath),
+  );
+  if (enumPaths.size === 0) return errors;
+  return errors.filter(
+    (error) => !(enumPaths.has(error.instancePath) && error.keyword !== 'enum'),
+  );
+}
+
 function narrowTabItems(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   const affected = new Set(
     errors.map((error) => matchPath(error, TAB_ITEM_PATH_RE)).filter(Boolean),
@@ -277,13 +377,12 @@ function narrowParams(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   return errors;
 }
 
-function directBindingKind(schema: AnySchemaObject): FieldBindingKind | undefined {
-  if (schema.$ref === '#/definitions/fieldBinding') return 'fieldBinding';
-  if (schema.$ref === '#/definitions/staticFieldBinding') return 'staticFieldBinding';
+function directRef(schema: AnySchemaObject, targets: ReadonlySet<string>): string | undefined {
+  if (typeof schema.$ref === 'string' && targets.has(schema.$ref)) return schema.$ref;
   if (Array.isArray(schema.allOf)) {
     for (const member of schema.allOf as AnySchemaObject[]) {
-      const kind = directBindingKind(member);
-      if (kind) return kind;
+      const found = directRef(member, targets);
+      if (found) return found;
     }
   }
   return undefined;
@@ -346,10 +445,11 @@ function findComponentPropsSlice(
   return undefined;
 }
 
-function findFieldBindingTarget(
+function findSchemaRefTarget(
   document: unknown,
   instancePath: string,
-): { path: string; kind: FieldBindingKind } | undefined {
+  refs: ReadonlySet<string>,
+): { path: string; ref: string } | undefined {
   const slice = findComponentPropsSlice(document, instancePath);
   if (!slice) return undefined;
   let candidates: AnySchemaObject[] = [slice.componentSchema];
@@ -359,11 +459,259 @@ function findFieldBindingTarget(
     if (candidates.length === 0) return undefined;
     currentPath = `${currentPath}/${rawSegment}`;
     for (const candidate of candidates) {
-      const kind = directBindingKind(candidate);
-      if (kind) return { path: currentPath, kind };
+      const ref = directRef(candidate, refs);
+      if (ref) return { path: currentPath, ref };
     }
   }
   return undefined;
+}
+
+function narrowBySchemaRef(
+  document: unknown,
+  errors: ErrorObject[],
+  refs: ReadonlySet<string>,
+  narrowTarget: (value: unknown, path: string, ref: string) => ErrorObject[] | undefined,
+): ErrorObject[] {
+  const targets = new Map<string, string>();
+  const pathCache = new Map<string, string>();
+  for (const error of errors) {
+    if (!pathCache.has(error.instancePath)) {
+      const target = findSchemaRefTarget(document, error.instancePath, refs);
+      pathCache.set(error.instancePath, target?.path ?? '');
+      if (target) targets.set(target.path, target.ref);
+    }
+  }
+  if (targets.size === 0) return errors;
+  const replacements = new Map<string, ErrorObject[]>();
+  for (const [path, ref] of targets) {
+    const value = pointerValue(document, path);
+    if (value === undefined) continue;
+    const selected = narrowTarget(value, path, ref);
+    if (selected) replacements.set(path, selected);
+  }
+  return replaceByPathPrefix(
+    errors,
+    replacements,
+    (error) => pathCache.get(error.instancePath) ?? '',
+  );
+}
+
+function hasPathOrChildError(errors: readonly ErrorObject[], prefix: string): boolean {
+  return errors.some(
+    (error) => error.instancePath === prefix || error.instancePath.startsWith(`${prefix}/`),
+  );
+}
+
+function replaceSubPath(
+  errors: ErrorObject[],
+  subPath: string,
+  selected: ErrorObject[] | undefined,
+): ErrorObject[] {
+  if (!selected) return errors;
+  return replaceByPathPrefix(errors, new Map([[subPath, selected]]), (error) =>
+    error.instancePath === subPath || error.instancePath.startsWith(`${subPath}/`) ? subPath : '',
+  );
+}
+
+function narrowTableColumnFilterable(
+  column: Record<string, unknown>,
+  columnPath: string,
+  errors: ErrorObject[],
+): ErrorObject[] {
+  const filterPath = `${columnPath}/filterable`;
+  if (!hasPathOrChildError(errors, filterPath)) return errors;
+  const record = jsonRecord(column.filterable);
+  const schemaPath = '#/definitions/tableColumn/properties/filterable';
+  if (!record) return replaceSubPath(errors, filterPath, objectTypeError(filterPath, schemaPath));
+  const mode = record.mode;
+  const allowed = ['select', 'dateRange', 'numberRange'];
+  let selected: ErrorObject[] | undefined;
+  if (mode === 'select') {
+    selected = validateBranch(tableColumnFilterableSelectSchema, record, filterPath);
+  } else if (mode === 'dateRange' || mode === 'numberRange') {
+    selected = validateBranch(tableColumnFilterableRangeSchema, record, filterPath);
+  } else if (mode === undefined) {
+    selected = missingDiscriminatorError(filterPath, schemaPath, 'mode', allowed);
+  } else {
+    selected = discriminatorError(filterPath, schemaPath, allowed, 'mode');
+  }
+  return replaceSubPath(errors, filterPath, selected);
+}
+
+function narrowTableColumnPinnedTop(
+  column: Record<string, unknown>,
+  columnPath: string,
+  errors: ErrorObject[],
+): ErrorObject[] {
+  const pinnedPath = `${columnPath}/pinnedTop`;
+  if (!hasPathOrChildError(errors, pinnedPath)) return errors;
+  const record = jsonRecord(column.pinnedTop);
+  const schemaPath = '#/definitions/tableColumn/properties/pinnedTop';
+  if (!record) return replaceSubPath(errors, pinnedPath, objectTypeError(pinnedPath, schemaPath));
+  if ('text' in record && !('field' in record)) {
+    return replaceSubPath(
+      errors,
+      pinnedPath,
+      validateBranch(tableColumnPinnedTopTextSchema, record, pinnedPath),
+    );
+  }
+  if ('field' in record) {
+    return replaceSubPath(
+      errors,
+      pinnedPath,
+      validateBranch(tableColumnPinnedTopFieldSchema, record, pinnedPath),
+    );
+  }
+  return errors;
+}
+
+function narrowOpenDetailSubPath(
+  owner: Record<string, unknown>,
+  ownerPath: string,
+  errors: ErrorObject[],
+): ErrorObject[] {
+  const detailPath = `${ownerPath}/openDetail`;
+  if (!hasPathOrChildError(errors, detailPath)) return errors;
+  const record = jsonRecord(owner.openDetail);
+  if (!record) {
+    return replaceSubPath(
+      errors,
+      detailPath,
+      objectTypeError(detailPath, '#/definitions/componentAction/openDetail'),
+    );
+  }
+  const branch =
+    'view' in record && !('fields' in record)
+      ? openDetailViewSchema
+      : 'fields' in record
+        ? openDetailFieldsSchema
+        : undefined;
+  return branch
+    ? replaceSubPath(errors, detailPath, validateBranch(branch, record, detailPath))
+    : errors;
+}
+
+function narrowTableColumnChildren(
+  group: Record<string, unknown>,
+  groupPath: string,
+  errors: ErrorObject[],
+): ErrorObject[] {
+  const replacements = new Map<string, ErrorObject[]>();
+  const relChildPath = (error: ErrorObject): string => {
+    const rel = error.instancePath.startsWith(groupPath)
+      ? error.instancePath.slice(groupPath.length)
+      : '';
+    return rel.match(COLUMN_CHILD_RE)?.[1] ?? '';
+  };
+  const affected = new Set(errors.map(relChildPath).filter(Boolean));
+  for (const relPath of affected) {
+    const childValue = pointerValue(group, relPath);
+    if (childValue === undefined) continue;
+    const selected = narrowTableColumnNode(childValue, `${groupPath}${relPath}`);
+    if (selected) replacements.set(relPath, selected);
+  }
+  return replaceByPathPrefix(errors, replacements, relChildPath);
+}
+
+function narrowTableColumnNode(value: unknown, path: string): ErrorObject[] | undefined {
+  const record = jsonRecord(value);
+  if (!record) return objectTypeError(path, '#/definitions/tableColumnNode');
+  if (record.kind === 'group') {
+    const selected = validateBranch(tableColumnGroupSchema, record, path);
+    return selected ? narrowTableColumnChildren(record, path, selected) : undefined;
+  }
+  const selected = validateBranch(tableColumnSchema, record, path);
+  if (!selected) return undefined;
+  let current = narrowTableColumnFilterable(record, path, selected);
+  current = narrowTableColumnPinnedTop(record, path, current);
+  return narrowOpenDetailSubPath(record, path, current);
+}
+
+function narrowComponentActionValue(value: unknown, path: string): ErrorObject[] | undefined {
+  const record = jsonRecord(value);
+  if (!record) return objectTypeError(path, '#/definitions/componentAction');
+  if ('writeFilter' in record) {
+    const schema =
+      'value' in record && !('field' in record)
+        ? writeFilterValueActionSchema
+        : writeFilterFieldActionSchema;
+    return validateBranch(schema, record, path);
+  }
+  if ('navigate' in record) return validateBranch(navigateActionSchema, record, path);
+  if ('openDetail' in record) {
+    const selected = validateBranch(openDetailActionSchema, record, path);
+    return selected ? narrowOpenDetailSubPath(record, path, selected) : undefined;
+  }
+  return undefined;
+}
+
+function narrowModeRuleValue(
+  value: unknown,
+  path: string,
+  ref: string,
+): ErrorObject[] | undefined {
+  const schemas = ref === '#/definitions/arrowRule' ? arrowRuleSchemas : colorRuleSchemas;
+  const record = jsonRecord(value);
+  if (!record) return objectTypeError(path, ref);
+  const mode = record.mode;
+  const allowed = [...schemas.keys()];
+  if (mode === undefined) return missingDiscriminatorError(path, ref, 'mode', allowed);
+  if (typeof mode !== 'string') return discriminatorError(path, ref, allowed, 'mode');
+  const branch = schemas.get(mode);
+  return branch ? validateBranch(branch, record, path) : discriminatorError(path, ref, allowed, 'mode');
+}
+
+const COLLAPSIBLE_SCALAR_KEYWORDS = new Set([
+  'type',
+  'enum',
+  'const',
+  'pattern',
+  'minLength',
+  'maxLength',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+]);
+
+function isPureScalarUnionFailure(unionError: ErrorObject, errors: readonly ErrorObject[]): boolean {
+  const childPathPrefix = `${unionError.instancePath}/`;
+  const branchSchemaPrefix = `${unionError.schemaPath}/`;
+  for (const candidate of errors) {
+    if (candidate.instancePath.startsWith(childPathPrefix)) return false;
+    if (
+      candidate !== unionError &&
+      candidate.instancePath === unionError.instancePath &&
+      candidate.schemaPath.startsWith(branchSchemaPrefix) &&
+      !COLLAPSIBLE_SCALAR_KEYWORDS.has(candidate.keyword)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function collapseSamePathUnionErrors(errors: ErrorObject[]): ErrorObject[] {
+  const collapsedPrefixes = new Map<string, string[]>();
+  for (const error of errors) {
+    if (
+      (error.keyword !== 'anyOf' && error.keyword !== 'oneOf') ||
+      error.instancePath.length === 0 ||
+      !hasDiscreteUnionBranch(error.schema) ||
+      !isPureScalarUnionFailure(error, errors)
+    ) {
+      continue;
+    }
+    const list = collapsedPrefixes.get(error.instancePath) ?? [];
+    list.push(`${error.schemaPath}/`);
+    collapsedPrefixes.set(error.instancePath, list);
+  }
+  if (collapsedPrefixes.size === 0) return errors;
+  return errors.filter((error) => {
+    const prefixes = collapsedPrefixes.get(error.instancePath);
+    if (!prefixes) return true;
+    return !prefixes.some((prefix) => error.schemaPath.startsWith(prefix));
+  });
 }
 
 function narrowStaticFieldFormat(
@@ -464,40 +812,26 @@ function narrowFieldBindingValue(
 }
 
 function narrowFieldBindings(document: unknown, errors: ErrorObject[]): ErrorObject[] {
-  const targets = new Map<string, FieldBindingKind>();
-  const pathCache = new Map<string, string>();
-  for (const error of errors) {
-    if (!pathCache.has(error.instancePath)) {
-      const target = findFieldBindingTarget(document, error.instancePath);
-      pathCache.set(error.instancePath, target?.path ?? '');
-      if (target) targets.set(target.path, target.kind);
-    }
-  }
-  if (targets.size === 0) return errors;
-  const replacements = new Map<string, ErrorObject[]>();
-  for (const [path, kind] of targets) {
-    const value = pointerValue(document, path);
-    if (value === undefined) continue;
-    const selected = narrowFieldBindingValue(value, path, kind);
-    if (selected) replacements.set(path, selected);
-  }
-  return replaceByPathPrefix(
-    errors,
-    replacements,
-    (error) => pathCache.get(error.instancePath) ?? '',
+  return narrowBySchemaRef(document, errors, FIELD_BINDING_REFS, (value, path, ref) =>
+    narrowFieldBindingValue(
+      value,
+      path,
+      ref === '#/definitions/fieldBinding' ? 'fieldBinding' : 'staticFieldBinding',
+    ),
   );
 }
 
 /**
  * Narrow discriminated and shape-based union errors using the single-source `pageSchema.definitions`.
- * Eliminates sibling `oneOf`/`anyOf` noise for components, filters, pageParams, and fieldBindings
- * while preserving independent structural errors and never mutating the input document.
+ * Eliminates sibling `oneOf`/`anyOf` noise for components, sub-unions, filters, pageParams,
+ * and fieldBindings while preserving independent structural errors and never mutating the input document.
  */
 export function unionStructureErrors(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   if (errors.length === 0) return errors;
-  let current = narrowDiscriminated(
+  let current = narrowSectionContainer(errors);
+  current = narrowDiscriminated(
     document,
-    errors,
+    current,
     TOP_COMPONENT_PATH_RE,
     topComponentSchemas,
     '#/definitions/section/properties/components/items',
@@ -522,10 +856,22 @@ export function unionStructureErrors(document: unknown, errors: ErrorObject[]): 
   current = narrowDiscriminated(
     document,
     current,
+    IOC_HEADER_CHILD_PATH_RE,
+    iocHeaderControlSchemas,
+    '#/definitions/iocHeaderComponent/properties/props/properties/components/items',
+    isIocHeaderChild,
+  );
+  current = narrowDiscriminated(
+    document,
+    current,
     FILTER_PATH_RE,
     filterSchemas,
     '#/properties/filters/items',
   );
   current = narrowParams(document, current);
-  return narrowFieldBindings(document, current);
+  current = narrowBySchemaRef(document, current, TABLE_COLUMN_REFS, narrowTableColumnNode);
+  current = narrowBySchemaRef(document, current, COMPONENT_ACTION_REFS, narrowComponentActionValue);
+  current = narrowBySchemaRef(document, current, MODE_RULE_REFS, narrowModeRuleValue);
+  current = narrowFieldBindings(document, current);
+  return collapseSamePathUnionErrors(current);
 }

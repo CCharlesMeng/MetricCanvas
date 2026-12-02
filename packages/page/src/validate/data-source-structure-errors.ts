@@ -30,7 +30,7 @@ function sourceValidator(type: string): ValidateFunction | undefined {
   if (!schema) return undefined;
   let validate = validators.get(type);
   if (!validate) {
-    ajv ??= new Ajv({ allErrors: true, strict: false });
+    ajv ??= new Ajv({ allErrors: true, strict: false, verbose: true });
     validate = ajv.compile({ ...schema, definitions });
     validators.set(type, validate);
   }

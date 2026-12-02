@@ -27,22 +27,24 @@ describe('机器可读结构化诊断字段 (TypedError)', () => {
         path: '/id',
         message: '缺少必填字段 id',
         code: 'MISSING_REQUIRED_FIELD',
-        expected: 'property "id"',
-        hint: '请补充必填字段 "id"',
+        expected: 'string matching /^[a-z0-9][a-z0-9-]*$/',
+        hint: '请补充必填字段 "id"，期望 string matching /^[a-z0-9][a-z0-9-]*$/',
       },
     ]);
 
     const extraDoc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
-    expect(parsePage(extraDoc).errors).toEqual([
-      {
-        type: 'SCHEMA_ERROR',
-        path: '/unknownRootKey',
-        message: '存在未定义字段 unknownRootKey(拼写错误?)',
-        code: 'UNKNOWN_FIELD',
-        expected: 'only schema-defined properties',
-        hint: '请移除未定义字段 "unknownRootKey"，或核对属性拼写是否与 Schema 一致',
-      },
-    ]);
+    const [extraError] = parsePage(extraDoc).errors;
+    expect(extraError).toEqual({
+      type: 'SCHEMA_ERROR',
+      path: '/unknownRootKey',
+      message: '存在未定义字段 unknownRootKey(拼写错误?)',
+      code: 'UNKNOWN_FIELD',
+      expected: 'only schema-defined properties',
+      allowedValues: expect.arrayContaining(['dataSources', 'filters', 'id', 'layout', 'schemaVersion', 'sections']),
+      hint: expect.stringContaining('当前对象允许的字段：'),
+    });
+    expect(extraError?.hint).toContain('unknownRootKey');
+    expect(extraError?.hint).toContain('schemaVersion');
 
     const badEnumDoc = { ...cloneDoc(inlineReport), layout: 'kiosk' };
     expect(parsePage(badEnumDoc).errors).toEqual([
@@ -105,10 +107,19 @@ describe('机器可读结构化诊断字段 (TypedError)', () => {
   });
 
   it('序列化 JSON 不包含 undefined 可选键', () => {
-    const doc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
-    const [error] = parsePage(doc).errors;
-    expect(Object.keys(error)).not.toContain('allowedValues');
-    expect(JSON.parse(JSON.stringify(error))).toEqual(error);
+    const typeDoc = cloneDoc(inlineReport);
+    (typeDoc.sections[0].components[1].layout as { span: unknown }).span = 'twelve';
+    const [typeError] = parsePage(typeDoc).errors;
+    expect(Object.keys(typeError)).not.toContain('allowedValues');
+    expect(Object.keys(typeError)).not.toContain('fixOptions');
+    expect(Object.keys(typeError)).not.toContain('relatedPaths');
+    expect(JSON.parse(JSON.stringify(typeError))).toEqual(typeError);
+
+    const unknownDoc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
+    const [unknownError] = parsePage(unknownDoc).errors;
+    expect(Object.keys(unknownError)).not.toContain('fixOptions');
+    expect(Object.keys(unknownError)).not.toContain('relatedPaths');
+    expect(JSON.parse(JSON.stringify(unknownError))).toEqual(unknownError);
   });
 });
 
@@ -512,5 +523,380 @@ describe('validate-cli --json 透传结构化诊断字段', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('深度可操作诊断与组件级子联合全收窄', () => {
+  it('table.columns 未知属性返回合法列属性全集、别名建议与 fixOptions，且无分组列旁支噪声', () => {
+    const doc = cloneDoc(queryDashboard);
+    const col0 = doc.sections[0].components[0].props.columns[0] as Record<string, unknown>;
+    col0.label = '区域';
+    const errors = parsePage(doc).errors;
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toEqual(
+      expect.objectContaining({
+        type: 'SCHEMA_ERROR',
+        path: '/sections/0/components/0/props/columns/0/label',
+        code: 'UNKNOWN_FIELD',
+        allowedValues: expect.arrayContaining([
+          'align',
+          'arrowRule',
+          'colorRule',
+          'field',
+          'filterable',
+          'pinnedTop',
+          'sortable',
+          'title',
+          'width',
+        ]),
+        fixOptions: expect.arrayContaining([
+          '将未定义字段 "label" 改为 "title"',
+          '移除未定义字段 "label"',
+        ]),
+        hint: expect.stringContaining('title'),
+      }),
+    );
+    expect(errors[0]?.hint).toContain('当前对象允许的字段：');
+    assertNoUnionNoise(errors);
+
+    const arrowTypoDoc = cloneDoc(queryDashboard);
+    const col1 = arrowTypoDoc.sections[0].components[0].props.columns[1] as Record<string, unknown>;
+    col1.trendArrow = { mode: 'fixed', arrow: 'up' };
+    const arrowErrors = parsePage(arrowTypoDoc).errors;
+    expect(arrowErrors).toHaveLength(1);
+    expect(arrowErrors[0]).toEqual(
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns/1/trendArrow',
+        code: 'UNKNOWN_FIELD',
+        fixOptions: expect.arrayContaining(['将未定义字段 "trendArrow" 改为 "arrowRule"']),
+      }),
+    );
+    assertNoUnionNoise(arrowErrors);
+  });
+
+  it('table.columns 错误枚举与分组 children 递归收窄输出精准诊断', () => {
+    const doc = cloneDoc(queryDashboard);
+    const col1 = doc.sections[0].components[0].props.columns[1] as Record<string, unknown>;
+    col1.align = 'center';
+    const errors = parsePage(doc).errors;
+    expect(errors).toEqual([
+      expect.objectContaining({
+        type: 'SCHEMA_ERROR',
+        path: '/sections/0/components/0/props/columns/1/align',
+        code: 'INVALID_ENUM',
+        expected: 'left | right',
+        allowedValues: ['left', 'right'],
+      }),
+    ]);
+    assertNoUnionNoise(errors);
+
+    const groupedDoc = cloneDoc(queryDashboard);
+    (groupedDoc.sections[0].components[0].props as { columns: unknown[] }).columns = [
+      {
+        kind: 'group',
+        id: 'metrics-group',
+        title: '指标组',
+        children: [{ field: 'gmv', align: 'middle' }],
+      },
+    ];
+    const groupedErrors = parsePage(groupedDoc).errors;
+    expect(groupedErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns/0/children/0/align',
+        code: 'INVALID_ENUM',
+        allowedValues: ['left', 'right'],
+      }),
+    ]);
+    assertNoUnionNoise(groupedErrors);
+  });
+
+  it('tableColumn.filterable 按 mode 收窄并给出拼写与合法子属性建议', () => {
+    const badModeDoc = cloneDoc(queryDashboard);
+    (badModeDoc.sections[0].components[0].props.columns[0] as Record<string, unknown>).filterable =
+      { mode: 'fuzzy' };
+    const badModeErrors = parsePage(badModeDoc).errors;
+    expect(badModeErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns/0/filterable/mode',
+        code: 'INVALID_DISCRIMINATOR',
+        allowedValues: ['select', 'dateRange', 'numberRange'],
+      }),
+    ]);
+    assertNoUnionNoise(badModeErrors);
+
+    const selectAliasDoc = cloneDoc(queryDashboard);
+    (
+      selectAliasDoc.sections[0].components[0].props.columns[0] as Record<string, unknown>
+    ).filterable = { mode: 'select', searchable: true };
+    const selectAliasErrors = parsePage(selectAliasDoc).errors;
+    expect(selectAliasErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns/0/filterable/searchable',
+        code: 'UNKNOWN_FIELD',
+        allowedValues: [
+          'allBehavior',
+          'defaultValues',
+          'initialParam',
+          'mode',
+          'showSearch',
+          'showSelectAll',
+        ],
+        fixOptions: expect.arrayContaining(['将未定义字段 "searchable" 改为 "showSearch"']),
+      }),
+    ]);
+    assertNoUnionNoise(selectAliasErrors);
+
+    const rangeExtraDoc = cloneDoc(queryDashboard);
+    (
+      rangeExtraDoc.sections[0].components[0].props.columns[1] as Record<string, unknown>
+    ).filterable = { mode: 'numberRange', showSearch: true };
+    const rangeErrors = parsePage(rangeExtraDoc).errors;
+    expect(rangeErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns/1/filterable/showSearch',
+        code: 'UNKNOWN_FIELD',
+        allowedValues: ['mode'],
+      }),
+    ]);
+    assertNoUnionNoise(rangeErrors);
+  });
+
+  it('tableColumn.pinnedTop 按 text vs field 分支收窄并透传嵌套 fieldBinding 诊断', () => {
+    const textDoc = cloneDoc(queryDashboard);
+    (textDoc.sections[0].components[0].props.columns[0] as Record<string, unknown>).pinnedTop = {
+      text: '合计',
+      extraProp: 1,
+    };
+    const textErrors = parsePage(textDoc).errors;
+    expect(textErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns/0/pinnedTop/extraProp',
+        code: 'UNKNOWN_FIELD',
+        allowedValues: ['text'],
+      }),
+    ]);
+    assertNoUnionNoise(textErrors);
+
+    const fieldDoc = cloneDoc(queryDashboard);
+    (fieldDoc.sections[0].components[0].props.columns[1] as Record<string, unknown>).pinnedTop = {
+      field: '123bad',
+    };
+    const fieldErrors = parsePage(fieldDoc).errors;
+    expect(fieldErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns/1/pinnedTop/field',
+        code: 'PATTERN_MISMATCH',
+      }),
+    ]);
+    assertNoUnionNoise(fieldErrors);
+  });
+
+  it('iocHeader.props 未知属性、back 混合联合枚举聚合与 components 子控件收窄', () => {
+    const baseIoc = cloneDoc(inlineReport);
+    (baseIoc as Record<string, unknown>).schemaVersion = '6.100';
+    (baseIoc.sections[0].components as unknown[]).unshift({
+      id: 'page-header',
+      type: 'iocHeader',
+      layout: { span: 12 },
+      props: { identity: { title: '监控总览' } },
+    });
+
+    const unknownPropDoc = cloneDoc(baseIoc);
+    (unknownPropDoc.sections[0].components[0].props as Record<string, unknown>).columns = [];
+    const unknownErrors = parsePage(unknownPropDoc).errors;
+    expect(unknownErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns',
+        code: 'UNKNOWN_FIELD',
+        allowedValues: expect.arrayContaining([
+          'back',
+          'components',
+          'filterIds',
+          'filterRows',
+          'identity',
+          'note',
+          'presentation',
+          'readOnly',
+        ]),
+        fixOptions: expect.arrayContaining(['将未定义字段 "columns" 改为 "components"']),
+      }),
+    ]);
+    assertNoUnionNoise(unknownErrors);
+
+    const badBackDoc = cloneDoc(baseIoc);
+    (badBackDoc.sections[0].components[0].props as Record<string, unknown>).back = 'none';
+    const backErrors = parsePage(badBackDoc).errors;
+    expect(backErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/back',
+        code: 'UNION_MISMATCH',
+        expected: 'boolean | "auto"',
+        allowedValues: [true, false, 'auto'],
+        hint: expect.stringContaining('boolean | "auto"'),
+      }),
+    ]);
+
+    const badControlDoc = cloneDoc(baseIoc);
+    (badControlDoc.sections[0].components[0].props as Record<string, unknown>).components = [
+      { id: 'ctrl-1', type: 'searchBox', props: {} },
+    ];
+    const controlErrors = parsePage(badControlDoc).errors;
+    expect(controlErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/components/0/type',
+        code: 'INVALID_DISCRIMINATOR',
+        allowedValues: ['filterControl', 'regionFilter'],
+      }),
+    ]);
+    assertNoUnionNoise(controlErrors);
+
+    const filterCtrlBadPropDoc = cloneDoc(baseIoc);
+    (filterCtrlBadPropDoc.sections[0].components[0].props as Record<string, unknown>).components = [
+      { id: 'ctrl-1', type: 'filterControl', props: { filterId: 'f1', extraCtrlProp: true } },
+    ];
+    const filterCtrlErrors = parsePage(filterCtrlBadPropDoc).errors;
+    expect(filterCtrlErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/components/0/props/extraCtrlProp',
+        code: 'UNKNOWN_FIELD',
+        allowedValues: ['filterId'],
+      }),
+    ]);
+    assertNoUnionNoise(filterCtrlErrors);
+  });
+
+  it('section.container / componentAction / colorRule / arrowRule 收窄与 fieldFormat 联合聚合', () => {
+    const containerDoc = cloneDoc(inlineReport);
+    (containerDoc.sections[0] as Record<string, unknown>).container = 123;
+    const containerErrors = parsePage(containerDoc).errors;
+    expect(containerErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/container',
+        code: 'INVALID_ENUM',
+        allowedValues: ['plain', 'panel', 'card'],
+      }),
+    ]);
+
+    const actionDoc = cloneDoc(queryDashboard);
+    (actionDoc.sections[0].components[0].props as Record<string, unknown>).actions = [
+      { on: 'click', navigate: { href: '/target', bogusFlag: true } },
+    ];
+    const actionErrors = parsePage(actionDoc).errors;
+    expect(actionErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/actions/0/navigate/bogusFlag',
+        code: 'UNKNOWN_FIELD',
+        allowedValues: ['enabledWhen', 'href', 'query', 'validateTargetInputs', 'visibleWhen'],
+      }),
+    ]);
+    assertNoUnionNoise(actionErrors);
+
+    const colorDoc = cloneDoc(queryDashboard);
+    (colorDoc.sections[0].components[0].props.columns[1] as Record<string, unknown>).colorRule = {
+      mode: 'fixed',
+      color: 'blue',
+    };
+    const colorErrors = parsePage(colorDoc).errors;
+    expect(colorErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns/1/colorRule/color',
+        code: 'INVALID_ENUM',
+        allowedValues: ['red', 'green'],
+      }),
+    ]);
+    assertNoUnionNoise(colorErrors);
+
+    const formatDoc = cloneDoc(inlineReport);
+    (
+      formatDoc.sections[0].components[1].props as { rows: Array<{ valueField: unknown }> }
+    ).rows[0].valueField = { field: 'gmv', format: 123 };
+    const formatErrors = parsePage(formatDoc).errors;
+    expect(formatErrors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/1/props/rows/0/valueField/format',
+        code: 'UNION_MISMATCH',
+        expected: expect.stringContaining('object (required: type, pattern)'),
+        allowedValues: expect.arrayContaining(['text', 'number-grouped', 'cny-adaptive']),
+      }),
+    ]);
+  });
+
+  it('MISSING_REQUIRED_FIELD 针对 layout.span / layout / dataSources / props 必填项与枚举必填项输出精确约束', () => {
+    const missingSpanDoc = cloneDoc(inlineReport);
+    delete (missingSpanDoc.sections[0].components[1].layout as { span?: number }).span;
+    expect(parsePage(missingSpanDoc).errors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/1/layout/span',
+        code: 'MISSING_REQUIRED_FIELD',
+        expected: 'integer (1..12)',
+        hint: expect.stringContaining('integer (1..12)'),
+      }),
+    ]);
+
+    const missingLayoutDoc = cloneDoc(inlineReport);
+    delete (missingLayoutDoc.sections[0].components[1] as { layout?: unknown }).layout;
+    expect(parsePage(missingLayoutDoc).errors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/1/layout',
+        code: 'MISSING_REQUIRED_FIELD',
+        expected: 'object (required: span)',
+      }),
+    ]);
+
+    const missingSourcesDoc = cloneDoc(inlineReport);
+    delete (missingSourcesDoc as { dataSources?: unknown }).dataSources;
+    expect(parsePage(missingSourcesDoc).errors).toEqual([
+      expect.objectContaining({
+        path: '/dataSources',
+        code: 'MISSING_REQUIRED_FIELD',
+        expected: 'object',
+      }),
+    ]);
+
+    const missingColumnsDoc = cloneDoc(queryDashboard);
+    delete (missingColumnsDoc.sections[0].components[0].props as { columns?: unknown }).columns;
+    expect(parsePage(missingColumnsDoc).errors).toEqual([
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/columns',
+        code: 'MISSING_REQUIRED_FIELD',
+        expected: 'array (minItems >= 1)',
+      }),
+    ]);
+
+    const missingEnumDoc = {
+      ...cloneDoc(inlineReport),
+      params: [{ id: 'report-month', type: 'time' }],
+    };
+    expect(parsePage(missingEnumDoc).errors).toEqual([
+      expect.objectContaining({
+        path: '/params/0/granularity',
+        code: 'MISSING_REQUIRED_FIELD',
+        expected: 'month | date',
+        allowedValues: ['month', 'date'],
+        hint: expect.stringContaining('month, date'),
+      }),
+    ]);
+  });
+
+  it('UNKNOWN_FIELD 自动排除 { not: {} } 禁用属性（barChart series field 分支不推荐 value）', () => {
+    const doc = cloneDoc(queryDashboard);
+    (doc.sections[0].components as unknown[]).push({
+      id: 'sales-bar',
+      type: 'barChart',
+      layout: { span: 12 },
+      data: { main: 'sales' },
+      props: {
+        categoryField: 'region',
+        series: [{ name: '销售额', field: 'gmv', bogusSeriesKey: 1 }],
+      },
+    });
+    const errors = parsePage(doc).errors;
+    const unknownSeriesError = errors.find(
+      (error) => error.path === '/sections/0/components/1/props/series/0/bogusSeriesKey',
+    );
+    expect(unknownSeriesError).toBeDefined();
+    expect(unknownSeriesError?.code).toBe('UNKNOWN_FIELD');
+    expect(unknownSeriesError?.allowedValues).toContain('field');
+    expect(unknownSeriesError?.allowedValues).not.toContain('value');
   });
 });
