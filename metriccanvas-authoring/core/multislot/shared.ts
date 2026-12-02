@@ -219,7 +219,7 @@ export function stripSchemaMeta<T>(value: T): T {
   return out as T;
 }
 
-export function inlineLocalRefs(value: unknown, root: JsonRecord, visiting: ReadonlySet<string> = new Set()): any {
+export function inlineLocalRefs(value: unknown, root: JsonRecord, visiting: ReadonlySet<string> = new Set()): unknown {
   if (Array.isArray(value)) return value.map((item) => inlineLocalRefs(item, root, visiting));
   if (!isPlainObject(value)) return value;
   const reference = value.$ref;
@@ -227,14 +227,14 @@ export function inlineLocalRefs(value: unknown, root: JsonRecord, visiting: Read
     if (visiting.has(reference)) {
       throw new Error('Recursive schema requires a registered MCP definition');
     }
-    let target: any = root;
+    let target: unknown = root;
     for (const token of reference.slice(2).split('/')) {
-      target = target[token.replaceAll('~1', '/').replaceAll('~0', '~')];
+      target = isPlainObject(target) ? target[token.replaceAll('~1', '/').replaceAll('~0', '~')] : undefined;
     }
     const nextVisiting = new Set(visiting);
     nextVisiting.add(reference);
     const { $ref: _ignored, ...siblings } = value;
-    return inlineLocalRefs({ ...target, ...siblings }, root, nextVisiting);
+    return inlineLocalRefs({ ...(isPlainObject(target) ? target : {}), ...siblings }, root, nextVisiting);
   }
   const out: JsonRecord = {};
   for (const [key, item] of Object.entries(value)) {

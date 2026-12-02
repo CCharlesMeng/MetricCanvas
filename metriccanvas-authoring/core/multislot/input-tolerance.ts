@@ -112,8 +112,8 @@ function normalizeSection(
   }
 }
 
-export function normalizeCompose(request: unknown, schema: JsonRecord): { value: any; adjustments: JsonRecord[] } {
-  const value = clone(request);
+export function normalizeCompose(request: unknown, schema: JsonRecord): { value: JsonRecord; adjustments: JsonRecord[] } {
+  const value = clone(request) as JsonRecord;
   const adjustments: JsonRecord[] = [];
   if (!isPlainObject(value)) {
     return { value, adjustments };
@@ -139,8 +139,8 @@ export function composeEnvelope(schema: JsonRecord): JsonRecord {
   return value;
 }
 
-export function normalizeEdit(request: unknown, composeSchema: JsonRecord): { value: any; adjustments: JsonRecord[] } {
-  const value = clone(request);
+export function normalizeEdit(request: unknown, composeSchema: JsonRecord): { value: JsonRecord; adjustments: JsonRecord[] } {
+  const value = clone(request) as JsonRecord;
   const adjustments: JsonRecord[] = [];
   if (!isPlainObject(value) || !Array.isArray(value.operations)) {
     return { value, adjustments };
