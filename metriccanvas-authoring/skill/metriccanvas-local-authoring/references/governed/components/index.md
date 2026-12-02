@@ -1,6 +1,6 @@
 # Dashboard 组件目录（1:1 契约路由表，18 类）
 
-按业务呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schema.authoring.dashboard.json` 18 类组件枚举 1:1 对应）。
+按业务呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schemas/components/*` 分片 18 类组件枚举 1:1 对应）。
 
 | 业务意图 | 组件类型 | 契约卡 |
 | :--- | :--- | :--- |

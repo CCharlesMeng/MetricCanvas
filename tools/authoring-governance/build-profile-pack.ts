@@ -28,6 +28,8 @@ export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly
     'content.read',
     'query.prepare',
     'results.normalize.v2',
+    'page.bind',
+    'page.normalize',
     'page.project',
     'page.scan',
     'page.analyze',
@@ -45,6 +47,8 @@ export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly
     'results.normalize.v2',
     'page.compose.v2',
     'page.edit.v2',
+    'page.bind',
+    'page.normalize',
     'page.project',
     'page.scan',
     'page.analyze',
@@ -311,6 +315,18 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
     keyOutputs: '`ok`、`warnings[]`、`runtimePreconditions[]`',
     commonErrors: '`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`、`INVALID_REQUEST`',
   },
+  'page.normalize': {
+    purpose: '对创作期页面草稿执行零歧义确定性容错归一（清可选 null、补默认 layout、包装单对象 defaultSort、归一 back:"none"、迁移旧根级 iocHeader）并联动校验与 Lint',
+    keyInputs: '`document`（必填）',
+    keyOutputs: '`ok`、`document`、`adjustments[]`、`errors[]`、`warnings[]`',
+    commonErrors: '`INVALID_REQUEST`、归一化后残留的协议校验错误',
+  },
+  'page.bind': {
+    purpose: '将 `results.normalize.v2` 产出的 `data.sources` 确定性注入模板页面，保留兼容的筛选/参数/分页/排序绑定并逐条报告待对齐字段',
+    keyInputs: '`document`（必填）、`sources`（必填）、可选 `sourceMap`、`preserveBindings`',
+    keyOutputs: '`ok`、`document`、`boundSources[]`、`adjustments[]`、`errors[]`、`warnings[]`',
+    commonErrors: '`INVALID_REQUEST`、`BIND_ALIGNMENT_REQUIRED`',
+  },
 };
 
 function renderOperatorTable(ops: readonly string[]): string[] {
@@ -333,17 +349,17 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
   const profileLabel = isDash ? 'Dashboard 看板/报表' : 'Report 分析报告';
   const assemblyStep = isDash
     ? [
-        '### 阶段 4：页面装配与推荐收敛（Dashboard）',
+        '### 阶段 4：页面装配与确定性收敛（Dashboard）',
         '',
         '- 优先按 `mc-content.md` 克隆最接近的黄金示例（`content.read(topic="examples", key="...")`），或对多源联表调用 `table.scaffold` 生成零告警基线。',
-        '- 将阶段 3 返回的 `data.sources.<dataSourceId>` 填入页面 `dataSources` 并对齐组件字段绑定。',
-        '- **推荐收敛算子（预留约定）**：当环境提供 `page.normalize` 与 `page.bind` 时，先用 `page.normalize` 统一字段别名与默认结构，再用 `page.bind` 按 `dataSourceId` 将 `results.normalize.v2` 产出的 `sources` 确定性写入页面文档，减少手工拼接错误。',
+        '- **确定性接数（`page.bind`）**：将阶段 3 返回的 `data.sources` 与模板文档直接传给 `page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`），确定性合并 `fields` / `query` / `initial` 并列出待对齐组件字段与候选键，减少手工拼接错误。',
+        '- **创作期容错归一（`page.normalize`）**：对编辑后的工作副本调用 `page.normalize`（`{ document }`），自动清理可选 `null`、补齐缺省 `layout: { span: 12 }`、包装单对象 `defaultSort` 并返回透明 `adjustments[]` 与联动校验结果。',
       ]
     : [
-        '### 阶段 4：页面装配与推荐收敛（Report）',
+        '### 阶段 4：页面装配与确定性收敛（Report）',
         '',
         '- 调用 `page.compose.v2`（首次装配）或 `page.edit.v2`（增量编辑），把阶段 3 产出的 `sources` 与执行结果整理为 `resultRecords` 传入，确定性产出带冻结采集快照的报告文档。',
-        '- **推荐收敛算子（预留约定）**：当环境提供 `page.normalize` 与 `page.bind` 时，可用 `page.normalize` 规范化草稿结构，并用 `page.bind` 将 `results.normalize.v2` 产出的 `sources` 确定性绑定进页面数据源。',
+        '- 克隆黄金报告或局部手改草稿时，可直接用 `page.bind` 将 `results.normalize.v2` 产出的 `sources` 确定性绑定进页面数据源，再用 `page.normalize` 统一清洗可选 `null` 与默认结构并查看 `adjustments[]`。',
       ];
 
   const lines = [

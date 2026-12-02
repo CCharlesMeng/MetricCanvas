@@ -4,20 +4,6 @@
   "expected": [
     {
       "type": "SCHEMA_ERROR",
-      "message": "must be object",
-      "paths": [
-        "/filters/9/urlParams"
-      ]
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "message": "must be equal to constant",
-      "paths": [
-        "/filters/9/urlParams"
-      ]
-    },
-    {
-      "type": "SCHEMA_ERROR",
       "message": "must match a schema in anyOf",
       "paths": [
         "/filters/9/urlParams"

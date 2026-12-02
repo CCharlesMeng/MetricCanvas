@@ -442,7 +442,7 @@
     },
     {
       "feature": "table.pagination:none",
-      "reason": "pagination.mode 的简单枚举值，由 schema.authoring.dashboard.json 自明，不单独占 L1 示例"
+      "reason": "pagination.mode 的简单枚举值，由 schemas/components/table 分片自明，不单独占 L1 示例"
     }
   ]
 }

@@ -146,11 +146,24 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
       // Verify interface.json preserves nested input schemas (prevents compactInputSchema regression)
       for (const outDir of [reportOut, dashOut]) {
         const iface = JSON.parse(readFileSync(join(outDir, 'mc-tools/interface.json'), 'utf8'));
+        expect(iface.operations['page.normalize']).toBeDefined();
+        expect(iface.operations['page.bind']).toBeDefined();
         const normExec = iface.operations['results.normalize.v2'].inputSchema.properties.executions;
         expect(normExec.items).toBeDefined();
-        expect(normExec.items.properties.rows).toBeDefined();
+        expect(Array.isArray(normExec.items.oneOf)).toBe(true);
+        expect(normExec.items.oneOf[0].properties.rows).toBeDefined();
+        expect(normExec.items.oneOf[1].properties.data).toBeDefined();
+        expect(normExec.items.oneOf[1].properties.total_count).toBeDefined();
         const prepSpec = iface.operations['query.prepare'].inputSchema.properties.spec;
         expect(prepSpec.$comment).toContain("content.read(topic='schemas', key='spec')");
+        const stRes = JSON.parse(
+          execFileSync('node', [join(outDir, 'mc-tools/cli.mjs'), 'self-test'], {
+            cwd: tmp,
+            encoding: 'utf8',
+          }),
+        );
+        expect(stRes.status).toBe('ok');
+        expect(stRes.checks.every((c: { passed: boolean }) => c.passed)).toBe(true);
       }
 
       // Verify 100% lossless partitioned page schema slices + materialized tool input schemas

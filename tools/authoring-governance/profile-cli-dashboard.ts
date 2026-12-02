@@ -33,7 +33,12 @@ function dispatchDashboard(
   if (operation === 'query.prepare' || operation === 'results.normalize.v2') {
     return runDataOperation(operation, input);
   }
-  if (operation === 'page.lint' || operation === 'table.scaffold') {
+  if (
+    operation === 'page.lint' ||
+    operation === 'page.normalize' ||
+    operation === 'page.bind' ||
+    operation === 'table.scaffold'
+  ) {
     return runGovernanceOperation(operation, input) as OperationResult;
   }
   if (operation === 'page.presentation') return runPresentationOperation(input) as OperationResult;

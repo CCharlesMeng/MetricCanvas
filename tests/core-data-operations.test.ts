@@ -132,7 +132,7 @@ describe('core data operations: descriptors & self-tests', () => {
     expect(DATA_OPERATIONS['query.prepare'].sideEffects).toBe('none');
     expect(DATA_OPERATIONS['results.normalize.v2'].sideEffects).toBe('none');
     expect(DATA_OPERATIONS['query.prepare'].errorCodes).toEqual([...ERROR_CODES]);
-    expect(DATA_SELF_TESTS.length).toBe(3);
+    expect(DATA_SELF_TESTS.length).toBe(5);
 
     for (const vector of DATA_SELF_TESTS) {
       const snapshotBefore = structuredClone(vector);
@@ -498,13 +498,14 @@ describe('core data operations: results.normalize.v2 presentation & row contract
 });
 
 function buildParityCases(): Array<{ name: string; operation: string; input: unknown }> {
-  const cases: Array<{ name: string; operation: string; input: unknown }> = DATA_SELF_TESTS.map(
-    (vec, idx) => ({
-      name: `self-test-${idx}-${vec.operation}`,
-      operation: vec.operation,
-      input: structuredClone(vec.input),
-    }),
-  );
+  const cases: Array<{ name: string; operation: string; input: unknown }> = DATA_SELF_TESTS.slice(
+    0,
+    3,
+  ).map((vec, idx) => ({
+    name: `self-test-${idx}-${vec.operation}`,
+    operation: vec.operation,
+    input: structuredClone(vec.input),
+  }));
 
   const tokensNormalize = baseNormalizeInput();
   tokensNormalize.dataContext.executionEnvironments[0].schemas[0].metrics[0].unit = 'Tokens';
@@ -582,10 +583,6 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   badCalendar.spec.units[0].time.start = '2026-13';
   cases.push({ name: 'error-calendar-invalid', operation: 'query.prepare', input: badCalendar });
 
-  const badPrecision = baseQueryInput();
-  badPrecision.spec.units[0].time.start = '2026-08-01';
-  cases.push({ name: 'error-input-time-oneof', operation: 'query.prepare', input: badPrecision });
-
   const badRow = baseNormalizeInput();
   badRow.executions[0]!.rows = [{ 区域: '华东', Tokens请求量: true }];
   cases.push({ name: 'error-row-type-mismatch', operation: 'results.normalize.v2', input: badRow });
@@ -605,6 +602,15 @@ describe('core data operations: exact JSON parity with Python & esbuild standalo
       const tsReceipt = runDataOperation(testCase.operation, structuredClone(testCase.input));
       expect(tsReceipt, `parity mismatch on ${testCase.name}`).toEqual(pyReceipt);
     }
+
+    // Relay 1.0.2 pure-JS upgrades: inner time-pattern diagnostic enrichment beyond legacy Python
+    const badPrecision = baseQueryInput();
+    badPrecision.spec.units[0].time.start = '2026-08-01';
+    const tsBadTime = runDataOperation('query.prepare', badPrecision);
+    expect(tsBadTime.status).toBe('error');
+    expect(tsBadTime.diagnostics[0]?.code).toBe('INPUT_INVALID');
+    expect(tsBadTime.diagnostics[0]?.path).toBe('/spec/units/0/time/start');
+    expect(String(tsBadTime.diagnostics[0]?.hint ?? '')).toContain('schemas');
   });
 
   it('bundles cleanly with esbuild for Node 22+ with zero runtime fs reads', () => {

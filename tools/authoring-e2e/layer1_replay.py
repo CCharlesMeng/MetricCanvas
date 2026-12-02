@@ -142,7 +142,7 @@ def run_raw_dqe_normalize_replay(
     )
 
 
-def run_report_chain(report_pack: Path, *, verify_raw_dqe: bool = False) -> dict:
+def run_report_chain(report_pack: Path, *, verify_raw_dqe: bool = True) -> dict:
     started = time.perf_counter()
     steps = []
     steps.append(verify_pack_contract_surface(report_pack, "report"))
@@ -297,6 +297,55 @@ def run_dashboard_chain(dashboard_pack: Path) -> dict:
     pres = _must_ok(dashboard_pack, "page.presentation", {"document": sample_doc}, "dash-pres")
     upg = _must_ok(dashboard_pack, "page.upgrade", {"document": sample_doc}, "dash-upg")
 
+    # Raw DQE -> results.normalize.v2 -> page.bind -> page.normalize end-to-end check on Dashboard pack
+    data_context = load_local_data_context()
+    spec = _report_build_spec(data_context)
+    dash_prep = _must_ok(dashboard_pack, "query.prepare", {"spec": spec, "dataContext": data_context}, "dash-prep")
+    dash_raw_norm = run_raw_dqe_normalize_replay(
+        dashboard_pack, spec, data_context, dash_prep["data"], "dash-raw-dqe-norm"
+    )
+    dirty_template = {
+        "schemaVersion": sample_doc["schemaVersion"],
+        "id": "layer1-dash-bound",
+        "layout": "dashboard",
+        "dataSources": {
+            "region-tokens": {
+                "fields": {"old_dim": {"type": "string", "role": "dimension", "queryField": "区域"}},
+                "source": {"type": "query", "query": {"language": "dqe", "body": {"dsl_list": [{}]}}},
+            }
+        },
+        "sections": [
+            {
+                "id": "main",
+                "components": [
+                    {
+                        "id": "summary-note",
+                        "type": "text",
+                        "props": {"body": "OK", "title": None},
+                    }
+                ],
+            }
+        ],
+    }
+    _, bound = invoke_op(
+        dashboard_pack,
+        "page.bind",
+        {"document": dirty_template, "sources": dash_raw_norm["data"]["sources"]},
+        "dash-bind",
+    )
+    if bound["data"].get("boundSources") != ["region-tokens"]:
+        raise RuntimeError(f"page.bind did not bind region-tokens: {bound}")
+    norm_final = _must_ok(dashboard_pack, "page.normalize", {"document": bound["data"]["document"]}, "dash-normalize")
+    steps.append(
+        {
+            "op": "dashboard-raw-dqe-bind-normalize",
+            "rawDqeNormalize": dash_raw_norm["status"],
+            "boundSources": bound["data"]["boundSources"],
+            "normalize": norm_final["status"],
+            "adjustments": len(norm_final["data"].get("adjustments", [])),
+        }
+    )
+
     # Negative check: defaultSort under pagedJoin must surface TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION
     broken = json.loads(json.dumps(sample_doc))
     broken["sections"][0]["components"][1]["props"]["defaultSort"] = [{"field": "item-code", "direction": "desc"}]
@@ -331,7 +380,7 @@ def main():
             build_profile(report_pack, "report", root=ROOT)
         if not args.dashboard_pack:
             build_profile(dashboard_pack, "dashboard", root=ROOT)
-        report_res = run_report_chain(report_pack, verify_raw_dqe=args.verify_raw_dqe)
+        report_res = run_report_chain(report_pack, verify_raw_dqe=True)
         dashboard_res = run_dashboard_chain(dashboard_pack)
         summary = {"ok": report_res["ok"] and dashboard_res["ok"], "report": report_res, "dashboard": dashboard_res}
         print(json.dumps(summary, ensure_ascii=False, indent=2))

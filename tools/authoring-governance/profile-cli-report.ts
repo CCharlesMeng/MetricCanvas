@@ -34,7 +34,9 @@ function dispatchReport(
   if (operation === 'page.compose.v2' || operation === 'page.edit.v2') {
     return runMultislotOperation(operation, input);
   }
-  if (operation === 'page.lint') return runGovernanceOperation(operation, input) as OperationResult;
+  if (operation === 'page.lint' || operation === 'page.normalize' || operation === 'page.bind') {
+    return runGovernanceOperation(operation, input) as OperationResult;
+  }
   if (operation === 'page.presentation') return runPresentationOperation(input) as OperationResult;
   if (operation === 'page.analyze' || operation === 'page.rebind') {
     return runAnalysisOperation(operation, input) as OperationResult;
