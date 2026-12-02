@@ -107,13 +107,23 @@ test('infra changes and non-PR push events run the complete PR browser smoke set
 });
 
 test('parseSelectorArgs and formatGithubOutputs produce valid GitHub Actions outputs', () => {
-  const parsed = parseSelectorArgs(['--event', 'pull_request', '--files=packages/ui/src/a.ts', '--github-output=/tmp/out']);
+  const parsed = parseSelectorArgs(
+    ['--event', 'pull_request', '--files=packages/ui/src/a.ts', '--github-output=/tmp/out'],
+    {},
+  );
   assert.deepEqual(parsed, {
     eventName: 'pull_request',
     baseRef: '',
     files: ['packages/ui/src/a.ts'],
     githubOutput: '/tmp/out',
   });
+  const fromEnv = parseSelectorArgs([], {
+    GITHUB_EVENT_NAME: 'pull_request',
+    GITHUB_BASE_REF: 'main',
+    GITHUB_OUTPUT: '/tmp/gh-out',
+  });
+  assert.equal(fromEnv.baseRef, 'main');
+  assert.equal(fromEnv.githubOutput, '/tmp/gh-out');
   const out = formatGithubOutputs(
     selectPrBrowserTargets({ eventName: 'pull_request', changedFiles: ['packages/embed/src/index.ts'] }),
   );
