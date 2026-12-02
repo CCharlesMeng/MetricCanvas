@@ -82,7 +82,9 @@ export function projectTableRows(data: NamedDataSlots, props: TableProps, option
   const alignedData = Object.fromEntries(Object.entries(data).filter(([name]) => !slots.includes(name)));
   const body = options.showBody === false ? [] : alignTableRows(alignedData, props.rowKey).map((row, bodyIndex) => ({ ...row, bodyIndex }));
   if (options.showPinned === false) return body;
-  const pinned = props.pinnedTop && projectPinnedRow(data, props.pinnedTop.data, slots, options.showPendingPinned === true);
+  const pinned = props.pinnedTop && 'data' in props.pinnedTop
+    ? projectPinnedRow(data, props.pinnedTop.data, slots, options.showPendingPinned === true)
+    : undefined;
   if (!pinned) return body;
   reportTableFormats(data, columns.map(column => tableRowColumn(column, pinned, data)));
   return [pinned, ...body];

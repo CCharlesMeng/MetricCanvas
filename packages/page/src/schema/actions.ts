@@ -66,10 +66,36 @@ export const openDetailActionZ = z
   })
   .strict();
 
-export const selectTabActionZ = z.object({
-  on: z.literal('click'),
-  selectTab: z.object({ componentId: componentIdZ, tabId: idZ }).strict()
-}).strict().meta({ id: 'selectTabAction' });
+const selectTabTargetZ = z.object({ componentId: componentIdZ, tabId: idZ }).strict();
+
+const filterTableTargetZ = z
+  .object({
+    componentId: componentIdZ,
+    field: fieldNameZ,
+    values: z.array(z.union([z.string(), z.number()])).min(1)
+  })
+  .strict();
+
+export const selectTabActionZ = z
+  .object({
+    on: z.literal('click'),
+    selectTab: selectTabTargetZ
+  })
+  .strict()
+  .meta({ id: 'selectTabAction' });
+
+export const metricRowActionZ = z
+  .union([
+    selectTabActionZ,
+    z
+      .object({
+        on: z.literal('click'),
+        filterTable: filterTableTargetZ,
+        selectTab: selectTabTargetZ.optional()
+      })
+      .strict()
+  ])
+  .meta({ id: 'metricRowAction' });
 
 export const componentActionZ = z
   .union([writeFilterActionZ, navigateActionZ, openDetailActionZ])

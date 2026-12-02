@@ -327,12 +327,15 @@ export const COMPONENT_DISPATCH = {
         linkHref: entry.metricHref,
         onaction:
           !runtime.exportMode && runtime.tabSelection
-            ? (action: NonNullable<MetricCardRow['action']>) =>
-                runtime.tabSelection?.selectFromMetric(
-                  component.id,
-                  action.selectTab.componentId,
-                  action.selectTab.tabId,
-                )
+            ? (action: NonNullable<MetricCardRow['action']>) => {
+                if (action.selectTab) {
+                  runtime.tabSelection?.selectFromMetric(
+                    component.id,
+                    action.selectTab.componentId,
+                    action.selectTab.tabId,
+                  );
+                }
+              }
             : undefined,
       },
     };

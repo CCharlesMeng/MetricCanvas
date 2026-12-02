@@ -561,7 +561,8 @@
         "actions",
         "componentAction",
         "detailTitle",
-        "selectTabAction"
+        "selectTabAction",
+        "metricRowAction"
       ],
       "keywords": [
         "actions-and-navigation",
@@ -1498,6 +1499,16 @@
     "#/definitions/selectTabAction/properties/selectTab": "指标值点击后选中当前页面的指定页签，使用当前筛选状态。",
     "#/definitions/selectTabAction/properties/selectTab/properties/componentId": "当前页面中目标 tabContainer 组件的 ID。",
     "#/definitions/selectTabAction/properties/selectTab/properties/tabId": "目标容器 props.tabs 中已声明的页签 ID。",
+    "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/componentId": "当前页面中目标表格组件的 ID。",
+    "#/definitions/metricRowAction/anyOf/1/properties/selectTab": "可选搭档动作：先切换到目标页签，再同步目标表格表头筛选。",
+    "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/componentId": "当前页面中目标 tabContainer 组件的 ID。",
+    "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/tabId": "目标容器 props.tabs 中已声明的页签 ID。",
+    "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/additionalData": "额外独立完整汇总查询的命名数据槽，每个槽返回零或一行；不参与明细对齐。",
+    "filterTable": "指标值点击后不跳转页面，同步设置目标表格指定列的 select 表头筛选值；可与 selectTab 搭配先切页签再联动表头。",
+    "followFilters": "开启后置顶汇总行跟随主表表头筛选与表内搜索联动重查；缺省 false 保持独立汇总。",
+    "byMember": "分页合并源（pagedUnion）表格按成员名映射到各自独立汇总数据槽，表头筛选来源列时自动裁剪激活成员。",
+    "sum": "byMember 置顶汇总列对当前激活成员的数值度量求和；填 true 默认使用当前列主字段名，或显式填汇总字段名。",
+    "ratio": "byMember 置顶汇总列按 [分子字段, 分母字段] 对当前激活成员先求和再相除重算比率。",
     "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate": "代表处跨页下钻目标，页面声明 URL 和显式传参，引擎自动携带 rep-office。",
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate": "代表处跨页下钻目标，页面声明 URL 和显式传参，引擎自动携带 rep-office。",
     "id": "稳定标识符；唯一性范围由所属页面、分区、组件或字段空间决定。",
@@ -2480,7 +2491,8 @@
     "#/properties/schemaVersion=\"6.140\"": "Dashboard 自然期间可从多个定稿名称选取当年最早的有效定稿月。",
     "#/properties/schemaVersion=\"6.141\"": "地图提示可在同一行绑定主指标与对比值，散点名称可带地图指标。",
     "#/properties/schemaVersion=\"6.142\"": "表格可显式指定屏幕外框总高度。",
-    "#/properties/schemaVersion=\"6.143\"": "页面顶层可选 i18n 承载多语言译文，统一运行时支持实例级 locale 热切换与英文数值单位换算。"
+    "#/properties/schemaVersion=\"6.143\"": "页面顶层可选 i18n 承载多语言译文，统一运行时支持实例级 locale 热切换与英文数值单位换算。",
+    "#/properties/schemaVersion=\"6.144\"": "指标卡行动作支持 filterTable 联动表格表头筛选；表格置顶汇总支持 followFilters 表头过滤联动与 pagedUnion 按成员 byMember 的 sum/ratio 汇总。"
   },
   "branchExceptions": {
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0": {

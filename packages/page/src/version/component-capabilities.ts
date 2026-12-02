@@ -98,6 +98,13 @@ function tabMultiTablePaths(document: unknown): string[] {
 }
 
 export const componentCapabilities = {
+  'metric-card-filter-table': {
+    minor: 144,
+    legacyReadable: false,
+    description: '指标值点击同步目标表格表头筛选',
+    usedAt: (document) =>
+      metricCardRowPaths(document, (row) => (has(record(row?.action), 'filterTable') ? ['/action/filterTable'] : []))
+  },
   'metric-card-value-color-rule': {
     minor: 138,
     legacyReadable: false,

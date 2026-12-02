@@ -9,42 +9,150 @@ import type { TypedError } from '../errors';
 
 export function tablePinnedSlots(props: Pick<TableComponent['props'], 'pinnedTop'>): string[] {
   const pinned = props.pinnedTop;
-  return pinned ? [pinned.data, ...(pinned.additionalData ?? [])] : [];
+  if (!pinned) return [];
+  if ('byMember' in pinned) return Object.values(pinned.byMember);
+  return [pinned.data, ...(pinned.additionalData ?? [])];
+}
+export function tablePinnedMemberSlots(
+  props: Pick<TableComponent['props'], 'pinnedTop'>,
+): Record<string, string> | undefined {
+  return props.pinnedTop && 'byMember' in props.pinnedTop ? props.pinnedTop.byMember : undefined;
+}
+export function tablePinnedFollowsFilters(
+  props: Pick<TableComponent['props'], 'pinnedTop'>,
+): boolean {
+  return props.pinnedTop?.followFilters === true;
+}
+export function tablePinnedSumField(column: Pick<TableColumn, 'field' | 'pinnedTop'>): string | undefined {
+  if (!column.pinnedTop || !('sum' in column.pinnedTop) || column.pinnedTop.sum === undefined) return undefined;
+  return column.pinnedTop.sum === true ? fieldName(column.field) : column.pinnedTop.sum;
 }
 export function tableAlignedSlots(table: TableComponent): [string, string][] {
   const pinned = new Set(tablePinnedSlots(table.props));
   return Object.entries(table.data).filter(([slot]) => !pinned.has(slot));
 }
-function bindingDefinition(page: Page, table: TableComponent, binding: FieldBinding): FieldDefinition | undefined {
-  const slot = fieldSlot(binding);
+function slotFieldDefinition(page: Page, table: TableComponent, slot: string, field: string): FieldDefinition | undefined {
   const source = page.dataSources[table.data[slot]];
-  return source && resolveDataSourceFields(source)[fieldName(binding)];
+  return source && resolveDataSourceFields(source)[field];
+}
+function bindingDefinition(page: Page, table: TableComponent, binding: FieldBinding): FieldDefinition | undefined {
+  return slotFieldDefinition(page, table, fieldSlot(binding), fieldName(binding));
 }
 function semantics(field: FieldDefinition): string {
   return JSON.stringify([field.type, field.role, 'currency' in field ? field.currency : null, 'unit' in field ? field.unit : null]);
 }
-function pinnedBindingErrors(page: Page, table: TableComponent, column: TableColumn, path: string): TypedError[] {
+function isNumericMeasure(field: FieldDefinition | undefined): field is FieldDefinition {
+  return field?.role === 'measure' && (field.type === 'number' || field.type === 'money');
+}
+function pinnedSumErrors(page: Page, table: TableComponent, column: TableColumn, path: string): TypedError[] {
+  const byMember = tablePinnedMemberSlots(table.props);
+  if (!byMember) return [error(`${path}/sum`, 'sum 置顶聚合需要表级 pinnedTop.byMember')];
+  const targetField = tablePinnedSumField(column)!;
+  const bodySemantics = fieldBindingLeaves(column.field)
+    .map(leaf => bindingDefinition(page, table, leaf))
+    .filter((f): f is FieldDefinition => f !== undefined)
+    .map(semantics);
   const errors: TypedError[] = [];
-  if (!column.pinnedTop) return errors;
+  for (const [memberId, slot] of Object.entries(byMember)) {
+    const field = slotFieldDefinition(page, table, slot, targetField);
+    if (!isNumericMeasure(field)) {
+      errors.push(error(`${path}/sum`, `成员 ${memberId} 的置顶槽缺少可加数值度量字段:${targetField}`));
+      continue;
+    }
+    if (bodySemantics.some(expected => expected !== semantics(field))) {
+      errors.push(error(`${path}/sum`, `成员 ${memberId} 的置顶字段 ${targetField} 与明细列语义不一致`));
+    }
+  }
+  return errors;
+}
+function pinnedRatioErrors(page: Page, table: TableComponent, column: TableColumn, path: string): TypedError[] {
+  const byMember = tablePinnedMemberSlots(table.props);
+  if (!byMember) return [error(`${path}/ratio`, 'ratio 置顶聚合需要表级 pinnedTop.byMember')];
+  if (!column.pinnedTop || !('ratio' in column.pinnedTop) || !column.pinnedTop.ratio) return [];
+  const [numName, denName] = column.pinnedTop.ratio;
+  const errors: TypedError[] = [];
+  const bodyInvalid = fieldBindingLeaves(column.field).some(leaf => {
+    const def = bindingDefinition(page, table, leaf);
+    return def !== undefined && (def.role !== 'measure' || def.type !== 'number');
+  });
+  if (bodyInvalid) errors.push(error(`${path}/ratio`, 'ratio 置顶列对应的明细字段必须是 number 度量'));
+  const numSemantics = new Set<string>();
+  const denSemantics = new Set<string>();
+  for (const [memberId, slot] of Object.entries(byMember)) {
+    const num = slotFieldDefinition(page, table, slot, numName);
+    const den = slotFieldDefinition(page, table, slot, denName);
+    if (!isNumericMeasure(num)) errors.push(error(`${path}/ratio`, `成员 ${memberId} 的置顶槽缺少分子度量字段:${numName}`));
+    else numSemantics.add(semantics(num));
+    if (!isNumericMeasure(den)) errors.push(error(`${path}/ratio`, `成员 ${memberId} 的置顶槽缺少分母度量字段:${denName}`));
+    else denSemantics.add(semantics(den));
+  }
+  if (numSemantics.size > 1 || denSemantics.size > 1) {
+    errors.push(error(`${path}/ratio`, 'ratio 置顶的分子或分母字段在各成员置顶槽中的语义必须一致'));
+  }
+  return errors;
+}
+function pinnedFieldBindingErrors(
+  page: Page,
+  table: TableComponent,
+  column: TableColumn,
+  pinned: Extract<NonNullable<TableColumn['pinnedTop']>, { field: FieldBinding }>,
+  path: string,
+): TypedError[] {
+  const errors: TypedError[] = [];
   for (const key of ['field', 'secondaryField', 'badgeField'] as const) {
-    const binding = column.pinnedTop[key];
+    const binding = pinned[key];
     if (!binding) continue;
     for (const leaf of fieldBindingLeaves(binding)) {
       const slot = typeof leaf === 'string' ? 'main' : leaf.data;
       const field = bindingDefinition(page, table, leaf);
-      if (!tablePinnedSlots(table.props).includes(slot) || !field) errors.push(error(path + '/' + key, '置顶字段必须引用已声明的置顶槽及有效字段'));
+      if (!tablePinnedSlots(table.props).includes(slot) || !field) {
+        errors.push(error(path + '/' + key, '置顶字段必须引用已声明的置顶槽及有效字段'));
+      }
       const body = column[key];
-      if (field && body) for (const bodyLeaf of fieldBindingLeaves(body)) {
+      if (!field || !body) continue;
+      for (const bodyLeaf of fieldBindingLeaves(body)) {
         const original = bindingDefinition(page, table, bodyLeaf);
-        if (original && semantics(original) !== semantics(field)) errors.push(error(path + '/' + key, '置顶字段与对应明细字段的类型、角色、币种和单位必须一致'));
+        if (original && semantics(original) !== semantics(field)) {
+          errors.push(error(path + '/' + key, '置顶字段与对应明细字段的类型、角色、币种和单位必须一致'));
+        }
       }
     }
   }
   return errors;
 }
+function pinnedBindingErrors(page: Page, table: TableComponent, column: TableColumn, path: string): TypedError[] {
+  const pinned = column.pinnedTop;
+  if (!pinned) return [];
+  if ('sum' in pinned && pinned.sum !== undefined) return pinnedSumErrors(page, table, column, path);
+  if ('ratio' in pinned && pinned.ratio !== undefined) return pinnedRatioErrors(page, table, column, path);
+  if ('text' in pinned && pinned.text !== undefined) return [];
+  if (tablePinnedMemberSlots(table.props)) {
+    return [error(path, 'byMember 置顶汇总列仅支持 text、sum 或 ratio')];
+  }
+  return pinnedFieldBindingErrors(page, table, column, pinned, path);
+}
+function pinnedByMemberErrors(page: Page, table: TableComponent, path: string): TypedError[] {
+  const byMember = tablePinnedMemberSlots(table.props);
+  if (!byMember) return [];
+  const main = page.dataSources[table.data.main];
+  const at = `${path}/props/pinnedTop/byMember`;
+  if (main?.source.type !== 'pagedUnion') {
+    return [error(at, 'byMember 置顶汇总仅支持 pagedUnion 数据源')];
+  }
+  const declared = new Set(Object.keys(main.source.members));
+  const provided = new Set(Object.keys(byMember));
+  const errors: TypedError[] = [];
+  for (const key of provided) {
+    if (!declared.has(key)) errors.push(error(`${at}/${key}`, `未知的 pagedUnion 成员:${key}`));
+  }
+  for (const key of declared) {
+    if (!provided.has(key)) errors.push(error(at, `byMember 缺少 pagedUnion 成员:${key}`));
+  }
+  return errors;
+}
 const error = (path: string, message: string): TypedError => ({ type: 'SCHEMA_ERROR', path, message });
 export function tablePinnedErrors(page: Page, table: TableComponent, path: string): TypedError[] {
-  const errors: TypedError[] = [];
+  const errors: TypedError[] = [...pinnedByMemberErrors(page, table, path)];
   const slots = tablePinnedSlots(table.props);
   tableLeafColumns(table.props.columns).forEach((column, index) => {
     const at = path + '/props/columns/' + index + '/pinnedTop';

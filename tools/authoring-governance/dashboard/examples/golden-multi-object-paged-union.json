@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.144",
   "id": "golden-multi-object-paged-union",
   "meta": {
     "title": "黄金示例：多对象纵向合并表（pagedUnion 三种行键策略 + 全局排序与来源下钻）",

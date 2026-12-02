@@ -217,7 +217,9 @@ const introducedAt: Record<string, number> = {
   "composite-card-metric-grid": 0,
   "conditional-table-columns": 62,
   "conditional-presentation": 35,
-  "page-i18n": 143
+  "page-i18n": 143,
+  "metric-card-filter-table": 144,
+  "table-pinned-top-linked": 144
 };
 describe('5.x 的兼容读取与 6.x 版本边界', () => {
   it('当前主版本全部原有能力从 0 起算', () => {
