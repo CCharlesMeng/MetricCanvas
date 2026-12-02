@@ -104,3 +104,20 @@ test('record join preserves ten record rows without offering unsupported empty f
   await expect(table.locator('tbody tr')).toHaveCount(10);
   await page.screenshot({path:test.info().outputPath('record-page.png')});
 });
+
+test('record join query params initialize dynamic title and paginate across main and basic sources',async({page})=>{
+  const requests:Array<Array<{query_type?:string;filter?:{fields?:Array<{field_name?:string;value_list?:string[]}>}}>>=[];
+  page.on('request',request=>{
+    if(request.url().includes('/dsl/execute')&&request.method()==='POST')requests.push(request.postDataJSON().dsl_list);
+  });
+  await page.goto('/pages/table-joins-union-and-recovery?approver-name=%E5%90%88%E6%88%90%E5%AE%A1%E6%89%B9%E4%BA%BA%E7%94%B2&approver-name=%E5%90%88%E6%88%90%E5%AE%A1%E6%89%B9%E4%BA%BA%E4%B9%99#record-join-query-params');
+  const table=page.locator('[data-component="record-join-query-params/approvals"]');
+  await expect(table).toContainText('总条数： 4',{timeout:20_000});
+  await expect(table.getByText('合成审批人甲、合成审批人乙 - 商务决策明细',{exact:true})).toBeVisible();
+  await expect(table.getByText('A-1',{exact:true})).toBeVisible();
+  await table.getByRole('button',{name:'下一页',exact:true}).click();
+  await expect(table.getByText('A-4',{exact:true})).toBeVisible();
+  expect(requests.length).toBeGreaterThan(0);
+  const items=requests.flat();
+  expect(items.some(item=>item.query_type==='object'&&item.filter?.fields?.some(f=>f.field_name==='审批人姓名'))).toBe(true);
+});

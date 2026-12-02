@@ -21,7 +21,21 @@
   const searchOptions = $derived(toolbar?.search && 'options' in toolbar.search ? toolbar.search.options : []);
   const showOptionSelector = $derived(searchOptions.length > 1);
   const placeholder = $derived(selected?.placeholder ?? (toolbar?.search && 'fields' in toolbar.search ? toolbar.search.placeholder : undefined) ?? (en ? 'Search table' : '搜索表格'));
-  const search = createSearchInput(query => onsearch?.(query), query => ondraft?.(query));
+  let lastInputDraft = $state<string | undefined>(undefined);
+  const search = createSearchInput(
+    query => onsearch?.(query),
+    query => { lastInputDraft = query; ondraft?.(query); },
+  );
+  let previousOption = $state<string | undefined>(undefined);
+  $effect(() => {
+    const nextOption = selected?.value;
+    const nextDraft = draft;
+    if ((previousOption !== undefined && nextOption !== previousOption) || (lastInputDraft !== undefined && nextDraft !== lastInputDraft)) {
+      search.cancel();
+      lastInputDraft = undefined;
+    }
+    previousOption = nextOption;
+  });
 </script>
 
 <div class="tools" data-table-toolbar>

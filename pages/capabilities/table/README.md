@@ -366,7 +366,7 @@
 - `/pages/table-presentation-and-columns`：点击数值或文本表头切换升降序，空白、横杠始终排最后，0和有效文本不被误判。
 - `/pages/table-presentation-and-columns`：需要本地 DQE Sim。每页显示独立中国区汇总，无序号、总数只计地区；翻页及选择地区不改变汇总，切换产品或月份更新两源。按地区编码搜索 `region-2` 只显示华南地区部，搜索 `region-missing` 只显示“暂无数据”；两次均隐藏中国区汇总。清空搜索恢复明细及汇总。汇总场景可选零行、多行、查询失败，后两项仍显示明细但不能完整导出Excel。示例没有真实授权能力，不能作为真实服务权限验收。
 
-隔离端口启动示例：`DQE_SIM_PORT=18229 pnpm sim:dqe`；`DQE_SIM_PORT=18229 pnpm --filter playground exec vite dev --port 5180 --host 127.0.0.1`。浏览器回归：`PLAYGROUND_BASE_URL=http://127.0.0.1:5180 node apps/playground/tests/table/table-enhancements-browser.mjs`。
+浏览器回归：`pnpm --filter playground exec playwright test tests/table/table-capabilities.browser.ts tests/table/table-search-empty.browser.ts tests/table/table-header-defaults.browser.ts`。
 
 ## 多来源字段映射与整体排序
 
@@ -391,7 +391,7 @@
 - `/pages/table-search-and-filters`：内联合成数据，先展开父行，再切换全部隐藏并恢复，确认子表保持收起；仅客户时再次展开只显示产品列，点击客户查看详情表，Tab 内表格沿用相同列条件。
 - `/pages/report-filters-and-queries`：Report 专属验收，顶端筛选切为仅客户后导出 PDF/PNG；开始后切回完整列，文件保持导出开始时列范围。已有行内子表导出限制未解除。
 
-启动：`pnpm dev:playground`；按控制台端口打开上述页面。自动浏览器验收直接读取对应页面，不替换筛选配置：`COLUMN_VISIBILITY_BASE_URL=http://127.0.0.1:5197 node apps/playground/tests/table/table-column-visibility-browser.mjs`，静态导出另运行同目录 `table-column-export-browser.mjs`。源码规则、边界与说明见[表格协议](../../../docs/page-metadata/components/table.md#table-column-visibility)。
+启动：`pnpm dev:playground`；按控制台端口打开上述页面。自动浏览器验收直接读取对应页面，不替换筛选配置：`pnpm --filter playground exec playwright test tests/table/table-column-visibility.browser.ts tests/report/report-monthly-complete.browser.ts`。源码规则、边界与说明见[表格协议](../../../docs/page-metadata/components/table.md#table-column-visibility)。
 
 浏览器/inline 和模拟网关集成测试均不证明真实 DQE、Relay、业务事实或权限接入已验收。
 
@@ -464,7 +464,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 - 默认混合故障：多来源合并保留6条可用记录（不规则行跳过、重复 key 留首条），记录关联保留8条审批记录（重复基本信息留首条）。缺字段和不可用对象值显示 —；两表不显示额外提示，控制台以 warning 记录来源诊断。
 - 合并表每页3条，第二页仍3条，总数6；搜索、筛选和排序作用于整理后的匹配范围。分别导出两表，数据工作表分别为6/8行，不受当前页影响，另有“数据异常说明”工作表。
 - 访问 `?recoveryState=ready` 模拟数据准备好后刷新：两表恢复8条，控制台不再产生异常整理 warning；正常导出不附说明表。
-- 合成数据与故障注入在 `apps/playground/fixtures/table-recovery.ts`，基础种子在 `decision-opinion/model.ts` 与 `rejection-details/gateway.ts`。自动浏览器检查执行 `node apps/playground/tests/table/table-data-recovery-browser.mjs`，输出到 `docs/evidence/table-data-recovery/browser/`。
+- 合成数据与故障注入在 `apps/playground/fixtures/table-recovery.ts`，基础种子在 `decision-opinion/model.ts` 与 `rejection-details/gateway.ts`。自动浏览器与导出回归执行 `pnpm --filter playground exec playwright test tests/table/paged-union.browser.ts` 与 `packages/engine/runtime-ui/tests/table-recovery-export.test.ts`。
 
 静态合法、模拟网关、实际浏览器和下载回读属于本地证据；真实 DQE/Relay、真实模型和线上部署不在本轮证据内。预算、权限、网络和取消仍明确失败；异常整理限制见[数据源说明](../../../docs/page-metadata/data-sources.md#table-result-recovery)。
 
@@ -472,7 +472,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 
 入口 `/pages/table-joins-union-and-recovery`，完整页面 `table-joins-union-and-recovery.json`，无需 URL 参数。启动 `pnpm --filter playground dev --host 127.0.0.1 --port 5203`。合成适配器位于 `apps/playground/fixtures/rejection-details/gateway.ts`，12条审批、每批2条，主表与补列请求每次延迟60秒，保留旧声明 `records.timeoutMs: 1000`，实际每批采用180秒下限。整轮耗时超过180秒后仍应显示12条完整记录；搜索 `BIZ-00005` 应找到两条审批及当前责任人，翻页和搜索复用完整结果。
 
-加 `?sourceTimeout=true` 将每次请求延迟改为180001ms，179999ms仍加载，单批达到180000ms后出现错误态，无审批行；去掉参数可重新完整读取。字节仍整轮累计，已有字节拒绝回归保持。自动浏览器验收 `node apps/playground/tests/table/record-batch-timeout-browser.mjs <证据目录>`（`RECORD_TIMEOUT_BASE_URL` 可覆盖默认地址）。自动验收使用浏览器虚拟时钟，无需实际等待三分钟；Node原生 AbortSignal 计时在测试中接入虚拟时钟。本场景仅证明合成适配器下的超时、完整性及缓存行为，不证明真实 DQE/Relay 性能。
+加 `?sourceTimeout=true` 将每次请求延迟改为180001ms，179999ms仍加载，单批达到180000ms后出现错误态，无审批行；去掉参数可重新完整读取。字节仍整轮累计，已有字节拒绝回归保持。自动回归由 `packages/data-execution/tests/record-batch-timeout.test.ts` 接入虚拟时钟验证单批 180 秒下限与限制，无需实际等待三分钟。本场景仅证明合成适配器下的超时、完整性及缓存行为，不证明真实 DQE/Relay 性能。
 
 ## 组合查询按需分页
 
@@ -499,7 +499,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 1. 展开北辰科技，子表翻到第2页后收起并重开：仍为C01-011起始的第2页，不新增查询。
 2. 同时展开远山制造：从C02-001开始，数据和页码独立。
 3. 收起后切换父表页码，再返回重开：缓存已失效，重新请求第一页。整页刷新也会清空缓存。
-4. 请求数、隔离和刷新由 `apps/playground/tests/table/row-expansion-cache-browser.mjs` 验证；条件/参数/上下文变化、错误/空结果、取消迟到响应和20实例上限由运行时回归覆盖。
+4. 请求数、隔离、刷新及20实例上限由 `apps/playground/tests/table/table-expand.browser.ts` 与 `packages/engine/runtime/tests/row-expansion.test.ts` 覆盖；条件/参数/上下文变化、错误/空结果、取消迟到响应同步验证。
 
 此为本地仿真与浏览器证据，不代表真实DQE或生产权限联调。用户页面无需新增缓存字段。
 ## 商务类型前端枚举（6.80）

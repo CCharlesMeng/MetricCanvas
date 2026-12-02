@@ -174,7 +174,14 @@ function dispatchTable(ctx: ComponentDispatchContext<'table'>) {
       host: DIRECT_HOST,
       mode: 'emptyColumns' as const,
       props: {
-        data: state.tableData,
+        data: state.tableData.main
+          ? state.tableData
+          : {
+              main: {
+                fields: {},
+                snapshot: { status: 'ready' as const, rows: [] },
+              },
+            },
         props: component.props,
         interactive: false,
         view: { pageIndex: 0, sort: [], headerFilters: {} },

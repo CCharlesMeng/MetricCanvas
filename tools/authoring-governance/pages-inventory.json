@@ -567,7 +567,7 @@
       "id": "table-joins-union-and-recovery",
       "layout": "dashboard",
       "schemaVersion": "6.143",
-      "bytes": 230275,
+      "bytes": 230691,
       "tier": "L2-capability-regression",
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,

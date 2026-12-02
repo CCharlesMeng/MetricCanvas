@@ -8,7 +8,7 @@ for(const mode of ['ready','null','duplicate','truncated','budget'] as const){
   test(`pagedJoin ${mode}: shows usable data warnings or retains a resource failure`,async({page},info)=>{
     const requests:string[][]=[],logs:Array<Promise<unknown[]>>=[];
     page.on('console',message=>{
-      if(message.type()==='error'||message.type()==='warning')logs.push(Promise.all(message.args().map(arg=>arg.jsonValue())));
+      if(message.type()==='error'||message.type()==='warning')logs.push(Promise.all(message.args().map(arg=>arg.jsonValue().catch(()=>null))));
     });
     await page.addInitScript(()=>Object.assign(window,{__METRICCANVAS__:{
       dqeEndpoint:'/synthetic-join-dqe',pageMetadataBaseUrl:'/pages',authToken:'synthetic',operatorId:'synthetic',workspaceId:'synthetic'

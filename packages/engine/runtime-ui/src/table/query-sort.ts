@@ -2,8 +2,8 @@ import { dqeDefaultSort, selectQuerySource, type DataSource, type QueryDataSourc
 import type { FilterValues } from '../../../runtime/src';
 
 /** Initial direction reflects the selected query, without changing execution or snapshot reuse. */
-export function declaredQuerySort(source: DataSource, conditions: FilterValues): TableSortRule[] {
-  if (source.source.type !== 'query') return [];
+export function declaredQuerySort(source: DataSource | undefined, conditions: FilterValues): TableSortRule[] {
+  if (!source || source.source.type !== 'query') return [];
   try {
     const selected = selectQuerySource(source as QueryDataSource, conditions);
     return dqeDefaultSort(selected.source.query.body!.dsl_list[0]).flatMap(rule => {

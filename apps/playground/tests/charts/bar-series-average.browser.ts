@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
 
+const require = createRequire(import.meta.url);
+const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
 const chartId = fixture.sections.find((s: { id: string }) => s.id === 'efficiency').components.find((component: { id: string }) => component.id === 'efficiency-average-chart').id;
 const selector = `[data-component="efficiency/${chartId}"]`;
@@ -105,5 +108,49 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   await expect(table.getByRole('columnheader', { name: '代表处', exact: true })).toBeVisible();
   await expect(table).not.toContainText('合成代表处甲');
   await expect(chart.locator('.chart-semantics')).not.toContainText('合成代表处甲');
+
+  await page.goto(`/pages/${fixture.id}#efficiency`);
+  const downloaded = page.waitForEvent('download');
+  await table.getByRole('button', { name: '导出', exact: true }).click();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  const sheet = workbook.worksheets[0];
+  expect(sheet.rowCount).toBe(4);
+  expect(sheet.getCell('B2').value).toBe(120);
+  expect(sheet.getCell('C2').value).toBe(6.5);
   expect(errors).toEqual([]);
+});
+
+test('global benchmark stays invariant under regional filtering and degrades cleanly on error states', async ({ page }) => {
+  await page.goto('/pages/charts-presentation-and-series#bench-comparison');
+  const section = page.locator('[data-section-id="bench-comparison"]');
+  const rows = section.locator('tbody tr');
+  const expectAverage = async (expected: string, count: number) => {
+    await expect(rows).toHaveCount(count);
+    for (const row of await rows.all()) await expect(row.locator('td').nth(2)).toHaveText(expected);
+  };
+  const select = async (label: string, value: string) => {
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await page.getByRole('option', { name: value, exact: true }).click();
+    await page.keyboard.press('Escape');
+  };
+  await expectAverage('15%', 3);
+  await expect(page.locator('[data-component="bench-comparison/bench-mixed"] canvas').first()).toBeVisible();
+  await select('地区部', '东区');
+  await expectAverage('15%', 2);
+  await expect(section.locator('tbody')).not.toContainText('丙代表处');
+  await select('统计月份', '2026-11');
+  await expectAverage('16%', 2);
+  await select('站点', '海外');
+  await expectAverage('21%', 2);
+  await expect(rows.first().locator('td').nth(1)).toHaveText('26%');
+  for (const [state, expected] of [['zero', '0%'], ['empty', '—']] as const) {
+    await page.goto(`/pages/charts-presentation-and-series?state=${state}#bench-comparison`);
+    await expectAverage(expected, 3);
+  }
+  for (const state of ['duplicate', 'error']) {
+    await page.goto(`/pages/charts-presentation-and-series?state=${state}#bench-comparison`);
+    await expect(section.locator('tbody')).toContainText('暂无数据');
+    await expect(section.locator('tbody')).not.toContainText('15%');
+  }
 });

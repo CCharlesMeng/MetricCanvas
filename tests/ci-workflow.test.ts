@@ -187,6 +187,9 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(commands).toContain('playwright test mount-lifecycle.spec.ts distribution.spec.ts');
     expect(commands).toContain('pnpm --filter @metriccanvas/ui exec playwright test --project=chrome');
     expect(commands).toContain('pnpm --filter @metriccanvas/metric-canvas exec playwright test');
+    expect(commands).toContain('pnpm --filter platform test:browser');
+    expect(commands).toContain('pnpm --filter platform pack:microfrontend');
+    expect(commands).toContain('pnpm --filter platform test:microfrontend');
     expect(commands).not.toContain('webpack-consumer.spec.ts');
     const distribution = full.jobs['embed-distribution'];
     expect(full.jobs['ci-full'].needs).toContain('embed-distribution');

@@ -333,7 +333,9 @@ export class SurfaceComponentBindings {
     component: Component,
     slots: ComponentSnapshots,
   ): TableRenderBinding | undefined =>
-    component.type === 'table' ? this.tables.binding(loaded, component, slots) : undefined;
+    component.type === 'table' && component.props.columns.length > 0 && component.data.main
+      ? this.tables.binding(loaded, component, slots)
+      : undefined;
 
   chartClickHandler = (component: Component): ((row: Row) => void) | undefined => {
     const interactive =

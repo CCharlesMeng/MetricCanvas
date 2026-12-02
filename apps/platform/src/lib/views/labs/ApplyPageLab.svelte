@@ -8,10 +8,14 @@
   onMount(() => {
     if (!dev) return;
     const previous = readRuntimeConfig();
-    installRuntimeConfig({ operatorId: 'apply-page-mock', workspaceId: crypto.randomUUID(),
-      authToken: 'mock', pageMetadataBaseUrl: '/__unused-mock-assets', dqeEndpoint: '/__unused-mock-dqe' });
+    if (!previous) {
+      installRuntimeConfig({ operatorId: 'apply-page-mock', workspaceId: crypto.randomUUID(),
+        authToken: 'mock', pageMetadataBaseUrl: '/__unused-mock-assets', dqeEndpoint: '/__unused-mock-dqe' });
+    }
     fixture = createApplyPageFixture(window);
-    return () => installRuntimeConfig(previous);
+    return () => {
+      if (!previous) installRuntimeConfig(null);
+    };
   });
 </script>
 {#if dev && fixture}

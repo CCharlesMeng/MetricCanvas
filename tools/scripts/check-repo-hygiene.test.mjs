@@ -116,15 +116,13 @@ describe('evaluateRepoHygiene', () => {
     assert.equal(map.has('vendor/sub'), false);
   });
 
-  it('freezes all remaining legacy *-browser.mjs scripts repo-wide and rejects new ones while allowing *.browser.ts', () => {
-    assert.equal(FROZEN_PLAYGROUND_BROWSER_MJS.size, 45);
-    assert.equal(FROZEN_PLATFORM_BROWSER_MJS.size, 21);
-    assert.equal(FROZEN_ROOT_BROWSER_MJS.size, 1);
-    assert.equal(FROZEN_LEGACY_BROWSER_MJS.size, 67);
-    const frozenEntries = [...FROZEN_LEGACY_BROWSER_MJS].map((path) => ({ path, size: 128 }));
+  it('keeps legacy *-browser.mjs ratcheted at zero repo-wide and rejects new ones while allowing *.browser.ts', () => {
+    assert.equal(FROZEN_PLAYGROUND_BROWSER_MJS.size, 0);
+    assert.equal(FROZEN_PLATFORM_BROWSER_MJS.size, 0);
+    assert.equal(FROZEN_ROOT_BROWSER_MJS.size, 0);
+    assert.equal(FROZEN_LEGACY_BROWSER_MJS.size, 0);
     const clean = evaluateRepoHygiene(
       [
-        ...frozenEntries,
         { path: 'apps/playground/tests/table/new-regression.browser.ts', size: 128 },
         { path: 'apps/platform/tests/workbench/new-workbench.browser.ts', size: 128 },
       ],
@@ -134,7 +132,6 @@ describe('evaluateRepoHygiene', () => {
 
     const added = evaluateRepoHygiene(
       [
-        ...frozenEntries.slice(1),
         { path: 'apps/playground/tests/table/new-legacy-browser.mjs', size: 128 },
         { path: 'apps/platform/tests/workbench/new-platform-browser.mjs', size: 128 },
         { path: 'tests/new-root-browser.mjs', size: 128 },

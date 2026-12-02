@@ -99,11 +99,11 @@ Windows 首次使用还需：
 
 体验步骤、启动条件、真实服务限制与关联页面在页面所在目录的 README.md 维护，文档不参与渲染。现有说明已迁到各主题目录；入口见 [页面目录](../../pages/README.md)。无需给普通业务页面添加其他配置文件，也不通过页面名猜测服务环境。
 
-验收见 `tests/navigation/page-directory.test.ts`、`tests/navigation/directory-navigation-state.test.ts`、`tests/navigation/page-directory-browser.mjs`、`tests/navigation/page-folders-browser.mjs` 和 `tests/navigation/directory-navigation-browser.mjs`。
+验收见 `tests/navigation/page-directory.test.ts`、`tests/navigation/directory-navigation-state.test.ts`、`tests/navigation/page-directory.browser.ts`、`tests/navigation/playground-routing.browser.ts` 和 `tests/navigation/ioc-business-pages.browser.ts`。
 
 ### 测试目录与评审/原型路由边界
 
-- **测试按领域分目录（`apps/playground/tests/`）**：按 `table/`、`filters/`、`ioc-header/`、`report/`、`charts/`、`data/`、`navigation/`、`core/` 划分。新增浏览器回归统一使用 Playwright `*.browser.ts`；遗留 `*-browser.mjs` / `*.browser.mjs` 脚本数量已通过 `pnpm hygiene:check` 冻结（只降不升，禁止新增）。
+- **测试按领域分目录（`apps/playground/tests/`）**：按 `table/`、`filters/`、`ioc-header/`、`report/`、`charts/`、`data/`、`navigation/`、`core/` 划分。新增浏览器回归统一使用 Playwright `*.browser.ts`；遗留 `*-browser.mjs` / `*.browser.mjs` 脚本已在 Wave T4 全部清零退场，并在 `pnpm hygiene:check` 中禁止新增。
 - **合成评审入口（保留且受 Playwright 回归与文档引用）**：
   - `/auth-required-review`：鉴权失效回调（`onAuthRequired`）401/403/419 仿真演示，由 `tests/core/auth-required.browser.ts`、`docs/host-contract.md`、`docs/page-metadata/validation.md` 引用。
   - `/loading-components-review`：19 类组件与 IOC 页头加载骨架集中重播入口，由 `tests/charts/loading-structure.browser.ts`、`pages/capabilities/layout/README.md` 引用。
