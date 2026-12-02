@@ -9,5 +9,5 @@
 | 对象查询的原生等值编码 | `packages/data-execution/src/dqe/object-query.ts`：`encodeObjectQuery` |
 | 实际适配器注入 | 在集成应用搜索 `createDqeGateway`，核对 mount／update 最终使用的实例；只改产品默认导出不能证明部署已接入 |
 | 已修页面对照 | `pages/business/dashboard/ioc/approval/region-auth-norms-detail.json`：审批人、评审组织人均采用 `options` |
-| 请求前失败回归 | `packages/engine/runtime/tests/table-search.test.ts`：多字段搜索缺失 OR 编码器时 `fetchImpl` 不被调用 |
+| 请求前失败回归 | `packages/engine/runtime/tests/table-candidates-and-search.test.ts`：多字段搜索缺失 OR 编码器时 `fetchImpl` 不被调用 |
 | 页面请求与多 Tab 回归 | `apps/playground/tests/region-auth-norms-search.browser.ts`：两个姓名搜索、多字段选择器、清空与空结果 |

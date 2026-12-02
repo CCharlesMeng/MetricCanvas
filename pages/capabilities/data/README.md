@@ -4,7 +4,7 @@
 
 入口 `/pages/data-formats-and-compute`，显式 Dashboard，使用 IOC 页头和页面中真实的图表／表格声明。无必填 URL 参数；在仓库根执行 `pnpm --filter playground exec playwright test tests/data/conditional-compute-demand.browser.ts --workers=1`，浏览器在 DQE HTTP 边界注入合成响应。手动访问需配置能返回 `name`、`amount`、`baseline`、`change-month/quarter/year` 的合成数据网关，不代表真实业务数据。
 
-切换月／季／年，观察图表始终保留当前值与全局均值，仅显示本模式的变化系列；共享表格的变化列同步切换。Network 中每个活动消费者组只出现对应的 `change-*` 查询，另外两个变化源不查询且不报错。点击表格“导出”，Excel 只包含当前模式的变化列与相同合成值。需要移植时保留 `trend.compute` 的关联关系、期间能力和列／系列条件；将合成查询、字段及筛选绑定替换为可信业务定义，不复制合成值。共享消费者、后续计算、真实错误、查询视图和迟到响应的边界由 `conditional-compute-demand.test.ts` 补充验收。
+切换月／季／年，观察图表始终保留当前值与全局均值，仅显示本模式的变化系列；共享表格的变化列同步切换。Network 中每个活动消费者组只出现对应的 `change-*` 查询，另外两个变化源不查询且不报错。点击表格“导出”，Excel 只包含当前模式的变化列与相同合成值。需要移植时保留 `trend.compute` 的关联关系、期间能力和列／系列条件；将合成查询、字段及筛选绑定替换为可信业务定义，不复制合成值。共享消费者、后续计算、真实错误、查询视图和迟到响应的边界由 `packages/engine/runtime/tests/conditional-demand.test.ts` 补充验收。
 
 ## 条件显隐与按需取数
 

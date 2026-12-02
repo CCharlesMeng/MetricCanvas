@@ -19,5 +19,5 @@
 
 ## 验证与页面试验场样例
 
-- 单测：`packages/engine/runtime/tests/filter-state.test.ts`、`packages/engine/runtime/tests/filter-state-modules.test.ts`、`packages/engine/runtime/tests/filter-coordinator.test.ts`、`packages/engine/runtime/tests/filter-execution-gate.test.ts`
+- 单测：`packages/engine/runtime/tests/filter-state.test.ts`、`packages/engine/runtime/tests/filter-coordinators.test.ts`
 - 页面样例：`/pages/ioc-header-demo`、`/pages/report-date-filter-example`、`/pages/ioc-region-url-demo`

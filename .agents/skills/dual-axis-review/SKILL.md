@@ -166,3 +166,11 @@ Spec: <B> Blocking / <N> Nit；Code-Judo: <B> Blocking / <J> Code-Judo / <N> Nit
 ```
 
 **完成判据**：所有 `Blocking` 项均已修复并重跑受影响验证（或取得用户明确书面确认豁免），可接受的 `Code-Judo` 与 `deslop` 清扫已落盘且回归全绿，方进入提交与 PR 交付。
+
+---
+
+## 7. 防审查死循环与减负收敛规则（硬红线）
+
+1. **常规双轴审查严格 1 轮封顶**：执行 `dual-axis-review` 后修完真 `[Blocking]` 并跑绿受影响验证即止，**禁止第 2/3 轮复审死循环或额外拉起新一轮审查子代理**（除非修复真 `[Blocking]` 时改变了公开契约、安全边界或状态机迁移语义）。
+2. **合并前夕不执行跨文件 / `> 20` 行的 `[Code-Judo]` 结构美化大改**：仅落实真 `[Blocking]` 与局部微调级 `[Nit]`，禁止在合入前夕重写已测通的多文件测试套件或重构既有公共抽象；超出范围的结构建议改记入后续任务说明。
+3. **本地快检收敛**：本地以 `pnpm verify:fast` + 受影响定向 Vitest/Playwright + `pnpm test:governance:check` + `pnpm complexity:check` 为准，全量 Vitest 分片回归交由远端 PR CI 并行执行，避免多轮全量复审与重复本地长跑拖慢交付。

@@ -371,7 +371,7 @@ function checkFilterBinding(
  * 在这里拒绝,并要求层级绑定逐级写全——少一级就是那一层悄悄不筛。
  *
  * 收紧恒定 `queryField` 按 ADR-0051 的零使用例外在 6.8 行使,判据二的证明是
- * `packages/page/tests/hierarchy-binding-zero-usage.test.ts`。
+ * `packages/page/tests/filters.test.ts`。
  */
 function levelBindingErrors(
   binding: DqeDimensionFilterBinding,

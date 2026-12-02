@@ -3685,7 +3685,7 @@
     },
     {
       "file": "page/reference/components/aiSummary.md",
-      "sha256": "d728065ebd3563718b4fb4f90065f3c28a0e8234dbf422111986720ff50621dc"
+      "sha256": "52985db8d25686a24ee0e06c7dafa6b27c3d1b8bcd5cf3f501454ff5e947f912"
     },
     {
       "file": "page/reference/components/barChart.md",
@@ -7373,7 +7373,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "3928c3073e8a9b9420e9844c541a97d368ab356cadb059bbc3cda6ca6f34f77f"
+      "sha256": "fc7aee1480ddbb1417b4049adcac9a96da5cb650b0e89d7d2e28ff386ec61bc5"
     },
     {
       "file": "page/reference/page.md",
@@ -7401,7 +7401,7 @@
     },
     {
       "file": "page/reference/sections-and-layout.md",
-      "sha256": "b26da73bba1b86483fea9986f35f5418a3a6cc8eae35098c45bda64174d1b770"
+      "sha256": "fcc5d21a2ddc6331cb6f92e4326c0c803c357b26673f1490c6924c08f699fa74"
     },
     {
       "file": "page/reference/semantic-html.md",

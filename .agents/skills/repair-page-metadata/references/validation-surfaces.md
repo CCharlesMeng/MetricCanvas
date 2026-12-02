@@ -54,7 +54,7 @@ pnpm validate
 
 ```bash
 pnpm skills:repair:check
-pnpm exec vitest run packages/page/tests/validate.test.ts packages/page/tests/validate-cli.test.ts
+pnpm exec vitest run packages/page/tests/validate.test.ts
 pnpm --filter @metriccanvas/page check
 ```
 

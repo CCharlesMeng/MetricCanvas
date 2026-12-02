@@ -6,13 +6,13 @@ PR 和推送到 `main` 时运行 `CI`。各任务使用同一 GitHub SHA，工�
 
 | 任务 | 验证 |
 |---|---|
-| architecture | 仓库卫生（单文件 ≤ 1 MB、证据目录与 71 个遗留 `.mjs` 棘轮）、Biome 静态检查、设计事实结构、文档术语与协议版本一致性、新增循环与跨层依赖、Diff 级防降标守卫与脱敏凭据扫描（`pnpm floor:check`）、测试治理门禁与防测试篡改审计 |
-| authoring | Python 公共模块复杂度、全项目复杂度棘轮、页面文档校验、契约物化与指纹锁无漂移、中立契约一致性、MC 内容覆盖率、Skill 工具类型、ADR 索引 |
+| architecture | 仓库卫生（单文件 ≤ 1 MB、证据目录与遗留 `*-browser.mjs` 全清零棘轮）、Biome 静态检查、设计事实结构、文档术语与协议版本一致性、新增循环与跨层依赖、Diff 级防降标守卫与脱敏凭据扫描（`pnpm floor:check`）、工具单测、测试治理门禁与防测试篡改审计 |
+| authoring | Python 公共模块复杂度、全项目复杂度棘轮、页面文档校验、契约物化与指纹锁无漂移、中立契约一致性、MC 内容覆盖率、创作治理单元测试、Skill 工具类型、ADR 索引 |
 | tests | 常规 Vitest 分三片并行，含 SvelteKit sync 前置步骤 |
 | types | 完整项目类型检查（`pnpm check`） |
-| build | 产品构建、工作区包导出检查、Embed 逐文件体积和分包闭合、Chrome 挂载与 ES/global 接入冒烟、`@metriccanvas/ui` 与 `@metriccanvas/metric-canvas` 浏览器套件 |
+| build | 产品构建、路径感知 PR 浏览器回归门选（[`select-pr-browser-targets.mjs`](../../tools/scripts/select-pr-browser-targets.mjs)）与 `~/.cache/ms-playwright` 缓存：按实际改动包与受影响 Playground spec 在单 job 内做 step 级精准裁剪（不触发 `ci` 跳过误判），覆盖工作区包导出、Embed 逐文件体积/分包与 Chrome 接入、UI、搭建画布及 Platform 工作台/微前端 |
 
-GitHub 必需状态 `ci` 汇总以上任务。失败、取消、跳过或缺失均使汇总失败。`tests/ci-workflow.test.ts` 检查两个工作流的任务归属与汇总规则。
+GitHub 必需状态 `ci` 汇总以上任务。失败、取消、跳过或缺失均使汇总失败。`tests/ci-workflow.test.ts` 检查两个工作流的任务归属、汇总规则与全仓 0 孤儿测试套件闭环。
 
 ## 定期全量和交付前验证
 
@@ -20,11 +20,12 @@ GitHub 必需状态 `ci` 汇总以上任务。失败、取消、跳过或缺失�
 
 | 任务 | 验证 |
 |---|---|
-| tests、types | 完整 Vitest 和类型检查，包含隔离导出、创作时序和 Skill 归档回归 |
-| authoring-distribution、mc-distribution | Skill、创作 Bundle 和 MC 内容的打包、Python 回归、来源与归档回验，MC 在 Linux/Windows 独立安装 |
+| tests、types | 完整 Vitest、严格台账新鲜度检查、`authoring-e2e`/工具测试、核心纯逻辑 Stryker 增量变异冒烟（`pnpm mutation:audit -- --core`）与完整类型检查（`pnpm check`），包含隔离导出、创作时序和 Skill 归档回归 |
+| authoring-distribution、mc-distribution | Skill、创作 Bundle 和 MC 内容的打包、Python 回归（含 `tools/authoring-e2e` 离线回放与创作治理测试）、来源与归档回验，MC 在 Linux/Windows 独立安装 |
 | relay-release、relay-distribution | 正式及历史冻结消费者回放、实际归档回验，以及 Linux/Windows 原生消费 |
-| platform-distribution | 平台静态产物、生产/调试微前端归档、qiankun 源码映射、盘古配置、页面试验场回放、包入口与声明、取数 Node CLI |
-| embed-distribution | Linux/Windows 原生构建及归档、挂载、ES/global 复制接入和 Webpack 5 矩阵 |
+| platform-distribution | 平台静态产物、生产/调试微前端归档、UI 基础原语与搭建画布全量浏览器套件、Platform 工作台与微前端（`test:browser` / `test:microfrontend` / `test:microfrontend:debug`）、盘古配置、包入口与声明、取数 Node CLI |
+| playground-browser | Page Playground 全量浏览器套件 4 分片并行（`--project=default --shard=1..4/4`）与性能基准（`--project=perf --no-deps`），配合 Playwright 运行时缓存实现全仓 100% 浏览器覆盖 |
+| embed-distribution | Linux/Windows 原生构建及归档、全量 20 份 Embed 浏览器接入与生命周期回归、以及 Webpack 5 矩阵 |
 | compatibility | 冻结 Git 树、严格 peer、实际 tarball、仓外 Node/UI/组合消费者与 Chrome/Edge 全量回归，含 Tiny OS 比图 |
 
 平台、Embed、Skill、MC 和 Relay 的 GitHub Actions 发行候选归档从 `CI full` 获取。发布前对同一个候选提交确认 `ci` 和 `ci-full`，核对结果与归档名称及来源回执内的 SHA。修复只在全量任务覆盖的场景时，也可手动触发 `CI full`。

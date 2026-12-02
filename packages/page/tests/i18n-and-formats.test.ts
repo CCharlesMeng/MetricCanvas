@@ -1,0 +1,624 @@
+import { describe, expect, it } from 'vitest';
+import { appliedAmountRange, checkPageI18n, collectFilterTextValueReferences, extractPageI18n, formatPageI18n, formatPeriod, formatPeriodFact, localizeDisplayUnit, localizeFilterTextUsages, localizePageDocument, mineGlossaryCandidates, normalizeLocale, parsePage, versionPolicy, validate as __m_validate_3 } from '../src/internal';
+import { readFileSync } from 'node:fs';
+import { parsePage as __m_parsePage_2, validate as __m_validate_2, parsePage as __m_parsePage_3, parsePage as __m_parsePage_4 } from '../src/validate';
+import { projectFieldSelections } from '../src/fields/field-selection';
+import { requiredMinorVersion, capabilityFloorErrors, pageCapabilities } from '../src/version';
+import { formatSuitsParamType } from '../src/params/page-param';
+import { validate } from '../src';
+import report from '../../../pages/capabilities/report/report-filters-and-queries.json';
+import fixture from '../fixtures/contract-valid/chart-table-unit.json';
+import document from '../fixtures/contract-valid/table-time-format.json';
+import sample from '../fixtures/contract-valid/explicit-presentation-page.json';
+import { applyPresentationOperation } from '../src/edit/presentation-operation';
+import { presentationTargets } from '../src/edit/presentation-edit';
+
+describe('i18n', () => {
+function samplePage(overrides: Record<string, unknown> = {}) {
+  return {
+    schemaVersion: versionPolicy.current,
+    id: 'i18n-sample',
+    layout: 'dashboard',
+    meta: {
+      title: '行权效率-代表处',
+      description: '代表处行权效率概览',
+    },
+    filters: [
+      {
+        id: 'period',
+        type: 'timeRange',
+        display: 'period',
+        precision: 'month',
+        required: true,
+        label: '统计期间',
+        default: { mode: 'month', value: '2026-09' },
+      },
+      {
+        id: 'customer-category',
+        type: 'dimension',
+        dimension: 'customerCategory',
+        label: '客户分类',
+        options: [
+          { value: '卓越NA', label: '卓越NA' },
+          { value: '核心NA', label: '核心NA' },
+        ],
+      },
+    ],
+    dataSources: {
+      summary: {
+        fields: {
+          office: { type: 'string', role: 'dimension', label: '代表处' },
+          duration: { type: 'number', role: 'measure', label: '平均决策时长', unit: '天' },
+          customers: { type: 'number', role: 'measure', label: '覆盖客户数', unit: '家' },
+        },
+        source: {
+          type: 'inline',
+          rows: [{ office: '北京代表处', duration: 3.5, customers: 25000 }],
+        },
+      },
+    },
+    sections: [
+      {
+        id: 'overview',
+        title: { parts: [{ filter: 'period', format: 'period' }, ' 效率概览'] },
+        components: [
+          {
+            id: 'kpi',
+            type: 'metricCard',
+            layout: { span: 6 },
+            data: { main: 'summary' },
+            props: {
+              title: '核心指标',
+              rows: [
+                { label: '平均决策时长', valueField: 'duration', unit: '天' },
+                { label: '覆盖客户数', valueField: 'customers', unit: '家' },
+              ],
+            },
+          },
+          {
+            id: 'note',
+            type: 'text',
+            layout: { span: 6 },
+            props: {
+              title: '分析说明',
+              body: '<span><span class="detail-title tone-positive">结论：</span>共覆盖<data>25000</data>家客户。</span>',
+            },
+          },
+        ],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe('page i18n schema 6.143 and core localization', () => {
+  it('normalizes host locale variants cleanly', () => {
+    expect(normalizeLocale(undefined)).toBe('zh-CN');
+    expect(normalizeLocale('zh_CN')).toBe('zh-CN');
+    expect(normalizeLocale('en_US')).toBe('en-US');
+    expect(normalizeLocale('en')).toBe('en-US');
+    expect(normalizeLocale('EN_gb')).toBe('en-GB');
+  });
+
+  it('localizes display units per ADR-0133 rules', () => {
+    expect(localizeDisplayUnit('天', 'en-US')).toBe('d');
+    expect(localizeDisplayUnit('分钟', 'en-US')).toBe('min');
+    expect(localizeDisplayUnit('小时', 'en-US')).toBe('h');
+    expect(localizeDisplayUnit('P', 'en-US')).toBe('p');
+    expect(localizeDisplayUnit('个', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('家', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('人', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('次', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('万家', 'en-US')).toBe('10K');
+    expect(localizeDisplayUnit('天', 'zh-CN')).toBe('天');
+  });
+
+  it('accepts valid 6.143 i18n declaration and rejects capability violation in 6.142', () => {
+    const valid = samplePage({
+      i18n: {
+        defaultLocale: 'zh-CN',
+        locales: {
+          'en-US': {
+            messages: {
+              '行权效率-代表处': 'Execution Efficiency - Rep Office',
+              '{0} 效率概览': 'Efficiency Overview ({0})',
+              '<span><span class="detail-title tone-positive">结论：</span>共覆盖<data>25000</data>家客户。</span>':
+                '<span><span class="detail-title tone-positive">Summary: </span>Covers <data>25000</data> customers.</span>',
+            },
+            overrides: {
+              'section:overview.component:kpi.title': 'Key KPIs',
+            },
+          },
+        },
+      },
+    });
+    expect(parsePage(valid).ok).toBe(true);
+
+    const tooOld = parsePage({ ...valid, schemaVersion: '6.142' });
+    expect(tooOld.ok).toBe(false);
+    expect(tooOld.errors.some((e) => e.path === '/i18n')).toBe(true);
+  });
+
+  it('rejects empty locale bundles, broken placeholders, and tampered semantic HTML', () => {
+    const emptyBundle = parsePage(samplePage({ i18n: { locales: { 'en-US': {} } } }));
+    expect(emptyBundle.ok).toBe(false);
+
+    const badPlaceholder = parsePage(
+      samplePage({
+        i18n: {
+          locales: {
+            'en-US': {
+              messages: { '{0} 效率概览': 'Efficiency Overview ({1})' },
+            },
+          },
+        },
+      }),
+    );
+    expect(badPlaceholder.ok).toBe(false);
+
+    const badHtml = parsePage(
+      samplePage({
+        i18n: {
+          locales: {
+            'en-US': {
+              messages: {
+                '<span><span class="detail-title tone-positive">结论：</span>共覆盖<data>25000</data>家客户。</span>':
+                  '<script>alert(1)</script><data>25000</data>',
+              },
+            },
+          },
+        },
+      }),
+    );
+    expect(badHtml.ok).toBe(false);
+
+    const tamperedData = parsePage(
+      samplePage({
+        i18n: {
+          locales: {
+            'en-US': {
+              messages: {
+                '<span><span class="detail-title tone-positive">结论：</span>共覆盖<data>25000</data>家客户。</span>':
+                  '<span><span class="detail-title tone-positive">Summary: </span><data>99999</data></span>',
+              },
+            },
+          },
+        },
+      }),
+    );
+    expect(tamperedData.ok).toBe(false);
+  });
+
+  it('localizes display text, reorders parts, applies overrides, and preserves machine keys', () => {
+    const doc = samplePage({
+      i18n: {
+        locales: {
+          'en-US': {
+            messages: {
+              '行权效率-代表处': 'Execution Efficiency - Rep Office',
+              代表处行权效率概览: 'Rep Office execution efficiency overview',
+              客户分类: 'Customer Category',
+              卓越NA: 'Premier NA',
+              核心NA: 'Core NA',
+              代表处: 'Rep Office',
+              平均决策时长: 'Avg Decision Duration',
+              覆盖客户数: 'Covered Customers',
+              '{0} 效率概览': 'Efficiency Overview ({0})',
+              核心指标: 'Core Metrics',
+              分析说明: 'Analysis Notes',
+              '<span><span class="detail-title tone-positive">结论：</span>共覆盖<data>25000</data>家客户。</span>':
+                '<span><span class="detail-title tone-positive">Summary: </span>Covers <data>25000</data> customers.</span>',
+            },
+            overrides: {
+              'section:overview.component:kpi.title': 'Executive KPIs',
+            },
+          },
+        },
+      },
+    });
+    const localized = localizePageDocument(doc, 'en-US') as Record<string, any>;
+    expect(localized.meta.title).toBe('Execution Efficiency - Rep Office');
+    // Built-in glossary covers 统计期间 without repeating in page.i18n
+    expect(localized.filters[0].label).toBe('Period');
+    // Machine option value preserved, display label localized
+    expect(localized.filters[1].options[0]).toEqual({ value: '卓越NA', label: 'Premier NA' });
+    // dataSources labels & units localized
+    expect(localized.dataSources.summary.fields.office.label).toBe('Rep Office');
+    expect(localized.dataSources.summary.fields.duration.unit).toBe('d');
+    expect(localized.dataSources.summary.fields.customers.unit).toBeUndefined();
+    // Dynamic parts reordered
+    expect(localized.sections[0].title).toEqual({
+      parts: ['Efficiency Overview (', { filter: 'period', format: 'period' }, ')'],
+    });
+    // Override wins over messages
+    expect(localized.sections[0].components[0].props.title).toBe('Executive KPIs');
+    // Machine IDs untouched
+    expect(localized.id).toBe('i18n-sample');
+    expect(localized.filters[1].dimension).toBe('customerCategory');
+  });
+
+  it('extracts, formats, checks, and mines glossary candidates deterministically', () => {
+    const raw = samplePage({ schemaVersion: '6.140' });
+    const glossary = { 客户分类: 'Customer Category', 代表处: 'Rep Office', 卓越NA: 'Premier NA', 核心NA: 'Core NA' };
+    const extracted = extractPageI18n(raw, { locale: 'en-US', glossary });
+    expect(extracted.coveredByGlossary).toBeGreaterThanOrEqual(5);
+    expect(extracted.pending.some((item) => item.source === '行权效率-代表处')).toBe(true);
+    expect(extracted.pending.some((item) => item.source === '{0} 效率概览')).toBe(true);
+
+    const translations: Record<string, string> = {
+      '行权效率-代表处': 'Execution Efficiency - Rep Office',
+      代表处行权效率概览: 'Rep Office overview',
+      平均决策时长: 'Avg Decision Duration',
+      覆盖客户数: 'Covered Customers',
+      '{0} 效率概览': 'Efficiency Overview ({0})',
+      核心指标: 'Core Metrics',
+      分析说明: 'Analysis Notes',
+      '<span><span class="detail-title tone-positive">结论：</span>共覆盖<data>25000</data>家客户。</span>':
+        '<span><span class="detail-title tone-positive">Summary: </span>Covers <data>25000</data> customers.</span>',
+    };
+    const formatted = formatPageI18n(raw, { locale: 'en-US', glossary, translations });
+    expect(formatted.missing).toEqual([]);
+    expect(formatted.versionUpgraded).toBe(true);
+    expect(formatted.document.schemaVersion).toBe(versionPolicy.current);
+    expect(parsePage(formatted.document).ok).toBe(true);
+
+    const check = checkPageI18n(formatted.document, { locale: 'en-US', verifyRender: true });
+    expect(check.ok).toBe(true);
+    expect(check.issues).toEqual([]);
+
+    const mined = mineGlossaryCandidates(
+      [
+        { id: 'p1', document: raw },
+        { id: 'p2', document: raw },
+      ],
+      2,
+    );
+    expect(mined.some((c) => c.source === '代表处' && c.pageCount === 2)).toBe(true);
+  });
+
+  it('localizes period, amount range, and period fact strings', () => {
+    expect(formatPeriod({ start: '2026-01', end: '2026-09' }, 'en-US')).toBe('2026-01 to 2026-09');
+    expect(formatPeriod({ start: '2026-01', end: '2026-09' }, 'zh-CN')).toBe('2026-01 至 2026-09');
+    expect(
+      appliedAmountRange(
+        { id: 'amount', type: 'numberRange' },
+        { from: 10 },
+        new Map(),
+        'en-US',
+      ),
+    ).toBe('10–Unlimited');
+    expect(formatPeriodFact(undefined, 'main', 'latest', 0, 'en-US')).toBe('Period facts unavailable');
+  });
+
+  it('re-localizes dynamic filter text usages when switching runtime locale', () => {
+    const doc = samplePage({
+      i18n: {
+        locales: {
+          'en-US': {
+            messages: { '{0} 效率概览': 'Efficiency Overview ({0})' },
+          },
+        },
+      },
+    });
+    const usages = collectFilterTextValueReferences(doc);
+    const localized = localizeFilterTextUsages(usages, doc as { i18n?: never }, 'en-US');
+    expect(localized[0]?.composition?.value).toEqual({
+      parts: ['Efficiency Overview (', { filter: 'period', format: 'period' }, ')'],
+    });
+  });
+});
+});
+
+describe('adaptive-money-formats', () => {
+  const parsePage = __m_parsePage_2;
+const fixture = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/operation-money-formats.json', 'utf8'));
+
+it('validates the complete observable scenario and both static currency selections', () => {
+  const input = fixture(), result = parsePage(input);
+  expect(result.errors).toEqual([]);
+  if (!result.ok) throw Error('scenario must validate');
+  for (const currency of ['RMB', 'USD']) {
+    const projected = projectFieldSelections(result.page, new Map([['currency', {type: 'dimension', values: [currency]}]]));
+    const card = projected.sections[0].components[1];
+    if (card.type !== 'metricCard') throw Error('expected card');
+    expect(card.props.rows[0].unit).toBe('');
+    expect(card.props.rows[0].valueField).toMatchObject({field: currency === 'USD' ? 'usd' : 'cny'});
+    expect(projected.dataSources).toBe(result.page.dataSources);
+  }
+});
+
+it.each(['cny-adaptive-trimmed', 'cny-adaptive-trimmed-no-yuan', 'usd-adaptive-km'] as const)(
+  '%s is a numeric format gated at 6.88, including field defaults and text references', format => {
+    expect(formatSuitsParamType(format, 'number')).toBe(true);
+    expect(formatSuitsParamType(format, 'string')).toBe(false);
+    const defaults = {schemaVersion: '6.87', dataSources: {main: {fields: {amount: {defaultFormat: format}}}}};
+    expect(requiredMinorVersion(defaults)).toBe(88);
+    expect(capabilityFloorErrors(defaults)).toEqual(expect.arrayContaining([expect.objectContaining({type: 'SCHEMA_ERROR'})]));
+    expect(requiredMinorVersion({sections: [{components: [{id: 't', type: 'text', props: {body: {param: 'amount', format}}}]}]})).toBe(88);
+  }
+);
+
+it.each([
+  ['cny-a', 'USD'], ['cny-b', 'USD'], ['usd', 'CNY']
+])('rejects the wrong currency on default format %s', (field, currency) => {
+  const input = fixture();
+  input.dataSources.cases.fields[field].currency = currency;
+  expect(parsePage(input).errors).toEqual(expect.arrayContaining([
+    expect.objectContaining({path: `/dataSources/cases/fields/${field}`, message: '金额格式必须匹配静态货币'})
+  ]));
+});
+
+it('rejects a wrong currency in a nondefault selection case', () => {
+  const input = fixture();
+  input.sections[0].components[1].props.rows[0].valueField.byFilter.cases.USD.format = 'cny-adaptive-trimmed';
+  expect(parsePage(input).ok).toBe(false);
+});
+
+it('rejects wrong currency on direct bindings and chart constants', () => {
+  const input = fixture();
+  input.sections[0].components[4].props.columns[1].field.format = 'usd-adaptive-km';
+  expect(parsePage(input).ok).toBe(false);
+  const constant = fixture();
+  constant.sections[0].components[2].props.series = [{value: 2, format: 'usd-adaptive-km', currency: 'CNY'}];
+  expect(parsePage(constant).errors).toEqual(expect.arrayContaining([
+    expect.objectContaining({message: '常量金额格式要求显式 currency: USD'})
+  ]));
+  constant.sections[0].components[2].props.series[0].currency = 'USD';
+  expect(parsePage(constant).ok).toBe(true);
+});
+
+it('does not infer a capability from opaque query business values', () => {
+  expect(requiredMinorVersion({dataSources: {main: {source: {type: 'query', query: {body: {format: 'usd-adaptive-km'}}}}}})).toBe(0);
+});
+});
+
+describe('million-format', () => {
+const document = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/inline-report.json', 'utf8'));
+
+it.each(['compact-million-0', 'compact-million-1', 'compact-million-2'] as const)('%s 在字段绑定和默认格式中要求6.5', (format) => {
+  for (const location of ['binding', 'default', 'param']) {
+    const raw = document();
+    raw.schemaVersion = '6.5';
+    if (location === 'binding') raw.sections[0].components[1].props.rows[0].valueField.format = format;
+    if (location === 'default') raw.dataSources.overview.fields.gmv.defaultFormat = format;
+    if (location === 'param') {
+      raw.params = [{ id: 'target', type: 'number', required: true, default: 1234567 }];
+      raw.sections[0].components[0].props.title = { param: 'target', format };
+    }
+    expect(validate(raw)).toEqual([]);
+    expect(requiredMinorVersion(raw)).toBe(5);
+    raw.schemaVersion = '6.4';
+    expect(validate(raw).length).toBeGreaterThan(0);
+  }
+  expect(formatSuitsParamType(format, 'number')).toBe(true);
+  expect(formatSuitsParamType(format, 'string')).toBe(false);
+  expect(formatSuitsParamType(format, 'dimension')).toBe(false);
+});
+
+it('原始数据中的format同名键不提高能力下限', () => {
+  const raw = document();
+  raw.dataSources.overview.source.rows[0].format = 'compact-million-2';
+  expect(requiredMinorVersion(raw)).toBe(1);
+});
+});
+
+describe('signed-number-formats', () => {
+const document = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/inline-report.json', 'utf8'));
+
+it.each([
+  ['number-0', 113],
+  ['number-ungrouped', 123],
+  ['number-0-ungrouped', 123],
+  ['number-1-ungrouped', 123],
+  ['number-2-ungrouped', 123],
+  ['number-3-ungrouped', 123],
+  ['number-4-ungrouped', 123],
+  ['number-5-ungrouped', 123],
+  ['number-ungrouped-signed', 123],
+  ['number-1-ungrouped-signed', 123],
+  ['number-2-ungrouped-signed', 123],
+  ['number-3-ungrouped-signed', 123],
+  ['number-4-ungrouped-signed', 123],
+  ['number-5-ungrouped-signed', 123],
+
+  ['number-3', 107], ['number-4', 107], ['number-5', 107],
+  ['number-3-signed', 107], ['number-4-signed', 107], ['number-5-signed', 107],
+  ['number-signed', 17], ['number-1-signed', 17],
+  ['number-2-signed', 18], ['number-grouped-signed', 18], ['yoy-p-signed', 87]
+] as const)('%s requires 6.%s at bindings, defaults and text references', (format, minor) => {
+  for (const location of ['binding', 'default', 'param', 'filter', 'detail']) {
+    const raw = document();
+    raw.schemaVersion = `6.${minor}`;
+    if (location === 'binding') raw.sections[0].components[1].props.rows[0].valueField.format = format;
+    if (location === 'default') raw.dataSources.overview.fields.gmv.defaultFormat = format;
+    if (location === 'param') {
+      raw.params = [{ id: 'target', type: 'number', required: true, default: 3 }];
+      raw.meta = { title: { param: 'target', format } };
+    }
+    if (location === 'filter') {
+      raw.filters = [{ id: 'range', type: 'numberRange', default: { from: 0, to: 3 } }];
+      raw.meta = { title: { filter: 'range', format } };
+    }
+    if (location === 'detail') {
+      raw.detailViews = [{ id: 'detail', mode: 'snapshot', components: [{
+        id: 'detail-table', type: 'table', layout: { span: 12 }, data: { main: 'overview' },
+        props: { columns: [{ field: { data: 'main', field: 'gmv', format } }] }
+      }] }];
+    }
+    expect(validate(raw), location).toEqual([]);
+    expect(requiredMinorVersion(raw)).toBe(minor);
+    raw.schemaVersion = `6.${minor - 1}`;
+    expect(validate(raw), location).toContainEqual(expect.objectContaining({ message: expect.stringContaining(`由 6.${minor} 引入`) }));
+  }
+  expect(formatSuitsParamType(format, 'number')).toBe(true);
+  expect(formatSuitsParamType(format, 'string')).toBe(false);
+});
+
+it('does not inspect raw data or query bodies for presentation formats', () => {
+  const raw = document();
+  raw.dataSources.overview.source.rows[0].format = 'number-1-signed';
+  expect(requiredMinorVersion(raw)).toBe(1);
+});
+
+it('configures exactly the eight comparison bindings without changing their source defaults', () => {
+  expect(validate(report)).toEqual([]);
+  const formats: string[] = [];
+  const sdtSections = report.sections.filter(section => [
+    'sdtc-report-header',
+    'rep-office-sdt-overview',
+    'rep-office-efficiency-section',
+    'region-efficiency-section',
+    'project-efficiency-section',
+    'decision-maker-efficiency-section',
+  ].includes(section.id));
+  for (const section of sdtSections) for (const component of section.components) {
+    if (component.type === 'metricCard') for (const row of (component.props as { rows: Array<{ changes?: Array<{ field: { format: string }; colorRule: { mode: string } }> }> }).rows) for (const change of row.changes ?? []) {
+      formats.push(change.field.format);
+      expect(change.colorRule.mode).toBe('sign');
+    }
+    if (component.type === 'table') for (const column of (component.props as { columns: Array<{ field?: { field?: string; format?: string } }> }).columns) {
+      if (column.field?.field === 'avg-decision-time-change') formats.push(column.field.format!);
+    }
+  }
+  expect(formats.filter(format => format === 'number-1-signed')).toHaveLength(5);
+  expect(formats.filter(format => format === 'number-signed')).toHaveLength(3);
+  const sdtSourceIds = new Set<string>(sdtSections.flatMap(section => section.components.flatMap(component => Object.values(('data' in component && component.data ? component.data : {}) as Record<string, string>))));
+  for (const sourceId of sdtSourceIds) for (const field of Object.values((report.dataSources as Record<string, { fields: Record<string, { defaultFormat?: string }> }>)[sourceId].fields)) {
+    if ('defaultFormat' in field) expect(field.defaultFormat).not.toMatch(/signed$/);
+  }
+});
+
+it.each(['number-0-signed', 'number-6', 'number-6-signed', 'number-3-signed-extra'])('rejects unsupported precision %s at the binding', format => {
+  const raw = document();
+  raw.schemaVersion = '6.107';
+  raw.sections[0].components[1].props.rows[0].valueField.format = format;
+  expect(validate(raw)).toContainEqual(expect.objectContaining({ path: '/sections/0/components/1/props/rows/0/valueField/format' }));
+});
+});
+
+describe('semantic-formats', () => {
+  const validate = __m_validate_2;
+const fixture = JSON.parse(readFileSync(new URL('../fixtures/contract-valid/semantic-numeric-display.json', import.meta.url), 'utf8'));
+it('declares semantic formatting through existing format fields and rejects older capability versions', () => {
+  const introduced = `6.${pageCapabilities['semantic-numeric-formats'].minor}`;
+  expect(fixture.schemaVersion).toBe(introduced);
+  expect(validate(fixture)).toEqual([]);
+  const old = { ...fixture, schemaVersion: '6.85' };
+  expect(validate(old).some(error => error.message.includes(introduced))).toBe(true);
+  expect(validate({ ...fixture, schemaVersion: '5.4' }).length).toBeGreaterThan(0);
+});
+});
+
+describe('display-unit', () => {
+  const parsePage = __m_parsePage_3;
+it('accepts explicit display units while preserving the input',()=>{
+  const before=structuredClone(fixture);
+  const parsed=parsePage(fixture);
+  expect(parsed).toMatchObject({ok:true});expect(fixture).toEqual(before);
+  expect(requiredMinorVersion(fixture)).toBe(94);
+});
+it('rejects new field series and recursive column units on older and legacy documents',()=>{
+  for(const schemaVersion of ['6.85','6.93','5.4'])expect(parsePage({...fixture,schemaVersion}).ok).toBe(false);
+  const paths=pageCapabilities['chart-table-display-unit'].usedAt(fixture);
+  expect(paths).toContain('/sections/0/components/5/props/columns/1/children/0/unit');
+});
+it('rejects malformed units and permits old constant and pie-legend declarations',()=>{
+  const raw=structuredClone(fixture);
+  Object.assign(raw.sections[0].components[1].props,{series:[{field:'duration',unit:12}]});
+  expect(parsePage(raw).ok).toBe(false);
+  const old={sections:[{components:[{type:'barChart',props:{series:[{value:1,unit:'天'}]}},{type:'pieChart',props:{legend:{columns:[{field:'value',unit:'家'}]}}}]}]};
+  expect(pageCapabilities['chart-table-display-unit'].usedAt(old)).toEqual([]);
+});
+
+it('preserves chart and table units when applied currency selects another money field',async()=>{
+  const {default:currency}=await import('../fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json');
+  const {projectFieldSelections}=await import('../src/fields/field-selection');
+  const parsed=parsePage(currency);if(!parsed.ok)throw new Error(JSON.stringify(parsed.errors));
+  const chart=parsed.page.sections[0].components[1],table=parsed.page.sections[0].components[2];
+  if(chart.type!=='barChart'||table.type!=='table')throw new Error('wrong fixture components');
+  chart.props.series[0].unit='业务金额';
+  const column=table.props.columns[1];if(column.kind==='group')throw new Error('wrong fixture column');
+  column.unit='业务金额';
+  const projected=projectFieldSelections(parsed.page,new Map([['currency',{type:'dimension',values:['USD']}]]));
+  expect(projected.sections[0].components[1].props).toMatchObject({series:[expect.objectContaining({unit:'业务金额'})]});
+  expect(projected.sections[0].components[2].props).toMatchObject({columns:expect.arrayContaining([expect.objectContaining({unit:'业务金额',field:expect.objectContaining({field:'base-usd'})})])});
+});
+});
+
+describe('time-format', () => {
+  const parsePage = __m_parsePage_4;
+it('accepts time patterns, rejects malformed declarations and gates the new format by version', () => {
+  expect(parsePage(document).ok).toBe(true);
+  for (const format of [
+    { type: 'time', pattern: '' }, { type: 'time', pattern: 'yyyy-MM-dd' },
+    { type: 'time', pattern: 'YYYY-MM-DD', timeZone: 'UTC' }, { type: 'other', pattern: 'YYYY' }
+  ]) {
+    const raw = structuredClone(document);
+    Object.assign(raw.sections[0].components[0].props.columns[1], { field: { data: 'main', field: 'createdAt', format } });
+    expect(parsePage(raw)).toMatchObject({ ok: false });
+  }
+  const old = structuredClone(document);
+  old.schemaVersion = '6.101';
+  const rejected = parsePage(old);
+  expect(rejected).toMatchObject({ ok: false });
+  if (!rejected.ok) expect(rejected.errors.some(error => error.path.includes('/columns/1/field/format'))).toBe(true);
+  Object.assign(old.sections[0].components[0].props, { columns: [{ title: 'legacy', field: { data: 'main', field: 'createdAt', format: 'date' } }] });
+  expect(parsePage(old).ok).toBe(true);
+});
+});
+
+describe('explicit-presentation', () => {
+  const validate = __m_validate_3;
+describe('explicit local presentation', () => {
+  it('accepts red/green mappings, fixed colors and all three chart branches', () => {
+    expect(validate(sample)).toEqual([]);
+  });
+  it('rejects new declarations on older readable schemas', () => {
+    for (const schemaVersion of ['6.11', '6.14', '6.15']) {
+      expect(validate({ ...sample, schemaVersion })).toContainEqual(expect.objectContaining({ type: 'SCHEMA_ERROR' }));
+    }
+  });
+  it.each([
+    [0, { columns: [{ field: 'delta', visual: 'signed', colorRule: { mode: 'fixed', color: 'red' } }] }],
+    [0, { columns: [{ field: 'name', colorRule: { mode: 'fixed', color: 'red' } }] }],
+    [0, { columns: [{ field: 'delta', dangerValues: ['1'], colorRule: { mode: 'fixed', color: 'red' } }] }],
+    [1, { rows: [{ label: '值', valueField: 'delta', changes: [{ label: '变化', field: 'delta', tone: 'auto', colorRule: { mode: 'fixed', color: 'green' } }] }] }],
+    [2, { showSegmentLabels: true }],
+    [2, { showStackTotalLabels: true }],
+    [3, { showPointLabels: true }]
+  ])('rejects conflicting or nonnumeric declarations in component %s', (index, props) => {
+    const document = structuredClone(sample);
+    const component = document.sections[0]!.components[index]!;
+    Object.assign(component.props, props);
+    expect(validate(document)).toContainEqual(expect.objectContaining({ type: 'SCHEMA_ERROR' }));
+  });
+  it('preserves old declarations when the new rule is absent', () => {
+    const document = structuredClone(sample);
+    const column = document.sections[0]!.components[0]!.props.columns![1]!;
+    Reflect.deleteProperty(column, 'colorRule');
+    Object.assign(column, { visual: 'signed' });
+    expect(validate(document)).toEqual([]);
+  });
+});
+});
+
+describe('presentation-operation', () => {
+const input=()=>JSON.parse(readFileSync(new URL('../fixtures/contract-valid/page-visibility-region-linkage.json',import.meta.url),'utf8'));
+it('edits hidden nodes by stable identity and preserves unrelated source data',()=>{
+ const page=input();const before=structuredClone(page);
+ const result=applyPresentationOperation(page,{type:'set_presentation_condition',target:{kind:'section',id:'department-norms'},field:'visibleWhen',condition:{permission:'read'}});
+ expect(result.ok).toBe(true);expect(page).toEqual(before);
+ expect(result.document?.dataSources).toEqual(before.dataSources);
+ expect(presentationTargets(result.document).some(item=>item.target.id==='conditional-child')).toBe(true);
+});
+it('rejects invalid context and ambiguous targets without returning a changed document',()=>{
+ const result=applyPresentationOperation(input(),{type:'set_presentation_condition',target:{kind:'section',id:'department-norms'},field:'visibleWhen',condition:{row:'kind',op:'eq',value:'department'}});
+ expect(result.ok).toBe(false);expect(result.document).toBeUndefined();
+});
+it('creates a button and conditional text through the product edit implementation',()=>{
+ const button=applyPresentationOperation(input(),{type:'add_button',sectionId:'controls',componentId:'new-button',label:'返回基础',action:{on:'click',writeFilter:'mode',value:'base'}});
+ expect(button.ok).toBe(true);
+ const text=applyPresentationOperation(button.document,{type:'set_text_parts',componentId:'explanation',parts:[{id:'only',text:'地区部',visibleWhen:{filter:'organization',part:'level',op:'eq',value:'department'}}]});
+ expect(text.ok).toBe(true);
+});
+});

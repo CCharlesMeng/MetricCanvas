@@ -7,9 +7,8 @@ import {
   evaluateStaticTestRules,
   LEDGER_PATH,
   normalizePath,
+  SKIP_DIRS,
 } from './check-test-governance.mjs';
-
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.svelte-kit', '.worktrees']);
 const PACKAGE_SCOPES = [
   { name: 'packages/page', src: 'packages/page/src', tests: 'packages/page/tests' },
   { name: 'packages/data-execution', src: 'packages/data-execution/src', tests: 'packages/data-execution/tests' },

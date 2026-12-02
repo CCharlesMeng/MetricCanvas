@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createFilterState,
-  initialFilterValues,
-  type FilterValue,
-  type FilterValues
-} from '../src/filter-state';
+import { createFilterState, initialFilterValues, type FilterValue, type FilterValues } from '../src/filter-state';
+import { type FilterValue as __m_FilterValue_2, type FilterValues as __m_FilterValues_2 } from '@metriccanvas/data-execution/runtime';
+import { type FilterDeclaration, parsePage, type Page, filterGroupOptions } from '@metriccanvas/page/internal';
+import { applyCommitTransition, expandIntentChanges } from '../src/filter-state/commit';
+import { applyCandidateReceipt, computeBlockedFilters, invalidateDependents, propagateBlockedFilters, reconcileCandidateReceipt } from '../src/filter-state/gates';
+import { applyLinkedDefaults, initializeFilterValues, normalizeFilterValue, sameFilterValue } from '../src/filter-state/normalize';
+import { type FilterStoreContext } from '../src/filter-state/types';
+import { filterSearch, hasExplicitDimensionClear, parseFilterSearch, requestsRollingFinalization, resolveURLRestoreValues } from '../src/filter-state/url';
+import { createLastFilterRecorder, type LastFilterRequest, type LastFilterStatus, type FilterValues as __m_FilterValues_3 } from '../src';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { compile } from 'svelte/compiler';
+import { build } from 'esbuild';
+import { render } from 'svelte/server';
+import { type Component } from 'svelte';
+import { compilePresentation } from '../src/presentation';
 
+describe('filter-state', () => {
 const region: FilterValue = { type: 'dimension', dimension: 'region', values: ['华东', '华南'] };
 const june: FilterValue = { type: 'timeRange', from: '2026-06-01', to: '2026-06-30' };
 
@@ -290,4 +302,470 @@ it('an invalid child rejects the entire parent transaction and preserves the ori
  expect(pushes.at(-1)?.has('parent')).toBe(false);
  expect(pushes.at(-1)?.get('child')).toEqual({type:'dimension',dimension:'child',values:['old']});
  expect(state.revision).toBe(0);
+});
+});
+
+describe('filter-state-modules', () => {
+  type FilterValue = __m_FilterValue_2;
+  type FilterValues = __m_FilterValues_2;
+function makeContext(
+  declarations: readonly FilterDeclaration[],
+  overrides: Partial<FilterStoreContext> = {},
+): FilterStoreContext {
+  const byId = new Map(declarations.map((declaration) => [declaration.id, declaration]));
+  return {
+    declarations,
+    byId,
+    dimensionOptions: new Map(),
+    editing: {},
+    skipUnrestrictedClearConfirmation: false,
+    current: new Map(),
+    baseline: new Map(),
+    revision: 0,
+    operationClock: new Date(2026, 6, 20),
+    receipts: new Map(),
+    preparation: new Set(),
+    confirmation: new Set(),
+    exclusions: new Set(),
+    intersections: new Set(),
+    subscribers: new Set(),
+    ...overrides,
+  };
+}
+
+describe('filter-state/normalize', () => {
+  it('normalizes empty values to null and rejects invalid number ranges and unknown hierarchy levels', () => {
+    const hierarchyDecl: FilterDeclaration = {
+      id: 'org',
+      type: 'dimension',
+      dimension: 'global',
+      hierarchy: [
+        { id: 'global', dimension: 'global' },
+        { id: 'office', dimension: 'office-code' },
+      ],
+    };
+
+    expect(normalizeFilterValue({ type: 'dimension', dimension: 'region', values: [] })).toBeNull();
+    expect(normalizeFilterValue({ type: 'search', query: '   ' })).toBeNull();
+    expect(normalizeFilterValue({ type: 'numberRange' })).toBeNull();
+    expect(normalizeFilterValue({ type: 'numberRange', from: 10, to: 5 })).toBeUndefined();
+    expect(normalizeFilterValue({ type: 'numberRange', from: Number.NaN })).toBeUndefined();
+
+    expect(
+      normalizeFilterValue(
+        { type: 'dimension', dimension: 'global', values: ['HQ'] },
+        hierarchyDecl,
+      ),
+    ).toEqual({ type: 'dimension', dimension: 'global', level: 'global', values: ['HQ'] });
+    expect(
+      normalizeFilterValue(
+        { type: 'dimension', dimension: 'office-code', level: 'missing', values: ['A'] },
+        hierarchyDecl,
+      ),
+    ).toBeUndefined();
+  });
+
+  it('compares filter values structurally including dimension level and time range mode', () => {
+    expect(
+      sameFilterValue(
+        { type: 'dimension', dimension: 'geo', level: 'geo', values: ['A'] },
+        { type: 'dimension', dimension: 'geo', level: 'office', values: ['A'] },
+      ),
+    ).toBe(false);
+    expect(
+      sameFilterValue(
+        { type: 'timeRange', from: '2026-01-01', to: '2026-01-31', mode: 'day' },
+        { type: 'timeRange', from: '2026-01-01', to: '2026-01-31', mode: 'month' },
+      ),
+    ).toBe(false);
+    expect(sameFilterValue(undefined, null)).toBe(true);
+  });
+
+  it('applies conditional linked defaults only when the driver value actually changes', () => {
+    const declarations: FilterDeclaration[] = [
+      { id: 'tier', type: 'dimension', dimension: 'tier' },
+      {
+        id: 'scope',
+        type: 'dimension',
+        dimension: 'scope',
+        default: ['NA'],
+        defaultWhen: { filter: 'tier', part: 'values', op: 'containsAny', values: ['VIP'] },
+      },
+    ];
+    const current: FilterValues = new Map([
+      ['tier', { type: 'dimension', dimension: 'tier', values: ['Standard'] }],
+    ]);
+    const normalized = new Map<string, FilterValue | null>([
+      ['tier', { type: 'dimension', dimension: 'tier', values: ['VIP'] }],
+    ]);
+
+    applyLinkedDefaults(declarations, current, normalized);
+    expect(normalized.get('scope')).toEqual({
+      type: 'dimension',
+      dimension: 'scope',
+      values: ['NA'],
+    });
+
+    const unchanged = new Map<string, FilterValue | null>([
+      ['tier', { type: 'dimension', dimension: 'tier', values: ['Standard'] }],
+    ]);
+    applyLinkedDefaults(declarations, current, unchanged);
+    expect(unchanged.has('scope')).toBe(false);
+  });
+
+  it('validates initial filter values against declaration type and dimension options', () => {
+    const declarations: FilterDeclaration[] = [
+      { id: 'region', type: 'dimension', dimension: 'region' },
+    ];
+    const byId = new Map(declarations.map((d) => [d.id, d]));
+
+    expect(() =>
+      initializeFilterValues(
+        new Map([['region', { type: 'boolean', value: true }]]),
+        declarations,
+        byId,
+        new Map(),
+        {},
+      ),
+    ).toThrow('筛选器 region 初值不符合声明');
+
+    expect(() =>
+      initializeFilterValues(
+        new Map([['region', { type: 'dimension', dimension: 'region', values: ['华北'] }]]),
+        declarations,
+        byId,
+        new Map([['region', ['华东', '华南']]]),
+        {},
+      ),
+    ).toThrow('筛选按钮组器 region 初值不在候选项中');
+  });
+});
+
+describe('filter-state/gates', () => {
+  it('cascades invalidation across dependencies, tracks intersection, and respects unrestricted clear', () => {
+    const declarations: FilterDeclaration[] = [
+      { id: 'parent', type: 'dimension', dimension: 'parent' },
+      {
+        id: 'inter',
+        type: 'dimension',
+        dimension: 'inter',
+        dependsOn: 'parent',
+        candidateContext: { filterIds: ['parent'], reconcile: 'intersection' },
+      },
+      { id: 'optional-empty', type: 'dimension', dimension: 'opt', dependsOn: 'parent' },
+      { id: 'selected-child', type: 'dimension', dimension: 'sel', dependsOn: 'parent' },
+    ];
+    const ctx = makeContext(declarations, {
+      skipUnrestrictedClearConfirmation: true,
+      current: new Map([
+        ['selected-child', { type: 'dimension', dimension: 'sel', values: ['S1'] }],
+      ]),
+      receipts: new Map([
+        ['inter', { status: 'ready', values: ['I1'] }],
+        ['selected-child', { status: 'ready', values: ['S1'] }],
+      ]),
+    });
+    const normalized = new Map<string, FilterValue | null>();
+
+    invalidateDependents(ctx, ['parent'], normalized, false);
+
+    expect(ctx.receipts.size).toBe(0);
+    expect(ctx.intersections.has('inter')).toBe(true);
+    expect(normalized.has('inter')).toBe(false);
+    expect(normalized.get('optional-empty')).toBeNull();
+    expect(ctx.confirmation.has('optional-empty')).toBe(false);
+    expect(normalized.get('selected-child')).toBeNull();
+    expect(ctx.confirmation.has('selected-child')).toBe(true);
+  });
+
+  it('reconciles candidate receipts by keeping surviving values or requesting confirmation on total loss', () => {
+    const declarations: FilterDeclaration[] = [
+      {
+        id: 'office',
+        type: 'dimension',
+        dimension: 'office',
+        candidateContext: { filterIds: ['parent'], reconcile: 'intersection' },
+      },
+      { id: 'team', type: 'dimension', dimension: 'team', dependsOn: 'office' },
+    ];
+    const ctx = makeContext(declarations, {
+      current: new Map([
+        ['office', { type: 'dimension', dimension: 'office', values: ['O1', 'O2'] }],
+        ['team', { type: 'dimension', dimension: 'team', values: ['T1'] }],
+      ]),
+      intersections: new Set(['office']),
+    });
+
+    const partial = applyCandidateReceipt(ctx, 'office', 'ready', ['O2', 'O3']);
+    expect(partial?.get('office')).toEqual({
+      type: 'dimension',
+      dimension: 'office',
+      values: ['O2'],
+    });
+    expect(partial?.has('team')).toBe(false);
+    expect(ctx.confirmation.has('office')).toBe(false);
+    expect(ctx.confirmation.has('team')).toBe(true);
+    expect(ctx.revision).toBe(1);
+
+    ctx.current = partial!;
+    const lost = reconcileCandidateReceipt(ctx, 'office', ['O9']);
+    expect(lost?.has('office')).toBe(false);
+    expect(ctx.confirmation.has('office')).toBe(true);
+    expect(ctx.revision).toBe(2);
+  });
+
+  it('propagates blocked filters through execution dependencies while excluding overridden filters', () => {
+    const declarations: FilterDeclaration[] = [
+      { id: 'a', type: 'dimension', dimension: 'a' },
+      { id: 'b', type: 'dimension', dimension: 'b', dependsOn: 'a' },
+      { id: 'c', type: 'dimension', dimension: 'c', dependsOn: 'b' },
+    ];
+    expect([...propagateBlockedFilters(new Set(['a']), declarations, new Set(['b']))]).toEqual([
+      'a',
+    ]);
+    expect([...propagateBlockedFilters(new Set(['a']), declarations, new Set())]).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+
+    const ctx = makeContext(declarations, {
+      editing: { candidates: true },
+      current: new Map([['a', { type: 'dimension', dimension: 'a', values: ['X'] }]]),
+    });
+    expect([...computeBlockedFilters(ctx)]).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('filter-state/url', () => {
+  it('detects rolling finalization requests and explicit conditional dimension clears', () => {
+    const rollingDecl: FilterDeclaration = {
+      id: 'period',
+      type: 'timeRange',
+      display: 'period',
+      precision: 'month',
+      default: { mode: 'last12Months', finalizationName: '经营数据' },
+      urlParams: { value: 'period', from: 'from', to: 'to' },
+    };
+    expect(
+      requestsRollingFinalization(rollingDecl, new URLSearchParams('period=last12Months')),
+    ).toBe(true);
+    expect(
+      requestsRollingFinalization(
+        rollingDecl,
+        new URLSearchParams('period=last12Months&from=2025-07&to=2026-06'),
+      ),
+    ).toBe(false);
+
+    const conditionalDecl: FilterDeclaration = {
+      id: 'scope',
+      type: 'dimension',
+      dimension: 'scope',
+      default: ['NA'],
+      defaultWhen: { filter: 'tier', part: 'values', op: 'containsAny', values: ['VIP'] },
+    };
+    expect(hasExplicitDimensionClear(conditionalDecl, new URLSearchParams('scope='), 'scope')).toBe(
+      true,
+    );
+    expect(
+      hasExplicitDimensionClear(conditionalDecl, new URLSearchParams('scope=NA'), 'scope'),
+    ).toBe(false);
+  });
+
+  it('restores URL values while preserving urlParams=false filters and single-select fallbacks', () => {
+    const declarations: FilterDeclaration[] = [
+      { id: 'local', type: 'dimension', dimension: 'local', urlParams: false },
+      {
+        id: 'single',
+        type: 'dimension',
+        dimension: 'single',
+        selection: { mode: 'single' },
+        default: ['A'],
+      },
+      { id: 'keyword', type: 'search' },
+    ];
+    const ctx = makeContext(declarations, {
+      current: new Map([
+        ['local', { type: 'dimension', dimension: 'local', values: ['L1'] }],
+        ['single', { type: 'dimension', dimension: 'single', values: ['B'] }],
+      ]),
+    });
+
+    const restored = resolveURLRestoreValues(ctx, '?single=X&single=Y&keyword=cloud', declarations);
+    expect(restored.get('local')).toEqual({
+      type: 'dimension',
+      dimension: 'local',
+      values: ['L1'],
+    });
+    expect(restored.get('single')).toEqual({
+      type: 'dimension',
+      dimension: 'single',
+      values: ['B'],
+    });
+    expect(restored.get('keyword')).toEqual({ type: 'search', query: 'cloud' });
+
+    const serialized = filterSearch(restored, declarations);
+    expect(parseFilterSearch(serialized, declarations).get('keyword')).toEqual({
+      type: 'search',
+      query: 'cloud',
+    });
+  });
+});
+
+describe('filter-state/commit', () => {
+  it('expands reset and restore intents over baseline and known declarations', () => {
+    const declarations: FilterDeclaration[] = [
+      { id: 'a', type: 'boolean' },
+      { id: 'b', type: 'search' },
+    ];
+    const ctx = makeContext(declarations, {
+      baseline: new Map([['a', { type: 'boolean', value: true }]]),
+      current: new Map([
+        ['a', { type: 'boolean', value: false }],
+        ['b', { type: 'search', query: 'hi' }],
+      ]),
+    });
+
+    expect(expandIntentChanges(ctx, { type: 'reset', baseline: 'initial' })).toEqual([
+      ['a', { type: 'boolean', value: true }],
+      ['b', null],
+    ]);
+  });
+
+  it('rejects edits in readOnly mode without mutating state while permitting trusted restores', () => {
+    const declarations: FilterDeclaration[] = [{ id: 'flag', type: 'boolean' }];
+    const ctx = makeContext(declarations, {
+      editing: { readOnly: () => true, now: () => new Date(2026, 6, 21) },
+      confirmation: new Set(['flag']),
+    });
+
+    const rejected = applyCommitTransition(ctx, {
+      type: 'set',
+      filterId: 'flag',
+      value: { type: 'boolean', value: true },
+    });
+    expect(rejected.ok).toBe(false);
+    expect(ctx.revision).toBe(0);
+    expect(ctx.confirmation.has('flag')).toBe(true);
+
+    const restored = applyCommitTransition(ctx, {
+      type: 'restore',
+      values: new Map([['flag', { type: 'boolean', value: true }]]),
+    });
+    expect(restored.ok).toBe(true);
+    if (restored.ok) {
+      expect(restored.changedIds).toEqual(['flag']);
+      expect(restored.next?.get('flag')).toEqual({ type: 'boolean', value: true });
+    }
+    expect(ctx.revision).toBe(1);
+    expect(ctx.confirmation.has('flag')).toBe(false);
+  });
+});
+});
+
+describe('filter-history', () => {
+  type FilterValues = __m_FilterValues_3;
+const values = (v: string): FilterValues => new Map([['region',{type:'dimension',dimension:'region',values:[v]}]]);
+const context = {actorId:'alice',workspaceId:'workspace',targetMetadata:'metadata',clientId:'instance-a'};
+const flush = () => new Promise(r=>setTimeout(r,0));
+it('每次变更记录固定归属/独立操作键，乱序回执不覆盖最新状态，失败不改筛选', async () => {
+  const requests: LastFilterRequest[] = [], status: LastFilterStatus[] = [];
+  const pending: Array<(r:unknown)=>void> = [];
+  const recorder = createLastFilterRecorder(context,{recordLastFilters:r=>{requests.push(r);return new Promise(resolve=>pending.push(resolve));}},s=>status.push(s));
+  const first = values('EU'), second = values('NA');
+  recorder.record(first);recorder.record(second);await flush();
+  expect(requests.map(r=>r.clientSequence)).toEqual([1,2]);
+  expect(requests[0].operationId).not.toBe(requests[1].operationId);
+  expect(requests.every(r=>r.actorId==='alice' && r.targetMetadata==='metadata')).toBe(true);
+  pending[1]({status:'recorded',operationId:requests[1].operationId,clientSequence:2});await flush();
+  pending[0]({status:'recorded',operationId:requests[0].operationId,clientSequence:1});await flush();
+  expect(status).toEqual([{clientSequence:2,status:'recorded'}]);
+  recorder.record(second);await flush();pending[2]({status:'recorded',operationId:'wrong',clientSequence:3});await flush();
+  expect(status.at(-1)).toEqual({clientSequence:3,status:'failed'});
+  expect(second).toEqual(values('NA'));recorder.dispose();
+});
+it('身份/实例切换隔离序列，卸载取消且迟到结果不通知新身份', async () => {
+  const requests: LastFilterRequest[] = [], signals: AbortSignal[] = [], statuses: LastFilterStatus[] = [];
+  let resolve!: (r: unknown)=>void;
+  const old = createLastFilterRecorder(context,{recordLastFilters:(r,signal)=>{requests.push(r);signals.push(signal!);return new Promise(done=>{resolve=done;});}},s=>statuses.push(s));
+  old.record(values('EU'));await flush();old.dispose();old.record(values('IGNORED'));
+  const next = createLastFilterRecorder({...context,actorId:'bob',clientId:'instance-b'},{recordLastFilters:async r=>{requests.push(r);return {status:'recorded',operationId:r.operationId,clientSequence:r.clientSequence};}},s=>statuses.push(s));
+  next.record(values('NA'));await flush();resolve({status:'recorded',operationId:requests[0].operationId,clientSequence:1});await flush();
+  expect(signals[0].aborted).toBe(true);
+  expect(requests.map(r=>[r.actorId,r.clientId,r.clientSequence])).toEqual([['alice','instance-a',1],['bob','instance-b',1]]);
+  expect(statuses).toEqual([{clientSequence:1,status:'recorded'}]);next.dispose();
+});
+it('默认无历史能力如实报告，不重试/回滚；同步端口异常也隔离', async () => {
+  const status: LastFilterStatus[]=[];
+  const missing = createLastFilterRecorder(context,undefined,s=>status.push(s));missing.record(values('EU'));
+  const failure = createLastFilterRecorder(context,{recordLastFilters(){throw new Error('offline');}},s=>status.push(s));failure.record(values('NA'));await flush();
+  expect(status.map(s=>s.status)).toEqual(['unavailable','failed']);missing.dispose();failure.dispose();
+});
+});
+
+describe('chart-filter-state', () => {
+it('keeps closed single-choice values independent through writes and URL restoration', () => {
+  const declarations: FilterDeclaration[] = ['one', 'two'].map(id => ({id,type:'dimension',dimension:'region',default:['CN']}));
+  const options = new Map([['one', ['CN', 'OVERSEAS']], ['two', ['CN', 'OVERSEAS']]]);
+  const state = createFilterState(initialFilterValues(declarations), declarations, options);
+  const current = () => { let values: FilterValues = new Map(); const stop = state.subscribe(value => { values = value; }); stop(); return values; };
+  const dimensionValues = (id: string) => (current().get(id) as { values?: string[] } | undefined)?.values;
+  state.write('one', {type:'dimension',dimension:'region',values:['OVERSEAS']});
+  expect(dimensionValues('one')).toEqual(['OVERSEAS']);
+  expect(dimensionValues('two')).toEqual(['CN']);
+  for (const values of [[], ['CN', 'OVERSEAS'], ['unknown']]) state.write('one', {type:'dimension',dimension:'region',values});
+  state.write('one', null);
+  state.writeMany([['one', {type:'dimension',dimension:'region',values:['unknown']}]]);
+  expect(dimensionValues('one')).toEqual(['OVERSEAS']);
+  state.fromURL('one=unknown&two=OVERSEAS', declarations);
+  expect(dimensionValues('one')).toEqual(['OVERSEAS']);
+  expect(dimensionValues('two')).toEqual(['OVERSEAS']);
+});
+});
+
+describe('filter-group-export', () => {
+it('static export renders the captured option label without interactive buttons',async()=>{
+ const entry=fileURLToPath(new URL('../../runtime-ui/src/dashboard/FilterGroup.svelte',import.meta.url));
+ const require=createRequire(import.meta.url);
+ const bundled=await build({entryPoints:[entry],bundle:true,write:false,platform:'node',format:'esm',conditions:['svelte'],external:['svelte','svelte/*'],plugins:[{name:'svelte-server',setup(plugin){plugin.onLoad({filter:/\.svelte$/},args=>({contents:compile(readFileSync(args.path,'utf8'),{generate:'server',filename:args.path}).js.code,loader:'js'}));}}]});
+ const compiled=bundled.outputFiles[0]!.text;
+ const code=compiled.replace(/(['"])(svelte(?:\/[^'"]+)?)\1/g,(_match,_quote,specifier:string)=>JSON.stringify(pathToFileURL(require.resolve(specifier)).href));
+ const {default:FilterGroup}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`) as {default:Component<any>};
+ for(const display of ['buttons','select']) {
+ const control={display,align:'right',filterId:'region',options:[{label:'中国区',value:'CN'},{label:'海外',value:'OVERSEAS'}]};
+ const exported=render(FilterGroup,{props:{control,value:'OVERSEAS',label:'区域',exportMode:true,onchange:()=>{throw Error('static export must not write state');}}});
+ expect(exported.body).toContain('海外');expect(exported.body).not.toContain('中国区');
+ expect(exported.body).toContain('data-filter-group-selection');expect(exported.body).not.toContain('<button');expect(exported.body).not.toContain('listbox');
+ }
+ const frozen=render(FilterGroup,{props:{control:{filterId:'org',display:'select'},label:'组织',exportMode:true,onchange:()=>{},
+   source:{declaration:{id:'org',type:'dimension',dimension:'org',display:'tree'},values:['north','shanghai'],candidates:{status:'ready',candidates:[{value:'north',label:'北区'},{value:'shanghai',label:'上海',parentValue:'north'}]},onchange:()=>{throw Error('frozen');},onretry:()=>{throw Error('frozen');}}}});
+ expect(frozen.body).toContain('北区、上海');expect(frozen.body).not.toContain('<button');
+
+});
+});
+
+describe('filter-group-presentation', () => {
+const document=JSON.parse(readFileSync(new URL('../../../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',import.meta.url),'utf8'));
+function page():Page {const result=parsePage(document);if(!result.ok)throw new Error(JSON.stringify(result.errors));return result.page;}
+it('uses the shared presentation policy, leaves filter values intact, and restores the original choice',()=>{
+ const p=page(),state=createFilterState(initialFilterValues(p.filters??[]),p.filters,filterGroupOptions(p));
+ let filters:FilterValues=initialFilterValues(p.filters??[]);const stop=state.subscribe(value=>filters=value);
+ const program=compilePresentation(p),current=()=>program.evaluate({filters});
+ state.write('fgs-channel',{type:'dimension',dimension:'chart_demo_region',values:['OVERSEAS']});
+ state.write('scope',{type:'dimension',dimension:'scope',values:['OVERSEAS']});
+ expect(current().component('channel-filter').eligible).toBe(false);
+ expect(current().component('trend').eligible).toBe(false);
+ expect(current().component('orders-metric').eligible).toBe(true);
+ expect(filters.get('fgs-channel')).toMatchObject({values:['OVERSEAS']});
+ state.write('scope',{type:'dimension',dimension:'scope',values:['DOMESTIC']});
+ expect(current().component('channel-filter').eligible).toBe(true);
+ expect(filters.get('fgs-channel')).toMatchObject({values:['OVERSEAS']});stop();
+});
+it('combines declaration and component gates, and lets an ancestor hide the nested control',()=>{
+ const p=page();p.filters!.find(filter=>filter.id==='fgs-channel')!.visible=false;
+ const filters=initialFilterValues(p.filters??[]);
+ expect(compilePresentation(p).evaluate({filters}).component('channel-filter').eligible).toBe(false);
+ const card=p.sections.find(section=>section.id==='nested')!.components[0]!;card.visibleWhen={permission:'card'};
+ expect(compilePresentation(p).evaluate({filters}).component('card-filter').eligible).toBe(false);
+});
 });

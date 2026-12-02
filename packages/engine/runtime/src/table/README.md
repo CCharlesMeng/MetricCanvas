@@ -21,5 +21,5 @@
 
 ## 验证与页面试验场样例
 
-- 单测：`packages/engine/runtime/tests/table-session.test.ts`、`packages/engine/runtime/tests/table-column-visibility.test.ts`、`packages/engine/runtime/tests/column-candidates.test.ts`、`packages/engine/runtime/tests/candidate-preload.test.ts`、`packages/engine/runtime/tests/row-expansion.test.ts`、`packages/engine/runtime/tests/hierarchy-selection.test.ts`
+- 单测：`packages/engine/runtime/tests/table-session.test.ts`、`packages/engine/runtime/tests/table-candidates-and-search.test.ts`、`packages/engine/runtime/tests/table-joins-and-expansion.test.ts`、`packages/engine/runtime/tests/hierarchy-selection.test.ts`
 - 页面样例：`/pages/table-column-visibility`、`/pages/table-row-expansion-query`、`/pages/table-hierarchy-selection`

@@ -59,6 +59,10 @@ pnpm coverage:check
 # 3. 周期性测试熵减体检（输出 4 项熵减榜单，加 --write-ledger 刷新台账）
 pnpm test:audit
 pnpm test:audit --write-ledger
+
+# 4. 纯逻辑核心增量变异测试审计（基于 Stryker + Vitest related 模式）
+pnpm mutation:audit -- --base origin/main
+pnpm mutation:audit -- --core
 ```
 
 - **测试治理门禁（`tools/scripts/check-test-governance.mjs`）**：
@@ -67,4 +71,6 @@ pnpm test:audit --write-ledger
   - 在配置了比较基线（`METRICCANVAS_TEST_BASE`）时，自动审计 PR diff：拦截新增 `skip`/`.only`/`waitForTimeout`、同时改源码且净减少 `expect(` 或用例数、以及将精确断言弱化为 `toBeDefined`/`toBeTruthy`（确经确认的测试重组须在改动处注明 `// @test-governance-allow-assertion-change: <原因>`）；
   - 核对 `tools/scripts/test-health-ledger.json` 的体检新鲜度：超过 **14 天或 30 次提交**输出醒目软提醒（并写入 CI Summary），夜间 `CI full` 使用 `--strict-freshness` 在超过 **30 天或 80 次提交**时升级阻断提醒。
 - **遗留 `*-browser.mjs` 全仓禁令棘轮**：`tools/scripts/check-repo-hygiene.mjs` 统一检查 `apps/playground/tests/`、`apps/platform/tests/` 与 `tests/` 路径（Wave T4 已将存量清零），严禁新增任何 `*-browser.mjs` / `*.browser.mjs` 脚本。
+- **纯逻辑核心增量变异审计（`tools/scripts/run-mutation-audit.mjs` + `tools/scripts/stryker.config.mjs` + `tools/scripts/vitest.mutation.config.ts`）**：针对 `packages/{page,data-execution,engine/runtime,engine/data-gateway,application-runtime}/src/` 纯逻辑核，默认按 `git diff` 增量变异并开启 `incremental` 与 `related: true`、`ignoreStatic: true`（结果落入 `.scratch/stryker/`，不进仓库交付），`CI full` 定期执行 `--core` 冒烟验证。
+- **0 孤儿测试套件与零黑洞分层 CI（`tests/ci-workflow.test.ts`）**：`tests/ci-workflow.test.ts` 动态扫描全仓 `apps/`、`packages/`、`tests/`、`tools/` 下的 `.test.ts`、`.test.mjs`、`test_*.py`、`.spec.ts` 与 `.browser.ts`，校验 100% 均有 `CI` 或 `CI full` 执行承接（仅明确标注 `SDD_RESTORE_COLLECTOR` 的采集器文件除外）；`CI` 的 PR `build` 经 `tools/scripts/select-pr-browser-targets.mjs` 做 step 级路径精准裁剪并缓存 Playwright，`CI full` 经 4 分片 `playground-browser` 与全包浏览器任务保证 100% 全覆盖。
 - **分包覆盖率棘轮（`tools/scripts/check-coverage-ratchet.mjs` + `tools/scripts/coverage-ratchet.json`）**：以 `@vitest/coverage-v8` 实测各包未覆盖分支数作为只降不升基线，避免一刀切百分比门槛诱发无断言刷覆盖，同时让空白盲区机器可见。

@@ -358,7 +358,7 @@ export const componentLayerZ = z.enum(['backdrop']).meta({
  *
  * 补 strict 是一次收紧，按 ADR-0051 的「零使用开放面可按次版本收紧」例外
  * 行使：`layout` 的未知键在全部存量页面文档与校验样例中零使用，该事实由
- * `tests/layout-strict-zero-usage.test.ts` 随本次收紧一并证明。
+ * `packages/page/tests/normalize-and-layout.test.ts` 随本次收紧一并证明。
  */
 export const componentLayoutZ = z
   .object({
