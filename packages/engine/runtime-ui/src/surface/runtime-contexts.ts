@@ -13,6 +13,7 @@ import {
   sourceFilterSelection,
 } from '../dashboard/source-filter-context';
 import { SUMMARY_EXPORT_CAPTURE, type SummaryCapture } from '../export-render-state';
+import { METRIC_ROW_ACTION_CONTEXT, type MetricRowActionHandler } from '../metric-row-action';
 import { preparationBlocksFilter } from '../preparation-blocked';
 import { PRESENTATION_CONTEXT } from '../presentation-context';
 import {
@@ -85,6 +86,10 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
     select: wiring.lifecycle.selectTab,
     selectFromMetric: wiring.lifecycle.selectTabFromMetric,
   });
+  setContext<MetricRowActionHandler>(
+    METRIC_ROW_ACTION_CONTEXT,
+    wiring.lifecycle.runMetricRowAction,
+  );
 
   setContext(SUMMARY_EXPORT_CAPTURE, wiring.summaryCapture);
   setContext(REPORT_EXPORT_CONTEXT, wiring.exportController.createContext(wiring.getExportState));

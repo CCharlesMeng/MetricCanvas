@@ -24,8 +24,9 @@ const {pageAuthoringPort} = createPageAssetServices();
 import type { AuthoringPort } from './authoring-coordinator';
 /** Explicit dev-only lifecycle history port; no production endpoint is inferred. */
 export function createAuthoringHistoryFixture(): AuthoringPort {
+  const { assets: _assets, ...rest } = pageAuthoringPort;
   return {
-    ...pageAuthoringPort,
+    ...rest,
     capabilities: { ...pageAuthoringPort.capabilities, history: true, exactRead: true },
     getRevision: (pageId, revisionId) => request('read-revision', { pageId, revisionId }),
     listRevisions: (pageId, cursor, limit) => request('list-revisions', { pageId, cursor, limit })

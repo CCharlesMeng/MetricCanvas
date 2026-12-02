@@ -40,7 +40,7 @@ it('preserves multi-level headers, aligned secondary slots, raw numeric scales a
   expect(sheet.getCell('C4').value).toBe(11); expect(sheet.getCell('C5').value).toBe(22);
   expect(sheet.getCell('D4').value).toBe('=HYPERLINK("x")');
 });
-it.each([10, 500])('exports every row in batches of 200 with a screen page size of %i', async pageSize => {
+it.each([10, 500])('exports every row in batches of 1000 with a screen page size of %i', async pageSize => {
   const input = JSON.parse(readFileSync(new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url), 'utf8'));
   const rows = Array.from({length:10001}, (_,i) => ({name:String(i), value:i}));
   input.dataSources.records.fields.name.queryField = 'name'; input.dataSources.records.fields.value.queryField = 'value';
@@ -57,7 +57,7 @@ it.each([10, 500])('exports every row in batches of 200 with a screen page size 
     return { rows: rows.slice(offset, offset + limit), totalCount: changing && offset ? rows.length - 1 : rows.length };
   } } });
   expect((await run()).main!.snapshot.rows).toEqual(rows);
-  expect(calls).toEqual(Array.from({ length: 51 }, (_, i) => ({ offset: i * 200, limit: 200 })));
+  expect(calls).toEqual(Array.from({ length: 11 }, (_, i) => ({ offset: i * 1000, limit: 1000 })));
   expect(query.pagination).toEqual({ offset: pageSize, limit: pageSize });
   await expect(run(true)).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
 });

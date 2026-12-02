@@ -459,6 +459,15 @@ Excel 在表头后写一次无序号汇总，再写全部匹配明细。汇总�
 
 叶子列可用 `pinnedTop:{"text":"合计"}` 声明固定纯文本，与同一单元格的 field/secondaryField/badgeField 分支互斥；不修改数据源或明细值。单槽及字段绑定行为不变。`/pages/business-result-metrics` 的地区部和代表处表共用独立 DQE 汇总。汇总只绑定统计期间，四个主指标、商务与合同闭环率、当前可见的折扣变化指标都使用无组织输出维度的后端聚合结果。闭环率保留商务和合同的固定指标口径；折扣变化通过单行关联填入对应的合计列。真实聚合、授权及执行须内网验证。
 
+<a id="table-pinned-top-linked"></a>
+
+## 置顶汇总跟随表头筛选与分页合并源按成员汇总（6.144）
+
+- **表头过滤联动（`followFilters: true`）**：`props.pinnedTop` 可选声明 `followFilters: true`（缺省 `false`，保持 ADR-0120 独立汇总语义）。开启后，主表已应用的表头筛选与表内搜索自动按字段/成员映射下推到对应置顶汇总查询重查，翻页与排序不重查汇总；Excel 完整导出同步沿用联动后的首行合计。
+- **分页合并源按成员汇总（`byMember`）**：当主表 `data.main` 为 `pagedUnion` 时，`props.pinnedTop` 可声明 `byMember: { "<memberId>": "<summarySlot>" }`（与单槽 `data` 互斥，键须完整覆盖 `pagedUnion.source.members`），每个槽仍须引用独立的完整普通 `query`（`resultScope: "complete"`）。表头筛选来源/常量列（如 `类型 = 商务`）时自动裁剪未命中成员（零无效查询）。
+- **列级合并聚合（`sum` / `ratio`）**：在 `byMember` 模式下，列级 `pinnedTop` 仅使用 `{ "text": "合计" }`、`{ "sum": true | "<fieldName>" }`（对激活成员求和）或 `{ "ratio": ["<numeratorField>", "<denominatorField>"] }`（先对激活成员分子、分母分别求和再相除；当列使用 `percent-*` 格式时自动按 0–100 百分刻度换算，分母为 0 或缺失显示占位）。
+- 完整演示见 `/pages/table-joins-union-and-recovery#union-pinned-metric-filter` 与黄金示例 `golden-multi-object-paged-union`。
+
 
 <a id="source-navigation"></a>
 
@@ -617,7 +626,7 @@ sign 模式的零、负零及缺失不显示箭头；fixed 模式与固定颜色
 配置示例见 [table-expand](../examples/table-expand.json)，Playground 入口 `/pages/table-expand`。
 
 
-页面协议 6.143。结构真源为本册[schema.json](../schema.json)，SHA256 `af77878736e0cdaa85f7b925349d7b7c3b15dcf473b22cdb1dc1f7dd5a1e47f5`。字段表自动生成；可选不等于有默认值。
+页面协议 6.144。结构真源为本册[schema.json](../schema.json)，SHA256 `362ef7b63f5421ff230e6f3c2584d7195320df855e50f0ad2caa9c6d30ddbd12`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -1300,37 +1309,107 @@ Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedT
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "object" | 本分支可选 | required=["data"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 独立完整查询置顶行，最多一行，不占明细分页和序号。 |
+| anyOf联合 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 独立完整查询置顶行，最多一行，不占明细分页和序号。 |
 
-<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f70726f706572746965732f64617461"></a>
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f30"></a>
 
-### `@tableComponent.props.pinnedTop.data`
+### `@tableComponent.props.pinnedTop · anyOf[0]`
 
-Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/data`。
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["data"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f302f70726f706572746965732f64617461"></a>
+
+### `@tableComponent.props.pinnedTop · anyOf[0].data`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/data`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 置顶行消费的命名数据槽，不能是main或同一个明细源。 |
 
-<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f70726f706572746965732f6164646974696f6e616c44617461"></a>
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f302f70726f706572746965732f6164646974696f6e616c44617461"></a>
 
-### `@tableComponent.props.pinnedTop.additionalData`
+### `@tableComponent.props.pinnedTop · anyOf[0].additionalData`
 
-Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/additionalData`。
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/additionalData`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | "array" | 本分支可选 | minItems=1; uniqueItems=true | Schema未设默认；装配/运行时默认见语义说明 | 额外独立完整汇总查询的命名数据槽，每个槽返回零或一行；不参与明细对齐。 |
 
-<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f70726f706572746965732f6164646974696f6e616c446174612f6974656d73"></a>
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f302f70726f706572746965732f6164646974696f6e616c446174612f6974656d73"></a>
 
-### `@tableComponent.props.pinnedTop.additionalData[]`
+### `@tableComponent.props.pinnedTop · anyOf[0].additionalData[]`
 
-Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/additionalData/items`。
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/additionalData/items`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | "string" | 每个数组项 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f302f70726f706572746965732f666f6c6c6f7746696c74657273"></a>
+
+### `@tableComponent.props.pinnedTop · anyOf[0].followFilters`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/followFilters`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 6.144：是否将主表表头筛选与搜索条件同步下推到置顶汇总查询；默认 false，保持独立汇总语义。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f31"></a>
+
+### `@tableComponent.props.pinnedTop · anyOf[1]`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["byMember"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f312f70726f706572746965732f62794d656d626572"></a>
+
+### `@tableComponent.props.pinnedTop · anyOf[1].byMember`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/byMember`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 本分支必填 | propertyNames={"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"}; minProperties=2 | Schema未设默认；装配/运行时默认见语义说明 | 6.144：pagedUnion 表格按成员 ID 映射各自独立 complete 汇总数据槽，按当前命中成员动态裁剪并聚合。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f312f70726f706572746965732f62794d656d6265722f6164646974696f6e616c50726f70657274696573"></a>
+
+### `@tableComponent.props.pinnedTop · anyOf[1].byMember{key}`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/byMember/additionalProperties`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 动态键的值 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f312f70726f706572746965732f62794d656d6265722f70726f70657274794e616d6573"></a>
+
+### `@tableComponent.props.pinnedTop · anyOf[1].byMember · propertyNames`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/byMember/propertyNames`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 条件结构 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f70696e6e6564546f702f616e794f662f312f70726f706572746965732f666f6c6c6f7746696c74657273"></a>
+
+### `@tableComponent.props.pinnedTop · anyOf[1].followFilters`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/followFilters`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 6.144：是否将主表表头筛选与搜索下推至各成员汇总查询并裁剪未命中成员；默认 false。 |
 
 <a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f726f774b6579"></a>
 
@@ -1435,7 +1514,7 @@ Schema位置：`#/definitions/tableColumn/properties/pinnedTop`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| anyOf联合 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 该叶子列的置顶字段绑定；省略则留空，不继承明细值。 |
+| anyOf联合 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 该叶子列的置顶字段绑定或聚合声明；省略则留空，不继承明细值。 |
 
 <a id="schema-232f646566696e6974696f6e732f7461626c65436f6c756d6e2f70726f706572746965732f70696e6e6564546f702f616e794f662f30"></a>
 
@@ -1516,6 +1595,70 @@ Schema位置：`#/definitions/tableColumn/properties/pinnedTop/anyOf/1/propertie
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | "string" | 本分支必填 | minLength=1 | Schema未设默认；装配/运行时默认见语义说明 | 该列置顶格固定显示的非空纯文本，与字段绑定分支互斥，不修改明细或查询。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6c756d6e2f70726f706572746965732f70696e6e6564546f702f616e794f662f32"></a>
+
+### `@tableColumn.pinnedTop · anyOf[2]`
+
+Schema位置：`#/definitions/tableColumn/properties/pinnedTop/anyOf/2`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["sum"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6c756d6e2f70726f706572746965732f70696e6e6564546f702f616e794f662f322f70726f706572746965732f73756d"></a>
+
+### `@tableColumn.pinnedTop · anyOf[2].sum`
+
+Schema位置：`#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| anyOf联合 | 本分支必填 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 6.144：byMember 置顶列求和聚合；true 复用主列字段名，字符串显式指定汇总源度量字段名。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6c756d6e2f70726f706572746965732f70696e6e6564546f702f616e794f662f322f70726f706572746965732f73756d2f616e794f662f30"></a>
+
+### `@tableColumn.pinnedTop · anyOf[2].sum · anyOf[0]`
+
+Schema位置：`#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "boolean" | 独立分支（不合并required） | const=true | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| true | 用于选择@tableColumn.pinnedTop · anyOf[2].sum · anyOf[0]分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6c756d6e2f70726f706572746965732f70696e6e6564546f702f616e794f662f322f70726f706572746965732f73756d2f616e794f662f31"></a>
+
+### `@tableColumn.pinnedTop · anyOf[2].sum · anyOf[1]`
+
+Schema位置：`#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 独立分支（不合并required） | pattern="^[A-Za-z_][A-Za-z0-9_-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6c756d6e2f70726f706572746965732f70696e6e6564546f702f616e794f662f33"></a>
+
+### `@tableColumn.pinnedTop · anyOf[3]`
+
+Schema位置：`#/definitions/tableColumn/properties/pinnedTop/anyOf/3`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["ratio"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6c756d6e2f70726f706572746965732f70696e6e6564546f702f616e794f662f332f70726f706572746965732f726174696f"></a>
+
+### `@tableColumn.pinnedTop · anyOf[3].ratio`
+
+Schema位置：`#/definitions/tableColumn/properties/pinnedTop/anyOf/3/properties/ratio`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "array" | 本分支必填 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 6.144：byMember 置顶列加权比率聚合 [分子字段, 分母字段]；分母为 0 或空显示缺失符，percent-* 格式自动按 0-100 标度展示。 |
 
 <a id="schema-232f646566696e6974696f6e732f7461626c65436f6c756d6e2f70726f706572746965732f76697369626c655768656e"></a>
 
@@ -4279,6 +4422,7 @@ Schema位置：`#/definitions/tableComponent/properties/props/properties/actions
 - `table-search-options`：6.42 静态搜索选项唯一、默认项有效且每项引用文本字段。反例：[table-search-options-before-6.42](../errors/table-search-options-before-6.42.json)、[table-search-options-duplicate](../errors/table-search-options-duplicate.json)、[table-search-options-default-missing](../errors/table-search-options-default-missing.json)、[table-search-options-nontext](../errors/table-search-options-nontext.json)、[table-search-options-unmapped](../errors/table-search-options-unmapped.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `table-row-expansion`：6.44单层子表格的作用域、只读及查询分页约束。反例：[row-expansion-before-6.44](../errors/row-expansion-before-6.44.json)、[row-expansion-missing-parent-key](../errors/row-expansion-missing-parent-key.json)、[row-expansion-query-local-page](../errors/row-expansion-query-local-page.json)、[row-expansion-unbound-parent](../errors/row-expansion-unbound-parent.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `table-pinned-top`：独立完整查询置顶，明确字段及行域归属。反例：[pinned-top-version](../errors/pinned-top-version.json)、[pinned-top-main](../errors/pinned-top-main.json)、[pinned-top-window](../errors/pinned-top-window.json)、[pinned-top-unknown-field](../errors/pinned-top-unknown-field.json)、[pinned-top-incomplete](../errors/pinned-top-incomplete.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `table-pinned-top-linked`：6.144 置顶汇总跟随表头筛选与 pagedUnion 按成员汇总聚合。反例：[pinned-top-linked-version](../errors/pinned-top-linked-version.json)、[pinned-top-by-member-non-union](../errors/pinned-top-by-member-non-union.json)、[pinned-top-sum-requires-by-member](../errors/pinned-top-sum-requires-by-member.json)、[pinned-top-by-member-field-disallowed](../errors/pinned-top-by-member-field-disallowed.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `paged-union`：多来源逐行合并、显式字段投影与全局视图。反例：[union-uuid-old](../errors/union-uuid-old.json)、[union-uuid-conflict](../errors/union-uuid-conflict.json)、[union-initial-predicate-null](../errors/union-initial-predicate-null.json)、[union-initial-predicate-date](../errors/union-initial-predicate-date.json)、[union-initial-predicate-numeric](../errors/union-initial-predicate-numeric.json)、[union-initial-predicate-in](../errors/union-initial-predicate-in.json)、[union-before-6.61](../errors/union-before-6.61.json)、[union-missing-source](../errors/union-missing-source.json)、[union-missing-mapping](../errors/union-missing-mapping.json)、[union-incompatible-unit](../errors/union-incompatible-unit.json)、[union-null-required](../errors/union-null-required.json)、[union-source-window](../errors/union-source-window.json)、[union-invalid-key](../errors/union-invalid-key.json)、[union-source-navigation-field](../errors/union-source-navigation-field.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `table-column-visibility`：列显隐条件与版本下限。反例：[table-column-old-version](../errors/table-column-old-version.json)、[table-column-row-context](../errors/table-column-row-context.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `table-column-search-fields`：列搜索须关联主、次或徽标字段。反例：[table-column-unowned-search](../errors/table-column-unowned-search.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
@@ -4310,6 +4454,7 @@ Schema位置：`#/definitions/tableComponent/properties/props/properties/actions
 - [table-row-number-page](../examples/table-row-number-page.json)：完整合法页面；查询仅为静态契约证据。
 - [table-scalar-fallback-page](../examples/table-scalar-fallback-page.json)：完整合法页面；查询仅为静态契约证据。
 - [table-pinned-summary-page](../examples/table-pinned-summary-page.json)：完整合法页面；查询仅为静态契约证据。
+- [table-pinned-linked-page](../examples/table-pinned-linked-page.json)：完整合法页面；查询仅为静态契约证据。
 - [paged-union-page](../examples/paged-union-page.json)：完整合法页面；查询仅为静态契约证据。
 - [paged-union-branches](../examples/paged-union-branches.json)：完整合法页面；查询仅为静态契约证据。
 - [table-column-visibility](../examples/table-column-visibility.json)：完整合法页面；查询仅为静态契约证据。
@@ -4359,10 +4504,16 @@ Schema位置：`#/definitions/tableComponent/properties/props/properties/actions
 
 - `#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0`：[合法完整页面](../examples/tab-mixed-content.json)，JSON Pointer `#/sections/0/components/0/props/tabs/1/components/2/props/toolbar/search`。
 - `#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/1`：[合法完整页面](../examples/table-search-options-page.json)，JSON Pointer `#/sections/0/components/0/props/toolbar/search`。
+- `#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0`：[合法完整页面](../examples/business-result-metrics.json)，JSON Pointer `#/sections/2/components/0/props/pinnedTop`。
+- `#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1`：[合法完整页面](../examples/table-pinned-linked-page.json)，JSON Pointer `#/sections/0/components/0/props/pinnedTop`。
 - `#/definitions/tableColumnNode/anyOf/0`：[合法完整页面](../examples/component-table.json)，JSON Pointer `#/sections/0/components/0/props/columns/0`。
 - `#/definitions/tableColumn/properties/pinnedTop/anyOf/0`：[合法完整页面](../examples/business-result-metrics.json)，JSON Pointer `#/sections/2/components/0/props/columns/1/pinnedTop`。
 - `#/definitions/tableColumn/properties/pinnedTop/anyOf/1`：[合法完整页面](../examples/business-result-metrics.json)，JSON Pointer `#/sections/2/components/0/props/columns/0/pinnedTop`。
-- `#/definitions/tableColumn/properties/enumValues/items/properties/value/anyOf/0`：[合法完整页面](../examples/table-column-enums.json)，JSON Pointer `#/sections/0/components/0/props/columns/1/enumValues/0/value`。
+- `#/definitions/tableColumn/properties/pinnedTop/anyOf/2`：[合法完整页面](../examples/table-pinned-linked-page.json)，JSON Pointer `#/sections/0/components/0/props/columns/2/pinnedTop`。
+- `#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum/anyOf/0`：[合法完整页面](../examples/table-pinned-linked-page.json)，JSON Pointer `#/sections/0/components/0/props/columns/2/pinnedTop/sum`。
+- `#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum/anyOf/1`：[合法完整页面](../examples/table-pinned-linked-page.json)，JSON Pointer `#/sections/0/components/0/props/columns/3/pinnedTop/sum`。
+- `#/definitions/tableColumn/properties/pinnedTop/anyOf/3`：[合法完整页面](../examples/table-pinned-linked-page.json)，JSON Pointer `#/sections/0/components/0/props/columns/4/pinnedTop`。
+- `#/definitions/tableColumn/properties/enumValues/items/properties/value/anyOf/0`：[合法完整页面](../examples/metric-card-filter-table.json)，JSON Pointer `#/sections/0/components/1/props/tabs/1/component/props/columns/0/enumValues/0/value`。
 - `#/definitions/tableColumn/properties/enumValues/items/properties/value/anyOf/1`：[合法完整页面](../examples/table-trend-arrows.json)，JSON Pointer `#/sections/0/components/0/props/columns/6/enumValues/0/value`。
 - `#/definitions/tableColumn/properties/selection/properties/writes/additionalProperties/anyOf/0`：[合法完整页面](../examples/filters-page.json)，JSON Pointer `#/sections/0/components/0/props/columns/0/selection/writes/region`。
 - `#/definitions/tableColumn/properties/selection/properties/writes/additionalProperties/anyOf/1`：[合法完整页面](../examples/filters-page.json)，JSON Pointer `#/sections/0/components/0/props/columns/0/selection/writes/city`。

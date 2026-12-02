@@ -178,6 +178,10 @@ describe('check-diff-floor rules', () => {
         `throw new Error('${TOKENS.notImplemented}');`,
       ]),
       makeAddedEntry('tests/fixtures/stub.ts', [`throw new Error('${TOKENS.notImplemented}');`]),
+      makeAddedEntry('metriccanvas-authoring/scripts/page-validation-bridge.mjs', [
+        `// Generated product validator; do not edit.\ntry{a()}${TOKENS.emptyCatch}`,
+        `const leaked = "${TOKENS.ghpToken}";`,
+      ]),
     ];
     const result = evaluateDiffEntries(entries);
     assert.equal(result.ok, false);
@@ -189,6 +193,7 @@ describe('check-diff-floor rules', () => {
         ['empty-catch-or-stub', 'packages/engine/runtime/src/run.ts', 3],
         ['empty-catch-or-stub', 'packages/engine/runtime/src/run.ts', 5],
         ['empty-catch-or-stub', 'tools/runner.py', 1],
+        ['staged-secret-suspect', 'metriccanvas-authoring/scripts/page-validation-bridge.mjs', 2],
       ],
     );
   });

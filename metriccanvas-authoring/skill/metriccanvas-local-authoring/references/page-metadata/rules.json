@@ -1,6 +1,33 @@
 {
   "invariants": [
     {
+      "id": "metric-card-filter-table",
+      "description": "指标值只能联动当前页目标表格中已开启 select 表头筛选的列，能力下限 6.144",
+      "valid": [
+        "metric-card-filter-table"
+      ],
+      "invalid": [
+        "metric-filter-table-version-floor",
+        "metric-filter-table-missing-target",
+        "metric-filter-table-non-filterable-column",
+        "metric-filter-table-invalid-enum-value",
+        "metric-filter-table-link-conflict"
+      ]
+    },
+    {
+      "id": "table-pinned-top-linked",
+      "description": "6.144 置顶汇总跟随表头筛选与 pagedUnion 按成员汇总聚合",
+      "valid": [
+        "table-pinned-linked-page"
+      ],
+      "invalid": [
+        "pinned-top-linked-version",
+        "pinned-top-by-member-non-union",
+        "pinned-top-sum-requires-by-member",
+        "pinned-top-by-member-field-disallowed"
+      ]
+    },
+    {
       "id": "chart-tooltip-color-rule",
       "description": "6.134 柱图和折线图字段系列的悬浮提示数值着色",
       "valid": [

@@ -64,6 +64,6 @@ pnpm --filter platform check
 pnpm --filter platform build
 ```
 
-生产和调试业务回归共用 `production-browser.mjs`，调试通过 `MICROFRONTEND_PROFILE=debug` 选择独立目录，并覆盖部署 Adapter 模式。两次业务回归使用同一端口，应顺序执行。
+生产和调试业务回归共用 `apps/platform/tests/microfrontend/production-lifecycle.browser.ts`（分别通过 `pnpm --filter platform test:microfrontend` 与 `pnpm --filter platform test:microfrontend:debug` 触发，后者通过 `MICROFRONTEND_PROFILE=debug` 选择调试目录）。
 
-`debug-browser.mjs` 另外从真实调试归档解压，仓外组合 Adapter，在真实 qiankun 2.10.16 沙箱下执行。它核对 map URL、两个静态路径前缀、挂载 props、生命周期、TS/Svelte 断点命中后的原始行号以及错误堆栈的源码映射。此为本地合成门户证据，不能代替实际内部门户、私有补丁及真实 Java/DQE/Relay 验收。
+`apps/platform/tests/microfrontend/debug-sourcemap.browser.ts` 另外验证调试包的源码映射：`map` URL、两个静态路径前缀及 error stack 源码映射；`apps/platform/tests/microfrontend/pangu-deployment.browser.ts` 则从真实发布目录仓外组合 Adapter，在真实 qiankun 沙箱下验证注入与卸载。此为本地合成门户证据，不能代替实际内部门户、私有补丁及真实 Java/DQE/Relay 验收。

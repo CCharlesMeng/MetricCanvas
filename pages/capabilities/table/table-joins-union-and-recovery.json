@@ -419,7 +419,13 @@
                 ],
                 "filter": {
                   "dims": [],
-                  "metrics": []
+                  "metrics": [],
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": false,
+                    "start": "2026-09",
+                    "end": "2026-09"
+                  }
                 },
                 "order": {}
               }
@@ -543,7 +549,13 @@
                 ],
                 "filter": {
                   "dims": [],
-                  "metrics": []
+                  "metrics": [],
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": false,
+                    "start": "2026-09",
+                    "end": "2026-09"
+                  }
                 },
                 "order": {}
               }

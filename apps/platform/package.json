@@ -13,9 +13,10 @@
     "pack:microfrontend:debug": "pnpm build:microfrontend:debug && node scripts/pack-microfrontend.mjs --debug",
     "pack:microfrontend:all": "pnpm pack:microfrontend && pnpm pack:microfrontend:debug",
     "pack:deployment": "node scripts/pack-deployment.mjs",
-    "test:microfrontend": "cd ../.. && node apps/platform/tests/microfrontend/production-browser.mjs",
-    "test:pangu-deployment": "cd ../.. && node apps/platform/tests/microfrontend/pangu-deployment-browser.mjs",
-    "test:microfrontend:debug": "cd ../.. && MICROFRONTEND_PROFILE=debug DEPLOYMENT_ADAPTER_TEST=1 node apps/platform/tests/microfrontend/production-browser.mjs && node apps/platform/tests/microfrontend/debug-browser.mjs",
+    "test:browser": "playwright test",
+    "test:microfrontend": "playwright test -c playwright.microfrontend.config.ts tests/microfrontend/production-lifecycle.browser.ts tests/microfrontend/pangu-deployment.browser.ts",
+    "test:pangu-deployment": "playwright test -c playwright.microfrontend.config.ts tests/microfrontend/pangu-deployment.browser.ts",
+    "test:microfrontend:debug": "MICROFRONTEND_PROFILE=debug DEPLOYMENT_ADAPTER_TEST=1 playwright test -c playwright.microfrontend.config.ts tests/microfrontend/production-lifecycle.browser.ts && playwright test -c playwright.microfrontend.config.ts tests/microfrontend/debug-sourcemap.browser.ts",
     "dev:agent-flow": "vite --config tests/agent-flow/vite.config.ts",
     "dev:local": "vite --mode local-preview"
   },
@@ -27,7 +28,9 @@
     "@metriccanvas/ui": "workspace:0.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.0",
     "@sveltejs/vite-plugin-svelte": "^7.2.0",
+    "@types/node": "^24.13.4",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "qiankun": "2.10.16",
     "svelte": "^5.56.6",

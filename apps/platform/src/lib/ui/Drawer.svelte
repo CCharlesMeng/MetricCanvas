@@ -1,15 +1,21 @@
 <svelte:options css="injected" />
 <script module lang="ts">
   const locks = new WeakMap<HTMLElement, { count: number; overflow: string }>();
-  function lockScroll(body: HTMLElement) {
-    const lock = locks.get(body) ?? { count: 0, overflow: body.style.overflow };
-    locks.set(body, lock);
+  function resolveScrollTarget(element: HTMLDialogElement): HTMLElement | null {
+    // Microfrontend embeds mount inside `.platform-app`; never lock the integrating portal's `body`.
+    const appRoot = element.closest<HTMLElement>('.platform-app');
+    return appRoot ? appRoot.querySelector<HTMLElement>('.shell-main') : element.ownerDocument.body;
+  }
+  function lockScroll(target: HTMLElement | null) {
+    if (!target) return undefined;
+    const lock = locks.get(target) ?? { count: 0, overflow: target.style.overflow };
+    locks.set(target, lock);
     lock.count++;
-    body.style.overflow = 'hidden';
+    target.style.overflow = 'hidden';
     return () => {
       if (--lock.count === 0) {
-        body.style.overflow = lock.overflow;
-        locks.delete(body);
+        target.style.overflow = lock.overflow;
+        locks.delete(target);
       }
     };
   }
@@ -48,7 +54,7 @@
     const element = panel;
     const root = element.getRootNode() as ShadowRoot | Document;
     const trigger = root.activeElement;
-    const unlock = mask ? lockScroll(element.ownerDocument.body) : undefined;
+    const unlock = mask ? lockScroll(resolveScrollTarget(element)) : undefined;
     if (mask) element.showModal();
     else element.show();
     return () => {

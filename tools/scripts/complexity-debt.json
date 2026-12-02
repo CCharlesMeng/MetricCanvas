@@ -81,13 +81,6 @@
       "selfCC": 17
     },
     {
-      "file": "apps/platform/tests/workbench/language-relay-fixture.py",
-      "language": "python",
-      "qualifiedName": "dispatch",
-      "line": 84,
-      "selfCC": 40
-    },
-    {
       "file": "metriccanvas-authoring/contracts/authored/authoring-turn-contract.ts",
       "language": "typescript-javascript",
       "qualifiedName": "matches",

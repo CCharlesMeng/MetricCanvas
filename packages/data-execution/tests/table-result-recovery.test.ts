@@ -24,20 +24,25 @@ async function read(page: Page, id: string, gateway: DataGateway, purpose: 'scre
 }
 
 describe('composed table result recovery', () => {
-  it('deduplicates across 200-row batches before counting and paging', async () => {
-    const page = parsed(unionFixture), base = createUnionPreview({generatedCount:230}).dataGateway;
+  it('deduplicates across complete and screen batches before counting and paging', async () => {
+    const page = parsed(unionFixture), base = createUnionPreview({generatedCount:1030}).dataGateway;
     const program = createSourceProgram(page,{gateway:{async fetchData(query){
       const result = await base.fetchData(query);
-      if('commercial-localRowId' in query.fieldMappings)result.rows[0]['commercial-localRowId']='SAME-IDENTITY';
+      if('commercial-localRowId' in query.fieldMappings) {
+        const offset = query.pagination?.offset ?? 0;
+        for (const [index, row] of result.rows.entries()) {
+          if (offset + index === 0 || offset + index === 1000) row['commercial-localRowId'] = 'SAME-IDENTITY';
+        }
+      }
       return result;
     }}});
     let complete: DataSnapshot | undefined, window: DataSnapshot | undefined;
     try {
       for await(const update of program.read({roots:['opinions'],conditions:new Map(),purpose:'complete'}))complete=update.snapshot;
-      expect(complete).toMatchObject({status:'ready',totalCount:467,warnings:expect.any(Array)});
-      for await(const update of program.read({roots:['opinions'],conditions:new Map(),views:new Map([['opinions',{...defaultSourceView(page,'opinions'),pageIndex:21,pageSize:20}]])}))window=update.snapshot;
-      expect(window).toMatchObject({status:'ready',totalCount:467});
-      if(complete?.status==='ready'&&window?.status==='ready')expect(window.rows).toEqual(complete.rows.slice(420,440));
+      expect(complete).toMatchObject({status:'ready',totalCount:2067,warnings:expect.any(Array)});
+      for await(const update of program.read({roots:['opinions'],conditions:new Map(),views:new Map([['opinions',{...defaultSourceView(page,'opinions'),pageIndex:101,pageSize:20}]])}))window=update.snapshot;
+      expect(window).toMatchObject({status:'ready',totalCount:2067});
+      if(complete?.status==='ready'&&window?.status==='ready')expect(window.rows).toEqual(complete.rows.slice(2020,2040));
     }finally{program.dispose();}
   });
   it('does not persist a recovered initial and refreshes into a clean snapshot after data preparation', async () => {

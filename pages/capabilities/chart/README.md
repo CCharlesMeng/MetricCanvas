@@ -162,7 +162,7 @@
 
 观察：折线和柱线混合的“基线”恒为2，横向柱同值；堆叠合计包括常量段。饼/环图三个已有类别均取2；地图仅北京、上海、广东记录取2，显式 nameMap 匹配底图。地图 tooltip 和地域摘要同时显示常量目标与实际字段值。无数据源仪表显示2，mini显示0；空数据源默认仪表显示横杠，showConstants 仪表显示2。空横轴折线不补造类别。
 
-移动到折线绘图区查看轴提示，点击图例隐藏/恢复基线。浏览器自动验收：`CHART_VALUES_BASE_URL=http://127.0.0.1:5173 node apps/playground/tests/charts/chart-constant-values-browser.mjs /tmp/chart-values-evidence`。关键错误态和预测边界由运行态/协议测试覆盖；浏览器、导出、真实服务验收边界见主计划的实施结果。
+移动到折线绘图区查看轴提示，点击图例隐藏/恢复基线。浏览器自动验收：`pnpm --filter playground exec playwright test tests/charts/chart-constant-values.browser.ts`。关键错误态和预测边界由运行态/协议测试覆盖；浏览器、导出、真实服务验收边界见主计划的实施结果。
 ## 饼图表格式图例
 
 完整页面 `pie-table-legend`，入口 `/pages/charts-presentation-and-series`。执行 `pnpm dev:playground` 后访问，无需额外服务或 URL 参数。显式使用 Dashboard、复用统一页头；全部为内联合成数据，非真实客户数据。实际业务区间边界由查询结果提供。

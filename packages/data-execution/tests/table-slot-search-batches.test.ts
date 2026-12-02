@@ -110,6 +110,7 @@ describe('materialized supplementary search', () => {
       expect(snapshots.get('basic')).toMatchObject({ status: 'ready', totalCount: 1205 });
       const bound = network.requests.filter(query => query.body.dsl_list[0].query_type === 'object');
       expect(bound.length).toBeGreaterThan(1);
+      expect(bound.every(query => query.pagination?.limit === 1000)).toBe(true);
       expect(bound.every(query => query.filterValues.every(filter => filter.target !== 'dimension' || filter.values.length <= 1000))).toBe(true);
     } finally { program.dispose(); }
   });

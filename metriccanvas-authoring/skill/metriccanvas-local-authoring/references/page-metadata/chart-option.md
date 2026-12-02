@@ -33,7 +33,7 @@
 货币字段选择同样只消费页面协议拥有的字段绑定；不透明`echartsOption`内部的`byFilter`等同名键不声明IOC能力、不参与选择器依赖，也不被运行时货币投影改写。
 
 
-页面协议 6.143。结构真源为本册[schema.json](schema.json)，SHA256 `af77878736e0cdaa85f7b925349d7b7c3b15dcf473b22cdb1dc1f7dd5a1e47f5`。字段表自动生成；可选不等于有默认值。
+页面协议 6.144。结构真源为本册[schema.json](schema.json)，SHA256 `362ef7b63f5421ff230e6f3c2584d7195320df855e50f0ad2caa9c6d30ddbd12`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

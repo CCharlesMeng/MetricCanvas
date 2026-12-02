@@ -26,6 +26,11 @@ import { candidateQueryRunner, candidateUnionReader } from './candidate-priority
 import { executionSourceIds } from './compiler';
 import { describeExportSource } from './export-diagnostics';
 import {
+  pinnedPlanHasFilters,
+  type PinnedSourcePlan,
+  resolvePinnedSourcePlans,
+} from './pinned-views';
+import {
   COMPLETE_READ_TIMEOUT_MS,
   checkOrdinaryRange,
   reportInitialWarnings,
@@ -60,6 +65,7 @@ export interface ReadContext {
   ids: Set<string>;
   raw: Map<string, DataSnapshot>;
   views: Map<string, TableQueryView>;
+  pinnedPlans: Map<string, PinnedSourcePlan>;
   queries: Map<string, EffectiveQuery>;
   initials: Map<string, SourceUpdate['initial']>;
   corrections: Map<string, TableQueryView>;
@@ -85,6 +91,7 @@ function freezeReadRequest(state: ProgramState, input: SourceRead) {
     now: input.now ?? state.config.now ?? state.config.clock?.() ?? new Date(),
     conditions: structuredClone(new Map(input.conditions)),
     views: input.views && structuredClone(new Map(input.views)),
+    pinnedViews: input.pinnedViews && structuredClone(new Map(input.pinnedViews)),
   };
 }
 
@@ -153,7 +160,7 @@ function hasCandidateWindowFilter(page: Page, query: QueryDataSource['source']['
 
 function untrustedSeed(ctx: ReadContext, id: string): boolean {
   const { page, slotSearch } = ctx.state;
-  if (slotSearch.owns({ page }, id, ctx.request.views)) return true;
+  if (ctx.pinnedPlans.has(id) || slotSearch.owns({ page }, id, ctx.request.views)) return true;
   return [...conditionSourceIds(page, id)].some((key) => {
     const source = page.dataSources[key];
     if (source?.source.type !== 'query') return false;
@@ -238,7 +245,9 @@ function availableInitial(
   view: TableQueryView,
 ): DataSnapshot | undefined {
   const { page, config, slotSearch } = ctx.state;
-  if (slotSearch.owns({ page }, id, ctx.request.views)) return undefined;
+  if (pinnedPlanHasFilters(ctx.pinnedPlans.get(id)) || slotSearch.owns({ page }, id, ctx.request.views)) {
+    return undefined;
+  }
   const canReuse =
     ctx.request.useInitial && ctx.state.defaultConditions(id, ctx.request.conditions);
   const initial = canReuse ? reusableInitialSnapshot(source, view, ctx.limits.has(id)) : undefined;
@@ -255,6 +264,10 @@ function availableInitial(
 async function executeSource(ctx: ReadContext, id: string): Promise<void> {
   ctx.request.signal.throwIfAborted();
   let source = requiredSource(ctx, id);
+  if (ctx.pinnedPlans.get(id)?.kind === 'pruned') {
+    ctx.raw.set(id, { status: 'empty', totalCount: 0 });
+    return;
+  }
   try {
     const preparation = ctx.state.native.ensure(id, ctx.request.conditions, ctx.request.signal);
     if (preparation) await preparation;
@@ -358,6 +371,16 @@ function createReadContext(
   const ids = executionSourceIds(state.page, request.roots, sources);
   const raw = new Map(request.seeds);
   const views = new Map(request.views);
+  const pinnedPlans = resolvePinnedSourcePlans(
+    state.page,
+    request.conditions,
+    views,
+    sources,
+    request.pinnedViews,
+  );
+  for (const [id, plan] of pinnedPlans) {
+    if (plan.kind === 'active') views.set(id, plan.view);
+  }
   const ctx: ReadContext = {
     state,
     request,
@@ -371,6 +394,7 @@ function createReadContext(
     ids,
     raw,
     views,
+    pinnedPlans,
     queries: new Map(),
     initials: new Map(),
     corrections: new Map(),

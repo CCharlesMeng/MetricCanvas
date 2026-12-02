@@ -60,4 +60,9 @@ test('applied table search hides the independent summary until cleared', async (
   await expect(table.getByText('暂无数据', { exact: true })).toHaveCount(0);
   await expect(table.getByRole('cell', { name: '华东地区部', exact: true })).toBeVisible();
   await expect(summary).toContainText('中国区');
+  await page.getByRole('button', { name: '汇总场景', exact: true }).click();
+  await page.getByRole('option', { name: '多行', exact: true }).click();
+  await expect(summary).toHaveCount(0);
+  await table.getByRole('button', { name: '导出', exact: true }).click();
+  await expect(table.getByRole('alert')).toContainText('置顶');
 });

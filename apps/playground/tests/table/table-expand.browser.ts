@@ -42,3 +42,34 @@ test('a stacked table is already full width', async ({ page }) => {
   await expect(table.getByRole('button', { name: '放大表格' })).toHaveCount(0);
   await expect(page.locator('[data-section-id="regions"]').getByText('同行说明', { exact: true })).toBeVisible();
 });
+
+test('row expansion cache reuses collapsed child page and resets on parent pagination', async ({ page }) => {
+  await page.addInitScript(() => {
+    const cacheRequests: unknown[] = [];
+    Object.assign(window, { __rowCacheRequests: cacheRequests });
+    window.addEventListener('metriccanvas:row-cache-query', event => {
+      cacheRequests.push((event as CustomEvent).detail);
+    });
+  });
+  await page.goto('/pages/table-hierarchy-and-expansion#trec-default');
+  const parent = page.locator('[data-component="trec-default/trec-customers-default"]');
+  const queries = () => page.evaluate(() => (window as unknown as { __rowCacheRequests: unknown[] }).__rowCacheRequests.length);
+  await parent.getByRole('button', { name: '展开子表格', exact: true }).first().click();
+  const children = parent.getByRole('region', { name: '子表格', exact: true });
+  await expect(children.first()).toContainText('C01-001');
+  expect(await queries()).toBe(1);
+  await children.first().getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(children.first()).toContainText('C01-011');
+  expect(await queries()).toBe(2);
+  await parent.getByRole('button', { name: '收起子表格', exact: true }).first().click();
+  await expect(children).toHaveCount(0);
+  await parent.getByRole('button', { name: '展开子表格', exact: true }).first().click();
+  await expect(children.first()).toContainText('C01-011');
+  expect(await queries()).toBe(2);
+  await parent.getByRole('button', { name: '收起子表格', exact: true }).first().click();
+  await parent.getByRole('button', { name: '下一页', exact: true }).click();
+  await parent.getByRole('button', { name: '上一页', exact: true }).click();
+  await parent.getByRole('button', { name: '展开子表格', exact: true }).first().click();
+  await expect(children.first()).toContainText('C01-001');
+  expect(await queries()).toBe(3);
+});

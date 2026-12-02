@@ -12,8 +12,8 @@ const BINARY_EXT_RE =
   /\.(?:png|jpe?g|gif|webp|ico|pdf|zip|gz|tgz|tar|woff2?|ttf|eot|otf|wasm|mp4|mov|webm|mp3|wav|exe|dll|so|dylib|pyc|class|jar)$/i;
 const TEST_FILE_RE = /(?:^|\/)(?:test_[^/]+\.py|[^/]+\.(?:test|spec|browser)\.[^/]+)$/;
 const NON_PROD_PATH_RE = /(?:^|\/)(?:tests?|fixtures?|__fixtures__|__tests__|test-harness)(?:\/|$)/;
-const GENERATED_BUNDLE_RE =
-  /^(?:metriccanvas-authoring\/scripts\/page-validation-bridge\.mjs|metriccanvas-authoring\/skill\/metriccanvas-local-authoring\/scripts\/[^/]+\.mjs)$/;
+const GENERATED_AUTHORING_BUNDLE_RE =
+  /^metriccanvas-authoring\/(?:scripts\/page-validation-bridge\.mjs|skill\/[^/]+\/scripts\/[^/]+\.mjs)$/;
 const CODE_EXT_RE = /\.(?:[cm]?[jt]sx?|svelte|py)$/;
 const TS_OR_SVELTE_RE = /\.(?:[cm]?tsx?|svelte)$/;
 const DTS_RE = /\.d\.[cm]?ts$/;
@@ -102,7 +102,7 @@ export function isProductionSourceFile(filePath) {
   const normalized = normalizePath(filePath);
   if (!CODE_EXT_RE.test(normalized) || normalized.endsWith('.md')) return false;
   if (isTestFile(normalized) || NON_PROD_PATH_RE.test(normalized)) return false;
-  if (GENERATED_BUNDLE_RE.test(normalized)) return false;
+  if (GENERATED_AUTHORING_BUNDLE_RE.test(normalized)) return false;
   return true;
 }
 

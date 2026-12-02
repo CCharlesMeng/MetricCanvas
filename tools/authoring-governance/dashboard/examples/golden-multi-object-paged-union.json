@@ -1,43 +1,30 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.144",
   "id": "golden-multi-object-paged-union",
   "meta": {
-    "title": "黄金示例：多对象纵向合并表（pagedUnion 三种行键策略 + 全局排序与来源下钻）",
-    "description": "合同、商务、专项三个查询源纵向合并，同页演示单键 rowKey、组合键 rowKeyFields 与 uuid 生成键、统一排序、后端分页、搜索及按来源下钻。"
+    "title": "黄金示例：多对象纵向合并表（pagedUnion 三种行键策略 + 首行合计联动 + 指标卡表头联动）",
+    "description": "合同、商务、专项三个查询源纵向合并，同页演示单键 rowKey、组合键 rowKeyFields 与 uuid 生成键、统一排序、后端分页、搜索、按来源下钻、byMember 置顶汇总随表头过滤联动（sum/ratio），以及指标卡 filterTable 表头联动。"
   },
   "layout": "dashboard",
   "dataSources": {
+    "kpi-overview": {
+      "fields": {
+        "biz-rate": { "type": "number", "role": "measure", "label": "商务有效意见占比", "defaultFormat": "percent-1" },
+        "tier-one-rate": { "type": "number", "role": "measure", "label": "一级审批有效占比", "defaultFormat": "percent-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "biz-rate": 80, "tier-one-rate": 75 }]
+      }
+    },
     "contract": {
       "fields": {
-        "c-row-id": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "contract_local_row_id",
-          "label": "来源行ID",
-          "nullable": false
-        },
-        "c-approver": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "contract_approver_name",
-          "label": "审批人",
-          "nullable": false
-        },
-        "c-office": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "contract_office_name",
-          "label": "代表处",
-          "nullable": false
-        },
-        "c-count": {
-          "type": "number",
-          "role": "measure",
-          "queryField": "contract_decision_count",
-          "label": "决策总次数",
-          "defaultFormat": "number-grouped",
-          "nullable": false
-        }
+        "c-row-id": { "type": "string", "role": "dimension", "queryField": "contract_local_row_id", "label": "来源行ID", "nullable": false },
+        "c-approver": { "type": "string", "role": "dimension", "queryField": "contract_approver_name", "label": "审批人", "nullable": false },
+        "c-office": { "type": "string", "role": "dimension", "queryField": "contract_office_name", "label": "代表处", "nullable": false },
+        "c-count": { "type": "number", "role": "measure", "queryField": "contract_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped", "nullable": false },
+        "c-valid": { "type": "number", "role": "measure", "queryField": "contract_valid_count", "label": "有效意见数", "defaultFormat": "number-grouped", "nullable": false },
+        "c-rate": { "type": "number", "role": "measure", "queryField": "contract_valid_rate", "label": "有效意见占比", "defaultFormat": "percent-1", "nullable": true }
       },
       "source": {
         "type": "query",
@@ -46,12 +33,8 @@
           "body": {
             "dsl_list": [
               {
-                "output_dims": [
-                  "contract_local_row_id",
-                  "contract_approver_name",
-                  "contract_office_name"
-                ],
-                "output_metrics": ["contract_decision_count"],
+                "output_dims": ["contract_local_row_id", "contract_approver_name", "contract_office_name"],
+                "output_metrics": ["contract_decision_count", "contract_valid_count", "contract_valid_rate"],
                 "filter": { "dims": [], "metrics": [] },
                 "order": {}
               }
@@ -62,35 +45,12 @@
     },
     "commercial": {
       "fields": {
-        "m-row-id": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "commercial_local_row_id",
-          "label": "来源行ID",
-          "nullable": false
-        },
-        "m-approver": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "commercial_approver_name",
-          "label": "审批人",
-          "nullable": false
-        },
-        "m-office": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "commercial_office_name",
-          "label": "代表处",
-          "nullable": false
-        },
-        "m-count": {
-          "type": "number",
-          "role": "measure",
-          "queryField": "commercial_decision_count",
-          "label": "决策总次数",
-          "defaultFormat": "number-grouped",
-          "nullable": false
-        }
+        "m-row-id": { "type": "string", "role": "dimension", "queryField": "commercial_local_row_id", "label": "来源行ID", "nullable": false },
+        "m-approver": { "type": "string", "role": "dimension", "queryField": "commercial_approver_name", "label": "审批人", "nullable": false },
+        "m-office": { "type": "string", "role": "dimension", "queryField": "commercial_office_name", "label": "代表处", "nullable": false },
+        "m-count": { "type": "number", "role": "measure", "queryField": "commercial_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped", "nullable": false },
+        "m-valid": { "type": "number", "role": "measure", "queryField": "commercial_valid_count", "label": "有效意见数", "defaultFormat": "number-grouped", "nullable": false },
+        "m-rate": { "type": "number", "role": "measure", "queryField": "commercial_valid_rate", "label": "有效意见占比", "defaultFormat": "percent-1", "nullable": true }
       },
       "source": {
         "type": "query",
@@ -99,12 +59,8 @@
           "body": {
             "dsl_list": [
               {
-                "output_dims": [
-                  "commercial_local_row_id",
-                  "commercial_approver_name",
-                  "commercial_office_name"
-                ],
-                "output_metrics": ["commercial_decision_count"],
+                "output_dims": ["commercial_local_row_id", "commercial_approver_name", "commercial_office_name"],
+                "output_metrics": ["commercial_decision_count", "commercial_valid_count", "commercial_valid_rate"],
                 "filter": { "dims": [], "metrics": [] },
                 "order": {}
               }
@@ -115,28 +71,11 @@
     },
     "special": {
       "fields": {
-        "s-approver": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "special_approver_name",
-          "label": "审批人",
-          "nullable": true
-        },
-        "s-office": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "special_office_name",
-          "label": "代表处",
-          "nullable": true
-        },
-        "s-count": {
-          "type": "number",
-          "role": "measure",
-          "queryField": "special_decision_count",
-          "label": "决策总次数",
-          "defaultFormat": "number-grouped",
-          "nullable": false
-        }
+        "s-approver": { "type": "string", "role": "dimension", "queryField": "special_approver_name", "label": "审批人", "nullable": true },
+        "s-office": { "type": "string", "role": "dimension", "queryField": "special_office_name", "label": "代表处", "nullable": true },
+        "s-count": { "type": "number", "role": "measure", "queryField": "special_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped", "nullable": false },
+        "s-valid": { "type": "number", "role": "measure", "queryField": "special_valid_count", "label": "有效意见数", "defaultFormat": "number-grouped", "nullable": false },
+        "s-rate": { "type": "number", "role": "measure", "queryField": "special_valid_rate", "label": "有效意见占比", "defaultFormat": "percent-1", "nullable": true }
       },
       "source": {
         "type": "query",
@@ -146,7 +85,76 @@
             "dsl_list": [
               {
                 "output_dims": ["special_approver_name", "special_office_name"],
-                "output_metrics": ["special_decision_count"],
+                "output_metrics": ["special_decision_count", "special_valid_count", "special_valid_rate"],
+                "filter": { "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "contract-summary": {
+      "fields": {
+        "decisionCount": { "type": "number", "role": "measure", "queryField": "contract_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped" },
+        "validTotal": { "type": "number", "role": "measure", "queryField": "contract_valid_count", "label": "有效意见数", "defaultFormat": "number-grouped" }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": ["contract_decision_count", "contract_valid_count"],
+                "filter": { "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "commercial-summary": {
+      "fields": {
+        "decisionCount": { "type": "number", "role": "measure", "queryField": "commercial_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped" },
+        "validTotal": { "type": "number", "role": "measure", "queryField": "commercial_valid_count", "label": "有效意见数", "defaultFormat": "number-grouped" }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": ["commercial_decision_count", "commercial_valid_count"],
+                "filter": { "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "special-summary": {
+      "fields": {
+        "decisionCount": { "type": "number", "role": "measure", "queryField": "special_decision_count", "label": "决策总次数", "defaultFormat": "number-grouped" },
+        "validTotal": { "type": "number", "role": "measure", "queryField": "special_valid_count", "label": "有效意见数", "defaultFormat": "number-grouped" }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": ["special_decision_count", "special_valid_count"],
                 "filter": { "dims": [], "metrics": [] },
                 "order": {}
               }
@@ -158,33 +166,15 @@
     "opinions": {
       "fields": {
         "rowKey": { "type": "string", "role": "dimension", "label": "合并行键", "nullable": false },
-        "memberId": {
-          "type": "string",
-          "role": "dimension",
-          "label": "来源标识",
-          "nullable": false
-        },
-        "localRowId": {
-          "type": "string",
-          "role": "dimension",
-          "label": "来源行ID",
-          "nullable": true
-        },
+        "memberId": { "type": "string", "role": "dimension", "label": "来源标识", "nullable": false },
+        "localRowId": { "type": "string", "role": "dimension", "label": "来源行ID", "nullable": true },
         "approver": { "type": "string", "role": "dimension", "label": "审批人", "nullable": true },
         "office": { "type": "string", "role": "dimension", "label": "代表处", "nullable": true },
-        "businessType": {
-          "type": "string",
-          "role": "dimension",
-          "label": "类型",
-          "nullable": false
-        },
-        "decisionCount": {
-          "type": "number",
-          "role": "measure",
-          "label": "决策总次数",
-          "defaultFormat": "number-grouped",
-          "nullable": false
-        },
+        "businessType": { "type": "string", "role": "dimension", "label": "类型", "nullable": false },
+        "tier": { "type": "number", "role": "dimension", "label": "级别", "nullable": false },
+        "decisionCount": { "type": "number", "role": "measure", "label": "决策总次数", "defaultFormat": "number-grouped", "nullable": false },
+        "validCount": { "type": "number", "role": "measure", "label": "有效意见数", "defaultFormat": "number-grouped", "nullable": false },
+        "validRate": { "type": "number", "role": "measure", "label": "有效意见占比", "defaultFormat": "percent-1", "nullable": true },
         "sourceNote": { "type": "string", "role": "dimension", "label": "说明", "nullable": true }
       },
       "source": {
@@ -200,7 +190,10 @@
               "approver": { "field": "c-approver" },
               "office": { "field": "c-office" },
               "businessType": { "value": "合同" },
+              "tier": { "value": 2 },
               "decisionCount": { "field": "c-count" },
+              "validCount": { "field": "c-valid" },
+              "validRate": { "field": "c-rate" },
               "sourceNote": { "value": "合同专属" }
             }
           },
@@ -212,7 +205,10 @@
               "approver": { "field": "m-approver" },
               "office": { "field": "m-office" },
               "businessType": { "value": "商务" },
+              "tier": { "value": 1 },
               "decisionCount": { "field": "m-count" },
+              "validCount": { "field": "m-valid" },
+              "validRate": { "field": "m-rate" },
               "sourceNote": { "value": null }
             }
           },
@@ -224,7 +220,10 @@
               "approver": { "field": "s-approver" },
               "office": { "field": "s-office" },
               "businessType": { "value": "专项" },
+              "tier": { "value": 1 },
               "decisionCount": { "field": "s-count" },
+              "validCount": { "field": "s-valid" },
+              "validRate": { "field": "s-rate" },
               "sourceNote": { "value": null }
             }
           }
@@ -252,15 +251,63 @@
           }
         },
         {
+          "id": "opinions-kpi-card",
+          "type": "metricCard",
+          "layout": { "span": 12 },
+          "data": { "main": "kpi-overview" },
+          "props": {
+            "title": "按业务类型与级别快速联动下方表头",
+            "rows": [
+              {
+                "label": "商务有效意见占比",
+                "valueField": "biz-rate",
+                "action": {
+                  "on": "click",
+                  "filterTable": {
+                    "componentId": "opinions-table",
+                    "field": "businessType",
+                    "values": ["商务"]
+                  }
+                }
+              },
+              {
+                "label": "一级审批有效占比",
+                "valueField": "tier-one-rate",
+                "action": {
+                  "on": "click",
+                  "filterTable": {
+                    "componentId": "opinions-table",
+                    "field": "tier",
+                    "values": [1]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
           "id": "opinions-table",
           "type": "table",
           "layout": { "span": 12 },
-          "data": { "main": "opinions" },
+          "data": {
+            "main": "opinions",
+            "contract-summary": "contract-summary",
+            "commercial-summary": "commercial-summary",
+            "special-summary": "special-summary"
+          },
           "props": {
             "rowKey": "rowKey",
             "fit": "content",
             "pagination": { "mode": "query" },
             "rowNumber": { "title": "序号", "width": 60 },
+            "pinnedTop": {
+              "byMember": {
+                "contract": "contract-summary",
+                "commercial": "commercial-summary",
+                "special": "special-summary"
+              },
+              "followFilters": true
+            },
             "columns": [
               {
                 "field": "approver",
@@ -269,6 +316,7 @@
                 "fixed": "left",
                 "sortable": true,
                 "filterable": { "mode": "select" },
+                "pinnedTop": { "text": "合计" },
                 "link": true,
                 "navigateBySource": {
                   "field": "memberId",
@@ -289,14 +337,44 @@
                 "field": "businessType",
                 "title": "类型",
                 "width": 100,
-                "filterable": { "mode": "select" }
+                "enumValues": [
+                  { "value": "合同", "label": "合同" },
+                  { "value": "商务", "label": "商务" },
+                  { "value": "专项", "label": "专项" }
+                ],
+                "filterable": { "mode": "select", "showSelectAll": true }
+              },
+              {
+                "field": "tier",
+                "title": "级别",
+                "width": 90,
+                "enumValues": [
+                  { "value": 1, "label": "一级" },
+                  { "value": 2, "label": "二级" }
+                ],
+                "filterable": { "mode": "select", "showSelectAll": true }
               },
               {
                 "field": "decisionCount",
                 "title": "决策总次数",
                 "width": 150,
                 "align": "right",
-                "sortable": true
+                "sortable": true,
+                "pinnedTop": { "sum": true }
+              },
+              {
+                "field": "validCount",
+                "title": "有效意见数",
+                "width": 140,
+                "align": "right",
+                "pinnedTop": { "sum": "validTotal" }
+              },
+              {
+                "field": "validRate",
+                "title": "有效意见占比",
+                "width": 140,
+                "align": "right",
+                "pinnedTop": { "ratio": ["validTotal", "decisionCount"] }
               },
               { "field": "sourceNote", "title": "说明", "width": 140 }
             ],

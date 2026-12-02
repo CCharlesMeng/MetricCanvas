@@ -10,8 +10,8 @@
 2. **T2 按域归并，禁止“一 Bug / 一需求一文件”**：逻辑回归必须追加到对应领域测试文件并用表驱动（`it.each`）表达；禁止按缺陷单、PR 或单属性新建零碎测试文件。
 3. **T3 先下沉、后上浮（Lowest-Layer First）**：凡可在 L1 纯 Node Vitest 验清的规则（格式计算、排序、筛选状态机、异步竞态、版本边界、查询错误分类），严禁推到 L3 浏览器层测；浏览器只验 L1 无法证明的真实 DOM、CSS 布局、交互联动、真实导出与打包产物行为。
 4. **T4 规范页单一真源（Canonical Page SSOT）**：新增页面协议能力优先扩展对应组件/机制的规范合集页分区，不轻易为单个属性新开孤立页面 JSON；禁止在 `pages/` 堆积临时诊断页或纯历史兼容旧页。
-5. **T5 零黑洞 CI 归属（100% Executed）**：仓库内保留的测试文件须归属 PR `CI` 或定期全量 `CI full` 执行范围；严禁提交 `test.skip`、`it.skip`、`test.fixme`、`test.only` 或长期游离在 CI 之外的遗留 `*-browser.mjs` 脚本。
-6. **T6 测试退场与熵减（Test GC）**：重构拆解或能力退役时，同步清理绑定内部实现的脆弱白盒测试（Change-Detector Tests）及被上/下层全覆盖的重复用例；遗留 `*-browser.mjs` 在核对覆盖后直接退场或迁入 Playwright，只降不升。
+5. **T5 零黑洞 CI 归属（100% Executed）**：仓库内保留的测试文件须归属 PR `CI` 或定期全量 `CI full` 执行范围；严禁提交 `test.skip`、`it.skip`、`test.fixme`、`test.only` 或游离在 CI 之外的遗留 `*-browser.mjs` 脚本。
+6. **T6 测试退场与熵减（Test GC）**：重构拆解或能力退役时，同步清理绑定内部实现的脆弱白盒测试（Change-Detector Tests）及被上/下层全覆盖的重复用例；遗留 `*-browser.mjs` 已在 Wave T4 全部清退归零，禁止新增。
 7. **T7 失败修复防作弊与零债务（No Reward Hacking）**：测试不通过时先判因再修复；未经用户明确确认规格变更，严禁修改、放宽或删除既有断言使 CI 变绿，也严禁靠特例补丁或时间等待掩盖根因。
 
 ## 2. 正交五层测试职责矩阵
@@ -66,5 +66,5 @@ pnpm test:audit --write-ledger
   - 锁定 `waitForTimeout` 与浏览器裸 `setTimeout` 存量债务台账（`tools/scripts/test-health-ledger.json`）只降不升，实测下降时同批收紧；
   - 在配置了比较基线（`METRICCANVAS_TEST_BASE`）时，自动审计 PR diff：拦截新增 `skip`/`.only`/`waitForTimeout`、同时改源码且净减少 `expect(` 或用例数、以及将精确断言弱化为 `toBeDefined`/`toBeTruthy`（确经确认的测试重组须在改动处注明 `// @test-governance-allow-assertion-change: <原因>`）；
   - 核对 `tools/scripts/test-health-ledger.json` 的体检新鲜度：超过 **14 天或 30 次提交**输出醒目软提醒（并写入 CI Summary），夜间 `CI full` 使用 `--strict-freshness` 在超过 **30 天或 80 次提交**时升级阻断提醒。
-- **遗留 `*-browser.mjs` 全仓棘轮**：`tools/scripts/check-repo-hygiene.mjs` 统一冻结 `apps/playground/tests/`、`apps/platform/tests/` 与 `tests/` 下全部存量 `*-browser.mjs` / `*.browser.mjs` 脚本，禁止新增，存量只降不升直至归零。
+- **遗留 `*-browser.mjs` 全仓禁令棘轮**：`tools/scripts/check-repo-hygiene.mjs` 统一检查 `apps/playground/tests/`、`apps/platform/tests/` 与 `tests/` 路径（Wave T4 已将存量清零），严禁新增任何 `*-browser.mjs` / `*.browser.mjs` 脚本。
 - **分包覆盖率棘轮（`tools/scripts/check-coverage-ratchet.mjs` + `tools/scripts/coverage-ratchet.json`）**：以 `@vitest/coverage-v8` 实测各包未覆盖分支数作为只降不升基线，避免一刀切百分比门槛诱发无断言刷覆盖，同时让空白盲区机器可见。

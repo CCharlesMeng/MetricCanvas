@@ -8,7 +8,7 @@ import { memberQuery, restrictKeys } from '../paged-join/member-query';
 import { memberKey } from '../paged-join/member-diagnostics';
 import { filterRecordTimes, recordReadOrder } from '../paged-join/record-rows';
 import { ordinalRows } from '../paged-join/rows';
-import { EXPORT_PREPARATION_TIMEOUT_MS } from '../source-program/range-policy';
+import { DEFAULT_EXPORT_BATCH_SIZE, EXPORT_PREPARATION_TIMEOUT_MS } from '../source-program/range-policy';
 import { recoveryContext, recoveryRows, recoveryView, warn, withTableRecovery, type RecoveryContext } from './read';
 
 export function readRecoverableJoin(plan: PagedJoinPlan, runner: QueryRunner, scope: string, signal?: AbortSignal, complete = false, allowPartial = false, progress?: ScreenProgressSink, maxResultRows?: number) {
@@ -23,12 +23,13 @@ export async function recoverJoin(plan: PagedJoinPlan, runner: QueryRunner, scop
   try {
     const domainId = plan.source.source.domainMember;
     const maxRows = records ? records.maxRows ?? recoveryScanRows(maxResultRows) : (plan.source.source.fallback?.maxRows ?? 1000);
-    const raw = await recoveryRows(recordReadOrder(plan, domainId, memberQuery(plan, domainId)), runner, scope, context, plan.source.source.members[domainId].source, maxRows);
+    const batchSize = complete ? (records?.batchSize ?? DEFAULT_EXPORT_BATCH_SIZE) : undefined;
+    const raw = await recoveryRows(recordReadOrder(plan, domainId, memberQuery(plan, domainId)), runner, scope, context, plan.source.source.members[domainId].source, maxRows, batchSize);
     const domain = recoverDomain(plan, context, raw);
     const keys = [...new Set(domain.map((row, index) => memberKey(plan, domainId, row, index)))];
     const members = new Map<string, Map<string | number, Row>>();
     for (const id of plan.members.keys()) {
-      if (id !== domainId) members.set(id, await recoverSupplement(plan, context, id, keys, runner, scope, maxResultRows));
+      if (id !== domainId) members.set(id, await recoverSupplement(plan, context, id, keys, runner, scope, maxResultRows, batchSize));
     }
     const rows = recoverProjection(plan, context, domain, members);
     const sort = [...plan.view.sort];
@@ -59,14 +60,14 @@ function recoverDomain(plan: PagedJoinPlan, context: RecoveryContext, rows: Row[
     }
   });
 }
-async function recoverSupplement(plan: PagedJoinPlan, context: RecoveryContext, id: string, keys: (string | number)[], runner: QueryRunner, scope: string, maxResultRows?: number) {
+async function recoverSupplement(plan: PagedJoinPlan, context: RecoveryContext, id: string, keys: (string | number)[], runner: QueryRunner, scope: string, maxResultRows?: number, batchSize?: number) {
   const index = new Map<string | number, Row>(), size = plan.source.source.records?.batchSize ?? 1000;
   const sourceId = plan.source.source.members[id].source;
   for (let offset = 0; offset < keys.length; offset += size) {
     const query = recordReadOrder(plan, id, memberQuery(plan, id));
     const allowed = restrictKeys(query, plan.source.source.members[id].key.queryField, keys.slice(offset, offset + size));
     if (!allowed.length) continue;
-    const rows = await recoveryRows(query, runner, scope, context, sourceId, plan.source.source.records ? recoveryScanRows(maxResultRows) : (plan.source.source.fallback?.maxRows ?? 1000));
+    const rows = await recoveryRows(query, runner, scope, context, sourceId, plan.source.source.records ? recoveryScanRows(maxResultRows) : (plan.source.source.fallback?.maxRows ?? 1000), batchSize);
     for (const [rowIndex, row] of rows.entries()) {
       let key: string | number;
       try { key = memberKey(plan, id, row, rowIndex); }

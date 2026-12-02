@@ -333,7 +333,9 @@ export class SurfaceComponentBindings {
     component: Component,
     slots: ComponentSnapshots,
   ): TableRenderBinding | undefined =>
-    component.type === 'table' ? this.tables.binding(loaded, component, slots) : undefined;
+    component.type === 'table' && component.props.columns.length > 0 && component.data.main
+      ? this.tables.binding(loaded, component, slots)
+      : undefined;
 
   chartClickHandler = (component: Component): ((row: Row) => void) | undefined => {
     const interactive =
@@ -363,6 +365,7 @@ export class SurfaceComponentBindings {
     snapshot: (child) => hostRenderSnapshot(child, this.componentSnapshots(child)),
     table: (child) => this.tableBinding(loaded, child, this.componentSnapshots(child)),
     onchartclick: this.chartClickHandler,
+    onmapback: this.deps.iocNav.mapBackHandler,
     onmetriclink: this.metricLinkHandler,
     metricHref: (child) => (row) => this.componentHref(child, row),
     map: this.deps.iocNav.mapOverride,

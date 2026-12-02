@@ -11,7 +11,7 @@ export async function recoverUnion(plan: UnionPlan, runner: QueryRunner, scope: 
     context.maxScan = complete ? maxRows : 100_000;
     const rows: Row[] = [];
     for (const member of [...plan.members].sort((left, right) => left.id < right.id ? -1 : 1)) {
-      const input = await recoveryRows(member.query, runner, scope, context, member.member.source, context.maxScan);
+      const input = await recoveryRows(member.query, runner, scope, context, member.member.source, context.maxScan, plan.batchSize);
       const seen = new Set<unknown>();
       warn(context, member.member.source, '已按可用数据重新整理；异常单元格显示为空');
       for (const [index, raw] of input.entries()) {

@@ -116,4 +116,71 @@ describe('SourceProgram pagedJoin behavior',()=>{
 
  it('rejects numeric predicates on dimension text instead of publishing a false empty result',async()=>{expect((await read({predicates:[{field:'rep-office-name',op:'gte',value:1}]})).get(root)).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});});
 
+ it('pushes pagedJoin header filters and search to pinnedTop summary slots only when followFilters is true',async()=>{
+  const makeJoinPinnedPage=(followFilters?:boolean)=>{
+   const doc=JSON.parse(JSON.stringify(fixture));
+   doc.schemaVersion='6.144';
+   doc.dataSources['office-summary']={
+    fields:{
+     'total-bidding':{type:'money',role:'measure',currency:'CNY',queryField:'bidding_amount'}
+    },
+    source:{
+     type:'query',
+     resultScope:'complete',
+     query:{language:'dqe',body:{dsl_list:[{output_dims:[],output_metrics:['bidding_amount'],filter:{dims:[],metrics:[]},order:{}}]}}
+    }
+   };
+   const table=doc.sections[0].components.find((c:{type:string})=>c.type==='table');
+   table.data.summary='office-summary';
+   table.props.pinnedTop={data:'summary',...(followFilters!==undefined?{followFilters}:{})};
+   table.props.columns[0].pinnedTop={text:'合计'};
+   const amountCol=table.props.columns.find((c:{field:string})=>c.field==='bidding-amount');
+   if(amountCol)amountCol.pinnedTop={field:{data:'summary',field:'total-bidding'}};
+   const result=parsePage(doc);
+   if(!result.ok)throw Error(JSON.stringify(result.errors));
+   return result.page;
+  };
+  const seen:Array<{sourceId:string;tableFilters:EffectiveQuery['tableFilters'];search:EffectiveQuery['search']}>=[];
+  const gateway:DataGateway={
+   async fetchData(query,context){
+    const sourceId=context?.dataSourceIds?.[0]??'';
+    seen.push({sourceId,tableFilters:query.tableFilters,search:query.search});
+    if(sourceId==='office-summary')return {rows:[{'summary-office':null,'total-bidding':500}],totalCount:1};
+    return officeGateway().fetchData(query,context);
+   }
+  };
+  const linkedPage=makeJoinPinnedPage(true);
+  const linked=createSourceProgram(linkedPage,{gateway});
+  try{
+   const conditions=initialFilterValues(linkedPage.filters??[]);
+   const readSummary=async(view:Partial<TableQueryView>)=>{
+    for await(const update of linked.read({roots:['office-summary'],conditions,views:new Map([[root,{...defaultSourceView(linkedPage,root),...view}]])})) {
+     if(update.sourceId==='office-summary')return update.snapshot;
+    }
+   };
+   await readSummary({predicates:[{field:'rep-office-name',op:'in',values:['天津代表处']}],search:{fields:['rep-office-name'],query:'天津'}});
+   expect(seen).toEqual([{
+    sourceId:'office-summary',
+    tableFilters:[{target:'dimension',queryField:'rep_office_name',values:['天津代表处']}],
+    search:{queryFields:['rep_office_name'],query:'天津'}
+   }]);
+   seen.length=0;
+   await readSummary({predicates:[{field:'rep-office-name',op:'in',values:['上海代表处']}]});
+   expect(seen).toEqual([{
+    sourceId:'office-summary',
+    tableFilters:[{target:'dimension',queryField:'rep_office_name',values:['上海代表处']}],
+    search:undefined
+   }]);
+  }finally{linked.dispose();}
+
+  const unlinkedPage=makeJoinPinnedPage(false);
+  const unlinked=createSourceProgram(unlinkedPage,{gateway});
+  seen.length=0;
+  try{
+   const conditions=initialFilterValues(unlinkedPage.filters??[]);
+   for await(const _ of unlinked.read({roots:['office-summary'],conditions,views:new Map([[root,{...defaultSourceView(unlinkedPage,root),predicates:[{field:'rep-office-name',op:'in',values:['天津代表处']}]}]])})){}
+   expect(seen).toEqual([{sourceId:'office-summary',tableFilters:undefined,search:undefined}]);
+  }finally{unlinked.dispose();}
+ });
+
 });

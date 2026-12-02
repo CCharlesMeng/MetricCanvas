@@ -31,6 +31,12 @@ it.each([
     for await (const chunk of request) body += chunk;
     received.push({cftk: request.headers.cftk, cookie: request.headers.cookie,
       url: request.url, method: request.method, body});
+    if (request.url?.includes('auth=401')) {
+      response.statusCode = 401;
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({retCode: 'AUTH_REQUIRED'}));
+      return;
+    }
     response.end('{}');
   });
   upstream.listen(0, '127.0.0.1');
@@ -62,20 +68,29 @@ it.each([
   cleanup.push(() => frontend.close());
   await frontend.listen();
   const origin = `http://127.0.0.1:${(frontend.httpServer!.address() as AddressInfo).port}`;
-  const paths = [DQE_EXECUTE_PATH + '?debug=1', ...(app === 'platform'
-    ? ['/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata?page=1'] : [])];
-  for (const requestPath of paths) {
-    const response = await fetch(origin + requestPath, {
-      method: 'POST', body: '{}', headers: {cookie: 'session=browser', cftk: 'browser-cftk'}
+  const requests = [
+    {url: `${DQE_EXECUTE_PATH}?debug=1`, method: 'POST', status: 200, body: '{}'},
+    {url: `${DQE_EXECUTE_PATH}?auth=401`, method: 'POST', status: 401, body: '{}'},
+    ...(app === 'platform' ? [
+      {url: '/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata?page=1', method: 'GET', status: 200, body: ''},
+      {url: '/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata?page=1', method: 'POST', status: 200, body: '{}'}
+    ] : [])
+  ];
+  for (const item of requests) {
+    const response = await fetch(origin + item.url, {
+      method: item.method,
+      ...(item.method === 'POST' ? {body: item.body} : {}),
+      headers: {cookie: 'session=browser', cftk: 'browser-cftk'}
     });
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(item.status);
+    if (item.status === 401) expect(await response.json()).toEqual({retCode: 'AUTH_REQUIRED'});
   }
-  expect(received).toEqual(paths.map(url => ({url, method: 'POST', body: '{}',
+  expect(received).toEqual(requests.map(item => ({url: item.url, method: item.method, body: item.body,
     cftk: 'test-config-cftk', cookie: cookie || 'session=browser'})));
   if (app === 'platform') {
     expect(dqeProxy.secure).toBe(false);
-    expect(log.mock.calls).toEqual(paths.map(url => [
-      '[platform proxy]', 'POST', url.split('?')[0], {cftk: true, cookie: true}
+    expect(log.mock.calls).toEqual(requests.map(item => [
+      '[platform proxy]', item.method, item.url.split('?')[0], {cftk: true, cookie: true}
     ]));
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/test-config-cftk|session=|debug=|page=|browser-cftk/);
   }

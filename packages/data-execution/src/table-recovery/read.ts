@@ -38,8 +38,8 @@ export function warn(context: RecoveryContext, sourceId: string, message: string
   const previous = context.warnings.get(key);
   context.warnings.set(key, { code: 'TABLE_RESULT_RECOVERED', sourceId, message, count: (previous?.count ?? 0) + count });
 }
-export async function recoveryRows(query: EffectiveQuery, runner: QueryRunner, scope: string, context: RecoveryContext, sourceId: string, maxRows: number): Promise<Row[]> {
-  const rows: Row[] = [], limit = Math.min(200, maxRows);
+export async function recoveryRows(query: EffectiveQuery, runner: QueryRunner, scope: string, context: RecoveryContext, sourceId: string, maxRows: number, batchSize = 200): Promise<Row[]> {
+  const rows: Row[] = [], limit = Math.min(batchSize, maxRows);
   let expected: number | undefined;
   while (true) {
     context.signal.throwIfAborted();

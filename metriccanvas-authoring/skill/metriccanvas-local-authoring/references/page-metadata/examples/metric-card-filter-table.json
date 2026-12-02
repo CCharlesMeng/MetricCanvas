@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "6.144",
+  "id": "metric-card-filter-table",
+  "layout": "dashboard",
+  "meta": {
+    "title": "指标值联动表格表头筛选（合成演示）"
+  },
+  "dataSources": {
+    "kpi": {
+      "fields": {
+        "commercialCount": { "type": "number", "role": "measure" },
+        "priorityCount": { "type": "number", "role": "measure" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "commercialCount": 8, "priorityCount": 3 }]
+      }
+    },
+    "details": {
+      "fields": {
+        "category": { "type": "string", "role": "dimension" },
+        "priority": { "type": "number", "role": "dimension" },
+        "amount": { "type": "number", "role": "measure" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "category": "商务", "priority": 1, "amount": 120 },
+          { "category": "合同", "priority": 2, "amount": 80 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "kpi-card",
+          "type": "metricCard",
+          "layout": { "span": 12 },
+          "data": { "main": "kpi" },
+          "props": {
+            "title": "审批分类概览",
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "商务单数",
+                "valueField": { "data": "main", "field": "commercialCount" },
+                "action": {
+                  "on": "click",
+                  "filterTable": {
+                    "componentId": "details-table",
+                    "field": "category",
+                    "values": ["商务"]
+                  },
+                  "selectTab": {
+                    "componentId": "detail-tabs",
+                    "tabId": "list"
+                  }
+                }
+              },
+              {
+                "label": "一级优先级",
+                "valueField": { "data": "main", "field": "priorityCount" },
+                "action": {
+                  "on": "click",
+                  "filterTable": {
+                    "componentId": "details-table",
+                    "field": "priority",
+                    "values": [1]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "detail-tabs",
+          "type": "tabContainer",
+          "layout": { "span": 12 },
+          "props": {
+            "defaultTab": "overview",
+            "tabs": [
+              {
+                "id": "overview",
+                "label": "概览",
+                "component": {
+                  "id": "overview-text",
+                  "type": "text",
+                  "layout": { "span": 12 },
+                  "props": { "body": "点击指标卡行同步明细表表头筛选。" }
+                }
+              },
+              {
+                "id": "list",
+                "label": "明细",
+                "component": {
+                  "id": "details-table",
+                  "type": "table",
+                  "layout": { "span": 12 },
+                  "data": { "main": "details" },
+                  "props": {
+                    "columns": [
+                      {
+                        "field": "category",
+                        "title": "类型",
+                        "filterable": { "mode": "select" },
+                        "enumValues": [
+                          { "value": "商务", "label": "商务" },
+                          { "value": "合同", "label": "合同" }
+                        ]
+                      },
+                      {
+                        "field": "priority",
+                        "title": "优先级",
+                        "filterable": { "mode": "select" }
+                      },
+                      {
+                        "field": "amount",
+                        "title": "金额"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

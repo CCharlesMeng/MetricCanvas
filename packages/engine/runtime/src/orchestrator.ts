@@ -116,5 +116,8 @@ export function orchestrate(
     resetQueryDefault(id, view) {
       if (active?.tables.get(id)?.resetDefault(view)) active.refresh(id);
     },
+    syncLocalTableView(id, view) {
+      active?.syncLocalTableView(id, view);
+    },
   };
 }

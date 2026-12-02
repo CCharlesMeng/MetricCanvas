@@ -1,7 +1,21 @@
 import { resolvedUnit } from '../../../shared/formatting/field-presentation';
 import { absoluteDisplayText } from '../../../shared/formatting/absolute-display-limit';
 import { appendDisplayUnit } from '../../../shared/formatting/display-unit';
-import { tablePinnedSlots, tableLeafColumns, restoreCellFallbacks, rowCellFallback, pinnedSnapshotError, type TableProps, type TableColumn, type FieldBinding, type FieldValue, type Row } from '@metriccanvas/page/internal';
+import {
+  copyFieldFallback,
+  fieldName,
+  pinnedSnapshotError,
+  restoreCellFallbacks,
+  rowCellFallback,
+  tableLeafColumns,
+  tablePinnedSlots,
+  tablePinnedSumField,
+  type FieldBinding,
+  type FieldValue,
+  type Row,
+  type TableColumn,
+  type TableProps,
+} from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../shared/component-data';
 import { resolveField } from '../../../shared/component-data';
 import { reportTableFormats, formatTableCell, compatibleTableFormat, tableEnumLabel } from './cell-presentation';
@@ -10,6 +24,7 @@ import { DEFAULT_NULL_TEXT, finiteNumber, valuePolarity } from '../../../shared/
 export interface AlignedTableRow {
   main: Row;
   kind?: 'pinnedTop';
+  pinnedPending?: boolean;
   bodyIndex?: number;
   bySlot: Readonly<Record<string, Row | undefined>>;
 }
@@ -82,10 +97,123 @@ export function projectTableRows(data: NamedDataSlots, props: TableProps, option
   const alignedData = Object.fromEntries(Object.entries(data).filter(([name]) => !slots.includes(name)));
   const body = options.showBody === false ? [] : alignTableRows(alignedData, props.rowKey).map((row, bodyIndex) => ({ ...row, bodyIndex }));
   if (options.showPinned === false) return body;
-  const pinned = props.pinnedTop && projectPinnedRow(data, props.pinnedTop.data, slots, options.showPendingPinned === true);
+  const pinned = props.pinnedTop
+    ? 'byMember' in props.pinnedTop
+      ? projectByMemberPinnedRow(data, slots, columns, options.showPendingPinned === true)
+      : projectPinnedRow(data, props.pinnedTop.data, slots, options.showPendingPinned === true)
+    : undefined;
   if (!pinned) return body;
   reportTableFormats(data, columns.map(column => tableRowColumn(column, pinned, data)));
   return [pinned, ...body];
+}
+
+function projectByMemberPinnedRow(
+  data: NamedDataSlots,
+  slots: readonly string[],
+  columns: readonly TableColumn[],
+  showPending: boolean,
+): AlignedTableRow | undefined {
+  const bySlot: Record<string, Row | undefined> = Object.create(null);
+  const activeRows: Row[] = [];
+  let anyLoading = false;
+  for (const name of slots) {
+    const slot = data[name];
+    if (!slot || slot.sourceStatus === 'error') return undefined;
+    if (slot.sourceStatus === 'loading') {
+      if (!showPending) return undefined;
+      anyLoading = true;
+      continue;
+    }
+    const { snapshot } = slot;
+    if (pinnedSnapshotError(snapshot)) return undefined;
+    restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
+    const row = snapshot.rows[0];
+    bySlot[name] = row;
+    if (row) activeRows.push(row);
+  }
+  if (anyLoading) {
+    bySlot.main = {};
+    return { main: bySlot.main, bySlot, kind: 'pinnedTop', pinnedPending: true };
+  }
+  if (!activeRows.length) return undefined;
+  const main = computeByMemberMainRow(activeRows, columns, data);
+  bySlot.main = main;
+  return { main, bySlot, kind: 'pinnedTop' };
+}
+
+function isPercentFormat(format: unknown): boolean {
+  return typeof format === 'string' && format.startsWith('percent-');
+}
+
+function computeByMemberMainRow(activeRows: readonly Row[], columns: readonly TableColumn[], data: NamedDataSlots): Row {
+  const main: Row = {};
+  for (const column of columns) {
+    const pinned = column.pinnedTop;
+    if (!pinned) continue;
+    const target = fieldName(column.field);
+    const sumField = tablePinnedSumField(column);
+    if (sumField !== undefined) {
+      aggregatePinnedSum(activeRows, sumField, main, target);
+    } else if ('ratio' in pinned && pinned.ratio) {
+      const ratio = aggregatePinnedRatio(activeRows, pinned.ratio[0], pinned.ratio[1]);
+      const format = resolveField(column.field, data).format;
+      main[target] = ratio === null ? null : isPercentFormat(format) ? ratio * 100 : ratio;
+    }
+  }
+  return main;
+}
+
+function aggregatePinnedSum(
+  activeRows: readonly Row[],
+  sourceField: string,
+  main: Row,
+  targetField: string,
+): void {
+  let total = 0;
+  let hasValue = false;
+  for (const row of activeRows) {
+    if (rowCellFallback(row, sourceField)) {
+      copyFieldFallback(row, sourceField, main, targetField);
+      main[targetField] = null;
+      return;
+    }
+    const raw = row[sourceField];
+    if (raw == null) continue;
+    const numeric = finiteNumber(raw);
+    if (numeric === undefined) {
+      main[targetField] = typeof raw === 'number' ? null : raw;
+      return;
+    }
+    total += numeric;
+    hasValue = true;
+  }
+  main[targetField] = hasValue && Number.isFinite(total) ? total : null;
+}
+
+function aggregatePinnedRatio(
+  activeRows: readonly Row[],
+  numField: string,
+  denField: string,
+): number | null {
+  let totalNum = 0;
+  let totalDen = 0;
+  let hasNum = false;
+  let hasDen = false;
+  for (const row of activeRows) {
+    const num = finiteNumber(row[numField]);
+    const den = finiteNumber(row[denField]);
+    if (num !== undefined) {
+      totalNum += num;
+      hasNum = true;
+    }
+    if (den !== undefined) {
+      totalDen += den;
+      hasDen = true;
+    }
+  }
+  if (!hasNum || !hasDen || totalDen === 0) return null;
+  const quotient = totalNum / totalDen;
+  return Number.isFinite(quotient) ? quotient : null;
 }
 
 function projectPinnedRow(data: NamedDataSlots, primary: string, slots: string[], showPending: boolean): AlignedTableRow | undefined {
@@ -117,10 +245,28 @@ function pinnedBinding(binding: FieldBinding | undefined, inherited: FieldBindin
 export function tableRowColumn(column: TableColumn, row: AlignedTableRow, data: NamedDataSlots): TableColumn {
   if (row.kind !== 'pinnedTop') return column;
   const pinned = column.pinnedTop;
+  const cleared = {
+    selection: undefined,
+    link: false,
+    openDetail: undefined,
+    navigate: undefined,
+    navigateBySource: undefined,
+  };
+  if (
+    pinned &&
+    (('sum' in pinned && pinned.sum !== undefined) ||
+      ('ratio' in pinned && pinned.ratio !== undefined))
+  ) {
+    return { ...column, secondaryField: undefined, badgeField: undefined, ...cleared };
+  }
   const unbound: FieldBinding = { data: '__unbound', field: '__unbound', missingText: pinned?.text };
-  return { ...column, field: pinnedBinding(pinned?.field, column.field, data) ?? unbound,
-    secondaryField: pinnedBinding(pinned?.secondaryField, column.secondaryField, data), badgeField: pinnedBinding(pinned?.badgeField, column.badgeField, data),
-    selection: undefined, link: false, openDetail: undefined, navigate: undefined };
+  return {
+    ...column,
+    field: pinnedBinding(pinned?.field, column.field, data) ?? unbound,
+    secondaryField: pinnedBinding(pinned?.secondaryField, column.secondaryField, data),
+    badgeField: pinnedBinding(pinned?.badgeField, column.badgeField, data),
+    ...cleared,
+  };
 }
 export function alignedFallback(binding: FieldBinding, data: NamedDataSlots, row: AlignedTableRow) {
   const resolved = resolveField(binding, data);
@@ -129,6 +275,7 @@ export function alignedFallback(binding: FieldBinding, data: NamedDataSlots, row
 /** A pending field is distinct from an absent business value. */
 export function alignedCellLoading(binding: FieldBinding, data: NamedDataSlots, row: AlignedTableRow): boolean {
   const resolved = resolveField(binding, data);
+  if (row.kind === 'pinnedTop' && resolved.data === 'main') return row.pinnedPending === true;
   const slot = data[resolved.data];
   if (!slot || alignedFieldValue(binding, data, row) != null) return false;
   if (slot.sourceStatus === 'error') return false;

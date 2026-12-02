@@ -147,6 +147,25 @@ function dispatchGaugeClick(
   };
 }
 
+function dispatchMetricRowAction(
+  componentId: string,
+  gate: ResolvedRenderState['gate'],
+  runtime: ComponentDispatchRuntime,
+): ((action: NonNullable<MetricCardRow['action']>) => void) | undefined {
+  if (runtime.exportMode || gate?.enabled === false) return undefined;
+  const runMetricRowAction = runtime.metricRowAction;
+  if (runMetricRowAction) {
+    return (action) => runMetricRowAction(componentId, action);
+  }
+  const selectFromMetric = runtime.tabSelection?.selectFromMetric;
+  if (!selectFromMetric) return undefined;
+  return (action) => {
+    if (action.selectTab) {
+      selectFromMetric(componentId, action.selectTab.componentId, action.selectTab.tabId);
+    }
+  };
+}
+
 function dispatchTable(ctx: ComponentDispatchContext<'table'>) {
   const { component, entry, state, runtime } = ctx;
   if (component.props.columns.length === 0) {
@@ -155,7 +174,14 @@ function dispatchTable(ctx: ComponentDispatchContext<'table'>) {
       host: DIRECT_HOST,
       mode: 'emptyColumns' as const,
       props: {
-        data: state.tableData,
+        data: state.tableData.main
+          ? state.tableData
+          : {
+              main: {
+                fields: {},
+                snapshot: { status: 'ready' as const, rows: [] },
+              },
+            },
         props: component.props,
         interactive: false,
         view: { pageIndex: 0, sort: [], headerFilters: {} },
@@ -325,15 +351,7 @@ export const COMPONENT_DISPATCH = {
         props: component.props,
         onlink: entry.onmetriclink,
         linkHref: entry.metricHref,
-        onaction:
-          !runtime.exportMode && runtime.tabSelection
-            ? (action: NonNullable<MetricCardRow['action']>) =>
-                runtime.tabSelection?.selectFromMetric(
-                  component.id,
-                  action.selectTab.componentId,
-                  action.selectTab.tabId,
-                )
-            : undefined,
+        onaction: dispatchMetricRowAction(component.id, state.gate, runtime),
       },
     };
   },
@@ -426,6 +444,7 @@ export const COMPONENT_DISPATCH = {
       data: ctx.state.mainData,
       props: ctx.component.props,
       map: ctx.entry.map,
+      onback: ctx.runtime.exportMode ? undefined : ctx.entry.onmapback,
       onregionclick:
         ctx.entry.onchartclick && !ctx.state.mainData.main?.progress
           ? ({ row }: { row: Row }) => ctx.entry.onchartclick?.(row)

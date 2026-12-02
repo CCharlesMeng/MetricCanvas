@@ -21,4 +21,4 @@
 ## 验证与页面试验场样例
 
 - 单测：`packages/engine/runtime-ui/tests/table-export.test.ts`、`packages/engine/runtime-ui/tests/hierarchy-export.test.ts`、`packages/engine/runtime-ui/tests/table-state.test.ts`、`packages/engine/runtime-ui/tests/currency-presentation.test.ts`
-- 页面与浏览器：`/pages/table-toolbar-demo`、`/pages/table-column-visibility`、`apps/playground/tests/table/table-column-visibility-browser.mjs`
+- 页面与浏览器：`/pages/report-filters-and-queries`、`/pages/table-search-and-filters`、`apps/playground/tests/table/table-column-visibility.browser.ts`

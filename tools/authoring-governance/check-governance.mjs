@@ -217,6 +217,34 @@ export function checkPagesInventory(repoRoot, governanceRoot) {
   return { violations, totalPages: actual.size };
 }
 
+export function checkProtectedAssets(repoRoot, governanceRoot) {
+  const inventory = readJson(join(governanceRoot, 'pages-inventory.json'));
+  const violations = [];
+  let protectedPages = 0;
+  for (const item of inventory.pages ?? []) {
+    if (item.tier === 'L3-business' && item.protected !== true) {
+      violations.push(`PROTECTED_FLAG_MISSING: ${item.path}`);
+    }
+    if (item.protected !== true) continue;
+    protectedPages += 1;
+    if (!existsSync(resolve(repoRoot, item.path))) {
+      violations.push(`PROTECTED_ASSET_MISSING: ${item.path}`);
+    }
+  }
+  let protectedGolden = 0;
+  for (const profile of ['dashboard', 'report']) {
+    const catalog = readJson(join(governanceRoot, profile, 'catalog.json'));
+    for (const entry of catalog.examples ?? []) {
+      protectedGolden += 1;
+      const target = join(governanceRoot, profile, entry.file);
+      if (!existsSync(target)) {
+        violations.push(`PROTECTED_ASSET_MISSING: ${profile}/${entry.file}`);
+      }
+    }
+  }
+  return { violations, protectedPages, protectedGolden, totalProtected: protectedPages + protectedGolden };
+}
+
 function runPageCapabilityScan(repoRoot, governanceRoot) {
   const scanScript = resolve(fileURLToPath(import.meta.url), '..', 'scan-page-capabilities.ts');
   const raw = execFileSync(
@@ -365,6 +393,7 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
   const dashboard = runPilotChecks(repoRoot, governanceRoot, options);
   const report = checkReportProfile(repoRoot, governanceRoot, options);
   const pages = checkPagesInventory(repoRoot, governanceRoot);
+  const protectedAssets = checkProtectedAssets(repoRoot, governanceRoot);
   const capabilities = checkCapabilityMatrix(repoRoot, governanceRoot);
   const dashBijection = checkComponentCardBijection(repoRoot, governanceRoot, 'dashboard');
   const reportBijection = checkComponentCardBijection(repoRoot, governanceRoot, 'report');
@@ -378,6 +407,7 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
     ...dashboard.violations,
     ...report.violations,
     ...pages.violations,
+    ...protectedAssets.violations,
     ...capabilities.violations,
     ...dashBijection.violations,
     ...reportBijection.violations,
@@ -393,6 +423,7 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
     violations,
     summary: {
       pagesInventoried: pages.totalPages,
+      protectedAssets: protectedAssets.totalProtected,
       totalCapabilities: capabilities.totalCapabilities,
       derivedL1Covered: capabilities.derivedL1Covered,
       derivedL2Covered: capabilities.derivedL2Covered,
