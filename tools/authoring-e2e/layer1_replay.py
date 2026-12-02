@@ -19,7 +19,11 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "tools" / "relay-reference"))
 
 from build import build_profile
-from mock_dqe import execute_prepared_queries, load_local_data_context
+from mock_dqe import (
+    execute_prepared_queries,
+    execute_prepared_queries_raw_dqe,
+    load_local_data_context,
+)
 
 SCAFFOLD_KINDS = (
     "multi-metric-paged-join",
@@ -93,9 +97,55 @@ def _build_compose_records(normalized_data: dict, executions: list[dict], spec: 
     return {ds_id: record, f"{ds_id}-prior": record}, ds_id, dim_field, measure_field
 
 
-def run_report_chain(report_pack: Path) -> dict:
+def verify_pack_contract_surface(pack_dir: Path, profile: str) -> dict:
+    """Verify tool input schema slices (schemas/spec, schemas/executions) and interface.json integrity."""
+    spec_res = _must_ok(pack_dir, "content.read", {"topic": "schemas", "key": "spec"}, f"{profile}-spec")
+    exec_res = _must_ok(pack_dir, "content.read", {"topic": "schemas", "key": "executions"}, f"{profile}-exec")
+    spec_json = spec_res["data"].get("json") or {}
+    exec_json = exec_res["data"].get("json") or {}
+    unit_props = spec_json.get("$defs", {}).get("unit", {}).get("properties", {})
+    intent_enum = unit_props.get("intent", {}).get("enum") or []
+    comp_enum = unit_props.get("pinnedComponent", {}).get("enum") or []
+    if spec_json.get("format") != "metriccanvas-tool-schema/1" or not intent_enum or not comp_enum:
+        raise RuntimeError(f"schemas/spec materialized enums missing for {profile}")
+    if "x-metriccanvas-closed-set" in json.dumps(spec_json):
+        raise RuntimeError(f"schemas/spec leaked x-metriccanvas-closed-set for {profile}")
+    if exec_json.get("format") != "metriccanvas-tool-schema/1" or len(exec_json.get("examples") or []) < 2:
+        raise RuntimeError(f"schemas/executions invalid for {profile}")
+
+    iface = json.loads((pack_dir / "mc-tools" / "interface.json").read_text(encoding="utf-8"))
+    norm_exec = iface["operations"]["results.normalize.v2"]["inputSchema"]["properties"]["executions"]
+    if not isinstance(norm_exec.get("items"), dict):
+        raise RuntimeError(f"interface.json stripped executions.items for {profile}")
+    return {
+        "op": "contract.surface",
+        "status": "ok",
+        "intentCount": len(intent_enum),
+        "componentCount": len(comp_enum),
+    }
+
+
+def run_raw_dqe_normalize_replay(
+    pack_dir: Path,
+    spec: dict,
+    data_context: dict,
+    prepared_data: dict,
+    req_id: str = "raw-dqe-norm",
+) -> dict:
+    """Replay `results.normalize.v2` using raw DQE single-item responses (Phase 2 DQE passthrough)."""
+    raw_executions = execute_prepared_queries_raw_dqe(prepared_data)
+    return _must_ok(
+        pack_dir,
+        "results.normalize.v2",
+        {"spec": spec, "dataContext": data_context, "executions": raw_executions},
+        req_id,
+    )
+
+
+def run_report_chain(report_pack: Path, *, verify_raw_dqe: bool = False) -> dict:
     started = time.perf_counter()
     steps = []
+    steps.append(verify_pack_contract_surface(report_pack, "report"))
     read_res = _must_ok(report_pack, "content.read", {"topic": "components", "key": "index"}, "rep-1")
     steps.append({"op": "content.read", "status": read_res["status"]})
 
@@ -112,6 +162,10 @@ def run_report_chain(report_pack: Path) -> dict:
         "rep-3",
     )
     steps.append({"op": "results.normalize.v2", "status": norm["status"]})
+
+    if verify_raw_dqe:
+        raw_norm = run_raw_dqe_normalize_replay(report_pack, spec, data_context, prep["data"], "rep-3-raw-dqe")
+        steps.append({"op": "results.normalize.v2(raw-dqe)", "status": raw_norm["status"]})
 
     records, ds_id, dim_field, measure_field = _build_compose_records(norm["data"], executions, spec)
     prior_id = f"{ds_id}-prior"
@@ -206,6 +260,7 @@ def run_report_chain(report_pack: Path) -> dict:
 def run_dashboard_chain(dashboard_pack: Path) -> dict:
     started = time.perf_counter()
     steps = []
+    steps.append(verify_pack_contract_surface(dashboard_pack, "dashboard"))
     cat = _must_ok(dashboard_pack, "content.read", {"topic": "root", "key": "catalog"}, "dash-1")
     steps.append({"op": "content.read", "status": cat["status"], "examples": len(cat["data"]["json"]["examples"])})
 
@@ -267,6 +322,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report-pack", type=Path)
     parser.add_argument("--dashboard-pack", type=Path)
+    parser.add_argument("--verify-raw-dqe", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="mc-layer1-replay-") as tmp:
         report_pack = args.report_pack or (Path(tmp) / "report")
@@ -275,7 +331,7 @@ def main():
             build_profile(report_pack, "report", root=ROOT)
         if not args.dashboard_pack:
             build_profile(dashboard_pack, "dashboard", root=ROOT)
-        report_res = run_report_chain(report_pack)
+        report_res = run_report_chain(report_pack, verify_raw_dqe=args.verify_raw_dqe)
         dashboard_res = run_dashboard_chain(dashboard_pack)
         summary = {"ok": report_res["ok"] and dashboard_res["ok"], "report": report_res, "dashboard": dashboard_res}
         print(json.dumps(summary, ensure_ascii=False, indent=2))

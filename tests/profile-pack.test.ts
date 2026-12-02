@@ -18,6 +18,29 @@ function withTempDir<T>(fn: (dir: string) => T): T {
   }
 }
 
+function collectAllFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) collectAllFiles(abs, out);
+    else if (entry.isFile()) out.push(abs);
+  }
+  return out;
+}
+
+function invokeContentRead(packDir: string, cwd: string, input: Record<string, unknown>) {
+  return JSON.parse(
+    execFileSync('node', [join(packDir, 'mc-tools/cli.mjs'), 'invoke', 'content.read'], {
+      cwd,
+      input: JSON.stringify({
+        format: 'metriccanvas-mc-request/1',
+        requestId: 'profile-pack-test',
+        input,
+      }),
+      encoding: 'utf8',
+    }),
+  );
+}
+
 describe('profile-scoped 4-artifact packs (Phase 3)', () => {
   it('builds deterministic, lean report and dashboard packs strictly containing 4 artifacts', () => {
     withTempDir((tmp) => {
@@ -46,10 +69,25 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
         'mc-tools.md',
       ]);
 
-      // Massive shrinkage vs ~34 MB monolithic mc-content (>98% reduction)
-      expect(r1.contentBytes).toBeLessThan(500_000);
-      expect(d1.contentBytes).toBeLessThan(700_000);
+      // Relaxed total pack budget + strict per-file anti-truncation caps
+      expect(r1.contentBytes).toBeLessThan(1_500_000);
+      expect(d1.contentBytes).toBeLessThan(2_000_000);
       expect(r1.contentBytes).toBeLessThan(d1.contentBytes);
+
+      for (const outDir of [reportOut, dashOut]) {
+        const toolsGuideBytes = readFileSync(join(outDir, 'mc-tools.md')).length;
+        expect(toolsGuideBytes).toBeGreaterThan(6_000);
+        expect(toolsGuideBytes).toBeLessThan(16_384);
+        const contentGuideBytes = readFileSync(join(outDir, 'mc-content.md')).length;
+        expect(contentGuideBytes).toBeLessThan(16_384);
+        for (const filePath of collectAllFiles(join(outDir, 'mc-content'))) {
+          const byteLen = readFileSync(filePath).length;
+          expect(byteLen, `file exceeds 32KB cap: ${filePath}`).toBeLessThan(32_768);
+          if (filePath.endsWith('.md')) {
+            expect(byteLen, `markdown card exceeds 16KB cap: ${filePath}`).toBeLessThan(16_384);
+          }
+        }
+      }
 
       // Out-of-repo standalone execution from unrelated cwd
       const checkReport = JSON.parse(
@@ -105,13 +143,30 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
       );
       expect(reportIface.operations['table.scaffold']).toBeUndefined();
 
-      // Verify 100% lossless partitioned schema slices (<18KB each, readable via content.read)
+      // Verify interface.json preserves nested input schemas (prevents compactInputSchema regression)
+      for (const outDir of [reportOut, dashOut]) {
+        const iface = JSON.parse(readFileSync(join(outDir, 'mc-tools/interface.json'), 'utf8'));
+        const normExec = iface.operations['results.normalize.v2'].inputSchema.properties.executions;
+        expect(normExec.items).toBeDefined();
+        expect(normExec.items.properties.rows).toBeDefined();
+        const prepSpec = iface.operations['query.prepare'].inputSchema.properties.spec;
+        expect(prepSpec.$comment).toContain("content.read(topic='schemas', key='spec')");
+      }
+
+      // Verify 100% lossless partitioned page schema slices + materialized tool input schemas
       const compat = JSON.parse(
         readFileSync(join(repoRoot, 'contracts/metriccanvas/page/schema.json'), 'utf8'),
       );
-      for (const [profile, outDir] of [
-        ['dashboard', dashOut],
-        ['report', reportOut],
+      const expectedIntents = JSON.parse(
+        readFileSync(
+          join(repoRoot, 'metriccanvas-authoring/contracts/exported/analysis-intents.json'),
+          'utf8',
+        ),
+      ).intents as string[];
+
+      for (const [profile, outDir, expectedCompCount] of [
+        ['dashboard', dashOut, 18],
+        ['report', reportOut, 15],
       ] as const) {
         const fullSchema = deriveProfileAuthoringSchema(compat, versionPolicy.current, profile);
         const expectedDefs = new Set(Object.keys((fullSchema.definitions ?? {}) as object));
@@ -122,25 +177,38 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
         for (const [, relPath] of schemaEntries) {
           const raw = readFileSync(join(outDir, 'mc-content', relPath));
           const parsed = JSON.parse(raw.toString('utf8'));
+          if (parsed.format !== 'metriccanvas-schema-slice/1') continue;
           for (const defKey of Object.keys(parsed.definitions ?? {})) {
             expect(seenDefs.has(defKey)).toBe(false);
             seenDefs.add(defKey);
           }
         }
         expect([...seenDefs].sort()).toEqual([...expectedDefs].sort());
+
+        const specRead = invokeContentRead(outDir, tmp, { topic: 'schemas', key: 'spec' });
+        expect(specRead.status).toBe('ok');
+        expect(specRead.data.truncated).toBe(false);
+        expect(specRead.data.json.format).toBe('metriccanvas-tool-schema/1');
+        expect(JSON.stringify(specRead.data.json)).not.toContain('x-metriccanvas-closed-set');
+        expect(specRead.data.json.$defs.unit.properties.intent.enum).toEqual(expectedIntents);
+        expect(specRead.data.json.$defs.unit.properties.pinnedComponent.enum).toHaveLength(
+          expectedCompCount,
+        );
+        expect(specRead.data.json.examples.length).toBeGreaterThanOrEqual(2);
+
+        const execRead = invokeContentRead(outDir, tmp, { topic: 'schemas', key: 'executions' });
+        expect(execRead.status).toBe('ok');
+        expect(execRead.data.truncated).toBe(false);
+        expect(execRead.data.json.format).toBe('metriccanvas-tool-schema/1');
+        expect(execRead.data.json.$defs.canonicalExecution).toBeDefined();
+        expect(execRead.data.json.$defs.rawDqeExecution).toBeDefined();
+        expect(execRead.data.json.examples.length).toBeGreaterThanOrEqual(2);
       }
 
-      const sliceRead = JSON.parse(
-        execFileSync('node', [join(dashOut, 'mc-tools/cli.mjs'), 'invoke', 'content.read'], {
-          cwd: tmp,
-          input: JSON.stringify({
-            format: 'metriccanvas-mc-request/1',
-            requestId: 'read-schema-slice',
-            input: { topic: 'schemas', key: 'components/table' },
-          }),
-          encoding: 'utf8',
-        }),
-      );
+      const sliceRead = invokeContentRead(dashOut, tmp, {
+        topic: 'schemas',
+        key: 'components/table',
+      });
       expect(sliceRead.status).toBe('ok');
       expect(sliceRead.data.truncated).toBe(false);
       expect(sliceRead.data.json.definitions.tableComponent).toBeDefined();
