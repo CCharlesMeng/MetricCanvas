@@ -7,7 +7,7 @@ const browser=await chromium.launch({headless:true,channel:'chrome'});
 const page=await browser.newPage({viewport:{width:1440,height:1000}});
 const errors=[],checks=[];
 page.on('pageerror',error=>errors.push(error.message));
-const section=()=>page.locator('[data-section="bench-comparison"]');
+const section=()=>page.locator('[data-section-id="bench-comparison"]');
 const rows=()=>section().locator('tbody tr');
 async function select(label,value) {
   await page.getByRole('button',{name:label,exact:true}).click();

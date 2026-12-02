@@ -88,13 +88,6 @@
       "selfCC": 40
     },
     {
-      "file": "apps/playground/fixtures/ioc-business-preview.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createIocBusinessPreview/fetchFilterCandidates",
-      "line": 45,
-      "selfCC": 18
-    },
-    {
       "file": "metriccanvas-authoring/contracts/authored/authoring-turn-contract.ts",
       "language": "typescript-javascript",
       "qualifiedName": "matches",
@@ -522,13 +515,6 @@
       "selfCC": 19
     },
     {
-      "file": "packages/embed/tests/browser/presentation.spec.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "inaccessibleText/<anonymous@128:55>/<anonymous@128:78>",
-      "line": 128,
-      "selfCC": 16
-    },
-    {
       "file": "packages/embed/tests/dqe-fixture-endpoint.mjs",
       "language": "typescript-javascript",
       "qualifiedName": "listResult",
@@ -541,27 +527,6 @@
       "qualifiedName": "candidatesResult",
       "line": 126,
       "selfCC": 16
-    },
-    {
-      "file": "packages/embed/tests/fixtures/ioc-time-restore/collect-restore-facts.js",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@1:2>",
-      "line": 1,
-      "selfCC": 30
-    },
-    {
-      "file": "packages/embed/tests/fixtures/ioc-time-restore/collect-restore-facts.js",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@1:2>/stackingFacts",
-      "line": 306,
-      "selfCC": 25
-    },
-    {
-      "file": "packages/embed/tests/fixtures/ioc-time-restore/collect-restore-facts.js",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@1:2>/collect",
-      "line": 418,
-      "selfCC": 33
     },
     {
       "file": "packages/engine/runtime-ui/src/export-render-state.ts",

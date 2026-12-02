@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 upgraded non-retrying expect(await ...) to retrying await expect.poll(...).
 
 test('英文宿主内的标题气泡使用中文文案', async ({ page }, testInfo) => {
   await page.route('**/pages/layout-cards-tabs-and-i18n*', async route => {
@@ -41,7 +42,7 @@ test('英文宿主内的标题气泡使用中文文案', async ({ page }, testIn
   await expect(panel).toHaveAccessibleName('销售收入');
   await expect(panel.getByRole('link', { name: '查看更多', exact: true })).toBeVisible();
 
-  await page.locator('[data-section="operating-metrics"]').getByRole('heading', { name: '框架执行率', exact: false }).getByRole('button').hover();
+  await page.locator('[data-section-id="operating-metrics"]').getByRole('heading', { name: '框架执行率', exact: false }).getByRole('button').hover();
   await expect(panel).toContainText('网络出小差了');
   await panel.getByRole('button', { name: '重新加载' }).click();
   await expect(panel.getByRole('link', { name: '查看更多', exact: true })).toBeVisible();
@@ -50,7 +51,7 @@ test('英文宿主内的标题气泡使用中文文案', async ({ page }, testIn
   await expect(panel.getByRole('link')).toHaveCount(0);
   await page.goto('/pages/layout-cards-tabs-and-i18n?tips=off#operating-metrics');
   await expect(page.getByText('32.8%', { exact: true })).toBeVisible();
-  await expect(page.locator('[data-section="operating-metrics"] [data-metric-definition-trigger], [data-section="row-definition-metrics"] [data-metric-definition-trigger]')).toHaveCount(0);
+  await expect(page.locator('[data-section-id="operating-metrics"] [data-metric-definition-trigger], [data-section-id="row-definition-metrics"] [data-metric-definition-trigger]')).toHaveCount(0);
 });
 
 test('长指标定义的气泡在桌面和窄屏内可滚动', async ({ page }) => {
@@ -71,12 +72,15 @@ test('长指标定义的气泡在桌面和窄屏内可滚动', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 480 });
+  await trigger.scrollIntoViewIfNeeded();
   await trigger.press('Enter');
   await expect(more).toBeVisible();
   await expect(panel).toHaveCSS('width', '304px');
   await expect(panel).toBeInViewport({ ratio: 1 });
-  await more.scrollIntoViewIfNeeded();
-  expect(await panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(async () => {
+    await more.evaluate(element => element.scrollIntoView({ block: 'end' }));
+    return panel.evaluate(element => element.scrollTop);
+  }).toBeGreaterThan(0);
   await expect(more).toBeInViewport();
 });
 

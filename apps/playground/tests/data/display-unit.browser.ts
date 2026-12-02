@@ -11,7 +11,7 @@ test('custom units appear on the real canvas, hover tooltips and table cells',as
   });
   await page.setViewportSize({width:1440,height:1100});
   await page.goto(`/pages/${fixture.id}#demo`);
-  const section=page.locator('[data-section="demo"]');
+  const section=page.locator('[data-section-id="demo"]');
   const charts=section.locator('[_echarts_instance_]');await expect(charts).toHaveCount(4);
   for(const text of ['审批时长（天）','平均用时（天）','金额（万元）','12.5 天','0 天','-2 天','2.5 万元']){
     await expect.poll(()=>page.evaluate(()=>window.__unitTexts)).toContain(text);
@@ -23,7 +23,13 @@ test('custom units appear on the real canvas, hover tooltips and table cells',as
   await expect(rows.nth(2).getByText('0 天',{exact:true})).toBeVisible();
   for(const index of [1,2,3]) await expect(rows.nth(4).locator('td').nth(index).getByText('—',{exact:true})).toBeVisible();
   await expect(section.locator('[aria-label="表格式图例"]').getByText('12 家',{exact:true})).toBeVisible();
-  await charts.first().hover({position:{x:140,y:100}});
+  await charts.first().scrollIntoViewIfNeeded();
+  const hoverFirst = await charts.first().evaluate(element => {
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
+    const box = element.getBoundingClientRect();
+    return { x: Number(instance.convertToPixel({ xAxisIndex: 0 }, 0)), y: box.height / 2 };
+  });
+  await charts.first().hover({position:{x:hoverFirst.x+1,y:hoverFirst.y}});
   await expect(charts.first().getByText('12.5 天',{exact:true})).toBeVisible();
   await page.mouse.move(0,0);
   await section.getByRole('button',{name:'时长',exact:true}).click();

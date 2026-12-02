@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { chooseTree, closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
+import { chooseTree, closeSelection, openSelection } from '../selection-actions';
 
 async function expectCenteredToTheRight(heading: Locator, control: Locator) {
   await expect(control).toBeVisible();

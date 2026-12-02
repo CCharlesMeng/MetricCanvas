@@ -12,8 +12,8 @@ test('same field names across table slots retain independent rendered columns', 
   await expect(table.locator('thead th.last-column')).toHaveCount(1);
   await expect(table.locator('thead th').nth(2)).toHaveClass(/last-column/);
   const rows = table.locator('tbody > tr');
-  await expect(rows.nth(0).locator('td')).toHaveText(['a', '2.0百万', '—']);
-  await expect(rows.nth(1).locator('td')).toHaveText(['b', '3.0百万', '1.0百万']);
+  await expect(rows.nth(0).locator('td')).toHaveText(['a', '2百万', '—']);
+  await expect(rows.nth(1).locator('td')).toHaveText(['b', '3百万', '1百万']);
   expect(await rows.nth(1).locator('td').evaluateAll(cells => cells.map(cell => cell.getAttribute('data-column-index')))).toEqual(['0', '1', '2']);
   await page.screenshot({ path: info.outputPath('same-field-slots.png'), fullPage: true });
   expect(errors).toEqual([]);

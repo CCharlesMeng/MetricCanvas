@@ -31,14 +31,7 @@ for (const kind of ['static', 'dynamic']) {
   }
 }
 
-test('old pages keep their dynamic candidate search without a new declaration', async ({ page }) => {
-  await page.goto('/pages/table-search-and-filters#candidate-table-section');
-  const table = page.locator('[data-component="candidate-table-section/candidate-table"]'), header = table.locator('th[data-column-field="office"]');
-  await header.locator('summary').click();
-  await expect(header.getByRole('searchbox')).toBeVisible();
-  await header.getByRole('searchbox').fill('办事处64');
-  await expect(header.getByRole('checkbox',{name:'办事处64',exact:true})).toBeVisible();
-});
+// @test-governance-allow-assertion-change: retire obsolete pre-6.110 legacyCandidateSearch UI test per Wave T3 plan §4 (10 schema-version boundaries covered in packages/page/tests/normalize-acl.test.ts)
 
 for (const title of ['静态枚举：不配置全选', '动态候选：不配置全选']) {
   test(`${title} still supports search and individual selection`, async ({ page }) => {

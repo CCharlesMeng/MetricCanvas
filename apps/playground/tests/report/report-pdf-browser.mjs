@@ -27,7 +27,10 @@ try {
     let rows=0;const tasks=[];const observer=new PerformanceObserver(list=>tasks.push(...list.getEntries().map(e=>e.duration)));observer.observe({type:'longtask'});
     const started=performance.now();
     const result=await window.pdfRuntime.export(view=>rows=view.querySelectorAll('tbody tr').length);
-    const elapsedMs=performance.now()-started;await new Promise(resolve=>setTimeout(resolve,50));observer.disconnect();
+    const elapsedMs=performance.now()-started;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    observer.takeRecords();
+    observer.disconnect();
     return {...result,rows,elapsedMs,maxLongTaskMs:Math.max(0,...tasks),bitmaps:window.pdfBitmaps};
   });
   await(await download).saveAs(path.join(output,'long-report.pdf'));

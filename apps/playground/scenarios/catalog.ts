@@ -99,8 +99,4 @@ export const pageSearchInputs: Readonly<Record<string, string>> = {
   'navigation-target-capabilities': 'project-id=P-001&project-name=示例项目甲&origin=专题直接入口&month=2026-09'
 };
 
-export const sceneCompanions: Readonly<Record<string, { title: string; href: string }[]>> = {
-  'ioc-header': [{ title: '完整页头专题与能力一览', href: '/ioc-header' }, { title: '候选异常与只读状态', href: '/ioc-header-review' }],
-  'time-conditions': [{ title: '时间专题', href: '/ioc-header?topic=time' }],
-  'business-conditions': [{ title: '业务筛选专题', href: '/ioc-header?topic=business' }]
-};
+export const sceneCompanions: Readonly<Record<string, { title: string; href: string }[]>> = {};

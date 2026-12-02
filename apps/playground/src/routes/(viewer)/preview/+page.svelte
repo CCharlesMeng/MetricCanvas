@@ -27,9 +27,9 @@
   <title>JSON 即时预览 · 页面试验场</title>
 </svelte:head>
 
-{#if dev && page.url.searchParams.get('prototype') === 'report-date'}
+{#if page.url.searchParams.get('prototype') === 'report-date'}
   <ReportDateExample />
-{:else if dev && page.url.searchParams.get('prototype') === 'ioc-header-component'}
+{:else if page.url.searchParams.get('prototype') === 'ioc-header-component'}
   <IocHeaderComponentExample/>
 {:else}
 <div class="preview-page">

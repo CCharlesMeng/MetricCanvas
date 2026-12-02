@@ -7,11 +7,13 @@ export const dashboard = {
   id: 'loading-structure-demo',
   layout: dashboardSource.layout,
   meta: dashboardSource.meta,
-  filters: dashboardSource.filters.filter(filter => ['lsd-demo-region', 'loading-round'].includes(filter.id)),
+  filters: dashboardSource.filters.filter(filter => ['lsd-demo-region', 'loading-round', 'child-category'].includes(filter.id)),
   dataSources: {
     'lsd-gallery': dashboardSource.dataSources['lsd-gallery'],
     'lsd-summary': dashboardSource.dataSources['lsd-summary'],
     'lsd-entries': dashboardSource.dataSources['lsd-entries'],
+    children: dashboardSource.dataSources.children,
+    secondary: dashboardSource.dataSources.secondary,
   },
   sections: dashboardSource.sections.filter(section =>
     ['gallery-intro', 'gallery-values', 'gallery-charts', 'gallery-details', 'gallery-composition', 'lsd-body'].includes(section.id),

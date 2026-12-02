@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { currentHealthResult } from '../../../../tests/fixtures/partner-health/current-responses';
 
-test('global URL retains regional tabs, correct overall scope and default local score ordering', async ({page}) => {
+test('global URL retains regional tabs, correct overall scope and default local score ordering', async ({page}, testInfo) => {
   test.setTimeout(60000);
   const bodies: unknown[] = [];
   await page.route('**/dsl/execute', async route => {
@@ -30,7 +30,7 @@ test('global URL retains regional tabs, correct overall scope and default local 
     await expect(table.locator('tbody tr').first()).toContainText(`合成${label}02`);
     expect(bodies.length).toBe(before);
   }
-  await page.screenshot({path:'../../.scratch/partner-health-fix/global.png',fullPage:true});
+  await page.screenshot({path:testInfo.outputPath('global.png'),fullPage:true});
 });
 
 test('local default sort applies after computation and pagination stays isolated by table', async ({page}) => {

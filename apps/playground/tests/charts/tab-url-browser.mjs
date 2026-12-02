@@ -13,7 +13,7 @@ page.on('pageerror', error => errors.push(error.message));
 const source = `${base}/pages/report-filters-and-queries#links`;
 const target = `${base}/pages/report-filters-and-queries`;
 async function selected(sales, support) {
-  const containers = page.locator('[data-section="tabs"] .tab-container');
+  const containers = page.locator('[data-section-id="tabs"] .tab-container');
   await expect(containers).toHaveCount(2);
   await expect(containers.nth(0).getByRole('tab', { name: sales, exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(containers.nth(1).getByRole('tab', { name: support, exact: true })).toHaveAttribute('aria-selected', 'true');

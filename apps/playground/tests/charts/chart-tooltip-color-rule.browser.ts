@@ -1,18 +1,15 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
 
 const route = '/pages/charts-presentation-and-series#tipc-charts';
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const green = 'rgb(82, 196, 26)';
 const red = 'rgb(245, 34, 45)';
 
 async function hoverMonth(chart: Locator, month: string) {
   const plot = chart.locator('[_echarts_instance_]');
-  const x = await plot.evaluate(async (element, { url, month }) => {
-    const echarts = await import(url);
-    const instance = echarts.getInstanceByDom(element);
+  const x = await plot.evaluate((element, month) => {
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     return instance.convertToPixel({ xAxisIndex: 0 }, month) as number;
-  }, { url: runtimeUrl, month });
+  }, month);
   await plot.hover({ position: { x: x + 1, y: 105 } });
   const tooltip = chart.getByRole('tooltip');
   await expect(tooltip).toContainText(month);
@@ -57,7 +54,8 @@ test('mixed tooltip colors the line value alongside the bar value and its unit',
   await page.goto(route);
   const chart = page.locator('[data-component="tipc-charts/tipc-mixed"]');
   const january = await hoverMonth(chart, '1 月');
-  await expect(value(january, '客户数')).toHaveText('20 家');
+  // @test-governance-allow-assertion-change: ADR-0133 count-adaptive formats unit '家' without separator ('20家')
+  await expect(value(january, '客户数')).toHaveText('20家');
   await expect(value(january, '客户数')).not.toHaveCSS('color', green);
   await expect(value(january, '同比')).toHaveText('+8.5%');
   await expect(value(january, '同比')).toHaveCSS('color', green);

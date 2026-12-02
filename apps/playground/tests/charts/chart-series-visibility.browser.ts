@@ -1,15 +1,13 @@
 import { expect, test, type Locator } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { readFileSync } from 'node:fs';
-import { closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
+import { closeSelection, openSelection } from '../selection-actions';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/chart/charts-presentation-and-series.json', import.meta.url), 'utf8'));
 
 async function chartState(chart: Locator) {
   return chart.evaluate(async element => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts\.js(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts module not loaded');
-    const echarts = await import(url);
-    const instance = echarts.getInstanceByDom(element);
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const option = instance.getOption();
     return {
       series: option.series.map((item: { name: string; type: string; data: unknown[]; itemStyle?: object; lineStyle?: object }) => ({

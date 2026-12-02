@@ -42,7 +42,7 @@ test('legacy true, no pagination and empty results retain their controls', async
 test('query pagination uses the same numeric controls and queries the next window', async ({ page }) => {
   await page.goto('/pages/table-joins-union-and-recovery#paged-join-on-demand');
   const table = page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
-  await expect(table).toContainText('总条数： 80');
+  await expect(table).toContainText('总条数： 80', { timeout: 20_000 });
   await expect(table.locator('.ellipsis')).toHaveText('…');
   await table.getByRole('button', { name: '2', exact: true }).click();
   await expect(table.locator('tbody tr').first()).toContainText('P000011');

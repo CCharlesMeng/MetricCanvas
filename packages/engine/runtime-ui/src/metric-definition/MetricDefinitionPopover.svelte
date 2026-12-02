@@ -39,7 +39,10 @@
     if (!element) return;
     const doc = trigger.ownerDocument;
     const root = trigger.getRootNode();
-    const reposition = () => place(trigger, element);
+    const reposition = (event?: Event) => {
+      if (event?.type === 'scroll' && event.target instanceof Node && element.contains(event.target)) return;
+      place(trigger, element);
+    };
     function outside(event: PointerEvent) {
       const path = event.composedPath();
       if (!path.includes(trigger) && !path.includes(element!)) onclose();

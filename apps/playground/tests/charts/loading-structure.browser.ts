@@ -29,7 +29,7 @@ function simulatedReceipt(item: DemoItem) {
         ? Number(row[field]) * Number(item.filter.dims.find(dimension => dimension.dim_name === 'loading_demo_round')?.dim_value_list[0] ?? 1) : row[field]]))) };
 }
 
-test('native components stay mounted through initial loading, filtering, pagination and tab activation', async ({ page }) => {
+test('native components stay mounted through initial loading, filtering, pagination and tab activation', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   let release: () => void = () => {};
@@ -41,9 +41,10 @@ test('native components stay mounted through initial loading, filtering, paginat
     if (request.dsl_list.some(isLoadingItem)) await pending;
     await route.fulfill({ json: { retCode: 'CBC.0000', results: request.dsl_list.map(simulatedReceipt) } });
   });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/pages/${fixture.id}`);
-  const lsd = page.locator('[data-section="lsd-body"]');
+  const lsd = page.locator('[data-section-id="lsd-body"]');
   const orders = lsd.locator('[data-tab-panel="orders"]');
   const metric = orders.locator('.metric-card');
   const chart = orders.locator('.bar-chart');
@@ -64,10 +65,10 @@ test('native components stay mounted through initial loading, filtering, paginat
   await expect(page.locator('.chart-skeleton')).toHaveCount(0);
   const headingNode = await table.locator('thead').elementHandle();
   const pagerNode = await table.locator('.pager').elementHandle();
-  await page.screenshot({ path: '/tmp/mc-loading-structure/initial.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mc-loading-structure-initial.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: '/tmp/mc-loading-structure/initial-narrow.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mc-loading-structure-initial-narrow.png'), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   release();
   await expect(table).toContainText('合成类别1');
@@ -132,11 +133,11 @@ test('native components stay mounted through initial loading, filtering, paginat
   expect(await headingNode!.evaluate(node => node.isConnected)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: '/tmp/mc-loading-structure/ready-narrow.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mc-loading-structure-ready-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test('all component families share a replayable loading review without replacing their cells', async ({ page }) => {
+test('all component families share a replayable loading review without replacing their cells', async ({ page }, testInfo) => {
   const { flattenPageComponents } = await import('../../../../packages/page/src/components/component-walk');
   const chartTypes = new Set(['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge']);
   const components = flattenPageComponents<import('@metriccanvas/page/internal').Component>(fixture)
@@ -181,7 +182,7 @@ test('all component families share a replayable loading review without replacing
   await expect(page.locator('.loading-spinner, .loading-indicator')).toHaveCount(0);
   await expect(page.getByText(/正在加载|加载中…|加载页面…/)).toHaveCount(0);
   await expect(dashboard.locator('.skeleton-row')).not.toHaveCount(0);
-  await page.screenshot({ path: '/tmp/mc-loading-gallery/loading-wide.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mc-loading-gallery-loading-wide.png'), fullPage: true });
   release();
   await expect(dashboard.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(report.locator('.ai-summary')).toHaveAttribute('aria-busy', 'false');
@@ -189,7 +190,7 @@ test('all component families share a replayable loading review without replacing
   await expect(dashboard.locator('[data-component$="/gallery-ranking"]')).toContainText('华北团队');
   await expect(dashboard.locator('[data-component$="/gallery-field-text"]')).toContainText('合成说明');
   for (const cell of cells) expect(await cell!.evaluate(node => node.isConnected)).toBe(true);
-  await page.screenshot({ path: '/tmp/mc-loading-gallery/ready-wide.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mc-loading-gallery-ready-wide.png'), fullPage: true });
   hold();
   await page.getByRole('button', { name: '重新播放全部加载', exact: true }).click();
   await expect(dashboard.locator('.loading-spinner')).toHaveCount(0);
@@ -199,7 +200,7 @@ test('all component families share a replayable loading review without replacing
   await expect(page.locator('.loading-spinner')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: '/tmp/mc-loading-gallery/ready-narrow.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mc-loading-gallery-ready-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -221,7 +222,7 @@ test('every metric card shows the same skeleton on refresh and commits each numb
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
   await page.goto(`/pages/${fixture.id}`);
-  const section = page.locator('[data-section="metric-loading-variants"]');
+  const section = page.locator('[data-section-id="metric-loading-variants"]');
   const cards = section.locator('.metric-card');
   const values = cards.locator('.row-value');
   await expect(values).toHaveText(Array(16).fill('72'));
@@ -263,7 +264,7 @@ test('independent components render before a slower query returns', async ({ pag
     await route.fulfill({ json: { retCode: 'CBC.0000', results: request.dsl_list.map(simulatedReceipt) } });
   });
   await page.goto(`/pages/${fixture.id}`);
-  const orders = page.locator('[data-section="lsd-body"] [data-tab-panel="orders"]');
+  const orders = page.locator('[data-section-id="lsd-body"] [data-tab-panel="orders"]');
   await expect(orders.locator('.metric-card .row-value').first()).toHaveText('10');
   await expect(orders.locator('.table-widget')).toContainText('合成类别1');
   const slowCard = page.locator('[data-component$="/gallery-metric"]');
@@ -288,7 +289,7 @@ for (const outcome of ['ready', 'empty', 'error'] as const) {
     const reducedMotion = outcome === 'empty';
     await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
     await page.goto(`/pages/${fixture.id}`);
-    const section = page.locator('[data-section="metric-loading-variants"]');
+    const section = page.locator('[data-section-id="metric-loading-variants"]');
     const cards = section.locator('.metric-card');
     await expect(cards).toHaveCount(8);
     for (const card of await cards.all()) {
@@ -331,7 +332,7 @@ test('query sorting replaces only the table body with ten skeleton rows', async 
     await route.fulfill({ json: { retCode: 'CBC.0000', results: request.dsl_list.map(simulatedReceipt) } });
   });
   await page.goto(`/pages/${fixture.id}`);
-  const table = page.locator('[data-section="lsd-body"] [data-tab-panel="orders"] .table-widget');
+  const table = page.locator('[data-section-id="lsd-body"] [data-tab-panel="orders"] .table-widget');
   await expect(table).toContainText('合成类别1');
   const heading = await table.locator('thead').elementHandle();
   const pager = await table.locator('.pager').elementHandle();
@@ -366,7 +367,7 @@ for (const outcome of ['empty', 'error'] as const) {
         : { json: { retCode: 'CBC.0000', results: request.dsl_list.map(() => ({ code: 'SUCCESS', data: [], total_count: 0 })) } });
     });
     await page.goto(`/pages/${fixture.id}`);
-    const orders = page.locator('[data-section="lsd-body"] [data-tab-panel="orders"]');
+    const orders = page.locator('[data-section-id="lsd-body"] [data-tab-panel="orders"]');
     await expect(orders.locator('.skeleton-row')).toHaveCount(10);
     await expect(orders.locator('.echart-frame.loading')).toBeVisible();
     release();

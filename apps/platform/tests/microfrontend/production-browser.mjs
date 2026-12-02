@@ -48,13 +48,13 @@ const server=createServer((req,res)=>{
 await new Promise(r=>server.listen(5198,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 let doc={schemaVersion:'6.5',layout:'report',id:'asset-test',dataSources:{},sections:[{id:'main',components:[{id:'text',type:'text',layout:{span:12},props:{title:'原始标题',body:'页面内容'}}]}]};
-let revision=1,isDraft=true,writes=0,delayWrite=false;const tokens=[];
+let revision=1,isDraft=true,writes=0,delayWrite=false,releaseWrite=null;const tokens=[];
 const receipt=()=>({retCode:'CBC.0000',page_id:doc.id,page_metadata_id:'metadata-1',revision_id:`r${revision}`,revision_number:revision,is_draft:isDraft,page_metadata_definition:JSON.stringify(doc)});
 try {
  await page.route('**/fixture-assets/user-page-metadata**',async route=>{
   const req=route.request();tokens.push(req.headers()['x-auth-token']);
   if(req.url().endsWith('/history'))return route.fulfill({json:{retCode:'CBC.0000',history_list:[]}});
-  if(req.method()==='PUT'){const body=req.postDataJSON();doc=body.page_metadata_definition;isDraft=body.is_draft;revision++;writes++;if(delayWrite)await new Promise(r=>setTimeout(r,1500));}
+  if(req.method()==='PUT'){const body=req.postDataJSON();doc=body.page_metadata_definition;isDraft=body.is_draft;revision++;writes++;if(delayWrite)await new Promise(resolve=>{releaseWrite=resolve;});}
   await route.fulfill({json:req.url().includes('?')?{retCode:'CBC.0000',total:1,page_metadata_list:[receipt()]}:receipt()}).catch(()=>{});
  });
  await page.goto('http://127.0.0.1:5198/metrics/manage');
@@ -95,6 +95,7 @@ try {
  page.on('dialog',dialog=>dialog.dismiss());
  await page.getByRole('link',{name:'页面管理',exact:true}).click();await expect(page).toHaveURL(/\/metrics\/manage$/);
  expect(await page.evaluate(()=>go('/outside'))).toBe(false);
+ delayWrite=false;releaseWrite?.();releaseWrite=null;
  await page.getByRole('link',{name:'创作',exact:true}).click();await expect(page.getByText('草稿已保存。')).toBeVisible();
  await page.evaluate(()=>go('/outside'));await expect(page.locator('[data-testid="platform-app"]')).toHaveCount(0);
  expect(await page.evaluate(()=>subscribers.size)).toBe(0);expect(await page.locator('#portal').innerText()).toBe('Test portal');
@@ -114,6 +115,7 @@ try {
  await inspector.getByLabel('组件标题').fill('跨区域后退保护');await inspector.getByLabel('组件标题').press('Tab');
  await page.getByRole('button',{name:'保存草稿',exact:true}).click();await expect.poll(()=>writes).toBe(3);
  const crossingUrl=page.url();await page.goBack();await expect(page).toHaveURL(crossingUrl);
+ delayWrite=false;releaseWrite?.();releaseWrite=null;
  await expect(inspector).toBeVisible();
  await expect(page.getByText('草稿已保存。')).toBeVisible();
  // Already submitted writes cannot be rolled back; original durable command must survive logout.

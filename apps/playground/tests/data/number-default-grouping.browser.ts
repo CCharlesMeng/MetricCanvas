@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
@@ -9,7 +10,7 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
   await page.goto('/pages/data-formats-and-compute#numg-comparison');
-  const section = page.locator('[data-section="numg-comparison"]');
+  const section = page.locator('[data-section-id="numg-comparison"]');
   await expect(page.getByText('默认千分位（合成数据）年份 2026', { exact: true })).toBeVisible();
   const rows = section.locator('table').first().locator('tbody tr');
   await expect(rows).toHaveCount(5);
@@ -24,9 +25,7 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   for (const [index, expected] of ['12,345.68', '12345.68', '12345.68'].entries()) {
     await expect(charts.nth(index)).toHaveAttribute('_echarts_instance_', /.+/);
     const text = await charts.nth(index).evaluate(async element => {
-      const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts-runtime\.ts(?:\?|$)/.test(name));
-      if (!url) throw Error('ECharts module not loaded');
-      const option = (await import(url)).getInstanceByDom(element).getOption();
+      const option = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')]?.getOption();
       const value = option.series[0].data[0].value ?? option.series[0].data[0];
       return [option.yAxis[0].axisLabel.formatter(value), option.series[0].label.formatter({ value }), option.series[0].tooltip.valueFormatter(value)];
     });

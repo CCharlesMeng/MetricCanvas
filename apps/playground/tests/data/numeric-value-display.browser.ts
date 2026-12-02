@@ -21,7 +21,7 @@ test('numeric consumers omit integer fractions and share the em dash placeholder
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`/pages/${fixture.id}#values`);
-  const section = page.locator('[data-section="values"]');
+  const section = page.locator('[data-section-id="values"]');
   const rows = section.locator('[data-component$="/values-table"] tbody tr');
   await expect(rows).toHaveCount(5);
   for (const [index, expected] of [

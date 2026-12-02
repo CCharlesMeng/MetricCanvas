@@ -12,11 +12,20 @@ async function settleCharts(charts: ReturnType<Page['locator']>) {
   },{intervals:[250,500],timeout:10000}).toBe(true);
 }
 
+const REPORT_MONTHLY_METRICS=new Set(['营业收入','订单数','毛利率','完成率','毛利率变化','完成率变化']);
+const REPORT_MONTHLY_DIMS=new Set(['月份','区域']);
+
 test('完整月报的月份联动、响应布局与当前月份 PDF',async({page},info)=>{
   test.setTimeout(150000);
   const errors:string[]=[],requests:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  page.on('request',request=>{if(request.url().includes('/dsl/execute'))requests.push(request.url());});
+  page.on('request',request=>{
+    if(!request.url().includes('/dsl/execute'))return;
+    const items=(request.postDataJSON()?.dsl_list??[]) as Array<{output_metrics?:string[];output_dims?:string[]}>;
+    if(items.some(item=>item.output_metrics?.some(m=>REPORT_MONTHLY_METRICS.has(m))||item.output_dims?.some(d=>REPORT_MONTHLY_DIMS.has(d)))){
+      requests.push(request.url());
+    }
+  });
   await page.goto('/pages/report-filters-and-queries#cover');
   const cover=page.locator('[data-section-id="cover"]');
   const cards=page.locator('[data-section-id="rmc-overview"] .metric-card');

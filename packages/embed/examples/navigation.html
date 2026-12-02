@@ -10,13 +10,10 @@
     // 内容服务在 /pages/<id> 返回此 HTML，在 /pages/<id>.json 返回页面资产。
     // 宿主只负责加载文档；没有 pageId 导航解析器或跳转回调。
     const url = new URL(location.href);
-    const isCompat = url.pathname.startsWith('/compat/');
-    const id = isCompat
-      ? decodeURIComponent(url.pathname.slice('/compat/'.length))
-      : url.pathname.startsWith('/pages/')
-        ? decodeURIComponent(url.pathname.slice('/pages/'.length))
-        : url.searchParams.get('page') ?? 'ioc-project-overview';
-    const response = await fetch(`/${isCompat ? 'compat' : 'pages'}/${encodeURIComponent(id)}.json`);
+    const id = url.pathname.startsWith('/pages/')
+      ? decodeURIComponent(url.pathname.slice('/pages/'.length))
+      : url.searchParams.get('page') ?? 'ioc-project-overview';
+    const response = await fetch(`/pages/${encodeURIComponent(id)}.json`);
     if (!response.ok) throw new Error(`页面加载失败: ${response.status}`);
     window.pageDocument = await response.json();
     window.queryEvents = [];
@@ -65,7 +62,7 @@
       dataGateway: window.dataGateway,
       initialSearch,
       navigation:{preserveSearchParams:['page','state','revision'],async resolveTargetInputs(href,{signal}){
-        const target=new URL(href,document.baseURI),match=/^\/(pages|compat)\/([^/]+)$/.exec(target.pathname);
+        const target=new URL(href,document.baseURI),match=/^\/(pages)\/([^/]+)$/.exec(target.pathname);
         if(target.origin!==location.origin||!match)return undefined;
         const response=await fetch(`/${match[1]}/${encodeURIComponent(decodeURIComponent(match[2]))}.json`,{signal});
         if(!response.ok)return undefined;return MetricCanvas.projectNavigationInputs(await response.json());

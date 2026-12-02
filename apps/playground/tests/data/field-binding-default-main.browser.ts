@@ -16,7 +16,7 @@ test('object bindings use main across single and multi-source tables, cards and 
     };
   });
   await page.goto(`/pages/${fixture.id}#default-main`);
-  const section = page.locator('[data-section="default-main"]');
+  const section = page.locator('[data-section-id="default-main"]');
   const tables = section.locator('table').filter({ hasText: '省略槽名' });
   await expect(tables).toHaveCount(2);
   for (const [index, expected] of [

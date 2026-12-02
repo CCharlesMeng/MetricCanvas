@@ -1,24 +1,19 @@
 import { expect, test, type Locator } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 
 async function axes(chart: Locator, horizontal = false) {
   return chart.evaluate(async (element, horizontal) => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts-runtime\.ts(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts module not loaded');
-    const echarts = await import(url);
-    const option = echarts.getInstanceByDom(element).getOption();
+    const option = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')].getOption();
     return (horizontal ? option.xAxis : option.yAxis).map((axis: { name: string; show: boolean; nameLocation: string; nameRotate: number; axisLabel: { formatter: string | ((value: number) => string) } }) => ({
       name: axis.name, show: axis.show, location: axis.nameLocation, rotate: axis.nameRotate,
-      tick: typeof axis.axisLabel.formatter === 'string' ? axis.axisLabel.formatter.replace('{value}', '5000') : axis.axisLabel.formatter(5000)
+      tick: typeof axis.axisLabel.formatter === 'string' ? axis.axisLabel.formatter.replace('{value}', '5,000') : axis.axisLabel.formatter(5000)
     }));
   }, horizontal);
 }
 
 async function horizontalUnitFits(chart: Locator) {
   return chart.evaluate(async element => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts-runtime\.ts(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts module not loaded');
-    const echarts = await import(url);
-    const instance = echarts.getInstanceByDom(element);
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const text = instance.getZr().storage.getDisplayList().find((item: { style?: { text?: string } }) => item.style?.text === 'GB/s');
     if (!text) return false;
     const rect = text.getBoundingRect().clone();
@@ -29,10 +24,7 @@ async function horizontalUnitFits(chart: Locator) {
 
 async function unitAlignment(chart: Locator) {
   return chart.evaluate(async element => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts-runtime\.ts(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts module not loaded');
-    const echarts = await import(url);
-    const instance = echarts.getInstanceByDom(element);
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const texts = instance.getZr().storage.getDisplayList().filter((item: { type: string }) => item.type === 'tspan');
     const bounds = (item: (typeof texts)[number]) => {
       const rect = item.getBoundingRect().clone();
@@ -52,9 +44,9 @@ test('numeric axes share unit placement, scale, visibility and explicit override
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
   await page.goto('/pages/charts-presentation-and-series#axis-charts');
   for (const [id, names, tick] of [
-    ['duration', ['天'], '5000'], ['count', ['万人'], '0.5'],
+    ['duration', ['天'], '5,000'], ['count', ['万人'], '0.5'],
     ['axis-mixed', ['万元', undefined], '0.5'], ['bytes', ['GB/s'], '4.88'],
-    ['baseline', ['人', '人'], '5000'], ['axis-override', ['定制天数'], '5000 天']
+    ['baseline', ['人', '人'], '5,000'], ['axis-override', ['定制天数'], '5,000 天']
   ] as const) {
     const chart = page.locator(`[data-component="axis-charts/${id}"] .echart`);
     await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);

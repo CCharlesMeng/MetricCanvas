@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { readFileSync } from 'node:fs';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
@@ -8,7 +9,7 @@ test('number-0 rounds table values, field defaults, metrics and chart labels', a
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
   await page.goto(`/pages/${fixture.id}#nump5-precision`);
-  const section = page.locator('[data-section="nump5-precision"]');
+  const section = page.locator('[data-section-id="nump5-precision"]');
   const rows = section.locator('table').first().locator('tbody tr');
   await expect(rows).toHaveCount(14);
   for (const [index, expected] of [
@@ -24,9 +25,7 @@ test('number-0 rounds table values, field defaults, metrics and chart labels', a
   const chart = section.locator('.bar-chart .echart').nth(1);
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   const labels = await chart.evaluate(async element => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts-runtime\.ts(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts module not loaded');
-    const instance = (await import(url)).getInstanceByDom(element);
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const option = instance.getOption();
     return option.series[0].data.slice(0, 4).map((item: { value: number }, dataIndex: number) => option.series[0].label.formatter({ value: item.value, dataIndex }));
   });

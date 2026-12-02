@@ -3,7 +3,15 @@ import { mount } from '../dist/metriccanvas-runtime.es.js';
 const status = document.querySelector('#status');
 const actions = document.querySelector('.actions');
 const details = document.querySelector('details');
-const page = await fetch('/pages/table-trend-arrows.json').then(response => response.json());
+const source = await fetch('/pages/table-presentation-and-columns.json').then(response => response.json());
+const page = {
+  schemaVersion: source.schemaVersion,
+  id: 'table-trend-arrows',
+  layout: source.layout,
+  meta: source.meta,
+  dataSources: { 'tta-sample': source.dataSources['tta-sample'] },
+  sections: source.sections.filter(section => section.id === 'table-trend-arrows')
+};
 let submitted = 0;
 
 function exportHandler({ signal, ...request }) {

@@ -28,7 +28,8 @@ try {
       const started=performance.now();let rows;
       try {
         const pdf=await window.performanceFixture.export(view=>rows=view.querySelectorAll('tbody tr').length);
-        const elapsedMs=performance.now()-started;await new Promise(resolve=>setTimeout(resolve,50));
+        const elapsedMs=performance.now()-started;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         const sorted=gaps.sort((a,b)=>a-b);
         return {...pdf,rows,elapsedMs,maxLongTaskMs:Math.max(0,...tasks),heartbeatP95Ms:sorted[Math.floor((sorted.length-1)*0.95)]??0,maxHeartbeatMs:Math.max(0,...gaps)};
       }finally{clearInterval(timer);observer.disconnect();}

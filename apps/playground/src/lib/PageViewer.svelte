@@ -38,7 +38,6 @@
   import { browser } from '$app/environment';
   import { createVisibilityDemoInputs } from '$lib/visibility-inputs';
   import { createIocHeaderPreview } from '$lib/ioc-header-preview-inputs';
-  import { createIocBusinessPreview } from '$lib/ioc-business-preview';
   import { goto, replaceState } from '$app/navigation';
   import { createPlaygroundNavigation } from '$lib/playground-navigation';
   import { page } from '$app/state';
@@ -69,7 +68,6 @@
 
   const queryComparisonPreview = $derived(createQueryComparisonPreview(page.url.searchParams.get('state') ?? 'ready'));
   const comparisonPreview = $derived(createPeriodComparisonPreview(page.url.searchParams.get('state') ?? 'ready'));
-  const businessPreview = $derived(createIocBusinessPreview(pageId));
   const activeDisplayInputs = $derived.by(() => {
     switch (pageExternalInputs(pageId)) {
       case 'contract-region-map':
@@ -78,7 +76,6 @@
       case 'query-comparison': return queryComparisonPreview.displayInputs;
       case 'period-comparison':
       case 'l2-data': return comparisonPreview.displayInputs;
-      case 'ioc-business': return businessPreview.displayInputs;
       case 'visibility':
       case 'l2-filters-controls':
       case 'l2-report': return visibilityDemo.source;
@@ -98,6 +95,32 @@
   let activeLocale = $state('zh-CN');
   let activeURL = '';
   let loadSession = 0;
+  let scrolledHashKey = '';
+
+  function scrollHashTarget(hashId: string): boolean {
+    const target = Array.from(window.document.querySelectorAll<HTMLElement>('[data-section-id]'))
+      .find(element => element.dataset.sectionId === hashId) ?? window.document.getElementById(hashId);
+    if (!target) return false;
+    target.scrollIntoView({ block: 'start' });
+    return true;
+  }
+
+  $effect(() => {
+    if (!browser || pageState.phase !== 'ready') return;
+    const hash = location.hash;
+    if (hash.length <= 1) return;
+    const key = `${pageId}:${hash}`;
+    if (scrolledHashKey === key) return;
+    const hashId = decodeURIComponent(hash.slice(1));
+    if (scrollHashTarget(hashId)) { scrolledHashKey = key; return; }
+    const observer = new MutationObserver(() => {
+      if (!scrollHashTarget(hashId)) return;
+      scrolledHashKey = key;
+      observer.disconnect();
+    });
+    observer.observe(window.document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
 
   const regionMapPreview = $derived(createRegionMapFixture(withOperationMapRegion, {
     initialSearch, baseGateway: pageExternalInputs(pageId) === 'contract-region-map' ? dataGateway : undefined
@@ -152,7 +175,7 @@
     if (input === 'ioc-region' || input === 'ioc-region-dept') return withIocRegionCandidates(dataGateway, input === 'ioc-region');
   }
 
-  const manualCandidatePreview = $derived(import.meta.env.DEV && ['full-query-candidates', 'l2-table-search'].includes(pageExternalInputs(pageId) ?? '') &&
+  const manualCandidatePreview = $derived(['full-query-candidates', 'l2-table-search'].includes(pageExternalInputs(pageId) ?? '') &&
     page.url.searchParams.get('state') === 'progressive-candidates');
   let httpCandidatePreview: ReturnType<typeof createHttpCandidatePreview> | undefined;
 
@@ -223,7 +246,6 @@
       case 'record-join': return createRejectionPreview({ rows: rejectionPreviewRowCount(id), delayMs: rejectionPreviewDelay(id, params), failure: params.get('sourceFailure') === 'true' }).dataGateway;
       case 'paged-union': return createUnionPreview({ failMember: params.get('sourceFailure') === 'commercial' ? 'commercial' : undefined, rowFailure: params.get('rowFailure') }).dataGateway;
       case 'decision-opinion': return createDecisionOpinionPreview({ failMember: params.get('sourceFailure') }).dataGateway;
-      case 'ioc-business': return businessPreview.dataGateway;
       case 'selection': return iocSelectionGateway;
       case 'ioc-header': return headerPreview.dataGateway;
       case 'hierarchy': return createHierarchyGateway();

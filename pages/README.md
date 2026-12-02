@@ -164,7 +164,7 @@ pages/
 - 页面：[table-presentation-and-columns.json](capabilities/table/table-tiny-os.json)，直接打开 [TinyVue OS 表格样式验收](http://localhost:5173/pages/table-presentation-and-columns)。启动 `pnpm dev:playground`，无需 DQE。
 - 普通、预测矩阵、内嵌三种表格显示灰色 40px 表头、短分隔线、SVG 排序图标与统一网格间距；`reportCompact` 保持原外观。点击金额列切换排序，搜索客户25、清空、翻页，展开数值下限与日期筛选后清除；导出沿用完整匹配结果范围。
 - 窄屏在表格内部横滚，固定列随实际列宽定位；下方多级表头按实际层高定位。维度候选值端口未注入时显示不可用，不用假候选项冒充真实取值。
-- 浏览器验证直接读取上述 JSON：`packages/embed/tests/browser/table-tiny-os.spec.ts`。冻结官方 CSS 与相同数据/宽度的局部像素比较只证明对应网格场景，不代表所有业务页面和全部交互状态均已像素一致；真实 DQE/Relay 未在本场景验收。
+- 浏览器验证直接读取上述 JSON：`apps/playground/tests/table/table-capabilities.browser.ts`。冻结官方 CSS 与相同数据/宽度的局部像素比较只证明对应网格场景，不代表所有业务页面和全部交互状态均已像素一致；真实 DQE/Relay 未在本场景验收。
 
 ### 其他能力
 
@@ -282,7 +282,7 @@ pages/
 | 上述条件下导出 | 两条匹配数据的预签金额排名仍为1、4 |
 | 清除条件，搜索天津 | 唯一结果的预签金额排名仍为8；场景一序号表在相同搜索下为1 |
 
-协议见[数据源](../docs/page-metadata/data-sources.md#多查询组合源-pagedjoin622)、[表格](../docs/page-metadata/components/table.md#数值范围和组合表622)。自动证据为 `packages/embed/tests/browser/paged-join.spec.ts` 与 `tools/dqe-sim/tests/multi-query-table.test.ts`，直接读取本页面；其他错误、取消与范围边界由共享执行测试覆盖。既有实施证据见[验收报告](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/multi-query-table/result.md)，真实接入仍按报告单独验收。
+协议见[数据源](../docs/page-metadata/data-sources.md#多查询组合源-pagedjoin622)、[表格](../docs/page-metadata/components/table.md#数值范围和组合表622)。自动证据为 `apps/playground/tests/table/paged-join-query.browser.ts` 与 `tools/dqe-sim/tests/multi-query-table.test.ts`，直接读取本页面；其他错误、取消与范围边界由共享执行测试覆盖。既有实施证据见[验收报告](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/multi-query-table/result.md)，真实接入仍按报告单独验收。
 
 ## 筛选与状态联动
 
@@ -322,7 +322,7 @@ Report 页面按三节组织，控件相互独立：
 - 将订单切到海外：只重新查询订单，图中从国内一组/二组变为海外一组/二组；其他三个筛选和全区域对照图保持原值。收入与地图也能独立切换。
 - 渠道切到“欧洲（空结果）”：图表为空，但标题和筛选仍可操作；切回亚太恢复两组数据。查询失败同样保留筛选。
 - URL 带独立筛选值，重开保留选择；未知值或多值 URL 回退各图默认项。静态导出保留捕获时的选项名称与数据，去掉按钮交互。宽/窄屏中控件均在图表左上角，不进入公共工具栏。
-- 自动验收：`packages/embed/tests/browser/chart-local-filter.spec.ts` 直接加载本页面，通过真实浏览器与网关检查请求范围、候选值请求缺席、URL和空结果。静态导出投影由引擎内部测试覆盖。协议反例覆盖重复控件、无查询消费、非法初值、旧字段迁移提示及版本下限；共享源和多查询消费属于新能力的合法场景。
+- 自动验收：`apps/playground/tests/charts/chart-filters-and-extensions.browser.ts` 直接加载本页面，通过真实浏览器与网关检查请求范围、候选值请求缺席、URL和空结果。静态导出投影由引擎内部测试覆盖。协议反例覆盖重复控件、无查询消费、非法初值、旧字段迁移提示及版本下限；共享源和多查询消费属于新能力的合法场景。
 - 协议：[图表独立筛选](../docs/page-metadata/filters.md#图表独立筛选629)。这些本地证据不代表真实 DQE/Relay、DS 模型或部署验收。
 
 ### 商务 SDT 报告与单月筛选
@@ -334,7 +334,7 @@ Report 页面按三节组织，控件相互独立：
 - 原页另有未被组件消费的 `rep-office-efficiency` 查询声明，新页保留并配置月份绑定，运行时按既有规则不主动执行。
 - 报告摘要保留原页内容并明确标记为「2026年10月固定摘要（不随月份筛选更新）」，本次不提供动态数值或排名摘要。
 - 协议页面：[time-point-min-page.json](../packages/page/fixtures/contract-valid/time-point-min-page.json)，覆盖 month/date 两种下限。协议见[时间点下限](../docs/page-metadata/filters.md#时间点下限624)。
-- 自动验收读取新页面：`packages/embed/tests/browser/business-sdt-monthly.spec.ts` 检查14个呈现查询窗口、文字联动、选择器禁用、越界草稿、URL与空结果。测试使用明确的合成传输回放，只证明交互与绑定，不能证明真实业务数据。
+- 自动验收读取新页面：`apps/playground/tests/report/business-reports.browser.ts` 检查14个呈现查询窗口、文字联动、选择器禁用、越界草稿、URL与空结果。测试使用明确的合成传输回放，只证明交互与绑定，不能证明真实业务数据。
 - 运行 `pnpm dev:dqe` 可预览；本地DQE Sim未覆盖此人工更新报告的完整15个查询，直接预览可能显示查询失败。真实DQE、Relay、线上部署不属于本地验收结论。
 
 ### 业务月份限制
@@ -353,7 +353,7 @@ Report 页面按三节组织，控件相互独立：
 - 边界：缺少维度属性、嵌套明细映射属性与行/明细结构错误仍拒绝；顶层 number 与 money 查询度量即使属性未返回或 nullable=false 也保留字段并显示缺失。inline 仍严格。
 - 协议：[结果字段契约](../docs/page-metadata/fields.md#查询数值度量的容错)。静态/行为和本地浏览器证据不代表真实 DQE、Relay、DS 模型或部署验收。
 
-此页面同时用于查询错误与结果总数回归：`packages/embed/tests/browser/result-diagnostics.spec.ts` 直接读取页面，在 DQE HTTP 边界注入异常。缺少维度属性或维度对象失配时，表格、指标卡和折线图呈现空数据，错误只打印到控制台；总数小于或大于实际八行时，八行继续显示并打印 `TOTAL_COUNT_MISMATCH`，不修改上游总数。协议见[查询异常与结果总数](../docs/page-metadata/data-sources.md#查询异常与结果总数)。
+此页面同时用于查询错误与结果总数回归：`apps/playground/tests/table/paged-join-diagnostics.browser.ts` 直接读取页面，在 DQE HTTP 边界注入异常。缺少维度属性或维度对象失配时，表格、指标卡和折线图呈现空数据，错误只打印到控制台；总数小于或大于实际八行时，八行继续显示并打印 `TOTAL_COUNT_MISMATCH`，不修改上游总数。协议见[查询异常与结果总数](../docs/page-metadata/data-sources.md#查询异常与结果总数)。
 
 ### 商务SDT级联查询保留场景
 

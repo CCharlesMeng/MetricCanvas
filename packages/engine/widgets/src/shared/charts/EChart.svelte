@@ -57,7 +57,24 @@
   let mode: 'extended' | 'base' | 'failed' = 'base';
   let stage: ChartStage = 'layout';
 
+  const ECHART_INSTANCE_SYMBOL = Symbol.for('metriccanvas.echartInstance');
+
+  function prefersReducedMotion(): boolean {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function applyChartInstance(target: HTMLElement, chart: echarts.ECharts): void {
+    (target as unknown as Record<symbol, unknown>)[ECHART_INSTANCE_SYMBOL] = chart;
+  }
+
+  function nextChartOption(option: EChartsOption, staticExport: boolean): EChartsOption {
+    const base = staticExport ? exportOption(option) : option;
+    return !staticExport && prefersReducedMotion() ? { ...base, animation: false } : base;
+  }
+
   function dispose() {
+    if (container) delete (container as unknown as Record<symbol, unknown>)[ECHART_INSTANCE_SYMBOL];
     if (instance && !instance.isDisposed()) instance.dispose();
     instance = undefined;
   }
@@ -90,10 +107,11 @@
     }
     const frame = cartesian ? cartesianFrame(option, el.clientWidth, expandForLabels, el.clientHeight) : { option, minHeight: undefined };
     minHeight = frame.minHeight;
-    const final = staticExport ? exportOption(frame.option) : frame.option;
+    const final = nextChartOption(frame.option, staticExport);
     stage = 'init';
     if (!instance) {
       instance = echarts.init(el, undefined, staticExport ? { devicePixelRatio: exportScale } : undefined);
+      applyChartInstance(el, instance);
       instance.on('legendselectchanged', event => {
         if (!projectLegend) return;
         legendSelection = (event as { selected: Record<string, boolean> }).selected;

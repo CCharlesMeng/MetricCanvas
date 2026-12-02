@@ -1,8 +1,6 @@
 import {iocKeyOfficeCandidates} from '../../../tools/dqe-sim/fixtures/ioc-name-filters.mjs';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import {iocRegionCandidates} from '../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
-import {iocTimeCandidates} from './fixtures/ioc-time-candidates.mjs';
-import {iocBusinessCandidates} from './fixtures/ioc-header-business-candidates.mjs';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -11,11 +9,9 @@ import { DQE_EXECUTE_PATH, executeFixtureItem } from './dqe-fixture-endpoint.mjs
 
 const root = resolve(import.meta.dirname, '..');
 const pagesRoot = resolve(root, '../../pages');
-const compatPagesRoot = resolve(root, '../page/fixtures/compat');
 const embedFixturesRoot = resolve(root, 'tests/fixtures');
 const contractValidRoot = resolve(root, '../page/fixtures/contract-valid');
 const pages = pageFilesById(pagesRoot);
-const compatPages = pageFilesById(compatPagesRoot);
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],['.mjs','text/javascript; charset=utf-8'],
@@ -24,13 +20,11 @@ const contentTypes = new Map([
 ]);
 
 function contentFile(pathname) {
-  const servingCompat = pathname.startsWith('/compat/');
   const servingPages = pathname.startsWith('/pages/');
-  const publicRoot = servingCompat ? compatPagesRoot : servingPages ? pagesRoot : root;
-  const publicPath = servingCompat ? pathname.slice('/compat'.length) : servingPages ? pathname.slice('/pages'.length) : pathname;
-  const pageId = (servingCompat || servingPages) && /^\/[^/]+\.json$/.test(publicPath) ? publicPath.slice(1, -5) : undefined;
-  const pageMap = servingCompat ? compatPages : pages;
-  const file = pageId ? pageMap.get(pageId) ?? resolve(publicRoot, `.${publicPath}`) : resolve(publicRoot, `.${publicPath}`);
+  const publicRoot = servingPages ? pagesRoot : root;
+  const publicPath = servingPages ? pathname.slice('/pages'.length) : pathname;
+  const pageId = servingPages && /^\/[^/]+\.json$/.test(publicPath) ? publicPath.slice(1, -5) : undefined;
+  const file = pageId ? pages.get(pageId) ?? resolve(publicRoot, `.${publicPath}`) : resolve(publicRoot, `.${publicPath}`);
   return { publicRoot, file };
 }
 
@@ -76,7 +70,7 @@ async function handleRequest(request, response) {
   }
   if (pathname === '/__fixtures/filter-candidates' && request.method === 'POST') { await respondCandidates(request, response); return; }
   if (pathname === DQE_EXECUTE_PATH) { await respondDqe(request, response); return; }
-  if (/^\/(?:pages|compat)\/[^/.]+$/.test(pathname)) {
+  if (/^\/pages\/[^/.]+$/.test(pathname)) {
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     createReadStream(resolve(root, 'examples/navigation.html')).pipe(response);
     return;
@@ -110,7 +104,7 @@ async function respondCandidates(request, response) {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  json(response, 200, iocKeyOfficeCandidates(value) ?? iocTimeCandidates(value) ?? iocRegionCandidates(value,{names:request.headers['x-ioc-region-values']==='names',includeGeo:request.headers['x-ioc-region-geo']!=='no'}) ?? iocBusinessCandidates(value));
+  json(response, 200, iocKeyOfficeCandidates(value) ?? iocRegionCandidates(value,{names:request.headers['x-ioc-region-values']==='names',includeGeo:request.headers['x-ioc-region-geo']!=='no'}));
 }
 
 async function respondDqe(request, response) {

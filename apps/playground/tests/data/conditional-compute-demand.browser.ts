@@ -1,16 +1,16 @@
 import { expect, test, type Locator } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { createRequire } from 'node:module';
 import example from '../../../../packages/page/fixtures/contract-valid/conditional-compute-demand.json' with { type: 'json' };
-import { closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
+import { waitEChartSettled } from '../echart-helper';
+import { closeSelection, openSelection } from '../selection-actions';
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(import.meta.url)('../../../../packages/engine/node_modules/exceljs');
 
 interface Item { output_dims?: string[]; output_metrics?: string[]; filter?: { time?: {period?:string}; dims?: {dim_name:string;dim_value_list:string[]}[] } }
 async function seriesNames(chart: Locator): Promise<string[]> {
-  return chart.evaluate(async element => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/(echarts-runtime\.ts|echarts_core\.js|echarts\.js)(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts module not loaded');
-    const echarts = await import(url);
-    return (echarts.getInstanceByDom(element)?.getOption()?.series ?? []).map((series: {name:string}) => series.name);
+  return chart.evaluate(element => {
+    const chart = (element as unknown as Record<symbol, { getOption(): { series?: Array<{ name: string }> } }>)[Symbol.for('metriccanvas.echartInstance')];
+    return (chart?.getOption()?.series ?? []).map((series: { name: string }) => series.name);
   });
 }
 
@@ -29,8 +29,8 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
     }]}))}});
   });
   await page.goto('/pages/data-formats-and-compute#content');
-  const section = page.locator('[data-section="content"]');
-  const chart = section.getByRole('article').filter({has:section.getByRole('heading',{name:'期间变化与全局均值',exact:true})}).locator('.echart');
+  const section = page.locator('[data-section-id="content"]');
+  const chart = section.getByRole('article').filter({has:page.getByRole('heading',{name:'期间变化与全局均值',exact:true})}).locator('.echart');
   await expect(chart).toHaveAttribute('_echarts_instance_',/.+/);
   await expect.poll(() => seriesNames(chart)).toEqual(['当前值','全局均值','月变化']);
   const period = page.locator('[data-filter-id="condc-period"]');
@@ -53,7 +53,7 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
   expect(workbook.worksheets[0].getRow(2).values).toEqual(expect.arrayContaining(['合成组织',10]));
   expect(requests.slice(beforeExport).flatMap(item => item.output_metrics ?? [])).not.toContain('change-quarter');
   expect(requests.slice(beforeExport).flatMap(item => item.output_metrics ?? [])).not.toContain('change-year');
-  await page.waitForTimeout(500); // Capture after the chart's value transition, not its first animation frame.
+  await waitEChartSettled(chart);
   await page.screenshot({path:info.outputPath('conditional-compute-demand.png'),fullPage:true});
   expect(errors).toEqual([]);
 });
@@ -74,7 +74,7 @@ test('visible dependency failures remain errors, while period changes and empty 
     })}});
   });
   await page.goto('/pages/data-formats-and-compute#content');
-  const chart = page.locator('[data-component="content/trend-chart"]');
+  const chart = page.locator('[data-component="content/trend-chart"] .bar-chart');
   await expect.poll(() => diagnostics.some(message => message.includes('依赖数据源执行或计算失败'))).toBe(true);
   await expect(chart).toHaveAttribute('data-month-count','0');
   await page.locator('[data-filter-id="condc-period"]').getByRole('button',{name:'季',exact:true}).click();

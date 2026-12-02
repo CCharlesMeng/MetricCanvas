@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {chooseTree,closeSelection,openSelection} from '../../../../packages/embed/tests/browser/selection-actions';
+import {chooseTree,closeSelection,openSelection} from '../selection-actions';
 
 test('key office intersection follows Region immediately and preserves empty selections',async({page})=>{
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));

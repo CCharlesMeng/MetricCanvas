@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 upgraded non-retrying expect(await ...) to retrying await expect.poll(...).
 
 test('Report region summaries stay above their own content and isolate card/Tab data', async ({ page }, info) => {
   const errors: string[] = [];
@@ -45,7 +46,7 @@ test('Report region summaries stay above their own content and isolate card/Tab 
   await page.setViewportSize({ width: 640, height: 1000 });
   await expect(left.locator('.ai-summary')).toBeVisible();
   await expect(right.locator('.ai-summary')).toBeVisible();
-  expect(await runtime.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await expect.poll(() => runtime.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await page.screenshot({ path: info.outputPath('regions-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);
 });

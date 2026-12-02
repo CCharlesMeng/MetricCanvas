@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
 
-test('semantic values react to the device while explicit SLO and headcount formats remain exact', async ({ page }) => {
+test('semantic values react to the device while explicit SLO and headcount formats remain exact', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/pages/${fixture.id}#rules`);
   const component = (id: string) => page.locator(`[data-component="rules/${id}"]`);
@@ -23,14 +22,14 @@ test('semantic values react to the device while explicit SLO and headcount forma
   await expect(component('people-card').locator('.unit')).toHaveText('个');
   await expect(component('semnum-rate-card').locator('.change-value')).toHaveText('+12.3%');
   await expect(component('semnum-rate-card').locator('.trend-arrow')).toHaveCount(0);
-  await page.screenshot({ path: '/tmp/semantic-numeric-desktop.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('semantic-numeric-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(component('cny-card').locator('.row-value')).toHaveText('1.2万');
   await expect(component('slo-card').locator('.row-value')).toHaveText('99.999%');
   await expect(component('limit-card').locator('.row-value')).toHaveText('>500%');
   await expect(component('people-card').locator('.row-value')).toHaveText('12,345');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: '/tmp/semantic-numeric-mobile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('semantic-numeric-mobile.png'), fullPage: true });
 });
 
 test('growth uses original baselines, preserves the table and exposes the declared export', async ({ page }) => {
@@ -72,13 +71,11 @@ test('map tooltip applies the default limit to an explicit raw percent format', 
   await page.goto(`/pages/${fixture.id}`);
   const chart = page.locator('[data-component="rules/rate-map"] [_echarts_instance_]');
   await chart.scrollIntoViewIfNeeded();
-  const runtime = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
-  const [x, y] = await chart.evaluate(async (element, url) => {
-    const echarts = await import(url);
-    const instance = echarts.getInstanceByDom(element);
+  const [x, y] = await chart.evaluate(element => {
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const point = instance.getOption().series[1].data[0];
     return instance.convertToPixel({ geoIndex: 0 }, point.value.slice(0, 2)) as [number, number];
-  }, runtime);
+  });
   await chart.hover({ position: { x, y } });
   await expect(chart.getByText('>500%', { exact: true })).toBeVisible();
 });

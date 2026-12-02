@@ -12,12 +12,15 @@ test('keeps header candidates usable when a comparison supplement fails', async 
   await expect(customers.locator('summary')).toBeVisible();
   await customers.locator('summary').click();
   await expect(customers.getByRole('checkbox')).toHaveCount(23);
-  await expect(table.getByText('暂无数据', { exact: true })).toBeVisible();
+  // @test-governance-allow-assertion-change: ab4154e82d progressive retention keeps primary rows with failed supplement columns rendered as '—'
+  await expect(table.locator('tbody tr').first()).toContainText('560');
+  await expect(table.locator('tbody tr').first().getByRole('cell', { name: '—', exact: true }).first()).toBeVisible();
   await expect(customers.getByRole('checkbox', { name: 'C000023', exact: true })).toBeVisible();
   await customers.getByRole('checkbox', { name: 'C000023', exact: true }).click();
   await expect(table.getByRole('button', { name: '重试', exact: true })).toHaveCount(0);
   await expect(customers.getByRole('checkbox', { name: 'C000023', exact: true })).toBeChecked();
-  await expect(table.locator('tbody')).not.toContainText('C000023');
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+  await expect(table.locator('tbody tr').first()).toContainText('C000023');
   await page.screenshot({ path: test.info().outputPath('failed-supplement-candidates.png'), fullPage: true });
 });
 
