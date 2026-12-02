@@ -25,6 +25,9 @@
     "authoring:contracts": "tsx tools/scripts/export-authoring-contracts.ts",
     "authoring:materialize": "tsx tools/scripts/export-authoring-contracts.ts",
     "authoring:contracts:check": "tsx tools/scripts/export-authoring-contracts.ts --check --no-cache",
+    "authoring:verify": "tsx tools/scripts/export-authoring-contracts.ts --verify-all --no-cache",
+    "public-api:check": "tsx tools/scripts/check-public-api.ts",
+    "sync": "node tools/scripts/sync-workspace.mjs",
     "authoring:test": "PYTHONDONTWRITEBYTECODE=1 python3 metriccanvas-authoring/test-harness/run_tests.py",
     "authoring:check": "pnpm test tests/local-authoring-cache-and-sync.test.ts tests/local-authoring-cli.test.ts tests/local-authoring-data-read.test.ts tests/local-authoring-document-context.test.ts tests/local-authoring-guide-and-semantic-query.test.ts tests/local-authoring-schema-and-contract-query.test.ts tests/local-authoring-skill.test.ts tests/local-authoring-tools.test.ts tests/local-authoring-upgrade.test.ts tests/page-reference.test.ts tests/authoring-export-isolation.test.ts",
     "sim:dqe": "tsx tools/dqe-sim/src/server.ts",
@@ -64,13 +67,13 @@
     "test:engine": "pnpm --filter playground exec svelte-kit sync && vitest run packages/engine",
     "test:platform": "vitest run apps/platform",
     "test:playground": "pnpm --filter playground exec svelte-kit sync && vitest run apps/playground",
-    "verify:fast": "pnpm lint && pnpm hygiene:check && pnpm architecture:check && pnpm docs:check && pnpm test:governance:check && pnpm floor:check",
+    "verify:fast": "pnpm lint && pnpm hygiene:check && pnpm architecture:check && pnpm docs:check && pnpm public-api:check && pnpm test:governance:check && pnpm floor:check",
     "test:governance:check": "node --test tools/scripts/check-test-governance.test.mjs tools/scripts/audit-test-health.test.mjs tools/scripts/run-mutation-audit.test.mjs tools/scripts/select-pr-browser-targets.test.mjs && node tools/scripts/check-test-governance.mjs",
     "test:audit": "node tools/scripts/audit-test-health.mjs",
     "mutation:audit": "node tools/scripts/run-mutation-audit.mjs",
     "coverage:check": "node --test tools/scripts/check-coverage-ratchet.test.mjs && pnpm --filter playground exec svelte-kit sync && vitest run --maxWorkers=2 --testTimeout=15000 --coverage --exclude tests/authoring-export-isolation.test.ts --exclude tests/authoring-temporal-evaluation.test.ts --exclude tests/skill-release.test.ts && node tools/scripts/check-coverage-ratchet.mjs",
     "complexity:audit": "node tools/scripts/audit-code-complexity.mjs",
-    "complexity:check": "node --test tools/scripts/measure-ts-complexity.test.mjs tools/scripts/audit-code-complexity.test.mjs && node tools/scripts/audit-code-complexity.mjs --check"
+    "complexity:check": "node --test tools/scripts/resolve-python.test.mjs tools/scripts/measure-ts-complexity.test.mjs tools/scripts/audit-code-complexity.test.mjs && node tools/scripts/audit-code-complexity.mjs --check"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

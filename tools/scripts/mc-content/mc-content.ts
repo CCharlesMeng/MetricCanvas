@@ -8,6 +8,7 @@ import {
   versionPolicy,
 } from '../../../packages/page/src/version';
 import { localValidatorOutputs } from '../local-authoring/local-authoring-projection';
+import { resolveMetricCanvasPython } from '../resolve-python.mjs';
 import { checkMcCoverage } from './mc-content-coverage';
 import { addMcKnowledge, knowledgeDenominator } from './mc-content-knowledge';
 import { schemaCatalog } from './mc-content-schema-catalog';
@@ -182,55 +183,38 @@ export interface McBuildGraph {
   lock: string;
 }
 
-async function addToolScriptInputs(root: string, inputs: Set<string>): Promise<void> {
-  const prefix =
-    /^(mc-|local-authoring-|authoring-|build-authoring-|page-|query-result-conformance|export-authoring-)/;
-  for (const entry of await readdir(path.join(root, 'tools/scripts'), { withFileTypes: true })) {
-    if (entry.isFile() && prefix.test(entry.name)) {
-      inputs.add(`tools/scripts/${entry.name}`);
-      continue;
-    }
-    if (
-      entry.isDirectory() &&
-      ['authoring-contracts', 'conformance-vectors', 'local-authoring', 'mc-content'].includes(
-        entry.name,
-      )
-    ) {
-      for (const file of (await copyTree(path.join(root, 'tools/scripts', entry.name))).keys()) {
-        if (path.basename(file) !== '.DS_Store') inputs.add(`tools/scripts/${entry.name}/${file}`);
-      }
-    }
+async function listTreeFiles(root: string, prefix = ''): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await readdir(path.join(root, prefix), { withFileTypes: true })) {
+    if (entry.name === '__pycache__' || entry.name === '.DS_Store') continue;
+    const file = path.posix.join(prefix, entry.name);
+    if (entry.isDirectory()) files.push(...(await listTreeFiles(root, file)));
+    else files.push(file);
   }
+  return files;
 }
 
 async function buildInputSources(root: string, sources: string[]): Promise<string[]> {
   const inputs = new Set(sources);
   for (const folder of [
     'packages/page/src',
-    'packages/page/fixtures',
     'docs/page-metadata',
-    'pages',
     'tools/mc-content',
-    'tools/fixtures/legacy-contracts',
     'metriccanvas-authoring/contracts/authored',
-    'metriccanvas-authoring/core',
   ]) {
-    for (const file of (await copyTree(path.join(root, folder))).keys()) {
-      if (path.basename(file) !== '.DS_Store') inputs.add(`${folder}/${file}`);
+    for (const file of await listTreeFiles(path.join(root, folder))) {
+      inputs.add(`${folder}/${file}`);
     }
   }
-  await addToolScriptInputs(root, inputs);
   for (const file of [
-    'pnpm-lock.yaml',
-    'package.json',
     'packages/page/package.json',
     'docs/schema-metadata.md',
     'docs/schema-metadata.schema.json',
     'docs/examples/schema-metadata.example.json',
     'metriccanvas-authoring/bundle.json',
-    'metriccanvas-authoring/tool/requirements.lock',
-  ])
+  ]) {
     inputs.add(file);
+  }
   return [...inputs].sort();
 }
 
@@ -249,8 +233,16 @@ async function sourceIdentity(root: string, sources: string[]): Promise<object> 
   };
 }
 
+export interface McContentBuildResult {
+  outputs: Outputs;
+  verifyDiskCoverage: () => Promise<void>;
+}
+
 /** The active Python contract and the product policy are exported, never re-authored. */
-export async function mcContentOutputs(root: string, graph: McBuildGraph): Promise<Outputs> {
+export async function buildMcContentBundle(
+  root: string,
+  graph: McBuildGraph,
+): Promise<McContentBuildResult> {
   const bundle = path.join(root, 'metriccanvas-authoring');
   const authored = await copyTree(path.join(bundle, 'contracts/authored'));
   graph = {
@@ -263,7 +255,7 @@ export async function mcContentOutputs(root: string, graph: McBuildGraph): Promi
   };
   const raw = JSON.parse(
     execFileSync(
-      process.env.METRICCANVAS_PYTHON ?? 'python3',
+      resolveMetricCanvasPython(root),
       [path.join(root, 'tools/scripts/mc-content/mc-contracts.py'), bundle],
       {
         encoding: 'utf8',
@@ -366,9 +358,12 @@ export async function mcContentOutputs(root: string, graph: McBuildGraph): Promi
     'runtime/coverage.json',
     json(checkMcCoverage(outputs, graph.product, graph.authoring, raw, denominator)),
   );
-  if (process.argv.includes('--mc-coverage')) {
+  const verifyDiskCoverage = async () => {
     const actual = await copyTree(path.join(bundle, 'mc-content'));
     checkMcCoverage(actual, graph.product, graph.authoring, raw, denominator);
+  };
+  if (process.argv.includes('--mc-coverage')) {
+    await verifyDiskCoverage();
   }
   outputs.set('index.json', json(indexFor(outputs)));
   const files = [...outputs]
@@ -386,5 +381,9 @@ export async function mcContentOutputs(root: string, graph: McBuildGraph): Promi
       evaluation: 'external-report; caller decides adoption',
     }),
   );
-  return outputs;
+  return { outputs, verifyDiskCoverage };
+}
+
+export async function mcContentOutputs(root: string, graph: McBuildGraph): Promise<Outputs> {
+  return (await buildMcContentBundle(root, graph)).outputs;
 }

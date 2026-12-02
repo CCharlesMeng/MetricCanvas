@@ -4,81 +4,48 @@
 
 ## 核心入口导航
 
-- **代码架构与改动定位**：[`ARCHITECTURE.md`](ARCHITECTURE.md)（包职责、依赖方向、自动化门禁与按包快速验证矩阵）
-- **产品目标与整体方案**：[`docs/product-vision.md`](docs/product-vision.md)、[`docs/solution.md`](docs/solution.md)
-- **页面协议与数据上下文**：[`PAGE-METADATA.md`](PAGE-METADATA.md)（版本真源在 `packages/page/src/version.ts`）、[`docs/page-parameters.md`](docs/page-parameters.md)、[`docs/schema-metadata.md`](docs/schema-metadata.md)
-- **领域词汇表**：[`CONTEXT.md`](CONTEXT.md)（输出中涉及领域概念时，**必须**使用词汇表定义的术语，禁止漂移到 `_Avoid_` 词条）
-- **架构决策记录**：[`docs/adr/README.md`](docs/adr/README.md)（先查速查表定位状态，再进 [`docs/adr/topics/`](docs/adr/topics/) 读现行结论，最后按需展开具体 ADR 原文；详见 [`docs/agents/domain.md`](docs/agents/domain.md)）
-- **全生命周期工程治理索引**：[`docs/agents/README.md`](docs/agents/README.md)（六阶段规范唯一真源汇总）
-- **过程性文档三层分工**：`docs/plan/`（在做的）、`docs/evidence/`（仅保留索引，详见下述提交约束）、`docs/archive/`（已收口批次，**探索时默认不读**，从批次结论页进）；判据见 [`docs/plan/README.md`](docs/plan/README.md)
+- **代码架构与改动定位**：[`ARCHITECTURE.md`](ARCHITECTURE.md)（包职责、依赖边界与按包快速验证）
+- **产品目标与页面协议**：[`docs/product-vision.md`](docs/product-vision.md)、[`docs/solution.md`](docs/solution.md)、[`PAGE-METADATA.md`](PAGE-METADATA.md)（版本真源 `packages/page/src/version.ts`）、[`docs/page-parameters.md`](docs/page-parameters.md)、[`docs/schema-metadata.md`](docs/schema-metadata.md)
+- **领域词汇表**：[`CONTEXT.md`](CONTEXT.md)（涉及领域概念**必须**采用规范术语，零 `_Avoid_` 旧词）
+- **架构决策与治理索引**：[`docs/adr/README.md`](docs/adr/README.md)（先查速查表再进 [`docs/adr/topics/`](docs/adr/topics/)）、[`docs/agents/README.md`](docs/agents/README.md)
+- **过程性文档分工**：`docs/plan/`（在做）、`docs/evidence/`（默认只留本地）、`docs/archive/`（已收口，默认不读）；见 [`docs/plan/README.md`](docs/plan/README.md)
 
 ## Agent Skills
 
-- **本仓随仓交付的 Skill**（位于 `.agents/skills/`）：
-  - `repair-page-metadata`：页面元数据排障与回归修复，由本仓直接维护。
-  - `verify-metriccanvas`：动态空闲端口拉起、工作树归属体检、真实页面试驾采证与精确 PID 清理，由本仓直接维护。
-  - `dual-axis-review`：合并前作者隔离的双轴平行审查（Spec 忠实度 + Code-Judo 结构简化与高风险反证），由本仓直接维护。
-  - `scoped-main-delivery`：工作树基线同步、集中增强波次模式、范围交付、CI 等待与分支/工作树清理，由本仓直接维护。
-  - `metriccanvas-local-authoring`：指向本仓独立分发的 `metriccanvas-authoring/skill/metriccanvas-local-authoring/`。新增、更新或交付时须执行 [`docs/agents/local-authoring-skill-maintenance.md`](docs/agents/local-authoring-skill-maintenance.md)，从产品真源生成知识与校验器并确保仓外安装闭合。
-- **可选上游软链接 Skill**（本机接入 `moon-skills` 时存在，已在 `.gitignore` 排除、不随本仓交付）：SDD 系列（`sdd-dev-frontend`、`sdd-init-frontend`、`sdd-task-frontend`、`sdd-review-frontend`、`sdd-task`）与 `session-optimize`。软链内容一律以上游为准，不要就地修改。
+- **随仓 Skill（`.agents/skills/`）**：`scoped-main-delivery`（基线同步、波次与范围交付）、`repair-page-metadata`（页面元数据排障）、`verify-metriccanvas`（按需浏览器试驾）、`dual-axis-review`（按需高风险独立审查）、`metriccanvas-local-authoring`（指向 `metriccanvas-authoring/skill/metriccanvas-local-authoring/`，维护见 [`docs/agents/local-authoring-skill-maintenance.md`](docs/agents/local-authoring-skill-maintenance.md)）。
+- **可选上游软链 Skill**（`.gitignore` 排除）：SDD 系列与 `session-optimize`，以上游为准，不就地修改。
 
-## 全生命周期工程治理（Stage 0 → Stage 5）
+## 研发与交付硬红线（Stage 0 → Stage 5）
 
-完整触发矩阵与详细手册见 [`docs/agents/README.md`](docs/agents/README.md)。以下仅保留必须遵守的阶段硬红线：
-
-### Stage 0：需求与设计（Schema、术语与 SDD）
+完整触发矩阵见 [`docs/agents/README.md`](docs/agents/README.md)。以下仅保留必须遵守的底线：
 
 #### Schema 演进（必选）
 
-后续功能演进优先保持或减少 Schema，把可复用的计算、容错与执行逻辑沉淀到引擎。实施前按 [`docs/agents/page-metadata-changes.md`](docs/agents/page-metadata-changes.md#schema-最小化必选) 检查现有协议能否表达需求，并记录字段增减及引擎承接的职责。
+优先保持或减少 Schema，把可复用计算、容错与执行沉淀到统一运行时。凡涉及页面元数据 Schema 变更（字段增删、类型、约束、默认值或语义调整，含净增为零），实施前按 [`docs/agents/page-metadata-changes.md`](docs/agents/page-metadata-changes.md#schema-最小化必选) **先向用户说明现有协议为何不足、可选方案及最小完整声明，等待明确确认后再编码**。
 
-涉及 Schema 变更（包括字段增删、类型、约束、默认值或语义调整），**必须先向用户说明**现有协议为何不能满足、可选方案及影响，给出拟采用的最小声明，**等待用户明确确认协议方案后再实现**。需求、搜索字段或业务目标的确认不等于协议方案确认；字段净增为零也不能跳过此步骤。
+- **何时走 SDD**：仅需对着外部设计源（设计稿、规格、旧系统截图）还原视觉或结构时走 `sdd-dev-frontend`；纯逻辑、重构、修 Bug、加测试不走。
+- **IOC 页头迁移**：用户要求修改的 IOC 看板仍使用旧工具栏或自拼页头时，按 [页头迁移](.agents/skills/metriccanvas-local-authoring/references/ioc-header-migration.md) 迁移为首 section 首组件 `type: "iocHeader"` 并告知实际改动；无法等价承接的保留原件并说明缺口。
 
-#### 何时走 SDD
+### 编码与架构底线（Stage 1–3）
 
-改动只要需要对着**外部设计源**（设计稿、规格、旧系统截图）还原视觉或结构，就走 `sdd-dev-frontend`；纯逻辑改动、重构、修 bug、加测试不走。判据是改动对着什么，不是改动多大。
-
-#### IOC 页头迁移（必选）
-
-用户提供或要求修改的 JSON 属于 IOC 看板，且仍以旧工具栏或自拼组件承担页头时，按 [页头迁移](.agents/skills/metriccanvas-local-authoring/references/ioc-header-migration.md) 分析标题、筛选归属与作用范围、默认值、查询绑定及操作，再迁移为首 section 首组件 `type: "iocHeader"`（业务属性在 `props`，旧根级仅兼容读取）。完成后明确告知用户已迁移及实际改动；无法等价承接的功能保留原件并说明缺口。已有 `iocHeader` 的页面沿用并核对，正文独立章节标题保留。
-
-### Stage 1：编码前准备（基线与落点）
-
-每轮新开发或恢复开发（包括复用旧工作树），以及提交、push、跨分支交付和分支/工作树清理，均使用 [`scoped-main-delivery`](.agents/skills/scoped-main-delivery/SKILL.md)（清理细则见 [`docs/agents/git-cleanup.md`](docs/agents/git-cleanup.md)）。修改文件前须完成最新 `origin/main` 同步与基线核对；新 clone 或新建 worktree 在运行契约相关测试前先跑 `pnpm authoring:materialize`。改动落点与代码骨架对照 [`ARCHITECTURE.md`](ARCHITECTURE.md) 与 [`docs/agents/golden-templates.md`](docs/agents/golden-templates.md)。派发任何写代码或审查子代理时，Kickoff 首行须指向 [`docs/agents/worker-contract.md`](docs/agents/worker-contract.md)。
-
-### Stage 2：编码与重构（边界、复杂度、样式与活文档）
-
-- **源码依赖边界**：严守 0 循环、0 跨层、0 深路径绕过（覆盖 `packages/` 全部层与 `apps/platform`、`apps/playground`，见 [`docs/agents/architecture-ratchet.md`](docs/agents/architecture-ratchet.md)）。
-- **逻辑复杂度门禁（必选）**：每次新增、修改或重构可执行代码，均执行 [`docs/agents/code-complexity.md`](docs/agents/code-complexity.md) 与 `pnpm complexity:check`——编码前识别职责与分支，编码后实测修改函数及全部新增辅助函数（含嵌套闭包），确保新增 `selfCC ≤ 15`、生产/工具嵌套闭包 `subtreeCC ≤ 45`、全仓平均 `< 5`，存量台账只降不升。实测下降时在同一改动中收紧 `tools/scripts/complexity-debt.json`；完成说明须给出测量口径、相关函数前后结果及未关闭项。**文件行数不再硬阻断 CI**（`complexity:audit` 对 TS >600 行与 Svelte 剔除 `<style>` 后 >400 行仅作审计提醒）；**内聚优先于行数**，禁止为凑行数拆出无独立业务语义的微碎文件或单行转发壳。
-- **页面样式归属（必选）**：先定位负责呈现的组件、引擎和样式入口；共用样式落到正式组件或引擎，纯渲染子组件统一声明 `<svelte:options css="injected" />` 严守 Embed Shadow DOM，页面特有差异优先用已有页面配置表达。复用预览时逐项核对本地覆盖并显式标明；验收使用同一份交付 JSON 在关闭预览覆盖的标准入口复现，面向 Embed 交付时用实际构建产物复验。
-- **活文档就地同步**：移动、重命名、拆分模块入口或改变核心状态机时，同批更新同目录贴身 `README.md` 与对应架构文档，详见 [`docs/agents/03-docs-and-onboarding.md`](docs/agents/03-docs-and-onboarding.md)。
-- **测试演进与失败修复红线（必选）**：严守 [`docs/agents/testing-governance.md`](docs/agents/testing-governance.md) 的 T1–T7 宪法——正交单点验真（禁止 Vitest / 页面试验场 / Embed 三层重复验证组件渲染）、按域归并（禁止一 Bug 一新文件）、零 `skip`/`only`/`fixme`、禁止新增 `waitForTimeout` 与遗留 `*-browser.mjs`。**测试不通过时，未经用户明确确认规格变更，严禁修改、放宽或删除既有断言使 CI 变绿**，亦严禁靠特例补丁掩盖根因。
-
-### Stage 3：契约、示例与 Skill 构建
-
-- **页面试验场示例**：新增 `pages/` 示例显式使用 `layout: "dashboard"`，复用现有 Dashboard 页头与组件；仅用户明确要求或验收 Report 专属能力时使用 `report`。维护规范见 [`docs/agents/playground-example-maintenance.md`](docs/agents/playground-example-maintenance.md)。
-- **功能与协议能力验收（必选）**：所有新功能及页面协议能力更新（新增、调整、修复、收紧或废弃），均须按 [`docs/agents/feature-acceptance.md`](docs/agents/feature-acceptance.md) 在同一实施批次完成：页面试验场可观察场景与浏览器验收、页面元数据文档更新，以及 `metriccanvas-local-authoring` 同步，作为实施完成条件。
+- **基线与隔离**：开工与交付走 [`scoped-main-delivery`](.agents/skills/scoped-main-delivery/SKILL.md)（`git fetch origin main` 并确认基线祖先）；派发子代理首行须指向 [`docs/agents/worker-contract.md`](docs/agents/worker-contract.md)。
+- **架构与样式**：严守 0 循环/0 跨层/0 深路径导入（[`docs/agents/architecture-ratchet.md`](docs/agents/architecture-ratchet.md)）；纯渲染子组件声明 `<svelte:options css="injected" />` 严守 Embed Shadow DOM；改动模块入口或核心状态机时就地同步贴身 `README.md`（[`docs/agents/03-docs-and-onboarding.md`](docs/agents/03-docs-and-onboarding.md)）。
+- **逻辑复杂度（单向棘轮）**：`pnpm complexity:check` 自动探测仓库 `.venv` Python，守住新增 `selfCC ≤ 15`、生产/工具嵌套闭包 `subtreeCC ≤ 45`、全仓均值 `< 5`；只拦新增与恶化，降分自动放行并可通过 `pnpm sync` 一键收紧台账（[`docs/agents/code-complexity.md`](docs/agents/code-complexity.md)）。
+- **测试红线**：严守 [`docs/agents/testing-governance.md`](docs/agents/testing-governance.md) T1–T7（正交单点、按域归并、零 `skip`/`only`/`fixme`、禁新增 `waitForTimeout` 与 `*-browser.mjs`）。**未经用户明确确认规格变更，严禁放宽或删除既有断言使 CI 变绿**；确经确认的豁免统一使用 `floor-allow: <原因>`。
+- **两级验收与一键同步**：按 [`docs/agents/feature-acceptance.md`](docs/agents/feature-acceptance.md) 分级验收——常规功能与小幅协议演进仅需「代码 + 单测 + 基础协议文档 + `pnpm sync`」；涉及 UI/交互或渲染缺陷时按需运行 [`verify-metriccanvas`](.agents/skills/verify-metriccanvas/SKILL.md)。新增 `pages/` 示例默认显式使用 `layout: "dashboard"`（[`docs/agents/playground-example-maintenance.md`](docs/agents/playground-example-maintenance.md)）。
 
 #### Skill 验收范围
 
-默认只验收 `metriccanvas-local-authoring`（知识生成一致性、仓外独立安装及页面校验）；其他 Skill、历史 authoring Bundle 行为测试和真实 DS 模型验收仅在用户明确要求时追加（DS 真实模型按 [`docs/agents/skill-ds-model-acceptance.md`](docs/agents/skill-ds-model-acceptance.md) 分层验收并分别报告结论）。产品协议、运行时、页面搭建、页面试验场浏览器和 CI 检查仍按改动执行。
+默认仅验收 `metriccanvas-local-authoring`（随 `pnpm sync` / CI 闭环）；其他 Skill、历史 authoring Bundle 行为测试与真实 DS 模型验收（[`docs/agents/skill-ds-model-acceptance.md`](docs/agents/skill-ds-model-acceptance.md)）仅在用户明确要求时追加。
 
-### Stage 4：一致性检查与分发验收
+### 本地快检与交付底线（Stage 4–5）
 
-- **快速治理与活文档门禁（必选）**：每次改动完成后执行 `pnpm verify:fast`（依次运行 `pnpm lint`、`pnpm hygiene:check`、`pnpm architecture:check`、`pnpm docs:check`、`pnpm test:governance:check`、`pnpm floor:check`）。CI 汇总与全量门禁见 [`docs/agents/ci-delivery.md`](docs/agents/ci-delivery.md)。
-- **Embed 分发基线（必选）**：修改运行时、组件、依赖或打包配置并交付 embed 时，执行 [`docs/agents/embed-distribution.md`](docs/agents/embed-distribution.md)：每个发布 JS 文件未压缩体积 `≤ 1,000,000` 字节，ES/global 公共入口、完整分包闭合与浏览器接入均须通过构建门禁。
-
-### Stage 5：提交、交付与收口
+- **本地 30 秒快检**：提交前执行 `pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `public-api:check` + `test:governance:check` + `floor:check`）+ 受影响定向单测；改契约/导出面时跑一次 `pnpm sync`。全量构建、跨包分片与浏览器回归交由远端 PR CI 执行（[`docs/agents/ci-delivery.md`](docs/agents/ci-delivery.md)）；交付 Embed 时满足 [`docs/agents/embed-distribution.md`](docs/agents/embed-distribution.md) 单 JS `≤ 1 MB`。
+- **独立审查按需触发**：常规改动默认不拉子代理审查；仅在用户明确要求或跨包核心状态机/安全边界大重构时按 [`docs/agents/code-review-and-retro.md`](docs/agents/code-review-and-retro.md) 启用 `dual-axis-review`。
 
 #### 提交内容与文件体积（必选）
 
-- 提交范围限于产品源码、必要配置、正式文档及测试直接消费的最小夹具。验证过程文件、evidence、截图、日志、扫描报告、交付回执、临时脚本、构建输出和分发归档默认只留本地（优先写入已忽略的 `.scratch/`、`artifacts/` 或 `test-results/`，Markdown 亦然）；长期结论就地更新正式文档，验证命令与结果在最终答复或 PR 中说明。
-- `docs/evidence/` 的新增文件和过程性更新默认不纳入交付，也不得改放 `docs/plan/`、`docs/archive/`、源码目录 `src/` 或夹具目录绕过。确需提交来源材料时须逐文件说明路径、消费者与不可替代用途，并取得用户明确确认；禁止自行 `git add -f`。
-- **单文件上限为 1 MB（1,000,000 字节）**、**根路径白名单**、**`src/` 过程件禁令**与 **Diff 级防降标底线**：提交前通过 `pnpm hygiene:check`、`pnpm floor:check`（及 `node tools/scripts/check-repo-hygiene.mjs --staged && node tools/scripts/check-diff-floor.mjs --staged`）核对全部新增、修改、重命名文件的实际 Git 暂存区 blob 大小、路径约束、新增降标写法及脱敏凭据。超限默认移出提交范围（精简、拆分职责、按需生成或放仓外存储，禁止机械切片）；例外须逐文件报告路径、字节数、用途和替代方案并取得用户明确确认，普通“提交/push”授权不构成例外。
-- 已跟踪文件受同等约束、存量不自动豁免；清理存量时须先核对消费者与引用，按确认范围处理，保留并行工作，不批量删除或改写 Git 历史。
+- 仅提交产品源码、必要配置、正式文档及测试最小夹具。验证过程件、evidence、截图、日志与临时脚本只留本地（`.scratch/`、`artifacts/`、`test-results/`），禁止写入 `src/` 或提交 `docs/evidence/` 新增/过程更新，禁止 `git add -f`。
+- **单文件上限 1 MB（1,000,000 字节）**、根路径白名单与 Diff 防降标底线：暂存后必跑 `node tools/scripts/check-repo-hygiene.mjs --staged && node tools/scripts/check-diff-floor.mjs --staged`。超限默认精简/拆分或移出提交范围；例外须逐文件报告路径、字节数、用途并取得明确确认。
 
-#### 协作约定
-
-- **Issue Tracker**：GitHub Issues（`CCharlesMeng/MetricCanvas`），使用 `gh` CLI，约定见 [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)。
-- **Triage Labels**：`needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `wontfix`，详见 [`docs/agents/triage-labels.md`](docs/agents/triage-labels.md)。
-- **Domain Docs**：单上下文布局（根目录 `CONTEXT.md` + `docs/adr/`），详见 [`docs/agents/domain.md`](docs/agents/domain.md)。
+**协作约定**：GitHub Issues（`CCharlesMeng/MetricCanvas`，[`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)）、Triage 标签（[`docs/agents/triage-labels.md`](docs/agents/triage-labels.md)）、领域文档（[`docs/agents/domain.md`](docs/agents/domain.md)）。

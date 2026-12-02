@@ -13,8 +13,10 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 
 const root = process.cwd();
+const resolvedPython = resolveMetricCanvasPython(root);
 const isolated = mkdtempSync(path.join(tmpdir(), 'metriccanvas-contract-export-'));
 // Cold CI generation now builds the complete MC package and registered tool graph.
 // Scope this build deadline here; page checking and migration budgets are separate.
@@ -34,6 +36,7 @@ function runExport(args = ['--check'], cwd = isolated) {
       cwd,
       encoding: 'utf8',
       timeout: scenarioTimeout,
+      env: { ...process.env, METRICCANVAS_PYTHON: resolvedPython },
     },
   );
 }
@@ -121,7 +124,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-binary-source-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
-        const relative = 'pages/mc-source-identity-probe.bin';
+        const relative = 'packages/page/src/mc-source-identity-probe.bin';
         const bytes = Buffer.from([0xff, 0xfe, 0x80, 0x00, 0x0d, 0x0a]);
         writeFileSync(path.join(folder, relative), bytes);
         const generated = runExport([], folder);
@@ -139,6 +142,24 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
       }
     },
     scenarioTimeout * 2,
+  );
+
+  it(
+    '修改根 package.json 或普通页面不触发契约锁漂移',
+    () => {
+      const originalPkg = readFileSync(path.join(isolated, 'package.json'), 'utf8');
+      const pkg = JSON.parse(originalPkg) as { scripts?: Record<string, string> };
+      const updatedPkg = JSON.stringify(
+        { ...pkg, scripts: { ...pkg.scripts, 'noop:probe': 'echo ok' } },
+        null,
+        2,
+      );
+      withChangedFile('package.json', `${updatedPkg}\n`, () => {
+        const checked = runExport();
+        expect(checked.status, checked.stderr).toBe(0);
+      });
+    },
+    scenarioTimeout,
   );
 
   it(

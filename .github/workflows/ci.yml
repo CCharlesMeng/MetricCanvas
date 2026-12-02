@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   PYTHONDONTWRITEBYTECODE: '1'
 
@@ -33,8 +37,10 @@ jobs:
         env:
           METRICCANVAS_FLOOR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: pnpm floor:check
-      - name: 运行覆盖率棘轮与 SVG 优化器单元测试
-        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs
+      - name: 检查公开 API 表面快照
+        run: pnpm public-api:check
+      - name: 运行覆盖率棘轮、同步工具与 SVG 优化器单元测试
+        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs tools/scripts/sync-workspace.test.mjs
       - name: 检查测试治理门禁与防测试篡改审计
         env:
           METRICCANVAS_TEST_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -83,17 +89,11 @@ jobs:
           fi
           exit "$code"
 
-      - name: 物化创作契约与知识镜像（Layer 1）
-        run: pnpm authoring:materialize
+      - name: 单次构建物化并校验创作契约、锁与 MC 覆盖率（Layer 1 + Layer 2）
+        run: pnpm authoring:verify
 
       - name: 检查已跟踪契约与镜像指纹锁无漂移（Layer 2）
         run: git diff --exit-code -- contracts/ metriccanvas-authoring/
-
-      - name: 检查创作 Bundle 中立契约（Layer 2）
-        run: pnpm authoring:contracts:check
-
-      - name: 检查 MC 内容覆盖率与链接闭合
-        run: pnpm mc:content:coverage
 
       - name: 检查创作 Skill 工具类型
         run: pnpm exec tsc --noEmit -p tools/tsconfig.skills.json
@@ -173,7 +173,12 @@ jobs:
 
       - name: 安装 PR 冒烟 Chrome 浏览器
         if: steps.targets.outputs.install_chrome == 'true'
-        run: pnpm --filter @metriccanvas/embed exec playwright install --with-deps chrome
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "Reusing preinstalled Chrome: $(google-chrome --version)"
+          else
+            pnpm --filter @metriccanvas/embed exec playwright install --with-deps chrome
+          fi
 
       - name: 验证 Embed 挂载和 ES/global 完整接入
         if: steps.targets.outputs.embed == 'true'

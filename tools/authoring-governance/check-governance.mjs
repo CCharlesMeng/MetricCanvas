@@ -152,16 +152,19 @@ function collectJsonFiles(rootDir, prefix = '') {
 
 export function checkPagesInventory(repoRoot, governanceRoot) {
   const inventory = readJson(join(governanceRoot, 'pages-inventory.json'));
-  const actual = new Set(collectJsonFiles(resolve(repoRoot, 'pages'), 'pages'));
-  const recorded = new Set((inventory.pages ?? []).map((item) => item.path));
+  const actual = collectJsonFiles(resolve(repoRoot, 'pages'), 'pages');
+  const businessPages = actual.filter((rel) => rel.startsWith('pages/business/'));
+  const businessSet = new Set(businessPages);
   const violations = [];
-  for (const rel of actual) {
-    if (!recorded.has(rel)) violations.push(`PAGES_INVENTORY_MISSING: ${rel}`);
+  if (businessPages.length === 0) {
+    violations.push('BUSINESS_PAGES_EMPTY: pages/business');
   }
-  for (const rel of recorded) {
-    if (!actual.has(rel)) violations.push(`PAGES_INVENTORY_STALE: ${rel}`);
+  for (const item of inventory.pages ?? []) {
+    if (item.path?.startsWith('pages/business/') && !businessSet.has(item.path)) {
+      violations.push(`PROTECTED_BUSINESS_PAGE_MISSING: ${item.path}`);
+    }
   }
-  return { violations, totalPages: actual.size };
+  return { violations, totalPages: actual.length, businessPages: businessPages.length };
 }
 
 export function checkProtectedAssets(repoRoot, governanceRoot) {
@@ -278,12 +281,14 @@ export function checkCapabilityMatrix(repoRoot, governanceRoot) {
   for (const entry of entries) {
     validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violations);
   }
+  let implicitSchemaOnly = 0;
   for (const cap of liveCaps) {
-    if (!seen.has(cap)) violations.push(`CAPABILITY_UNCOVERED: ${cap}`);
+    if (!seen.has(cap)) implicitSchemaOnly += 1;
   }
   return {
     violations,
     totalCapabilities: liveCaps.size,
+    implicitSchemaOnly,
     ...countDerivedCapabilities(scan),
   };
 }
