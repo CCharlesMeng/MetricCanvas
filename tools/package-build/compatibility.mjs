@@ -65,6 +65,7 @@ function sourceWorkspace(directory, logs) {
   execFileSync('tar', ['-xf', archive, '-C', directory]);
   rmSync(archive);
   run('pnpm', ['install', '--frozen-lockfile', '--strict-peer-dependencies'], directory, join(logs, 'source-install.log'));
+  run('pnpm', ['authoring:materialize'], directory, join(logs, 'source-materialize.log'));
   for (const command of sourceCommands) run('pnpm', [command], directory, join(logs, `source-${command}.log`));
   return directory;
 }

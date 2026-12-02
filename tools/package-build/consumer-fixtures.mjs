@@ -20,6 +20,8 @@ export const consumerFixturePaths = [
   "tools/dqe-sim/fixtures/chart-local-filter.json",
   "tools/dqe-sim/fixtures/ioc-header-query.mjs",
   "packages/embed/tests/fixtures",
+  "packages/engine/widgets/tests/responsive-fixtures.ts",
+  "contracts/metriccanvas/page/reference/examples",
   "packages/page/fixtures/contract-valid/report-export-buttons.json",
   "packages/page/fixtures/contract-valid/report-export-scale-fallback.json",
   "packages/page/fixtures/contract-valid/table-toolbar-page.json",
