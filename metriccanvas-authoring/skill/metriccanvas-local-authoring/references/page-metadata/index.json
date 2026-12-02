@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.143",
-  "schemaSha256": "af77878736e0cdaa85f7b925349d7b7c3b15dcf473b22cdb1dc1f7dd5a1e47f5",
+  "schemaVersion": "6.144",
+  "schemaSha256": "362ef7b63f5421ff230e6f3c2584d7195320df855e50f0ad2caa9c6d30ddbd12",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -448,7 +448,8 @@
         "actions",
         "componentAction",
         "detailTitle",
-        "selectTabAction"
+        "selectTabAction",
+        "metricRowAction"
       ],
       "keywords": [
         "actions-and-navigation",
@@ -460,6 +461,7 @@
         "reference-export-detail-bindings",
         "tab-url-source",
         "metric-card-select-tab",
+        "metric-card-filter-table",
         "time-modes-page",
         "navigation-source-page",
         "navigation-list-page",
@@ -470,6 +472,7 @@
         "url-navigation-source-contract",
         "metric-row-link-needs-navigate",
         "metric-card-select-tab",
+        "metric-card-filter-table",
         "actions-live-only",
         "write-filter-target",
         "navigation-filter-source"
@@ -761,6 +764,7 @@
         "table-row-number-page",
         "table-scalar-fallback-page",
         "table-pinned-summary-page",
+        "table-pinned-linked-page",
         "paged-union-page",
         "paged-union-branches",
         "table-column-visibility",
@@ -800,6 +804,7 @@
         "table-search-options",
         "table-row-expansion",
         "table-pinned-top",
+        "table-pinned-top-linked",
         "paged-union",
         "table-column-visibility",
         "table-column-search-fields",
@@ -1432,7 +1437,8 @@
         "6.140",
         "6.141",
         "6.142",
-        "6.143"
+        "6.143",
+        "6.144"
       ]
     },
     {
@@ -11548,6 +11554,19 @@
       "path": "@metricCardComponent.props.rows[].action · allOf[0]",
       "required": "独立分支（不合并required）",
       "module": "components/metricCard.md",
+      "ref": "#/definitions/metricRowAction"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction",
+      "path": "@metricRowAction",
+      "required": "类型/分支",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/0",
+      "path": "@metricRowAction · anyOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "actions-and-navigation.md",
       "ref": "#/definitions/selectTabAction"
     },
     {
@@ -11579,6 +11598,81 @@
     {
       "pointer": "#/definitions/selectTabAction/properties/selectTab/properties/tabId",
       "path": "@selectTabAction.selectTab.tabId",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1",
+      "path": "@metricRowAction · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/on",
+      "path": "@metricRowAction · anyOf[1].on",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md",
+      "const": "click"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable",
+      "path": "@metricRowAction · anyOf[1].filterTable",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/componentId",
+      "path": "@metricRowAction · anyOf[1].filterTable.componentId",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md",
+      "ref": "#/definitions/componentId"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/field",
+      "path": "@metricRowAction · anyOf[1].filterTable.field",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/values",
+      "path": "@metricRowAction · anyOf[1].filterTable.values",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/values/items",
+      "path": "@metricRowAction · anyOf[1].filterTable.values[]",
+      "required": "每个数组项",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/values/items/anyOf/0",
+      "path": "@metricRowAction · anyOf[1].filterTable.values[] · anyOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/values/items/anyOf/1",
+      "path": "@metricRowAction · anyOf[1].filterTable.values[] · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/selectTab",
+      "path": "@metricRowAction · anyOf[1].selectTab",
+      "required": "本分支可选",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/componentId",
+      "path": "@metricRowAction · anyOf[1].selectTab.componentId",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md",
+      "ref": "#/definitions/componentId"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/tabId",
+      "path": "@metricRowAction · anyOf[1].selectTab.tabId",
       "required": "本分支必填",
       "module": "actions-and-navigation.md"
     },
@@ -11809,7 +11903,7 @@
       "path": "@metricCardComponent.props.secondaryRows[].action · allOf[0]",
       "required": "独立分支（不合并required）",
       "module": "components/metricCard.md",
-      "ref": "#/definitions/selectTabAction"
+      "ref": "#/definitions/metricRowAction"
     },
     {
       "pointer": "#/definitions/metricCardComponent/properties/props/properties/secondaryRows/items/properties/unit",
@@ -14937,21 +15031,63 @@
       "module": "components/table.md"
     },
     {
-      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/data",
-      "path": "@tableComponent.props.pinnedTop.data",
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0",
+      "path": "@tableComponent.props.pinnedTop · anyOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/data",
+      "path": "@tableComponent.props.pinnedTop · anyOf[0].data",
       "required": "本分支必填",
       "module": "components/table.md"
     },
     {
-      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/additionalData",
-      "path": "@tableComponent.props.pinnedTop.additionalData",
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/additionalData",
+      "path": "@tableComponent.props.pinnedTop · anyOf[0].additionalData",
       "required": "本分支可选",
       "module": "components/table.md"
     },
     {
-      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/additionalData/items",
-      "path": "@tableComponent.props.pinnedTop.additionalData[]",
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/additionalData/items",
+      "path": "@tableComponent.props.pinnedTop · anyOf[0].additionalData[]",
       "required": "每个数组项",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/followFilters",
+      "path": "@tableComponent.props.pinnedTop · anyOf[0].followFilters",
+      "required": "本分支可选",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1",
+      "path": "@tableComponent.props.pinnedTop · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/byMember",
+      "path": "@tableComponent.props.pinnedTop · anyOf[1].byMember",
+      "required": "本分支必填",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/byMember/additionalProperties",
+      "path": "@tableComponent.props.pinnedTop · anyOf[1].byMember{key}",
+      "required": "动态键的值",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/byMember/propertyNames",
+      "path": "@tableComponent.props.pinnedTop · anyOf[1].byMember · propertyNames",
+      "required": "条件结构",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/followFilters",
+      "path": "@tableComponent.props.pinnedTop · anyOf[1].followFilters",
+      "required": "本分支可选",
       "module": "components/table.md"
     },
     {
@@ -15068,6 +15204,43 @@
     {
       "pointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/1/properties/text",
       "path": "@tableColumn.pinnedTop · anyOf[1].text",
+      "required": "本分支必填",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/2",
+      "path": "@tableColumn.pinnedTop · anyOf[2]",
+      "required": "独立分支（不合并required）",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum",
+      "path": "@tableColumn.pinnedTop · anyOf[2].sum",
+      "required": "本分支必填",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum/anyOf/0",
+      "path": "@tableColumn.pinnedTop · anyOf[2].sum · anyOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "components/table.md",
+      "const": true
+    },
+    {
+      "pointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum/anyOf/1",
+      "path": "@tableColumn.pinnedTop · anyOf[2].sum · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/3",
+      "path": "@tableColumn.pinnedTop · anyOf[3]",
+      "required": "独立分支（不合并required）",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/3/properties/ratio",
+      "path": "@tableColumn.pinnedTop · anyOf[3].ratio",
       "required": "本分支必填",
       "module": "components/table.md"
     },
@@ -23120,6 +23293,30 @@
       "pointer": "#/sections/0/components/0/props/rows/0/valueField"
     },
     {
+      "schemaPointer": "#/definitions/metricRowAction/anyOf/0",
+      "module": "actions-and-navigation.md",
+      "file": "examples/metric-card-select-tab.json",
+      "pointer": "#/sections/0/components/0/props/rows/0/action"
+    },
+    {
+      "schemaPointer": "#/definitions/metricRowAction/anyOf/1",
+      "module": "actions-and-navigation.md",
+      "file": "examples/metric-card-filter-table.json",
+      "pointer": "#/sections/0/components/0/props/rows/0/action"
+    },
+    {
+      "schemaPointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/values/items/anyOf/0",
+      "module": "actions-and-navigation.md",
+      "file": "examples/metric-card-filter-table.json",
+      "pointer": "#/sections/0/components/0/props/rows/0/action/filterTable/values/0"
+    },
+    {
+      "schemaPointer": "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/values/items/anyOf/1",
+      "module": "actions-and-navigation.md",
+      "file": "examples/metric-card-filter-table.json",
+      "pointer": "#/sections/0/components/0/props/rows/1/action/filterTable/values/0"
+    },
+    {
       "schemaPointer": "#/definitions/colorRule/oneOf/0",
       "module": "field-bindings-and-formats.md",
       "file": "examples/explicit-presentation-page.json",
@@ -23402,6 +23599,18 @@
       "pointer": "#/sections/0/components/0/props/toolbar/search"
     },
     {
+      "schemaPointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0",
+      "module": "components/table.md",
+      "file": "examples/business-result-metrics.json",
+      "pointer": "#/sections/2/components/0/props/pinnedTop"
+    },
+    {
+      "schemaPointer": "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1",
+      "module": "components/table.md",
+      "file": "examples/table-pinned-linked-page.json",
+      "pointer": "#/sections/0/components/0/props/pinnedTop"
+    },
+    {
       "schemaPointer": "#/definitions/tableColumnNode/anyOf/0",
       "module": "components/table.md",
       "file": "examples/component-table.json",
@@ -23420,10 +23629,34 @@
       "pointer": "#/sections/2/components/0/props/columns/0/pinnedTop"
     },
     {
+      "schemaPointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/2",
+      "module": "components/table.md",
+      "file": "examples/table-pinned-linked-page.json",
+      "pointer": "#/sections/0/components/0/props/columns/2/pinnedTop"
+    },
+    {
+      "schemaPointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum/anyOf/0",
+      "module": "components/table.md",
+      "file": "examples/table-pinned-linked-page.json",
+      "pointer": "#/sections/0/components/0/props/columns/2/pinnedTop/sum"
+    },
+    {
+      "schemaPointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum/anyOf/1",
+      "module": "components/table.md",
+      "file": "examples/table-pinned-linked-page.json",
+      "pointer": "#/sections/0/components/0/props/columns/3/pinnedTop/sum"
+    },
+    {
+      "schemaPointer": "#/definitions/tableColumn/properties/pinnedTop/anyOf/3",
+      "module": "components/table.md",
+      "file": "examples/table-pinned-linked-page.json",
+      "pointer": "#/sections/0/components/0/props/columns/4/pinnedTop"
+    },
+    {
       "schemaPointer": "#/definitions/tableColumn/properties/enumValues/items/properties/value/anyOf/0",
       "module": "components/table.md",
-      "file": "examples/table-column-enums.json",
-      "pointer": "#/sections/0/components/0/props/columns/1/enumValues/0/value"
+      "file": "examples/metric-card-filter-table.json",
+      "pointer": "#/sections/0/components/1/props/tabs/1/component/props/columns/0/enumValues/0/value"
     },
     {
       "schemaPointer": "#/definitions/tableColumn/properties/enumValues/items/properties/value/anyOf/1",
@@ -24287,5 +24520,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "da6a4403e33098f8d4a5fccb1c35d19e12d15cc50fa238bc7179c41745db4dd7"
+  "semanticSourceDigest": "bd87f451e010c5988d5a960130c99af4f16947302770922ae10ee889879c4f41"
 }

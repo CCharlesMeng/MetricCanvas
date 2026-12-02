@@ -39,6 +39,7 @@ type AllCapabilities = typeof allCapabilities;
  * 新增能力若未登记在此处，会按分组声明顺序追加到末尾。
  */
 const CANONICAL_CAPABILITY_ORDER: readonly (keyof AllCapabilities)[] = [
+  'metric-card-filter-table', 'table-pinned-top-linked',
   'page-i18n',
   'table-height', 'map-tooltip-rows', 'map-point-label-value', 'finalization-name-list',
   'map-geography-overrides', 'metric-card-value-color-rule', 'table-expand', 'metric-card-change-visibility',

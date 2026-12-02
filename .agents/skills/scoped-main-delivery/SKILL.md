@@ -51,13 +51,15 @@ description: 在 MetricCanvas 开始或恢复开发前同步工作树基线，�
 
 - **L1｜单需求开发态（每条需求完成时，秒级）**
   - 只跑受影响包的定向单测（如 `pnpm test:engine`、`pnpm test:page`、`pnpm test:data-execution` 或 `pnpm test <受影响测试路径>`）与秒级治理门禁 `pnpm verify:fast`。
-  - 涉及 UI / 交互时，在常驻页面试验场刷新复核可观察行为。
+  - **Demo-First 零垃圾验收**：涉及 UI / 交互或新协议能力时，优先直接向既有 L2 领域聚合页（`pages/capabilities/<域>/`）追加带独立 ID 前缀的验收分区，或在 `.scratch/` 中放置 L0 临时沙盒页；**严禁为每个小需求新增独立常驻 Demo JSON 遗留至交付**。若确在开发态临时落盘，须在 L2 收口时将其吸收至既有 L2 聚合页与 L1 黄金示例并删除临时文件。
+  - **并行合入后必跑跨包冒烟**：若本波次按规则 4 拆分了多个正交子 worktree 并行开发，子分支 cherry-pick 汇入波次集成分支后，**立即**执行一次跨任务单测、受影响包 `svelte-check` 与 `pnpm verify:fast`，第一时间拦截版本归一（如 `schemaVersion` 推进导致既有测试断言失配）与目录级契约冲突。
   - **暂不执行**全量 `pnpm check`、`pnpm build`、`pnpm packages:check`、`pnpm --filter @metriccanvas/embed check:dist`、全量契约物化校验与远端 PR CI；通过 L1 后在波次分支落本地原子 checkpoint commit，并在答复中明确标明为“波次本地 checkpoint（待统一收口）”，不自动 push 或创建 PR。
   - 若某条需求必须调整页面协议 Schema，仍须先按 `AGENTS.md` Stage 0 确认最小协议方案再编码，并尽量将同一波次的 Schema 变更合并评审，减少重复物化与版本变动。
 - **L2｜波次收口交付态（按半天 / 一天 / 里程碑统一执行一次）**
   1. 执行 `git fetch origin main` 并同步基线（若期间 `origin/main` 无前进，则零合并成本）。
-  2. 一次性执行 `pnpm authoring:materialize`，按下方 `交付前本地预检` 补齐本波次全部命中项（含一次性运行 `complexity:check` 收紧 `tools/scripts/complexity-debt.json`、`pnpm check`、`pnpm build`、`pnpm packages:check`、`pnpm --filter @metriccanvas/embed check:dist`、本地创作 Skill 校验及页面试验场浏览器回归）。
-  3. 统一以 **1 个波次 PR**（或按模块拆为少量无文件重叠的 PR）推送、跑 1 次远端 CI，绿灯合入 `main` 后按收口流程清理波次 worktree 与分支。
+  2. 完成**多端与知识面同步**：同步 `apps/platform` 页面搭建工作台对新 Schema / 属性标签的适配；将新能力吸收至对应 L2 能力聚合页与 L1 黄金示例（清理任何 L0 临时预览页）；补齐 `docs/page-metadata/`、`reference-map.json`、conformance 见证与 `tools/authoring-governance/` 能力矩阵及受保护清单。
+  3. 一次性执行 `pnpm authoring:contracts` 与 `pnpm authoring:materialize`，按下方 `交付前本地预检` 补齐本波次全部命中项（含一次性运行 `complexity:check` 收紧 `tools/scripts/complexity-debt.json`、`pnpm check`、`pnpm build`、`pnpm packages:check`、`pnpm --filter @metriccanvas/embed check:dist`、本地创作 Skill 校验及页面试验场浏览器回归）。
+  4. 统一以 **1 个波次 PR**（或按模块拆为少量无文件重叠的 PR）推送、跑 1 次远端 CI，绿灯合入 `main` 后按收口流程清理波次 worktree 与分支。
 
 ### 4. 默认切换判据
 

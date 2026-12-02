@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.143",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.143"
+      "const": "6.144",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.144"
     },
     "id": {
       "type": "string",
@@ -7442,10 +7442,10 @@
                     "type": "boolean"
                   },
                   "action": {
-                    "description": "该指标值独立执行的点击动作；与同一行的 link: true 互斥。",
+                    "description": "该指标值独立执行的点击动作（切换 Tab 或联动表格表头筛选）；与同一行的 link: true 互斥。",
                     "allOf": [
                       {
-                        "$ref": "#/definitions/selectTabAction"
+                        "$ref": "#/definitions/metricRowAction"
                       }
                     ]
                   },
@@ -7548,10 +7548,10 @@
                     "type": "boolean"
                   },
                   "action": {
-                    "description": "该指标值独立执行的点击动作；与同一行的 link: true 互斥。",
+                    "description": "该指标值独立执行的点击动作（切换 Tab 或联动表格表头筛选）；与同一行的 link: true 互斥。",
                     "allOf": [
                       {
-                        "$ref": "#/definitions/selectTabAction"
+                        "$ref": "#/definitions/metricRowAction"
                       }
                     ]
                   },
@@ -7914,6 +7914,76 @@
           },
           "required": [
             "field"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "metricRowAction": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/selectTabAction"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "string",
+              "const": "click"
+            },
+            "filterTable": {
+              "type": "object",
+              "properties": {
+                "componentId": {
+                  "$ref": "#/definitions/componentId"
+                },
+                "field": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "values": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "componentId",
+                "field",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "selectTab": {
+              "type": "object",
+              "properties": {
+                "componentId": {
+                  "$ref": "#/definitions/componentId"
+                },
+                "tabId": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                }
+              },
+              "required": [
+                "componentId",
+                "tabId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "on",
+            "filterTable"
           ],
           "additionalProperties": false
         }
@@ -10092,26 +10162,57 @@
               "additionalProperties": false
             },
             "pinnedTop": {
-              "type": "object",
-              "properties": {
-                "data": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]*$"
-                },
-                "additionalData": {
-                  "minItems": 1,
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9][a-z0-9-]*$"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]*$"
+                    },
+                    "additionalData": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "uniqueItems": true
+                    },
+                    "followFilters": {
+                      "type": "boolean"
+                    }
                   },
-                  "uniqueItems": true
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "byMember": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "minProperties": 2
+                    },
+                    "followFilters": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "byMember"
+                  ],
+                  "additionalProperties": false
                 }
-              },
-              "required": [
-                "data"
-              ],
-              "additionalProperties": false
+              ]
             },
             "rowKey": {
               "type": "string",
@@ -10288,6 +10389,49 @@
               },
               "required": [
                 "text"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sum": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "sum"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "ratio": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "ratio"
               ],
               "additionalProperties": false
             }
@@ -14458,5 +14602,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.143"
+  "$id": "https://metriccanvas/page/authoring/v6.144"
 }

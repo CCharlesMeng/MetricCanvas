@@ -41,6 +41,28 @@
 
 [完整合成示例](../../contracts/metriccanvas/page/reference/examples/metric-card-select-tab.json)同时演示两个指标绑定不同页签，以及同卡保留卡片级详情入口。Playground 入口 `/pages/metric-card-select-tab`。
 
+<a id="metric-filter-table"></a>
+
+## 指标值联动表格表头筛选（6.144）
+
+在 `metricCard.props.rows[]` 或 `secondaryRows[]` 的 `action` 中支持声明 `filterTable`，点击指标值后**不跳转页面、不改写 URL**，直接将同页目标表格指定列的 `select` 表头筛选同步为声明取值；也可与 `selectTab` 组合使用，先切换到目标页签再同步该表表头筛选：
+
+```json
+{
+  "label": "商务决策意见有效占比",
+  "valueField": "biz-valid-rate",
+  "action": {
+    "on": "click",
+    "selectTab": { "componentId": "detail-tabs", "tabId": "decision-tab" },
+    "filterTable": { "componentId": "union-decision-table", "field": "biz-type", "values": ["商务"] }
+  }
+}
+```
+
+- `filterTable.componentId` 须引用当前页（含 Tab 与组合卡内）的表格组件；`field` 须引用该表已声明 `filterable.mode: "select"` 的主槽字段；`values` 非空，若目标列声明了 `enumValues`，取值须落在枚举集合内。
+- 仍与同行的 `link: true` 互斥；重复点击同一指标值保持幂等选中并重置目标表页码为 0。静态导出与禁用态不触发。
+- 完整演示见 `/pages/table-joins-union-and-recovery#union-pinned-metric-filter` 与黄金示例 `golden-multi-object-paged-union`。
+
 <a id="metric-conditional-navigation"></a>
 
 ## 指标值条件导航

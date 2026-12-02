@@ -416,6 +416,43 @@ export const cardAndContainerInvariants: InvariantDefinition[] = [
     ]
   },
   {
+    id: 'metric-card-filter-table',
+    description: '指标值只能联动当前页目标表格中已开启 select 表头筛选的列，能力下限 6.144',
+    valid: ['metric-card-filter-table'],
+    cases: [
+      {
+        case: 'metric-filter-table-version-floor',
+        base: 'metric-card-filter-table',
+        expect: /6\.144 引入/,
+        mutate: document => { document.schemaVersion = '6.143'; }
+      },
+      {
+        case: 'metric-filter-table-missing-target',
+        base: 'metric-card-filter-table',
+        expect: /filterTable 必须引用当前页的表格组件/,
+        mutate: document => { firstComponent(document).props.rows[0].action.filterTable.componentId = 'missing-table'; }
+      },
+      {
+        case: 'metric-filter-table-non-filterable-column',
+        base: 'metric-card-filter-table',
+        expect: /已开启 select 表头筛选的列/,
+        mutate: document => { firstComponent(document).props.rows[0].action.filterTable.field = 'amount'; }
+      },
+      {
+        case: 'metric-filter-table-invalid-enum-value',
+        base: 'metric-card-filter-table',
+        expect: /enumValues/,
+        mutate: document => { firstComponent(document).props.rows[0].action.filterTable.values = ['未知类型']; }
+      },
+      {
+        case: 'metric-filter-table-link-conflict',
+        base: 'metric-card-filter-table',
+        expect: /指标行的 action 与 link: true 不能同时声明/,
+        mutate: document => { firstComponent(document).props.rows[0].link = true; }
+      }
+    ]
+  },
+  {
     id: 'tab-content-boundary',
     description: 'Tab混合内容禁止页头、嵌套Tab及子内容铺底，能力下限6.49',
     valid: ['tab-mixed-content'],

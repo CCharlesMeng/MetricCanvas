@@ -1,0 +1,34 @@
+{
+  "case": "pinned-top-sum-requires-by-member",
+  "invariant": "table-pinned-top-linked",
+  "expected": [
+    {
+      "type": "SCHEMA_ERROR",
+      "message": "sum 置顶聚合需要表级 pinnedTop.byMember",
+      "paths": [
+        "/sections/0/components/0/props/columns/1/pinnedTop/sum"
+      ]
+    }
+  ],
+  "inputExcerpt": {
+    "sections": [
+      {
+        "components": [
+          {
+            "props": {
+              "columns": [
+                "…",
+                {
+                  "pinnedTop": {
+                    "sum": true
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "note": "仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。"
+}

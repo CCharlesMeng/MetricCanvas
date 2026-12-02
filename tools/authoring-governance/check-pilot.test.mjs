@@ -68,7 +68,9 @@ describe('authoring-governance Phase 0 pilot checks', () => {
     withTempPilot((tempDir) => {
       const catalogPath = join(tempDir, 'dashboard/catalog.json');
       const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
-      catalog.examples = catalog.examples.filter((item) => item.id !== 'golden-multi-slot-pinned-table');
+      catalog.examples = catalog.examples.filter(
+        (item) => item.id !== 'golden-multi-slot-pinned-table' && item.id !== 'golden-multi-object-paged-union',
+      );
       catalog.examples[0].covers.push('table.pinnedRow');
       const result = checkCoverageAndCatalog(repoRoot, join(tempDir, 'dashboard'), catalog);
       assert.ok(result.violations.some((item) => item.includes('FALSE_COVER_CLAIM')));

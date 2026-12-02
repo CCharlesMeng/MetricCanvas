@@ -35,6 +35,25 @@ export const tableAndPaginationInvariants: InvariantDefinition[] = [
       {case:'pinned-top-incomplete',base:'table-pinned-summary-page',expect:/完整/,mutate:d=>{delete d.dataSources.summary.source.resultScope;}}
     ]
   },
+  {
+    id: 'table-pinned-top-linked',
+    description: '6.144 置顶汇总跟随表头筛选与 pagedUnion 按成员汇总聚合',
+    valid: ['table-pinned-linked-page'],
+    cases: [
+      { case: 'pinned-top-linked-version', base: 'table-pinned-linked-page', expect: /6\.144 引入/, mutate: d => { d.schemaVersion = '6.143'; } },
+      { case: 'pinned-top-by-member-non-union', base: 'table-pinned-summary-page', expect: /仅支持 pagedUnion 数据源/, mutate: d => {
+        d.schemaVersion = '6.144';
+        firstComponent(d).props.pinnedTop = { byMember: { a: 'china', b: 'china' } };
+      } },
+      { case: 'pinned-top-sum-requires-by-member', base: 'table-pinned-summary-page', expect: /需要表级 pinnedTop\.byMember/, mutate: d => {
+        d.schemaVersion = '6.144';
+        firstComponent(d).props.columns[1].pinnedTop = { sum: true };
+      } },
+      { case: 'pinned-top-by-member-field-disallowed', base: 'table-pinned-linked-page', expect: /仅支持 text、sum 或 ratio/, mutate: d => {
+        firstComponent(d).props.columns[2].pinnedTop = { field: { data: 'contract-summary', field: 'decisionCount' } };
+      } }
+    ]
+  },
   { id:'table-row-number', description:'6.48表格序号列不绑定数据字段且受版本约束', valid:['table-row-number-page'], cases:[
     {case:'row-number-before-6.48',base:'table-row-number-page',expect:/由 6.48 引入/,mutate:d=>{d.schemaVersion='6.47';}},
     {case:'row-number-invalid-width',base:'table-row-number-page',expect:/./,mutate:d=>{d.sections[0].components[0].props.rowNumber.width=0;}},

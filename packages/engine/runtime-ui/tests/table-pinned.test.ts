@@ -427,6 +427,17 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
   expect(alignedCellText(tableRowColumn(columns[2], singleRows[0], onlyBiz).field, onlyBiz, singleRows[0])).toBe('100');
   expect(alignedCellText(tableRowColumn(columns[4], singleRows[0], onlyBiz).field, onlyBiz, singleRows[0])).toBe('0.8');
 
+  // Percent-formatted ratio column scales 0..1 ratio to 0..100 MetricCanvas percent scale (120/300 -> 40%)
+  const percentRateColumn: TableColumn = {
+    ...(columns[4] as TableColumn),
+    field: { data: 'main', field: 'rate', format: 'percent-1' },
+  };
+  const percentRows = projectTableRows(both, {
+    ...component.props,
+    columns: component.props.columns.map((col, index) => (index === 4 ? percentRateColumn : col)),
+  });
+  expect(alignedCellText(tableRowColumn(percentRateColumn, percentRows[0], both).field, both, percentRows[0])).toBe('40%');
+
   // Zero denominator -> '—' (and not loading even if data.main is still loading)
   const zeroDen = {
     ...makeSlots([{ total: 0, valid: 0 }], []),

@@ -1,16 +1,17 @@
 {
   "format": "metriccanvas-pages-inventory/1",
   "baselineCommit": "1da03ad0b2781103e798cf26a6b71a130aa3befa",
-  "currentSchemaVersion": "6.143",
+  "currentSchemaVersion": "6.144",
   "summary": {
-    "totalPages": 44,
+    "totalPages": 51,
+    "protectedPages": 28,
     "byTier": {
-      "L3-business": 21,
+      "L3-business": 28,
       "L2-capability-regression": 22,
       "L2-platform-regression": 1
     },
     "byLayout": {
-      "dashboard": 37,
+      "dashboard": 44,
       "report": 7
     },
     "withDeprecatedRootKeys": 0,
@@ -18,12 +19,49 @@
   },
   "pages": [
     {
+      "path": "pages/business/dashboard/ioc-archive/business-rejection-details-pagination-10.json",
+      "id": "business-rejection-details-pagination-10",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 10209,
+      "tier": "L3-business",
+      "protected": true,
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc-archive/business-rejection-details.json",
+      "id": "business-rejection-details",
+      "layout": "dashboard",
+      "schemaVersion": "6.69",
+      "bytes": 14268,
+      "tier": "L3-business",
+      "protected": true,
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc-archive/business-result-metrics-2.json",
+      "id": "business-result-metrics-2",
+      "layout": "dashboard",
+      "schemaVersion": "6.92",
+      "bytes": 126032,
+      "tier": "L3-business",
+      "protected": true,
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
       "path": "pages/business/dashboard/ioc/approval/authorization-norms.json",
       "id": "authorization-norms",
       "layout": "dashboard",
       "schemaVersion": "6.143",
       "bytes": 13767,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -35,6 +73,7 @@
       "schemaVersion": "6.143",
       "bytes": 85654,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -46,6 +85,7 @@
       "schemaVersion": "6.143",
       "bytes": 42049,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -57,6 +97,7 @@
       "schemaVersion": "6.143",
       "bytes": 24055,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -68,6 +109,7 @@
       "schemaVersion": "6.143",
       "bytes": 123545,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -79,6 +121,7 @@
       "schemaVersion": "6.143",
       "bytes": 8308,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -90,6 +133,7 @@
       "schemaVersion": "6.143",
       "bytes": 58200,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -101,6 +145,7 @@
       "schemaVersion": "6.143",
       "bytes": 16611,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -112,6 +157,7 @@
       "schemaVersion": "6.143",
       "bytes": 134719,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -123,6 +169,31 @@
       "schemaVersion": "6.143",
       "bytes": 151388,
       "tier": "L3-business",
+      "protected": true,
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/commercial/contract-maturity-score-linked.json",
+      "id": "contract-maturity-score-linked",
+      "layout": "dashboard",
+      "schemaVersion": "6.67",
+      "bytes": 75181,
+      "tier": "L3-business",
+      "protected": true,
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/commercial/contract-maturity-score.json",
+      "id": "contract-maturity-score",
+      "layout": "dashboard",
+      "schemaVersion": "6.67",
+      "bytes": 75241,
+      "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -134,6 +205,7 @@
       "schemaVersion": "6.143",
       "bytes": 39082,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -145,6 +217,7 @@
       "schemaVersion": "6.143",
       "bytes": 71183,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -156,6 +229,31 @@
       "schemaVersion": "6.143",
       "bytes": 36914,
       "tier": "L3-business",
+      "protected": true,
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/partner/partner-health-union-null-probe.json",
+      "id": "partner-health-union-null-probe",
+      "layout": "dashboard",
+      "schemaVersion": "6.77",
+      "bytes": 176379,
+      "tier": "L3-business",
+      "protected": true,
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/business/dashboard/ioc/partner/partner-health-without-voice-score.json",
+      "id": "partner-health-without-voice-score",
+      "layout": "dashboard",
+      "schemaVersion": "6.77",
+      "bytes": 170398,
+      "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -167,6 +265,7 @@
       "schemaVersion": "6.143",
       "bytes": 65296,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -178,6 +277,7 @@
       "schemaVersion": "6.143",
       "bytes": 70764,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -189,6 +289,7 @@
       "schemaVersion": "6.143",
       "bytes": 165091,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -200,6 +301,7 @@
       "schemaVersion": "6.143",
       "bytes": 91081,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -211,6 +313,7 @@
       "schemaVersion": "6.143",
       "bytes": 52143,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -222,6 +325,7 @@
       "schemaVersion": "6.143",
       "bytes": 54543,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -233,6 +337,7 @@
       "schemaVersion": "6.143",
       "bytes": 51282,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
@@ -275,7 +380,7 @@
       "id": "filters-controls-exclusions-and-visibility",
       "layout": "dashboard",
       "schemaVersion": "6.143",
-      "bytes": 88746,
+      "bytes": 89602,
       "tier": "L2-capability-regression",
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
@@ -396,7 +501,7 @@
       "id": "navigation-target-capabilities",
       "layout": "dashboard",
       "schemaVersion": "6.143",
-      "bytes": 18321,
+      "bytes": 18325,
       "tier": "L2-capability-regression",
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
@@ -472,8 +577,8 @@
       "path": "pages/capabilities/table/table-presentation-and-columns.json",
       "id": "table-presentation-and-columns",
       "layout": "dashboard",
-      "schemaVersion": "6.143",
-      "bytes": 109976,
+      "schemaVersion": "6.144",
+      "bytes": 127558,
       "tier": "L2-capability-regression",
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
@@ -484,7 +589,7 @@
       "id": "table-search-and-filters",
       "layout": "dashboard",
       "schemaVersion": "6.143",
-      "bytes": 102080,
+      "bytes": 102156,
       "tier": "L2-capability-regression",
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
@@ -497,6 +602,7 @@
       "schemaVersion": "6.143",
       "bytes": 211852,
       "tier": "L3-business",
+      "protected": true,
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false
