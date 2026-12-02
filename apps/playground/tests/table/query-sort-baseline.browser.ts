@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/query-sort-baseline.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
 
 declare global {
   interface Window { __sortCategoryPaints: Array<{ chart: string; text: string; x: number }> }
@@ -12,7 +12,7 @@ async function categoryPaints(page: Page, chart: string) {
     window.__sortCategoryPaints.find(paint => paint.chart === id && paint.text === text)), chart);
 }
 
-test('query default direction is visible before clicking, with constant baseline charts', async ({ page }) => {
+test('query default direction is visible before clicking, with constant baseline charts', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
@@ -28,22 +28,30 @@ test('query default direction is visible before clicking, with constant baseline
     };
   });
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto(`/pages/${fixture.id}`);
-  const table = page.locator('.table-widget');
+  await page.goto(`/pages/${fixture.id}#sorted`);
+  const table = page.locator('[data-component="sorted/duration-table"]');
   const duration = table.getByRole('button', { name: /平均决策时长/ });
   await expect(duration.locator('.sort-state')).toHaveAttribute('aria-label', '排序:desc');
   await expect(duration.locator('.sort-state')).toHaveCSS('opacity', '1');
-  await expect(page.locator('[_echarts_instance_]')).toHaveCount(2);
+  const charts = page.locator('[data-component="sorted/sdt-duration-bar-chart"] [_echarts_instance_], [data-component="sorted/sdt-count-bar-chart"] [_echarts_instance_]');
+  await expect(charts).toHaveCount(2);
+  const sortedSection = fixture.sections.find((section: { id: string }) => section.id === 'sorted')!;
   for (const [index, values] of [[6, 3, 1], [8, 4, 2]].entries()) {
-    const chart = page.locator('[_echarts_instance_]').nth(index);
-    const baseline = fixture.sections[0].components[index + 1].props.series[1];
+    const chart = charts.nth(index);
+    const baseline = sortedSection.components[index + 1].props.series[1];
     const id = (await chart.getAttribute('_echarts_instance_'))!;
     await expect.poll(async () => (await categoryPaints(page, id)).filter(Boolean).length).toBe(3);
     const paints = await categoryPaints(page, id);
     expect(paints[0]!.x).toBeLessThan(paints[1]!.x);
     expect(paints[1]!.x).toBeLessThan(paints[2]!.x);
     for (const [point, value] of values.entries()) {
-      await chart.hover({ position: { x: paints[point]!.x, y: 100 } });
+      await chart.scrollIntoViewIfNeeded();
+      const pos = await chart.evaluate((element, categoryIndex) => {
+        const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
+        const box = element.getBoundingClientRect();
+        return { x: Number(instance.convertToPixel({ xAxisIndex: 0 }, categoryIndex)), y: box.height / 2 };
+      }, point);
+      await chart.hover({ position: { x: pos.x + 1, y: pos.y } });
       await expect(chart.getByText(new RegExp(`^${value}(?:\\.0+)?(?:\\s*${baseline.unit})?$`))).toBeVisible();
       await expect(chart.getByText(new RegExp(`^${baseline.value}(?:\\.0+)?\\s*${baseline.unit}$`))).toBeVisible();
     }
@@ -58,9 +66,9 @@ test('query default direction is visible before clicking, with constant baseline
   await expect(table.locator('tbody tr').first()).toContainText('乙代表处');
   await page.mouse.click(5, 5);
   await expect(duration.locator('.sort-state')).toHaveCSS('opacity', '1');
-  await page.screenshot({ path: '/tmp/query-sort-baseline-wide.png', fullPage: true });
+  await page.screenshot({ path: info.outputPath('query-sort-baseline-wide.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(duration.locator('.sort-state')).toBeVisible();
-  await page.screenshot({ path: '/tmp/query-sort-baseline-narrow.png', fullPage: true });
+  await page.screenshot({ path: info.outputPath('query-sort-baseline-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);
 });

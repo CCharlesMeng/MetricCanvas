@@ -35,7 +35,7 @@ describe('application-installed Operation Map Region',()=>{
     await expect(gateway.fetchFilterCandidates!(request,{signal:controller.signal})).rejects.toMatchObject({name:'AbortError'});expect(calls).toBe(1);
   });
   it('feeds implicit Region through the real source program and existing Chinese binding',async()=>{
-    const source=JSON.parse(readFileSync('pages/capabilities/ioc-header/controls/ioc-header-controls.json','utf8'));
+    const source=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/ioc-header-controls.json','utf8'));
     const parsed=parsePage(source);expect(parsed.ok).toBe(true);if(!parsed.ok)return;
     const queries:unknown[]=[];
     const gateway=withOperationMapRegion({async fetchData(query){queries.push(query.filterValues);return {rows:[{region:'上海代表处',amount:100}],totalCount:1};}},

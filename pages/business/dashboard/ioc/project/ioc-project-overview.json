@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.84",
+  "schemaVersion": "6.143",
   "id": "ioc-project-overview",
   "layout": "dashboard",
   "meta": {
@@ -1391,6 +1391,36 @@
   },
   "sections": [
     {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "全球/区域作战地图"
+            },
+            "back": true,
+            "filterIds": [
+              "key-office",
+              "as-of-date",
+              "region",
+              "project-level",
+              "industry-type"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "overflow"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "map-board",
       "container": "plain",
       "columnTracks": [
@@ -2223,22 +2253,5 @@
         }
       ]
     }
-  ],
-  "iocHeader": {
-    "identity": {
-      "title": "全球/区域作战地图"
-    },
-    "back": true,
-    "filterIds": [
-      "key-office",
-      "as-of-date",
-      "region",
-      "project-level",
-      "industry-type"
-    ],
-    "presentation": {
-      "layout": "inline",
-      "collapse": "overflow"
-    }
-  }
+  ]
 }

@@ -6,9 +6,21 @@ import {createFilterState,initialFilterValues} from '../src/filter-state';
 import {executionSourceKey} from '../src/execution';
 import {orchestrate} from '../src/orchestrator';
 
+function periodFixture(legacy=false){
+  const input=JSON.parse(readFileSync('pages/capabilities/filters/filters-period-and-finalization.json','utf8'));
+  const header=input.sections[0].components[0];
+  const quarter=input.sections.find((s:{id:string})=>s.id==='quarter-query-section');
+  const period=input.filters.find((f:{id:string})=>f.id==='qtr-statistics-period');
+  header.props.filterIds=['qtr-statistics-period'];
+  input.filters=[period];
+  input.dataSources={'quarter-query':input.dataSources['quarter-query']};
+  input.sections=[{...quarter,components:legacy?quarter.components:[header,...quarter.components]}];
+  if(legacy){input.dashboardToolbar={variant:'compact'};period.precision='month';}
+  return input;
+}
+
 it.each(['iocHeader','legacy-toolbar'])('rejects old execution bootstraps for %s even when the saved source and selected quarter still match',async header=>{
-  const input=JSON.parse(readFileSync('pages/capabilities/filters/quarter-query-period.json','utf8'));
-  if(header==='legacy-toolbar'){input.sections[0].components.shift();input.dashboardToolbar={variant:'compact'};input.filters[0].precision='month';}
+  const input=periodFixture(header==='legacy-toolbar');
   const parsed=parsePage(input);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const page=parsed.page,now=new Date(2026,9,15),values=initialFilterValues(page.filters!,now);
@@ -26,8 +38,7 @@ it.each(['iocHeader','legacy-toolbar'])('rejects old execution bootstraps for %s
 });
 
 it('reports an unsupported quarter without falling back to months or old rows',async()=>{
-  const input=JSON.parse(readFileSync('pages/capabilities/filters/quarter-query-period.json','utf8'));
-  input.sections[0].components.shift();input.dashboardToolbar={variant:'compact'};input.filters[0].precision='month';
+  const input=periodFixture(true);
   input.dataSources['quarter-query'].source.initial={capturedAt:'2026-09-30T00:00:00Z',rows:[{'区域':'旧月度数据','Tokens消耗量':3}],totalCount:1};
   const parsed=parsePage(input);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));

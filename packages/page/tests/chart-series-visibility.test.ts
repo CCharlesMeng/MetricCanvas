@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import sample from '../../../pages/capabilities/chart/chart-series-visibility.json';
+import sample from '../fixtures/contract-valid/chart-series-visibility.json';
 import { validate } from '../src/internal';
 
 describe('chart series presentation contract', () => {

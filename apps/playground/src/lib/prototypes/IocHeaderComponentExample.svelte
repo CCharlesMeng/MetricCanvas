@@ -6,10 +6,10 @@
   import ExportView from '../../../../../packages/engine/runtime-ui/src/ExportView.svelte';
   import { parsePage } from '@metriccanvas/page';
   import { dataGateway } from '../services';
-  import placement from '../../../../../pages/capabilities/ioc-header/section-component/ioc-header-section-placement.json';
-  import sticky from '../../../../../pages/capabilities/ioc-header/section-component/ioc-header-section-sticky.json';
-  import grouped from '../../../../../pages/capabilities/ioc-header/section-component/ioc-header-section-groups.json';
-  import filterRows from '../../../../../pages/capabilities/ioc-header/section-component/ioc-header-filter-rows.json';
+  import placement from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-placement.json';
+  import sticky from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-sticky.json';
+  import grouped from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-groups.json';
+  import filterRows from '../../../../../packages/page/fixtures/contract-valid/ioc-header-filter-rows.json';
   import type { ExportRenderState } from '../../../../../packages/engine/runtime-ui/src/export-render-state';
   let mode=$state('custom'),backs=$state(0);
   function documentFor(mode:string):any {

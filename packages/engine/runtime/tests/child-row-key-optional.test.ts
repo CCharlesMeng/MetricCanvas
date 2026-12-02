@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import type { TableComponent } from '@metriccanvas/page/internal';
-import raw from '../../../../pages/capabilities/table/table-child-keyless.json';
+import raw from '../../../page/fixtures/contract-valid/table-child-keyless.json';
 import { createKeylessChildPreview } from '../../../../apps/playground/fixtures/child-keyless';
 import { initialFilterValues } from '../src/filter-state';
 import { createRowExpansionController } from '../src/table/expansion';

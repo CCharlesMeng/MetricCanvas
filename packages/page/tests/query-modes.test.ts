@@ -4,13 +4,13 @@ import {parsePage,validate} from '../src/validate';
 import {selectQuery,queryLeaves} from '../src/query/query-selection';
 import {queryFilterIds} from '../src/filters/amount-filter';
 import {pageSelectionVariants} from '../src/query/selection-variants';
-const load=()=>JSON.parse(readFileSync('pages/capabilities/filters/query-mode-chart-demo.json','utf8'));
+const load=()=>JSON.parse(readFileSync('pages/capabilities/filters/filters-controls-exclusions-and-visibility.json','utf8'));
 
 describe('fixed single-select query branches',()=>{
   it('validates the actual chart page and discovers the selector and per-case predicates',()=>{
     const page=load();expect(validate(page)).toEqual([]);
     const query=page.dataSources['amount-trend'].source.query;
-    expect(queryFilterIds(query)).toEqual(['business','region']);
+    expect(queryFilterIds(query)).toEqual(['business','qmode-region']);
     expect(queryLeaves(query).map(leaf=>leaf.body.dsl_list[0].output_metrics)).toEqual([['签约金额'],['商机金额']]);
   });
   it.each(['missing-case','extra-case','wrong-output','wrong-selector','root-body','root-binding','unknown-field','selector-predicate','time-and-dimension'])('rejects %s',kind=>{
@@ -21,16 +21,17 @@ describe('fixed single-select query branches',()=>{
     if(kind==='wrong-selector')query.queryModes.filterId='absent';
     if(kind==='root-body')query.body=cases.contracts.body;
     if(kind==='root-binding')query.filterBindings={};
-    if(kind==='unknown-field')cases.opportunities.filterBindings.region.queryField='';
+    if(kind==='unknown-field')cases.opportunities.filterBindings['qmode-region'].queryField='';
     if(kind==='selector-predicate')cases.opportunities.filterBindings.business={target:'dimension',queryField:'business'};
     if(kind==='time-and-dimension')query.timeModes={filterId:'period',cases:{day:cases.contracts}};
     expect(validate(page).length).toBeGreaterThan(0);
   });
   it('also accepts a required single enum without a filterGroup',()=>{
-    const page=load(),components=page.sections[1].components[0].props.components;
-    const control=components.shift();page.filters[0].options=control.props.options;page.filters[0].selection={mode:'single',required:true};
+    const page=load(),components=page.sections.find((s:any)=>s.id==='qmode-overview').components[0].props.components;
+    const business=page.filters.find((f:any)=>f.id==='business');
+    const control=components.shift();business.options=control.props.options;business.selection={mode:'single',required:true};
     expect(validate(page)).toEqual([]);
-    page.filters[0].selection.mode='multiple';expect(validate(page).length).toBeGreaterThan(0);
+    business.selection.mode='multiple';expect(validate(page).length).toBeGreaterThan(0);
   });
   it('gates the feature at 6.50',()=>{
     const page=load();page.schemaVersion='6.49';expect(validate(page).some(error=>error.message.includes('6.50'))).toBe(true);

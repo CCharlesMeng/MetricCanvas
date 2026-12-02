@@ -4,7 +4,7 @@ import { parsePage, validate } from '../src/validate';
 import { initializeQueryParams } from '../src/query';
 import { objectDateBoundary } from '../src/query/dqe-object';
 import { versionPolicy } from '../src/version';
-const load = () => JSON.parse(readFileSync('pages/capabilities/query/dqe-object-query-demo.json', 'utf8'));
+const load = () => JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8'));
 const objectQuery = (page = load()) => page.dataSources.records.source.query;
 
 describe('DQE object page contract', () => {
@@ -17,8 +17,8 @@ describe('DQE object page contract', () => {
     if (kind === 'empty-output') item.output_fields = [];
     if (kind === 'duplicate-output') item.output_fields.push(item.output_fields[0]);
     if (kind === 'mixed-output') item.output_dims = ['商务编号'];
-    if (kind === 'time-field') delete query.filterBindings.period.queryField;
-    if (kind === 'time-format') delete query.filterBindings.period.valueFormat;
+    if (kind === 'time-field') delete query.filterBindings['dqeobj-period'].queryField;
+    if (kind === 'time-format') delete query.filterBindings['dqeobj-period'].valueFormat;
     if (kind === 'field-condition') item.filter.fields[0].value_list = 'bad';
     if (kind === 'version') page.schemaVersion = '6.51';
     expect(validate(page).length).toBeGreaterThan(0);
@@ -58,11 +58,11 @@ describe('DQE object page contract', () => {
 
 it('supports month windows and explicit legacy binding migration for object queries',async()=>{
   const {migrateParamBindings,resolvePageParams}=await import('../src');
-  const page=load(),query=objectQuery(page);page.filters=[];delete query.filterBindings;
+  const page=load(),query=objectQuery(page);page.schemaVersion='6.58';page.filters=[];delete query.filterBindings;
   page.params=[{id:'period-input',type:'time',granularity:'month',required:true,value:'2025-02'}];
   query.paramBindings={'period-input':{target:'time',queryField:'特价审批通过时间',valueFormat:'datetime',window:{kind:'period',unit:'month'}}};
   query.body.dsl_list[0].filter.fields=[];
-  page.dataSources={records:page.dataSources.records};page.sections=page.sections.slice(0,1);delete page.sections[0].components[0].props.columns[1].selection;
+  page.dataSources={records:page.dataSources.records};page.sections=[page.sections.find((s:any)=>s.id==='object')!];delete page.sections[0].components[0].props.columns[1].selection;
   const migrated=migrateParamBindings(page);if(!migrated.ok)throw Error(JSON.stringify(migrated.issues));
   expect(migrated.document.schemaVersion).toBe('6.119');
   const resolved=resolvePageParams(migrated.document);if(!resolved.ok)throw Error(JSON.stringify(resolved.issues));
@@ -84,7 +84,7 @@ it('extracts simple object equality parameters and round trips the original quer
 it('permits object and metric mode branches with the same explicit result contract',()=>{
  const page=load(),query=objectQuery(page),leaf={body:query.body,filterBindings:query.filterBindings};
  page.filters.push({id:'mode',type:'dimension',dimension:'mixed_mode',default:['object'],options:[{label:'对象',value:'object'},{label:'指标',value:'metric'}],selection:{mode:'single',required:true}});
- const metric=structuredClone(leaf);metric.filterBindings.period={target:'time'};
+ const metric=structuredClone(leaf);metric.filterBindings['dqeobj-period']={target:'time'};
  metric.body.dsl_list[0]={output_dims:['审批记录ID','商务编号','特价审批通过时间','区域'],output_metrics:['审批金额','预算金额'],filter:{time:{period:'day',is_aggregate:false},dims:[],metrics:[]},order:{limit:5,offset:0}};
  query.queryModes={filterId:'mode',cases:{object:leaf,metric}};delete query.body;delete query.filterBindings;
  expect(validate(page)).toEqual([]);

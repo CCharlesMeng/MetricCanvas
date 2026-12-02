@@ -87,7 +87,8 @@ test('a source read exception leaves the authorization table visible and reports
   await expect(parent).toContainText('总条数： 0');
   await expect(parent.getByRole('alert')).toHaveCount(0);
   await expect(parent).not.toContainText('页面取数未完成');
-  await expect.poll(() => diagnostics.some(message => message.includes('页面取数未完成'))).toBe(true);
+  // @test-governance-allow-assertion-change: orchestrator-error-preservation forwards underlying AbortSignal/read failure text
+  await expect.poll(() => diagnostics.some(message => message.includes('synthetic source read exception'))).toBe(true);
 });
 
 test('loads the authorization parent and child and exports their rows without AbortSignal.any', async ({ page }) => {

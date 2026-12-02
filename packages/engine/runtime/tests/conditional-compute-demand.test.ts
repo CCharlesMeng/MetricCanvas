@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import cardDemand from './fixtures/card-comparison-demand.json';
-import example from '../../../../pages/capabilities/data/conditional-compute-demand.json';
+import example from '../../../page/fixtures/contract-valid/conditional-compute-demand.json';
 import { parsePage } from '@metriccanvas/page';
 import { resolvePeriodSelection, type DataSnapshot, type EffectiveQuery, type Page } from '@metriccanvas/page/internal';
 import { initialFilterValues, presentationQuerySources, createSourceProgram } from '@metriccanvas/data-execution/runtime';

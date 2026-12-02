@@ -43,14 +43,14 @@
 |---|---|---|
 | 声明页面结构、布局与组件 | [页面与布局](contracts/metriccanvas/page/reference/page.md)、[组件参考](contracts/metriccanvas/page/reference/components/README.md) | [完整页面示例索引](contracts/metriccanvas/page/reference/examples/README.md) |
 | 打开时指定维度范围与报告期间 | [当前分层参数](docs/page-parameters.md#当前分层参数新页面) | [分层参数页面](packages/page/fixtures/contract-valid/grouped-params-page.json) |
-| 顶部切换月份或日期并联动查询与文字 | [时间参数与顶部筛选](docs/page-parameters.md#时间参数与顶部筛选) | [报告页头时间筛选页面](pages/capabilities/filters/report-date-filter-example.json)、[完整合成月报](pages/capabilities/filters/report-monthly-complete.json) |
-| 先查对象集合，再查明细并关联展示 | [级联查询](docs/cascading-queries.md) | [商务 SDT 报告](pages/business/report/sdt/business-sdt-cascade-example.json) |
-| 从其他页面通过 URL 打开指定 Tab（6.33） | [Tab 初值](docs/page-metadata/components/tabContainer.md#url-初始化页签633)、[链接传参](docs/page-metadata/actions-and-navigation.md#链接传参与目标页签) | [来源页](pages/capabilities/navigation/tab-url-source.json)、[目标页](pages/capabilities/navigation/tab-url-initialization.json) |
+| 顶部切换月份或日期并联动查询与文字 | [时间参数与顶部筛选](docs/page-parameters.md#时间参数与顶部筛选) | [报告筛选与级联能力合集](pages/capabilities/report/report-filters-and-queries.json) |
+| 先查对象集合，再查明细并关联展示 | [级联查询](docs/cascading-queries.md) | [报告筛选与级联能力合集](pages/capabilities/report/report-filters-and-queries.json) |
+| 从其他页面通过 URL 打开指定 Tab（6.33） | [Tab 初值](docs/page-metadata/components/tabContainer.md#url-初始化页签633)、[链接传参](docs/page-metadata/actions-and-navigation.md#链接传参与目标页签) | [来源页](pages/capabilities/navigation/navigation-source-capabilities.json)、[目标页](pages/capabilities/navigation/navigation-target-capabilities.json) |
 | 配置每张表的独立搜索与完整 Excel 导出（全部匹配行，普通表每批请求 200 条，准备预算 30 分钟，支持集成应用导出权限） | [表格工具区](docs/table-export.md) | [表格工具区示例](packages/page/fixtures/contract-valid/table-toolbar-page.json) |
-| 配置 IOC 公共页头（6.36 / 6.81 组件化） | [IOC 公共页头](docs/page-metadata/page.md#ioc-公共页头632)、[分区页头](docs/page-metadata/page.md#ioc-页头进入分区681) | [普通](pages/capabilities/ioc-header/scenarios/ioc-header-overview-demo.json)、[密集](pages/capabilities/ioc-header/scenarios/ioc-header-dense-filter-demo.json)、[详情](pages/capabilities/ioc-header/scenarios/ioc-header-detail-demo.json) |
-| 配置页面多语言与英文数值单位换算（6.143） | [页面多语言](docs/page-metadata/page.md#page-i18n)、[英文数值单位换算](docs/page-metadata/field-bindings-and-formats.md#english-unit-localization) | [多语言能力示例](pages/capabilities/i18n/page-i18n-demo.json) |
-| 配置 PDF / PNG 导出按钮（6.31） | [报告页头](docs/page-metadata/components/reportHeader.md#导出按钮631) | [导出图片](pages/capabilities/export/report-png-export.json)、[单张长图](pages/capabilities/export/report-png-long-export.json) |
-| 配置 Report 工具带内置 PDF 下载与按钮文字（6.28） | [报告页头](docs/page-metadata/components/reportHeader.md#内置-pdf-下载628) | [内置 PDF 下载页面](pages/capabilities/export/report-pdf-export.json) |
+| 配置 IOC 公共页头（6.36 / 6.81 组件化） | [IOC 公共页头](docs/page-metadata/page.md#ioc-公共页头632)、[分区页头](docs/page-metadata/page.md#ioc-页头进入分区681) | [页头控件与地图](pages/capabilities/ioc-header/ioc-header-controls-and-map.json)、[布局与筛选行](pages/capabilities/ioc-header/ioc-header-layout-and-selection.json) |
+| 配置页面多语言与英文数值单位换算（6.143） | [页面多语言](docs/page-metadata/page.md#page-i18n)、[英文数值单位换算](docs/page-metadata/field-bindings-and-formats.md#english-unit-localization) | [布局与多语言能力合集](pages/capabilities/layout/layout-cards-tabs-and-i18n.json) |
+| 配置 PDF / PNG 导出按钮（6.31） | [报告页头](docs/page-metadata/components/reportHeader.md#导出按钮631) | [报告 AI 总结与导出](pages/capabilities/report/report-ai-summary-and-export.json) |
+| 配置 Report 工具带内置 PDF 下载与按钮文字（6.28） | [报告页头](docs/page-metadata/components/reportHeader.md#内置-pdf-下载628) | [内置 PDF 下载兼容夹具](packages/page/fixtures/compat/report-pdf-export.json) |
 | 下载当前筛选范围内的完整报告 PDF | [导出与 PDF 下载接入](docs/report-export.md) | [HTML 接入示例](packages/embed/examples/report-export.html) |
 
 1. 按场景进入专题；按 JSON 路径查[模块参考](contracts/metriccanvas/page/reference/README.md)。
@@ -85,11 +85,11 @@
 
 ## 动态标题与文本组合（6.23）
 
-所有文本取值位置可使用 `{"parts":[{"filter":"report-month","format":"period"}," 经营分析报告"]}`，主标题随已应用的时间筛选更新。片段也可引用打开时固定的参数，声明和缺值语义见[文本组合](docs/page-metadata/params-and-text-values.md#文本片段组合623)。完整验收统一在 [Report 时间选择与联动](pages/capabilities/filters/report-date-filter-example.json)。
+所有文本取值位置可使用 `{"parts":[{"filter":"report-month","format":"period"}," 经营分析报告"]}`，主标题随已应用的时间筛选更新。片段也可引用打开时固定的参数，声明和缺值语义见[文本组合](docs/page-metadata/params-and-text-values.md#文本片段组合623)。完整验收统一在 [报告筛选与级联能力合集](pages/capabilities/report/report-filters-and-queries.json)。
 
 ## 多查询表格（6.22）
 
-`pagedJoin` 组合查询源复用普通查询定义，通过稳定业务键投影到独占组合表；支持完整行域排序、跨源数值范围、搜索、记录模式 `records` 与按需/自动分页。`pagedUnion`（6.61 起）支持多来源投影与逐行合并分页。声明及边界见[数据源](docs/page-metadata/data-sources.md#多查询组合源-pagedjoin622)、[分页合并源](docs/page-metadata/data-sources.md#paged-union)与[表格](docs/page-metadata/components/table.md#数值范围和组合表622)。可运行验收页为 [multi-query-table.json](pages/capabilities/table/multi-query-table.json) 与 [multi-source-table.json](pages/capabilities/table/multi-source-table.json)。
+`pagedJoin` 组合查询源复用普通查询定义，通过稳定业务键投影到独占组合表；支持完整行域排序、跨源数值范围、搜索、记录模式 `records` 与按需/自动分页。`pagedUnion`（6.61 起）支持多来源投影与逐行合并分页。声明及边界见[数据源](docs/page-metadata/data-sources.md#多查询组合源-pagedjoin622)、[分页合并源](docs/page-metadata/data-sources.md#paged-union)与[表格](docs/page-metadata/components/table.md#数值范围和组合表622)。可运行验收页为 [table-joins-union-and-recovery.json](pages/capabilities/table/table-joins-union-and-recovery.json)。
 
 新功能交付须按[必选验收要求](docs/agents/feature-acceptance.md)同步页面场景、本规范对应模块和本地创作 Skill。
 

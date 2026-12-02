@@ -10,7 +10,7 @@ import {createQueryComparisonPreview} from '../../../../apps/playground/fixtures
 import {comparisonInputs} from '../../../../apps/playground/fixtures/period-comparison';
 
 const now=new Date(2026,9,30);
-function fixture(){const result=parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/period-comparison/period-comparison-query-page.json',import.meta.url),'utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;}
+function fixture(){const result=parsePage(JSON.parse(readFileSync(new URL('../../../page/fixtures/contract-valid/period-comparison-query-page.json',import.meta.url),'utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;}
 const conditions=()=>new Map([['period',{type:'timeRange' as const,...resolvePeriodSelection({mode:'month',value:'2026-10'},now)}]]);
 function expectFirst(snapshot:DataSnapshot|undefined,customer:string){
   expect(snapshot).toMatchObject({status:'ready',totalCount:23});

@@ -106,7 +106,6 @@ Windows 首次使用还需：
 - **测试按领域分目录（`apps/playground/tests/`）**：按 `table/`、`filters/`、`ioc-header/`、`report/`、`charts/`、`data/`、`navigation/`、`core/` 划分。新增浏览器回归统一使用 Playwright `*.browser.ts`；遗留 `*-browser.mjs` / `*.browser.mjs` 脚本数量已通过 `pnpm hygiene:check` 冻结（只降不升，禁止新增）。
 - **合成评审入口（保留且受 Playwright 回归与文档引用）**：
   - `/auth-required-review`：鉴权失效回调（`onAuthRequired`）401/403/419 仿真演示，由 `tests/core/auth-required.browser.ts`、`docs/host-contract.md`、`docs/page-metadata/validation.md` 引用。
-  - `/ioc-header-review`：IOC 页头七主题合成候选与异常状态集中验收入口，由 `playwright.config.ts`、`tests/ioc-header/ioc-business-review.browser.ts`、`docs/page-metadata/page.md` 引用。
   - `/loading-components-review`：19 类组件与 IOC 页头加载骨架集中重播入口，由 `tests/charts/loading-structure.browser.ts`、`pages/capabilities/layout/README.md` 引用。
   - `/progressive-columns-review`：表格分批补列手动节奏与失败演示入口，由 `tests/table/progressive-columns.browser.ts`、`docs/page-metadata/data-sources.md` 引用。
 - **兼容性重定向与审核留档路由**：

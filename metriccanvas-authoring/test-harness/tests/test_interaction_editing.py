@@ -213,7 +213,7 @@ class IocHeaderEditingTest(unittest.TestCase):
     def test_create_edit_and_reopen_acceptance_headers_without_touching_data(self):
         root = Path(__file__).resolve().parents[3]
         for name in ['overview', 'dense-filter', 'detail', 'month-set']:
-            original = json.loads((root / f'pages/ioc-header-{name}-demo.json').read_text())
+            original = json.loads((root / f'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-{name}-demo.json').read_text())
             self.assertEqual(validate_page_document(original), [])
             baseline = deepcopy(original)
             if name not in ['detail']:
@@ -233,7 +233,7 @@ class IocHeaderEditingTest(unittest.TestCase):
 
     def test_invalid_header_conflicts_roll_back_the_whole_operation(self):
         root = Path(__file__).resolve().parents[3]
-        doc = json.loads((root / 'pages/capabilities/ioc-header/ioc-header-overview-demo.json').read_text())
+        doc = json.loads((root / 'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json').read_text())
         for header in [{}, {'filterIds': ['missing']}, {'filterIds': ['period', 'period']}]:
             result = run(doc, {'id': 'invalid', 'type': 'set_ioc_header', 'header': header})
             self.assertEqual(result['status'], 'failed', result)
@@ -244,7 +244,7 @@ class BusinessFilterEditingTest(unittest.TestCase):
     def test_real_business_pages_create_edit_and_reopen(self):
         root = Path(__file__).resolve().parents[3]
         for name in ['options', 'tree', 'detail']:
-            page = json.loads((root / f'pages/ioc-header-business-{name}-demo.json').read_text())
+            page = json.loads((root / f'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-business-{name}-demo.json').read_text())
             self.assertEqual(validate_page_document(page), [])
             target = 'kind' if name == 'options' else 'model' if name == 'tree' else 'detail-kind'
             declaration = next(item for item in page['filters'] if item['id'] == target)
@@ -277,7 +277,7 @@ class BusinessFilterEditingTest(unittest.TestCase):
 
     def test_structural_tree_edit_preserves_each_level_binding(self):
         root = Path(__file__).resolve().parents[3]
-        page = json.loads((root / 'pages/capabilities/ioc-header/ioc-header-business-tree-demo.json').read_text())
+        page = json.loads((root / 'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-business-tree-demo.json').read_text())
         bindings = [{'dataSourceId': 'bound', 'levelQueryFields': {'department': 'department_code', 'office': 'office_code'}}]
         result = run(page, {'id': 'tree-b2', 'type': 'update_dimension_filter', 'filterId': 'region',
             'changes': {'hint': '显式层级保持'}, 'bindings': bindings})
@@ -287,7 +287,7 @@ class BusinessFilterEditingTest(unittest.TestCase):
 
     def test_date_edit_reopens_with_common_interaction_fields(self):
         root = Path(__file__).resolve().parents[3]
-        page = json.loads((root / 'pages/capabilities/ioc-header/ioc-header-business-options-demo.json').read_text())
+        page = json.loads((root / 'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-business-options-demo.json').read_text())
         declaration = {key: value for key, value in page['filters'][0].items() if key != 'id'}
         declaration.update(hint='分类变更后确认期间', clearOnChangeOf=['kind'])
         result = run(page, {'id': 'date-b2', 'type': 'update_date_filter', 'filterId': 'period',
@@ -300,7 +300,7 @@ class BusinessFilterEditingTest(unittest.TestCase):
 
 class CurrencyRangeEditingTest(unittest.TestCase):
     def page(self):
-        return json.loads((Path(__file__).resolve().parents[3]/'pages/capabilities/ioc-header/ioc-header-currency-demo.json').read_text())
+        return json.loads((Path(__file__).resolve().parents[3]/'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json').read_text())
 
     def operation(self, page, kind='update_number_range_filter'):
         declaration=deepcopy(next(f for f in page['filters'] if f['id']=='amount'));declaration.pop('id')
@@ -325,7 +325,7 @@ class CurrencyRangeEditingTest(unittest.TestCase):
 
 class TimeProgramEditingTest(unittest.TestCase):
     def page(self):
-        return json.loads((Path(__file__).resolve().parents[3] / 'pages/capabilities/ioc-header/ioc-header-time-modes-demo.json').read_text())
+        return json.loads((Path(__file__).resolve().parents[3] / 'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-time-modes-demo.json').read_text())
 
     def test_atomic_time_program_save_reopen_and_invalid_case_rollback(self):
         baseline = self.page()
@@ -347,7 +347,7 @@ class TimeProgramEditingTest(unittest.TestCase):
         self.assertEqual(baseline, self.page())
 
     def test_candidate_window_preserved_in_controlled_dimension_edit(self):
-        page = json.loads((Path(__file__).resolve().parents[3] / 'pages/capabilities/ioc-header/ioc-header-calendar-window-demo.json').read_text())
+        page = json.loads((Path(__file__).resolve().parents[3] / 'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-calendar-window-demo.json').read_text())
         # One controlled dimension edit updates the common binding in every mode case.
         result = run(page, {'id': 'month-label', 'type': 'update_dimension_filter', 'filterId': 'months',
                             'changes': {'label': '选择月份', 'candidateWindow': {'unit': 'month', 'n': 12, 'includeCurrent': False}},

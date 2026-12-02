@@ -13,6 +13,8 @@
   import { componentCandidatesFor, editComponent, type ComponentLocator } from './workbench/document-edit';
   import type { createInlineParameterPublication } from './workbench/inline-parameter-publication';
   import Inspector from './workbench/Inspector.svelte';
+  import DataSourceStudio from './workbench/DataSourceStudio.svelte';
+  import type { ComponentDataSlotInfo } from './workbench/data-source-studio';
   import MetadataJsonDrawer from './workbench/MetadataJsonDrawer.svelte';
   import type { createParameterInstanceSession } from './workbench/parameter-instance';
   import { propertyControls } from './workbench/property-edit';
@@ -102,7 +104,20 @@
   let flushingInput = false;
   let workbenchElement: HTMLDivElement;
   let selectedComponent = $state<ComponentLocator | null>(null);
+  let dataStudioSlot = $state<ComponentDataSlotInfo | null>(null);
   const dataGateway = services.workbenchGateway;
+  $effect(() => {
+    void selectedComponent?.componentId;
+    if (previewOpen) dataStudioSlot = null;
+  });
+  let lastStudioComponentId: string | undefined;
+  $effect(() => {
+    const cid = selectedComponent?.componentId;
+    if (cid !== lastStudioComponentId) {
+      dataStudioSlot = null;
+      lastStudioComponentId = cid;
+    }
+  });
 
   const displayTitle = $derived(readDisplayTitle(currentDraft));
   const currentDocument = $derived(currentDraft?.pageDocument ?? null);
@@ -237,6 +252,12 @@
     <Inspector
       {pageModel} selected={selectedComponent} {selectedView} {selectedSpan} {selectedColumnCount}
       onClearSelection={() => { selectedComponent = null; }} dateDraft={currentDraft}
+      onApplyDraft={(result) => {
+        if ((!savePending || flushingInput) && currentDraft) {
+          applyWorkbenchDocumentEdit(actionState, result);
+        }
+      }}
+      onOpenDataStudio={(slot) => { dataStudioSlot = slot; }}
       onDateEdit={(edit) => {
         if (currentDraft && !previewOpen && !loading && (currentDraft.pageDocument.layout === 'dashboard' || selectedComponent)) {
           applyWorkbenchDocumentEdit(actionState, editReportDate(currentDraft, currentDraft.pageDocument.layout === 'dashboard' ? null : selectedComponent, edit));
@@ -255,6 +276,29 @@
       }}
     />
   </aside>
+
+  {#if dataStudioSlot && currentDraft && selectedComponent && selectedView}
+    <DataSourceStudio
+      open={true}
+      draft={currentDraft}
+      locator={selectedComponent}
+      componentTitle={selectedView.title ?? selectedView.componentLabel}
+      slot={dataStudioSlot.slot}
+      dataSourceId={dataStudioSlot.dataSourceId}
+      {dataGateway}
+      dataContextPort={services.dataContext}
+      busy={savePending || previewOpen || loading}
+      onClose={() => { dataStudioSlot = null; }}
+      onApplyDraft={(result) => {
+        if ((!savePending || flushingInput) && currentDraft) {
+          applyWorkbenchDocumentEdit(actionState, result);
+        }
+      }}
+      onRebound={(newId) => {
+        if (dataStudioSlot) dataStudioSlot = { ...dataStudioSlot, dataSourceId: newId, sharedWith: [] };
+      }}
+    />
+  {/if}
 
   {#if metadataOpen && currentDocument && pageModel}
     <MetadataJsonDrawer
@@ -284,7 +328,7 @@
   }
   .canvas {
     grid-column: 2; grid-row: 2; display: flex; flex-direction: column;
-    min-width: 0; min-height: 0; background: var(--bg);
+    min-width: 0; min-height: 0; overflow: hidden; background: var(--bg);
   }
   .inspector-track {
     grid-column: 3; grid-row: 2; min-width: 0; min-height: 0; overflow: hidden;

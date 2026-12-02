@@ -10,7 +10,7 @@ import type { FilterValues } from '../src/query/filter-values';
 import { createSourceCandidatesPreview } from '../../../apps/playground/fixtures/source-candidates';
 
 function document(name='filter-source-query-pagination') {
-  const file = new URL(`../../../pages/capabilities/filters/${name}.json`, import.meta.url);
+  const file = new URL(`../../page/fixtures/contract-valid/${name}.json`, import.meta.url);
   return loadPage(file);
 }
 

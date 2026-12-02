@@ -1,15 +1,12 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import example from '../../../../pages/capabilities/chart/bar-category-order.json' with { type: 'json' };
+import example from '../../../../packages/page/fixtures/contract-valid/bar-category-order.json' with { type: 'json' };
 
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const descending = ['B 区', 'A 区', 'C 区', 'E 区', 'D 区'];
 
 function chartState(chart: Locator, legend?: string) {
-  return chart.evaluate(async (element, { url, legend }) => {
-    const echarts = await import(url);
-    const instance = echarts.getInstanceByDom(element);
+  return chart.evaluate((element, legend) => {
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     if (legend) instance.dispatchAction({ type: 'legendToggleSelect', name: legend });
     const option = instance.getOption();
     const axis = [...option.xAxis, ...option.yAxis].find((item: { type: string }) => item.type === 'category');
@@ -22,15 +19,15 @@ function chartState(chart: Locator, legend?: string) {
       selected: option.legend[0].selected,
       firstBar: instance.convertToPixel({ seriesIndex: 0 }, [0, 4]) as [number, number]
     };
-  }, { url: runtimeUrl, legend });
+  }, legend);
 }
 
 test('sorts each chart independently and drills into the displayed row', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
-  await page.goto('/pages/bar-category-order');
-  const stacked = page.locator('[data-component="main/by-total"] [_echarts_instance_]');
-  const horizontal = page.locator('[data-component="main/by-region"] [_echarts_instance_]');
-  const unordered = page.locator('[data-component="main/source-order"] [_echarts_instance_]');
+  await page.goto('/pages/charts-presentation-and-series#bar-category-order');
+  const stacked = page.locator('[data-component="bar-category-order/by-total"] [_echarts_instance_]');
+  const horizontal = page.locator('[data-component="bar-category-order/by-region"] [_echarts_instance_]');
+  const unordered = page.locator('[data-component="bar-category-order/source-order"] [_echarts_instance_]');
   const totals = [['B 区', 11], ['A 区', 11], ['C 区', 7], ['E 区', 0]];
   await expect.poll(() => chartState(stacked)).toMatchObject({
     categories: descending, values: [9, 6, 3, 0, undefined], totals
@@ -73,10 +70,12 @@ test('previews a supported capability under an older declaration and reports act
 
 test('uses the sorted chart in PDF and PNG downloads', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/pages/bar-category-order');
+  await page.goto('/pages/charts-presentation-and-series#bar-category-order');
+  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(async input => {
-    const fixtureUrl = '/tests/report/report-pdf-runtime-fixture.ts';
-    const { mountPdfRuntimeFixture } = await import(fixtureUrl);
+    const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
+      ((target: HTMLElement, input: unknown) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> }) | undefined;
+    if (!mountPdfRuntimeFixture) throw Error('__mcMountPdfFixture not registered');
     const host = document.createElement('div');
     host.id = 'bar-order-export-fixture';
     document.body.append(host);

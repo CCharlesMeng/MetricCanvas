@@ -15,7 +15,7 @@
     {
       "capability": "table-slot-search",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:rep-office-execution-efficiency-tab-demo#detail-section",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#detail-section",
       "componentCard": "dashboard/components/table.md",
       "linterCode": "TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD",
       "reason": "跨槽搜索字段 queryField 追溯已下沉至静态 Linter 与 table 组件卡"
@@ -28,7 +28,7 @@
     {
       "capability": "table-child-optional-key",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:table-child-keyless#hierarchy",
+      "verificationTarget": "L3_PLAYGROUND:table-hierarchy-and-expansion#tck-hierarchy",
       "componentCard": "dashboard/components/table.md",
       "linterCode": "TABLE_ROW_EXPANSION_FIELD_MISMATCH",
       "reason": "行内子表键与字段契约已下沉至静态 Linter 与 table 组件卡"
@@ -36,7 +36,7 @@
     {
       "capability": "table-absolute-display-limit",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:table-absolute-display-limit#main"
+      "verificationTarget": "L3_PLAYGROUND:table-presentation-and-columns#table-absolute-display-limit"
     },
     {
       "capability": "table-trend-arrows",
@@ -56,12 +56,12 @@
     {
       "capability": "table-selection-level",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:ioc-header-controls#main"
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-controls-and-map#ioc-header-controls"
     },
     {
       "capability": "table-select-param-initialization",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:table-header-filter-defaults-query#parameter-queries"
+      "verificationTarget": "L3_PLAYGROUND:table-search-and-filters#parameter-queries"
     },
     {
       "capability": "table-select-default-values",
@@ -71,14 +71,14 @@
     {
       "capability": "table-multiple-pinned-sources",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:chart-table-unit#demo",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#demo",
       "componentCard": "dashboard/components/table.md",
       "reason": "多槽独立汇总置顶行规范已沉淀至 table 1:1 组件卡"
     },
     {
       "capability": "table-column-enum-values",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:rep-office-execution-efficiency-tab-demo#detail-section"
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#detail-section"
     },
     {
       "capability": "table-null-predicate",
@@ -88,7 +88,7 @@
     {
       "capability": "table-row-hierarchy-selection",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:query-zero-total-hierarchy#counts",
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#qzth-counts",
       "componentCard": "dashboard/components/table.md",
       "linterCode": "TABLE_ROW_EXPANSION_FIELD_MISMATCH",
       "reason": "父子行展开契约已下沉至静态 Linter 与 table 组件卡"
@@ -96,7 +96,7 @@
     {
       "capability": "table-private-selection-input",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:query-zero-total-hierarchy#counts",
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#qzth-counts",
       "componentCard": "dashboard/components/table.md",
       "linterCode": "TABLE_ROW_EXPANSION_FIELD_MISMATCH",
       "reason": "行内子表选择输入边界已下沉至静态 Linter 与 table 组件卡"
@@ -139,7 +139,7 @@
     {
       "capability": "table-column-actions",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:page-visibility-region-linkage#rows-and-tabs",
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#rows-and-tabs",
       "componentCard": "dashboard/components/table.md",
       "reason": "列交互与导航规范已沉淀至 table 1:1 组件卡"
     },
@@ -161,7 +161,7 @@
     {
       "capability": "table-embedded",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:table-column-visibility-report#visibility-1"
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#visibility-1"
     }
   ]
 }

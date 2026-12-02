@@ -9,7 +9,7 @@ import {effectiveDqeItem} from '../src/dqe/dqe';
 
 const now=new Date(2026,9,30);
 function fixture():Page {
-  const result=parsePage(JSON.parse(readFileSync(new URL('../../../pages/capabilities/data/period-comparison/period-comparison-query-page.json',import.meta.url),'utf8')));
+  const result=parsePage(JSON.parse(readFileSync(new URL('../../page/fixtures/contract-valid/period-comparison-query-page.json',import.meta.url),'utf8')));
   if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;
 }
 async function read(preview:ReturnType<typeof createQueryComparisonPreview>,patch:Partial<TableQueryView>={},complete=false,page=fixture()) {

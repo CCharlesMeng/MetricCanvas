@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import sample from '../../../../pages/capabilities/table/table-header-filter-defaults.json';
+import sample from '../../../page/fixtures/contract-valid/table-header-filter-defaults.json';
 import {parsePage,resolvePageParams as resolveDocument,type PageDocument} from '@metriccanvas/page';
 import {hasHeaderDefaults,type Page,type EffectiveQuery,type TableComponent,type TableQueryView} from '@metriccanvas/page/internal';
 import {resolvePageParams} from '../src/page-params';

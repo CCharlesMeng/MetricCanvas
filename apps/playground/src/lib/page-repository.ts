@@ -19,14 +19,14 @@ interface StaticPageRepository extends PageRepository {
   list(): Promise<PlaygroundPageEntry[]>;
 }
 
-export function createStaticPageRepository(): StaticPageRepository {
-  const paths = indexPagePaths(Object.keys(modules));
+function createJsonPageRepository(sources: Record<string, () => Promise<{ default: unknown }>>): StaticPageRepository {
+  const paths = indexPagePaths(Object.keys(sources));
 
   return {
     has: (pageId) => paths.has(pageId),
     async load(pageId: string): Promise<unknown> {
       const path = paths.get(pageId);
-      const loader = path ? modules[path] : undefined;
+      const loader = path ? sources[path] : undefined;
       if (!loader) throw new Error(`页面不存在:${pageId}`);
       const raw = (await loader()).default;
       if (typeof raw === 'object' && raw !== null && 'id' in raw && typeof raw.id === 'string' && raw.id !== pageId) {
@@ -40,11 +40,15 @@ export function createStaticPageRepository(): StaticPageRepository {
     async list() {
       const entries: PlaygroundPageEntry[] = [];
       for (const [id, path] of paths) {
-        const entry = pageEntry((await modules[path]!()).default, id);
+        const entry = pageEntry((await sources[path]!()).default, id);
         if (entry.id !== id) throw new Error(`页面文件名与 ID 不一致: ${path} / ${entry.id}`);
         entries.push({ ...entry, filePath: relativePagePath(path) });
       }
       return entries;
     }
   };
+}
+
+export function createStaticPageRepository(): StaticPageRepository {
+  return createJsonPageRepository(modules);
 }

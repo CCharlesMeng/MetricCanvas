@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(import.meta.url)('../../../../packages/engine/node_modules/exceljs');
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-long-text.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
 const sourceRows: { id: string; opinion: string | null }[] = fixture.dataSources.opinions.source.rows;
 const longText = sourceRows[0]!.opinion!;
 const shortText = sourceRows.find(row => row.id === '未配置导航')!.opinion!;
@@ -26,10 +26,10 @@ async function hoverText(text: Locator) {
   await text.hover();
 }
 
-for (const id of ['default', 'embedded', 'forecast-matrix', 'report-compact', 'link-fallback']) {
+for (const id of ['tlt-default', 'embedded', 'forecast-matrix', 'report-compact', 'link-fallback']) {
   test(`${id}: plain text has width, truncates overflow, reveals full text and exports it`, async ({ page }) => {
-    await page.goto(`/pages/${fixture.id}`);
-    const table = page.locator(`[data-component="main/${id}"]`);
+    await page.goto(`/pages/${fixture.id}#table-long-text`);
+    const table = page.locator(`[data-component="table-long-text/${id}"]`);
     const longCell = table.locator('tbody tr').first().locator('td[data-column-field="opinion"]');
     const longValue = longCell.locator('.cell-text');
     await expect(longValue).toHaveText(longText);
@@ -56,7 +56,7 @@ for (const id of ['default', 'embedded', 'forecast-matrix', 'report-compact', 'l
       await expect(longCell.locator('a, button')).toHaveCount(0);
       const linked = table.locator('tbody tr').filter({ hasText: '短意见' }).locator('td[data-column-field="opinion"] a');
       await expect(linked).toHaveText('同意，按流程执行。');
-      await expect(linked).toHaveAttribute('href', /\/pages\/table-long-text/);
+      await expect(linked).toHaveAttribute('href', /\/pages\/table-presentation-and-columns/);
     }
 
     const pending = page.waitForEvent('download');

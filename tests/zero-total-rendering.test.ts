@@ -12,7 +12,7 @@ import { parsePage } from '../packages/page/src/index';
 import type { DataSnapshot } from '../packages/page/src/query/snapshot';
 
 const parsed = parsePage(
-  JSON.parse(readFileSync('pages/capabilities/query/query-zero-total-demo.json', 'utf8')),
+  JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8')),
 );
 if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
 const page = parsed.page;
@@ -28,7 +28,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function read(
   purpose: 'screen' | 'complete' = 'screen',
-  roots = ['zero'],
+  roots = ['qztd-zero'],
   gateway = createZeroTotalPreview().dataGateway,
 ) {
   const program = createSourceProgram(page, { gateway });
@@ -56,22 +56,22 @@ describe('零总数但有返回行：显示并告警', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toContain('TOTAL_COUNT_MISMATCH');
     expect(warn.mock.calls[0]?.[1]).toMatchObject({
-      pageId: 'query-zero-total-demo',
-      dataSourceIds: ['zero'],
+      pageId: 'query-execution-and-objects',
+      dataSourceIds: ['qztd-zero'],
       rowCount: 2,
       totalCount: 0,
       completeness: 'unverified',
-      dataSourcePath: '/dataSources/zero',
+      dataSourcePath: '/dataSources/qztd-zero',
       components: expect.arrayContaining([
         {
-          componentId: 'zero-table',
+          componentId: 'qztd-zero-table',
           componentType: 'table',
           componentTitle: '主查询：总数0，实际2行',
-          componentPath: '/sections/0/components/0',
-          sectionId: 'counts',
+          componentPath: '/sections/9/components/0',
+          sectionId: 'qztd-counts',
           sectionTitle: '合成数据：总数异常不阻断显示',
-          bindingPath: '/sections/0/components/0/data/main',
-          boundSourceId: 'zero',
+          bindingPath: '/sections/9/components/0/data/main',
+          boundSourceId: 'qztd-zero',
           relation: 'direct',
         },
       ]),
@@ -81,11 +81,11 @@ describe('零总数但有返回行：显示并告警', () => {
 
   it('辅助槽总数为零不把已成功的整表投影为空', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const updates = await read('screen', ['normal', 'zero']);
+    const updates = await read('screen', ['normal', 'qztd-zero']);
     const slots = new Map(
       updates.map((update) => [update.sourceId === 'normal' ? 'main' : 'aux', update.snapshot]),
     );
-    expect(hostRenderSnapshot(page.sections[0]!.components[1]!, slots).status).toBe('ready');
+    expect(hostRenderSnapshot(page.sections[9]!.components[1]!, slots).status).toBe('ready');
     expect(slots.get('aux')).toEqual(ready);
   });
 
@@ -110,7 +110,7 @@ describe('零总数但有返回行：显示并告警', () => {
           results: [{ code: 'SUCCESS', data: [{ 地区部: '甲地区部' }], total_count: 0 }],
         }),
     });
-    expect((await read('screen', ['zero'], gateway)).at(-1)?.snapshot).toMatchObject({
+    expect((await read('screen', ['qztd-zero'], gateway)).at(-1)?.snapshot).toMatchObject({
       status: 'ready',
       rows: [{ region: '甲地区部', score: null }],
       totalCount: 0,
@@ -125,14 +125,14 @@ describe('零总数但有返回行：显示并告警', () => {
           results: [{ code: 'SUCCESS', data: [{ 得分: 1 }], total_count: 0 }],
         }),
     });
-    expect((await read('screen', ['zero'], gateway)).at(-1)?.snapshot).toMatchObject({
+    expect((await read('screen', ['qztd-zero'], gateway)).at(-1)?.snapshot).toMatchObject({
       status: 'error',
       error: { code: 'DQE_FIELD_MAPPING_ERROR' },
     });
   });
 
   it('非零矛盾总数与非法总数保持失败', () => {
-    const source = page.dataSources.zero!;
+    const source = page.dataSources['qztd-zero']!;
     expect(
       checkOrdinaryRange(source, { ...ready, totalCount: 1 }, undefined, undefined, {
         allowZeroTotal: true,
@@ -148,12 +148,12 @@ describe('零总数但有返回行：显示并告警', () => {
   it('完整结果绑定不能消费仅供显示的零总数行', () => {
     const downstream = structuredClone(page.dataSources.normal!) as QueryDataSource;
     downstream.source.query.resultBindings = [
-      { source: 'zero', field: 'region', target: 'dimension', queryField: '地区部', maxValues: 10 },
+      { source: 'qztd-zero', field: 'region', target: 'dimension', queryField: '地区部', maxValues: 10 },
     ];
     expect(
       resolveQueryResultInputs(
         downstream,
-        new Map([['zero', ready]]),
+        new Map([['qztd-zero', ready]]),
         new Map(Object.entries(page.dataSources)),
       ).status,
     ).toBe('terminal');
@@ -165,7 +165,7 @@ describe('零总数但有返回行：显示并告警', () => {
     downstream.compute = [
       {
         op: 'joinAggregate',
-        source: 'zero',
+        source: 'qztd-zero',
         keys: [{ local: 'region', foreign: 'region' }],
         values: [{ aggregate: 'sum', field: 'score', output: 'total' }],
         onMissing: 'null',
@@ -173,15 +173,15 @@ describe('零总数但有返回行：显示并告警', () => {
     ];
     const results = computedSnapshots(
       new Map([
-        ['zero', page.dataSources.zero!],
+        ['qztd-zero', page.dataSources['qztd-zero']!],
         ['derived', downstream],
       ]),
       new Map([
-        ['zero', ready],
+        ['qztd-zero', ready],
         ['derived', { ...ready, totalCount: 2 }],
       ]),
     );
-    expect(results.get('zero')?.status).toBe('ready');
+    expect(results.get('qztd-zero')?.status).toBe('ready');
     expect(results.get('derived')?.status).toBe('error');
   });
 });

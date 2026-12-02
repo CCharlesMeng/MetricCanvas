@@ -6,7 +6,7 @@ import { capabilityFloorErrors } from '../src/version';
 import { compilePresentation } from '../../engine/runtime/src/presentation';
 import { resolvedIocHeader } from '../../engine/runtime-ui/src/ioc-header/model';
 
-const source=()=>JSON.parse(readFileSync('pages/capabilities/ioc-header/section-component/ioc-header-title-link.json','utf8'));
+const source=()=>JSON.parse(readFileSync('packages/page/fixtures/contract-valid/ioc-header-title-link.json','utf8'));
 const identity=(doc:ReturnType<typeof source>)=>doc.sections[0].components[0].props.identity;
 const errors=(doc:unknown)=>{const parsed=parsePage(doc);return parsed.ok?[]:parsed.errors;};
 const at='/sections/0/components/0/props/identity/titleNavigate';

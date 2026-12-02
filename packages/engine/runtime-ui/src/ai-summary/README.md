@@ -209,7 +209,7 @@ import { aiSummary } from '@metriccanvas/engine/ui/ai-summary/yunbao-assistant';
 // 集成应用把同一个 aiSummary 对象传给 RuntimeView 或 Embed mount。
 ```
 
-本地功能页面为 `/pages/report-ai-summary`。当前页面数据来自 DQE Sim，云宝来自 Mock；替换云宝后，只能证明真实云宝调用，不会自动变成真实 DQE/Relay 联调。启动方式见 [示例 README](../../../../../pages/capabilities/ai-summary/README.md)，端口以服务实际输出为准；以实际启动输出为准。
+本地功能页面为 `/pages/report-ai-summary-and-export`。当前页面数据来自 DQE Sim，云宝来自 Mock；替换云宝后，只能证明真实云宝调用，不会自动变成真实 DQE/Relay 联调。启动方式见 [示例 README](../../../../../pages/capabilities/report/README.md)，端口以服务实际输出为准；以实际启动输出为准。
 
 联调按以下顺序验收：
 

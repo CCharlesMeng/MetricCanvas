@@ -301,7 +301,7 @@ ESM 同名导出也可用。初始实际参数/筛选及逐源快照来自执行
 
 ### Report 导出按钮（6.31）
 
-在报表顶层页头统一配置`exportButtons: [{format, label?, filename?, scale?}]`，每项一个直接下载按钮；PNG默认3倍、支持3/4倍，PDF默认2倍、支持2/3/4倍；结果始终为一张完整PNG。单张长图由独立文档和Worker行流式编码生成，不提供多文件或其他图片格式回退。既有PDF独立保留；完整声明及运行限制见[报告页头](../../docs/page-metadata/components/reportHeader.md#导出按钮631)和[报告导出](../../docs/report-export.md)。[HTML例子](examples/report-image-download.html)直接消费`pages/capabilities/export/report-png-export.json`，不需集成应用安装截图/编码依赖。正常父文档水印被隔离，主动向frame注入的门户脚本仍需真实接入验收。
+在报表顶层页头统一配置`exportButtons: [{format, label?, filename?, scale?}]`，每项一个直接下载按钮；PNG默认3倍、支持3/4倍，PDF默认2倍、支持2/3/4倍；结果始终为一张完整PNG。单张长图由独立文档和Worker行流式编码生成，不提供多文件或其他图片格式回退。既有PDF独立保留；完整声明及运行限制见[报告页头](../../docs/page-metadata/components/reportHeader.md#导出按钮631)和[报告导出](../../docs/report-export.md)。[HTML例子](examples/report-image-download.html)直接消费`pages/capabilities/report/report-ai-summary-and-export.json`，不需集成应用安装截图/编码依赖。正常父文档水印被隔离，主动向frame注入的门户脚本仍需真实接入验收。
 
 Tab混合内容的活动项使用 `tab.<组件id>` 查询参数。`navigation.replaceSearch` 接收初始化清理、筛选与页签更新；Embed 默认处理地址同步，事件用于观察与记录，无需再次写 URL，也不立即回灌 update。既有对事件联合做穷尽switch的消费者需要补充tab-change分支。组件局部筛选沿用既有筛选URL；表格分页、排序、搜索草稿和滚动不新增URL编码。
 
@@ -326,7 +326,7 @@ Schema 6.121 的 `regionFilter.props.officeNavigate` 可让代表处选择跨页
 
 详情弹窗和抽屉通过原生 `dialog.showModal()` 进入浏览器顶层，遮罩覆盖同一文档的整个窗口及集成应用侧栏，打开期间背景不可交互。页面仍可 mount 到小 div，弹层保留在原 ShadowRoot 内；无需新增挂载参数。关闭按钮、Esc、点击遮罩及首尾焦点循环可用，页面更新与 destroy 会清理弹层。iframe 内只能覆盖当前 iframe 文档。
 
-运行 `pnpm build`、`MC_EMBED_EXAMPLE_PORT=4186 pnpm preview:examples`，打开 [带侧栏的小 div 挂载示例](http://127.0.0.1:4186/examples/detail-overlay.html)。它使用 `pages/capabilities/table/table-detail-overlay.json` 的内联合成数据，覆盖高层级侧栏、transform 和 overflow 裁剪，不依赖 DQE。
+运行 `pnpm build`、`MC_EMBED_EXAMPLE_PORT=4186 pnpm preview:examples`，打开 [带侧栏的小 div 挂载示例](http://127.0.0.1:4186/examples/detail-overlay.html)。它使用 `pages/capabilities/table/table-hierarchy-and-expansion.json` 的内联合成数据，覆盖高层级侧栏、transform 和 overflow 裁剪，不依赖 DQE。
 
 ## 默认 URL 清理与 Angular 接入
 

@@ -4,7 +4,7 @@
 <body style="margin:0"><div id="dashboard"></div>
 <script type="module">
   import {mount} from '../dist/metriccanvas-runtime.es.js';
-  const response = await fetch('/pages/embed-url-params.json');
+  const response = await fetch('/fixtures/embed-url-params.json');
   const document = await response.json();
   window.runtime = mount('#dashboard', {document});
 </script>

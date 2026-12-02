@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import sample from '../../../../pages/capabilities/chart/chart-constant-values-page.json';
+import sample from '../../../../packages/page/fixtures/contract-valid/chart-constant-values-page.json';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
 import { editProperty, propertyControls } from '../../src/lib/workbench/property-edit';
 

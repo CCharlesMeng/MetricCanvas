@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import document from '../../../pages/capabilities/filters/ioc-region-url-demo.json';
+import document from '../fixtures/contract-valid/ioc-region-url-demo.json';
 import { parsePage } from '../src';
 import { filterURLKeys } from '../src/filters/filter-url';
 

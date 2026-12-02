@@ -8,7 +8,7 @@ import { checkAnalysis, draftAnalysis, hashBytes, scanPageData } from '../tools/
 import { scopePageData } from '../tools/scripts/local-authoring/local-authoring-data-scope';
 
 const schema=JSON.parse(readFileSync('metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json','utf8'));
-const fixture=(kind:string)=>JSON.parse(readFileSync(`pages/capabilities/table/table-row-expansion-${kind}.json`,'utf8'));
+const fixture=(kind:string)=>JSON.parse(readFileSync(`tools/fixtures/local-authoring-data/frozen-pages/table-row-expansion-${kind}.json`,'utf8'));
 const expansionPath='/sections/0/components/0/props/rowExpansion';
 const isolated=mkdtempSync(path.join(tmpdir(),'local-authoring-row-expansion-'));
 beforeAll(()=>cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring',path.join(isolated,'skill'),{recursive:true}));

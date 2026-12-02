@@ -18,7 +18,7 @@ beforeAll(async()=>{
 });
 afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));});
 function setup(){
-  const parsed=parsePage(JSON.parse(readFileSync('pages/business-rejection-details.json','utf8')));
+  const parsed=parsePage(JSON.parse(readFileSync('packages/page/fixtures/compat/business-rejection-details.json','utf8')));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const page=parsed.page,requests:JsonObject[]=[];
   const component=page.sections[1].components[0] as TableComponent;

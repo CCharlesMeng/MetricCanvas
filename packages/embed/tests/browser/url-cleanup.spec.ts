@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { RuntimeEvent } from '../../src/types';
 
-const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/url-input-cleanup.json', import.meta.url), 'utf8'));
+const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/navigation-url-input-cleanup.json', import.meta.url), 'utf8'));
 
 declare global {
   interface Window {

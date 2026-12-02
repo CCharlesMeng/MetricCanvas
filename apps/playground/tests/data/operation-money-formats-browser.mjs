@@ -15,7 +15,7 @@ page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
 page.on('request', request => { if (request.url().includes('/dsl/execute')) requests.push(request.url()); });
 await page.route('**/favicon.ico', route => route.fulfill({status: 204}));
-const component = id => page.locator(`[data-component="body/${id}"]`);
+const component = id => page.locator(`[data-component="money-body/${id}"]`);
 
 async function chartTooltip(expected) {
   const canvas = component('selected-chart').locator('canvas').first();
@@ -39,8 +39,9 @@ async function checkExport(currency) {
 }
 
 try {
-  await page.goto(`${base}/pages/operation-money-formats`);
+  await page.goto(`${base}/pages/data-formats-and-compute#money-body`);
   await expect(component('selected-card')).toContainText('2.5亿');
+  const beforeSwitch = requests.length;
   await expect(component('selected-table').locator('tbody')).toContainText('2.5亿');
   const cases = component('format-table').locator('tbody tr');
   await expect(cases).toHaveCount(19);
@@ -74,7 +75,7 @@ try {
   await page.screenshot({path: path.join(output, 'cny-390.png'), fullPage: true});
   checks.push('switch back and 390px viewport');
   expect(errors).toEqual([]);
-  expect(requests).toEqual([]);
-  await writeFile(path.join(output, 'result.json'), JSON.stringify({url: `${base}/pages/operation-money-formats`, checks, errors, requests}, null, 2));
+  expect(requests.slice(beforeSwitch)).toEqual([]);
+  await writeFile(path.join(output, 'result.json'), JSON.stringify({url: `${base}/pages/data-formats-and-compute#money-body`, checks, errors, requests: requests.slice(beforeSwitch)}, null, 2));
   console.log(JSON.stringify({passed: checks, output}));
 } finally { await browser.close(); }

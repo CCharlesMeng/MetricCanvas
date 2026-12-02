@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import document from '../../../pages/capabilities/table/record-join-query-params.json';
+import document from '../fixtures/contract-valid/record-join-query-params.json';
 import legacy from '../fixtures/contract-valid/paged-join-page.json';
 import {parsePage} from '../src';
 

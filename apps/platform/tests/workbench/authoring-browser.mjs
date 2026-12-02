@@ -15,10 +15,11 @@ try {
   await page.getByRole('button', { name: 'draft-a', exact: true }).click();
   const canvas = page.getByRole('main', { name: '页面画布', exact: true });
   await expect(canvas.getByText('页面 draft-a')).toBeVisible();
+  await page.clock.install();
   await page.getByRole('button', { name: 'slow', exact: true }).click();
   await page.getByRole('button', { name: 'draft-b', exact: true }).click();
   await expect(canvas.getByText('页面 draft-b')).toBeVisible();
-  await page.waitForTimeout(600);
+  await page.clock.runFor(600);
   await expect(canvas.getByText('页面 draft-b')).toBeVisible();
   for (const id of ['failure', 'invalid']) {
     await page.getByRole('button', { name: id, exact: true }).click();
@@ -65,7 +66,6 @@ try {
       expect(body.page_metadata_definition.layoutForm).toBeUndefined();
       expect(body.idempotencyKey).toBeUndefined();
       if (fail) { await route.abort(); return; }
-      await new Promise((resolve) => setTimeout(resolve, 200));
       stored = body.page_metadata_definition; revision++;
     }
     await route.fulfill({ json: request.url().includes('?') ? { retCode: '0', total: 1, page_metadata_list: [response()] } : response() });

@@ -4,7 +4,7 @@ import {seedPageParamFilters} from '../../../data-execution/src/page-params';
 import {detailViewInput} from '../src/detail-view';
 import {parsePage} from '@metriccanvas/page';
 import type {OpenDetailAction} from '@metriccanvas/page/internal';
-import fixture from '../../../../pages/capabilities/ioc-header/selection/ioc-header-selection.json';
+import fixture from '../../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json';
 import {createFilterState,parseFilterSearch,initialFilterValues} from '../src/filter-state';
 
 const declarations:FilterDeclaration[]=[{id:'region',type:'dimension',dimension:'region',selection:{mode:'single'},default:['SZ']}];
@@ -32,7 +32,7 @@ it('parameter arrays and detail row arrays cannot bypass single cardinality',()=
  const result=parsePage(fixture);if(!result.ok)throw Error('fixture');
  const page={...result.page,filters:[{id:'region',type:'dimension' as const,dimension:'region',selection:{mode:'single' as const},initialParam:'regions',visible:false}]};
  expect(()=>seedPageParamFilters(page,new Map([['regions',['SZ','BJ']]]))).toThrow();
- const view={...page,detailViews:[{id:'detail',mode:'query' as const,filters:['region'],components:result.page.sections[0].components}]};
+ const view={...page,detailViews:[{id:'detail',mode:'query' as const,filters:['region'],components:result.page.sections.find(section=>section.id==='ioc-header-selection')!.components}]};
  const action:OpenDetailAction={on:'click',openDetail:{surface:'modal',view:'detail',bindings:{region:{source:'filter',id:'upstream'}}}};
  expect(()=>detailViewInput(view,action,{},new Map([['upstream',multi]]),new Map())).toThrow();
 });

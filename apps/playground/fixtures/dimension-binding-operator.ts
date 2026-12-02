@@ -16,9 +16,9 @@ export function createDimensionOperatorPreview(state='ready') {
       {level:'office',value:'天津',label:'天津',parent:{level:'area',value:'北区'}},
       {level:'office',value:'广州',label:'广州',parent:{level:'area',value:'南区'}}
     ]};},
-    async fetchData(query){
+    async fetchData(query, diagnostics){
       const item=effectiveDqeItem(query);
-      if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('metriccanvas:dimension-operator',{detail:item}));
+      if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('metriccanvas:dimension-operator',{detail:{item,dataSourceIds:diagnostics?.dataSourceIds}}));
       if(state==='error')throw new Error('合成维度排除查询失败');
       if(state==='empty')return {rows:[],totalCount:0};
       const filter=item.filter as JsonObject;

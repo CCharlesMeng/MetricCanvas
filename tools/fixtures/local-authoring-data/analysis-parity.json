@@ -1,5 +1,5 @@
 {
-  "page": "pages/capabilities/layout/local-authoring-knowledge-demo.json",
+  "page": "tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json",
   "md": "tools/fixtures/local-authoring-data/metrics.md",
   "draftSha256": "ef8992c6a1b5fb8c3623d015459a0c947697db1bb86752ada1a00921b954742c",
   "badReport": {

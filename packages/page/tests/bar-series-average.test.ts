@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
 
 function example() {
-  return JSON.parse(readFileSync('pages/capabilities/data/sdt-period-aggregation.json', 'utf8'));
+  return JSON.parse(readFileSync('packages/page/fixtures/contract-valid/sdt-period-aggregation.json', 'utf8'));
 }
 it('declares current and average field series in the same chart without changing the page', () => {
   const document = example(), before = structuredClone(document);

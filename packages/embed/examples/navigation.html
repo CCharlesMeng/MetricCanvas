@@ -62,9 +62,9 @@
       dataGateway: window.dataGateway,
       initialSearch,
       navigation:{preserveSearchParams:['page','state','revision'],async resolveTargetInputs(href,{signal}){
-        const target=new URL(href,document.baseURI),match=/^\/pages\/([^/]+)$/.exec(target.pathname);
+        const target=new URL(href,document.baseURI),match=/^\/(pages)\/([^/]+)$/.exec(target.pathname);
         if(target.origin!==location.origin||!match)return undefined;
-        const response=await fetch(`/pages/${encodeURIComponent(decodeURIComponent(match[1]))}.json`,{signal});
+        const response=await fetch(`/${match[1]}/${encodeURIComponent(decodeURIComponent(match[2]))}.json`,{signal});
         if(!response.ok)return undefined;return MetricCanvas.projectNavigationInputs(await response.json());
       }},
       onEvent(event) {

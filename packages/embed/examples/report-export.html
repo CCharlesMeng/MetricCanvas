@@ -13,7 +13,7 @@
       await MetricCanvas.ready;
     (async () => {
       try {
-        const response = await fetch('/pages/report-pdf-export.json');
+        const response = await fetch('/fixtures/report-pdf-export.json');
         if (!response.ok) throw new Error('页面加载失败');
         const documentPage = await response.json();
         window.runtime = MetricCanvas.mount('#report', { document: documentPage });

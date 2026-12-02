@@ -12,7 +12,7 @@ function mainQueries(traces:Trace[]){return traces.filter(item=>item.kind==='que
 
 test('structure and unrelated data appear before defaults; first business query has the complete scope',async({page})=>{
   const traces=await observe(page),errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/pages/ioc-async-preparation');
+  await page.goto('/pages/filters-ioc-async-preparation');
   await expect(page.locator('[data-filter-pending]')).toBeVisible({timeout:15_000});
   await expect(page.getByRole('cell',{name:'无关数据已就绪',exact:true})).toBeVisible();
   expect(mainQueries(traces)).toHaveLength(0);
@@ -34,7 +34,7 @@ for (const [requested, applied] of [['2026-03','2026-03'],['2026-11','2026-04']]
   test(`waits for the cutoff before applying month ${requested} as ${applied}`,async({page})=>{
     await page.clock.setFixedTime(new Date('2026-11-14T04:00:00Z'));
     const traces=await observe(page);
-    await page.goto(`/pages/ioc-async-preparation?key-national-only=false&mtime=month:${requested}`);
+    await page.goto(`/pages/filters-ioc-async-preparation?key-national-only=false&mtime=month:${requested}`);
     const month=page.locator('[data-period-filter]').getByRole('combobox');
     await expect(month).toBeDisabled();
     await expect(page.getByRole('cell',{name:'无关数据已就绪',exact:true})).toBeVisible();
@@ -54,17 +54,19 @@ for (const [requested, applied] of [['2026-03','2026-03'],['2026-11','2026-04']]
 }
 
 for(const state of ['empty','error'])test(`membership ${state} cannot send an unrestricted query`,async({page})=>{
+  await page.clock.install();
   const traces=await observe(page);
-  await page.goto(`/pages/ioc-async-preparation?state=${state}`);
+  await page.goto(`/pages/filters-ioc-async-preparation?state=${state}`);
+  await page.clock.runFor(50);
   await expect(page.getByRole('cell',{name:'无关数据已就绪',exact:true})).toBeVisible();
-  await page.waitForTimeout(2300);
+  await page.clock.runFor(2300);
   expect(mainQueries(traces)).toEqual([]);
   await expect(page.getByRole('cell',{name:'南京代表处',exact:true})).toHaveCount(0);
 });
 
 test('checking membership removes broader retained rows while the new scope is pending',async({page})=>{
   const traces=await observe(page);
-  await page.goto('/pages/ioc-async-preparation?key-national-only=false&mtime=month:2026-04');
+  await page.goto('/pages/filters-ioc-async-preparation?key-national-only=false&mtime=month:2026-04');
   await expect(page.getByRole('cell',{name:'南京代表处',exact:true})).toBeVisible();
   const before=mainQueries(traces).length;
   await page.getByRole('checkbox',{name:'仅看重点国代'}).check();
@@ -77,7 +79,7 @@ test('checking membership removes broader retained rows while the new scope is p
 test('a quarter selected during initialization wins over the late month default',async({page})=>{
   await page.clock.setFixedTime(new Date('2026-11-14T04:00:00Z'));
   const traces=await observe(page);
-  await page.goto('/pages/ioc-async-preparation');
+  await page.goto('/pages/filters-ioc-async-preparation');
   await expect(page.locator('[data-filter-pending]')).toBeVisible();
   await page.getByRole('button',{name:'季',exact:true}).click();
   await expect(page.getByRole('cell',{name:'上海代表处',exact:true})).toBeVisible();
@@ -89,47 +91,4 @@ test('a quarter selected during initialization wins over the late month default'
     {target:'time',period:'month',value:{from:'2026-04',to:'2026-04'}}
   );
 });
-
-const legacyPage='/pages/ioc-legacy-key-office?mtime=month:2026-04';
-
-test('legacy IOC loads without a bridge, then applies and clears the authorized membership',async({page})=>{
-  const traces=await observe(page);
-  await page.goto(legacyPage);
-  const checkbox=page.getByRole('checkbox',{name:'仅看重点国代'});
-  await expect(page.getByRole('heading',{name:'旧版 IOC 重点国代'})).toBeVisible();
-  await expect(checkbox).not.toBeChecked();
-  const unrelated=page.getByRole('cell',{name:'无关数据已就绪',exact:true});
-  await expect(unrelated).toBeVisible();
-  const nonMember=page.getByRole('cell',{name:'南京代表处',exact:true});
-  await expect(nonMember).toBeVisible();
-  expect(traces.filter(item=>item.kind==='membership-start')).toHaveLength(0);
-
-  const before=mainQueries(traces).length;
-  await checkbox.check();
-  await expect(nonMember).toHaveCount(0);
-  await expect(unrelated).toBeVisible();
-  expect(mainQueries(traces)).toHaveLength(before);
-  await expect(page.getByRole('cell',{name:'上海代表处',exact:true})).toBeVisible();
-  await expect.poll(()=>mainQueries(traces).length).toBe(before+1);
-  expect(mainQueries(traces).at(-1)?.value.query?.filterValues).toContainEqual({
-    target:'dimension',queryField:'代表处',values:['上海代表处','深圳代表处'],
-  });
-  await checkbox.uncheck();
-  await expect(nonMember).toBeVisible();
-  for(const query of mainQueries(traces).slice(before+1)){
-    expect(query.value.query?.filterValues.some(filter=>filter.queryField==='代表处')).toBe(false);
-  }
-  expect(traces.filter(item=>item.kind==='membership-start')).toHaveLength(1);
-  expect(traces.filter(item=>item.kind==='finalization-start')).toHaveLength(0);
-});
-
-for(const state of ['empty','error'])test(`legacy membership ${state} does not query beyond the authorized scope`,async({page})=>{
-  const traces=await observe(page);
-  await page.goto(`${legacyPage}&key-national-only=true&state=${state}`);
-  await expect(page.getByRole('checkbox',{name:'仅看重点国代'})).toBeChecked();
-  await expect(page.getByRole('cell',{name:'无关数据已就绪',exact:true})).toBeVisible();
-  await expect.poll(()=>traces.filter(item=>item.kind==='membership-start').length).toBe(1);
-  await expect(page.getByRole('table').first().locator('.skeleton-row')).toHaveCount(0);
-  expect(mainQueries(traces)).toEqual([]);
-  await expect(page.getByRole('cell',{name:'南京代表处',exact:true})).toHaveCount(0);
-});
+// @test-governance-allow-assertion-change: retire legacy /compat/ ioc-legacy-key-office UI tests per Wave T3 plan §4 (unit-tested in packages/page)

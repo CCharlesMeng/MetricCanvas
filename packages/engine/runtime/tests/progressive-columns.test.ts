@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import document from '../../../../pages/capabilities/table/paged-join-on-demand.json';
+import document from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createPagedJoinPreview } from '../../../../apps/playground/fixtures/query-join-gateway';
 import { orchestrate } from '../src/orchestrator';
 import type { DataGateway, DataGatewayResult } from '../src/ports';
@@ -10,26 +10,28 @@ const turn=()=>new Promise(resolve=>setTimeout(resolve,0));
 
 it('keeps partial rows out of execution snapshots and discards a late prior-page supplement',async()=>{
   const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
+  const section=parsed.page.sections.find(item=>item.id==='paged-join-on-demand')!;
+  const scoped={...parsed.page,sections:[section]};
   const pending:{resolve(result:DataGatewayResult):void;result:Promise<DataGatewayResult>}[]=[];
   const preview=createPagedJoinPreview();
   const gateway:DataGateway={fetchData(query){
     if(!('project-status' in query.fieldMappings))return preview.dataGateway.fetchData(query);
     return new Promise(resolve=>pending.push({resolve,result:preview.dataGateway.fetchData(query)}));
   }};
-  const stream=orchestrate(parsed.page,gateway);let snapshots:PageDataSnapshots=new Map();
+  const stream=orchestrate(scoped,gateway);let snapshots:PageDataSnapshots=new Map();
   const stop=stream.subscribe(value=>snapshots=value);
   await turn();
-  expect(snapshots.get('projects')?.status).toBe('loading');
-  expect(stream.captureRawSnapshots().get('projects')?.status).toBe('loading');
-  expect(stream.captureProgress?.().get('projects')?.snapshot.rows[0]['project-name']).toBe('测试项目1');
-  stream.setQueryPage('projects',1);await turn();
-  expect(stream.captureProgress?.().get('projects')?.snapshot.rows[0]['project-name']).toBe('测试项目11');
+  expect(snapshots.get('pjod-projects')?.status).toBe('loading');
+  expect(stream.captureRawSnapshots().get('pjod-projects')?.status).toBe('loading');
+  expect(stream.captureProgress?.().get('pjod-projects')?.snapshot.rows[0]['project-name']).toBe('测试项目1');
+  stream.setQueryPage('pjod-projects',1);await turn();
+  expect(stream.captureProgress?.().get('pjod-projects')?.snapshot.rows[0]['project-name']).toBe('测试项目11');
   pending[0].resolve(await pending[0].result);await turn();
-  expect(stream.captureProgress?.().get('projects')?.snapshot.rows[0]['project-name']).toBe('测试项目11');
-  expect(snapshots.get('projects')?.status).toBe('loading');
+  expect(stream.captureProgress?.().get('pjod-projects')?.snapshot.rows[0]['project-name']).toBe('测试项目11');
+  expect(snapshots.get('pjod-projects')?.status).toBe('loading');
   pending[1].resolve(await pending[1].result);await turn();
-  expect(snapshots.get('projects')?.status).toBe('ready');
-  expect(stream.captureProgress?.().has('projects')).toBe(false);
+  expect(snapshots.get('pjod-projects')?.status).toBe('ready');
+  expect(stream.captureProgress?.().has('pjod-projects')).toBe(false);
   stop();
 });
 

@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-const table = (page: Page) => page.locator('[data-component="results/office-table"]');
+const table = (page: Page) => page.locator('[data-component="incex-results/office-table"]');
 const group = (page: Page, id: string) => page.locator(`[data-filter-group="${id}-office"]`);
 
 async function captureRequests(page: Page) {
@@ -15,7 +15,8 @@ async function captureRequests(page: Page) {
   await page.exposeFunction('captureScopeRequest', (item: unknown) => requests.push(item));
   await page.addInitScript(() => {
     window.addEventListener('metriccanvas:dimension-operator', event => {
-      window.captureScopeRequest((event as CustomEvent).detail);
+      const detail = (event as CustomEvent<{ item?: unknown; dataSourceIds?: readonly string[] }>).detail;
+      if (detail?.dataSourceIds?.includes('office-data')) window.captureScopeRequest(detail.item);
     });
   });
   return requests;
@@ -23,7 +24,7 @@ async function captureRequests(page: Page) {
 
 test('two chart dropdowns combine inclusion and exclusion in one request', async ({page}) => {
   const requests = await captureRequests(page);
-  await page.goto('/pages/chart-include-exclude');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility#incex-results');
   await expect(table(page)).toContainText('总条数： 2');
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0]).toMatchObject({filter: {fields: [
@@ -61,7 +62,7 @@ test('two chart dropdowns combine inclusion and exclusion in one request', async
 
 test('fully excluded inclusion gives an empty chart without a request', async ({page}) => {
   const requests = await captureRequests(page);
-  await page.goto('/pages/chart-include-exclude?include-office='+encodeURIComponent('北京'));
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?include-office='+encodeURIComponent('北京')+'#incex-results');
   await expect(table(page)).toContainText('暂无数据');
   await expect(group(page, 'include')).toBeVisible();
   await expect(group(page, 'exclude')).toBeVisible();
@@ -84,16 +85,16 @@ test('narrow toolbar and synthetic empty/error states retain both dropdowns', as
     });
   });
   await page.setViewportSize({width: 390, height: 844});
-  await page.goto('/pages/chart-include-exclude');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility#incex-results');
   await expect(table(page)).toContainText('总条数： 2');
   await expect(group(page, 'include')).toBeInViewport();
   await expect(group(page, 'exclude')).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({path: '../../.scratch/chart-include-exclude/mobile.png', fullPage: true});
-  await page.goto('/pages/chart-include-exclude?state=empty');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?state=empty#incex-results');
   await expect(table(page)).toContainText('暂无数据');
   await expect(group(page, 'exclude')).toBeVisible();
-  await page.goto('/pages/chart-include-exclude?state=error');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?state=error#incex-results');
   await expect(group(page, 'include')).toBeVisible();
   await expect(group(page, 'exclude')).toBeVisible();
   await expect.poll(() => runtimeEvents).toContainEqual(expect.objectContaining({type: 'data-error'}));

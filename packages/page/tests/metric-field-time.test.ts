@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
 const load=()=>{
-  const page=JSON.parse(readFileSync('pages/business-rejection-details.json','utf8'));
+  const page=JSON.parse(readFileSync('packages/page/fixtures/compat/business-rejection-details.json','utf8'));
   const query=page.dataSources['rejection-details'].source.query;
   query.body.dsl_list=[{output_dims:query.body.dsl_list[0].output_fields,output_metrics:[],filter:{dims:[],metrics:[]},order:{}}];
   return page;

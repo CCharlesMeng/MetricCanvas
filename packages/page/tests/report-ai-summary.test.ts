@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../pages/capabilities/ai-summary/report-ai-summary.json';
+import fixture from '../fixtures/contract-valid/report-ai-summary.json';
 import { validate } from '../src/internal';
 
 function legacyFixture() {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import document from '../../../pages/capabilities/table/paged-join-on-demand.json';
+import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage, type JsonObject } from '@metriccanvas/page/internal';
 import { createSourceProgram, defaultSourceView } from '../src/runtime';
 import { createDqeGateway } from '../src/dqe';
@@ -7,11 +7,11 @@ import { createDqeGateway } from '../src/dqe';
 it.each(['dimension', 'object'])('preloads a supplementary %s field through its own query mapping', async kind => {
   const input = structuredClone(document);
   if (kind === 'object') {
-    Object.assign(input.dataSources['project-information'].source.query.body.dsl_list[0], {
+    Object.assign(input.dataSources['pjod-project-information'].source.query.body.dsl_list[0], {
       query_type: 'object', object_type: 'Example/Projects', output_fields: ['项目编号', '项目状态', '合同金额'], filter: { fields: [] }
     });
-    Reflect.deleteProperty(input.dataSources['project-information'].source.query.body.dsl_list[0], 'output_dims');
-    Reflect.deleteProperty(input.dataSources['project-information'].source.query.body.dsl_list[0], 'output_metrics');
+    Reflect.deleteProperty(input.dataSources['pjod-project-information'].source.query.body.dsl_list[0], 'output_dims');
+    Reflect.deleteProperty(input.dataSources['pjod-project-information'].source.query.body.dsl_list[0], 'output_metrics');
   }
   const parsed = parsePage(input); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   const requests: JsonObject[] = [];
@@ -22,8 +22,8 @@ it.each(['dimension', 'object'])('preloads a supplementary %s field through its 
       data:Array.from({length:80},(_,index)=>({'项目编号':`P${index}`, '项目状态':index%2?'已关闭':'进行中', '合同金额':index*1000}))}))});
   } });
   const program = createSourceProgram(parsed.page, { gateway });
-  const request = { sourceId:'projects', field:'project-status', conditions:new Map(),
-    view:{...defaultSourceView(parsed.page,'projects'),predicates:[{field:'approval-count',op:'gte' as const,value:70}]}, preload:true };
+  const request = { sourceId:'pjod-projects', field:'project-status', conditions:new Map(),
+    view:{...defaultSourceView(parsed.page,'pjod-projects'),predicates:[{field:'approval-count',op:'gte' as const,value:70}]}, preload:true };
   try {
     expect(await program.readColumnCandidates(request)).toMatchObject({kind:'values',totalCount:2});
     expect(requests).toHaveLength(1);
@@ -37,7 +37,7 @@ it.each(['dimension', 'object'])('preloads a supplementary %s field through its 
 
 it('keeps an ineligible supplementary member unavailable without issuing a query', async () => {
   const input = structuredClone(document);
-  input.dataSources.projects.source.members.b.canSelectPage = false;
+  input.dataSources['pjod-projects'].source.members.b.canSelectPage = false;
   const parsed = parsePage(input); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   let calls = 0;
   const program = createSourceProgram(parsed.page, { gateway: {
@@ -45,7 +45,7 @@ it('keeps an ineligible supplementary member unavailable without issuing a query
     fetchColumnCandidates: async () => { calls++; return { kind: 'values', candidates: [], totalCount: 0 }; }
   } });
   try {
-    for (const preload of [true, false]) expect(await program.readColumnCandidates({sourceId:'projects',field:'project-status',conditions:new Map(),view:defaultSourceView(parsed.page,'projects'),preload})).toEqual({kind:'unavailable'});
+    for (const preload of [true, false]) expect(await program.readColumnCandidates({sourceId:'pjod-projects',field:'project-status',conditions:new Map(),view:defaultSourceView(parsed.page,'pjod-projects'),preload})).toEqual({kind:'unavailable'});
     expect(calls).toBe(0);
   } finally { program.dispose(); }
 });

@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {expect, it} from 'vitest';
 import {validate} from '../src/validate';
-const fixture = () => JSON.parse(readFileSync(new URL('../../../pages/capabilities/chart/chart-global-benchmark.json',import.meta.url),'utf8'));
+const fixture = () => JSON.parse(readFileSync(new URL('../fixtures/contract-valid/chart-global-benchmark.json',import.meta.url),'utf8'));
 
 it('accepts an explicit scalar dependency and requires 6.83', () => {
   const page=fixture();

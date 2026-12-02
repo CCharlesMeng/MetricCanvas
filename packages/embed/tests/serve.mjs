@@ -1,8 +1,6 @@
 import {iocKeyOfficeCandidates} from '../../../tools/dqe-sim/fixtures/ioc-name-filters.mjs';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import {iocRegionCandidates} from '../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
-import {iocTimeCandidates} from './fixtures/ioc-time-candidates.mjs';
-import {iocBusinessCandidates} from './fixtures/ioc-header-business-candidates.mjs';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -11,6 +9,8 @@ import { DQE_EXECUTE_PATH, executeFixtureItem } from './dqe-fixture-endpoint.mjs
 
 const root = resolve(import.meta.dirname, '..');
 const pagesRoot = resolve(root, '../../pages');
+const embedFixturesRoot = resolve(root, 'tests/fixtures');
+const contractValidRoot = resolve(root, '../page/fixtures/contract-valid');
 const pages = pageFilesById(pagesRoot);
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -28,45 +28,59 @@ function contentFile(pathname) {
   return { publicRoot, file };
 }
 
+async function findFixtureFile(pathname) {
+  if (!pathname.startsWith('/fixtures/') || !pathname.endsWith('.json')) return null;
+  const name = pathname.slice('/fixtures/'.length);
+  if (name.includes('/') || name.includes('..')) return null;
+  const embedCandidate = resolve(embedFixturesRoot, name);
+  const validCandidate = resolve(contractValidRoot, name);
+  return await stat(embedCandidate).then(s => s.isFile() ? embedCandidate : null, () => null)
+    ?? await stat(validCandidate).then(s => s.isFile() ? validCandidate : null, () => null);
+}
+
+async function serveStaticFile(pathname, response) {
+  const { publicRoot, file } = contentFile(pathname);
+  if (file !== publicRoot && !file.startsWith(`${publicRoot}${sep}`)) {
+    response.writeHead(403).end('Forbidden');
+    return;
+  }
+  const info = await stat(file);
+  if (!info.isFile()) throw new Error('Not a file');
+  response.writeHead(200, {
+    'content-type': contentTypes.get(extname(file)) ?? 'application/octet-stream'
+  });
+  createReadStream(file).pipe(response);
+}
+
+async function handleRequest(request, response) {
+  const pathname = decodeURIComponent(
+    new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+  );
+  if (pathname === '/__fixtures/key-office-filter.js') {
+    response.writeHead(200, { 'content-type': 'text/javascript' });
+    createReadStream(resolve(root, 'tests/fixtures/key-office-filter.mjs')).pipe(response);
+    return;
+  }
+  if (pathname === '/favicon.ico') { response.writeHead(204).end(); return; }
+  const fixtureTarget = await findFixtureFile(pathname);
+  if (fixtureTarget) {
+    response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+    createReadStream(fixtureTarget).pipe(response);
+    return;
+  }
+  if (pathname === '/__fixtures/filter-candidates' && request.method === 'POST') { await respondCandidates(request, response); return; }
+  if (pathname === DQE_EXECUTE_PATH) { await respondDqe(request, response); return; }
+  if (/^\/pages\/[^/.]+$/.test(pathname)) {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    createReadStream(resolve(root, 'examples/navigation.html')).pipe(response);
+    return;
+  }
+  await serveStaticFile(pathname, response);
+}
+
 createServer(async (request, response) => {
   try {
-    const pathname = decodeURIComponent(
-      new URL(request.url ?? '/', 'http://127.0.0.1').pathname
-    );
-    if(pathname==='/__fixtures/key-office-filter.js'){response.writeHead(200,{'content-type':'text/javascript'});createReadStream(resolve(root,'tests/fixtures/key-office-filter.mjs')).pipe(response);return;}
-    if (pathname === '/favicon.ico') {
-      response.writeHead(204).end();
-      return;
-    }
-    if (pathname === '/fixtures/report-date-filters-page.json') {
-      response.writeHead(200, {'content-type':'application/json; charset=utf-8'});
-      createReadStream(resolve(root,'../page/fixtures/contract-valid/report-date-filters-page.json')).pipe(response);
-      return;
-    }
-    if(pathname==='/__fixtures/filter-candidates' && request.method==='POST'){
-      await respondCandidates(request, response);
-      return;
-    }
-    if (pathname === DQE_EXECUTE_PATH) {
-      await respondDqe(request, response);
-      return;
-    }
-    if (/^\/pages\/[^/.]+$/.test(pathname)) {
-      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      createReadStream(resolve(root, 'examples/navigation.html')).pipe(response);
-      return;
-    }
-    const { publicRoot, file } = contentFile(pathname);
-    if (file !== publicRoot && !file.startsWith(`${publicRoot}${sep}`)) {
-      response.writeHead(403).end('Forbidden');
-      return;
-    }
-    const info = await stat(file);
-    if (!info.isFile()) throw new Error('Not a file');
-    response.writeHead(200, {
-      'content-type': contentTypes.get(extname(file)) ?? 'application/octet-stream'
-    });
-    createReadStream(file).pipe(response);
+    await handleRequest(request, response);
   } catch {
     response.writeHead(404).end('Not found');
   }
@@ -90,7 +104,7 @@ async function respondCandidates(request, response) {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  json(response, 200, iocKeyOfficeCandidates(value) ?? iocTimeCandidates(value) ?? iocRegionCandidates(value,{names:request.headers['x-ioc-region-values']==='names',includeGeo:request.headers['x-ioc-region-geo']!=='no'}) ?? iocBusinessCandidates(value));
+  json(response, 200, iocKeyOfficeCandidates(value) ?? iocRegionCandidates(value,{names:request.headers['x-ioc-region-values']==='names',includeGeo:request.headers['x-ioc-region-geo']!=='no'}));
 }
 
 async function respondDqe(request, response) {

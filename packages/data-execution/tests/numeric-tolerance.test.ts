@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../pages/capabilities/query/query-numeric-tolerance.json';
-import missingMeasuresFixture from '../../../pages/capabilities/query/query-missing-measures.json';
+import fixture from '../../page/fixtures/contract-valid/query-numeric-tolerance.json';
+import missingMeasuresFixture from '../../page/fixtures/contract-valid/query-missing-measures.json';
 import joinFixture from '../../page/fixtures/contract-valid/paged-join-page.json';
 import { parsePage, versionPolicy, type PageDocument } from '@metriccanvas/page';
 import { rowCellFallback, type DataSnapshot, type EffectiveQuery } from '@metriccanvas/page/internal';

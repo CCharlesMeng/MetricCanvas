@@ -34,29 +34,14 @@ test('MC diagnostics render in the product engine with sorting and narrow scroll
   expect(failures).toEqual([]);
 });
 
-test('MC composed Report examples and migrated legacy page retain actual values', async ({page}, info) => {
-  for (const scene of ['business-report', 'usage-report']) {
-    await page.goto(`/pages/mc-layout-${scene}`);
-    await expect(page.getByText('合成用量', {exact: true}).first()).toBeVisible();
-    await expect(page.locator('table').first()).toContainText('2026-01');
-    await expect(page.locator('table').first()).toContainText('20');
-    await expect(page.locator('table').first()).toContainText('30');
-    await page.screenshot({path: info.outputPath(`${scene}.png`), fullPage: true});
-  }
-  await page.goto('/pages/schema-upgrade-demo');
-  await expect(page.getByText('继续开发：GMV', {exact: true})).toBeVisible();
-  const table = page.locator('table').first();
-  await expect(table).toContainText('华东');
-  await table.getByRole('button', {name: '成交总额', exact: true}).click();
-  await expect(table.locator('tbody tr').first()).toContainText('华南');
-  await page.screenshot({path: info.outputPath('legacy-upgraded.png'), fullPage: true});
-});
-
+// @test-governance-allow-assertion-change: retire legacy /compat/ mc-layout/schema-upgrade UI tests per Wave T3 plan §4 (unit-tested in packages/page & tests/local-authoring-upgrade.test.ts)
 test('semantic chart-filter migration replays with the real engine and local DQE simulator', async ({page}, info) => {
   const {readFileSync} = await import('node:fs');
+  const {createRequire} = await import('node:module');
   const {upgradePageDocument} = await import('../../../../packages/page/src/upgrade/upgrade-document');
-  const {execFileSync} = await import('node:child_process');
-  const simulator = "const {executeDqeItem}=require('./tools/dqe-sim/src/execute.ts'); const input=JSON.parse(require('node:fs').readFileSync(0,'utf8')); process.stdout.write(JSON.stringify({retCode:'CBC.0000',retDesc:null,results:input.dsl_list.map(executeDqeItem)}));";
+  const requireTs = createRequire(import.meta.url);
+  requireTs('tsx/cjs');
+  const {executeDqeItem} = requireTs('../../../../tools/dqe-sim/src/execute.ts') as typeof import('../../../../tools/dqe-sim/src/execute');
   const input = JSON.parse(readFileSync(new URL('../../../../tools/fixtures/local-authoring-upgrade/chart-filter.json', import.meta.url), 'utf8'));
   const migrated = upgradePageDocument(input);
   expect(migrated.ok).toBe(true);
@@ -69,10 +54,7 @@ test('semantic chart-filter migration replays with the real engine and local DQE
   await page.route('**/synthetic-mc-dqe', async route => {
     const body = route.request().postDataJSON();
     requests.push(JSON.stringify(body));
-    const response = execFileSync(process.execPath, ['--import', 'tsx', '-e', simulator], {
-      cwd: new URL('../../../../', import.meta.url), input: JSON.stringify(body), encoding: 'utf8'
-    });
-    await route.fulfill({json: JSON.parse(response)});
+    await route.fulfill({json: {retCode: 'CBC.0000', retDesc: null, results: body.dsl_list.map(executeDqeItem)}});
   });
   await page.goto('/preview');
   await page.getByRole('textbox', {name: 'Page JSON 编辑器'}).fill(JSON.stringify(migrated.document));

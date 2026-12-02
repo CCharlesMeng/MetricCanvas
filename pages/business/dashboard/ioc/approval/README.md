@@ -25,7 +25,7 @@
 
 行权效率的指标卡分区与下方 Tab 分区沿用引擎统一的16px分区间距；即使含IOC页头的首分区被独立渲染，也不应与后续内容贴合。隐藏或空的分区容器不额外占据这段间距。
 
-完整数值合成演示位于 `/pages/metric-card-primary-detail` 的 `mixed-variants` 分区。前后几何/样式比对和数据边界见[验收记录](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/2026-11-03-metric-card-height/acceptance.md)。本批未验收真实 DQE、Relay 或线上部署。
+完整数值合成演示位于 `/pages/layout-cards-tabs-and-i18n` 的 `mixed-variants` 分区。前后几何/样式比对和数据边界见[验收记录](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/2026-11-03-metric-card-height/acceptance.md)。本批未验收真实 DQE、Relay 或线上部署。
 
 ## 业务结果的多源排序与合同风险明细包含搜索
 

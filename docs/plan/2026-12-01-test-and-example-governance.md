@@ -21,10 +21,10 @@
 | 波次 | 范围与核心交付 | 退出条件 | 状态 | PR / 合并提交 |
 |---|---|---|---|---|
 | **Wave T1** | 立宪（`docs/agents/testing-governance.md` + `AGENTS.md`/`docs/agents/README.md` 路由）、`test:governance:check`（零 skip/only/fixme、Flake 原语棘轮、PR Test-Tampering Diff 审计、体检台账新鲜度提醒）、`test:audit` + `test-health-ledger.json`、71 个遗留 `.mjs` 全仓棘轮、`@vitest/coverage-v8` 与分包未覆盖分支棘轮、`packages/application-runtime` 单测、全 Playwright `forbidOnly`、`packages/ui` 与 `packages/metric-canvas` 接入 PR CI | `verify:fast`、`test:governance:check`、`coverage:check`、`complexity:check`、`tests/ci-workflow.test.ts` 与 PR CI 全绿 | **已完成** | PR #228 (`e3c3d0e56`) |
-| **Wave T2A** | `capability-matrix.json` 按 7 域拆瘦至 `tools/authoring-governance/capabilities/*.json`（删 111 样板 `reason` + 页面能力自动扫描 + `verificationTarget` 五维锚点）；12 份 L1 黄金示例与 `pages/` 四合一合流；`pages/temporary/` 9 页迁夹具并清零 | `check-governance.mjs` 213 项 `UNCOVERED = 0`（derived L1=70 / L2=199）、`pages/temporary/` = 0、Skill/MC 导出与单测全绿 | **已完成** | 待本 PR 合并后回填 |
-| **Wave T2B** | 228 个 `pages/capabilities/` 碎片页按正交分区重组为 ~15–20 份 L2 能力合集页；纯历史兼容旧 JSON 迁出 `pages/` 入 `packages/page/fixtures/compat/`；精选 L3 业务页与补齐新 `6.143` 零引用页归属 | `pages/` 压降至 ~35–45 份规范页、0 废弃根键滞留 `pages/`、`validate` & `authoring:contracts:check` 全绿 | 待启动 | — |
-| **Wave T3** | Playground vs Embed 正交瘦身（先转移仅存在 Embed 的 ~45 页覆盖进 Playground 合集 `.browser.ts`，剥离 12 组同名重叠，Embed 78 → ~15 个纯分发与集成应用边界 spec，瘦身 `consumer-fixtures.mjs`）；Playground CI 改跑 `vite preview` + 禁动画 + `fullyParallel`；清零 9 处 `waitForTimeout` 与 7 处浏览器裸 `setTimeout` | Playground 合集 `--repeat-each=3` 零抖动、Embed + `compatibility:check` 全绿、Flake 债务归零 | 待启动 | — |
-| **Wave T4** | 71 个遗留 `*-browser.mjs` 全清退（49 Playground `.mjs` 审计归并/退场；21 Platform `.mjs` 中工作台 18 个整合为 ~5–6 个 Playwright spec、微前端补齐 `production` 进 CI；1 个 `dev-server-proxy-browser.mjs` 收拢） | 全仓遗留 `*-browser.mjs` 棘轮归零、Platform 工作台 Playwright 3 连跑全绿 | 待启动 | — |
+| **Wave T2A** | `capability-matrix.json` 按 7 域拆瘦至 `tools/authoring-governance/capabilities/*.json`（删 111 样板 `reason` + 页面能力自动扫描 + `verificationTarget` 五维锚点）；12 份 L1 黄金示例与 `pages/` 四合一合流；`pages/temporary/` 9 页迁夹具并清零 | `check-governance.mjs` 213 项 `UNCOVERED = 0`（derived L1=70 / L2=199）、`pages/temporary/` = 0、Skill/MC 导出与单测全绿 | **已完成** | PR #229 (`b17fcb14a`) |
+| **Wave T2B** | 228 个 `pages/capabilities/` 碎片页按正交分区重组为 23 份高内聚 L2 能力合集页；纯历史兼容旧 JSON（含 `ioc-legacy-*`、`period-query-defaults-legacy` 等）迁出 `pages/` 入 `packages/page/fixtures/compat/`；精选 20 份 L3 业务页 + `partner-health.json`（共 44 份）并清零 `6.143` 零引用页面 | `pages/` 压降至 44 份全 `6.143` 规范页、0 废弃根键滞留 `pages/`、`validate`、`authoring:contracts:check`、`verify:fast`、`check` 与 PR CI 全绿 | **已完成** | PR #232 (`9dd45533f`) |
+| **Wave T3** | Playground vs Embed 正交瘦身（现行 44 份 `pages/` 全数收敛至 Playground `.browser.ts`；**纯历史兼容旧写法**退场其在 Playground `/compat/` 与 `/ioc-header-review` 及 Embed 的 UI spec 与专属 `/compat/` 路由/mock，保留 `packages/page` 单测证明；Embed 78 → 20 纯分发与集成应用边界 spec，瘦身 `consumer-fixtures.mjs` 与 `serve.mjs`）；Playground CI 改跑构建产物 `vite preview` + `reducedMotion: 'reduce'` + `fullyParallel: true`；清零全仓 `waitForTimeout` 与浏览器裸 `setTimeout` 债务并收紧 `test-health-ledger.json` | Playground 合集 `--repeat-each=3` 1032/1032 零抖动、Embed 84/84 + `compatibility:check` 全绿、Flake 债务归零 | **已完成** | 本仓交付已完成（PR 待合并回填） |
+| **Wave T4** | 71 个遗留 `*-browser.mjs` 全清退（对应能力已有现行 `.browser.ts` 或单测覆盖时直接退场清零，不逐个机械改写 Playwright；21 Platform `.mjs` 中工作台 18 个整合为 ~5–6 个 Playwright spec、微前端补齐 `production` 进 CI；1 个 `dev-server-proxy-browser.mjs` 收拢） | 全仓遗留 `*-browser.mjs` 棘轮归零、Platform 工作台 Playwright 3 连跑全绿 | 待启动 | — |
 | **Wave T5** | 零黑洞分层 CI 闭环（PR 路径感知精确浏览器回归 ≤ 3.5–5 min + Chrome 缓存；`CI full` 100% 保留浏览器分片 ≤ 12–15 min；`ci-workflow.test.ts` 强制校验 0 孤儿测试）；Vitest 碎片热点按域归并（`engine/runtime` 85 → ~25、根 `tests/` `partner-health-*` 与 `local-authoring-*`、`packages/page/tests/`）；纯逻辑核 Stryker 增量变异审计接入与正式 `test:audit --write-ledger` 收口归档 | 全仓 0 游离测试黑洞、PR CI ≤ 5 min、`CI full` 全绿、主计划归档至 `docs/archive/` | 待启动 | — |
 
 ## 3. 跨会话接力标准交接协议
@@ -33,3 +33,9 @@
 1. 当前最新 `origin/main` SHA 与上一波次 PR 链接；
 2. 本主计划路径 `docs/plan/2026-12-01-test-and-example-governance.md` 与规范真源 `docs/agents/testing-governance.md`；
 3. 本次只做目标波次（如 Wave T2A），按 `scoped-main-delivery` 建独立 `.worktrees/wave-<id>`、本地预检、PR 交付、等 CI 绿、合入、清理 worktree、回写本表状态，并自动拉起下一波次会话。
+
+## 4. 历史债务退场决议（Wave T2B 收口起生效）
+
+1. **纯历史兼容旧写法**（v6.36–6.46 根级 `iocHeader`、`dashboardToolbar`、`ioc-legacy-*`、`period-query-defaults-legacy` 等）：仅在 `packages/page` 单元测试层保留解析与升级兼容证明；允许在 Wave T3 直接退场 Playground `/compat/` 与 Embed 中对应的旧 UI 浏览器 spec 及专属 `/compat/` 路由/mock，不把历史兼容 UI 测试搬进 Playground 长期维护。
+2. **71 个遗留 `*-browser.mjs`**：只要对应能力已有现行 `.browser.ts` 或单元测试覆盖，在 Wave T3/T4 直接退场清零，不逐个机械改写为 Playwright。
+3. **`packages/page/fixtures/contract-valid/`**：定性为纯 Schema 与跨语言契约校验夹具库，不纳入前端或 Playground 维护面（后续按需清理冗余）。

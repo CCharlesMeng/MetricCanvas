@@ -9,8 +9,9 @@ import type {DataGateway} from '../src/ports';
 function isTrend(query:EffectiveQuery):boolean {const dims=query.body.dsl_list[0].output_dims;return Array.isArray(dims)&&dims.length>0;}
 
 it('switching the actual query branch cancels old requests and ignores late replies',async()=>{
-  const parsed=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/query-mode-chart-demo.json','utf8')));if(!parsed.ok)throw Error('page');
-  const page=parsed.page,filters=createFilterState(initialFilterValues(page.filters??[]));
+  const parsed=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/filters-controls-exclusions-and-visibility.json','utf8')));if(!parsed.ok)throw Error('page');
+  const qmodeSections=new Set(['intro','qmode-overview','qmode-details']);
+  const page={...parsed.page,sections:parsed.page.sections.filter(section=>qmodeSections.has(section.id))},filters=createFilterState(initialFilterValues(page.filters??[]));
   const calls:Array<{query:EffectiveQuery;signal?:AbortSignal;resolve:(value:{rows:Row[];totalCount:number})=>void}>=[];
   const gateway:DataGateway={fetchData(query,_diagnostics,signal){return new Promise(resolve=>calls.push({query,signal,resolve}));}};
   const snapshots:PageDataSnapshots[]=[];

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/number-precision-five.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
 
 test('object bindings use main across single and multi-source tables, cards and charts', async ({ page }, testInfo) => {
   const errors: string[] = [];
@@ -15,8 +15,9 @@ test('object bindings use main across single and multi-source tables, cards and 
       return fillText.apply(this, args);
     };
   });
-  await page.goto(`/pages/${fixture.id}`);
-  const tables = page.locator('table').filter({ hasText: '省略槽名' });
+  await page.goto(`/pages/${fixture.id}#default-main`);
+  const section = page.locator('[data-section-id="default-main"]');
+  const tables = section.locator('table').filter({ hasText: '省略槽名' });
   await expect(tables).toHaveCount(2);
   for (const [index, expected] of [
     ['正数', '+1.23', '+1.23'], ['负数', '-1.23', '-1.23'], ['舍入零', '0', '0'], ['缺失', '—', '—']
@@ -25,8 +26,8 @@ test('object bindings use main across single and multi-source tables, cards and 
   }
   await expect(tables.nth(1).locator('tbody tr').nth(0).locator('td')).toHaveText(['正数', '+1.23', '+50']);
   await expect(tables.nth(1).locator('tbody tr').nth(3).locator('td')).toHaveText(['缺失', '—', '+53']);
-  await expect(page.locator('.metric-card').filter({ hasText: '指标卡共享默认槽' })).toContainText('+1.23');
-  await expect(page.locator('.bar-chart').filter({ hasText: '图表共享默认槽' })).toBeVisible();
+  await expect(section.locator('.metric-card').filter({ hasText: '指标卡共享默认槽' })).toContainText('+1.23');
+  await expect(section.locator('.bar-chart').filter({ hasText: '图表共享默认槽' })).toBeVisible();
   for (const label of ['+1.23', '-1.23', '0']) {
     await expect.poll(() => page.evaluate(() => Reflect.get(window, 'bindingChartLabels'))).toContain(label);
   }

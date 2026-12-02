@@ -9,7 +9,7 @@ import {evaluateTableView} from '../src/table/table-view';
 import {joinAggregate} from '../src/compute/join-aggregate';
 import {createPeriodComparisonPreview,comparisonInputs} from '../../../apps/playground/fixtures/period-comparison';
 const now=new Date(2026,9,29);
-function fixture(){const result=parsePage(JSON.parse(readFileSync(new URL('../../../pages/capabilities/data/period-comparison/period-comparison-demo.json',import.meta.url),'utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;}
+function fixture(){const result=parsePage(JSON.parse(readFileSync(new URL('../../page/fixtures/contract-valid/period-comparison-demo.json',import.meta.url),'utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;}
 const conditions=()=>new Map([['period',{type:'timeRange' as const,...resolvePeriodSelection({mode:'month',value:'2026-10'},now)}]]);
 it('encodes the actual derived day range while preserving aggregation and the saved query',()=>{
   const page=fixture(),source=page.dataSources.previous as QueryDataSource,before=structuredClone(source);

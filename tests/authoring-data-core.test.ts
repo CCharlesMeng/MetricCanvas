@@ -66,12 +66,17 @@ describe('product authoring scan/scope preserve the frozen CLI behavior', () => 
 });
 
 it('includes source-candidate outputs in complete scans and component reading closures',()=>{
- const page=JSON.parse(readFileSync('pages/capabilities/filters/filter-source-candidates.json','utf8'));
+ const page=JSON.parse(readFileSync('pages/capabilities/filters/filters-controls-exclusions-and-visibility.json','utf8'));
  const scan=scanPageData(page,schema);
  expect(scan.uses.filter(use=>use.path.includes('/candidates/')).map(use=>[use.source,use.field])).toEqual([
-  ['organization-options','code'],['organization-options','name'],['organization-options','parent'],['channel-options','code'],['channel-options','name']
+  ['office-options','office'],['office-options','office'],['office-options','office'],['office-options','office'],
+  ['organization-options','code'],['organization-options','name'],['organization-options','parent'],['channel-options','code'],['channel-options','name'],
+  ['organizations','code'],['organizations','name'],['organizations','parent'],
+  ['fscp-service-options','service'],['fscp-service-options','service'],
+  ['fexc-service-options','service'],['fexc-service-options','service'],
+  ['fced-service-options','service'],['fced-service-options','service']
  ]);
- const scope=scopePageData(page,scan,['organization-picker']);
+ const scope=scopePageData(page,scan,['fsc-organization-picker']);
  expect(Object.keys(scope.sources)).toContain('organization-options');
  expect(Object.keys(scope.sources)).toContain('channel-options');
  expect(scope.diagnostics).toEqual([]);

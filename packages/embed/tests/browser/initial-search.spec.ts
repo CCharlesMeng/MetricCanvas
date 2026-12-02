@@ -1,7 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 
-const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/embed-url-params.json',import.meta.url),'utf8'));
+const document = JSON.parse(readFileSync(new URL('../fixtures/embed-url-params.json',import.meta.url),'utf8'));
 
 async function open(page:Page,mode:string,url:string,initialSearch?:string){
   await page.goto(`/examples/inline.html${url}`);

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
 import type { TableComponent } from '@metriccanvas/page/internal';
-import raw from '../../../../pages/capabilities/table/table-child-keyless.json';
+import raw from '../../../page/fixtures/contract-valid/table-child-keyless.json';
 import { createKeylessChildPreview } from '../../../../apps/playground/fixtures/child-keyless';
 import { initialFilterValues } from '../../runtime/src/filter-state';
 import { prepareHierarchyExport } from '../src/table/export/hierarchy';

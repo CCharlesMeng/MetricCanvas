@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
@@ -8,31 +9,30 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
-  await page.goto('/pages/number-default-grouping');
+  await page.goto('/pages/data-formats-and-compute#numg-comparison');
+  const section = page.locator('[data-section-id="numg-comparison"]');
   await expect(page.getByText('默认千分位（合成数据）年份 2026', { exact: true })).toBeVisible();
-  const rows = page.locator('table').first().locator('tbody tr');
+  const rows = section.locator('table').first().locator('tbody tr');
   await expect(rows).toHaveCount(5);
   await expect(rows.first().locator('td')).toHaveText([
     '正数', '12,345.6789012345', '12,345.6789012345', '12,346', '12,345.68', '12,345.6789',
     '12,345.679', '+12,345.68', '12345.6789012345', '12346', '12345.68', '12345.6789', '+12345.68', '12345.68'
   ]);
   await expect(rows.nth(4).locator('td:not(:first-child)')).toHaveText(Array(13).fill('—'));
-  await expect(page.locator('.metric-card .row-value')).toHaveText(['12,345.68', '12345.68', '12345.68']);
-  const charts = page.locator('.bar-chart .echart');
+  await expect(section.locator('.metric-card .row-value')).toHaveText(['12,345.68', '12345.68', '12345.68']);
+  const charts = section.locator('.bar-chart .echart');
   await expect(charts).toHaveCount(3);
   for (const [index, expected] of ['12,345.68', '12345.68', '12345.68'].entries()) {
     await expect(charts.nth(index)).toHaveAttribute('_echarts_instance_', /.+/);
     const text = await charts.nth(index).evaluate(async element => {
-      const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts-runtime\.ts(?:\?|$)/.test(name));
-      if (!url) throw Error('ECharts module not loaded');
-      const option = (await import(url)).getInstanceByDom(element).getOption();
+      const option = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')]?.getOption();
       const value = option.series[0].data[0].value ?? option.series[0].data[0];
       return [option.yAxis[0].axisLabel.formatter(value), option.series[0].label.formatter({ value }), option.series[0].tooltip.valueFormatter(value)];
     });
     expect(text).toEqual([expected, expected, expected]);
   }
   const pending = page.waitForEvent('download');
-  await page.getByRole('button', { name: '导出', exact: true }).first().click();
+  await section.getByRole('button', { name: '导出', exact: true }).first().click();
   const download = await pending;
   const book = new ExcelJS.Workbook(); await book.xlsx.readFile((await download.path())!);
   const sheet = book.worksheets[0]!;

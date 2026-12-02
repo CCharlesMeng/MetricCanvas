@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
-import document from '../../../../pages/capabilities/table/table-time-format.json';
+import document from '../../../page/fixtures/contract-valid/table-time-format.json';
 import { parsePage } from '@metriccanvas/page';
 import { setRowCellFallbacks } from '@metriccanvas/page/internal';
 import { alignedCellArrow, alignedCellText, projectTableRows } from '../../widgets/src/components/table/model/rows';

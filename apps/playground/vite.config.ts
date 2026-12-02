@@ -61,6 +61,12 @@ export default defineConfig((config) => {
       proxy,
       // 页面文档与 workspace 包在仓库根,允许 dev server 越出应用目录读取
       fs: { allow: ['../..'] }
+    },
+    preview: {
+      host: '127.0.0.1',
+      port: 5183,
+      strictPort: true,
+      proxy
     }
   };
 });

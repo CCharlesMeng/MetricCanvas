@@ -32,7 +32,8 @@ child=spawn(python,[httpServer,'--fixture',fixture,'--log',httpLog,'--seed',arti
   cwd:repoRoot,stdio:['ignore','pipe','pipe'],env:{...process.env,NO_PROXY:'127.0.0.1,localhost',no_proxy:'127.0.0.1,localhost'}
 });
 let childError='';child.stderr.on('data',chunk=>childError+=String(chunk));
-for(let i=0;i<100&&!existsSync(ready);i++)await new Promise(resolve=>setTimeout(resolve,50));
+const deadline = Date.now() + 5000;
+while (!existsSync(ready) && Date.now() < deadline) await new Promise((resolve) => setImmediate(resolve));
 if(!existsSync(ready))throw new Error(`Main-flow HTTP server did not start: ${childError}`);
 const {baseUrl}=JSON.parse(await readFile(ready,'utf8'));
 // Exercise the current standalone Vite/Svelte entry on loopback HTTP.
@@ -88,12 +89,11 @@ const measurements=[];
       await page.mouse.down();
       await page.mouse.move(bounds.x + bounds.width + 100, bounds.y + bounds.height - 9, { steps: 20 });
       await page.mouse.up();
-      await page.waitForTimeout(500);
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await page.screenshot({path:resolve(output, `chart-last-window-${width}.png`), fullPage:true});
 
     }
 
-    await page.waitForTimeout(1800);
     const content=page.locator('.page-content').first();
     await expect(content).toBeVisible();
     await page.screenshot({path:resolve(output,`main-flow-${width}.png`),fullPage:true});
@@ -131,6 +131,8 @@ const measurements=[];
   if(vite)await vite.close();
   if(child){
     child.kill('SIGTERM');
-    await Promise.race([new Promise(resolve=>child.once('exit',resolve)),new Promise(resolve=>setTimeout(resolve,2000))]);
+    const killTimer=setTimeout(()=>child.kill('SIGKILL'),2000);
+    await new Promise(resolve=>child.once('exit',resolve));
+    clearTimeout(killTimer);
   }
 }

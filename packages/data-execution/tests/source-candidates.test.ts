@@ -6,7 +6,7 @@ import {createSourceProgram} from '../src/source-program/session';
 import {effectiveDqeItem} from '../src/dqe/dqe';
 import {filterCandidatesRequest} from '../src/candidates/filter-candidates';
 import {createSourceCandidatesPreview} from '../../../apps/playground/fixtures/source-candidates';
-const document=JSON.parse(readFileSync(new URL('../../../pages/capabilities/filters/filter-source-candidates.json',import.meta.url),'utf8'));
+const document=JSON.parse(readFileSync(new URL('../../page/fixtures/contract-valid/filter-source-candidates.json',import.meta.url),'utf8'));
 function page(){const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));return parsed.page;}
 function filter(id='channel'){return page().filters!.find(filter=>filter.id===id) as DimensionFilterDeclaration;}
 async function candidates(state='ready'){

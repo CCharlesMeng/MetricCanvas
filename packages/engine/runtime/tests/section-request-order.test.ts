@@ -1,7 +1,7 @@
 import { createDqeGateway } from '@metriccanvas/data-execution/dqe';
 import { parsePage } from '@metriccanvas/page';
 import { expect, it } from 'vitest';
-import example from '../../../../pages/capabilities/query/dqe-independent-requests.json';
+import example from '../../../../pages/capabilities/query/query-execution-and-objects.json';
 import { createFilterState } from '../src/filter-state';
 import { orchestrate } from '../src/orchestrator';
 
@@ -12,12 +12,12 @@ function fixture() {
   const parsed = parsePage(document);
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   const page = parsed.page;
-  const cards = page.sections[0].components;
+  const cards = page.sections.find((section) => section.id === 'requests')!.components;
   page.sections = [0, 5, 10].map((start) => ({
     id: `section-${start}`,
     components: cards.slice(start, start + 5),
   }));
-  page.dataSources = Object.fromEntries(Object.entries(page.dataSources).reverse());
+  page.dataSources = Object.fromEntries(Object.entries(page.dataSources).filter(([key]) => key.startsWith('query-')).reverse());
   page.filters = [{ id: 'scope', type: 'dimension', dimension: 'scope', default: ['A'] }];
   for (const source of Object.values(page.dataSources)) {
     if (source.source.type !== 'query') throw Error('Expected ordinary query');

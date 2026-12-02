@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.12",
+  "schemaVersion": "6.143",
   "id": "ioc-project-detail",
   "meta": {
     "description": "IOC 作战地图项目详情页。页面参数来自 URL，数据源声明DQE查询并带有合成演示初始数据，未接真实系统。页面按有效设计源收口为 450:1168 的项目基本信息与项目规范性双卡，规范性两组矩阵同时展示；销售预测展示一至十二月并保留小计、总计和合并逻辑；项目叙事收口为六块。原始业务长文本字段全部保留，latest-analysis-meeting-display 与 risk-management-display 仅为演示初始数据的展示合成字段，不构成真实查询字段契约。"
@@ -1992,6 +1992,5 @@
       ]
     }
   ],
-  "layout": "dashboard",
-  "dashboardToolbar": "hidden"
+  "layout": "dashboard"
 }

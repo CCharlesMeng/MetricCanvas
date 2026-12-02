@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
 import { requiredMinorVersion } from '../src/version';
 
-const sample = () => JSON.parse(readFileSync('pages/capabilities/table/table-trend-arrows.json', 'utf8'));
+const sample = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/table-trend-arrows.json', 'utf8'));
 const path = '/sections/0/components/0/props/columns/1/children/0/arrowRule';
 
 it('accepts independent arrows, colors and units without mutating the authored page', () => {

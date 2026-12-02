@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import completeJoin from '../../page/fixtures/contract-valid/paged-join-page.json';
-import queryJoin from '../../../pages/capabilities/table/paged-join-on-demand.json';
+import queryJoin from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import union from '../../page/fixtures/contract-valid/paged-union-page.json';
 import {resolvePageParams,type PageDocument} from '@metriccanvas/page';
 import {flattenPageComponents,type Page,type DataSnapshot,type TableQueryView} from '@metriccanvas/page/internal';
@@ -11,7 +11,15 @@ import {createUnionPreview} from '../../../apps/playground/fixtures/decision-opi
 import type {DataGateway} from '../src';
 function document(input:unknown,root:string,field:string,name:string,value:string):PageDocument{
   const raw=structuredClone(input) as PageDocument;raw.schemaVersion=`6.${Math.max(85,Number(raw.schemaVersion.split('.')[1]))}`;
-  raw.params={query:{dimensions:[{id:'header-input',dim_name:name,required:false,dim_value_list:[value]}]}};
+  const params = raw.params && !Array.isArray(raw.params) ? raw.params : {};
+  const existing = params.query?.dimensions ?? [];
+  raw.params = {
+    ...params,
+    query: {
+      ...params.query,
+      dimensions: [...existing, { id: 'header-input', dim_name: name, required: false, dim_value_list: [value] }],
+    },
+  };
   const table=flattenPageComponents(raw).find(node=>node.type==='table'&&node.data.main===root);
   if(table?.type!=='table')throw Error('table');
   const column=table.props.columns.find(column=>column.kind!=='group'&&column.field===field);
@@ -37,18 +45,18 @@ it('parameter predicates filter the full complete-join population and complete e
   }
 });
 it('query-paged join applies the parameter on the first selection and later member operations replace it',async()=>{
-  const page=resolved(document(queryJoin,'projects','project-name','项目名称','测试项目7')),preview=createPagedJoinPreview();
-  const result=await read(page,'projects',preview.dataGateway);
+  const page=resolved(document(queryJoin,'pjod-projects','project-name','项目名称','测试项目7')),preview=createPagedJoinPreview();
+  const result=await read(page,'pjod-projects',preview.dataGateway);
   expect(result.snapshot).toMatchObject({status:'ready',totalCount:1,rows:[{'project-name':'测试项目7'}]});
   expect(preview.calls[0].tableFilters).toEqual([{target:'dimension',queryField:'项目名称',values:['测试项目7']}]);
   const program=createSourceProgram(page,{gateway:preview.dataGateway});
-  const next=program.prepareView('projects',new Map(),{...result.view,sort:[],predicates:[...result.view.predicates,{field:'project-status',op:'in',values:['已关闭']}]},'project-status');
+  const next=program.prepareView('pjod-projects',new Map(),{...result.view,sort:[],predicates:[...result.view.predicates,{field:'project-status',op:'in',values:['已关闭']}]},'project-status');
   expect(next.predicates).toEqual([{field:'project-status',op:'in',values:['已关闭']}]);program.dispose();
 });
 it('query-paged join refuses an incapable initial owner before requesting data',async()=>{
-  const page=resolved(document(queryJoin,'projects','project-name','项目名称','测试项目7')),preview=createPagedJoinPreview();
-  const source=page.dataSources.projects.source;if(source.type!=='pagedJoin')throw Error('join');source.members.a.canSelectPage=false;
-  const result=await read(page,'projects',preview.dataGateway);expect(result.snapshot).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});expect(preview.calls).toEqual([]);
+  const page=resolved(document(queryJoin,'pjod-projects','project-name','项目名称','测试项目7')),preview=createPagedJoinPreview();
+  const source=page.dataSources['pjod-projects'].source;if(source.type!=='pagedJoin')throw Error('join');source.members.a.canSelectPage=false;
+  const result=await read(page,'pjod-projects',preview.dataGateway);expect(result.snapshot).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});expect(preview.calls).toEqual([]);
 });
 it('pagedUnion consumes a header-only parameter for a projected constant without inventing a DQE mapping',async()=>{
   const page=resolved(document(union,'opinions','businessType','业务类型','合同')),preview=createUnionPreview({generatedCount:0});
@@ -59,10 +67,10 @@ it('pagedUnion consumes a header-only parameter for a projected constant without
   }
 });
 it('header-only parameter changes invalidate combination initial without losing unrelated member initial',()=>{
-  const raw=document(queryJoin,'projects','project-name','项目名称','测试项目7');
-  Object.assign(raw.dataSources.projects.source,{initial:{capturedAt:'2026-11-04T00:00:00Z',rows:[],totalCount:0,view:{pageIndex:0,pageSize:10,sort:[{field:'approval-count',direction:'desc'}],predicates:[]}}});
-  Object.assign(raw.dataSources['project-information'].source,{initial:{capturedAt:'2026-11-04T00:00:00Z',rows:[],totalCount:0}});
-  const same=resolvePageParams(raw);expect(same.ok).toBe(true);if(same.ok)expect(same.document.dataSources.projects.source).toHaveProperty('initial');
+  const raw=document(queryJoin,'pjod-projects','project-name','项目名称','测试项目7');
+  Object.assign(raw.dataSources['pjod-projects'].source,{initial:{capturedAt:'2026-11-04T00:00:00Z',rows:[],totalCount:0,view:{pageIndex:0,pageSize:10,sort:[{field:'approval-count',direction:'desc'}],predicates:[]}}});
+  Object.assign(raw.dataSources['pjod-project-information'].source,{initial:{capturedAt:'2026-11-04T00:00:00Z',rows:[],totalCount:0}});
+  const same=resolvePageParams(raw);expect(same.ok).toBe(true);if(same.ok)expect(same.document.dataSources['pjod-projects'].source).toHaveProperty('initial');
   const changed=resolvePageParams(raw,{'header-input':['测试项目8']});expect(changed.ok).toBe(true);
-  if(changed.ok){expect(changed.document.dataSources.projects.source).not.toHaveProperty('initial');expect(changed.document.dataSources['project-information'].source).toHaveProperty('initial');expect(initialTableViews(changed.resolvedPage,{declarations:[],filters:new Map()}).views.get('projects')?.predicates).toEqual([{field:'project-name',op:'in',values:['测试项目8']}]);}
+  if(changed.ok){expect(changed.document.dataSources['pjod-projects'].source).not.toHaveProperty('initial');expect(changed.document.dataSources['pjod-project-information'].source).toHaveProperty('initial');expect(initialTableViews(changed.resolvedPage,{declarations:[],filters:new Map()}).views.get('pjod-projects')?.predicates).toEqual([{field:'project-name',op:'in',values:['测试项目8']}]);}
 });

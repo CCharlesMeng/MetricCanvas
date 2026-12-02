@@ -46,17 +46,17 @@ try {
 
   await folder.selectOption('capabilities/table');
   await expect(page.locator('.page-card')).toHaveCount(subtreeCount('capabilities/table'));
-  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('table-detail-overlay');
+  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('table-hierarchy-and-expansion');
   await expect(page.locator('.page-card')).toHaveCount(1);
-  const card = page.locator('.page-card[href="/pages/table-detail-overlay"]');
+  const card = page.locator('.page-card[href="/pages/table-hierarchy-and-expansion"]');
   await card.scrollIntoViewIfNeeded();
   const scrollY = await page.evaluate(() => scrollY);
   await card.click();
-  await expect(page).toHaveURL(`${base}/pages/table-detail-overlay`);
+  await expect(page).toHaveURL(`${base}/pages/table-hierarchy-and-expansion`);
   await expect(page.getByRole('complementary', { name: '页面 JSON' })).toBeVisible();
   await page.goBack();
   await expect(folder).toHaveValue('capabilities/table');
-  await expect(page.getByRole('searchbox')).toHaveValue('table-detail-overlay');
+  await expect(page.getByRole('searchbox')).toHaveValue('table-hierarchy-and-expansion');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
   facts.combinedFilterAndScroll = true;
   await page.getByRole('searchbox').fill('无匹配目录页面');
@@ -70,7 +70,7 @@ try {
   await expect(page.locator('.page-card')).toHaveCount(total);
   facts.pathSearchAndReset = true;
 
-  const document = JSON.parse(await readFile(path.join(pagesRoot, 'capabilities/layout/demo.json'), 'utf8'));
+  const document = JSON.parse(await readFile(path.join(pagesRoot, 'capabilities/layout/layout-cards-tabs-and-i18n.json'), 'utf8'));
   document.id = 'folder-migration-observable';
   document.layout = 'dashboard';
   document.meta = { ...document.meta, description: '目录热更新第一版' };

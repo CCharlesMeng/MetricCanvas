@@ -7,7 +7,7 @@ import { applyComputation } from '../packages/data-execution/src/compute';
 import { barOption } from '../packages/engine/widgets/src/components/bar-chart/options';
 import { capabilityFloorErrors } from '../packages/page/src/version';
 
-const path = 'pages/capabilities/table/partner-health-interactions.json';
+const path = 'pages/capabilities/table/table-joins-union-and-recovery.json';
 const document = JSON.parse(readFileSync(path,'utf8'));
 const parsed = parsePage(document);
 if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
@@ -35,7 +35,7 @@ describe('partner health interaction contract', () => {
     controller.dispose();
   });
   it('displays stack totals including negative risk scores', () => {
-    const chart = flattenPageComponents(page).find(component=>component.type==='barChart');
+    const chart = flattenPageComponents(page).find(component => component.id === 'regional-chart');
     if (chart?.type!=='barChart') throw Error('missing chart');
     const source=page.dataSources.scores;
     if (source.source.type!=='inline') throw Error('requires inline input');
@@ -45,7 +45,7 @@ describe('partner health interaction contract', () => {
   });
   it.each(['unknown','conflict','old-version','empty','expression','other-slot'])('rejects invalid detail title: %s', kind => {
     const input=structuredClone(document);
-    const detail=input.sections[0].components[1].props.columns[2].openDetail;
+    const detail=(input.sections.find((s:any)=>s.id==='partner-health-interactions')!.components.find((c:any)=>c.id==='region-table')! as any).props.columns[2].openDetail;
     if(kind==='unknown')detail.title={parts:[{field:'not-a-field'}]};
     if(kind==='conflict')detail.titleField='region';
     if(kind==='old-version')input.schemaVersion='6.105';

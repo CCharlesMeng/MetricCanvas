@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
-import { flattenPageComponents, requiredMinorVersion } from '@metriccanvas/page/internal';
+import { flattenPageComponents, iocHeaderDeclaration, requiredMinorVersion } from '@metriccanvas/page/internal';
 import { orchestrate, type PageDataSnapshots } from '../src';
 
 const document = JSON.parse(
@@ -43,15 +43,15 @@ async function snapshotsOf(page: Page): Promise<PageDataSnapshots> {
 describe('ioc-opportunity-analysis 页面契约', () => {
   it('声明统一紧凑可操作页头和七个已下推的筛选位', () => {
     const page = loadPage();
-    expect(page.schemaVersion).toBe('6.119');
-    expect(requiredMinorVersion(document)).toBe(41);
+    expect(page.schemaVersion).toBe('6.143');
+    expect(requiredMinorVersion(document)).toBe(120);
     expect(page.layout).toBe('dashboard');
     expect(page.meta).toMatchObject({
       title: '机会点数',
       description: expect.stringContaining('合成演示数据')
     });
     expect(page.dashboardToolbar).toBeUndefined();
-    expect(page.iocHeader).toMatchObject({
+    expect(iocHeaderDeclaration(page)).toMatchObject({
       presentation:{layout:'inline',density:'compact'},
       note: '合成演示数据，非生产口径；重点国代完整名单由集成应用接入'
     });

@@ -30,8 +30,8 @@ try{
         status:response.status(),requestId:response.headers()['x-request-id'],body
       })));
     });
-    await page.goto(base+'/pages/record-join-query-params?'+scenario.search);
-    const table=page.locator('[data-component$="/approvals"]');
+    await page.goto(base+'/pages/table-joins-union-and-recovery?'+scenario.search+'#record-join-query-params');
+    const table=page.locator('[data-component="record-join-query-params/approvals"]');
     await expect(table).toBeVisible();
     if(scenario.ids.length){
       for(const id of scenario.ids)await expect(table.getByText(id,{exact:true})).toBeVisible();

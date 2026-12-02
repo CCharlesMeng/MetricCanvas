@@ -26,10 +26,10 @@ function withTempGovernance(fn) {
 }
 
 describe('full authoring governance checks (Batch 1)', () => {
-  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), 257-page inventory, and 213-capability matrix', () => {
+  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), consolidated 35-45 page inventory, and 213-capability matrix', () => {
     const result = runFullGovernanceChecks(repoRoot, governanceRoot);
     assert.equal(result.ok, true, result.violations.join('\n'));
-    assert.ok(result.summary.pagesInventoried >= 257);
+    assert.ok(result.summary.pagesInventoried >= 35 && result.summary.pagesInventoried <= 45);
     assert.ok(result.summary.totalCapabilities >= 213);
     assert.equal(result.summary.pilotUncovered, 0);
     assert.equal(result.summary.dashboardComponents, '18/18');

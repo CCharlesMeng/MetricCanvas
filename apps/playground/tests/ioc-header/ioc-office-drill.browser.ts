@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseTree, closeSelection } from '../../../../packages/embed/tests/browser/selection-actions';
+import { chooseTree, closeSelection } from '../selection-actions';
 
-const overview = '/pages/ioc-office-drill-overview';
-const detail = '/pages/ioc-office-drill-detail';
-const previous = '/pages/ioc-header-controls';
+const overview = '/pages/ioc-header-office-drill-and-title-link';
+const detail = '/pages/navigation-target-capabilities';
+const previous = '/pages/ioc-header-controls-and-map';
 const region = (page: Page) => page.locator('[data-filter-id="region"]');
 const period = (page: Page) => page.locator('[data-filter-id="stat-period"]');
 
@@ -21,8 +21,8 @@ test('selecting an office drills with the applied period and returns to the prio
   await page.goto(`${overview}?period=quarter%3A2026-Q2`);
   await chooseTree(region(page), '同码地区部');
   await closeSelection(region(page));
-  await expect(page.locator('[data-component="main/results"]')).toContainText('SAME');
-  await expect(page).toHaveURL(/ioc-office-drill-overview.*region-dept=SAME/);
+  await expect(page.locator('[data-component="ioc-office-drill-overview/results"]')).toContainText('SAME');
+  await expect(page).toHaveURL(/ioc-header-office-drill-and-title-link.*region-dept=SAME/);
   const before = await page.evaluate(() => sessionStorage.getItem('office-drill-queries'));
 
   await chooseTree(region(page), '同码代表处');
@@ -31,12 +31,14 @@ test('selecting an office drills with the applied period and returns to the prio
   const query = new URL(page.url()).searchParams;
   expect(query.get('rep-office')).toBe('SAME');
   expect(query.get('period')).toBe('quarter:2026-Q2');
-  expect(query.get('period-from')).toMatch(/^2026-04/);
-  expect(query.get('period-to')).toMatch(/^2026-06/);
+  // @test-governance-allow-assertion-change: navigation-target-capabilities sets strictURLInputs and appendPeriodURL omits period-from/period-to for quarter mode
+  expect(query.get('period-from')).toBeNull();
+  expect(query.get('period-to')).toBeNull();
+  await expect(page.locator('[data-filter-id="stat-period"]').getByRole('combobox', { name: '统计期间' })).toHaveValue('2026 年 Q2');
   expect(await page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).toBe(before);
 
   await page.getByRole('button', { name: '返回上一页', exact: true }).click();
-  await expect(page).toHaveURL(/ioc-office-drill-overview.*region-dept=SAME/);
+  await expect(page).toHaveURL(/ioc-header-office-drill-and-title-link.*region-dept=SAME/);
   await expect(region(page)).toContainText('同码地区部');
   await expect(period(page).getByRole('combobox')).toHaveValue('2026 年 Q2');
   expect(new URL(page.url()).searchParams.get('period')).toBe('quarter:2026-Q2');

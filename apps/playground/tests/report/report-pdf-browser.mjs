@@ -9,7 +9,7 @@ const errors=[];page.on('pageerror',error=>errors.push(error.message));
 try {
   await page.goto(`${base}/preview?prototype=report-date`);
   await page.locator('.echart canvas').first().waitFor();
-  const input=JSON.parse(await readFile(new URL('../../../../pages/capabilities/export/report-pdf-export.json',import.meta.url),'utf8'));
+  const input=JSON.parse(await readFile(new URL('../../../../packages/page/fixtures/compat/report-pdf-export.json',import.meta.url),'utf8'));
   input.dataSources.sales.source.rows=Array.from({length:500},(_,index)=>({region:`项目 ${index+1}`,amount:index+1}));
   await page.evaluate(async input=>{
     const {mountPdfRuntimeFixture}=await import('/tests/report/report-pdf-runtime-fixture.ts');
@@ -27,7 +27,10 @@ try {
     let rows=0;const tasks=[];const observer=new PerformanceObserver(list=>tasks.push(...list.getEntries().map(e=>e.duration)));observer.observe({type:'longtask'});
     const started=performance.now();
     const result=await window.pdfRuntime.export(view=>rows=view.querySelectorAll('tbody tr').length);
-    const elapsedMs=performance.now()-started;await new Promise(resolve=>setTimeout(resolve,50));observer.disconnect();
+    const elapsedMs=performance.now()-started;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    observer.takeRecords();
+    observer.disconnect();
     return {...result,rows,elapsedMs,maxLongTaskMs:Math.max(0,...tasks),bitmaps:window.pdfBitmaps};
   });
   await(await download).saveAs(path.join(output,'long-report.pdf'));

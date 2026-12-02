@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import document from '../../../../pages/capabilities/table/table-header-filter-defaults.json';
+import document from '../../../page/fixtures/contract-valid/table-header-filter-defaults.json';
 import {parsePage} from '@metriccanvas/page';
 import {initialFilterValues} from '@metriccanvas/data-execution/runtime';
 import {createTableController} from '../src/table/controller';

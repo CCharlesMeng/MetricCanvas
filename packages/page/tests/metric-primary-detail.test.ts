@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parsePage, validate } from '../src/validate';
 import { versionPolicy } from '../src/version';
 
-const example = () => JSON.parse(readFileSync('pages/capabilities/layout/metric-card-primary-detail.json', 'utf8'));
+const example = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/metric-card-primary-detail.json', 'utf8'));
 
 describe('主指标与多行次级指标', () => {
   it('接受真实演示页的0/1/3/6行，校验不改变原始声明', () => {

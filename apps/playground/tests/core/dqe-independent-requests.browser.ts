@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('later fast cards render while the first five independent queries are still pending', async ({ page }) => {
-  await page.goto('/pages/dqe-independent-requests');
+  await page.goto('/pages/query-execution-and-objects#requests');
   const card = (id: number) => page.locator('.metric-card').filter({ hasText: `独立查询 ${String(id).padStart(2, '0')}` });
   await expect(card(15).locator('.row-value')).toHaveText('15', { timeout: 3000 });
   await expect(card(1).locator('.row-value .skeleton')).toBeVisible();

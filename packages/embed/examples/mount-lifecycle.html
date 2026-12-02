@@ -19,7 +19,7 @@
     <script src="../dist/metriccanvas-runtime.global.js"></script>
     <script type="module">
       await MetricCanvas.ready;
-      const response = await fetch('/pages/embed-mount-lifecycle.json');
+      const response = await fetch('/fixtures/embed-mount-lifecycle.json');
       if (!response.ok) throw new Error('无法加载生命周期示例页面');
       const pageDocument = await response.json();
       let count = 0;

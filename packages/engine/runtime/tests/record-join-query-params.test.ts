@@ -1,5 +1,5 @@
 import {beforeAll,afterAll,describe,expect,it,vi} from 'vitest';
-import document from '../../../../pages/capabilities/table/record-join-query-params.json';
+import document from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import businessDocument from '../../../../pages/business/dashboard/ioc/commercial/business-decision-all-details.json';
 import {withIocRegionCandidates} from '../../../../apps/playground/src/lib/ioc-region-preview';
 import {createDqeGateway} from '../../../data-execution/src/dqe/dqe';
@@ -28,7 +28,10 @@ function load(search:string,raw:unknown=document){
   return initializePageParams(parsed.page,inputs.values);
 }
 function start(search:string,state='ready',raw:unknown=document){
-  const page=load(search,raw),calls:EffectiveQuery[]=[],items:JsonObject[]=[];
+  const loaded=load(search,raw);
+  const target=loaded.sections.find(section=>section.id==='record-join-query-params');
+  const page=target?{...loaded,filters:[],sections:[target],detailViews:undefined}:loaded;
+  const calls:EffectiveQuery[]=[],items:JsonObject[]=[];
   const dataGateway=createDqeGateway({endpoint:state==='error'?endpoint+'/unavailable':endpoint,fetchImpl:async(url,init)=>{
     items.push(...JSON.parse(String(init?.body)).dsl_list);
     return fetch(url,init);
@@ -128,12 +131,24 @@ describe('record join query parameters through runtime',()=>{
   it('also preserves member-local inputs under explicit records query pagination',async()=>{
     const source=document.dataSources.joined.source;
     const {fallback:_fallback,records:_records,...rest}=source;
-    const raw={...document,schemaVersion:'6.76',dataSources:{...document.dataSources,joined:{...document.dataSources.joined,source:{
-      ...rest,members:{
-        decision:{...source.members.decision,canSelectPage:true},
-        basic:{...source.members.basic,canSelectPage:true}
-      },pagination:{mode:'query',pageSize:2,batchSize:2},records:{maxBytes:67108864,timeoutMs:60000}
-    }}}};
+    const raw={
+      ...document,
+      schemaVersion:'6.76',
+      filters:[],
+      detailViews:undefined,
+      params:{query:{dimensions:document.params.query.dimensions.filter(param=>param.id==='approver-name'||param.id==='owner-name')}},
+      sections:[document.sections.find(section=>section.id==='record-join-query-params')!],
+      dataSources:{
+        decisions:document.dataSources.decisions,
+        basics:document.dataSources.basics,
+        joined:{...document.dataSources.joined,source:{
+          ...rest,members:{
+            decision:{...source.members.decision,canSelectPage:true},
+            basic:{...source.members.basic,canSelectPage:true}
+          },pagination:{mode:'query',pageSize:2,batchSize:2},records:{maxBytes:67108864,timeoutMs:60000}
+        }}
+      }
+    };
     const run=start('?approver-name=合成审批人甲','ready',raw);
     try{
       await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({status:'ready',totalCount:3}));

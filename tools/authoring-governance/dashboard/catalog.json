@@ -1,7 +1,7 @@
 {
   "format": "metriccanvas-authoring-governance-catalog/1",
   "profile": "dashboard",
-  "pilotScope": "dashboard canonical L1 library (14 golden examples, 100% pure DQE query DSL, 18/18 components) + multi-source L2 regression baseline (18 pages)",
+  "pilotScope": "dashboard canonical L1 library (14 golden examples, 100% pure DQE query DSL, 18/18 components) + consolidated multi-source L2 regression baseline",
   "decisionTree": [
     {
       "id": "Q1",
@@ -61,7 +61,10 @@
       "id": "Q2",
       "question": "多个查询源之间是横向补列（LEFT JOIN），还是上下纵向合并（UNION ALL）？",
       "branches": [
-        { "answer": "横向补列（同一对象按业务键从其他源补列）", "next": "Q3" },
+        {
+          "answer": "横向补列（同一对象按业务键从其他源补列）",
+          "next": "Q3"
+        },
         {
           "answer": "纵向合并（多个独立业务列表合在一起统一排序）",
           "next": "golden-multi-object-paged-union"
@@ -72,7 +75,10 @@
       "id": "Q3",
       "question": "横向补列时，主表关联键是否唯一且全部成员支持同一套筛选？",
       "branches": [
-        { "answer": "是（一键一行 + 筛选一致）", "next": "golden-multi-metric-paged-join" },
+        {
+          "answer": "是（一键一行 + 筛选一致）",
+          "next": "golden-multi-metric-paged-join"
+        },
         {
           "answer": "否（主表一对多记录，或补列源不支持部分筛选如账期）",
           "next": "golden-multi-metric-record-join"
@@ -97,7 +103,12 @@
       "askIfMissing": [
         "请确认总览页首屏核心 KPI 列表（是否需要按月度/年度模式切换显隐环比），以及组织树筛选包含哪几个层级字段？"
       ],
-      "covers": ["col:sortable", "ds:query", "query:filterBindings", "table.pagination:local"]
+      "covers": [
+        "col:sortable",
+        "ds:query",
+        "query:filterBindings",
+        "table.pagination:local"
+      ]
     },
     {
       "id": "golden-ioc-governance-efficiency-board",
@@ -173,7 +184,12 @@
       "askIfMissing": [
         "请确认详情页接收的主键查询参数（如项目编码/机会点编码）及页头需要动态展示的名称参数？"
       ],
-      "covers": ["col:sortable", "ds:query", "query:paramBindings", "table.pagination:local"]
+      "covers": [
+        "col:sortable",
+        "ds:query",
+        "query:paramBindings",
+        "table.pagination:local"
+      ]
     },
     {
       "id": "golden-multi-metric-paged-join",
@@ -309,7 +325,9 @@
       "whenNotToUse": [
         "多源后端分页联合查询 -> 改选 golden-multi-metric-paged-join / record-join / paged-union"
       ],
-      "askIfMissing": ["请确认该表是否走完整结果本地分页，还是大结果集后端查询分页？"],
+      "askIfMissing": [
+        "请确认该表是否走完整结果本地分页，还是大结果集后端查询分页？"
+      ],
       "covers": [
         "col:filterable",
         "col:fixed",
@@ -329,11 +347,17 @@
       "whenToUse": [
         "IOC 机会点与商务管线概览页，需要 iocHeader、compositeCard 组合卡、metricCard 定义气泡、tabContainer 混合内容与 recordList 行内子明细展开"
       ],
-      "whenNotToUse": ["需要报告形态（reportHeader + aiSummary）-> 改用 report 报告包"],
+      "whenNotToUse": [
+        "需要报告形态（reportHeader + aiSummary）-> 改用 report 报告包"
+      ],
       "askIfMissing": [
         "请确认页头需要承载哪些筛选器，以及 Tab 内分别展示行内展开宽表还是排行图表？"
       ],
-      "covers": ["col:sortable", "ds:query", "query:filterBindings"]
+      "covers": [
+        "col:sortable",
+        "ds:query",
+        "query:filterBindings"
+      ]
     },
     {
       "id": "golden-dashboard-charts-and-filters",
@@ -343,9 +367,16 @@
       "whenToUse": [
         "重点国代商审通过量与SDT时长专项页，需要双轴柱线图、饼图表格图例、布尔/金额区间筛选、条件显隐 visibleWhen 或 6.143 页面多语言 i18n"
       ],
-      "whenNotToUse": ["仅需复杂多源明细表 -> 改选多源表格 L1 示例"],
-      "askIfMissing": ["请确认是否需要开启英文多语言词典，以及双轴图表各系列的展示单位？"],
-      "covers": ["ds:query", "query:filterBindings"]
+      "whenNotToUse": [
+        "仅需复杂多源明细表 -> 改选多源表格 L1 示例"
+      ],
+      "askIfMissing": [
+        "请确认是否需要开启英文多语言词典，以及双轴图表各系列的展示单位？"
+      ],
+      "covers": [
+        "ds:query",
+        "query:filterBindings"
+      ]
     },
     {
       "id": "golden-dashboard-period-comparison",
@@ -355,9 +386,16 @@
       "whenToUse": [
         "投标-商务-合同决策闭环率等比率计算页，需在查询数据源结果上声明 compute.ratio，并配合 yoy-p-signed、cny-adaptive、number-ungrouped 等规范格式"
       ],
-      "whenNotToUse": ["需要后端分页多源拼表 -> 改选 golden-multi-metric-paged-join"],
-      "askIfMissing": ["请确认计算口径的分子与分母字段及零分母处理策略？"],
-      "covers": ["ds:query", "query:filterBindings"]
+      "whenNotToUse": [
+        "需要后端分页多源拼表 -> 改选 golden-multi-metric-paged-join"
+      ],
+      "askIfMissing": [
+        "请确认计算口径的分子与分母字段及零分母处理策略？"
+      ],
+      "covers": [
+        "ds:query",
+        "query:filterBindings"
+      ]
     },
     {
       "id": "golden-dashboard-map-and-ranking",
@@ -367,9 +405,16 @@
       "whenToUse": [
         "需要中国/世界地图热力分布（legend.bands + tooltipFields），并配套 filterGroup 独立筛选组、button 操作、categoryBreakdown、rankingCard 与 rankingDetailCard"
       ],
-      "whenNotToUse": ["仅需多源明细宽表 -> 改选多源表格 L1 示例"],
-      "askIfMissing": ["请确认地图底图范围（china 或 world）及区域字段是否匹配标准底图地名？"],
-      "covers": ["ds:query", "query:filterBindings"]
+      "whenNotToUse": [
+        "仅需多源明细宽表 -> 改选多源表格 L1 示例"
+      ],
+      "askIfMissing": [
+        "请确认地图底图范围（china 或 world）及区域字段是否匹配标准底图地名？"
+      ],
+      "covers": [
+        "ds:query",
+        "query:filterBindings"
+      ]
     },
     {
       "id": "golden-dashboard-line-gauge-kv",
@@ -382,8 +427,13 @@
       "whenNotToUse": [
         "需要柱线混合对比 -> 改选 golden-ioc-governance-efficiency-board 或 golden-dashboard-charts-and-filters"
       ],
-      "askIfMissing": ["请确认折线图横轴时间维度及仪表盘目标量程（min/max）？"],
-      "covers": ["ds:query", "query:filterBindings"]
+      "askIfMissing": [
+        "请确认折线图横轴时间维度及仪表盘目标量程（min/max）？"
+      ],
+      "covers": [
+        "ds:query",
+        "query:filterBindings"
+      ]
     }
   ],
   "schemaOnly": [
@@ -397,23 +447,7 @@
     }
   ],
   "l2RegressionSources": [
-    "pages/capabilities/table/paged-join-on-demand.json",
-    "pages/capabilities/table/paged-join-progressive.json",
-    "pages/capabilities/table/paged-join-search.json",
-    "pages/capabilities/table/paged-join-diagnostics.json",
-    "pages/capabilities/table/record-join-demo.json",
-    "pages/capabilities/table/record-join-on-demand.json",
-    "pages/capabilities/table/record-join-query-params.json",
-    "pages/capabilities/table/record-join-batch-timeout.json",
-    "pages/capabilities/table/record-join-no-row-limit.json",
-    "pages/capabilities/table/multi-source-table.json",
-    "pages/capabilities/table/multi-source-composite-key.json",
-    "pages/capabilities/table/multi-source-generated-key.json",
-    "pages/capabilities/table/multi-source-commercial-detail.json",
-    "pages/capabilities/table/multi-source-contract-detail.json",
-    "pages/capabilities/table/multi-query-table.json",
-    "pages/capabilities/table/table-data-recovery.json",
-    "pages/capabilities/table/table-pinned-summary.json",
-    "pages/capabilities/table/decision-opinion-details.json"
+    "pages/capabilities/table/table-joins-union-and-recovery.json",
+    "pages/capabilities/table/table-presentation-and-columns.json"
   ]
 }

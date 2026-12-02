@@ -23,7 +23,6 @@ import {createHierarchyGateway} from '../../fixtures/hierarchy-gateway';
 import {createRejectionPreview} from '../../fixtures/rejection-details/gateway';
 import { createUnionPreview } from '../../fixtures/decision-opinion/union-gateway';
 import { createIocHeaderPreview } from './ioc-header-preview-inputs';
-import { createIocBusinessPreview } from './ioc-business-preview';
 import { createVisibilityDemoInputs } from './visibility-inputs';
 import { pageExternalInputs,rejectionPreviewRowCount,rejectionPreviewDelay } from '../../fixtures/preview-inputs';
 import { iocSelectionGateway } from '../../fixtures/selection-gateway';
@@ -31,19 +30,43 @@ import { createDecisionOpinionPreview } from '../../fixtures/decision-opinion/pr
 import { dataGateway } from './services';
 import { createMetricDefinitionPreview } from '../../fixtures/metric-definition-tip';
 import { createGoldenL1Preview } from '../../fixtures/golden-l1-preview';
+import { createL2DataGateway } from '../../fixtures/l2-preview';
 
-/** Called only with an example ID resolved from the trusted scenario index, never from edited JSON. */
-export function scenarioEnvironment(exampleId: string, state = 'ready') {
-  const kind = pageExternalInputs(exampleId);
-  const table = simpleGatewayPreview(kind) ?? tablePreview(kind, state);
-  if(table)return table;
+import type { DataGateway, DisplayInputs } from '@metriccanvas/engine';
+
+export interface ScenarioEnvironment {
+  dataGateway: DataGateway;
+  displayInputs?: DisplayInputs;
+  setFact?: (status: 'allow' | 'deny' | 'pending' | 'error' | 'revision') => void;
+}
+
+function l2ScenarioEnv(kind: string | undefined, state: string): ScenarioEnvironment | undefined {
+  if (kind === 'l2-data') {
+    const comparison = createPeriodComparisonPreview(state);
+    return {
+      dataGateway: createL2DataGateway(kind, { baseGateway: dataGateway, state, origin: 'http://localhost', catalogMode: true, comparisonGateway: comparison.dataGateway })!,
+      displayInputs: comparison.displayInputs
+    };
+  }
+  if (kind === 'l2-filters-controls' || kind === 'l2-report') {
+    const visibility = createVisibilityDemoInputs();
+    return {
+      dataGateway: createL2DataGateway(kind, { baseGateway: dataGateway, state, origin: 'http://localhost', catalogMode: true })!,
+      displayInputs: visibility.source,
+      setFact: visibility.publish
+    };
+  }
+  const l2 = createL2DataGateway(kind, { baseGateway: dataGateway, state, origin: 'http://localhost', catalogMode: true });
+  return l2 ? { dataGateway: l2 } : undefined;
+}
+
+function legacyScenarioEnv(kind: string | undefined, exampleId: string, state: string): ScenarioEnvironment {
   if (kind === 'organization-union') return createPartnerHealthUnionPreview(state);
   if (kind === 'table-recovery') return createTableRecoveryPreview(state);
   if (kind === 'ioc-region'||kind==='ioc-region-dept') return {dataGateway:withIocRegionCandidates(dataGateway,kind==='ioc-region')};
   if (kind === 'zero-total') return createZeroTotalPreview();
   if (kind === 'record-join') return createRejectionPreview({rows:rejectionPreviewRowCount(exampleId,'catalog'),delayMs:rejectionPreviewDelay(exampleId)});
   if (kind === 'ioc-header') return createIocHeaderPreview();
-  if (kind === 'ioc-business') return createIocBusinessPreview(exampleId, state, 'catalog-preview');
   if (kind === 'paged-union') return createUnionPreview();
   if (kind === 'decision-opinion') return createDecisionOpinionPreview({});
   if (kind === 'visibility') {
@@ -51,6 +74,15 @@ export function scenarioEnvironment(exampleId: string, state = 'ready') {
     return { dataGateway, displayInputs: visibility.source, setFact: visibility.publish };
   }
   return { dataGateway };
+}
+
+/** Called only with an example ID resolved from the trusted scenario index, never from edited JSON. */
+export function scenarioEnvironment(exampleId: string, state = 'ready'): ScenarioEnvironment {
+  const kind = pageExternalInputs(exampleId);
+  return l2ScenarioEnv(kind, state)
+    ?? simpleGatewayPreview(kind)
+    ?? tablePreview(kind, state)
+    ?? legacyScenarioEnv(kind, exampleId, state);
 }
 
 function simpleGatewayPreview(kind: string | undefined) {

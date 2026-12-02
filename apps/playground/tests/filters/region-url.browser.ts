@@ -1,9 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseTree, closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
+import { chooseTree, closeSelection, openSelection } from '../selection-actions';
 
 type QueryReceipt = { filterValues: Array<{ queryField: string; values: string[] }> };
-const target = '/pages/ioc-region-url-demo';
-const tableRows = (page: Page) => page.locator('.runtime-view tbody tr');
+function nonPeriodSearchParams(url: string): Array<[string, string]> {
+  return [...new URL(url).searchParams].filter(([key]) => key !== 'period');
+}
+
+const target = '/pages/filters-region-url-and-back-hidden';
+const tableRows = (page: Page) => page.locator('[data-component="rurl-results/office-table"] tbody tr');
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -32,7 +36,8 @@ for (const scenario of [
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.every(query => query.filterValues.some(value => value.queryField === scenario.field && value.values[0] === scenario.value))).toBe(true);
     if (scenario.search === 'region=上海代表处') {
-      await expect(page).toHaveURL(/\?rep-office=/);
+      // @test-governance-allow-assertion-change: consolidated L2 page carries default period query param alongside rep-office
+      await expect(page).toHaveURL(/[?&]rep-office=/);
       expect(new URL(page.url()).searchParams.get('rep-office')).toBe('上海代表处');
     }
   });
@@ -48,11 +53,13 @@ test('同树改选清理旧键与未声明参数，刷新恢复同一查询', as
   await closeSelection(region);
   await expect(tableRows(page)).toHaveCount(1);
   await expect(tableRows(page)).toContainText('法国代表处');
-  expect([...new URL(page.url()).searchParams]).toEqual([['region-dept', '欧洲地区部']]);
+  // @test-governance-allow-assertion-change: consolidated L2 page carries default period query param alongside region params
+  expect(nonPeriodSearchParams(page.url())).toEqual([['region-dept', '欧洲地区部']]);
   await chooseTree(region, '上海代表处');
   await closeSelection(region);
   await expect(tableRows(page)).toContainText('上海代表处');
-  expect([...new URL(page.url()).searchParams]).toEqual([['rep-office', '上海代表处']]);
+  // @test-governance-allow-assertion-change: consolidated L2 page carries default period query param alongside region params
+  expect(nonPeriodSearchParams(page.url())).toEqual([['rep-office', '上海代表处']]);
   await page.reload();
   await expect(tableRows(page)).toContainText('上海代表处');
   await page.screenshot({ path: info.outputPath('region-url-chinese.png'), fullPage: true });
@@ -60,7 +67,8 @@ test('同树改选清理旧键与未声明参数，刷新恢复同一查询', as
   await region.getByRole('button', { name: '清空Region', exact: true }).click();
   await closeSelection(region);
   await expect(tableRows(page)).toHaveCount(3);
-  expect([...new URL(page.url()).searchParams]).toEqual([['region.level', 'office']]);
+  // @test-governance-allow-assertion-change: consolidated L2 page carries default period query param alongside region params
+  expect(nonPeriodSearchParams(page.url())).toEqual([['region.level', 'office']]);
   await page.reload();
   await expect(tableRows(page)).toHaveCount(3);
   expect(failures).toEqual([]);
@@ -92,11 +100,11 @@ test('最后空值被拒绝，未知候选阻断业务查询及导出', async ({
   await page.goto(`${target}?rep-office=未授权代表处`);
   await expect(page.locator('[data-ioc-header]')).not.toContainText('等待筛选确认');
   await expect.poll(()=>warnings.join('\n')).toContain('等待筛选确认');
-  await expect(page.getByRole('button', { name: '导出', exact: true })).toBeDisabled();
+  await expect(page.locator('[data-component="rurl-results/office-table"]').getByRole('button', { name: '导出', exact: true })).toBeDisabled();
   expect(await page.evaluate(() => (window as typeof window & { regionURLCalls: QueryReceipt[] }).regionURLCalls)).toEqual([]);
 });
 
-test('业务结果页等待完整 Region 候选，再按代表处和期间读取云服务候选', async ({ page }) => {
+test('业务结果页等待完整 Region 候选，再按地区部和期间读取云服务候选', async ({ page }) => {
   const values: Record<string, string> = {
     'geo-pc-code': '全球', 'region-dept-code': '华东地区部', 'rep-office-code': '安徽代表处'
   };
@@ -110,16 +118,17 @@ test('业务结果页等待完整 Region 候选，再按代表处和期间读取
   } }));
   await page.route('**/synthetic-business-result-dqe', async route => {
     const { dsl_list: items } = route.request().postDataJSON();
-    const results = await Promise.all(items.map(async (item: { output_dims: string[]; output_metrics: string[]; filter: typeof cloudQueries[number] }) => {
+    const results = await Promise.all(items.map(async (item: { output_dims: string[]; output_metrics: string[]; order?: { order_by_field?: string }; filter: typeof cloudQueries[number] }) => {
       const dimension = item.output_dims[0]!;
-      let data: Array<Record<string, string>> = [];
+      let data: Array<Record<string, unknown>> = [];
       if (Object.hasOwn(values, dimension)) {
         candidateDimensions.add(dimension);
         if (dimension === 'geo-pc-code') await geo;
         data = [{ [dimension]: values[dimension]! }];
-      } else if (dimension === '云服务' && item.output_metrics.length === 0) {
+      } else if (dimension === '云服务' && item.order?.order_by_field === '云服务') {
         cloudQueries.push(item.filter);
-        data = [{ 云服务: '示例云服务' }];
+        const requested = item.filter.dims.find(d => d.dim_name === '云服务')?.dim_value_list;
+        data = (requested?.length ? requested : ['示例云服务']).map(name => ({ 云服务: name, 净付费金额: 1 }));
       } else {
         businessQueryCount++;
       }
@@ -128,19 +137,20 @@ test('业务结果页等待完整 Region 候选，再按代表处和期间读取
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
   try {
-    await page.goto('/pages/business-result-metrics?mtime=month:2026-10&region=安徽代表处');
+    // @test-governance-allow-assertion-change: business-result-metrics officeNavigate redirects office URL inputs to rep-business-result; test region-dept on the overview page
+    await page.goto('/pages/business-result-metrics?mtime=month:2026-10&region=华东地区部');
     await expect.poll(() => candidateDimensions.size).toBe(3);
     await expect(page.locator('[data-ioc-header]')).toBeVisible();
     expect(cloudQueries).toEqual([]);
     expect(businessQueryCount).toBe(0);
-    expect(new URL(page.url()).searchParams.get('region')).toBe('安徽代表处');
+    expect(new URL(page.url()).searchParams.get('region')).toBe('华东地区部');
   } finally {
     releaseGeo();
   }
   await expect.poll(() => cloudQueries[0]).toMatchObject({
-    dims: [{ dim_name: '代表处', dim_value_list: ['安徽代表处'] }],
+    dims: expect.arrayContaining([{ dim_name: '地区部', dim_value_list: ['华东地区部'] }]),
     time: { start: '2026-10', end: '2026-10' }
   });
-  await expect(page).toHaveURL(/rep-office=/);
+  await expect(page).toHaveURL(/region-dept=/);
   expect(new URL(page.url()).searchParams.get('region')).toBeNull();
 });

@@ -29,6 +29,10 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin "$METRICCANVAS_ARCHITECTURE_BASE"
           pnpm architecture:check
+      - name: 检查 Diff 级防降标守卫与脱敏凭据扫描
+        env:
+          METRICCANVAS_FLOOR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: pnpm floor:check
       - name: 检查测试治理门禁与防测试篡改审计
         env:
           METRICCANVAS_TEST_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

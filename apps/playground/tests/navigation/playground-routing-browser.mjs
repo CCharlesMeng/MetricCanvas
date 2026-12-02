@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const base = process.env.PLAYGROUND_BASE_URL ?? 'http://127.0.0.1:5173';
 const output = process.argv[2] ?? '/tmp/metriccanvas-playground-route-check';
-const source = await readFile(new URL('../../../../pages/capabilities/navigation/playground-route-source.json', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../../../pages/capabilities/navigation/navigation-source-capabilities.json', import.meta.url), 'utf8');
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 context.setDefaultTimeout(10000);
@@ -19,13 +19,13 @@ context.on('request', request => {
 });
 const facts = {};
 async function openSource() {
-  await page.goto(`${base}/pages/playground-route-source`);
+  await page.goto(`${base}/pages/navigation-source-capabilities#playground-route-source`);
   await expect(page.getByRole('link', { name: /^打开本地目标页/ }))
-    .toHaveAttribute('href', '/pages/playground-route-target?region=north&region=south&project-id=P001#summary');
+    .toHaveAttribute('href', '/pages/navigation-target-capabilities?prt-region=north&prt-region=south&project-id=P001#summary');
 }
 async function expectProject(tab, id) {
-  await expect(tab.getByText(id, { exact: true })).toBeVisible();
-  expect(new URL(tab.url()).pathname).toBe('/pages/playground-route-target');
+  await expect(tab.locator('[data-section-id="summary"]').getByText(id, { exact: true })).toBeVisible();
+  expect(new URL(tab.url()).pathname).toBe('/pages/navigation-target-capabilities');
   expect(new URL(tab.url()).searchParams.get('project-id')).toBe(id);
 }
 try {
@@ -40,15 +40,15 @@ try {
   await popup.close();
   await link.click();
   await expectProject(page, 'P001');
-  expect(new URL(page.url()).searchParams.getAll('region')).toEqual(['north', 'south']);
+  expect(new URL(page.url()).searchParams.getAll('prt-region')).toEqual(['north', 'south']);
   expect(new URL(page.url()).hash).toBe('#summary');
   await page.reload();
   await expectProject(page, 'P001');
   await page.getByRole('button', { name: '返回', exact: true }).click();
-  await expect(page).toHaveURL(`${base}/pages/playground-route-source`);
+  await expect(page).toHaveURL(`${base}/pages/navigation-source-capabilities`);
   facts.regularClickReturnReload = true;
   const guarded = page.getByRole('link', { name: /^校验目标输入后打开/ });
-  await expect(guarded).toHaveAttribute('href', '/pages/playground-route-target?project-id=P001');
+  await expect(guarded).toHaveAttribute('href', '/pages/navigation-target-capabilities?project-id=P001');
   await guarded.click();
   await expectProject(page, 'P001');
   facts.targetInputContractUsesAutomaticRoute = true;
@@ -69,7 +69,7 @@ try {
   await page.goto(`${base}/preview`);
   await page.getByRole('textbox', { name: 'Page JSON 编辑器', exact: true }).fill(source);
   await expect(page.getByRole('link', { name: /^校验目标输入后打开/ }))
-    .toHaveAttribute('href', '/pages/playground-route-target?project-id=P001');
+    .toHaveAttribute('href', '/pages/navigation-target-capabilities?project-id=P001');
   await expect(page.getByRole('textbox', { name: 'Page JSON 编辑器', exact: true })).toHaveValue(source);
   await page.screenshot({ path: path.join(output, 'preview.png') });
   await page.getByRole('link', { name: /^校验目标输入后打开/ }).click();

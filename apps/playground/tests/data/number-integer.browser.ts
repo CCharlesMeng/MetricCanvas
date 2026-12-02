@@ -1,14 +1,16 @@
 import { test, expect } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { readFileSync } from 'node:fs';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/number-precision-five.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
 
 test('number-0 rounds table values, field defaults, metrics and chart labels', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
-  await page.goto(`/pages/${fixture.id}`);
-  const rows = page.locator('table').first().locator('tbody tr');
+  await page.goto(`/pages/${fixture.id}#nump5-precision`);
+  const section = page.locator('[data-section-id="nump5-precision"]');
+  const rows = section.locator('table').first().locator('tbody tr');
   await expect(rows).toHaveCount(14);
   for (const [index, expected] of [
     [0, ['1,234.4', '1,234', '1,234']], [1, ['-1,234.5', '-1,235', '-1,235']],
@@ -18,14 +20,12 @@ test('number-0 rounds table values, field defaults, metrics and chart labels', a
     await expect(rows.nth(index).locator('td:nth-child(n+8)')).toHaveText([...expected]);
   }
   await expect(page.getByText('整数格式（合成数据）目标：13', { exact: true })).toBeVisible();
-  await expect(page.locator('.metric-card').nth(1).locator('.row-value')).toHaveText('1,234');
-  await expect(page.locator('.bar-chart').nth(1)).toBeVisible();
-  const chart = page.locator('.bar-chart .echart').nth(1);
+  await expect(section.locator('.metric-card').nth(1).locator('.row-value')).toHaveText('1,234');
+  await expect(section.locator('.bar-chart').nth(1)).toBeVisible();
+  const chart = section.locator('.bar-chart .echart').nth(1);
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   const labels = await chart.evaluate(async element => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts-runtime\.ts(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts module not loaded');
-    const instance = (await import(url)).getInstanceByDom(element);
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const option = instance.getOption();
     return option.series[0].data.slice(0, 4).map((item: { value: number }, dataIndex: number) => option.series[0].label.formatter({ value: item.value, dataIndex }));
   });

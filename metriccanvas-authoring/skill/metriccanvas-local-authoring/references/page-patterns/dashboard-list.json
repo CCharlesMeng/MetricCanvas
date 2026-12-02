@@ -3,7 +3,7 @@
   "kind": "structural-pattern",
   "source": {
     "pageId": "ioc-opportunity-list",
-    "sha256": "65428adffaa2eae0c8553d9ab35ee463ff2cc29d0d195403e10d5361d43bb4df"
+    "sha256": "a15fa5108194402f39685c28d1baa4de1c969493950d509a16e2aed3ba1d3d86"
   },
   "layout": "dashboard",
   "iocHeader": {
@@ -47,6 +47,17 @@
     }
   ],
   "sections": [
+    {
+      "container": "plain",
+      "components": [
+        {
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          }
+        }
+      ]
+    },
     {
       "container": "card",
       "components": [

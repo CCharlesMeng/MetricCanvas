@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('IOC Header restores the full selection for each calendar mode', async ({ page }) => {
-  await page.goto('/pages/ioc-header-flow-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   const period = page.locator('[data-period-filter]');
   const input = period.getByRole('combobox');
   await period.getByRole('button', { name: '季', exact: true }).click();
@@ -29,7 +29,7 @@ test('IOC Header restores the full selection for each calendar mode', async ({ p
 });
 
 test('editing the month preserves the already applied year and quarter', async ({ page }) => {
-  await page.goto('/pages/ioc-header-flow-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   const period = page.locator('[data-period-filter]');
   const input = period.getByRole('combobox');
   await input.fill('2024');
@@ -50,7 +50,7 @@ test('editing the month preserves the already applied year and quarter', async (
 });
 
 test('first visits still derive a period from the applied year', async ({ page }) => {
-  await page.goto('/pages/ioc-header-flow-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   const period = page.locator('[data-period-filter]');
   await period.getByRole('button', { name: '季', exact: true }).click();
   await expect(period.getByRole('combobox')).toHaveValue('2026 年 Q1');
@@ -58,25 +58,9 @@ test('first visits still derive a period from the applied year', async ({ page }
   await expect(period.getByRole('combobox')).toHaveValue('2026-01');
 });
 
-test('rolling periods preserve both memories for date precision', async ({ page }) => {
-  await page.goto('/pages/ioc-header-time');
-  const period = page.locator('[data-period-filter]');
-  const input = period.getByRole('combobox');
-  await expect(input).toHaveValue('2026-09');
-  await period.getByRole('button', { name: '季', exact: true }).click();
-  await input.fill('2025-Q1');
-  await input.press('Enter');
-  await expect(input).toHaveValue('2025 年 Q1');
-  await period.getByRole('button', { name: '近一年', exact: true }).click();
-  await expect(period.locator('[data-period-range]')).toHaveText('25年12月~26年11月');
-  await period.getByRole('button', { name: '月', exact: true }).click();
-  await expect(input).toHaveValue('2026-09');
-  await period.getByRole('button', { name: '季', exact: true }).click();
-  await expect(input).toHaveValue('2025 年 Q1');
-});
-
+// @test-governance-allow-assertion-change: retire legacy /compat/ioc-header-time UI test per Wave T3 plan §4 (unit-tested in packages/page)
 test('a rejected future month leaves the remembered year and month intact', async ({ page }) => {
-  await page.goto('/pages/ioc-header-flow-sticky');
+  await page.goto('/pages/ioc-header-layout-and-selection');
   const period = page.locator('[data-period-filter]');
   const input = period.getByRole('combobox');
   await input.fill('2026');

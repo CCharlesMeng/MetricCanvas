@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "6.143",
+  "id": "navigation-url-input-cleanup",
+  "layout": "dashboard",
+  "meta": {
+    "title": "URL 输入严格清理与保留参数能力（合成数据）",
+    "description": "strictURLInputs 声明式输入保留与未知参数清理（合成数据）。"
+  },
+  "strictURLInputs": true,
+  "params": {
+    "display": [
+      {
+        "id": "account",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  "filters": [
+    {
+      "id": "active",
+      "type": "boolean",
+      "label": "仅有效",
+      "default": false
+    }
+  ],
+  "dataSources": {},
+  "sections": [
+    {
+      "id": "url-input-cleanup",
+      "components": [
+        {
+          "id": "account",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "当前账号",
+            "body": {
+              "param": "account"
+            }
+          }
+        },
+        {
+          "id": "active-value",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "已应用筛选",
+            "body": {
+              "filter": "active"
+            }
+          }
+        },
+        {
+          "id": "views",
+          "type": "tabContainer",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "contentLayout": "grid",
+            "initialTabUrlParam": "view",
+            "defaultTab": "overview",
+            "tabs": [
+              {
+                "id": "overview",
+                "label": "概况",
+                "components": [
+                  {
+                    "id": "overview-text",
+                    "type": "text",
+                    "layout": {
+                      "span": 12
+                    },
+                    "props": {
+                      "body": "概况内容"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "detail",
+                "label": "明细",
+                "components": [
+                  {
+                    "id": "detail-text",
+                    "type": "text",
+                    "layout": {
+                      "span": 12
+                    },
+                    "props": {
+                      "body": "明细内容"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -18,27 +18,27 @@
     {
       "capability": "dimension-binding-operator",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:chart-include-exclude#results"
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#incex-results"
     },
     {
       "capability": "field-binding-default-main",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:number-precision-five#default-main"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#default-main"
     },
     {
       "capability": "object-period-binding",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:object-period-query#main"
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#object-period-query"
     },
     {
       "capability": "query-binding-when",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:filter-binding-when#trend"
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#fbw-trend"
     },
     {
       "capability": "period-aggregation",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:sdt-period-aggregation#efficiency"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#efficiency"
     },
     {
       "capability": "selection-period-comparison",
@@ -48,12 +48,12 @@
     {
       "capability": "quarter-query-period",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:conditional-compute-demand#header"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#page-header-section"
     },
     {
       "capability": "compute-scalar-join",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:chart-global-benchmark#comparison"
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#bench-comparison"
     },
     {
       "capability": "boolean-empty-membership",
@@ -63,7 +63,7 @@
     {
       "capability": "paged-join-row-compute",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:period-comparison-query-page#comparison",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#pcmpq-comparison",
       "componentCard": "dashboard/components/table.md",
       "linterCode": "TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER",
       "reason": "pagedJoin 选页成员与排序限制已下沉至静态 Linter 与 table 组件卡"
@@ -71,7 +71,7 @@
     {
       "capability": "paged-period-comparison",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:period-comparison-query-page#comparison",
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#pcmpq-comparison",
       "componentCard": "dashboard/components/table.md",
       "linterCode": "PAGED_JOIN_ASYMMETRIC_FILTERS",
       "reason": "多源期间对比筛选对齐检查已下沉至静态 Linter 与 table 组件卡"
@@ -84,12 +84,12 @@
     {
       "capability": "period-comparison",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:period-comparison-demo#comparison"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#pcmp-comparison"
     },
     {
       "capability": "compute-union-keys",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:missing-organization-key#scores"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#scores"
     },
     {
       "capability": "paged-union-generated-key",
@@ -104,7 +104,7 @@
     {
       "capability": "sum-fields-zero",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:missing-organization-key#scores"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#scores"
     },
     {
       "capability": "paged-join-unbounded-rows",
@@ -117,7 +117,7 @@
     {
       "capability": "period-query-policy",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:conditional-compute-demand#header"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#page-header-section"
     },
     {
       "capability": "paged-join-records",
@@ -137,12 +137,12 @@
     {
       "capability": "query-dimension-measures",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:stored-count-measures#overview"
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#scm-overview"
     },
     {
       "capability": "query-mode-field-mappings",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:query-mode-chart-demo#intro"
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#intro"
     },
     {
       "capability": "dqe-object-query",
@@ -152,12 +152,12 @@
     {
       "capability": "query-modes",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:query-mode-chart-demo#intro"
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#intro"
     },
     {
       "capability": "time-modes",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:ioc-header-calendar-window-demo#body"
+      "verificationTarget": "COMPAT_FIXTURE"
     },
     {
       "capability": "paged-join",
@@ -167,22 +167,22 @@
     {
       "capability": "query-result-page-window",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:dqe-object-query-demo#object"
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#object"
     },
     {
       "capability": "query-result-row-filter",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:query-result-where-page#scenario-intro"
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#scenario-intro"
     },
     {
       "capability": "query-result-bindings",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:dqe-object-query-demo#object"
+      "verificationTarget": "L3_PLAYGROUND:query-execution-and-objects#object"
     },
     {
       "capability": "multi-value-pivot",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:business-sdt-cascade-example#report-header"
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#sdtc-report-header"
     },
     {
       "capability": "folding-all-missing",
@@ -202,12 +202,12 @@
     {
       "capability": "filter-binding-non-dimension-targets",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:ioc-customer-query-field#results"
+      "verificationTarget": "L3_PLAYGROUND:filters-key-office#icqf-results"
     },
     {
       "capability": "filter-binding-level-query-fields",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:dimension-binding-operator#results"
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#dimop-results"
     },
     {
       "capability": "grouped-params",
@@ -222,7 +222,7 @@
     {
       "capability": "named-to-date-windows",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:flow-analysis-report-params#report-header"
+      "verificationTarget": "COMPAT_FIXTURE"
     },
     {
       "capability": "time-params",
@@ -247,7 +247,7 @@
     {
       "capability": "collapsible-measure",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:query-numeric-tolerance#samples"
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#samples"
     },
     {
       "capability": "ratio-scale",

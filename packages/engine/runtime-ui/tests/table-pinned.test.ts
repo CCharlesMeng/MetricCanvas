@@ -12,7 +12,7 @@ import {
 } from '@metriccanvas/page/internal';
 import ExcelJS from 'exceljs';
 import { expect, it } from 'vitest';
-import fixture from '../../../../pages/capabilities/table/table-pinned-summary.json';
+import fixture from '../../../../pages/capabilities/table/table-presentation-and-columns.json';
 import { executeTableEnhancements } from '../../../../tools/dqe-sim/src/table-enhancements';
 import {
   alignedCellText,
@@ -26,7 +26,7 @@ import { hostRenderSnapshot } from '../src/widget-host-state';
 function setup() {
   const parsed = parsePage({ ...fixture, schemaVersion: versionPolicy.current });
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const component = parsed.page.sections[0].components[0] as TableComponent;
+  const component = parsed.page.sections.find((s) => s.id === 'table-pinned-summary')!.components[0] as TableComponent;
   return { page: parsed.page, component };
 }
 function gateway(calls: string[]) {
@@ -68,7 +68,7 @@ it('keeps two query roots independent: region/page changes reuse summary; common
   try {
     await read();
     expect(calls.filter((id) => id === 'summary')).toHaveLength(1);
-    conditions.set('region', { type: 'dimension', dimension: 'region_code', values: ['region-1'] });
+    conditions.set('tps-region', { type: 'dimension', dimension: 'region_code', values: ['region-1'] });
     await read();
     expect(calls.filter((id) => id === 'summary')).toHaveLength(1);
     expect(snapshots.get('regions')).toMatchObject({ status: 'ready', totalCount: 1 });
@@ -180,7 +180,8 @@ it('rejects shared main sources, truncated summaries and unsupported schema decl
   expect(parsePage(versioned).ok).toBe(false);
   for (const mutate of [
     (doc: typeof fixture) => {
-      doc.sections[0].components[0].data.china = 'regions';
+      const target = doc.sections.find((s) => s.id === 'table-pinned-summary')!.components[0] as { data: Record<string, string> };
+      target.data.china = 'regions';
     },
     (doc: typeof fixture) => {
       Object.assign(doc.dataSources.summary.source.query.body.dsl_list[0].order, { limit: 1 });

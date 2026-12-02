@@ -4,8 +4,8 @@ import {canonicalizeJson,normalizePageDocument,versionPolicy,type PageDocument} 
 import {mountPlatform} from '../../src/lib/integration/mount';
 import type {PlatformDialogueAdapter,PageInfoPort,PageInfoRecord,PageInfoChanges} from '../../src/lib/integration/contract';
 import FixtureChat from './FixtureChat.svelte';
-import example from '../../../../pages/platform/flow-page.json';
-import interactionExample from '../../../../pages/platform/platform-interaction-audit.json';
+import example from '../workbench/fixtures/flow-page.json';
+import interactionExample from '../workbench/fixtures/platform-interaction-audit.json';
 
 const parsed=normalizePageDocument({...example,schemaVersion:versionPolicy.current});
 if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));

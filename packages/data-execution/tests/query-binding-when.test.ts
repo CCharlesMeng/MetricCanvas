@@ -9,7 +9,7 @@ import {createSourceProgram} from '../src/source-program/session';
 import {compilePresentation} from '../../engine/runtime/src/presentation';
 
 function setup(){
-  const input=JSON.parse(readFileSync('pages/capabilities/filters/filter-binding-when.json','utf8'));
+  const input=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json','utf8'));
   const parsed=parsePage(input);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const page=parsed.page,values=initialFilterValues(page.filters??[]),preview=createFilterBindingWhenPreview();
   const compose=()=>composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources.offices as QueryDataSource},values,0,[],{});

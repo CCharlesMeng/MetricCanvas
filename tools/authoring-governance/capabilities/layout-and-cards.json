@@ -15,7 +15,7 @@
     {
       "capability": "metric-card-row-definition-tip",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:metric-card-definition-tip#operating-metrics",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#operating-metrics",
       "componentCard": "dashboard/components/metricCard.md",
       "reason": "卡级与行级 tipCode 命名规范已沉淀至 metricCard 1:1 组件卡"
     },
@@ -27,7 +27,7 @@
     {
       "capability": "metric-card-select-tab",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:metric-card-select-tab#orders",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#orders",
       "componentCard": "dashboard/components/metricCard.md",
       "linterCode": "TAB_DEFAULT_NOT_FOUND",
       "reason": "指标卡联动页签约束已下沉至静态 Linter 与 metricCard 组件卡"
@@ -35,7 +35,7 @@
     {
       "capability": "detail-title",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:bar-category-order#main"
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#bar-category-order"
     },
     {
       "capability": "metric-primary-details",
@@ -45,7 +45,7 @@
     {
       "capability": "tab-content-layout",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-regions#tabs-region",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-and-export#tabs-region",
       "componentCard": "dashboard/components/tabContainer.md",
       "linterCode": "TAB_DEFAULT_NOT_FOUND",
       "reason": "页签默认选中与内容布局规则已下沉至静态 Linter 与 tabContainer 组件卡"
@@ -53,7 +53,7 @@
     {
       "capability": "metric-card-before",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:metric-card-equation#equation"
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#equation"
     },
     {
       "capability": "tab-url-initial-state",
@@ -73,21 +73,21 @@
     {
       "capability": "detail-views",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:page-visibility-region-linkage#rows-and-tabs",
+      "verificationTarget": "L3_PLAYGROUND:filters-controls-exclusions-and-visibility#rows-and-tabs",
       "componentCard": "dashboard/components/button.md",
       "reason": "页内详情视图弹窗/抽屉入口约定已沉淀至 button 1:1 组件卡"
     },
     {
       "capability": "section-navigation",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:component-foundations#gauge",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#gauge",
       "componentCard": "dashboard/components/button.md",
       "reason": "分区组与章节锚点跳转入口已沉淀至 button 1:1 组件卡"
     },
     {
       "capability": "open-detail-action",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:bar-category-order#main",
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#bar-category-order",
       "componentCard": "dashboard/components/button.md",
       "linterCode": "CONDITION_MISSING_FILTER_REF",
       "reason": "按钮与详情视图触发条件校验已下沉至静态 Linter 与 button 组件卡"
@@ -95,7 +95,7 @@
     {
       "capability": "page-layout",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-regions#header"
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-and-export#aisr-header"
     },
     {
       "capability": "page-layout-form",
@@ -177,12 +177,12 @@
     {
       "capability": "metric-row-link",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:metric-card-primary-detail#edge-cases"
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#edge-cases"
     },
     {
       "capability": "tab-container-multi-table",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-regions#tabs-region",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-and-export#tabs-region",
       "componentCard": "dashboard/components/tabContainer.md",
       "linterCode": "TAB_DEFAULT_NOT_FOUND",
       "reason": "多表格页签结构约定已下沉至静态 Linter 与 tabContainer 组件卡"
@@ -190,7 +190,7 @@
     {
       "capability": "tab-container-analysis-stack",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:tab-multiple-tables#analysis-stack",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#tmt-analysis-stack",
       "componentCard": "dashboard/components/tabContainer.md",
       "linterCode": "TAB_DEFAULT_NOT_FOUND",
       "reason": "分析堆叠页签结构约定已下沉至静态 Linter 与 tabContainer 组件卡"
@@ -198,7 +198,7 @@
     {
       "capability": "composite-card-metric-grid",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:chart-local-filter-page#charts"
+      "verificationTarget": "L3_PLAYGROUND:charts-presentation-and-series#localf-charts"
     },
     {
       "capability": "conditional-presentation",

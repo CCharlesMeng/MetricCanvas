@@ -28,34 +28,34 @@ describe('按功能与实际布局形态查找数据能力', () => {
       expect(features.every(feature => feature.entries.every(example => example.entry.layoutForm === layout))).toBe(true);
       expect(features.some(feature => feature.topic === 'conditions')).toBe(true);
     }
-    expect(dashboard.find(feature => feature.id === 'time-range')?.entries.map(example => example.entry.id)).toContain('dashboard-period-filter');
-    expect(report.find(feature => feature.id === 'time-range')?.entries.map(example => example.entry.id)).toContain('ioc-header-detail-demo');
-    expect(report.find(feature => feature.id === 'excel')?.entries.map(example => example.entry.id)).toEqual(['table-toolbar-demo']);
+    expect(dashboard.find(feature => feature.id === 'time-range')?.entries.map(example => example.entry.id)).toContain('filters-period-and-finalization');
+    expect(report.find(feature => feature.id === 'time-range')?.entries.map(example => example.entry.id)).toContain('report-filters-and-queries');
+    expect(report.find(feature => feature.id === 'excel')?.entries.map(example => example.entry.id)).toEqual(['report-filters-and-queries']);
     expect(dashboard.some(feature => feature.id === 'pdf')).toBe(false);
   });
 
   it('功能只推荐直接相关的演示，不整组挂载场景变体', () => {
-    expect(dashboard.find(feature => feature.id === 'keyed-join')?.entries.map(example => example.entry.id)).toEqual(['multi-query-table', 'record-join-demo']);
-    expect(dashboard.find(feature => feature.id === 'ordered-merge')?.entries.map(example => example.entry.id)).toEqual(['multi-source-table', 'decision-opinion-details']);
-    expect(dashboard.find(feature => feature.id === 'month-set')?.entries.map(example => example.entry.id)).not.toContain('ioc-header-overview-demo');
-    const reduced = featuresForLayout(availableScenes(pages.filter(page => !['multi-query-table', 'record-join-demo'].includes(page.id))), pages, 'dashboard');
+    expect(dashboard.find(feature => feature.id === 'keyed-join')?.entries.map(example => example.entry.id)).toEqual(['table-joins-union-and-recovery', 'golden-multi-metric-paged-join']);
+    expect(dashboard.find(feature => feature.id === 'ordered-merge')?.entries.map(example => example.entry.id)).toEqual(['table-joins-union-and-recovery', 'golden-multi-object-paged-union']);
+    expect(dashboard.find(feature => feature.id === 'available-period')?.entries.map(example => example.entry.id)).not.toContain('filters-period-and-finalization');
+    const reduced = featuresForLayout(availableScenes(pages.filter(page => !['table-joins-union-and-recovery', 'golden-multi-metric-paged-join'].includes(page.id))), pages, 'dashboard');
     expect(reduced.some(feature => feature.id === 'keyed-join')).toBe(false);
   });
 
   it('原场景深链接按真实布局和演示定位，显式形态优先，不可用功能有回退信号', () => {
-    const legacy = new URLSearchParams('scene=export&example=table-toolbar-demo');
+    const legacy = new URLSearchParams('scene=export&example=report-filters-and-queries');
     expect(dataLayout(available, pages, legacy)).toBe('report');
-    expect(resolveFeature(report.filter(feature => feature.topic === 'output'), legacy).example?.entry.id).toBe('table-toolbar-demo');
+    expect(resolveFeature(report.filter(feature => feature.topic === 'output'), legacy).example?.entry.id).toBe('report-filters-and-queries');
     expect(dataLayout(available, pages, new URLSearchParams('scene=export'))).toBe('report');
-    expect(dataLayout(available, pages, new URLSearchParams('layout=dashboard&example=table-toolbar-demo'))).toBe('dashboard');
+    expect(dataLayout(available, pages, new URLSearchParams('layout=dashboard&example=report-filters-and-queries'))).toBe('dashboard');
     expect(resolveFeature(dashboard.filter(feature => feature.topic === 'output'), new URLSearchParams('feature=pdf'))).toMatchObject({ unavailable: true });
     expect(resolveFeature([], new URLSearchParams('feature=gone'))).toMatchObject({ feature: undefined, example: undefined, unavailable: true });
-    expect(resolveFeature(report, new URLSearchParams('feature=time-range&example=ioc-header-demo'))).toMatchObject({ staleExample: true });
+    expect(resolveFeature(report, new URLSearchParams('feature=time-range&example=ioc-header-controls-and-map'))).toMatchObject({ staleExample: true });
   });
 
   it('功能链接封装运行参数，跨目录精确指向功能；功能搜索不混入其他布局或临时页', () => {
     const feature = report.find(feature => feature.id === 'cross-page')!;
-    const example = feature.entries.find(example => example.entry.id === 'ioc-header-navigation-detail-demo')!;
+    const example = feature.entries.find(example => example.entry.id === 'report-filters-and-queries')!;
     const search = 'project-id=P%26中文%2F001&month=2026-09';
     const url = new URL(featureHref(feature, 'report', example, search), 'http://test.local');
     expect(url.searchParams.get('exampleSearch')).toBe(search);

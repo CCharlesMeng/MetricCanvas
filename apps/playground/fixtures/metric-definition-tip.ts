@@ -1,7 +1,7 @@
 import type { MetricDefinition, RuntimeDataGateway } from '@metriccanvas/engine';
 
 export function createMetricDefinitionPreview(origin: string): RuntimeDataGateway {
-  const url = new URL('/pages/metric-card-primary-detail', origin).href;
+  const url = new URL('/pages/layout-cards-tabs-and-i18n#operating-metrics', origin).href;
   const definitions: MetricDefinition[] = [
     { code: 'ZB0000377', name: '销售毛利率', definition: '报告期内销售毛利占销售收入的比重。', formula: '（销售收入 − 销售成本）÷ 销售收入 × 100%', manager: '经营分析组（模拟）', latestUpdateTime: '26年11月1日', url },
     {

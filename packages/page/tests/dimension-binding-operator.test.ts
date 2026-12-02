@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {parsePage} from '../src/validate';
-const document=()=>JSON.parse(readFileSync('pages/capabilities/filters/dimension-binding-operator.json','utf8'));
+const document=()=>JSON.parse(readFileSync('packages/page/fixtures/contract-valid/dimension-binding-operator.json','utf8'));
 it('accepts omitted, explicit inclusion, exclusion and hierarchical exclusion without mutating input',()=>{
   const input=document(),saved=structuredClone(input);
   expect(parsePage(input)).toMatchObject({ok:true});expect(input).toEqual(saved);
@@ -26,7 +26,7 @@ it('checks operator in every queryModes case',()=>{
   expect(parsePage(input).ok).toBe(false);
 });
 it('does not expose dimension comparison on other binding targets',()=>{
-  const input=JSON.parse(readFileSync('pages/capabilities/filters/filter-binding-when.json','utf8'));
+  const input=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json','utf8'));
   input.schemaVersion='6.114';input.filters.push({id:'active',type:'boolean',label:'生效'});
   input.dataSources.offices.source.query.filterBindings.active={target:'boolean',queryField:'flag',whenTrue:['Y'],operator:'!='};
   expect(parsePage(input).ok).toBe(false);

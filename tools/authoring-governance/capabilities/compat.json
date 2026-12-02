@@ -35,12 +35,12 @@
     {
       "capability": "report-header-png-export",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:report-export-scale-fallback#no-date"
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-and-export#no-date"
     },
     {
       "capability": "report-header-pdf-export",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:report-pdf-export#header"
+      "verificationTarget": "COMPAT_FIXTURE"
     },
     {
       "capability": "dashboard-toolbar-visibility",
@@ -50,7 +50,7 @@
     {
       "capability": "project-detail-restoration-variants",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:query-result-where-page#scenario-intro"
+      "verificationTarget": "L3_PLAYGROUND:report-filters-and-queries#scenario-intro"
     },
     {
       "capability": "filter-hierarchy-picker",

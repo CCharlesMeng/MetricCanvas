@@ -229,7 +229,7 @@ IOC 页头认领的 `key-national-only`（新页面标准）、`key-office`、`k
 
 集成应用升级完整引擎产物并接通名单候选端口后，可直接传旧文档与现有数据网关。已经通过前置桥接写入的显式绑定继续生效。候选 Adapter、finalizationSource、身份和请求取消接线继续保留。不支持6.120的旧引擎应在查询前拒绝6.120页面。
 
-旧版合成页 [旧版 IOC 重点国代](examples/ioc-legacy-key-office.json)，入口 `/pages/ioc-legacy-key-office`。6.102 根级页头原样运行，勾选后等名单再查询，取消后恢复；`?state=empty` 与 `?state=error` 可验证空名单或失败路径。
+旧版兼容入口 `/compat/ioc-legacy-key-office`（`ioc-legacy-key-office` 兼容夹具）。6.102 根级页头原样运行，勾选后等名单再查询，取消后恢复；`?state=empty` 与 `?state=error` 可验证空名单或失败路径。
 
 合成完整页：[异步条件准备](examples/ioc-async-preparation.json)，入口 `/pages/ioc-async-preparation`。名单和定稿各延迟1秒，页头、表头及无关查询先出现，首个相关请求同时包含完整名单与最终期间。`?key-national-only=false&mtime=month:2026-04` 跳过名单查询，等定稿校验后使用明确月份；`?state=empty|error|date-error` 分别演示空名单、名单失败与定稿回退。该场景不证明真实授权名单或生产 DQE 接入。
 
@@ -3362,7 +3362,6 @@ Schema位置：`#/definitions/searchFilter/properties/default`。
 - [finalization-default-time-detail](examples/finalization-default-time-detail.json)：完整合法页面；查询仅为静态契约证据。
 - [finalization-date-defaults](examples/finalization-date-defaults.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-async-preparation](examples/ioc-async-preparation.json)：完整合法页面；查询仅为静态契约证据。
-- [ioc-legacy-key-office](examples/ioc-legacy-key-office.json)：完整合法页面；查询仅为静态契约证据。
 - [filter-exclusion-candidates](examples/filter-exclusion-candidates.json)：完整合法页面；查询仅为静态契约证据。
 - [filter-conditional-exclusion-default](examples/filter-conditional-exclusion-default.json)：完整合法页面；查询仅为静态契约证据。
 - [business-result-metrics](examples/business-result-metrics.json)：完整合法页面；查询仅为静态契约证据。

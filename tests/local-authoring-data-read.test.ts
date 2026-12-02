@@ -187,30 +187,30 @@ describe('已有scan的有预算局部读取', () => {
     expect(JSON.stringify(partial)).not.toContain('PRIVATE_PAYLOAD');
   });
   it('真实多来源导航按Schema识别行绑定，不把row判别值当来源', () => {
-    const document = JSON.parse(readFileSync('pages/capabilities/navigation/table-multi-source-navigation.json', 'utf8'));
+    const document = JSON.parse(readFileSync('pages/capabilities/navigation/navigation-source-capabilities.json', 'utf8'));
     const scan = scanPageData(document, schema);
-    const navPath = '/sections/0/components/1/props/columns/4/navigate/query/project-name';
+    const navPath = '/sections/7/components/1/props/columns/4/navigate/query/project-name';
     expect(scan.uses).toContainEqual(expect.objectContaining({ path: navPath, kind: 'row-input', bindingRole: 'navigation', slot: 'main', source: 'stages', field: 'project-name' }));
     expect(scan.uses).not.toContainEqual(expect.objectContaining({ kind: 'source-field', source: 'row' }));
     expect(scan.diagnostics.filter(diagnostic => ['UNKNOWN_FIELD', 'UNKNOWN_SOURCE'].includes(diagnostic.type))).toEqual([]);
-    const result = read(document, { '--at': ['/sections/0/components/1'], '--select': ['bindings'] });
+    const result = read(document, { '--at': ['/sections/7/components/1'], '--select': ['bindings'] });
     expect(result.items.filter((item:Json) => item.kind === 'source').map((item:Json) => item.id)).toEqual(['stages', 'basic', 'headcount']);
     expect(result.status).not.toBe('unresolved');
   });
   it('真实名为row的数据源仍保留，导航filter/param只产生其实际角色', () => {
-    const document = JSON.parse(readFileSync('pages/capabilities/navigation/table-multi-source-navigation.json', 'utf8'));
+    const document = JSON.parse(readFileSync('pages/capabilities/navigation/navigation-source-capabilities.json', 'utf8'));
     document.dataSources.row = document.dataSources.stages;delete document.dataSources.stages;
-    const table = document.sections[0].components[1];table.data.main = 'row';
+    const table = document.sections[7].components[1];table.data.main = 'row';
     table.props.columns[4].navigate.query = { project: { source: 'row', field: 'project-name' }, scope: { source: 'filter', id: 'region', part: 'value' }, office: { source: 'param', id: 'office' } };
-    document.sections[0].components.push({ id: 'summary', type: 'aiSummary', layout: { span: 12 }, props: { relatedDataSources: ['row'] } });
-    const scan = scanPageData(document, schema), nav = '/sections/0/components/1/props/columns/4/navigate/query';
+    document.sections[7].components.push({ id: 'summary', type: 'aiSummary', layout: { span: 12 }, props: { relatedDataSources: ['row'] } });
+    const scan = scanPageData(document, schema), nav = '/sections/7/components/1/props/columns/4/navigate/query';
     expect(scan.uses).toContainEqual(expect.objectContaining({ source: 'row', field: 'project-name', path: nav + '/project', bindingRole: 'navigation' }));
     expect(scan.uses).toContainEqual(expect.objectContaining({ componentId: 'summary', source: 'row', kind: 'related-data', field: 'project-name' }));
     expect(scan.uses).toContainEqual(expect.objectContaining({ path: nav + '/scope', kind: 'filter-reference', declaration: { filterId: 'region' }, bindingRole: 'navigation' }));
     expect(scan.uses).toContainEqual(expect.objectContaining({ path: nav + '/office', kind: 'param-reference', declaration: { paramId: 'office' }, bindingRole: 'navigation' }));
     expect(scan.uses.filter(use => [nav + '/scope', nav + '/office'].includes(use.path)).every(use => use.field === undefined && use.source === undefined)).toBe(true);
     expect(scan.diagnostics.filter(diagnostic => diagnostic.type === 'UNKNOWN_FIELD')).toEqual([]);
-    const bindings = read(document, { '--at': ['/sections/0/components/1'], '--select': ['bindings'] });
+    const bindings = read(document, { '--at': ['/sections/7/components/1'], '--select': ['bindings'] });
     expect(bindings.items.filter((item:Json) => item.kind === 'source').map((item:Json) => item.id)).toContain('row');
   });
   it('旧scan与完整报告命令保持原范围，新选项仅scan可用', () => {

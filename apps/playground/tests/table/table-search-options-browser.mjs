@@ -14,8 +14,8 @@ page.on('pageerror', error => errors.push(error.message));
 page.on('request', request => {
   if (request.url().includes('/dsl/execute') && request.method() === 'POST') requests.push(request.postDataJSON());
 });
-const sample = JSON.parse(await readFile(new URL('../../../../pages/capabilities/table/table-search-options-demo.json', import.meta.url), 'utf8'));
-const table = id => page.locator(`[data-component="main/${id}"]`);
+const sample = JSON.parse(await readFile(new URL('../../../../pages/capabilities/table/table-search-and-filters.json', import.meta.url), 'utf8'));
+const table = id => page.locator(`[data-component="table-search-options-demo/${id}"]`);
 async function select(target, label) {
   await target.getByRole('button', { name: '表格搜索字段', exact: true }).click();
   await page.getByRole('option', { name: label, exact: true }).click();
@@ -24,7 +24,7 @@ async function submit(target, query) {
   await target.getByRole('searchbox').fill(query);
 }
 try {
-  await page.goto(`${base}/pages/table-search-options-demo`);
+  await page.goto(`${base}/pages/table-search-and-filters#table-search-options-demo`);
   const local = table('local-table'), remote = table('query-table'), legacy = table('legacy-table');
   await expect(remote.getByRole('cell', { name: '00123', exact: true })).toBeVisible();
   await expect(local.getByRole('button', { name: '表格搜索字段' })).toHaveText('项目名称');
@@ -104,15 +104,17 @@ try {
     await page.screenshot({ path: path.join(output, `narrow-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
-  sample.sections[0].components[0].props.toolbar.search.defaultValue = 'missing';
+  const invalidSection = sample.sections.find(section => section.id === 'table-search-options-demo');
+  invalidSection.components[0].props.toolbar.search.defaultValue = 'missing';
+  const invalidSample = { ...sample, sections: [invalidSection] };
   await page.evaluate(async input => {
     const { mountTableSearchFixture } = await import('/tests/table/table-search-options-fixture.ts');
     const target = document.createElement('div'); target.id = 'invalid-search-options'; document.body.append(target);
     window.disposeSearchFixture = mountTableSearchFixture(target, input);
-  }, sample);
+  }, invalidSample);
   await expect(page.locator('#invalid-search-options')).toContainText('默认搜索选项必须存在');
   expect(errors).toEqual([]);
-  const result = { status: 'pass', page: '/pages/table-search-options-demo', requests: requests.length,
+  const result = { status: 'pass', page: '/pages/table-search-and-filters#table-search-options-demo', requests: requests.length,
     evidence: 'local browser and HTTP DQE Sim; production DQE collation and conjunction not verified',
     checks: ['default option', 'placeholder', 'single-field contains', 'multi-field contains', 'immediate switch', 'independent tables',
       'leading zeros', 'literal percent and underscore', 'submitted export', 'clear retains option', 'pagination reset',

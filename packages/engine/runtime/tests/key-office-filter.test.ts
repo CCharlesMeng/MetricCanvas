@@ -13,7 +13,7 @@ import {createKeyOfficeGateway} from '../../../../apps/playground/fixtures/key-o
 import type {FilterDeclaration,DimensionFilterDeclaration} from '../../../page/src/filters/filter';
 import type {FilterCandidatesRequest,FilterCandidatesResult} from '../src/ports';
 // Generic boolean candidate dependency remains available outside the standard key-office identifiers.
-const raw=JSON.parse(readFileSync('pages/capabilities/filters/key-office-filter-demo.json','utf8').replaceAll('key-office','focus-only'));
+const raw=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json','utf8').replaceAll('key-office','focus-only'));
 raw.filters[0].candidateContext={filterIds:['focus-only'],reconcile:'intersection'};
 raw.filters[1].enabledWhen={filter:'region',part:'values',op:'isNotEmpty'};
 const parsed=parsePage(raw);if(!parsed.ok)throw new Error(JSON.stringify(parsed.errors));
@@ -113,7 +113,7 @@ describe('host shared filter example',()=>{
 });
 
 it('default Region candidate requests preserve the complete organization tree while checked',async()=>{
- const document=JSON.parse(readFileSync('pages/capabilities/filters/key-office-filter-demo.json','utf8'));
+ const document=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json','utf8'));
  const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
  const declarations=parsed.page.filters!,region=declarations[0] as DimensionFilterDeclaration;
  const gateway=createKeyOfficeGateway(),controller=new AbortController();

@@ -1,5 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
-import {chooseTree,closeSelection,openSelection} from '../../../../packages/embed/tests/browser/selection-actions';
+import {chooseTree,closeSelection,openSelection} from '../selection-actions';
 
 type Receipt=Array<{target:string;queryField?:string;values?:string[]}>;
 declare global { interface Window { headerControlCalls:Receipt[] } }
@@ -11,9 +11,9 @@ test('table selection uses Header Region state, levels and existing query bindin
     Object.assign(window,{headerControlCalls:receipts});
     window.addEventListener('metriccanvas:synthetic-header-controls',event=>receipts.push((event as CustomEvent<Receipt>).detail));
   });
-  await page.goto('/pages/ioc-header-controls?keep=retained');
-  const entry=page.locator('[data-component="main/organization-entry"]');
-  const results=page.locator('[data-component="main/results"]');
+  await page.goto('/pages/ioc-header-controls-and-map?keep=retained#ioc-header-controls');
+  const entry=page.locator('[data-component="ioc-header-controls/organization-entry"]');
+  const results=page.locator('[data-component="ioc-header-controls/results"]');
   const region=page.locator('[data-filter-id="region"]');
   const year=page.locator('[data-filter-id="stat-year"]');
   await expect(region.locator('button[aria-haspopup]').first()).toContainText('全球');
@@ -54,9 +54,9 @@ test('table selection uses Header Region state, levels and existing query bindin
 });
 
 test('an explicit Region URL takes priority over the default global node',async({page})=>{
-  await page.goto('/pages/ioc-header-controls?rep-office='+encodeURIComponent('上海代表处'));
+  await page.goto('/pages/ioc-header-controls-and-map?rep-office='+encodeURIComponent('上海代表处')+'#ioc-header-controls');
   const region=page.locator('[data-filter-id="region"]');
   await expect(region.locator('button[aria-haspopup]').first()).toContainText('上海代表处');
-  await expect(page.locator('[data-component="main/results"]')).toContainText('上海代表处');
+  await expect(page.locator('[data-component="ioc-header-controls/results"]')).toContainText('上海代表处');
   expect(new URL(page.url()).searchParams.get('rep-office')).toBe('上海代表处');
 });

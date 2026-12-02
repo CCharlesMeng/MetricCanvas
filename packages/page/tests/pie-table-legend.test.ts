@@ -4,7 +4,7 @@ import { validate } from '../src/validate';
 import { requiredMinorVersion } from '../src/version';
 
 function document(name = 'pie-table-legend') {
-  return JSON.parse(readFileSync(new URL(`../../../pages/capabilities/chart/${name}.json`, import.meta.url), 'utf8'));
+  return JSON.parse(readFileSync(new URL(`../fixtures/contract-valid/${name}.json`, import.meta.url), 'utf8'));
 }
 
 describe('pie table legend contract', () => {

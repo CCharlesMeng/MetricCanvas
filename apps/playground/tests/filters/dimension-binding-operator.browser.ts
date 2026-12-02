@@ -1,10 +1,8 @@
-import {readFileSync} from 'node:fs';
+import {expect,test,type Page} from '@playwright/test';
 import {createRequire} from 'node:module';
 const ExcelJS:typeof import('../../../../packages/engine/node_modules/exceljs')=createRequire(import.meta.url)('../../../../packages/engine/node_modules/exceljs');
-import {expect,test,type Page} from '@playwright/test';
-const example=JSON.parse(readFileSync(new URL('../../../../pages/capabilities/filters/dimension-binding-operator.json',import.meta.url),'utf8'));
-const table=(page:Page,id:string)=>page.locator(`[data-component="results/${id}-table"]`);
-const entry=`/pages/${example.id}`;
+const table=(page:Page,id:string)=>page.locator(`[data-component="dimop-results/${id}-table"]`);
+const entry='/pages/filters-controls-exclusions-and-visibility#dimop-results';
 test('ordinary inclusion, exclusion, multiselect, clear and XLSX share the selected set',async({page})=>{
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(entry);
@@ -29,7 +27,7 @@ test('ordinary inclusion, exclusion, multiselect, clear and XLSX share the selec
   expect(errors).toEqual([]);
 });
 test('switching the hierarchy field excludes the office and clearing removes only that condition',async({page})=>{
-  await page.goto(entry+'?organization.level=office&organization='+encodeURIComponent('北京'));
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?dimop-organization.level=office&dimop-organization='+encodeURIComponent('北京')+'#dimop-results');
   await expect(table(page,'hierarchy')).toContainText('总条数： 2');
   await expect(table(page,'hierarchy').getByRole('cell',{name:'天津',exact:true})).toBeVisible();
   await expect(table(page,'hierarchy').getByRole('cell',{name:'北京',exact:true})).toHaveCount(0);
@@ -43,9 +41,9 @@ test('synthetic failures emit runtime diagnostics and empty responses do not',as
     (window as any).__dimensionEvents=[];
     window.addEventListener('metriccanvas:dimension-operator-runtime',event=>(window as any).__dimensionEvents.push((event as CustomEvent).detail));
   });
-  await page.goto(entry+'?state=error');
-  await expect.poll(()=>page.evaluate(()=>(window as any).__dimensionEvents.filter((event:any)=>event.type==='data-error').length)).toBe(4);
-  await page.goto(entry+'?state=empty');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?state=error#dimop-results');
+  await expect.poll(()=>page.evaluate(()=>(window as any).__dimensionEvents.filter((event:any)=>event.type==='data-error'&&['included','explicit','excluded','hierarchy'].includes(event.dataSourceId)).length)).toBe(4);
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?state=empty#dimop-results');
   await expect(table(page,'excluded')).toContainText('暂无数据');
-  expect(await page.evaluate(()=>(window as any).__dimensionEvents.filter((event:any)=>event.type==='data-error'))).toEqual([]);
+  expect(await page.evaluate(()=>(window as any).__dimensionEvents.filter((event:any)=>event.type==='data-error'&&['included','explicit','excluded','hierarchy'].includes(event.dataSourceId)))).toEqual([]);
 });

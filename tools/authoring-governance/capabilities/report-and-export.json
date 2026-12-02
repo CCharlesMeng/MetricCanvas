@@ -15,17 +15,17 @@
     {
       "capability": "number-integer",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:chart-customer-series#main"
+      "verificationTarget": "L3_PLAYGROUND:ioc-header-controls-and-map#chart-customer-series"
     },
     {
       "capability": "number-precision-five",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:number-default-grouping#comparison"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#numg-comparison"
     },
     {
       "capability": "time-value-format",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:rep-office-execution-efficiency-tab-demo#detail-section"
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#detail-section"
     },
     {
       "capability": "semantic-numeric-formats",
@@ -35,7 +35,7 @@
     {
       "capability": "adaptive-money-trimmed",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:operation-money-formats#body"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#money-body"
     },
     {
       "capability": "yoy-p-format",
@@ -58,7 +58,7 @@
     {
       "capability": "ai-summary-container-scope",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-regions#full-region",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-and-export#full-region",
       "componentCard": "report/components/aiSummary.md",
       "linterCode": "AI_SUMMARY_RELATED_SECTION_MISSING",
       "reason": "AI 总结作用域与关联章节校验已下沉至静态 Linter 与 aiSummary 组件卡"
@@ -66,14 +66,14 @@
     {
       "capability": "ai-summary-body-routing",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:report-ai-summary#provided",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-and-export#provided",
       "componentCard": "report/components/aiSummary.md",
       "reason": "静态正文与受控生成双模式选型已沉淀至 aiSummary 1:1 组件卡"
     },
     {
       "capability": "ai-summary-plural-source-references",
       "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-regions#page-summary",
+      "verificationTarget": "L3_PLAYGROUND:report-ai-summary-and-export#page-summary",
       "componentCard": "report/components/aiSummary.md",
       "linterCode": "AI_SUMMARY_RELATED_SOURCE_MISSING",
       "reason": "多关联数据源引用完整性已下沉至静态 Linter 与 aiSummary 组件卡"
@@ -86,7 +86,7 @@
     {
       "capability": "money-usd",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:operation-money-formats#body"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#money-body"
     },
     {
       "capability": "report-header-export-buttons",
@@ -96,7 +96,7 @@
     {
       "capability": "text-value-composition",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:number-default-grouping#comparison"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#numg-comparison"
     },
     {
       "capability": "signed-number-format-family",
@@ -111,7 +111,7 @@
     {
       "capability": "filter-text-values",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:authoring-evaluation-context#current-selection"
+      "verificationTarget": "L3_PLAYGROUND:authoring-capabilities#current-selection"
     },
     {
       "capability": "report-header-date-filters",
@@ -126,7 +126,7 @@
     {
       "capability": "text-value-reference",
       "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:number-default-grouping#comparison"
+      "verificationTarget": "L3_PLAYGROUND:data-formats-and-compute#numg-comparison"
     }
   ]
 }

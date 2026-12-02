@@ -6,7 +6,7 @@ import { parsePage,normalizePageDocument } from '../src/validate';
 import { collectFilterTextValueReferences } from '../src/filters/filter-text-value';
 import { requiredMinorVersion,capabilityFloorErrors,versionPolicy,versionErrors } from '../src/version';
 import { documentUsesRuntimeBackToolbar } from '../src/page';
-const load=(name:string)=>JSON.parse(readFileSync(pageFilesById(fileURLToPath(new URL('../../../pages', import.meta.url))).get(`ioc-header-${name}-demo`)!,'utf8'));
+const load=(name:string)=>JSON.parse(readFileSync(pageFilesById(fileURLToPath(new URL('../fixtures/compat/ioc-header-scenarios', import.meta.url))).get(`ioc-header-${name}-demo`)!,'utf8'));
 describe('IOC root header contract from acceptance pages',()=>{
   for(const name of ['overview','dense-filter','detail','month-set'])it(`consumes ${name} and preserves the declaration on normalize`,()=>{
     const doc=load(name);expect(parsePage(doc)).toMatchObject({ok:true});expect(normalizePageDocument(doc)).toMatchObject({ok:true,document:{...doc,schemaVersion:'6.119'}});
@@ -34,7 +34,7 @@ describe('IOC root header contract from acceptance pages',()=>{
 });
 
 describe('IOC Region has exactly one legal control shape',()=>{
- const page=()=>JSON.parse(readFileSync('pages/capabilities/filters/key-office-filter-demo.json','utf8'));
+ const page=()=>JSON.parse(readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json','utf8'));
  it.each([
   ['flat',(region:any)=>{delete region.hierarchy;}],
   ['select',(region:any)=>region.display='select'],
@@ -71,5 +71,11 @@ describe('IOC Region has exactly one legal control shape',()=>{
   raw.filters[0]={id:'region',type:'dimension',dimension:'demo_region',label:'普通维度'};
   raw.dataSources.offices.source.query.filterBindings.region={target:'dimension',queryField:'demo_region'};
   expect(parsePage(raw).ok).toBe(true);
+ });
+ it('keeps legacy compat ioc-legacy-key-office and dashboard-period-filter readable at schema level',()=>{
+  for(const rel of ['ioc-legacy-key-office.json','dashboard-period-filter.json']){
+   const doc=JSON.parse(readFileSync(new URL(`../fixtures/compat/${rel}`,import.meta.url),'utf8'));
+   expect(parsePage(doc).ok).toBe(true);
+  }
  });
 });

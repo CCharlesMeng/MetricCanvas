@@ -1,14 +1,11 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
 
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 
 async function measurePie(chart: Locator, position: 'left' | 'right') {
-  return chart.evaluate(async (card, { position, runtimeUrl }) => {
-    const echarts = await import(runtimeUrl);
+  return chart.evaluate((card, position) => {
     const plot = card.querySelector<HTMLElement>('[_echarts_instance_]')!;
     const legend = card.querySelector<HTMLElement>('.pie-legend')!.getBoundingClientRect();
-    const instance = echarts.getInstanceByDom(plot);
+    const instance = (plot as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const sector = instance?.getModel().getSeriesByIndex(0).getData().getItemLayout(0);
     // ECharts updates the layout model before the painted sectors finish resizing.
     if (!sector || !instance.getZr().animation.isFinished()) return null;
@@ -37,7 +34,7 @@ async function measurePie(chart: Locator, position: 'left' | 'right') {
       gap: Math.round(gap),
       slice: { x: centerX + Math.cos(angle) * sliceRadius, y: centerY + Math.sin(angle) * sliceRadius }
     };
-  }, { position, runtimeUrl });
+  }, position);
 }
 
 async function expectCentered(chart: Locator, position: 'left' | 'right', stacked: boolean, gap: number) {
@@ -47,7 +44,7 @@ async function expectCentered(chart: Locator, position: 'left' | 'right', stacke
 
 test('centers the visible ring and legend with either side and stacks on narrow cards', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/pages/pie-table-legend');
+  await page.goto('/pages/charts-presentation-and-series#centered-pair');
   const right = page.locator('[data-component="centered-pair/execution-distribution"] .pie-chart');
   const left = page.locator('[data-component="left/left-pie"] .pie-chart');
   await expectCentered(right, 'right', false, 56);

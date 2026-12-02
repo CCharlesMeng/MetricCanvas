@@ -40,7 +40,7 @@ DQE 请求及引擎内置读取超时默认且最少为180秒（180000毫秒）�
 
 渐进回执仅用于屏幕，不进入原始快照、initial、查询缓存、查询结果绑定、计算依赖或导出。未完成的行暂时不接受值级点击、导航和展开；表头操作仍可发起新查询。补列尚未完整或存在失败时导出按钮不可用，完整导出通过原执行链重新检查全部必要结果。屏幕更新按约16毫秒合并，避免快速缓存命中或大量小批次重复触发整页计算。已有页无需升级 Schema；静态声明不证明真实 DQE 的选页和全局排序能力。
 
-合成场景 `/progressive-columns-review` 消费完整页面 `pages/capabilities/table/paged-join-progressive.json`，每页10行、每批5个键；可手动返回选页、逐批补列或制造补列失败。正常自动预览入口 `/pages/paged-join-progressive` 使用原有合成查询适配器。详细操作与边界见 `pages/capabilities/table/README.md`。
+合成场景 `/progressive-columns-review` 消费完整页面 `pages/capabilities/table/table-joins-union-and-recovery.json` 中的渐进补列分支，每页10行、每批5个键；可手动返回选页、逐批补列或制造补列失败。正常自动预览入口 `/pages/table-joins-union-and-recovery` 使用原有合成查询适配器。详细操作与边界见 `pages/capabilities/table/README.md`。
 
 query.initial保存捕获时间和匹配该查询的初始行，只能在当前条件与声明初值匹配时使用；变更后由网关查询。执行bootstrap初始结果另走执行端口，条件标识与查询定义一致才复用，不与旧initial混用。非查询分页数据源即使 initial.rows.length 小于 initial.totalCount，也直接呈现内嵌初始行，不为补齐数据自动查询；当前载入条数与总数仅通过 `console.warn` 输出，不在组件中插入额外提示，不将部分数据当成完整结果。空 initial.rows 同样是可复用快照；未知总数不推断完整性。查询分页的持久化initial仍需有效totalCount与完整第一页，动态结果的总数不一致不阻止显示已有行。跨数据源计算继续使用本轮返回行。
 
@@ -257,7 +257,7 @@ UUID 随已取回的行保存在缓冲区、检查点和 initial 中，复用时
 
 完整关联成功后才对全部匹配审批记录执行搜索、表头筛选、稳定排序和当前页切片，`totalCount` 按记录数计算。同一 SourceProgram 保存一份受已声明资源限制约束的完整快照；翻页、排序、搜索、表头条件复用它，区域、期间、上下文或显式刷新使其失效。表头候选使用该结果，保留其他条件，仅排除自身列条件。导出复用相同规则，读取全部匹配行，使用独立的完整读取预算（当前默认30分钟），其中每次请求至少180秒，不能用部分扫描结果充当完整文件。
 
-合成验收入口：`/pages/record-join-demo` 为1205条审批；`/pages/object-record-join-demo` 为对象主表分批读取、指标补列及全局表格操作。`pages/business-rejection-details.json` 是业务配置；真实DQE字段、数据粒度、区域语义、HCS排除和服务完整性须真实环境确认。
+合成验收入口：`/pages/table-joins-union-and-recovery` 覆盖 1205 条审批记录关联与对象主表分批读取、指标补列及全局表格操作；历史业务配置见内部兼容夹具，真实DQE字段、数据粒度、区域语义、HCS排除和服务完整性须真实环境确认。
 
 
 <a id="table-result-recovery"></a>
@@ -278,7 +278,7 @@ Excel 允许缺项，数据工作表导出整理后的全部匹配行，而非�
 
 异常整理使用最多200行的来源批次和64MiB默认字节预算；普通 pagedJoin 仍受 fallback.maxRows 限制。records 保留声明的 maxRows/maxBytes/timeoutMs，未声明主行预算时，浏览异常整理最多100000行，Excel 按数据源的字节与时间预算读完整个结果；正常无预算记录路径不变。pagedUnion 浏览异常整理合计最多扫描100000行；Excel 导出读取全部来源并写出全部可用匹配记录。默认180秒、记录模式声明的超时（不足180秒按180秒执行）、取消和过期回执均有效，超限明确失败。
 
-合成入口 `/pages/table-data-recovery` 同时展示缺字段、对象值、不规则行、重复来源 key 与重复补充记录；`?recoveryState=ready` 演示数据准备好后恢复无告警。页面位于 `pages/capabilities/table/table-data-recovery.json`，模拟数据与故障注入在 `apps/playground/fixtures/table-recovery.ts`；无需 DQE Sim。真实 DQE/Relay 行为须另验。
+合成入口 `/pages/table-joins-union-and-recovery` 同时展示缺字段、对象值、不规则行、重复来源 key 与重复补充记录；`?recoveryState=ready` 演示数据准备好后恢复无告警。页面位于 `pages/capabilities/table/table-joins-union-and-recovery.json`，模拟数据与故障注入由页面试验场适配器提供，无需 DQE Sim。真实 DQE/Relay 行为须另验。
 
 
 页面协议 6.143。结构真源为本册[schema.json](schema.json)，SHA256 `af77878736e0cdaa85f7b925349d7b7c3b15dcf473b22cdb1dc1f7dd5a1e47f5`。字段表自动生成；可选不等于有默认值。

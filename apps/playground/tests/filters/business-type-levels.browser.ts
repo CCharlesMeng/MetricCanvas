@@ -71,6 +71,13 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   const parent = '华为公有云CORE';
   const child = '公网REGION';
 
+  const childPredicate = { dim_name: '子业务类型编码', dim_value_list: ['SUB_SERVICE_TYPE_PUBLIC_REGION'] };
+  await expect.poll(() => requests.filter(request => businessTypePredicates(request).some(item => item.dim_name === childPredicate.dim_name))
+    .map(request => ({ dimensions: request.output_dims, predicates: businessTypePredicates(request) }))).toEqual(expect.arrayContaining([
+    { dimensions: ['代表处'], predicates: [childPredicate] },
+    { dimensions: [], predicates: [childPredicate] },
+  ]));
+
   await selectBusinessType(control, parent);
   await expect.poll(() => requests.some(request => businessTypePredicates(request).some(predicate =>
     predicate.dim_name === '业务类型编码' && predicate.dim_value_list.includes('SERVICE_TYPE_HUAWEI_PUBLIC_CLOUD_CORE')
@@ -78,12 +85,8 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
 
   requests.length = 0;
   await selectBusinessType(control, child, parent);
-  const childPredicate = { dim_name: '子业务类型编码', dim_value_list: ['SUB_SERVICE_TYPE_PUBLIC_REGION'] };
-  await expect.poll(() => requests.filter(request => businessTypePredicates(request).some(item => item.dim_name === childPredicate.dim_name))
-    .map(request => ({ dimensions: request.output_dims, predicates: businessTypePredicates(request) }))).toEqual(expect.arrayContaining([
-    { dimensions: ['代表处'], predicates: [childPredicate] },
-    { dimensions: [], predicates: [childPredicate] },
-  ]));
+  await expect(control.getByRole('button', { name: '业务类型', exact: true })).toHaveText(child);
+  await expect(page).toHaveURL(/business-type=SUB_SERVICE_TYPE_PUBLIC_REGION/);
   expect(cloudPages).toEqual([0]);
   const restoredUrl = page.url();
   cloudPages.length = 0;
@@ -119,15 +122,15 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
 });
 
 test('独立示例支持搜索并恢复子层节点', async ({ page }) => {
-  await page.goto('/pages/filter-source-candidate-levels');
-  const control = page.locator('[data-filter-group="organization"]');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility#organization-chart');
+  const control = page.locator('[data-filter-group="fscl-organization"]');
   const trigger = control.getByRole('button', { name: '组织', exact: true });
   await expect(trigger).toHaveText('北区');
   await trigger.click();
   await control.getByRole('textbox').fill('深圳');
   await control.getByRole('tree').getByRole('button', { name: '深圳', exact: true }).click();
   await expect(trigger).toHaveText('深圳');
-  await expect(page).toHaveURL(/organization.level=office/);
+  await expect(page).toHaveURL(/fscl-organization\.level=office/);
   await page.reload();
   await expect(trigger).toHaveText('深圳');
 });

@@ -9,12 +9,20 @@ import {createSourceProgram,defaultSourceView} from '../src/source-program/sessi
 import {createPageDataExecutor} from '../src/execute';
 
 const now=new Date(2026,9,15);
-const raw=JSON.parse(readFileSync('pages/capabilities/filters/quarter-query-period.json','utf8'));
+const raw=JSON.parse(readFileSync('pages/capabilities/filters/filters-period-and-finalization.json','utf8'));
 function document(){
   const page=structuredClone(raw),query=page.dataSources['quarter-query'].source.query;
-  page.schemaVersion='6.95';page.filters[0].precision='month';
-  delete query.filterBindings['statistics-period'].periodPolicy;
+  const headerComp=structuredClone(page.sections[0].components[0]);
+  const quarterSection=structuredClone(page.sections.find((section:{id:string})=>section.id==='quarter-query-section'));
+  page.schemaVersion='6.95';
+  const period=page.filters.find((filter:{id:string})=>filter.id==='qtr-statistics-period');
+  period.precision='month';
+  page.filters=[period];
+  headerComp.props.filterIds=['qtr-statistics-period'];
+  delete query.filterBindings['qtr-statistics-period'].periodPolicy;
   query.body.dsl_list[0].filter.time.period='month';
+  page.dataSources={'quarter-query':page.dataSources['quarter-query']};
+  page.sections=[{...quarterSection,components:[headerComp,...quarterSection.components]}];
   return page;
 }
 function load(input=document()):Page {
@@ -23,7 +31,7 @@ function load(input=document()):Page {
   return result.page;
 }
 function compose(page:Page,selection:PeriodSelection={mode:'quarter',value:'2026-Q3'}){
-  const conditions=new Map<string,FilterValue>([['statistics-period',{type:'timeRange',...resolvePeriodSelection(selection,now,'month')}]]);
+  const conditions=new Map<string,FilterValue>([['qtr-statistics-period',{type:'timeRange',...resolvePeriodSelection(selection,now,'month')}]]);
   return composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources['quarter-query'] as QueryDataSource,now},conditions,0,[],{});
 }
 it.each([
@@ -42,12 +50,12 @@ it('supports legacy headers and filterControl declarations',()=>{
   expect(effectiveDqeItem(compose(load(input)))).toMatchObject({filter:{time:{period:'quarter'}}});
   delete input.iocHeader;
   delete header.filterIds;
-  header.components=[{id:'period-control',type:'filterControl',props:{filterId:'statistics-period'}}];
+  header.components=[{id:'period-control',type:'filterControl',props:{filterId:'qtr-statistics-period'}}];
   input.sections[0].components.unshift({id:'header',type:'iocHeader',layout:{span:12},props:header});
   expect(effectiveDqeItem(compose(load(input)))).toMatchObject({filter:{time:{period:'quarter'}}});
 });
 it('accepts a minimal binding without a legacy period or precision declaration',()=>{
-  const input=document();delete input.filters[0].precision;
+  const input=document();delete input.filters.find((filter:{id:string})=>filter.id==='qtr-statistics-period').precision;
   delete input.dataSources['quarter-query'].source.query.body.dsl_list[0].filter.time.period;
   const page=load(input),conditions=initialFilterValues(page.filters!,now);
   const query=composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources['quarter-query'] as QueryDataSource,now},conditions,0,[],{});
@@ -61,7 +69,7 @@ it('defaults each selected query branch independently of explicit fixed branches
   const input=document(),query=input.dataSources['quarter-query'].source.query;
   input.filters.push({id:'route',type:'dimension',dimension:'route',label:'口径',selection:{mode:'single',required:true},default:['auto'],options:[{value:'auto',label:'自动'},{value:'fixed',label:'逐月'}]});
   const auto={body:query.body,filterBindings:query.filterBindings},fixed=structuredClone(auto);
-  fixed.filterBindings['statistics-period'].periodPolicy={kind:'fixed',period:'month'};
+  fixed.filterBindings['qtr-statistics-period'].periodPolicy={kind:'fixed',period:'month'};
   delete fixed.body.dsl_list[0].filter.time.period;
   delete query.body;delete query.filterBindings;
   query.queryModes={filterId:'route',cases:{auto,fixed}};
@@ -72,7 +80,7 @@ it('defaults each selected query branch independently of explicit fixed branches
   expect(composeBranch()).toMatchObject({filter:{time:{period:'month',start:'2026-07',end:'2026-09'}}});
 });
 it('keeps explicit fixed and supported-period policies authoritative',()=>{
-  const input=document(),binding=input.dataSources['quarter-query'].source.query.filterBindings['statistics-period'];
+  const input=document(),binding=input.dataSources['quarter-query'].source.query.filterBindings['qtr-statistics-period'];
   delete input.dataSources['quarter-query'].source.query.body.dsl_list[0].filter.time.period;
   binding.periodPolicy={kind:'fixed',period:'month'};
   expect(effectiveDqeItem(compose(load(input)))).toMatchObject({filter:{time:{period:'month',start:'2026-07',end:'2026-09'}}});
@@ -80,7 +88,7 @@ it('keeps explicit fixed and supported-period policies authoritative',()=>{
   expect(()=>compose(load(input))).toThrow('不支持');
 });
 it('preserves comparison and field-based range bindings',()=>{
-  const input=document(),binding=input.dataSources['quarter-query'].source.query.filterBindings['statistics-period'];
+  const input=document(),binding=input.dataSources['quarter-query'].source.query.filterBindings['qtr-statistics-period'];
   binding.periodComparison={kind:'previousYear'};
   input.dataSources['quarter-query'].source.resultScope='complete';
   input.schemaVersion='6.95';
@@ -113,7 +121,7 @@ it.each([
   ['datetime','2026-07-01 00:00:00','2026-09-30 23:59:59']
 ] as const)('preserves custom %s field inputs on a legacy toolbar',(valueFormat,from,to)=>{
   const input=document();input.sections[0].components.shift();input.dashboardToolbar={variant:'compact'};
-  const binding=input.dataSources['quarter-query'].source.query.filterBindings['statistics-period'];
+  const binding=input.dataSources['quarter-query'].source.query.filterBindings['qtr-statistics-period'];
   binding.queryField='账期';binding.valueFormat=valueFormat;
   expect(effectiveDqeItem(compose(load(input)))).toMatchObject({filter:{
     time:{period:'month',is_aggregate:true},

@@ -14,7 +14,7 @@ import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 const document = (): PageDocument =>
   JSON.parse(
     readFileSync(
-      new URL('../../../pages/capabilities/query/query-result-where-page.json', import.meta.url),
+      new URL('../../../pages/capabilities/report/report-filters-and-queries.json', import.meta.url),
       'utf8',
     ),
   );
@@ -37,6 +37,11 @@ describe('query-result-where paged development page', () => {
   it('queries only the window, accepts every sortable column, resets pagination and exports the captured window', async () => {
     const parsed = parsePage(document());
     if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+    const whereSections = new Set(['scenario-intro', 'primary-query', 'follow-up-queries']);
+    const scenarioPage = {
+      ...parsed.page,
+      sections: parsed.page.sections.filter((section) => whereSections.has(section.id)),
+    };
     const exchanges: Array<{
       request: {
         dsl_list: Array<{
@@ -55,7 +60,7 @@ describe('query-result-where paged development page', () => {
     const gateway = createDqeGateway({
       endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
     });
-    const stream = orchestrate(parsed.page, gateway);
+    const stream = orchestrate(scenarioPage, gateway);
     let snapshots: PageDataSnapshots = new Map();
     const stop = stream.subscribe((next) => (snapshots = next));
     async function assertWindow(expected: typeof fixture.projects) {
@@ -133,7 +138,7 @@ describe('query-result-where paged development page', () => {
       const captured = stream.captureQueries();
       expect(captured.get('projects')?.pagination).toEqual({ offset: 20, limit: 20 });
       const exported = await prepareExportSnapshots(
-        parsed.page,
+        scenarioPage,
         gateway,
         captured,
         new Map(),

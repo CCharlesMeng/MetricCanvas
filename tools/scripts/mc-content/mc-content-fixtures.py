@@ -190,7 +190,7 @@ def main():
         ROOT / 'tools/fixtures/mc-content-layout/diagnostics.json': report}
     for scene in ('business-report', 'usage-report'):
         document, inspection = report_example(scene)
-        outputs[ROOT / f'pages/capabilities/layout/mc-layout-{scene}.json'] = document
+        outputs[ROOT / f'packages/page/fixtures/compat/mc-layout-{scene}.json'] = document
         outputs[ROOT / f'tools/fixtures/mc-content-layout/{scene}.json'] = inspection
     serialized = {file: json.dumps(snapshot_value(file, value, manifest), ensure_ascii=False, indent=2) + '\n'
         for file, value in outputs.items()}

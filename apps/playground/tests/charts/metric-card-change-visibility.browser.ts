@@ -2,12 +2,12 @@ import { expect, test } from '@playwright/test';
 import type { RuntimeDataGateway } from '@metriccanvas/engine';
 import cardDemand from '../../../../packages/engine/runtime/tests/fixtures/card-comparison-demand.json' with { type: 'json' };
 import { readFile } from 'node:fs/promises';
-import example from '../../../../pages/capabilities/layout/metric-card-change-visibility.json' with { type: 'json' };
+import example from '../../../../packages/page/fixtures/contract-valid/metric-card-change-visibility.json' with { type: 'json' };
 
 test('switches change items by applied period while preserving both metric values', async ({ page }) => {
-  await page.goto(`/pages/${example.id}`);
-  const card = page.locator('[data-component="metrics/rates"]');
-  const period = page.locator('[data-filter-id="period"]');
+  await page.goto('/pages/layout-cards-tabs-and-i18n#mccv-metrics');
+  const card = page.locator('[data-component="mccv-metrics/rates"]');
+  const period = page.locator('[data-filter-id="mccv-period"]');
   await expect(card.locator('.change-label')).toHaveText(['环比', '环比', '较目标']);
   await expect(card.locator('.change-value')).toHaveText(['+3%', '-2%', '+1%']);
   const primaryChange = card.locator('.metric-content .change');
@@ -32,10 +32,12 @@ test('switches change items by applied period while preserving both metric value
 });
 
 test('PDF and PNG use the projected change items for the captured period', async ({ page }) => {
-  await page.goto(`/pages/${example.id}`);
+  await page.goto('/pages/layout-cards-tabs-and-i18n#mccv-metrics');
+  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(async input => {
-    const runtimeUrl = '/tests/report/report-pdf-runtime-fixture.ts';
-    const { mountPdfRuntimeFixture } = await import(runtimeUrl);
+    const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
+      ((target: HTMLElement, input: unknown, dataGateway?: unknown) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> }) | undefined;
+    if (!mountPdfRuntimeFixture) throw Error('__mcMountPdfFixture not registered');
     const host = document.createElement('div');
     host.id = 'metric-change-export-fixture';
     document.body.append(host);
@@ -85,10 +87,12 @@ test('PDF and PNG use the projected change items for the captured period', async
 });
 
 test('renders the current value and table while a separate comparison request is pending', async ({ page }) => {
-  await page.goto('/pages/' + example.id);
+  await page.goto('/pages/layout-cards-tabs-and-i18n');
+  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(async document => {
-    const fixtureUrl = '/tests/report/report-pdf-runtime-fixture.ts';
-    const { mountPdfRuntimeFixture } = await import(fixtureUrl);
+    const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
+      ((target: HTMLElement, input: unknown, dataGateway?: unknown) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> }) | undefined;
+    if (!mountPdfRuntimeFixture) throw Error('__mcMountPdfFixture not registered');
     const host = window.document.createElement('div');
     host.id = 'comparison-demand';
     window.document.body.append(host);

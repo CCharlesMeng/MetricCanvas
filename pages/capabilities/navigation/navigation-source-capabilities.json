@@ -1,0 +1,569 @@
+{
+  "schemaVersion": "6.143",
+  "id": "navigation-source-capabilities",
+  "layout": "dashboard",
+  "meta": {
+    "title": "页面导航、浏览器返回源、页内分组锚点与末段路由源能力集",
+    "description": "IOC 自动返回源页、默认返回源、页内分组导航、多源行导航与 Playground 末段路由源 L2 合集。"
+  },
+  "params": {
+    "display": [
+      {
+        "id": "region",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "project-id",
+        "type": "string",
+        "value": "P001"
+      }
+    ]
+  },
+  "filters": [
+    {
+      "id": "search",
+      "type": "search",
+      "label": "搜索"
+    }
+  ],
+  "dataSources": {
+    "rows": {
+      "fields": {
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "name": "客户01",
+            "amount": 1
+          },
+          {
+            "name": "客户02",
+            "amount": 2
+          },
+          {
+            "name": "客户03",
+            "amount": 3
+          },
+          {
+            "name": "客户04",
+            "amount": 4
+          },
+          {
+            "name": "客户05",
+            "amount": 5
+          },
+          {
+            "name": "客户06",
+            "amount": 6
+          },
+          {
+            "name": "客户07",
+            "amount": 7
+          },
+          {
+            "name": "客户08",
+            "amount": 8
+          },
+          {
+            "name": "客户09",
+            "amount": 9
+          },
+          {
+            "name": "客户10",
+            "amount": 10
+          },
+          {
+            "name": "客户11",
+            "amount": 11
+          },
+          {
+            "name": "客户12",
+            "amount": 12
+          },
+          {
+            "name": "客户13",
+            "amount": 13
+          },
+          {
+            "name": "客户14",
+            "amount": 14
+          },
+          {
+            "name": "客户15",
+            "amount": 15
+          },
+          {
+            "name": "客户16",
+            "amount": 16
+          },
+          {
+            "name": "客户17",
+            "amount": 17
+          },
+          {
+            "name": "客户18",
+            "amount": 18
+          },
+          {
+            "name": "客户19",
+            "amount": 19
+          },
+          {
+            "name": "客户20",
+            "amount": 20
+          },
+          {
+            "name": "客户21",
+            "amount": 21
+          },
+          {
+            "name": "客户22",
+            "amount": 22
+          },
+          {
+            "name": "客户23",
+            "amount": 23
+          },
+          {
+            "name": "客户24",
+            "amount": 24
+          },
+          {
+            "name": "客户25",
+            "amount": 25
+          }
+        ]
+      }
+    },
+    "stages": {
+      "fields": {
+        "biz-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务编号"
+        },
+        "project-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "项目名称"
+        },
+        "rep-office-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处"
+        },
+        "dtime": {
+          "type": "string",
+          "role": "dimension",
+          "label": "账期"
+        },
+        "stage-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "决策阶段"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "biz-code": "B001",
+            "project-name": "合成项目甲",
+            "rep-office-name": "合成代表处",
+            "dtime": "2026-11",
+            "stage-name": "代表处SDT"
+          },
+          {
+            "biz-code": "B002",
+            "project-name": "合成项目乙",
+            "rep-office-name": "合成代表处",
+            "dtime": "2026-11",
+            "stage-name": "代表处SDT"
+          },
+          {
+            "biz-code": "B002",
+            "project-name": "合成项目乙",
+            "rep-office-name": "合成代表处",
+            "dtime": "2026-11",
+            "stage-name": "地区部SDT"
+          },
+          {
+            "biz-code": "B002",
+            "project-name": "合成项目乙",
+            "rep-office-name": "合成代表处",
+            "dtime": "2026-11",
+            "stage-name": "华为云计算SDT"
+          }
+        ]
+      }
+    },
+    "basic": {
+      "fields": {
+        "biz-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务编号"
+        },
+        "customer-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户名称"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "biz-code": "B002",
+            "customer-name": "合成客户乙"
+          },
+          {
+            "biz-code": "B001",
+            "customer-name": "合成客户甲"
+          }
+        ]
+      }
+    },
+    "headcount": {
+      "fields": {
+        "biz-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务编号"
+        },
+        "approval-headcount": {
+          "type": "number",
+          "role": "measure",
+          "label": "商审决策人数"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "biz-code": "B001",
+            "approval-headcount": 1
+          },
+          {
+            "biz-code": "B002",
+            "approval-headcount": 12
+          }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "页面导航、浏览器返回源、页内分组锚点与末段路由源能力集"
+            },
+            "filterIds": [
+              "search"
+            ],
+            "presentation": {
+              "layout": "inline"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-auto-back-source",
+      "components": [
+        {
+          "id": "iabs-instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成演示。进入详情后刷新或手改 project 参数，再返回本清单。",
+            "links": [
+              {
+                "label": "下钻项目 1",
+                "href": "/pages/navigation-target-capabilities?project=1"
+              }
+            ]
+          }
+        },
+        {
+          "id": "region",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "来源条件",
+            "body": {
+              "param": "region"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-auto-back-unrelated",
+      "components": [
+        {
+          "id": "iabu-instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成演示。手改地址进入此页，再直接打开详情，不复用旧来源。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ioc-default-back-source",
+      "components": [
+        {
+          "id": "idbs-instructions",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成演示。点击链接进入目标页，再使用页头返回。",
+            "links": [
+              {
+                "label": "打开默认返回页",
+                "href": "/pages/navigation-target-capabilities"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "common",
+      "components": [
+        {
+          "id": "intro",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "匿名功能验收：内容切换保留局部状态。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a",
+      "title": "分区A",
+      "components": [
+        {
+          "id": "table-a",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rows"
+          },
+          "props": {
+            "title": "明细A",
+            "columns": [
+              {
+                "field": "name",
+                "title": "名称"
+              },
+              {
+                "field": "amount",
+                "sortable": true,
+                "title": "金额"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "title": "分区B",
+      "components": [
+        {
+          "id": "table-b",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rows"
+          },
+          "props": {
+            "title": "明细B",
+            "columns": [
+              {
+                "field": "name",
+                "title": "名称"
+              },
+              {
+                "field": "amount",
+                "sortable": true,
+                "title": "金额"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-multi-source-navigation",
+      "components": [
+        {
+          "id": "description",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "多阶段明细点击跳转",
+            "body": "合成项目乙有三个决策阶段，共用商务编号 B002。点击任一阶段的人数 12，目标页应显示该行的项目、代表处和阶段；基础信息与人数继续按商务编号关联。"
+          }
+        },
+        {
+          "id": "stage-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "stages",
+            "basic": "basic",
+            "headcount": "headcount"
+          },
+          "props": {
+            "title": "商务审批阶段明细（内联合成数据）",
+            "rowKey": "biz-code",
+            "columns": [
+              {
+                "field": "biz-code",
+                "title": "商务编号"
+              },
+              {
+                "field": "project-name",
+                "title": "项目名称"
+              },
+              {
+                "field": "stage-name",
+                "title": "决策阶段"
+              },
+              {
+                "field": {
+                  "data": "basic",
+                  "field": "customer-name"
+                },
+                "title": "客户名称"
+              },
+              {
+                "field": {
+                  "data": "headcount",
+                  "field": "approval-headcount"
+                },
+                "title": "商审决策人数",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/navigation-target-capabilities",
+                  "query": {
+                    "project-name": {
+                      "source": "row",
+                      "field": "project-name"
+                    },
+                    "rep-office-name": {
+                      "source": "row",
+                      "field": "rep-office-name"
+                    },
+                    "stage-name": {
+                      "source": "row",
+                      "field": "stage-name"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "playground-route-source",
+      "components": [
+        {
+          "id": "routes",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "线上地址，本地自动定位",
+            "body": "此页不访问真实 Operation Map 或 DQE。普通点击、新标签页和复制链接共用本地地址；目标文件按名称精确匹配。",
+            "links": [
+              {
+                "label": "打开本地目标页",
+                "href": "/operation-map/navigation-target-capabilities?prt-region=north&prt-region=south#summary",
+                "query": {
+                  "project-id": {
+                    "source": "param",
+                    "id": "project-id"
+                  }
+                }
+              },
+              {
+                "label": "校验目标输入后打开",
+                "href": "/operation-map/navigation-target-capabilities",
+                "validateTargetInputs": true,
+                "query": {
+                  "project-id": {
+                    "source": "param",
+                    "id": "project-id"
+                  }
+                }
+              },
+              {
+                "label": "绝对业务地址预览",
+                "href": "https://business.example/operation-map/navigation-target-capabilities?project-id=P002#summary"
+              },
+              {
+                "label": "查看未收录目标",
+                "href": "/operation-map/playground-route-unavailable?project-id=P003&region=north&region=south#summary"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

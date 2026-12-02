@@ -131,7 +131,7 @@ it('detects actual secondary binding overrides and row-expansion private fields'
   const parsed = parsePage(raw); if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
   expect(inspectAuthoringPresentation(parsed.page).findings.map(f => f.path)).toEqual([
     '/sections/0/components/1/props/columns/0/secondaryField']);
-  const expansion = JSON.parse(readFileSync('pages/capabilities/table/table-row-expansion-inline.json', 'utf8'));
+  const expansion = JSON.parse(readFileSync('tools/fixtures/local-authoring-data/frozen-pages/table-row-expansion-inline.json', 'utf8'));
   expansion.dataSources.customers.fields.orders.items.fields.amount.defaultFormat = 'compact-million-1';
   for (const section of expansion.sections) for (const component of section.components) {
     const columns = component.props.rowExpansion?.table.columns;

@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JsonObject } from '@metriccanvas/page/internal';
-import type { Plugin } from 'vite';
+import type { Connect, Plugin } from 'vite';
 import { candidateEnvelope, candidateHttpRoot } from './full-query-candidate-data';
 
 async function readItems(request: IncomingMessage): Promise<JsonObject[]> {
@@ -50,27 +50,33 @@ async function execute(request: IncomingMessage, response: ServerResponse, waiti
   }
 }
 
+function mountCandidateMiddleware(middlewares: Connect.Server, waiting: Waiting): void {
+  middlewares.use(candidateHttpRoot, (request, response, next) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    if (request.method !== 'POST') return next();
+    const token = url.searchParams.get('hold');
+    if (url.pathname === '/release') {
+      if (token) waiting.get(token)?.();
+      response.statusCode = 204;
+      response.end();
+    } else if (url.pathname === '/execute') {
+      void execute(request, response, waiting, token);
+    } else {
+      next();
+    }
+  });
+}
+
 /** Same-origin HTTP fixture for the interactive Playground acceptance path. */
 export function candidateHttpPreview(): Plugin {
   const waiting: Waiting = new Map();
   return {
     name: 'metriccanvas:column-candidates-http',
-    apply: 'serve',
     configureServer(server) {
-      server.middlewares.use(candidateHttpRoot, (request, response, next) => {
-        const url = new URL(request.url ?? '/', 'http://localhost');
-        if (request.method !== 'POST') return next();
-        const token = url.searchParams.get('hold');
-        if (url.pathname === '/release') {
-          if (token) waiting.get(token)?.();
-          response.statusCode = 204;
-          response.end();
-        } else if (url.pathname === '/execute') {
-          void execute(request, response, waiting, token);
-        } else {
-          next();
-        }
-      });
+      mountCandidateMiddleware(server.middlewares, waiting);
+    },
+    configurePreviewServer(server) {
+      mountCandidateMiddleware(server.middlewares, waiting);
     }
   };
 }

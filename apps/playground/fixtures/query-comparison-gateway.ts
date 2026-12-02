@@ -50,11 +50,11 @@ export function createQueryComparisonPreview(state='ready',count=state==='large'
   const dataGateway:RuntimeDataGateway={async fetchData(query,context,signal){
     signal?.throwIfAborted();calls.push(structuredClone(query));
     if(typeof globalThis.dispatchEvent==='function')globalThis.dispatchEvent(new CustomEvent('metriccanvas:synthetic-comparison-page',{detail:{query,sourceIds:context?.dataSourceIds}}));
-    if(context?.dataSourceIds?.includes('year-ago')&&(state==='error'||state==='retry'&&!failed)){failed=true;throw new Error('合成去年同期补查失败');}
+    if(context?.dataSourceIds?.some(id=>id==='year-ago'||id.endsWith('-year-ago'))&&(state==='error'||state==='retry'&&!failed)){failed=true;throw new Error('合成去年同期补查失败');}
     const rows=matchingRows(query,count),window=query.pagination;
     const selected=window?rows.slice(window.offset,window.offset+window.limit):rows;
-    if(state==='duplicate'&&context?.dataSourceIds?.includes('previous')&&selected.length)selected.push(selected[0]);
-    if(state==='truncated'&&context?.dataSourceIds?.includes('previous'))selected.pop();
+    if(state==='duplicate'&&context?.dataSourceIds?.some(id=>id==='previous'||id.endsWith('-previous'))&&selected.length)selected.push(selected[0]);
+    if(state==='truncated'&&context?.dataSourceIds?.some(id=>id==='previous'||id.endsWith('-previous')))selected.pop();
     return {rows:selected,totalCount:rows.length};
   },async fetchColumnCandidates(request){
     return localColumnCandidates(matchingRows(request.query,count),request.field,{pageIndex:0,pageSize:request.limit,sort:[],predicates:[]},request.search,request.offset,request.limit);

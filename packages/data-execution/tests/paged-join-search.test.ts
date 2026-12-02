@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import document from '../../../pages/capabilities/table/paged-join-search.json';
+import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, EffectiveQuery, TableQueryView } from '@metriccanvas/page/internal';
 import { createContractPreviewGateway } from '../../../apps/playground/fixtures/contract-closure-search';

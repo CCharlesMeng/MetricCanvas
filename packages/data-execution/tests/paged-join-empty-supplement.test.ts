@@ -1,8 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import {setRowCellFallbacks,type DataSnapshot,type Page,type Row,type TableQueryView} from '@metriccanvas/page/internal';
-import document from '../../../pages/capabilities/table/paged-join-on-demand.json';
-import recordDocument from '../../../pages/capabilities/table/record-join-on-demand.json';
+import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import {createRejectionPreview} from '../../../apps/playground/fixtures/rejection-details/gateway';
 import {createPagedJoinPreview} from '../../../apps/playground/fixtures/query-join-gateway';
 import {createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
@@ -13,7 +12,7 @@ function page(input:unknown=document):Page {
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   return parsed.page;
 }
-async function read(gateway:DataGateway,complete=false,patch:Partial<TableQueryView>={},input=page(),root='projects'){
+async function read(gateway:DataGateway,complete=false,patch:Partial<TableQueryView>={},input=page(),root='pjod-projects'){
   const program=createSourceProgram(input,{gateway});
   let result:DataSnapshot|undefined;
   try{
@@ -36,7 +35,7 @@ describe('query-paged supplement empty association keys',()=>{
     }};
     const snapshot=await read(gateway);
     expect(ready(snapshot)).toHaveLength(10);
-    expect(snapshot).toMatchObject({totalCount:80,warnings:[{code:'TABLE_RESULT_RECOVERED',sourceId:'project-information',count:1}]});
+    expect(snapshot).toMatchObject({totalCount:80,warnings:[{code:'TABLE_RESULT_RECOVERED',sourceId:'pjod-project-information',count:1}]});
     expect(preview.calls).toHaveLength(2);
     expect(preview.calls.every(query=>query.pagination?.limit===10)).toBe(true);
   });
@@ -74,7 +73,7 @@ describe('query-paged supplement empty association keys',()=>{
       return result;
     }},true);
     expect(ready(snapshot)).toHaveLength(25);
-    expect(snapshot).toMatchObject({totalCount:25,warnings:[{sourceId:'project-information',count:3}]});
+    expect(snapshot).toMatchObject({totalCount:25,warnings:[{sourceId:'pjod-project-information',count:3}]});
     expect(preview.calls).toHaveLength(6);
     expect(preview.calls.every(query=>query.pagination?.limit===10)).toBe(true);
   });
@@ -118,7 +117,7 @@ describe('query-paged supplement empty association keys',()=>{
   });
 
   it('preserves record identities while ignoring an empty supplemental association',async()=>{
-    const input=page(recordDocument),source=input.dataSources['rejection-overview'].source;
+    const input=page(),source=input.dataSources['rjod-rejection-overview'].source;
     if(source.type!=='pagedJoin')throw Error('join');
     const member=Object.entries(source.members).find(([id])=>id!==source.domainMember)![1];
     const preview=createRejectionPreview({rows:1205});
@@ -126,7 +125,7 @@ describe('query-paged supplement empty association keys',()=>{
       const result=await preview.dataGateway.fetchData(query);
       if('life-status' in query.fieldMappings)result.rows[0][member.key.field]=null;
       return result;
-    }},false,{},input,'rejection-overview');
+    }},false,{},input,'rjod-rejection-overview');
     expect(ready(snapshot)).toHaveLength(10);
     expect(new Set(ready(snapshot).map(row=>row['record-id'])).size).toBe(10);
     expect(snapshot).toMatchObject({totalCount:1205,warnings:[{count:1}]});
@@ -140,8 +139,8 @@ describe('query-paged supplement empty association keys',()=>{
       return result;
     }}});
     try{
-      for await(const update of program.read({roots:['projects'],conditions:initialFilterValues(input.filters??[])})){
-        if(update.sourceId==='projects'&&update.snapshot.status==='ready'){
+      for await(const update of program.read({roots:['pjod-projects'],conditions:initialFilterValues(input.filters??[])})){
+        if(update.sourceId==='pjod-projects'&&update.snapshot.status==='ready'){
           expect(update.snapshot.warnings).toHaveLength(1);expect(update.initial).toBeUndefined();
         }
       }

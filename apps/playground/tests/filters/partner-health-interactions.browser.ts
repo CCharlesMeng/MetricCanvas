@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 const business = JSON.parse(readFileSync(new URL('../../../../pages/partner-health.json',import.meta.url),'utf8'));
 const fieldTypes = new Map<string,string>(Object.values(business.dataSources).flatMap((value: any)=>
@@ -43,10 +42,14 @@ test('the exact partner-health page sorts both computed tables locally and title
   }
 });
 
-test('computed health scores sort before local pagination, compose row titles and paint totals', async ({page}) => {
+test('computed health scores sort before local pagination, compose row titles and paint totals', async ({page}, info) => {
   const calls: string[] = [];
   const errors: string[] = [];
-  page.on('request',request=>{if(request.url().includes('/dsl/execute'))calls.push(request.url());});
+  page.on('request',request=>{
+    if(!request.url().includes('/dsl/execute'))return;
+    const items=(request.postDataJSON()?.dsl_list ?? []) as Array<{output_dims?:string[];output_metrics?:string[]}>;
+    if(items.some(item=>[...(item.output_dims??[]),...(item.output_metrics??[])].some(field=>field.includes('伙伴')||field==='地区部'||field==='代表处')))calls.push(request.url());
+  });
   page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(() => {
     const paints: string[] = [];
@@ -55,9 +58,11 @@ test('computed health scores sort before local pagination, compose row titles an
     CanvasRenderingContext2D.prototype.fillText=function(...args){paints.push(args[0]);return fillText.apply(this,args);};
   });
   await page.setViewportSize({width:1440,height:1100});
-  await page.goto('/pages/partner-health-interactions');
-  const table=page.locator('[data-component="main/region-table"]');
-  await expect(table.getByRole('cell',{name:'合成地区部08',exact:true})).toBeVisible();
+  await page.goto('/pages/table-joins-union-and-recovery#partner-health-interactions');
+  const table=page.locator('[data-component="partner-health-interactions/region-table"]');
+  await table.scrollIntoViewIfNeeded();
+  await expect(table.getByRole('cell',{name:'合成地区部08',exact:true})).toBeVisible({timeout:15_000});
+  const beforeSort=calls.length;
   const sort=table.getByRole('button',{name:/^伙伴健康度得分/});
   await sort.click();
   await expect(table.locator('tbody tr').first()).toContainText('合成地区部01');
@@ -70,20 +75,20 @@ test('computed health scores sort before local pagination, compose row titles an
   await expect(dialog.locator('[data-detail-title]')).toHaveText('合成地区部12 · 伙伴声音闭环率(5%) · 当前值 12 · 明细');
   await dialog.getByRole('button',{name:'关闭',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>Reflect.get(window,'healthTotalPaints'))).toEqual(expect.arrayContaining(['36','29','39']));
-  await page.screenshot({path:'/tmp/partner-health-interactions.png',fullPage:true});
-  expect(calls).toEqual([]);
+  await page.screenshot({path:info.outputPath('partner-health-interactions.png'),fullPage:true});
+  expect(calls.slice(beforeSort)).toEqual([]);
   expect(errors).toEqual([]);
 });
 
 test('legend filters move the stack totals without changing their values', async ({page}) => {
-  const chartSelector = '.bar-chart [_echarts_instance_]';
-  const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
+  const chartSelector = '[data-component="partner-health-interactions/regional-chart"] [_echarts_instance_]';
   await page.setViewportSize({width:1440,height:1100});
-  await page.goto('/pages/partner-health-interactions');
-  await expect(page.locator(chartSelector)).toBeVisible();
-  const chartState = (name?: string) => page.evaluate(async ({selector, url, name}) => {
-    const echarts = await import(url);
-    const chart = echarts.getInstanceByDom(document.querySelector(selector));
+  await page.goto('/pages/table-joins-union-and-recovery#partner-health-interactions');
+  await page.locator(chartSelector).scrollIntoViewIfNeeded();
+  await expect(page.locator(chartSelector)).toBeVisible({timeout:15_000});
+  const chartState = (name?: string) => page.evaluate(({selector, name}) => {
+    const element = document.querySelector(selector);
+    const chart = element ? (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')] : undefined;
     if (name) chart.dispatchAction({type:'legendToggleSelect', name});
     const option = chart.getOption();
     const series: Array<{markPoint?: {data: Array<{coord: [string, number]}>}}> = option.series;
@@ -93,7 +98,7 @@ test('legend filters move the stack totals without changing their values', async
       .filter(item => item.type === 'tspan' && item.style.fill === '#121e3b')
       .map(item => Number(item.style.text)).sort((left, right) => left - right);
     return { totals, anchors:markers.map(marker => marker.coord[1]), selected:option.legend[0].selected };
-  }, {selector:chartSelector,url:runtimeUrl,name});
+  }, { selector: chartSelector, name });
   const initial = await chartState();
   expect(initial.totals).toHaveLength(12);
   await chartState('风险管控');

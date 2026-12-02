@@ -3,7 +3,7 @@ import {parsePage} from '../src/validate';
 import {hierarchyFixture} from '../../engine/runtime/tests/hierarchy-fixture';
 it('accepts the literal public declaration and separates row identity from parent matching',()=>{
  const {document,page,table}=hierarchyFixture();
- expect(document.schemaVersion).toBe('6.81');expect(table.props.rowKey).toBe('row-id');
+ expect(document.schemaVersion).toBe('6.70');expect(table.props.rowKey).toBe('row-id');
  expect(table.props.rowExpansion!.selection!.parentField).toBe('region-id');
  expect(page.dataSources['office-detail']!.fields['region-id']).toBeUndefined();
 });

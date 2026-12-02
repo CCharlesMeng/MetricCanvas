@@ -10,12 +10,12 @@ const facts=[];
 try {
  for(const viewport of [1440,1920,390]) {
   await page.setViewportSize({width:viewport,height:1000});
-  await page.goto(`${base}/pages/table-detail-overlay`);
-  const runtime=page.locator('.runtime-view');
+  await page.goto(`${base}/pages/table-hierarchy-and-expansion#order-overview`);
+  const runtime=page.locator('[data-section-id="order-overview"]');
   await expect(runtime.getByRole('button',{name:'8',exact:true})).toBeVisible();
   for(const [name,surface] of [['8','modal'],['3','drawer'],['0','empty'],['861,000','fields'],['订单详情 8','metric']]) {
    await runtime.getByRole('button',{name,exact:true}).click();
-   const dialog=runtime.getByRole('dialog');await expect(dialog).toBeVisible();
+   const dialog=page.locator('.runtime-view').getByRole('dialog');await expect(dialog).toBeVisible();
    const box=await dialog.boundingBox();const host={width:viewport,height:1000};
    const target=surface==='fields'?Math.min(560,host.width-48):Math.min(1440,host.width*.9,host.width-32);
    expect(box.width).toBeCloseTo(target,0);
@@ -34,6 +34,6 @@ try {
   }
  }
  expect(errors).toEqual([]);
- await writeFile(`${output}/browser.json`,JSON.stringify({url:`${base}/pages/table-detail-overlay`,facts,pageErrors:errors},null,2)+'\n');
+ await writeFile(`${output}/browser.json`,JSON.stringify({url:`${base}/pages/table-hierarchy-and-expansion#order-overview`,facts,pageErrors:errors},null,2)+'\n');
  console.log(JSON.stringify({passed:facts.length,facts,pageErrors:errors},null,2));
 } finally {await browser.close();}

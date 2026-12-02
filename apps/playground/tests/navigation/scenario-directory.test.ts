@@ -37,14 +37,14 @@ describe('三维场景目录', () => {
       expect(matches.flatMap(scene => scene.pages).every(id => pages.find(page => page.id === id)!.layoutForm === layout)).toBe(true);
     }
     expect(available.flatMap(scene => scene.pages).some(id => pages.find(page => page.id === id)?.filePath?.startsWith('temporary/'))).toBe(false);
-    const reduced = availableScenes(pages.filter(page => page.id !== 'table-tiny-os'));
-    expect(reduced.find(scene => scene.id === 'table-presentation')?.pages).not.toContain('table-tiny-os');
+    const reduced = availableScenes(pages.filter(page => page.id !== 'table-presentation-and-columns'));
+    expect(reduced.find(scene => scene.id === 'table-presentation')?.pages).not.toContain('table-presentation-and-columns');
   });
 
   it('组件别名、用途和原页面均能命中，同一场景只返回一次', () => {
     expect(searchScenes(available, pages, '列表').map(scene => scene.id)).toContain('table-search');
     expect(searchScenes(available, pages, '子表').map(scene => scene.id)).toContain('child-records');
-    expect(searchScenes(available, pages, 'table-row-expansion-query')).toHaveLength(1);
+    expect(searchScenes(available, pages, 'table-search-and-filters')).toHaveLength(1);
     expect(searchScenes(available, pages, '不存在的能力')).toEqual([]);
   });
 
@@ -52,23 +52,23 @@ describe('三维场景目录', () => {
     expect(directoryTopics('components')).toContainEqual(expect.objectContaining({ id: 'iocHeader', title: 'IOC 页头' }));
     const matches = scenesForTopic(available, pages, 'components', 'iocHeader');
     const header = matches.find(scene => scene.id === 'ioc-header')!;
-    expect(header.pages).toContain('ioc-header-demo');
+    expect(header.pages).toContain('ioc-header-controls-and-map');
     expect(scenesForTopic(available, pages, 'data', 'conditions').map(scene => scene.id)).toContain(header.id);
     expect(searchScenes(available, pages, '公共页头').map(scene => scene.id)).toContain(header.id);
-    expect(sceneRelations(header, 'ioc-header-demo')).toContainEqual({ title: 'IOC 页头', href: '/catalog/components/iocHeader?scene=ioc-header&example=ioc-header-demo' });
-    const document = documents.find(item => item.document.id === 'ioc-header-demo')!.document;
+    expect(sceneRelations(header, 'ioc-header-controls-and-map')).toContainEqual({ title: 'IOC 页头', href: '/catalog/components/iocHeader?scene=ioc-header&example=ioc-header-controls-and-map' });
+    const document = documents.find(item => item.document.id === 'ioc-header-controls-and-map')!.document;
     expect(componentConfiguration(document, 'iocHeader')).toEqual(document.sections[0].components[0].props);
     expect(componentCatalog.some(item => String(item.type) === 'iocHeader')).toBe(true);
     expect(matches.flatMap(scene => scene.pages).every(id => pages.find(page => page.id === id)!.componentTypes.includes('iocHeader'))).toBe(true);
   });
 
   it('跨入口保持场景和变体，失效引用回退到合法值，示例参数显式提供', () => {
-    const child = available.find(scene => scene.id === 'child-records')!;
-    expect(sceneRelations(child, child.pages[1]).every(item => item.href.includes('scene=child-records') && item.href.includes('example=table-row-expansion-query'))).toBe(true);
+    const child = available.find(scene => scene.id === 'multiple-sources')!;
+    expect(sceneRelations(child, child.pages[1]).every(item => item.href.includes('scene=multiple-sources') && item.href.includes(`example=${child.pages[1]}`))).toBe(true);
     expect(resolveScene([child], 'missing', 'missing')).toMatchObject({ scene: child, example: child.pages[0] });
     expect(directoryLocation('invalid', 'invalid')).toMatchObject({ dimension: 'components', invalid: true });
     expect(catalogHref('components', 'table')).toBe('/catalog/components/table');
-    expect(exampleHref('ioc-header-navigation-detail-demo')).toContain('project-id=P-001');
+    expect(exampleHref('navigation-target-capabilities')).toContain('project-id=P-001');
   });
 });
 
@@ -82,17 +82,17 @@ describe('场景说明与运行配置', () => {
   });
 
   it('数据关系读取显式条件和消费者，不把结果窗口扩成完整结果', () => {
-    const document = documents.find(item => item.document.id === 'filter-group-page')!.document;
-    expect(sourceFacts(document).find(source => source.id === 'trend-data')).toMatchObject({ kind: 'query', conditions: ['metric', 'region'] });
-    expect(componentConfiguration(document, 'lineChart')).toHaveLength(2);
+    const document = documents.find(item => item.document.id === 'filters-controls-exclusions-and-visibility')!.document;
+    expect(sourceFacts(document).find(source => source.id === 'fg-trend-data')).toMatchObject({ kind: 'query', conditions: ['fg-metric', 'fg-region'] });
+    expect((componentConfiguration(document, 'lineChart') as unknown[]).length).toBeGreaterThanOrEqual(2);
   });
 
   it('基础组件可独立投影，完整数据与原文保持，投影仍满足页面协议', () => {
-    const document = documents.find(item => item.document.id === 'component-foundations')!.document;
+    const document = documents.find(item => item.document.id === 'charts-presentation-and-series')!.document;
     const before = JSON.stringify(document);
     const projected = isolatedDocument(document, 'gauge');
     expect(validate(projected)).toEqual([]);
-    expect(componentConfiguration(projected, 'gauge')).toHaveLength(1);
+    expect(componentConfiguration(projected, 'gauge')).toHaveLength(4);
     expect(componentConfiguration(projected, 'rankingCard')).toEqual([]);
     expect(JSON.stringify(document)).toBe(before);
   });

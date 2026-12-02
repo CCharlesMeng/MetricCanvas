@@ -15,7 +15,7 @@ export async function addMcKnowledge(root: string, outputs: Outputs, product: Ou
   const knowledge = await localAuthoringKnowledge(root, reference);
   for (const [file, text] of knowledge) outputs.set(file, text);
   for (const scene of ['business-report', 'usage-report']) {
-    const page = JSON.parse(await readFile(path.join(root, `pages/capabilities/layout/mc-layout-${scene}.json`), 'utf8'));
+    const page = JSON.parse(await readFile(path.join(root, `packages/page/fixtures/compat/mc-layout-${scene}.json`), 'utf8'));
     const reference=referenceProjection(new Map([[`page/reference/examples/${scene}.json`,json(page)]]));
     outputs.set(`examples/${scene}.json`,reference.get(`examples/${scene}.json`)!);
   }

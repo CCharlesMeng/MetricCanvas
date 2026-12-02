@@ -29,7 +29,7 @@ try {
   await mkdir('/private/tmp/metriccanvas-s1-evidence', { recursive: true });
   await page.goto(`${root}/dialogue?page=properties-page`); await page.getByRole('checkbox', { name: '嵌入工作台' }).check();
   await select('header');
-  const before = commands.length; await inspector.getByLabel('副标题', { exact: true }).fill('新报告副标题'); await page.waitForTimeout(100); expect(commands).toHaveLength(before); await inspector.getByLabel('副标题', { exact: true }).press('Tab'); await expect.poll(() => commands.length).toBe(before + 1);
+  const before = commands.length; await inspector.getByLabel('副标题', { exact: true }).fill('新报告副标题'); await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))); expect(commands).toHaveLength(before); await inspector.getByLabel('副标题', { exact: true }).press('Tab'); await expect.poll(() => commands.length).toBe(before + 1);
   await edit('徽标', '已更新'); await edit('标签（每行一个）', '标签一\n标签二');
   await select('metric'); await edit('主指标 1 行说明', '新指标'); await edit('主指标 1 上下文', '本季度'); await edit('主指标 1 单位', '万元'); await edit('次指标 1 行说明', '新辅助'); await edit('趋势箭头', 'false', true);
   await select('bar'); await edit('系列 1 标签', '新柱状系列');
@@ -40,7 +40,7 @@ try {
   await select('table'); await edit('副标题', '表格新说明'); await edit('表格适配', 'container', true); await edit('列 1.2 标题', '新金额'); await edit('列 1.2 宽度', '180'); await edit('列 1.2 固定', 'right', true); await edit('列 1.1 对齐', 'right', true);
   const count = commands.length;
   await inspector.getByLabel('列 1.2 宽度', { exact: true }).fill('0'); await inspector.getByLabel('列 1.2 宽度', { exact: true }).press('Tab'); await expect(page.getByRole('alert').first()).toBeVisible(); expect(commands).toHaveLength(count);
-  await inspector.getByLabel('列 1.2 宽度', { exact: true }).fill('180'); await inspector.getByLabel('列 1.2 宽度', { exact: true }).press('Tab'); await page.waitForTimeout(150); expect(commands).toHaveLength(count);
+  await inspector.getByLabel('列 1.2 宽度', { exact: true }).fill('180'); await inspector.getByLabel('列 1.2 宽度', { exact: true }).press('Tab'); await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))); expect(commands).toHaveLength(count);
   expect(errors).toEqual([]);
   expect(stored.sections[0].components[0].props.tags).toEqual(['标签一', '标签二']);
   expect(stored.dataSources).toEqual(propertyFixture().dataSources);

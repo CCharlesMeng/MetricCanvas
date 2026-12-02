@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import document from '../../../../pages/capabilities/table/table-tiny-os.json' with { type: 'json' };
+import document from '../../../../pages/capabilities/table/table-presentation-and-columns.json' with { type: 'json' };
 
 for (const variant of ['ordinary', 'compact']) {
   test(`${variant} select, date and number filters are black while applied and restore their initial gray`, async ({ page }) => {
-    await page.goto(`/pages/${document.id}`);
-    const table = page.locator(`[data-component="${variant}/${variant}-table"] .table-widget`);
+    await page.goto(`/pages/${document.id}#tto-${variant}`);
+    const table = page.locator(`[data-component="tto-${variant}/tto-${variant}-table"] .table-widget`);
     const facts: Array<{field:string;initial:string;active:string;cleared:string}> = [];
     for (const field of ['status', 'created', 'value']) {
       const header = table.locator(`th[data-column-field="${field}"]`), summary = header.locator('summary');

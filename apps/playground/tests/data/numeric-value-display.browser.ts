@@ -10,7 +10,7 @@ const { strFromU8, unzipSync } = requireEngine('fflate');
 
 const fixture = JSON.parse(
   readFileSync(
-    new URL('../../../../pages/capabilities/data/numeric-value-display.json', import.meta.url),
+    new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url),
     'utf8',
   ),
 );
@@ -20,8 +20,9 @@ test('numeric consumers omit integer fractions and share the em dash placeholder
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`/pages/${fixture.id}`);
-  const rows = page.locator('[data-component$="/values-table"] tbody tr');
+  await page.goto(`/pages/${fixture.id}#values`);
+  const section = page.locator('[data-section-id="values"]');
+  const rows = section.locator('[data-component$="/values-table"] tbody tr');
   await expect(rows).toHaveCount(5);
   for (const [index, expected] of [
     ['整数', '50', '50%', '50万', '50', '-'],
@@ -32,10 +33,10 @@ test('numeric consumers omit integer fractions and share the em dash placeholder
   ].entries()) {
     await expect(rows.nth(index).locator('td')).toHaveText(expected);
   }
-  await expect(page.locator('.row-value')).toHaveText(['50%', '—']);
-  await expect(page.locator('.progress-ring')).toHaveAttribute('aria-label', '完成率 —');
-  await expect(page.locator('.progress-ring .value')).toHaveText('—');
-  await expect(page.locator('.progress-ring .percent')).toHaveCount(0);
+  await expect(section.locator('.row-value')).toHaveText(['50%', '—']);
+  await expect(section.locator('.progress-ring')).toHaveAttribute('aria-label', '完成率 —');
+  await expect(section.locator('.progress-ring .value')).toHaveText('—');
+  await expect(section.locator('.progress-ring .percent')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

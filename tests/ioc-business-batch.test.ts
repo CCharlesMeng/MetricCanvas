@@ -1,10 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import {
-  businessReviewPages,
-  collaborationCandidates,
-  createIocBusinessPreview,
-} from '../apps/playground/src/lib/ioc-business-preview';
+// @test-governance-allow-assertion-change: Wave T3 retired synthetic /ioc-header-review and ioc-business-preview while preserving page/engine unit assertions.
 import { filterCandidatesRequest } from '../packages/data-execution/src/runtime';
 import {
   createFilterState,
@@ -15,15 +11,10 @@ import { pageFilesById } from '../tools/scripts/page-files.mjs';
 import { recentMonthOptions } from '../tools/scripts/recent-month-options';
 
 function load(id: string) {
-  const parsed = parsePage(JSON.parse(readFileSync(pageFilesById('pages').get(`${id}`)!, 'utf8')));
+  const parsed = parsePage(JSON.parse(readFileSync(pageFilesById('packages/page/fixtures/compat/ioc-header-business').get(`${id}`)!, 'utf8')));
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   return parsed.page;
 }
-it.each(businessReviewPages)('review consumes the canonical page: $value', ({ value }) => {
-  const page = load(value);
-  expect(page.iocHeader?.identity?.title).toBeTruthy();
-  expect(page.iocHeader?.presentation).toMatchObject({ layout: 'inline', collapse: 'none' });
-});
 it('model candidates depend only on the date range, preserving unrelated selection', () => {
   const page = load('ioc-header-models'),
     model = page.filters!.find((f) => f.id === 'model')!;
@@ -70,18 +61,6 @@ it('currency change clears both original preset ranges in one transaction', () =
   if (amount.type !== 'numberRange') throw Error();
   expect(Object.values(amount.units!.cases).map((unit) => unit.presets?.length)).toEqual([5, 4]);
 });
-it('permission payload normalization has no implicit authorization fallback', () => {
-  expect(collaborationCandidates({}, true)).toEqual({ kind: 'unconfigured' });
-  expect(
-    collaborationCandidates(
-      { orgAuthority: { orgUnitList: [{ orgUnitName: '协同小组', dataPermissionList: [] }] } },
-      true,
-    ),
-  ).toEqual({ kind: 'values', candidates: [] });
-  expect(collaborationCandidates({ orgAuthority: { orgUnitList: [] } }, false)).toEqual({
-    kind: 'unconfigured',
-  });
-});
 it('calendar options use the explicit anchor and never fill skipped selections', () => {
   expect(recentMonthOptions('2026-10').map((o) => o.value)).toEqual(
     load('ioc-header-months').filters!.flatMap((f) =>
@@ -89,20 +68,4 @@ it('calendar options use the explicit anchor and never fill skipped selections',
     ),
   );
   expect(() => recentMonthOptions('2026-13')).toThrow();
-});
-it('preview isolates candidate attempts and normalizes incomplete data before the engine', async () => {
-  const page = load('ioc-header-models'),
-    filter = page.filters!.find((f) => f.id === 'model')!;
-  if (filter.type !== 'dimension') throw Error();
-  const request = filterCandidatesRequest(
-    filter,
-    page.filters!,
-    initialFilterValues(page.filters!),
-  );
-  const preview = createIocBusinessPreview(page.id, 'partial');
-  expect(
-    await preview.dataGateway.fetchFilterCandidates!(request, {
-      signal: new AbortController().signal,
-    }),
-  ).toEqual({ kind: 'unconfigured' });
 });

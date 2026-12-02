@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import fixture from '../../../pages/capabilities/chart/chart-table-unit.json';
+import fixture from '../fixtures/contract-valid/chart-table-unit.json';
 import { parsePage } from '../src/validate';
 import { pageCapabilities, requiredMinorVersion } from '../src/version';
 it('accepts explicit display units while preserving the input',()=>{
@@ -22,7 +22,7 @@ it('rejects malformed units and permits old constant and pie-legend declarations
 });
 
 it('preserves chart and table units when applied currency selects another money field',async()=>{
-  const {default:currency}=await import('../../../pages/capabilities/ioc-header/scenarios/ioc-header-currency-demo.json');
+  const {default:currency}=await import('../fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json');
   const {projectFieldSelections}=await import('../src/fields/field-selection');
   const parsed=parsePage(currency);if(!parsed.ok)throw new Error(JSON.stringify(parsed.errors));
   const chart=parsed.page.sections[0].components[1],table=parsed.page.sections[0].components[2];

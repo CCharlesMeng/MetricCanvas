@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
-import fixture from '../../../../pages/capabilities/navigation/url-input-cleanup.json';
-import regionFixture from '../../../../pages/capabilities/filters/ioc-region-url-demo.json';
+import fixture from '../../../../pages/capabilities/navigation/navigation-url-input-cleanup.json';
+import regionFixture from '../../../../pages/capabilities/filters/filters-region-url-and-back-hidden.json';
 import { initializeURLSearch, pageURLSearch, replaceRuntimeSearch } from '../src/url-search';
 
 function parsed(document: unknown): Page {

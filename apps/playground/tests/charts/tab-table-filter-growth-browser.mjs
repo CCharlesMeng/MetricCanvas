@@ -44,8 +44,8 @@ async function search(table, value, count) {
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`${base}/pages/tab-table-filter-growth`);
-  const containers = page.locator('.tab-container');
+  await page.goto(`${base}/pages/layout-cards-tabs-and-i18n#ttfg-default`);
+  const containers = page.locator('[data-section-id^="ttfg-"] .tab-container, [data-section-id="report-compact"] .tab-container');
   await expect(containers).toHaveCount(5);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });

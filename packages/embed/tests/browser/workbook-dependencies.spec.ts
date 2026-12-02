@@ -6,12 +6,19 @@ const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
 test('large XLSX exports compress in a worker and preserve every row and merged header', async ({ page }) => {
-  const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-row-number.json', import.meta.url), 'utf8'));
-  document.sections = document.sections.slice(0, 1);
+  const full = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
+  const document = {
+    schemaVersion: full.schemaVersion,
+    id: 'workbook-dependencies-check',
+    layout: full.layout,
+    filters: [],
+    dataSources: { 'trn-records': structuredClone(full.dataSources['trn-records']) },
+    sections: [structuredClone(full.sections.find((s: { id: string }) => s.id === 'table-row-number'))]
+  };
   const rows = Array.from({ length: 1000 }, (_, index) => ({
     name: `客户${index + 1}-${'导出验证'.repeat(35)}`, value: index + 0.5
   }));
-  document.dataSources.records.source.rows = rows;
+  document.dataSources['trn-records'].source.rows = rows;
   const errors: string[] = [], workers: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('worker', worker => workers.push(worker.url()));

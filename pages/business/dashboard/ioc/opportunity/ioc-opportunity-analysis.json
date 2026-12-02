@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.84",
+  "schemaVersion": "6.143",
   "id": "ioc-opportunity-analysis",
   "meta": {
     "title": "机会点数",
@@ -1057,10 +1057,10 @@
               "forecast_05": 5.1,
               "forecast_06": 4.4,
               "forecast_07": 4.2,
-              "forecast_08": 4.0,
+              "forecast_08": 4,
               "forecast_09": 4.3,
               "forecast_10": 4.6,
-              "forecast_11": 4.0,
+              "forecast_11": 4,
               "forecast_12": 4.3
             }
           ],
@@ -1154,6 +1154,40 @@
     }
   },
   "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "机会点数"
+            },
+            "back": true,
+            "filterIds": [
+              "key-office",
+              "as-of-date",
+              "industry",
+              "region",
+              "customer-category",
+              "trade",
+              "pre-sign-amount"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "overflow",
+              "density": "compact"
+            },
+            "note": "合成演示数据，非生产口径；重点国代完整名单由集成应用接入"
+          }
+        }
+      ]
+    },
     {
       "id": "opportunity-metrics",
       "container": "plain",
@@ -2171,26 +2205,5 @@
         }
       ]
     }
-  ],
-  "iocHeader": {
-    "identity": {
-      "title": "机会点数"
-    },
-    "back": true,
-    "filterIds": [
-      "key-office",
-      "as-of-date",
-      "industry",
-      "region",
-      "customer-category",
-      "trade",
-      "pre-sign-amount"
-    ],
-    "presentation": {
-      "layout": "inline",
-      "collapse": "overflow",
-      "density": "compact"
-    },
-    "note": "合成演示数据，非生产口径；重点国代完整名单由集成应用接入"
-  }
+  ]
 }

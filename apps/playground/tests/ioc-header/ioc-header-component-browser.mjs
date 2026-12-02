@@ -14,9 +14,9 @@ async function selectedB(){
  await page.getByRole('option',{name:'团队乙',exact:true}).click();
 }
 try {
- await page.goto(`${base}/pages/ioc-header-section-placement`);
+ await page.goto(`${base}/pages/ioc-header-layout-and-selection`);
  await expect(header).toHaveCount(1);
- expect(await page.locator('[data-component="main/page-header"]').evaluate(element=>getComputedStyle(element).gridColumn)).toBe('1 / -1');
+ expect(await page.locator('[data-component="page-header-section/page-header"]').evaluate(element=>getComputedStyle(element).gridColumn)).toBe('1 / -1');
  checks.push('weighted-section-full-width');await selectedB();
  await expect(page.getByRole('heading',{name:'当前团队：B'})).toBeVisible();
  await page.getByRole('checkbox',{name:'显示首分区'}).uncheck();await expect(header).toHaveCount(0);
@@ -24,10 +24,10 @@ try {
  await page.getByRole('checkbox',{name:'显示首分区'}).check();await expect(header).toHaveCount(1);
  await expect(page.getByRole('heading',{name:'当前团队：B'})).toBeVisible();checks.push('mixed-section-hide-restore-url');
  await page.screenshot({path:`${out}/placement.png`,fullPage:true});
- await page.goto(`${base}/pages/ioc-header-section-groups`);
+ await page.goto(`${base}/pages/ioc-header-layout-and-selection`);
  await page.getByRole('button',{name:'明细',exact:true}).click();await expect(header).not.toBeVisible();
  await page.getByRole('button',{name:'概览',exact:true}).click();await expect(header).toBeVisible();checks.push('section-group-return');
- await page.goto(`${base}/pages/ioc-header-section-sticky`);
+ await page.goto(`${base}/pages/ioc-header-layout-and-selection`);
  await expect(header).toBeVisible();await page.mouse.wheel(0,800);
  await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
  expect((await header.boundingBox()).y).toBeGreaterThanOrEqual(0);await expect(header).toHaveCount(1);

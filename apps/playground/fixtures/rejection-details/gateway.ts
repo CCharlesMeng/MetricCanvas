@@ -25,19 +25,32 @@ function valuesForQuery(query:EffectiveQuery,source:Row[]):Row[]{
   return rows;
 }
 export function createRejectionPreview(options:RejectionPreviewOptions={}){
-  const records=rejectionRows(options.rows),calls:EffectiveQuery[]=[];
-  const basics=[...new Map(records.map(row=>[row['biz-id'],row])).values()].filter(row=>row['biz-id']!=='B-00000');
-  if(options.duplicateBasic)basics.push(basics[0]);
+  const calls:EffectiveQuery[]=[];
+  let cached:{records:Row[];basics:Row[]}|undefined;
+  function data(){
+    if(cached)return cached;
+    const records=rejectionRows(options.rows);
+    const basics=[...new Map(records.map(row=>[row['biz-id'],row])).values()].filter(row=>row['biz-id']!=='B-00000');
+    if(options.duplicateBasic)basics.push(basics[0]);
+    cached={records,basics};
+    return cached;
+  }
   const dataGateway:DataGateway={async fetchData(query,_context,signal){
     calls.push(structuredClone(query));
     if(options.delayMs)await delay(options.delayMs,signal);
     signal?.throwIfAborted();
     if(options.failure)throw Object.assign(new Error('测试上游失败'),{code:'DQE_TRANSPORT_ERROR'});
+    const {records,basics}=data();
     let rows=valuesForQuery(query,'approval-stage' in query.fieldMappings?records:basics);
     if(query.sort)rows=sortTableRows(rows,query.sort.map(rule=>({field:Object.entries(query.fieldMappings).find(([,field])=>'queryField' in field&&field.queryField===rule.queryField)![0],direction:rule.direction})));
     const totalCount=rows.length;
     if(query.pagination)rows=rows.slice(query.pagination.offset,query.pagination.offset+query.pagination.limit);
-    return {totalCount,rows:rows.map(row=>Object.fromEntries(Object.keys(query.fieldMappings).map(field=>[field,row[field]])))};
+    const fields=Object.keys(query.fieldMappings);
+    return {totalCount,rows:rows.map(row=>{
+      const entry:Row={};
+      for(const field of fields)entry[field]=row[field];
+      return entry;
+    })};
   }};
   return {dataGateway,calls};
 }

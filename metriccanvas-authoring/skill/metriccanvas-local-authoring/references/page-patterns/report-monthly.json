@@ -3,7 +3,7 @@
   "kind": "structural-pattern",
   "source": {
     "pageId": "business-sdt-report-monthly",
-    "sha256": "9cd5e4b55408f6a452dcd436f3d964aa5f9ea6e37ce9e9a19a9f13bfc5ebcc0e"
+    "sha256": "137ba7ec03704af2d44c303a8c22b3f22d0ce8f3dc4f2d15a28261da12d1fe39"
   },
   "layout": "report",
   "filters": [

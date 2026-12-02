@@ -1,0 +1,3073 @@
+{
+  "schemaVersion": "6.143",
+  "id": "table-hierarchy-and-expansion",
+  "layout": "dashboard",
+  "meta": {
+    "title": "表格父子层级、行展开、全屏放大与详情浮层能力集",
+    "description": "表格 expand 放大、父子联动选择、无键子表、行内/查询/缓存行展开、单元格选择、缺值交互与详情抽屉 L2 合集。"
+  },
+  "filters": [
+    {
+      "id": "region",
+      "type": "dimension",
+      "dimension": "h_region",
+      "label": "地区范围",
+      "display": "tree",
+      "treeSelection": "level",
+      "selection": {
+        "mode": "single"
+      },
+      "hierarchy": [
+        {
+          "id": "region-dept",
+          "dimension": "h_region",
+          "label": "地区部"
+        },
+        {
+          "id": "office",
+          "dimension": "h_office",
+          "label": "代表处"
+        }
+      ],
+      "defaultLevel": "region-dept",
+      "default": []
+    },
+    {
+      "id": "year",
+      "type": "dimension",
+      "dimension": "h_year",
+      "label": "年度",
+      "display": "select",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "value": "2026",
+          "label": "2026"
+        },
+        {
+          "value": "2025",
+          "label": "2025"
+        }
+      ],
+      "default": [
+        "2026"
+      ]
+    },
+    {
+      "id": "product",
+      "type": "dimension",
+      "dimension": "h_product",
+      "label": "产品",
+      "display": "select",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "value": "all",
+          "label": "全部产品"
+        },
+        {
+          "value": "cloud",
+          "label": "云服务"
+        }
+      ],
+      "default": [
+        "all"
+      ]
+    },
+    {
+      "id": "ths-lookup-office",
+      "type": "dimension",
+      "dimension": "h_office",
+      "visible": false
+    },
+    {
+      "id": "ths-detail-region",
+      "type": "dimension",
+      "dimension": "h_region",
+      "visible": false
+    },
+    {
+      "id": "ths-detail-office",
+      "type": "dimension",
+      "dimension": "h_office",
+      "visible": false
+    },
+    {
+      "id": "tck-lookup-office",
+      "type": "dimension",
+      "dimension": "h_office",
+      "visible": false
+    },
+    {
+      "id": "tck-detail-region",
+      "type": "dimension",
+      "dimension": "h_region",
+      "visible": false
+    },
+    {
+      "id": "tck-detail-office",
+      "type": "dimension",
+      "dimension": "h_office",
+      "visible": false
+    },
+    {
+      "id": "chosen",
+      "type": "dimension",
+      "dimension": "chosen",
+      "label": "选择结果",
+      "selection": {
+        "mode": "single"
+      },
+      "options": [
+        {
+          "value": "—",
+          "label": "—"
+        },
+        {
+          "value": "选择入口",
+          "label": "选择入口"
+        }
+      ]
+    },
+    {
+      "id": "tcs-region",
+      "type": "dimension",
+      "dimension": "region_dept_name",
+      "label": "区域",
+      "selection": {
+        "mode": "single"
+      },
+      "options": [
+        {
+          "value": "中国地区部",
+          "label": "中国地区部"
+        },
+        {
+          "value": "华南地区部",
+          "label": "华南地区部"
+        },
+        {
+          "value": "华东地区部",
+          "label": "华东地区部"
+        },
+        {
+          "value": "西部地区部",
+          "label": "西部地区部"
+        },
+        {
+          "value": "亚太地区部",
+          "label": "亚太地区部"
+        },
+        {
+          "value": "华北地区部",
+          "label": "华北地区部"
+        }
+      ]
+    },
+    {
+      "id": "trec-customer-default",
+      "type": "dimension",
+      "dimension": "row_customer",
+      "label": "子表客户输入",
+      "visible": false
+    },
+    {
+      "id": "treq-customer-default",
+      "type": "dimension",
+      "dimension": "row_customer",
+      "label": "子表客户输入",
+      "visible": false
+    },
+    {
+      "id": "customer-optional",
+      "type": "dimension",
+      "dimension": "row_customer",
+      "label": "子表客户输入",
+      "visible": false
+    }
+  ],
+  "dataSources": {
+    "ths-region-summary": {
+      "fields": {
+        "row-id": {
+          "type": "number",
+          "role": "dimension",
+          "queryField": "h_row_id"
+        },
+        "region-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_region"
+        },
+        "region-name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_region_name"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "h_parent_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "h_row_id",
+                  "h_region",
+                  "h_region_name"
+                ],
+                "output_metrics": [
+                  "h_parent_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "year": {
+              "target": "dimension",
+              "queryField": "h_year"
+            },
+            "product": {
+              "target": "dimension",
+              "queryField": "h_product"
+            }
+          }
+        },
+        "resultScope": "complete"
+      }
+    },
+    "ths-office-region-lookup": {
+      "fields": {
+        "located-region-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_parent"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "h_parent"
+                ],
+                "output_metrics": [],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "ths-lookup-office": {
+              "target": "dimension",
+              "queryField": "h_office"
+            }
+          }
+        },
+        "resultScope": "complete"
+      }
+    },
+    "ths-office-detail": {
+      "fields": {
+        "office-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_office"
+        },
+        "office-name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_office_name"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "h_child_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "h_office",
+                  "h_office_name"
+                ],
+                "output_metrics": [
+                  "h_child_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 2
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "ths-detail-region": {
+              "target": "dimension",
+              "queryField": "h_region"
+            },
+            "ths-detail-office": {
+              "target": "dimension",
+              "queryField": "h_office"
+            },
+            "year": {
+              "target": "dimension",
+              "queryField": "h_year"
+            },
+            "product": {
+              "target": "dimension",
+              "queryField": "h_product"
+            }
+          }
+        }
+      }
+    },
+    "tck-region-summary": {
+      "fields": {
+        "row-id": {
+          "type": "number",
+          "role": "dimension",
+          "queryField": "h_row_id"
+        },
+        "region-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_region"
+        },
+        "region-name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_region_name"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "h_parent_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "h_row_id",
+                  "h_region",
+                  "h_region_name"
+                ],
+                "output_metrics": [
+                  "h_parent_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "year": {
+              "target": "dimension",
+              "queryField": "h_year"
+            },
+            "product": {
+              "target": "dimension",
+              "queryField": "h_product"
+            }
+          }
+        },
+        "resultScope": "complete"
+      }
+    },
+    "tck-office-region-lookup": {
+      "fields": {
+        "located-region-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_parent"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "h_parent"
+                ],
+                "output_metrics": [],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "tck-lookup-office": {
+              "target": "dimension",
+              "queryField": "h_office"
+            }
+          }
+        },
+        "resultScope": "complete"
+      }
+    },
+    "tck-office-detail": {
+      "fields": {
+        "office-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_office"
+        },
+        "office-name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "h_office_name"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "h_child_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "h_office",
+                  "h_office_name"
+                ],
+                "output_metrics": [
+                  "h_child_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 2,
+                  "order_by_field": "h_office",
+                  "type": "asc"
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "tck-detail-region": {
+              "target": "dimension",
+              "queryField": "h_region"
+            },
+            "tck-detail-office": {
+              "target": "dimension",
+              "queryField": "h_office"
+            },
+            "year": {
+              "target": "dimension",
+              "queryField": "h_year"
+            },
+            "product": {
+              "target": "dimension",
+              "queryField": "h_product"
+            }
+          }
+        }
+      }
+    },
+    "inline-parent": {
+      "fields": {
+        "id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "details": {
+          "type": "recordList",
+          "role": "detail",
+          "items": {
+            "fields": {
+              "office": {
+                "type": "string",
+                "role": "dimension"
+              },
+              "amount": {
+                "type": "number",
+                "role": "measure"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "id": "local-parent",
+            "name": "内联示例",
+            "details": [
+              {
+                "office": "甲代表处",
+                "amount": 10
+              },
+              {
+                "office": "甲代表处",
+                "amount": 20
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "records": {
+      "fields": {
+        "label": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "pick": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "destination": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": true
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        },
+        "custom": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "label": "缺省值",
+            "pick": null,
+            "destination": null,
+            "amount": null,
+            "custom": null
+          },
+          {
+            "label": "真实零和横线",
+            "pick": "—",
+            "destination": "—",
+            "amount": 0,
+            "custom": 0
+          },
+          {
+            "label": "正常值",
+            "pick": "选择入口",
+            "destination": "查看页面",
+            "amount": 12,
+            "custom": 12
+          }
+        ]
+      }
+    },
+    "texp-regions": {
+      "fields": {
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "region": "欧洲",
+            "amount": 30
+          },
+          {
+            "region": "亚太",
+            "amount": 18
+          }
+        ]
+      }
+    },
+    "tcs-regions": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "rep_office_name"
+        },
+        "office-code": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "rep_office_code"
+        },
+        "region-dept-name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "region_dept_name"
+        },
+        "bidding_amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "bidding_amount"
+        },
+        "support_rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "support_rate"
+        },
+        "project_initiation_rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "project_initiation_rate"
+        },
+        "rank": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rank"
+        },
+        "analysis_meeting_rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "analysis_meeting_rate"
+        },
+        "current_month_new_signed_amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "current_month_new_signed_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "rep_office_name",
+                  "rep_office_code",
+                  "region_dept_name"
+                ],
+                "output_metrics": [
+                  "bidding_amount",
+                  "support_rate",
+                  "project_initiation_rate",
+                  "rank",
+                  "analysis_meeting_rate",
+                  "current_month_new_signed_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "details": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "rep_office_name"
+        },
+        "office-code": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "rep_office_code"
+        },
+        "region-dept-name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "region_dept_name"
+        },
+        "bidding_amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "bidding_amount"
+        },
+        "support_rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "support_rate"
+        },
+        "project_initiation_rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "project_initiation_rate"
+        },
+        "rank": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "rank"
+        },
+        "analysis_meeting_rate": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "analysis_meeting_rate"
+        },
+        "current_month_new_signed_amount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "current_month_new_signed_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "rep_office_name",
+                  "rep_office_code",
+                  "region_dept_name"
+                ],
+                "output_metrics": [
+                  "bidding_amount",
+                  "support_rate",
+                  "project_initiation_rate",
+                  "rank",
+                  "analysis_meeting_rate",
+                  "current_month_new_signed_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "tcs-region": {
+              "target": "dimension",
+              "queryField": "region_dept_name"
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "fields": {
+        "period": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "order-count": {
+          "type": "number",
+          "role": "measure"
+        },
+        "pending-count": {
+          "type": "number",
+          "role": "measure"
+        },
+        "exception-count": {
+          "type": "number",
+          "role": "measure"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "period": "2026年9月",
+            "order-count": 8,
+            "pending-count": 3,
+            "exception-count": 0,
+            "amount": 861000
+          }
+        ]
+      }
+    },
+    "all-orders": {
+      "fields": {
+        "order-id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "customer": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "order-id": "SO-0901",
+            "customer": "北辰科技",
+            "amount": 128000,
+            "status": "已交付"
+          },
+          {
+            "order-id": "SO-0902",
+            "customer": "远山制造",
+            "amount": 86000,
+            "status": "待交付"
+          },
+          {
+            "order-id": "SO-0903",
+            "customer": "海川能源",
+            "amount": 156000,
+            "status": "已交付"
+          },
+          {
+            "order-id": "SO-0904",
+            "customer": "青禾零售",
+            "amount": 42000,
+            "status": "待交付"
+          },
+          {
+            "order-id": "SO-0905",
+            "customer": "星桥物流",
+            "amount": 73000,
+            "status": "已交付"
+          },
+          {
+            "order-id": "SO-0906",
+            "customer": "云帆网络",
+            "amount": 215000,
+            "status": "已交付"
+          },
+          {
+            "order-id": "SO-0907",
+            "customer": "远山制造",
+            "amount": 64000,
+            "status": "待交付"
+          },
+          {
+            "order-id": "SO-0908",
+            "customer": "北辰科技",
+            "amount": 97000,
+            "status": "已交付"
+          }
+        ]
+      }
+    },
+    "pending-orders": {
+      "fields": {
+        "order-id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "customer": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "order-id": "SO-0902",
+            "customer": "远山制造",
+            "amount": 86000,
+            "status": "待交付"
+          },
+          {
+            "order-id": "SO-0904",
+            "customer": "青禾零售",
+            "amount": 42000,
+            "status": "待交付"
+          },
+          {
+            "order-id": "SO-0907",
+            "customer": "远山制造",
+            "amount": 64000,
+            "status": "待交付"
+          }
+        ]
+      }
+    },
+    "exception-orders": {
+      "fields": {
+        "order-id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "customer": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元"
+        },
+        "status": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      }
+    },
+    "trec-customers": {
+      "fields": {
+        "customer-id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "customer-name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "customer-id": "C01",
+            "customer-name": "北辰科技",
+            "amount": 30000
+          },
+          {
+            "customer-id": "C02",
+            "customer-name": "远山制造",
+            "amount": 21600
+          },
+          {
+            "customer-id": "C03",
+            "customer-name": "海川能源",
+            "amount": 0
+          }
+        ]
+      }
+    },
+    "trec-orders-default": {
+      "fields": {
+        "customer-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_customer"
+        },
+        "order-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_order_id"
+        },
+        "product": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_product"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元",
+          "queryField": "row_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "row_customer",
+                  "row_order_id",
+                  "row_product"
+                ],
+                "output_metrics": [
+                  "row_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 10
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "trec-customer-default": {
+              "target": "dimension",
+              "queryField": "row_customer"
+            }
+          }
+        }
+      }
+    },
+    "trei-customers": {
+      "fields": {
+        "customer-id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "customer-name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元"
+        },
+        "orders": {
+          "type": "recordList",
+          "role": "detail",
+          "items": {
+            "fields": {
+              "order-id": {
+                "type": "string",
+                "role": "dimension"
+              },
+              "product": {
+                "type": "string",
+                "role": "dimension"
+              },
+              "amount": {
+                "type": "number",
+                "role": "measure",
+                "unit": "元"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "customer-id": "C01",
+            "customer-name": "北辰科技",
+            "amount": 30000,
+            "orders": [
+              {
+                "order-id": "C01-001",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-002",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-003",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-004",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-005",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-006",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-007",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-008",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-009",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-010",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-011",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-012",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-013",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-014",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-015",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-016",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-017",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-018",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-019",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-020",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-021",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-022",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-023",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-024",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C01-025",
+                "product": "订阅服务",
+                "amount": 1200
+              }
+            ]
+          },
+          {
+            "customer-id": "C02",
+            "customer-name": "远山制造",
+            "amount": 21600,
+            "orders": [
+              {
+                "order-id": "C02-001",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-002",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-003",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-004",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-005",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-006",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-007",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-008",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-009",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-010",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-011",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-012",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-013",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-014",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-015",
+                "product": "数据治理",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-016",
+                "product": "订阅服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-017",
+                "product": "实施服务",
+                "amount": 1200
+              },
+              {
+                "order-id": "C02-018",
+                "product": "数据治理",
+                "amount": 1200
+              }
+            ]
+          },
+          {
+            "customer-id": "C03",
+            "customer-name": "海川能源",
+            "amount": 0,
+            "orders": []
+          }
+        ]
+      }
+    },
+    "treq-customers": {
+      "fields": {
+        "customer-id": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "customer-name": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "customer-id": "C01",
+            "customer-name": "北辰科技",
+            "amount": 30000
+          },
+          {
+            "customer-id": "C02",
+            "customer-name": "远山制造",
+            "amount": 21600
+          },
+          {
+            "customer-id": "C03",
+            "customer-name": "海川能源",
+            "amount": 0
+          }
+        ]
+      }
+    },
+    "treq-orders-default": {
+      "fields": {
+        "customer-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_customer"
+        },
+        "order-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_order_id"
+        },
+        "product": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_product"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元",
+          "queryField": "row_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "row_customer",
+                  "row_order_id",
+                  "row_product"
+                ],
+                "output_metrics": [
+                  "row_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 10
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "treq-customer-default": {
+              "target": "dimension",
+              "queryField": "row_customer"
+            }
+          }
+        }
+      }
+    },
+    "orders-optional": {
+      "fields": {
+        "customer-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_customer"
+        },
+        "order-id": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_order_id"
+        },
+        "product": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "row_product"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "unit": "元",
+          "queryField": "row_amount"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "row_customer",
+                  "row_order_id",
+                  "row_product"
+                ],
+                "output_metrics": [
+                  "row_amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 10
+                }
+              }
+            ]
+          },
+          "filterBindings": {
+            "customer-optional": {
+              "target": "dimension",
+              "queryField": "row_customer"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "表格父子层级、行展开、全屏放大与详情浮层能力集"
+            },
+            "filterIds": [
+              "year",
+              "region",
+              "product",
+              "chosen"
+            ],
+            "presentation": {
+              "layout": "inline"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ths-hierarchy",
+      "components": [
+        {
+          "id": "region-office-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "ths-region-summary"
+          },
+          "props": {
+            "title": "地区部整体与代表处明细（合成数据）",
+            "rowKey": "row-id",
+            "columns": [
+              {
+                "field": "region-name",
+                "title": "地区部",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "amount",
+                "title": "整体金额",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "region-name"
+                ]
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "地区部与代表处情况",
+                "rowExpansion": {
+                  "scope": "all",
+                  "parentFields": [
+                    "region-name"
+                  ]
+                }
+              }
+            },
+            "rowExpansion": {
+              "mode": "multiple",
+              "selection": {
+                "filter": "region",
+                "parentLevel": "region-dept",
+                "parentField": "region-id",
+                "childLevel": "office",
+                "parentLookup": {
+                  "source": "ths-office-region-lookup",
+                  "field": "located-region-id",
+                  "filters": [
+                    "ths-lookup-office"
+                  ],
+                  "bindings": {
+                    "ths-lookup-office": {
+                      "source": "filter",
+                      "id": "region"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "type": "query",
+                "source": "ths-office-detail",
+                "filters": [
+                  "ths-detail-region",
+                  "ths-detail-office"
+                ],
+                "bindings": {
+                  "ths-detail-region": {
+                    "source": "row",
+                    "field": "region-id"
+                  },
+                  "ths-detail-office": {
+                    "source": "selection"
+                  }
+                }
+              },
+              "table": {
+                "title": "代表处明细",
+                "rowKey": "office-id",
+                "columns": [
+                  {
+                    "field": "office-name",
+                    "title": "代表处",
+                    "sortable": true
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额",
+                    "sortable": true
+                  }
+                ],
+                "pagination": {
+                  "mode": "query"
+                },
+                "toolbar": {
+                  "search": {
+                    "fields": [
+                      "office-name"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tck-hierarchy",
+      "components": [
+        {
+          "id": "keyless-query-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "tck-region-summary"
+          },
+          "props": {
+            "title": "查询子表：同一代表处保留多条记录",
+            "rowKey": "row-id",
+            "columns": [
+              {
+                "field": "region-name",
+                "title": "地区部",
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true
+                }
+              },
+              {
+                "field": "amount",
+                "title": "整体金额",
+                "sortable": true
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "region-name"
+                ]
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "无行键子表完整导出",
+                "rowExpansion": {
+                  "scope": "all",
+                  "parentFields": [
+                    "region-name"
+                  ]
+                }
+              }
+            },
+            "rowExpansion": {
+              "mode": "multiple",
+              "selection": {
+                "filter": "region",
+                "parentLevel": "region-dept",
+                "parentField": "region-id",
+                "childLevel": "office",
+                "parentLookup": {
+                  "source": "tck-office-region-lookup",
+                  "field": "located-region-id",
+                  "filters": [
+                    "tck-lookup-office"
+                  ],
+                  "bindings": {
+                    "tck-lookup-office": {
+                      "source": "filter",
+                      "id": "region"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "type": "query",
+                "source": "tck-office-detail",
+                "filters": [
+                  "tck-detail-region",
+                  "tck-detail-office"
+                ],
+                "bindings": {
+                  "tck-detail-region": {
+                    "source": "row",
+                    "field": "region-id"
+                  },
+                  "tck-detail-office": {
+                    "source": "selection"
+                  }
+                }
+              },
+              "table": {
+                "title": "代表处明细",
+                "columns": [
+                  {
+                    "field": "office-name",
+                    "title": "代表处",
+                    "sortable": true
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额",
+                    "sortable": true
+                  }
+                ],
+                "pagination": {
+                  "mode": "query"
+                },
+                "toolbar": {
+                  "search": {
+                    "fields": [
+                      "office-name"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "inline-keyless",
+      "container": "card",
+      "components": [
+        {
+          "id": "keyless-inline-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "inline-parent"
+          },
+          "props": {
+            "title": "内联子表：两条相同代表处",
+            "rowKey": "id",
+            "columns": [
+              {
+                "field": "name",
+                "title": "父行"
+              }
+            ],
+            "rowExpansion": {
+              "data": {
+                "type": "recordList",
+                "field": "details"
+              },
+              "table": {
+                "columns": [
+                  {
+                    "field": "office",
+                    "title": "代表处"
+                  },
+                  {
+                    "field": "amount",
+                    "title": "金额"
+                  }
+                ],
+                "pagination": {
+                  "mode": "local",
+                  "pageSize": 10
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-missing-cell-actions",
+      "components": [
+        {
+          "id": "default",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "records"
+          },
+          "props": {
+            "title": "default",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "label",
+                "title": "场景"
+              },
+              {
+                "field": "pick",
+                "title": "选择",
+                "secondaryField": "label",
+                "selection": {
+                  "writes": {
+                    "chosen": {
+                      "field": "pick"
+                    }
+                  }
+                }
+              },
+              {
+                "field": "destination",
+                "title": "导航",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/table-hierarchy-and-expansion"
+                }
+              },
+              {
+                "field": "amount",
+                "title": "详情",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "label",
+                  "fields": [
+                    {
+                      "label": "金额",
+                      "field": "amount"
+                    }
+                  ]
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "custom",
+                  "missingText": "暂无"
+                },
+                "title": "自定义缺省文案",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "label",
+                  "fields": [
+                    {
+                      "label": "金额",
+                      "field": "custom"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "forecast-matrix",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "records"
+          },
+          "props": {
+            "title": "forecastMatrix",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "label",
+                "title": "场景"
+              },
+              {
+                "field": "pick",
+                "title": "选择",
+                "secondaryField": "label",
+                "selection": {
+                  "writes": {
+                    "chosen": {
+                      "field": "pick"
+                    }
+                  }
+                }
+              },
+              {
+                "field": "destination",
+                "title": "导航",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/table-hierarchy-and-expansion"
+                }
+              },
+              {
+                "field": "amount",
+                "title": "详情",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "label",
+                  "fields": [
+                    {
+                      "label": "金额",
+                      "field": "amount"
+                    }
+                  ]
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "custom",
+                  "missingText": "暂无"
+                },
+                "title": "自定义缺省文案",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "label",
+                  "fields": [
+                    {
+                      "label": "金额",
+                      "field": "custom"
+                    }
+                  ]
+                }
+              }
+            ],
+            "variant": "forecastMatrix"
+          }
+        },
+        {
+          "id": "embedded",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "records"
+          },
+          "props": {
+            "title": "embedded",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "label",
+                "title": "场景"
+              },
+              {
+                "field": "pick",
+                "title": "选择",
+                "secondaryField": "label",
+                "selection": {
+                  "writes": {
+                    "chosen": {
+                      "field": "pick"
+                    }
+                  }
+                }
+              },
+              {
+                "field": "destination",
+                "title": "导航",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/table-hierarchy-and-expansion"
+                }
+              },
+              {
+                "field": "amount",
+                "title": "详情",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "label",
+                  "fields": [
+                    {
+                      "label": "金额",
+                      "field": "amount"
+                    }
+                  ]
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "custom",
+                  "missingText": "暂无"
+                },
+                "title": "自定义缺省文案",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "label",
+                  "fields": [
+                    {
+                      "label": "金额",
+                      "field": "custom"
+                    }
+                  ]
+                }
+              }
+            ],
+            "variant": "embedded"
+          }
+        },
+        {
+          "id": "report-compact",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "records"
+          },
+          "props": {
+            "title": "reportCompact",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "label",
+                "title": "场景"
+              },
+              {
+                "field": "pick",
+                "title": "选择",
+                "secondaryField": "label",
+                "selection": {
+                  "writes": {
+                    "chosen": {
+                      "field": "pick"
+                    }
+                  }
+                }
+              },
+              {
+                "field": "destination",
+                "title": "导航",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/table-hierarchy-and-expansion"
+                }
+              },
+              {
+                "field": "amount",
+                "title": "详情",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "label",
+                  "fields": [
+                    {
+                      "label": "金额",
+                      "field": "amount"
+                    }
+                  ]
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "custom",
+                  "missingText": "暂无"
+                },
+                "title": "自定义缺省文案",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "label",
+                  "fields": [
+                    {
+                      "label": "金额",
+                      "field": "custom"
+                    }
+                  ]
+                }
+              }
+            ],
+            "variant": "reportCompact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "regions",
+      "container": "plain",
+      "columnTracks": [
+        2,
+        3,
+        2,
+        3,
+        2,
+        3,
+        2,
+        3,
+        2,
+        3,
+        2,
+        3
+      ],
+      "components": [
+        {
+          "id": "total",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "地区总览"
+          }
+        },
+        {
+          "id": "peer",
+          "type": "text",
+          "layout": {
+            "span": 9
+          },
+          "props": {
+            "body": "同行说明"
+          }
+        },
+        {
+          "id": "texp-details",
+          "type": "table",
+          "layout": {
+            "span": 3
+          },
+          "data": {
+            "main": "texp-regions"
+          },
+          "props": {
+            "title": "地区指标明细",
+            "expand": true,
+            "columns": [
+              {
+                "field": "region",
+                "title": "地区"
+              },
+              {
+                "field": "amount",
+                "title": "金额",
+                "sortable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "footer",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "下一行内容"
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-cell-selection",
+      "components": [
+        {
+          "id": "help",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成数据演示：点击上表带下划线的区域，下表只显示该区域的代表处；再次点击同值保持选中。区域列写入筛选，代表处列演示链接。"
+          }
+        },
+        {
+          "id": "regions",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "tcs-regions"
+          },
+          "props": {
+            "title": "区域选择入口（不绑定筛选）",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "region-dept-name",
+                "title": "区域",
+                "width": 150,
+                "fixed": "left",
+                "selection": {
+                  "writes": {
+                    "tcs-region": {
+                      "field": "region-dept-name"
+                    }
+                  }
+                }
+              },
+              {
+                "field": "office",
+                "title": "代表处",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/table-hierarchy-and-expansion",
+                  "query": {
+                    "region": {
+                      "source": "row",
+                      "field": "region-dept-name"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "tcs-details",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "details"
+          },
+          "props": {
+            "title": "联动代表处明细",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "region-dept-name",
+                "title": "区域"
+              },
+              {
+                "field": "office",
+                "title": "代表处"
+              },
+              {
+                "field": "bidding_amount",
+                "title": "投标金额",
+                "align": "right"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "instructions",
+      "container": "plain",
+      "components": [
+        {
+          "id": "instructions-text",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "合成演示数据 · 2026年9月\n点击「订单数 8」查看宽版弹窗；点击「待交付 3」查看宽版抽屉；点击「异常订单 0」查看同宽空结果；点击订单总额查看普通字段详情。下方指标卡也打开相同订单详情。遮罩覆盖同一文档的整个窗口及集成应用侧栏，打开期间背景不可点击。宽度为窗口的90%，最大1440px，窄屏保留至少32px宽度余量，表格列可内部横向滚动。按 Esc 或关闭按钮返回。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "order-overview",
+      "title": "订单汇总 · 点击蓝色数字查看详情",
+      "container": "card",
+      "components": [
+        {
+          "id": "order-summary-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "summary"
+          },
+          "props": {
+            "columns": [
+              {
+                "field": "period",
+                "title": "统计月份"
+              },
+              {
+                "field": "order-count",
+                "title": "订单数（弹窗）",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "period",
+                  "view": "all-order-detail"
+                }
+              },
+              {
+                "field": "pending-count",
+                "title": "待交付（抽屉）",
+                "link": true,
+                "openDetail": {
+                  "surface": "drawer",
+                  "titleField": "period",
+                  "view": "pending-order-detail"
+                }
+              },
+              {
+                "field": "exception-count",
+                "title": "异常订单（空结果）",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "period",
+                  "view": "exception-order-detail"
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "amount",
+                  "format": "number-grouped"
+                },
+                "title": "订单总额（元）",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "titleField": "period",
+                  "fields": [
+                    {
+                      "label": "月份",
+                      "field": "period"
+                    },
+                    {
+                      "label": "订单总额",
+                      "field": "amount"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "order-detail-metric",
+          "type": "metricCard",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "summary"
+          },
+          "props": {
+            "rows": [
+              {
+                "label": "订单详情",
+                "valueField": "order-count",
+                "link": true
+              }
+            ],
+            "actions": [
+              {
+                "on": "click",
+                "openDetail": {
+                  "surface": "modal",
+                  "view": "all-order-detail"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scope-note",
+      "container": "plain",
+      "components": [
+        {
+          "id": "scope-note-text",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "body": "演示范围：三个入口分别引用已准备好的完整明细，打开时不发起网络查询；这不是按任意点击行动态过滤的演示。按行传参取数使用 query 详情视图，需另接 DQE 数据网关。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "trec-default",
+      "components": [
+        {
+          "id": "trec-customers-default",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "trec-customers"
+          },
+          "props": {
+            "title": "折叠后复用已加载子表",
+            "rowKey": "customer-id",
+            "columns": [
+              {
+                "field": "customer-name",
+                "title": "客户",
+                "fixed": "left",
+                "width": 260
+              },
+              {
+                "field": {
+                  "field": "amount",
+                  "format": "number-grouped",
+                  "data": "main"
+                },
+                "title": "金额（元）",
+                "align": "right"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "rowExpansion": {
+              "mode": "multiple",
+              "data": {
+                "type": "query",
+                "source": "trec-orders-default",
+                "filters": [
+                  "trec-customer-default"
+                ],
+                "bindings": {
+                  "trec-customer-default": {
+                    "source": "row",
+                    "field": "customer-id"
+                  }
+                }
+              },
+              "table": {
+                "rowKey": "order-id",
+                "columns": [
+                  {
+                    "field": "order-id",
+                    "title": "订单号",
+                    "width": 120
+                  },
+                  {
+                    "field": "product",
+                    "title": "产品 / 服务",
+                    "width": 160
+                  },
+                  {
+                    "field": {
+                      "field": "amount",
+                      "format": "number-grouped",
+                      "data": "main"
+                    },
+                    "title": "金额（元）",
+                    "align": "right",
+                    "width": 140
+                  }
+                ],
+                "pagination": {
+                  "mode": "query"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-row-expansion-inline",
+      "components": [
+        {
+          "id": "customers",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "trei-customers"
+          },
+          "props": {
+            "title": "父行自带明细 · 默认干净呈现",
+            "rowKey": "customer-id",
+            "columns": [
+              {
+                "field": "customer-name",
+                "title": "客户",
+                "fixed": "left",
+                "width": 260
+              },
+              {
+                "field": {
+                  "field": "amount",
+                  "format": "number-grouped",
+                  "data": "main"
+                },
+                "title": "金额（元）",
+                "align": "right"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "rowExpansion": {
+              "mode": "multiple",
+              "data": {
+                "type": "recordList",
+                "field": "orders"
+              },
+              "table": {
+                "rowKey": "order-id",
+                "columns": [
+                  {
+                    "field": "order-id",
+                    "title": "订单号",
+                    "width": 120
+                  },
+                  {
+                    "field": "product",
+                    "title": "产品 / 服务",
+                    "width": 160
+                  },
+                  {
+                    "field": {
+                      "field": "amount",
+                      "format": "number-grouped",
+                      "data": "main"
+                    },
+                    "title": "金额（元）",
+                    "align": "right",
+                    "width": 140
+                  }
+                ],
+                "pagination": {
+                  "mode": "local",
+                  "pageSize": 10,
+                  "numbered": true
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "trei-optional",
+      "components": [
+        {
+          "id": "trei-customers-optional",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "trei-customers"
+          },
+          "props": {
+            "title": "按需搜索、标题与列排序",
+            "rowKey": "customer-id",
+            "columns": [
+              {
+                "field": "customer-name",
+                "title": "客户",
+                "fixed": "left",
+                "width": 260
+              },
+              {
+                "field": {
+                  "field": "amount",
+                  "format": "number-grouped",
+                  "data": "main"
+                },
+                "title": "金额（元）",
+                "align": "right"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "rowExpansion": {
+              "mode": "single",
+              "data": {
+                "type": "recordList",
+                "field": "orders"
+              },
+              "table": {
+                "rowKey": "order-id",
+                "columns": [
+                  {
+                    "field": "order-id",
+                    "title": "订单号",
+                    "width": 120
+                  },
+                  {
+                    "field": "product",
+                    "title": "产品 / 服务",
+                    "sortable": true,
+                    "width": 160
+                  },
+                  {
+                    "field": {
+                      "field": "amount",
+                      "format": "number-grouped",
+                      "data": "main"
+                    },
+                    "title": "金额（元）",
+                    "align": "right",
+                    "width": 140
+                  }
+                ],
+                "pagination": {
+                  "mode": "local",
+                  "pageSize": 10,
+                  "numbered": true
+                },
+                "title": "订单明细",
+                "toolbar": {
+                  "search": {
+                    "fields": [
+                      "order-id",
+                      "product"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "treq-default",
+      "components": [
+        {
+          "id": "treq-customers-default",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "treq-customers"
+          },
+          "props": {
+            "title": "展开后查询 · 默认干净呈现",
+            "rowKey": "customer-id",
+            "columns": [
+              {
+                "field": "customer-name",
+                "title": "客户",
+                "fixed": "left",
+                "width": 260
+              },
+              {
+                "field": {
+                  "field": "amount",
+                  "format": "number-grouped",
+                  "data": "main"
+                },
+                "title": "金额（元）",
+                "align": "right"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "rowExpansion": {
+              "mode": "multiple",
+              "data": {
+                "type": "query",
+                "source": "treq-orders-default",
+                "filters": [
+                  "treq-customer-default"
+                ],
+                "bindings": {
+                  "treq-customer-default": {
+                    "source": "row",
+                    "field": "customer-id"
+                  }
+                }
+              },
+              "table": {
+                "rowKey": "order-id",
+                "columns": [
+                  {
+                    "field": "order-id",
+                    "title": "订单号",
+                    "width": 120
+                  },
+                  {
+                    "field": "product",
+                    "title": "产品 / 服务",
+                    "width": 160
+                  },
+                  {
+                    "field": {
+                      "field": "amount",
+                      "format": "number-grouped",
+                      "data": "main"
+                    },
+                    "title": "金额（元）",
+                    "align": "right",
+                    "width": 140
+                  }
+                ],
+                "pagination": {
+                  "mode": "query"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "treq-optional",
+      "components": [
+        {
+          "id": "treq-customers-optional",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "treq-customers"
+          },
+          "props": {
+            "title": "按需标题、列排序与单行展开",
+            "rowKey": "customer-id",
+            "columns": [
+              {
+                "field": "customer-name",
+                "title": "客户",
+                "fixed": "left",
+                "width": 260
+              },
+              {
+                "field": {
+                  "field": "amount",
+                  "format": "number-grouped",
+                  "data": "main"
+                },
+                "title": "金额（元）",
+                "align": "right"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 2,
+              "numbered": true
+            },
+            "rowExpansion": {
+              "mode": "single",
+              "data": {
+                "type": "query",
+                "source": "orders-optional",
+                "filters": [
+                  "customer-optional"
+                ],
+                "bindings": {
+                  "customer-optional": {
+                    "source": "row",
+                    "field": "customer-id"
+                  }
+                }
+              },
+              "table": {
+                "rowKey": "order-id",
+                "columns": [
+                  {
+                    "field": "order-id",
+                    "title": "订单号",
+                    "width": 120
+                  },
+                  {
+                    "field": "product",
+                    "title": "产品 / 服务",
+                    "sortable": true,
+                    "width": 160
+                  },
+                  {
+                    "field": {
+                      "field": "amount",
+                      "format": "number-grouped",
+                      "data": "main"
+                    },
+                    "title": "金额（元）",
+                    "align": "right",
+                    "width": 140
+                  }
+                ],
+                "pagination": {
+                  "mode": "query"
+                },
+                "title": "订单明细"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "detailViews": [
+    {
+      "id": "all-order-detail",
+      "mode": "snapshot",
+      "components": [
+        {
+          "id": "all-order-detail-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "all-orders"
+          },
+          "props": {
+            "title": "全部订单 · 8笔",
+            "columns": [
+              {
+                "field": "order-id",
+                "title": "订单号",
+                "width": 240
+              },
+              {
+                "field": "customer",
+                "title": "客户",
+                "width": 240
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "amount",
+                  "format": "number-grouped"
+                },
+                "title": "金额（元）",
+                "sortable": true,
+                "width": 240
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "width": 240
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "order-id",
+                  "customer",
+                  "status"
+                ],
+                "placeholder": "搜索订单号、客户或状态"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "全部订单 · 8笔"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pending-order-detail",
+      "mode": "snapshot",
+      "components": [
+        {
+          "id": "pending-order-detail-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "pending-orders"
+          },
+          "props": {
+            "title": "待交付订单 · 3笔",
+            "columns": [
+              {
+                "field": "order-id",
+                "title": "订单号",
+                "width": 240
+              },
+              {
+                "field": "customer",
+                "title": "客户",
+                "width": 240
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "amount",
+                  "format": "number-grouped"
+                },
+                "title": "金额（元）",
+                "sortable": true,
+                "width": 240
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "width": 240
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "order-id",
+                  "customer",
+                  "status"
+                ],
+                "placeholder": "搜索订单号、客户或状态"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "待交付订单 · 3笔"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "exception-order-detail",
+      "mode": "snapshot",
+      "components": [
+        {
+          "id": "exception-order-detail-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "exception-orders"
+          },
+          "props": {
+            "title": "异常订单 · 0笔",
+            "columns": [
+              {
+                "field": "order-id",
+                "title": "订单号",
+                "width": 240
+              },
+              {
+                "field": "customer",
+                "title": "客户",
+                "width": 240
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "amount",
+                  "format": "number-grouped"
+                },
+                "title": "金额（元）",
+                "sortable": true,
+                "width": 240
+              },
+              {
+                "field": "status",
+                "title": "状态",
+                "width": 240
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 5
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "order-id",
+                  "customer",
+                  "status"
+                ],
+                "placeholder": "搜索订单号、客户或状态"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "异常订单 · 0笔"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
