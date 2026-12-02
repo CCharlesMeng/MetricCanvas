@@ -259,7 +259,7 @@ jobs:
           pnpm --filter playground exec playwright test mc-content.browser.ts report-monthly-complete.browser.ts table-long-text.browser.ts ai-summary-regions.browser.ts --workers=1
 
       - name: 验证 qiankun 调试包源码映射
-        run: node apps/platform/tests/microfrontend/debug-browser.mjs
+        run: pnpm --filter platform test:microfrontend:debug
 
       - name: 验证盘古部署配置兼容迁移
         run: |

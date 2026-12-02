@@ -220,8 +220,8 @@
     border-bottom: 1px solid #e4e4e7;
   }
 
-  .directory-filter { display: flex; align-items: center; gap: 12px; color: #52525b; font-size: 13px; }
-  select { max-width: 100%; border: 1px solid #d4d4d8; border-radius: 7px; padding: 10px; background: white; color: #18181b; font: inherit; }
+  .directory-filter { display: flex; align-items: center; gap: 12px; color: #52525b; font-size: 13px; max-width: 100%; min-width: 0; }
+  select { box-sizing: border-box; min-width: 0; max-width: 100%; border: 1px solid #d4d4d8; border-radius: 7px; padding: 10px; background: white; color: #18181b; font: inherit; }
   .results-heading { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 28px; }
   .results-heading .result-count { margin: 0; }
   .card-environment { margin: 0 0 16px; font-size: 12px; line-height: 1.7; color: #52525b; }
@@ -320,7 +320,12 @@
 
   .groups {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 36px;
+  }
+
+  .groups > section {
+    min-width: 0;
   }
 
   .group-heading {
@@ -397,6 +402,7 @@
     color: #71717a;
     font-size: 13px;
     line-height: 1.6;
+    overflow-wrap: anywhere;
   }
 
   .card-footer {

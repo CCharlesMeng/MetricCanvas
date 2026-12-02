@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+
+const require = createRequire(import.meta.url);
+const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
 test('指标卡方程式白底无边框联动、连接文字 8px 间距与窄屏单列塌缩', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -75,4 +80,66 @@ test('条件显隐在层级、Tab 与开关筛选切换时同步生效并保留�
   await page.goto('/pages/filters-controls-exclusions-and-visibility?pvis-organization.level=department#retained-container');
   await expect(page.locator('[data-section-id="retained-container"]')).toBeVisible({ timeout: 15_000 });
   await expect(deptNorms).toHaveCount(0);
+
+  await page.goto('/pages/filters-controls-exclusions-and-visibility#pvis-controls');
+  await page.locator('[data-filter-id="pvis-organization"]').getByRole('tab', { name: '地区部', exact: true }).click();
+  await expect(page.getByRole('button', { name: '条件组A', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '条件组B', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const pvisTabs = page.locator('[data-section-id="rows-and-tabs"] .tab-container');
+  await expect(pvisTabs.getByRole('tab', { name: '地区部', exact: true })).toHaveCount(0);
+  await expect(pvisTabs.getByRole('tab', { name: '代表处', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-section-id="rows-and-tabs"]').getByText('当前展示：地区部，文字使用同一条件求值。', { exact: true })).toBeVisible();
+
+  await page.goto('/pages/report-filters-and-queries#intro');
+  await page.getByRole('button', { name: '允许', exact: true }).click();
+  await expect(page.locator('[data-section-id="protected"]')).toBeVisible();
+  await page.evaluate(() => {
+    const Original = window.Worker;
+    window.Worker = class extends Original {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        queueMicrotask(() => {
+          const btn = [...document.querySelectorAll<HTMLButtonElement>('[data-sim-facts] button')].find(b => b.textContent === '更新权限修订号');
+          btn?.click();
+        });
+      }
+    };
+  });
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出Sim权限PDF', exact: true }).click();
+  expect((await readFileSync((await (await downloaded).path())!).subarray(0, 4)).toString()).toBe('%PDF');
+});
+
+test('periodQueryPolicy 动态列组移除、可见列导出、periodPolicy 与季度 DQE 请求正确', async ({ page }) => {
+  const requests: Array<{ filter: { time: { period: string } } }> = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && request.url().endsWith('/dsl/execute')) {
+      requests.push(...(request.postDataJSON().dsl_list ?? []));
+    }
+  });
+  const periodDoc = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/filters/filters-period-and-finalization.json', import.meta.url), 'utf8'));
+  const scoreTitle = periodDoc.sections.find((s: { id: string }) => s.id === 'period-demo').components[0].props.title as string;
+  await page.goto('/pages/filters-period-and-finalization#period-demo');
+  const main = page.locator('.table-widget').filter({ has: page.getByRole('heading', { name: scoreTitle, exact: true }) });
+  const period = page.locator('[data-filter-id="pqc-statistics-period"]');
+  await expect(main.getByRole('columnheader', { name: '月度得分', exact: true })).toBeVisible();
+  await expect.poll(() => requests.some(item => item.filter.time.period === 'day')).toBe(true);
+  await expect.poll(() => requests.some(item => item.filter.time.period === 'month')).toBe(true);
+  await period.getByRole('button', { name: '年', exact: true }).click();
+  await expect(main.getByRole('columnheader', { name: '年度得分', exact: true })).toBeVisible();
+  await expect(main.getByRole('columnheader', { name: '月度得分分组', exact: true })).toHaveCount(0);
+  await period.getByRole('button', { name: '季', exact: true }).click();
+  await expect(main.getByRole('columnheader', { name: '季度得分', exact: true })).toBeVisible();
+  const downloaded = page.waitForEvent('download');
+  await main.getByRole('button', { name: '导出', exact: true }).click();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  const cells = JSON.stringify(workbook.worksheets[0].getSheetValues());
+  expect(cells).toContain('季度得分');
+  expect(cells).not.toContain('年度得分');
+
+  requests.length = 0;
+  await page.goto('/pages/filters-period-and-finalization#quarter-query-section');
+  await expect(page.locator('[data-section-id="quarter-query-section"]')).toBeVisible();
+  await expect.poll(() => requests.some(item => item.filter.time.period === 'quarter')).toBe(true);
 });

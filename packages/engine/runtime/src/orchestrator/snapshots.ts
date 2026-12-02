@@ -126,7 +126,10 @@ export function computeScreenSnapshots(ctx: OrchestratorSessionContext): Map<str
 function clearCompletedProgress(ctx: OrchestratorSessionContext, next: PageDataSnapshots): void {
   for (const id of ctx.progress.keys()) {
     const status = next.get(id)?.status;
-    if (status === 'ready' || status === 'empty') ctx.progress.delete(id);
+    const preserveError = ctx.page.dataSources[id]?.source.type === 'pagedJoin';
+    if (status === 'ready' || status === 'empty' || (status === 'error' && !preserveError)) {
+      ctx.progress.delete(id);
+    }
   }
 }
 

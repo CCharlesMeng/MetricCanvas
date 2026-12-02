@@ -427,7 +427,8 @@ export class PageLifecycleController {
       mySession,
     };
     const prepared = await prepareSessionFilters(host, ctx, paramDeclarations);
-    if (!prepared) return;
+    // Re-check session currency in run(): promise unwrapping from prepareSessionFilters yields a microtask where dispose() may run.
+    if (!prepared || this.session !== mySession || this.authInvalidated) return;
     const filterState = activateSessionFilterState(host, loaded, prepared, emit);
     if (!filterState) return;
     attachOrchestratorAndLoaders(host, ctx, filterState, prepared);

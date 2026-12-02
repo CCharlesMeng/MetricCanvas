@@ -110,4 +110,28 @@ test('表格搜索字段切换器与全量列候选菜单联动可用', async ({
   await colHeader.locator('summary').click();
   await expect(colHeader.locator('.menu')).toBeVisible();
   await colHeader.locator('summary').click();
+
+  const queryTable = page.locator('[data-component="table-search-options-demo/query-table"]');
+  await queryTable.scrollIntoViewIfNeeded();
+  await queryTable.getByRole('button', { name: '表格搜索字段', exact: true }).click();
+  await page.getByRole('option', { name: '项目编码', exact: true }).click();
+  await queryTable.getByRole('searchbox').fill('%_');
+  await queryTable.getByRole('searchbox').press('Enter');
+  await expect(queryTable.getByRole('cell', { name: 'A%_', exact: true })).toBeVisible();
+
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bounds = await localTable.locator('[data-table-toolbar]').evaluate(toolbar => {
+      const outer = toolbar.getBoundingClientRect();
+      return [...toolbar.querySelectorAll('.search, .search-option')].map(node => {
+        const rect = node.getBoundingClientRect();
+        return { width: rect.width, left: rect.left - outer.left, right: outer.right - rect.right };
+      });
+    });
+    for (const item of bounds) {
+      expect(item.width).toBeGreaterThanOrEqual(120);
+      expect(item.left).toBeGreaterThanOrEqual(-1);
+      expect(item.right).toBeGreaterThanOrEqual(-1);
+    }
+  }
 });

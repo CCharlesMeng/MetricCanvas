@@ -1,0 +1,124 @@
+{
+  "request": {
+    "target": {
+      "kind": "draft",
+      "ref": {
+        "pageId": "t04-example",
+        "revisionId": "r1",
+        "resourceId": "metadata-a"
+      }
+    },
+    "operationId": "execute-r1",
+    "explicitInputs": {
+      "heading": "EXEC-r1"
+    }
+  },
+  "response": {
+    "status": "success",
+    "operationId": "execute-r1",
+    "target": {
+      "kind": "draft",
+      "ref": {
+        "pageId": "t04-example",
+        "revisionId": "r1",
+        "resourceId": "metadata-a"
+      }
+    },
+    "executionId": "exec-r1",
+    "conditionKey": "default",
+    "appliedInputs": {
+      "heading": "EXEC-r1"
+    },
+    "filterValues": {},
+    "dataSources": {
+      "gmv": {
+        "status": "success",
+        "conditionKey": "default",
+        "rows": [
+          {
+            "gmv": 120
+          }
+        ]
+      }
+    },
+    "document": {
+      "schemaVersion": "6.5",
+      "layout": "report",
+      "id": "t04-example",
+      "params": [
+        {
+          "id": "heading",
+          "type": "string",
+          "required": true,
+          "default": "READ-r1"
+        }
+      ],
+      "dataSources": {
+        "gmv": {
+          "fields": {
+            "gmv": {
+              "queryField": "gmv",
+              "type": "number",
+              "role": "measure",
+              "nullable": false,
+              "metricCode": "M_GMV"
+            }
+          },
+          "source": {
+            "type": "query",
+            "query": {
+              "language": "dqe",
+              "body": {
+                "dsl_list": [
+                  {
+                    "output_metrics": ["gmv"]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "sections": [
+        {
+          "id": "main",
+          "components": [
+            {
+              "id": "metric",
+              "type": "metricCard",
+              "layout": {
+                "span": 12
+              },
+              "data": {
+                "main": "gmv"
+              },
+              "props": {
+                "title": {
+                  "param": "heading"
+                },
+                "rows": [
+                  {
+                    "label": "GMV",
+                    "valueField": "gmv",
+                    "showDefinition": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "note",
+              "type": "text",
+              "layout": {
+                "span": 12
+              },
+              "props": {
+                "title": "ORIGINAL",
+                "body": "精确修订执行预览夹具正文"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

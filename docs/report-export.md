@@ -53,10 +53,9 @@ A4默认竖向，宽内容整份横向。采用零额外外边距，保留页面
 ## 回归入口
 
 - `packages/embed/tests/browser/report-pdf.spec.ts`：配置页面、ShadowRoot实际下载、失败重试、无取消入口及销毁清理。
-- `apps/playground/tests/report/report-pdf-continuous-browser.mjs`：SDT六分区、50行合成数据、连续分页及3500行像素接缝。
-- `apps/playground/tests/report/report-pdf-performance-browser.mjs`：SDT三次下载的主线程长任务和16ms心跳延迟，目标Chrome，可通过环境变量选择Edge。
-- `apps/playground/tests/report/report-pdf-runtime-fidelity-browser.mjs`：页面与静态视图的几何、并排卡片及图表。
-- `apps/playground/tests/report/report-pdf-partial-browser.mjs`：部分分页/取数失败后的可用内容与资源释放。
+- `apps/playground/tests/report/report-pdf-fidelity.browser.ts`：SDT六分区、50行合成数据、连续分页及3500行像素接缝；页面与静态视图几何、并排卡片、图表冻结与底色对齐。
+- `apps/playground/tests/report/report-pdf-performance.browser.ts`（`--project=perf`）：SDT三次下载与500行长报的主线程长任务和16ms心跳延迟，以及画布面积上限。
+- `apps/playground/tests/report/report-monthly-complete.browser.ts`：完整月报响应布局及部分分页/取数失败后的可用内容导出与资源释放。
 - `packages/engine/runtime-ui/tests/report-pdf-png.test.ts`：原生PNG压缩流与PDF解码像素一致性。
 
 性能分别记录准备、主线程长任务、总耗时和文件体积；目标为固定测试环境下交互P95低于100ms、导出引发单次主线程阻塞低于100ms。不能以一个后台Worker存在证明性能通过。浏览器验收期间不要并行运行会触发Vite重载的构建或svelte-kit sync。

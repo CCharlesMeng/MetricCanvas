@@ -161,6 +161,14 @@ jobs:
       - name: 验证搭建画布浏览器套件
         run: pnpm --filter @metriccanvas/metric-canvas exec playwright test
 
+      - name: 验证 Platform 工作台浏览器套件
+        run: pnpm --filter platform test:browser
+
+      - name: 构建 Platform 微前端并验证生产生命周期与部署适配
+        run: |
+          pnpm --filter platform pack:microfrontend
+          pnpm --filter platform test:microfrontend
+
   ci:
     if: ${{ always() }}
     needs: [architecture, authoring, tests, types, build]

@@ -331,3 +331,51 @@ test('more filters stays inside the viewport when its trigger wraps onto another
   expect(panel!.x + panel!.width).toBeLessThanOrEqual(600);
   await expectNoHeaderScrollbars(header);
 });
+
+test('IOC header section placement, sectionGroup switching, preview modes and selection tree linkage', async ({ page }) => {
+  await page.goto('/pages/ioc-header-layout-and-selection');
+  const header = page.locator('[data-ioc-header]');
+  await expect(header).toHaveCount(1);
+  expect(await page.locator('[data-component="page-header-section/page-header"]').evaluate(el => getComputedStyle(el).gridColumn)).toBe('1 / -1');
+  await page.getByRole('button', { name: '团队', exact: true }).click();
+  await page.getByRole('option', { name: '团队乙', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '当前团队：B' })).toBeVisible();
+  await page.getByRole('checkbox', { name: '显示首分区' }).uncheck();
+  await expect(header).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('team')).toBe('B');
+  await page.getByRole('checkbox', { name: '显示首分区' }).check();
+  await expect(header).toHaveCount(1);
+  await page.getByRole('button', { name: '明细', exact: true }).click();
+  await expect(header).not.toBeVisible();
+  await page.getByRole('button', { name: '概览', exact: true }).click();
+  await expect(header).toBeVisible();
+
+  await page.goto('/pages/ioc-header-layout-and-selection#ioc-header-selection');
+  const projectsTable = page.locator('[data-component="ioc-header-selection/projects-table"]');
+  await expect(projectsTable.getByRole('cell', { name: '算力中心升级项目', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '区域', exact: true }).click();
+  await page.getByRole('button', { name: '展开中国地区部' }).click();
+  await page.getByRole('button', { name: '北京代表处', exact: true }).click();
+  await expect(projectsTable.getByRole('cell', { name: '云平台建设项目', exact: true })).toBeVisible();
+  await expect.poll(() => new URL(page.url()).searchParams.getAll('sel-region')).toEqual(['CN-BJ']);
+  const moreFilters = page.getByText('更多筛选', { exact: true });
+  if (await moreFilters.isVisible()) await moreFilters.click();
+  await page.getByRole('button', { name: '存量路径树', exact: true }).click();
+  await page.getByRole('button', { name: '中国', exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.getAll('legacy')).toEqual(['CN/SZ', 'CN/BJ']);
+  await page.getByRole('dialog').press('Escape');
+
+  await page.goto('/preview?prototype=ioc-header-component');
+  const mode = page.getByLabel('验收模式');
+  await expect(page.locator('[data-custom-section-ids]')).toHaveAttribute('data-custom-section-ids', 'main,persistent');
+  await header.getByRole('button', { name: '返回验收入口' }).click();
+  await expect(page.locator('output')).toContainText('1');
+  for (const [value, count] of [
+    ['legacy-root', 1], ['legacy-toolbar', 1], ['no-header', 0],
+    ['export', 1], ['export-hidden', 0], ['export-groups', 1],
+    ['export-legacy-root', 1], ['export-legacy-toolbar', 0]
+  ] as const) {
+    await mode.selectOption(value);
+    await expect(header).toHaveCount(count);
+  }
+});

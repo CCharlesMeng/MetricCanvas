@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "baseUrl": ".",
-    "types": ["node", "vite/client"],
+    "types": ["node", "vite/client", "@playwright/test"],
     "paths": {
       "$env/dynamic/private": ["tests/support/private-env.ts"],
       "$fixtures/*": ["../../docs/examples/*"],
@@ -10,7 +10,8 @@
     }
   },
   "include": [
-    "src/lib/workbench-state.ts",
+    "playwright.config.ts",
+    "playwright.microfrontend.config.ts",
     "src/lib/management-state.ts",
     "src/lib/page-editor.ts",
     "tests"

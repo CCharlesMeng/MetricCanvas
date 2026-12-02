@@ -84,3 +84,43 @@ test('remote dynamic all waits for complete candidate pages and stays outside se
   await column.locator('.list').hover();await page.mouse.wheel(0,2000);await expect(all).toBeChecked();
   await all.click();await expect(all).not.toBeChecked();await expect(table).toContainText('总条数： 620');
 });
+
+test('header param navigation, remote parameter initialization and invalid URL errors work together',async({page})=>{
+  const requests:Array<Array<{object_type?:string;output_fields?:string[];filter?:{fields?:Array<{value_list?:string[]}>}}>>=[];
+  page.on('request',request=>{
+    if(request.method()==='POST'&&request.url().includes('/dsl/execute'))requests.push(request.postDataJSON().dsl_list??[]);
+  });
+  await page.goto(`/pages/${example.id}#table-header-filter-param-source`);
+  const paramSource = page.locator('[data-section-id="table-header-filter-param-source"]');
+  const urlButtons = page.locator('[data-section-id="description"]');
+  await paramSource.getByRole('button',{name:'有效意见数',exact:true}).click();
+  await expect(page.locator('.table-widget').first().getByRole('heading')).toHaveText('参数初值（全选不限）');
+  await urlButtons.getByRole('button',{name:'URL：否',exact:true}).click();
+  await expect(page).toHaveURL(/is-valid=%E5%90%A6/);
+  await expect(tableOf(page,'参数初值（全选不限）').getByRole('cell',{name:'无效记录',exact:true})).toBeVisible();
+  await urlButtons.getByRole('button',{name:'URL：不限',exact:true}).click();
+  await expect(tableOf(page,'参数初值（全选不限）')).toContainText('总条数： 4');
+
+  requests.length=0;
+  await page.goto(`/pages/${example.id}?region-input=%E8%A5%BF%E5%8C%BA#parameter-queries`);
+  const remote=page.locator('[data-section-id="parameter-queries"] .table-widget').filter({has:page.getByRole('heading',{name:'参数初始化区域（合成 DQE）',exact:true})});
+  await expect(remote.getByRole('cell',{name:'R002',exact:true})).toBeVisible();
+  const objectQueries=()=>requests.flat().filter(item=>item.object_type==='Demo/Approval Details'&&item.output_fields?.length===4);
+  expect(objectQueries().slice(0,2).map(q=>q.filter?.fields?.[0]?.value_list?.[0]).sort()).toEqual(['东区','西区']);
+  const column=await openField(remote,'region');
+  await column.getByRole('checkbox',{name:'西区',exact:true}).uncheck();
+  await column.locator('summary').click();
+  await expect(remote.getByRole('cell',{name:'R001',exact:true})).toBeVisible();
+
+  for(const query of ['is-valid=','is-valid=是&is-valid=是']){
+    await page.goto(`/pages/${example.id}?${query}`);
+    const blocked=tableOf(page,'参数初值（全选不限）');
+    await expect(blocked.getByRole('cell',{name:'暂无数据',exact:true})).toBeVisible();
+    await expect(blocked).toContainText('总条数： 0');
+  }
+  for(const query of ['is-valid=unknown','is-valid=%5B%22%E6%98%AF%22%5D']){
+    await page.goto(`/pages/${example.id}?${query}`);
+    await expect(page.locator('.table-widget')).toHaveCount(0);
+    await expect(page.locator('body')).toContainText(/参数|initialParam/);
+  }
+});

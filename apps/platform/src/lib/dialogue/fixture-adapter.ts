@@ -21,7 +21,10 @@ export function createDialogueFixture(target: EventTarget): { adapter: DialogueA
       if (draftId === 'slow') await new Promise((resolve) => setTimeout(resolve, 500));
       if (draftId === 'failure') throw new Error('替身读取失败，保留当前页面。');
       return {
-        draftId, ref: { pageId: 'fixture-page', revisionId: draftId, resourceId: 'fixture-resource' },
+        draftId,
+        revisionNumber: 1,
+        isDraft: true,
+        ref: { pageId: 'fixture-page', revisionId: draftId, resourceId: 'fixture-resource' },
         document: {
           schemaVersion: '6.5', layout: 'report', id: 'fixture-page', dataSources: {},
           sections: draftId === 'invalid' ? [] : [{
