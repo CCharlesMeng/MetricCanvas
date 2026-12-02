@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 upgraded non-retrying expect(await ...) to retrying await expect.poll(...).
 
 test('Report region summaries stay above their own content and isolate card/Tab data', async ({ page }, info) => {
   const errors: string[] = [];

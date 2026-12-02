@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 orthogonalized embed.spec.ts to Embed boundary specs after consolidating page/widget specs into Playground.
 
 async function runtimeShellSnapshot(page: Page) {
   const host = page.locator('[data-metriccanvas-runtime]');

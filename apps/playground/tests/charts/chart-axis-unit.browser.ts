@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 
 async function axes(chart: Locator, horizontal = false) {
   return chart.evaluate(async (element, horizontal) => {

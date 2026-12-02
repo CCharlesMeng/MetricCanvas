@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { closeSelection, openSelection } from '../selection-actions';
 
 interface Item { output_dims?: string[]; output_metrics?: string[]; filter?: { dims?: {dim_name:string;dim_value_list:string[]}[] } }

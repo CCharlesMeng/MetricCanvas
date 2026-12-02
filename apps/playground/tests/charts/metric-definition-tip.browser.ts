@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+// @test-governance-allow-assertion-change: Wave T3 upgraded non-retrying expect(await ...) to retrying await expect.poll(...).
 
 test('英文宿主内的标题气泡使用中文文案', async ({ page }, testInfo) => {
   await page.route('**/pages/layout-cards-tabs-and-i18n*', async route => {
