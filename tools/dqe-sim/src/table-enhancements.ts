@@ -49,14 +49,14 @@ function result(rows: RecordValue[], item: RecordValue, failed = false): DqeSimI
     dqe: { columns: [], orders: [], limit: -1, offset: -1, sql: null } };
 }
 const unionBizRows: RecordValue[] = [
-  { '商务审批人_合表': '张伟', '区域_合表': '华东', '商务决策次数_合表': 50, '商务有效次数_合表': 42, '商务有效占比_合表': 0.84 },
-  { '商务审批人_合表': '李娜', '区域_合表': '华东', '商务决策次数_合表': 30, '商务有效次数_合表': 24, '商务有效占比_合表': 0.8 },
-  { '商务审批人_合表': '王强', '区域_合表': '华南', '商务决策次数_合表': 20, '商务有效次数_合表': 14, '商务有效占比_合表': 0.7 },
+  { '商务审批人_合表': '张伟', '区域_合表': '华东', '商务决策次数_合表': 50, '商务有效次数_合表': 42, '商务有效占比_合表': 84 },
+  { '商务审批人_合表': '李娜', '区域_合表': '华东', '商务决策次数_合表': 30, '商务有效次数_合表': 24, '商务有效占比_合表': 80 },
+  { '商务审批人_合表': '王强', '区域_合表': '华南', '商务决策次数_合表': 20, '商务有效次数_合表': 14, '商务有效占比_合表': 70 },
 ];
 const unionContractRows: RecordValue[] = [
-  { '合同审批人_合表': '赵敏', '区域_合表': '华东', '合同决策次数_合表': 40, '合同有效次数_合表': 28, '合同有效占比_合表': 0.7 },
-  { '合同审批人_合表': '周杰', '区域_合表': '华南', '合同决策次数_合表': 40, '合同有效次数_合表': 20, '合同有效占比_合表': 0.5 },
-  { '合同审批人_合表': '吴静', '区域_合表': '华南', '合同决策次数_合表': 20, '合同有效次数_合表': 12, '合同有效占比_合表': 0.6 },
+  { '合同审批人_合表': '赵敏', '区域_合表': '华东', '合同决策次数_合表': 40, '合同有效次数_合表': 28, '合同有效占比_合表': 70 },
+  { '合同审批人_合表': '周杰', '区域_合表': '华南', '合同决策次数_合表': 40, '合同有效次数_合表': 20, '合同有效占比_合表': 50 },
+  { '合同审批人_合表': '吴静', '区域_合表': '华南', '合同决策次数_合表': 20, '合同有效次数_合表': 12, '合同有效占比_合表': 60 },
 ];
 function filterUnionDemoRows(rows: RecordValue[], item: RecordValue): RecordValue[] {
   const dims = (item.filter as { dims?: { dim_name: string; operator?: string; dim_value_list?: unknown[] }[] } | undefined)?.dims ?? [];
@@ -72,7 +72,7 @@ function summarizeUnionDemo(rows: RecordValue[], totalKey: string, validKey: str
   if (!rows.length) return [];
   const total = rows.reduce((acc, row) => acc + Number(row[totalKey] ?? 0), 0);
   const valid = rows.reduce((acc, row) => acc + Number(row[validKey] ?? 0), 0);
-  return [{ [totalKey]: total, [validKey]: valid, [rateKey]: total > 0 ? valid / total : null }];
+  return [{ [totalKey]: total, [validKey]: valid, [rateKey]: total > 0 ? (valid / total) * 100 : null }];
 }
 function executeUnionPinnedDemo(item: RecordValue): DqeSimItemResult | undefined {
   const dims = Array.isArray(item.output_dims) ? item.output_dims.map(String) : [];

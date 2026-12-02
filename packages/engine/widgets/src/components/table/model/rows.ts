@@ -136,12 +136,16 @@ function projectByMemberPinnedRow(
     return { main: bySlot.main, bySlot, kind: 'pinnedTop', pinnedPending: true };
   }
   if (!activeRows.length) return undefined;
-  const main = computeByMemberMainRow(activeRows, columns);
+  const main = computeByMemberMainRow(activeRows, columns, data);
   bySlot.main = main;
   return { main, bySlot, kind: 'pinnedTop' };
 }
 
-function computeByMemberMainRow(activeRows: readonly Row[], columns: readonly TableColumn[]): Row {
+function isPercentFormat(format: unknown): boolean {
+  return typeof format === 'string' && format.startsWith('percent-');
+}
+
+function computeByMemberMainRow(activeRows: readonly Row[], columns: readonly TableColumn[], data: NamedDataSlots): Row {
   const main: Row = {};
   for (const column of columns) {
     const pinned = column.pinnedTop;
@@ -151,7 +155,9 @@ function computeByMemberMainRow(activeRows: readonly Row[], columns: readonly Ta
     if (sumField !== undefined) {
       aggregatePinnedSum(activeRows, sumField, main, target);
     } else if ('ratio' in pinned && pinned.ratio) {
-      main[target] = aggregatePinnedRatio(activeRows, pinned.ratio[0], pinned.ratio[1]);
+      const ratio = aggregatePinnedRatio(activeRows, pinned.ratio[0], pinned.ratio[1]);
+      const format = resolveField(column.field, data).format;
+      main[target] = ratio === null ? null : isPercentFormat(format) ? ratio * 100 : ratio;
     }
   }
   return main;

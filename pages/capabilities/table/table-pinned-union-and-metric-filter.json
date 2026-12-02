@@ -32,9 +32,9 @@
         "type": "inline",
         "rows": [
           {
-            "biz-valid-rate": 0.8,
-            "contract-valid-rate": 0.6,
-            "all-valid-rate": 0.7
+            "biz-valid-rate": 80,
+            "contract-valid-rate": 60,
+            "all-valid-rate": 70
           }
         ]
       }
