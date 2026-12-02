@@ -20,10 +20,66 @@ const INPUT_SCHEMA = {
   },
 } as const;
 
+const OUTPUT_SCHEMA = {
+  oneOf: [
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['topic', 'key', 'truncated', 'topics'],
+      properties: {
+        topic: { const: 'index' },
+        key: { type: 'string' },
+        truncated: { type: 'boolean' },
+        topics: {
+          type: 'object',
+          additionalProperties: {
+            type: 'object',
+            additionalProperties: { type: 'string' },
+          },
+        },
+      },
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['topic', 'keys', 'truncated'],
+      properties: {
+        topic: { type: 'string' },
+        keys: { type: 'array', items: { type: 'string' } },
+        truncated: { type: 'boolean' },
+      },
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['topic', 'key', 'path', 'truncated', 'content'],
+      properties: {
+        topic: { type: 'string' },
+        key: { type: 'string', minLength: 1 },
+        path: { type: 'string', minLength: 1 },
+        truncated: { type: 'boolean' },
+        content: { type: 'string' },
+      },
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['topic', 'key', 'path', 'truncated', 'json'],
+      properties: {
+        topic: { type: 'string' },
+        key: { type: 'string', minLength: 1 },
+        path: { type: 'string', minLength: 1 },
+        truncated: { type: 'boolean' },
+        json: {},
+      },
+    },
+  ],
+} as const;
+
 export const CONTENT_OPERATIONS = {
   'content.read': {
     inputSchema: INPUT_SCHEMA,
-    outputSchema: { type: 'object' },
+    outputSchema: OUTPUT_SCHEMA,
     errorCodes: [...PROFILE_CONTENT_ERROR_CODES],
     sideEffects: 'none' as const,
   },

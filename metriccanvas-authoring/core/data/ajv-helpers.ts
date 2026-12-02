@@ -47,8 +47,16 @@ export function stripSchemaMeta<T extends Record<string, unknown>>(schema: T): R
   return cloned;
 }
 
-export function compileSchema(schema: Record<string, unknown>): ValidateFunction {
-  const ajv = new Ajv({ allErrors: true, strict: false, validateSchema: false });
+export function compileSchema(
+  schema: Record<string, unknown>,
+  options: { verbose?: boolean } = {},
+): ValidateFunction {
+  const ajv = new Ajv({
+    allErrors: true,
+    strict: false,
+    validateSchema: false,
+    verbose: options.verbose === true,
+  });
   ajv.addFormat('date', isValidIsoDate);
   ajv.addFormat('date-time', isValidIsoDateTime);
   return ajv.compile(stripSchemaMeta(schema));

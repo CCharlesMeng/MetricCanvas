@@ -146,4 +146,40 @@ export const DATA_SELF_TESTS: DataSelfTestVector[] = [
     },
     expectedStatus: 'ok',
   },
+  {
+    operation: 'results.normalize.v2',
+    input: {
+      spec: makeHarnessSpec('2026-09-02.1'),
+      dataContext: makeHarnessDataContext(),
+      executions: [
+        {
+          code: 'SUCCESS',
+          data: [
+            { 区域: '华东', Tokens请求量: 18 },
+            { 区域: '华南', Tokens请求量: 12 },
+          ],
+          total_count: 2,
+          dqe: { limit: -1 },
+        },
+      ],
+    },
+    expectedStatus: 'ok',
+  },
+  {
+    operation: 'results.normalize.v2',
+    input: {
+      spec: makeHarnessSpec('2026-09-02.1'),
+      dataContext: makeHarnessDataContext(),
+      executions: [
+        {
+          code: 'DQE_TIMEOUT',
+          retDesc: '查询执行超时',
+          data: [],
+          total_count: 0,
+        },
+      ],
+    },
+    expectedStatus: 'error',
+    expectedDiagnostic: 'DQE_EXECUTION_FAILED',
+  },
 ];
