@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage, resolvePageParams } from '@metriccanvas/page';
-import type { DataSnapshot, Page, Row, TableQueryView } from '@metriccanvas/page/internal';
+import type { DataSnapshot, EffectiveQuery, Page, Row, TableQueryView } from '@metriccanvas/page/internal';
 import { rowCellFallback } from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/paged-union-page.json';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
@@ -211,6 +211,233 @@ describe('pagedUnion through the shared SourceProgram', () => {
         { offset: 0, limit: 200 },
       ]);
     } finally { program.dispose(); }
+  });
+
+  it('links byMember pinnedTop with followFilters: prunes excluded members, pushes predicates/search by queryField, and preserves independence when followFilters is off', async () => {
+    const makeDoc = (followFilters?: boolean) => ({
+      schemaVersion: '6.144',
+      id: 'union-pinned-follow',
+      meta: { title: '合并置顶联动' },
+      dataSources: {
+        biz: {
+          fields: {
+            approver: { type: 'string', role: 'dimension', queryField: 'approver_name', nullable: false },
+            total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+            valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+          },
+          source: {
+            type: 'query',
+            query: { language: 'dqe', body: { dsl_list: [{ output_dims: ['approver_name'], output_metrics: ['total_cnt', 'valid_cnt'], filter: { dims: [], metrics: [] }, order: {} }] } },
+          },
+        },
+        contract: {
+          fields: {
+            approver: { type: 'string', role: 'dimension', queryField: 'approver_name', nullable: false },
+            total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+            valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+          },
+          source: {
+            type: 'query',
+            query: { language: 'dqe', body: { dsl_list: [{ output_dims: ['approver_name'], output_metrics: ['total_cnt', 'valid_cnt'], filter: { dims: [], metrics: [] }, order: {} }] } },
+          },
+        },
+        'biz-sum': {
+          fields: {
+            total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+            valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+          },
+          source: {
+            type: 'query',
+            resultScope: 'complete',
+            query: { language: 'dqe', body: { dsl_list: [{ output_dims: [], output_metrics: ['total_cnt', 'valid_cnt'], filter: { dims: [{ dim_name: 'src_tag', dim_value_list: ['biz'] }], metrics: [] }, order: {} }] } },
+          },
+        },
+        'contract-sum': {
+          fields: {
+            total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+            valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+          },
+          source: {
+            type: 'query',
+            resultScope: 'complete',
+            query: { language: 'dqe', body: { dsl_list: [{ output_dims: [], output_metrics: ['total_cnt', 'valid_cnt'], filter: { dims: [{ dim_name: 'src_tag', dim_value_list: ['contract'] }], metrics: [] }, order: {} }] } },
+          },
+        },
+        merged: {
+          fields: {
+            'row-id': { type: 'string', role: 'dimension', nullable: false },
+            'source-id': { type: 'string', role: 'dimension', nullable: false },
+            approver: { type: 'string', role: 'dimension' },
+            bizType: { type: 'string', role: 'dimension' },
+            total: { type: 'number', role: 'measure' },
+            valid: { type: 'number', role: 'measure' },
+          },
+          source: {
+            type: 'pagedUnion',
+            rowKey: 'row-id',
+            sourceField: 'source-id',
+            members: {
+              commercial: {
+                source: 'biz',
+                rowKey: 'approver',
+                projection: {
+                  approver: { field: 'approver' },
+                  bizType: { value: '商务' },
+                  total: { field: 'total' },
+                  valid: { field: 'valid' },
+                },
+              },
+              contract: {
+                source: 'contract',
+                rowKey: 'approver',
+                projection: {
+                  approver: { field: 'approver' },
+                  bizType: { value: '合同' },
+                  total: { field: 'total' },
+                  valid: { field: 'valid' },
+                },
+              },
+            },
+            ordering: { default: [{ field: 'total', direction: 'desc' }], sortableFields: ['total'], nulls: 'last' },
+            pagination: { pageSize: 20 },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'merged', 'biz-summary': 'biz-sum', 'contract-summary': 'contract-sum' },
+              props: {
+                rowKey: 'row-id',
+                pagination: { mode: 'query' },
+                pinnedTop: {
+                  byMember: { commercial: 'biz-summary', contract: 'contract-summary' },
+                  ...(followFilters !== undefined ? { followFilters } : {}),
+                },
+                columns: [
+                  { field: 'approver', title: '审批人', pinnedTop: { text: '合计' }, filterable: { mode: 'select' } },
+                  { field: 'bizType', title: '类型', filterable: { mode: 'select' } },
+                  { field: 'total', title: '总数', pinnedTop: { sum: true } },
+                  { field: 'valid', title: '有效', pinnedTop: { sum: 'valid' } },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    const parsedLinked = parsePage(makeDoc(true));
+    if (!parsedLinked.ok) throw Error(JSON.stringify(parsedLinked.errors));
+    const seen: Array<{ sourceId: string; tableFilters: EffectiveQuery['tableFilters']; search: EffectiveQuery['search'] }> = [];
+    const gateway: DataGateway = {
+      async fetchData(query, context) {
+        const sourceId = context?.dataSourceIds?.[0] ?? '';
+        seen.push({ sourceId, tableFilters: query.tableFilters, search: query.search });
+        if (sourceId === 'biz-sum') return { rows: [{ sum_approver: null, total: 100, valid: 80 }], totalCount: 1 };
+        if (sourceId === 'contract-sum') return { rows: [{ sum_approver: null, total: 200, valid: 40 }], totalCount: 1 };
+        return { rows: [{ approver: '张三', total: 100, valid: 80 }], totalCount: 1 };
+      },
+    };
+    const program = createSourceProgram(parsedLinked.page, { gateway });
+    const readPinned = async (view: Partial<TableQueryView>) => {
+      const out = new Map<string, DataSnapshot>();
+      const views = new Map([['merged', { ...defaultSourceView(parsedLinked.page, 'merged'), ...view }]]);
+      for await (const update of program.read({ roots: ['biz-sum', 'contract-sum'], conditions: new Map(), views })) {
+        out.set(update.sourceId, update.snapshot);
+      }
+      return out;
+    };
+    try {
+      // Unfiltered: both summaries requested
+      const all = await readPinned({});
+      expect(all.get('biz-sum')).toMatchObject({ status: 'ready' });
+      expect(all.get('contract-sum')).toMatchObject({ status: 'ready' });
+      expect(seen.map(s => s.sourceId).sort()).toEqual(['biz-sum', 'contract-sum']);
+
+      // Filter constant bizType='商务' + dimension approver='张三': contract-sum pruned (no DQE), biz-sum gets queryField pushdown
+      seen.length = 0;
+      const filtered = await readPinned({
+        predicates: [
+          { field: 'bizType', op: 'in', values: ['商务'] },
+          { field: 'approver', op: 'in', values: ['张三'] },
+        ],
+      });
+      expect(filtered.get('contract-sum')).toEqual({ status: 'empty', totalCount: 0 });
+      expect(filtered.get('biz-sum')).toMatchObject({ status: 'ready' });
+      expect(seen).toEqual([
+        {
+          sourceId: 'biz-sum',
+          tableFilters: [{ target: 'dimension', queryField: 'approver_name', values: ['张三'] }],
+          search: undefined,
+        },
+      ]);
+
+      // Different approver value must NOT hit previous cache
+      seen.length = 0;
+      await readPinned({
+        predicates: [
+          { field: 'bizType', op: 'in', values: ['商务'] },
+          { field: 'approver', op: 'in', values: ['李四'] },
+        ],
+      });
+      expect(seen).toEqual([
+        {
+          sourceId: 'biz-sum',
+          tableFilters: [{ target: 'dimension', queryField: 'approver_name', values: ['李四'] }],
+          search: undefined,
+        },
+      ]);
+
+      // Search matching only constant bizType='合同': prunes biz-sum, runs contract-sum without search
+      seen.length = 0;
+      const searchConst = await readPinned({ search: { fields: ['bizType'], query: '合同' } });
+      expect(searchConst.get('biz-sum')).toEqual({ status: 'empty', totalCount: 0 });
+      expect(searchConst.get('contract-sum')).toMatchObject({ status: 'ready' });
+      expect(seen).toEqual([]); // contract-sum unfiltered query already cached!
+
+      // Search on non-literal approver field pushes mapped queryField search to both members
+      seen.length = 0;
+      await readPinned({ search: { fields: ['approver'], query: '张' } });
+      expect(seen).toHaveLength(2);
+      expect(seen.every(entry => entry.search?.queryFields.includes('approver_name') && entry.search?.query === '张')).toBe(true);
+    } finally {
+      program.dispose();
+    }
+
+    // Without followFilters: neither pruning nor predicate pushdown happens
+    const parsedIndependent = parsePage(makeDoc(false));
+    if (!parsedIndependent.ok) throw Error(JSON.stringify(parsedIndependent.errors));
+    seen.length = 0;
+    const independent = createSourceProgram(parsedIndependent.page, { gateway });
+    try {
+      const out = new Map<string, DataSnapshot>();
+      const views = new Map([
+        [
+          'merged',
+          {
+            ...defaultSourceView(parsedIndependent.page, 'merged'),
+            predicates: [
+              { field: 'bizType', op: 'in' as const, values: ['商务'] },
+              { field: 'approver', op: 'in' as const, values: ['张三'] },
+            ],
+          },
+        ],
+      ]);
+      for await (const update of independent.read({ roots: ['biz-sum', 'contract-sum'], conditions: new Map(), views })) {
+        out.set(update.sourceId, update.snapshot);
+      }
+      expect(out.get('biz-sum')).toMatchObject({ status: 'ready' });
+      expect(out.get('contract-sum')).toMatchObject({ status: 'ready' });
+      expect(seen.every(entry => entry.tableFilters === undefined && entry.search === undefined)).toBe(true);
+    } finally {
+      independent.dispose();
+    }
   });
 
 });

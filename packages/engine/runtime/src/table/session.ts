@@ -9,7 +9,7 @@ import { columnViewBehaviorChanged, reconcileColumnView } from './reconcile-view
 /** Sole writer of committed table state. Draft strings never enter this module. */
 export function createTableSession(
   initial: TableQueryView,
-  changed: (view: TableQueryView) => void = () => {},
+  changed: (view: TableQueryView, previous: TableQueryView) => void = () => {},
   prepare: (view: TableQueryView, field?: string, previous?: TableQueryView) => TableQueryView = (
     view,
   ) => view,
@@ -27,9 +27,10 @@ export function createTableSession(
       JSON.stringify(next) === JSON.stringify(view)
     )
       return false;
+    const previous = view;
     view = structuredClone(next);
     if (advance) invalidate();
-    if (notify) changed(snapshot());
+    if (notify) changed(snapshot(), previous);
     return true;
   }
   function snapshot(): TableQueryView {

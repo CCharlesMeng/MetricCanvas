@@ -35,6 +35,7 @@ import { readRecoverableJoin } from '../table-recovery/join';
 import { withTableRecovery } from '../table-recovery/read';
 import { recoverUnion } from '../table-recovery/union';
 import { describeExportSource } from './export-diagnostics';
+import { applyPinnedQueryOverrides, pinnedPlanHasFilters } from './pinned-views';
 import {
   checkOrdinaryRange,
   correctedPageIndex,
@@ -122,21 +123,24 @@ function buildFreshQuery(
 ): EffectiveQuery {
   const pagination =
     includePagination && ctx.limits.has(id) ? { pagination: { limit: view.pageSize } } : {};
-  return composeEffectiveQuery(
-    {
-      displayInputs: ctx.frozenInputs,
-      filterRevision: ctx.frozenRevision,
-      now: ctx.request.now,
-      page: ctx.state.page,
-      filters: ctx.state.page.filters,
-      dataSource: source,
-      ...pagination,
-    },
-    ctx.request.conditions,
-    view.pageIndex,
-    view.sort,
-    tableHeaders(view.predicates),
-    mainTableSearch(view.search),
+  return applyPinnedQueryOverrides(
+    composeEffectiveQuery(
+      {
+        displayInputs: ctx.frozenInputs,
+        filterRevision: ctx.frozenRevision,
+        now: ctx.request.now,
+        page: ctx.state.page,
+        filters: ctx.state.page.filters,
+        dataSource: source,
+        ...pagination,
+      },
+      ctx.request.conditions,
+      view.pageIndex,
+      view.sort,
+      tableHeaders(view.predicates),
+      mainTableSearch(view.search),
+    ),
+    ctx.pinnedPlans.get(id),
   );
 }
 
@@ -161,7 +165,8 @@ function preparedQuery(
       });
     }
   }
-  const protectedConditions = needsContext || ctx.state.overridesSource(id, ctx.request.conditions);
+  const protectedConditions =
+    needsContext || ctx.pinnedPlans.has(id) || ctx.state.overridesSource(id, ctx.request.conditions);
   let query: EffectiveQuery;
   if (!captured) {
     query = buildFreshQuery(ctx, id, source, view, true);
@@ -177,6 +182,8 @@ function preparedQuery(
       fieldMappings: fresh.fieldMappings,
       periodAggregation: fresh.periodAggregation,
     };
+    if (fresh.search) query.search = fresh.search;
+    else delete query.search;
   } else {
     query = structuredClone(captured);
   }
@@ -231,6 +238,7 @@ function defaultQueryView(ctx: ReadContext, id: string, view: TableQueryView): b
     return false;
   }
   return (
+    !pinnedPlanHasFilters(ctx.pinnedPlans.get(id)) &&
     ctx.state.defaultConditions(id, ctx.request.conditions, false) &&
     view.pageIndex === 0 &&
     !view.sort.length &&

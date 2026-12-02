@@ -1,6 +1,13 @@
 import { hierarchyRows, prepareExportSnapshots, type HierarchySelection } from '../../../../runtime/src/internal';
-import { flattenPageComponents, projectSnapshotRows, pinnedSnapshotError, tablePinnedSlots } from '@metriccanvas/page/internal';
-import type { EffectiveQuery, Page, TableComponent } from '@metriccanvas/page/internal';
+import {
+  flattenPageComponents,
+  pinnedSnapshotError,
+  projectSnapshotRows,
+  tablePinnedFollowsFilters,
+  tablePinnedSlots,
+  tablePredicates,
+} from '@metriccanvas/page/internal';
+import type { EffectiveQuery, Page, TableComponent, TableQueryView } from '@metriccanvas/page/internal';
 import { projectComponentFields,resolveDataSourceFields } from '@metriccanvas/page/internal';
 import { DEFAULT_EXPORT_BATCH_SIZE, ExportViewError, EXPORT_MAX_ROWS, EXPORT_PREPARATION_TIMEOUT_MS, type RuntimeDataGateway } from '../../../../runtime/src';
 import type { NamedDataSlots } from '../../../../widgets/src/internal';
@@ -15,14 +22,18 @@ export async function prepareTableExport(input: {
   const page = JSON.parse(JSON.stringify(input.page)) as Page;
   const component = projectComponentFields(page,JSON.parse(JSON.stringify(input.component)),input.state.filters) as TableComponent;
   // Execution needs the original conditional columns even when the screen already projected them.
-  const declaration = flattenPageComponents(page).find(node => node.id === component.id && node.type === 'table') ?? component;
+  const declaration =
+    flattenPageComponents(page).find(
+      (node): node is TableComponent => node.id === component.id && node.type === 'table',
+    ) ?? component;
   page.sections = [{ id: 'table-export', components: [declaration] }];
   const queries = structuredClone(new Map(input.queries));
   const state = { ...input.state, filters: structuredClone(new Map(input.state.filters)), tables: JSON.parse(JSON.stringify(input.state.tables)), headerFilters: JSON.parse(JSON.stringify(input.state.headerFilters)) };
   const { signal } = input.controller;
   const timer = setTimeout(() => input.controller.abort(new ExportViewError('EXPORT_TIMEOUT', `导出准备超过 ${EXPORT_PREPARATION_TIMEOUT_MS / 60_000} 分钟`)), EXPORT_PREPARATION_TIMEOUT_MS);
   try {
-    const snapshots = await abortable(prepareExportSnapshots(page, input.gateway, queries, state.filters, signal, undefined, state.currentYear, Object.values(component.data), input.views && structuredClone(new Map(input.views)), input.program,{ordinaryQueryBatchSize:DEFAULT_EXPORT_BATCH_SIZE,completeReadMaxRows:EXPORT_MAX_ROWS,displayInputs:state.displaySnapshot,filterRevision:state.filterRevision,now:state.now}), signal);
+    const pinnedViews = localPinnedViews(declaration, state);
+    const snapshots = await abortable(prepareExportSnapshots(page, input.gateway, queries, state.filters, signal, undefined, state.currentYear, Object.values(component.data), input.views && structuredClone(new Map(input.views)), input.program,{ordinaryQueryBatchSize:DEFAULT_EXPORT_BATCH_SIZE,completeReadMaxRows:EXPORT_MAX_ROWS,displayInputs:state.displaySnapshot,filterRevision:state.filterRevision,now:state.now,pinnedViews}), signal);
     signal.throwIfAborted();
     assertPinnedExport(component, snapshots);
     if(input.hierarchy){
@@ -52,6 +63,33 @@ export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> 
     if (signal.aborted) aborted();
     work.then(resolve, reject).finally(() => signal.removeEventListener('abort', aborted));
   });
+}
+
+function localPinnedViews(
+  declaration: TableComponent,
+  state: Pick<ExportRenderState, 'tables' | 'headerFilters'>,
+): Map<string, TableQueryView> | undefined {
+  if (
+    !tablePinnedFollowsFilters(declaration.props) ||
+    declaration.props.pagination?.mode === 'query'
+  ) {
+    return undefined;
+  }
+  const predicates = tablePredicates(state.headerFilters[declaration.id] ?? {});
+  const search = state.tables[declaration.id]?.search;
+  if (!predicates.length && !search?.query.trim()) return undefined;
+  return new Map([
+    [
+      declaration.data.main,
+      {
+        pageIndex: 0,
+        pageSize: 20,
+        sort: [],
+        predicates,
+        ...(search?.query.trim() ? { search } : {}),
+      },
+    ],
+  ]);
 }
 
 function assertPinnedExport(component: TableComponent, snapshots: ReadonlyMap<string, import('@metriccanvas/page/internal').DataSnapshot>): void {

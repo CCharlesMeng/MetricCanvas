@@ -12,11 +12,13 @@ import { filterBlockedIds, type FilterValues } from '../filter-state';
 import { reconcileTableSources } from '../table/presentation-session';
 import {
   buildTableContext,
+  captureLocalTableViews,
   captureTableViews,
   computeProjectionKeys,
   demandedSourceIds,
   initializePendingTableDefaults,
   isSourceGated,
+  pinnedFollowSourceIds,
   queryCondition,
   reusableSnapshot,
 } from './helpers';
@@ -33,7 +35,11 @@ export function reconcileSessionColumns(ctx: OrchestratorSessionContext): Set<st
     ctx.compiled.limits,
     ctx.initialViews,
   );
-  return new Set([...initialized, ...reconcileTableSources(ctx.page, ctx.tables, context)]);
+  const changed = new Set([...initialized, ...reconcileTableSources(ctx.page, ctx.tables, context)]);
+  for (const id of [...changed]) {
+    for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) changed.add(pinnedId);
+  }
+  return changed;
 }
 
 export function reconcileSessionDemand(ctx: OrchestratorSessionContext): Set<string> {
@@ -79,6 +85,7 @@ async function fetchSourceRoot(
       roots: [root],
       conditions: ctx.values,
       views: captureTableViews(ctx),
+      pinnedViews: captureLocalTableViews(ctx),
       selections: ctx.getSelections(),
       seeds,
       currentYear: ctx.year,
@@ -257,6 +264,9 @@ function collectFilterInvalidationTargets(
     ) {
       ctx.tables.get(component.data.main)?.resetPresentation();
       targets.add(component.data.main);
+      for (const pinnedId of pinnedFollowSourceIds(ctx.page, component.data.main)) {
+        targets.add(pinnedId);
+      }
     }
   }
   return targets;

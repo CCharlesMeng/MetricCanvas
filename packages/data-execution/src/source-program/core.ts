@@ -51,6 +51,12 @@ import { rawSnapshot } from '../snapshots';
 import { type ColumnCandidatesRead, createColumnCandidatesReader } from './column-candidates';
 import { activeSourceIds, compileSources, executionSourceIds, visibleSourceIds } from './compiler';
 import {
+  applyPinnedQueryOverrides,
+  pinnedPlanHasFilters,
+  type PinnedSourcePlan,
+  resolvePinnedSourcePlans,
+} from './pinned-views';
+import {
   checkOrdinaryRange,
   reportInitialSnapshotWarnings,
   reusableInitialSnapshot,
@@ -266,6 +272,7 @@ function captureSourceQuery(
   capture: {
     conditions: FilterValues;
     views: ReadonlyMap<string, TableQueryView>;
+    pinnedPlan?: PinnedSourcePlan;
     raw: ReadonlyMap<string, DataSnapshot>;
     sources: ReadonlyMap<string, DataSource>;
     limits: ReadonlyMap<string, number>;
@@ -273,23 +280,26 @@ function captureSourceQuery(
   },
 ): EffectiveQuery | undefined {
   try {
-    const { conditions, views, raw, sources, limits, now } = capture;
+    const { conditions, views, pinnedPlan, raw, sources, limits, now } = capture;
     const view = views.get(id) ?? defaultSourceView(state.page, id);
-    const query = composeEffectiveQuery(
-      {
-        displayInputs: state.config.displayInputs?.(),
-        filterRevision: state.config.filterRevision?.(),
-        now,
-        page: state.page,
-        filters: state.page.filters,
-        dataSource: source,
-        ...(limits.has(id) ? { pagination: { limit: view.pageSize } } : {}),
-      },
-      conditions,
-      state.cascaded.has(id) ? view.pageIndex : 0,
-      view.sort,
-      tableHeaders(view.predicates),
-      mainTableSearch(view.search),
+    const query = applyPinnedQueryOverrides(
+      composeEffectiveQuery(
+        {
+          displayInputs: state.config.displayInputs?.(),
+          filterRevision: state.config.filterRevision?.(),
+          now,
+          page: state.page,
+          filters: state.page.filters,
+          dataSource: source,
+          ...(limits.has(id) ? { pagination: { limit: view.pageSize } } : {}),
+        },
+        conditions,
+        state.cascaded.has(id) ? view.pageIndex : 0,
+        view.sort,
+        tableHeaders(view.predicates),
+        mainTableSearch(view.search),
+      ),
+      pinnedPlan,
     );
     const inputs = resolveQueryResultInputs(source, raw, sources, limits);
     if (inputs.status === 'ready') bindQueryResultValues(query, inputs.values);
@@ -408,7 +418,7 @@ function prepareProgramView(
 
 function programInitialSnapshots(
   state: ProgramState,
-  request: Pick<SourceRead, 'roots' | 'conditions' | 'views' | 'selections'>,
+  request: Pick<SourceRead, 'roots' | 'conditions' | 'views' | 'pinnedViews' | 'selections'>,
 ): Map<string, DataSnapshot> {
   captureCurrentCandidates(state);
   const snapshots = new Map<string, DataSnapshot>();
@@ -422,11 +432,29 @@ function programInitialSnapshots(
     },
     request,
   );
+  const pinnedPlans = resolvePinnedSourcePlans(
+    state.page,
+    request.conditions,
+    request.views,
+    sources,
+    request.pinnedViews,
+  );
   for (const id of executionSourceIds(state.page, request.roots, sources)) {
     const source = sources.get(id);
     if (!source) continue;
+    const pinnedPlan = pinnedPlans.get(id);
+    if (pinnedPlan?.pruned) {
+      snapshots.set(id, { status: 'empty', totalCount: 0 });
+      continue;
+    }
+    if (pinnedPlanHasFilters(pinnedPlan)) {
+      snapshots.set(id, { status: 'loading' });
+      continue;
+    }
     const view =
-      request.views?.get(id) ?? defaultSourceView(state.page, id, state.compiled.limits.get(id));
+      pinnedPlan?.view ??
+      request.views?.get(id) ??
+      defaultSourceView(state.page, id, state.compiled.limits.get(id));
     snapshots.set(id, initialSourceSnapshot(state, id, source, view, request.conditions));
   }
   return snapshots;
@@ -438,6 +466,7 @@ function programCaptureQueries(
   views: ReadonlyMap<string, TableQueryView>,
   raw: ReadonlyMap<string, DataSnapshot>,
   selections?: TabSelections,
+  pinnedViews?: ReadonlyMap<string, TableQueryView>,
 ): ReadonlyMap<string, EffectiveQuery> {
   captureCurrentCandidates(state);
   const queries = new Map<string, EffectiveQuery>();
@@ -450,17 +479,29 @@ function programCaptureQueries(
     filterRevision: state.config.filterRevision?.(),
   };
   const sources = presentationQuerySources(state.page, context, { views, selections });
+  const pinnedPlans = resolvePinnedSourcePlans(
+    state.page,
+    conditions,
+    views,
+    sources,
+    pinnedViews,
+  );
+  const effectiveViews = new Map(views);
+  for (const [id, plan] of pinnedPlans) {
+    if (!plan.pruned && plan.view) effectiveViews.set(id, plan.view);
+  }
   const roots = selections
     ? activeSourceIds(state.page, selections, context, views)
     : visibleSourceIds(state.page, context, views);
   for (const [id, view] of views) if (state.compiled.limits.has(id)) limits.set(id, view.pageSize);
   for (const id of roots) {
-    if (state.native.waiting(id, conditions)) continue;
+    if (pinnedPlans.get(id)?.pruned || state.native.waiting(id, conditions)) continue;
     const source = sources.get(id)!;
     if (source.source.type !== 'query') continue;
     const query = captureSourceQuery(state, id, source as QueryDataSource, {
       conditions,
-      views,
+      views: effectiveViews,
+      pinnedPlan: pinnedPlans.get(id),
       raw,
       sources,
       limits,
@@ -511,7 +552,9 @@ export function createCoreSourceProgram(_page: Page, config: CoreSourceProgramCo
     retryPreparation(sourceId: string, conditions: FilterValues) {
       state.native.retry(sourceId, conditions);
     },
-    initialSnapshots(request: Pick<SourceRead, 'roots' | 'conditions' | 'views' | 'selections'>) {
+    initialSnapshots(
+      request: Pick<SourceRead, 'roots' | 'conditions' | 'views' | 'pinnedViews' | 'selections'>,
+    ) {
       return programInitialSnapshots(state, request);
     },
     captureQueries(
@@ -519,8 +562,9 @@ export function createCoreSourceProgram(_page: Page, config: CoreSourceProgramCo
       views: ReadonlyMap<string, TableQueryView>,
       raw: ReadonlyMap<string, DataSnapshot>,
       selections?: TabSelections,
+      pinnedViews?: ReadonlyMap<string, TableQueryView>,
     ) {
-      return programCaptureQueries(state, conditions, views, raw, selections);
+      return programCaptureQueries(state, conditions, views, raw, selections, pinnedViews);
     },
     read(input: SourceRead): AsyncGenerator<SourceUpdate> {
       return readSourceProgram(state, input);

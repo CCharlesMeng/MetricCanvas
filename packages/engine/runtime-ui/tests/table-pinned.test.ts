@@ -8,17 +8,22 @@ import {
   type DataSnapshot,
   type EffectiveQuery,
   normalizeQueryRows,
+  type TableColumn,
   type TableComponent,
+  tableLeafColumns,
 } from '@metriccanvas/page/internal';
 import ExcelJS from 'exceljs';
 import { expect, it } from 'vitest';
 import fixture from '../../../../pages/capabilities/table/table-presentation-and-columns.json';
 import { executeTableEnhancements } from '../../../../tools/dqe-sim/src/table-enhancements';
+import { orchestrate, type PageDataSnapshots, type RuntimeDataGateway } from '../../runtime/src';
 import {
+  alignedCellLoading,
   alignedCellText,
   projectTableRows,
   tableRowColumn,
 } from '../../widgets/src/components/table/model/rows';
+import { createTableController } from '../src/table/controller';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { hostRenderSnapshot } from '../src/widget-host-state';
@@ -190,5 +195,552 @@ it('rejects shared main sources, truncated summaries and unsupported schema decl
     const document = structuredClone(fixture);
     mutate(document);
     expect(parsePage(document).ok).toBe(false);
+  }
+});
+
+function unionPinnedPageDoc() {
+  return {
+    schemaVersion: versionPolicy.current,
+    id: 'union-by-member-pinned',
+    meta: { title: '合并表格首行联动合计' },
+    dataSources: {
+      biz: {
+        fields: {
+          approver: { type: 'string', role: 'dimension', queryField: 'approver_name', nullable: false },
+          total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+          valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+          rate: { type: 'number', role: 'measure', queryField: 'valid_rate' },
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: ['approver_name'],
+                  output_metrics: ['total_cnt', 'valid_cnt', 'valid_rate'],
+                  filter: { dims: [{ dim_name: 'src', dim_value_list: ['biz'] }], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
+      },
+      contract: {
+        fields: {
+          approver: { type: 'string', role: 'dimension', queryField: 'approver_name', nullable: false },
+          total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+          valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+          rate: { type: 'number', role: 'measure', queryField: 'valid_rate' },
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: ['approver_name'],
+                  output_metrics: ['total_cnt', 'valid_cnt', 'valid_rate'],
+                  filter: { dims: [{ dim_name: 'src', dim_value_list: ['contract'] }], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
+      },
+      'biz-sum': {
+        fields: {
+          total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+          valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+        },
+        source: {
+          type: 'query',
+          resultScope: 'complete',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: [],
+                  output_metrics: ['total_cnt', 'valid_cnt'],
+                  filter: { dims: [{ dim_name: 'src', dim_value_list: ['biz'] }], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
+      },
+      'contract-sum': {
+        fields: {
+          total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+          valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+        },
+        source: {
+          type: 'query',
+          resultScope: 'complete',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: [],
+                  output_metrics: ['total_cnt', 'valid_cnt'],
+                  filter: { dims: [{ dim_name: 'src', dim_value_list: ['contract'] }], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
+      },
+      merged: {
+        fields: {
+          'row-id': { type: 'string', role: 'dimension', nullable: false },
+          'source-id': { type: 'string', role: 'dimension', nullable: false },
+          approver: { type: 'string', role: 'dimension' },
+          bizType: { type: 'string', role: 'dimension' },
+          total: { type: 'number', role: 'measure' },
+          valid: { type: 'number', role: 'measure' },
+          rate: { type: 'number', role: 'measure' },
+        },
+        source: {
+          type: 'pagedUnion',
+          rowKey: 'row-id',
+          sourceField: 'source-id',
+          members: {
+            commercial: {
+              source: 'biz',
+              rowKey: 'approver',
+              projection: {
+                approver: { field: 'approver' },
+                bizType: { value: '商务' },
+                total: { field: 'total' },
+                valid: { field: 'valid' },
+                rate: { field: 'rate' },
+              },
+            },
+            contract: {
+              source: 'contract',
+              rowKey: 'approver',
+              projection: {
+                approver: { field: 'approver' },
+                bizType: { value: '合同' },
+                total: { field: 'total' },
+                valid: { field: 'valid' },
+                rate: { field: 'rate' },
+              },
+            },
+          },
+          ordering: { default: [{ field: 'total', direction: 'desc' }], sortableFields: ['total'], nulls: 'last' },
+          pagination: { pageSize: 20 },
+        },
+      },
+    },
+    sections: [
+      {
+        id: 'body',
+        components: [
+          {
+            id: 'union-table',
+            type: 'table',
+            layout: { span: 12 },
+            data: { main: 'merged', 'biz-summary': 'biz-sum', 'contract-summary': 'contract-sum' },
+            props: {
+              rowKey: 'row-id',
+              pagination: { mode: 'query' },
+              pinnedTop: {
+                byMember: { commercial: 'biz-summary', contract: 'contract-summary' },
+                followFilters: true,
+              },
+              columns: [
+                { field: 'approver', title: '审批人', pinnedTop: { text: '合计' }, filterable: { mode: 'select' }, link: true },
+                { field: 'bizType', title: '类型', filterable: { mode: 'select' } },
+                { field: { data: 'main', field: 'total', format: 'number-0' }, title: '决策总次数', pinnedTop: { sum: true }, link: true },
+                { field: { data: 'main', field: 'valid', format: 'number-0' }, title: '有效意见数', pinnedTop: { sum: 'valid' } },
+                { field: { data: 'main', field: 'rate', format: 'number-2' }, title: '有效意见占比', pinnedTop: { ratio: ['valid', 'total'] } },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+async function waitFor<T>(read: () => T | undefined, predicate: (value: T | undefined) => boolean): Promise<T> {
+  for (let i = 0; i < 60; i++) {
+    const value = read();
+    if (predicate(value)) return value as T;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  throw new Error('Timed out waiting for expected snapshot state');
+}
+
+it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async () => {
+  const parsed = parsePage(unionPinnedPageDoc());
+  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  const component = parsed.page.sections[0].components[0] as TableComponent;
+  const columns = tableLeafColumns(component.props.columns);
+  const makeSlots = (bizRows: Record<string, number | string | null>[], contractRows: Record<string, number | string | null>[]) => ({
+    main: {
+      fields: parsed.page.dataSources.merged.fields,
+      sourceStatus: 'ready' as const,
+      snapshot: {
+        status: 'ready' as const,
+        rows: [{ 'row-id': 'r1', 'source-id': 'commercial', approver: '张三', bizType: '商务', total: 100, valid: 80, rate: 0.8 }],
+        totalCount: 1,
+      },
+    },
+    'biz-summary': {
+      fields: parsed.page.dataSources['biz-sum'].fields,
+      sourceStatus: bizRows.length ? ('ready' as const) : ('empty' as const),
+      snapshot: { status: 'ready' as const, rows: bizRows, totalCount: bizRows.length },
+    },
+    'contract-summary': {
+      fields: parsed.page.dataSources['contract-sum'].fields,
+      sourceStatus: contractRows.length ? ('ready' as const) : ('empty' as const),
+      snapshot: { status: 'ready' as const, rows: contractRows, totalCount: contractRows.length },
+    },
+  });
+
+  // Both active: sum = 100+200 = 300, valid = 80+40 = 120, weighted ratio = 120/300 = 0.40
+  const both = makeSlots([{ total: 100, valid: 80 }], [{ total: 200, valid: 40 }]);
+  const bothRows = projectTableRows(both, component.props);
+  expect(bothRows).toHaveLength(2);
+  expect(bothRows[0].kind).toBe('pinnedTop');
+  const totalCol = tableRowColumn(columns[2] as TableColumn, bothRows[0], both);
+  const rateCol = tableRowColumn(columns[4] as TableColumn, bothRows[0], both);
+  expect(totalCol.link).toBe(false);
+  expect(alignedCellText(tableRowColumn(columns[0], bothRows[0], both).field, both, bothRows[0])).toBe('合计');
+  expect(alignedCellText(totalCol.field, both, bothRows[0])).toBe('300');
+  expect(alignedCellText(rateCol.field, both, bothRows[0])).toBe('0.4');
+
+  // Single member pruned (contract empty): sum = 100, ratio = 80/100 = 0.8
+  const onlyBiz = makeSlots([{ total: 100, valid: 80 }], []);
+  const singleRows = projectTableRows(onlyBiz, component.props);
+  expect(singleRows).toHaveLength(2);
+  expect(alignedCellText(tableRowColumn(columns[2], singleRows[0], onlyBiz).field, onlyBiz, singleRows[0])).toBe('100');
+  expect(alignedCellText(tableRowColumn(columns[4], singleRows[0], onlyBiz).field, onlyBiz, singleRows[0])).toBe('0.8');
+
+  // Zero denominator -> '—' (and not loading even if data.main is still loading)
+  const zeroDen = {
+    ...makeSlots([{ total: 0, valid: 0 }], []),
+    main: { ...both.main, sourceStatus: 'loading' as const },
+  };
+  const zeroRows = projectTableRows(zeroDen, component.props);
+  expect(alignedCellText(tableRowColumn(columns[4], zeroRows[0], zeroDen).field, zeroDen, zeroRows[0])).toBe('—');
+  expect(alignedCellLoading(tableRowColumn(columns[4], zeroRows[0], zeroDen).field, zeroDen, zeroRows[0])).toBe(false);
+
+  // All members empty -> no pinned row
+  expect(projectTableRows(makeSlots([], []), component.props)).toHaveLength(1);
+
+  // Pending state while one member is loading & data.main is ready: sum/ratio loading=true, text loading=false
+  const loading = {
+    ...both,
+    'contract-summary': { ...both['contract-summary'], sourceStatus: 'loading' as const, snapshot: { status: 'ready' as const, rows: [] } },
+  };
+  expect(projectTableRows(loading, component.props)).toHaveLength(1);
+  const [pending] = projectTableRows(loading, component.props, { showPendingPinned: true, showBody: false });
+  expect(pending.kind).toBe('pinnedTop');
+  expect(alignedCellLoading(tableRowColumn(columns[0], pending, loading).field, loading, pending)).toBe(false);
+  expect(alignedCellText(tableRowColumn(columns[0], pending, loading).field, loading, pending)).toBe('合计');
+  expect(alignedCellLoading(tableRowColumn(columns[2], pending, loading).field, loading, pending)).toBe(true);
+  expect(alignedCellLoading(tableRowColumn(columns[4], pending, loading).field, loading, pending)).toBe(true);
+
+  // Error or >1 rows suppresses pinned row without blocking body
+  const errored = { ...both, 'contract-summary': { ...both['contract-summary'], sourceStatus: 'error' as const } };
+  expect(projectTableRows(errored, component.props)).toHaveLength(1);
+  const multiRow = makeSlots([{ total: 100, valid: 80 }, { total: 50, valid: 10 }], [{ total: 200, valid: 40 }]);
+  expect(projectTableRows(multiRow, component.props)).toHaveLength(1);
+
+  // Fallback on sum preserves raw fallback text
+  const withFallback = makeSlots([{ total: null, valid: 80 }], [{ total: 200, valid: 40 }]);
+  Object.assign(withFallback['biz-summary'].snapshot, {
+    cellFallbacks: { 0: { total: { raw: 'N/A', reason: 'INVALID_NUMERIC_VALUE' as const } } },
+  });
+  const fbRows = projectTableRows(withFallback, component.props);
+  expect(alignedCellText(tableRowColumn(columns[2], fbRows[0], withFallback).field, withFallback, fbRows[0])).toBe('N/A');
+
+  // Excel export matches computed byMember sum & ratio
+  const bytes = await encodeTableWorkbook(component, both, new AbortController().signal);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(bytes.buffer);
+  const sheet = book.worksheets[0];
+  expect(sheet.getCell('A2').value).toBe('合计');
+  expect(sheet.getCell('C2').value).toBe(300);
+  expect(sheet.getCell('D2').value).toBe(120);
+  expect(sheet.getCell('E2').value).toBeCloseTo(0.4, 5);
+});
+
+it('synchronizes byMember + followFilters across orchestrator screen reads and Excel complete export', async () => {
+  const parsed = parsePage(unionPinnedPageDoc());
+  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  const page = parsed.page;
+  const component = page.sections[0].components[0] as TableComponent;
+
+  const detailData = {
+    biz: [
+      { approver: '张三', total: 60, valid: 45, rate: 0.75 },
+      { approver: '李四', total: 40, valid: 35, rate: 0.875 },
+    ],
+    contract: [
+      { approver: '张三', total: 100, valid: 20, rate: 0.2 },
+      { approver: '王五', total: 100, valid: 20, rate: 0.2 },
+    ],
+  };
+  const calls: string[] = [];
+  let failBizSum = false;
+  const gateway: RuntimeDataGateway = {
+    async fetchData(query, context) {
+      const id = context?.dataSourceIds?.[0] ?? '';
+      calls.push(id);
+      const item = query.body.dsl_list[0] as { output_dims?: string[]; filter?: { dims?: Array<{ dim_name: string; dim_value_list: string[] }> } };
+      const srcTag = item.filter?.dims?.find((d) => d.dim_name === 'src')?.dim_value_list?.[0];
+      const approverFilter = query.filterValues.find(
+        (v) => v.target === 'dimension' && v.queryField === 'approver_name',
+      );
+      const matchApprover = (name: string) =>
+        !approverFilter || (approverFilter.target === 'dimension' && approverFilter.values.includes(name));
+      if (item.output_dims?.length && (srcTag === 'biz' || srcTag === 'contract')) {
+        const rows = detailData[srcTag].filter((row) => matchApprover(row.approver));
+        return { rows, totalCount: rows.length };
+      }
+      if (id === 'biz-sum') {
+        if (failBizSum) throw Object.assign(new Error('summary failed'), { code: 'DQE_UPSTREAM_ERROR' });
+        const rows = detailData.biz.filter((row) => matchApprover(row.approver));
+        if (!rows.length) return { rows: [], totalCount: 0 };
+        return {
+          rows: [{ sum_approver: null, total: rows.reduce((s, r) => s + r.total, 0), valid: rows.reduce((s, r) => s + r.valid, 0) }],
+          totalCount: 1,
+        };
+      }
+      if (id === 'contract-sum') {
+        const rows = detailData.contract.filter((row) => matchApprover(row.approver));
+        if (!rows.length) return { rows: [], totalCount: 0 };
+        return {
+          rows: [{ sum_approver: null, total: rows.reduce((s, r) => s + r.total, 0), valid: rows.reduce((s, r) => s + r.valid, 0) }],
+          totalCount: 1,
+        };
+      }
+      return { rows: [], totalCount: 0 };
+    },
+  };
+
+  let latest: PageDataSnapshots | undefined;
+  const stream = orchestrate(page, gateway);
+  const stop = stream.subscribe((next) => {
+    latest = next;
+  });
+  try {
+    await waitFor(
+      () => latest,
+      (s) => s?.get('biz-sum')?.status === 'ready' && s?.get('contract-sum')?.status === 'ready',
+    );
+    expect(latest!.get('biz-sum')).toMatchObject({ status: 'ready', rows: [{ total: 100, valid: 80 }] });
+    expect(latest!.get('contract-sum')).toMatchObject({ status: 'ready', rows: [{ total: 200, valid: 40 }] });
+
+    // Filter bizType='商务' + approver='张三': prunes contract-sum (0 DQE calls) & updates biz-sum to 60/45
+    calls.length = 0;
+    stream.setQueryHeaderFilters('merged', {
+      bizType: { mode: 'select', values: ['商务'] },
+      approver: { mode: 'select', values: ['张三'] },
+    });
+    await waitFor(
+      () => latest,
+      (s) =>
+        s?.get('contract-sum')?.status === 'empty' &&
+        s?.get('biz-sum')?.status === 'ready' &&
+        (s.get('biz-sum') as Extract<DataSnapshot, { status: 'ready' }>).rows[0]?.total === 60,
+    );
+    expect(calls).not.toContain('contract-sum');
+    expect(calls).toContain('biz-sum');
+
+    // Excel export succeeds with pruned contract-sum and matches screen pinned row (total=60, valid=45, rate=0.75)
+    calls.length = 0;
+    const exportData = await prepareTableExport({
+      page,
+      component,
+      queries: stream.captureQueries(),
+      views: stream.captureViews(),
+      program: stream.getSourceProgram(),
+      gateway,
+      controller: new AbortController(),
+      state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
+    });
+    expect(calls).not.toContain('contract-sum');
+    const bytes = await encodeTableWorkbook(component, exportData, new AbortController().signal);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(bytes.buffer);
+    const sheet = book.worksheets[0];
+    expect(sheet.getCell('A2').value).toBe('合计');
+    expect(sheet.getCell('C2').value).toBe(60);
+    expect(sheet.getCell('D2').value).toBe(45);
+    expect(sheet.getCell('E2').value).toBeCloseTo(0.75, 5);
+    expect(sheet.getCell('A3').value).toBe('张三');
+
+    // Active member summary failure still aborts export with EXPORT_INCOMPLETE_DATA
+    failBizSum = true;
+    await expect(
+      prepareTableExport({
+        page,
+        component,
+        queries: stream.captureQueries(),
+        views: stream.captureViews(),
+        gateway,
+        controller: new AbortController(),
+        state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
+      }),
+    ).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
+  } finally {
+    stop();
+  }
+});
+
+it('syncs local ordinary table header filters to pinnedTop summary without refetching main and exports matching totals', async () => {
+  const doc = {
+    schemaVersion: versionPolicy.current,
+    id: 'local-table-pinned-follow',
+    meta: { title: '本地分页表联动合计' },
+    dataSources: {
+      items: {
+        fields: {
+          region: { type: 'string', role: 'dimension', queryField: 'region_name' },
+          amount: { type: 'number', role: 'measure', queryField: 'amt' },
+        },
+        source: {
+          type: 'query',
+          resultScope: 'complete',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                { output_dims: ['region_name'], output_metrics: ['amt'], filter: { dims: [], metrics: [] }, order: {} },
+              ],
+            },
+          },
+        },
+      },
+      'items-sum': {
+        fields: {
+          total_amount: { type: 'number', role: 'measure', queryField: 'amt' },
+        },
+        source: {
+          type: 'query',
+          resultScope: 'complete',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                { output_dims: [], output_metrics: ['amt'], filter: { dims: [{ dim_name: 'kind', dim_value_list: ['sum'] }], metrics: [] }, order: {} },
+              ],
+            },
+          },
+        },
+      },
+    },
+    sections: [
+      {
+        id: 'main',
+        components: [
+          {
+            id: 'local-tbl',
+            type: 'table',
+            layout: { span: 12 },
+            data: { main: 'items', total: 'items-sum' },
+            props: {
+              pagination: { mode: 'local', pageSize: 10 },
+              pinnedTop: { data: 'total', followFilters: true },
+              columns: [
+                { field: 'region', title: '区域', filterable: { mode: 'select' }, pinnedTop: { text: '合计' } },
+                { field: 'amount', title: '金额', pinnedTop: { field: { data: 'total', field: 'total_amount' } } },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const parsed = parsePage(doc);
+  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  const page = parsed.page;
+  const component = page.sections[0].components[0] as TableComponent;
+  const allRows = [
+    { region: '华东', amount: 100 },
+    { region: '华南', amount: 250 },
+  ];
+  const calls: string[] = [];
+  const gateway: RuntimeDataGateway = {
+    async fetchData(query, context) {
+      const id = context?.dataSourceIds?.[0] ?? '';
+      calls.push(id);
+      if (id === 'items') return { rows: allRows, totalCount: allRows.length };
+      const filter = query.filterValues.find((v) => v.target === 'dimension' && v.queryField === 'region_name');
+      const matched = allRows.filter(
+        (r) => !filter || (filter.target === 'dimension' && filter.values.includes(r.region)),
+      );
+      return {
+        rows: [{ sum_region: null, total_amount: matched.reduce((s, r) => s + r.amount, 0) }],
+        totalCount: 1,
+      };
+    },
+  };
+
+  let latest: PageDataSnapshots | undefined;
+  const stream = orchestrate(page, gateway);
+  const stop = stream.subscribe((next) => {
+    latest = next;
+  });
+  const controller = createTableController(page, () => stream, () => {});
+  try {
+    await waitFor(
+      () => latest,
+      (s) => s?.get('items')?.status === 'ready' && s?.get('items-sum')?.status === 'ready',
+    );
+    expect(latest!.get('items-sum')).toMatchObject({ status: 'ready', rows: [{ total_amount: 350 }] });
+
+    // Apply local header filter: refetches ONLY items-sum, NOT items
+    calls.length = 0;
+    controller.header(component, 'region', { mode: 'select', values: ['华东'] });
+    await waitFor(
+      () => latest,
+      (s) =>
+        s?.get('items-sum')?.status === 'ready' &&
+        (s.get('items-sum') as Extract<DataSnapshot, { status: 'ready' }>).rows[0]?.total_amount === 100,
+    );
+    expect(calls).toEqual(['items-sum']);
+
+    // Export pushes local header filters to items-sum and filters main locally
+    const exportData = await prepareTableExport({
+      page,
+      component,
+      queries: stream.captureQueries(),
+      views: stream.captureViews(),
+      program: stream.getSourceProgram(),
+      gateway,
+      controller: new AbortController(),
+      state: {
+        currentYear: 2026,
+        filters: new Map(),
+        tables: { [component.id]: controller.render(component) },
+        headerFilters: { [component.id]: controller.headers(component) },
+      },
+    });
+    const bytes = await encodeTableWorkbook(component, exportData, new AbortController().signal);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(bytes.buffer);
+    const sheet = book.worksheets[0];
+    expect(sheet.getCell('A2').value).toBe('合计');
+    expect(sheet.getCell('B2').value).toBe(100);
+    expect(sheet.getCell('A3').value).toBe('华东');
+    expect(sheet.getCell('B3').value).toBe(100);
+    expect(sheet.rowCount).toBe(3);
+  } finally {
+    controller.dispose();
+    stop();
   }
 });

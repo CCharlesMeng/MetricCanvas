@@ -1,0 +1,459 @@
+import {
+  declaredPaginationLimit,
+  flattenPageComponents,
+  hasQueryFieldMapping,
+  selectQuerySource,
+  tableHeaders,
+  tablePinnedFollowsFilters,
+  tablePinnedMemberSlots,
+  tablePinnedSlots,
+  type DataSource,
+  type EffectiveQuery,
+  type FieldDefinition,
+  type Page,
+  type PagedJoinDataSource,
+  type PagedUnionDataSource,
+  type PagedUnionMember,
+  type QueryDataSource,
+  type Row,
+  type TableComponent,
+  type TableHeaderFilters,
+  type TablePredicate,
+  type TableQueryView,
+} from '@metriccanvas/page/internal';
+import type { FilterValues } from '../query/filter-values';
+import { filterTableRows, searchTableRows } from '../table/table-view';
+
+export interface PinnedSourcePlan {
+  pruned: boolean;
+  view?: TableQueryView;
+  extraTableFilters?: EffectiveQuery['filterValues'];
+  extraSearch?: EffectiveQuery['search'];
+}
+
+interface SourceFieldRef {
+  id: string;
+  queryField?: string;
+}
+
+export function pinnedPlanHasFilters(plan: PinnedSourcePlan | undefined): boolean {
+  if (!plan) return false;
+  return Boolean(
+    plan.pruned ||
+      plan.view?.predicates.length ||
+      plan.view?.search?.query.trim() ||
+      plan.extraTableFilters?.length ||
+      plan.extraSearch?.query.trim(),
+  );
+}
+
+export function applyPinnedQueryOverrides(
+  query: EffectiveQuery,
+  plan: PinnedSourcePlan | undefined,
+): EffectiveQuery {
+  if (!plan || plan.pruned) return query;
+  if (plan.extraTableFilters?.length) {
+    const bindingValues = query.bindingValues ?? [...query.filterValues];
+    const tableFilters = [...(query.tableFilters ?? []), ...plan.extraTableFilters];
+    query.bindingValues = bindingValues;
+    query.tableFilters = tableFilters;
+    query.filterValues = [...bindingValues, ...tableFilters];
+  }
+  if (plan.extraSearch?.query.trim()) {
+    const existing = query.search?.queryFields ?? [];
+    const queryFields = [...new Set([...existing, ...plan.extraSearch.queryFields])];
+    query.search = {
+      queryFields,
+      query: plan.extraSearch.query,
+      ...(plan.extraSearch.match ? { match: plan.extraSearch.match } : {}),
+    };
+  }
+  return query;
+}
+
+function fieldQueryName(def: FieldDefinition | undefined): string | undefined {
+  return def && hasQueryFieldMapping(def) ? def.queryField : undefined;
+}
+
+function matchPinnedField(
+  pinnedFields: QueryDataSource['fields'],
+  ref: SourceFieldRef | undefined,
+): string | undefined {
+  if (!ref) return undefined;
+  const directQuery = fieldQueryName(pinnedFields[ref.id]);
+  if (directQuery !== undefined && (!ref.queryField || directQuery === ref.queryField)) {
+    return ref.id;
+  }
+  if (ref.queryField) {
+    const matched = Object.entries(pinnedFields).find(
+      ([, def]) => fieldQueryName(def) === ref.queryField,
+    );
+    if (matched) return matched[0];
+  }
+  return directQuery !== undefined ? ref.id : undefined;
+}
+
+function unionMemberLiterals(
+  data: PagedUnionDataSource,
+  memberId: string,
+  member: PagedUnionMember,
+): Row {
+  return Object.fromEntries([
+    [data.source.sourceField, memberId],
+    ...Object.entries(member.projection).flatMap(([field, projection]) =>
+      'value' in projection ? [[field, projection.value]] : [],
+    ),
+  ]);
+}
+
+function resolveUnionMemberField(
+  member: PagedUnionMember,
+  memberInput: QueryDataSource,
+  field: string,
+): SourceFieldRef | undefined {
+  const projection = member.projection[field];
+  if (!projection || !('field' in projection)) return undefined;
+  return {
+    id: projection.field,
+    queryField: fieldQueryName(memberInput.fields[projection.field]),
+  };
+}
+
+function resolvePagedJoinField(
+  page: Page,
+  mainSource: PagedJoinDataSource,
+  conditions: FilterValues,
+  field: string,
+): SourceFieldRef | undefined {
+  const projection = mainSource.source.projection[field];
+  if (!projection) return undefined;
+  const memberDef = mainSource.source.members[projection.member];
+  const rawMember = memberDef ? page.dataSources[memberDef.source] : undefined;
+  if (rawMember?.source.type !== 'query') return { id: projection.field };
+  const memberSource = selectQuerySource(rawMember as QueryDataSource, conditions);
+  return {
+    id: projection.field,
+    queryField: fieldQueryName(memberSource.fields[projection.field]),
+  };
+}
+
+function resolveUnionFallbackField(
+  page: Page,
+  mainSource: PagedUnionDataSource,
+  conditions: FilterValues,
+  field: string,
+): SourceFieldRef {
+  for (const member of Object.values(mainSource.source.members)) {
+    const projection = member.projection[field];
+    if (!projection || !('field' in projection)) continue;
+    const rawMember = page.dataSources[member.source];
+    const memberSource =
+      rawMember?.source.type === 'query'
+        ? selectQuerySource(rawMember as QueryDataSource, conditions)
+        : undefined;
+    return {
+      id: projection.field,
+      queryField: fieldQueryName(memberSource?.fields[projection.field]),
+    };
+  }
+  return { id: field };
+}
+
+function resolveMainSourceField(
+  page: Page,
+  source: DataSource,
+  conditions: FilterValues,
+  field: string,
+): SourceFieldRef | undefined {
+  if (source.source.type === 'pagedJoin') {
+    return resolvePagedJoinField(page, source as PagedJoinDataSource, conditions, field);
+  }
+  if (source.source.type === 'pagedUnion') {
+    return resolveUnionFallbackField(page, source as PagedUnionDataSource, conditions, field);
+  }
+  if (source.source.type === 'query') {
+    const selected = selectQuerySource(source as QueryDataSource, conditions);
+    return { id: field, queryField: fieldQueryName(selected.fields[field]) };
+  }
+  return { id: field };
+}
+
+function headerFilterToTableFilters(
+  queryField: string,
+  filter: TableHeaderFilters[string],
+): EffectiveQuery['filterValues'] {
+  if (filter.mode === 'isNull') {
+    throw Object.assign(new Error('数据网关未确认完整的为空查询能力'), { code: 'DQE_CONFIG_ERROR' });
+  }
+  if (filter.mode === 'select') {
+    return filter.values.length > 0
+      ? [{ target: 'dimension', queryField, values: [...filter.values] }]
+      : [];
+  }
+  if (filter.mode === 'numberRange') {
+    if (filter.from === undefined && filter.to === undefined) return [];
+    return [
+      {
+        target: 'metricRange',
+        metric: queryField,
+        ...(filter.from !== undefined ? { from: filter.from } : {}),
+        ...(filter.to !== undefined ? { to: filter.to } : {}),
+      },
+    ];
+  }
+  if (filter.from.length === 0 && filter.to.length === 0) return [];
+  return [
+    {
+      target: 'dimensionRange',
+      queryField,
+      ...(filter.from.length > 0 ? { from: filter.from } : {}),
+      ...(filter.to.length > 0 ? { to: filter.to } : {}),
+    },
+  ];
+}
+
+function mapPredicatesToPinned(
+  predicates: readonly TablePredicate[],
+  pinnedFields: QueryDataSource['fields'],
+  resolveFieldRef: (field: string) => SourceFieldRef | undefined,
+): { viewPredicates: TablePredicate[]; extraTableFilters: EffectiveQuery['filterValues'] } {
+  const viewPredicates: TablePredicate[] = [];
+  const extraPredicates: TablePredicate[] = [];
+  for (const predicate of predicates) {
+    const ref = resolveFieldRef(predicate.field);
+    const target = matchPinnedField(pinnedFields, ref);
+    if (target !== undefined) {
+      viewPredicates.push({ ...predicate, field: target });
+    } else if (ref?.queryField) {
+      extraPredicates.push({ ...predicate, field: ref.queryField });
+    }
+  }
+  const extraTableFilters: EffectiveQuery['filterValues'] = [];
+  for (const [queryField, filter] of Object.entries(tableHeaders(extraPredicates))) {
+    extraTableFilters.push(...headerFilterToTableFilters(queryField, filter));
+  }
+  return { viewPredicates, extraTableFilters };
+}
+
+function mapSearchFieldsToPinned(
+  fields: readonly string[],
+  search: NonNullable<TableQueryView['search']>,
+  pinnedFields: QueryDataSource['fields'],
+  resolveFieldRef: (field: string) => SourceFieldRef | undefined,
+): { viewSearch?: TableQueryView['search']; extraSearch?: EffectiveQuery['search'] } {
+  const term = search.query.trim();
+  if (!term) return {};
+  const viewFields: string[] = [];
+  const extraQueryFields: string[] = [];
+  for (const field of fields) {
+    const ref = resolveFieldRef(field);
+    const target = matchPinnedField(pinnedFields, ref);
+    if (target !== undefined) viewFields.push(target);
+    else if (ref?.queryField) extraQueryFields.push(ref.queryField);
+  }
+  const match = search.match ? { match: search.match } : {};
+  const uniqueView = [...new Set(viewFields)];
+  const uniqueExtra = [...new Set(extraQueryFields)];
+  return {
+    ...(uniqueView.length ? { viewSearch: { fields: uniqueView, query: term, ...match } } : {}),
+    ...(uniqueExtra.length
+      ? { extraSearch: { queryFields: uniqueExtra, query: term, ...match } }
+      : {}),
+  };
+}
+
+function buildPinnedView(
+  pinnedSource: QueryDataSource,
+  predicates: TablePredicate[],
+  search: TableQueryView['search'],
+): TableQueryView {
+  return {
+    pageIndex: 0,
+    pageSize: declaredPaginationLimit(pinnedSource.source.query) ?? 20,
+    sort: [],
+    predicates,
+    ...(search ? { search } : {}),
+  };
+}
+
+function buildPinnedPlan(
+  pinnedInput: QueryDataSource,
+  predicates: TablePredicate[],
+  extraTableFilters: EffectiveQuery['filterValues'],
+  viewSearch: TableQueryView['search'],
+  extraSearch: EffectiveQuery['search'],
+): PinnedSourcePlan {
+  return {
+    pruned: false,
+    view: buildPinnedView(pinnedInput, predicates, viewSearch),
+    ...(extraTableFilters.length ? { extraTableFilters } : {}),
+    ...(extraSearch ? { extraSearch } : {}),
+  };
+}
+
+function resolveUnionMemberPinnedPlan(
+  page: Page,
+  mainSource: PagedUnionDataSource,
+  memberId: string,
+  pinnedSource: QueryDataSource,
+  conditions: FilterValues,
+  mainView: TableQueryView | undefined,
+): PinnedSourcePlan {
+  const pinnedInput = selectQuerySource(pinnedSource, conditions);
+  const member = mainSource.source.members[memberId];
+  if (!member || !mainView) {
+    return { pruned: false, view: buildPinnedView(pinnedInput, [], undefined) };
+  }
+  const literals = unionMemberLiterals(mainSource, memberId, member);
+  const literalPredicates = mainView.predicates.filter((p) => Object.hasOwn(literals, p.field));
+  if (!filterTableRows([literals], literalPredicates).length) {
+    return { pruned: true };
+  }
+  const search = mainView.search;
+  const term = search?.query.trim();
+  let searchFields: string[] | undefined;
+  if (search && term && !searchTableRows([literals], search.fields, term, search.match).length) {
+    const remaining = search.fields.filter((field) => !Object.hasOwn(literals, field));
+    if (!remaining.length) return { pruned: true };
+    searchFields = remaining;
+  }
+  const rawMember = page.dataSources[member.source] as QueryDataSource;
+  const memberInput = selectQuerySource(rawMember, conditions);
+  const resolveRef = (field: string) => resolveUnionMemberField(member, memberInput, field);
+  const nonLiteralPredicates = mainView.predicates.filter((p) => !Object.hasOwn(literals, p.field));
+  const { viewPredicates, extraTableFilters } = mapPredicatesToPinned(
+    nonLiteralPredicates,
+    pinnedInput.fields,
+    resolveRef,
+  );
+  const mappedSearch =
+    search && searchFields
+      ? mapSearchFieldsToPinned(searchFields, search, pinnedInput.fields, resolveRef)
+      : {};
+  return buildPinnedPlan(
+    pinnedInput,
+    viewPredicates,
+    extraTableFilters,
+    mappedSearch.viewSearch,
+    mappedSearch.extraSearch,
+  );
+}
+
+function resolveDirectPinnedPlan(
+  page: Page,
+  table: TableComponent,
+  mainSource: DataSource,
+  pinnedSource: QueryDataSource,
+  conditions: FilterValues,
+  mainView: TableQueryView | undefined,
+  sources?: ReadonlyMap<string, DataSource>,
+): PinnedSourcePlan {
+  const pinnedInput = selectQuerySource(pinnedSource, conditions);
+  if (!mainView) {
+    return { pruned: false, view: buildPinnedView(pinnedInput, [], undefined) };
+  }
+  const resolveMain = (field: string) => resolveMainSourceField(page, mainSource, conditions, field);
+  const { viewPredicates, extraTableFilters } = mapPredicatesToPinned(
+    mainView.predicates,
+    pinnedInput.fields,
+    resolveMain,
+  );
+  const search = mainView.search;
+  let mappedSearch: { viewSearch?: TableQueryView['search']; extraSearch?: EffectiveQuery['search'] } =
+    {};
+  if (search?.query.trim()) {
+    const searchSlot = search.data ?? 'main';
+    const searchSourceId = table.data[searchSlot];
+    const searchSource =
+      (searchSourceId ? (sources?.get(searchSourceId) ?? page.dataSources[searchSourceId]) : undefined) ??
+      mainSource;
+    const resolveSearch = (field: string) =>
+      resolveMainSourceField(page, searchSource, conditions, field);
+    mappedSearch = mapSearchFieldsToPinned(search.fields, search, pinnedInput.fields, resolveSearch);
+  }
+  return buildPinnedPlan(
+    pinnedInput,
+    viewPredicates,
+    extraTableFilters,
+    mappedSearch.viewSearch,
+    mappedSearch.extraSearch,
+  );
+}
+
+function lookupSource(
+  page: Page,
+  id: string | undefined,
+  sources?: ReadonlyMap<string, DataSource>,
+): DataSource | undefined {
+  if (!id) return undefined;
+  return sources?.get(id) ?? page.dataSources[id];
+}
+
+function resolveTablePinnedPlans(
+  page: Page,
+  table: TableComponent,
+  conditions: FilterValues,
+  mainView: TableQueryView | undefined,
+  sources: ReadonlyMap<string, DataSource> | undefined,
+  plans: Map<string, PinnedSourcePlan>,
+): void {
+  const mainSource = lookupSource(page, table.data.main, sources);
+  if (!mainSource) return;
+  const byMember = tablePinnedMemberSlots(table.props);
+  if (byMember && mainSource.source.type === 'pagedUnion') {
+    for (const [memberId, slot] of Object.entries(byMember)) {
+      const pinnedId = table.data[slot];
+      const pinnedSource = lookupSource(page, pinnedId, sources);
+      if (pinnedSource?.source.type !== 'query') continue;
+      plans.set(
+        pinnedId,
+        resolveUnionMemberPinnedPlan(
+          page,
+          mainSource as PagedUnionDataSource,
+          memberId,
+          pinnedSource as QueryDataSource,
+          conditions,
+          mainView,
+        ),
+      );
+    }
+    return;
+  }
+  for (const slot of tablePinnedSlots(table.props)) {
+    const pinnedId = table.data[slot];
+    const pinnedSource = lookupSource(page, pinnedId, sources);
+    if (pinnedSource?.source.type !== 'query') continue;
+    plans.set(
+      pinnedId,
+      resolveDirectPinnedPlan(
+        page,
+        table,
+        mainSource,
+        pinnedSource as QueryDataSource,
+        conditions,
+        mainView,
+        sources,
+      ),
+    );
+  }
+}
+
+/**
+ * Derive per-source views and member-pruning decisions for tables declaring
+ * `pinnedTop.followFilters: true`. Tables without `followFilters` are untouched.
+ */
+export function resolvePinnedSourcePlans(
+  page: Page,
+  conditions: FilterValues,
+  views?: ReadonlyMap<string, TableQueryView>,
+  sources?: ReadonlyMap<string, DataSource>,
+  pinnedViews?: ReadonlyMap<string, TableQueryView>,
+): Map<string, PinnedSourcePlan> {
+  const plans = new Map<string, PinnedSourcePlan>();
+  for (const node of flattenPageComponents(page)) {
+    if (node.type !== 'table' || !tablePinnedFollowsFilters(node.props)) continue;
+    const mainView = pinnedViews?.get(node.data.main) ?? views?.get(node.data.main);
+    resolveTablePinnedPlans(page, node, conditions, mainView, sources, plans);
+  }
+  return plans;
+}
