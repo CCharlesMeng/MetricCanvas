@@ -17,6 +17,7 @@ import {
 import type { SourceFilterReader } from './dashboard/source-filter-context';
 import type { IocHeaderRenderBinding } from './ioc-header/render-binding';
 import type { MetricDefinitionTips } from './metric-definition/session';
+import type { MetricRowActionHandler } from './metric-row-action';
 import type { PresentationReader } from './presentation-context';
 import type { RetainedScreenData, ScreenData } from './retained-screen-data';
 import type { TabSelectionContext } from './tab-selection';
@@ -59,6 +60,7 @@ export interface ComponentDispatchRuntime {
   onback?: () => void;
   emptyIocControls: Snippet<[string, boolean]>;
   metricDefinitionTips?: MetricDefinitionTips;
+  metricRowAction?: MetricRowActionHandler;
   tabSelection?: TabSelectionContext;
   retainedScreenData: RetainedScreenData;
   sourceFilters?: SourceFilterReader;

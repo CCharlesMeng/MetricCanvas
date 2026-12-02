@@ -188,4 +188,48 @@ describe('MetricCard SSR variants and CSS injection', () => {
       expect(rendered.head, `variant=${variant ?? 'default'} CSS head`).toMatch(/<style\b[^>]*>/);
     }
   });
+
+  it('renders filterTable and combined selectTab+filterTable row actions as clickable buttons and disables when onaction is omitted', async () => {
+    const MetricCard = await loadMetricCard();
+    const filterAction: NonNullable<MetricCardRow['action']> = {
+      on: 'click',
+      filterTable: { componentId: 'detail-table', field: 'bizType', values: ['商务'] }
+    };
+    const combinedAction: NonNullable<MetricCardRow['action']> = {
+      on: 'click',
+      selectTab: { componentId: 'detail-tabs', tabId: 'detail' },
+      filterTable: { componentId: 'detail-table', field: 'bizType', values: ['合同'] }
+    };
+    const props: MetricCardProps = {
+      variant: 'primaryDetail',
+      title: '核心指标',
+      secondaryTitle: '分项指标',
+      rows: [{ label: '商务', valueField: 'revenue', unit: '万元', action: filterAction }],
+      secondaryRows: [{ label: '合同', valueField: 'label', action: combinedAction }]
+    };
+
+    const interactive = render(MetricCard, {
+      props: { data: sampleData, props, onaction: () => {} }
+    });
+    const actionButtons = interactive.body.match(/<button\b[^>]*data-metric-row-action[^>]*>/g) ?? [];
+    expect(actionButtons).toHaveLength(2);
+    expect(interactive.body).toContain('aria-label="商务 1,280"');
+    expect(interactive.body).toContain('aria-label="合同 华东"');
+
+    const staticExport = render(MetricCard, {
+      props: { data: sampleData, props }
+    });
+    expect(staticExport.body).not.toContain('data-metric-row-action');
+    expect(staticExport.body).not.toContain('<button');
+
+    const rowsSource = readFileSync(
+      new URL('../src/components/metric-card/MetricCardRows.svelte', import.meta.url),
+      'utf8'
+    );
+    const compiledClient = compile(rowsSource, {
+      filename: 'MetricCardRows.svelte',
+      generate: 'client'
+    });
+    expect(compiledClient.js.code).toContain('onaction');
+  });
 });

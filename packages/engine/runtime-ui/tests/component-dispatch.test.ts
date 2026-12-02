@@ -464,6 +464,47 @@ describe('dispatch parity per component family', () => {
     expect(selectFromMetric).toHaveBeenCalledWith('c-metric', 'c-tabs', 't1');
   });
 
+  it('wires metricCard filterTable and combined actions via metricRowAction and disables in export or gated states', () => {
+    const metricRowAction = vi.fn();
+    const livePlan = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.metricCard),
+      makeRuntime({ metricRowAction }),
+    );
+    expect(livePlan.type).toBe('metricCard');
+    if (livePlan.type !== 'metricCard') return;
+    const filterOnly = {
+      on: 'click' as const,
+      filterTable: { componentId: 'c-table', field: 'bizType', values: ['商务'] },
+    };
+    const combined = {
+      on: 'click' as const,
+      selectTab: { componentId: 'c-tabs', tabId: 't1' },
+      filterTable: { componentId: 'c-table', field: 'bizType', values: ['商务'] },
+    };
+    livePlan.props.onaction?.(filterOnly);
+    livePlan.props.onaction?.(combined);
+    expect(metricRowAction).toHaveBeenNthCalledWith(1, 'c-metric', filterOnly);
+    expect(metricRowAction).toHaveBeenNthCalledWith(2, 'c-metric', combined);
+
+    const exportPlan = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.metricCard),
+      makeRuntime({ exportMode: true, metricRowAction }),
+    );
+    expect(exportPlan.type === 'metricCard' && exportPlan.props.onaction).toBeUndefined();
+
+    const disabledPresentation = () =>
+      ({
+        context: { declarations: [] },
+        component: () => ({ eligible: true, enabled: false }),
+        gate: () => ({ eligible: true, enabled: false }),
+      }) as unknown as ReturnType<NonNullable<ComponentDispatchRuntime['presentation']>>;
+    const disabledPlan = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.metricCard),
+      makeRuntime({ presentation: disabledPresentation, metricRowAction }),
+    );
+    expect(disabledPlan.type === 'metricCard' && disabledPlan.props.onaction).toBeUndefined();
+  });
+
   it('adapts chart diagnostics, row click handlers, gauge click, and mapChart progress guard', () => {
     const clicked: Row[] = [];
     const onchartclick = (row: Row) => clicked.push(row);

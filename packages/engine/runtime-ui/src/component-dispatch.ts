@@ -147,6 +147,25 @@ function dispatchGaugeClick(
   };
 }
 
+function dispatchMetricRowAction(
+  componentId: string,
+  gate: ResolvedRenderState['gate'],
+  runtime: ComponentDispatchRuntime,
+): ((action: NonNullable<MetricCardRow['action']>) => void) | undefined {
+  if (runtime.exportMode || gate?.enabled === false) return undefined;
+  const runMetricRowAction = runtime.metricRowAction;
+  if (runMetricRowAction) {
+    return (action) => runMetricRowAction(componentId, action);
+  }
+  const selectFromMetric = runtime.tabSelection?.selectFromMetric;
+  if (!selectFromMetric) return undefined;
+  return (action) => {
+    if (action.selectTab) {
+      selectFromMetric(componentId, action.selectTab.componentId, action.selectTab.tabId);
+    }
+  };
+}
+
 function dispatchTable(ctx: ComponentDispatchContext<'table'>) {
   const { component, entry, state, runtime } = ctx;
   if (component.props.columns.length === 0) {
@@ -325,18 +344,7 @@ export const COMPONENT_DISPATCH = {
         props: component.props,
         onlink: entry.onmetriclink,
         linkHref: entry.metricHref,
-        onaction:
-          !runtime.exportMode && runtime.tabSelection
-            ? (action: NonNullable<MetricCardRow['action']>) => {
-                if (action.selectTab) {
-                  runtime.tabSelection?.selectFromMetric(
-                    component.id,
-                    action.selectTab.componentId,
-                    action.selectTab.tabId,
-                  );
-                }
-              }
-            : undefined,
+        onaction: dispatchMetricRowAction(component.id, state.gate, runtime),
       },
     };
   },

@@ -46,6 +46,7 @@
   import type { IocHeaderRenderBinding } from './ioc-header/render-binding';
   import MetricDefinitionTrigger from './metric-definition/MetricDefinitionTrigger.svelte';
   import { METRIC_DEFINITION_TIPS, type MetricDefinitionTips } from './metric-definition/session';
+  import { METRIC_ROW_ACTION_CONTEXT, type MetricRowActionHandler } from './metric-row-action';
   import { PRESENTATION_CONTEXT, type PresentationReader } from './presentation-context';
   import RegionMapViewport from './region-map/RegionMapViewport.svelte';
   import {
@@ -58,6 +59,7 @@
   import WidgetHost from './WidgetHost.svelte';
 
   const metricDefinitionTips = getContext<MetricDefinitionTips | undefined>(METRIC_DEFINITION_TIPS);
+  const metricRowAction = getContext<MetricRowActionHandler | undefined>(METRIC_ROW_ACTION_CONTEXT);
   const tabSelection = getContext<TabSelectionContext | undefined>(TAB_SELECTION_CONTEXT);
   const retainedScreenData =
     getContext<RetainedScreenData | undefined>(RETAINED_SCREEN_DATA) ?? createRetainedScreenData();
@@ -140,6 +142,7 @@
       onback,
       emptyIocControls,
       metricDefinitionTips,
+      metricRowAction,
       tabSelection,
       retainedScreenData,
       sourceFilters,

@@ -28,6 +28,7 @@ import {
   notifyAuthRequired,
 } from '../auth-required';
 import type { PendingPeriodChoice } from '../filters/pending-period-mode';
+import { type MetricRowAction, resolveFilterTableTarget } from '../metric-row-action';
 import { createRetainedScreenData } from '../retained-screen-data';
 import { warnRuntimeFallback } from '../runtime-errors';
 import { selectedSectionGroup, visibleSections } from '../section-navigation';
@@ -354,14 +355,14 @@ export class PageLifecycleController {
     if (
       this.state.initializing ||
       this.state.pageState.phase !== 'ready' ||
-      !presentation?.component(sourceId).enabled ||
-      !presentation.component(componentId).enabled
+      presentation?.component(sourceId).enabled === false ||
+      presentation?.component(componentId).enabled === false
     ) {
       return;
     }
     const sections = this.activePageSections(
       this.state.pageState.page,
-      presentation.sections,
+      presentation?.sections ?? this.state.pageState.page.sections,
       presentation,
       this.state.selectedGroup,
     );
@@ -372,6 +373,43 @@ export class PageLifecycleController {
       this.selectTab(componentId, tabId);
     }
   };
+
+  runMetricRowAction = (sourceId: string, action: MetricRowAction): void => {
+    const presentation = this.deps.getPresentation();
+    if (
+      this.state.initializing ||
+      this.state.pageState.phase !== 'ready' ||
+      presentation?.component(sourceId).enabled === false
+    ) {
+      return;
+    }
+    if (action.selectTab) {
+      this.selectTabFromMetric(sourceId, action.selectTab.componentId, action.selectTab.tabId);
+    }
+    if ('filterTable' in action && action.filterTable) {
+      this.filterTableFromMetric(action.filterTable);
+    }
+  };
+
+  private filterTableFromMetric(targetSpec: {
+    componentId: string;
+    field: string;
+    values: readonly (string | number)[];
+  }): void {
+    if (this.state.pageState.phase !== 'ready' || !this.tableController) return;
+    const target = resolveFilterTableTarget(
+      this.state.pageState.page,
+      this.deps.getPresentation(),
+      this.tableController,
+      targetSpec.componentId,
+      targetSpec.field,
+    );
+    if (!target) return;
+    this.tableController.header(target, targetSpec.field, {
+      mode: 'select',
+      values: [...targetSpec.values],
+    });
+  }
 
   activePageSections(
     page: Page,
