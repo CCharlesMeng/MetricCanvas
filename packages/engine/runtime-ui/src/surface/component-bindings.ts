@@ -363,6 +363,7 @@ export class SurfaceComponentBindings {
     snapshot: (child) => hostRenderSnapshot(child, this.componentSnapshots(child)),
     table: (child) => this.tableBinding(loaded, child, this.componentSnapshots(child)),
     onchartclick: this.chartClickHandler,
+    onmapback: this.deps.iocNav.mapBackHandler,
     onmetriclink: this.metricLinkHandler,
     metricHref: (child) => (row) => this.componentHref(child, row),
     map: this.deps.iocNav.mapOverride,

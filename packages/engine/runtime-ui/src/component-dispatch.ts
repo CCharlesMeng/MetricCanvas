@@ -426,6 +426,7 @@ export const COMPONENT_DISPATCH = {
       data: ctx.state.mainData,
       props: ctx.component.props,
       map: ctx.entry.map,
+      onback: ctx.runtime.exportMode ? undefined : ctx.entry.onmapback,
       onregionclick:
         ctx.entry.onchartclick && !ctx.state.mainData.main?.progress
           ? ({ row }: { row: Row }) => ctx.entry.onchartclick?.(row)

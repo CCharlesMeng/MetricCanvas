@@ -87,6 +87,8 @@
     textLinks?: TextBlockLink[];
     /** 数据项点击回调;组件不具备 actions 能力时缺席。 */
     onchartclick?: (row: Row) => void;
+    /** 地图层级返回上一级回调;顶层/全球态或只读态缺席。 */
+    onmapback?: () => void;
     /** MetricCard 显式值级链接回调;未声明时缺席。 */
     onmetriclink?: (row: Row, event: MouseEvent) => void;
     metricHref?: (row: Row) => string | undefined;
@@ -115,6 +117,7 @@
     aiSummary,
     textLinks: rootTextLinks = [],
     onchartclick: rootOnchartclick,
+    onmapback: rootOnmapback,
     onmetriclink: rootOnmetriclink,
     metricHref: rootMetricHref,
     onback,
@@ -282,6 +285,7 @@
   snapshot: rootSnapshot,
   table: rootTable,
   onchartclick: rootOnchartclick,
+  onmapback: rootOnmapback,
   onmetriclink: rootOnmetriclink,
   metricHref: rootMetricHref,
   map: rootMap,

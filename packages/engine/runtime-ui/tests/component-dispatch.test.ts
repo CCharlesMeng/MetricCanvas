@@ -514,14 +514,30 @@ describe('dispatch parity per component family', () => {
         snapshot: { status: 'ready', rows: [{ label: '北京', value: 1 }] },
       },
     };
+    const onmapback = vi.fn();
     const mapInProgress = resolveComponentDispatch(
-      makeEntry(SAMPLE_COMPONENTS.mapChart, { data: progressingSlots, onchartclick, map: 'world' }),
+      makeEntry(SAMPLE_COMPONENTS.mapChart, {
+        data: progressingSlots,
+        onchartclick,
+        onmapback,
+        map: 'world',
+      }),
       makeRuntime(),
     );
     expect(mapInProgress.type).toBe('mapChart');
     if (mapInProgress.type !== 'mapChart') return;
     expect(mapInProgress.basemap).toBe('world');
     expect(mapInProgress.chartProps.onregionclick).toBeUndefined();
+    expect(mapInProgress.chartProps.onback).toBe(onmapback);
+
+    const mapExport = resolveComponentDispatch(
+      makeEntry(SAMPLE_COMPONENTS.mapChart, { onmapback }),
+      makeRuntime({ exportMode: true }),
+    );
+    expect(mapExport.type).toBe('mapChart');
+    if (mapExport.type === 'mapChart') {
+      expect(mapExport.chartProps.onback).toBeUndefined();
+    }
   });
 
   it('handles all four table dispatch modes and suppresses table host notices on error', () => {

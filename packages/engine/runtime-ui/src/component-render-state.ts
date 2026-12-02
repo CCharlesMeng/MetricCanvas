@@ -38,6 +38,7 @@ export interface RenderEntry {
   snapshot: DataSnapshot;
   table?: TableRenderBinding;
   onchartclick?: (row: Row) => void;
+  onmapback?: () => void;
   onmetriclink?: (row: Row, event: MouseEvent) => void;
   metricHref?: (row: Row) => string | undefined;
   map?: 'china' | 'world';
@@ -174,6 +175,7 @@ export function nestedRenderEntry(
     snapshot: nested.snapshot(nestedComponent),
     table: nested.table(nestedComponent),
     onchartclick: nested.onchartclick(nestedComponent),
+    onmapback: nested.onmapback?.(nestedComponent),
     onmetriclink: nested.onmetriclink(nestedComponent),
     metricHref: nested.metricHref(nestedComponent),
     map: nested.map?.(nestedComponent),
