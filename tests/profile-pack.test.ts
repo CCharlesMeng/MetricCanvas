@@ -3,6 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { versionPolicy } from '../packages/page/src/version';
 import { buildProfilePack } from '../tools/authoring-governance/build-profile-pack';
 
 const repoRoot = resolve(import.meta.dirname, '..');
@@ -77,7 +78,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
         }),
       );
       expect(scaffoldRes.ok).toBe(true);
-      expect(scaffoldRes.document.schemaVersion).toBe('6.144');
+      expect(scaffoldRes.document.schemaVersion).toBe(versionPolicy.current);
 
       const reportIface = JSON.parse(readFileSync(join(reportOut, 'mc-tools/interface.json'), 'utf8'));
       expect(reportIface.operations['table.scaffold']).toBeUndefined();

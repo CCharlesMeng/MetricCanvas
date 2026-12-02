@@ -1,27 +1,48 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
-  evaluateLedgerFreshness,
   evaluateStaticTestRules,
   evaluateTestTamperingDiff,
+  LEDGER_PATH,
+  tightenTestHealthDebt,
 } from './check-test-governance.mjs';
 
 describe('evaluateStaticTestRules', () => {
-  it('blocks skip/only/fixme and ratchets waitForTimeout and browser setTimeout debt', () => {
+  it('blocks skip/only/fixme and ratchets waitForTimeout/browserSetTimeout one-way without failing on cleared debt', () => {
     const clean = evaluateStaticTestRules(
       [
         { path: 'packages/page/tests/a.test.ts', content: 'it("ok", () => expect(1).toBe(1));' },
-        { path: 'apps/playground/tests/table/legacy.browser.ts', content: `await page.${'waitFor' + 'Timeout'}(100);` },
+        {
+          path: 'apps/playground/tests/table/legacy.browser.ts',
+          content: `await page.${'waitFor' + 'Timeout'}(100);`,
+        },
       ],
-      { waitForTimeout: ['apps/playground/tests/table/legacy.browser.ts'], browserSetTimeout: [] },
+      {
+        waitForTimeout: [
+          'apps/playground/tests/table/legacy.browser.ts',
+          'apps/playground/tests/table/cleared.browser.ts',
+        ],
+        browserSetTimeout: [],
+      },
     );
     assert.equal(clean.ok, true);
+    assert.equal(clean.staleDebt.length, 1);
+    assert.equal(clean.staleDebt[0].path, 'apps/playground/tests/table/cleared.browser.ts');
 
     const dirty = evaluateStaticTestRules(
       [
         { path: 'packages/page/tests/a.test.ts', content: `${'it' + '.skip'}("bad", () => {});` },
-        { path: 'apps/playground/tests/table/new.browser.ts', content: `await page.${'waitFor' + 'Timeout'}(50);` },
-        { path: 'apps/playground/tests/table/sleep.browser.ts', content: `await new Promise((r) => ${'set' + 'Timeout'}(r, 10));` },
+        {
+          path: 'apps/playground/tests/table/new.browser.ts',
+          content: `await page.${'waitFor' + 'Timeout'}(50);`,
+        },
+        {
+          path: 'apps/playground/tests/table/sleep.browser.ts',
+          content: `await new Promise((r) => ${'set' + 'Timeout'}(r, 10));`,
+        },
       ],
       { waitForTimeout: ['apps/playground/tests/table/cleared.browser.ts'], browserSetTimeout: [] },
     );
@@ -31,7 +52,6 @@ describe('evaluateStaticTestRules', () => {
       [
         ['forbidden-skip-or-only', 'packages/page/tests/a.test.ts'],
         ['forbidden-wait-for-timeout', 'apps/playground/tests/table/new.browser.ts'],
-        ['stale-governance-debt', 'apps/playground/tests/table/cleared.browser.ts'],
         ['forbidden-browser-settimeout', 'apps/playground/tests/table/sleep.browser.ts'],
       ],
     );
@@ -39,8 +59,8 @@ describe('evaluateStaticTestRules', () => {
 });
 
 describe('evaluateTestTamperingDiff', () => {
-  it('flags assertion reduction and matcher weakening when src/ also changes', () => {
-    const diff = [
+  it('flags matcher weakening when src/ also changes, without false-positive expect/it count blocking', () => {
+    const weakened = [
       'diff --git a/packages/page/src/validate.ts b/packages/page/src/validate.ts',
       '--- a/packages/page/src/validate.ts',
       '+++ b/packages/page/src/validate.ts',
@@ -52,16 +72,15 @@ describe('evaluateTestTamperingDiff', () => {
       '-expect(res.count).toBe(2);',
       '+expect(res).toBeDefined();',
     ].join('\n');
-    const result = evaluateTestTamperingDiff(diff);
+    const result = evaluateTestTamperingDiff(weakened);
     assert.equal(result.ok, false);
     assert.deepEqual(
       result.violations.map((v) => v.rule),
-      ['tampering-reduced-assertions', 'tampering-weakened-matcher'],
+      ['tampering-weakened-matcher'],
     );
-  });
 
-  it('allows explicit annotated assertion updates and pure test-only refactors', () => {
-    const annotated = [
+    // Consolidating duplicate tests via it.each reduces literal expect()/it() counts and must pass.
+    const consolidated = [
       'diff --git a/packages/page/src/validate.ts b/packages/page/src/validate.ts',
       '--- a/packages/page/src/validate.ts',
       '+++ b/packages/page/src/validate.ts',
@@ -69,34 +88,71 @@ describe('evaluateTestTamperingDiff', () => {
       'diff --git a/packages/page/tests/foo.test.ts b/packages/page/tests/foo.test.ts',
       '--- a/packages/page/tests/foo.test.ts',
       '+++ b/packages/page/tests/foo.test.ts',
-      '+// @test-governance-allow-assertion-change: ADR-0120 confirmed update',
-      '-expect(res).toBe(1);',
+      '-it("a", () => expect(run("a")).toBe(1));',
+      '-it("b", () => expect(run("b")).toBe(2));',
+      '+it.each([["a", 1], ["b", 2]])("%s", (k, v) => expect(run(k)).toBe(v));',
     ].join('\n');
-    assert.equal(evaluateTestTamperingDiff(annotated).ok, true);
+    assert.equal(evaluateTestTamperingDiff(consolidated).ok, true);
+  });
 
-    const testOnly = [
+  it('recognizes unified floor-allow: and legacy @test-governance-allow-assertion-change: exemptions', () => {
+    const withFloorAllow = [
+      'diff --git a/packages/page/src/validate.ts b/packages/page/src/validate.ts',
+      '--- a/packages/page/src/validate.ts',
+      '+++ b/packages/page/src/validate.ts',
+      '+export const x = 1;',
       'diff --git a/packages/page/tests/foo.test.ts b/packages/page/tests/foo.test.ts',
       '--- a/packages/page/tests/foo.test.ts',
       '+++ b/packages/page/tests/foo.test.ts',
-      '-expect(res).toBe(1);',
-      '-expect(res).toBe(1);',
-      '+expect(res).toBe(1);',
+      '+// floor-allow: confirmed contract update',
+      '-expect(res).toEqual({ ok: true });',
+      '+expect(res).toBeDefined();',
     ].join('\n');
-    assert.equal(evaluateTestTamperingDiff(testOnly).ok, true);
+    assert.equal(evaluateTestTamperingDiff(withFloorAllow).ok, true);
+
+    const withLegacyAllow = withFloorAllow.replace(
+      'floor-allow: confirmed contract update',
+      '@test-governance-allow-assertion-change: ADR-0120 confirmed update',
+    );
+    assert.equal(evaluateTestTamperingDiff(withLegacyAllow).ok, true);
   });
 });
 
-describe('evaluateLedgerFreshness', () => {
-  const ledger = {
-    lastAuditAt: '2026-12-01T00:00:00.000Z',
-    thresholds: { advisoryDays: 14, advisoryCommits: 30, strictDays: 30, strictCommits: 80 },
-  };
+describe('tightenTestHealthDebt', () => {
+  it('prunes resolved debt entries one-way without touching unchanged ledgers', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mc-test-debt-'));
+    try {
+      mkdirSync(join(dir, 'tools/scripts'), { recursive: true });
+      mkdirSync(join(dir, 'apps/playground/tests'), { recursive: true });
+      writeFileSync(
+        join(dir, 'apps/playground/tests/clean.browser.ts'),
+        'test("ok", () => expect(1).toBe(1));\n',
+      );
+      const ledgerFile = join(dir, LEDGER_PATH);
+      writeFileSync(
+        ledgerFile,
+        JSON.stringify(
+          {
+            format: 'metriccanvas-test-health-ledger/1',
+            debt: {
+              waitForTimeout: ['apps/playground/tests/clean.browser.ts'],
+              browserSetTimeout: [],
+            },
+          },
+          null,
+          2,
+        ) + '\n',
+      );
+      const first = tightenTestHealthDebt(dir);
+      assert.equal(first.changed, true);
+      assert.equal(first.removedCount, 1);
+      const updated = JSON.parse(readFileSync(ledgerFile, 'utf8'));
+      assert.deepEqual(updated.debt.waitForTimeout, []);
 
-  it('classifies ok, advisory, and overdue windows cleanly', () => {
-    assert.equal(evaluateLedgerFreshness(ledger, { now: '2026-12-10T00:00:00.000Z', commitsSince: 10 }).status, 'ok');
-    assert.equal(evaluateLedgerFreshness(ledger, { now: '2026-12-16T00:00:00.000Z', commitsSince: 5 }).status, 'advisory');
-    assert.equal(evaluateLedgerFreshness(ledger, { now: '2026-12-05T00:00:00.000Z', commitsSince: 35 }).status, 'advisory');
-    assert.equal(evaluateLedgerFreshness(ledger, { now: '2027-01-05T00:00:00.000Z', commitsSince: 5 }).status, 'overdue');
-    assert.equal(evaluateLedgerFreshness(ledger, { now: '2026-12-05T00:00:00.000Z', commitsSince: 85 }).status, 'overdue');
+      const second = tightenTestHealthDebt(dir);
+      assert.equal(second.changed, false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

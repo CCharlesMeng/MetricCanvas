@@ -8,6 +8,7 @@ import {
   checkCapabilityMatrix,
   checkComponentCardBijection,
   checkComponentL1Coverage,
+  checkPagesInventory,
   checkProtectedAssets,
   checkReportProfile,
   runFullGovernanceChecks,
@@ -94,7 +95,31 @@ describe('full authoring governance checks (Batch 1)', () => {
     });
   });
 
-  it('detects missing capabilities, invalid verificationTarget, and broken LINTER_AND_CARD references in capabilities/*.json', () => {
+  it('allows capability page changes without inventory churn while still protecting pages/business/**', () => {
+    withTempGovernance((tempDir) => {
+      const invPath = join(tempDir, 'pages-inventory.json');
+      const inventory = JSON.parse(readFileSync(invPath, 'utf8'));
+      inventory.pages = inventory.pages.filter((item) => item.path.startsWith('pages/business/'));
+      writeFileSync(invPath, JSON.stringify(inventory));
+      const clean = checkPagesInventory(repoRoot, tempDir);
+      assert.deepEqual(clean.violations, []);
+
+      inventory.pages.push({
+        path: 'pages/business/dashboard/ioc/missing-business.json',
+        tier: 'L3-business',
+        protected: true,
+      });
+      writeFileSync(invPath, JSON.stringify(inventory));
+      const missing = checkPagesInventory(repoRoot, tempDir);
+      assert.ok(
+        missing.violations.includes(
+          'PROTECTED_BUSINESS_PAGE_MISSING: pages/business/dashboard/ioc/missing-business.json',
+        ),
+      );
+    });
+  });
+
+  it('defaults unlisted capabilities to implicit SCHEMA_ONLY while still validating explicit matrix entries', () => {
     withTempGovernance((tempDir) => {
       const reportPath = join(tempDir, 'capabilities', 'report-and-export.json');
       const reportDomain = JSON.parse(readFileSync(reportPath, 'utf8'));
@@ -109,7 +134,8 @@ describe('full authoring governance checks (Batch 1)', () => {
       writeFileSync(tablePath, JSON.stringify(tableDomain));
 
       const result = checkCapabilityMatrix(repoRoot, tempDir);
-      assert.ok(result.violations.includes('CAPABILITY_UNCOVERED: page-i18n'));
+      assert.equal(result.implicitSchemaOnly, 1);
+      assert.ok(!result.violations.some((v) => v.startsWith('CAPABILITY_UNCOVERED:')));
       assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_CARD(')));
       assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_PLAYGROUND_TARGET(')));
     });

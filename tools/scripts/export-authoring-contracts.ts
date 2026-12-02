@@ -1,7 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildAuthoringOutputs } from './authoring-contracts/authoring-outputs';
-import { assertCurrent, writeOutputs } from './authoring-contracts/locks-and-drift';
+import {
+  assertCurrent,
+  materializeAndVerify,
+  writeOutputs,
+} from './authoring-contracts/locks-and-drift';
 import { buildInterfaceOutputs, buildProductOutputs } from './authoring-contracts/product-outputs';
 import { buildContractLock, repoRoot } from './authoring-contracts/shared';
 import { exportRelayReference } from './export-relay-reference';
@@ -11,6 +15,7 @@ import { getOutputSyncStats } from './local-authoring/local-authoring-output-syn
 import { mcContentOutputs } from './mc-content/mc-content.ts';
 
 const checkOnly = process.argv.includes('--check');
+const verifyAll = process.argv.includes('--verify-all');
 if (process.argv.includes('--no-cache')) process.env.METRICCANVAS_LOCAL_BUILD_CACHE = '0';
 
 async function writeGenerationReport(destination: string, generationStarted: number): Promise<void> {
@@ -62,7 +67,12 @@ const productOutputs = await buildProductOutputs();
 const authoringOutputs = await buildAuthoringOutputs();
 const interfaceOutputs = await buildInterfaceOutputs();
 
-if (process.argv.includes('--mc-coverage')) {
+if (verifyAll) {
+  await materializeAndVerify(productOutputs, authoringOutputs, interfaceOutputs);
+  console.log(
+    `verified authoring contracts, locks and MC coverage (${productOutputs.size} product, ${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)`,
+  );
+} else if (process.argv.includes('--mc-coverage')) {
   await mcContentOutputs(repoRoot, {
     product: productOutputs,
     authoring: authoringOutputs,
@@ -75,7 +85,7 @@ if (process.argv.includes('--mc-coverage')) {
   await writeOutputs(productOutputs, authoringOutputs, interfaceOutputs);
 }
 
-if (!process.argv.includes('--mc-coverage')) {
+if (!process.argv.includes('--mc-coverage') && !verifyAll) {
   console.log(
     checkOnly
       ? `authoring contract export current (${productOutputs.size} product, ${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)`

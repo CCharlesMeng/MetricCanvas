@@ -4,13 +4,14 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 
 const directory = mkdtempSync(join(tmpdir(), 'skill-release-test-'));
 const source = resolve('metriccanvas-authoring/skill/metriccanvas-local-authoring');
 const archive = join(directory, 'skill.tar.gz');
 const receiptFile = `${archive}.release.json`;
 const script = resolve('tools/scripts/skill-release.py');
-const python = process.env.METRICCANVAS_PYTHON ?? 'python3';
+const python = resolveMetricCanvasPython(process.cwd());
 function run(args: string[], env?: NodeJS.ProcessEnv) {
   return spawnSync(python, [script, ...args], { encoding: 'utf8', timeout: 30_000, env });
 }

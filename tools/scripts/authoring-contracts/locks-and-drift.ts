@@ -3,7 +3,12 @@ import path from 'node:path';
 import { versionPolicy } from '../../../packages/page/src/internal.ts';
 import { syncGeneratedTree, writeChangedFile } from '../local-authoring/local-authoring-output-sync';
 import { localValidatorOutputs } from '../local-authoring/local-authoring-projection.ts';
-import { mcContentOutputs, mcPlatformFacts } from '../mc-content/mc-content.ts';
+import {
+  buildMcContentBundle,
+  type McContentBuildResult,
+  mcContentOutputs,
+  mcPlatformFacts,
+} from '../mc-content/mc-content.ts';
 import { buildAuthoringMirrorsLock, MIRROR_LOCK_FILE, selectSubtree } from './authoring-mirror-lock';
 import { bundleLockOutputs } from './bundle-lock';
 import {
@@ -98,14 +103,20 @@ function buildMirrorLock(
   );
 }
 
-/** Materialize contracts, mirrors, Skill projections, MC content, and locks. */
-export async function writeOutputs(
+interface MaterializedArtifacts {
+  skills: SkillProjection[];
+  mcBundle: McContentBuildResult;
+  platformFacts: OutputMap;
+  bridgeOutputs: OutputMap;
+}
+
+async function materializeArtifacts(
   productOutputs: OutputMap,
   authoringOutputs: OutputMap,
   interfaceOutputs: OutputMap,
-): Promise<void> {
+): Promise<MaterializedArtifacts> {
   const skills = await buildSkillProjections(productOutputs);
-  const mcOutputs = await mcContentOutputs(repoRoot, {
+  const mcBundle = await buildMcContentBundle(repoRoot, {
     product: productOutputs,
     authoring: authoringOutputs,
     lock: buildContractLock(productOutputs, authoringOutputs),
@@ -147,12 +158,22 @@ export async function writeOutputs(
     );
     await writeChangedFile(target, content);
   }
-  await writeMcContent(mcOutputs, platformFacts);
+  await writeMcContent(mcBundle.outputs, platformFacts);
   await writeBundleLocks();
   await writeChangedFile(
     path.join(repoRoot, MIRROR_LOCK_FILE),
-    buildMirrorLock(productOutputs, skills, mcOutputs),
+    buildMirrorLock(productOutputs, skills, mcBundle.outputs),
   );
+  return { skills, mcBundle, platformFacts, bridgeOutputs };
+}
+
+/** Materialize contracts, mirrors, Skill projections, MC content, and locks. */
+export async function writeOutputs(
+  productOutputs: OutputMap,
+  authoringOutputs: OutputMap,
+  interfaceOutputs: OutputMap,
+): Promise<void> {
+  await materializeArtifacts(productOutputs, authoringOutputs, interfaceOutputs);
 }
 
 async function collectFileDrift(
@@ -209,15 +230,19 @@ async function collectMcContentDrift(
   drift: string[],
   product: OutputMap,
   authoring: OutputMap,
+  precomputed?: { mcOutputs: OutputMap; platformFacts: OutputMap },
 ): Promise<OutputMap | undefined> {
   try {
-    const outputs = await mcContentOutputs(repoRoot, {
-      product,
-      authoring,
-      lock: buildContractLock(product, authoring),
-    });
+    const outputs =
+      precomputed?.mcOutputs ??
+      (await mcContentOutputs(repoRoot, {
+        product,
+        authoring,
+        lock: buildContractLock(product, authoring),
+      }));
+    const platformFacts = precomputed?.platformFacts ?? (await mcPlatformFacts(repoRoot));
     await collectTreeDrift(path.join(bundleRoot, 'mc-content'), outputs, 'mc-content', drift);
-    for (const [file, text] of await mcPlatformFacts(repoRoot)) {
+    for (const [file, text] of platformFacts) {
       await collectFileDrift(
         path.join(bundleRoot, 'skill/metriccanvas-platform-authoring', file),
         text,
@@ -319,16 +344,25 @@ async function collectAuthoringDrift(authoringOutputs: OutputMap, drift: string[
   }
 }
 
-async function collectBridgeDrift(drift: string[]): Promise<void> {
-  const outputs = await localValidatorOutputs(
-    repoRoot,
-    'tools/scripts/page-validation-bridge.ts',
-    'scripts/page-validation-bridge.mjs',
-  );
+async function collectBridgeDrift(drift: string[], precomputed?: OutputMap): Promise<void> {
+  const outputs =
+    precomputed ??
+    (await localValidatorOutputs(
+      repoRoot,
+      'tools/scripts/page-validation-bridge.ts',
+      'scripts/page-validation-bridge.mjs',
+    ));
   for (const [relative, content] of outputs) {
     const file = relative === 'scripts/THIRD-PARTY-LICENSES.md' ? 'scripts/PAGE-VALIDATOR-LICENSES.md' : relative;
     await collectFileDrift(path.join(bundleRoot, file), content, `metriccanvas-authoring/${file}`, drift);
   }
+}
+
+interface AssertCurrentPrecomputed {
+  skills: SkillProjection[];
+  mcOutputs: OutputMap;
+  platformFacts: OutputMap;
+  bridgeOutputs: OutputMap;
 }
 
 /** Verify generated contracts, mirrors, Skill assets, MC content, and locks have zero drift. */
@@ -336,6 +370,7 @@ export async function assertCurrent(
   productOutputs: OutputMap,
   authoringOutputs: OutputMap,
   interfaceOutputs: OutputMap,
+  precomputed?: AssertCurrentPrecomputed,
 ): Promise<void> {
   const drift: string[] = [];
   await assertContractVersions(drift);
@@ -346,7 +381,7 @@ export async function assertCurrent(
     drift,
   );
   await collectTreeDrift(snapshotRoot, productOutputs, 'contract-snapshot', drift);
-  const skills = await buildSkillProjections(productOutputs);
+  const skills = precomputed?.skills ?? (await buildSkillProjections(productOutputs));
   await collectSkillDrift(skills, drift);
   await collectAuthoringDrift(authoringOutputs, drift);
   await collectFileDrift(
@@ -355,9 +390,32 @@ export async function assertCurrent(
     'metriccanvas-authoring/contract-lock.json',
     drift,
   );
-  await collectBridgeDrift(drift);
-  const mcOutputs = await collectMcContentDrift(drift, productOutputs, authoringOutputs);
+  await collectBridgeDrift(drift, precomputed?.bridgeOutputs);
+  const mcOutputs = await collectMcContentDrift(
+    drift,
+    productOutputs,
+    authoringOutputs,
+    precomputed
+      ? { mcOutputs: precomputed.mcOutputs, platformFacts: precomputed.platformFacts }
+      : undefined,
+  );
   await collectMirrorLockDrift(productOutputs, skills, mcOutputs, drift);
   await collectBundleLockDrift(drift);
   if (drift.length > 0) throw new Error(`authoring contract export drifted:\n${drift.join('\n')}`);
+}
+
+/** Single-pass materialize + contract/lock drift check + MC disk coverage verification. */
+export async function materializeAndVerify(
+  productOutputs: OutputMap,
+  authoringOutputs: OutputMap,
+  interfaceOutputs: OutputMap,
+): Promise<void> {
+  const artifacts = await materializeArtifacts(productOutputs, authoringOutputs, interfaceOutputs);
+  await assertCurrent(productOutputs, authoringOutputs, interfaceOutputs, {
+    skills: artifacts.skills,
+    mcOutputs: artifacts.mcBundle.outputs,
+    platformFacts: artifacts.platformFacts,
+    bridgeOutputs: artifacts.bridgeOutputs,
+  });
+  await artifacts.mcBundle.verifyDiskCoverage();
 }

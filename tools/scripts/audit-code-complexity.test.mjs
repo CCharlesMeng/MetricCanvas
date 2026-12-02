@@ -12,12 +12,15 @@ import {
   gateFailures,
   ledgerFailures,
   regressionFailures,
+  staleLedgerAdvisories,
   subtreeLedgerFailures,
   summarize,
   svelteLogicalLines,
   svelteScript,
+  tightenLedger,
 } from './audit-code-complexity.mjs';
 import { measureSource } from './measure-ts-complexity.mjs';
+import { resolveMetricCanvasPython } from './resolve-python.mjs';
 
 const file = (functions) => ({ functions: functions.map((selfCC) => ({ selfCC })) });
 test('uses an unrounded function-weighted average, with 5 excluded', () => {
@@ -80,7 +83,7 @@ test('Python inventory includes nested callables and class methods once, and rej
   writeFileSync(broken, 'def broken(:');
   try {
     const output = execFileSync(
-      process.env.METRICCANVAS_PYTHON ?? 'python3',
+      resolveMetricCanvasPython(process.cwd()),
       ['tools/scripts/measure-python-complexity.py'],
       {
         input: JSON.stringify([source, broken]),
@@ -120,7 +123,7 @@ test('rejects new, increased, moved and duplicated high-complexity functions wit
   assert.deepEqual(regressionFailures([{ ...row, selfCC: 18 }], [row]), []);
 });
 
-test('requires closing or lowering a repaid allowance and rejects raising it with the code', () => {
+test('one-way ratchet blocks increases by default and reports reduced debt only in strictStale mode or advisories', () => {
   const row = (selfCC) => ({
     file: 'source.ts',
     language: 'typescript-javascript',
@@ -128,12 +131,22 @@ test('requires closing or lowering a repaid allowance and rejects raising it wit
     line: 5,
     selfCC,
   });
-  // The scanner reports only scores above 15, so both 9 and 10 have empty debt.
-  assert.match(ledgerFailures([], [row(28)], [row(28)])[0], /remove unused allowance/);
+  // Default one-way ratchet allows code simplification without blocking CI.
+  assert.deepEqual(ledgerFailures([], [row(28)], [row(28)]), []);
+  assert.deepEqual(ledgerFailures([row(36)], [row(48)], [row(48)]), []);
   assert.deepEqual(ledgerFailures([], [], [row(28)]), []);
   assert.deepEqual(ledgerFailures([], [], []), []);
+  // Strict stale mode still catches stale allowances for explicit audits.
+  assert.match(
+    ledgerFailures([], [row(28)], [row(28)], { strictStale: true })[0],
+    /remove unused allowance/,
+  );
+  assert.match(
+    ledgerFailures([row(36)], [row(48)], [row(48)], { strictStale: true })[0],
+    /lower allowance to 36/,
+  );
+  // Any regression or raising the ledger above base is always blocked.
   assert.match(ledgerFailures([row(16)], [row(16)], [])[0], /ledger exceeds base.*permitted 15/);
-  assert.match(ledgerFailures([row(36)], [row(48)], [row(48)])[0], /lower allowance to 36/);
   assert.deepEqual(ledgerFailures([row(36)], [row(36)], [row(48)]), []);
   assert.match(ledgerFailures([row(37)], [row(36)], [row(36)])[0], /CC=37 exceeds permitted 36/);
   assert.match(
@@ -153,8 +166,12 @@ test('matches anonymous siblings by descending score and multiplicity on both si
   const previous = [row(6, 18), row(3, 25)];
   const measured = [row(10, 22), row(15, 17)];
   assert.deepEqual(ledgerFailures(measured, measured.toReversed(), previous), []);
-  assert.equal(ledgerFailures(measured, previous, previous).length, 2);
-  assert.match(ledgerFailures([row(10, 22)], measured, previous)[0], /remove unused allowance/);
+  assert.deepEqual(ledgerFailures(measured, previous, previous), []);
+  assert.equal(ledgerFailures(measured, previous, previous, { strictStale: true }).length, 2);
+  assert.match(
+    ledgerFailures([row(10, 22)], measured, previous, { strictStale: true })[0],
+    /remove unused allowance/,
+  );
 });
 
 test('collects subtreeCC > 45 violations only when nested closures inflate subtreeCC in production and tooling files', () => {
@@ -253,13 +270,15 @@ test('enforces zero-growth and shrink-only ratchet on subtreeCC > 45', () => {
     subtreeLedgerFailures([row(121)], [row(121)], [row(120)])[0],
     /ledger exceeds base.*subtreeCC=121 exceeds permitted 120/,
   );
+  assert.deepEqual(subtreeLedgerFailures([row(95)], [row(120)], [row(120)]), []);
   assert.match(
-    subtreeLedgerFailures([row(95)], [row(120)], [row(120)])[0],
+    subtreeLedgerFailures([row(95)], [row(120)], [row(120)], { strictStale: true })[0],
     /ledger subtreeCC=120; lower allowance to 95/,
   );
   assert.deepEqual(subtreeLedgerFailures([row(95)], [row(95)], [row(120)]), []);
+  assert.deepEqual(subtreeLedgerFailures([], [row(120)], [row(120)]), []);
   assert.match(
-    subtreeLedgerFailures([], [row(120)], [row(120)])[0],
+    subtreeLedgerFailures([], [row(120)], [row(120)], { strictStale: true })[0],
     /ledger subtreeCC=120; remove unused allowance/,
   );
   assert.deepEqual(subtreeLedgerFailures([], [], [row(120)]), []);
@@ -389,10 +408,15 @@ test('enforces selfCC and subtreeCC ledgers without hard-blocking on file size',
   const legacyBase = { violations: [selfRow], fileSizeViolations: [{ file: 'b.ts', lines: 700 }] };
 
   assert.deepEqual(allLedgerFailures(measured, candidate, legacyBase), []);
-  // Candidate ledger must still match working tree without padded subtree allowances.
+  // Padded subtree allowances surface as stale advisories and fail under strictStale mode.
   const padded = { ...candidate, subtreeViolations: [{ ...subtreeRow, subtreeCC: 90 }] };
+  assert.deepEqual(allLedgerFailures(measured, padded, legacyBase), []);
   assert.match(
-    allLedgerFailures(measured, padded, legacyBase)[0],
+    staleLedgerAdvisories(measured, padded)[0],
+    /ledger subtreeCC=90; lower allowance to 80/,
+  );
+  assert.match(
+    allLedgerFailures(measured, padded, legacyBase, { strictStale: true })[0],
     /ledger subtreeCC=90; lower allowance to 80/,
   );
   // Missing required subtreeViolations cannot bypass the ratchet.
@@ -401,4 +425,22 @@ test('enforces selfCC and subtreeCC ledgers without hard-blocking on file size',
     allLedgerFailures({ violations: [selfRow], subtreeViolations: [] }, stripped, legacyBase),
     ['ledger missing required array "subtreeViolations"'],
   );
+
+  // One-way tightening lowers/removes repaid debt without ever adding new debt.
+  const tightened = tightenLedger(
+    {
+      sourceCommit: 'deadbeef',
+      inventorySha256: 'abc',
+      violations: [
+        { ...selfRow, selfCC: 16, line: 4 },
+        { file: 'new.ts', language: 'typescript-javascript', qualifiedName: 'bad', line: 1, selfCC: 25 },
+      ],
+      subtreeViolations: [],
+    },
+    { sourceCommit: 'old', inventorySha256: 'oldsha', violations: [selfRow], subtreeViolations: [subtreeRow] },
+  );
+  assert.equal(tightened.changed, true);
+  assert.deepEqual(tightened.ledger.violations, [{ ...selfRow, selfCC: 16, line: 4 }]);
+  assert.deepEqual(tightened.ledger.subtreeViolations, []);
+  assert.equal(tightenLedger(measured, candidate).changed, false);
 });

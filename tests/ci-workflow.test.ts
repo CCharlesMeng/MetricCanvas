@@ -40,6 +40,10 @@ describe('parallel CI keeps a complete required gate', () => {
 
   it('requires the per-change jobs for pull requests and pushes to main', () => {
     expect(regular.on).toEqual({ pull_request: null, push: { branches: ['main'] } });
+    expect(regular.concurrency).toEqual({
+      group: 'ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}',
+      'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+    });
     const { ci, ...checks } = regular.jobs;
     expect([...ci.needs].sort()).toEqual(Object.keys(checks).sort());
     expect(Object.keys(checks).sort()).toEqual([
@@ -162,13 +166,14 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(commands).not.toMatch(
       /^\s*pnpm (?:test|skills:check|skills:repair:check|authoring:check)\b/m,
     );
-    expect(commands).toContain('pnpm authoring:materialize');
+    expect(commands).toContain('pnpm authoring:verify');
     expect(commands).toContain('git diff --exit-code -- contracts/ metriccanvas-authoring/');
     expect(commands).toContain('pnpm exec tsc --noEmit -p tools/tsconfig.skills.json');
-    expect(commands).toContain('pnpm authoring:contracts:check');
-    expect(commands).toContain('pnpm mc:content:coverage');
     expect(commands).toContain('pnpm adr:index:check');
     expect(commands).not.toContain('pnpm skills:pack');
+    const rootScripts = readScripts('package.json');
+    expect(rootScripts['authoring:verify']).toContain('--verify-all');
+    expect(rootScripts['authoring:verify']).toContain('--no-cache');
     const archiveCommands = full.jobs['authoring-distribution'].steps
       .map((step: { run?: string }) => step.run ?? '')
       .join('\n');

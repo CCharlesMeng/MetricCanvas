@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { authoringPageProgramOutputs } from './build-authoring-page-program';
+import { resolveMetricCanvasPython } from './resolve-python.mjs';
 
 export type RelayExportProfile = 'all' | 'report' | 'dashboard';
 
@@ -45,7 +46,7 @@ export async function exportRelayReference(
     ];
     for (const module of modules) args.push('--python-operations', module);
     process.stdout.write(
-      execFileSync(process.env.METRICCANVAS_PYTHON ?? 'python3', args, {
+      execFileSync(resolveMetricCanvasPython(root), args, {
         encoding: 'utf8',
         env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
       }),

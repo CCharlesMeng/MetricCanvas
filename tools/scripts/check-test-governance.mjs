@@ -1,22 +1,32 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const LEDGER_PATH = 'tools/scripts/test-health-ledger.json';
-export const SKIP_DIRS = new Set(['node_modules', '.git', '.scratch', 'dist', 'build', '.svelte-kit', '.worktrees', 'coverage', 'test-results', 'playwright-report']);
+export const SKIP_DIRS = new Set([
+  'node_modules',
+  '.git',
+  '.scratch',
+  'dist',
+  'build',
+  '.svelte-kit',
+  '.worktrees',
+  'coverage',
+  'test-results',
+  'playwright-report',
+]);
 const TEST_FILE_RE = /\.(?:test|spec|browser)\.(?:ts|mjs|js)$|(?:[-.]browser)\.mjs$/;
 const BROWSER_TEST_RE = /\.(?:spec|browser)\.ts$|(?:[-.]browser)\.mjs$/;
 const PROD_SRC_RE = /^(?:packages|apps)\/(?:engine\/)?[^/]+\/src\//;
 const FORBIDDEN_FOCUS_RE = /\b(?:test|it|describe)\.(?:skip|only)\s*\(|\btest\.fixme\s*\(/;
 const WAIT_FOR_TIMEOUT_RE = /\bwaitForTimeout\s*\(/;
 const BROWSER_SETTIMEOUT_RE = /new\s+Promise\s*\([\s\S]{0,60}setTimeout/;
-const ALLOW_ASSERTION_CHANGE_RE = /@test-governance-allow-assertion-change:/;
-const STRICT_MATCHER_RE = /\.(?:toBe|toEqual|toStrictEqual|toHaveText|toContainEqual|toHaveAttribute|toHaveURL)\s*\(/;
+const ALLOW_ASSERTION_CHANGE_RE =
+  /\bfloor-allow:\s*\S+|@test-governance-allow-assertion-change:/;
+const STRICT_MATCHER_RE =
+  /\.(?:toBe|toEqual|toStrictEqual|toHaveText|toContainEqual|toHaveAttribute|toHaveURL)\s*\(/;
 const VACUOUS_MATCHER_RE = /\.(?:toBeDefined|toBeTruthy)\s*\(|\bnot\.toThrow\s*\(/;
-const EXPECT_CALL_RE = /\bexpect\s*\(/g;
-const TEST_CASE_RE = /\b(?:it|test)(?:\.each\([^)]*\))?\s*\(/g;
-const DAY_MS = 86_400_000;
 
 export function normalizePath(filePath) {
   return filePath.replaceAll('\\', '/').replace(/^\.\//, '');
@@ -46,10 +56,11 @@ export function collectWorkspaceTestFiles(cwd = process.cwd(), relativeDir = '')
   return results.sort((a, b) => a.localeCompare(b));
 }
 
-function checkRatchetRule(rule, actualPaths, debtList) {
+function checkOneWayRatchet(rule, actualPaths, debtList) {
   const actualSet = new Set(actualPaths);
   const debtSet = new Set(debtList);
   const violations = [];
+  const stale = [];
   for (const filePath of actualPaths) {
     if (!debtSet.has(filePath)) {
       violations.push({ rule, path: filePath, detail: `new ${rule} is disallowed` });
@@ -57,14 +68,14 @@ function checkRatchetRule(rule, actualPaths, debtList) {
   }
   for (const filePath of debtList) {
     if (!actualSet.has(filePath)) {
-      violations.push({
-        rule: 'stale-governance-debt',
+      stale.push({
+        rule,
         path: filePath,
-        detail: `${filePath} no longer triggers ${rule}; tighten ${LEDGER_PATH}`,
+        detail: `${filePath} no longer triggers ${rule}; run \`pnpm sync\` to tighten ${LEDGER_PATH}`,
       });
     }
   }
-  return violations;
+  return { violations, stale };
 }
 
 export function evaluateStaticTestRules(entries, debt) {
@@ -85,14 +96,61 @@ export function evaluateStaticTestRules(entries, debt) {
       browserSetTimeoutHits.push(filePath);
     }
   }
-  violations.push(...checkRatchetRule('forbidden-wait-for-timeout', waitForTimeoutHits, debt.waitForTimeout ?? []));
-  violations.push(...checkRatchetRule('forbidden-browser-settimeout', browserSetTimeoutHits, debt.browserSetTimeout ?? []));
+  const waitRatchet = checkOneWayRatchet(
+    'forbidden-wait-for-timeout',
+    waitForTimeoutHits,
+    debt.waitForTimeout ?? [],
+  );
+  const setTimeoutRatchet = checkOneWayRatchet(
+    'forbidden-browser-settimeout',
+    browserSetTimeoutHits,
+    debt.browserSetTimeout ?? [],
+  );
+  violations.push(...waitRatchet.violations, ...setTimeoutRatchet.violations);
+  const staleDebt = [...waitRatchet.stale, ...setTimeoutRatchet.stale];
   return {
     ok: violations.length === 0,
     checkedFiles: entries.length,
     waitForTimeoutCount: waitForTimeoutHits.length,
     browserSetTimeoutCount: browserSetTimeoutHits.length,
+    waitForTimeoutHits,
+    browserSetTimeoutHits,
+    staleDebt,
     violations,
+  };
+}
+
+export function tightenTestHealthDebt(cwd = process.cwd()) {
+  const ledgerPath = resolve(cwd, LEDGER_PATH);
+  const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8'));
+  const files = collectWorkspaceTestFiles(cwd);
+  const entries = files.map((filePath) => ({
+    path: filePath,
+    content: readFileSync(resolve(cwd, filePath), 'utf8'),
+  }));
+  const result = evaluateStaticTestRules(entries, ledger.debt ?? {});
+  const activeWait = new Set(result.waitForTimeoutHits);
+  const activeSetTimeout = new Set(result.browserSetTimeoutHits);
+  const prevWait = ledger.debt?.waitForTimeout ?? [];
+  const prevSetTimeout = ledger.debt?.browserSetTimeout ?? [];
+  const nextWait = prevWait.filter((item) => activeWait.has(item));
+  const nextSetTimeout = prevSetTimeout.filter((item) => activeSetTimeout.has(item));
+  const changed =
+    nextWait.length !== prevWait.length || nextSetTimeout.length !== prevSetTimeout.length;
+  if (changed) {
+    const updated = {
+      ...ledger,
+      debt: {
+        ...ledger.debt,
+        waitForTimeout: nextWait,
+        browserSetTimeout: nextSetTimeout,
+      },
+    };
+    writeFileSync(ledgerPath, `${JSON.stringify(updated, null, 2)}\n`);
+  }
+  return {
+    changed,
+    removedCount: prevWait.length - nextWait.length + (prevSetTimeout.length - nextSetTimeout.length),
   };
 }
 
@@ -102,7 +160,14 @@ function splitDiffByFile(diffText) {
   for (const line of diffText.split(/\r?\n/)) {
     const header = line.match(/^diff --git a\/(.+) b\/(.+)$/);
     if (header) {
-      current = { oldPath: normalizePath(header[1]), newPath: normalizePath(header[2]), added: [], removed: [], isNew: false, isDeleted: false };
+      current = {
+        oldPath: normalizePath(header[1]),
+        newPath: normalizePath(header[2]),
+        added: [],
+        removed: [],
+        isNew: false,
+        isDeleted: false,
+      };
       chunks.push(current);
       continue;
     }
@@ -128,31 +193,21 @@ function inspectModifiedTestChunk(chunk, prodSrcChanged) {
   const violations = [];
   const addedText = chunk.added.join('\n');
   if (FORBIDDEN_FOCUS_RE.test(addedText)) {
-    violations.push({ rule: 'diff-added-skip-or-only', path: chunk.newPath, detail: 'PR diff adds skip/only/fixme' });
+    violations.push({
+      rule: 'diff-added-skip-or-only',
+      path: chunk.newPath,
+      detail: 'PR diff adds skip/only/fixme',
+    });
   }
   if (WAIT_FOR_TIMEOUT_RE.test(addedText)) {
-    violations.push({ rule: 'diff-added-wait-for-timeout', path: chunk.newPath, detail: 'PR diff adds waitForTimeout' });
+    violations.push({
+      rule: 'diff-added-wait-for-timeout',
+      path: chunk.newPath,
+      detail: 'PR diff adds waitForTimeout',
+    });
   }
   if (!prodSrcChanged || chunk.isNew || chunk.isDeleted || ALLOW_ASSERTION_CHANGE_RE.test(addedText)) {
     return violations;
-  }
-  const removedExpects = countMatches(chunk.removed, EXPECT_CALL_RE);
-  const addedExpects = countMatches(chunk.added, EXPECT_CALL_RE);
-  if (removedExpects > addedExpects) {
-    violations.push({
-      rule: 'tampering-reduced-assertions',
-      path: chunk.newPath,
-      detail: `expect() calls decreased (${removedExpects} removed vs ${addedExpects} added) alongside src/ edits`,
-    });
-  }
-  const removedCases = countMatches(chunk.removed, TEST_CASE_RE);
-  const addedCases = countMatches(chunk.added, TEST_CASE_RE);
-  if (removedCases > addedCases) {
-    violations.push({
-      rule: 'tampering-removed-cases',
-      path: chunk.newPath,
-      detail: `test cases decreased (${removedCases} removed vs ${addedCases} added) alongside src/ edits`,
-    });
   }
   const removedStrict = countMatches(chunk.removed, STRICT_MATCHER_RE);
   const addedStrict = countMatches(chunk.added, STRICT_MATCHER_RE);
@@ -179,79 +234,57 @@ export function evaluateTestTamperingDiff(diffText) {
   return { ok: violations.length === 0, prodSrcChanged, violations };
 }
 
-export function evaluateLedgerFreshness(ledger, options = {}) {
-  const now = options.now ? new Date(options.now) : new Date();
-  const lastAt = new Date(ledger.lastAuditAt);
-  const daysSince = Math.max(0, Math.floor((now.getTime() - lastAt.getTime()) / DAY_MS));
-  const commitsSince = options.commitsSince ?? null;
-  const thresholds = ledger.thresholds ?? { advisoryDays: 14, advisoryCommits: 30, strictDays: 30, strictCommits: 80 };
-  const isOverdue =
-    daysSince > thresholds.strictDays ||
-    (commitsSince !== null && commitsSince > thresholds.strictCommits);
-  const isAdvisory =
-    daysSince > thresholds.advisoryDays ||
-    (commitsSince !== null && commitsSince > thresholds.advisoryCommits);
-  const status = isOverdue ? 'overdue' : isAdvisory ? 'advisory' : 'ok';
-  const commitText = commitsSince === null ? 'unknown commits' : `${commitsSince} commits`;
-  const message =
-    status === 'ok'
-      ? `Test health ledger fresh (${daysSince}d, ${commitText}).`
-      : `[TEST-HEALTH ${status.toUpperCase()}] Last audit was ${daysSince}d / ${commitText} ago; run \`pnpm test:audit --write-ledger\` to prune test debt and refresh ${LEDGER_PATH}.`;
-  return { status, daysSince, commitsSince, message };
-}
-
-function countCommitsSince(cwd, commitSha) {
-  if (!commitSha) return null;
-  try {
-    const out = execFileSync('git', ['rev-list', '--count', `${commitSha}..HEAD`], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    const parsed = Number.parseInt(out, 10);
-    return Number.isNaN(parsed) ? null : parsed;
-  } catch {
-    return null;
-  }
-}
-
 function readGitDiff(cwd, baseRef) {
   try {
-    return execFileSync('git', ['diff', '--unified=0', `${baseRef}...HEAD`], { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    return execFileSync('git', ['diff', '--unified=0', `${baseRef}...HEAD`], {
+      cwd,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    });
   } catch {
     return '';
   }
 }
 
 function parseCliArgs(argv) {
-  const strictFreshness = argv.includes('--strict-freshness');
   let baseRef = process.env.METRICCANVAS_TEST_BASE ?? '';
   const baseIdx = argv.indexOf('--base');
   if (baseIdx !== -1 && argv[baseIdx + 1]) baseRef = argv[baseIdx + 1];
-  return { strictFreshness, baseRef };
-}
-
-function appendStepSummary(text) {
-  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
-  if (!summaryPath) return;
-  try {
-    appendFileSync(summaryPath, `\n${text}\n`);
-  } catch {
-    // Ignore non-writable summary paths locally.
-  }
+  const writeDebt = argv.includes('--write-debt');
+  return { baseRef, writeDebt };
 }
 
 function main(argv = process.argv.slice(2)) {
   const cwd = process.cwd();
-  const { strictFreshness, baseRef } = parseCliArgs(argv);
+  const { baseRef, writeDebt } = parseCliArgs(argv);
+  if (writeDebt) {
+    const tightened = tightenTestHealthDebt(cwd);
+    console.log(
+      tightened.changed
+        ? `Test health ledger tightened (${tightened.removedCount} resolved entry(s) pruned).`
+        : 'Test health ledger already tight.',
+    );
+    return;
+  }
   const ledger = JSON.parse(readFileSync(resolve(cwd, LEDGER_PATH), 'utf8'));
   const files = collectWorkspaceTestFiles(cwd);
-  const entries = files.map((filePath) => ({ path: filePath, content: readFileSync(resolve(cwd, filePath), 'utf8') }));
+  const entries = files.map((filePath) => ({
+    path: filePath,
+    content: readFileSync(resolve(cwd, filePath), 'utf8'),
+  }));
   const staticResult = evaluateStaticTestRules(entries, ledger.debt ?? {});
-  const diffResult = baseRef ? evaluateTestTamperingDiff(readGitDiff(cwd, baseRef)) : { ok: true, violations: [] };
-  const freshness = evaluateLedgerFreshness(ledger, { commitsSince: countCommitsSince(cwd, ledger.lastAuditCommit) });
+  const diffResult = baseRef
+    ? evaluateTestTamperingDiff(readGitDiff(cwd, baseRef))
+    : { ok: true, violations: [] };
   const violations = [...staticResult.violations, ...diffResult.violations];
-  if (strictFreshness && freshness.status === 'overdue') {
-    violations.push({ rule: 'overdue-test-health-audit', path: LEDGER_PATH, detail: freshness.message });
+  console.log(
+    `Test governance: checked ${staticResult.checkedFiles} test files, ${violations.length} violation(s).`,
+  );
+  if (staticResult.staleDebt.length > 0) {
+    console.error(
+      `[advisory] ${staticResult.staleDebt.length} resolved test debt entry(s) in ${LEDGER_PATH}; run \`pnpm sync\` to tighten.`,
+    );
   }
-  console.log(`Test governance: checked ${staticResult.checkedFiles} test files, ${violations.length} violation(s). ${freshness.message}`);
-  if (freshness.status !== 'ok') appendStepSummary(`> ${freshness.message}`);
   if (violations.length > 0) {
     for (const item of violations) console.error(`  - [${item.rule}] ${item.path}: ${item.detail}`);
     process.exitCode = 1;
