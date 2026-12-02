@@ -1,0 +1,512 @@
+{
+  "schemaVersion": "6.144",
+  "id": "table-pinned-union-and-metric-filter",
+  "layout": "dashboard",
+  "meta": {
+    "title": "双源合表首行合计与指标卡表头联动（6.144 验收）",
+    "description": "演示 6.144 新能力：1）pagedUnion 两源合并表的首行合计（byMember + sum/ratio）与表头过滤实时联动（followFilters）；2）点击指标卡指标值不跳转，经 filterTable（可搭档 selectTab）同步目标表格表头筛选；3）表格导出默认按 1000 条/批拉取并保留联动后的首行合计。数据由本地 DQE 仿真合成提供。"
+  },
+  "dataSources": {
+    "kpi-overview": {
+      "fields": {
+        "biz-valid-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "商务决策意见有效占比",
+          "defaultFormat": "percent-1"
+        },
+        "contract-valid-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "合同决策意见有效占比",
+          "defaultFormat": "percent-1"
+        },
+        "all-valid-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "总体有效占比",
+          "defaultFormat": "percent-1"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "biz-valid-rate": 0.8,
+            "contract-valid-rate": 0.6,
+            "all-valid-rate": 0.7
+          }
+        ]
+      }
+    },
+    "biz-decision-detail": {
+      "fields": {
+        "approver": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务审批人",
+          "nullable": false,
+          "queryField": "商务审批人_合表"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "区域",
+          "queryField": "区域_合表"
+        },
+        "total-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策总次数",
+          "queryField": "商务决策次数_合表"
+        },
+        "valid-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见数",
+          "queryField": "商务有效次数_合表"
+        },
+        "valid-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见占比",
+          "defaultFormat": "percent-1",
+          "queryField": "商务有效占比_合表"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["商务审批人_合表", "区域_合表"],
+                "output_metrics": ["商务决策次数_合表", "商务有效次数_合表", "商务有效占比_合表"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "contract-decision-detail": {
+      "fields": {
+        "approver": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同审批人",
+          "nullable": false,
+          "queryField": "合同审批人_合表"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "区域",
+          "queryField": "区域_合表"
+        },
+        "total-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策总次数",
+          "queryField": "合同决策次数_合表"
+        },
+        "valid-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见数",
+          "queryField": "合同有效次数_合表"
+        },
+        "valid-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见占比",
+          "defaultFormat": "percent-1",
+          "queryField": "合同有效占比_合表"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["合同审批人_合表", "区域_合表"],
+                "output_metrics": ["合同决策次数_合表", "合同有效次数_合表", "合同有效占比_合表"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "biz-decision-summary": {
+      "fields": {
+        "total-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策总次数",
+          "queryField": "商务决策次数_合表"
+        },
+        "valid-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见数",
+          "queryField": "商务有效次数_合表"
+        },
+        "valid-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见占比",
+          "defaultFormat": "percent-1",
+          "queryField": "商务有效占比_合表"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": ["商务决策次数_合表", "商务有效次数_合表", "商务有效占比_合表"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "contract-decision-summary": {
+      "fields": {
+        "total-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策总次数",
+          "queryField": "合同决策次数_合表"
+        },
+        "valid-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见数",
+          "queryField": "合同有效次数_合表"
+        },
+        "valid-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见占比",
+          "defaultFormat": "percent-1",
+          "queryField": "合同有效占比_合表"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": ["合同决策次数_合表", "合同有效次数_合表", "合同有效占比_合表"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "decision-union": {
+      "fields": {
+        "row-id": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "行标识"
+        },
+        "source-id": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "来源标识"
+        },
+        "approver": {
+          "type": "string",
+          "role": "dimension",
+          "label": "审批人"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "区域"
+        },
+        "biz-type": {
+          "type": "string",
+          "role": "dimension",
+          "label": "类型"
+        },
+        "total-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策总次数"
+        },
+        "valid-count": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见数"
+        },
+        "valid-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效意见占比",
+          "defaultFormat": "percent-1"
+        }
+      },
+      "source": {
+        "type": "pagedUnion",
+        "rowKey": "row-id",
+        "sourceField": "source-id",
+        "members": {
+          "commercial": {
+            "source": "biz-decision-detail",
+            "rowKey": "approver",
+            "projection": {
+              "approver": { "field": "approver" },
+              "region": { "field": "region" },
+              "biz-type": { "value": "商务" },
+              "total-count": { "field": "total-count" },
+              "valid-count": { "field": "valid-count" },
+              "valid-rate": { "field": "valid-rate" }
+            }
+          },
+          "contract": {
+            "source": "contract-decision-detail",
+            "rowKey": "approver",
+            "projection": {
+              "approver": { "field": "approver" },
+              "region": { "field": "region" },
+              "biz-type": { "value": "合同" },
+              "total-count": { "field": "total-count" },
+              "valid-count": { "field": "valid-count" },
+              "valid-rate": { "field": "valid-rate" }
+            }
+          }
+        },
+        "ordering": {
+          "default": [{ "field": "total-count", "direction": "desc" }],
+          "sortableFields": ["total-count", "valid-count", "valid-rate"],
+          "nulls": "last"
+        },
+        "pagination": {
+          "pageSize": 10
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "header-section",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": {
+              "title": "双源合表首行合计与指标卡表头联动（6.144 验收）",
+              "description": {
+                "text": "点击上方指标值不跳转，直接切换下方页签并将表格“类型”表头同步为商务/合同；首行合计同步按激活成员求和并重算比率，叠筛“区域”列同样联动重查。"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "kpi-section",
+      "title": "点击指标值联动下方表格表头（不跳转页面）",
+      "components": [
+        {
+          "id": "kpi-commercial-card",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "kpi-overview" },
+          "props": {
+            "title": "点击同步表格“类型 = 商务”",
+            "rows": [
+              {
+                "label": "商务决策意见有效占比",
+                "valueField": "biz-valid-rate",
+                "action": {
+                  "on": "click",
+                  "selectTab": { "componentId": "detail-tabs", "tabId": "decision-tab" },
+                  "filterTable": {
+                    "componentId": "union-decision-table",
+                    "field": "biz-type",
+                    "values": ["商务"]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-contract-card",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "kpi-overview" },
+          "props": {
+            "title": "点击同步表格“类型 = 合同”",
+            "rows": [
+              {
+                "label": "合同决策意见有效占比",
+                "valueField": "contract-valid-rate",
+                "action": {
+                  "on": "click",
+                  "selectTab": { "componentId": "detail-tabs", "tabId": "decision-tab" },
+                  "filterTable": {
+                    "componentId": "union-decision-table",
+                    "field": "biz-type",
+                    "values": ["合同"]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-all-card",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "kpi-overview" },
+          "props": {
+            "title": "纯 filterTable（恢复商务 + 合同）",
+            "rows": [
+              {
+                "label": "总体有效占比",
+                "valueField": "all-valid-rate",
+                "action": {
+                  "on": "click",
+                  "filterTable": {
+                    "componentId": "union-decision-table",
+                    "field": "biz-type",
+                    "values": ["商务", "合同"]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "detail-section",
+      "components": [
+        {
+          "id": "detail-tabs",
+          "type": "tabContainer",
+          "layout": { "span": 12 },
+          "props": {
+            "tabs": [
+              {
+                "id": "decision-tab",
+                "label": "决策意见明细（双源合表 + 首行合计）",
+                "components": [
+                  {
+                    "id": "union-decision-table",
+                    "type": "table",
+                    "layout": { "span": 12 },
+                    "data": {
+                      "main": "decision-union",
+                      "biz-summary": "biz-decision-summary",
+                      "contract-summary": "contract-decision-summary"
+                    },
+                    "props": {
+                      "title": "商务 + 合同决策意见明细",
+                      "rowKey": "row-id",
+                      "rowNumber": {},
+                      "pagination": { "mode": "query" },
+                      "toolbar": {
+                        "search": {
+                          "placeholder": "搜索审批人",
+                          "fields": ["approver"]
+                        },
+                        "export": {
+                          "format": "xlsx",
+                          "filename": "决策意见明细-含首行合计"
+                        }
+                      },
+                      "pinnedTop": {
+                        "byMember": {
+                          "commercial": "biz-summary",
+                          "contract": "contract-summary"
+                        },
+                        "followFilters": true
+                      },
+                      "columns": [
+                        {
+                          "field": "approver",
+                          "title": "审批人",
+                          "pinnedTop": { "text": "合计" }
+                        },
+                        {
+                          "field": "region",
+                          "title": "区域",
+                          "enumValues": [
+                            { "value": "华东", "label": "华东" },
+                            { "value": "华南", "label": "华南" }
+                          ],
+                          "filterable": { "mode": "select", "showSelectAll": true }
+                        },
+                        {
+                          "field": "biz-type",
+                          "title": "类型",
+                          "enumValues": [
+                            { "value": "商务", "label": "商务" },
+                            { "value": "合同", "label": "合同" }
+                          ],
+                          "filterable": { "mode": "select", "showSelectAll": true }
+                        },
+                        {
+                          "field": "total-count",
+                          "title": "决策总次数",
+                          "sortable": true,
+                          "pinnedTop": { "sum": true }
+                        },
+                        {
+                          "field": "valid-count",
+                          "title": "有效意见数",
+                          "sortable": true,
+                          "pinnedTop": { "sum": true }
+                        },
+                        {
+                          "field": "valid-rate",
+                          "title": "有效意见占比",
+                          "sortable": true,
+                          "pinnedTop": { "ratio": ["valid-count", "total-count"] }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "notes-tab",
+                "label": "对照页签（测试切 Tab + 表头联动）",
+                "components": [
+                  {
+                    "id": "switch-tip",
+                    "type": "text",
+                    "layout": { "span": 12 },
+                    "props": {
+                      "body": "停在此页签后，点击上方“商务决策意见有效占比”或“合同决策意见有效占比”，会自动切回明细页签并将表格“类型”列同步为对应值，同时刷新首行合计。"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
