@@ -3,6 +3,11 @@
   "summary": "页面布局、指标卡、容器、文本细节与条件呈现能力",
   "entries": [
     {
+      "capability": "metric-card-filter-table",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:table-presentation-and-columns#union-pinned-metric-filter"
+    },
+    {
       "capability": "metric-card-value-color-rule",
       "disposition": "SCHEMA_ONLY",
       "verificationTarget": "L2_COMPONENT"

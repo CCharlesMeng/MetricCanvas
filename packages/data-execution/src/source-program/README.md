@@ -13,6 +13,7 @@
 - `candidate-priority.ts`：`candidateQueryRunner`、`candidateUnionReader`，保证前台交互读取优先调度并中止过期的后台/旧代次请求。
 - `column-candidates.ts`：`createColumnCandidatesReader`，驱动列头候选分页加载与渐进回调。
 - `slot-search.ts` / `slot-search-read.ts` / `slot-search-batches.ts`：`createTableSlotSearchReader` 与 `mainTableSearch`，完成跨数据槽表格搜索的完整物化与缓存。
+- `pinned-views.ts`：`resolvePinnedSourcePlans`，为声明了 `pinnedTop.followFilters: true` 的表格推导置顶汇总源的表头筛选/搜索下推视图与 `pagedUnion` `byMember` 成员裁剪计划。
 - `table-pagination.ts`：`automaticQueryTableSources`、`automaticQueryPageSize`，识别无显式分页配置的单一查询表并推导首窗口页大小。
 - `screen-progress.ts`：`ordinaryScreenProgress`，在行域稳定的计算阶段暴露中间屏幕进度。
 - `export-diagnostics.ts`：`describeExportSource`，生成仅含声明路径与组件关系的脱值导出诊断信息。

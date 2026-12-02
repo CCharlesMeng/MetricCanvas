@@ -81,9 +81,9 @@ describe('metric DQE ordering at the transport boundary', () => {
     const input = query(); delete input.sort;
     expect(stableRowQuery(input, 'name').sort).toEqual([{ queryField: '商务审批人', direction: 'asc' }]);
   });
-  it('merges equal metrics across 200-row HTTP batches without requiring name or key ordering', async () => {
+  it('merges equal metrics across 1000-row HTTP export batches without requiring name or key ordering', async () => {
     const parsed = parsePage(fixture); if (!parsed.ok) throw Error('fixture');
-    const page = parsed.page, preview = createUnionPreview({ generatedCount: 205 });
+    const page = parsed.page, preview = createUnionPreview({ generatedCount: 1005 });
     for (const rows of Object.values(preview.data)) {
       rows.reverse();
       for (const row of rows) row.decisionCount = 10;
@@ -93,7 +93,7 @@ describe('metric DQE ordering at the transport boundary', () => {
       const body = JSON.parse(String(init?.body));
       const results = body.dsl_list.map((item: { output_dims: string[]; order: { offset: number; limit: number; order_by_field: string; type: string; by?: unknown } }) => {
         const member = item.output_dims[0].startsWith('contract_') ? 'contract' : 'commercial';
-        expect(item.order).toMatchObject({ order_by_field: `${member}_decision_count`, type: 'desc' });
+        expect(item.order).toMatchObject({ order_by_field: `${member}_decision_count`, type: 'desc', limit: 1000 });
         expect(item.order.by).toBeUndefined();
         offsets.push(item.order.offset);
         const fields = page.dataSources[member].fields;
@@ -112,8 +112,8 @@ describe('metric DQE ordering at the transport boundary', () => {
       }
       const expected = [...preview.data.commercial, ...preview.data.contract].map(row => row.rowKey);
       expect(actual).toEqual(expected);
-      expect(actual).toHaveLength(418);
-      expect(offsets).toContain(200);
+      expect(actual).toHaveLength(2018);
+      expect(offsets).toContain(1000);
     } finally { program.dispose(); }
   });
 });

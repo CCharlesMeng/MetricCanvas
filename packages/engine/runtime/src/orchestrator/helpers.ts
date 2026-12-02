@@ -10,6 +10,7 @@ import {
   type ConditionContext,
   conditionSourceIds,
   type DataSnapshot,
+  flattenPageComponents,
   hasPeriodQueryDefault,
   IOC_REGION_FILTER_ID,
   isPagedJoinQuery,
@@ -21,6 +22,8 @@ import {
   queryResultDependencies,
   requiresQueryContext,
   type TableQueryView,
+  tablePinnedFollowsFilters,
+  tablePinnedSlots,
 } from '@metriccanvas/page/internal';
 import type { FilterValue, FilterValues } from '../filter-state';
 import type { TableSession } from '../table/session';
@@ -117,6 +120,36 @@ export function buildTableContext(ctx: OrchestratorSessionContext): ConditionCon
 
 export function captureTableViews(ctx: OrchestratorSessionContext): Map<string, TableQueryView> {
   return new Map([...ctx.tables].map(([id, session]) => [id, session.snapshot()]));
+}
+
+export function captureLocalTableViews(
+  ctx: OrchestratorSessionContext,
+): Map<string, TableQueryView> | undefined {
+  return ctx.localTableViews.size
+    ? new Map([...ctx.localTableViews].map(([id, view]) => [id, structuredClone(view)]))
+    : undefined;
+}
+
+export function pinnedFilterKey(view: Pick<TableQueryView, 'predicates' | 'search'>): string {
+  return JSON.stringify([view.predicates, view.search ?? null]);
+}
+
+export function pinnedFollowSourceIds(page: Page, mainId: string): string[] {
+  const ids = new Set<string>();
+  for (const component of flattenPageComponents(page)) {
+    if (
+      component.type !== 'table' ||
+      component.data.main !== mainId ||
+      !tablePinnedFollowsFilters(component.props)
+    ) {
+      continue;
+    }
+    for (const slot of tablePinnedSlots(component.props)) {
+      const sourceId = component.data[slot];
+      if (sourceId) ids.add(sourceId);
+    }
+  }
+  return [...ids];
 }
 
 export function demandedSourceIds(ctx: OrchestratorSessionContext): Set<string> {

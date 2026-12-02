@@ -1,10 +1,11 @@
 import {
   createSourceProgram,
   createTableUnionProgress,
+  defaultSourceView,
   initialTableViews,
   remoteHeaderDefaultSources,
 } from '@metriccanvas/data-execution/runtime';
-import { affectedSourceIds } from '@metriccanvas/page/internal';
+import { affectedSourceIds, type TableQueryView } from '@metriccanvas/page/internal';
 import { filterBlockedIds, type FilterValues } from '../filter-state';
 import { createTableSession, type TableSession } from '../table/session';
 import {
@@ -14,11 +15,14 @@ import {
   refetchSources,
 } from './execution-cycle';
 import {
+  captureLocalTableViews,
   captureTableViews,
   computeProjectionKeys,
   demandedSourceIds,
   initialTableView,
   isMutableTableSource,
+  pinnedFilterKey,
+  pinnedFollowSourceIds,
 } from './helpers';
 import {
   cancelProgressPublish,
@@ -49,12 +53,31 @@ function attachTableSessions(ctx: OrchestratorSessionContext): void {
       id,
       createTableSession(
         initialTableView(ctx.page, id, ctx.compiled.limits.get(id), ctx.initialization.views),
-        () => refetchSources(ctx, new Set([id])),
+        (nextView, previousView) => {
+          const targets = new Set([id]);
+          if (pinnedFilterKey(nextView) !== pinnedFilterKey(previousView)) {
+            for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) targets.add(pinnedId);
+          }
+          refetchSources(ctx, targets);
+        },
         (view, field, previous) => ctx.program.prepareView(id, ctx.values, view, field, previous),
         ctx.initialization.defaults.get(id),
       ),
     );
   }
+}
+
+function syncLocalTableView(
+  ctx: OrchestratorSessionContext,
+  id: string,
+  view: TableQueryView,
+): void {
+  const previous = ctx.localTableViews.get(id) ?? defaultSourceView(ctx.page, id);
+  const next = structuredClone(view);
+  ctx.localTableViews.set(id, next);
+  if (pinnedFilterKey(previous) === pinnedFilterKey(next)) return;
+  const pinnedIds = pinnedFollowSourceIds(ctx.page, id);
+  if (pinnedIds.length) refetchSources(ctx, new Set(pinnedIds));
 }
 
 function syncSessionPresentation(ctx: OrchestratorSessionContext): void {
@@ -113,6 +136,7 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
       ...options.timeContext,
     }),
     tables: new Map<string, TableSession>(),
+    localTableViews: new Map<string, TableQueryView>(),
     values,
     initialization,
     unsafeReceipts: affectedSourceIds(
@@ -152,9 +176,11 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     syncPresentation: () => syncSessionPresentation(ctx),
     activate: () => activateSessionDemand(ctx),
     refresh: (id: string) => {
-      ctx.program.retryPreparation(id, ctx.values);
-      refetchSources(ctx, new Set([id]));
+      const targets = new Set([id, ...pinnedFollowSourceIds(ctx.page, id)]);
+      for (const target of targets) ctx.program.retryPreparation(target, ctx.values);
+      refetchSources(ctx, targets);
     },
+    syncLocalTableView: (id: string, view: TableQueryView) => syncLocalTableView(ctx, id, view),
     program: ctx.program,
     tables: ctx.tables,
     views: () => captureTableViews(ctx),
@@ -164,7 +190,13 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     progress: () => new Map(ctx.progress),
     screen: (id: string) => ctx.progress.get(id),
     queries: () =>
-      ctx.program.captureQueries(ctx.values, captureTableViews(ctx), ctx.raw, ctx.getSelections()),
+      ctx.program.captureQueries(
+        ctx.values,
+        captureTableViews(ctx),
+        ctx.raw,
+        ctx.getSelections(),
+        captureLocalTableViews(ctx),
+      ),
     mutable: (id: string) => isMutableTableSource(ctx, id),
     pageSize: (id: string) =>
       ctx.compiled.limits.has(id) ? ctx.tables.get(id)?.snapshot().pageSize : undefined,

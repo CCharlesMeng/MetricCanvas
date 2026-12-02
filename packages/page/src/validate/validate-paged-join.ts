@@ -3,6 +3,7 @@ import {pagedJoinComputeErrors,pagedJoinProjectionFields,projectionMissingErrors
 import { cellFallbackErrors } from './validate-cell-fallbacks';
 
 import type { PagedUnionDataSource, PagedUnionSource } from '../query/paged-union';
+import { tableAlignedSlots } from '../table/table-pinned';
 import { aiSummaryRelatedData } from '../components/ai-summary';
 import {ordinaryQuery} from '../period/time-mode';
 import {queryFilterIds} from '../filters/amount-filter';
@@ -157,7 +158,7 @@ export function consumerErrors(page: Page, id: string, source: PagedJoinSource |
   walkPageComponents(page, (component, cp) => {
     if (!consumesSource(page, component, id)) return;
     consumers++;
-    if (component.type !== 'table' || component.data.main !== id || component.props.pagination?.mode !== 'query' || Object.keys(component.data).length !== 1) error(cp, '组合源只允许单槽查询分页表消费');
+    if (component.type !== 'table' || component.data.main !== id || component.props.pagination?.mode !== 'query' || tableAlignedSlots(component).length !== 1) error(cp, '组合源只允许单槽查询分页表消费');
     if (component.type === 'table') {
       if (component.props.rowKey !== source.rowKey) error(`${cp}/props/rowKey`, '表格行键必须使用组合业务行键');
       sortableColumnErrors(component.props.columns, source, cp, error);

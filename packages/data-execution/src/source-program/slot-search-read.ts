@@ -3,13 +3,13 @@ import type { FilterValues } from '../query/filter-values';
 import type { QueryRunner } from '../query-runner';
 import { composeEffectiveQuery } from '../query/effective-query';
 import { restrictKeys } from '../paged-join/member-query';
-import { isBusinessSelection } from './range-policy';
+import { DEFAULT_EXPORT_BATCH_SIZE, isBusinessSelection } from './range-policy';
 import { SLOT_SEARCH_MAX_ROWS, readSearchBatches, searchFailure, searchKey, type SearchBudget } from './slot-search-batches';
 
 export interface SlotSearchRead {
   page: Page; sourceId: string; view: TableQueryView; query: EffectiveQuery;
   conditions: FilterValues; runner: QueryRunner; scope: string; signal?: AbortSignal;
-  completeReadMaxRows?: number;
+  completeReadMaxRows?: number; ordinaryQueryBatchSize?: number;
   now?: Date; displayInputs?: DisplayInputsSnapshot; filterRevision?: number;
 }
 export type BoundSearchRead = Omit<SlotSearchRead, 'query' | 'view'>;
@@ -96,6 +96,6 @@ export async function readSearchExportSlot(input: BoundSearchRead, sourceId: str
   const keys = [...new Set(mainRows.map(row => searchKey(row[plan.key])))];
   if (keys.length <= bound.size) return undefined;
   const signal = input.signal ?? new AbortController().signal;
-  try { return await rowsForKeys(input, bound.query, keys, plan.key, bound.size, { rows: 0, bytes: 0, signal, maxRows: input.completeReadMaxRows ?? SLOT_SEARCH_MAX_ROWS }); }
+  try { return await rowsForKeys(input, bound.query, keys, plan.key, bound.size, { rows: 0, bytes: 0, signal, maxRows: input.completeReadMaxRows ?? SLOT_SEARCH_MAX_ROWS, batchSize: input.ordinaryQueryBatchSize ?? DEFAULT_EXPORT_BATCH_SIZE }); }
   finally { input.runner.forgetScope(input.scope); }
 }

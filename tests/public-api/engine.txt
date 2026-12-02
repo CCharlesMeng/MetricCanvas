@@ -2,6 +2,7 @@
 
 ## .
 BooleanFilterValue
+DEFAULT_EXPORT_BATCH_SIZE
 DataGateway
 DataGatewayResult
 DimensionFilterValue

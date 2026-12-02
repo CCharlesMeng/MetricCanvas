@@ -680,7 +680,10 @@ tableHeaderParamReferences
 tableHeaders
 tableLeafColumns
 tablePinnedErrors
+tablePinnedFollowsFilters
+tablePinnedMemberSlots
 tablePinnedSlots
+tablePinnedSumField
 tablePredicateZ
 tablePredicates
 tableQueryViewZ

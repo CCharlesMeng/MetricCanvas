@@ -7,6 +7,7 @@ import { rawSnapshot } from '../snapshots';
 import type { ExportSourceDetails } from './export-diagnostics';
 
 export const EXPORT_MAX_ROWS = Infinity;
+export const DEFAULT_EXPORT_BATCH_SIZE = 1000;
 export const DEFAULT_COMPLETE_READ_MAX_ROWS = 10_000;
 export const COMPLETE_READ_TIMEOUT_MS = 5 * 60_000;
 export const EXPORT_PREPARATION_TIMEOUT_MS = 30 * 60_000;
@@ -137,7 +138,7 @@ function totalCountMismatch(count: number, total: number, resultScope: 'complete
 function exportReadWindow(query: EffectiveQuery, options: CompleteQueryOptions) {
   const frozen = structuredClone(query);
   const declared = frozen.pagination?.limit ?? declaredPaginationLimit({ language: frozen.language, body: frozen.body });
-  const limit = options.batchSize ?? Math.min(declared ?? 500, 500);
+  const limit = options.batchSize ?? Math.min(declared ?? DEFAULT_EXPORT_BATCH_SIZE, DEFAULT_EXPORT_BATCH_SIZE);
   const initiallyPaged = declared !== undefined || (options.batchSize !== undefined && !options.trustedComplete);
   return { frozen, initiallyPaged, limit };
 }

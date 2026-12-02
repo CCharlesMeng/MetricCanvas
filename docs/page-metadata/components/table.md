@@ -460,6 +460,15 @@ Excel 在表头后写一次无序号汇总，再写全部匹配明细。汇总�
 
 叶子列可用 `pinnedTop:{"text":"合计"}` 声明固定纯文本，与同一单元格的 field/secondaryField/badgeField 分支互斥；不修改数据源或明细值。单槽及字段绑定行为不变。`/pages/business-result-metrics` 的地区部和代表处表共用独立 DQE 汇总。汇总只绑定统计期间，四个主指标、商务与合同闭环率、当前可见的折扣变化指标都使用无组织输出维度的后端聚合结果。闭环率保留商务和合同的固定指标口径；折扣变化通过单行关联填入对应的合计列。真实聚合、授权及执行须内网验证。
 
+<a id="table-pinned-top-linked"></a>
+
+## 置顶汇总跟随表头筛选与分页合并源按成员汇总（6.144）
+
+- **表头过滤联动（`followFilters: true`）**：`props.pinnedTop` 可选声明 `followFilters: true`（缺省 `false`，保持 ADR-0120 独立汇总语义）。开启后，主表已应用的表头筛选与表内搜索自动按字段/成员映射下推到对应置顶汇总查询重查，翻页与排序不重查汇总；Excel 完整导出同步沿用联动后的首行合计。
+- **分页合并源按成员汇总（`byMember`）**：当主表 `data.main` 为 `pagedUnion` 时，`props.pinnedTop` 可声明 `byMember: { "<memberId>": "<summarySlot>" }`（与单槽 `data` 互斥，键须完整覆盖 `pagedUnion.source.members`），每个槽仍须引用独立的完整普通 `query`（`resultScope: "complete"`）。表头筛选来源/常量列（如 `类型 = 商务`）时自动裁剪未命中成员（零无效查询）。
+- **列级合并聚合（`sum` / `ratio`）**：在 `byMember` 模式下，列级 `pinnedTop` 仅使用 `{ "text": "合计" }`、`{ "sum": true | "<fieldName>" }`（对激活成员求和）或 `{ "ratio": ["<numeratorField>", "<denominatorField>"] }`（先对激活成员分子、分母分别求和再相除；当列使用 `percent-*` 格式时自动按 0–100 百分刻度换算，分母为 0 或缺失显示占位）。
+- 完整演示见 `/pages/table-joins-union-and-recovery#union-pinned-metric-filter` 与黄金示例 `golden-multi-object-paged-union`。
+
 
 <a id="source-navigation"></a>
 

@@ -46,6 +46,12 @@ export const PROP_LABELS: Record<string, string> = {
   striped: '斑马纹行底色',
   compact: '紧凑模式',
   promptTemplate: '智能总结提示词',
+  filterTable: '联动表格表头筛选',
+  followFilters: '跟随表头筛选',
+  byMember: '按合并成员汇总',
+  additionalData: '附加置顶数据槽',
+  sum: '汇总求和',
+  ratio: '汇总比率',
 };
 
 export const ENUM_LABELS: Record<string, string> = {

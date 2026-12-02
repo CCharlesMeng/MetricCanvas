@@ -288,5 +288,10 @@ describe('组合卡的卡内表面压平', () => {
     expect(source('map-chart/MapChart.svelte')).toContain(
       '@container mc-component-box (max-width: 960px)'
     );
+    const mapChartSource = source('map-chart/MapChart.svelte');
+    expect(mapChartSource).toContain('<svelte:options css="injected" />');
+    expect(mapChartSource).toContain('{#if onback && !staticExport}');
+    expect(mapChartSource).toContain('data-map-back');
+    expect(mapChartSource).toContain('ui.back');
   });
 });

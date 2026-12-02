@@ -45,7 +45,15 @@ export function createTableSlotSearchReader() {
       const scope = operation.value;
       const { signal, dispose } = linkAbortSignals([timeout, input.signal]);
       try {
-        const budget = { rows: 0, bytes: 0, signal, maxRows: input.completeReadMaxRows ?? SLOT_SEARCH_MAX_ROWS };
+        const budget = {
+          rows: 0,
+          bytes: 0,
+          signal,
+          maxRows: input.completeReadMaxRows ?? SLOT_SEARCH_MAX_ROWS,
+          ...(input.ordinaryQueryBatchSize !== undefined
+            ? { batchSize: input.ordinaryQueryBatchSize }
+            : {}),
+        };
         const value = await collectSearchRows({ ...input, signal, scope }, plan, budget);
         signal.throwIfAborted();
         if (generation === revision && budget.rows <= SLOT_SEARCH_MAX_ROWS) cache.set(input.sourceId, { key, value });

@@ -1,6 +1,9 @@
 import {
   fieldName,
   hierarchyLevelOf,
+  IOC_REGION_LEVELS,
+  isIocGlobalRegionValue,
+  isIocOrganizationLevel,
   type FilterDeclaration,
   type MapChartProps,
   type Row
@@ -8,6 +11,7 @@ import {
 import type {
   DimensionFilterValue,
   DimensionValuesSnapshot,
+  FilterCandidate,
   FilterValue
 } from '../../../runtime/src';
 
@@ -15,6 +19,11 @@ export type MapClickDecision =
   | { kind: 'drill'; filterId: string; value: DimensionFilterValue }
   | { kind: 'navigate' }
   | { kind: 'ignore' };
+
+export interface MapBackTarget {
+  values: string[];
+  level: string;
+}
 
 type HierarchyDeclaration = Extract<FilterDeclaration, { type: 'dimension' }> & {
   hierarchy: NonNullable<Extract<FilterDeclaration, { type: 'dimension' }>['hierarchy']>;
@@ -113,4 +122,109 @@ export function resolveMapClick(
       level: next.id
     }
   };
+}
+
+function findEnabledCandidate(
+  candidates: readonly FilterCandidate[],
+  level: string,
+  value: string
+): FilterCandidate | undefined {
+  return candidates.find(
+    (candidate) => candidate.level === level && candidate.value === value && !candidate.disabled
+  );
+}
+
+function resolveParentBackTarget(
+  declaration: HierarchyDeclaration,
+  candidates: readonly FilterCandidate[],
+  levelId: string,
+  selectedValue: string,
+  expectedParentLevel?: string
+): MapBackTarget | undefined {
+  const current = candidates.find(
+    (candidate) => candidate.level === levelId && candidate.value === selectedValue
+  );
+  const parent = current?.parent;
+  if (!parent) return undefined;
+  if (expectedParentLevel && parent.level !== expectedParentLevel) return undefined;
+  const parentNode = findEnabledCandidate(candidates, parent.level, parent.value);
+  if (!parentNode?.level) return undefined;
+  if (!declaration.hierarchy.some((level) => level.id === parentNode.level)) return undefined;
+  return { values: [parentNode.value], level: parentNode.level };
+}
+
+function resolveIocGlobalBackTarget(
+  declaration: HierarchyDeclaration,
+  candidates: DimensionValuesSnapshot
+): MapBackTarget | undefined {
+  if (candidates.status !== 'ready') return undefined;
+  const defaultLevel = declaration.defaultLevel ?? declaration.hierarchy[0]!.id;
+  const globalNode = candidates.candidates.find(
+    (candidate) => isIocGlobalRegionValue(candidate.value) && !candidate.disabled
+  );
+  if (globalNode) {
+    return { values: [globalNode.value], level: globalNode.level ?? defaultLevel };
+  }
+  const hasGlobalCandidate = candidates.candidates.some((candidate) =>
+    isIocGlobalRegionValue(candidate.value)
+  );
+  const declaresGeoLevel = declaration.hierarchy.some((level) => level.id === 'geo');
+  if (
+    hasGlobalCandidate ||
+    (declaresGeoLevel && declaration.treeSelection === 'level') ||
+    declaration.selection?.required
+  ) {
+    return undefined;
+  }
+  return { values: [], level: defaultLevel };
+}
+
+export function resolveIocRegionBackTarget(
+  declaration: HierarchyDeclaration,
+  value: FilterValue | undefined,
+  candidates: DimensionValuesSnapshot
+): MapBackTarget | undefined {
+  if (value?.type !== 'dimension' || value.values.length === 0) return undefined;
+  if (value.values.length === 1 && isIocGlobalRegionValue(value.values[0])) return undefined;
+  const levelId = currentHierarchyLevelId(declaration, value);
+  if (!isIocOrganizationLevel(levelId) || candidates.status !== 'ready') return undefined;
+  if (levelId === IOC_REGION_LEVELS.office && value.values.length === 1) {
+    const parentTarget = resolveParentBackTarget(
+      declaration,
+      candidates.candidates,
+      levelId,
+      value.values[0]!
+    );
+    if (parentTarget) return parentTarget;
+  }
+  return resolveIocGlobalBackTarget(declaration, candidates);
+}
+
+export function resolveHierarchyBackTarget(
+  declaration: HierarchyDeclaration,
+  value: FilterValue | undefined,
+  candidates?: DimensionValuesSnapshot
+): MapBackTarget | undefined {
+  const levelId = currentHierarchyLevelId(declaration, value);
+  const index = declaration.hierarchy.findIndex((level) => level.id === levelId);
+  if (index <= 0) return undefined;
+  const previous = declaration.hierarchy[index - 1]!;
+  const prefersParentValue = index > 1 || Boolean(declaration.selection?.required);
+  if (
+    prefersParentValue &&
+    candidates?.status === 'ready' &&
+    value?.type === 'dimension' &&
+    value.values.length === 1
+  ) {
+    const parentTarget = resolveParentBackTarget(
+      declaration,
+      candidates.candidates,
+      levelId,
+      value.values[0]!,
+      previous.id
+    );
+    if (parentTarget) return parentTarget;
+  }
+  if (declaration.selection?.required) return undefined;
+  return { values: [], level: previous.id };
 }

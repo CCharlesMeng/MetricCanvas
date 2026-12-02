@@ -23,6 +23,7 @@ export type {
 } from './execution';
 export { ExecutionError, loadExecution, prepareExecution } from './execution';
 export {
+  DEFAULT_EXPORT_BATCH_SIZE,
   EXPORT_MAX_ROWS,
   EXPORT_PREPARATION_TIMEOUT_MS,
   ExportViewError,

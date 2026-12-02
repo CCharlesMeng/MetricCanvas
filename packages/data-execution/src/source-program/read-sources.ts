@@ -24,7 +24,7 @@ import { MIN_DQE_TIMEOUT_MS } from '../dqe-timeout';
 import { bindQueryResultValues, composeEffectiveQuery } from '../query/effective-query';
 import type { executePagedJoin } from '../paged-join/execute';
 import { compilePagedJoin } from '../paged-join/plan';
-import { compileUnion } from '../paged-union/plan';
+import { compileUnion, UNION_SCREEN_BATCH_SIZE } from '../paged-union/plan';
 import type { QueryDiagnosticContext } from '../ports';
 import { preservedQueryError } from '../query/query-error';
 import { projectCapturedQuery } from '../query/query-projection';
@@ -35,9 +35,11 @@ import { readRecoverableJoin } from '../table-recovery/join';
 import { withTableRecovery } from '../table-recovery/read';
 import { recoverUnion } from '../table-recovery/union';
 import { describeExportSource } from './export-diagnostics';
+import { applyPinnedQueryOverrides, pinnedPlanHasFilters } from './pinned-views';
 import {
   checkOrdinaryRange,
   correctedPageIndex,
+  DEFAULT_EXPORT_BATCH_SIZE,
   fetchComplete,
   isBusinessSelection,
   SourceRangeError,
@@ -121,21 +123,24 @@ function buildFreshQuery(
 ): EffectiveQuery {
   const pagination =
     includePagination && ctx.limits.has(id) ? { pagination: { limit: view.pageSize } } : {};
-  return composeEffectiveQuery(
-    {
-      displayInputs: ctx.frozenInputs,
-      filterRevision: ctx.frozenRevision,
-      now: ctx.request.now,
-      page: ctx.state.page,
-      filters: ctx.state.page.filters,
-      dataSource: source,
-      ...pagination,
-    },
-    ctx.request.conditions,
-    view.pageIndex,
-    view.sort,
-    tableHeaders(view.predicates),
-    mainTableSearch(view.search),
+  return applyPinnedQueryOverrides(
+    composeEffectiveQuery(
+      {
+        displayInputs: ctx.frozenInputs,
+        filterRevision: ctx.frozenRevision,
+        now: ctx.request.now,
+        page: ctx.state.page,
+        filters: ctx.state.page.filters,
+        dataSource: source,
+        ...pagination,
+      },
+      ctx.request.conditions,
+      view.pageIndex,
+      view.sort,
+      tableHeaders(view.predicates),
+      mainTableSearch(view.search),
+    ),
+    ctx.pinnedPlans.get(id),
   );
 }
 
@@ -160,7 +165,8 @@ function preparedQuery(
       });
     }
   }
-  const protectedConditions = needsContext || ctx.state.overridesSource(id, ctx.request.conditions);
+  const protectedConditions =
+    needsContext || ctx.pinnedPlans.has(id) || ctx.state.overridesSource(id, ctx.request.conditions);
   let query: EffectiveQuery;
   if (!captured) {
     query = buildFreshQuery(ctx, id, source, view, true);
@@ -176,6 +182,8 @@ function preparedQuery(
       fieldMappings: fresh.fieldMappings,
       periodAggregation: fresh.periodAggregation,
     };
+    if (fresh.search) query.search = fresh.search;
+    else delete query.search;
   } else {
     query = structuredClone(captured);
   }
@@ -230,6 +238,7 @@ function defaultQueryView(ctx: ReadContext, id: string, view: TableQueryView): b
     return false;
   }
   return (
+    !pinnedPlanHasFilters(ctx.pinnedPlans.get(id)) &&
     ctx.state.defaultConditions(id, ctx.request.conditions, false) &&
     view.pageIndex === 0 &&
     !view.sort.length &&
@@ -304,6 +313,7 @@ async function executeBoundExport(
       conditions: ctx.request.conditions,
       runner: ctx.execution,
       completeReadMaxRows: ctx.request.completeReadMaxRows,
+      ordinaryQueryBatchSize: ctx.request.ordinaryQueryBatchSize,
       scope: `${ctx.scope}:export-slot:${id}`,
       signal: ctx.request.signal,
       now: ctx.request.now,
@@ -347,6 +357,10 @@ async function executeSlotSearch(
     query,
     view,
     completeReadMaxRows: ctx.request.completeReadMaxRows,
+    ordinaryQueryBatchSize:
+      ctx.request.purpose === 'complete'
+        ? (ctx.request.ordinaryQueryBatchSize ?? DEFAULT_EXPORT_BATCH_SIZE)
+        : ctx.request.ordinaryQueryBatchSize,
     conditions: ctx.request.conditions,
     runner: ctx.execution,
     scope: ctx.scope,
@@ -513,13 +527,29 @@ async function executeUnion(
   source: PagedUnionDataSource,
   view: TableQueryView,
 ): Promise<void> {
-  const plan = compileUnion(ctx.state.page, id, ctx.request.conditions, view, ctx.request.now);
   const complete = ctx.request.purpose === 'complete';
+  const batchSize = complete
+    ? (ctx.request.ordinaryQueryBatchSize ?? DEFAULT_EXPORT_BATCH_SIZE)
+    : UNION_SCREEN_BATCH_SIZE;
+  const plan = compileUnion(
+    ctx.state.page,
+    id,
+    ctx.request.conditions,
+    view,
+    ctx.request.now,
+    batchSize,
+  );
   const timeout = complete ? undefined : AbortSignal.timeout(MIN_DQE_TIMEOUT_MS);
   const result = await withAbortSignals([ctx.request.signal, timeout], (signal) =>
     withTableRecovery(
       () =>
-        ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows),
+        ctx.currentUnion.read(
+          plan,
+          ctx.scope,
+          signal,
+          complete,
+          ctx.request.completeReadMaxRows,
+        ),
       () =>
         recoverUnion(
           plan,

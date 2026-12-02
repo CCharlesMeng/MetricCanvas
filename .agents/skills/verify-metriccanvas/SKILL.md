@@ -82,6 +82,13 @@ node .agents/skills/verify-metriccanvas/scripts/verify-metriccanvas.mjs cleanup 
 - 轮询确认 `dqePort` 与 `appPort` 已释放后，向 `session.json` 回写 `cleanedAt`。
 - 完整保留 `.scratch/verify/<run-id>/` 下的截图、`evidence.json` 与日志。
 
+### 模式切换：自动清理 vs 人工验收交接（Handoff Mode）
+
+| 模式 | 适用场景 | 生命周期规则 |
+| :--- | :--- | :--- |
+| **自动清理模式（默认）** | Agent 自检、CI 预检、修复复核与无人工介入的浏览器采证 | 完成 `launch → doctor → drive` 并保存 `.scratch/verify/<run-id>/` 证据后，**同一轮内立即执行 `cleanup`** 释放端口与进程。 |
+| **人工验收交接模式（Handoff Mode）** | 用户要求“启动页面试验场让我验收 / 看效果”或波次阶段性手工验收 | 先由 Agent 完成 `launch → doctor → drive` 确认页面 0 错误且首屏可见后，**刻意跳过 `cleanup` 保持服务存活**；向用户返回可点击的完整本地 URL（含分区锚点）、`run-id`、端口与逐项操作验收清单。待用户明确反馈“验收通过 / 开始收口”或需要切环境时，再按该 `run-id` 执行 `cleanup` 精准回收。 |
+
 ## 支持表面与切换方式
 
 | 表面 (`--surface`) | 适用场景 | 实际拉起方式 | 备注 |

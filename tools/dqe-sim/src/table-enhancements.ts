@@ -48,10 +48,53 @@ function result(rows: RecordValue[], item: RecordValue, failed = false): DqeSimI
   return { code: failed ? 'DQE_SIM_UNSUPPORTED_QUERY' : 'SUCCESS', data: failed ? [] : ordered, total_count: failed ? 0 : rows.length,
     dqe: { columns: [], orders: [], limit: -1, offset: -1, sql: null } };
 }
+const unionBizRows: RecordValue[] = [
+  { '商务审批人_合表': '张伟', '区域_合表': '华东', '商务决策次数_合表': 50, '商务有效次数_合表': 42, '商务有效占比_合表': 84 },
+  { '商务审批人_合表': '李娜', '区域_合表': '华东', '商务决策次数_合表': 30, '商务有效次数_合表': 24, '商务有效占比_合表': 80 },
+  { '商务审批人_合表': '王强', '区域_合表': '华南', '商务决策次数_合表': 20, '商务有效次数_合表': 14, '商务有效占比_合表': 70 },
+];
+const unionContractRows: RecordValue[] = [
+  { '合同审批人_合表': '赵敏', '区域_合表': '华东', '合同决策次数_合表': 40, '合同有效次数_合表': 28, '合同有效占比_合表': 70 },
+  { '合同审批人_合表': '周杰', '区域_合表': '华南', '合同决策次数_合表': 40, '合同有效次数_合表': 20, '合同有效占比_合表': 50 },
+  { '合同审批人_合表': '吴静', '区域_合表': '华南', '合同决策次数_合表': 20, '合同有效次数_合表': 12, '合同有效占比_合表': 60 },
+];
+function filterUnionDemoRows(rows: RecordValue[], item: RecordValue): RecordValue[] {
+  const dims = (item.filter as { dims?: { dim_name: string; operator?: string; dim_value_list?: unknown[] }[] } | undefined)?.dims ?? [];
+  return rows.filter(row => dims.every(dim => {
+    const val = row[dim.dim_name];
+    const list = dim.dim_value_list ?? [];
+    if (!list.length) return true;
+    if (dim.operator === 'contains') return list.some(q => String(val ?? '').includes(String(q)));
+    return list.includes(val);
+  }));
+}
+function summarizeUnionDemo(rows: RecordValue[], totalKey: string, validKey: string, rateKey: string): RecordValue[] {
+  if (!rows.length) return [];
+  const total = rows.reduce((acc, row) => acc + Number(row[totalKey] ?? 0), 0);
+  const valid = rows.reduce((acc, row) => acc + Number(row[validKey] ?? 0), 0);
+  return [{ [totalKey]: total, [validKey]: valid, [rateKey]: total > 0 ? (valid / total) * 100 : null }];
+}
+function executeUnionPinnedDemo(item: RecordValue): DqeSimItemResult | undefined {
+  const dims = Array.isArray(item.output_dims) ? item.output_dims.map(String) : [];
+  const metrics = Array.isArray(item.output_metrics) ? item.output_metrics.map(String) : [];
+  if (metrics.includes('商务决策次数_合表')) {
+    const filtered = filterUnionDemoRows(unionBizRows, item);
+    if (!dims.length) return result(summarizeUnionDemo(filtered, '商务决策次数_合表', '商务有效次数_合表', '商务有效占比_合表'), item);
+    return result(filtered, item);
+  }
+  if (metrics.includes('合同决策次数_合表')) {
+    const filtered = filterUnionDemoRows(unionContractRows, item);
+    if (!dims.length) return result(summarizeUnionDemo(filtered, '合同决策次数_合表', '合同有效次数_合表', '合同有效占比_合表'), item);
+    return result(filtered, item);
+  }
+  return undefined;
+}
 /** Synthetic indicator-table receipts. No page ID, transport bypass, or real permission claim. */
 export function executeTableEnhancements(value: unknown): DqeSimItemResult | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return;
   const item = value as RecordValue;
+  const unionDemo = executeUnionPinnedDemo(item);
+  if (unionDemo) return unionDemo;
   const dims = item.output_dims;
   if (!Array.isArray(dims)) return;
   if (dims.includes('展示样例')) return result(structuredClone(samples), item);

@@ -1,7 +1,8 @@
-import type { Component, MetricCardProps, MetricCardRow, Page } from '../page-types';
+import type { Component, MetricCardProps, MetricCardRow, Page, TableColumn } from '../page-types';
 import type { TypedError } from '../errors';
-import { walkPageComponents } from './component-walk';
+import { flattenPageComponents, walkPageComponents } from './component-walk';
 import { fieldBindingLeaves, fieldName, fieldSlot } from '../fields/field';
+import { tableColumnLeaves } from '../table/columns';
 
 export function metricDefinitionErrors(page: Page): TypedError[] {
   return [...metricCodePlacementErrors(page), ...metricCardRowDefinitionErrors(page)];
@@ -100,20 +101,51 @@ export function hasMetricRowAction(component: Component): boolean {
   return [...rows, ...secondaryRows].some(row => row.action !== undefined);
 }
 
+function findFilterTableColumn(columns: TableColumn[], field: string): TableColumn | undefined {
+  return columns.find(column =>
+    fieldBindingLeaves(column.field).some(leaf => fieldSlot(leaf) === 'main' && fieldName(leaf) === field)
+  );
+}
+
+function filterTableActionErrors(
+  page: Page,
+  targetSpec: { componentId: string; field: string; values: (string | number)[] },
+  targetPath: string
+): TypedError[] {
+  const target = flattenPageComponents(page).find(component => component.id === targetSpec.componentId);
+  if (target?.type !== 'table') {
+    return [{ type: 'SCHEMA_ERROR', path: `${targetPath}/componentId`, message: 'filterTable 必须引用当前页的表格组件' }];
+  }
+  const column = findFilterTableColumn(tableColumnLeaves(target.props.columns), targetSpec.field);
+  if (!column || column.filterable?.mode !== 'select') {
+    return [{ type: 'SCHEMA_ERROR', path: `${targetPath}/field`, message: 'filterTable 必须引用目标表格已开启 select 表头筛选的列' }];
+  }
+  if (!column.enumValues) return [];
+  const allowed = new Set(column.enumValues.map(item => item.value));
+  const invalid = targetSpec.values.some(value => !allowed.has(value));
+  return invalid
+    ? [{ type: 'SCHEMA_ERROR', path: `${targetPath}/values`, message: 'filterTable 的取值必须属于目标列声明的 enumValues' }]
+    : [];
+}
+
 export function metricCardSelectTabErrors(page: Page, row: MetricCardRow, path: string): TypedError[] {
   if (!row.action) return [];
-
-  const { componentId, tabId } = row.action.selectTab;
-  const targetPath = `${path}/action/selectTab`;
   const errors: TypedError[] = [];
   if (row.link === true) {
     errors.push({ type: 'SCHEMA_ERROR', path: `${path}/link`, message: '指标行的 action 与 link: true 不能同时声明' });
   }
-  const target = page.sections.flatMap(section => section.components).find(component => component.id === componentId);
-  if (target?.type !== 'tabContainer') {
-    errors.push({ type: 'SCHEMA_ERROR', path: `${targetPath}/componentId`, message: 'selectTab 必须引用当前页的 Tab 容器' });
-  } else if (!target.props.tabs.some(tab => tab.id === tabId)) {
-    errors.push({ type: 'SCHEMA_ERROR', path: `${targetPath}/tabId`, message: 'selectTab 引用的页签不属于目标 Tab 容器' });
+  if (row.action.selectTab) {
+    const { componentId, tabId } = row.action.selectTab;
+    const targetPath = `${path}/action/selectTab`;
+    const target = page.sections.flatMap(section => section.components).find(component => component.id === componentId);
+    if (target?.type !== 'tabContainer') {
+      errors.push({ type: 'SCHEMA_ERROR', path: `${targetPath}/componentId`, message: 'selectTab 必须引用当前页的 Tab 容器' });
+    } else if (!target.props.tabs.some(tab => tab.id === tabId)) {
+      errors.push({ type: 'SCHEMA_ERROR', path: `${targetPath}/tabId`, message: 'selectTab 引用的页签不属于目标 Tab 容器' });
+    }
+  }
+  if ('filterTable' in row.action && row.action.filterTable) {
+    errors.push(...filterTableActionErrors(page, row.action.filterTable, `${path}/action/filterTable`));
   }
   return errors;
 }

@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { pageSchema } from '@metriccanvas/page';
 import { describe, expect, it } from 'vitest';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
+import { editProperty } from '../../src/lib/workbench/property-edit';
+import { businessPropLabel } from '../../src/lib/workbench/schema-editor-labels';
 import {
   applySchemaScalarEdit,
   editIocHeader,
@@ -15,6 +17,11 @@ import { propertyFixture } from './property-fixture';
 const COMMERCIAL_OVERVIEW_PATH = resolve(
   process.cwd(),
   'pages/business/dashboard/ioc/commercial/contract-business-overview.json',
+);
+
+const UNION_FILTER_PAGE_PATH = resolve(
+  process.cwd(),
+  'pages/capabilities/table/table-presentation-and-columns.json',
 );
 
 describe('schema-editor (3-tier adaptive property editor)', () => {
@@ -136,5 +143,67 @@ describe('schema-editor (3-tier adaptive property editor)', () => {
     const header = (edited.draft.pageDocument.sections as { components: { id: string; props: { identity: { title: string }; components: { type: string }[] } }[] }[])[0].components[0];
     expect(header.props.identity.title).toBe('合同商务驾驶舱');
     expect(header.props.components.some((c) => c.type === 'filterControl')).toBe(true);
+  });
+
+  it('projects and edits 6.144 metricCard with filterTable losslessly and exposes Chinese labels', () => {
+    expect(businessPropLabel('filterTable')).toBe('联动表格表头筛选');
+    expect(businessPropLabel('followFilters')).toBe('跟随表头筛选');
+    expect(businessPropLabel('byMember')).toBe('按合并成员汇总');
+    expect(businessPropLabel('sum')).toBe('汇总求和');
+    expect(businessPropLabel('ratio')).toBe('汇总比率');
+
+    const doc = JSON.parse(readFileSync(UNION_FILTER_PAGE_PATH, 'utf8'));
+    const created = createCanvasAuthoringDraft(doc);
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const commercialLocator = { sectionId: 'union-pinned-metric-filter', componentId: 'upm-kpi-commercial-card' };
+    const allLocator = { sectionId: 'union-pinned-metric-filter', componentId: 'upm-kpi-all-card' };
+
+    const kpiSection = (created.draft.pageDocument.sections as Array<{ id: string; components: Array<{ id: string; props: Record<string, unknown> }> }>).find((s) => s.id === 'union-pinned-metric-filter')!;
+    const commercialProps = kpiSection.components.find((c) => c.id === 'upm-kpi-commercial-card')!.props;
+    const inspection = inspectComponentSchema('metricCard', commercialProps);
+    expect(inspection.type).toBe('metricCard');
+    expect(inspection.scalars.some((field) => field.key === 'showTrendArrows')).toBe(true);
+
+    const rowEdited = editProperty(created.draft, commercialLocator, {
+      kind: 'metric-row',
+      rows: 'rows',
+      index: 0,
+      field: 'label',
+      value: '商务决策有效占比',
+    });
+    expect(rowEdited.ok).toBe(true);
+    if (!rowEdited.ok) return;
+
+    const scalarEdited = applySchemaScalarEdit(rowEdited.draft, allLocator, 'showTrendArrows', false);
+    expect(scalarEdited.ok).toBe(true);
+    if (!scalarEdited.ok) return;
+
+    const afterSection = (scalarEdited.draft.pageDocument.sections as Array<{ id: string; components: Array<{ id: string; props: Record<string, unknown> }> }>).find((s) => s.id === 'union-pinned-metric-filter')!;
+    const commercialAfter = afterSection.components.find((c) => c.id === 'upm-kpi-commercial-card')!;
+    const allAfter = afterSection.components.find((c) => c.id === 'upm-kpi-all-card')!;
+
+    expect((commercialAfter.props.rows as Array<{ label: string; action: unknown }>)[0]).toMatchObject({
+      label: '商务决策有效占比',
+      action: {
+        on: 'click',
+        selectTab: { componentId: 'upm-detail-tabs', tabId: 'decision-tab' },
+        filterTable: {
+          componentId: 'upm-union-decision-table',
+          field: 'biz-type',
+          values: ['商务'],
+        },
+      },
+    });
+    expect(allAfter.props.showTrendArrows).toBe(false);
+    expect((allAfter.props.rows as Array<{ action: unknown }>)[0].action).toEqual({
+      on: 'click',
+      filterTable: {
+        componentId: 'upm-union-decision-table',
+        field: 'biz-type',
+        values: ['商务', '合同'],
+      },
+    });
   });
 });

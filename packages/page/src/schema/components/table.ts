@@ -35,8 +35,38 @@ export interface TableCellSelection {
 }
 
 export type TablePinnedCell =
-  | { field: FieldBinding; text?: never; secondaryField?: FieldBinding; badgeField?: FieldBinding }
-  | { text: string; field?: never; secondaryField?: never; badgeField?: never };
+  | {
+      field: FieldBinding;
+      text?: never;
+      sum?: never;
+      ratio?: never;
+      secondaryField?: FieldBinding;
+      badgeField?: FieldBinding;
+    }
+  | {
+      text: string;
+      field?: never;
+      sum?: never;
+      ratio?: never;
+      secondaryField?: never;
+      badgeField?: never;
+    }
+  | {
+      sum: true | string;
+      field?: never;
+      text?: never;
+      ratio?: never;
+      secondaryField?: never;
+      badgeField?: never;
+    }
+  | {
+      ratio: [string, string];
+      field?: never;
+      text?: never;
+      sum?: never;
+      secondaryField?: never;
+      badgeField?: never;
+    };
 
 export interface TableColumn {
   enumValues?: { value: string | number; label: string }[];
@@ -113,6 +143,8 @@ const tableColumnZ: z.ZodType<TableColumn> = z
           })
           .strict(),
         z.object({ text: z.string().min(1) }).strict(),
+        z.object({ sum: z.union([z.literal(true), fieldNameZ]) }).strict(),
+        z.object({ ratio: z.tuple([fieldNameZ, fieldNameZ]) }).strict(),
       ])
       .optional(),
     ...visibilityShape,
@@ -362,11 +394,21 @@ export const tableComponentZ = z
         /** 呈现列：不占用页面字段；按当前行集顺序从 1 开始，分页连续。 */
         rowNumber: rowNumberZ.optional(),
         pinnedTop: z
-          .object({
-            data: idZ,
-            additionalData: z.array(idZ).min(1).meta({ uniqueItems: true }).optional(),
-          })
-          .strict()
+          .union([
+            z
+              .object({
+                data: idZ,
+                additionalData: z.array(idZ).min(1).meta({ uniqueItems: true }).optional(),
+                followFilters: z.boolean().optional(),
+              })
+              .strict(),
+            z
+              .object({
+                byMember: z.record(idZ, idZ).meta({ minProperties: 2 }),
+                followFilters: z.boolean().optional(),
+              })
+              .strict(),
+          ])
           .optional(),
         rowKey: fieldNameZ.optional(),
         /**
