@@ -24,7 +24,7 @@ import { MIN_DQE_TIMEOUT_MS } from '../dqe-timeout';
 import { bindQueryResultValues, composeEffectiveQuery } from '../query/effective-query';
 import type { executePagedJoin } from '../paged-join/execute';
 import { compilePagedJoin } from '../paged-join/plan';
-import { compileUnion } from '../paged-union/plan';
+import { compileUnion, UNION_SCREEN_BATCH_SIZE } from '../paged-union/plan';
 import type { QueryDiagnosticContext } from '../ports';
 import { preservedQueryError } from '../query/query-error';
 import { projectCapturedQuery } from '../query/query-projection';
@@ -38,6 +38,7 @@ import { describeExportSource } from './export-diagnostics';
 import {
   checkOrdinaryRange,
   correctedPageIndex,
+  DEFAULT_EXPORT_BATCH_SIZE,
   fetchComplete,
   isBusinessSelection,
   SourceRangeError,
@@ -304,6 +305,7 @@ async function executeBoundExport(
       conditions: ctx.request.conditions,
       runner: ctx.execution,
       completeReadMaxRows: ctx.request.completeReadMaxRows,
+      ordinaryQueryBatchSize: ctx.request.ordinaryQueryBatchSize,
       scope: `${ctx.scope}:export-slot:${id}`,
       signal: ctx.request.signal,
       now: ctx.request.now,
@@ -513,13 +515,30 @@ async function executeUnion(
   source: PagedUnionDataSource,
   view: TableQueryView,
 ): Promise<void> {
-  const plan = compileUnion(ctx.state.page, id, ctx.request.conditions, view, ctx.request.now);
   const complete = ctx.request.purpose === 'complete';
+  const batchSize = complete
+    ? (ctx.request.ordinaryQueryBatchSize ?? DEFAULT_EXPORT_BATCH_SIZE)
+    : UNION_SCREEN_BATCH_SIZE;
+  const plan = compileUnion(
+    ctx.state.page,
+    id,
+    ctx.request.conditions,
+    view,
+    ctx.request.now,
+    batchSize,
+  );
   const timeout = complete ? undefined : AbortSignal.timeout(MIN_DQE_TIMEOUT_MS);
   const result = await withAbortSignals([ctx.request.signal, timeout], (signal) =>
     withTableRecovery(
       () =>
-        ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows),
+        ctx.currentUnion.read(
+          plan,
+          ctx.scope,
+          signal,
+          complete,
+          ctx.request.completeReadMaxRows,
+          batchSize,
+        ),
       () =>
         recoverUnion(
           plan,
@@ -528,6 +547,7 @@ async function executeUnion(
           signal,
           complete,
           ctx.request.completeReadMaxRows,
+          batchSize,
         ),
       signal,
     ),

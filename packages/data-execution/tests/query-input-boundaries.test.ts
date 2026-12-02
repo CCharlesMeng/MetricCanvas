@@ -78,7 +78,27 @@ it.each([false, true])('selects the first export window for an unpaged query wit
   const source = runner();
   const rows = [{ id: 'A' }];
   source.run.mockResolvedValue({ status: 'ready', rows, totalCount: trustedComplete ? undefined : 1 });
-  const result = await fetchComplete(input, source, 'scope', undefined, {}, { batchSize: 200, trustedComplete });
+  const result = await fetchComplete(input, source, 'scope', undefined, {}, { batchSize: 1000, trustedComplete });
   expect(result).toMatchObject({ status: 'ready', rows });
-  expect(source.run.mock.calls.map(([request]) => request.pagination)).toEqual([trustedComplete ? undefined : { offset: 0, limit: 200 }]);
+  expect(source.run.mock.calls.map(([request]) => request.pagination)).toEqual([trustedComplete ? undefined : { offset: 0, limit: 1000 }]);
+});
+
+it('defaults fetchComplete paged fallback to 1000 rows per batch when batchSize and declared limit are omitted', async () => {
+  const input = query();
+  delete input.pagination;
+  delete input.body.dsl_list[0].order;
+  const source = runner();
+  const firstBatch = Array.from({ length: 1000 }, (_, i) => ({ id: String(i) }));
+  const secondBatch = [{ id: '1000' }];
+  source.run
+    .mockResolvedValueOnce({ status: 'ready', rows: [{ id: 'partial' }], totalCount: 1001 })
+    .mockResolvedValueOnce({ status: 'ready', rows: firstBatch, totalCount: 1001 })
+    .mockResolvedValueOnce({ status: 'ready', rows: secondBatch, totalCount: 1001 });
+  const result = await fetchComplete(input, source, 'scope', undefined, {}, {});
+  expect(result).toMatchObject({ status: 'ready', totalCount: 1001 });
+  expect(source.run.mock.calls.map(([request]) => request.pagination)).toEqual([
+    undefined,
+    { offset: 0, limit: 1000 },
+    { offset: 1000, limit: 1000 },
+  ]);
 });

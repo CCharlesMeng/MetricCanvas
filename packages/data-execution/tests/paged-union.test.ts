@@ -192,5 +192,25 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(calls).toHaveLength(2);
     } finally { program.dispose(); }
   });
+  it('fetches pagedUnion complete exports in 1000-row batches while keeping screen batches at 200', async () => {
+    const p = page(), preview = createUnionPreview({ generatedCount: 1050 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+    try {
+      const exported = await read(program, p, {}, 'complete');
+      expect(rows(exported)).toHaveLength(2108);
+      const exportPaginations = preview.requests.map(query => query.pagination);
+      expect(exportPaginations).toEqual([
+        { offset: 0, limit: 1000 },
+        { offset: 0, limit: 1000 },
+        { offset: 1000, limit: 1000 },
+        { offset: 1000, limit: 1000 },
+      ]);
+      preview.requests.length = 0;
+      expect(rows(await read(program, p, { pageIndex: 0, pageSize: 20 }, 'screen'))).toHaveLength(20);
+      expect(preview.requests.map(query => query.pagination)).toEqual([
+        { offset: 0, limit: 200 },
+        { offset: 0, limit: 200 },
+      ]);
+    } finally { program.dispose(); }
+  });
 
 });

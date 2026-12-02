@@ -6,9 +6,10 @@ import { describeExportSource } from '../source-program/export-diagnostics';
 import { unionMemberKeyFields, validUnionKeyPart } from '@metriccanvas/page/internal';
 import { createUnionUuid } from './generated-key';
 
+export const UNION_SCREEN_BATCH_SIZE = 200;
 export const unionError = (message: string, code = 'DQE_ROW_CONTRACT_ERROR') => Object.assign(new Error(message), { code });
 export interface UnionMemberPlan { id: string; member: PagedUnionMember; input: QueryDataSource; query: EffectiveQuery; }
-export interface UnionPlan { page: Page; id: string; data: PagedUnionDataSource; view: TableQueryView; members: UnionMemberPlan[]; key: string; }
+export interface UnionPlan { page: Page; id: string; data: PagedUnionDataSource; view: TableQueryView; members: UnionMemberPlan[]; batchSize: number; key: string; }
 export function unionKeyLabel(member: UnionMemberPlan): string {
   return unionMemberKeyFields(member.member).map(id => member.input.fields[id].label ?? '记录标识').join(' × ') || '临时行标识';
 }
@@ -25,7 +26,7 @@ export function unionMemberError(plan: UnionPlan, member: UnionMemberPlan, messa
   const title = describeExportSource(plan.page, plan.id).components.find(component => component.relation === 'direct' && component.componentTitle)?.componentTitle ?? plan.page.meta?.title ?? '当前表格';
   return unionError(`“${title}”无法合并数据。${message}\n技术定位：合并源 ${plan.id}，成员 ${member.id}，来源 ${member.member.source}，${identity}；配置 /dataSources/${pointer}`, code);
 }
-export function compileUnion(page: Page, id: string, conditions: FilterValues, input: TableQueryView, now?: Date): UnionPlan {
+export function compileUnion(page: Page, id: string, conditions: FilterValues, input: TableQueryView, now?: Date, batchSize = UNION_SCREEN_BATCH_SIZE): UnionPlan {
   const data = page.dataSources[id] as PagedUnionDataSource, view = structuredClone(input);
   if (!view.sort.length) view.sort = structuredClone(data.source.ordering.default);
   if (!Number.isSafeInteger(view.pageIndex) || view.pageIndex < 0 || view.pageSize < 1 || view.pageSize > 1000) throw unionError('合并分页范围无效', 'DQE_QUERY_REJECTED');
@@ -33,15 +34,15 @@ export function compileUnion(page: Page, id: string, conditions: FilterValues, i
   for (const predicate of view.predicates) if (!data.fields[predicate.field] || predicate.field === data.source.rowKey) throw unionError('未声明的合并筛选字段', 'DQE_QUERY_REJECTED');
   if (view.search?.fields.some(field => data.fields[field]?.type !== 'string' || field === data.source.rowKey)) throw unionError('合并搜索必须引用文本投影字段', 'DQE_QUERY_REJECTED');
   const members = Object.entries(data.source.members).flatMap(([memberId, member]) => {
-    const selected = compileMember(page, data, memberId, member, view, conditions, now);
+    const selected = compileMember(page, data, memberId, member, view, conditions, now, batchSize);
     return selected ? [selected] : [];
   });
-  return { page, id, data, view, members, key: canonicalizeJson([id, [...conditions], view.sort, view.predicates, view.search ?? null, view.pageSize, members.map(m => m.query)]) };
+  return { page, id, data, view, members, batchSize, key: canonicalizeJson([id, [...conditions], view.sort, view.predicates, view.search ?? null, view.pageSize, members.map(m => m.query)]) };
 }
 function constants(data: PagedUnionDataSource, id: string, member: PagedUnionMember): Row {
   return Object.fromEntries([[data.source.sourceField, id], ...Object.entries(member.projection).flatMap(([field, projection]) => 'value' in projection ? [[field, projection.value]] : [])]);
 }
-function compileMember(page: Page, data: PagedUnionDataSource, id: string, member: PagedUnionMember, view: TableQueryView, conditions: FilterValues, now?: Date): UnionMemberPlan | undefined {
+function compileMember(page: Page, data: PagedUnionDataSource, id: string, member: PagedUnionMember, view: TableQueryView, conditions: FilterValues, now?: Date, batchSize = UNION_SCREEN_BATCH_SIZE): UnionMemberPlan | undefined {
   const input = selectQuerySource(page.dataSources[member.source] as QueryDataSource, conditions);
   const literals = constants(data, id, member);
   const literalPredicates = view.predicates.filter(p => Object.hasOwn(literals, p.field));
@@ -50,7 +51,7 @@ function compileMember(page: Page, data: PagedUnionDataSource, id: string, membe
   const sort = view.sort.filter(rule => !Object.hasOwn(literals, rule.field)).map(rule => ({ ...rule, field: mappedField(member, rule.field) }));
   const search = memberSearch(view, member, literals);
   if (search === false) return;
-  const query = composeEffectiveQuery({ now, page:page,filters:page.filters, dataSource: input, pagination: { limit: 200 } }, conditions, 0, sort, tableHeaders(predicates), search);
+  const query = composeEffectiveQuery({ now, page:page,filters:page.filters, dataSource: input, pagination: { limit: batchSize } }, conditions, 0, sort, tableHeaders(predicates), search);
   return { id, input, member, query };
 }
 function mappedField(member: PagedUnionMember, field: string): string {

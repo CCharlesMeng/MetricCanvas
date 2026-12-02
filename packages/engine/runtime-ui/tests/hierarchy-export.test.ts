@@ -50,15 +50,19 @@ it('rejects hidden parent association columns and ambiguous lookup results',asyn
 it('exports every child when the combined row count exceeds 10000', async () => {
  const {page,table,filters}=hierarchyFixture(), sim=await hierarchySim();
  const rows=Array.from({length:2501},(_,i)=>({'office-id':String(i),'office-name':String(i),amount:i}));
+ const childLimits: Array<number | undefined> = [];
  const gateway={...sim.gateway,async fetchData(...args:Parameters<typeof sim.gateway.fetchData>){
   const [query]=args;
   if(!query.fieldMappings['office-id'])return sim.gateway.fetchData(...args);
+  childLimits.push(query.pagination?.limit);
   const {offset,limit}=query.pagination ?? {offset:0,limit:rows.length};
   return {rows:rows.slice(offset,offset+limit),totalCount:rows.length};
  }};
  try {
   const [parent]=await prepareHierarchyExport({page,component:table,gateway,state:state(new Map(filters)),params:new Map(),queries:new Map(),controller:new AbortController()});
   expect(parent!.children!.map(child=>child.data.main!.snapshot.rows.length)).toEqual([2501,2501,2501,2501]);
+  expect(childLimits.length).toBeGreaterThan(0);
+  expect(childLimits.every(limit => limit === 1000)).toBe(true);
  } finally {await sim.close();}
 });
 it('rejects cancellation before the first parent read',async()=>{

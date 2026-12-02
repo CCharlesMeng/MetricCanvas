@@ -1,17 +1,17 @@
 import type { Row } from '@metriccanvas/page/internal';
-import { unionRow, type UnionPlan } from '../paged-union/plan';
+import { UNION_SCREEN_BATCH_SIZE, unionRow, type UnionPlan } from '../paged-union/plan';
 import type { QueryRunner } from '../query-runner';
-import { DEFAULT_COMPLETE_READ_MAX_ROWS, EXPORT_PREPARATION_TIMEOUT_MS } from '../source-program/range-policy';
+import { DEFAULT_COMPLETE_READ_MAX_ROWS, DEFAULT_EXPORT_BATCH_SIZE, EXPORT_PREPARATION_TIMEOUT_MS } from '../source-program/range-policy';
 import { recoveryContext, recoveryRows, recoveryView, warn } from './read';
 
 /** Complete normalization precedes deduplication, global sorting, counting and paging. */
-export async function recoverUnion(plan: UnionPlan, runner: QueryRunner, scope: string, signal: AbortSignal, complete: boolean, maxRows = DEFAULT_COMPLETE_READ_MAX_ROWS) {
+export async function recoverUnion(plan: UnionPlan, runner: QueryRunner, scope: string, signal: AbortSignal, complete: boolean, maxRows = DEFAULT_COMPLETE_READ_MAX_ROWS, batchSize = complete ? DEFAULT_EXPORT_BATCH_SIZE : UNION_SCREEN_BATCH_SIZE) {
   const context = recoveryContext(plan.page.id, plan.id, signal, complete ? EXPORT_PREPARATION_TIMEOUT_MS : undefined);
   try {
     context.maxScan = complete ? maxRows : 100_000;
     const rows: Row[] = [];
     for (const member of [...plan.members].sort((left, right) => left.id < right.id ? -1 : 1)) {
-      const input = await recoveryRows(member.query, runner, scope, context, member.member.source, context.maxScan);
+      const input = await recoveryRows(member.query, runner, scope, context, member.member.source, context.maxScan, batchSize);
       const seen = new Set<unknown>();
       warn(context, member.member.source, '已按可用数据重新整理；异常单元格显示为空');
       for (const [index, raw] of input.entries()) {

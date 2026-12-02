@@ -2,21 +2,21 @@ import { queryResultFieldContract, restoreCellFallbacks, validateContractRows, t
 import { rawSnapshot } from '../snapshots';
 import { intersectQueryFilters } from '../query/intersect-filters';
 import type { QueryRunner } from '../query-runner';
-import { assertCompleteRowLimit } from '../source-program/range-policy';
-import { unionError, unionMemberError, unionKeyLabel, unionSortLabel, unionRow, type UnionMemberPlan, type UnionPlan } from './plan';
+import { assertCompleteRowLimit, DEFAULT_EXPORT_BATCH_SIZE } from '../source-program/range-policy';
+import { UNION_SCREEN_BATCH_SIZE, unionError, unionMemberError, unionKeyLabel, unionSortLabel, unionRow, type UnionMemberPlan, type UnionPlan } from './plan';
 import { compareUnionRows } from './order';
 
 interface Cursor { member: UnionMemberPlan; rows: Row[]; index: number; offset: number; total: number; previous?: Row; seen: Map<string, number>; }
 interface Progress { cursors: Cursor[]; position: number; total: number; }
-const BATCH = 200, MAX_SCAN = 100_000;
+const MAX_SCAN = 100_000;
 export function createUnionReader(runner: QueryRunner) {
   const checkpoints = new Map<string, Progress>();
   let serial = 0;
-  async function read(plan: UnionPlan, scope: string, signal: AbortSignal, complete = false, maxRows?: number) {
+  async function read(plan: UnionPlan, scope: string, signal: AbortSignal, complete = false, maxRows?: number, batchSize = complete ? DEFAULT_EXPORT_BATCH_SIZE : UNION_SCREEN_BATCH_SIZE) {
     const key = `${scope}:${plan.key}`;
     for (let attempt = 0; ; attempt++) {
       const operationScope = `${scope}:union:${++serial}`;
-      try { return await readOnce(plan, key, operationScope, signal, complete, maxRows); }
+      try { return await readOnce(plan, key, operationScope, signal, complete, batchSize, maxRows); }
       catch (cause) {
         checkpoints.delete(key);
         if (signal.aborted) throw unionError('合并读取已取消或超时', signal.reason?.name === 'TimeoutError' ? 'DQE_TIMEOUT' : 'DQE_CANCELLED');
@@ -24,20 +24,20 @@ export function createUnionReader(runner: QueryRunner) {
       } finally { runner.forgetScope(operationScope); }
     }
   }
-  async function readOnce(plan: UnionPlan, key: string, scope: string, signal: AbortSignal, complete: boolean, maxRows?: number) {
+  async function readOnce(plan: UnionPlan, key: string, scope: string, signal: AbortSignal, complete: boolean, batchSize: number, maxRows?: number) {
     const requested = plan.view.pageIndex * plan.view.pageSize;
     const saved = checkpoints.get(key);
-    let progress = !complete && saved && saved.position <= requested ? cloneProgress(saved) : await open(plan, scope, signal);
+    let progress = !complete && saved && saved.position <= requested ? cloneProgress(saved) : await open(plan, scope, signal, batchSize);
     if (complete) assertCompleteRowLimit(progress.total, maxRows);
     const pageIndex = Math.min(plan.view.pageIndex, Math.max(0, Math.ceil(progress.total / plan.view.pageSize) - 1));
     const offset = complete ? 0 : pageIndex * plan.view.pageSize;
-    if (progress.position > offset) progress = await open(plan, scope, signal);
+    if (progress.position > offset) progress = await open(plan, scope, signal, batchSize);
     const end = complete ? progress.total : Math.min(progress.total, offset + plan.view.pageSize);
     if (!complete) assertScanSize(end);
     const rows: Row[] = [];
     while (progress.position < end) {
       signal.throwIfAborted();
-      await Promise.all(progress.cursors.map(cursor => refill(plan, cursor, runner, scope, signal)));
+      await Promise.all(progress.cursors.map(cursor => refill(plan, cursor, runner, scope, signal, batchSize)));
       const cursor = first(progress.cursors, plan);
       if (!cursor) throw unionError('合并分页提前结束');
       const row = cursor.rows[cursor.index++];
@@ -48,10 +48,10 @@ export function createUnionReader(runner: QueryRunner) {
     return { snapshot, viewCorrection: pageIndex === plan.view.pageIndex ? undefined : { ...plan.view, pageIndex } };
   }
   return { read, clear() { checkpoints.clear(); } };
-  async function open(plan: UnionPlan, scope: string, signal: AbortSignal): Promise<Progress> {
+  async function open(plan: UnionPlan, scope: string, signal: AbortSignal, batchSize: number): Promise<Progress> {
     const cursors = await Promise.all(plan.members.map(async member => {
       const cursor: Cursor = { member, rows: [], index: 0, offset: 0, total: -1, seen: new Map() };
-      await refill(plan, cursor, runner, scope, signal);
+      await refill(plan, cursor, runner, scope, signal, batchSize);
       return cursor;
     }));
     const total = cursors.reduce((sum, cursor) => sum + cursor.total, 0);
@@ -65,27 +65,27 @@ function trim<K, V>(map: Map<K, V>, size: number): void {
 function cloneProgress(progress: Progress): Progress {
   return { ...progress, cursors: progress.cursors.map(cursor => ({ ...cursor, rows: [...cursor.rows], seen: new Map(cursor.seen) })) };
 }
-async function refill(plan: UnionPlan, cursor: Cursor, runner: QueryRunner, scope: string, signal: AbortSignal): Promise<void> {
+async function refill(plan: UnionPlan, cursor: Cursor, runner: QueryRunner, scope: string, signal: AbortSignal, batchSize: number): Promise<void> {
   if (cursor.index < cursor.rows.length || (cursor.total >= 0 && cursor.offset >= cursor.total)) return;
-  const query = { ...cursor.member.query, pagination: { offset: cursor.offset, limit: BATCH } };
+  const query = { ...cursor.member.query, pagination: { offset: cursor.offset, limit: batchSize } };
   const result = intersectQueryFilters(query) ? await runner.run(query, { pageId: plan.page.id, dataSourceIds: [plan.id, cursor.member.member.source] }, scope, signal) : { status: 'empty' as const, totalCount: 0 };
   signal.throwIfAborted();
   if (result.status === 'error') throw unionError(result.error.message, result.error.code);
   if (result.status === 'loading') throw unionError('来源结果尚未就绪');
   const raw = result.status === 'ready' ? result.rows : [];
   restoreCellFallbacks(raw, result.status === 'ready' ? result.cellFallbacks : undefined);
-  assertBatch(cursor, raw.length, result.totalCount);
+  assertBatch(cursor, raw.length, result.totalCount, batchSize);
   cursor.total = result.totalCount!;
   const rows = projectedRows(plan, cursor, raw);
-  for (const [index, row] of rows.entries()) validateRowOrder(plan, cursor, row, cursor.offset + index + 1);
+  for (const [index, row] of rows.entries()) validateRowOrder(plan, cursor, row, cursor.offset + index + 1, batchSize);
   cursor.rows = rows; cursor.index = 0; cursor.offset += rows.length;
 }
-function assertBatch(cursor: Cursor, length: number, total: number | undefined): void {
+function assertBatch(cursor: Cursor, length: number, total: number | undefined, batchSize: number): void {
   if (total === undefined || !Number.isSafeInteger(total) || total < 0) throw unionError('来源未返回准确匹配总数');
   if (cursor.total >= 0 && total !== cursor.total) throw new CountChanged();
-  if (length !== Math.min(BATCH, Math.max(0, total - cursor.offset))) throw unionError('来源未返回完整分页');
+  if (length !== Math.min(batchSize, Math.max(0, total - cursor.offset))) throw unionError('来源未返回完整分页');
 }
-function validateRowOrder(plan: UnionPlan, cursor: Cursor, row: Row, rowNumber: number): void {
+function validateRowOrder(plan: UnionPlan, cursor: Cursor, row: Row, rowNumber: number, batchSize: number): void {
   const key = String(row[plan.data.source.rowKey]);
   const firstRow = cursor.seen.get(key);
   if (firstRow !== undefined) {
@@ -97,7 +97,7 @@ function validateRowOrder(plan: UnionPlan, cursor: Cursor, row: Row, rowNumber: 
       : `这次翻页返回的数据与前面有重复标识。请检查查询是否重复返回了数据，以及${subject}是否能区分每条记录。`;
     throw unionMemberError(plan, cursor.member, `同一个查询返回的第 ${firstRow} 条和第 ${rowNumber} 条记录，“${unionKeyLabel(cursor.member)}”相同。${advice}\n分页定位：offset=${cursor.offset}`);
   }
-  if (cursor.seen.size >= MAX_SCAN + BATCH) throw unionError('来源扫描超过资源限制', 'DQE_QUERY_REJECTED');
+  if (cursor.seen.size >= MAX_SCAN + batchSize) throw unionError('来源扫描超过资源限制', 'DQE_QUERY_REJECTED');
   cursor.seen.set(key, rowNumber);
   if (cursor.previous && compareUnionRows(cursor.previous, row, plan.view.sort) > 0) throw unionMemberError(plan, cursor.member, `查询返回的第 ${rowNumber - 1} 条和第 ${rowNumber} 条记录顺序不符合表格要求。请检查查询是否按${unionSortLabel(plan)}返回，并把空值放在最后。\n排序定位：offset=${cursor.offset}，排序=${JSON.stringify(plan.view.sort)}`);
   cursor.previous = row;
