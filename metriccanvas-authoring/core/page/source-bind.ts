@@ -517,6 +517,26 @@ function bindMatchedSources(
   return { boundSources, pending, fieldSetsBySource };
 }
 
+function checkUnmatchedSourceMapEntries(
+  docDataSources: Record<string, unknown>,
+  sourceMap: Record<string, string>,
+  diagnostics: Array<Record<string, unknown>>,
+): void {
+  const templateIds = Object.keys(docDataSources).sort();
+  for (const [templateId, mappedKey] of Object.entries(sourceMap)) {
+    if (templateId in docDataSources) continue;
+    diagnostics.push(
+      makeAlignmentDiagnostic(
+        `/sourceMap/${encodePointerSegment(templateId)}`,
+        templateId,
+        templateId,
+        templateIds,
+        `sourceMap 键 "${templateId}"（映射目标 "${mappedKey}"）不存在于模板 document.dataSources 中；方向须为 { "<模板既有ID>": "<传入sources键>" }`,
+      ),
+    );
+  }
+}
+
 export function bindPageSources(input: PageBindInput): PageBindReceipt {
   const doc = structuredClone(input.document);
   const docDataSources = isRecord(doc.dataSources) ? doc.dataSources : {};
@@ -524,6 +544,8 @@ export function bindPageSources(input: PageBindInput): PageBindReceipt {
   const preserveBindings = input.preserveBindings !== false;
   const adjustments: PageAdjustment[] = [];
   const alignmentDiagnostics: Array<Record<string, unknown>> = [];
+
+  checkUnmatchedSourceMapEntries(docDataSources, sourceMap, alignmentDiagnostics);
 
   const { boundSources, pending, fieldSetsBySource } = bindMatchedSources(
     docDataSources,

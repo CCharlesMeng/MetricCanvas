@@ -323,7 +323,7 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
   },
   'page.bind': {
     purpose: '将 `results.normalize.v2` 产出的 `data.sources` 确定性注入模板页面，保留兼容的筛选/参数/分页/排序绑定并逐条报告待对齐字段',
-    keyInputs: '`document`（必填）、`sources`（必填）、可选 `sourceMap`、`preserveBindings`',
+    keyInputs: '`document`（必填）、`sources`（必填）、可选 `sourceMap`（`{ "<模板既有ID>": "<传入sources键>" }`）、`preserveBindings`',
     keyOutputs: '`ok`、`document`、`boundSources[]`、`adjustments[]`、`errors[]`、`warnings[]`',
     commonErrors: '`INVALID_REQUEST`、`BIND_ALIGNMENT_REQUIRED`',
   },
@@ -565,6 +565,7 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '',
     '- **读取 `schemas/*` / `examples/*` / `catalog` 返回里找不到 `data.content`**：`.json` 主题统一返回 `data.json`，只有 `.md` 主题返回 `data.content`。',
     '- **`INPUT_INVALID`（`query.prepare` / `results.normalize.v2`）**：优先读 `content.read(topic="schemas", key="spec")` 核对 `units[].intent`、`units[].pinnedComponent` 封闭枚举与 `time` 格式；`results.normalize.v2` 核对 `executions[]` 与 `spec.units[]` 数量一致且字段键匹配。',
+    '- **`DATA_CONTEXT_SCHEMA_ERROR`**：`dataContext` 须由上层平台发现阶段注入完整快照（含 `formatVersion: "1.1"`、`id`、`version`、`generatedAt`、`source` 与 `executionEnvironments[]`）。',
     '- **`EVALUATION_CONTEXT_REQUIRED`（`page.validate` / `page.project`）**：页面含 `disableFuture` 或相对时间约束，调用时必须补充 `evaluation: { instant, timeZone }`（IANA 时区如 `Asia/Shanghai`）。',
     '- **`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`（`page.lint`）**：查询分页、`pagedJoin` 或 `pagedUnion` 表格禁止写 `table.props.defaultSort`，须把默认排序放到数据源 `ordering.default`。',
     '- **`PRESENTATION_TOKENS_SCALE_CONFLICT`（`page.presentation`）**：字段单位 `unit` 与展示格式 `format` 冲突（例如非 Tokens 单位使用了 `compact-million-1` 等专用格式），核对 `specs/formats-and-conditions.md`。',

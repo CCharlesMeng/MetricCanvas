@@ -8,7 +8,7 @@
    - **多源联查/合并/置顶汇总复杂表**：直接调用 `table.scaffold` 算子生成对齐的完整骨架；
    - **IOC 总览 / 专题大盘 / 代表处下钻 / 项目档案 / 图表页**：通过 `content.read` 读取命中的全查询黄金示例（如 `golden-ioc-contract-business-overview`、`golden-ioc-governance-efficiency-board`、`golden-ioc-rep-office-drilldown`、`golden-ioc-project-detail-profile`）复制为工作副本基线，严禁在看板中手写静态内联数据源，并补读所涉 `patterns/`、`components/` 与 `specs/` 卡片（长尾子属性按需查 `schemas/`）。
 3. 执行真实数据对接与改写：
-   - 先通过语义检索与受授权查询获取真实业务数据，调用 `results.normalize.v2` 生成结果字段契约与内嵌初始行（禁止保留模板演示数据冒充真实结果）；
+   - 先通过语义检索与受授权查询获取真实业务数据，调用 `results.normalize.v2` 生成结果字段契约与 DQE 查询定义（传入 `capturedAt` 时附带初始行快照；禁止保留模板演示数据冒充真实结果）；
    - 将页面标识、全局参数、页头筛选、数据源及组件字段绑定替换为当前真实业务内容。
 4. 保存前依次运行 `page.validate`、`page.lint` 与 `page.presentation`：
    - 将协议错误与静态跨节点预警修复至零；

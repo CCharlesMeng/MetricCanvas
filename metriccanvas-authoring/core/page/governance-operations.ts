@@ -161,7 +161,11 @@ export const GOVERNANCE_OPERATIONS = {
       properties: {
         document: { type: 'object' },
         sources: { type: 'object', additionalProperties: { type: 'object' } },
-        sourceMap: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
+        sourceMap: {
+          type: 'object',
+          description: '模板数据源重命名映射：{ "<模板既有 dataSources 键>": "<传入 sources 中的键>" }',
+          additionalProperties: { type: 'string', minLength: 1 },
+        },
         preserveBindings: { type: 'boolean' },
       },
       required: ['document', 'sources'],

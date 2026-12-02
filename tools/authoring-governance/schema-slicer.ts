@@ -342,13 +342,18 @@ function buildExecutionsToolSchema(profile: AuthoringProfile): Record<string, un
       },
       rawDqeExecution: {
         type: 'object',
-        description: 'DQE 原始单项形态：直接透传数据网关 / DQE 单项返回对象，无需手工改键。',
+        description: 'DQE 原始单项形态：直接透传数据网关 / DQE 单项返回对象，无需手工改键；禁止与 rows/totalCount 混传。',
         additionalProperties: true,
-        required: ['code', 'data'],
+        required: ['data'],
+        not: { anyOf: [{ required: ['rows'] }, { required: ['totalCount'] }] },
         properties: {
           code: {
             type: 'string',
-            description: 'DQE 单项执行状态码，成功时为 "SUCCESS"。',
+            description: 'DQE 单项执行状态码，成功时为 "SUCCESS"；非 SUCCESS 将被显式拒绝。',
+          },
+          retDesc: {
+            type: ['string', 'null'],
+            description: 'DQE 错误或提示描述，可选。',
           },
           data: {
             type: 'array',
@@ -361,7 +366,7 @@ function buildExecutionsToolSchema(profile: AuthoringProfile): Record<string, un
             description: 'DQE 原始总行数，可选。',
           },
           dqe: {
-            type: 'object',
+            type: ['object', 'null'],
             description: 'DQE 执行元信息（如 SQL、耗时、回显维度/指标等），可选。',
           },
           capturedAt: {

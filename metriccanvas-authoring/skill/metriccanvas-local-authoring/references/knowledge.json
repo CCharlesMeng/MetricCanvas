@@ -156,7 +156,7 @@
     },
     {
       "file": "references/governed/components/table.md",
-      "sha256": "69cc06caf822b061559827e3bac7f738000681405de6503bfee861ac1e2aef00"
+      "sha256": "a1d20b8024ee51dead2411d132979d12fbc9cb5cc9f39a1dc67bf9d18d9cdd65"
     },
     {
       "file": "references/governed/components/text.md",
@@ -308,7 +308,7 @@
     },
     {
       "file": "references/governed/workflows/new-page.md",
-      "sha256": "5e288af40779b98d20283432c3d62785c5f34637dbb602af81d7b95983e203b0"
+      "sha256": "c7807149a9d81eaf5c52e66f01308cef5009927455dd8e0eb1ef0d5d2414de99"
     },
     {
       "file": "references/i18n-glossary.json",
