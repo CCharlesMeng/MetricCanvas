@@ -49,12 +49,12 @@ DQE_SIM_PORT=18387 pnpm --filter playground dev --host 127.0.0.1 --port 5187 --s
 
 ## 商务驳回明细与每页 10 条分页变体
 
-- 完整读取组合查询版：入口 `/pages/business-rejection-details`（[页面文档](business-rejection-details.json)），由审批驳回主查询与商务基本信息通过组合查询源关联，按审批期间筛选并统一搜索、排序与分页。
-- 每页 10 条查询分页版：入口 `/pages/business-rejection-details-pagination-10`（[页面文档](business-rejection-details-pagination-10.json)），主查询每页 10 条并按当前页商务 ID 补查责任人与生命状态。
+- 完整读取组合查询版：入口 `/pages/business-rejection-details`（[页面文档](../../ioc-archive/business-rejection-details.json)），由审批驳回主查询与商务基本信息通过组合查询源关联，按审批期间筛选并统一搜索、排序与分页。
+- 每页 10 条查询分页版：入口 `/pages/business-rejection-details-pagination-10`（[页面文档](../../ioc-archive/business-rejection-details-pagination-10.json)），主查询每页 10 条并按当前页商务 ID 补查责任人与生命状态。
 
 ## 业务结果指标（多期计算与独立汇总对照版）
 
-入口 `/pages/business-result-metrics-2`（[页面文档](business-result-metrics-2.json)）。保留业务结果指标多期计算与表格置顶汇总行的业务对照页面，用于与主页面 `/pages/business-result-metrics` 对照校验。
+入口 `/pages/business-result-metrics-2`（[页面文档](../../ioc-archive/business-result-metrics-2.json)）。保留业务结果指标多期计算与表格置顶汇总行的业务对照页面，用于与主页面 `/pages/business-result-metrics` 对照校验。
 
 ## 合同商务成熟度得分与期间联动变体
 
