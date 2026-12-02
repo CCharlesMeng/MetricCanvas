@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.144",
   "id": "golden-ioc-contract-business-overview",
   "layout": "dashboard",
   "meta": {
@@ -14,8 +14,15 @@
       "display": "period",
       "precision": "date",
       "required": true,
-      "default": { "mode": "month" },
-      "periodModes": ["year", "quarter", "month", "last12Months"]
+      "default": {
+        "mode": "month"
+      },
+      "periodModes": [
+        "year",
+        "quarter",
+        "month",
+        "last12Months"
+      ]
     },
     {
       "id": "region",
@@ -23,11 +30,26 @@
       "dimension": "geo-pc-code",
       "label": "区域",
       "emptyLabel": "全球",
-      "selection": { "mode": "single", "required": false },
+      "selection": {
+        "mode": "single",
+        "required": false
+      },
       "hierarchy": [
-        { "id": "geo", "dimension": "geo-pc-code", "label": "全球" },
-        { "id": "region-dept", "dimension": "region-dept-code", "label": "地区部" },
-        { "id": "office", "dimension": "rep-office-code", "label": "代表处" }
+        {
+          "id": "geo",
+          "dimension": "geo-pc-code",
+          "label": "全球"
+        },
+        {
+          "id": "region-dept",
+          "dimension": "region-dept-code",
+          "label": "地区部"
+        },
+        {
+          "id": "office",
+          "dimension": "rep-office-code",
+          "label": "代表处"
+        }
       ],
       "defaultLevel": "geo",
       "display": "tree",
@@ -111,7 +133,9 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "mtime": { "target": "time" },
+            "mtime": {
+              "target": "time"
+            },
             "region": {
               "target": "dimension",
               "levelQueryFields": {
@@ -135,26 +159,17 @@
                   "重大高风险合同率",
                   "商审SDT平均决策时长"
                 ],
-                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
                 "order": {}
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "净商务折扣（原价）": 64.8,
-              "净商务折扣（原价）年变化": 1.4,
-              "净商务折扣（原价）月变化": 0.6,
-              "框架执行率": 86.2,
-              "区域结算价毛利率(付费口径)": 41.5,
-              "决策闭环任务总体闭环率(投标-商务-合同)": 94.3,
-              "重大高风险合同率": 2.1,
-              "商审SDT平均决策时长": 1.7
-            }
-          ]
         }
       }
     },
@@ -196,7 +211,9 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "mtime": { "target": "time" },
+            "mtime": {
+              "target": "time"
+            },
             "region": {
               "target": "dimension",
               "levelQueryFields": {
@@ -209,48 +226,28 @@
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["省份名称"],
-                "output_metrics": ["框架执行率", "净商务折扣（原价）", "商审SDT平均决策时长"],
-                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
-                "order": { "order_by_field": "框架执行率", "type": "desc" }
+                "output_dims": [
+                  "省份名称"
+                ],
+                "output_metrics": [
+                  "框架执行率",
+                  "净商务折扣（原价）",
+                  "商审SDT平均决策时长"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "框架执行率",
+                  "type": "desc"
+                }
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "省份名称": "上海市",
-              "框架执行率": 92.4,
-              "净商务折扣（原价）": 67.2,
-              "商审SDT平均决策时长": 1.4
-            },
-            {
-              "省份名称": "广东省",
-              "框架执行率": 89.1,
-              "净商务折扣（原价）": 65.8,
-              "商审SDT平均决策时长": 1.6
-            },
-            {
-              "省份名称": "北京市",
-              "框架执行率": 87.5,
-              "净商务折扣（原价）": 66.1,
-              "商审SDT平均决策时长": 1.5
-            },
-            {
-              "省份名称": "浙江省",
-              "框架执行率": 84.3,
-              "净商务折扣（原价）": 63.9,
-              "商审SDT平均决策时长": 1.8
-            },
-            {
-              "省份名称": "四川省",
-              "框架执行率": 78.6,
-              "净商务折扣（原价）": 61.2,
-              "商审SDT平均决策时长": 2.2
-            }
-          ]
         }
       }
     }
@@ -263,11 +260,21 @@
         {
           "id": "contract-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "合同商务总览" },
-            "filterIds": ["mtime", "region"],
-            "presentation": { "layout": "inline", "collapse": "none" }
+            "identity": {
+              "title": "合同商务总览"
+            },
+            "filterIds": [
+              "mtime",
+              "region"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
           }
         }
       ]
@@ -279,8 +286,12 @@
         {
           "id": "discount-card-overview",
           "type": "metricCard",
-          "layout": { "span": 2 },
-          "data": { "main": "overview-kpi-summary" },
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
           "props": {
             "variant": "primaryDetail",
             "tipCode": "ZB0000942",
@@ -292,23 +303,37 @@
                   {
                     "label": "同比",
                     "field": "discount-yoy",
-                    "colorRule": { "mode": "sign", "positive": "green", "negative": "red" },
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
                     "visibleWhen": {
                       "filter": "mtime",
                       "part": "mode",
                       "op": "in",
-                      "values": ["year", "last12Months"]
+                      "values": [
+                        "year",
+                        "last12Months"
+                      ]
                     }
                   },
                   {
                     "label": "环比",
                     "field": "discount-mom",
-                    "colorRule": { "mode": "sign", "positive": "green", "negative": "red" },
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
                     "visibleWhen": {
                       "filter": "mtime",
                       "part": "mode",
                       "op": "in",
-                      "values": ["month", "quarter"]
+                      "values": [
+                        "month",
+                        "quarter"
+                      ]
                     }
                   }
                 ]
@@ -319,55 +344,103 @@
         {
           "id": "framework-card-overview",
           "type": "metricCard",
-          "layout": { "span": 2 },
-          "data": { "main": "overview-kpi-summary" },
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "框架执行率", "valueField": "framework-rate" }]
+            "rows": [
+              {
+                "label": "框架执行率",
+                "valueField": "framework-rate"
+              }
+            ]
           }
         },
         {
           "id": "margin-card-overview",
           "type": "metricCard",
-          "layout": { "span": 2 },
-          "data": { "main": "overview-kpi-summary" },
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "区域结算价毛利率", "valueField": "settlement-margin" }]
+            "rows": [
+              {
+                "label": "区域结算价毛利率",
+                "valueField": "settlement-margin"
+              }
+            ]
           }
         },
         {
           "id": "closure-card-overview",
           "type": "metricCard",
-          "layout": { "span": 2 },
-          "data": { "main": "overview-kpi-summary" },
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "决策总体闭环率", "valueField": "closure-rate" }]
+            "rows": [
+              {
+                "label": "决策总体闭环率",
+                "valueField": "closure-rate"
+              }
+            ]
           }
         },
         {
           "id": "risk-card-overview",
           "type": "metricCard",
-          "layout": { "span": 2 },
-          "data": { "main": "overview-kpi-summary" },
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "重大高风险合同率", "valueField": "high-risk-rate" }]
+            "rows": [
+              {
+                "label": "重大高风险合同率",
+                "valueField": "high-risk-rate"
+              }
+            ]
           }
         },
         {
           "id": "sdt-card-overview",
           "type": "metricCard",
-          "layout": { "span": 2 },
-          "data": { "main": "overview-kpi-summary" },
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "商审SDT平均时长", "valueField": "sdt-duration", "unit": "天" }],
+            "rows": [
+              {
+                "label": "商审SDT平均时长",
+                "valueField": "sdt-duration",
+                "unit": "天"
+              }
+            ],
             "actions": [
               {
                 "on": "click",
-                "navigate": { "href": "/pages/golden-ioc-governance-efficiency-board" }
+                "navigate": {
+                  "href": "/pages/golden-ioc-governance-efficiency-board"
+                }
               }
             ]
           }
@@ -375,8 +448,12 @@
         {
           "id": "china-framework-map",
           "type": "mapChart",
-          "layout": { "span": 8 },
-          "data": { "main": "province-commercial-metrics" },
+          "layout": {
+            "span": 8
+          },
+          "data": {
+            "main": "province-commercial-metrics"
+          },
           "props": {
             "title": "区域框架执行率与商务折扣分布",
             "map": "china",
@@ -385,28 +462,58 @@
             "legend": {
               "title": "框架执行率区间",
               "bands": [
-                { "label": "80%以下", "from": 0 },
-                { "label": "80% - 88%", "from": 80 },
-                { "label": "88%以上", "from": 88 }
+                {
+                  "label": "80%以下",
+                  "from": 0
+                },
+                {
+                  "label": "80% - 88%",
+                  "from": 80
+                },
+                {
+                  "label": "88%以上",
+                  "from": 88
+                }
               ]
             },
             "tooltipFields": [
-              { "label": "框架执行率", "field": "framework-rate" },
-              { "label": "净商务折扣", "field": "discount" },
-              { "label": "商审SDT时长", "field": "sdt-duration" }
+              {
+                "label": "框架执行率",
+                "field": "framework-rate"
+              },
+              {
+                "label": "净商务折扣",
+                "field": "discount"
+              },
+              {
+                "label": "商审SDT时长",
+                "field": "sdt-duration"
+              }
             ]
           }
         },
         {
           "id": "regional-overview-table",
           "type": "table",
-          "layout": { "span": 4 },
-          "data": { "main": "province-commercial-metrics" },
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "province-commercial-metrics"
+          },
           "props": {
             "title": "区域商务指标排名",
             "rowKey": "province",
-            "defaultSort": [{ "field": "framework-rate", "direction": "desc" }],
-            "pagination": { "mode": "local", "pageSize": 10 },
+            "defaultSort": [
+              {
+                "field": "framework-rate",
+                "direction": "desc"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
             "columns": [
               {
                 "field": "province",
@@ -414,7 +521,12 @@
                 "link": true,
                 "navigate": {
                   "href": "/pages/golden-ioc-rep-office-drilldown",
-                  "query": { "rep-office-name": { "source": "row", "field": "province" } }
+                  "query": {
+                    "rep-office-name": {
+                      "source": "row",
+                      "field": "province"
+                    }
+                  }
                 }
               },
               {
@@ -423,7 +535,12 @@
                 "align": "right",
                 "sortable": true
               },
-              { "field": "discount", "title": "净折扣", "align": "right", "sortable": true }
+              {
+                "field": "discount",
+                "title": "净折扣",
+                "align": "right",
+                "sortable": true
+              }
             ]
           }
         }

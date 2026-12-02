@@ -7,6 +7,11 @@ import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
 import { validate } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
 import { normalizeAuthoringPage } from './authoring-tolerance';
+import {
+  buildDashboardDataSource,
+  type DataSourceBuildInput,
+  type DataSourceBuildReceipt,
+} from './data-source-build';
 import { bindPageSources } from './source-bind';
 import {
   scaffoldTablePage,
@@ -15,6 +20,12 @@ import {
 } from './table-scaffold';
 
 export { normalizeAuthoringPage, type PageAdjustment, type PageNormalizeReceipt } from './authoring-tolerance';
+export {
+  buildDashboardDataSource,
+  type DataSourceBuildInput,
+  type DataSourceBuildReceipt,
+  type FieldHint,
+} from './data-source-build';
 export { bindPageSources, type PageBindInput, type PageBindReceipt } from './source-bind';
 
 export interface OperationReceipt {
@@ -127,7 +138,13 @@ export const GOVERNANCE_OPERATIONS = {
   'page.normalize': {
     inputSchema: {
       type: 'object',
-      properties: { document: { type: 'object' } },
+      properties: {
+        document: { type: 'object' },
+        stripInitial: {
+          type: 'boolean',
+          description: '是否移除所有数据源中的 source.initial 静态数据（Dashboard Profile 默认启用）',
+        },
+      },
       required: ['document'],
       additionalProperties: false,
     },
@@ -167,6 +184,10 @@ export const GOVERNANCE_OPERATIONS = {
           additionalProperties: { type: 'string', minLength: 1 },
         },
         preserveBindings: { type: 'boolean' },
+        stripInitial: {
+          type: 'boolean',
+          description: '是否在绑定时省略 source.initial 静态数据（Dashboard Profile 默认启用）',
+        },
       },
       required: ['document', 'sources'],
       additionalProperties: false,
@@ -193,6 +214,46 @@ export const GOVERNANCE_OPERATIONS = {
       ],
     },
     errorCodes: ['INVALID_REQUEST', 'BIND_ALIGNMENT_REQUIRED', 'SCHEMA_ERROR', 'PAGE_LINT_WARNING'],
+    sideEffects: 'none' as const,
+  },
+  'dataSource.build': {
+    inputSchema: {
+      type: 'object',
+      properties: {
+        dataSourceId: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
+        dsl: {
+          type: 'object',
+          description: '单条 DQE 查询对象（指标型或对象型），也可传 { dsl_list: [singleItem] } 自动解包',
+        },
+        sampleRows: {
+          type: 'array',
+          items: { type: 'object' },
+          description: '可选 DQE 样本行，仅用于推断字段类型、可空性与默认格式，绝不写入 source.initial',
+        },
+        filterBindings: { type: 'object' },
+        paramBindings: { type: 'object' },
+        paginationMode: { enum: ['none', 'local', 'query'] },
+        pageSize: { type: 'integer', minimum: 1 },
+        resultScope: { const: 'complete' },
+        fieldHints: { type: 'object', additionalProperties: { type: 'object' } },
+      },
+      required: ['dataSourceId', 'dsl'],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        dataSourceId: { type: 'string' },
+        dataSource: { type: 'object' },
+        sources: { type: 'object' },
+        fieldMap: { type: 'object', additionalProperties: { type: 'string' } },
+        tableHints: { type: ['object', 'null'] },
+        adjustments: { type: 'array', items: ADJUSTMENT_SCHEMA },
+      },
+      required: ['ok', 'dataSourceId', 'dataSource', 'sources', 'fieldMap', 'tableHints', 'adjustments'],
+    },
+    errorCodes: ['INVALID_REQUEST', 'SCHEMA_ERROR'],
     sideEffects: 'none' as const,
   },
 };
@@ -286,7 +347,9 @@ function runPageNormalize(input: Record<string, unknown>): OperationReceipt {
       ],
     };
   }
-  return normalizeAuthoringPage(input.document);
+  return normalizeAuthoringPage(input.document, {
+    stripInitial: input.stripInitial === true,
+  });
 }
 
 function validateSourceMap(value: unknown): Record<string, string> | null {
@@ -351,7 +414,21 @@ function runPageBind(input: Record<string, unknown>): OperationReceipt {
     sources: input.sources,
     sourceMap,
     preserveBindings: input.preserveBindings,
+    stripInitial: input.stripInitial === true,
   });
+}
+
+function runDataSourceBuild(input: Record<string, unknown>): OperationReceipt {
+  if (!isObject(input.dsl)) {
+    return {
+      status: 'error',
+      data: {},
+      diagnostics: [
+        { code: 'INVALID_REQUEST', path: '/dsl', message: 'Expected a single DQE DSL object' },
+      ],
+    };
+  }
+  return buildDashboardDataSource(input as unknown as DataSourceBuildInput);
 }
 
 export function runGovernanceOperation(
@@ -362,6 +439,7 @@ export function runGovernanceOperation(
   if (operation === 'table.scaffold') return runTableScaffold(input ?? {});
   if (operation === 'page.normalize') return runPageNormalize(input ?? {});
   if (operation === 'page.bind') return runPageBind(input ?? {});
+  if (operation === 'dataSource.build') return runDataSourceBuild(input ?? {});
   return {
     status: 'error',
     data: {},
@@ -463,6 +541,26 @@ export const GOVERNANCE_SELF_TESTS = [
   {
     operation: 'table.scaffold',
     input: { kind: 'unknown-kind', pageId: 'bad', title: 'bad' },
+    expectedStatus: 'error',
+  },
+  {
+    operation: 'dataSource.build',
+    input: {
+      dataSourceId: 'region-norms',
+      dsl: {
+        output_dims: ['地区部'],
+        output_metrics: ['商务申请规范率'],
+        filter: { dims: [], metrics: [] },
+      },
+      sampleRows: [{ 地区部: '华东', 商务申请规范率: 92.4 }],
+      paginationMode: 'query',
+      pageSize: 20,
+    },
+    expectedStatus: 'ok',
+  },
+  {
+    operation: 'dataSource.build',
+    input: { dataSourceId: 'BAD_ID', dsl: {} },
     expectedStatus: 'error',
   },
   { operation: 'page.normalize', input: { document: normalizeSelfTestPage }, expectedStatus: 'ok' },

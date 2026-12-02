@@ -4,7 +4,7 @@
   "expected": [
     {
       "type": "SCHEMA_ERROR",
-      "message": "条件引用了不存在的来源、非法筛选部分或缺少行上下文",
+      "message": "条件引用了不存在的来源：筛选器 \"unknown\" 未在页面 filters 中声明",
       "paths": [
         "/sections/1/visibleWhen"
       ]

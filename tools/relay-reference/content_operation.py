@@ -33,8 +33,8 @@ SELF_TESTS = [
 ]
 
 
-def _error(code, path, message):
-    return {"status": "error", "data": {}, "diagnostics": [{"code": code, "path": path, "message": message}]}
+def _error(code, path, message, **extra):
+    return {"status": "error", "data": {}, "diagnostics": [{"code": code, "path": path, "message": message, **extra}]}
 
 
 def _read_profile_content(root, topic, key):
@@ -45,10 +45,16 @@ def _read_profile_content(root, topic, key):
     if topic not in index:
         return _error("CONTENT_TOPIC_NOT_FOUND", "/topic", f"Unknown content topic: {topic}")
     entries = index[topic]
-    if not key:
-        return {"status": "ok", "data": {"topic": topic, "keys": sorted(entries.keys()), "truncated": False}, "diagnostics": []}
+    available_keys = sorted(entries.keys())
+    if not key or (key == "index" and key not in entries):
+        return {"status": "ok", "data": {"topic": topic, "keys": available_keys, "truncated": False}, "diagnostics": []}
     if key not in entries:
-        return _error("CONTENT_KEY_NOT_FOUND", "/key", f"Unknown key '{key}' in topic '{topic}'")
+        return _error(
+            "CONTENT_KEY_NOT_FOUND",
+            "/key",
+            f"Unknown key '{key}' in topic '{topic}'. Available keys: {', '.join(available_keys)}",
+            availableKeys=available_keys,
+        )
     relative = entries[key]
     target = (root / relative).resolve()
     if not target.is_relative_to(root.resolve()) or not target.is_file():

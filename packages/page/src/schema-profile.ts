@@ -29,6 +29,25 @@ const REPORT_EXCLUDED_DEFS = new Set([
 
 const DASHBOARD_EXCLUDED_DEFS = new Set(['reportHeaderComponent', 'aiSummaryComponent']);
 
+const DASHBOARD_NO_INITIAL_SOURCE_DEFS = new Set([
+  'querySource',
+  'pagedJoinSource',
+  'pagedUnionSource',
+]);
+
+function stripDashboardSourceInitial(schema: JsonSchemaObject): JsonSchemaObject {
+  if (!isRecord(schema.definitions)) return schema;
+  const nextDefs: JsonSchemaObject = { ...schema.definitions };
+  for (const defName of DASHBOARD_NO_INITIAL_SOURCE_DEFS) {
+    const def = nextDefs[defName];
+    if (!isRecord(def) || !isRecord(def.properties) || !('initial' in def.properties)) continue;
+    const nextProps = { ...def.properties };
+    delete nextProps.initial;
+    nextDefs[defName] = { ...def, properties: nextProps };
+  }
+  return { ...schema, definitions: nextDefs };
+}
+
 function isRecord(value: unknown): value is JsonSchemaObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -120,7 +139,9 @@ export function deriveProfileAuthoringSchema(
 ): JsonSchemaObject {
   const base = deriveAuthoringSchema(compatSchema, currentVersion);
   const excludedDefs = profile === 'report' ? REPORT_EXCLUDED_DEFS : DASHBOARD_EXCLUDED_DEFS;
-  const stripped = stripExcludedRefs(base, excludedDefs) as JsonSchemaObject;
+  const strippedRaw = stripExcludedRefs(base, excludedDefs) as JsonSchemaObject;
+  const stripped =
+    profile === 'dashboard' ? stripDashboardSourceInitial(strippedRaw) : strippedRaw;
   const properties = isRecord(stripped.properties) ? { ...stripped.properties } : {};
 
   if (profile === 'report') {

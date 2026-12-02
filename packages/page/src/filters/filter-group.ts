@@ -10,15 +10,38 @@ export function filterGroupOptions(page: { sections: ReadonlyArray<{components: 
     ? [[component.props.filterId, component.props.options!.map(option => option.value)] as const] : []));
 }
 
+/** Single-source forbidden keys for fixed-option filterGroup dimension filters. */
+export const FILTER_GROUP_FORBIDDEN_KEYS = [
+  'hierarchy',
+  'dependsOn',
+  'candidateContext',
+  'clearOnChangeOf',
+  'options',
+  'selection',
+  'initialParam',
+  'candidateWindow',
+] as const;
+
+export const FILTER_GROUP_FIXED_FORBIDDEN_KEYS = [
+  ...FILTER_GROUP_FORBIDDEN_KEYS,
+  'candidates',
+] as const;
+
+function conflictingFixedFilterKeys(filter: FilterDeclaration | undefined): string[] {
+  if (!filter || filter.type !== 'dimension') return [];
+  return FILTER_GROUP_FIXED_FORBIDDEN_KEYS.filter((key) => key in filter);
+}
+
 function isIndependentDimension(filter: FilterDeclaration | undefined): filter is Extract<FilterDeclaration,{type:'dimension'}> {
   if (!filter || filter.type !== 'dimension') return false;
-  return !['hierarchy','dependsOn','candidateContext','clearOnChangeOf','options','selection','initialParam','candidateWindow'].some(key => key in filter);
+  return !FILTER_GROUP_FORBIDDEN_KEYS.some(key => key in filter);
 }
 
 /** Placement owns the control; query filterBindings alone own the affected sources. */
 export function filterGroupErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [], owners = new Set<string>();
-  const error = (path: string, message: string) => errors.push({ type: 'SCHEMA_ERROR', path, message });
+  const error = (path: string, message: string, details?: Partial<TypedError>) =>
+    errors.push({ type: 'SCHEMA_ERROR', path, message, ...details });
   walkPageComponents(page, (component, path) => {
     if (component.type !== 'filterGroup') return;
     const control = component.props, location = `${path}/props`;
@@ -27,7 +50,17 @@ export function filterGroupErrors(page: Page): TypedError[] {
     if (!control.options) {
       if (declaration?.type !== 'dimension' || !declaration.candidates || control.display !== 'select') error(location, '数据源候选控件必须使用 select 并引用声明 candidates 的维度筛选器');
     } else if (!isIndependentDimension(declaration) || declaration.candidates) {
-      error(`${location}/filterId`, '筛选按钮组必须引用独立、非层级的维度筛选器，固定选项由组件声明，初值由 default 声明');
+      const conflicts = conflictingFixedFilterKeys(declaration);
+      const conflictSuffix = conflicts.length > 0 ? `（冲突字段：${conflicts.join(', ')}）` : '';
+      error(
+        `${location}/filterId`,
+        `筛选按钮组必须引用独立、非层级的维度筛选器，固定选项由组件声明，初值由 default 声明${conflictSuffix}`,
+        conflicts.length > 0
+          ? {
+              hint: `请从顶层 filters 中移除冲突字段 ${conflicts.join(', ')}，仅保留 id/type/dimension/label/default`,
+            }
+          : undefined,
+      );
       return;
     }
     if (declaration?.type !== 'dimension') return;

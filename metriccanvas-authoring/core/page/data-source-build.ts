@@ -1,0 +1,469 @@
+/**
+ * 面向 Dashboard 自由 DQE 接数场景的确定性数据源构造算子（`dataSource.build`）：
+ * 无需标准 DataContext / PageBuildSpec，直接消费单条 DQE DSL 与可选样本行，
+ * 确定性产出 100% 合规且零 `source.initial` 的页面 `dataSources.<id>` 契约，
+ * 其 `data.sources` 可直接喂给 `page.bind`。
+ */
+import type { TypedError } from '../../../packages/page/src/errors';
+import { parsePage } from '../../../packages/page/src/validate';
+import { versionPolicy } from '../../../packages/page/src/version';
+import { formatParseErrorDiagnostics, type PageAdjustment } from './authoring-tolerance';
+
+export interface FieldHint {
+  id?: string;
+  label?: string;
+  type?: 'string' | 'number' | 'money' | 'boolean' | 'date';
+  role?: 'dimension' | 'measure' | 'detail';
+  unit?: string;
+  currency?: 'CNY' | 'USD';
+  format?: string;
+  nullable?: boolean;
+}
+
+export interface DataSourceBuildInput {
+  dataSourceId: string;
+  dsl: Record<string, unknown>;
+  sampleRows?: Array<Record<string, unknown>>;
+  filterBindings?: Record<string, unknown>;
+  paramBindings?: Record<string, unknown>;
+  paginationMode?: 'none' | 'local' | 'query';
+  pageSize?: number;
+  resultScope?: 'complete';
+  fieldHints?: Record<string, FieldHint>;
+}
+
+export interface DataSourceBuildReceipt {
+  status: 'ok' | 'error';
+  data: Record<string, unknown>;
+  diagnostics: Array<Record<string, unknown>>;
+}
+
+interface DeclaredQueryField {
+  queryField: string;
+  inferredRole: 'dimension' | 'measure';
+}
+
+const VALID_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2})?/;
+const PERCENT_RATE_RE = /(?:率|占比|比例)$/;
+const SIGNED_RATE_RE = /(?:同比|环比|增速|增长率|变动率)/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function unwrapSingleDsl(
+  rawDsl: Record<string, unknown>,
+  adjustments: PageAdjustment[],
+): { dsl?: Record<string, unknown>; error?: Record<string, unknown> } {
+  if (!Array.isArray(rawDsl.dsl_list)) {
+    return { dsl: structuredClone(rawDsl) };
+  }
+  if (rawDsl.dsl_list.length !== 1 || !isRecord(rawDsl.dsl_list[0])) {
+    return {
+      error: {
+        code: 'INVALID_REQUEST',
+        path: '/dsl/dsl_list',
+        message: 'dsl.dsl_list 必须且只能包含 1 条合法 DQE 查询对象；多条查询请拆分为多个数据源',
+      },
+    };
+  }
+  adjustments.push({
+    code: 'DSL_LIST_UNWRAPPED',
+    path: '/dsl',
+    detail: '已自动解包 dsl.dsl_list[0] 并规范嵌套至 source.query.body.dsl_list',
+  });
+  return { dsl: structuredClone(rawDsl.dsl_list[0]) };
+}
+
+function collectDeclaredFields(
+  dsl: Record<string, unknown>,
+  sampleRows: readonly Record<string, unknown>[],
+): DeclaredQueryField[] {
+  const result: DeclaredQueryField[] = [];
+  const seen = new Set<string>();
+  const push = (name: unknown, role: 'dimension' | 'measure') => {
+    if (typeof name !== 'string' || !name.trim() || seen.has(name)) return;
+    seen.add(name);
+    result.push({ queryField: name, inferredRole: role });
+  };
+  if (Array.isArray(dsl.output_dims)) {
+    for (const dim of dsl.output_dims) push(dim, 'dimension');
+  }
+  if (Array.isArray(dsl.output_metrics)) {
+    for (const metric of dsl.output_metrics) push(metric, 'measure');
+  }
+  if (Array.isArray(dsl.output_fields)) {
+    for (const field of dsl.output_fields) {
+      const inferredType = inferSampleValueType(field, sampleRows);
+      push(field, inferredType === 'number' ? 'measure' : 'dimension');
+    }
+  }
+  if (result.length === 0 && sampleRows.length > 0) {
+    for (const key of Object.keys(sampleRows[0]!)) {
+      const inferredType = inferSampleValueType(key, sampleRows);
+      push(key, inferredType === 'number' ? 'measure' : 'dimension');
+    }
+  }
+  return result;
+}
+
+function inferSampleValueType(
+  queryField: unknown,
+  sampleRows: readonly Record<string, unknown>[],
+): 'string' | 'number' | 'boolean' | 'date' | undefined {
+  if (typeof queryField !== 'string') return undefined;
+  for (const row of sampleRows) {
+    const val = row[queryField];
+    if (val === null || val === undefined) continue;
+    if (typeof val === 'number' && Number.isFinite(val)) return 'number';
+    if (typeof val === 'boolean') return 'boolean';
+    if (typeof val === 'string') return ISO_DATE_RE.test(val) ? 'date' : 'string';
+  }
+  return undefined;
+}
+
+function hasNullInSample(
+  queryField: string,
+  sampleRows: readonly Record<string, unknown>[],
+): boolean {
+  return sampleRows.some((row) => queryField in row && row[queryField] === null);
+}
+
+function slugifyFieldId(
+  queryField: string,
+  role: 'dimension' | 'measure' | 'detail',
+  used: Set<string>,
+  counters: { dim: number; metric: number; detail: number },
+  hintId?: string,
+): string {
+  const raw =
+    typeof hintId === 'string' && VALID_ID_RE.test(hintId)
+      ? hintId
+      : /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)
+        ? queryField
+            .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+            .replaceAll('_', '-')
+            .toLowerCase()
+        : undefined;
+  let candidate = raw;
+  if (!candidate || !VALID_ID_RE.test(candidate)) {
+    const prefix = role === 'measure' ? 'metric' : role === 'detail' ? 'detail' : 'dim';
+    const counterKey = role === 'measure' ? 'metric' : role === 'detail' ? 'detail' : 'dim';
+    counters[counterKey] += 1;
+    candidate = `${prefix}-${counters[counterKey]}`;
+  }
+  let unique = candidate;
+  let suffix = 2;
+  while (used.has(unique)) {
+    unique = `${candidate}-${suffix}`;
+    suffix += 1;
+  }
+  used.add(unique);
+  return unique;
+}
+
+function resolveDefaultFormat(
+  queryField: string,
+  role: 'dimension' | 'measure' | 'detail',
+  type: string,
+  hintFormat: string | undefined,
+): string | undefined {
+  if (hintFormat) return hintFormat;
+  if (role !== 'measure' || type !== 'number') return undefined;
+  if (SIGNED_RATE_RE.test(queryField)) return 'percent-adaptive-signed';
+  if (PERCENT_RATE_RE.test(queryField)) return 'percent-1';
+  return undefined;
+}
+
+function buildFieldContract(
+  item: DeclaredQueryField,
+  hint: FieldHint | undefined,
+  sampleRows: readonly Record<string, unknown>[],
+): Record<string, unknown> {
+  const role = hint?.role ?? item.inferredRole;
+  const sampleType = inferSampleValueType(item.queryField, sampleRows);
+  const type =
+    hint?.type ??
+    (hint?.currency ? 'money' : sampleType ?? (role === 'measure' ? 'number' : 'string'));
+  const contract: Record<string, unknown> = {
+    type,
+    role,
+    label: hint?.label ?? item.queryField,
+    queryField: item.queryField,
+  };
+  if (type === 'money') contract.currency = hint?.currency ?? 'CNY';
+  if (hint?.unit) contract.unit = hint.unit;
+  const defaultFormat = resolveDefaultFormat(item.queryField, role, type, hint?.format);
+  if (defaultFormat) contract.defaultFormat = defaultFormat;
+  const nullable =
+    hint?.nullable !== undefined
+      ? hint.nullable
+      : sampleRows.length > 0 && hasNullInSample(item.queryField, sampleRows)
+        ? true
+        : undefined;
+  if (nullable !== undefined) contract.nullable = nullable;
+  return contract;
+}
+
+function positiveInt(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+function alignQueryPagination(
+  dsl: Record<string, unknown>,
+  pageSize: number | undefined,
+  adjustments: PageAdjustment[],
+): { tableHints: Record<string, unknown> } {
+  const order = isRecord(dsl.order) ? { ...dsl.order } : {};
+  const limit = positiveInt(pageSize) ?? positiveInt(order.limit) ?? 20;
+  if (order.offset !== 0 || order.limit !== limit) {
+    adjustments.push({
+      code: 'QUERY_PAGINATION_ORDER_ALIGNED',
+      path: '/source/query/body/dsl_list/0/order',
+      detail: `已按查询分页要求对齐 order.offset=0 与 order.limit=${limit}`,
+    });
+  }
+  order.offset = 0;
+  order.limit = limit;
+  dsl.order = order;
+  return {
+    tableHints: {
+      pagination: { mode: 'query' },
+      forbiddenTableProps: ['pagination.pageSize', 'defaultSort'],
+      note: '查询分页下 table.props.pagination 仅写 { mode: "query" }（禁止 pageSize 与 defaultSort），页大小由 DQE order.limit 控制',
+    },
+  };
+}
+
+function applyPaginationToDsl(
+  dsl: Record<string, unknown>,
+  paginationMode: 'none' | 'local' | 'query',
+  pageSize: number | undefined,
+  requestedScope: 'complete' | undefined,
+  adjustments: PageAdjustment[],
+): { resultScope?: 'complete'; tableHints: Record<string, unknown> | null } {
+  if (paginationMode === 'query') return alignQueryPagination(dsl, pageSize, adjustments);
+  if (paginationMode === 'local') {
+    if (isRecord(dsl.order) && ('offset' in dsl.order || 'limit' in dsl.order)) {
+      const cleanedOrder = { ...dsl.order };
+      delete cleanedOrder.offset;
+      delete cleanedOrder.limit;
+      dsl.order = cleanedOrder;
+      adjustments.push({
+        code: 'LOCAL_PAGINATION_WINDOW_REMOVED',
+        path: '/source/query/body/dsl_list/0/order',
+        detail: '本地分页要求完整结果集，已移除 DQE order.offset/limit 分页窗口',
+      });
+    }
+    return {
+      resultScope: 'complete',
+      tableHints: {
+        pagination: { mode: 'local', pageSize: pageSize ?? 20 },
+        note: '本地分页已自动为数据源声明 resultScope: "complete"',
+      },
+    };
+  }
+  return { resultScope: requestedScope, tableHints: null };
+}
+
+function validateConstructedSource(
+  dataSourceId: string,
+  dataSource: Record<string, unknown>,
+  fields: Record<string, unknown>,
+  paginationMode: 'none' | 'local' | 'query',
+  filterBindings: Record<string, unknown> | undefined,
+  paramBindings: Record<string, unknown> | undefined,
+): TypedError[] {
+  const firstField = Object.keys(fields)[0];
+  if (!firstField) return [];
+  const syntheticFilters = Object.entries(filterBindings ?? {}).map(([id, binding]) => {
+    const target = isRecord(binding) ? binding.target : undefined;
+    if (target === 'time') {
+      return {
+        id,
+        type: 'timeRange',
+        display: 'period',
+        precision: 'month',
+        label: id,
+        required: true,
+        default: { mode: 'month' },
+      };
+    }
+    if (target === 'boolean') return { id, type: 'boolean', label: id, default: false };
+    if (target === 'numberRange') return { id, type: 'numberRange', label: id };
+    return { id, type: 'dimension', dimension: id, label: id };
+  });
+  const syntheticParams =
+    paramBindings && Object.keys(paramBindings).length > 0
+      ? {
+          query: {
+            dimensions: Object.keys(paramBindings).map((id) => ({
+              id,
+              dim_name: id,
+            })),
+          },
+        }
+      : undefined;
+  const pagination =
+    paginationMode === 'query'
+      ? { mode: 'query' }
+      : paginationMode === 'local'
+        ? { mode: 'local', pageSize: 20 }
+        : undefined;
+  const syntheticPage: Record<string, unknown> = {
+    schemaVersion: versionPolicy.current,
+    id: 'synthetic-source-check',
+    layout: 'dashboard',
+    ...(syntheticFilters.length > 0 ? { filters: syntheticFilters } : {}),
+    ...(syntheticParams ? { params: syntheticParams } : {}),
+    dataSources: { [dataSourceId]: dataSource },
+    sections: [
+      {
+        id: 'check',
+        components: [
+          {
+            id: 'check-table',
+            type: 'table',
+            layout: { span: 12 },
+            data: { main: dataSourceId },
+            props: {
+              ...(pagination ? { pagination } : {}),
+              columns: [{ field: firstField, title: firstField }],
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const parsed = parsePage(syntheticPage);
+  return parsed.ok
+    ? []
+    : parsed.errors.filter((error) => error.path.startsWith(`/dataSources/${dataSourceId}`));
+}
+
+function buildFieldsAndMap(
+  declared: readonly DeclaredQueryField[],
+  fieldHints: Record<string, FieldHint> | undefined,
+  sampleRows: readonly Record<string, unknown>[],
+): { fields: Record<string, unknown>; fieldMap: Record<string, string> } {
+  const fields: Record<string, unknown> = {};
+  const fieldMap: Record<string, string> = {};
+  const usedIds = new Set<string>();
+  const counters = { dim: 0, metric: 0, detail: 0 };
+  for (const item of declared) {
+    const hint = fieldHints?.[item.queryField];
+    const fieldId = slugifyFieldId(
+      item.queryField,
+      hint?.role ?? item.inferredRole,
+      usedIds,
+      counters,
+      hint?.id,
+    );
+    fields[fieldId] = buildFieldContract(item, hint, sampleRows);
+    fieldMap[item.queryField] = fieldId;
+  }
+  return { fields, fieldMap };
+}
+
+function assembleQueryDataSource(
+  dsl: Record<string, unknown>,
+  fields: Record<string, unknown>,
+  input: DataSourceBuildInput,
+  resultScope: 'complete' | undefined,
+): Record<string, unknown> {
+  const queryObj: Record<string, unknown> = { language: 'dqe', body: { dsl_list: [dsl] } };
+  if (input.filterBindings && Object.keys(input.filterBindings).length > 0) {
+    queryObj.filterBindings = structuredClone(input.filterBindings);
+  }
+  if (input.paramBindings && Object.keys(input.paramBindings).length > 0) {
+    queryObj.paramBindings = structuredClone(input.paramBindings);
+  }
+  return {
+    fields,
+    source: {
+      type: 'query',
+      ...(resultScope ? { resultScope } : {}),
+      query: queryObj,
+    },
+  };
+}
+
+export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourceBuildReceipt {
+  if (typeof input.dataSourceId !== 'string' || !VALID_ID_RE.test(input.dataSourceId)) {
+    return {
+      status: 'error',
+      data: {},
+      diagnostics: [
+        {
+          code: 'INVALID_REQUEST',
+          path: '/dataSourceId',
+          message: 'dataSourceId 必须匹配 ^[a-z0-9][a-z0-9-]*$（如 "region-table"）',
+        },
+      ],
+    };
+  }
+  const adjustments: PageAdjustment[] = [];
+  const unwrapped = unwrapSingleDsl(input.dsl, adjustments);
+  if (unwrapped.error || !unwrapped.dsl) {
+    return { status: 'error', data: {}, diagnostics: [unwrapped.error!] };
+  }
+  const dsl = unwrapped.dsl;
+  const sampleRows = Array.isArray(input.sampleRows) ? input.sampleRows.filter(isRecord) : [];
+  const declared = collectDeclaredFields(dsl, sampleRows);
+  if (declared.length === 0) {
+    return {
+      status: 'error',
+      data: {},
+      diagnostics: [
+        {
+          code: 'INVALID_REQUEST',
+          path: '/dsl',
+          message:
+            '无法从 dsl 或 sampleRows 识别任何输出字段；请提供 output_dims/output_metrics、output_fields 或 sampleRows',
+        },
+      ],
+    };
+  }
+
+  const { fields, fieldMap } = buildFieldsAndMap(declared, input.fieldHints, sampleRows);
+  const paginationMode = input.paginationMode ?? 'none';
+  const { resultScope, tableHints } = applyPaginationToDsl(
+    dsl,
+    paginationMode,
+    input.pageSize,
+    input.resultScope,
+    adjustments,
+  );
+  const dataSource = assembleQueryDataSource(dsl, fields, input, resultScope);
+
+  const validationErrors = validateConstructedSource(
+    input.dataSourceId,
+    dataSource,
+    fields,
+    paginationMode,
+    input.filterBindings,
+    input.paramBindings,
+  );
+  if (validationErrors.length > 0) {
+    return {
+      status: 'error',
+      data: { ok: false, dataSourceId: input.dataSourceId, dataSource, errors: validationErrors },
+      diagnostics: formatParseErrorDiagnostics(validationErrors),
+    };
+  }
+
+  return {
+    status: 'ok',
+    data: {
+      ok: true,
+      dataSourceId: input.dataSourceId,
+      dataSource,
+      sources: { [input.dataSourceId]: dataSource },
+      fieldMap,
+      tableHints,
+      adjustments,
+    },
+    diagnostics: [],
+  };
+}

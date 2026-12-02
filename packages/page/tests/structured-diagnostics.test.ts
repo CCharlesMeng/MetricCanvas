@@ -7,6 +7,7 @@ import inlineReport from '../fixtures/contract-valid/inline-report.json';
 import queryDashboard from '../fixtures/contract-valid/query-dashboard.json';
 import { parsePage } from '../src/validate';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
+import { versionPolicy } from '../src/version';
 
 function cloneDoc<T>(doc: T): T {
   return structuredClone(doc);
@@ -898,5 +899,89 @@ describe('深度可操作诊断与组件级子联合全收窄', () => {
     expect(unknownSeriesError?.code).toBe('UNKNOWN_FIELD');
     expect(unknownSeriesError?.allowedValues).toContain('field');
     expect(unknownSeriesError?.allowedValues).not.toContain('value');
+  });
+
+  it('visibleWhen 结构错误精准收窄到对应条件分支，不退化报缺 all', () => {
+    const doc = cloneDoc(queryDashboard) as Record<string, unknown>;
+    doc.schemaVersion = versionPolicy.current;
+    doc.filters = [
+      { id: 'caliber', type: 'dimension', dimension: 'caliber', label: '口径', default: ['商务'] },
+    ];
+    const sections = doc.sections as Array<Record<string, unknown>>;
+    sections[0]!.visibleWhen = {
+      filter: 'caliber',
+      part: 'values',
+      op: 'containsAny',
+      value: '合同',
+    };
+    const errors = parsePage(doc).errors;
+    expect(errors.some((error) => error.path.endsWith('/all'))).toBe(false);
+    expect(errors.some((error) => error.path === '/sections/0/visibleWhen/values')).toBe(true);
+    expect(errors.some((error) => error.path === '/sections/0/visibleWhen/value')).toBe(true);
+    assertNoUnionNoise(errors);
+  });
+
+  it('维度筛选器在 visibleWhen 误写 part:"value" 时给出精准诊断与 part:"values" 示例', () => {
+    const doc = cloneDoc(queryDashboard) as Record<string, unknown>;
+    doc.schemaVersion = versionPolicy.current;
+    doc.filters = [
+      { id: 'caliber', type: 'dimension', dimension: 'caliber', label: '口径', default: ['商务'] },
+    ];
+    const sections = doc.sections as Array<Record<string, unknown>>;
+    sections[0]!.visibleWhen = {
+      filter: 'caliber',
+      part: 'value',
+      op: 'eq',
+      value: '合同',
+    };
+    const errors = parsePage(doc).errors;
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: '/sections/0/visibleWhen',
+          code: 'CONDITION_INVALID_FILTER_PART',
+          allowedValues: ['values'],
+          message: expect.stringContaining('part:"values"'),
+          hint: expect.stringContaining('containsAny'),
+        }),
+      ]),
+    );
+  });
+
+  it('filterGroup 引用含 options/selection 冲突字段的筛选器时直接点名冲突字段', () => {
+    const doc = cloneDoc(queryDashboard) as Record<string, unknown>;
+    doc.schemaVersion = versionPolicy.current;
+    doc.filters = [
+      {
+        id: 'site-scope',
+        type: 'dimension',
+        dimension: 'site_scope',
+        label: '区域范围',
+        selection: { mode: 'single' },
+        options: [{ label: '国内', value: '国内' }],
+        default: ['国内'],
+      },
+    ];
+    const sections = doc.sections as Array<{ components: Array<Record<string, unknown>> }>;
+    sections[0]!.components.unshift({
+      id: 'site-switch',
+      type: 'filterGroup',
+      layout: { span: 12 },
+      props: {
+        filterId: 'site-scope',
+        display: 'buttons',
+        options: [{ label: '国内', value: '国内' }],
+      },
+    });
+    const errors = parsePage(doc).errors;
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: '/sections/0/components/0/props/filterId',
+          message: expect.stringContaining('options, selection'),
+          hint: expect.stringContaining('options, selection'),
+        }),
+      ]),
+    );
   });
 });

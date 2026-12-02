@@ -14,7 +14,9 @@
       "precision": "month",
       "label": "统计期间",
       "required": true,
-      "default": { "mode": "month" }
+      "default": {
+        "mode": "month"
+      }
     },
     {
       "id": "show-change",
@@ -68,44 +70,36 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "mtime": { "target": "time" }
+            "mtime": {
+              "target": "time"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["opportunity_code", "opportunity_name", "opportunity_step"],
-                "output_metrics": ["bidding_amount", "bidding_amount_mom"],
-                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
-                "order": { "order_by_field": "bidding_amount", "type": "desc" }
+                "output_dims": [
+                  "opportunity_code",
+                  "opportunity_name",
+                  "opportunity_step"
+                ],
+                "output_metrics": [
+                  "bidding_amount",
+                  "bidding_amount_mom"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "bidding_amount",
+                  "type": "desc"
+                }
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "opportunity_code": "OPP20260901",
-              "opportunity_name": "华东卓越NA核心云框架采购",
-              "opportunity_step": "立项",
-              "bidding_amount": 38500000,
-              "bidding_amount_mom": 14.5
-            },
-            {
-              "opportunity_code": "OPP20260902",
-              "opportunity_name": "华南战略NA智算专属区扩容",
-              "opportunity_step": "商务评审",
-              "bidding_amount": 26200000,
-              "bidding_amount_mom": -3.8
-            },
-            {
-              "opportunity_code": "OPP20260903",
-              "opportunity_name": "华北核心NA灾备云底座续签",
-              "opportunity_step": "立项",
-              "bidding_amount": 19800000,
-              "bidding_amount_mom": 9.2
-            }
-          ]
         }
       }
     }
@@ -117,31 +111,70 @@
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "机会点清单明细宽表" },
-            "filterIds": ["mtime", "show-change"],
-            "presentation": { "layout": "inline", "collapse": "none" }
+            "identity": {
+              "title": "机会点清单明细宽表"
+            },
+            "filterIds": [
+              "mtime",
+              "show-change"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
           }
         },
         {
           "id": "opp-table",
           "type": "table",
-          "layout": { "span": 12 },
-          "data": { "main": "opportunities" },
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "opportunities"
+          },
           "props": {
             "rowKey": "opp-id",
             "height": 420,
             "expand": true,
-            "rowNumber": { "title": "序号", "width": 60, "fixed": "left" },
-            "defaultSort": [{ "field": "amount", "direction": "desc" }],
-            "pagination": { "mode": "local", "pageSize": 10 },
+            "rowNumber": {
+              "title": "序号",
+              "width": 60,
+              "fixed": "left"
+            },
+            "defaultSort": [
+              {
+                "field": "amount",
+                "direction": "desc"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
             "toolbar": {
-              "search": { "fields": ["opp-name"], "placeholder": "搜索机会点名称" },
-              "export": { "format": "xlsx", "filename": "机会点清单明细" }
+              "search": {
+                "fields": [
+                  "opp-name"
+                ],
+                "placeholder": "搜索机会点名称"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "机会点清单明细"
+              }
             },
             "columns": [
-              { "field": "opp-name", "title": "机会点名称", "width": 220, "fixed": "left" },
+              {
+                "field": "opp-name",
+                "title": "机会点名称",
+                "width": 220,
+                "fixed": "left"
+              },
               {
                 "field": "stage",
                 "title": "机会点阶段",
@@ -150,11 +183,16 @@
                   "mode": "select",
                   "showSearch": true,
                   "showSelectAll": true,
-                  "defaultValues": ["立项"]
+                  "defaultValues": [
+                    "立项"
+                  ]
                 }
               },
               {
-                "field": { "field": "amount", "format": "cny-adaptive" },
+                "field": {
+                  "field": "amount",
+                  "format": "cny-adaptive"
+                },
                 "title": "预签金额",
                 "width": 160,
                 "align": "right",
@@ -172,7 +210,11 @@
                   "op": "eq",
                   "value": true
                 },
-                "arrowRule": { "mode": "sign", "positive": "up", "negative": "down" }
+                "arrowRule": {
+                  "mode": "sign",
+                  "positive": "up",
+                  "negative": "down"
+                }
               }
             ]
           }

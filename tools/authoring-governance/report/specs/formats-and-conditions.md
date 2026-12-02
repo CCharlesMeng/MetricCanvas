@@ -1,6 +1,26 @@
-# 机制：报告格式与单位（报告裁剪集 2/2）
+# 机制：报告格式、单位与条件显隐（报告裁剪集 2/2）
 
-> 绑定 Schema 真源：`packages/page/src/schema/presentation.ts`
+> 绑定 Schema 真源：`packages/page/src/schema/{presentation,condition}.ts` 与 `packages/page/src/filters/filter-condition-sample.ts`
 
-- 常用规范格式：`number-grouped`、`number-1`、`cny-adaptive`、`usd-adaptive`、`percent-1`、`percent-adaptive-signed`、`points-1-signed`、`yoy-p-signed`。
-- 禁止编造 `percent-1-signed` 或 `yoy-p`；双轴图表系列的结果字段必须声明 `unit`。
+## 1. 数值格式与单位
+
+- 常用规范格式：`number-grouped`、`number-ungrouped`、`number-1`、`count-adaptive`、`cny-adaptive`、`usd-adaptive`、`percent-1`、`percent-adaptive-signed`、`points-1-signed`、`yoy-p-signed`。
+- 禁止编造 `percent-1-signed`、`yoy-p`、`currency` 等不存在格式；双轴图表系列的结果字段必须声明 `unit`。
+
+## 2. 条件显隐（`visibleWhen`）真值表
+
+| 筛选类型 `filter.type` | 合法 `part` | 合法 `op` 与要点 |
+| :--- | :--- | :--- |
+| `dimension` | `values` | `containsAny` / `containsAll` / `isEmpty` / `isNotEmpty`（值必须是数组，**禁止 `part:"value"` 与 `eq`**） |
+| `dimension` | `level` | 声明 `hierarchy` 时可用 `eq` / `ne` / `in` / `notIn` |
+| `boolean` / `timePoint` / `search` | `value` | `eq` / `ne` / `in` / `notIn` |
+| `timeRange` | `from` / `to` / `mode` | `mode` 仅限 `display:"period"` |
+| `numberRange` | `from` / `to` | `eq` / `ne` / `gt` / `gte` / `lt` / `lte` |
+
+```json mc-valid:condition
+{ "filter": "biz-caliber", "part": "values", "op": "containsAny", "values": ["合同"] }
+```
+
+```json mc-invalid:condition expect=CONDITION_INVALID_FILTER_PART
+{ "filter": "biz-caliber", "part": "value", "op": "eq", "value": "合同" }
+```

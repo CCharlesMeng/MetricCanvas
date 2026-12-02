@@ -160,6 +160,20 @@ export function checkNoInlineDataSources(examplesDir) {
   return violations;
 }
 
+export function checkNoInitialDataSources(examplesDir) {
+  const violations = [];
+  for (const file of readdirSync(examplesDir).sort()) {
+    if (!file.endsWith('.json')) continue;
+    const doc = readJson(join(examplesDir, file));
+    for (const [dsId, entry] of Object.entries(doc.dataSources ?? {})) {
+      if (entry?.source && typeof entry.source === 'object' && 'initial' in entry.source) {
+        violations.push(`DASHBOARD_EXAMPLE_HAS_INITIAL(${file}): dataSources.${dsId}.source.initial`);
+      }
+    }
+  }
+  return violations;
+}
+
 export function checkAuthoringSchema(examplesDir, authoringSchemaPath) {
   const ajv = new Ajv({ allErrors: true, strict: false });
   const validate = ajv.compile(readJson(authoringSchemaPath));
@@ -402,6 +416,7 @@ export function runPilotChecks(repoRoot, governanceRoot, options = {}) {
     ...checkMarkdownBoundaries(profileDir, advisories),
     ...checkAuthoringSchema(examplesDir, schemaPath),
     ...checkNoInlineDataSources(examplesDir),
+    ...checkNoInitialDataSources(examplesDir),
     ...checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 'dashboard'),
   ];
   const coverage = checkCoverageAndCatalog(repoRoot, profileDir, catalog);

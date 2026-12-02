@@ -231,11 +231,31 @@ export function formatParseErrorDiagnostics(
   }));
 }
 
+function stripSourceInitialRows(
+  doc: Record<string, unknown>,
+  adjustments: PageAdjustment[],
+): void {
+  if (!isRecord(doc.dataSources)) return;
+  for (const [sourceId, entry] of Object.entries(doc.dataSources)) {
+    if (!isRecord(entry) || !isRecord(entry.source) || !('initial' in entry.source)) continue;
+    delete entry.source.initial;
+    adjustments.push({
+      code: 'DASHBOARD_INITIAL_OMITTED',
+      path: `/dataSources/${encodePointerSegment(sourceId)}/source/initial`,
+      detail: 'Dashboard 创作态已裁剪 source.initial，已自动省略初始静态数据，由运行时发起实时查询',
+    });
+  }
+}
+
 export function normalizeAuthoringPage(
   rawDocument: Record<string, unknown>,
+  options?: { stripInitial?: boolean },
 ): PageNormalizeReceipt {
   let doc = structuredClone(rawDocument);
   const adjustments: PageAdjustment[] = [];
+  if (options?.stripInitial === true) {
+    stripSourceInitialRows(doc, adjustments);
+  }
   pruneOptionalNulls(doc, '', adjustments);
   defaultTopLevelLayouts(doc, adjustments);
   normalizeComponentProps(doc, adjustments);

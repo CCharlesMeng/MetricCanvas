@@ -389,6 +389,27 @@ export function checkReportProfile(repoRoot, governanceRoot, options = {}) {
   return { ok: violations.length === 0, violations };
 }
 
+function runDocSnippetChecks(repoRoot, governanceRoot) {
+  const scriptPath = resolve(fileURLToPath(import.meta.url), '..', 'check-doc-snippets.ts');
+  try {
+    execFileSync(process.execPath, ['--import', 'tsx', scriptPath, governanceRoot], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    });
+    return [];
+  } catch (error) {
+    const stderr =
+      error && typeof error === 'object' && 'stderr' in error
+        ? String(error.stderr ?? '').trim()
+        : String(error);
+    return stderr
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('DOC_SNIPPETS_CHECK_FAILED'));
+  }
+}
+
 export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) {
   const dashboard = runPilotChecks(repoRoot, governanceRoot, options);
   const report = checkReportProfile(repoRoot, governanceRoot, options);
@@ -403,6 +424,7 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
   const reportProps = checkComponentPropsCoverage(repoRoot, governanceRoot, 'report');
   const reportTruth = checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 'report');
   const refDrift = checkComponentReferenceDrift(repoRoot, governanceRoot);
+  const docSnippets = runDocSnippetChecks(repoRoot, governanceRoot);
   const violations = [
     ...dashboard.violations,
     ...report.violations,
@@ -417,6 +439,7 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
     ...reportProps.violations,
     ...reportTruth,
     ...refDrift,
+    ...docSnippets,
   ];
   return {
     ok: violations.length === 0,

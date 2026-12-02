@@ -116,9 +116,11 @@ Relay 统一通过 `node mc-tools/cli.mjs invoke <operation>` 调用，stdin 传
 
 | 分类 | 算子名称 | 核心输入 | 核心输出与用途 |
 | :--- | :--- | :--- | :--- |
-| **知识读取** | `content.read` | `{ topic, key? }` | 零截断直读 `mc-content/` 内任意知识卡、组件卡、L1 示例、`catalog` 或裁剪 Schema；`topic:"index"` 返回全量索引 |
-| **复杂表脚手架** | **`table.scaffold`** | `{ kind, pageId, title, columns?, joinKey?, recordKey?, searchField?, defaultSortField?, pageSize? }` | 确定性生成 4 类规范 `6.143` 复杂表骨架（`multi-metric-paged-join` / `multi-metric-record-join` / `multi-object-paged-union` / `pinned-summary`），并自带校验结果与运行前置说明 |
-| **双层质量门禁** | `page.validate` | `{ document, expectedLayout?: "dashboard", evaluation? }` | 同源 `6.143` 完整结构与语义校验，输出带精确 JSON Pointer 与 `relatedPaths`/`fixOptions` 的诊断 |
+| **知识读取** | `content.read` | `{ topic, key? }` | 零截断直读 `mc-content/` 内任意知识卡、组件卡、L1 示例、`catalog` 或分片 Schema；`.md` 返回 `data.content`，`.json` 返回 `data.json`；`key:"index"` 自动回退键列表，缺失键附带 `availableKeys` |
+| **复杂表脚手架** | **`table.scaffold`** | `{ kind, pageId, title, columns?, joinKey?, recordKey?, searchField?, defaultSortField?, pageSize? }` | 确定性生成 4 类规范复杂表骨架（`multi-metric-paged-join` / `multi-metric-record-join` / `multi-object-paged-union` / `pinned-summary`），零 `initial` 且自带校验结果与运行前置说明 |
+| **零 `initial` 自由接数** | **`dataSource.build`** | `{ dataSourceId, dsl, sampleRows?, filterBindings?, paginationMode?, pageSize?, fieldHints? }` | 无需 `DataContext`/`PageBuildSpec`，直接消费自由 DQE DSL 与可选样本行确定性产出零 `source.initial` 合规 `data.sources` 与 `tableHints`（可直连 `page.bind`） |
+| **确定性绑定与清洗** | `page.bind` / `page.normalize` | `{ document, sources, sourceMap?, preserveBindings?, stripInitial? }` / `{ document, stripInitial? }` | Dashboard 档位默认省略 `source.initial`，确定性合并 `fields`/`query` 并返回 `BIND_ALIGNMENT_REQUIRED` 与透明 `adjustments[]` |
+| **双层质量门禁** | `page.validate` | `{ document, expectedLayout?: "dashboard", evaluation? }` | 同源完整结构与语义校验（Dashboard 档位硬拒绝 `source.initial`），输出带精确 JSON Pointer 与 `relatedPaths`/`fixOptions` 的诊断 |
 | | **`page.lint`** | `{ document }` | 复杂表格 + 跨节点静态语义预检：分离可修的 `data.warnings`（含 `relatedPaths` 与 `fixOptions`）与不可通过改 JSON 解决的 `data.runtimePreconditions`（如网关 `encodeSearch`、DQE 准确 `total_count`） |
 | | `page.presentation` | `{ document, baseline?, presentationIntent?, evaluation? }` | 审计数值格式、单位与刻度冲突（不自动重写页面） |
 | **数据与查询** | `query.prepare` | `{ spec, dataContext }` | 按数据上下文与取数单元生成合规 DQE `dsl_list`（`execution: not-run`） |

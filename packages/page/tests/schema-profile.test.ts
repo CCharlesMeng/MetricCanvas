@@ -33,9 +33,17 @@ describe('profile-scoped authoring schemas (Phase 3)', () => {
 
     expect(dashboardDefs).not.toContain('reportHeaderComponent');
     expect(dashboardDefs).not.toContain('aiSummaryComponent');
+    expect(dashboardDefs).not.toContain('embeddedInitialRows');
     expect(dashboardDefs).toContain('iocHeaderComponent');
     expect(dashboardDefs).toContain('pagedJoinDataSource');
     expect(dashboardDefs).toContain('pagedUnionDataSource');
+
+    const dashDefsMap = dashboardSchema.definitions as Record<string, { properties?: Record<string, unknown> }>;
+    for (const defName of ['querySource', 'pagedJoinSource', 'pagedUnionSource']) {
+      expect(dashDefsMap[defName]?.properties).not.toHaveProperty('initial');
+    }
+    const reportDefsMap = reportSchema.definitions as Record<string, { properties?: Record<string, unknown> }>;
+    expect(reportDefsMap.querySource?.properties).toHaveProperty('initial');
   });
 
   it('validates all report L1 examples against reportSchema and rejects dashboard examples', () => {

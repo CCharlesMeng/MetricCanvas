@@ -20,12 +20,14 @@ import { OPERATIONS as PAGE_OPERATIONS } from '../../metriccanvas-authoring/core
 import { PRESENTATION_OPERATIONS } from '../../metriccanvas-authoring/core/presentation/contract';
 import { canonicalizeJson } from '../../packages/page/src/canonical-json';
 import type { AuthoringProfile } from '../../packages/page/src/schema-profile';
-import { supportedVersions, versionPolicy } from '../../packages/page/src/version';
+import { versionPolicy, supportedVersions } from '../../packages/page/src/version';
+import { stripDocSnippetAnnotations } from './check-doc-snippets';
 import { writeProfileSchemaSlices } from './schema-slicer';
 
 export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly string[]>> = {
   dashboard: [
     'content.read',
+    'dataSource.build',
     'query.prepare',
     'results.normalize.v2',
     'page.bind',
@@ -261,6 +263,12 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
     keyOutputs: '`document`、`warnings`、`runtimePreconditions`',
     commonErrors: '`INVALID_REQUEST`、`SCAFFOLD_VALIDATION_FAILED`',
   },
+  'dataSource.build': {
+    purpose: '无需 DataContext，直接消费自由 DQE DSL 与可选样本行生成零 `initial` 合规数据源（仅 Dashboard 档位）',
+    keyInputs: '`dataSourceId`、`dsl`、可选 `sampleRows`/`filterBindings`/`paginationMode`/`pageSize`/`fieldHints`',
+    keyOutputs: '`dataSource`、`sources`（可直连 `page.bind`）、`fieldMap`、`tableHints`、`adjustments`',
+    commonErrors: '`INVALID_REQUEST`、`SCHEMA_ERROR`',
+  },
   'page.project': {
     purpose: '评估页面版本可读性、所需最低版本与字段使用投影',
     keyInputs: '`document`（必填）、可选 `evaluation`',
@@ -352,7 +360,8 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
         '### 阶段 4：页面装配与确定性收敛（Dashboard）',
         '',
         '- 优先按 `mc-content.md` 克隆最接近的黄金示例（`content.read(topic="examples", key="...")`），或对多源联表调用 `table.scaffold` 生成零告警基线。',
-        '- **确定性接数（`page.bind`）**：将阶段 3 返回的 `data.sources` 与模板文档直接传给 `page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`），确定性合并 `fields` / `query` / `initial` 并列出待对齐组件字段与候选键，减少手工拼接错误。',
+        '- **自由 DQE 零 `initial` 构造数据源（`dataSource.build`）**：若无标准 `DataContext`，直接把单条 DQE `dsl` 与可选 `sampleRows` 传给 `dataSource.build`，确定性产出不含 `source.initial` 的合规 `data.sources` 与分页提示 `tableHints`。',
+        '- **确定性接数（`page.bind`）**：将 `dataSource.build` 或 `results.normalize.v2` 返回的 `data.sources` 与模板文档直接传给 `page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`），确定性合并 `fields` 与 `query`（Dashboard 档位默认省略 `source.initial`，由运行时实时查数）并列出待对齐组件字段与候选键。',
         '- **创作期容错归一（`page.normalize`）**：对编辑后的工作副本调用 `page.normalize`（`{ document }`），自动清理可选 `null`、补齐缺省 `layout: { span: 12 }`、包装单对象 `defaultSort` 并返回透明 `adjustments[]` 与联动校验结果。',
       ]
     : [
@@ -574,6 +583,20 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
   return lines.join('\n');
 }
 
+function sanitizeExportedMarkdown(dir: string): void {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      sanitizeExportedMarkdown(abs);
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      const raw = readFileSync(abs, 'utf8');
+      const cleaned = stripDocSnippetAnnotations(raw);
+      if (cleaned !== raw) writeFileSync(abs, cleaned, 'utf8');
+    }
+  }
+}
+
 function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir: string): void {
   const sourceDir = resolve(repoRoot, 'tools/authoring-governance', profile);
   const contentDir = join(outputDir, 'mc-content');
@@ -582,6 +605,7 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
     const src = join(sourceDir, sub);
     if (existsSync(src)) cpSync(src, join(contentDir, sub), { recursive: true });
   }
+  sanitizeExportedMarkdown(contentDir);
   cpSync(join(sourceDir, 'catalog.json'), join(contentDir, 'catalog.json'));
   cpSync(join(sourceDir, 'mc-content.md'), join(outputDir, 'mc-content.md'));
   writeFileSync(

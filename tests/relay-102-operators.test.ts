@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Ajv } from 'ajv';
@@ -236,6 +236,7 @@ describe('Track B4: page.normalize authoring tolerance operator', () => {
       'table.scaffold',
       'page.normalize',
       'page.bind',
+      'dataSource.build',
     ]);
     for (const vector of GOVERNANCE_SELF_TESTS) {
       const before = structuredClone(vector);
@@ -925,5 +926,137 @@ describe('Track B5: page.bind deterministic data source binding', () => {
           d.missing === '已失效维度',
       ),
     ).toBe(true);
+  });
+});
+
+describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () => {
+  it('content.read 读取 JSON 返回 json，兼容 key="index"，缺失 key 附带 availableKeys', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mc-content-read-test-'));
+    try {
+      mkdirSync(join(dir, 'examples'), { recursive: true });
+      writeFileSync(
+        join(dir, 'examples', 'demo.json'),
+        JSON.stringify({ id: 'demo', layout: 'dashboard' }),
+      );
+      writeFileSync(
+        join(dir, 'index.json'),
+        JSON.stringify({ examples: { demo: 'examples/demo.json' } }),
+      );
+
+      const okRes = runContentReadOperation(dir, { topic: 'examples', key: 'demo' });
+      expect(okRes.status).toBe('ok');
+      expect(okRes.data.json).toEqual({ id: 'demo', layout: 'dashboard' });
+
+      const indexFallback = runContentReadOperation(dir, { topic: 'examples', key: 'index' });
+      expect(indexFallback.status).toBe('ok');
+      expect(indexFallback.data.keys).toEqual(['demo']);
+
+      const missing = runContentReadOperation(dir, { topic: 'examples', key: 'missing-id' });
+      expect(missing.status).toBe('error');
+      expect(missing.diagnostics[0]?.code).toBe('CONTENT_KEY_NOT_FOUND');
+      expect(missing.diagnostics[0]?.availableKeys).toEqual(['demo']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('dataSource.build 直接消费自由 DQE DSL 与样本行产出零 initial 合规数据源，且可直连 page.bind', () => {
+    const built = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'region-norms',
+      dsl: {
+        dsl_list: [
+          {
+            output_dims: ['地区部'],
+            output_metrics: ['商务申请规范率'],
+            filter: { dims: [], metrics: [], time: { is_aggregate: 0 } },
+          },
+        ],
+      },
+      sampleRows: [{ 地区部: '华东', 商务申请规范率: 92.4 }],
+      filterBindings: { period: { target: 'time' } },
+      paginationMode: 'query',
+      pageSize: 25,
+      fieldHints: { 地区部: { id: 'region' }, 商务申请规范率: { id: 'norm-rate' } },
+    });
+    expect(built.status).toBe('ok');
+    const ds = built.data.dataSource as {
+      fields: Record<string, { queryField: string; defaultFormat?: string }>;
+      source: {
+        type: string;
+        initial?: unknown;
+        query: { language: string; body: { dsl_list: Array<{ order?: { offset?: number; limit?: number } }> } };
+      };
+    };
+    expect(ds.source.type).toBe('query');
+    expect('initial' in ds.source).toBe(false);
+    expect(ds.source.query.language).toBe('dqe');
+    expect(ds.source.query.body.dsl_list[0]?.order).toEqual({ offset: 0, limit: 25 });
+    expect(ds.fields.region?.queryField).toBe('地区部');
+    expect(ds.fields['norm-rate']?.defaultFormat).toBe('percent-1');
+    expect(built.data.tableHints).toEqual(
+      expect.objectContaining({
+        pagination: { mode: 'query' },
+        forbiddenTableProps: ['pagination.pageSize', 'defaultSort'],
+      }),
+    );
+
+    const localBuilt = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'office-local',
+      dsl: {
+        output_dims: ['代表处'],
+        output_metrics: ['决策次数'],
+        filter: { dims: [], metrics: [] },
+        order: { offset: 0, limit: 10 },
+      },
+      paginationMode: 'local',
+    });
+    expect(localBuilt.status).toBe('ok');
+    const localDs = localBuilt.data.dataSource as {
+      source: { resultScope?: string; query: { body: { dsl_list: Array<{ order?: Record<string, unknown> }> } } };
+    };
+    expect(localDs.source.resultScope).toBe('complete');
+    expect(localDs.source.query.body.dsl_list[0]?.order).toEqual({});
+
+    const bound = runGovernanceOperation('page.bind', {
+      document: {
+        schemaVersion: versionPolicy.current,
+        id: 'strip-initial-test',
+        layout: 'dashboard',
+        filters: [
+          { id: 'period', type: 'timeRange', display: 'period', precision: 'month', label: '统计期间', required: true, default: { mode: 'month' } },
+        ],
+        dataSources: {
+          'region-norms': {
+            fields: { region: { type: 'string', role: 'dimension' }, 'norm-rate': { type: 'number', role: 'measure' } },
+            source: { type: 'inline', rows: [{ region: '旧', 'norm-rate': 1 }] },
+          },
+        },
+        sections: [
+          {
+            id: 'main',
+            components: [
+              {
+                id: 'tbl',
+                type: 'table',
+                layout: { span: 12 },
+                data: { main: 'region-norms' },
+                props: {
+                  pagination: { mode: 'query' },
+                  columns: [
+                    { field: 'region', title: '地区部' },
+                    { field: 'norm-rate', title: '规范率' },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+      sources: built.data.sources as Record<string, unknown>,
+      stripInitial: true,
+    });
+    expect(bound.status).toBe('ok');
+    const boundDoc = bound.data.document as { dataSources: { 'region-norms': { source: Record<string, unknown> } } };
+    expect('initial' in boundDoc.dataSources['region-norms'].source).toBe(false);
   });
 });

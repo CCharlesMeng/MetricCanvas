@@ -90,6 +90,9 @@ jobs:
       - name: 检查创作 Bundle 中立契约（Layer 2）
         run: pnpm authoring:contracts:check
 
+      - name: 检查创作治理知识树与可执行文档片段（Layer 2）
+        run: pnpm authoring:governance:check
+
       - name: 检查 MC 内容覆盖率与链接闭合
         run: pnpm mc:content:coverage
 

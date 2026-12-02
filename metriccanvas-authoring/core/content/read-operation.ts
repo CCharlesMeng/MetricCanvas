@@ -102,8 +102,13 @@ export interface ContentOperationResult {
   diagnostics: Array<Record<string, unknown>>;
 }
 
-function errorResult(code: string, path: string, message: string): ContentOperationResult {
-  return { status: 'error', data: {}, diagnostics: [{ code, path, message }] };
+function errorResult(
+  code: string,
+  path: string,
+  message: string,
+  extra?: Record<string, unknown>,
+): ContentOperationResult {
+  return { status: 'error', data: {}, diagnostics: [{ code, path, message, ...extra }] };
 }
 
 function isInsideRoot(target: string, root: string): boolean {
@@ -117,16 +122,22 @@ function readTopicEntry(
   key: string,
   entries: Record<string, string>,
 ): ContentOperationResult {
-  if (!key) {
+  const availableKeys = Object.keys(entries).sort();
+  if (!key || (key === 'index' && !(key in entries))) {
     return {
       status: 'ok',
-      data: { topic, keys: Object.keys(entries).sort(), truncated: false },
+      data: { topic, keys: availableKeys, truncated: false },
       diagnostics: [],
     };
   }
   const relPath = entries[key];
   if (!relPath) {
-    return errorResult('CONTENT_KEY_NOT_FOUND', '/key', `Unknown key '${key}' in topic '${topic}'`);
+    return errorResult(
+      'CONTENT_KEY_NOT_FOUND',
+      '/key',
+      `Unknown key '${key}' in topic '${topic}'. Available keys: ${availableKeys.join(', ')}`,
+      { availableKeys },
+    );
   }
   const resolvedRoot = resolve(contentRoot);
   const target = resolve(resolvedRoot, relPath);

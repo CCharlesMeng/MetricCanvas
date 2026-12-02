@@ -14,7 +14,9 @@
       "precision": "month",
       "label": "统计期间",
       "required": true,
-      "default": { "mode": "month" }
+      "default": {
+        "mode": "month"
+      }
     }
   ],
   "dataSources": {
@@ -69,7 +71,9 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "mtime": { "target": "time" }
+            "mtime": {
+              "target": "time"
+            }
           },
           "body": {
             "dsl_list": [
@@ -81,22 +85,17 @@
                   "框架已达成金额",
                   "决策闭环任务总体闭环率年变化"
                 ],
-                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
                 "order": {}
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "已闭环任务数(投标-商务-合同)": 420,
-              "决策闭环任务总数(投标-商务-合同)": 500,
-              "框架已达成金额": 96500000,
-              "决策闭环任务总体闭环率年变化": 4.6
-            }
-          ]
         }
       }
     }
@@ -108,41 +107,74 @@
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "投标-商务-合同决策闭环与框架达成" },
-            "filterIds": ["mtime"],
-            "presentation": { "layout": "inline", "collapse": "none" }
+            "identity": {
+              "title": "投标-商务-合同决策闭环与框架达成"
+            },
+            "filterIds": [
+              "mtime"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
           }
         },
         {
           "id": "closure-card",
           "type": "metricCard",
-          "layout": { "span": 6 },
-          "data": { "main": "current-period" },
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "current-period"
+          },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "决策闭环任务总体闭环率", "valueField": "rate" }],
-            "secondaryRows": [{ "label": "同比变化", "valueField": "yoy-diff" }]
+            "rows": [
+              {
+                "label": "决策闭环任务总体闭环率",
+                "valueField": "rate"
+              }
+            ],
+            "secondaryRows": [
+              {
+                "label": "同比变化",
+                "valueField": "yoy-diff"
+              }
+            ]
           }
         },
         {
           "id": "amount-card",
           "type": "metricCard",
-          "layout": { "span": 6 },
-          "data": { "main": "current-period" },
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "current-period"
+          },
           "props": {
             "variant": "primaryDetail",
             "rows": [
               {
                 "label": "框架已达成金额",
-                "valueField": { "field": "amount", "format": "cny-adaptive" }
+                "valueField": {
+                  "field": "amount",
+                  "format": "cny-adaptive"
+                }
               }
             ],
             "secondaryRows": [
               {
                 "label": "已闭环任务件数",
-                "valueField": { "field": "closed", "format": "number-ungrouped" }
+                "valueField": {
+                  "field": "closed",
+                  "format": "number-ungrouped"
+                }
               }
             ]
           }

@@ -9,12 +9,24 @@
   "dataSources": {
     "kpi-overview": {
       "fields": {
-        "biz-rate": { "type": "number", "role": "measure", "label": "商务有效意见占比", "defaultFormat": "percent-1" },
-        "tier-one-rate": { "type": "number", "role": "measure", "label": "一级审批有效占比", "defaultFormat": "percent-1" }
+        "biz-rate": { "type": "number", "role": "measure", "queryField": "commercial_valid_rate", "label": "商务有效意见占比", "defaultFormat": "percent-1" },
+        "tier-one-rate": { "type": "number", "role": "measure", "queryField": "tier_one_valid_rate", "label": "一级审批有效占比", "defaultFormat": "percent-1" }
       },
       "source": {
-        "type": "inline",
-        "rows": [{ "biz-rate": 80, "tier-one-rate": 75 }]
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": ["commercial_valid_rate", "tier_one_valid_rate"],
+                "filter": { "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        }
       }
     },
     "contract": {

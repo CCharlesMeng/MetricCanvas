@@ -14,7 +14,9 @@
       "precision": "month",
       "label": "统计期间",
       "required": true,
-      "default": { "mode": "month" }
+      "default": {
+        "mode": "month"
+      }
     },
     {
       "id": "customer-category",
@@ -22,12 +24,24 @@
       "dimension": "customerCategory",
       "label": "客户分类",
       "display": "select",
-      "selection": { "mode": "multiple", "allBehavior": "values" },
+      "selection": {
+        "mode": "multiple",
+        "allBehavior": "values"
+      },
       "searchable": true,
       "options": [
-        { "label": "卓越NA", "value": "卓越NA" },
-        { "label": "战略NA", "value": "战略NA" },
-        { "label": "核心NA", "value": "核心NA" }
+        {
+          "label": "卓越NA",
+          "value": "卓越NA"
+        },
+        {
+          "label": "战略NA",
+          "value": "战略NA"
+        },
+        {
+          "label": "核心NA",
+          "value": "核心NA"
+        }
       ]
     },
     {
@@ -69,8 +83,13 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "mtime": { "target": "time" },
-            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+            "mtime": {
+              "target": "time"
+            },
+            "customer-category": {
+              "target": "dimension",
+              "queryField": "客户分类"
+            }
           },
           "body": {
             "dsl_list": [
@@ -81,21 +100,17 @@
                   "pipeline_support_rate",
                   "pipeline_support_rate_yoy"
                 ],
-                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
                 "order": {}
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "bidding_amount": 480000000,
-              "pipeline_support_rate": 138.6,
-              "pipeline_support_rate_yoy": 6.4
-            }
-          ]
         }
       }
     },
@@ -136,36 +151,39 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "mtime": { "target": "time" },
-            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+            "mtime": {
+              "target": "time"
+            },
+            "customer-category": {
+              "target": "dimension",
+              "queryField": "客户分类"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["rep_office_code", "代表处"],
-                "output_metrics": ["bidding_amount", "pipeline_support_rate"],
-                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
-                "order": { "order_by_field": "bidding_amount", "type": "desc" }
+                "output_dims": [
+                  "rep_office_code",
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "bidding_amount",
+                  "pipeline_support_rate"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "bidding_amount",
+                  "type": "desc"
+                }
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "rep_office_code": "SH",
-              "代表处": "上海代表处",
-              "bidding_amount": 180000000,
-              "pipeline_support_rate": 145.2
-            },
-            {
-              "rep_office_code": "GD",
-              "代表处": "广东代表处",
-              "bidding_amount": 160000000,
-              "pipeline_support_rate": 132.5
-            }
-          ]
         }
       }
     },
@@ -202,35 +220,32 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "row-office": { "target": "dimension", "queryField": "rep_office_code" }
+            "row-office": {
+              "target": "dimension",
+              "queryField": "rep_office_code"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["机会点编码", "机会点名称", "Owner", "销售阶段"],
+                "output_dims": [
+                  "机会点编码",
+                  "机会点名称",
+                  "Owner",
+                  "销售阶段"
+                ],
                 "output_metrics": [],
-                "filter": { "dims": [], "metrics": [] },
-                "order": { "offset": 0, "limit": 10 }
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "offset": 0,
+                  "limit": 10
+                }
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "机会点编码": "OPP202609001",
-              "机会点名称": "浦江核心云框架续签",
-              "Owner": "张敏",
-              "销售阶段": "商务评审"
-            },
-            {
-              "机会点编码": "OPP202609002",
-              "机会点名称": "华南政务专属云二期",
-              "Owner": "李雷",
-              "销售阶段": "合同决策"
-            }
-          ]
         }
       }
     }
@@ -242,33 +257,53 @@
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "机会点与商务管线概览" },
-            "filterIds": ["mtime", "customer-category"],
-            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" },
+            "identity": {
+              "title": "机会点与商务管线概览"
+            },
+            "filterIds": [
+              "mtime",
+              "customer-category"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "density": "normal",
+              "collapse": "none"
+            },
             "back": "auto"
           }
         },
         {
           "id": "summary-composite",
           "type": "compositeCard",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
             "title": "机会点核心概况",
             "components": [
               {
                 "id": "card-pipeline",
                 "type": "metricCard",
-                "layout": { "span": 6 },
-                "data": { "main": "overview-kpi" },
+                "layout": {
+                  "span": 6
+                },
+                "data": {
+                  "main": "overview-kpi"
+                },
                 "props": {
                   "variant": "primaryDetail",
                   "tipCode": "ZB0000942",
                   "rows": [
                     {
                       "label": "机会点预签总额",
-                      "valueField": { "field": "pipeline", "format": "cny-adaptive" }
+                      "valueField": {
+                        "field": "pipeline",
+                        "format": "cny-adaptive"
+                      }
                     }
                   ]
                 }
@@ -276,12 +311,26 @@
               {
                 "id": "card-support-rate",
                 "type": "metricCard",
-                "layout": { "span": 6 },
-                "data": { "main": "overview-kpi" },
+                "layout": {
+                  "span": 6
+                },
+                "data": {
+                  "main": "overview-kpi"
+                },
                 "props": {
                   "variant": "primaryDetail",
-                  "rows": [{ "label": "Pipeline支撑率", "valueField": "support-rate" }],
-                  "secondaryRows": [{ "label": "同比变化", "valueField": "support-rate-yoy" }]
+                  "rows": [
+                    {
+                      "label": "Pipeline支撑率",
+                      "valueField": "support-rate"
+                    }
+                  ],
+                  "secondaryRows": [
+                    {
+                      "label": "同比变化",
+                      "valueField": "support-rate-yoy"
+                    }
+                  ]
                 }
               }
             ]
@@ -295,7 +344,9 @@
         {
           "id": "detail-tabs",
           "type": "tabContainer",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
             "defaultTab": "office-overview",
             "initialTabUrlParam": "tab",
@@ -307,8 +358,12 @@
                   {
                     "id": "office-table",
                     "type": "table",
-                    "layout": { "span": 12 },
-                    "data": { "main": "office-list" },
+                    "layout": {
+                      "span": 12
+                    },
+                    "data": {
+                      "main": "office-list"
+                    },
                     "props": {
                       "rowKey": "office-id",
                       "rowExpansion": {
@@ -316,19 +371,35 @@
                         "data": {
                           "type": "query",
                           "source": "office-top-deals",
-                          "filters": ["row-office"],
+                          "filters": [
+                            "row-office"
+                          ],
                           "bindings": {
-                            "row-office": { "source": "row", "field": "office-id" }
+                            "row-office": {
+                              "source": "row",
+                              "field": "office-id"
+                            }
                           }
                         },
                         "table": {
                           "rowKey": "deal-code",
                           "title": "重点商审项目明细",
-                          "pagination": { "mode": "query" },
+                          "pagination": {
+                            "mode": "query"
+                          },
                           "columns": [
-                            { "field": "deal-name", "title": "项目名称" },
-                            { "field": "owner", "title": "商务责任人" },
-                            { "field": "stage", "title": "当前阶段" }
+                            {
+                              "field": "deal-name",
+                              "title": "项目名称"
+                            },
+                            {
+                              "field": "owner",
+                              "title": "商务责任人"
+                            },
+                            {
+                              "field": "stage",
+                              "title": "当前阶段"
+                            }
                           ]
                         }
                       },
@@ -340,12 +411,18 @@
                           "navigate": {
                             "href": "/pages/golden-ioc-rep-office-drilldown",
                             "query": {
-                              "rep-office-name": { "source": "row", "field": "office-name" }
+                              "rep-office-name": {
+                                "source": "row",
+                                "field": "office-name"
+                              }
                             }
                           }
                         },
                         {
-                          "field": { "field": "pipeline", "format": "cny-adaptive" },
+                          "field": {
+                            "field": "pipeline",
+                            "format": "cny-adaptive"
+                          },
                           "title": "机会点预签额",
                           "align": "right",
                           "sortable": true
@@ -368,13 +445,25 @@
                   {
                     "id": "office-bar",
                     "type": "barChart",
-                    "layout": { "span": 12 },
-                    "data": { "main": "office-list" },
+                    "layout": {
+                      "span": 12
+                    },
+                    "data": {
+                      "main": "office-list"
+                    },
                     "props": {
                       "title": "代表处机会点预签额对比",
                       "categoryField": "office-name",
-                      "order": { "field": "pipeline", "direction": "desc" },
-                      "series": [{ "field": "pipeline", "label": "机会点预签额" }]
+                      "order": {
+                        "field": "pipeline",
+                        "direction": "desc"
+                      },
+                      "series": [
+                        {
+                          "field": "pipeline",
+                          "label": "机会点预签额"
+                        }
+                      ]
                     }
                   }
                 ]

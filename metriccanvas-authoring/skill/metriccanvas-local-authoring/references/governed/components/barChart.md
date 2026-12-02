@@ -4,6 +4,46 @@
 - **单柱排序**：`order: { field, direction: "asc"|"desc" }`（不是 `categoryOrder` 或 `by`）。
 - **混合柱线双轴**：声明 `dualAxis: true` 时，每条系列必须写 `kind: "bar"|"line"` + `axis: "primary"|"secondary"`（不是 `type`/`right`），且所绑度量字段必须在数据源契约声明 `unit`。
 - **互斥禁忌**：混合双轴（`dualAxis: true`）不可同时声明 `order`；参考常量线使用 `series[].value`（与 `field` 互斥），空数据时配 `emptyBehavior: "showConstants"`。
+- **双轴正例（配 `kind`/`axis`/`unit`，不带 `order`）**：
+
+```json
+{
+  "id": "dual-bar",
+  "type": "barChart",
+  "layout": { "span": 12 },
+  "data": { "main": "sales-query" },
+  "props": {
+    "title": "金额与规范率",
+    "categoryField": "region",
+    "dualAxis": true,
+    "series": [
+      { "field": "amount", "label": "金额", "kind": "bar", "axis": "primary", "unit": "万元" },
+      { "field": "rate", "label": "规范率", "kind": "line", "axis": "secondary", "unit": "%" }
+    ]
+  }
+}
+```
+
+- **反例（`dualAxis: true` 同时声明 `order` 触发互斥错误）**：
+
+```json
+{
+  "id": "bad-dual-bar",
+  "type": "barChart",
+  "layout": { "span": 12 },
+  "data": { "main": "sales-query" },
+  "props": {
+    "categoryField": "region",
+    "dualAxis": true,
+    "order": { "field": "amount", "direction": "desc" },
+    "series": [
+      { "field": "amount", "label": "金额", "kind": "bar", "axis": "primary", "unit": "万元" },
+      { "field": "rate", "label": "规范率", "kind": "line", "axis": "secondary", "unit": "%" }
+    ]
+  }
+}
+```
+
 - **常用开关与进阶属性**：`horizontal`（横向条形）、`stacked`、`rounded`、`showValueLabels`、`showSegmentLabels`、`showStackTotalLabels`、`variant`、`categoryLabels`、`actions`、`echartsOption`（子结构查 `schemas/components/barChart`）。
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->

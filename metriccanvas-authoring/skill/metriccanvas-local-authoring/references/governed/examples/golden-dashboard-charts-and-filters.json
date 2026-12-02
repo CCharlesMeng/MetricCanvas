@@ -55,7 +55,9 @@
             "key-only": {
               "target": "boolean",
               "queryField": "是否重点国代",
-              "whenTrue": ["是"]
+              "whenTrue": [
+                "是"
+              ]
             },
             "amount-range": {
               "target": "numberRange",
@@ -65,33 +67,24 @@
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["云服务类型"],
-                "output_metrics": ["审批通过商务申请数量", "商审SDT平均决策时长"],
-                "filter": { "dims": [], "metrics": [] },
-                "order": { "order_by_field": "审批通过商务申请数量", "type": "desc" }
+                "output_dims": [
+                  "云服务类型"
+                ],
+                "output_metrics": [
+                  "审批通过商务申请数量",
+                  "商审SDT平均决策时长"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "审批通过商务申请数量",
+                  "type": "desc"
+                }
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "云服务类型": "公有云核心服务",
-              "审批通过商务申请数量": 2400,
-              "商审SDT平均决策时长": 1.6
-            },
-            {
-              "云服务类型": "AI算力服务",
-              "审批通过商务申请数量": 1850,
-              "商审SDT平均决策时长": 2.1
-            },
-            {
-              "云服务类型": "数据库与大数据",
-              "审批通过商务申请数量": 1220,
-              "商审SDT平均决策时长": 1.4
-            }
-          ]
         }
       }
     }
@@ -103,18 +96,32 @@
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "商审通过量与SDT决策时长分析" },
-            "filterIds": ["key-only", "amount-range"],
-            "presentation": { "layout": "inline", "collapse": "none" }
+            "identity": {
+              "title": "商审通过量与SDT决策时长分析"
+            },
+            "filterIds": [
+              "key-only",
+              "amount-range"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
           }
         },
         {
           "id": "orders-bar",
           "type": "barChart",
-          "layout": { "span": 7 },
-          "data": { "main": "line-summary" },
+          "layout": {
+            "span": 7
+          },
+          "data": {
+            "main": "line-summary"
+          },
           "props": {
             "title": "各云服务商审通过量与SDT平均决策时长",
             "categoryField": "biz-line",
@@ -140,23 +147,39 @@
         {
           "id": "orders-pie",
           "type": "pieChart",
-          "layout": { "span": 5 },
-          "data": { "main": "line-summary" },
+          "layout": {
+            "span": 5
+          },
+          "data": {
+            "main": "line-summary"
+          },
           "props": {
             "title": "商审申请结构分布",
             "categoryField": "biz-line",
             "valueField": "orders",
             "legend": {
               "type": "table",
-              "columns": [{ "label": "商审通过量", "field": "orders" }]
+              "columns": [
+                {
+                  "label": "商审通过量",
+                  "field": "orders"
+                }
+              ]
             }
           }
         },
         {
           "id": "key-customer-note",
           "type": "text",
-          "layout": { "span": 12 },
-          "visibleWhen": { "filter": "key-only", "part": "value", "op": "eq", "value": true },
+          "layout": {
+            "span": 12
+          },
+          "visibleWhen": {
+            "filter": "key-only",
+            "part": "value",
+            "op": "eq",
+            "value": true
+          },
           "props": {
             "title": "重点国代口径提示",
             "body": "当前已开启仅看重点国代筛选，不含混合云（HCS）数据。"

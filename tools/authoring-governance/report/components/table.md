@@ -24,7 +24,7 @@
 | `bottomFade` | 否 | boolean |
 | `compoundCellLayout` | 否 | "inline" |
 | `rowNumber` | 否 | object { title, width, fixed } |
-| `pinnedTop` | 否 | object { data, additionalData } |
+| `pinnedTop` | 否 | object { data, additionalData, followFilters } \| object { byMember, followFilters } |
 | `rowKey` | 否 | string |
 | `rowKindField` | 否 | string |
 | `mergeBy` | 否 | string |
@@ -62,14 +62,16 @@
 
 | 属性 | 必填 | 类型与合法枚举 |
 | :--- | :--- | :--- |
-| `data` | 是 | string |
+| `data` | 条件 | string |
 | `additionalData` | 否 | string[] |
+| `followFilters` | 否 | boolean |
+| `byMember` | 条件 | object |
 
 #### `props.columns[]`
 
 | 属性 | 必填 | 类型与合法枚举 |
 | :--- | :--- | :--- |
-| `pinnedTop` | 否 | object { field, secondaryField, badgeField } \| object { text } |
+| `pinnedTop` | 否 | object { field, secondaryField, badgeField } \| object { text } \| object { sum } \| object { ratio } |
 | `visibleWhen` | 否 | Condition |
 | `kind` | 条件 | "field" \| "group" |
 | `enumValues` | 否 | object { value, label }[] |

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.144",
   "id": "golden-ioc-project-detail-profile",
   "layout": "dashboard",
   "meta": {
@@ -12,7 +12,9 @@
         {
           "id": "opportunity-code",
           "dim_name": "机会点编码",
-          "dim_value_list": ["OPP202604001"],
+          "dim_value_list": [
+            "OPP202604001"
+          ],
           "required": false,
           "label": "机会点编码"
         }
@@ -25,7 +27,12 @@
         "value": "浦江商业银行核心云底座迁移项目",
         "label": "项目名称"
       },
-      { "id": "initiation-level", "type": "string", "value": "L1重大立项", "label": "立项级别" }
+      {
+        "id": "initiation-level",
+        "type": "string",
+        "value": "L1重大立项",
+        "label": "立项级别"
+      }
     ]
   },
   "dataSources": {
@@ -95,7 +102,10 @@
         "query": {
           "language": "dqe",
           "paramBindings": {
-            "opportunity-code": { "target": "dimension", "queryField": "机会点编码" }
+            "opportunity-code": {
+              "target": "dimension",
+              "queryField": "机会点编码"
+            }
           },
           "body": {
             "dsl_list": [
@@ -108,28 +118,19 @@
                   "latest_meeting_note",
                   "risk_management_note"
                 ],
-                "output_metrics": ["bidding_amount", "activity_count", "operation_norm_rate"],
-                "filter": { "dims": [], "metrics": [] },
+                "output_metrics": [
+                  "bidding_amount",
+                  "activity_count",
+                  "operation_norm_rate"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
                 "order": {}
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "客户名称": "浦江商业银行",
-              "公有云NA级别名称": "卓越NA",
-              "一级子行业名称": "银行金融",
-              "bidding_amount": 68000000,
-              "activity_count": 14,
-              "operation_norm_rate": 96.0,
-              "project_background": "围绕总行核心账务外围系统国产化与智算风控平台扩容立项，目标四季度内完成框架合同签署。",
-              "latest_meeting_note": "9月25日完成代表处SDT联合评审，明确净商务折扣底线及分阶段里程碑验收条款。",
-              "risk_management_note": "客户法务要求定制数据跨境与知识产权免责补充协议，需地区部法务与商审专家提前介入闭环。"
-            }
-          ]
         }
       }
     },
@@ -163,38 +164,32 @@
         "query": {
           "language": "dqe",
           "paramBindings": {
-            "opportunity-code": { "target": "dimension", "queryField": "机会点编码" }
+            "opportunity-code": {
+              "target": "dimension",
+              "queryField": "机会点编码"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["云服务产品族"],
-                "output_metrics": ["object_forecast_q4", "lift_forecast_q4"],
-                "filter": { "dims": [], "metrics": [] },
-                "order": { "order_by_field": "object_forecast_q4", "type": "desc" }
+                "output_dims": [
+                  "云服务产品族"
+                ],
+                "output_metrics": [
+                  "object_forecast_q4",
+                  "lift_forecast_q4"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "object_forecast_q4",
+                  "type": "desc"
+                }
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "云服务产品族": "分布式数据库 GaussDB",
-              "object_forecast_q4": 32000000,
-              "lift_forecast_q4": 36000000
-            },
-            {
-              "云服务产品族": "昇腾AI训推专属云",
-              "object_forecast_q4": 24000000,
-              "lift_forecast_q4": 28000000
-            },
-            {
-              "云服务产品族": "金融专区容灾存储",
-              "object_forecast_q4": 12000000,
-              "lift_forecast_q4": 14500000
-            }
-          ]
         }
       }
     }
@@ -207,13 +202,25 @@
         {
           "id": "project-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
             "identity": {
-              "title": { "param": "project-title" },
-              "code": { "label": "立项级别", "value": { "param": "initiation-level" } }
+              "title": {
+                "param": "project-title"
+              },
+              "code": {
+                "label": "立项级别",
+                "value": {
+                  "param": "initiation-level"
+                }
+              }
             },
-            "presentation": { "layout": "inline", "collapse": "none" },
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            },
             "back": "auto"
           }
         }
@@ -226,19 +233,35 @@
         {
           "id": "basics-panel",
           "type": "keyValuePanel",
-          "layout": { "span": 7 },
-          "data": { "main": "project-profile" },
+          "layout": {
+            "span": 7
+          },
+          "data": {
+            "main": "project-profile"
+          },
           "props": {
             "title": "机会点立项基础信息",
             "variant": "detailSummary",
             "columns": 2,
             "items": [
-              { "label": "客户名称", "field": "customer-name" },
-              { "label": "NA客户级别", "field": "na-level" },
-              { "label": "所属行业", "field": "industry" },
+              {
+                "label": "客户名称",
+                "field": "customer-name"
+              },
+              {
+                "label": "NA客户级别",
+                "field": "na-level"
+              },
+              {
+                "label": "所属行业",
+                "field": "industry"
+              },
               {
                 "label": "立项预签金额",
-                "field": { "field": "bidding-amount", "format": "cny-adaptive" }
+                "field": {
+                  "field": "bidding-amount",
+                  "format": "cny-adaptive"
+                }
               }
             ]
           }
@@ -246,29 +269,48 @@
         {
           "id": "project-norms-card",
           "type": "compositeCard",
-          "layout": { "span": 5 },
+          "layout": {
+            "span": 5
+          },
           "props": {
             "title": "客户触达与运作规范",
             "components": [
               {
                 "id": "norm-rate-card",
                 "type": "metricCard",
-                "layout": { "span": 6 },
-                "data": { "main": "project-profile" },
+                "layout": {
+                  "span": 6
+                },
+                "data": {
+                  "main": "project-profile"
+                },
                 "props": {
                   "variant": "primaryDetail",
-                  "rows": [{ "label": "运作规范达成率", "valueField": "norm-score" }]
+                  "rows": [
+                    {
+                      "label": "运作规范达成率",
+                      "valueField": "norm-score"
+                    }
+                  ]
                 }
               },
               {
                 "id": "activity-count-card",
                 "type": "metricCard",
-                "layout": { "span": 6 },
-                "data": { "main": "project-profile" },
+                "layout": {
+                  "span": 6
+                },
+                "data": {
+                  "main": "project-profile"
+                },
                 "props": {
                   "variant": "primaryDetail",
                   "rows": [
-                    { "label": "高层与技术交流", "valueField": "activity-count", "unit": "次" }
+                    {
+                      "label": "高层与技术交流",
+                      "valueField": "activity-count",
+                      "unit": "次"
+                    }
                   ]
                 }
               }
@@ -284,22 +326,38 @@
         {
           "id": "sales-forecast-table",
           "type": "table",
-          "layout": { "span": 12 },
-          "data": { "main": "sales-forecast" },
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "sales-forecast"
+          },
           "props": {
             "title": "分模块销售预测分解",
             "rowKey": "service-module",
-            "pagination": { "mode": "local", "pageSize": 10 },
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
             "columns": [
-              { "field": "service-module", "title": "云服务模块" },
               {
-                "field": { "field": "q4-forecast", "format": "cny-adaptive" },
+                "field": "service-module",
+                "title": "云服务模块"
+              },
+              {
+                "field": {
+                  "field": "q4-forecast",
+                  "format": "cny-adaptive"
+                },
                 "title": "Q4目标预测",
                 "align": "right",
                 "sortable": true
               },
               {
-                "field": { "field": "lift-forecast", "format": "cny-adaptive" },
+                "field": {
+                  "field": "lift-forecast",
+                  "format": "cny-adaptive"
+                },
                 "title": "冲刺拉升预测",
                 "align": "right",
                 "sortable": true
@@ -316,15 +374,27 @@
         {
           "id": "project-background",
           "type": "fieldText",
-          "layout": { "span": 4 },
-          "data": { "main": "project-profile" },
-          "props": { "title": "项目背景与目标", "field": "bg-text", "variant": "narrativeShort" }
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "project-profile"
+          },
+          "props": {
+            "title": "项目背景与目标",
+            "field": "bg-text",
+            "variant": "narrativeShort"
+          }
         },
         {
           "id": "latest-analysis-meeting",
           "type": "fieldText",
-          "layout": { "span": 4 },
-          "data": { "main": "project-profile" },
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "project-profile"
+          },
           "props": {
             "title": "最新SDT评审纪要",
             "field": "meeting-text",
@@ -334,8 +404,12 @@
         {
           "id": "risk-management",
           "type": "fieldText",
-          "layout": { "span": 4 },
-          "data": { "main": "project-profile" },
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "project-profile"
+          },
           "props": {
             "title": "商务与合同条款风险",
             "field": "risk-text",

@@ -6,4 +6,4 @@
   - 首内容分区：`iocHeader(span:12, filterIds)` + `compositeCard(span:12)`（内嵌 2–3 张 `metricCard`，带 `tipCode`、`progress` 或行级 `selectTab` 联动）；
   - 中段分析分区：`barChart(span:7, 双轴量+率)` + `pieChart(span:5, ring:"60%")` + `categoryBreakdown(span:12, swatches:true)`；
   - 底部收口分区：`tabContainer(span:12)` 页签切换 `table`（带 `navigate` 将行主键、当前筛选与外部 `params` 透传下级页）与 `rankingDetailCard`。
-- **克隆改写要点**：复制基线后依次替换 `/id`、`/params`、`/filters`、`/dataSources`（用 `results.normalize.v2` 真实契约替换）与各组件字段名；需要多组内容分区整体切换时在根级声明 `sectionGroups`（详见 `schemas/page-root`）。
+- **克隆改写要点**：复制基线后依次替换 `/id`、`/params`、`/filters`、`/dataSources`（自由 DQE 优先用 `dataSource.build` + `page.bind` 生成零 `initial` 的真实查询契约；具备标准 `DataContext` 时走 `results.normalize.v2` + `page.bind`）与各组件字段名；需要多组内容分区整体切换时在根级声明 `sectionGroups`（详见 `schemas/page-root`）。

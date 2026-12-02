@@ -132,6 +132,40 @@ const FIELD_BINDING_REFS = new Set([
 const TABLE_COLUMN_REFS = new Set(['#/definitions/tableColumnNode']);
 const COMPONENT_ACTION_REFS = new Set(['#/definitions/componentAction']);
 const MODE_RULE_REFS = new Set(['#/definitions/colorRule', '#/definitions/arrowRule']);
+const CONDITION_PATH_RE = /^(.+\/(?:visibleWhen|enabledWhen|rowVisibleWhen))(?=\/|$)/;
+const conditionBranches = definitions.condition.anyOf as AnySchemaObject[];
+const CONDITION_ALL_OPS = [
+  'eq',
+  'ne',
+  'in',
+  'notIn',
+  'containsAny',
+  'containsAll',
+  'gt',
+  'gte',
+  'lt',
+  'lte',
+  'isNull',
+  'isNotNull',
+  'isEmpty',
+  'isNotEmpty',
+] as const;
+const CONDITION_OP_OFFSET: Readonly<Record<string, number>> = {
+  eq: 0,
+  ne: 0,
+  in: 1,
+  notIn: 1,
+  containsAny: 1,
+  containsAll: 1,
+  gt: 2,
+  gte: 2,
+  lt: 2,
+  lte: 2,
+  isNull: 3,
+  isNotNull: 3,
+  isEmpty: 3,
+  isNotEmpty: 3,
+};
 
 function compileSchema(schema: AnySchemaObject): ValidateFunction {
   let validate = validators.get(schema);
@@ -811,6 +845,88 @@ function narrowFieldBindingValue(
   ];
 }
 
+function conditionRefOffset(record: Record<string, unknown>): number | undefined {
+  if ('filter' in record) return 4;
+  if ('fact' in record) return 8;
+  if ('row' in record) return 12;
+  return undefined;
+}
+
+function narrowConditionChildren(
+  record: Record<string, unknown>,
+  path: string,
+  errors: ErrorObject[],
+): ErrorObject[] {
+  if (Array.isArray(record.all) || Array.isArray(record.any)) {
+    const key = Array.isArray(record.all) ? 'all' : 'any';
+    const items = record[key] as unknown[];
+    let current = errors;
+    for (let i = 0; i < items.length; i++) {
+      const childPath = `${path}/${key}/${i}`;
+      if (!hasPathOrChildError(current, childPath)) continue;
+      const narrowed = narrowConditionValue(items[i], childPath);
+      if (narrowed) current = replaceSubPath(current, childPath, narrowed);
+    }
+    return current;
+  }
+  if ('not' in record) {
+    const childPath = `${path}/not`;
+    if (!hasPathOrChildError(errors, childPath)) return errors;
+    const narrowed = narrowConditionValue(record.not, childPath);
+    return narrowed ? replaceSubPath(errors, childPath, narrowed) : errors;
+  }
+  return errors;
+}
+
+function narrowConditionValue(value: unknown, path: string): ErrorObject[] | undefined {
+  const record = jsonRecord(value);
+  if (!record) return undefined;
+  const combinatorIndex = ['all', 'any', 'not', 'permission'].findIndex((key) => key in record);
+  if (combinatorIndex >= 0) {
+    const selected = validateBranch(conditionBranches[combinatorIndex]!, record, path);
+    return selected ? narrowConditionChildren(record, path, selected) : undefined;
+  }
+  const refOffset = conditionRefOffset(record);
+  if (refOffset === undefined) return undefined;
+  const op = typeof record.op === 'string' ? record.op : undefined;
+  if (op !== undefined && op in CONDITION_OP_OFFSET) {
+    return validateBranch(conditionBranches[refOffset + CONDITION_OP_OFFSET[op]!]!, record, path);
+  }
+  if (op !== undefined) {
+    return [
+      {
+        keyword: 'enum',
+        instancePath: `${path}/op`,
+        schemaPath: '#/definitions/condition/op',
+        params: { allowedValues: [...CONDITION_ALL_OPS], discriminator: true },
+        message: 'must be equal to one of the allowed values',
+      },
+    ];
+  }
+  return validateBranch(conditionBranches[refOffset]!, record, path);
+}
+
+function narrowConditions(document: unknown, errors: ErrorObject[]): ErrorObject[] {
+  const targets = new Set<string>();
+  for (const error of errors) {
+    const match = error.instancePath.match(CONDITION_PATH_RE);
+    if (match) targets.add(match[1]!);
+  }
+  if (targets.size === 0) return errors;
+  const replacements = new Map<string, ErrorObject[]>();
+  for (const path of targets) {
+    const value = pointerValue(document, path);
+    if (value === undefined) continue;
+    const selected = narrowConditionValue(value, path);
+    if (selected) replacements.set(path, selected);
+  }
+  return replaceByPathPrefix(
+    errors,
+    replacements,
+    (error) => error.instancePath.match(CONDITION_PATH_RE)?.[1],
+  );
+}
+
 function narrowFieldBindings(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   return narrowBySchemaRef(document, errors, FIELD_BINDING_REFS, (value, path, ref) =>
     narrowFieldBindingValue(
@@ -872,6 +988,7 @@ export function unionStructureErrors(document: unknown, errors: ErrorObject[]): 
   current = narrowBySchemaRef(document, current, TABLE_COLUMN_REFS, narrowTableColumnNode);
   current = narrowBySchemaRef(document, current, COMPONENT_ACTION_REFS, narrowComponentActionValue);
   current = narrowBySchemaRef(document, current, MODE_RULE_REFS, narrowModeRuleValue);
+  current = narrowConditions(document, current);
   current = narrowFieldBindings(document, current);
   return collapseSamePathUnionErrors(current);
 }

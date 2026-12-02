@@ -14,7 +14,9 @@
       "precision": "month",
       "label": "统计期间",
       "required": true,
-      "default": { "mode": "month" }
+      "default": {
+        "mode": "month"
+      }
     }
   ],
   "dataSources": {
@@ -52,33 +54,24 @@
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["账期(month)"],
-                "output_metrics": ["完成申请的销售合同数量", "销售合同决策代表处闭环率"],
-                "filter": { "dims": [], "metrics": [] },
-                "order": { "order_by_field": "账期(month)", "type": "asc" }
+                "output_dims": [
+                  "账期(month)"
+                ],
+                "output_metrics": [
+                  "完成申请的销售合同数量",
+                  "销售合同决策代表处闭环率"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "账期(month)",
+                  "type": "asc"
+                }
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "账期(month)": "2026-07",
-              "完成申请的销售合同数量": 1120,
-              "销售合同决策代表处闭环率": 93.4
-            },
-            {
-              "账期(month)": "2026-08",
-              "完成申请的销售合同数量": 1280,
-              "销售合同决策代表处闭环率": 95.1
-            },
-            {
-              "账期(month)": "2026-09",
-              "完成申请的销售合同数量": 1410,
-              "销售合同决策代表处闭环率": 96.8
-            }
-          ]
         }
       }
     },
@@ -126,35 +119,33 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "mtime": { "target": "time" }
+            "mtime": {
+              "target": "time"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["履约诊断综述"],
+                "output_dims": [
+                  "履约诊断综述"
+                ],
                 "output_metrics": [
                   "框架执行率",
                   "已闭环任务数(投标-商务-合同)",
                   "超期任务数",
                   "商审SDT平均决策时长"
                 ],
-                "filter": { "time": { "is_aggregate": 1 }, "dims": [], "metrics": [] },
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
                 "order": {}
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "框架执行率": 88.5,
-              "已闭环任务数(投标-商务-合同)": 3620,
-              "超期任务数": 190,
-              "商审SDT平均决策时长": 1.8,
-              "履约诊断综述": "销售合同决策代表处闭环率连续爬升至 96.8%，商审SDT平均决策时长收敛至 1.8 天（优于 2 天基线）。"
-            }
-          ]
         }
       }
     }
@@ -166,18 +157,31 @@
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "合同决策闭环与框架执行看板" },
-            "filterIds": ["mtime"],
-            "presentation": { "layout": "inline", "collapse": "none" }
+            "identity": {
+              "title": "合同决策闭环与框架执行看板"
+            },
+            "filterIds": [
+              "mtime"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
           }
         },
         {
           "id": "delivery-brief",
           "type": "fieldText",
-          "layout": { "span": 12 },
-          "data": { "main": "delivery-summary" },
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "delivery-summary"
+          },
           "props": {
             "title": "行权与履约阶段综述",
             "field": "brief",
@@ -187,8 +191,12 @@
         {
           "id": "delivery-line",
           "type": "lineChart",
-          "layout": { "span": 8 },
-          "data": { "main": "delivery-trend" },
+          "layout": {
+            "span": 8
+          },
+          "data": {
+            "main": "delivery-trend"
+          },
           "props": {
             "title": "销售合同申请量与代表处闭环率趋势",
             "xField": "month",
@@ -196,16 +204,26 @@
             "areaGradient": true,
             "dualAxis": true,
             "series": [
-              { "field": "delivered", "label": "完成申请合同数" },
-              { "field": "sla", "label": "代表处闭环率" }
+              {
+                "field": "delivered",
+                "label": "完成申请合同数"
+              },
+              {
+                "field": "sla",
+                "label": "代表处闭环率"
+              }
             ]
           }
         },
         {
           "id": "completion-gauge",
           "type": "gauge",
-          "layout": { "span": 4 },
-          "data": { "main": "delivery-summary" },
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "delivery-summary"
+          },
           "props": {
             "title": "框架协议累计执行率",
             "valueField": "completion",
@@ -218,16 +236,32 @@
         {
           "id": "delivery-kv",
           "type": "keyValuePanel",
-          "layout": { "span": 12 },
-          "data": { "main": "delivery-summary" },
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "delivery-summary"
+          },
           "props": {
             "title": "核心闭环与时效指标",
             "variant": "detailSummary",
             "columns": 3,
             "items": [
-              { "label": "准时交付单", "field": "on-time", "unit": "单" },
-              { "label": "超期未闭环单", "field": "overdue", "unit": "单" },
-              { "label": "商审SDT平均决策时长", "field": "avg-days", "unit": "天" }
+              {
+                "label": "准时交付单",
+                "field": "on-time",
+                "unit": "单"
+              },
+              {
+                "label": "超期未闭环单",
+                "field": "overdue",
+                "unit": "单"
+              },
+              {
+                "label": "商审SDT平均决策时长",
+                "field": "avg-days",
+                "unit": "天"
+              }
             ]
           }
         }

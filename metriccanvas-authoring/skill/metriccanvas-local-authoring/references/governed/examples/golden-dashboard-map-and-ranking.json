@@ -12,7 +12,9 @@
       "type": "dimension",
       "dimension": "biz_domain",
       "label": "业务域",
-      "default": ["all"]
+      "default": [
+        "all"
+      ]
     }
   ],
   "dataSources": {
@@ -57,44 +59,34 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "biz-domain": { "target": "dimension", "queryField": "biz_domain" }
+            "biz-domain": {
+              "target": "dimension",
+              "queryField": "biz_domain"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["province_name", "region_tier", "biz_comment"],
-                "output_metrics": ["signed_revenue", "yoy_growth"],
-                "filter": { "dims": [], "metrics": [] },
-                "order": { "order_by_field": "signed_revenue", "type": "desc" }
+                "output_dims": [
+                  "province_name",
+                  "region_tier",
+                  "biz_comment"
+                ],
+                "output_metrics": [
+                  "signed_revenue",
+                  "yoy_growth"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "signed_revenue",
+                  "type": "desc"
+                }
               }
             ]
           }
-        },
-        "initial": {
-          "capturedAt": "2026-09-30T00:00:00Z",
-          "rows": [
-            {
-              "province_name": "北京市",
-              "signed_revenue": 86000000,
-              "yoy_growth": 16.4,
-              "region_tier": "头部",
-              "biz_comment": "头部政企大单集中落地"
-            },
-            {
-              "province_name": "上海市",
-              "signed_revenue": 74000000,
-              "yoy_growth": 11.8,
-              "region_tier": "头部",
-              "biz_comment": "金融云续费率保持高位"
-            },
-            {
-              "province_name": "四川省",
-              "signed_revenue": 42000000,
-              "yoy_growth": -2.1,
-              "region_tier": "成长",
-              "biz_comment": "区域渠道交付周期略有拉长"
-            }
-          ]
         }
       }
     }
@@ -106,31 +98,51 @@
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "区域经营地图与排行" },
-            "presentation": { "layout": "inline", "collapse": "none" }
+            "identity": {
+              "title": "区域经营地图与排行"
+            },
+            "presentation": {
+              "layout": "inline",
+              "collapse": "none"
+            }
           }
         },
         {
           "id": "domain-switcher",
           "type": "filterGroup",
-          "layout": { "span": 9 },
+          "layout": {
+            "span": 9
+          },
           "props": {
             "filterId": "biz-domain",
             "display": "buttons",
             "align": "left",
             "options": [
-              { "label": "全业务", "value": "all" },
-              { "label": "云服务", "value": "cloud" },
-              { "label": "计算", "value": "compute" }
+              {
+                "label": "全业务",
+                "value": "all"
+              },
+              {
+                "label": "云服务",
+                "value": "cloud"
+              },
+              {
+                "label": "计算",
+                "value": "compute"
+              }
             ]
           }
         },
         {
           "id": "open-detail-btn",
           "type": "button",
-          "layout": { "span": 3 },
+          "layout": {
+            "span": 3
+          },
           "props": {
             "label": "查看机会点明细",
             "action": {
@@ -150,65 +162,116 @@
         {
           "id": "china-revenue-map",
           "type": "mapChart",
-          "layout": { "span": 7 },
-          "data": { "main": "province-metrics" },
+          "layout": {
+            "span": 7
+          },
+          "data": {
+            "main": "province-metrics"
+          },
           "props": {
             "title": "全国重点省市签约分布",
             "map": "china",
             "nameField": "province",
-            "valueField": { "field": "revenue", "format": "cny-adaptive" },
+            "valueField": {
+              "field": "revenue",
+              "format": "cny-adaptive"
+            },
             "legend": {
               "title": "签约额分档",
               "bands": [
-                { "label": "5千万以下", "from": 0 },
-                { "label": "5千万以上", "from": 50000000 }
+                {
+                  "label": "5千万以下",
+                  "from": 0
+                },
+                {
+                  "label": "5千万以上",
+                  "from": 50000000
+                }
               ]
             },
             "tooltipFields": [
-              { "label": "签约收入", "field": { "field": "revenue", "format": "cny-adaptive" } },
-              { "label": "同比增速", "field": "growth" }
+              {
+                "label": "签约收入",
+                "field": {
+                  "field": "revenue",
+                  "format": "cny-adaptive"
+                }
+              },
+              {
+                "label": "同比增速",
+                "field": "growth"
+              }
             ]
           }
         },
         {
           "id": "province-breakdown",
           "type": "categoryBreakdown",
-          "layout": { "span": 5 },
-          "data": { "main": "province-metrics" },
+          "layout": {
+            "span": 5
+          },
+          "data": {
+            "main": "province-metrics"
+          },
           "props": {
             "title": "省市收入明细",
             "categoryField": "province",
             "columns": [
-              { "field": { "field": "revenue", "format": "cny-adaptive" }, "label": "签约收入" },
-              { "field": "growth", "label": "同比" }
+              {
+                "field": {
+                  "field": "revenue",
+                  "format": "cny-adaptive"
+                },
+                "label": "签约收入"
+              },
+              {
+                "field": "growth",
+                "label": "同比"
+              }
             ]
           }
         },
         {
           "id": "province-ranking",
           "type": "rankingCard",
-          "layout": { "span": 6 },
-          "data": { "main": "province-metrics" },
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "province-metrics"
+          },
           "props": {
             "title": "省市签约排行榜",
             "nameField": "province",
-            "valueField": { "field": "revenue", "format": "cny-adaptive" },
+            "valueField": {
+              "field": "revenue",
+              "format": "cny-adaptive"
+            },
             "changeField": "growth"
           }
         },
         {
           "id": "province-ranking-detail",
           "type": "rankingDetailCard",
-          "layout": { "span": 6 },
-          "data": { "main": "province-metrics" },
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "province-metrics"
+          },
           "props": {
             "title": "重点省市经营点评",
             "metricLabel": "签约收入",
             "tone": "positive",
             "nameField": "province",
-            "valueField": { "field": "revenue", "format": "cny-adaptive" },
+            "valueField": {
+              "field": "revenue",
+              "format": "cny-adaptive"
+            },
             "changeField": "growth",
-            "badgeFields": ["tier"],
+            "badgeFields": [
+              "tier"
+            ],
             "descriptionField": "comment"
           }
         }

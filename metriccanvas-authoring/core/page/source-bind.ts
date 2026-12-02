@@ -19,6 +19,7 @@ export interface PageBindInput {
   sources: Record<string, unknown>;
   sourceMap?: Record<string, string>;
   preserveBindings?: boolean;
+  stripInitial?: boolean;
 }
 
 export interface PageBindReceipt {
@@ -440,13 +441,28 @@ function scanBoundComponentFields(
   }
 }
 
-function buildReplacementSource(incomingSource: Record<string, unknown>): Record<string, unknown> {
+function buildReplacementSource(
+  incomingSource: Record<string, unknown>,
+  stripInitial: boolean,
+  templateId: string,
+  adjustments: PageAdjustment[],
+): Record<string, unknown> {
   const cloned = structuredClone(incomingSource);
   const nextSource: Record<string, unknown> = {
     type: typeof cloned.type === 'string' ? cloned.type : 'query',
     query: isRecord(cloned.query) ? cloned.query : { language: 'dqe' },
   };
-  if (cloned.initial !== undefined) nextSource.initial = cloned.initial;
+  if (cloned.initial !== undefined) {
+    if (stripInitial) {
+      adjustments.push({
+        code: 'DASHBOARD_INITIAL_OMITTED',
+        path: `/dataSources/${encodePointerSegment(templateId)}/source/initial`,
+        detail: 'Dashboard 创作态已裁剪 source.initial，已自动省略初始静态数据，由运行时发起实时查询',
+      });
+    } else {
+      nextSource.initial = cloned.initial;
+    }
+  }
   if (cloned.resultScope !== undefined) nextSource.resultScope = cloned.resultScope;
   return nextSource;
 }
@@ -455,6 +471,7 @@ function bindMatchedSources(
   docDataSources: Record<string, unknown>,
   sources: Record<string, unknown>,
   sourceMap: Record<string, string>,
+  stripInitial: boolean,
   adjustments: PageAdjustment[],
   diagnostics: Array<Record<string, unknown>>,
 ): {
@@ -496,7 +513,12 @@ function bindMatchedSources(
     }
 
     const nextFields = structuredClone(incoming.fields);
-    const nextSource = buildReplacementSource(incoming.source);
+    const nextSource = buildReplacementSource(
+      incoming.source,
+      stripInitial,
+      templateId,
+      adjustments,
+    );
     const oldSource = isRecord(oldEntry.source) ? structuredClone(oldEntry.source) : {};
     const fieldSets = collectFieldSets(nextFields);
 
@@ -542,6 +564,7 @@ export function bindPageSources(input: PageBindInput): PageBindReceipt {
   const docDataSources = isRecord(doc.dataSources) ? doc.dataSources : {};
   const sourceMap = input.sourceMap ?? {};
   const preserveBindings = input.preserveBindings !== false;
+  const stripInitial = input.stripInitial === true;
   const adjustments: PageAdjustment[] = [];
   const alignmentDiagnostics: Array<Record<string, unknown>> = [];
 
@@ -551,6 +574,7 @@ export function bindPageSources(input: PageBindInput): PageBindReceipt {
     docDataSources,
     input.sources,
     sourceMap,
+    stripInitial,
     adjustments,
     alignmentDiagnostics,
   );
