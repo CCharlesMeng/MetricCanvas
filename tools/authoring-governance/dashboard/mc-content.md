@@ -1,5 +1,7 @@
 # Dashboard（看板/报表）产品资源总入口
 
+> **`content.read` 返回字段规则**：读取 `.md` 主题（`workflows` / `patterns` / `components` / `specs`）从 `data.content` 取文本；读取 `.json` 主题（`schemas` / `examples` / `protocols` / `root`）从 `data.json` 取已解析对象；`topic: "index"` 读 `data.topics`；省略 `key` 读 `data.keys`。
+
 先看 IOC 四层业务场景架构与整页拼装蓝图、再选无 `inline` 真实 DQE 黄金基线克隆改写、最后按需点查单卡或 Schema 切片。
 
 ## 1. 按任务进入流程（`workflows/`，纯操作步骤）
@@ -21,7 +23,8 @@
   - 按业务层级首选克隆：`golden-ioc-contract-business-overview`（L1 总览）、`golden-ioc-governance-efficiency-board`（L2 专题）、`golden-ioc-rep-office-drilldown`（L3 代表处下钻）、`golden-ioc-project-detail-profile`（L4 项目档案）；多源复杂联表优先调 `table.scaffold` 算子。
 - **组件契约卡（`components/`，1:1 平铺 18 类）**：先查 `components/index.md` 意图路由表，再读 `components/<componentType>.md`。
 - **横切机制卡（`specs/`，封顶 4 张）**：`data-sources`、`filters-and-params`、`formats-and-conditions`、`interactions-and-export`。
-- **精确 Schema 字典分片（`topic: "schemas"`，覆盖全部嵌套属性与进阶能力）**：
+- **精确 Schema 字典分片（`topic: "schemas"`，通过 `data.json` 读取，覆盖全部嵌套属性与工具入参）**：
+  - 工具入参真源切片：`schemas/spec`（`PageBuildSpec` 完整结构、已物化 `intent`/`pinnedComponent` 枚举与样例）、`schemas/executions`（`results.normalize.v2` `executions[]` 规范形态与 DQE 原始单项形态契约与样例）
   - 顶层分区分组与详情视图：`schemas/page-root`（`sectionGroups`、`sectionAnchors`、`detailViews`、`mapOverrides`、`strictURLInputs`）
   - 级联/树形筛选与参数：`schemas/filters-and-params`（`dependsOn`、`clearOnChangeOf`、`hierarchyPicker`、`treeSelection`、`blockedRanges`）
   - 数据源与 DQE 进阶查询：`schemas/data-sources/fields-and-inline`、`schemas/data-sources/query`、`schemas/data-sources/dqe-query`（`periodAggregation`、`timeModes`、`queryModes`）、`schemas/data-sources/multi-source`

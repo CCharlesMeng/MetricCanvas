@@ -105,28 +105,80 @@ function allOperationDescriptors(): Record<string, unknown> {
   };
 }
 
-function compactInputSchema(raw: unknown): Record<string, unknown> {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { type: 'object' };
-  const schema = raw as Record<string, unknown>;
-  const rawProps = (schema.properties ?? {}) as Record<string, unknown>;
-  const properties: Record<string, unknown> = {};
-  for (const [key, prop] of Object.entries(rawProps)) {
-    const p =
-      prop && typeof prop === 'object' && !Array.isArray(prop)
-        ? (prop as Record<string, unknown>)
-        : {};
-    properties[key] = {
-      ...(typeof p.type === 'string' || Array.isArray(p.type) ? { type: p.type } : {}),
-      ...(Array.isArray(p.enum) ? { enum: p.enum } : {}),
-      ...(p.const !== undefined ? { const: p.const } : {}),
+const SCALAR_SCHEMA_KEYS = [
+  'type',
+  'enum',
+  'const',
+  'minimum',
+  'maximum',
+  'minLength',
+  'maxLength',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+  'pattern',
+  'description',
+  '$comment',
+  'required',
+] as const;
+
+const ARRAY_BRANCH_KEYS = ['oneOf', 'anyOf', 'allOf'] as const;
+const SUBSCHEMA_KEYS = ['items', 'if', 'then', 'else'] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function preserveSchemaNode(raw: unknown): Record<string, unknown> {
+  if (!isRecord(raw)) return {};
+  if (typeof raw.$ref === 'string' && raw.$ref.startsWith('#/definitions/')) {
+    const defName = raw.$ref.slice('#/definitions/'.length);
+    return {
+      type: 'object',
+      $comment: `完整 ${defName} 定义见 content.read(topic='schemas', key='data-sources/query')`,
     };
   }
-  return {
-    type: 'object',
-    additionalProperties: schema.additionalProperties ?? false,
-    ...(Array.isArray(schema.required) ? { required: schema.required } : {}),
-    properties,
-  };
+  const out: Record<string, unknown> = {};
+  for (const key of SCALAR_SCHEMA_KEYS) {
+    if (raw[key] !== undefined) out[key] = structuredClone(raw[key]);
+  }
+  if (typeof raw.additionalProperties === 'boolean') {
+    out.additionalProperties = raw.additionalProperties;
+  } else if (isRecord(raw.additionalProperties)) {
+    out.additionalProperties = preserveSchemaNode(raw.additionalProperties);
+  }
+  if (isRecord(raw.properties)) {
+    out.properties = Object.fromEntries(
+      Object.entries(raw.properties).map(([k, v]) => [k, preserveSchemaNode(v)]),
+    );
+  }
+  for (const key of SUBSCHEMA_KEYS) {
+    if (isRecord(raw[key])) out[key] = preserveSchemaNode(raw[key]);
+  }
+  for (const key of ARRAY_BRANCH_KEYS) {
+    if (Array.isArray(raw[key])) {
+      out[key] = raw[key].map((item) => preserveSchemaNode(item));
+    }
+  }
+  return out;
+}
+
+function preserveInputSchema(raw: unknown): Record<string, unknown> {
+  if (!isRecord(raw)) return { type: 'object' };
+  const preserved = preserveSchemaNode(raw);
+  if (!preserved.type) preserved.type = 'object';
+  if (preserved.additionalProperties === undefined) preserved.additionalProperties = false;
+  if (isRecord(preserved.properties)) {
+    const props = preserved.properties;
+    if (isRecord(props.spec)) {
+      props.spec.$comment = "完整结构与枚举见 content.read(topic='schemas', key='spec')";
+    }
+    if (isRecord(props.executions)) {
+      props.executions.$comment =
+        "完整结构与双形态样例见 content.read(topic='schemas', key='executions')";
+    }
+  }
+  return preserved;
 }
 
 function buildInterface(
@@ -140,7 +192,7 @@ function buildInterface(
     if (!desc) throw new Error(`Missing operation descriptor for ${opName}`);
     operations[opName] = {
       ...desc,
-      inputSchema: compactInputSchema(desc.inputSchema),
+      inputSchema: preserveInputSchema(desc.inputSchema),
     };
   }
   return {
@@ -161,24 +213,345 @@ function buildInterface(
   };
 }
 
+interface OperatorGuideEntry {
+  purpose: string;
+  keyInputs: string;
+  keyOutputs: string;
+  commonErrors: string;
+}
+
+const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
+  'content.read': {
+    purpose: '按主题与键离线读取知识卡、黄金示例与 Schema 切片',
+    keyInputs: '`topic`（必填）、`key`（省略列键）',
+    keyOutputs: '`topics` / `keys` / `content`（`.md`） / `json`（`.json`）',
+    commonErrors: '`CONTENT_TOPIC_NOT_FOUND`、`CONTENT_KEY_NOT_FOUND`',
+  },
+  'query.prepare': {
+    purpose: '将页面构建规格（`PageBuildSpec`）编译为可执行 DQE 查询与结果字段契约',
+    keyInputs: '`spec`（必填，见 `schemas/spec`）、`dataContext`（必填）',
+    keyOutputs: '`units[].{ dataSourceId, query, fields }`',
+    commonErrors: '`INPUT_INVALID`、`METRIC_NOT_FOUND`、`TIME_RANGE_INVALID`',
+  },
+  'results.normalize.v2': {
+    purpose: '将真实 DQE 执行结果归一为可直接挂载到页面的 `query` 页面数据源',
+    keyInputs: '`spec`、`dataContext`、`executions[]`（规范或 DQE 原始单项，见 `schemas/executions`）',
+    keyOutputs: '`sources`、`coverage`、`evidence: "supplied"`',
+    commonErrors: '`INPUT_INVALID`、`EXECUTION_COUNT_MISMATCH`、`ROW_CONTRACT_MISMATCH`',
+  },
+  'page.compose.v2': {
+    purpose: '按页面结构计划与结果记录确定性装配完整报告页面文档',
+    keyInputs: '`pageId`、`request`、`resultRecords`',
+    keyOutputs: '`document`、`presentation`',
+    commonErrors: '`INPUT_INVALID`、`COMPOSE_SOURCE_MISSING`',
+  },
+  'page.edit.v2': {
+    purpose: '基于既有页面文档基线做受控增量编辑（如追加多槽表格或替换区块）',
+    keyInputs: '`baseline`、`request.operations[]`、`resultRecords`',
+    keyOutputs: '`document`、`presentation`',
+    commonErrors: '`INPUT_INVALID`、`EDIT_TARGET_MISSING`',
+  },
+  'table.scaffold': {
+    purpose: '生成零告警多源联表或置顶汇总表看板脚手架（仅 Dashboard 档位）',
+    keyInputs: '`kind`（4 种枚举）、`pageId`、`title`、可选 `joinKey`/`recordKey`',
+    keyOutputs: '`document`、`warnings`、`runtimePreconditions`',
+    commonErrors: '`INVALID_REQUEST`、`SCAFFOLD_VALIDATION_FAILED`',
+  },
+  'page.project': {
+    purpose: '评估页面版本可读性、所需最低版本与字段使用投影',
+    keyInputs: '`document`（必填）、可选 `evaluation`',
+    keyOutputs: '`status`、`requiredVersion`、`fieldUses`、`dataCoverage`',
+    commonErrors: '`INVALID_REQUEST`、`EVALUATION_CONTEXT_REQUIRED`',
+  },
+  'page.scan': {
+    purpose: '扫描页面内组件字段引用、数据源与筛选器/参数依赖关系',
+    keyInputs: '`document`（必填）、可选 `componentIds[]`',
+    keyOutputs: '`uses`、`sources`、`filters`、`params`、`diagnostics`',
+    commonErrors: '`INVALID_REQUEST`、`INVALID_READING_SCOPE`',
+  },
+  'page.analyze': {
+    purpose: '对照业务需求与页面基线建立字段级取数缺口与影响分析报告',
+    keyInputs: '`documentJson`、`baseline`、可选 `requirements`/`dataRequests`/`resultRecords`',
+    keyOutputs: '`uses`、`results`、`gaps`、`diagnostics`',
+    commonErrors: '`ANALYSIS_DOCUMENT_INVALID`、`ANALYSIS_BASELINE_MISMATCH`',
+  },
+  'page.rebind': {
+    purpose: '将新取数结果安全重绑到已有页面数据源并校验下游消费字段',
+    keyInputs: '`documentJson`、`baseline`、`report`、`sourceId`、`resultRef`、`fieldMap`、`resultRecords`、`context`',
+    keyOutputs: '`document`、`impact`、`issues`',
+    commonErrors: '`REBIND_FIELD_MAP_INCOMPLETE`、`REBIND_SCOPE_MISMATCH`',
+  },
+  'page.parameters': {
+    purpose: '提取、准备或实例化页面模板的页面参数（`extract`/`prepare`/`resolve`）',
+    keyInputs: '`action`、`document`、`context`（`extract`/`prepare` 必填）、`suppliedValues`',
+    keyOutputs: '`candidates` / `document` / `resolvedPage`',
+    commonErrors: '`MISSING_INPUT`、`INVALID_VALUE`',
+  },
+  'page.presentation': {
+    purpose: '检查度量单位与展示格式冲突（如 Tokens 换算冲突、重复缩放、百分号重复）',
+    keyInputs: '`document`（必填）、可选 `baseline`/`presentationIntent`/`evaluation`',
+    keyOutputs: '`scope: "data-only"`、`findings[]`',
+    commonErrors: '`PRESENTATION_DOUBLE_SCALE`、`PRESENTATION_TOKENS_SCALE_CONFLICT`',
+  },
+  'page.validate': {
+    purpose: '执行产品级页面元数据 Schema 与语义校验（交付前必跑门禁）',
+    keyInputs: '`document`（必填）、可选 `expectedLayout`（`dashboard`|`report`）、`evaluation`',
+    keyOutputs: '`ok: true`、`schemaVersion`、`errors: []`',
+    commonErrors: '`EVALUATION_CONTEXT_REQUIRED`、`SCHEMA_INVALID`',
+  },
+  'page.upgrade': {
+    purpose: '将旧版本页面元数据无损迁移至当前目标 `schemaVersion`',
+    keyInputs: '`document`（必填）、可选 `target`、`evaluation`',
+    keyOutputs: '`changed`、`document`、`toVersion`、`changes[]`',
+    commonErrors: '`INVALID_REQUEST`、`UNSUPPORTED_VERSION`',
+  },
+  'page.lint': {
+    purpose: '执行表格能力与运行前提 Lint（分页/排序冲突、多源约束、搜索下推等）',
+    keyInputs: '`document`（必填）',
+    keyOutputs: '`ok`、`warnings[]`、`runtimePreconditions[]`',
+    commonErrors: '`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`、`INVALID_REQUEST`',
+  },
+};
+
+function renderOperatorTable(ops: readonly string[]): string[] {
+  const header = [
+    '| 算子名 | 用途 | 关键入参 | 核心返回 | 常见错误码 |',
+    '| :--- | :--- | :--- | :--- | :--- |',
+  ];
+  const rows = ops.map((op) => {
+    const info = OPERATOR_GUIDE_MAP[op];
+    if (!info) return `| \`${op}\` | 产品注册算子 | 见 \`interface.json\` | 见 \`interface.json\` | 见 \`interface.json\` |`;
+    return `| \`${op}\` | ${info.purpose} | ${info.keyInputs} | ${info.keyOutputs} | ${info.commonErrors} |`;
+  });
+  return [...header, ...rows];
+}
+
 function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): string {
   const isDash = profile === 'dashboard';
   const ops = PROFILE_OPERATION_NAMES[profile];
+  const layoutName = isDash ? 'dashboard' : 'report';
+  const profileLabel = isDash ? 'Dashboard 看板/报表' : 'Report 分析报告';
+  const assemblyStep = isDash
+    ? [
+        '### 阶段 4：页面装配与推荐收敛（Dashboard）',
+        '',
+        '- 优先按 `mc-content.md` 克隆最接近的黄金示例（`content.read(topic="examples", key="...")`），或对多源联表调用 `table.scaffold` 生成零告警基线。',
+        '- 将阶段 3 返回的 `data.sources.<dataSourceId>` 填入页面 `dataSources` 并对齐组件字段绑定。',
+        '- **推荐收敛算子（预留约定）**：当环境提供 `page.normalize` 与 `page.bind` 时，先用 `page.normalize` 统一字段别名与默认结构，再用 `page.bind` 按 `dataSourceId` 将 `results.normalize.v2` 产出的 `sources` 确定性写入页面文档，减少手工拼接错误。',
+      ]
+    : [
+        '### 阶段 4：页面装配与推荐收敛（Report）',
+        '',
+        '- 调用 `page.compose.v2`（首次装配）或 `page.edit.v2`（增量编辑），把阶段 3 产出的 `sources` 与执行结果整理为 `resultRecords` 传入，确定性产出带冻结采集快照的报告文档。',
+        '- **推荐收敛算子（预留约定）**：当环境提供 `page.normalize` 与 `page.bind` 时，可用 `page.normalize` 规范化草稿结构，并用 `page.bind` 将 `results.normalize.v2` 产出的 `sources` 确定性绑定进页面数据源。',
+      ];
+
   const lines = [
-    `# MC 纯 JS 产品工具（${isDash ? 'Dashboard 看板/报表' : 'Report 分析报告'} · Interface ${interfaceVersion}）`,
+    `# MC 纯 JS 产品工具实战手册（${profileLabel} · Interface ${interfaceVersion} · Schema ${versionPolicy.current}）`,
     '',
     '固定离线入口：`node mc-tools/cli.mjs <command>`（100% 纯 Node.js 22+ 零外部依赖、零 Python、零网络副作用）。',
     '',
-    '## 进程命令与标准信封',
+    '## 1. 进程命令、退出码与标准信封',
     '',
-    '- `node mc-tools/cli.mjs check-release`：校验四项文件集合与全量 SHA-256（退出码 `0`）',
-    '- `node mc-tools/cli.mjs describe`：输出注册算子契约 `interface.json`',
-    '- `node mc-tools/cli.mjs self-test`：运行内置全算子离线自检向量',
-    '- `node mc-tools/cli.mjs invoke <operation>`：`stdin` 传 `metriccanvas-mc-request/1`，`stdout` 回 `metriccanvas-mc-result/1`（退出码 `0/2/3`）',
+    '- `node mc-tools/cli.mjs check-release`：校验四项文件集合与全量 SHA-256（正常退出码 `0`）',
+    '- `node mc-tools/cli.mjs describe`：输出当前档位全部注册算子的完整契约 `mc-tools/interface.json`',
+    '- `node mc-tools/cli.mjs self-test`：运行内置全算子离线自检向量，验证打包产物可用',
+    '- `node mc-tools/cli.mjs invoke <operation>`：从 `stdin` 读取 `metriccanvas-mc-request/1`，向 `stdout` 输出 `metriccanvas-mc-result/1`',
+    '- **退出码约定**：`0` = `status: "ok"` 或 `"partial"`；`2` = 业务/校验失败（`status: "error"`，详情在 `diagnostics[]`）；`3` = CLI 参数或环境异常。',
     '',
-    `## 本包注册同源算子（${ops.length} 项）`,
+    '标准请求与响应信封：',
     '',
-    ...ops.map((op) => `- \`${op}\``),
+    '```json',
+    '// stdin (metriccanvas-mc-request/1)',
+    '{ "format": "metriccanvas-mc-request/1", "requestId": "req-001", "input": { ... } }',
+    '',
+    '// stdout (metriccanvas-mc-result/1)',
+    '{ "format": "metriccanvas-mc-result/1", "requestId": "req-001", "status": "ok", "data": { ... }, "diagnostics": [] }',
+    '```',
+    '',
+    '## 2. `content.read` 四种返回形态对照表',
+    '',
+    '调用 `invoke content.read` 时，返回内容所在字段取决于入参形态与目标文件扩展名，**读取 `.json` 主题必须取 `data.json` 而非 `data.content`**：',
+    '',
+    '| 调用形态 | `input` 示例 | 返回承载字段 | 说明 |',
+    '| :--- | :--- | :--- | :--- |',
+    '| 列全量或单主题目录 | `{ "topic": "index" }` 或 `{ "topic": "index", "key": "schemas" }` | `data.topics` | 返回 `topic -> { key: relPath }` 映射 |',
+    '| 列某主题下全部键 | `{ "topic": "components" }`（省略 `key`） | `data.keys` | 返回该主题下排序后的全部可用 `key[]` |',
+    '| 读取 Markdown 知识卡 | `{ "topic": "components", "key": "table" }`（`workflows`/`patterns`/`components`/`specs`） | `data.content` | 返回完整 UTF-8 Markdown 文本（`truncated: false`） |',
+    '| 读取 JSON 协议/样例 | `{ "topic": "schemas", "key": "spec" }`（`schemas`/`examples`/`protocols`/`root`） | `data.json` | 返回已解析 JSON 对象（无 `data.content`） |',
+    '',
+    '常用工具入参真源查询：',
+    '- `PageBuildSpec` 完整结构与物化枚举：`content.read({ "topic": "schemas", "key": "spec" })` → `data.json`',
+    '- `results.normalize.v2` `executions[]` 双形态契约：`content.read({ "topic": "schemas", "key": "executions" })` → `data.json`',
+    '- 单组件完整 Schema 分片：`content.read({ "topic": "schemas", "key": "components/table" })` → `data.json`',
+    '',
+    '## 3. 端到端链路实战样例（取数 → 归一 → 装配 → 校验）',
+    '',
+    '### 阶段 1：`query.prepare`（页面构建规格 → DQE 查询定义）',
+    '',
+    '请求信封（含普通指标与 `formula` 临时指标）：',
+    '',
+    '```json',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-1-prepare",',
+    '  "input": {',
+    '    "spec": {',
+    '      "question": "2026年8月各区域 Tokens 请求量对比",',
+    '      "dataContextVersion": "2026.09.01",',
+    '      "units": [',
+    '        {',
+    '          "dataSourceId": "region-tokens",',
+    '          "businessDomain": "运营分析",',
+    '          "metrics": [',
+    '            { "kind": "metric", "name": "Tokens请求量" },',
+    '            { "kind": "formula", "expression": "Tokens请求量 / 请求次数", "label": "单次平均Tokens", "unit": "Tokens/次" }',
+    '          ],',
+    '          "groupBy": ["区域"],',
+    '          "filters": [{ "dimension": "区域", "values": ["华东", "华南"] }],',
+    '          "time": { "granularity": "month", "start": "2026-08", "end": "2026-08", "providedBy": "user" },',
+    '          "title": "各区域 Tokens 请求量",',
+    '          "intent": "comparison",',
+    '          "pinnedComponent": "barChart"',
+    '        }',
+    '      ]',
+    '    },',
+    '    "dataContext": { "version": "2026.09.01", "...": "完整数据上下文快照" }',
+    '  }',
+    '}',
+    '```',
+    '',
+    '成功响应（`data.units[i].query.body` 直接提交给数据网关 / DQE 执行）：',
+    '',
+    '```json',
+    '{',
+    '  "format": "metriccanvas-mc-result/1",',
+    '  "requestId": "step-1-prepare",',
+    '  "status": "ok",',
+    '  "data": {',
+    '    "execution": "not-run",',
+    '    "dataContextVersion": "2026.09.01",',
+    '    "units": [',
+    '      {',
+    '        "dataSourceId": "region-tokens",',
+    '        "query": { "language": "dqe", "body": { "dsl_list": [{ "output_dims": ["区域"], "output_metrics": ["Tokens请求量"] }] } },',
+    '        "fields": { "region": { "type": "string", "role": "dimension", "queryField": "区域" } }',
+    '      }',
+    '    ]',
+    '  },',
+    '  "diagnostics": []',
+    '}',
+    '```',
+    '',
+    '### 阶段 2：数据网关 / DQE 执行',
+    '',
+    '依次执行 `units[i].query.body`，保持结果数组 `executions` 与 `spec.units` 的位置 1:1 对应。',
+    '',
+    '### 阶段 3：`results.normalize.v2`（真实结果 → 页面数据源契约）',
+    '',
+    '`executions[]` 支持以下两种单项形态（详见 `content.read(topic="schemas", key="executions")`）：',
+    '',
+    '```json',
+    '// 形态 A：规范形态（canonical）',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-3-normalize-canonical",',
+    '  "input": {',
+    '    "spec": { "...": "与 query.prepare 完全一致的 spec" },',
+    '    "dataContext": { "...": "同一份 dataContext" },',
+    '    "executions": [',
+    '      {',
+    '        "rows": [',
+    '          { "区域": "华东", "Tokens请求量": 125000 },',
+    '          { "区域": "华南", "Tokens请求量": 98400 }',
+    '        ],',
+    '        "totalCount": 2,',
+    '        "capturedAt": "2026-09-02T00:00:01.000Z"',
+    '      }',
+    '    ]',
+    '  }',
+    '}',
+    '```',
+    '',
+    '```json',
+    '// 形态 B：DQE 原始单项响应直传（raw DQE）',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-3-normalize-raw-dqe",',
+    '  "input": {',
+    '    "spec": { "...": "与 query.prepare 完全一致的 spec" },',
+    '    "dataContext": { "...": "同一份 dataContext" },',
+    '    "executions": [',
+    '      {',
+    '        "code": "SUCCESS",',
+    '        "data": [',
+    '          { "区域": "华东", "Tokens请求量": 125000 },',
+    '          { "区域": "华南", "Tokens请求量": 98400 }',
+    '        ],',
+    '        "total_count": 2,',
+    '        "dqe": { "output_dims": ["区域"], "output_metrics": ["Tokens请求量"], "cost_ms": 42 }',
+    '      }',
+    '    ]',
+    '  }',
+    '}',
+    '```',
+    '',
+    '成功响应（`data.sources` 可直接写入页面文档的 `dataSources`）：',
+    '',
+    '```json',
+    '{',
+    '  "format": "metriccanvas-mc-result/1",',
+    '  "requestId": "step-3-normalize-canonical",',
+    '  "status": "ok",',
+    '  "data": {',
+    '    "execution": "not-run",',
+    '    "evidence": "supplied",',
+    '    "coverage": [{ "returnedCount": 2, "totalCount": 2, "complete": true, "truncated": false }],',
+    '    "sources": {',
+    '      "region-tokens": { "fields": { "...": "稳定页面字段契约" }, "source": { "type": "query", "query": { "...": "DQE" } } }',
+    '    }',
+    '  },',
+    '  "diagnostics": []',
+    '}',
+    '```',
+    '',
+    ...assemblyStep,
+    '',
+    '### 阶段 5：交付前双门禁（`page.validate` + `page.lint`）',
+    '',
+    '```json',
+    '// 1) page.validate（含相对时间或 disableFuture 时须同时传 evaluation）',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-5-validate",',
+    '  "input": {',
+    '    "document": { "schemaVersion": "' + versionPolicy.current + '", "id": "demo-page", "layout": "' + layoutName + '", "...": "..." },',
+    '    "expectedLayout": "' + layoutName + '",',
+    '    "evaluation": { "instant": "2026-09-02T00:00:00Z", "timeZone": "Asia/Shanghai" }',
+    '  }',
+    '}',
+    '',
+    '// 2) page.lint（检查表格分页/排序互斥、多源约束与网关前提）',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-5-lint",',
+    '  "input": { "document": { "...": "同一份页面文档" } }',
+    '}',
+    '```',
+    '',
+    '预期通过结果：`page.validate` 返回 `status: "ok"` 且 `data.errors` 为空；`page.lint` 返回 `status: "ok"` 且 `data.warnings` 为空（`data.runtimePreconditions` 需按需向集成方确认）。',
+    '',
+    `## 4. 本包注册算子速查表（共 ${ops.length} 项）`,
+    '',
+    ...renderOperatorTable(ops),
+    '',
+    '## 5. 常见报错快速排查',
+    '',
+    '- **读取 `schemas/*` / `examples/*` / `catalog` 返回里找不到 `data.content`**：`.json` 主题统一返回 `data.json`，只有 `.md` 主题返回 `data.content`。',
+    '- **`INPUT_INVALID`（`query.prepare` / `results.normalize.v2`）**：优先读 `content.read(topic="schemas", key="spec")` 核对 `units[].intent`、`units[].pinnedComponent` 封闭枚举与 `time` 格式；`results.normalize.v2` 核对 `executions[]` 与 `spec.units[]` 数量一致且字段键匹配。',
+    '- **`EVALUATION_CONTEXT_REQUIRED`（`page.validate` / `page.project`）**：页面含 `disableFuture` 或相对时间约束，调用时必须补充 `evaluation: { instant, timeZone }`（IANA 时区如 `Asia/Shanghai`）。',
+    '- **`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`（`page.lint`）**：查询分页、`pagedJoin` 或 `pagedUnion` 表格禁止写 `table.props.defaultSort`，须把默认排序放到数据源 `ordering.default`。',
+    '- **`PRESENTATION_TOKENS_SCALE_CONFLICT`（`page.presentation`）**：字段单位 `unit` 与展示格式 `format` 冲突（例如非 Tokens 单位使用了 `compact-million-1` 等专用格式），核对 `specs/formats-and-conditions.md`。',
     '',
   ];
   return lines.join('\n');

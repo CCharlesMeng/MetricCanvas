@@ -4,6 +4,8 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   checkAuthoringSchema,
+  checkComponentCardTruthReconciliation,
+  checkComponentReferenceDrift,
   checkMarkdownBoundaries,
   runPilotChecks,
   runProductValidator,
@@ -370,6 +372,8 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
   const reportCoverage = checkComponentL1Coverage(repoRoot, governanceRoot, 'report');
   const dashProps = checkComponentPropsCoverage(repoRoot, governanceRoot, 'dashboard');
   const reportProps = checkComponentPropsCoverage(repoRoot, governanceRoot, 'report');
+  const reportTruth = checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 'report');
+  const refDrift = checkComponentReferenceDrift(repoRoot, governanceRoot);
   const violations = [
     ...dashboard.violations,
     ...report.violations,
@@ -381,6 +385,8 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
     ...reportCoverage.violations,
     ...dashProps.violations,
     ...reportProps.violations,
+    ...reportTruth,
+    ...refDrift,
   ];
   return {
     ok: violations.length === 0,

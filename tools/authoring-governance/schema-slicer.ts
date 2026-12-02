@@ -200,6 +200,207 @@ function rewriteCrossSliceRefs(
   return out;
 }
 
+function stripClosedSetAnnotations(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(stripClosedSetAnnotations);
+  if (!isRecord(node)) return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'x-metriccanvas-closed-set') continue;
+    out[key] = stripClosedSetAnnotations(value);
+  }
+  return out;
+}
+
+function buildSpecExamples(): Array<Record<string, unknown>> {
+  return [
+    {
+      question: '2026年8月各区域 Tokens 请求量对比',
+      description: '普通指标 + 维度筛选 + 月度时间区间最小样例',
+      dataContextVersion: '2026.09.01',
+      units: [
+        {
+          dataSourceId: 'region-tokens',
+          businessDomain: '运营分析',
+          metrics: [{ kind: 'metric', name: 'Tokens请求量' }],
+          groupBy: ['区域'],
+          filters: [{ dimension: '区域', values: ['华东', '华南'] }],
+          time: { granularity: 'month', start: '2026-08', end: '2026-08', providedBy: 'user' },
+          title: '各区域 Tokens 请求量',
+          intent: 'comparison',
+          pinnedComponent: 'barChart',
+        },
+      ],
+    },
+    {
+      question: '2026年7至9月华东区域单次请求平均 Tokens 趋势',
+      description: '普通指标与 formula 临时指标混用样例',
+      dataContextVersion: '2026.09.01',
+      units: [
+        {
+          dataSourceId: 'east-avg-tokens-trend',
+          businessDomain: '运营分析',
+          metrics: [
+            { kind: 'metric', name: 'Tokens请求量' },
+            {
+              kind: 'formula',
+              expression: 'Tokens请求量 / 请求次数',
+              label: '单次平均Tokens',
+              unit: 'Tokens/次',
+              description: '按总 Tokens 请求量除以请求次数计算的临时指标',
+            },
+          ],
+          groupBy: ['月份'],
+          filters: [{ dimension: '区域', values: ['华东'] }],
+          time: { granularity: 'month', start: '2026-07', end: '2026-09', providedBy: 'user' },
+          title: '华东单次平均 Tokens 趋势',
+          intent: 'trend',
+          pinnedComponent: 'lineChart',
+        },
+      ],
+    },
+  ];
+}
+
+function buildSpecToolSchema(
+  repoRoot: string,
+  profile: AuthoringProfile,
+  componentTypes: readonly string[],
+): Record<string, unknown> {
+  const specPath = resolve(repoRoot, 'metriccanvas-authoring/contracts/authored/page-build-spec.schema.json');
+  const intentsPath = resolve(repoRoot, 'metriccanvas-authoring/contracts/exported/analysis-intents.json');
+  const rawSpec = JSON.parse(readFileSync(specPath, 'utf8')) as Record<string, unknown>;
+  const rawIntents = JSON.parse(readFileSync(intentsPath, 'utf8')) as { intents: string[] };
+  const cleaned = stripClosedSetAnnotations(rawSpec) as Record<string, unknown>;
+  const defs = isRecord(cleaned.$defs) ? structuredClone(cleaned.$defs) : {};
+  const unitDef = isRecord(defs.unit) ? defs.unit : {};
+  const unitProps = isRecord(unitDef.properties) ? unitDef.properties : {};
+  unitProps.intent = {
+    type: 'string',
+    enum: [...rawIntents.intents],
+    description: '分析意图封闭枚举（构建期由 analysis-intents.json 物化）',
+  };
+  unitProps.pinnedComponent = {
+    type: 'string',
+    enum: [...componentTypes],
+    description: `当前 ${profile} 档位允许钉住的组件类型封闭枚举（构建期由 profile Schema 物化）`,
+  };
+  unitDef.properties = unitProps;
+  defs.unit = unitDef;
+
+  return {
+    format: 'metriccanvas-tool-schema/1',
+    profile,
+    schemaVersion: versionPolicy.current,
+    slice: 'spec',
+    title: cleaned.title ?? 'MetricCanvas Page Build Spec',
+    description: cleaned.description ?? '',
+    type: cleaned.type ?? 'object',
+    additionalProperties: cleaned.additionalProperties ?? false,
+    required: cleaned.required ?? [],
+    properties: cleaned.properties ?? {},
+    $defs: defs,
+    examples: buildSpecExamples(),
+  };
+}
+
+function buildExecutionsToolSchema(profile: AuthoringProfile): Record<string, unknown> {
+  return {
+    format: 'metriccanvas-tool-schema/1',
+    profile,
+    schemaVersion: versionPolicy.current,
+    slice: 'executions',
+    title: 'MetricCanvas results.normalize.v2 executions Schema',
+    description:
+      'results.normalize.v2 的 executions[] 入参契约，与 spec.units 按位置一一对应。支持两种形态：规范形态（canonicalExecution）与 DQE 原始单项响应形态（rawDqeExecution）。',
+    type: 'array',
+    minItems: 1,
+    items: {
+      oneOf: [{ $ref: '#/$defs/canonicalExecution' }, { $ref: '#/$defs/rawDqeExecution' }],
+    },
+    $defs: {
+      canonicalExecution: {
+        type: 'object',
+        description: '规范形态：由调用方整理为标准化 rows / totalCount / capturedAt。',
+        additionalProperties: false,
+        required: ['rows'],
+        properties: {
+          rows: {
+            type: 'array',
+            items: { type: 'object' },
+            description: '查询返回的结果行数组，键为 DQE 输出字段名。',
+          },
+          totalCount: {
+            type: ['integer', 'null'],
+            minimum: 0,
+            description: '完整匹配总行数；未知时传 null。',
+          },
+          capturedAt: {
+            type: ['string', 'null'],
+            description: 'ISO-8601 采集时间戳；未知时传 null。',
+          },
+        },
+      },
+      rawDqeExecution: {
+        type: 'object',
+        description: 'DQE 原始单项形态：直接透传数据网关 / DQE 单项返回对象，无需手工改键。',
+        additionalProperties: true,
+        required: ['code', 'data'],
+        properties: {
+          code: {
+            type: 'string',
+            description: 'DQE 单项执行状态码，成功时为 "SUCCESS"。',
+          },
+          data: {
+            type: 'array',
+            items: { type: 'object' },
+            description: 'DQE 原始数据行数组。',
+          },
+          total_count: {
+            type: ['integer', 'null'],
+            minimum: 0,
+            description: 'DQE 原始总行数，可选。',
+          },
+          dqe: {
+            type: 'object',
+            description: 'DQE 执行元信息（如 SQL、耗时、回显维度/指标等），可选。',
+          },
+          capturedAt: {
+            type: ['string', 'null'],
+            description: '可选 ISO-8601 采集时间戳。',
+          },
+        },
+      },
+    },
+    examples: [
+      [
+        {
+          rows: [
+            { 区域: '华东', Tokens请求量: 125000 },
+            { 区域: '华南', Tokens请求量: 98400 },
+          ],
+          totalCount: 2,
+          capturedAt: '2026-09-02T00:00:01.000Z',
+        },
+      ],
+      [
+        {
+          code: 'SUCCESS',
+          data: [
+            { 区域: '华东', Tokens请求量: 125000 },
+            { 区域: '华南', Tokens请求量: 98400 },
+          ],
+          total_count: 2,
+          dqe: {
+            output_dims: ['区域'],
+            output_metrics: ['Tokens请求量'],
+            cost_ms: 42,
+          },
+        },
+      ],
+    ],
+  };
+}
+
 export interface SchemaSliceSummary {
   sliceCount: number;
   maxSliceBytes: number;
@@ -220,6 +421,7 @@ export function writeProfileSchemaSlices(
   const definitions = isRecord(schema.definitions) ? schema.definitions : {};
   const rootProps = isRecord(schema.properties) ? schema.properties : {};
   const { sliceDefs, defOwner } = assignDefinitionsToSlices(definitions);
+  const componentTypes = [...collectComponentSliceDefs(definitions).keys()].sort();
 
   let maxSliceBytes = 0;
   let totalBytes = 0;
@@ -265,6 +467,9 @@ export function writeProfileSchemaSlices(
       definitions: rewriteCrossSliceRefs(rawDefs, sliceKey, defOwner),
     });
   }
+
+  emitSlice('spec', buildSpecToolSchema(repoRoot, profile, componentTypes));
+  emitSlice('executions', buildExecutionsToolSchema(profile));
 
   if (defOwner.size !== Object.keys(definitions).length) {
     throw new Error(

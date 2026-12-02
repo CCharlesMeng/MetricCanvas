@@ -5,6 +5,8 @@ import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  checkComponentCardTruthReconciliation,
+  checkComponentReferenceDrift,
   checkCoverageAndCatalog,
   checkMarkdownBoundaries,
   runPilotChecks,
@@ -57,7 +59,7 @@ describe('authoring-governance Phase 0 pilot checks', () => {
     withTempPilot((tempDir) => {
       writeFileSync(
         join(tempDir, 'dashboard/specs/data-sources.md'),
-        `# 机制\n6.72 起支持新特性；第一步先执行 snapshot-attempt。\n${'a'.repeat(8500)}\n`,
+        `# 机制\n6.72 起支持新特性；第一步先执行 snapshot-attempt。\n${'a'.repeat(16500)}\n`,
       );
       const advisories = [];
       const violations = checkMarkdownBoundaries(join(tempDir, 'dashboard'), advisories);
@@ -65,6 +67,44 @@ describe('authoring-governance Phase 0 pilot checks', () => {
       assert.ok(!violations.some((item) => item.startsWith('CARD_OVER_BUDGET')));
       assert.ok(violations.some((item) => item.startsWith('KNOWLEDGE_HAS_WORKFLOW_STEP:')));
       assert.ok(violations.some((item) => item.startsWith('KNOWLEDGE_HAS_VERSION_HISTORY:')));
+    });
+  });
+
+  it('catches invalid props literals, unknown props, broken auto-gen JSON, and schema-ref drift', () => {
+    withTempPilot((tempDir) => {
+      const iocCard = join(tempDir, 'dashboard/components/iocHeader.md');
+      const original = readFileSync(iocCard, 'utf8');
+      const mutated = original
+        .replace('props.back: false', 'props.back: "none"')
+        .replace('props.readOnly', 'props.nonExistentProp: true')
+        .replace('"back": false', '"back": invalid_json');
+      writeFileSync(iocCard, mutated);
+
+      const truthViolations = checkComponentCardTruthReconciliation(repoRoot, tempDir, 'dashboard');
+      assert.ok(
+        truthViolations.some((v) =>
+          v.includes('COMPONENT_CARD_INVALID_LITERAL(dashboard:iocHeader): props.back: "none"'),
+        ),
+        truthViolations.join('\n'),
+      );
+      assert.ok(
+        truthViolations.some((v) =>
+          v.includes('COMPONENT_CARD_UNKNOWN_PROP(dashboard:iocHeader): props.nonExistentProp'),
+        ),
+        truthViolations.join('\n'),
+      );
+      assert.ok(
+        truthViolations.some((v) =>
+          v.includes('COMPONENT_CARD_AUTO_JSON_INVALID(dashboard:iocHeader)'),
+        ),
+        truthViolations.join('\n'),
+      );
+
+      const driftViolations = checkComponentReferenceDrift(repoRoot, tempDir);
+      assert.ok(
+        driftViolations.some((v) => v.startsWith('COMPONENT_REFERENCE_DRIFT:')),
+        driftViolations.join('\n'),
+      );
     });
   });
 

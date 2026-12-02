@@ -1,6 +1,6 @@
 # Report 组件目录（1:1 契约路由表，15 类）
 
-按报告章节呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schema.authoring.report.json` 15 类组件枚举 1:1 对应）。
+按报告章节呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schemas/components/*` 分片 15 类组件枚举 1:1 对应）。
 
 | 业务意图 | 组件类型 | 契约卡 |
 | :--- | :--- | :--- |
