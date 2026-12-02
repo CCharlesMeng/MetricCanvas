@@ -307,7 +307,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 1. 默认、compact、analysisStack、grid 四组页签均包含两个表格。面板随内容增高，没有 Tab 级滚动条，后续分区位于内容下方。
 2. 切换到“单个表格”，compact 恢复原有 524px 高度；切回“多个表格”时恢复自然高度，已访问页签保留状态。
 3. 第一张表翻至第 2 页，显示合成记录 11，第二张表仍从合成记录 1 开始。390px 宽屏下横向滚动由表格自身承担，Tab 不另加滚动容器。
-4. 回归命令：`PLAYGROUND_BASE_URL=http://127.0.0.1:5173 node apps/playground/tests/charts/tab-multiple-tables-browser.mjs`。
+4. 回归命令：`pnpm --filter playground exec playwright test tests/charts/tab-containers.browser.ts`。
 
 仅验证正式运行时布局、分页与滚动，不涉及真实 DQE/Relay。
 
@@ -335,7 +335,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 1. 默认、compact、analysisStack、grid 和 reportCompact 五组布局中，在上表搜索“第一组”，上下表均显示 10 行。
 2. 清空上表搜索，上表恢复 20 行，下表仍为 10 行。上表按内容增高，下表及后续分区下移，各组件外层完整包含内容，没有覆盖。analysisStack 保持既有表体最大高度和内部滚动。
 3. 切到“单个表格”再切回“多个表格”，保留 20 行与正确布局；重新搜索“第一组”恢复 10 行和原高度。搜索“不存在的记录”呈现空态，清空后恢复。
-4. 在 1440px 与 390px 宽度重复上述操作。回归命令：`PLAYGROUND_BASE_URL=http://127.0.0.1:5173 node apps/playground/tests/charts/tab-table-filter-growth-browser.mjs`。
+4. 在 1440px 与 390px 宽度重复上述操作。回归命令：`pnpm --filter playground exec playwright test tests/charts/tab-containers.browser.ts`。
 
 验证正式运行时的搜索筛选、自然高度、空态和页签保活。数据来自 inline，未验证真实 DQE、Relay 或部署环境。本修复不新增 Schema 字段或高度配置，由引擎统一维护占位。
 

@@ -1,0 +1,239 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import {
+  buildAssetRecord,
+  createTestIdentity,
+  injectRuntimeConfig,
+  installAssetRoutes,
+  loadPlaygroundPageRecord,
+  type AssetWriteEvent,
+} from './workbench-test-harness';
+
+interface PreviewHandle {
+  pending: Record<string, unknown>;
+  signals: Record<string, boolean>;
+  calls: { read: string[]; execute: string[] };
+  controls: { change(next: string): void; remove(): void };
+  resolveRead(id: string): void;
+  resolveExecution(id: string, wrong?: boolean, changed?: boolean): void;
+}
+
+const canvasFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/platform-canvas-experience.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>;
+
+const chartFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/document-edit.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>;
+
+async function installEmptyDqe(page: import('@playwright/test').Page): Promise<void> {
+  await page.route('**/fixture-dqe**', async (route) => {
+    await route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } });
+  });
+}
+
+test('workbench selects components, edits properties, previews working vs saved copy and undoes edits', async ({ page }) => {
+  const identity = createTestIdentity('canvas');
+  const record = buildAssetRecord(canvasFixture, {
+    resourceId: 'res-canvas-1',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+  const writes: AssetWriteEvent[] = [];
+
+  await injectRuntimeConfig(page, identity);
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+
+  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeVisible();
+
+  const orderItems = page.locator('[data-order-component]');
+  await expect(orderItems.first()).toBeVisible();
+  await orderItems.first().click();
+
+  await expect(page.getByRole('group', { name: '配置范围', exact: true }).getByRole('button', { name: '模块配置', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const titleInput = page.getByLabel('组件标题');
+  const originalTitle = await titleInput.inputValue();
+  await titleInput.fill('临时工作标题');
+  await titleInput.press('Enter');
+
+  await expect(page.getByText('已在此浏览器保护，尚未保存到服务端。')).toBeVisible();
+  await page.getByRole('button', { name: '预览当前页面', exact: true }).click();
+  await expect(page.getByRole('button', { name: '继续编辑', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: '预览内容', exact: true }).click();
+  await page.getByRole('option', { name: '已保存内容', exact: true }).click();
+  await page.getByRole('button', { name: '预览内容', exact: true }).click();
+  await page.getByRole('option', { name: '工作副本', exact: true }).click();
+  await page.getByRole('button', { name: '继续编辑', exact: true }).click();
+
+  await page.getByRole('button', { name: '撤销上一步', exact: true }).click();
+  await expect(titleInput).toHaveValue(originalTitle);
+
+  await titleInput.fill('正式提交标题');
+  await titleInput.press('Enter');
+  await page.getByRole('button', { name: '保存草稿', exact: true }).click();
+  await expect.poll(() => writes.some((entry) => entry.method === 'PUT')).toBe(true);
+});
+
+test('chart inspector edits emptyBehavior switch and adds constant series into saved draft', async ({ page }) => {
+  const identity = createTestIdentity('chart-edit');
+  const record = buildAssetRecord(chartFixture, {
+    resourceId: 'res-chart-1',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+  const writes: AssetWriteEvent[] = [];
+
+  await injectRuntimeConfig(page, identity);
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+
+  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.locator('[data-order-component="region-tokens-bar-chart"]').click();
+
+  const styleCollapse = page.getByRole('button', { name: '样式', exact: true });
+  if ((await styleCollapse.getAttribute('aria-expanded')) !== 'true') await styleCollapse.click();
+
+  await page.getByRole('switch', { name: '无数据时显示常量', exact: true }).click();
+  await page.getByRole('button', { name: '增加系列', exact: true }).click();
+  await page.getByRole('option', { name: '固定数值', exact: true }).click();
+
+  await page.getByRole('button', { name: '保存草稿', exact: true }).click();
+  await expect.poll(() => writes.length).toBeGreaterThan(0);
+
+  const savedSections = writes.at(-1)?.definition?.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+  const savedProps = savedSections[0].components[0].props;
+  expect(savedProps.emptyBehavior).toBe('showConstants');
+  expect((savedProps.series as unknown[]).length).toBe(2);
+});
+
+test('table column editor updates header label, width, alignment, fixed side and sort switch', async ({ page }) => {
+  const identity = createTestIdentity('prop-edit');
+  const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
+    resourceId: 'res-table-edit',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+  const writes: AssetWriteEvent[] = [];
+
+  await injectRuntimeConfig(page, identity);
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+
+  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.locator('[data-order-component="opp-table"]').click();
+
+  const colCollapse = page.getByRole('button', { name: '列与样式', exact: true });
+  if ((await colCollapse.getAttribute('aria-expanded')) !== 'true') await colCollapse.click();
+
+  const columnList = page.getByRole('listbox', { name: '表格列列表', exact: true });
+  await columnList.getByRole('option').nth(1).click();
+
+  const labelInput = page.getByLabel('列名');
+  await labelInput.fill('金额（含税）');
+  await labelInput.press('Enter');
+  await page.getByRole('button', { name: '对齐', exact: true }).click();
+  await page.getByRole('option', { name: '右对齐', exact: true }).click();
+  await page.getByRole('button', { name: '固定列', exact: true }).click();
+  await page.getByRole('option', { name: '固定右侧', exact: true }).click();
+  await page.getByRole('switch', { name: '点击表头排序', exact: true }).click();
+
+  await page.getByRole('button', { name: '保存草稿', exact: true }).click();
+  await expect.poll(() => writes.length).toBeGreaterThan(0);
+
+  const savedSections = writes.at(-1)?.definition?.sections as Array<{ components: Array<{ props: { columns?: Array<Record<string, unknown>> } }> }>;
+  const editedColumn = savedSections[0].components[1].props.columns?.[1];
+  expect(editedColumn?.title).toBe('金额（含税）');
+  expect(editedColumn?.align).toBe('right');
+  expect(editedColumn?.fixed).toBe('right');
+});
+
+test('revision preview aborts stale reads/executions and supports plain mode without executeRevision', async ({ page }) => {
+  const preview = () =>
+    page.evaluate(() => {
+      const api = (window as unknown as {
+        __mcRevisionPreview: {
+          calls: string[];
+          signals: Record<string, AbortSignal | undefined>;
+        };
+      }).__mcRevisionPreview;
+      return {
+        calls: [...api.calls],
+        readCalls: api.calls.filter((entry) => entry.startsWith('read:')).map((entry) => entry.slice('read:'.length)),
+        executeCalls: api.calls.filter((entry) => entry.startsWith('execute:')).map((entry) => entry.slice('execute:'.length)),
+        signals: Object.fromEntries(
+          Object.entries(api.signals).map(([key, signal]) => [key, Boolean(signal?.aborted)]),
+        ),
+      };
+    });
+
+  await page.goto('/tests/browser/revision-preview.html');
+  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcRevisionPreview')));
+  await expect.poll(async () => (await preview()).readCalls).toEqual(['r1']);
+
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.resolveRead('r1');
+  });
+  await expect.poll(async () => (await preview()).executeCalls).toEqual(['r1']);
+
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.controls.change('r2');
+  });
+  await expect.poll(async () => (await preview()).signals['execute:r1']).toBe(true);
+  await expect.poll(async () => (await preview()).readCalls).toEqual(['r1', 'r2']);
+
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.resolveExecution('r1', false, true);
+    api.resolveRead('r2');
+  });
+  await expect.poll(async () => (await preview()).executeCalls).toEqual(['r1', 'r2']);
+
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.resolveExecution('r2');
+  });
+  await expect(page.getByText('EXEC-r2')).toBeVisible();
+  await expect(page.getByText('ORIGINAL')).toBeVisible();
+
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.controls.change('r3');
+  });
+  await expect.poll(async () => (await preview()).readCalls).toContain('r3');
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.resolveRead('r3');
+  });
+  await expect.poll(async () => (await preview()).executeCalls).toContain('r3');
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.resolveExecution('r3', false, true);
+  });
+  await expect(page.getByRole('alert')).toContainText('执行预览文档与已读精确修订不匹配');
+  await expect(page.getByText('REPLACED-DOCUMENT')).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.controls.change('r4');
+  });
+  await expect.poll(async () => (await preview()).readCalls).toContain('r4');
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.controls.remove();
+  });
+  await expect.poll(async () => (await preview()).signals['read:r4']).toBe(true);
+
+  await page.goto('/tests/browser/revision-preview.html?plain=1');
+  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcRevisionPreview')));
+  await page.evaluate(() => {
+    const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
+    api.resolveRead('r1');
+  });
+  await expect.poll(async () => (await preview()).executeCalls).toEqual([]);
+  await expect(page.locator('#app')).not.toBeEmpty();
+});

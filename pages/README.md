@@ -219,7 +219,7 @@ pages/
 ### Platform 搭建画布体验
 
 - 页面：[platform-canvas-experience.json](platform/platform-canvas-experience.json)，页面试验场「验收样例 → 画布交互验收（静态演示）」。全部为静态演示文字，无 DQE、Relay 或真实业务数据依赖。
-- 操作入口：在 Platform 页面搭建工作台打开该页面；浏览器自动验收直接读取此文件，使用受控页面资产与保存端口运行 `node apps/platform/tests/workbench/canvas-experience-browser.mjs`。试验场仅展示页面，搭建操作须在 Platform 验收。
+- 操作入口：在 Platform 页面搭建工作台打开该页面；浏览器自动验收直接读取此文件，使用受控页面资产与保存端口运行 `pnpm --filter platform exec playwright test tests/workbench/workbench-editing-and-preview.browser.ts`。试验场仅展示页面，搭建操作须在 Platform 验收。
 - 悬停或键盘聚焦组件后，右上角显示拖动手柄；选中后显示蓝色微渐变细框，组件旁的就地操作条提供上移、下移与删除。拖动手柄可同分区重排或跨分区移动；整行组件按上/下半区判断前后，同行组件按左/右半区判断。靠近滚动区边缘继续拖动可滚屏；结束或取消后清除落点。
 - 组件配置提供常用宽度、逐轨调节及展示属性，不再重复摘要卡或移动/删除按钮；页面设置独立呈现日期筛选配置。操作条跟随选择、尺寸和滚动，目标完全滚出视野后隐藏。选中组件按 Delete 可删除，输入框中的 Delete 不触发删除。
 - 删除或移动一个分区的最后组件时，该分区在搭建草稿中保留并可继续接收拖入，正式页面投影移除空分区。页面须至少保留一个组件；删除最后一个组件会显示原因且保留原文档。删除不回收共享页面数据源。
@@ -393,7 +393,7 @@ Report 页面按三节组织，控件相互独立：
 ## 开发环境
 
 - 页面：[platform-canvas-experience.json](platform/platform-canvas-experience.json)，页面试验场「验收样例 → 画布交互验收（静态演示）」。全部为静态演示文字，无 DQE、Relay 或真实业务数据依赖。
-- 操作入口：在 Platform 页面搭建工作台打开该页面；浏览器自动验收直接读取此文件，使用受控页面资产与保存端口运行 `node apps/platform/tests/workbench/canvas-experience-browser.mjs`。试验场仅展示页面，搭建操作须在 Platform 验收。
+- 操作入口：在 Platform 页面搭建工作台打开该页面；浏览器自动验收直接读取此文件，使用受控页面资产与保存端口运行 `pnpm --filter platform exec playwright test tests/workbench/workbench-editing-and-preview.browser.ts`。试验场仅展示页面，搭建操作须在 Platform 验收。
 - 悬停或键盘聚焦组件后，右上角显示拖动手柄；选中后显示蓝色微渐变细框，组件旁的就地操作条提供上移、下移与删除。拖动手柄可同分区重排或跨分区移动；整行组件按上/下半区判断前后，同行组件按左/右半区判断。靠近滚动区边缘继续拖动可滚屏；结束或取消后清除落点。
 - 组件配置提供常用宽度、逐轨调节及展示属性，不再重复摘要卡或移动/删除按钮；页面设置独立呈现日期筛选配置。操作条跟随选择、尺寸和滚动，目标完全滚出视野后隐藏。选中组件按 Delete 可删除，输入框中的 Delete 不触发删除。
 - 删除或移动一个分区的最后组件时，该分区在搭建草稿中保留并可继续接收拖入，正式页面投影移除空分区。页面须至少保留一个组件；删除最后一个组件会显示原因且保留原文档。删除不回收共享页面数据源。
@@ -426,7 +426,7 @@ Report验收入口 `/pages/report-filters-and-queries`：初始停留概览，�
 - 可选 `PLAYGROUND_CLOUDIOC_COOKIE` 将完整 Cookie 请求头由 Vite 代理发往 gray；留空保留浏览器 Cookie，配置后覆盖整个上游 Cookie 头。Cookie 不注入浏览器，更新后须重启；非法 HTTP 头字符导致启动失败且错误不回显凭据。
 - 平台使用 `PLATFORM_CLOUDIOC`、`PLATFORM_CLOUDIOC_CFTK`、`PLATFORM_CLOUDIOC_COOKIE`，在同一域名与 443 下将完整服务前缀（含页面资产与 DQE）转发至 gray；从 `/manage` 进入目录与页面搭建工作台，观察请求与错误状态。平台关闭开关恢复 IOC 代理。两端 gray 模式须择一启动，AI 总结仍使用本地 Sim。
 - 配置边界由 `tests/dev-server-contract.test.ts` 覆盖，`tests/dev-server-proxy.test.ts` 用本地上游替身验证两端 CFTK、Cookie 覆盖/透传与路径/参数/请求体保持。替身与浏览器证据不能证明真实 Windows/gray 的证书、鉴权或业务取数成功。
-- 浏览器回归：仓根运行 `node --import tsx tests/dev-server-proxy-browser.mjs`。真实 Chrome 打开上述月报与平台 `/manage`，消费本地合成服务响应，验证上游 CFTK/Cookie 与 401 原样返回。脚本在 macOS 上求值 Windows 配置后将监听改成回环 HTTP 随机端口，不验证真实 Windows/443/HTTPS；截图和机器报告写入 `.scratch/cloudioc-proxy/evidence/`。
+- 代理集成回归：仓根运行 `pnpm exec vitest run tests/dev-server-proxy.test.ts`，验证上游 CFTK/Cookie、401 原样透传与反向代理配置，不再使用独立的 `.mjs` 浏览器脚本。
 
 ## 图表高级呈现扩展（6.32）
 
@@ -445,7 +445,7 @@ Report验收入口 `/pages/report-filters-and-queries`：初始停留概览，�
 
 ## 统一条件显隐（6.35）
 
-使用 `pnpm --filter playground dev --port 5185` 启动；以下页面均为 inline 本地演示，不需要 DQE。自动验收直接消费这三份页面：`node apps/playground/tests/filters/page-visibility-browser.mjs /tmp/visibility-browser`；使用其他端口时设置 `VISIBILITY_BASE_URL`。
+使用 `pnpm --filter playground preview` 或 Playwright `webServer` 启动；以下页面均为 inline 本地演示，不需要 DQE。自动验收直接消费这三份页面：`pnpm --filter playground exec playwright test tests/core/layout-and-presentation.browser.ts`。
 
 - `/pages/filters-controls-exclusions-and-visibility`：切换“地区部”，地区部行权规范分区消失；“保留父容器”仍保留标题和空容器；局部文字、Tab 与表格行一起变化。切回全球，内容恢复；Tab 保持仍有效的当前项。URL 可只携带 `?organization.level=department`，刷新仍保留层级。“显示扩展内容／恢复基础内容”由独立按钮写入同一个筛选状态。
 - `/pages/report-filters-and-queries`：Sim 控制在页面文档之外，初始等待时只展示独立内容；允许、拒绝、等待、错误即时改变依赖内容。更新权限修订号时页面继续显示，进行中的导出继续执行。JS/平台接入通过 `displayInputs` 提供已有权限结果和有限具名事实。
@@ -530,7 +530,7 @@ Report验收入口 `/pages/report-filters-and-queries`：初始停留概览，�
 - 正常输入仍需 Enter/搜索按钮；只修改输入草稿后点击导出，下载内容沿用上次已提交条件。搜索、排序与翻页彼此协作，其他表的选中项与关键词不变化。
 - 编码 `ABC`、`abc` 在本地与 Sim 中均可命中；`%_` 按字面量匹配；输入 `123` 匹配 `00123`。宽屏及320/390窄屏检查下拉框、输入、清空和导出入口。
 - 非法配置复现：在页面试验场的 JSON 预览中复制本页，修改默认项为 `missing`、重复选项 value，或将任一选项 field 改为 `amount`，应显示校验错误；恢复配置后正常。命令行反例由 table-search-options 契约向量分发。
-- 自动验收：`node apps/playground/tests/table/table-search-options-browser.mjs`，默认访问5173，可用 `TABLE_SEARCH_BASE_URL` 指向隔离服务。脚本保留页面中的搜索配置，验证静态选项、包含匹配、切换、查询请求体、清空、独立状态、导出与窄屏。
+- 自动验收：`pnpm --filter playground exec playwright test tests/table/table-capabilities.browser.ts tests/table/table-search-empty.browser.ts`。用例保留页面中的搜索配置，验证静态选项、包含匹配、切换、查询请求体、清空、独立状态、导出与窄屏。
 - 证据边界：协议、本地与 Sim 通过不等于真实 DQE/Relay/生产验收；真实服务大小写规则、重复同字段条件 AND 及匹配总数仍待核验。
 
 精确搜索的历史验收见[搜索字段切换验收记录](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/table-search-options/acceptance.json)，包含场景映射、测试命令及真实服务未验收边界。

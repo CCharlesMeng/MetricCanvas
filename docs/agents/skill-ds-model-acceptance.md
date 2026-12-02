@@ -117,9 +117,7 @@ mkdir -p "$EVIDENCE_ROOT"
 当前脚本接收“产物路径 + 全新输出目录”两个位置参数：
 
 ```sh
-node apps/platform/tests/workbench/main-flow-browser.mjs \
-  "$EVIDENCE_ROOT/model/edit-report/artifact.json" \
-  "$EVIDENCE_ROOT/browser"
+pnpm --filter platform exec playwright test tests/workbench/workbench-editing-and-preview.browser.ts tests/workbench/authoring-persistence.browser.ts
 ```
 
 **完成判据：** `browser-report.json` 通过，HTTP 日志存在重开后的 DQE 请求，所有要求视口的截图已人工查看并记录结论。
@@ -183,6 +181,6 @@ git diff --check
 - 无模型预检：`metriccanvas-authoring/test-harness/model-evals/preflight.py`
 - 确定性/真实模型 runner：`metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py`
 - 可信测试组合：`metriccanvas-authoring/test-harness/model-evals/trusted_fixture_server.py`
-- 保存后浏览器：`apps/platform/tests/workbench/main-flow-browser.mjs`
+- 保存后工作台浏览器回归：`apps/platform/tests/workbench/workbench-editing-and-preview.browser.ts`、`apps/platform/tests/workbench/authoring-persistence.browser.ts`、`apps/platform/tests/workbench/management-and-reading.browser.ts`
 - Platform 组合根：`metriccanvas-authoring/tool/metriccanvas_authoring/bootstrap/platform.py`
 - 契约生成真源：`tools/scripts/export-authoring-contracts.ts`

@@ -79,3 +79,29 @@ test('map tooltip applies the default limit to an explicit raw percent format', 
   await chart.hover({ position: { x, y } });
   await expect(chart.getByText('>500%', { exact: true })).toBeVisible();
 });
+
+test('percentage formatting and adaptive money currency switch render, sort and export cleanly', async ({ page }) => {
+  await page.goto(`/pages/${fixture.id}#percentage`);
+  const rateTable = page.locator('[data-component="percentage/rate-table"]');
+  await expect(rateTable.locator('tbody tr')).toHaveCount(5);
+  await expect(page.locator('[data-component="percentage/pct-rate-card"]')).toContainText('12.5%');
+  await rateTable.getByRole('button', { name: '继承百分比', exact: true }).click();
+  await expect(rateTable.locator('tbody tr').first()).toContainText('微小负值');
+
+  await page.goto(`/pages/${fixture.id}#money-body`);
+  const moneyCard = page.locator('[data-component="money-body/selected-card"]');
+  const moneyTable = page.locator('[data-component="money-body/selected-table"]');
+  await expect(moneyCard).toContainText('2.5亿');
+  await expect(page.locator('[data-component="money-body/format-table"] tbody tr')).toHaveCount(19);
+  await page.getByRole('button', { name: '币种', exact: true }).click();
+  await page.getByRole('option', { name: '美元', exact: true }).click();
+  await expect(moneyCard).toContainText('250M');
+  await expect(moneyTable.locator('tbody')).toContainText('250M');
+  const downloaded = page.waitForEvent('download');
+  await moneyTable.getByRole('button', { name: '导出', exact: true }).click();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  const sheet = workbook.worksheets[0];
+  expect(sheet.getCell('B1').value).toBe('金额（美元）');
+  expect(sheet.getCell('B2').value).toBe(250000000);
+});

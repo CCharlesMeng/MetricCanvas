@@ -10,7 +10,7 @@
 | 确定性主流程 | `metriccanvas-authoring/tool/.venv/bin/python metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py --scripted --output /tmp/main-flow-scripted` | 六个 case 通过同一 stdio、正式工厂和 HTTP Adapter；模型请求为 0 |
 | 真实模型主流程 | `metriccanvas-authoring/tool/.venv/bin/python metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py --output /tmp/main-flow-model` | 从 `apps/platform/.env` 读取已授权的 `deepseek-v4-flash` 配置，执行同一清单 |
 | 选择 case | 在 runner 命令中增加 `--cases create-complex-report` 或 `--cases edit-add-data` | 编辑用例自动执行依赖；report 区分 requestedCases、executedCases 和 notRun |
-| 保存后浏览器重开 | `node apps/platform/tests/workbench/main-flow-browser.mjs /tmp/main-flow-scripted/edit-report/artifact.json /tmp/main-flow-browser` | 真实 Platform 工作台从本地 Java 替身 GET 保存文档并重新请求 DQE，检查 1440/640 几何并截图 |
+| 工作台保存与读写浏览器回归 | `pnpm --filter platform test:browser` | 通过受控页面资产与 DQE 替身验证工作台编辑、预览、保存及持久化回归 |
 
 runner 每个 case 输出 `trajectory.json`、`artifact.json`、`document.json`、`result.json` 和脱敏 `http.jsonl`；根目录输出 `report.json`、完整 HTTP 日志、Skill hash 与场景 hash。脚本模式的 `evidenceKind` 是 deterministic，不能当作真实模型证据。首次失败输出应保留，修复后的运行写入新目录。
 
@@ -30,4 +30,4 @@ runner 每个 case 输出 `trajectory.json`、`artifact.json`、`document.json`�
 
 `run_platform_v2.py --cases create-report --evidence-probe complete|truncated|unknown --output <new-dir>` 复用主流程 runner，分别提供 41/41、20/41 和 41/未知总数。元数据中两个指标共享别名，计划仍使用唯一规范名。complete 要求饼图与表格并避免截断 initial；其他两项要求可验证的对比/明细及覆盖说明。加入 `--scripted` 执行相同链路的确定性对照。运行目录冻结 `evidence-fixture.json`、`effective-cases.json` 与实际输入摘要；这是假设条件明确的本地验收，不是生产回放。
 
-重开该产物时，将同一运行的 `evidence-fixture.json` 作为 `main-flow-browser.mjs` 的第三个位置参数，避免误用默认两行 fixture。
+独立检验产物保存后在真实工作台中的重开与回读行为时，可执行 `pnpm --filter platform exec playwright test tests/workbench/management-and-reading.browser.ts tests/workbench/workbench-editing-and-preview.browser.ts`。

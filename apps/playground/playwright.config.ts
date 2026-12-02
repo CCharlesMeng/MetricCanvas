@@ -18,6 +18,10 @@ export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.browser.ts',
   timeout: 30000,
+  projects: [
+    { name: 'default', testIgnore: '**/report-pdf-performance.browser.ts' },
+    { name: 'perf', testMatch: '**/report-pdf-performance.browser.ts', fullyParallel: false, dependencies: ['default'] },
+  ],
   use: {
     baseURL: 'http://127.0.0.1:5183',
     channel: 'chrome',

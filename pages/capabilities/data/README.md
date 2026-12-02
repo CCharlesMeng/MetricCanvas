@@ -28,7 +28,7 @@
 
 切换“月”后只执行普通单月查询，甲10次、时长为月份数字；切回“近一年”恢复120与6.5。`?state=missing` 在每年2月缺少乙记录，乙为55次、0天，平均分母不补缺月；`?state=error|truncated|duplicate` 分别提供失败、总数不一致、同月重复键，均拒绝输出部分年度值。表格保留表头，诊断在控制台；完整导出同样失败。
 
-浏览器验收脚本 `apps/playground/tests/data/period-aggregation-browser.mjs`，默认服务端口5276，可用 `PLAYGROUND_BASE_URL` 覆盖。脚本覆盖表格、Chart tooltip、切换、分页、Excel 原值和截断错误。取消、空值、字段引用及版本由定向测试覆盖。该场景不证明真实 DQE 月度口径、Relay 或部署。
+浏览器回归 `apps/playground/tests/charts/bar-series-average.browser.ts`（配合 `packages/data-execution/tests/period-aggregation.test.ts`）覆盖表格、Chart tooltip、切换、分页、Excel 原值和截断错误。取消、空值、字段引用及版本由定向测试覆盖。该场景不证明真实 DQE 月度口径、Relay 或部署。
 
 ## 金额单位与舍入（6.88）
 
@@ -36,7 +36,7 @@
 
 下方对照表同时显示人民币 A/B、美元与旧格式：999 分别为 999、999元、999$；12,345 为 1.2万、1.2万、12.3K；99,999,999元保留 10,000万；-105,000元为 -11万；-1,005,500美元为 -1,006K；-0.4 显示 0、0元、0$；缺失为 —。通用金额列从6.93起去尾零，小额美元取整；A/B和美元$个性化格式保留。点击选择表格“导出”可下载基本单位原数值 250000000，标题按所选币种变化。
 
-浏览器验收：`node apps/playground/tests/data/operation-money-formats-browser.mjs /tmp/mc-money-browser`（先在5267启动 Playground，或设置 PLAYGROUND_BASE_URL）。脚本直接访问本页，核对卡片、表格、图表 tooltip、切换、Excel 原值和窄屏，并记录截图和结果。非法币种、旧版本使用新格式及非有限数值由定向行为测试补充。本地通过不证明真实旧系统库输出、DQE、Relay、模型或部署。
+自动验收：`apps/playground/tests/data/display-unit.browser.ts` 与 `packages/engine/widgets/tests/adaptive-money-format.test.ts` 覆盖金额展示单位、表格/图表 tooltip 切换、Excel 原值和窄屏适应。非法币种、旧版本使用新格式及非有限数值由定向行为测试补充。本地通过不证明真实旧系统库输出、DQE、Relay、模型或部署。
 
 ## 创作百分比与覆盖边界
 
@@ -132,7 +132,7 @@ PC下人民币显示1.23万，视口缩至390px后为1.2万；美元为12.3K。�
 5. 导出按当前条件和顺序逐页补查、计算全部匹配对象；普通状态导出23条数据，保留数值和百分比/百分点格式，非当前10条。
 6. `?state=large` 为十万对象，首屏仍仅选一页并补两期；`?state=error` 去年同期失败，仅保留用户配置的表格内容，不显示额外按钮或失败说明，展开客户筛选仍显示当期23个候选；选择候选保留勾选，持续失败时不展示残缺比较行。`?state=retry` 首次失败，展开候选并筛选C000023后触发新查询，恢复1行完整比较结果；`?state=duplicate|truncated` 展示补查重复键/截断失败，不回退全集扫描。
 
-浏览器脚本 `apps/playground/tests/data/period-comparison-query-page-browser.mjs` 读取同一页面声明，核对真实显示、合成请求、翻页、四种模式、失败重试和导出。取消、迟到回执、事实刷新、批次、零值和非法能力由行为测试补充。验收证据见 `docs/evidence/period-comparison-query-page/acceptance.md`；真实服务的指标聚合、分页稳定性、键粒度、权限和总数单列待验。
+浏览器回归 `apps/playground/tests/data/period-comparison.browser.ts` 与 `apps/playground/tests/table/table-candidates-failure.browser.ts` 读取同一页面声明，核对真实显示、合成请求、翻页、四种模式、失败重试和导出。取消、迟到回执、事实刷新、批次、零值和非法能力由行为测试补充。验收证据见 `docs/evidence/period-comparison-query-page/acceptance.md`；真实服务的指标聚合、分页稳定性、键粒度、权限和总数单列待验。
 
 ## 使用配置（Schema 6.77）
 

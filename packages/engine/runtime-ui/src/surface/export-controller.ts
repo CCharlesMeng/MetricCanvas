@@ -201,6 +201,24 @@ export class SurfaceExportController {
     this.taskController.reset();
   }
 
+  private resolveExportedTable(
+    component: TableComponent,
+    page: Page,
+    tableController: ReturnType<typeof createTableController> | undefined,
+  ): { localizedPage: Page; exportedComponent: TableComponent } | null {
+    tableController?.syncColumns(component);
+    const projected = tableController?.project(component) ?? component;
+    if (!projected.props.columns.length) return null;
+    const frozenLocale = this.deps.getLocale?.();
+    const localizedPage = this.deps.getLocalizedPage?.() ?? localizePageDocument(page, frozenLocale);
+    const localizedComponent =
+      (flattenPageComponents(localizedPage).find((item) => item.id === projected.id) as TableComponent | undefined) ??
+      component;
+    const exportedComponent = tableController?.project(localizedComponent) ?? projected;
+    if (!exportedComponent.props.columns.length) return null;
+    return { localizedPage, exportedComponent };
+  }
+
   async exportTable(component: TableComponent): Promise<void> {
     if (this.deps.getInitializing() || this.deps.getHostCanExport() === false) return;
     const pageState = this.deps.getPageState();
@@ -214,24 +232,17 @@ export class SurfaceExportController {
     ) {
       return;
     }
-    const tableController = this.deps.getTableController();
-    tableController?.syncColumns(component);
-    const projected = tableController?.project(component) ?? component;
-    if (!projected.props.columns.length) return;
+    const resolved = this.resolveExportedTable(component, pageState.page, this.deps.getTableController());
+    if (!resolved) return;
     const expansionFilter = component.props.rowExpansion?.selection?.filter;
     const blocked =
       this.sourceBlocked(pageState.page, component.data.main) ||
       Boolean(expansionFilter && this.deps.getBlockedFilters().includes(expansionFilter));
     const runTableExport = this.deps.adapters?.exportVisibleTable ?? exportVisibleTable;
-    const frozenLocale = this.deps.getLocale?.();
-    const localizedPage = this.deps.getLocalizedPage?.() ?? localizePageDocument(pageState.page, frozenLocale);
-    const localizedComponent =
-      (flattenPageComponents(localizedPage).find((item) => item.id === projected.id) as TableComponent | undefined) ??
-      projected;
     await runTableExport({
       exportHandler: this.deps.getExportHandler(),
-      page: localizedPage,
-      component: localizedComponent,
+      page: resolved.localizedPage,
+      component: resolved.exportedComponent,
       stream,
       gateway: this.deps.getActiveGateway(),
       controller: this.taskController,

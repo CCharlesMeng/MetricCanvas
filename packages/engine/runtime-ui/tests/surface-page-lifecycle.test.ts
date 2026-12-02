@@ -368,4 +368,26 @@ describe('surface/page-lifecycle', () => {
     expect(h.getState().selectedGroup).toBe('b');
     expect(h.lifecycle.activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup).map((s) => s.id)).toEqual(['sec-2']);
   });
+
+  it('aborts cleanly when dispose() interrupts run() at any microtask boundary', async () => {
+    for (const ticks of [0, 1, 2]) {
+      const h = createLifecycleHarness();
+      const pendingRun = h.lifecycle.run(
+        validInlineDocument(),
+        undefined,
+        '',
+        undefined,
+        (e) => h.events.push(e),
+        `rev-${ticks}`,
+        undefined,
+      );
+      for (let i = 0; i < ticks; i++) await Promise.resolve();
+      h.lifecycle.dispose();
+      await pendingRun;
+      expect(h.lifecycle.currentFilterState).toBeNull();
+      expect(h.lifecycle.currentStream).toBeNull();
+      expect(h.lifecycle.currentTableController).toBeUndefined();
+      expect(h.events.some((event) => event.type === 'ready' || event.type === 'invalid')).toBe(false);
+    }
+  });
 });

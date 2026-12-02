@@ -149,3 +149,19 @@ test('the IOC page routes the configured metric values and keeps the applied hea
     await expect(page.locator('[data-filter-id="roee-period"]').getByRole('combobox')).toHaveValue('2026-11');
   }
 });
+
+test('initialTabUrlParam restores URL selection on reload while manual tab switches keep URL intact', async ({ page }) => {
+  await page.goto('/pages/report-filters-and-queries?sales-tab=detail&support-tab=closed#tabs');
+  const containers = page.locator('[data-section-id="tabs"] .tab-container');
+  await expect(containers).toHaveCount(2);
+  await expect(containers.nth(0).getByRole('tab', { name: '销售明细', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(containers.nth(1).getByRole('tab', { name: '已关闭工单', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await containers.nth(0).getByRole('tab', { name: '销售概览', exact: true }).click();
+  await expect(containers.nth(0).getByRole('tab', { name: '销售概览', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(containers.nth(1).getByRole('tab', { name: '已关闭工单', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const urlAfterSwitch = new URL(page.url());
+  expect(urlAfterSwitch.searchParams.get('sales-tab')).toBe('detail');
+  expect(urlAfterSwitch.searchParams.get('support-tab')).toBe('closed');
+  await page.reload();
+  await expect(containers.nth(0).getByRole('tab', { name: '销售明细', exact: true })).toHaveAttribute('aria-selected', 'true');
+});
