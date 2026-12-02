@@ -561,7 +561,8 @@
         "actions",
         "componentAction",
         "detailTitle",
-        "selectTabAction"
+        "selectTabAction",
+        "metricRowAction"
       ],
       "keywords": [
         "actions-and-navigation",
@@ -573,6 +574,7 @@
         "reference-export-detail-bindings",
         "tab-url-source",
         "metric-card-select-tab",
+        "metric-card-filter-table",
         "time-modes-page",
         "navigation-source-page",
         "navigation-list-page",
@@ -595,6 +597,7 @@
         "url-navigation-source-contract",
         "metric-row-link-needs-navigate",
         "metric-card-select-tab",
+        "metric-card-filter-table",
         "actions-live-only",
         "write-filter-target",
         "navigation-filter-source"
@@ -931,6 +934,7 @@
         "table-row-number-page",
         "table-scalar-fallback-page",
         "table-pinned-summary-page",
+        "table-pinned-linked-page",
         "paged-union-page",
         "paged-union-branches",
         "table-column-visibility",
@@ -993,6 +997,7 @@
         "table-search-options",
         "table-row-expansion",
         "table-pinned-top",
+        "table-pinned-top-linked",
         "paged-union",
         "table-column-visibility",
         "table-column-search-fields",
@@ -1498,6 +1503,15 @@
     "#/definitions/selectTabAction/properties/selectTab": "指标值点击后选中当前页面的指定页签，使用当前筛选状态。",
     "#/definitions/selectTabAction/properties/selectTab/properties/componentId": "当前页面中目标 tabContainer 组件的 ID。",
     "#/definitions/selectTabAction/properties/selectTab/properties/tabId": "目标容器 props.tabs 中已声明的页签 ID。",
+    "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/componentId": "当前页面中目标表格组件的 ID。",
+    "#/definitions/metricRowAction/anyOf/1/properties/selectTab": "可选搭档动作：先切换到目标页签，再同步目标表格表头筛选。",
+    "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/componentId": "当前页面中目标 tabContainer 组件的 ID。",
+    "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/tabId": "目标容器 props.tabs 中已声明的页签 ID。",
+    "filterTable": "指标值点击后不跳转页面，同步设置目标表格指定列的 select 表头筛选值；可与 selectTab 搭配先切页签再联动表头。",
+    "followFilters": "开启后置顶汇总行跟随主表表头筛选与表内搜索联动重查；缺省 false 保持独立汇总。",
+    "byMember": "分页合并源（pagedUnion）表格按成员名映射到各自独立汇总数据槽，表头筛选来源列时自动裁剪激活成员。",
+    "sum": "byMember 置顶汇总列对当前激活成员的数值度量求和；填 true 默认使用当前列主字段名，或显式填汇总字段名。",
+    "ratio": "byMember 置顶汇总列按 [分子字段, 分母字段] 对当前激活成员先求和再相除重算比率。",
     "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate": "代表处跨页下钻目标，页面声明 URL 和显式传参，引擎自动携带 rep-office。",
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate": "代表处跨页下钻目标，页面声明 URL 和显式传参，引擎自动携带 rep-office。",
     "id": "稳定标识符；唯一性范围由所属页面、分区、组件或字段空间决定。",
@@ -1919,8 +1933,14 @@
     "missingText": "当前取值缺失时显示的文字，不生成业务值。",
     "axis": "显式柱线系列使用 primary 或 secondary 坐标轴。",
     "#/definitions/tableComponent/properties/props/properties/pinnedTop": "独立完整查询置顶行，最多一行，不占明细分页和序号。",
-    "#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/data": "置顶行消费的命名数据槽，不能是main或同一个明细源。",
-    "#/definitions/tableColumn/properties/pinnedTop": "该叶子列的置顶字段绑定；省略则留空，不继承明细值。",
+    "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/data": "置顶行消费的命名数据槽，不能是main或同一个明细源。",
+    "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/additionalData": "额外独立完整汇总查询的命名数据槽，每个槽返回零或一行；不参与明细对齐。",
+    "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/followFilters": "6.144：是否将主表表头筛选与搜索条件同步下推到置顶汇总查询；默认 false，保持独立汇总语义。",
+    "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/byMember": "6.144：pagedUnion 表格按成员 ID 映射各自独立 complete 汇总数据槽，按当前命中成员动态裁剪并聚合。",
+    "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1/properties/followFilters": "6.144：是否将主表表头筛选与搜索下推至各成员汇总查询并裁剪未命中成员；默认 false。",
+    "#/definitions/tableColumn/properties/pinnedTop": "该叶子列的置顶字段绑定或聚合声明；省略则留空，不继承明细值。",
+    "#/definitions/tableColumn/properties/pinnedTop/anyOf/2/properties/sum": "6.144：byMember 置顶列求和聚合；true 复用主列字段名，字符串显式指定汇总源度量字段名。",
+    "#/definitions/tableColumn/properties/pinnedTop/anyOf/3/properties/ratio": "6.144：byMember 置顶列加权比率聚合 [分子字段, 分母字段]；分母为 0 或空显示缺失符，percent-* 格式自动按 0-100 标度展示。",
     "#/definitions/tableColumn/properties/pinnedTop/properties/field": "置顶槽的显式主字段绑定。",
     "#/definitions/tableColumn/properties/pinnedTop/properties/secondaryField": "置顶槽的可选次字段，不隐式继承明细次字段。",
     "#/definitions/tableColumn/properties/pinnedTop/properties/badgeField": "置顶槽的可选徽标字段。",
@@ -1973,7 +1993,6 @@
     "#/definitions/pagedJoinSource/properties/pagination/anyOf/1/properties/batchSize": "按需补列的编码分组和单次响应窗口上限，1至1000；默认创作显式写10，不扫描完整业务行域。",
     "periodComparison": "按已应用期间和可信截止事实派生本期、上期或去年同期；与periodPolicy/window互斥。",
     "#/definitions/computeOperator/oneOf/0/properties/values/items/properties/onMissing": "单个度量缺关联记录时null或zero，省略null；不替换已返回的空值或失败。",
-    "#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/additionalData": "额外独立完整汇总查询的命名数据槽，每个槽返回零或一行；不参与明细对齐。",
     "#/definitions/tableColumn/properties/pinnedTop/anyOf/1/properties/text": "该列置顶格固定显示的非空纯文本，与字段绑定分支互斥，不修改明细或查询。",
     "enumValues": "列主字段的前端枚举字典，1至1000项；原始值类型敏感且不得重复，统一显示、静态选项和导出标签，不改写查询编码。",
     "#/definitions/tableColumn/properties/filterable/anyOf/0/properties/defaultValues": "select 列头初始选中的原始值数组；省略或空数组初始不筛选，用户清空后不补回。须符合静态 main 维度字段类型和已有列字典；详情及组合查询沿用各自执行约束。",
@@ -2480,7 +2499,8 @@
     "#/properties/schemaVersion=\"6.140\"": "Dashboard 自然期间可从多个定稿名称选取当年最早的有效定稿月。",
     "#/properties/schemaVersion=\"6.141\"": "地图提示可在同一行绑定主指标与对比值，散点名称可带地图指标。",
     "#/properties/schemaVersion=\"6.142\"": "表格可显式指定屏幕外框总高度。",
-    "#/properties/schemaVersion=\"6.143\"": "页面顶层可选 i18n 承载多语言译文，统一运行时支持实例级 locale 热切换与英文数值单位换算。"
+    "#/properties/schemaVersion=\"6.143\"": "页面顶层可选 i18n 承载多语言译文，统一运行时支持实例级 locale 热切换与英文数值单位换算。",
+    "#/properties/schemaVersion=\"6.144\"": "指标卡行动作支持 filterTable 联动表格表头筛选；表格置顶汇总支持 followFilters 表头过滤联动与 pagedUnion 按成员 byMember 的 sum/ratio 汇总。"
   },
   "branchExceptions": {
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0": {
@@ -3177,11 +3197,35 @@
       "module": "table",
       "title": "多个独立置顶查询与固定文字",
       "roots": [
-        "#/definitions/tableComponent/properties/props/properties/pinnedTop/properties/additionalData",
+        "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0/properties/additionalData",
         "#/definitions/tableColumn/properties/pinnedTop/anyOf/1"
       ],
       "headings": [
         "多查询置顶行与固定文字（6.79）"
+      ],
+      "dependencies": []
+    },
+    "table.pinnedTop.linked": {
+      "module": "table",
+      "title": "置顶汇总跟随表头筛选与分页合并源按成员汇总",
+      "roots": [
+        "#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/1",
+        "#/definitions/tableColumn/properties/pinnedTop/anyOf/2",
+        "#/definitions/tableColumn/properties/pinnedTop/anyOf/3"
+      ],
+      "headings": [
+        "置顶汇总跟随表头筛选与分页合并源按成员汇总（6.144）"
+      ],
+      "dependencies": []
+    },
+    "actions.metricCardFilterTable": {
+      "module": "actions-and-navigation",
+      "title": "指标值联动表格表头筛选",
+      "roots": [
+        "#/definitions/metricRowAction/anyOf/1"
+      ],
+      "headings": [
+        "指标值联动表格表头筛选（6.144）"
       ],
       "dependencies": []
     },
@@ -3602,6 +3646,7 @@
       "查阅方式",
       "当前内容工具边界",
       "指标值切换同页 Tab（6.126）",
+      "指标值联动表格表头筛选（6.144）",
       "指标值条件导航",
       "链接传参与目标页签",
       "6.40 显式跨页传值",
@@ -3691,6 +3736,7 @@
       "标量原文展示与本地尾排（6.60）",
       "独立查询置顶行（6.60）",
       "多查询置顶行与固定文字（6.79）",
+      "置顶汇总跟随表头筛选与分页合并源按成员汇总（6.144）",
       "多来源整体排序与来源导航（6.61）",
       "期间模式列显隐（6.67）",
       "层级筛选联动（6.70）",

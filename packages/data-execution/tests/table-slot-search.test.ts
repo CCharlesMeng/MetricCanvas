@@ -133,10 +133,12 @@ describe('table supplementary-slot contains search', () => {
     expect(snapshots.get('main')).toMatchObject({ status: 'error', error: { code: mode === 'overflow' ? 'DQE_QUERY_REJECTED' : 'DQE_ROW_CONTRACT_ERROR' } });
     expect(requests.every(item => item.query_type === 'object')).toBe(true);
   });
-  it('complete reads include all matching main and supplementary rows', async () => {
-    const { snapshots } = await read(slotSearchPage(), 'owner', '乙', 0, 'ready', true);
+  it('complete reads include all matching main and supplementary rows using the 1000-row export batch size', async () => {
+    const { snapshots, requests } = await read(slotSearchPage(), 'owner', '乙', 0, 'ready', true);
     expect(snapshots.get('main')).toMatchObject({ rows: [{ code: 'B002' }, { code: 'B004' }], totalCount: 2 });
     expect(snapshots.get('basic')).toMatchObject({ rows: [{ code: 'B002' }, { code: 'B004' }] });
+    expect(requests[0]).toMatchObject({ order: { offset: 0, limit: 1000 } });
+    expect(requests[1]).toMatchObject({ order: { offset: 0, limit: 1000 } });
   });
   it('scopes main-column candidates to the same supplementary search', async () => {
     const page = slotSearchPage(), transport = gateway();

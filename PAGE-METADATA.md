@@ -46,9 +46,10 @@
 | 顶部切换月份或日期并联动查询与文字 | [时间参数与顶部筛选](docs/page-parameters.md#时间参数与顶部筛选) | [报告筛选与级联能力合集](pages/capabilities/report/report-filters-and-queries.json) |
 | 先查对象集合，再查明细并关联展示 | [级联查询](docs/cascading-queries.md) | [报告筛选与级联能力合集](pages/capabilities/report/report-filters-and-queries.json) |
 | 从其他页面通过 URL 打开指定 Tab（6.33） | [Tab 初值](docs/page-metadata/components/tabContainer.md#url-初始化页签633)、[链接传参](docs/page-metadata/actions-and-navigation.md#链接传参与目标页签) | [来源页](pages/capabilities/navigation/navigation-source-capabilities.json)、[目标页](pages/capabilities/navigation/navigation-target-capabilities.json) |
-| 配置每张表的独立搜索与完整 Excel 导出（全部匹配行，普通表每批请求 200 条，准备预算 30 分钟，支持集成应用导出权限） | [表格工具区](docs/table-export.md) | [表格工具区示例](packages/page/fixtures/contract-valid/table-toolbar-page.json) |
+| 配置每张表的独立搜索与完整 Excel 导出（全部匹配行，普通表与合并表导出默认每批请求 1000 条，准备预算 30 分钟，支持集成应用导出权限） | [表格工具区](docs/table-export.md) | [表格工具区示例](packages/page/fixtures/contract-valid/table-toolbar-page.json) |
 | 配置 IOC 公共页头（6.36 / 6.81 组件化） | [IOC 公共页头](docs/page-metadata/page.md#ioc-公共页头632)、[分区页头](docs/page-metadata/page.md#ioc-页头进入分区681) | [页头控件与地图](pages/capabilities/ioc-header/ioc-header-controls-and-map.json)、[布局与筛选行](pages/capabilities/ioc-header/ioc-header-layout-and-selection.json) |
 | 配置页面多语言与英文数值单位换算（6.143） | [页面多语言](docs/page-metadata/page.md#page-i18n)、[英文数值单位换算](docs/page-metadata/field-bindings-and-formats.md#english-unit-localization) | [布局与多语言能力合集](pages/capabilities/layout/layout-cards-tabs-and-i18n.json) |
+| 配置双源合表首行合计联动与指标卡表头筛选（6.144） | [置顶汇总联动与按成员汇总](docs/page-metadata/components/table.md#table-pinned-top-linked)、[指标值联动表头](docs/page-metadata/actions-and-navigation.md#metric-filter-table) | [多源表格能力合集](pages/capabilities/table/table-joins-union-and-recovery.json) |
 | 配置 PDF / PNG 导出按钮（6.31） | [报告页头](docs/page-metadata/components/reportHeader.md#导出按钮631) | [报告 AI 总结与导出](pages/capabilities/report/report-ai-summary-and-export.json) |
 | 配置 Report 工具带内置 PDF 下载与按钮文字（6.28） | [报告页头](docs/page-metadata/components/reportHeader.md#内置-pdf-下载628) | [内置 PDF 下载兼容夹具](packages/page/fixtures/compat/report-pdf-export.json) |
 | 下载当前筛选范围内的完整报告 PDF | [导出与 PDF 下载接入](docs/report-export.md) | [HTML 接入示例](packages/embed/examples/report-export.html) |

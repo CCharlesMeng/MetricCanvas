@@ -51,6 +51,7 @@ export interface PageSnapshotStream extends Subscribable<PageDataSnapshots> {
     search: { fields: readonly string[]; query: string; match?: 'equals'; data?: string },
   ): void;
   resetQueryDefault?(dataSourceId: string, view: TableQueryView): void;
+  syncLocalTableView?(dataSourceId: string, view: TableQueryView): void;
 }
 
 export interface OrchestrateTimeContext {
@@ -100,6 +101,7 @@ export interface OrchestratorSessionContext {
   progressTimer: ReturnType<typeof setTimeout> | undefined;
   program: ReturnType<typeof createSourceProgram>;
   tables: Map<string, TableSession>;
+  localTableViews: Map<string, TableQueryView>;
   values: FilterValues;
   initialization: ReturnType<typeof initialTableViews>;
   unsafeReceipts: Set<string>;
@@ -124,6 +126,7 @@ export interface OrchestratorSession {
   syncPresentation(): void;
   activate(): void;
   refresh(id: string): void;
+  syncLocalTableView(id: string, view: TableQueryView): void;
   program: ReturnType<typeof createSourceProgram>;
   tables: Map<string, TableSession>;
   views(): Map<string, TableQueryView>;

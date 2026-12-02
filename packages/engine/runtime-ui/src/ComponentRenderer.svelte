@@ -46,6 +46,7 @@
   import type { IocHeaderRenderBinding } from './ioc-header/render-binding';
   import MetricDefinitionTrigger from './metric-definition/MetricDefinitionTrigger.svelte';
   import { METRIC_DEFINITION_TIPS, type MetricDefinitionTips } from './metric-definition/session';
+  import { METRIC_ROW_ACTION_CONTEXT, type MetricRowActionHandler } from './metric-row-action';
   import { PRESENTATION_CONTEXT, type PresentationReader } from './presentation-context';
   import RegionMapViewport from './region-map/RegionMapViewport.svelte';
   import {
@@ -58,6 +59,7 @@
   import WidgetHost from './WidgetHost.svelte';
 
   const metricDefinitionTips = getContext<MetricDefinitionTips | undefined>(METRIC_DEFINITION_TIPS);
+  const metricRowAction = getContext<MetricRowActionHandler | undefined>(METRIC_ROW_ACTION_CONTEXT);
   const tabSelection = getContext<TabSelectionContext | undefined>(TAB_SELECTION_CONTEXT);
   const retainedScreenData =
     getContext<RetainedScreenData | undefined>(RETAINED_SCREEN_DATA) ?? createRetainedScreenData();
@@ -87,6 +89,8 @@
     textLinks?: TextBlockLink[];
     /** 数据项点击回调;组件不具备 actions 能力时缺席。 */
     onchartclick?: (row: Row) => void;
+    /** 地图层级返回上一级回调;顶层/全球态或只读态缺席。 */
+    onmapback?: () => void;
     /** MetricCard 显式值级链接回调;未声明时缺席。 */
     onmetriclink?: (row: Row, event: MouseEvent) => void;
     metricHref?: (row: Row) => string | undefined;
@@ -115,6 +119,7 @@
     aiSummary,
     textLinks: rootTextLinks = [],
     onchartclick: rootOnchartclick,
+    onmapback: rootOnmapback,
     onmetriclink: rootOnmetriclink,
     metricHref: rootMetricHref,
     onback,
@@ -137,6 +142,7 @@
       onback,
       emptyIocControls,
       metricDefinitionTips,
+      metricRowAction,
       tabSelection,
       retainedScreenData,
       sourceFilters,
@@ -282,6 +288,7 @@
   snapshot: rootSnapshot,
   table: rootTable,
   onchartclick: rootOnchartclick,
+  onmapback: rootOnmapback,
   onmetriclink: rootOnmetriclink,
   metricHref: rootMetricHref,
   map: rootMap,

@@ -4,7 +4,7 @@ import type { QueryRunner } from '../query-runner';
 export const SLOT_SEARCH_MAX_ROWS = 100_000;
 export const SLOT_SEARCH_MAX_BYTES = 64 * 1024 * 1024;
 export const SLOT_SEARCH_TIMEOUT_MS = 180_000;
-export interface SearchBudget { maxRows?: number; rows: number; bytes: number; signal: AbortSignal }
+export interface SearchBudget { maxRows?: number; batchSize?: number; rows: number; bytes: number; signal: AbortSignal }
 export const searchFailure = (message: string, code = 'DQE_QUERY_REJECTED'): never => { throw Object.assign(new Error(message), { code }); };
 
 export function searchKey(value: unknown): string | number {
@@ -38,7 +38,7 @@ export async function readSearchBatches(query: EffectiveQuery, runner: QueryRunn
   let expected: number | undefined;
   do {
     budget.signal.throwIfAborted();
-    const limit = 200;
+    const limit = budget.batchSize ?? 200;
     const snapshot = await runner.run({ ...query, pagination: { offset: rows.length, limit } }, { pageId, dataSourceIds: ids }, scope, budget.signal);
     budget.signal.throwIfAborted();
     const batch = checkedBatch(snapshot, rows.length, limit, expected, budget);

@@ -16,6 +16,17 @@
 
 新增页面显式使用 `layout:"dashboard"`，Report 场景仍按仓库已有判据处理。已有页面的 id、稳定组件身份和访问地址保持连续；不为 Skill 批量改目录、重命名对象或向页面 Schema 添加检索字段。
 
+## 页面资产四层分级与防误删红线（L0 / L1 / L2 / L3）
+
+为杜绝过程性 Demo 膨胀，同时保护高价值真实业务案例与黄金模板，仓库内全部页面 JSON 严格按四层治理：
+
+| 层级 | 目录与定位 | 生命周期与增删规则 | 保护策略 |
+| :--- | :--- | :--- | :--- |
+| **L0 临时沙盒** | `.scratch/`（已 `.gitignore`）或 L1 开发态短寿命预览 | 仅用于单需求开发自检；**禁止进入最终提交**，L2 收口前须吸收进 L1/L2 并清除 | 不入仓，随时可删 |
+| **L1 黄金示例** | `tools/authoring-governance/{dashboard,report}/examples/` | 单一真源，直接支撑 AI 创作 Skill、Component Card 覆盖率与 Playground `$governed` 推荐入口；新协议能力在 L2 收口时按需增量演进对应黄金示例 | **受保护核心资产**：由 `check-governance.mjs` `checkProtectedAssets` 强制校验存在，禁止静默删除 |
+| **L2 能力聚合页** | `pages/capabilities/<域>/` | 固定封顶的领域回归聚合页（总量受治理单测上限约束）；新增能力**优先向对应域聚合页追加独立前缀 section**，严禁“一需求一新文件” | 按域演进，不随意扩张文件数 |
+| **L3 真实业务案例** | `pages/business/`（含 `dashboard/ioc/` 现役合规、`dashboard/ioc-archive/` 历史原始归档、`report/` 业务报告）与 `pages/partner-health.json` | 真实业务沉淀资产；`ioc/` 存放已对齐现行 `iocHeader` 与地区部/代表处规范的页面，`ioc-archive/` 原样保留尚未迁移页头的历史真实页面以避免与现役目录契约冲突 | **受保护核心资产（`"protected": true`）**：在 `tools/authoring-governance/pages-inventory.json` 全部标记并由 `check-governance.mjs` 强制拦截任何删除或摘除标记行为；未获用户明确逐文件确认严禁删除 |
+
 ## 目录说明的最小内容
 
 在既有场景章节中补齐以下四项，已有文字能表达时直接沿用，不要求每页使用重复表格。章节包含精确的 `/pages/<page-id>` 入口；当前页面试验场按该入口定位并展示说明，不从自然语言生成运行配置。

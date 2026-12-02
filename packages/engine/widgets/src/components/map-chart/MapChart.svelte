@@ -3,6 +3,7 @@
   import { automaticMapFocus, type OrganizationSelection } from './auto-focus';
   import { resolveComponentValue } from '../../shared/component-value';
   import { getContext } from 'svelte';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   import type { MapChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
@@ -41,9 +42,13 @@
     geography?: GeographyInput;
     /** 区域/散点点击,携带该区域对应的数据行 */
     onregionclick?: (context: { row: Row }) => void;
+    /** 地图下钻后返回上一级的回调;顶层或只读态缺席 */
+    onback?: () => void;
   }
 
-  let { data, props, map, viewport, selection, geography, onregionclick }: Props = $props();
+  let { data, props, map, viewport, selection, geography, onregionclick, onback }: Props = $props();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   const staticExport=getContext<boolean>(STATIC_EXPORT_CONTEXT)??false;
   const basemapId = $derived(map ?? props.map);
 
@@ -231,6 +236,11 @@
         ), basemap.id === basemapId ? focus : undefined)}
         onitemclick={onregionclick ? handleClick : undefined}
       />
+      {#if onback && !staticExport}
+        <button type="button" class="map-back" data-map-back onclick={onback}>
+          <span class="map-back-icon" aria-hidden="true">&lt;</span> <span>{ui.back}</span>
+        </button>
+      {/if}
       {#if props.variant === 'regionalOverview' && pinnedSummary}
         <div class="regional-overview-frame" style={regionalFrameStyle}>
           <div class="regional-annotations" data-map-region-annotations data-map-region-summary>
@@ -305,6 +315,39 @@
     min-height: 0;
     flex: 1;
     flex-direction: column;
+  }
+  .map-back {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 8px 0 4px;
+    border: 0;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.88);
+    color: var(--mc-color-report-text, #191919);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  .map-back:hover {
+    background: #fff;
+    color: var(--mc-color-primary, #08359e);
+  }
+  .map-back:focus-visible {
+    outline: 2px solid #1476ff;
+    outline-offset: 2px;
+  }
+  .map-back-icon {
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1;
   }
   .legend-frame {
     position: absolute;

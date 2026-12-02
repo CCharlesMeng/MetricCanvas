@@ -102,6 +102,11 @@
       "reason": "行内子表选择输入边界已下沉至静态 Linter 与 table 组件卡"
     },
     {
+      "capability": "table-pinned-top-linked",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:table-presentation-and-columns#union-pinned-metric-filter"
+    },
+    {
       "capability": "table-pinned-top",
       "disposition": "L1-dashboard",
       "verificationTarget": "L3_PLAYGROUND:golden-multi-slot-pinned-table#main"

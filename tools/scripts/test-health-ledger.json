@@ -1,7 +1,7 @@
 {
   "format": "metriccanvas-test-health-ledger/1",
-  "lastAuditAt": "2026-12-02T08:50:25.403Z",
-  "lastAuditCommit": "188f744e3daa3b6b7f706fa453001e20e35b7500",
+  "lastAuditAt": "2026-12-02T08:59:52.072Z",
+  "lastAuditCommit": "68cb31d0fd8ea4af67a958c3e7104a2a8c5ef8e3",
   "thresholds": {
     "advisoryDays": 14,
     "advisoryCommits": 30,
@@ -16,9 +16,9 @@
     "vitestFiles": 432,
     "playwrightFiles": 145,
     "legacyBrowserMjs": 0,
-    "pagesJsonTotal": 44,
+    "pagesJsonTotal": 51,
     "pagesTemporary": 0,
-    "pagesDeprecatedRootKeys": 0
+    "pagesDeprecatedRootKeys": 4
   },
   "acknowledged": []
 }

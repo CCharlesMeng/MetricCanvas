@@ -65,6 +65,7 @@ export interface NestedComponentRender {
   snapshot(component: Component): DataSnapshot;
   table(component: Component): TableRenderBinding | undefined;
   onchartclick(component: Component): ((row: Row) => void) | undefined;
+  onmapback?(component: Component): (() => void) | undefined;
   onmetriclink(component: Component): ((row: Row, event: MouseEvent) => void) | undefined;
   metricHref(component: Component): (row: Row) => string | undefined;
   map?(component: Component): 'china' | 'world' | undefined;

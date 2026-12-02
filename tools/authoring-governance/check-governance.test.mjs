@@ -8,6 +8,7 @@ import {
   checkCapabilityMatrix,
   checkComponentCardBijection,
   checkComponentL1Coverage,
+  checkProtectedAssets,
   checkReportProfile,
   runFullGovernanceChecks,
 } from './check-governance.mjs';
@@ -26,14 +27,43 @@ function withTempGovernance(fn) {
 }
 
 describe('full authoring governance checks (Batch 1)', () => {
-  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), consolidated 35-45 page inventory, and 213-capability matrix', () => {
+  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), bounded L2 + protected L3 page inventory, and capability matrix', () => {
     const result = runFullGovernanceChecks(repoRoot, governanceRoot);
     assert.equal(result.ok, true, result.violations.join('\n'));
-    assert.ok(result.summary.pagesInventoried >= 35 && result.summary.pagesInventoried <= 45);
-    assert.ok(result.summary.totalCapabilities >= 213);
+    const inventory = JSON.parse(readFileSync(join(governanceRoot, 'pages-inventory.json'), 'utf8'));
+    const l2Count = inventory.pages.filter((item) => item.tier.startsWith('L2-')).length;
+    assert.ok(l2Count <= 25, `L2 capability/platform regression pages exceeded cap: ${l2Count}`);
+    assert.equal(result.summary.pagesInventoried, inventory.pages.length);
+    assert.ok(result.summary.protectedAssets >= 40, `Expected >=40 protected core assets, got ${result.summary.protectedAssets}`);
+    assert.ok(result.summary.totalCapabilities >= 215);
     assert.equal(result.summary.pilotUncovered, 0);
     assert.equal(result.summary.dashboardComponents, '18/18');
     assert.equal(result.summary.reportComponents, '15/15');
+  });
+
+  it('rejects missing protected L3 business pages, missing L1 golden examples, or stripped protected flag on L3', () => {
+    withTempGovernance((tempDir) => {
+      const invPath = join(tempDir, 'pages-inventory.json');
+      const inventory = JSON.parse(readFileSync(invPath, 'utf8'));
+      const firstL3 = inventory.pages.find((item) => item.tier === 'L3-business');
+      delete firstL3.protected;
+      inventory.pages.push({
+        path: 'pages/business/dashboard/ioc/missing-protected.json',
+        id: 'missing-protected',
+        layout: 'dashboard',
+        schemaVersion: '6.144',
+        bytes: 100,
+        tier: 'L3-business',
+        protected: true,
+      });
+      writeFileSync(invPath, JSON.stringify(inventory));
+      unlinkSync(join(tempDir, 'dashboard/examples/golden-multi-object-paged-union.json'));
+
+      const result = checkProtectedAssets(repoRoot, tempDir);
+      assert.ok(result.violations.includes(`PROTECTED_FLAG_MISSING: ${firstL3.path}`));
+      assert.ok(result.violations.includes('PROTECTED_ASSET_MISSING: pages/business/dashboard/ioc/missing-protected.json'));
+      assert.ok(result.violations.includes('PROTECTED_ASSET_MISSING: dashboard/examples/golden-multi-object-paged-union.json'));
+    });
   });
 
   it('Gate A rejects missing or orphan component cards against profile schema enum', () => {

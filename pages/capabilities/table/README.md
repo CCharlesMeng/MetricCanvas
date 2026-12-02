@@ -676,3 +676,11 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 可观察预期与环境：运行 `pnpm dev:playground` 后打开上述入口，无需 URL 参数或 DQE。650 显示绿色 `↑ > 500`，-650 显示红色 `↓ > 500`，±500 显示普通数值；±500.0001 显示阈值，±499.9999 沿普通格式舍入显示500。箭头只显示在数值前，零无 sign 箭头，缺失为 `—`。点击阈值列表头排序，超限行仍按原值排列；点击导出，Excel 超限格保留数字原值、阈值格式及颜色。宽窄屏均检查箭头和文本，静态 PNG/PDF 复用表格显示。非法配置可将 `absoluteDisplayLimit` 改为0、负数、字符串或配置到情况文本列，均应在该配置处报错。此场景不证明真实 DQE/Relay、生产部署或外部模型接入。
 
 运行 `pnpm dev:playground`，打开 `/pages/table-presentation-and-columns`。两张表共享 20 条内联合成记录。左表 `fixed` 的外框总高 320 px，放大、还原后高度相同，可滚到记录 20。右表 `default` 省略高度，继续使用默认十二行可视上限。
+
+## 双源合并置顶汇总与指标卡联动表头筛选（6.144）
+
+复用用途：验证 `pagedUnion` 双源合并表格通过 `pinnedTop.byMember` + `followFilters: true` 实时联动表头筛选并裁剪未命中成员汇总查询，配合列级 `sum` / `ratio`（含百分比 0–100 标度换算）聚合首行合计；以及 `metricCard.rows[].action.filterTable`（可选组合 `selectTab`）点击同步表头筛选而不跳转页面。
+
+参考对象：[页面 JSON](table-presentation-and-columns.json) 的 `union-pinned-metric-filter` 分区，入口 `/pages/table-presentation-and-columns#union-pinned-metric-filter`，需同时启动本地 DQE Sim（`pnpm dev:dqe`）。
+
+可观察预期与环境：初始加载显示全部 6 行，置顶首行合计 `200 / 140 / 70%`；点击指标卡「商务」行，URL 不跳转，目标表「类型」列同步筛选为「商务」，仅保留商务 3 行且置顶首行即时更新为 `100 / 80 / 80%`（且仅请求商务汇总源，不触发合同汇总请求）；点击「合同」行切为 `100 / 60 / 60%`，点击「全部」恢复 `200 / 140 / 70%`。本地 DQE Sim 场景仅验真协议与统一运行时行为，不代表真实内网 DQE 或权限验收。

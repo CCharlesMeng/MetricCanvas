@@ -1,0 +1,60 @@
+{
+  "case": "pinned-top-linked-version",
+  "invariant": "table-pinned-top-linked",
+  "expected": [
+    {
+      "type": "SCHEMA_ERROR",
+      "message": "置顶汇总支持跟随表头筛选与分页合并源按成员汇总 由 6.144 引入，文档声明的是 6.143",
+      "paths": [
+        "/sections/0/components/0/props/pinnedTop/followFilters",
+        "/sections/0/components/0/props/pinnedTop/byMember",
+        "/sections/0/components/0/props/pinnedTop",
+        "/sections/0/components/0/props/columns/2/pinnedTop/sum",
+        "/sections/0/components/0/props/columns/3/pinnedTop/sum",
+        "/sections/0/components/0/props/columns/4/pinnedTop/ratio"
+      ]
+    }
+  ],
+  "inputExcerpt": {
+    "sections": [
+      {
+        "components": [
+          {
+            "props": {
+              "pinnedTop": {
+                "byMember": {
+                  "contract": "contract-summary",
+                  "commercial": "commercial-summary"
+                },
+                "followFilters": true
+              },
+              "columns": [
+                "…",
+                "…",
+                {
+                  "pinnedTop": {
+                    "sum": true
+                  }
+                },
+                {
+                  "pinnedTop": {
+                    "sum": "validTotal"
+                  }
+                },
+                {
+                  "pinnedTop": {
+                    "ratio": [
+                      "validTotal",
+                      "decisionCount"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "note": "仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。"
+}

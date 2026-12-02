@@ -87,7 +87,44 @@ export function numberRangeTablePaths(document: unknown): string[] {
   return paths;
 }
 
+function hasLinkedPinnedColumns(columns: unknown, base: string, paths: string[]): void {
+  if (!Array.isArray(columns)) return;
+  columns.forEach((candidate, index) => {
+    const column = record(candidate);
+    if (!column) return;
+    const location = `${base}/${index}`;
+    const pinned = record(column.pinnedTop);
+    if (has(pinned, 'sum')) paths.push(`${location}/pinnedTop/sum`);
+    if (has(pinned, 'ratio')) paths.push(`${location}/pinnedTop/ratio`);
+    hasLinkedPinnedColumns(column.children, `${location}/children`, paths);
+  });
+}
+
+function pinnedTopLinkedPaths(document: unknown): string[] {
+  const paths: string[] = [];
+  const dataSources = record(record(document)?.dataSources);
+  walkDocumentComponents(document, (component, path) => {
+    if (component.type !== 'table') return;
+    const pinned = record(props(component)?.pinnedTop);
+    if (has(pinned, 'followFilters')) paths.push(`${path}/props/pinnedTop/followFilters`);
+    if (has(pinned, 'byMember')) paths.push(`${path}/props/pinnedTop/byMember`);
+    const mainId = typeof record(component.data)?.main === 'string' ? (record(component.data)!.main as string) : undefined;
+    const mainType = mainId ? record(record(dataSources?.[mainId])?.source)?.type : undefined;
+    if (pinned && (mainType === 'pagedJoin' || mainType === 'pagedUnion')) {
+      paths.push(`${path}/props/pinnedTop`);
+    }
+    hasLinkedPinnedColumns(props(component)?.columns, `${path}/props/columns`, paths);
+  });
+  return paths;
+}
+
 export const tableCapabilities = {
+  'table-pinned-top-linked': {
+    minor: 144,
+    legacyReadable: false,
+    description: '置顶汇总支持跟随表头筛选与分页合并源按成员汇总',
+    usedAt: pinnedTopLinkedPaths
+  },
   'table-height': {
     minor: 142,
     legacyReadable: false,

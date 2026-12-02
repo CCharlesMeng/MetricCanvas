@@ -13,6 +13,7 @@ import {
   type TableQueryView,
   tableColumnLeaves,
   tableHeaders,
+  tablePinnedFollowsFilters,
   tableSearchOption,
   tableSearchValue,
 } from '@metriccanvas/page/internal';
@@ -93,6 +94,11 @@ export function projectTableComponent(
   return tableColumnPresentation(ctx.page, table, tableConditionContext(ctx)).component;
 }
 
+function syncLocalPinnedView(ctx: TableControllerContext, table: TableComponent): void {
+  if (!tablePinnedFollowsFilters(table.props)) return;
+  ctx.stream()?.syncLocalTableView?.(table.data.main, localTableSession(ctx, table).snapshot());
+}
+
 export function syncTableColumns(ctx: TableControllerContext, table: TableComponent): void {
   const original = ctx.declarations.get(table.id) ?? table;
   if (!hasColumnConditions(original.props.columns)) return;
@@ -117,6 +123,7 @@ export function syncTableColumns(ctx: TableControllerContext, table: TableCompon
   }
   if (!isRemoteTable(ctx, table)) {
     localTableSession(ctx, table).reconcileColumns(model, false);
+    syncLocalPinnedView(ctx, table);
   }
 }
 
@@ -169,6 +176,7 @@ export function captureTablesState(ctx: TableControllerContext, sections: Page['
   );
   for (const table of tables) {
     syncTableColumns(ctx, table);
+    if (!isRemoteTable(ctx, table)) syncLocalPinnedView(ctx, table);
     syncTableHierarchy(ctx, table);
   }
   syncAllCandidates(ctx);
@@ -224,6 +232,7 @@ export function applyTableSearch(
     operateRemoteTable(ctx, table, () => ctx.stream()?.setQuerySearch(table.data.main, search));
   } else {
     localTableSession(ctx, table).setSearch(search);
+    syncLocalPinnedView(ctx, table);
   }
   ctx.changed();
 }
@@ -315,6 +324,7 @@ export function applyTableHeaderFilter(
     );
   } else {
     localTableSession(ctx, table).setHeaders(applied);
+    syncLocalPinnedView(ctx, table);
     if (value?.mode === 'select' && !isAllSelection(value)) delete draft[field];
   }
   ctx.changed();
@@ -373,7 +383,10 @@ export function resetTableOnFilterChange(
   if (fieldSelectionIds(table.props).some((id) => changedIds.has(id))) {
     ctx.sortTouched.delete(table.id);
     clearTableDrafts(ctx, table.id);
-    if (!isRemoteTable(ctx, table)) localTableSession(ctx, table).resetPresentation();
+    if (!isRemoteTable(ctx, table)) {
+      localTableSession(ctx, table).resetPresentation();
+      syncLocalPinnedView(ctx, table);
+    }
     ctx.changed();
     return;
   }

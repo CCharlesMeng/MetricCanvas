@@ -1,4 +1,4 @@
-import type { Component } from '@metriccanvas/page/internal';
+import { type Component, tablePinnedSlots } from '@metriccanvas/page/internal';
 
 /** Keep references outside the hidden column/series too: labels, actions and bindings. */
 function referencedSlots(value: unknown, slots: Set<string>): void {
@@ -22,8 +22,7 @@ export function projectPresentationData<T extends Component>(component: T, enabl
     slots.add('main');
     referencedSlots(component.props, slots);
     if (component.type === 'table' && component.props.pinnedTop) {
-      slots.add(component.props.pinnedTop.data);
-      component.props.pinnedTop.additionalData?.forEach(slot => slots.add(slot));
+      tablePinnedSlots(component.props).forEach(slot => slots.add(slot));
     }
   }
   return { ...component, data: Object.fromEntries(Object.entries(component.data).filter(([slot]) => slots.has(slot))) };

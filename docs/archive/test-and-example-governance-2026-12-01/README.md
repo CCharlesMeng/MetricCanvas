@@ -25,11 +25,11 @@
 | **纯逻辑核 Stryker 增量变异审计** | [`tools/scripts/run-mutation-audit.mjs`](../../../tools/scripts/run-mutation-audit.mjs)、[`tools/scripts/stryker.config.mjs`](../../../tools/scripts/stryker.config.mjs)、[`tools/scripts/vitest.mutation.config.ts`](../../../tools/scripts/vitest.mutation.config.ts) |
 | **防双轴审查死循环与合入前减负收敛规则** | [`.agents/skills/dual-axis-review/SKILL.md`](../../../.agents/skills/dual-axis-review/SKILL.md)、[`docs/agents/code-review-and-retro.md`](../../agents/code-review-and-retro.md) |
 | **遗留 `*-browser.mjs` 归零棘轮与覆盖率棘轮** | [`tools/scripts/check-repo-hygiene.mjs`](../../../tools/scripts/check-repo-hygiene.mjs)、[`tools/scripts/check-coverage-ratchet.mjs`](../../../tools/scripts/check-coverage-ratchet.mjs)、[`tools/scripts/coverage-ratchet.json`](../../../tools/scripts/coverage-ratchet.json) |
-| **能力矩阵分域治理与 44 份现行 `pages/`** | [`tools/authoring-governance/README.md`](../../../tools/authoring-governance/README.md)、[`pages/README.md`](../../../pages/README.md)、[`packages/page/fixtures/compat/`](../../../packages/page/fixtures/compat/) |
+| **能力矩阵分域治理与 `pages/` 资产** | [`tools/authoring-governance/README.md`](../../../tools/authoring-governance/README.md)、[`pages/README.md`](../../../pages/README.md)、[`packages/page/fixtures/compat/`](../../../packages/page/fixtures/compat/) |
 
 ## 3. 过程中被推翻或收敛的方向与依据
 
 1. **不在 PR CI 中按 job 粒度 `if:` 跳过**：`tools/scripts/check-ci-results.mjs` 对上游 `needs` 任一 `skipped` 结果即判定失败。Wave T5 改为在 `build` job 内保留完整 job 注册，经 `select-pr-browser-targets.mjs` 做 step 级精确条件执行（docs/scripts-only PR 可直接跳过包分发与浏览器安装），既把 PR CI 收敛到 ≤ 3.5–5 min，又维持汇总门禁失败闭环。
-2. **不保留历史 `*-browser.mjs` 长期债务**：Wave T1 最初冻结 71 个遗留 `.mjs`；随着 Wave T3/T4 验证 Playground 合集页面与 Platform 工作台/微前端均已接入 Playwright `--repeat-each=3` 零抖动，Wave T4 将全仓 71 个遗留 `.mjs` 全部清退归零，`check-repo-hygiene.mjs` 转為 0 上限永久禁令。
+2. **不保留历史 `*-browser.mjs` 长期债务**：Wave T1 最初冻结 71 个遗留 `.mjs`；随着 Wave T3/T4 验证 Playground 合集页面与 Platform 工作台/微前端均已接入 Playwright `--repeat-each=3` 零抖动，Wave T4 将全仓 71 个遗留 `.mjs` 全部清退归零，`check-repo-hygiene.mjs` 转为 0 上限永久禁令。
 3. **不搞全仓盲目百分比覆盖率与 2/3 轮审查复审死循环**：纯百分比门禁易诱发无断言刷行覆盖，改为分包未覆盖分支棘轮 + 核心纯逻辑增量 Stryker 变异审计（`ignoreStatic: true` + `related: true`）；双轴审查固化为 1 轮封顶、合入前不做跨文件结构大改、本地快检收敛与远端分片互补。
 4. **归档过程件**：[`2026-12-01-test-and-example-governance.md`](./2026-12-01-test-and-example-governance.md) 已由 `docs/plan/` 迁入本目录留档，退出日常计划执行入口。

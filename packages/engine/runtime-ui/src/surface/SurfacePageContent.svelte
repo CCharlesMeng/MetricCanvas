@@ -208,6 +208,7 @@
       {aiSummary}
       textLinks={componentTextLinks(component)}
       onchartclick={bindings.chartClickHandler(component)}
+      onmapback={iocNav.mapBackHandler(component)}
       onmetriclink={bindings.metricLinkHandler(component)}
       metricHref={(row) => bindings.componentHref(component, row)}
       onback={navigation?.back}

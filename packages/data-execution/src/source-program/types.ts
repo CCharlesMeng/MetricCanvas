@@ -35,6 +35,8 @@ export interface SourceRead {
   roots: readonly string[];
   conditions: FilterValues;
   views?: ReadonlyMap<string, TableQueryView>;
+  /** Local-table filter/search views used only to derive `pinnedTop.followFilters` queries. */
+  pinnedViews?: ReadonlyMap<string, TableQueryView>;
   purpose?: 'screen' | 'complete';
   freshness?: 'reuse' | 'refresh';
   signal?: AbortSignal;

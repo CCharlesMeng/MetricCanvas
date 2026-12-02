@@ -35,7 +35,13 @@ import {
   type pendingIocRegionURL,
   resolveIocRegionURL,
 } from '../ioc-region-default';
-import { isHierarchyDeclaration, resolveMapBasemap, resolveMapClick } from '../region-map/map-hierarchy';
+import {
+  isHierarchyDeclaration,
+  resolveHierarchyBackTarget,
+  resolveIocRegionBackTarget,
+  resolveMapBasemap,
+  resolveMapClick,
+} from '../region-map/map-hierarchy';
 import {
   hasRegionMapRouting,
   type RegionMapAdapter,
@@ -377,6 +383,61 @@ export class IocNavigationController {
     }
     return decision.kind !== 'navigate';
   }
+
+  private editableMapPage(): Page | undefined {
+    const pageState = this.deps.getPageState();
+    if (
+      this.deps.getInitializing() ||
+      pageState.phase !== 'ready' ||
+      !pageState.capabilities.filters ||
+      this.deps.getFilterEditingReadOnly() ||
+      pageFiltersReadOnly(pageState.page)
+    ) {
+      return undefined;
+    }
+    return pageState.page;
+  }
+
+  private mapBackFilterId(component: Extract<Component, { type: 'mapChart' }>): string | undefined {
+    if (component.props.hierarchyFilter) return component.props.hierarchyFilter;
+    if (
+      this.regionMapActive() &&
+      component.props.actions?.some(
+        (action) => 'writeFilter' in action && isIocRegionFilterId(action.writeFilter),
+      )
+    ) {
+      return IOC_REGION_FILTER_ID;
+    }
+    return undefined;
+  }
+
+  mapBackHandler = (component: Component): (() => void) | undefined => {
+    if (component.type !== 'mapChart') return undefined;
+    const page = this.editableMapPage();
+    if (!page || this.deps.getPresentation()?.component(component.id).enabled === false) {
+      return undefined;
+    }
+    const filterId = this.mapBackFilterId(component);
+    if (!filterId) return undefined;
+    const declaration = this.deps.getDeclarations().find((item) => item.id === filterId);
+    if (!isHierarchyDeclaration(declaration)) return undefined;
+    const value = this.deps.getFilterValues().get(declaration.id);
+    const candidates = this.deps.sourceFilterCandidates(declaration);
+    if (isIocRegionFilterId(declaration.id) && usesIocRegion(page)) {
+      const target = resolveIocRegionBackTarget(declaration, value, candidates);
+      if (!target) return undefined;
+      return () => {
+        if (!this.editableMapPage()) return;
+        this.selectHeaderDimension(declaration, target.values, target.level);
+      };
+    }
+    const target = resolveHierarchyBackTarget(declaration, value, candidates);
+    if (!target) return undefined;
+    return () => {
+      if (!this.editableMapPage()) return;
+      this.deps.writeDimension(declaration, target.values, target.level);
+    };
+  };
 
   mapOverride = (component: Component): 'china' | 'world' | undefined => {
     if (component.type !== 'mapChart' || !component.props.hierarchyFilter) return undefined;
