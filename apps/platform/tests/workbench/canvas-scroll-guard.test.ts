@@ -1,0 +1,171 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  findHorizontalScroller,
+  installCanvasScrollGuard,
+  isPointOnScrollbar,
+} from '../../src/lib/workbench/canvas-scroll-guard';
+
+function createMockElement(opts: {
+  clientWidth: number;
+  scrollWidth: number;
+  clientHeight?: number;
+  offsetHeight?: number;
+  offsetWidth?: number;
+  overflowX?: string;
+  classes?: string[];
+  parent?: HTMLElement | null;
+  rect?: { left: number; top: number; right: number; bottom: number };
+}) {
+  const listeners = new Map<string, Array<{ fn: EventListener; capture: boolean }>>();
+  const classSet = new Set(opts.classes ?? []);
+  const el = {
+    clientWidth: opts.clientWidth,
+    scrollWidth: opts.scrollWidth,
+    clientHeight: opts.clientHeight ?? 200,
+    offsetHeight: opts.offsetHeight ?? opts.clientHeight ?? 200,
+    offsetWidth: opts.offsetWidth ?? opts.clientWidth,
+    scrollLeft: 0,
+    parentElement: opts.parent ?? null,
+    classList: { contains: (cls: string) => classSet.has(cls) },
+    ownerDocument: {
+      defaultView: {
+        getComputedStyle: () => ({ overflowX: opts.overflowX ?? 'auto' }),
+      },
+    },
+    getBoundingClientRect: () =>
+      opts.rect ?? { left: 0, top: 0, right: opts.offsetWidth ?? opts.clientWidth, bottom: opts.offsetHeight ?? 200 },
+    contains: (node: unknown) => node === el || node === childRef.current,
+    querySelector: () => childRef.current,
+    addEventListener: (type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) => {
+      const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
+      const list = listeners.get(type) ?? [];
+      list.push({ fn, capture });
+      listeners.set(type, list);
+    },
+    removeEventListener: (type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) => {
+      const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
+      const list = listeners.get(type) ?? [];
+      listeners.set(type, list.filter((item) => item.fn !== fn || item.capture !== capture));
+    },
+    dispatch: (type: string, event: Record<string, unknown>) => {
+      for (const item of listeners.get(type) ?? []) {
+        item.fn(event as unknown as Event);
+      }
+    },
+  };
+  const childRef: { current: unknown } = { current: null };
+  return { el: el as unknown as HTMLElement & { dispatch: (type: string, event: Record<string, unknown>) => void }, setChild: (c: unknown) => { childRef.current = c; } };
+}
+
+describe('canvas-scroll-guard', () => {
+  it('detects scrollbar track hit coordinates accurately', () => {
+    const { el } = createMockElement({
+      clientWidth: 400,
+      scrollWidth: 1000,
+      clientHeight: 200,
+      offsetHeight: 214,
+      offsetWidth: 400,
+      rect: { left: 100, top: 50, right: 500, bottom: 264 },
+    });
+    expect(isPointOnScrollbar(el, 220, 258)).toBe(true);
+    expect(isPointOnScrollbar(el, 220, 150)).toBe(false);
+  });
+
+  it('routes Shift+Wheel to horizontal scroll, blocks boundary overscroll, and guards scrollbar clicks', () => {
+    const FakeElement = function () {} as unknown as typeof Element;
+    const prevElement = globalThis.Element;
+    const prevHTMLElement = globalThis.HTMLElement;
+    (globalThis as unknown as { Element: unknown }).Element = FakeElement;
+    (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = FakeElement;
+    try {
+      const boundary = createMockElement({ clientWidth: 600, scrollWidth: 600, overflowX: 'hidden' });
+      const cell = createMockElement({
+        clientWidth: 560,
+        scrollWidth: 560,
+        overflowX: 'visible',
+        classes: ['authoring-cell'],
+        parent: boundary.el,
+      });
+      const tableScroll = createMockElement({
+        clientWidth: 520,
+        scrollWidth: 1400,
+        clientHeight: 300,
+        offsetHeight: 314,
+        overflowX: 'auto',
+        parent: cell.el,
+        rect: { left: 20, top: 40, right: 540, bottom: 354 },
+      });
+      Object.setPrototypeOf(boundary.el, FakeElement.prototype);
+      Object.setPrototypeOf(cell.el, FakeElement.prototype);
+      Object.setPrototypeOf(tableScroll.el, FakeElement.prototype);
+      boundary.setChild(tableScroll.el);
+      cell.setChild(tableScroll.el);
+
+      expect(findHorizontalScroller(tableScroll.el, boundary.el)).toBe(tableScroll.el);
+
+      const dispose = installCanvasScrollGuard(boundary.el);
+
+      // 1. Shift+Wheel converts vertical deltaY into table horizontal scrollLeft
+      const shiftPrevent = vi.fn();
+      boundary.el.dispatch('wheel', {
+        target: tableScroll.el,
+        shiftKey: true,
+        deltaX: 0,
+        deltaY: 120,
+        preventDefault: shiftPrevent,
+      });
+      expect(tableScroll.el.scrollLeft).toBe(120);
+      expect(shiftPrevent).toHaveBeenCalledTimes(1);
+
+      // 2. Horizontal wheel at left edge prevents overscroll chaining
+      tableScroll.el.scrollLeft = 0;
+      const edgePrevent = vi.fn();
+      boundary.el.dispatch('wheel', {
+        target: tableScroll.el,
+        shiftKey: false,
+        deltaX: -40,
+        deltaY: 0,
+        preventDefault: edgePrevent,
+      });
+      expect(edgePrevent).toHaveBeenCalledTimes(1);
+
+      // 3. Horizontal wheel inside scroll range lets browser scroll natively
+      tableScroll.el.scrollLeft = 100;
+      const midPrevent = vi.fn();
+      boundary.el.dispatch('wheel', {
+        target: tableScroll.el,
+        shiftKey: false,
+        deltaX: 40,
+        deltaY: 0,
+        preventDefault: midPrevent,
+      });
+      expect(midPrevent).not.toHaveBeenCalled();
+
+      // 4. Click on scrollbar gutter stops propagation before authoring selection
+      const stopProp = vi.fn();
+      boundary.el.dispatch('click', {
+        target: tableScroll.el,
+        clientX: 200,
+        clientY: 348,
+        stopPropagation: stopProp,
+      });
+      expect(stopProp).toHaveBeenCalledTimes(1);
+
+      // 5. Focused authoring-cell ArrowRight scrolls inner table
+      const keyPrevent = vi.fn();
+      boundary.setChild(cell.el);
+      boundary.el.dispatch('keydown', {
+        target: cell.el,
+        key: 'ArrowRight',
+        preventDefault: keyPrevent,
+      });
+      expect(tableScroll.el.scrollLeft).toBe(196);
+      expect(keyPrevent).toHaveBeenCalledTimes(1);
+
+      dispose();
+    } finally {
+      (globalThis as unknown as { Element: unknown }).Element = prevElement;
+      (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = prevHTMLElement;
+    }
+  });
+});

@@ -8,6 +8,7 @@
   import RevisionPreview from '../RevisionPreview.svelte';
   import type { DraftRef } from './authoring-coordinator';
   import type { createAuthoringPublication } from './authoring-publication';
+  import { installCanvasScrollGuard } from './canvas-scroll-guard';
   import type { CanvasAuthoringDraft, ComponentLocator } from './document-edit';
   import InlineParameterReview from './InlineParameterReview.svelte';
   import type { createInlineParameterPublication } from './inline-parameter-publication';
@@ -55,9 +56,15 @@
     onCloseParameterInstance: () => void;
     onAuthoringIntent: (intent: AuthoringIntent) => void;
   } = $props();
+
+  let pageScrollEl = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (!pageScrollEl) return;
+    return installCanvasScrollGuard(pageScrollEl);
+  });
 </script>
 
-<div class="page-scroll" class:reading={previewOpen}>
+<div bind:this={pageScrollEl} class="page-scroll" class:reading={previewOpen}>
   {#if parameterReviewOpen && parameterReview}
     <InlineParameterReview publication={parameterReview} {dataGateway} />
   {:else if publicationOpen && publication}
@@ -111,8 +118,22 @@
 <style>
   .page-scroll {
     flex: 1;
+    min-width: 0;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior-x: none;
+  }
+  .page-scroll :global(.metric-canvas),
+  .page-scroll :global(.table-widget) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .page-scroll :global(.table-widget > .scroll) {
+    min-width: 0;
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
   }
   .page-scroll.reading {
     padding: 24px;

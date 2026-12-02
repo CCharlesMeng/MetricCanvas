@@ -1,9 +1,15 @@
 <script lang="ts">
   import {presentationControls} from './property-edit';
   import ToolAction from '../ToolAction.svelte';
-  import {Select,Input} from '@metriccanvas/ui';
+  import {Button,Select,Input} from '@metriccanvas/ui';
+  import {Collapse,CollapseItem,Switch} from '../ui';
   import ReportDateProperties from './ReportDateProperties.svelte';
-  import type { CanvasAuthoringDraft } from './document-edit';
+  import TableColumnsEditor from './TableColumnsEditor.svelte';
+  import IocHeaderEditor from './IocHeaderEditor.svelte';
+  import ConditionProperties from './ConditionProperties.svelte';
+  import {componentDataSlots,type ComponentDataSlotInfo} from './data-source-studio';
+  import {applySchemaScalarEdit,inspectComponentSchema} from './schema-editor';
+  import type { CanvasAuthoringDraft, DocumentEditResult } from './document-edit';
   import type { ReportDateEdit } from './report-date-edit';
   import ComponentProperties from './ComponentProperties.svelte';
   import type { PropertyControl, PropertyEdit } from './property-edit';
@@ -33,9 +39,11 @@
     onMoveComponent,
     onEdit,
     properties = [],
-    onPropertyEdit, dateDraft, onDateEdit, onClearSelection
+    onPropertyEdit, dateDraft, onDateEdit, onClearSelection, onApplyDraft, onOpenDataStudio
   }: {
     onClearSelection?: () => void;
+    onApplyDraft?: (result: DocumentEditResult) => void;
+    onOpenDataStudio?: (slot: ComponentDataSlotInfo) => void;
     dateDraft?: CanvasAuthoringDraft | null;
     onDateEdit?: (edit:ReportDateEdit)=>void;
     pageModel: WorkbenchPageViewModel | null;
@@ -56,6 +64,7 @@
     onPropertyEdit?: (edit: PropertyEdit) => string|void;
   } = $props();
   let tab = $state<'component' | 'page'>('component');
+  let openGroups = $state<Array<string | number>>(['basic', 'data', 'style']);
   let previousSelection: string | undefined;
   $effect(() => {
     const componentId = selected?.componentId;
@@ -67,6 +76,19 @@
   const availableCandidates=$derived(candidates.filter(candidate=>candidate.ok));
   const unavailableCandidates=$derived(candidates.filter(candidate=>!candidate.ok));
   const currentCandidate=$derived(candidates.find(candidate=>candidate.type===selectedView?.componentType));
+  const dataSlots = $derived(componentDataSlots(dateDraft ?? null, selected));
+  const selectedRawProps = $derived.by(() => {
+    if (!dateDraft || !selected) return null;
+    const sections = Array.isArray(dateDraft.canvasDocument.sections) ? dateDraft.canvasDocument.sections : [];
+    const sec = sections.find((s): s is Record<string, unknown> => !!s && typeof s === 'object' && (s as Record<string, unknown>).id === selected.sectionId);
+    const comps = Array.isArray(sec?.components) ? sec.components : [];
+    const comp = comps.find((c): c is Record<string, unknown> => !!c && typeof c === 'object' && (c as Record<string, unknown>).id === selected.componentId);
+    return comp?.props && typeof comp.props === 'object' && !Array.isArray(comp.props) ? (comp.props as Record<string, unknown>) : null;
+  });
+  const schemaInspection = $derived(selectedView ? inspectComponentSchema(selectedView.componentType, selectedRawProps) : null);
+  const existingPropIds = $derived(new Set(properties.map((p) => p.id)));
+  const extraSchemaScalars = $derived((schemaInspection?.scalars ?? []).filter((item) => !existingPropIds.has(item.key)));
+  const conditionControls = $derived(properties.filter((p) => p.target.kind === 'presentation'));
   let draggingId = $state<string | null>(null);
   let dropTarget = $state<{componentId: string; after: boolean} | null>(null);
   let orderList = $state<HTMLUListElement | null>(null);
@@ -123,19 +145,22 @@
     if (suppressClick && event.detail > 0) return;
     onSelectComponent(componentId);
   }
+  function commitSchemaScalar(key: string, value: unknown) {
+    if (!dateDraft || !selected || !onApplyDraft) return;
+    onApplyDraft(applySchemaScalarEdit(dateDraft, selected, key, value));
+  }
 </script>
 
 <aside class="inspector">
   <header>
-    <div class="inspector-heading"><b>页面配置</b><span>{pageModel?.components.length ?? 0} 个组件</span></div>
-    <p>选择组件，调整布局与展示效果</p>
+    <div class="inspector-heading"><b>页面配置</b><span>{pageModel?.components.length ?? 0} 个模块</span></div>
     <div class="panel-tabs" role="group" aria-label="配置范围">
-      <button type="button" class:active={tab === 'component'} aria-pressed={tab === 'component'} onclick={() => tab = 'component'}>组件配置</button>
+      <button type="button" class:active={tab === 'component'} aria-pressed={tab === 'component'} onclick={() => tab = 'component'}>模块配置</button>
       <button type="button" class:active={tab === 'page'} aria-pressed={tab === 'page'} onclick={() => tab = 'page'}>页面属性</button>
     </div>
     {#if selected && pageModel}
       <div class="component-switch">
-      <Select label="切换组件" value={selected.componentId} disabled={busy} options={pageModel.components.map(component=>({value:component.componentId,label:component.title??component.componentLabel}))} onchange={onSelectComponent}/>
+        <Select label="切换组件" value={selected.componentId} disabled={busy} options={pageModel.components.map(component=>({value:component.componentId,label:component.title??component.componentLabel}))} onchange={onSelectComponent}/>
       </div>
     {/if}
   </header>
@@ -147,89 +172,162 @@
       {#if dateDraft?.pageDocument.layout === 'dashboard' && onDateEdit}
         <ReportDateProperties draft={dateDraft} locator={null} {busy} onEdit={onDateEdit}/>
       {:else}
-        <div class="empty-state"><b>页面属性</b><p>页面标题可在画布顶部修改，确认保存后生效。报告日期筛选请选中报告页头后配置。</p></div>
+        <div class="empty-state"><b>页面属性</b><p>页面标题可在顶部修改，保存后生效。</p></div>
       {/if}
     </div>
   {:else if !pageModel}
     <div class="panel">
-      <p class="hint">页面文档就绪后,这里可以配置每个组件。</p>
+      <p class="hint">页面就绪后可配置模块。</p>
     </div>
   {:else if selected && selectedView}
-    <div class="panel">
+    <div class="panel selected-panel">
       <div class="selection-header">
-        <button type="button" class="back-link" disabled={busy} onclick={onClearSelection}>‹ 全部组件</button>
-        <span class="selection-type">{selectedView.componentLabel}属性</span>
+        <button type="button" class="back-link" disabled={busy} onclick={onClearSelection}>‹ 全部模块</button>
+        <span class="selection-type">{selectedView.componentLabel}</span>
       </div>
 
-      {#if candidates.length}
-      <section>
-        <h5>组件形态</h5>
-        <Select label="组件形态" value={selectedView.componentType} disabled={busy} options={[...(currentCandidate&&!currentCandidate.ok?[{value:currentCandidate.type,label:currentCandidate.label+' · 当前形态',disabled:true}]:[]),...availableCandidates.map(candidate=>({value:candidate.type,label:candidate.label+(candidate.recommended?' · 推荐':'')}))]} onchange={value=>{const candidate=availableCandidates.find(item=>item.type===value);if(candidate)onSelectType(candidate.type);}}/>
-        <p class="hint">可用形态取决于当前组件的数据。</p>
-        {#if unavailableCandidates.length}
-          <details><summary>查看不可用形态及原因（{unavailableCandidates.length}）</summary>
-            <ul>{#each unavailableCandidates as candidate(candidate.type)}<li><b>{candidate.label}</b><ul>{#each candidate.reasons as reason}<li>{reason}</li>{/each}</ul></li>{/each}</ul>
-          </details>
-        {/if}
-      </section>
-      {/if}
+      <Collapse compact bind:value={openGroups}>
+        <CollapseItem name="basic" title="名称与宽度">
+          <div class="group-body">
+            {#if candidates.length}
+              <label class="field">
+                <span>展示形态</span>
+                <Select label="组件形态" value={selectedView.componentType} disabled={busy} options={[...(currentCandidate&&!currentCandidate.ok?[{value:currentCandidate.type,label:currentCandidate.label+' · 当前形态',disabled:true}]:[]),...availableCandidates.map(candidate=>({value:candidate.type,label:candidate.label+(candidate.recommended?' · 推荐':'')}))]} onchange={value=>{const candidate=availableCandidates.find(item=>item.type===value);if(candidate)onSelectType(candidate.type);}}/>
+              </label>
+              {#if unavailableCandidates.length}
+                <details class="muted-details"><summary>其他不可用形态（{unavailableCandidates.length}）</summary>
+                  <ul>{#each unavailableCandidates as candidate(candidate.type)}<li><b>{candidate.label}</b>：{#each candidate.reasons as reason}{reason} {/each}</li>{/each}</ul>
+                </details>
+              {/if}
+            {/if}
 
-      <section>
-        <h5>布局</h5>
-        <label class="field">
-          <span>组件标题</span>
-          <Input label="组件标题" value={selectedView.title??''} placeholder="留空使用默认标题" disabled={busy} oncommit={value=>onEdit({title:value})}/>
-        </label>
-        {#if selectedSpan !== null}
-          <div class="width-presets" role="group" aria-label="常用组件宽度">
-            {#each widthPresets as span}
-              <button type="button" class:active={selectedSpan === span} aria-pressed={selectedSpan === span} disabled={busy} onclick={() => onEdit({span})}>{span === selectedColumnCount ? '整行' : `${span}/${selectedColumnCount}`}</button>
-            {/each}
-          </div>
-          <div class="span-row">
-            <span>宽度</span>
-            <ToolAction icon="minus" iconOnly ariaLabel="缩小组件" disabled={busy||selectedSpan<=1} onclick={()=>onEdit({span:selectedSpan!-1})}/>
-            <b>{selectedSpan}/{selectedColumnCount}</b>
-            <ToolAction icon="plus" iconOnly ariaLabel="加宽组件" disabled={busy||selectedSpan>=selectedColumnCount} onclick={()=>onEdit({span:selectedSpan!+1})}/>
-          </div>
-        {/if}
-      </section>
+            <label class="field">
+              <span>模块标题</span>
+              <Input label="组件标题" value={selectedView.title??''} placeholder="留空使用默认标题" disabled={busy} oncommit={value=>onEdit({title:value})}/>
+            </label>
 
-      {#if onPropertyEdit}<ComponentProperties controls={properties} {filters} {busy} onEdit={onPropertyEdit} />{/if}
-      {#if selectedView.componentType==='reportHeader' && selected && dateDraft && onDateEdit}<ReportDateProperties draft={dateDraft} locator={selected} {busy} onEdit={onDateEdit}/>{/if}
-
-      {#if selectedView.dataSourceId}
-        <section>
-          <h5>数据绑定</h5>
-          <dl class="kv">
-            <div><dt>数据源</dt><dd><code>{selectedView.dataSourceId}</code></dd></div>
-          </dl>
-          {#if fieldRows.length > 0}
-            <table class="contract">
-              <thead>
-                <tr><th>字段</th><th>角色</th><th>类型</th></tr>
-              </thead>
-              <tbody>
-                {#each fieldRows as row (row.fieldId)}
-                  <tr>
-                    <td>{row.label}</td>
-                    <td>{row.role === 'dimension' ? '维度' : row.role === 'measure' ? '度量' : row.role}</td>
-                    <td>{row.type}</td>
-                  </tr>
+            {#if selectedSpan !== null}
+              <div class="width-presets" role="group" aria-label="常用组件宽度">
+                {#each widthPresets as span}
+                  <button type="button" class:active={selectedSpan === span} aria-pressed={selectedSpan === span} disabled={busy} onclick={() => onEdit({span})}>{span === selectedColumnCount ? '整行' : `${span}/${selectedColumnCount}`}</button>
                 {/each}
-              </tbody>
-            </table>
-          {/if}
-        </section>
-      {/if}
+              </div>
+              <div class="span-row">
+                <span>微调宽度</span>
+                <ToolAction icon="minus" iconOnly ariaLabel="缩小组件" disabled={busy||selectedSpan<=1} onclick={()=>onEdit({span:selectedSpan!-1})}/>
+                <b>{selectedSpan}/{selectedColumnCount}</b>
+                <ToolAction icon="plus" iconOnly ariaLabel="加宽组件" disabled={busy||selectedSpan>=selectedColumnCount} onclick={()=>onEdit({span:selectedSpan!+1})}/>
+              </div>
+            {/if}
+          </div>
+        </CollapseItem>
 
-      <p class="hint interaction-hint">从组件手柄拖动可跨分区排列；选中后的上移、下移与删除在画布操作条完成。修改可通过顶部撤销恢复。</p>
+        {#if dataSlots.length > 0 || selectedView.dataSourceId}
+          <CollapseItem name="data" title="数据">
+            <div class="group-body">
+              {#if dataSlots.length > 0}
+                {#each dataSlots as slot (slot.slot + ':' + slot.dataSourceId)}
+                  <div class="data-slot-card">
+                    <div class="data-slot-head">
+                      <span class="data-slot-label">{slot.slotLabel}</span>
+                      {#if slot.sharedWith.length > 0}
+                        <span class="shared-pill">共用（{slot.sharedWith.length + 1}）</span>
+                      {/if}
+                    </div>
+                    <code class="slot-id">{slot.dataSourceId}</code>
+                    {#if onOpenDataStudio}
+                      <Button variant="primary" disabled={busy} onclick={() => onOpenDataStudio?.(slot)}>配置数据</Button>
+                    {/if}
+                  </div>
+                {/each}
+              {:else if selectedView.dataSourceId}
+                <code class="slot-id">{selectedView.dataSourceId}</code>
+              {/if}
+
+              {#if fieldRows.length > 0}
+                <div class="field-chips">
+                  {#each fieldRows as row (row.fieldId)}
+                    <span class="field-chip" class:measure={row.role === 'measure'}>{row.label}</span>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          </CollapseItem>
+        {/if}
+
+        <CollapseItem name="style" title={selectedView.componentType === 'table' ? '列与样式' : '样式'}>
+          <div class="group-body">
+            {#if selectedView.componentType === 'table' && dateDraft && onApplyDraft}
+              <TableColumnsEditor draft={dateDraft} locator={selected} {busy} {onApplyDraft} />
+            {/if}
+
+            {#if selectedView.componentType === 'iocHeader' && dateDraft && onApplyDraft}
+              <IocHeaderEditor draft={dateDraft} locator={selected} {busy} {onApplyDraft} />
+            {/if}
+
+            {#if extraSchemaScalars.length > 0 && dateDraft && onApplyDraft}
+              <div class="extra-scalars">
+                {#each extraSchemaScalars as field (field.key)}
+                  {#if field.kind === 'boolean'}
+                    <div class="switch-row">
+                      <span>{field.label}</span>
+                      <Switch label={field.label} value={field.value === true} disabled={busy} onchange={(checked) => commitSchemaScalar(field.key, checked)} />
+                    </div>
+                  {:else if field.kind === 'choice'}
+                    <label class="field">
+                      <span>{field.label}</span>
+                      <Select label={field.label} value={typeof field.value === 'string' ? field.value : ''} disabled={busy} options={[{ value: '', label: '默认' }, ...(field.choices ?? [])]} onchange={(val) => commitSchemaScalar(field.key, val === '' ? undefined : val)} />
+                    </label>
+                  {:else if field.kind === 'number'}
+                    <label class="field">
+                      <span>{field.label}</span>
+                      <Input label={field.label} type="number" value={typeof field.value === 'number' ? String(field.value) : ''} placeholder="默认" disabled={busy} oncommit={(val) => commitSchemaScalar(field.key, val.trim() === '' ? undefined : Number(val))} />
+                    </label>
+                  {:else}
+                    <label class="field">
+                      <span>{field.label}</span>
+                      <Input label={field.label} value={typeof field.value === 'string' ? field.value : ''} placeholder="默认" disabled={busy} oncommit={(val) => commitSchemaScalar(field.key, val.trim() === '' ? undefined : val.trim())} />
+                    </label>
+                  {/if}
+                {/each}
+              </div>
+            {/if}
+
+            {#if onPropertyEdit}
+              <ComponentProperties controls={properties} {filters} {busy} hideTableColumns={selectedView.componentType === 'table'} hideConditions onEdit={onPropertyEdit} />
+            {/if}
+
+            {#if selectedView.componentType==='reportHeader' && selected && dateDraft && onDateEdit}
+              <ReportDateProperties draft={dateDraft} locator={selected} {busy} onEdit={onDateEdit}/>
+            {/if}
+          </div>
+        </CollapseItem>
+
+        {#if conditionControls.length > 0 || (schemaInspection?.complexFallbacks.length ?? 0) > 0}
+          <CollapseItem name="interaction" title="显示条件与高级规则">
+            <div class="group-body">
+              {#if conditionControls.length > 0 && onPropertyEdit}
+                <ConditionProperties controls={conditionControls} {filters} {busy} onEdit={onPropertyEdit} />
+              {/if}
+              {#if (schemaInspection?.complexFallbacks.length ?? 0) > 0}
+                <div class="fallback-list">
+                  {#each schemaInspection?.complexFallbacks ?? [] as item (item.key)}
+                    <div class="fallback-card">
+                      <b>{item.label}</b>
+                      <span>{item.summary}</span>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          </CollapseItem>
+        {/if}
+      </Collapse>
     </div>
   {:else}
     <div class="panel">
       <section>
-        <div class="list-heading"><h5>页面组件</h5><span>{pageModel.components.length}</span></div>
-        <p class="hint">上下拖动组件调整顺序，点击组件进入配置。修改可通过顶部撤销恢复。</p>
+        <div class="list-heading"><h5>页面模块</h5><span>{pageModel.components.length}</span></div>
         <ul class="mlist" bind:this={orderList}>
           {#each pageModel.components as component (component.componentId)}
             <li>
@@ -263,47 +361,52 @@
 
 <style>
   .inspector { display:flex; flex-direction:column; min-width:0; min-height:0; height:100%; background:var(--surface,#ffffff); border-left:1px solid var(--line,#f0f0f0); }
-  header { flex:none; padding:16px 16px 0; border-bottom:1px solid var(--line,#f0f0f0); }
-  .inspector-heading,.list-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  header { flex:none; padding:14px 16px 0; border-bottom:1px solid var(--line,#f0f0f0); }
+  .inspector-heading,.list-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
   .inspector-heading b { font-size:var(--tv-font-size-default,14px); font-weight:600; color:var(--tv-color-text,#191919); }
   .inspector-heading > span,.list-heading > span { font-size:var(--tv-font-size-sm,12px); color:var(--tv-color-text-weaken,#808080); }
-  header p { margin:4px 0 12px; color:var(--tv-color-text-weaken,#808080); font-size:var(--tv-font-size-sm,12px); }
   .panel-tabs { display:flex; gap:20px; }
-  .component-switch { padding:12px 0; }
+  .component-switch { padding:10px 0 12px; }
   .panel-tabs button { padding:0 0 10px; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; font-size:var(--tv-font-size-default,14px); color:var(--tv-color-text-secondary,#595959); cursor:pointer; transition:color .15s,border-color .15s; }
   .panel-tabs button:hover { color:var(--tv-color-text,#191919); }
   .panel-tabs button.active { border-bottom-color:var(--tv-color-text,#191919); color:var(--tv-color-text,#191919); font-weight:600; }
   .inspector-content { flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; }
-  .panel { display:flex; flex-direction:column; gap:16px; padding:16px; }
-  .selection-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 0 12px; border-bottom:1px solid var(--tv-color-border-divider,#f0f0f0); font-size:var(--tv-font-size-sm,12px); color:var(--tv-color-text-secondary,#595959); }
+  .panel { display:flex; flex-direction:column; gap:14px; padding:14px 16px; }
+  .selected-panel { gap:8px; padding:12px 14px 16px; }
+  .selection-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 0 8px; border-bottom:1px solid var(--tv-color-border-divider,#f0f0f0); font-size:var(--tv-font-size-sm,12px); color:var(--tv-color-text-secondary,#595959); }
   .back-link { border:0; background:transparent; padding:4px 0; color:var(--tv-color-bg-active-control,#1476ff); font:inherit; cursor:pointer; }
   .back-link:hover { text-decoration:underline; }
   .selection-type { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   button:disabled { opacity:.45; cursor:not-allowed; }
   button:focus-visible { outline:2px solid var(--tv-color-bg-active-control,#1476ff); outline-offset:2px; }
   section { display:grid; gap:10px; }
-  .panel > section { padding-bottom:16px; border-bottom:1px solid var(--tv-color-border-divider,#f0f0f0); }
   h5 { margin:0; color:var(--tv-color-text,#191919); font-size:var(--tv-font-size-sm,12px); font-weight:600; }
+  .group-body { display:flex; flex-direction:column; gap:10px; }
   .field { display:grid; gap:6px; }
   .field > span { font-size:var(--tv-font-size-sm,12px); color:var(--tv-color-text-secondary,#595959); }
+  .switch-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:28px; font-size:var(--tv-font-size-sm,12px); color:var(--tv-color-text-secondary,#595959); }
+  .extra-scalars { display:flex; flex-direction:column; gap:10px; }
   .width-presets { display:flex; gap:4px; padding:3px; border-radius:var(--tv-border-radius-md,6px); background:var(--tv-color-bg,#f5f5f5); }
   .width-presets button { flex:1; padding:5px 0; border:0; border-radius:var(--tv-border-radius-sm,4px); background:transparent; color:var(--tv-color-text-secondary,#595959); font-size:var(--tv-font-size-sm,12px); cursor:pointer; }
   .width-presets button.active { color:var(--tv-color-text,#191919); font-weight:600; background:var(--surface,#ffffff); box-shadow:0 1px 4px rgba(0,0,0,.08); }
   .span-row { display:flex; align-items:center; gap:8px; color:var(--tv-color-text-secondary,#595959); font-size:var(--tv-font-size-sm,12px); }
   .span-row > span { flex:1; }
   .span-row b { min-width:34px; text-align:center; font-size:var(--tv-font-size-sm,12px); color:var(--tv-color-text,#191919); }
+  .data-slot-card { display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid var(--tv-color-border-divider,#f0f0f0); border-radius:var(--tv-border-radius-md,6px); background:var(--tv-color-bg,#f5f5f5); }
+  .data-slot-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .data-slot-label { font-size:var(--tv-font-size-sm,12px); font-weight:600; color:var(--tv-color-text,#191919); }
+  .shared-pill { padding:1px 6px; border-radius:var(--tv-border-radius-sm,4px); background:var(--tv-color-warn-bg-light,#fff7e6); color:var(--tv-color-warn-text,#d46b08); font-size:11px; }
+  .slot-id { padding:3px 6px; border-radius:var(--tv-border-radius-sm,4px); background:var(--surface,#ffffff); font-size:12px; color:var(--tv-color-text-secondary,#595959); overflow-wrap:anywhere; }
+  .field-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .field-chip { padding:2px 7px; border-radius:var(--tv-border-radius-sm,4px); background:var(--tv-color-bg,#f5f5f5); font-size:12px; color:var(--tv-color-text-secondary,#595959); }
+  .field-chip.measure { background:var(--tv-color-bg-active-emphasize-light,#f0f7ff); color:var(--tv-color-bg-active-control,#1476ff); }
+  .fallback-list { display:flex; flex-direction:column; gap:8px; }
+  .fallback-card { display:flex; flex-direction:column; gap:2px; padding:8px 10px; border:1px solid var(--tv-color-border-divider,#f0f0f0); border-radius:var(--tv-border-radius-md,6px); background:var(--tv-color-bg,#f5f5f5); font-size:var(--tv-font-size-sm,12px); }
+  .fallback-card b { color:var(--tv-color-text,#191919); font-weight:600; }
+  .fallback-card span { color:var(--tv-color-text-secondary,#595959); }
+  .muted-details { font-size:var(--tv-font-size-sm,12px); color:var(--tv-color-text-weaken,#808080); }
+  .muted-details ul { margin:6px 0 0; padding-left:16px; display:grid; gap:4px; }
   .hint { margin:0; color:var(--tv-color-text-weaken,#808080); font-size:var(--tv-font-size-sm,12px); line-height:1.6; }
-  .interaction-hint { padding:10px 12px; border-radius:var(--tv-border-radius-md,6px); background:var(--tv-color-bg,#f5f5f5); }
-  .kv { display:grid; gap:6px; margin:0; }
-  .kv > div { display:grid; grid-template-columns:48px minmax(0,1fr); gap:8px; }
-  .kv dt { color:var(--tv-color-text-weaken,#808080); font-size:var(--tv-font-size-sm,12px); }
-  .kv dd { margin:0; font-size:var(--tv-font-size-sm,12px); color:var(--tv-color-text,#191919); overflow-wrap:anywhere; }
-  .kv code { padding:2px 6px; background:var(--tv-color-bg,#f5f5f5); border-radius:var(--tv-border-radius-sm,4px); font-size:var(--tv-font-size-sm,12px); }
-  .contract { width:100%; border-collapse:collapse; table-layout:fixed; }
-  .contract th,.contract td { padding:7px 6px; border-bottom:1px solid var(--tv-color-border-divider,#f0f0f0); font-size:var(--tv-font-size-sm,12px); text-align:left; overflow-wrap:anywhere; }
-  .contract th { color:var(--tv-color-text-secondary,#595959); font-weight:600; background:var(--tv-color-bg,#f5f5f5); }
-  .contract td { color:var(--tv-color-text,#191919); }
-  .contract th:first-child { width:44%; }
   .mlist { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
   .component-entry { display:flex; align-items:center; gap:10px; width:100%; padding:10px; text-align:left; border:1px solid var(--tv-color-border-divider,#f0f0f0); background:var(--surface,#ffffff); border-radius:var(--tv-border-radius-md,6px); color:var(--tv-color-text,#191919); font:inherit; cursor:pointer; transition:border-color .15s,background .15s; }
   .component-entry:hover:not(:disabled) { background:var(--tv-color-bg-active-emphasize-light,#f0f7ff); border-color:var(--tv-color-bg-active-control,#1476ff); }
