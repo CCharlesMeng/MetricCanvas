@@ -23,7 +23,6 @@ import {createHierarchyGateway} from '../../fixtures/hierarchy-gateway';
 import {createRejectionPreview} from '../../fixtures/rejection-details/gateway';
 import { createUnionPreview } from '../../fixtures/decision-opinion/union-gateway';
 import { createIocHeaderPreview } from './ioc-header-preview-inputs';
-import { createIocBusinessPreview } from './ioc-business-preview';
 import { createVisibilityDemoInputs } from './visibility-inputs';
 import { pageExternalInputs,rejectionPreviewRowCount,rejectionPreviewDelay } from '../../fixtures/preview-inputs';
 import { iocSelectionGateway } from '../../fixtures/selection-gateway';
@@ -68,7 +67,6 @@ function legacyScenarioEnv(kind: string | undefined, exampleId: string, state: s
   if (kind === 'zero-total') return createZeroTotalPreview();
   if (kind === 'record-join') return createRejectionPreview({rows:rejectionPreviewRowCount(exampleId,'catalog'),delayMs:rejectionPreviewDelay(exampleId)});
   if (kind === 'ioc-header') return createIocHeaderPreview();
-  if (kind === 'ioc-business') return createIocBusinessPreview(exampleId, state, 'catalog-preview');
   if (kind === 'paged-union') return createUnionPreview();
   if (kind === 'decision-opinion') return createDecisionOpinionPreview({});
   if (kind === 'visibility') {

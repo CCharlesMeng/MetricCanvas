@@ -85,3 +85,8 @@ it.each([{kind:'fixed',period:'quarter'},{kind:'selection',supportedPeriods:['qu
   page.schemaVersion='6.85';expect(parsePage(page).ok).toBe(false);
   page.schemaVersion=versionPolicy.current;expect(parsePage(page).ok).toBe(true);
 });
+
+it('keeps period-query-defaults-legacy compat fixture readable at schema level',()=>{
+  const legacy=JSON.parse(readFileSync(new URL('../fixtures/compat/period-query-defaults-legacy.json',import.meta.url),'utf8'));
+  expect(parsePage(legacy).ok).toBe(true);
+});

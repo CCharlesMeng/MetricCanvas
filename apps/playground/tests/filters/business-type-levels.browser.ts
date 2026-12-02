@@ -71,6 +71,13 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   const parent = '华为公有云CORE';
   const child = '公网REGION';
 
+  const childPredicate = { dim_name: '子业务类型编码', dim_value_list: ['SUB_SERVICE_TYPE_PUBLIC_REGION'] };
+  await expect.poll(() => requests.filter(request => businessTypePredicates(request).some(item => item.dim_name === childPredicate.dim_name))
+    .map(request => ({ dimensions: request.output_dims, predicates: businessTypePredicates(request) }))).toEqual(expect.arrayContaining([
+    { dimensions: ['代表处'], predicates: [childPredicate] },
+    { dimensions: [], predicates: [childPredicate] },
+  ]));
+
   await selectBusinessType(control, parent);
   await expect.poll(() => requests.some(request => businessTypePredicates(request).some(predicate =>
     predicate.dim_name === '业务类型编码' && predicate.dim_value_list.includes('SERVICE_TYPE_HUAWEI_PUBLIC_CLOUD_CORE')
@@ -78,12 +85,8 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
 
   requests.length = 0;
   await selectBusinessType(control, child, parent);
-  const childPredicate = { dim_name: '子业务类型编码', dim_value_list: ['SUB_SERVICE_TYPE_PUBLIC_REGION'] };
-  await expect.poll(() => requests.filter(request => businessTypePredicates(request).some(item => item.dim_name === childPredicate.dim_name))
-    .map(request => ({ dimensions: request.output_dims, predicates: businessTypePredicates(request) }))).toEqual(expect.arrayContaining([
-    { dimensions: ['代表处'], predicates: [childPredicate] },
-    { dimensions: [], predicates: [childPredicate] },
-  ]));
+  await expect(control.getByRole('button', { name: '业务类型', exact: true })).toHaveText(child);
+  await expect(page).toHaveURL(/business-type=SUB_SERVICE_TYPE_PUBLIC_REGION/);
   expect(cloudPages).toEqual([0]);
   const restoredUrl = page.url();
   cloudPages.length = 0;

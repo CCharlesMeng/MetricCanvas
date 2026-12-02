@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseTree, closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
+import { chooseTree, closeSelection, openSelection } from '../selection-actions';
 
 test('standard Region defaults to geo global and retains parent/child selection and clear intent', async ({ page }) => {
   await page.goto('/pages/ioc-header-controls-and-map#thsr-hierarchy');
@@ -25,7 +25,7 @@ test('standard Region defaults to geo global and retains parent/child selection 
   await table.getByRole('button', { name: '收起子表格', exact: true }).click();
   await page.reload();
   await expect(child.getByRole('cell', { name: '江苏', exact: true })).toBeVisible();
-  await chooseTree(region, '上海');
+  await chooseTree(region, '上海', '华东 / 上海');
   await expect(child.getByRole('cell', { name: '上海', exact: true })).toBeVisible();
   await expect(child.getByRole('cell', { name: '江苏', exact: true })).toHaveCount(0);
   await chooseTree(region, '全球');
@@ -51,7 +51,7 @@ test('an empty parent lookup uses the table empty state and a valid selection re
   await expect(table.getByRole('alert')).toHaveCount(0);
   await expect(child).toHaveCount(0);
 
-  await chooseTree(page.locator('[data-filter-id="region"]'), '上海');
+  await chooseTree(page.locator('[data-filter-id="region"]'), '上海', '华东 / 上海');
   await expect(child.getByRole('cell', { name: '上海', exact: true })).toBeVisible();
 });
 

@@ -39,7 +39,21 @@
         document.querySelector('#status').textContent = `侧栏点击：${++sidebarClicks}`;
       });
       await MetricCanvas.ready;
-      window.pageDocument = await fetch('/pages/table-detail-overlay.json').then(response => response.json());
+      const full = await fetch('/pages/table-hierarchy-and-expansion.json').then(response => response.json());
+      window.pageDocument = {
+        schemaVersion: full.schemaVersion,
+        id: 'table-detail-overlay',
+        layout: full.layout,
+        meta: full.meta,
+        dataSources: {
+          summary: full.dataSources.summary,
+          'all-orders': full.dataSources['all-orders'],
+          'pending-orders': full.dataSources['pending-orders'],
+          'exception-orders': full.dataSources['exception-orders']
+        },
+        sections: full.sections.filter(section => section.id === 'instructions' || section.id === 'order-overview' || section.id === 'scope-note'),
+        detailViews: full.detailViews
+      };
       window.runtime = MetricCanvas.mount('#dashboard', { document: window.pageDocument, initialSearch: '' });
     </script>
   </body>

@@ -1,5 +1,6 @@
 import {expect, test, type Locator} from '@playwright/test';
-import {openSelection, closeSelection} from '../../../../packages/embed/tests/browser/selection-actions';
+import {waitEChartSettled} from '../echart-helper';
+import {openSelection, closeSelection} from '../selection-actions';
 
 declare global {
   interface Window {
@@ -10,11 +11,7 @@ declare global {
 
 async function chartValues(chart: Locator) {
   return chart.evaluate(async element => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name)
-      .find(name => /\/(echarts-runtime\.ts|echarts_core\.js|echarts\.js)(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts runtime not loaded');
-    const echarts = await import(url);
-    const option = echarts.getInstanceByDom(element).getOption();
+    const option = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')].getOption();
     return {
       categories: option.xAxis[0].data,
       series: option.series.map((series: {name: string; data: Array<number | null | {value: number}>}) => ({
@@ -53,7 +50,7 @@ test('header selections requery and update all four groups without changing seri
   const control = page.getByRole('group', {name: '客户分类', exact: true});
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   await expectValues(chart, [200, 160, 120, 70], [80, 120, 100, 60]);
-  await page.waitForTimeout(1100); // Capture completed ECharts animation rather than an intermediate bar height.
+  await waitEChartSettled(chart);
   await page.screenshot({path: info.outputPath('all-customers.png'), fullPage: true});
 
   await openSelection(control);
@@ -62,7 +59,7 @@ test('header selections requery and update all four groups without changing seri
   await expectValues(chart, [40, 30, 20, 0], [null, null, null, null]);
   await expect(detail.getByRole('row').filter({has: page.getByRole('cell', {name: '西部', exact: true})})).toContainText('0');
   await expect.poll(() => requests).toContainEqual(expect.objectContaining({filter: {dims: [{dim_name: '客户级别', dim_value_list: ['战略']}], metrics: []}}));
-  await page.waitForTimeout(1100);
+  await waitEChartSettled(chart);
   await page.screenshot({path: info.outputPath('strategic-only.png'), fullPage: true});
 
   await openSelection(control);
@@ -84,10 +81,11 @@ test('header selections requery and update all four groups without changing seri
 test('narrow screens retain the header and empty synthetic results do not invent groups', async ({page}, info) => {
   await page.setViewportSize({width: 390, height: 844});
   await page.goto('/pages/ioc-header-controls-and-map#chart-customer-series');
+  const chart = page.locator('[data-component="chart-customer-series/sales-chart"] .echart');
   await expect(page.locator('[data-component="chart-customer-series/sales-detail"]')).toContainText('华东');
   await expect(page.getByRole('group', {name: '客户分类', exact: true})).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.waitForTimeout(1100);
+  await waitEChartSettled(chart);
   await page.screenshot({path: info.outputPath('mobile.png'), fullPage: true});
   await page.goto('/pages/ioc-header-controls-and-map?state=empty#chart-customer-series');
   await expect(page.locator('[data-component="chart-customer-series/sales-detail"]')).toContainText('暂无数据');

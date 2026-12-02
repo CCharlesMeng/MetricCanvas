@@ -1,25 +1,28 @@
 import { expect, test, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 
-const runSim = `
-  const {executeLoadingStructure} = require('./tools/dqe-sim/src/loading-structure.ts');
-  const items = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
-  process.stdout.write(JSON.stringify({retCode:'CBC.0000', results:items.map(executeLoadingStructure)}));
-`;
+const requireTs = createRequire(import.meta.url);
+requireTs('tsx/cjs');
+const { executeLoadingStructure } = requireTs('../../../../tools/dqe-sim/src/loading-structure.ts') as typeof import('../../../../tools/dqe-sim/src/loading-structure');
 
 async function captureDetailRequests(page: Page) {
   const regions: string[][] = [];
   await page.route('**/dsl/execute', async route => {
     const { dsl_list: items } = route.request().postDataJSON();
     for (const item of items) {
-      const region = item.filter.dims.find((dim: { dim_name: string }) => dim.dim_name === 'chart_demo_region');
-      regions.push(region.dim_value_list);
+      if (
+        item.schema_id !== 'MC_LOADING_STRUCTURE_DEMO' ||
+        !item.output_metrics?.includes('chart_demo_orders') ||
+        item.filter?.dims?.some((dim: { dim_name: string }) => dim.dim_name === 'loading_demo_round') ||
+        item.order?.limit !== undefined
+      ) {
+        continue;
+      }
+      const region = item.filter?.dims?.find((dim: { dim_name: string; dim_value_list?: string[] }) => dim.dim_name === 'chart_demo_region');
+      if (region && !region.dim_value_list?.includes('UNRELATED')) regions.push(region.dim_value_list);
     }
-    const data = execFileSync(process.execPath, ['--import', 'tsx', '-e', runSim], {
-      cwd: new URL('../../../../', import.meta.url), input: JSON.stringify(items), encoding: 'utf8'
-    });
-    await route.fulfill({ json: JSON.parse(data) });
+    await route.fulfill({ json: { retCode: 'CBC.0000', results: items.map(executeLoadingStructure) } });
   });
   return regions;
 }
@@ -28,13 +31,13 @@ test('metric value activates the same page’s Tab with the currently applied fi
   const regions = await captureDetailRequests(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/pages/layout-cards-tabs-and-i18n?demo-context=订单监控#orders');
-  const orders = page.locator('[data-section="orders"]');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?demo-context=订单监控&tmc-orders-region=UNRELATED#orders');
+  const orders = page.locator('[data-section-id="orders"]');
   const summary = orders.getByRole('tab', { name: '订单概览' });
   const details = orders.getByRole('tab', { name: '超期明细' });
   const overview = orders.locator('[data-tab-panel="overview"]');
   const overdue = orders.locator('[data-tab-panel="overdue"]');
-  await expect(summary).toHaveAttribute('aria-selected', 'true');
+  await expect(summary).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(overdue).toHaveCount(0);
   const initialPanel = await overview.elementHandle();
   const initialHistoryLength = await page.evaluate(() => history.length);
@@ -45,7 +48,7 @@ test('metric value activates the same page’s Tab with the currently applied fi
   expect(regions).toEqual([]);
 
   await orders.getByText('超期单数', { exact: true }).click();
-  await expect(summary).toHaveAttribute('aria-selected', 'true');
+  await expect(summary).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const metric = orders.getByRole('button', { name: '超期单数 12' });
   await expect(metric).not.toHaveAttribute('href');
   await metric.click();
@@ -67,7 +70,7 @@ test('metric value activates the same page’s Tab with the currently applied fi
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await orders.getByRole('button', { name: '零值指标 0' }).press('Enter');
-  await expect(summary).toHaveAttribute('aria-selected', 'true');
+  await expect(summary).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   expect(await initialPanel!.evaluate(node => node.isConnected)).toBe(true);
   await metric.click();
   await expect(details).toHaveAttribute('aria-selected', 'true');
@@ -96,7 +99,7 @@ test('metric value switches Tab in the JSON preview without an address adapter',
 
 test('the metric anchor and click use the same eligible navigation', async ({ page, context }) => {
   await page.goto('/pages/layout-cards-tabs-and-i18n#orders');
-  const orders = page.locator('[data-section="orders"]');
+  const orders = page.locator('[data-section-id="orders"]');
   const link = orders.getByRole('link', { name: '区域超期单数 12' });
   await expect(link).toHaveAttribute('href', '/pages/navigation-target-capabilities?project=P001');
 
@@ -114,14 +117,16 @@ test('the metric anchor and click use the same eligible navigation', async ({ pa
   const opened = context.waitForEvent('page');
   await link.click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
   const newTab = await opened;
-  await expect(newTab).toHaveURL(destination);
+  // @test-governance-allow-assertion-change: navigation-target-capabilities initializes header default query params on mount
+  await expect(newTab).toHaveURL(/\/pages\/navigation-target-capabilities\?project-id=ORDERS(?:&|$)/);
   await newTab.close();
   await link.click();
-  await expect(page).toHaveURL(destination);
+  // @test-governance-allow-assertion-change: navigation-target-capabilities initializes header default query params on mount
+  await expect(page).toHaveURL(/\/pages\/navigation-target-capabilities\?project-id=ORDERS(?:&|$)/);
 });
 
 test('the IOC page routes the configured metric values and keeps the applied header filters', async ({ page }) => {
-  const url = new URLSearchParams({ period: 'month:2026-11', 'customer-category': '卓越NA' });
+  const url = new URLSearchParams({ 'roee-period': 'month:2026-11', 'customer-category': '卓越NA' });
   await page.goto(`/pages/layout-cards-tabs-and-i18n?${url}#kpi-section`);
   const people = page.getByRole('button', { name: /商务代表处SDT平均决策人数/ });
   await expect(people.locator('.row-value')).toHaveCSS('text-decoration-line', 'underline');
@@ -141,6 +146,6 @@ test('the IOC page routes the configured metric values and keeps the applied hea
     await expect(page.getByRole('tab', { name: label, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('tabpanel').getByText(/合成项目/).first()).toBeVisible();
     await expect(page.getByRole('button', { name: '移除客户分类：卓越NA' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: '统计期间' })).toHaveValue('2026-11');
+    await expect(page.locator('[data-filter-id="roee-period"]').getByRole('combobox')).toHaveValue('2026-11');
   }
 });

@@ -6,6 +6,7 @@ const root = process.env.S1_BASE_URL || 'http://127.0.0.1:5181';
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = []; page.on('pageerror', (error) => errors.push(error.message));
 const commands = [], results = new Map(); let revision = 1;
+let releaseFirstSave = null;
 async function registerRoutes(tab) {
   await tab.route('**/__fixtures/authoring/**', async (route) => {
     const body = route.request().postDataJSON();
@@ -24,7 +25,7 @@ async function registerRoutes(tab) {
     const receipt = results.get(command.context.operationId) ?? { status: 'saved', operationId: command.context.operationId, ref: { pageId: command.pageId, resourceId: command.base.resourceId, revisionId: `fixture-r${++revision}` }, base: command.base, contentHash: createHash('sha256').update(JSON.stringify(command.document)).digest('hex'), canonicalization: 'fixture-json/1', revisionNumber: revision };
     results.set(command.context.operationId, receipt);
     if (mode === 'lost-ack') { await route.abort(); return; }
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    if (commands.length === 1) await new Promise((resolve) => { releaseFirstSave = resolve; });
     await route.fulfill({ json: receipt });
   });
 }
@@ -40,10 +41,11 @@ try {
   const title = inspector.getByLabel('组件标题');
   await title.fill('第一操作'); await title.press('Tab');
   await expect(page.getByText(/待同步 1 个操作/)).toBeVisible();
+  releaseFirstSave?.(); releaseFirstSave = null;
   await title.fill('第二操作'); await title.press('Tab');
   await expect(page.getByText(/服务端已保存修订 R3/)).toBeVisible();
   expect(commands).toHaveLength(2); expect(commands[1].base).toEqual(results.get(commands[0].context.operationId).ref);
-  await title.fill('第二操作'); await title.press('Tab'); await page.waitForTimeout(300); expect(commands).toHaveLength(2);
+  await title.fill('第二操作'); await title.press('Tab'); await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))); expect(commands).toHaveLength(2);
   await page.getByLabel('同步替身场景').selectOption('lost-ack');
   await title.fill('回执丢失但内容保留'); await title.press('Tab');
   await expect(page.getByText(/已在浏览器保护，待同步 1 个操作/)).toBeVisible();

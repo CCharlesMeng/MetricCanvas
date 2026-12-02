@@ -2100,7 +2100,8 @@
               {
                 "field": "office",
                 "filterable": {
-                  "mode": "select"
+                  "mode": "select",
+                  "showSearch": true
                 },
                 "sortable": true
               },
@@ -2163,7 +2164,8 @@
               {
                 "field": "office",
                 "filterable": {
-                  "mode": "select"
+                  "mode": "select",
+                  "showSearch": true
                 },
                 "sortable": true
               },

@@ -32,6 +32,7 @@ import { createZeroTotalPreview } from './zero-total-gateway';
 
 type QueryDiag = Parameters<NonNullable<DataGateway['fetchColumnCandidates']>>[1];
 type ColumnRequest = Parameters<NonNullable<DataGateway['fetchColumnCandidates']>>[0];
+type ColumnProgress = Parameters<NonNullable<DataGateway['fetchColumnCandidates']>>[3];
 
 export interface L2PreviewOptions {
   baseGateway: RuntimeDataGateway;
@@ -85,8 +86,10 @@ function composeGateway(
   columns?: readonly ColumnRoute[],
   extra?: Partial<RuntimeDataGateway>
 ): RuntimeDataGateway {
+  // Strip enumerable cache symbols from fallback when overriding finalizationSource with a synthetic fixture.
+  const base = extra && 'finalizationSource' in extra ? Object.fromEntries(Object.entries(fallback)) : fallback;
   return {
-    ...fallback,
+    ...base,
     ...extra,
     async fetchData(query, context, signal) {
       const ids = idsFrom(context);
@@ -98,10 +101,10 @@ function composeGateway(
       if (matched) return matched.handle(request, options);
       return fallback.fetchFilterCandidates?.(request, options) ?? { kind: 'unavailable' };
     },
-    async fetchColumnCandidates(request, diagnostics: QueryDiag, signal) {
+    async fetchColumnCandidates(request, diagnostics: QueryDiag, signal, onProgress?: ColumnProgress) {
       const ids = idsFrom(diagnostics);
       const target = columns?.find(route => route.match(ids, request))?.gateway ?? fallback;
-      return target.fetchColumnCandidates?.(request, diagnostics, signal) ?? { kind: 'unavailable' };
+      return target.fetchColumnCandidates?.(request, diagnostics, signal, onProgress) ?? { kind: 'unavailable' };
     }
   };
 }
@@ -111,7 +114,7 @@ function dedupeCandidates(lists: readonly (readonly FilterCandidate[])[]): Filte
   const result: FilterCandidate[] = [];
   for (const list of lists) {
     for (const item of list) {
-      const key = item.value === 'SAME' ? `${item.level ?? ''}:${item.value}` : item.value;
+      const key = `${item.level ?? ''}:${item.value}`;
       if (seen.has(key)) continue;
       seen.add(key);
       result.push(item);
@@ -185,12 +188,29 @@ function buildKeyOfficeGateway(opts: L2PreviewOptions): RuntimeDataGateway {
 function buildNavigationTargetGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   const kof = createKeyOfficeGateway();
   const priority = createKeyOfficePriorityGateway();
+  const controls = createIocHeaderControlsPreview().dataGateway;
   const fin = createFinalizationPreview(opts.state).dataGateway;
   return composeGateway(opts.baseGateway, [
     { match: ids => ids.includes('koft-offices'), gateway: kof },
     { match: ids => ids.includes('kopt-offices'), gateway: priority },
     { match: (ids, query) => Boolean(query.fieldMappings.name) || ids.includes('sales'), gateway: fin }
   ], [
+    {
+      match: req => req.filterId === 'region',
+      async handle(req, o) {
+        const [fromControls, fromPriority] = await Promise.all([
+          controls.fetchFilterCandidates!(req, o),
+          priority.fetchFilterCandidates!(req, o)
+        ]);
+        return {
+          kind: 'values',
+          candidates: dedupeCandidates([
+            fromControls.kind === 'values' ? fromControls.candidates : [],
+            fromPriority.kind === 'values' ? fromPriority.candidates : []
+          ])
+        };
+      }
+    },
     { match: () => true, handle: (req, o) => priority.fetchFilterCandidates!(req, o) }
   ], undefined, { finalizationSource: fin.finalizationSource });
 }
@@ -230,11 +250,14 @@ function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
           controls.fetchFilterCandidates?.(req, o),
           hierarchy.fetchFilterCandidates?.(req, o).catch(() => undefined)
         ]);
+        const mapCandidates = (first?.kind === 'values' ? first.candidates : []).filter(
+          item => !(item.level === 'region-dept' && item.value === '全球')
+        );
         return {
           kind: 'values',
           candidates: dedupeCandidates([
-            first?.kind === 'values' ? first.candidates : [],
             second?.kind === 'values' ? second.candidates : [],
+            mapCandidates,
             third?.kind === 'values' ? third.candidates : []
           ])
         };
@@ -281,8 +304,8 @@ function buildTableHierarchyGateway(opts: L2PreviewOptions): RuntimeDataGateway 
     { match: ids => anyPrefix(ids, ['tck-']), gateway: keyless },
     { match: ids => ids.includes('trec-orders-default'), gateway: rowCache }
   ], [
-    { match: req => req.filterId.startsWith('ths-'), handle: (req, o) => hierarchy.fetchFilterCandidates!(req, o) },
-    { match: req => req.filterId.startsWith('tck-') || ['region', 'year', 'product'].includes(req.filterId), handle: (req, o) => keyless.fetchFilterCandidates!(req, o) }
+    { match: req => req.filterId.startsWith('ths-') || req.filterId === 'region', handle: (req, o) => hierarchy.fetchFilterCandidates!(req, o) },
+    { match: req => req.filterId.startsWith('tck-') || ['year', 'product'].includes(req.filterId), handle: (req, o) => keyless.fetchFilterCandidates!(req, o) }
   ]);
 }
 
@@ -296,8 +319,10 @@ function buildTableJoinsGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   }).dataGateway;
   const pagedJoin = createPagedJoinPreview(80, opts.supplementKey ?? 'ready', opts.nulls ?? 'none').dataGateway;
   const failure = opts.sourceFailure === 'true';
-  const rjnl = createRejectionPreview({ rows: opts.catalogMode ? undefined : 100001, failure }).dataGateway;
-  const rjbt = createRejectionPreview({ rows: 12, delayMs: opts.sourceTimeout ? 180_001 : 60_000, failure }).dataGateway;
+  const largeRowBudgetDemo = !opts.catalogMode && (typeof location === 'undefined' || location.hash === '' || location.hash === '#record-join-no-row-limit');
+  const rjnl = createRejectionPreview({ rows: largeRowBudgetDemo ? 100001 : undefined, failure }).dataGateway;
+  const slowBatchDemo = opts.sourceTimeout || (typeof location !== 'undefined' && location.hash === '#record-join-batch-timeout');
+  const rjbt = createRejectionPreview({ rows: 12, delayMs: opts.sourceTimeout ? 180_001 : slowBatchDemo ? 60_000 : 0, failure }).dataGateway;
   const rjd = createRejectionPreview({ failure }).dataGateway;
   return composeGateway(opts.baseGateway, [
     { match: ids => anyPrefix(ids, ['recov-']), gateway: recovery },

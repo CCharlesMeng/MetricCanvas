@@ -77,6 +77,7 @@ test('固定表格外框能滚到最后一行，放大还原时保持高度，�
     const { height, cap } = await viewportFacts(standard);
     return Math.abs(height - cap);
   }).toBeLessThan(2);
+  await fixed.scrollIntoViewIfNeeded();
   await fixed.locator('.scroll').evaluate(scroll => { scroll.scrollTop = scroll.scrollHeight; });
   await expect(fixed.getByRole('cell', { name: '记录 20', exact: true })).toBeInViewport();
   await fixed.getByRole('button', { name: '放大表格' }).click();

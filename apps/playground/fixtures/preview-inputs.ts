@@ -7,13 +7,11 @@ const goldenQueryPages = new Set([
   'golden-multi-object-paged-union',
   'golden-multi-slot-pinned-table'
 ]);
-const businessPages = new Set(Object.keys(import.meta.glob('../../../packages/page/fixtures/compat/ioc-header-business/*.json')).map(path => path.split('/').pop()!.slice(0, -5)));
 const exactInputs = new Map([
   ['metric-card-definition-tip','metric-definition-tip'],
   ['rep-office-execution-efficiency-tab-demo','execution-efficiency-tabs'],
   ['dqe-independent-requests','independent-requests'],
   ['ioc-async-preparation','async-preparation'],
-  ['ioc-legacy-key-office','async-preparation'],
   ['finalization-default-time','finalization'], ['finalization-default-time-detail','finalization'],
   ['report-monthly-complete','report-monthly'],
   ['table-child-keyless','child-keyless'],
@@ -85,7 +83,6 @@ export function pageExternalInputs(id: string | undefined) {
   if (zeroTotalPages.has(id)) return 'zero-total';
   if (unionPages.has(id)) return 'paged-union';
   if (goldenQueryPages.has(id)) return 'golden-l1';
-  if (businessPages.has(id)) return 'ioc-business';
   if (id.startsWith('ioc-header-') && id.endsWith('-demo')) return 'ioc-header';
   return undefined;
 }

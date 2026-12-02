@@ -72,4 +72,10 @@ describe('IOC Region has exactly one legal control shape',()=>{
   raw.dataSources.offices.source.query.filterBindings.region={target:'dimension',queryField:'demo_region'};
   expect(parsePage(raw).ok).toBe(true);
  });
+ it('keeps legacy compat ioc-legacy-key-office and dashboard-period-filter readable at schema level',()=>{
+  for(const rel of ['ioc-legacy-key-office.json','dashboard-period-filter.json']){
+   const doc=JSON.parse(readFileSync(new URL(`../fixtures/compat/${rel}`,import.meta.url),'utf8'));
+   expect(parsePage(doc).ok).toBe(true);
+  }
+ });
 });

@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 type Query = {
@@ -22,7 +21,6 @@ function isDiscountAggregate(query: Query): boolean {
 }
 
 const chartSelector = '[data-component="net-discount-chart/net-discount-card"] .bar-chart .echart';
-const chartRuntime = `/@fs${fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url))}`;
 
 test('shows each pinned total row while its DQE response is pending', async ({page}) => {
   let release!: () => void;
@@ -86,9 +84,9 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
 
   await page.locator(chartSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(chartSelector)).toHaveAttribute('_echarts_instance_',/.+/);
-  await expect.poll(() => page.evaluate(async ({selector,chartRuntime}) => {
-    const runtime = await import(chartRuntime);
-    const chart = runtime.getInstanceByDom(document.querySelector(selector));
+  await expect.poll(() => page.evaluate(selector => {
+    const el = document.querySelector(selector);
+    const chart = el ? (el as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')] : undefined;
     const series = (chart?.getOption().series ?? []) as {name: string; type: string; symbol?: string; showSymbol?: boolean; showAllSymbol?: boolean; lineStyle?: {color: string}; data: (number | null)[]}[];
     const average = series.find(item => item.name === '净商务折扣（原价）均值');
     const seriesIndex = series.findIndex(item => item.name === '环比');
@@ -101,7 +99,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
       monthlyMarkers:{symbol:monthly?.symbol,show:monthly?.showSymbol,all:monthly?.showAllSymbol},
       monthlyPointColors:[...new Set(monthly?.data.map((_,dataIndex) => chart.getVisual({seriesIndex,dataIndex},'color')))]
     };
-  }, {selector:chartSelector,chartRuntime})).toEqual({
+  }, chartSelector)).toEqual({
     averageType:'line',averageMarkers:false,averageValues:[expect.any(Number)],
     monthlyColor:'#fec72a',monthlyMarkers:{symbol:'circle',show:true,all:true},monthlyPointColors:['#fec72a']
   });
@@ -182,13 +180,13 @@ for (const period of ['quarter:2026-Q3','year:2026']) {
     await page.goto(`/pages/business-result-metrics?region=&mtime=${period}`);
     await page.locator(chartSelector).scrollIntoViewIfNeeded();
     await expect(page.locator(chartSelector)).toHaveAttribute('_echarts_instance_',/.+/);
-    await expect.poll(() => page.evaluate(async ({selector,chartRuntime}) => {
-      const {getInstanceByDom} = await import(chartRuntime);
-      const chart = getInstanceByDom(document.querySelector(selector));
+    await expect.poll(() => page.evaluate(selector => {
+      const el = document.querySelector(selector);
+      const chart = el ? (el as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')] : undefined;
       const seriesIndex = chart?.getOption().series.findIndex((entry:{name:string}) => entry.name === '同比') ?? -1;
       if (seriesIndex < 0) return;
       return chart.getVisual({seriesIndex},'color');
-    },{selector:chartSelector,chartRuntime})).toBe('#fec72a');
+    }, chartSelector)).toBe('#fec72a');
   });
 }
 

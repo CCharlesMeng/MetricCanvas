@@ -475,7 +475,7 @@
         "packages/page/src/validate.ts",
         "packages/page/src/schema/page.ts",
         "tools/scripts/page-conformance-vectors.ts",
-        "packages/embed/tests/browser/layout-titles.spec.ts",
+        "packages/page/tests/component-title.test.ts",
         "packages/engine/runtime-ui/src/RuntimeSection.svelte"
       ],
       "rules": [
@@ -738,7 +738,7 @@
         "packages/embed/tests/browser/report-image.spec.ts",
         "packages/page/src/components/report-export.ts",
         "packages/engine/widgets/src/shared/ReportSummary.svelte",
-        "packages/embed/tests/browser/report-ai-summary.spec.ts"
+        "packages/engine/runtime-ui/tests/ai-summary-input.test.ts"
       ],
       "rules": [
         "schema-structure",
@@ -1270,7 +1270,7 @@
       "sources": [
         "packages/page/src/schema/components/text.ts",
         "packages/embed/tests/browser/embed.spec.ts",
-        "packages/embed/tests/browser/layout-titles.spec.ts",
+        "packages/engine/runtime-ui/tests/text-composition.test.ts",
         "packages/engine/widgets/src/components/text/TextBlock.svelte"
       ],
       "rules": [
@@ -1304,10 +1304,8 @@
         "packages/engine/runtime-ui/tests/ai-summary-input.test.ts",
         "packages/engine/runtime-ui/tests/ai-summary-tasks.test.ts",
         "packages/engine/widgets/src/shared/ReportSummary.svelte",
-        "packages/embed/tests/browser/report-ai-summary.spec.ts",
         "packages/page/src/components/ai-summary-region.ts",
-        "packages/page/tests/ai-summary-regions.test.ts",
-        "packages/embed/tests/browser/ai-summary-regions.spec.ts"
+        "packages/page/tests/ai-summary-regions.test.ts"
       ],
       "rules": [
         "ai-summary-related-data",

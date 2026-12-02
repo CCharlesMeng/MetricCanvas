@@ -55,7 +55,7 @@ export function createPlaygroundNavigation(pages: PreviewPages, options: Preview
       const base = new URL(options.baseURL());
       const url = new URL(target.href, base);
       if (url.origin !== base.origin) return false;
-      const match = /^\/(?:pages|compat)\/([^/]+)$/.exec(url.pathname);
+      const match = /^\/pages\/([^/]+)$/.exec(url.pathname);
       if (!match && url.pathname !== '/navigation-target') return false;
       const href = `${url.pathname}${url.search}${url.hash}`;
       if (target.replace) {

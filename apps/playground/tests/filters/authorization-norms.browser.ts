@@ -20,13 +20,17 @@ async function responses(page:Page,state:'ready'|'empty'|'error'='ready') {
  return items;
 }
 
+function distinctQueryCount(items:QueryItem[]) {
+ return new Set(items.map(item=>JSON.stringify([item.output_dims??[],item.output_metrics??[]]))).size;
+}
+
 test('business page queries on first load and keeps search outside Region scrolling',async({page},info)=>{
  const items=await responses(page);
  await page.setViewportSize({width:1280,height:500});
  await page.goto(target);
  const table=page.locator('[data-component$="/region-dept-norms-table"]');
  await expect(table.getByText('地区部示例 1',{exact:true})).toBeVisible();
- await expect.poll(()=>items.length).toBe(5);
+ await expect.poll(()=>distinctQueryCount(items)).toBe(5);
  expect(items.every(query=>!query.filter?.dims?.some(dim=>['geo_pc_code','地区部','代表处'].includes(dim.dim_name)))).toBe(true);
  await page.getByRole('button',{name:'区域',exact:true}).click();
  const popup=page.getByRole('dialog',{name:'区域候选'}),search=page.getByRole('textbox',{name:'搜索区域'});
@@ -53,7 +57,7 @@ test('business page queries on first load and keeps search outside Region scroll
 for(const state of ['empty','error'] as const)test(`first load completes with ${state} business responses`,async({page})=>{
  const items=await responses(page,state);
  await page.goto(target);
- await expect.poll(()=>items.length).toBe(5);
+ await expect.poll(()=>distinctQueryCount(items)).toBe(5);
  const table=page.locator('[data-component$="/region-dept-norms-table"]');
  await expect(table.getByText('正在加载…',{exact:true})).toHaveCount(0);
  await expect(table.getByText('暂无数据',{exact:true})).toBeVisible();

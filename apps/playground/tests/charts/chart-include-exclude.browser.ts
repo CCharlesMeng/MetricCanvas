@@ -15,7 +15,8 @@ async function captureRequests(page: Page) {
   await page.exposeFunction('captureScopeRequest', (item: unknown) => requests.push(item));
   await page.addInitScript(() => {
     window.addEventListener('metriccanvas:dimension-operator', event => {
-      window.captureScopeRequest((event as CustomEvent).detail);
+      const detail = (event as CustomEvent<{ item?: unknown; dataSourceIds?: readonly string[] }>).detail;
+      if (detail?.dataSourceIds?.includes('office-data')) window.captureScopeRequest(detail.item);
     });
   });
   return requests;

@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   chooseTree,
   closeSelection,
-} from '../../../../packages/embed/tests/browser/selection-actions';
+} from '../selection-actions';
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,

@@ -45,7 +45,7 @@ test('Report region summaries stay above their own content and isolate card/Tab 
   await page.setViewportSize({ width: 640, height: 1000 });
   await expect(left.locator('.ai-summary')).toBeVisible();
   await expect(right.locator('.ai-summary')).toBeVisible();
-  expect(await runtime.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await expect.poll(() => runtime.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await page.screenshot({ path: info.outputPath('regions-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);
 });

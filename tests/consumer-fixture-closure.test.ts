@@ -6,15 +6,14 @@ import {join,resolve} from 'node:path';
 import {expect,it} from 'vitest';
 import {copyConsumerFixtures} from '../tools/package-build/consumer-fixtures.mjs';
 
-it('the actual isolated content service starts and serves IOC time candidates without workspace files',async()=>{
+it('the actual isolated content service starts and serves IOC region candidates without workspace files',async()=>{
  const temporary=await mkdtemp(join(tmpdir(),'metriccanvas-consumer-closure-'));
  const consumer=join(temporary,'consumer');await mkdir(consumer);
  let processUnderTest:ReturnType<typeof spawn>|undefined;
  try{
   copyConsumerFixtures(resolve(import.meta.dirname,'..'),consumer);
-  // Browser collection reads this dataset before the content server starts.
-  const rows=JSON.parse(await readFile(join(consumer,'tools/dqe-sim/fixtures/loading-structure-gallery.json'),'utf8'));
-  expect(rows.length).toBeGreaterThan(0);
+  const dictionary=JSON.parse(await readFile(join(consumer,'tools/dqe-sim/fixtures/ioc-dimension-values.json'),'utf8'));
+  expect(Object.keys(dictionary.dimensions).length).toBeGreaterThan(0);
   const reservation=createServer();await new Promise<void>(resolve=>reservation.listen(0,'127.0.0.1',resolve));
   const address=reservation.address();if(!address||typeof address==='string')throw Error('expected TCP port');
   await new Promise<void>((resolve,reject)=>reservation.close(error=>error?reject(error):resolve()));
@@ -27,8 +26,8 @@ it('the actual isolated content service starts and serves IOC time candidates wi
    processUnderTest!.stderr?.on('data',chunk=>output+=chunk);
    processUnderTest!.stdout?.on('data',chunk=>{output+=chunk;if(output.includes('DQE 端点')){clearTimeout(deadline);resolve();}});
   });
-  const result=await fetch(`http://127.0.0.1:${address.port}/__fixtures/filter-candidates`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({filterId:'months',calendarWindow:{granularity:'month',from:'2025-11',to:'2026-10'}})});
-  expect(result.status).toBe(200);const body=await result.json();expect(body.kind).toBe('values');expect(body.candidates).toHaveLength(12);expect(body.candidates.at(-1).value).toBe('2026-10');
+  const result=await fetch(`http://127.0.0.1:${address.port}/__fixtures/filter-candidates`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({filterId:'region',dimension:'region-dept-code'})});
+  expect(result.status).toBe(200);const body=await result.json();expect(body.kind).toBe('values');expect(body.candidates).toHaveLength(27);expect(body.candidates.at(-1).value).toBe('NJ-01');
  }finally{
   if(processUnderTest&&processUnderTest.exitCode===null){const closed=new Promise<void>(resolve=>processUnderTest!.once('exit',()=>resolve()));processUnderTest.kill();await closed;}
   await rm(temporary,{recursive:true,force:true});

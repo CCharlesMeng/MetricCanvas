@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { supportedVersions, versionPolicy } from '@metriccanvas/page';
+import { readFileSync } from 'node:fs';
 import type { MountOptions } from '../../src/types';
-import table from '../../../page/fixtures/contract-valid/table-expand.json' with { type: 'json' };
+
+const expansionDoc = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-hierarchy-and-expansion.json', import.meta.url), 'utf8'));
+const table = {
+  schemaVersion: expansionDoc.schemaVersion,
+  id: 'version-error-expand-table',
+  layout: expansionDoc.layout,
+  dataSources: { 'texp-regions': structuredClone(expansionDoc.dataSources['texp-regions']) },
+  sections: [structuredClone(expansionDoc.sections.find((s: { id: string }) => s.id === 'regions'))]
+};
 
 const supported = supportedVersions();
 const [major, minor] = versionPolicy.current.split('.').map(Number);

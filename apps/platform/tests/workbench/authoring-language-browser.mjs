@@ -9,13 +9,16 @@ const page = await context.newPage(), errors = [], events = [];
 page.on('pageerror', (error) => errors.push(error.message));
 await page.exposeFunction('captureDraftEvent', (detail) => events.push(detail));
 await page.addInitScript(() => window.addEventListener('metriccanvas:draft-saved', (event) => window.captureDraftEvent(event.detail)));
-let readFailure = false, slowCommitted = false;
+let readFailure = false, slowCommitted = false, releaseSlowRun = null;
 await page.route('**/__fixtures/language/**', async (route) => {
   const endpoint = route.request().url().split('/').at(-1);
   if (endpoint === 'read' && readFailure) { await route.abort(); return; }
   try {
     const response = await route.fetch({ url: `${relay}/${endpoint}` });
-    if (endpoint === 'run' && route.request().postDataJSON().prompt === 'slow-new') { slowCommitted = true; await new Promise(resolve => setTimeout(resolve, 700)); }
+    if (endpoint === 'run' && route.request().postDataJSON().prompt === 'slow-new') {
+      slowCommitted = true;
+      await new Promise((resolve) => { releaseSlowRun = resolve; });
+    }
     await route.fulfill({ response });
   } catch { await route.abort().catch(() => {}); }
 });
@@ -55,6 +58,7 @@ try {
   await expect(status).toContainText('已保存并读回'); await expect(canvas.getByText('slow', { exact:true })).toBeVisible();
   await run('slow-new'); await expect(status).toContainText('处理中'); await expect.poll(() => slowCommitted).toBe(true); await page.getByRole('button',{name:'停止接收本轮结果'}).click();
   await expect(status).toContainText('停止本地接收');
+  releaseSlowRun?.(); releaseSlowRun = null;
   await page.getByRole('button',{name:'查询本轮保存结果'}).click(); await expect(status).toContainText('取消后服务已保存');
   await expect(canvas.getByText('slow', { exact:true })).toBeVisible();
   await page.getByRole('button',{name:'查看取消后已保存修订'}).click(); await expect(page.getByText('正在预览已保存修订')).toBeVisible(); await expect(canvas.getByText('slow-new', { exact: true })).toBeVisible(); await expect(canvas.getByText('加载精确修订…')).toHaveCount(0);

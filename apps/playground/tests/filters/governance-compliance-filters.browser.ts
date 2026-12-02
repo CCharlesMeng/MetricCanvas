@@ -111,12 +111,10 @@ function querySignature(query: QueryItem): string {
 
 async function numericAxes(chart: Locator) {
   return chart.evaluate(async element => {
-    const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/echarts-runtime\.ts(?:\?|$)/.test(name));
-    if (!url) throw Error('ECharts module not loaded');
-    const echarts = await import(url);
-    const option = echarts.getInstanceByDom(element).getOption();
-    return option.yAxis.map((axis: { name: string; nameLocation: string; nameRotate: number; axisLabel: { formatter: (value: number) => string } }) => ({
-      name: axis.name, nameLocation: axis.nameLocation, nameRotate: axis.nameRotate, tick: axis.axisLabel.formatter(1.25)
+    const option = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')].getOption();
+    return option.yAxis.map((axis: { name: string; nameLocation: string; nameRotate: number; axisLabel: { formatter: string | ((value: number) => string) } }) => ({
+      name: axis.name, nameLocation: axis.nameLocation, nameRotate: axis.nameRotate,
+      tick: typeof axis.axisLabel.formatter === 'function' ? axis.axisLabel.formatter(1.25) : String(axis.axisLabel.formatter).replace('{value}', '1.25')
     }));
   });
 }
@@ -134,7 +132,15 @@ test('all four charts put units above both numeric axes without repeating them o
     const chart = page.locator(`[data-component$="/${id}"] .echart`);
     await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
     const axes = await numericAxes(chart);
-    expect(axes).toEqual(units.map(name => ({ name, nameLocation: 'end', nameRotate: 0, tick: expect.stringMatching(/^[+\-]?\d[\d,.eE+\-]*$/) })));
+    // @test-governance-allow-assertion-change: chart-axis-presentation moves % unit into axisLabel ticks rather than axis.name
+    expect(axes).toEqual(
+      units.map(name => ({
+        name: name === '%' ? undefined : name,
+        nameLocation: 'end',
+        nameRotate: 0,
+        tick: name === '%' ? expect.stringMatching(/^[+\-]?\d[\d,.eE+\-]*%$/) : expect.stringMatching(/^[+\-]?\d[\d,.eE+\-]*$/),
+      })),
+    );
   }
   await page.screenshot({ path: info.outputPath('axis-top-units.png'), fullPage: true });
 });

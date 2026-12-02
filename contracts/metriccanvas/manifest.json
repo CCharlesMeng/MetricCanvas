@@ -3685,7 +3685,7 @@
     },
     {
       "file": "page/reference/components/aiSummary.md",
-      "sha256": "22a1774d38ea0a24aa8d7e07cb28a5605bedc08c50497781cf7b04fc338faae9"
+      "sha256": "d728065ebd3563718b4fb4f90065f3c28a0e8234dbf422111986720ff50621dc"
     },
     {
       "file": "page/reference/components/barChart.md",
@@ -3753,7 +3753,7 @@
     },
     {
       "file": "page/reference/components/reportHeader.md",
-      "sha256": "83152d076ca8e815319c15d28d6cece3a0564212bbe49a6e0cb62475454f0bce"
+      "sha256": "5d46732e62977027fa435cb093ff17709129dcc34b44030ea6db7cd31873a206"
     },
     {
       "file": "page/reference/components/tabContainer.md",
@@ -3765,7 +3765,7 @@
     },
     {
       "file": "page/reference/components/text.md",
-      "sha256": "2288945b25134cbd5e65aa9ef5516b36d8ef8d55535d14ca5b8e49b447c57de5"
+      "sha256": "d11399f81cea571ce51cce11c68ea6f916587a007252263d24f6ff6982e3bd9c"
     },
     {
       "file": "page/reference/compute.md",
@@ -7373,7 +7373,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "fada5263be98fcce792ca8de97c69356578c312c3a31a2b27b220d8a5ec3289f"
+      "sha256": "7a9da0996a1b34c48a202b87fd428620d936e43f9099f3ca596971e7785078a9"
     },
     {
       "file": "page/reference/page.md",
@@ -7401,7 +7401,7 @@
     },
     {
       "file": "page/reference/sections-and-layout.md",
-      "sha256": "8a3815db079559dd6766feee2d766b1e21a3b121b0e7b189b5e85c34c020aab7"
+      "sha256": "b26da73bba1b86483fea9986f35f5418a3a6cc8eae35098c45bda64174d1b770"
     },
     {
       "file": "page/reference/semantic-html.md",

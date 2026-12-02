@@ -1,7 +1,5 @@
 import { expect, test, type Locator, type Route } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
 
-const charts = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const region = '欧洲地区部';
 const mapDisplayName = '欧洲';
 const metrics: Record<string, number> = {
@@ -31,9 +29,8 @@ function syntheticResult(item: DqeItem, department = region, office = '德国代
 }
 
 function mapPoint(chart: Locator, name = region) {
-  return chart.evaluate(async (element, { url, name }) => {
-    const echarts = await import(url);
-    const instance = echarts.getInstanceByDom(element);
+  return chart.evaluate((element, name) => {
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const option = instance?.getOption();
     const series = option?.series?.[1];
     const row = series?.data.find((item: { name: string }) => item.name === name);
@@ -48,17 +45,16 @@ function mapPoint(chart: Locator, name = region) {
       x: point[0],
       y: point[1] + (series.symbolOffset?.[1] ?? 0)
     };
-  }, {url: charts, name});
+  }, name);
 }
 
 function mapViewport(chart: Locator) {
-  return chart.evaluate(async (element, url) => {
-    const echarts = await import(url);
-    const chart = echarts.getInstanceByDom(element);
+  return chart.evaluate(element => {
+    const chart = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const geo = chart.getOption().geo[0];
     const pixel = (lng: number) => chart.convertToPixel({geoIndex: 0}, [lng, 31])[0];
     return { center: geo?.center, zoom: geo.zoom, bounds: geo.boundingCoords, pixelsPerDegree: pixel(122) - pixel(121) };
-  }, charts);
+  });
 }
 
 function deferred() {

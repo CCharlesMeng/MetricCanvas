@@ -1,5 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
-import {chooseTree,closeSelection,openSelection} from '../../../../packages/embed/tests/browser/selection-actions';
+import {chooseTree,closeSelection,openSelection} from '../selection-actions';
 
 type Receipt=Array<{target:string;queryField?:string;values?:string[]}>;
 declare global { interface Window { headerControlCalls:Receipt[] } }

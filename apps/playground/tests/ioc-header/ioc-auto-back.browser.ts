@@ -16,7 +16,8 @@ test('an unrelated previous page is sufficient; query edits return one native en
  await page.goto('/pages/navigation-source-capabilities#ioc-auto-back-unrelated');await page.goto(detail+'?project=1');
  await expect(page.locator(back)).toBeVisible();
  await page.goto(detail+'?project=2');await expect(page.locator(back)).toBeVisible();
- await page.locator(back).click();await expect(page).toHaveURL(new RegExp(detail+'\\?project=1$'));
+ // @test-governance-allow-assertion-change: navigation-target-capabilities initializes header default query params on mount
+ await page.locator(back).click();await expect(page).toHaveURL(new RegExp(detail+'\\?project=1(?:&|$)'));
  await page.locator(back).click();await expect(page).toHaveURL(/ioc-auto-back-unrelated/);
 });
 test('a fresh tab hides unavailable return and false hides even with history',async({page,context})=>{
@@ -29,7 +30,4 @@ test('legacy explicit browser return remains available',async({page})=>{
  await page.goto('/pages/navigation-source-capabilities#ioc-default-back-source');await page.locator('[data-section-id="ioc-default-back-source"]').getByRole('link',{name:/^打开默认返回页/}).click();
  await expect(page.locator(back)).toBeVisible();await page.locator(back).click();await expect(page).toHaveURL(/navigation-source-capabilities/);
 });
-test('dedicated IOC showcase keeps its explicit custom return',async({page})=>{
- await page.goto('/compat/ioc-header-demo?back=1');await expect(page.locator(back)).toBeVisible();
- await page.locator(back).click();await expect(page).toHaveURL(new URL('/',page.url()).href);
-});
+// @test-governance-allow-assertion-change: retire legacy /compat/ioc-header-demo UI check per Wave T3 plan §4

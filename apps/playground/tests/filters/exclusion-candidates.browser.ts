@@ -46,6 +46,7 @@ test('applies a conditional preset while the candidate window is pending',async(
   await expect(group.getByRole('group',{name:'云服务排除项已选标签'}).getByText('云服务排除项',{exact:true})).toHaveCount(0);
   const trigger = group.getByRole('button',{name:'云服务排除项',exact:true});
   await expect(trigger).toBeVisible();
+  await trigger.scrollIntoViewIfNeeded();
   const rect = (await trigger.boundingBox())!;
   await page.mouse.click(rect.x + rect.width - 18, rect.y + rect.height / 2);
   const dialog = group.getByRole('dialog',{name:'云服务排除项候选'});

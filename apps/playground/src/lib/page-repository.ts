@@ -14,10 +14,6 @@ const modules = import.meta.glob<{ default: unknown }>([
   '$governed/report/examples/*.json'
 ]);
 
-const compatModules = import.meta.glob<{ default: unknown }>([
-  '$compat/**/*.json'
-]);
-
 interface StaticPageRepository extends PageRepository {
   has(pageId: string): boolean;
   list(): Promise<PlaygroundPageEntry[]>;
@@ -55,8 +51,4 @@ function createJsonPageRepository(sources: Record<string, () => Promise<{ defaul
 
 export function createStaticPageRepository(): StaticPageRepository {
   return createJsonPageRepository(modules);
-}
-
-export function createCompatPageRepository(): StaticPageRepository {
-  return createJsonPageRepository(compatModules);
 }

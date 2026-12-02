@@ -1,7 +1,51 @@
 <script lang="ts">
   import { RuntimeView, type AuthRequiredEvent, type RuntimeViewEvent } from '@metriccanvas/engine/ui';
   import { createDqeGateway } from '@metriccanvas/engine/dqe';
-  import document from '../../../../../../packages/page/fixtures/compat/dqe-request-timeout.json';
+
+  const document = {
+    schemaVersion: '6.143',
+    id: 'auth-required-review',
+    layout: 'dashboard',
+    dataSources: {
+      records: {
+        fields: {
+          record: { type: 'string', role: 'dimension', queryField: '审批记录ID' },
+          amount: { type: 'number', role: 'measure', queryField: '审批金额' }
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [{
+                query_type: 'object',
+                object_type: 'Demo/Approval Details',
+                output_fields: ['审批记录ID', '审批金额'],
+                order: { offset: 0, limit: 5, order_by_field: '审批记录ID', type: 'asc' }
+              }]
+            }
+          }
+        }
+      }
+    },
+    sections: [{
+      id: 'main',
+      components: [{
+        id: 'timeout-table',
+        type: 'table',
+        layout: { span: 12 },
+        data: { main: 'records' },
+        props: {
+          title: '审批记录 · 合成数据',
+          columns: [
+            { field: 'record', title: '审批记录ID' },
+            { field: 'amount', title: '审批金额' }
+          ],
+          rowKey: 'record'
+        }
+      }]
+    }]
+  };
 
   let attempt=$state(0), instance=$state(0), enabled=$state(true);
   let status=200;

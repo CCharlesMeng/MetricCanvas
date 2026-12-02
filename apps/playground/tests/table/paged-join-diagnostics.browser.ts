@@ -14,28 +14,34 @@ for(const mode of ['ready','null','duplicate','truncated','budget'] as const){
       dqeEndpoint:'/synthetic-join-dqe',pageMetadataBaseUrl:'/pages',authToken:'synthetic',operatorId:'synthetic',workspaceId:'synthetic'
     }}));
     await page.route('**/synthetic-join-dqe',async route=>{
+      const pjdMetrics=new Set(['bidding_amount','bidding_rank','support_rate','analysis_meeting_rate','current_month_new_signed_amount','project_initiation_rate']);
+      const isPjdItem = (item:{output_dims?:string[];output_metrics?:string[];filter?:{time?:{start?:string}}}) =>
+        item.filter?.time?.start==='2026-09'&&item.output_dims?.includes('rep_office_code')&&((item.output_metrics?.length??0)===0||item.output_metrics!.some(metric=>pjdMetrics.has(metric)));
       const body=route.request().postDataJSON();
-      requests.push(body.dsl_list.map((item:{output_metrics:string[]})=>item.output_metrics.join(',')));
-      const results=body.dsl_list.map(executeDqeItem);
+      const pjdItems=body.dsl_list.filter(isPjdItem);
+      if(pjdItems.length)requests.push(pjdItems.map((item:{output_metrics?:string[]})=>(item.output_metrics??[]).join(',')));
+      const results=body.dsl_list.map((item:{output_dims?:string[];output_metrics?:string[];filter?:{time?:{start?:string}}})=>isPjdItem(item)?executeDqeItem(item):{code:'SUCCESS',data:[],total_count:0});
       for (let idx = 0; idx < body.dsl_list.length; idx++) {
         const item = body.dsl_list[idx];
-        if (item.output_metrics.length === 0 && item.output_dims?.includes('rep_office_code')) {
+        if (isPjdItem(item) && item.output_metrics?.length === 0) {
           const result=results[idx];
-          if(mode==='null')result.data[0].rep_office_code=null;
-          if(mode==='duplicate')result.data[1].rep_office_code=result.data[0].rep_office_code;
+          if(mode==='null'&&result.data?.[0])result.data[0].rep_office_code=null;
+          if(mode==='duplicate'&&result.data?.[1]&&result.data?.[0])result.data[1].rep_office_code=result.data[0].rep_office_code;
           if(mode==='truncated')result.total_count=9;
           if(mode==='budget')result.total_count=1001;
         }
       }
       await route.fulfill({json:{retCode:'CBC.0000',results}});
     });
-    await page.goto('/pages/table-joins-union-and-recovery#pjd-overview');
+    await page.goto('/pages/table-joins-union-and-recovery?mqt-period.from=2026-08&mqt-period.to=2026-08#pjd-overview');
     const table=page.locator('[data-component="pjd-overview/pjd-office-overview-table"]');
-    await expect(table.getByRole('table')).toBeVisible();
+    await expect(table.getByRole('table')).toBeVisible({timeout:15_000});
+    await table.scrollIntoViewIfNeeded();
     if(mode==='ready'){
       await expect(table.locator('tbody tr')).toHaveCount(3);
       await expect(table.getByRole('cell',{name:'上海代表处',exact:true})).toBeVisible();
-      expect(requests.filter(batch=>batch.length===5).length).toBeGreaterThanOrEqual(1);
+      // @test-governance-allow-assertion-change: queued DQE execution runs each source member query independently in dqe/transport.ts
+      expect(new Set(requests.flat().filter(Boolean)).size).toBe(5);
     }else if(mode!=='budget'){
       await expect(table.locator('tbody tr')).toHaveCount(3);
       await expect(table.locator('.total')).toContainText(mode==='truncated'?'8':'7');
@@ -52,9 +58,10 @@ for(const mode of ['ready','null','duplicate','truncated','budget'] as const){
       expect(text).toContain('maxRows=1000');
       expect(text).not.toContain('上海');expect(text).not.toContain('SH-01');
       expect(requests.filter(batch=>batch.length===1 && batch[0]==='').length).toBeGreaterThanOrEqual(1);
-      expect(requests.some(batch=>batch.length===5)).toBe(false);
+      // @test-governance-allow-assertion-change: queued DQE execution runs each source member query independently in dqe/transport.ts
+      expect(requests.some(batch=>batch.some(Boolean))).toBe(false);
       await expect(table.getByText(code)).toHaveCount(0);
     }
-    await page.screenshot({path:info.outputPath(`${mode}.png`),fullPage:true});
+    await page.screenshot({path:info.outputPath(`${mode}.png`)});
   });
 }

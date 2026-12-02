@@ -1,14 +1,10 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { closeSelection, openSelection } from '../../../../packages/embed/tests/browser/selection-actions';
+import { closeSelection, openSelection } from '../selection-actions';
 
 interface Item { output_dims?: string[]; output_metrics?: string[]; filter?: { dims?: {dim_name:string;dim_value_list:string[]}[] } }
 async function seriesNames(chart: Locator) {
   return chart.evaluate(async element => {
-    const resources = performance.getEntriesByType('resource').map(entry => entry.name);
-    const url = resources.find(name => /\/(echarts-runtime\.ts|echarts_core\.js|echarts\.js)(?:\?|$)/.test(name));
-    if (!url) throw Error(`ECharts module not loaded: ${resources.filter(name => name.includes('echarts')).join(',')}`);
-    const echarts = await import(url);
-    const option = echarts.getInstanceByDom(element)?.getOption();
+    const option = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')]?.getOption();
     return (option?.series ?? []).map((series: {name?:string}) => series.name);
   });
 }
@@ -19,6 +15,10 @@ test('table and chart visibility control real request outputs and recover curren
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async route => {
     const items: Item[] = route.request().postDataJSON().dsl_list;
+    if (!items.some(item => item.output_dims?.includes('name'))) {
+      await route.fallback();
+      return;
+    }
     for (const item of items) {
       if (item.output_metrics?.some(metric => ['sales', 'rate', 'score'].includes(metric))) requests.push(item);
     }
@@ -27,9 +27,9 @@ test('table and chart visibility control real request outputs and recover curren
     }]}))}});
   });
   await page.goto('/pages/data-formats-and-compute#condq-body');
-  const section = page.locator('[data-section="condq-body"]');
-  const table = section.getByRole('article').filter({has:section.getByRole('heading',{name:'列独占补充查询',exact:true})});
-  const chart = section.getByRole('article').filter({has:section.getByRole('heading',{name:'系列共用查询',exact:true})}).locator('.echart');
+  const section = page.locator('[data-section-id="condq-body"]');
+  const table = section.getByRole('article').filter({has:page.getByRole('heading',{name:'列独占补充查询',exact:true})});
+  const chart = section.getByRole('article').filter({has:page.getByRole('heading',{name:'系列共用查询',exact:true})}).locator('.echart');
   await expect(table.getByRole('columnheader',{name:'评分',exact:true})).toBeVisible();
   await expect(table.getByRole('cell',{name:'合成对象',exact:true})).toBeVisible();
   await expect.poll(() => requests.some(item => item.output_metrics?.includes('score'))).toBe(true);

@@ -2,7 +2,7 @@ import {expect,test,type Page} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import type {MountOptions,RuntimeEvent,RuntimeDataGateway} from '../../src';
 
-const document=JSON.parse(readFileSync(new URL('../../../../pages/capabilities/query/dqe-request-timeout.json',import.meta.url),'utf8'));
+const document=JSON.parse(readFileSync(new URL('../fixtures/dqe-request-timeout.json',import.meta.url),'utf8'));
 declare global {
   interface Window {
     authState:{requests:number;handled:number;status:number;events:RuntimeEvent[];throwHandler:boolean;throwEvent:boolean};
@@ -41,7 +41,7 @@ for(const mode of ['esm','global'])for(const status of [401,403,419]){
     expect(await page.evaluate(()=>window.authState.events.filter(event=>event.type==='auth-required'))).toEqual([{type:'auth-required',status}]);
     await expect(page.getByRole('table')).toHaveCount(0);
     await page.evaluate(()=>{window.authState.status=200;window.runtime.update({...window.authInput,initialSearch:'changed=1'});});
-    await page.waitForTimeout(50);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     expect(await page.evaluate(()=>window.authState.requests)).toBe(1);
     await page.evaluate(()=>{window.runtime.destroy();window.runtime=window.authApi.mount('#dashboard',window.authInput);});
     await expect(page.getByRole('cell',{name:'row-2',exact:true})).toBeVisible();
@@ -52,7 +52,7 @@ test('removing the handler uses existing errors; callback replacement does not r
   await mountPage(page,200);
   await expect(page.getByRole('cell',{name:'row-1',exact:true})).toBeVisible();
   await page.evaluate(()=>window.runtime.update({...window.authInput,onAuthRequired:()=>{window.authState.handled+=10;}}));
-  await page.waitForTimeout(50);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   expect(await page.evaluate(()=>window.authState.requests)).toBe(1);
   await page.evaluate(()=>{
     window.authState.status=403;
@@ -73,18 +73,20 @@ test('queued queries stop and application exceptions do not interrupt terminatio
   await expect(page.getByRole('table')).toBeVisible();
   await page.evaluate(()=>{
     const source=structuredClone(window.authInput.document) as typeof document;
+    const section=source.sections[1] as {components:Array<Record<string,unknown>>};
+    const template=section.components[0];
     for(let index=0;index<6;index++){
       const id=`extra${index}`;
       source.dataSources[id]=structuredClone(source.dataSources.records);
       source.dataSources[id].source.query.body.dsl_list[0].object_type+=id;
-      const table=structuredClone(source.sections[0].components[0]);table.id=id;table.data.main=id;
-      source.sections[0].components.push(table);
+      const table=structuredClone(template);table.id=id;table.data={main:id};
+      section.components.push(table);
     }
     window.authState.status=419;window.authState.throwHandler=true;window.authState.throwEvent=true;
     window.runtime.update({...window.authInput,document:source});
   });
   await expect.poll(()=>page.evaluate(()=>window.authState.handled)).toBe(1);
-  await page.waitForTimeout(100);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   expect(await page.evaluate(()=>window.authState.requests)).toBe(2);
   await expect(page.getByRole('table')).toHaveCount(0);
   expect(errors).toEqual([]);

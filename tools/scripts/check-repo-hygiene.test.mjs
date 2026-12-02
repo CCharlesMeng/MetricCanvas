@@ -116,11 +116,11 @@ describe('evaluateRepoHygiene', () => {
     assert.equal(map.has('vendor/sub'), false);
   });
 
-  it('freezes all 71 legacy *-browser.mjs scripts repo-wide and rejects new ones while allowing *.browser.ts', () => {
-    assert.equal(FROZEN_PLAYGROUND_BROWSER_MJS.size, 49);
+  it('freezes all remaining legacy *-browser.mjs scripts repo-wide and rejects new ones while allowing *.browser.ts', () => {
+    assert.equal(FROZEN_PLAYGROUND_BROWSER_MJS.size, 45);
     assert.equal(FROZEN_PLATFORM_BROWSER_MJS.size, 21);
     assert.equal(FROZEN_ROOT_BROWSER_MJS.size, 1);
-    assert.equal(FROZEN_LEGACY_BROWSER_MJS.size, 71);
+    assert.equal(FROZEN_LEGACY_BROWSER_MJS.size, 67);
     const frozenEntries = [...FROZEN_LEGACY_BROWSER_MJS].map((path) => ({ path, size: 128 }));
     const clean = evaluateRepoHygiene(
       [

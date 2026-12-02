@@ -1,12 +1,9 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
 
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 
 function chartState(chart: Locator, name?: string) {
-  return chart.evaluate(async (element, { url, name }) => {
-    const echarts = await import(url);
-    const instance = echarts.getInstanceByDom(element);
+  return chart.evaluate((element, name) => {
+    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     const option = instance.getOption();
     const series = option.series[1];
     const symbol = series.data.find((item: { name: string }) => item.name === name);
@@ -19,7 +16,7 @@ function chartState(chart: Locator, name?: string) {
       center: option.geo[0].center,
       position: symbol ? instance.convertToPixel({ geoIndex: 0 }, symbol.value.slice(0, 2)) as [number, number] : undefined
     };
-  }, { url: runtimeUrl, name });
+  }, name);
 }
 
 async function clickPoint(chart: Locator, name: string) {

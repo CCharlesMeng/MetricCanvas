@@ -1,10 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import example from '../../../../packages/page/fixtures/contract-valid/pie-legend-color-rule.json' with { type: 'json' };
 
 const route = '/pages/charts-presentation-and-series#pie-legend-color-rule';
-const runtimeUrl = '/@fs' + fileURLToPath(new URL('../../../../packages/engine/widgets/src/shared/charts/echarts-runtime.ts', import.meta.url));
 const green = 'var(--mc-color-positive, #52c41a)';
 const red = 'var(--mc-color-negative, #f5222d)';
 const colors = [
@@ -39,23 +37,24 @@ test('colors the numeric cells while keeping swatches aligned with sectors', asy
     elements.map(element => getComputedStyle(element).backgroundColor)
   );
   const plot = chart.locator('[_echarts_instance_]');
-  await expect.poll(() => plot.evaluate(async (element, url) => {
-    const echarts = await import(url);
-    const series = echarts.getInstanceByDom(element)?.getOption().series as
+  await expect.poll(() => plot.evaluate(element => {
+    const series = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')]?.getOption().series as
       Array<{ data: Array<{ itemStyle: { color: string } }> }> | undefined;
     return series?.[0]?.data.map(sector => {
       const probe = document.createElement('span');
       probe.style.color = sector.itemStyle.color;
       return probe.style.color;
     });
-  }, runtimeUrl)).toEqual(swatches);
+  })).toEqual(swatches);
 });
 
 test('paints the same legend cells in PDF and PNG export', async ({ page }) => {
   await page.goto(route);
+  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(async input => {
-    const fixtureUrl = '/tests/report/report-pdf-runtime-fixture.ts';
-    const { mountPdfRuntimeFixture } = await import(fixtureUrl);
+    const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
+      ((target: HTMLElement, input: unknown) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> }) | undefined;
+    if (!mountPdfRuntimeFixture) throw Error('__mcMountPdfFixture not registered');
     const host = document.createElement('div');
     host.id = 'pie-legend-color-export-fixture';
     document.body.append(host);

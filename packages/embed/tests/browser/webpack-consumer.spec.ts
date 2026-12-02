@@ -145,7 +145,18 @@ declare global {
 }
 
 async function mountDeferredChildren(page: Page) {
-  const document = JSON.parse(await readFile(new URL('../../../../pages/capabilities/table/table-row-expansion-query.json', import.meta.url), 'utf8'));
+  const full = JSON.parse(await readFile(new URL('../../../../pages/capabilities/table/table-hierarchy-and-expansion.json', import.meta.url), 'utf8'));
+  const document = {
+    schemaVersion: full.schemaVersion,
+    id: 'webpack-deferred-children',
+    layout: full.layout,
+    filters: full.filters.filter((f: { id: string }) => f.id === 'treq-customer-default'),
+    dataSources: {
+      'treq-customers': structuredClone(full.dataSources['treq-customers']),
+      'treq-orders-default': structuredClone(full.dataSources['treq-orders-default'])
+    },
+    sections: [structuredClone(full.sections.find((s: { id: string }) => s.id === 'treq-default'))]
+  };
   await page.evaluate(document => {
     const pending: Array<(fail: boolean) => void> = [];
     window.webpackChildProbe = { calls: 0, release(fail = false) { pending.shift()!(fail); } };

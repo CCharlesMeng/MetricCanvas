@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/pages/table-presentation-and-columns#table-pagination-popovers');
+  await page.goto('/pages/table-presentation-and-columns');
   await expect(page.locator('[data-component="table-pagination-popovers/tpp-records-table"] tbody tr')).toHaveCount(1, { timeout: 15_000 });
 });
 
@@ -22,10 +22,21 @@ for (const edge of ['start', 'end'] as const) {
     await page.setViewportSize({ width: 800, height: 480 });
     const trigger = page.locator('[data-component="table-pagination-popovers/tpp-records-table"]').getByLabel('每页 1 条', { exact: true });
     await page.locator('body').evaluate(body => {
-      body.style.paddingTop = '100vh';
-      body.style.paddingBottom = '100vh';
+      body.style.paddingTop = '200vh';
+      body.style.paddingBottom = '200vh';
     });
-    await trigger.evaluate((element, block) => element.scrollIntoView({ block }), edge);
+    await expect.poll(async () => {
+      const minTop = await trigger.evaluate((element, block) => {
+        element.scrollIntoView({ block });
+        if (block !== 'start') return 0;
+        const header = document.querySelector<HTMLElement>('[data-ioc-floating="true"], header[data-ioc-native-sticky], header');
+        const headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+        if (headerBottom > 0) window.scrollBy(0, element.getBoundingClientRect().top - headerBottom - 4);
+        return headerBottom;
+      }, edge);
+      const box = await trigger.boundingBox();
+      return !!box && (edge === 'start' ? box.y >= minTop && box.y <= minTop + 8 : box.y + box.height >= 475 && box.y + box.height <= 481);
+    }).toBe(true);
     await trigger.click();
     const menu = page.getByRole('listbox', { name: '每页显示数量' });
     await expect(menu).toBeVisible();
