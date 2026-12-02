@@ -24,12 +24,14 @@ import {
 import type { FilterValues } from '../query/filter-values';
 import { filterTableRows, searchTableRows } from '../table/table-view';
 
-export interface PinnedSourcePlan {
-  pruned: boolean;
-  view?: TableQueryView;
-  extraTableFilters?: EffectiveQuery['filterValues'];
-  extraSearch?: EffectiveQuery['search'];
-}
+export type PinnedSourcePlan =
+  | { kind: 'pruned' }
+  | {
+      kind: 'active';
+      view: TableQueryView;
+      extraTableFilters?: EffectiveQuery['filterValues'];
+      extraSearch?: EffectiveQuery['search'];
+    };
 
 interface SourceFieldRef {
   id: string;
@@ -38,10 +40,10 @@ interface SourceFieldRef {
 
 export function pinnedPlanHasFilters(plan: PinnedSourcePlan | undefined): boolean {
   if (!plan) return false;
+  if (plan.kind === 'pruned') return true;
   return Boolean(
-    plan.pruned ||
-      plan.view?.predicates.length ||
-      plan.view?.search?.query.trim() ||
+    plan.view.predicates.length ||
+      plan.view.search?.query.trim() ||
       plan.extraTableFilters?.length ||
       plan.extraSearch?.query.trim(),
   );
@@ -51,7 +53,7 @@ export function applyPinnedQueryOverrides(
   query: EffectiveQuery,
   plan: PinnedSourcePlan | undefined,
 ): EffectiveQuery {
-  if (!plan || plan.pruned) return query;
+  if (!plan || plan.kind === 'pruned') return query;
   if (plan.extraTableFilters?.length) {
     const bindingValues = query.bindingValues ?? [...query.filterValues];
     const tableFilters = [...(query.tableFilters ?? []), ...plan.extraTableFilters];
@@ -284,7 +286,7 @@ function buildPinnedPlan(
   extraSearch: EffectiveQuery['search'],
 ): PinnedSourcePlan {
   return {
-    pruned: false,
+    kind: 'active',
     view: buildPinnedView(pinnedInput, predicates, viewSearch),
     ...(extraTableFilters.length ? { extraTableFilters } : {}),
     ...(extraSearch ? { extraSearch } : {}),
@@ -302,19 +304,19 @@ function resolveUnionMemberPinnedPlan(
   const pinnedInput = selectQuerySource(pinnedSource, conditions);
   const member = mainSource.source.members[memberId];
   if (!member || !mainView) {
-    return { pruned: false, view: buildPinnedView(pinnedInput, [], undefined) };
+    return { kind: 'active', view: buildPinnedView(pinnedInput, [], undefined) };
   }
   const literals = unionMemberLiterals(mainSource, memberId, member);
   const literalPredicates = mainView.predicates.filter((p) => Object.hasOwn(literals, p.field));
   if (!filterTableRows([literals], literalPredicates).length) {
-    return { pruned: true };
+    return { kind: 'pruned' };
   }
   const search = mainView.search;
   const term = search?.query.trim();
   let searchFields: string[] | undefined;
   if (search && term && !searchTableRows([literals], search.fields, term, search.match).length) {
     const remaining = search.fields.filter((field) => !Object.hasOwn(literals, field));
-    if (!remaining.length) return { pruned: true };
+    if (!remaining.length) return { kind: 'pruned' };
     searchFields = remaining;
   }
   const rawMember = page.dataSources[member.source] as QueryDataSource;
@@ -350,7 +352,7 @@ function resolveDirectPinnedPlan(
 ): PinnedSourcePlan {
   const pinnedInput = selectQuerySource(pinnedSource, conditions);
   if (!mainView) {
-    return { pruned: false, view: buildPinnedView(pinnedInput, [], undefined) };
+    return { kind: 'active', view: buildPinnedView(pinnedInput, [], undefined) };
   }
   const resolveMain = (field: string) => resolveMainSourceField(page, mainSource, conditions, field);
   const { viewPredicates, extraTableFilters } = mapPredicatesToPinned(

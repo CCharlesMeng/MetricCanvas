@@ -264,7 +264,7 @@ function availableInitial(
 async function executeSource(ctx: ReadContext, id: string): Promise<void> {
   ctx.request.signal.throwIfAborted();
   let source = requiredSource(ctx, id);
-  if (ctx.pinnedPlans.get(id)?.pruned) {
+  if (ctx.pinnedPlans.get(id)?.kind === 'pruned') {
     ctx.raw.set(id, { status: 'empty', totalCount: 0 });
     return;
   }
@@ -379,7 +379,7 @@ function createReadContext(
     request.pinnedViews,
   );
   for (const [id, plan] of pinnedPlans) {
-    if (!plan.pruned && plan.view) views.set(id, plan.view);
+    if (plan.kind === 'active') views.set(id, plan.view);
   }
   const ctx: ReadContext = {
     state,

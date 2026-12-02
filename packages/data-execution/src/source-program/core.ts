@@ -443,7 +443,7 @@ function programInitialSnapshots(
     const source = sources.get(id);
     if (!source) continue;
     const pinnedPlan = pinnedPlans.get(id);
-    if (pinnedPlan?.pruned) {
+    if (pinnedPlan?.kind === 'pruned') {
       snapshots.set(id, { status: 'empty', totalCount: 0 });
       continue;
     }
@@ -488,14 +488,14 @@ function programCaptureQueries(
   );
   const effectiveViews = new Map(views);
   for (const [id, plan] of pinnedPlans) {
-    if (!plan.pruned && plan.view) effectiveViews.set(id, plan.view);
+    if (plan.kind === 'active') effectiveViews.set(id, plan.view);
   }
   const roots = selections
     ? activeSourceIds(state.page, selections, context, views)
     : visibleSourceIds(state.page, context, views);
   for (const [id, view] of views) if (state.compiled.limits.has(id)) limits.set(id, view.pageSize);
   for (const id of roots) {
-    if (pinnedPlans.get(id)?.pruned || state.native.waiting(id, conditions)) continue;
+    if (pinnedPlans.get(id)?.kind === 'pruned' || state.native.waiting(id, conditions)) continue;
     const source = sources.get(id)!;
     if (source.source.type !== 'query') continue;
     const query = captureSourceQuery(state, id, source as QueryDataSource, {

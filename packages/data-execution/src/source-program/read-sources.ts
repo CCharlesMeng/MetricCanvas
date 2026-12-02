@@ -357,6 +357,10 @@ async function executeSlotSearch(
     query,
     view,
     completeReadMaxRows: ctx.request.completeReadMaxRows,
+    ordinaryQueryBatchSize:
+      ctx.request.purpose === 'complete'
+        ? (ctx.request.ordinaryQueryBatchSize ?? DEFAULT_EXPORT_BATCH_SIZE)
+        : ctx.request.ordinaryQueryBatchSize,
     conditions: ctx.request.conditions,
     runner: ctx.execution,
     scope: ctx.scope,
@@ -545,7 +549,6 @@ async function executeUnion(
           signal,
           complete,
           ctx.request.completeReadMaxRows,
-          batchSize,
         ),
       () =>
         recoverUnion(
@@ -555,7 +558,6 @@ async function executeUnion(
           signal,
           complete,
           ctx.request.completeReadMaxRows,
-          batchSize,
         ),
       signal,
     ),
