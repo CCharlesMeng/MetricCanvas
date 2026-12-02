@@ -33,6 +33,8 @@ jobs:
         env:
           METRICCANVAS_FLOOR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: pnpm floor:check
+      - name: 运行覆盖率棘轮与 SVG 优化器单元测试
+        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs
       - name: 检查测试治理门禁与防测试篡改审计
         env:
           METRICCANVAS_TEST_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -96,6 +98,9 @@ jobs:
       - name: 检查创作 Skill 工具类型
         run: pnpm exec tsc --noEmit -p tools/tsconfig.skills.json
 
+      - name: 运行创作治理规则闭环单元测试
+        run: node --test tools/authoring-governance/check-governance.test.mjs tools/authoring-governance/check-pilot.test.mjs
+
       - name: 检查 ADR 索引与主题速查表
         run: pnpm adr:index:check
 
@@ -140,34 +145,84 @@ jobs:
       - name: 产品构建
         run: pnpm build
 
+      - name: 计算路径感知 PR 浏览器回归目标
+        id: targets
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$PR_BASE_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$PR_BASE_SHA" || true
+          fi
+          node tools/scripts/select-pr-browser-targets.mjs --base "$PR_BASE_SHA" --github-output "$GITHUB_OUTPUT"
+
       - name: 校验工作区包导出与构建产物
+        if: steps.targets.outputs.packages_check == 'true'
         run: pnpm packages:check
 
       - name: 严格校验 Embed 分发基线（每个 JS 原始体积不超过 1 MB）
+        if: steps.targets.outputs.embed == 'true'
         run: pnpm --filter @metriccanvas/embed check:dist
 
-      - name: 安装 Embed 冒烟浏览器
+      - name: 缓存 Playwright 浏览器运行时
+        id: pw-cache
+        if: steps.targets.outputs.install_chrome == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ms-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: 安装 PR 冒烟 Chrome 浏览器
+        if: steps.targets.outputs.install_chrome == 'true'
         run: pnpm --filter @metriccanvas/embed exec playwright install --with-deps chrome
 
       - name: 验证 Embed 挂载和 ES/global 完整接入
+        if: steps.targets.outputs.embed == 'true'
         run: pnpm --filter @metriccanvas/embed exec playwright test mount-lifecycle.spec.ts distribution.spec.ts --workers=1
 
       - name: 验证 Embed 定稿月缓存与表格渐进渲染
-        run: pnpm --filter @metriccanvas/embed exec playwright test finalization-progressive-table.spec.ts --workers=1
+        if: steps.targets.outputs.embed == 'true'
+        env:
+          EMBED_SPECS: ${{ steps.targets.outputs.embed_specs }}
+        run: |
+          read -r -a all_specs <<< "$EMBED_SPECS"
+          extra_specs=()
+          for spec in "${all_specs[@]}"; do
+            case "$spec" in
+              mount-lifecycle.spec.ts|distribution.spec.ts) ;;
+              *) extra_specs+=("$spec") ;;
+            esac
+          done
+          if [ "${#extra_specs[@]}" -eq 0 ]; then
+            extra_specs=(finalization-progressive-table.spec.ts)
+          fi
+          pnpm --filter @metriccanvas/embed exec playwright test "${extra_specs[@]}" --workers=1
 
       - name: 验证 UI 基础原语浏览器套件
+        if: steps.targets.outputs.ui == 'true'
         run: pnpm --filter @metriccanvas/ui exec playwright test --project=chrome
 
       - name: 验证搭建画布浏览器套件
+        if: steps.targets.outputs.metric_canvas == 'true'
         run: pnpm --filter @metriccanvas/metric-canvas exec playwright test
 
       - name: 验证 Platform 工作台浏览器套件
+        if: steps.targets.outputs.platform == 'true'
         run: pnpm --filter platform test:browser
 
       - name: 构建 Platform 微前端并验证生产生命周期与部署适配
+        if: steps.targets.outputs.platform == 'true'
         run: |
           pnpm --filter platform pack:microfrontend
           pnpm --filter platform test:microfrontend
+
+      - name: 验证 PR 受影响 Playground 浏览器场景
+        if: steps.targets.outputs.playground_specs != ''
+        env:
+          PLAYGROUND_SPECS: ${{ steps.targets.outputs.playground_specs }}
+        run: |
+          read -r -a specs <<< "$PLAYGROUND_SPECS"
+          pnpm --filter playground exec svelte-kit sync
+          pnpm --filter playground exec playwright test "${specs[@]}" --no-deps --workers=1
 
   ci:
     if: ${{ always() }}

@@ -19,5 +19,5 @@
 
 ## 验证与页面试验场样例
 
-- 单测：`packages/engine/runtime/tests/orchestrator.test.ts`、`packages/engine/runtime/tests/cancel-stale-queries.test.ts`、`packages/engine/runtime/tests/conditional-query-demand.test.ts`、`packages/engine/runtime/tests/snapshot-stream.test.ts`
+- 单测：`packages/engine/runtime/tests/orchestrator.test.ts`、`packages/engine/runtime/tests/orchestrator-concurrency.test.ts`、`packages/engine/runtime/tests/conditional-demand.test.ts`
 - 页面样例：`/pages/conditional-query-demand`、`/pages/tab-mixed-content`、`/pages/ioc-header-demo`

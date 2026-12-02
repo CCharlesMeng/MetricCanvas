@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const LEDGER_PATH = 'tools/scripts/test-health-ledger.json';
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.svelte-kit', '.worktrees']);
+export const SKIP_DIRS = new Set(['node_modules', '.git', '.scratch', 'dist', 'build', '.svelte-kit', '.worktrees', 'coverage', 'test-results', 'playwright-report']);
 const TEST_FILE_RE = /\.(?:test|spec|browser)\.(?:ts|mjs|js)$|(?:[-.]browser)\.mjs$/;
 const BROWSER_TEST_RE = /\.(?:spec|browser)\.ts$|(?:[-.]browser)\.mjs$/;
 const PROD_SRC_RE = /^(?:packages|apps)\/(?:engine\/)?[^/]+\/src\//;

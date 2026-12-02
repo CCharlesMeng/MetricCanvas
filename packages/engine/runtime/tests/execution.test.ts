@@ -1,7 +1,18 @@
-import { readFileSync } from 'node:fs';
-import { expect, it, vi } from 'vitest';
-import { parsePage } from '@metriccanvas/page';
+import { readFileSync, readdirSync } from 'node:fs';
+import { expect, it, vi, describe } from 'vitest';
+import { parsePage, type Page, validate } from '@metriccanvas/page';
 import { createFilterState, initializePageParams, loadExecution, orchestrate, prepareExecution, type ExecutionRequest } from '../src';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { declaredPaginationLimit, type EffectiveQuery, type Row } from '@metriccanvas/page/internal';
+import { orchestrate as __m_orchestrate_2, orchestrate as __m_orchestrate_3, type PageDataSnapshots } from '../src/orchestrator';
+import { type DataGateway } from '../src/ports';
+import inlineReportDocument from '../../../page/fixtures/contract-valid/inline-report.json';
+import mixedPageDocument from '../../../page/fixtures/contract-valid/mixed-page.json';
+import queryDashboardDocument from '../../../page/fixtures/contract-valid/query-dashboard.json';
+import tokensReportDocument from '../../../../pages/business/report/tokens/tokens-report.json';
+
+describe('execution', () => {
 const fixtures = JSON.parse(readFileSync('docs/archive/authoring-tickets-126/t04-contract-examples.json','utf8'));
 const scenario = (id: string) => {
   const scenario=structuredClone(fixtures.cases.find((c: any)=>c.id === id).steps[0]);
@@ -179,4 +190,284 @@ it('validates trusted execution values for dimensions with URL synchronization d
   expect(prepareExecution(request, response).filters.get('service')).toEqual(local);
   response.filterValues.service = {...local, dimension: 'other'};
   expect(() => prepareExecution(request, response)).toThrow(expect.objectContaining({code: 'RESPONSE_MISMATCH'}));
+});
+});
+
+describe('dialect-neutrality', () => {
+  const orchestrate = __m_orchestrate_2;
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * 编排器方言无关性(ADR-0034/issue #79):统一运行时不知道查询定义背后是
+ * 哪种协议。language 与查询体按数据源分支原样透传,分页页大小只经查询
+ * 定义自述的协议中立能力读取,编排层源码不出现协议方言词汇。
+ */
+
+function pagedQueryPage(order: unknown): Page {
+  return {
+    schemaVersion: '6.5',
+    id: 'dialect-neutrality',
+    dataSources: {
+      sales: {
+        fields: {
+          region: {
+            queryField: '地区',
+            type: 'string',
+            role: 'dimension',
+            nullable: false
+          },
+          revenue: {
+            queryField: '收入',
+            type: 'number',
+            role: 'measure',
+            nullable: false
+          }
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [{
+                output_dims: ['地区'],
+                output_metrics: ['收入'],
+                filter: { dims: [], metrics: [] },
+                order: order as never
+              }]
+            }
+          }
+        }
+      }
+    },
+    sections: [{
+      id: 'main',
+      components: [{
+        id: 'sales-table',
+        type: 'table',
+        layout: { span: 12 },
+        data: { main: 'sales' },
+        props: {
+          columns: [
+            { field: 'region', title: '区域' },
+            { field: 'revenue', title: '收入' }
+          ],
+          pagination: { mode: 'query' }
+        }
+      }]
+    }]
+  };
+}
+
+function recordingGateway(received: EffectiveQuery[]): DataGateway {
+  return {
+    async fetchData(query) {
+      received.push(query);
+      return { rows: [{ region: '华东', revenue: 42 }], totalCount: 1 };
+    }
+  };
+}
+
+describe('编排器方言无关性', () => {
+  it('生效查询的 language 与查询体从查询定义分支原样透传', async () => {
+    const page = pagedQueryPage({ offset: 0, limit: 10 });
+    const source = page.dataSources.sales!;
+    if (source.source.type !== 'query') throw new Error('测试数据源必须为 query');
+    const definition = source.source.query;
+    const received: EffectiveQuery[] = [];
+    const unsubscribe = orchestrate(page, recordingGateway(received))
+      .subscribe(() => {});
+    await flush();
+
+    expect(received).toHaveLength(1);
+    expect(received[0]!.language).toBe(definition.language);
+    expect(received[0]!.body).toBe(definition.body);
+    unsubscribe();
+  });
+
+  it('分页页大小与查询定义自述的分页能力一致', async () => {
+    const page = pagedQueryPage({ offset: 0, limit: 10 });
+    const source = page.dataSources.sales!;
+    if (source.source.type !== 'query') throw new Error('测试数据源必须为 query');
+    const received: EffectiveQuery[] = [];
+    const unsubscribe = orchestrate(page, recordingGateway(received))
+      .subscribe(() => {});
+    await flush();
+
+    expect(received[0]!.pagination).toEqual({
+      offset: 0,
+      limit: declaredPaginationLimit(source.source.query)
+    });
+    unsubscribe();
+  });
+
+  it('查询定义未自述合法分页能力时,生效查询不携带分页', async () => {
+    const received: EffectiveQuery[] = [];
+    const unsubscribe = orchestrate(
+      pagedQueryPage({ limit: '10' }),
+      recordingGateway(received)
+    ).subscribe(() => {});
+    await flush();
+
+    expect(received).toHaveLength(1);
+    expect(received[0]!.pagination).toBeUndefined();
+    unsubscribe();
+  });
+
+  it('编排层源码不出现协议方言词汇(issue #79 验收)', () => {
+    const sourceDirectory = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../src'
+    );
+    // 递归:把实现挪进子目录不该让它逃过这条守护。
+    const fileNames = readdirSync(sourceDirectory, { recursive: true })
+      .map(String)
+      .filter((entry) => entry.endsWith('.ts'));
+    expect(fileNames.length).toBeGreaterThan(0);
+    for (const fileName of fileNames) {
+      const content = readFileSync(join(sourceDirectory, fileName), 'utf8');
+      expect(content, `${fileName} 不得直读 DQE 线格式`).not.toContain('dsl_list');
+      expect(content, `${fileName} 不得硬编码协议判别值`).not.toContain(
+        "language: 'dqe'"
+      );
+    }
+  });
+});
+});
+
+describe('page-contract-integration', () => {
+  const orchestrate = __m_orchestrate_3;
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function page(document: unknown): Page {
+  expect(validate(document)).toEqual([]);
+  return document as Page;
+}
+
+function gatewayReturning(rows: Row[]) {
+  const received: EffectiveQuery[] = [];
+  const gateway: DataGateway = {
+    async fetchData(query) {
+      received.push(query);
+      return { rows, totalCount: rows.length };
+    }
+  };
+  return { gateway, received };
+}
+
+function subscribe(document: Page, gateway: DataGateway) {
+  const pushes: PageDataSnapshots[] = [];
+  orchestrate(document, gateway).subscribe((snapshots) => pushes.push(snapshots));
+  return {
+    pushes,
+    latest: () => pushes.at(-1)!
+  };
+}
+
+describe('4.0 页面契约与统一运行时集成', () => {
+  it('inline 契约样例直接生成终态数据快照，不访问数据网关', () => {
+    const { gateway, received } = gatewayReturning([]);
+    const result = subscribe(page(inlineReportDocument), gateway);
+
+    expect(received).toEqual([]);
+    expect(result.pushes).toHaveLength(1);
+    expect(result.latest().get('report-header')).toBeUndefined();
+    expect(result.latest().get('overview')).toEqual({
+      status: 'ready',
+      rows: [{ gmv: 632300000000 }]
+    });
+  });
+
+  it('query 契约样例经数据网关产生 loading 到 ready 的数据快照', async () => {
+    const { gateway, received } = gatewayReturning([{ region: '华东', gmv: 42 }]);
+    const result = subscribe(page(queryDashboardDocument), gateway);
+
+    expect(result.latest().get('sales')).toEqual({
+      status: 'loading'
+    });
+    await flush();
+
+    expect(received).toEqual([
+      {
+        language: 'dqe',
+        body: {
+          dsl_list: [{
+            output_dims: ['region'],
+            output_metrics: ['gmv'],
+            filter: { dims: [], metrics: [] },
+            order: { offset: 0, limit: 20 }
+          }]
+        },
+        fieldMappings: {
+          region: {
+            queryField: 'region',
+            type: 'string',
+            role: 'dimension',
+            nullable: false
+          },
+          gmv: {
+            queryField: 'gmv',
+            type: 'number',
+            role: 'measure',
+            nullable: false
+          }
+        },
+        pagination: { offset: 0, limit: 20 },
+        filterValues: []
+      }
+    ]);
+    expect(result.latest().get('sales')).toEqual({
+      status: 'ready',
+      rows: [{ region: '华东', gmv: 42 }],
+      totalCount: 1
+    });
+  });
+
+  it('mixed 契约样例保持 inline 终态，并独立推进 query 数据槽', async () => {
+    const { gateway } = gatewayReturning([{ 'stat-date': '2026-07-21', gmv: 12 }]);
+    const result = subscribe(page(mixedPageDocument), gateway);
+
+    expect(result.latest().get('fixed-target')).toEqual({
+      status: 'ready',
+      rows: [{ target: 1000000 }]
+    });
+    expect(result.latest().get('live-sales')).toEqual({
+      status: 'loading'
+    });
+    await flush();
+
+    expect(result.latest().get('fixed-target')).toEqual({
+      status: 'ready',
+      rows: [{ target: 1000000 }]
+    });
+    expect(result.latest().get('live-sales')).toEqual({
+      status: 'ready',
+      rows: [{ 'stat-date': '2026-07-21', gmv: 12 }],
+      totalCount: 1
+    });
+  });
+
+  it('Tokens 页面所有组件数据槽都解析为对应 inline 数据行', () => {
+    const document = page(tokensReportDocument);
+    const { gateway, received } = gatewayReturning([]);
+    const result = subscribe(document, gateway);
+    const snapshots = result.latest();
+
+    expect(received).toEqual([]);
+    for (const section of document.sections) {
+      for (const component of section.components) {
+        if (!component.data) continue;
+        for (const sourceId of Object.values(component.data)) {
+          const source = document.dataSources[sourceId].source;
+          expect(source.type).toBe('inline');
+          if (source.type !== 'inline') continue;
+          expect(snapshots.get(sourceId)).toEqual(
+            source.rows.length === 0
+              ? { status: 'empty' }
+              : { status: 'ready', rows: source.rows }
+          );
+        }
+      }
+    }
+  });
+});
 });

@@ -557,20 +557,6 @@
       "selfCC": 17
     },
     {
-      "file": "packages/engine/runtime/tests/ioc-project-overview.test.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@35:37>/<anonymous@140:40>",
-      "line": 140,
-      "selfCC": 22
-    },
-    {
-      "file": "packages/engine/runtime/tests/ioc-project-overview.test.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@35:37>/<anonymous@399:59>",
-      "line": 399,
-      "selfCC": 17
-    },
-    {
       "file": "packages/engine/widgets/src/components/bar-chart/options.ts",
       "language": "typescript-javascript",
       "qualifiedName": "barOption/<anonymous@74:31>",

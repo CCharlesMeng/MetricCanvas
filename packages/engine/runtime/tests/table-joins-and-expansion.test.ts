@@ -1,0 +1,463 @@
+import { expect, it, beforeAll, afterAll, describe, vi } from 'vitest';
+import fixture from '../../../page/fixtures/contract-valid/paged-join-page.json';
+import { officeGateway } from '../../../data-execution/tests/fixtures/office-gateway';
+import { parsePage, resolvePageParams, type Page as __m_Page_2 } from '@metriccanvas/page';
+import { type DataSnapshot, type EffectiveQuery, type Page, type Row, type JsonObject, type TableComponent } from '@metriccanvas/page/internal';
+import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
+import { createPageDataExecutor } from '@metriccanvas/data-execution';
+import fs from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { createFilterState } from '../src/filter-state';
+import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
+import { createRejectionPreview } from '../../../../apps/playground/fixtures/rejection-details/gateway';
+import document from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
+import businessDocument from '../../../../pages/business/dashboard/ioc/commercial/business-decision-all-details.json';
+import { withIocRegionCandidates } from '../../../../apps/playground/src/lib/ioc-region-preview';
+import { createDqeGateway } from '../../../data-execution/src/dqe/dqe';
+import { createDqeSimServer, DQE_EXECUTE_PATH } from '../../../../tools/dqe-sim/src/server';
+import { resolvePageParams as __m_resolvePageParams_2, initializePageParams, createFilterState as __m_createFilterState_2, orchestrate as __m_orchestrate_2, type PageDataSnapshots as __m_PageDataSnapshots_2 } from '../src';
+import { createRowExpansionController, singleExpandableParent } from '../src/table/expansion';
+import { initialQuerySourceIds } from '../../../data-execution/src/query/source-scope';
+import { resolveNavigationTarget } from '../src/navigate';
+import { compilePresentation, resolvePresentationRow } from '../src/presentation';
+import { alignTableRows } from '../../widgets/src/components/table/model/rows';
+import { type NamedDataSlots } from '../../widgets/src/shared/component-data';
+
+describe('paged-join-session', () => {
+const root='office-overview';const flush=()=>new Promise(resolve=>setTimeout(resolve,0));
+function page():Page {const p=parsePage(fixture);if(!p.ok)throw Error(JSON.stringify(p.errors));return p.page;}
+function keys(s:DataSnapshot|undefined){return s?.status==='ready'?s.rows.map(row=>row['rep-office-code']):[];}
+it('two tables share definitions and requests but commit independent views; ordinary graph stays complete',async()=>{
+ const p=page(),clone=structuredClone(p.dataSources[root]);p.dataSources.other=clone;
+ const table=p.sections[0].components.find(c=>c.type==='table');if(!table)throw Error('table');p.sections[0].components.push({...structuredClone(table),id:'other-table',data:{main:'other'}});
+ expect(parsePage(p).ok).toBe(true);
+ const calls:EffectiveQuery[]=[],gateway=officeGateway(calls);let snapshots:PageDataSnapshots=new Map();
+ const stream=orchestrate(p,gateway),stop=stream.subscribe(next=>snapshots=next);await flush();
+ expect(keys(snapshots.get(root))).toEqual(keys(snapshots.get('other')));
+ expect(calls.filter(q=>q.pagination&&'bidding-amount' in q.fieldMappings)).toHaveLength(1);
+ stream.setQuerySort(root,[{field:'analysis-meeting-rate',direction:'desc'}]);await flush();
+ expect(keys(snapshots.get(root))).toEqual(['SH-01','SZ-01','BJ-01']);expect(keys(snapshots.get('other'))).toEqual(['SH-01','BJ-01','GD-01']);
+ expect(keys(snapshots.get('office-meeting'))).toHaveLength(8);
+ stream.setQuerySort(root,[]);await flush();expect(stream.getQueryView(root)?.sort).toEqual([{field:'bidding-amount',direction:'desc'}]);expect(keys(snapshots.get(root))).toEqual(['SH-01','BJ-01','GD-01']);
+ stream.setQueryPage(root,99);await flush();expect(stream.getQueryView(root)?.pageIndex).toBe(2);expect(keys(snapshots.get(root))).toHaveLength(2);stop();
+});
+it('late selection error cannot overwrite a newer sort and subsequent page',async()=>{
+ const gateway=officeGateway();let resolveOld:(result:{rows:Row[];totalCount:number})=>void=()=>{};let oldSignal:AbortSignal|undefined;
+ const slow={fetchData(query:EffectiveQuery,_context:unknown,signal?:AbortSignal){if(query.pagination&&'bidding-amount' in query.fieldMappings){oldSignal=signal;return new Promise<{rows:Row[];totalCount:number}>(resolve=>resolveOld=resolve);}return gateway.fetchData(query);}};
+ let snapshots:PageDataSnapshots=new Map();const stream=orchestrate(page(),slow),stop=stream.subscribe(next=>snapshots=next);
+ stream.setQuerySort(root,[{field:'analysis-meeting-rate',direction:'desc'}]);await flush();stream.setQueryPage(root,1);await flush();
+ expect(oldSignal?.aborted).toBe(true);expect(keys(snapshots.get(root))).toEqual(['HZ-01','CD-01','GD-01']);
+ resolveOld({rows:[],totalCount:0});await flush();expect(stream.getQueryView(root)?.pageIndex).toBe(1);expect(keys(snapshots.get(root))).toEqual(['HZ-01','CD-01','GD-01']);stop();
+});
+it('matching combination initial is consumed even if ordinary member initial is missing',async()=>{
+ const resolved=resolvePageParams(fixture);if(!resolved.ok)throw Error('fixture');
+ const output=await createPageDataExecutor({gateway:officeGateway()}).execute(resolved.document);
+ const member=output.dataSources['office-meeting'].source;if(member.type!=='query')throw Error('query');delete member.initial;
+ const parsed=parsePage(output);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
+ const calls:EffectiveQuery[]=[];let snapshots:PageDataSnapshots=new Map();const stream=orchestrate(parsed.page,officeGateway(calls)),stop=stream.subscribe(next=>snapshots=next);
+ expect(keys(snapshots.get(root))).toEqual(['SH-01','BJ-01','GD-01']);await flush();expect(calls).toHaveLength(1);expect(calls[0].pagination).toBeUndefined();stop();
+});
+});
+
+describe('record-join-session', () => {
+const original=JSON.parse(fs.readFileSync(new URL('../../../page/fixtures/compat/business-rejection-details.json',import.meta.url),'utf8'));
+const flush=()=>new Promise(resolve=>setTimeout(resolve,0));
+it('invalidates the record source and resets paging when only a local time filter changes',async()=>{
+  const parsed=parsePage(original);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
+  const page=parsed.page,preview=createRejectionPreview({rows:25});
+  const filters=createFilterState(initialFilterValues(page.filters??[]));
+  let snapshots:PageDataSnapshots=new Map();
+  const stream=orchestrate(page,preview.dataGateway,filters),stop=stream.subscribe(next=>snapshots=next);
+  try{
+    await flush();expect(snapshots.get('rejection-overview')).toMatchObject({status:'ready',totalCount:25});
+    stream.setQueryPage('rejection-overview',1);await flush();
+    expect(stream.getQueryView('rejection-overview')?.pageIndex).toBe(1);
+    filters.write('mtime',{type:'timeRange',from:'2026-08',to:'2026-08'});await flush();
+    expect(snapshots.get('rejection-overview')).toMatchObject({status:'empty',totalCount:0});
+    expect(stream.getQueryView('rejection-overview')?.pageIndex).toBe(0);
+    filters.write('mtime',{type:'timeRange',from:'2026-09',to:'2026-09'});await flush();
+    const result:DataSnapshot|undefined=snapshots.get('rejection-overview');expect(result).toMatchObject({status:'ready',totalCount:25});
+  }finally{stop();}
+});
+});
+
+describe('record-join-query-params', () => {
+  const resolvePageParams = __m_resolvePageParams_2;
+  const createFilterState = __m_createFilterState_2;
+  const orchestrate = __m_orchestrate_2;
+  type PageDataSnapshots = __m_PageDataSnapshots_2;
+const server=createDqeSimServer({logger:false});
+let endpoint='';
+beforeAll(async()=>{
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const address=server.address();
+  if(!address||typeof address==='string')throw new Error('Sim HTTP address');
+  endpoint='http://127.0.0.1:'+address.port+DQE_EXECUTE_PATH;
+});
+afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));});
+
+function load(search:string,raw:unknown=document){
+  const declared=parsePage(raw);
+  if(!declared.ok)throw new Error(JSON.stringify(declared.errors));
+  const inputs=resolvePageParams(search,declared.page.params??[]);
+  expect(inputs.missing).toEqual([]);
+  const parsed=parsePage(raw,{textValues:{values:inputs.values}});
+  if(!parsed.ok)throw new Error(JSON.stringify(parsed.errors));
+  return initializePageParams(parsed.page,inputs.values);
+}
+function start(search:string,state='ready',raw:unknown=document){
+  const loaded=load(search,raw);
+  const target=loaded.sections.find(section=>section.id==='record-join-query-params');
+  const page=target?{...loaded,filters:[],sections:[target],detailViews:undefined}:loaded;
+  const calls:EffectiveQuery[]=[],items:JsonObject[]=[];
+  const dataGateway=createDqeGateway({endpoint:state==='error'?endpoint+'/unavailable':endpoint,fetchImpl:async(url,init)=>{
+    items.push(...JSON.parse(String(init?.body)).dsl_list);
+    return fetch(url,init);
+  }});
+  const fetchData=dataGateway.fetchData.bind(dataGateway);
+  vi.spyOn(dataGateway,'fetchData').mockImplementation((query,context,signal)=>{
+    calls.push(structuredClone(query));return fetchData(query,context,signal);
+  });
+  const candidates=vi.spyOn(dataGateway,'fetchDimensionValues');
+  const filters=createFilterState(undefined,page.filters??[],new Map(),{candidates:true});
+  const stream=orchestrate(page,dataGateway,filters);
+  let snapshots:PageDataSnapshots=new Map();
+  const stop=stream.subscribe(next=>snapshots=next);
+  return {page,preview:{calls},items,candidates,filters,stream,stop,snapshot:()=>snapshots.get('joined')};
+}
+
+describe('record join query parameters through runtime',()=>{
+  it('sends approver-name only on the supplied business page main execute request',async()=>{
+    const page=load('?approver-name=合成审批人甲',businessDocument),items:JsonObject[]=[];
+    const gateway=withIocRegionCandidates(createDqeGateway({endpoint,fetchImpl:async(url,init)=>{
+      items.push(...JSON.parse(String(init?.body)).dsl_list);
+      return fetch(url,init);
+    }}));
+    const filters=createFilterState(new Map([['mtime',{type:'timeRange',from:'2026-11',to:'2026-11',selection:{mode:'month',value:'2026-11'}}]]),page.filters??[],new Map(),{candidates:false});
+    const stream=orchestrate(page,gateway,filters);
+    let snapshots:PageDataSnapshots=new Map();
+    const stop=stream.subscribe(next=>snapshots=next);
+    try{
+      await vi.waitFor(()=>expect(snapshots.get('decision-overview')).toMatchObject({status:'ready',totalCount:24}));
+      const main=items.filter(item=>item.query_type==='object');
+      expect(main).toHaveLength(1);
+      expect(main[0]).toMatchObject({filter:{fields:expect.arrayContaining([
+        {field_name:'审批人姓名',value_list:['合成审批人甲'],operator:'='}
+      ])}});
+      const basics=items.filter(item=>item.query_type!=='object');
+      expect(basics).toHaveLength(1);
+      expect(JSON.stringify(basics)).not.toContain('审批人姓名');
+      expect(JSON.stringify(basics)).toContain('商务ID');
+      expect(items).toHaveLength(2);
+    }finally{stop();}
+  });
+  it('filters only the domain source and preserves duplicate-business records, missing supplements and pagination',async()=>{
+    const run=start('?approver-name=合成审批人甲');
+    try{
+      await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({status:'ready',totalCount:3}));
+      expect(run.snapshot()).toMatchObject({rows:[{'record-id':'A-1','owner-name':'合成责任人甲'},{'record-id':'A-2','owner-name':'合成责任人甲'}]});
+      const items=run.items;
+      expect(items.filter(item=>item.query_type==='object')).toEqual(expect.arrayContaining([
+        expect.objectContaining({filter:{fields:[{field_name:'审批人姓名',value_list:['合成审批人甲'],operator:'='}]}})
+      ]));
+      const supplemental=JSON.stringify(items.filter(item=>item.query_type!=='object'));
+      expect(supplemental).not.toContain('审批人姓名');
+      expect(supplemental).toContain('商务ID');
+      expect(run.page.sections[0].components[0].props.title).toBe('合成审批人甲 - 商务决策明细');
+      run.stream.setQueryPage('joined',1);
+      await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({rows:[{'record-id':'A-4','owner-name':null}],totalCount:3}));
+      expect(run.filters.blocked().size).toBe(0);
+      expect(run.candidates).not.toHaveBeenCalled();
+    }finally{run.stop();}
+  });
+  it('changes input at the next open, and optional missing input does not filter the main source',async()=>{
+    for(const [search,totalCount] of [['?approver-name=合成审批人乙',1],['',4]] as const){
+      const run=start(search);
+      try{
+        await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({status:'ready',totalCount}));
+        expect(run.candidates).not.toHaveBeenCalled();
+        if(!search)expect(run.page.sections[0].components[0].props.title).toBeUndefined();
+      }finally{run.stop();}
+    }
+  });
+  it('keeps a supplemental-only parameter local and retains unmatched domain records as null',async()=>{
+    const run=start('?owner-name=合成责任人甲');
+    try{
+      await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({status:'ready',totalCount:4}));
+      const main=JSON.stringify(run.items.filter(item=>item.query_type==='object'));
+      expect(main).not.toContain('责任人名称');
+      run.stream.setQueryPage('joined',1);
+      await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({rows:[{'record-id':'A-3','owner-name':null},{'record-id':'A-4','owner-name':null}]}));
+      expect(run.candidates).not.toHaveBeenCalled();
+    }finally{run.stop();}
+  });
+  it('keeps no-match input empty without querying supplements or candidates',async()=>{
+    const run=start('?approver-name=没有匹配记录');
+    try{
+      await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({status:'empty',totalCount:0}));
+      expect(run.preview.calls.every(query=>'sequence' in query.fieldMappings)).toBe(true);
+      expect(run.candidates).not.toHaveBeenCalled();
+    }finally{run.stop();}
+  });
+  it('preserves transport failure instead of returning a partial join',async()=>{
+    const run=start('?approver-name=合成审批人甲','error');
+    try{
+      await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({status:'error',error:{code:'DQE_TRANSPORT_ERROR'}}));
+      expect(run.candidates).not.toHaveBeenCalled();
+    }finally{run.stop();}
+  });
+  it('also preserves member-local inputs under explicit records query pagination',async()=>{
+    const source=document.dataSources.joined.source;
+    const {fallback:_fallback,records:_records,...rest}=source;
+    const raw={
+      ...document,
+      schemaVersion:'6.76',
+      filters:[],
+      detailViews:undefined,
+      params:{query:{dimensions:document.params.query.dimensions.filter(param=>param.id==='approver-name'||param.id==='owner-name')}},
+      sections:[document.sections.find(section=>section.id==='record-join-query-params')!],
+      dataSources:{
+        decisions:document.dataSources.decisions,
+        basics:document.dataSources.basics,
+        joined:{...document.dataSources.joined,source:{
+          ...rest,members:{
+            decision:{...source.members.decision,canSelectPage:true},
+            basic:{...source.members.basic,canSelectPage:true}
+          },pagination:{mode:'query',pageSize:2,batchSize:2},records:{maxBytes:67108864,timeoutMs:60000}
+        }}
+      }
+    };
+    const run=start('?approver-name=合成审批人甲','ready',raw);
+    try{
+      await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({status:'ready',totalCount:3}));
+      run.stream.setQueryPage('joined',1);
+      await vi.waitFor(()=>expect(run.snapshot()).toMatchObject({rows:[{'record-id':'A-4','owner-name':null}]}));
+      expect(run.candidates).not.toHaveBeenCalled();
+      expect(JSON.stringify(run.items.filter(item=>item.query_type!=='object'))).not.toContain('审批人姓名');
+    }finally{run.stop();}
+  });
+});
+});
+
+describe('row-expansion', () => {
+  type Page = __m_Page_2;
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+function fixture(kind = 'query'): { page: Page; table: TableComponent; rows: Row[] } {
+  const parsed = parsePage(JSON.parse(readFileSync(new URL(`../../../page/fixtures/contract-valid/table-row-expansion-${kind}.json`, import.meta.url), 'utf8')));
+  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  const page = parsed.page, table = page.sections[0]!.components[0] as TableComponent, source = page.dataSources.customers!;
+  if (source.source.type !== 'inline') throw Error('fixture');
+  return { page, table, rows: source.source.rows };
+}
+function result(query: EffectiveQuery) {
+  const id = query.filterValues.find(value => value.target === 'dimension');
+  const customer = id?.target === 'dimension' ? id.values[0] : 'none';
+  const all = Array.from({ length: 25 }, (_, index) => ({ 'customer-id': String(customer), 'order-id': `${customer}-${index}`, product: `产品${index}`, amount: index }));
+  const matching = query.search ? all.filter(row => row.product.includes(query.search!.query)) : all;
+  return { rows: matching.slice(query.pagination!.offset, query.pagination!.offset + query.pagination!.limit), totalCount: matching.length };
+}
+
+describe('isolated expanded table scopes', () => {
+  it('counts expandable detail parents independently of subtotal and total rows', () => {
+    const { table, rows: [first, second] } = fixture('inline');
+    table.props.rowKindField = 'tier';
+    const subtotal = { 'customer-id': 'subtotal', tier: 'subtotal' };
+    const total = { 'customer-id': 'total', tier: 'total' };
+    expect(singleExpandableParent(table, [subtotal, first!, total])).toBe(first);
+    expect(singleExpandableParent(table, [subtotal, total])).toBeUndefined();
+    expect(singleExpandableParent(table, [first!, second!, total])).toBeUndefined();
+    expect(singleExpandableParent(table, [first!, { ...first! }])).toBeUndefined();
+  });
+  it('does not execute child queries until expansion, including the initial page program', async () => {
+    const { page } = fixture(); let calls = 0;
+    expect(initialQuerySourceIds(page)).toEqual([]);
+    const stop = orchestrate(page, { async fetchData() { calls++; return { rows: [] }; } }).subscribe(() => {});
+    await flush(); expect(calls).toBe(0); stop();
+  });
+  it('keeps parent predicates, pages, page sizes and searches independent; ties use the mapped row key', async () => {
+    const { page, table, rows } = fixture(), received: EffectiveQuery[] = [], filters = new Map();
+    const controller = createRowExpansionController(page, table, { async fetchData(query) { received.push(query); return result(query); } }, filters, new Map(), () => {});
+    controller.toggle(rows[0]!); controller.toggle(rows[1]!); await flush();
+    expect(received).toHaveLength(2); expect(filters.size).toBe(0);
+    expect(received[0]!.sort).toEqual([{ queryField: 'row_order_id', direction: 'asc' }]);
+    const first = controller.get(rows[0]!)!, second = controller.get(rows[1]!)!;
+    first.stream!.setQueryPage(first.table.data.main, 1); await flush();
+    expect(received.at(-1)!.pagination).toEqual({ offset: 10, limit: 10 });
+    expect(second.stream!.getQueryView(second.table.data.main)!.pageIndex).toBe(0);
+    first.stream!.setQuerySort(first.table.data.main, [{ field: 'product', direction: 'desc' }]); await flush();
+    expect(received.at(-1)!.sort).toEqual([{ queryField: 'row_product', direction: 'desc' }]);
+    first.stream!.setQuerySearch(first.table.data.main, { fields: ['product'], query: '产品24' }); await flush();
+    expect(first.snapshots.get(first.table.data.main)).toMatchObject({ status: 'ready', totalCount: 1 });
+    expect(second.stream!.getQueryView(second.table.data.main)!.search).toBeUndefined();
+    first.stream!.setQueryPageSize(first.table.data.main, 20); await flush();
+    expect(received.at(-1)!.pagination).toEqual({ offset: 0, limit: 20 }); controller.dispose();
+  });
+  it('cancels folded instances, discards ignored-abort late responses and starts afresh', async () => {
+    const { page, table, rows } = fixture(); const pending: Array<{ query: EffectiveQuery; signal?: AbortSignal; finish: (value: ReturnType<typeof result>) => void }> = [];
+    const controller = createRowExpansionController(page, table, { fetchData(query, _context, signal) { return new Promise(finish => pending.push({ query, signal, finish })); } }, new Map(), new Map(), () => {});
+    controller.toggle(rows[0]!); await flush(); const old = controller.get(rows[0]!)!;
+    controller.toggle(rows[0]!); expect(pending[0]!.signal!.aborted).toBe(true);
+    controller.toggle(rows[0]!); await flush();
+    pending[0]!.finish(result(pending[0]!.query)); await flush();
+    expect(controller.get(rows[0]!)).not.toBe(old);
+    expect(controller.get(rows[0]!)!.snapshots.get(old.table.data.main)?.status).toBe('loading');
+    pending[1]!.finish(result(pending[1]!.query)); await flush();
+    expect(controller.get(rows[0]!)!.stream!.getQueryView(old.table.data.main)!.pageIndex).toBe(0); controller.dispose();
+  });
+  it('fails closed on missing bindings and duplicate child keys; retry retains its target window', async () => {
+    const { page, table, rows } = fixture(); let calls = 0, fail = false;
+    const controller = createRowExpansionController(page, table, { async fetchData(query) { calls++; if (fail) throw Error('temporary'); return result(query); } }, new Map(), new Map(), () => {});
+    // Valid instance identity with a missing bound input must not query.
+    const binding = table.props.rowExpansion!.data;
+    if (binding.type !== 'query') throw Error('fixture');
+    binding.bindings['customer-default'] = { source: 'row', field: 'customer-name' };
+    controller.toggle({ 'customer-id': 'missing', 'customer-name': null }); await flush();
+    expect(calls).toBe(0);
+    expect(controller.get({ 'customer-id': 'missing' })!.snapshots.get('orders-default')?.status).toBe('error');
+    controller.clear(); binding.bindings['customer-default'] = { source: 'row', field: 'customer-id' };
+    controller.toggle(rows[0]!); await flush(); const instance = controller.get(rows[0]!)!;
+    fail = true; instance.stream!.setQueryPage(instance.table.data.main, 1); await flush();
+    expect(instance.snapshots.get(instance.table.data.main)?.status).toBe('error');
+    fail = false; controller.retry(rows[0]!); await flush();
+    expect(instance.stream!.getQueryView(instance.table.data.main)!.pageIndex).toBe(1);
+    expect(instance.snapshots.get(instance.table.data.main)?.status).toBe('ready'); controller.dispose();
+    const nested = fixture('inline'); const duplicate = structuredClone(nested.rows[0]!); const items = duplicate.orders;
+    if (!Array.isArray(items)) throw Error('fixture'); items[1]!['order-id'] = items[0]!['order-id'];
+    const local = createRowExpansionController(nested.page, nested.table, { async fetchData() { throw Error('unexpected'); } }, new Map(), new Map(), () => {});
+    local.toggle(duplicate); expect(local.get(duplicate)!.snapshots.get(local.get(duplicate)!.table.data.main)?.status).toBe('error'); local.dispose();
+  });
+  it('bounds concurrent scopes and removes a folded request from the queue', async () => {
+    const { page, table } = fixture();
+    const pending: Array<{ query: EffectiveQuery; finish: (value: ReturnType<typeof result>) => void }> = [];
+    const controller = createRowExpansionController(page, table, { fetchData(query) { return new Promise(finish => pending.push({ query, finish })); } }, new Map(), new Map(), () => {});
+    const parents = Array.from({ length: 6 }, (_, i) => ({ 'customer-id': `C${i}` }));
+    for (const parent of parents) controller.toggle(parent);
+    await flush(); expect(pending).toHaveLength(4);
+    controller.toggle(parents[4]!); // This queued request must never reach the gateway.
+    pending[0]!.finish(result(pending[0]!.query)); await flush();
+    expect(pending).toHaveLength(5);
+    expect(pending[4]!.query.filterValues).toContainEqual({ target: 'dimension', queryField: 'row_customer', values: ['C5'] });
+    controller.dispose(); for (const request of pending) request.finish(result(request.query)); await flush();
+  });
+
+});
+
+
+describe('folded child table cache',()=>{
+  it('reopens the same successful child page without another request',async()=>{
+    const {page,table,rows}=fixture();let calls=0;
+    const control=createRowExpansionController(page,table,{async fetchData(query){calls++;return result(query);}},new Map(),new Map(),()=>{});
+    try{
+      control.toggle(rows[0]!);await flush();
+      const child=control.get(rows[0]!)!;child.stream!.setQueryPage(child.table.data.main,1);await flush();
+      expect(calls).toBe(2);control.toggle(rows[0]!);expect(control.get(rows[0]!)).toBeUndefined();
+      control.toggle(rows[0]!);await flush();
+      expect(calls).toBe(2);
+      expect(control.get(rows[0]!)!.stream!.getQueryView(child.table.data.main)!.pageIndex).toBe(1);
+      expect(control.get(rows[0]!)!.snapshots.get(child.table.data.main)).toMatchObject({status:'ready',rows:[expect.objectContaining({'order-id':'C01-10'}),...Array.from({length:9},()=>expect.anything())]});
+    }finally{control.dispose();}
+  });
+
+  it('keeps parents isolated and evicts changed parent data and removed rows',async()=>{
+    const {page,table,rows}=fixture();let calls=0;
+    const control=createRowExpansionController(page,table,{async fetchData(query){calls++;return result(query);}},new Map(),new Map(),()=>{});
+    try{
+      control.toggle(rows[0]!);control.toggle(rows[1]!);await flush();
+      control.toggle(rows[0]!);control.toggle(rows[1]!);control.toggle(rows[0]!);await flush();expect(calls).toBe(2);
+      control.toggle(rows[0]!);const changed={...rows[0]!,amount:42};control.retain([changed,rows[1]!]);
+      control.toggle(changed);await flush();expect(calls).toBe(3);
+      control.toggle(changed);control.retain([]);control.toggle(rows[1]!);await flush();expect(calls).toBe(4);
+    }finally{control.dispose();}
+  });
+
+  it('invalidates folded results on conditions, parameters, presentation revision and explicit clear',async()=>{
+    const {page,table,rows}=fixture();let calls=0;
+    const control=createRowExpansionController(page,table,{async fetchData(query){calls++;return result(query);}},new Map(),new Map(),()=>{});
+    const contexts=[{filters:new Map([['customer-optional',{type:'dimension' as const,dimension:'row_customer',values:['new']}]]),params:new Map()},
+      {filters:new Map(),params:new Map([['tenant','new']])}];
+    try{
+      control.toggle(rows[0]!);await flush();control.toggle(rows[0]!);expect(calls).toBe(1);
+      for(const [index,context] of contexts.entries()){control.sync(rows,context);control.toggle(rows[0]!);await flush();expect(calls).toBe(index+2);control.toggle(rows[0]!);}
+      control.updatePresentation(undefined,1);control.toggle(rows[0]!);await flush();expect(calls).toBe(4);control.toggle(rows[0]!);
+      control.clear();control.toggle(rows[0]!);await flush();expect(calls).toBe(5);
+      control.toggle(rows[0]!);control.invalidateCache();control.toggle(rows[0]!);await flush();expect(calls).toBe(6);
+    }finally{control.dispose();}
+  });
+
+  it('retries a failed fold and caches a successful empty result',async()=>{
+    const {page,table,rows}=fixture();let calls=0;
+    const control=createRowExpansionController(page,table,{async fetchData(){calls++;if(calls===1)throw Error('failed');return {rows:[],totalCount:0};}},new Map(),new Map(),()=>{});
+    try{
+      control.toggle(rows[0]!);await flush();expect(control.get(rows[0]!)!.snapshots.get('orders-default')?.status).toBe('error');
+      control.toggle(rows[0]!);control.toggle(rows[0]!);await flush();expect(calls).toBe(2);
+      control.toggle(rows[0]!);control.toggle(rows[0]!);await flush();expect(calls).toBe(2);
+      expect(control.get(rows[0]!)!.snapshots.get('orders-default')).toMatchObject({status:'empty',totalCount:0});
+    }finally{control.dispose();}
+  });
+
+  it('bounds retained closed parents to twenty and disposes on page teardown',async()=>{
+    const {page,table}=fixture();let calls=0;
+    const parents=Array.from({length:21},(_,i)=>({'customer-id':`P${i}`}));
+    const control=createRowExpansionController(page,table,{async fetchData(query){calls++;return result(query);}},new Map(),new Map(),()=>{});
+    try{
+      for(const row of parents){control.toggle(row);await flush();control.toggle(row);}
+      expect(calls).toBe(21);control.toggle(parents[20]!);await flush();expect(calls).toBe(21);control.toggle(parents[20]!);
+      control.toggle(parents[0]!);await flush();expect(calls).toBe(22);
+    }finally{control.dispose();}
+  });
+});
+});
+
+describe('table-row-navigation', () => {
+const parsed=parsePage(JSON.parse(readFileSync(new URL('../../../../pages/capabilities/navigation/navigation-source-capabilities.json',import.meta.url),'utf8')));
+if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
+const page=parsed.page;
+const table=page.sections.find(section=>section.id==='table-multi-source-navigation')!.components.find(component=>component.type==='table');
+if(!table||table.type!=='table')throw Error('missing table');
+const slots:NamedDataSlots={};
+for(const [slot,id] of Object.entries(table.data)){
+ const source=page.dataSources[id]!;
+ if(source.source.type!=='inline')throw Error('expected inline scenario');
+ slots[slot]={fields:source.fields,snapshot:{status:'ready',rows:source.source.rows}};
+}
+const rows=slots.main!.snapshot.rows;
+const column=table.props.columns.find(column=>'navigate' in column&&column.navigate);
+if(!column||!('navigate' in column)||!column.navigate)throw Error('missing navigation');
+const target=column.navigate;
+
+it.each(rows.map(row=>({label:`${row['biz-code']} / ${row['stage-name']}`,row})))('navigates the current $label despite a shared join key',({row})=>{
+ const current=resolvePresentationRow(table,rows,row);
+ expect(current).toBe(row);
+ const result=resolveNavigationTarget(target,new Map(),new Map(),current);
+ expect(result.ok).toBe(true);
+ if(!result.ok)throw Error(result.message);
+ const url=new URL(result.href,'https://example.invalid');
+ expect(url.searchParams.get('project-name')).toBe(row['project-name']);
+ expect(url.searchParams.get('rep-office-name')).toBe(row['rep-office-name']);
+ expect(url.searchParams.get('stage-name')).toBe(row['stage-name']);
+});
+
+it('continues rejecting stale ambiguous callbacks, removed rows and missing keys',()=>{
+ expect(resolvePresentationRow(table,rows,{...rows[1]})).toBeUndefined();
+ expect(resolvePresentationRow(table,[],rows[1]!)).toBeUndefined();
+ const missing={};
+ expect(resolvePresentationRow(table,[missing],missing)).toBeUndefined();
+ const refreshed={...rows[0],label:'latest'};
+ expect(resolvePresentationRow(table,[refreshed],rows[0]!)).toBe(refreshed);
+});
+
+it('keeps supplemental values joined by business code rather than visible row position',()=>{
+ const aligned=alignTableRows(slots,table.props.rowKey);
+ expect(aligned.map(row=>row.bySlot.headcount?.['approval-headcount'])).toEqual([1,12,12,12]);
+ expect(aligned.map(row=>row.bySlot.basic?.['customer-name'])).toEqual(['合成客户甲','合成客户乙','合成客户乙','合成客户乙']);
+});
+
+it('still evaluates action eligibility against the exact clicked stage',()=>{
+ const presentation=compilePresentation(page).evaluate({filters:new Map()});
+ const guarded={...target,enabledWhen:{row:'stage-name',op:'ne' as const,value:'地区部SDT'}};
+ const allowed=resolvePresentationRow(table,rows,rows[1]!);
+ const disabled=resolvePresentationRow(table,rows,rows[2]!);
+ expect(presentation.gate(guarded,allowed,presentation.component(table.id)).enabled).toBe(true);
+ expect(presentation.gate(guarded,disabled,presentation.component(table.id)).enabled).toBe(false);
+});
+});

@@ -1,6 +1,20 @@
-import {expect,it} from 'vitest';
-import {createTableSession} from '../src/table/session';
-import { normalizeHeaderDraft } from '../../runtime-ui/src/table/controller';
+import { expect, it, describe } from 'vitest';
+import { createTableSession } from '../src/table/session';
+import { normalizeHeaderDraft, createTableController } from '../../runtime-ui/src/table/controller';
+import { type Page, parsePage } from '@metriccanvas/page';
+import { type EffectiveQuery, type TableComponent, type TableQueryView, type DisplaySnapshot } from '@metriccanvas/page/internal';
+import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
+import { createFilterState, type FilterValues, initialFilterValues } from '../src/filter-state';
+import { readFileSync } from 'node:fs';
+import { tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
+import document from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
+import { createPagedJoinPreview } from '../../../../apps/playground/fixtures/query-join-gateway';
+import { type DataGateway, type DataGatewayResult } from '../src/ports';
+import raw from '../../../page/fixtures/contract-valid/table-child-keyless.json';
+import { createKeylessChildPreview } from '../../../../apps/playground/fixtures/child-keyless';
+import { createRowExpansionController } from '../src/table/expansion';
+
+describe('table-session', () => {
 it('commits once, resets pages on conditions and isolates stale correction',()=>{
  const changes:unknown[]=[];const table=createTableSession({pageIndex:0,pageSize:3,sort:[],predicates:[]},view=>changes.push(view));
  table.setPage(2);const old=table.generation;table.setSort([{field:'rate',direction:'desc'}]);expect(table.snapshot().pageIndex).toBe(0);
@@ -20,4 +34,353 @@ it('preserves ordinary large local select sets; composition row limits belong to
  const table=createTableSession({pageIndex:0,pageSize:20,sort:[],predicates:[]});
  expect(table.setHeaders({name:{mode:'select',values:Array.from({length:1200},(_,index)=>String(index))}})).toBe(true);
  const predicate=table.snapshot().predicates[0];expect(predicate.op==='in'&&predicate.values.length).toBe(1200);
+});
+});
+
+describe('automatic-table-pagination', () => {
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+const rows = (offset = 0, count = 20) => Array.from({ length: count }, (_, index) => ({ name: `row-${offset + index}`, value: offset + index }));
+function fixture(initial = true): Page {
+  return {
+    schemaVersion: '6.11', id: 'automatic-tables',
+    filters: [{ id: 'region', type: 'dimension', dimension: 'name', label: '区域' }],
+    dataSources: { records: {
+      fields: { name: { type: 'string', role: 'dimension', queryField: 'name' }, value: { type: 'number', role: 'measure', queryField: 'value' } },
+      source: { type: 'query', query: { language: 'dqe', body: { dsl_list: [{ output_dims: ['name'], output_metrics: ['value'], filter: { dims: [], metrics: [] }, order: { order_by_field: 'value', type: 'desc' } }] }, filterBindings: { region: { target: 'dimension', queryField: 'name' } } },
+        ...(initial ? { initial: { capturedAt: '2026-10-12T00:00:00Z', rows: rows(), totalCount: 714 } } : {}) }
+    } },
+    sections: [{ id: 'main', components: [{ id: 'table', type: 'table', layout: { span: 12 }, data: { main: 'records' }, props: { columns: [{ field: 'name' }, { field: 'value' }] } }] }]
+  };
+}
+const table = (page: Page) => page.sections[0]!.components[0] as TableComponent;
+
+describe('automatic query table pagination', () => {
+  it('reuses the first screen, fetches later pages and retains page size on the last page', async () => {
+    const received: EffectiveQuery[] = [];
+    let snapshots: PageDataSnapshots = new Map();
+    const page = fixture();
+    const before = JSON.stringify(page);
+    const stream = orchestrate(page, { async fetchData(query) {
+      received.push(query);
+      const offset = query.pagination?.offset ?? 0;
+      return { rows: rows(offset, Math.min(20, 714 - offset)), totalCount: 714 };
+    } });
+    const unsubscribe = stream.subscribe(next => { snapshots = next; });
+    expect(received).toHaveLength(0);
+    stream.setQueryPage('records', 1);
+    await flush();
+    expect(received[0]?.pagination).toEqual({ offset: 20, limit: 20 });
+    expect(snapshots.get('records')).toMatchObject({ status: 'ready' });
+    const secondPage = snapshots.get('records');
+    expect(secondPage?.status === 'ready' ? secondPage.rows[0]?.name : undefined).toBe('row-20');
+    stream.setQueryPage('records', 35);
+    await flush();
+    expect(received[1]?.pagination).toEqual({ offset: 700, limit: 20 });
+    expect(snapshots.get('records')).toMatchObject({ status: 'ready', totalCount: 714 });
+    const lastPage = snapshots.get('records');
+    expect(lastPage?.status === 'ready' ? lastPage.rows : []).toHaveLength(14);
+    expect(stream.captureQueries().get('records')?.pagination?.limit).toBe(20);
+    expect(JSON.stringify(page)).toBe(before);
+    unsubscribe();
+  });
+
+  it('activates after the first dynamic result without fetching the first page twice', async () => {
+    const received: EffectiveQuery[] = [];
+    const stream = orchestrate(fixture(false), { async fetchData(query) { received.push(query); return { rows: rows(query.pagination?.offset ?? 0), totalCount: 1000 }; } });
+    const unsubscribe = stream.subscribe(() => {});
+    await flush();
+    expect(received).toHaveLength(1);
+    stream.setQueryPage('records', 49);
+    await flush();
+    expect(received[1]?.pagination).toEqual({ offset: 980, limit: 20 });
+    unsubscribe();
+  });
+
+  it('resets to the first page on filters and never falls back to initial after a query error', async () => {
+    const page = fixture();
+    const filters = createFilterState();
+    const received: EffectiveQuery[] = [];
+    let snapshots: PageDataSnapshots = new Map();
+    const stream = orchestrate(page, { async fetchData(query) { received.push(query); if (received.length === 3) throw new Error('page failed'); return { rows: rows(query.pagination?.offset ?? 0), totalCount: 714 }; } }, filters);
+    const unsubscribe = stream.subscribe(next => { snapshots = next; });
+    stream.setQueryPage('records', 2); await flush();
+    filters.write('region', { type: 'dimension', dimension: 'name', values: ['B'] }); await flush();
+    expect(received[1]?.pagination).toEqual({ offset: 0, limit: 20 });
+    stream.setQueryPage('records', 1); await flush();
+    expect(snapshots.get('records')?.status).toBe('error');
+    unsubscribe();
+  });
+
+  it.each(['none', 'shared', 'dependency', 'missing-total', 'complete', 'computed', 'offset'] as const)('does not infer query pagination for %s', async mode => {
+    const page = fixture();
+    const source = page.dataSources.records!;
+    if (mode === 'none') table(page).props.pagination = { mode: 'none' };
+    if (mode === 'shared') page.sections[0]!.components.push({ ...table(page), id: 'second-table' });
+    if (mode === 'dependency') page.dataSources.dependent = { fields: { value: { type: 'number', role: 'measure' } }, source: { type: 'inline', rows: [] }, compute: [{ op: 'joinAggregate', source: 'records', keys: [], values: [], onMissing: 'null' }] };
+    if (source.source.type !== 'query') throw Error('fixture');
+    if (mode === 'missing-total') delete source.source.initial!.totalCount;
+    if (mode === 'complete') source.source.initial!.totalCount = 20;
+    if (mode === 'computed') source.compute = [{ op: 'grandTotal', measures: ['value'], rowKind: { field: 'kind', value: 'total' }, label: { field: 'name', value: '合计' } }];
+    if (mode === 'offset') source.source.query.body!.dsl_list[0]!.order = { offset: 20, limit: 20 };
+    const received: EffectiveQuery[] = [];
+    const stream = orchestrate(page, { async fetchData(query) { received.push(query); return { rows: rows(), totalCount: 714 }; } });
+    const unsubscribe = stream.subscribe(() => {});
+    stream.setQueryPage('records', 1); await flush();
+    expect(received).toHaveLength(0);
+    unsubscribe();
+  });
+});
+});
+
+describe('table-column-visibility', () => {
+function fixture(): {
+  page: Page;
+  table: TableComponent;
+} {
+  const result = parsePage(
+    JSON.parse(
+      readFileSync(
+        new URL(
+          '../../../page/fixtures/contract-valid/table-column-visibility.json',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    ),
+  );
+  if (!result.ok) throw Error(JSON.stringify(result.errors));
+  const table = result.page.sections[0].components[0];
+  if (table.type !== 'table') throw Error('expected fixture table');
+  return { page: result.page, table };
+}
+const filters = (value: string): FilterValues =>
+  new Map([['columns', { type: 'dimension', dimension: 'column-mode', values: [value] }]]);
+const initial = (): TableQueryView => ({ pageIndex: 1, pageSize: 2, sort: [], predicates: [] });
+it('projects recursive headers and compound search fields without mutating declarations', () => {
+  const { page, table } = fixture(),
+    before = structuredClone(page);
+  const model = tableColumnPresentation(page, table, {
+    declarations: page.filters!,
+    filters: filters('summary'),
+  });
+  expect(model.component.props.columns).toHaveLength(1);
+  expect(model.search).toMatchObject({ fields: ['name', 'owner'] });
+  expect(page).toEqual(before);
+  const empty = tableColumnPresentation(page, table, {
+    declarations: page.filters!,
+    filters: filters('none'),
+  });
+  expect(empty.component.props.columns).toEqual([]);
+  expect(empty.component.props.toolbar).toBeUndefined();
+});
+it('atomically removes hidden user constraints, retains defaults and is idempotent', () => {
+  const { page, table } = fixture();
+  const changes: TableQueryView[] = [];
+  const session = createTableSession(
+    { ...initial(), sort: [{ field: 'amount', direction: 'desc' }] },
+    (view) => changes.push(view),
+  );
+  const model = tableColumnPresentation(page, table, {
+    declarations: page.filters!,
+    filters: filters('summary'),
+  });
+  session.reconcileColumns(model);
+  expect(session.snapshot().sort).toEqual([{ field: 'amount', direction: 'desc' }]);
+  expect(session.snapshot().pageIndex).toBe(1);
+  session.setSort([{ field: 'project', direction: 'asc' }]);
+  session.setHeaders({ amount: { mode: 'numberRange', from: 200 } });
+  session.setSearch({ fields: ['name', 'project', 'owner'], query: '华南' });
+  const count = changes.length;
+  expect(session.reconcileColumns(model)).toBe(true);
+  expect(changes).toHaveLength(count + 1);
+  expect(session.snapshot()).toMatchObject({
+    pageIndex: 0,
+    sort: [{ field: 'amount', direction: 'desc' }],
+    predicates: [],
+    search: { fields: ['name', 'owner'], query: '华南' },
+  });
+  expect(session.reconcileColumns(model)).toBe(false);
+});
+it('expands a surviving keyword when columns return but never resurrects a cleared search', () => {
+  const { page, table } = fixture();
+  let values = filters('full');
+  const controller = createTableController(
+    page,
+    () => null,
+    () => {},
+    () => values,
+  );
+  controller.search(table, '华南');
+  values = filters('summary');
+  controller.syncColumns(table);
+  expect(controller.view(table).search?.fields).toEqual(['name', 'owner']);
+  values = filters('full');
+  controller.syncColumns(table);
+  expect(controller.view(table).search?.fields).toEqual(['name', 'project', 'owner']);
+  values = filters('none');
+  controller.syncColumns(table);
+  expect(controller.view(table).search).toBeUndefined();
+  values = filters('full');
+  controller.syncColumns(table);
+  expect(controller.view(table).search).toBeUndefined();
+  controller.dispose();
+});
+it('clears invalid option and draft without submitting the old keyword against the fallback', () => {
+  const { page } = fixture();
+  const table = page.sections[1].components[0];
+  if (table.type !== 'table') throw Error();
+  let values = filters('full');
+  const controller = createTableController(
+    page,
+    () => null,
+    () => {},
+    () => values,
+  );
+  controller.setSearchDraft(table, '华南项目');
+  controller.search(table, '华南项目');
+  expect(controller.view(table).search?.fields).toEqual(['project']);
+  values = filters('summary');
+  controller.syncColumns(table);
+  expect(controller.searchOption(table)).toBe('name');
+  expect(controller.searchDraft(table)).toBe('');
+  expect(controller.view(table).search).toBeUndefined();
+  values = filters('full');
+  controller.syncColumns(table);
+  expect(controller.searchOption(table)).toBe('name');
+  controller.dispose();
+});
+it('keeps the page and request generation when an empty search only loses column metadata', () => {
+  const { page, table } = fixture(),
+    session = createTableSession(initial());
+  session.setSearch({ fields: ['name', 'project'], query: '' });
+  session.setPage(1);
+  const generation = session.generation;
+  const model = tableColumnPresentation(page, table, {
+    declarations: page.filters!,
+    filters: filters('summary'),
+  });
+  expect(session.reconcileColumns(model)).toBe(false);
+  expect(session.snapshot().pageIndex).toBe(1);
+  expect(session.snapshot().search).toBeUndefined();
+  expect(session.generation).toBe(generation);
+});
+});
+
+describe('table-column-query', () => {
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+function fixture(): Page {
+    return { schemaVersion: '6.62', id: 'column-query', dataSources: { records: {
+                fields: { name: { type: 'string', role: 'dimension', queryField: 'name' }, amount: { type: 'number', role: 'measure', queryField: 'amount' } },
+                source: { type: 'query', query: { language: 'dqe', body: { dsl_list: [{ output_dims: ['name'], output_metrics: ['amount'], order: { order_by_field: 'amount', type: 'desc' } }] } } }
+            } }, sections: [{ id: 'main', components: [{ type: 'table', id: 'table', data: { main: 'records' }, layout: { span: 12 }, props: {
+                            columns: [{ field: 'name' }, { field: 'amount', sortable: true, filterable: { mode: 'numberRange' }, visibleWhen: { fact: 'detail', op: 'eq', value: true } }]
+                        } }] }] };
+}
+it('reconciles fact changes before query capture and sends one cleaned request', async () => {
+    const page = fixture(), requests: EffectiveQuery[] = [];
+    let snapshot: DisplaySnapshot = { permissionRevision: 'same', permissions: {}, values: { detail: { status: 'ready', value: true } } };
+    const stream = orchestrate(page, { async fetchData(query) { requests.push(structuredClone(query)); return { rows: [{ name: 'A', amount: 1 }], totalCount: 1 }; } }, createFilterState(), undefined, undefined, { displayInputs: () => snapshot });
+    const dispose = stream.subscribe(() => { });
+    await flush();
+    stream.setQuerySort('records', [{ field: 'amount', direction: 'asc' }]);
+    await flush();
+    stream.setQueryHeaderFilters('records', { amount: { mode: 'numberRange', from: 2 } });
+    await flush();
+    const count = requests.length;
+    snapshot = { ...snapshot, values: { detail: { status: 'ready', value: false } } };
+    stream.syncPresentation?.();
+    await flush();
+    expect(requests).toHaveLength(count + 1);
+    expect(stream.captureViews().get('records')).toMatchObject({ sort: [], predicates: [], pageIndex: 0 });
+    expect(requests.at(-1)?.sort).toBeUndefined();
+    expect(requests.at(-1)?.body.dsl_list[0].order).toEqual({ order_by_field: 'amount', type: 'desc' });
+    stream.syncPresentation?.();
+    await flush();
+    expect(requests).toHaveLength(count + 1);
+    dispose();
+});
+});
+
+describe('progressive-columns', () => {
+const turn=()=>new Promise(resolve=>setTimeout(resolve,0));
+
+it('keeps partial rows out of execution snapshots and discards a late prior-page supplement',async()=>{
+  const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
+  const section=parsed.page.sections.find(item=>item.id==='paged-join-on-demand')!;
+  const scoped={...parsed.page,sections:[section]};
+  const pending:{resolve(result:DataGatewayResult):void;result:Promise<DataGatewayResult>}[]=[];
+  const preview=createPagedJoinPreview();
+  const gateway:DataGateway={fetchData(query){
+    if(!('project-status' in query.fieldMappings))return preview.dataGateway.fetchData(query);
+    return new Promise(resolve=>pending.push({resolve,result:preview.dataGateway.fetchData(query)}));
+  }};
+  const stream=orchestrate(scoped,gateway);let snapshots:PageDataSnapshots=new Map();
+  const stop=stream.subscribe(value=>snapshots=value);
+  await turn();
+  expect(snapshots.get('pjod-projects')?.status).toBe('loading');
+  expect(stream.captureRawSnapshots().get('pjod-projects')?.status).toBe('loading');
+  expect(stream.captureProgress?.().get('pjod-projects')?.snapshot.rows[0]['project-name']).toBe('测试项目1');
+  stream.setQueryPage('pjod-projects',1);await turn();
+  expect(stream.captureProgress?.().get('pjod-projects')?.snapshot.rows[0]['project-name']).toBe('测试项目11');
+  pending[0].resolve(await pending[0].result);await turn();
+  expect(stream.captureProgress?.().get('pjod-projects')?.snapshot.rows[0]['project-name']).toBe('测试项目11');
+  expect(snapshots.get('pjod-projects')?.status).toBe('loading');
+  pending[1].resolve(await pending[1].result);await turn();
+  expect(snapshots.get('pjod-projects')?.status).toBe('ready');
+  expect(stream.captureProgress?.().has('pjod-projects')).toBe(false);
+  stop();
+});
+
+it('displays raw main columns while a bound aggregate is pending, with zero fallbacks still masked',async()=>{
+  const raw=JSON.parse(readFileSync(new URL('../../../page/fixtures/contract-valid/query-cascade-page.json',import.meta.url),'utf8'));
+  const parsed=parsePage(raw);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
+  const calls:{id:string;resolve(result:DataGatewayResult):void}[]=[];
+  const gateway:DataGateway={fetchData(_query,context){return new Promise(resolve=>calls.push({id:context!.dataSourceIds![0],resolve}));}};
+  const stream=orchestrate(parsed.page,gateway);let snapshots:PageDataSnapshots=new Map();const stop=stream.subscribe(value=>snapshots=value);
+  const main='project-efficiency-bottom5';
+  calls[0].resolve({rows:[{'commerce-id':'A','customer-name':'客户','project-name':'项目','decision-time':0}],totalCount:1});await turn();
+  const partial=stream.captureProgress?.().get(main);
+  expect(snapshots.get(main)?.status).toBe('loading');
+  expect(partial?.snapshot.rows[0]['project-name']).toBe('项目');
+  expect(partial?.snapshot.rows[0]['rep-office-count']).toBeNull();
+  expect(partial?.pendingFields).toContain('rep-office-count');
+  calls.find(call=>call.id!==main)!.resolve({rows:[{'commerce-id':'A','stage-name':'代表处SDT','decision-time':0,'decision-count':10}],totalCount:1});await turn();
+  expect(snapshots.get(main)?.status).toBe('ready');stop();
+});
+});
+
+describe('child-row-key-optional', () => {
+function setup(declared = false) {
+  const document = structuredClone(raw);
+  const parsed = parsePage(document);
+  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  const page = parsed.page, table = page.sections[0]!.components.find((component): component is TableComponent => component.type === 'table')!;
+  if (declared) table.props.rowExpansion!.table.rowKey = 'office-id';
+  const filters = initialFilterValues(page.filters ?? []), params = new Map();
+  const controller = createRowExpansionController(page, table, createKeylessChildPreview().dataGateway, filters, params, () => {});
+  const row = { 'row-id': 1, 'region-id': 'R01', 'region-name': '华东', amount: 1200 };
+  controller.sync([row], { filters, params }, { status: 'unrestricted', identity: 'empty' });
+  return { controller, row };
+}
+it('keeps repeated child keys as independent rows and resumes the folded page', async () => {
+  const { controller, row } = setup();
+  try {
+    controller.toggle(row);
+    await expect.poll(() => controller.get(row)?.snapshots.get('office-detail')?.status).toBe('ready');
+    const instance = controller.get(row)!;
+    expect(instance.snapshots.get('office-detail')).toMatchObject({ status: 'ready', totalCount: 6, rows: [{ 'office-id': 'O101', amount: 360 }, { 'office-id': 'O101', amount: 999 }] });
+    instance.stream!.setQueryPage('office-detail', 1);
+    await expect.poll(() => instance.snapshots.get('office-detail')).toMatchObject({ status: 'ready', rows: [{ 'office-id': 'O102' }, { 'office-id': 'O103' }] });
+    controller.toggle(row); controller.toggle(row);
+    expect(controller.get(row)).toBe(instance);
+    expect(instance.stream!.getQueryView('office-detail')!.pageIndex).toBe(1);
+  } finally { controller.dispose(); }
+});
+it('still rejects duplicated values when a child key is explicitly declared', async () => {
+  const { controller, row } = setup(true);
+  try {
+    controller.toggle(row);
+    await expect.poll(() => controller.get(row)?.snapshots.get('office-detail')?.status).toBe('error');
+  } finally { controller.dispose(); }
+});
 });

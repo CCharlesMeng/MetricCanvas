@@ -475,7 +475,7 @@
         "packages/page/src/validate.ts",
         "packages/page/src/schema/page.ts",
         "tools/scripts/page-conformance-vectors.ts",
-        "packages/page/tests/component-title.test.ts",
+        "packages/page/tests/components-cards-and-title.test.ts",
         "packages/engine/runtime-ui/src/RuntimeSection.svelte"
       ],
       "rules": [
@@ -1310,7 +1310,7 @@
         "packages/engine/runtime-ui/tests/ai-summary-tasks.test.ts",
         "packages/engine/widgets/src/shared/ReportSummary.svelte",
         "packages/page/src/components/ai-summary-region.ts",
-        "packages/page/tests/ai-summary-regions.test.ts"
+        "packages/page/tests/report-and-ai-summary.test.ts"
       ],
       "rules": [
         "ai-summary-related-data",

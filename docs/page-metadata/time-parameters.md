@@ -80,7 +80,7 @@
 
 `pages/business/report/flow/flow-analysis-report.json`（及历史参数兼容夹具 `flow-analysis-report-params`）保存代表处与报告月份。7个月度查询使用当月窗口，2个月度趋势查询使用所在完整自然年；保留各指标与查询聚合设置。该页沿用已有演示查询字段，生产取数仍依赖数据服务支持相应契约。
 
-验证见 `packages/page/tests/time-params.test.ts`、`time-param-bindings.test.ts` 与 `packages/engine/runtime/tests/time-param-initialization.test.ts`。跨语言静态校验矩阵由 `tools/scripts/export-authoring-contracts.ts` 输出至 `contracts/metriccanvas/page/conformance/time-param-bindings.json`。
+验证见 `packages/page/tests/time-and-period.test.ts` 与 `packages/engine/runtime/tests/time-execution.test.ts`。跨语言静态校验矩阵由 `tools/scripts/export-authoring-contracts.ts` 输出至 `contracts/metriccanvas/page/conformance/time-param-bindings.json`。
 
 ## 6.4 窗口命名
 
