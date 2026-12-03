@@ -51,6 +51,21 @@ describe('shared FilterCoordinator',()=>{
     state.candidate('a','ready',['1']);expect(state.blocked().has('a')).toBe(false);state.candidate('a','error');expect(state.blocked().has('a')).toBe(true);
     const months=createFilterState(undefined,[{id:'months',type:'dimension',dimension:'month_code'}]);months.write('months',dim('month_code',['2026-01','2026-03']));expect(months.toURL()).toBe('months=2026-01&months=2026-03');
   });
+  it('does not increment revision or notify on no-op completePreparation',()=>{
+    const state=createFilterState(initial(),declarations),push=vi.fn();
+    state.preparing('a',true);
+    state.subscribe(push);
+    const revBefore=state.revision;
+    state.completePreparation(new Map());
+    state.completePreparation(new Map([['b',dim('b',['9'])]]));
+    expect(state.revision).toBe(revBefore);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(state.preparation().has('a')).toBe(true);
+    state.completePreparation(new Map([['a',dim('a',['2'])]]));
+    expect(state.revision).toBe(revBefore+1);
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(state.preparation().has('a')).toBe(false);
+  });
 });
 });
 
