@@ -8,6 +8,22 @@
   },
   "filters": [
     {
+      "id": "cloud-service",
+      "type": "dimension",
+      "dimension": "cloud_service",
+      "label": "云服务类型",
+      "display": "select",
+      "searchable": true,
+      "selection": {
+        "mode": "multiple"
+      },
+      "candidates": {
+        "dataSource": "service-options",
+        "valueField": "service-code",
+        "labelField": "service-code"
+      }
+    },
+    {
       "id": "key-only",
       "type": "boolean",
       "label": "仅看重点国代",
@@ -20,6 +36,49 @@
     }
   ],
   "dataSources": {
+    "service-options": {
+      "fields": {
+        "service-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "云服务类型",
+          "nullable": false,
+          "queryField": "云服务类型"
+        },
+        "orders": {
+          "type": "number",
+          "role": "measure",
+          "label": "审批通过商务申请数",
+          "queryField": "审批通过商务申请数量"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "云服务类型"
+                ],
+                "output_metrics": [
+                  "审批通过商务申请数量"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "审批通过商务申请数量",
+                  "type": "desc"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
     "line-summary": {
       "fields": {
         "biz-line": {
@@ -52,6 +111,10 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
+            "cloud-service": {
+              "target": "dimension",
+              "queryField": "云服务类型"
+            },
             "key-only": {
               "target": "boolean",
               "queryField": "是否重点国代",
@@ -104,8 +167,24 @@
               "title": "商审通过量与SDT决策时长分析"
             },
             "filterIds": [
+              "cloud-service",
               "key-only",
               "amount-range"
+            ],
+            "filterRows": [
+              {
+                "title": "业务范围",
+                "filterIds": [
+                  "cloud-service"
+                ]
+              },
+              {
+                "title": "口径与区间",
+                "filterIds": [
+                  "key-only",
+                  "amount-range"
+                ]
+              }
             ],
             "presentation": {
               "layout": "inline",
@@ -194,6 +273,9 @@
       "en-US": {
         "messages": {
           "商审通过量与SDT决策时长分析": "Commercial Approval Volume & SDT Duration",
+          "云服务类型": "Cloud Service",
+          "业务范围": "Business Scope",
+          "口径与区间": "Scope & Range",
           "仅看重点国代": "Key Rep Offices Only",
           "合同金额区间": "Contract Amount Range",
           "各云服务商审通过量与SDT平均决策时长": "Approved Applications & Avg SDT Duration by Service",

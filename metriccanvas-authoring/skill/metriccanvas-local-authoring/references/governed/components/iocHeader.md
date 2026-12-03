@@ -2,7 +2,123 @@
 
 - **唯一规范位置**：放在首 `section` 的首组件（`type: "iocHeader"`），业务属性全部写入 `props`（`identity`、`filterIds`、`filterRows`、`components`、`presentation`、`back`、`readOnly`、`note`）。
 - **身份与标题区（`identity`）**：支持 `title`（非空文本取值）、`titleNavigate`（标题下钻 `{ href, query?, visibleWhen?, enabledWhen?, validateTargetInputs? }`）、`code`（`{ label, value }`）、`description`、`tags[]` 与 `facts[]`。
-- **筛选承载（`filterIds` / `filterRows`）**：单行筛选用 `props.filterIds`（非空唯一 ID 数组），多行分组筛选用 `props.filterRows`（`[{ title?, filterIds }]`）；其中所有筛选器 ID 必须在顶层 `filters[]` 中已声明。
+- **筛选承载（`filterIds` / `filterRows`）**：单行筛选用 `props.filterIds`（非空唯一 ID 数组）；筛选较多（≥ 4 个）时配合 `props.filterRows`（`[{ title?, filterIds }]`）按业务分组多行排布，并用 `presentation.collapse: "firstRow"|"overflow"` 控制折叠；所有筛选器 ID 必须在顶层 `filters[]` 中已声明，且不可与 `filterGroup` 重复认领。
+- **头部筛选可选项与全页联动 4 条硬核自检**：
+  1. **动态维度必用 `candidates`**：地区部/代表处/产品线/客户等业务维度筛选器，必须建独立或复用 DQE 候选源并在 `filters[]` 配 `candidates: { dataSource, valueField, labelField? }` + `searchable: true`（可配 `selection: { mode: "multiple" }`），禁止只写死 2–3 个静态 `options` 或什么都不配（`page.lint` 会报 `IOC_HEADER_DIMENSION_NO_CANDIDATES`）。
+  2. **杜绝摆设筛选器**：每个挂在 `iocHeader` 上的筛选器都必须至少被一个受控查询源 `filterBindings`、或 `visibleWhen`/联动动作消费（否则报 `IOC_HEADER_FILTER_NO_CONSUMER`），并逐一核对全页同口径图表/表格/指标卡是否漏绑。
+  3. **层级筛选必配 `levelQueryFields`**：层级筛选器（`type:"dimension"` + `hierarchy`）在各受控数据源中必须用 `filterBindings.<id>.levelQueryFields` 逐级映射 DQE 维度字段。
+  4. **按口径显隐**：用页头维度筛选器切换整个分区/组件显隐时，`visibleWhen` 必须写 `part: "values"` + `op: "containsAny"`（严禁 `part: "value"`）。
+- **多行分组 + 动态候选 + 全源联动正例**：
+
+```json
+{
+  "schemaVersion": "6.144",
+  "id": "ioc-header-linkage-demo",
+  "layout": "dashboard",
+  "filters": [
+    { "id": "period", "type": "timeRange", "display": "period", "precision": "month", "label": "统计期间", "required": true, "default": { "mode": "month" } },
+    {
+      "id": "service-filter",
+      "type": "dimension",
+      "dimension": "cloud_service",
+      "label": "云服务类型",
+      "display": "select",
+      "searchable": true,
+      "selection": { "mode": "multiple" },
+      "candidates": { "dataSource": "service-options", "valueField": "service", "labelField": "service" }
+    },
+    { "id": "key-only", "type": "boolean", "label": "仅看重点国代", "default": false }
+  ],
+  "dataSources": {
+    "service-options": {
+      "fields": {
+        "service": { "type": "string", "role": "dimension", "label": "云服务类型", "queryField": "云服务类型" },
+        "cnt": { "type": "number", "role": "measure", "label": "申请数", "queryField": "申请数" }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": { "dsl_list": [{ "output_dims": ["云服务类型"], "output_metrics": ["申请数"], "filter": { "dims": [], "metrics": [] }, "order": {} }] }
+        }
+      }
+    },
+    "summary-query": {
+      "fields": {
+        "service": { "type": "string", "role": "dimension", "label": "云服务类型", "queryField": "云服务类型" },
+        "cnt": { "type": "number", "role": "measure", "label": "申请数", "queryField": "申请数" }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "period": { "target": "time" },
+            "service-filter": { "target": "dimension", "queryField": "云服务类型" },
+            "key-only": { "target": "boolean", "queryField": "是否重点国代", "whenTrue": ["是"] }
+          },
+          "body": { "dsl_list": [{ "output_dims": ["云服务类型"], "output_metrics": ["申请数"], "filter": { "dims": [], "metrics": [], "time": { "is_aggregate": 0 } }, "order": {} }] }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "多行动态筛选联动示例" },
+            "filterIds": ["period", "service-filter", "key-only"],
+            "filterRows": [
+              { "title": "时间与业务", "filterIds": ["period", "service-filter"] },
+              { "title": "口径开关", "filterIds": ["key-only"] }
+            ],
+            "presentation": { "layout": "inline", "collapse": "none" }
+          }
+        },
+        {
+          "id": "summary-bar",
+          "type": "barChart",
+          "layout": { "span": 12 },
+          "data": { "main": "summary-query" },
+          "props": { "categoryField": "service", "series": [{ "field": "cnt", "label": "申请数" }] }
+        }
+      ]
+    }
+  ]
+}
+```
+
+- **反例（页头挂了维度筛选器但既无 `candidates`/`options` 又无任何查询或显隐消费方）**：
+
+```json
+{
+  "schemaVersion": "6.144",
+  "id": "bad-orphan-header-filter",
+  "layout": "dashboard",
+  "filters": [
+    { "id": "orphan-dim", "type": "dimension", "dimension": "orphan_dim", "label": "未联动维度" }
+  ],
+  "dataSources": {},
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": { "identity": { "title": "孤儿筛选反例" }, "filterIds": ["orphan-dim"] }
+        }
+      ]
+    }
+  ]
+}
+```
 - **返回、只读与口径备注**：下钻目标页配 `props.back: "auto"`，禁止返回时配 `props.back: false`（布尔值，**禁止**写成 `"none"`）；`props.readOnly` 为布尔开关；`props.note` 为非空字符串口径/状态说明。
 - **辅助组件与布局外观**：`props.components[]` 承载页头内受控筛选控件（`type: "filterControl"` 或 `"regionFilter"`）；`props.presentation` 控制 `density`（`"normal"` | `"compact"`）、`collapse`（`"none"` | `"firstRow"` | `"overflow"`）与 `layout`（`"stacked"` | `"inline"`）。
 - **严禁旧写法**：禁止使用已废弃的根级 `iocHeader` 或 `dashboardToolbar`。

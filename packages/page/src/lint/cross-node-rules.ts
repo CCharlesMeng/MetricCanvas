@@ -205,27 +205,117 @@ function lintFilterGroup(
 }
 
 function collectIocHeaderFilterIds(props: JsonObject): string[] {
-  const ids: string[] = [];
-  if (Array.isArray(props.filterIds)) {
-    for (const id of props.filterIds) {
-      if (typeof id === 'string') ids.push(id);
-    }
-  }
+  const seen = new Set<string>();
+  const add = (id: unknown) => {
+    if (typeof id === 'string') seen.add(id);
+  };
+  if (Array.isArray(props.filterIds)) props.filterIds.forEach(add);
   if (Array.isArray(props.filterRows)) {
     for (const row of props.filterRows) {
-      if (isRecord(row) && Array.isArray(row.filterIds)) {
-        for (const id of row.filterIds) {
-          if (typeof id === 'string') ids.push(id);
-        }
+      if (isRecord(row) && Array.isArray(row.filterIds)) row.filterIds.forEach(add);
+    }
+  }
+  if (Array.isArray(props.components)) {
+    for (const ctrl of props.components) {
+      if (isRecord(ctrl) && ctrl.type === 'filterControl' && isRecord(ctrl.props)) {
+        add(ctrl.props.filterId);
       }
     }
   }
-  return ids;
+  return [...seen];
+}
+
+const STRING_FILTER_REF_KEYS = ['filter', 'hierarchyFilter', 'dependsOn', 'writeFilter'] as const;
+
+function addStringItems(items: unknown, out: Set<string>): void {
+  if (!Array.isArray(items)) return;
+  for (const id of items) {
+    if (typeof id === 'string') out.add(id);
+  }
+}
+
+function collectObjectFilterRefs(obj: JsonObject, out: Set<string>): void {
+  for (const key of STRING_FILTER_REF_KEYS) {
+    if (typeof obj[key] === 'string') out.add(obj[key] as string);
+  }
+  if (obj.source === 'filter' && typeof obj.id === 'string') out.add(obj.id);
+  addStringItems(obj.overridesFilters, out);
+  if (isRecord(obj.candidateContext)) addStringItems(obj.candidateContext.filterIds, out);
+}
+
+function walkFilterRefs(node: unknown, out: Set<string>): void {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const item of node) walkFilterRefs(item, out);
+    return;
+  }
+  const obj = node as JsonObject;
+  collectObjectFilterRefs(obj, out);
+  for (const [key, value] of Object.entries(obj)) {
+    if (key === 'filterIds' || key === 'filterRows') continue;
+    walkFilterRefs(value, out);
+  }
+}
+
+function collectConsumedFilterIds(document: JsonObject, dataSources: JsonObject): Set<string> {
+  const consumed = new Set<string>();
+  for (const ds of Object.values(dataSources)) {
+    if (!isRecord(ds) || !isRecord(ds.source)) continue;
+    const query = isRecord(ds.source.query) ? ds.source.query : undefined;
+    if (!query) continue;
+    if (isRecord(query.filterBindings)) {
+      for (const id of Object.keys(query.filterBindings)) consumed.add(id);
+    }
+    if (isRecord(query.modes)) walkFilterRefs(query.modes, consumed);
+  }
+  walkFilterRefs(document.sections, consumed);
+  walkFilterRefs(document.detailViews, consumed);
+  walkFilterRefs(document.sectionGroups, consumed);
+  walkFilterRefs(document.filters, consumed);
+  return consumed;
+}
+
+function lintIocHeaderFilterEntry(
+  headerPath: string,
+  filterId: string,
+  filterDef: JsonObject,
+  consumedFilters: ReadonlySet<string>,
+  warnings: TableLintFinding[],
+): void {
+  if (!consumedFilters.has(filterId)) {
+    warnings.push({
+      severity: 'warning',
+      code: 'IOC_HEADER_FILTER_NO_CONSUMER',
+      path: `${headerPath}/props/filterIds`,
+      relatedPaths: ['/dataSources', '/filters'],
+      message: `页头筛选器 "${filterId}" 未被任何数据源 filterBindings、visibleWhen 或联动动作消费，用户操作不会触发页面变化。`,
+      fixOptions: [
+        `在受控查询数据源的 source.query.filterBindings 中添加 "${filterId}" 绑定`,
+        `或在目标分区/组件上通过 visibleWhen 消费 "${filterId}"；若不需要请从页头移除`,
+      ],
+    });
+  }
+  const isFlatDimension =
+    asString(filterDef.type) === 'dimension' && !Array.isArray(filterDef.hierarchy);
+  if (isFlatDimension && !isRecord(filterDef.candidates) && !Array.isArray(filterDef.options)) {
+    warnings.push({
+      severity: 'warning',
+      code: 'IOC_HEADER_DIMENSION_NO_CANDIDATES',
+      path: '/filters',
+      relatedPaths: [`${headerPath}/props/filterIds`, '/dataSources'],
+      message: `页头维度筛选器 "${filterId}" 未声明 candidates（动态候选数据源）也未声明 options，可能导致筛选下拉可选项为空或不全。`,
+      fixOptions: [
+        `推荐为 "${filterId}" 配置 candidates: { dataSource, valueField, labelField } + searchable: true，从 DQE 查询动态拉取全量候选项`,
+        `若确为固定少量枚举，显式声明 options: [{ label, value }]`,
+      ],
+    });
+  }
 }
 
 function lintIocHeader(
   entry: IndexedComponent,
   filterMap: Map<string, JsonObject>,
+  consumedFilters: ReadonlySet<string>,
   warnings: TableLintFinding[],
 ): void {
   if (entry.path !== '/sections/0/components/0') {
@@ -239,7 +329,8 @@ function lintIocHeader(
     });
   }
   for (const filterId of collectIocHeaderFilterIds(entry.props)) {
-    if (!filterMap.has(filterId)) {
+    const filterDef = filterMap.get(filterId);
+    if (!filterDef) {
       warnings.push({
         severity: 'warning',
         code: 'IOC_HEADER_FILTER_NOT_DECLARED',
@@ -248,6 +339,42 @@ function lintIocHeader(
         message: `iocHeader 绑定了未在顶层 filters[] 中声明的筛选器 "${filterId}"。`,
         fixOptions: [`在 /filters 中补充 "${filterId}" 定义，或从 iocHeader.props.filterIds 中移除`],
       });
+      continue;
+    }
+    lintIocHeaderFilterEntry(entry.path, filterId, filterDef, consumedFilters, warnings);
+  }
+}
+
+function lintHierarchyFilterBindings(
+  filterMap: Map<string, JsonObject>,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  for (const [dsId, ds] of Object.entries(dataSources)) {
+    if (!isRecord(ds) || !isRecord(ds.source) || !isRecord(ds.source.query)) continue;
+    const bindings = isRecord(ds.source.query.filterBindings)
+      ? ds.source.query.filterBindings
+      : undefined;
+    if (!bindings) continue;
+    for (const [filterId, binding] of Object.entries(bindings)) {
+      const filterDef = filterMap.get(filterId);
+      const isHierarchy =
+        asString(filterDef?.type) === 'dimension' &&
+        Array.isArray(filterDef?.hierarchy) &&
+        filterDef.hierarchy.length >= 2;
+      if (!isHierarchy || !isRecord(binding) || asString(binding.target) !== 'dimension') continue;
+      if (!isRecord(binding.levelQueryFields)) {
+        warnings.push({
+          severity: 'warning',
+          code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+          path: `/dataSources/${dsId}/source/query/filterBindings/${filterId}`,
+          relatedPaths: ['/filters'],
+          message: `数据源 "${dsId}" 绑定了层级筛选器 "${filterId}"，但未声明 levelQueryFields，切层级时无法按层级切换 DQE 维度字段。`,
+          fixOptions: [
+            `在 filterBindings.${filterId} 中使用 levelQueryFields: { "<levelId>": "<DQE维度字段>" } 逐级映射`,
+          ],
+        });
+      }
     }
   }
 }
@@ -260,14 +387,21 @@ function lintMapChart(
   const hfId = asString(entry.props.hierarchyFilter);
   if (!hfId) return;
   const filterDef = filterMap.get(hfId);
-  if (!filterDef || asString(filterDef.type) !== 'hierarchy') {
+  const isHierarchy =
+    asString(filterDef?.type) === 'dimension' &&
+    Array.isArray(filterDef?.hierarchy) &&
+    filterDef.hierarchy.length >= 2;
+  if (!isHierarchy) {
     warnings.push({
       severity: 'warning',
       code: 'MAP_HIERARCHY_FILTER_MISMATCH',
       path: `${entry.path}/props/hierarchyFilter`,
       relatedPaths: ['/filters'],
-      message: `mapChart.props.hierarchyFilter "${hfId}" 必须指向顶层 type:"hierarchy" 的层级筛选器。`,
-      fixOptions: [`在 /filters 中声明 id:"${hfId}"、type:"hierarchy" 的层级筛选器`, '或移除 hierarchyFilter 配置'],
+      message: `mapChart.props.hierarchyFilter "${hfId}" 必须指向顶层声明了 hierarchy（至少 2 级）的 dimension 筛选器。`,
+      fixOptions: [
+        `在 /filters 中声明 id:"${hfId}"、type:"dimension" 且含 hierarchy:[...] 的层级筛选器`,
+        '或移除 hierarchyFilter 配置',
+      ],
     });
   }
 }
@@ -418,8 +552,11 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
   const dataSources = isRecord(document.dataSources) ? document.dataSources : {};
   const filterMap = indexFilters(document);
   const sectionIds = indexSectionIds(document);
+  const consumedFilters = collectConsumedFilterIds(document, dataSources);
   const allComponents: IndexedComponent[] = [];
   collectComponents(document.sections, '/sections', allComponents);
+
+  lintHierarchyFilterBindings(filterMap, dataSources, warnings);
 
   for (const entry of allComponents) {
     lintComponentVisibility(entry, filterMap, warnings);
@@ -427,7 +564,7 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
     else if (entry.type === 'pieChart') lintPieChart(entry, dataSources, warnings);
     else if (entry.type === 'categoryBreakdown') lintCategoryBreakdown(entry, allComponents, warnings);
     else if (entry.type === 'filterGroup') lintFilterGroup(entry, filterMap, dataSources, warnings);
-    else if (entry.type === 'iocHeader') lintIocHeader(entry, filterMap, warnings);
+    else if (entry.type === 'iocHeader') lintIocHeader(entry, filterMap, consumedFilters, warnings);
     else if (entry.type === 'mapChart') lintMapChart(entry, filterMap, warnings);
     else if (entry.type === 'tabContainer') lintTabContainer(entry, warnings);
     else if (entry.type === 'aiSummary') lintAiSummary(entry, dataSources, sectionIds, warnings);

@@ -152,6 +152,39 @@ function baseHarnessFilters(profile: AuthoringProfile): Array<Record<string, unk
 
 function baseHarnessDataSources(profile: AuthoringProfile): Record<string, unknown> {
   return {
+    'region-options': {
+      fields: {
+        region: {
+          type: 'string',
+          role: 'dimension',
+          label: '地区部',
+          queryField: '地区部',
+          nullable: false,
+        },
+        amount: {
+          type: 'number',
+          role: 'measure',
+          label: '金额',
+          queryField: '金额',
+        },
+      },
+      source: {
+        type: 'query',
+        query: {
+          language: 'dqe',
+          body: {
+            dsl_list: [
+              {
+                output_dims: ['地区部'],
+                output_metrics: ['金额'],
+                filter: { dims: [], metrics: [] },
+                order: {},
+              },
+            ],
+          },
+        },
+      },
+    },
     'sales-query': {
       fields: {
         'row-id': {

@@ -191,4 +191,62 @@ describe('Table Capability Linter (Phase 2)', () => {
       expect.arrayContaining(['AI_SUMMARY_RELATED_SOURCE_MISSING', 'AI_SUMMARY_RELATED_SECTION_MISSING']),
     );
   });
+
+  it('flags orphan iocHeader filters, flat dimensions without candidates/options, and hierarchy filters missing levelQueryFields', () => {
+    const doc = readGolden(
+      'tools/authoring-governance/dashboard/examples/golden-ioc-contract-business-overview.json',
+    );
+    const filters = doc.filters as Array<Record<string, unknown>>;
+    filters.push({
+      id: 'orphan-region',
+      type: 'dimension',
+      dimension: 'orphan_region',
+      label: '未联动地区',
+    });
+    const sections = doc.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    const headerFilterIds = sections[0]!.components[0]!.props.filterIds as string[];
+    headerFilterIds.push('orphan-region');
+
+    const dataSources = doc.dataSources as Record<
+      string,
+      { source: { query: { filterBindings?: Record<string, Record<string, unknown>> } } }
+    >;
+    const firstKey = Object.keys(dataSources)[0]!;
+    dataSources[firstKey]!.source.query.filterBindings!.region = {
+      target: 'dimension',
+      queryField: '地理PC编码',
+    };
+
+    const report = lintPageTables(doc);
+    expect(report.warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining([
+        'IOC_HEADER_FILTER_NO_CONSUMER',
+        'IOC_HEADER_DIMENSION_NO_CANDIDATES',
+        'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+      ]),
+    );
+  });
+
+  it('accepts a valid dimension filter with hierarchy in mapChart.props.hierarchyFilter', () => {
+    const mapDoc = readGolden(
+      'tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json',
+    );
+    const filters = mapDoc.filters as Array<Record<string, unknown>>;
+    filters.push({
+      id: 'org-hier',
+      type: 'dimension',
+      dimension: 'org_hier',
+      label: '区域层级',
+      hierarchy: [
+        { id: 'geo', dimension: 'geo_dept', label: '地区部' },
+        { id: 'office', dimension: 'rep_office', label: '代表处' },
+      ],
+      defaultLevel: 'geo',
+    });
+    const mapSections = mapDoc.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    mapSections[1]!.components[0]!.props.hierarchyFilter = 'org-hier';
+    expect(lintPageTables(mapDoc).warnings.map((w) => w.code)).not.toContain(
+      'MAP_HIERARCHY_FILTER_MISMATCH',
+    );
+  });
 });
