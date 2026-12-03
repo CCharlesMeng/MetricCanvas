@@ -42,12 +42,12 @@
         },
         {
           "id": "region-dept",
-          "dimension": "region-dept-code",
+          "dimension": "region-dept-name",
           "label": "地区部"
         },
         {
           "id": "office",
-          "dimension": "rep-office-code",
+          "dimension": "rep-office-name",
           "label": "代表处"
         }
       ],
@@ -139,9 +139,9 @@
             "region": {
               "target": "dimension",
               "levelQueryFields": {
-                "geo": "地理PC编码",
-                "region-dept": "地区部编码",
-                "office": "代表处编码"
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           },
@@ -217,9 +217,9 @@
             "region": {
               "target": "dimension",
               "levelQueryFields": {
-                "geo": "地理PC编码",
-                "region-dept": "地区部编码",
-                "office": "代表处编码"
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             }
           },

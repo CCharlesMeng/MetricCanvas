@@ -7,6 +7,11 @@ import {
   runDataOperation,
 } from '../../metriccanvas-authoring/core/data/operations';
 import {
+  collectDocumentDqeFilterErrors,
+  collectGroupedFieldsAuthoringErrors,
+  collectUntrustedDimensionBlockingErrors,
+} from '../../metriccanvas-authoring/core/page/dqe-filter-guards';
+import {
   GOVERNANCE_SELF_TESTS,
   runGovernanceOperation,
 } from '../../metriccanvas-authoring/core/page/governance-operations';
@@ -20,6 +25,7 @@ import { PRESENTATION_SELF_TESTS } from '../../metriccanvas-authoring/core/prese
 import { runPresentationOperation } from '../../metriccanvas-authoring/core/presentation/operation';
 import { lintPageTables } from '../../packages/page/src/lint/table-linter';
 import { parsePage } from '../../packages/page/src/validate';
+import { versionPolicy } from '../../packages/page/src/version';
 import { runAnalysisOperation } from '../scripts/authoring-analysis-program';
 import { extensionSelfTests } from '../scripts/authoring-extension-self-tests';
 import { executeProfileCli, type OperationResult, type SelfTestVector } from './profile-tool-cli';
@@ -58,14 +64,19 @@ const GOVERNANCE_OPS = new Set([
 
 function runDashboardValidate(input: Record<string, unknown>): OperationResult {
   const result = runAuthoringPageOperation('page.validate', input) as OperationResult;
-  const initialErrors = collectDashboardInitialErrors(input.document);
-  if (initialErrors.length === 0) return result;
+  const extraErrors = [
+    ...collectDashboardInitialErrors(input.document),
+    ...collectGroupedFieldsAuthoringErrors(input.document),
+    ...collectDocumentDqeFilterErrors(input.document),
+    ...collectUntrustedDimensionBlockingErrors(input.document),
+  ];
+  if (extraErrors.length === 0) return result;
   const data = result.data as { errors?: unknown[]; schemaVersion?: string };
-  const mergedErrors = [...(Array.isArray(data.errors) ? data.errors : []), ...initialErrors];
+  const mergedErrors = [...(Array.isArray(data.errors) ? data.errors : []), ...extraErrors];
   return {
     status: 'error',
     data: { ...data, ok: false, errors: mergedErrors },
-    diagnostics: [...result.diagnostics, ...initialErrors],
+    diagnostics: [...result.diagnostics, ...extraErrors],
   };
 }
 
@@ -95,6 +106,103 @@ function dispatchDashboard(
   return runAuthoringPageOperation(operation, input) as OperationResult;
 }
 
+function makeGuardTestPage(
+  dslFilter: Record<string, unknown>,
+  extraFilters: Array<Record<string, unknown>> = [],
+  filterBindings: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    schemaVersion: versionPolicy.current,
+    id: 'dqe-guard-self-test',
+    layout: 'dashboard',
+    ...(extraFilters.length > 0 ? { filters: extraFilters } : {}),
+    dataSources: {
+      ds1: {
+        fields: {
+          office: { type: 'string', role: 'dimension', label: '代表处', queryField: '代表处' },
+          rate: { type: 'number', role: 'measure', label: '规范率', queryField: '商务申请规范率' },
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: ['代表处'],
+                  output_metrics: ['商务申请规范率'],
+                  filter: dslFilter,
+                },
+              ],
+            },
+            ...(Object.keys(filterBindings).length > 0 ? { filterBindings } : {}),
+          },
+        },
+      },
+    },
+    sections: [
+      {
+        id: 's1',
+        components: [
+          {
+            id: 't1',
+            type: 'table',
+            layout: { span: 12 },
+            data: { main: 'ds1' },
+            props: { columns: [{ field: 'office', title: '代表处' }, { field: 'rate', title: '规范率' }] },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function dashboardGuardSelfTests(): SelfTestVector[] {
+  return [
+    {
+      operation: 'page.validate',
+      input: {
+        document: makeGuardTestPage({
+          dims: [{ dim_name: '国内或海外', dim_value_list: ['国内'] }],
+          metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: [0.5] }],
+        }),
+      },
+      expectedStatus: 'ok',
+    },
+    {
+      operation: 'page.validate',
+      input: {
+        document: makeGuardTestPage({
+          dims: [{ name: '国内或海外', values: ['国内'] }],
+          metrics: [],
+        }),
+      },
+      expectedStatus: 'error',
+    },
+    {
+      operation: 'page.validate',
+      input: {
+        document: makeGuardTestPage({
+          dims: [],
+          metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: 0.5 }],
+        }),
+      },
+      expectedStatus: 'error',
+    },
+    {
+      operation: 'page.validate',
+      input: {
+        document: makeGuardTestPage(
+          { dims: [], metrics: [] },
+          [{ id: 'site-type', type: 'dimension', dimension: 'data-site-type', label: '站点范围' }],
+          { 'site-type': { target: 'dimension', queryField: '国内或海外' } },
+        ),
+      },
+      expectedStatus: 'error',
+    },
+  ];
+}
+
 function dashboardVectors(): SelfTestVector[] {
   return [
     ...(CONTENT_SELF_TESTS as unknown as SelfTestVector[]),
@@ -103,6 +211,7 @@ function dashboardVectors(): SelfTestVector[] {
     ...(PRESENTATION_SELF_TESTS as unknown as SelfTestVector[]),
     ...(GOVERNANCE_SELF_TESTS as unknown as SelfTestVector[]),
     ...(DATA_SELF_TESTS as unknown as SelfTestVector[]),
+    ...dashboardGuardSelfTests(),
   ];
 }
 

@@ -253,7 +253,7 @@ export const GOVERNANCE_OPERATIONS = {
       },
       required: ['ok', 'dataSourceId', 'dataSource', 'sources', 'fieldMap', 'tableHints', 'adjustments'],
     },
-    errorCodes: ['INVALID_REQUEST', 'SCHEMA_ERROR'],
+    errorCodes: ['INVALID_REQUEST', 'SCHEMA_ERROR', 'FILTER_DIMS_INVALID', 'FILTER_METRICS_INVALID'],
     sideEffects: 'none' as const,
   },
 };
@@ -550,13 +550,43 @@ export const GOVERNANCE_SELF_TESTS = [
       dsl: {
         output_dims: ['地区部'],
         output_metrics: ['商务申请规范率'],
-        filter: { dims: [], metrics: [] },
+        filter: {
+          dims: [{ dim_name: '国内或海外', dim_value_list: ['国内'] }],
+          metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: [0.5] }],
+        },
       },
       sampleRows: [{ 地区部: '华东', 商务申请规范率: 92.4 }],
       paginationMode: 'query',
       pageSize: 20,
     },
     expectedStatus: 'ok',
+  },
+  {
+    operation: 'dataSource.build',
+    input: {
+      dataSourceId: 'bad-dims-keys',
+      dsl: {
+        output_dims: ['地区部'],
+        output_metrics: ['商务申请规范率'],
+        filter: { dims: [{ name: '国内或海外', values: ['国内'] }], metrics: [] },
+      },
+    },
+    expectedStatus: 'error',
+  },
+  {
+    operation: 'dataSource.build',
+    input: {
+      dataSourceId: 'bad-metrics-scalar',
+      dsl: {
+        output_dims: ['地区部'],
+        output_metrics: ['商务申请规范率'],
+        filter: {
+          dims: [],
+          metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: 0.5 }],
+        },
+      },
+    },
+    expectedStatus: 'error',
   },
   {
     operation: 'dataSource.build',

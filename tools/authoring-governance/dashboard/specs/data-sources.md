@@ -13,9 +13,14 @@
 | 多来源记录**纵向合并**并全局排序（多对象表） | `pagedUnion` | 优先用 `table.scaffold` 生成；每成员独立声明 `rowKey` / `rowKeyFields` / `rowKeyGeneration`，统一 `ordering` |
 | 对**已完整读取**的源做派生计算（比率/聚合） | `compute` | 禁止拿当前分页切片当完整输入；需要后端分页按页计算时走 `pagedJoin` 行计算 |
 
-## 2. 最小合法 `query` 数据源正例（零 `initial`）
+## 2. 最小合法 `query` 数据源正例（平铺 `fields`、零 `initial`）
 
-优先调用 `dataSource.build` + `page.bind` 确定性生成；手工编排时须严格遵循嵌套路径 `source.query.language:"dqe"` → `source.query.body.dsl_list:[单条DSL]` + `fields.<id>.queryField`：
+优先调用 `dataSource.build` + `page.bind` 确定性生成；手工编排须遵守：
+- **`fields` 唯一合法形态为平铺字典** `{ "<fieldId>": { type, role, label, queryField } }`——创作态已裁剪 `{ dimensions, measures }` 分组变体，误写将被 `page.validate` 报 `GROUPED_QUERY_FIELDS_FORBIDDEN` 拦截。
+- **DQE `filter.dims` / `filter.metrics` 静默失效硬拦截**：错键名或标量会被 DQE 静默忽略并拉回未过滤全量数据，`dataSource.build` 与 `page.validate` 均硬拦（若已用错 DSL 查过 DQE，必须修正后重新取数）：
+  - `filter.dims[]` 必须用 `{"dim_name": "<维度中文名>", "dim_value_list": ["<值1>"]}`（数组或 `{ param }`），**严禁** `name`/`values`/`value`（报 `FILTER_DIMS_INVALID`）。
+  - `filter.metrics[]` 必须用 `{"metric_name": "<指标名>", "operator": ">", "metric_value_list": [0.25]}`（**非空数组，严禁数字/字符串标量**，报 `FILTER_METRICS_INVALID`）。
+- **单数据源切换口径（`source.query.queryModes`）**：图表内需要切换商务/合同等不同指标口径时，用 `queryModes: { filterId: "<modeFilterId>", cases: { "商务": { body, filterBindings, fieldMappings }, "合同": { ... } } }` 复用同一数据源与同一 `barChart`，避免拆成 6 个数据源。
 
 ```json mc-valid:dataSource
 {

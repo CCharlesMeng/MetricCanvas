@@ -17,6 +17,11 @@ import {
   GOVERNANCE_SELF_TESTS,
   runGovernanceOperation,
 } from '../metriccanvas-authoring/core/page/governance-operations';
+import {
+  collectDocumentDqeFilterErrors,
+  collectGroupedFieldsAuthoringErrors,
+  collectUntrustedDimensionBlockingErrors,
+} from '../metriccanvas-authoring/core/page/dqe-filter-guards';
 import { versionPolicy } from '../packages/page/src/version';
 
 function cloneHarnessInput(index: number): Record<string, unknown> {
@@ -1058,5 +1063,83 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
     expect(bound.status).toBe('ok');
     const boundDoc = bound.data.document as { dataSources: { 'region-norms': { source: Record<string, unknown> } } };
     expect('initial' in boundDoc.dataSources['region-norms'].source).toBe(false);
+  });
+
+  it('hard-blocks DQE silent-failure filter.dims/metrics, untrusted bare dimension filters, and groupedQueryFields', () => {
+    const badDims = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'bad-dims',
+      dsl: {
+        output_dims: ['代表处'],
+        output_metrics: ['商务申请规范率'],
+        filter: { dims: [{ name: '国内或海外', values: ['国内'] }], metrics: [] },
+      },
+    });
+    expect(badDims.status).toBe('error');
+    expect(badDims.diagnostics.some((d) => d.code === 'FILTER_DIMS_INVALID')).toBe(true);
+
+    const badMetrics = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'bad-metrics',
+      dsl: {
+        output_dims: ['代表处'],
+        output_metrics: ['商务申请规范率'],
+        filter: { dims: [], metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: 0.5 }] },
+      },
+    });
+    expect(badMetrics.status).toBe('error');
+    expect(badMetrics.diagnostics.some((d) => d.code === 'FILTER_METRICS_INVALID')).toBe(true);
+
+    const goodDsl = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'good-dsl',
+      dsl: {
+        output_dims: ['代表处'],
+        output_metrics: ['商务申请规范率'],
+        filter: {
+          dims: [{ dim_name: '国内或海外', dim_value_list: ['国内'] }],
+          metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: [0.5] }],
+        },
+      },
+    });
+    expect(goodDsl.status).toBe('ok');
+
+    const badDoc = {
+      filters: [
+        { id: 'site-type', type: 'dimension', dimension: 'data-site-type', label: '站点范围' },
+      ],
+      dataSources: {
+        ds1: {
+          fields: { dimensions: { a: {} }, measures: { b: {} } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: { 'site-type': { target: 'dimension', queryField: '国内或海外' } },
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: ['代表处'],
+                    output_metrics: ['商务申请规范率'],
+                    filter: {
+                      dims: [{ name: '国内或海外', values: ['国内'] }],
+                      metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: 0.8 }],
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+      sections: [],
+    };
+    expect(collectDocumentDqeFilterErrors(badDoc).map((e) => e.code)).toEqual([
+      'FILTER_DIMS_INVALID',
+      'FILTER_METRICS_INVALID',
+    ]);
+    expect(collectUntrustedDimensionBlockingErrors(badDoc).map((e) => e.code)).toEqual([
+      'UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES',
+    ]);
+    expect(collectGroupedFieldsAuthoringErrors(badDoc).map((e) => e.code)).toEqual([
+      'GROUPED_QUERY_FIELDS_FORBIDDEN',
+    ]);
   });
 });

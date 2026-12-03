@@ -162,13 +162,34 @@ function lintCategoryBreakdown(
   }
 }
 
+const IOC_KEY_OFFICE_FILTER_IDS = new Set(['key-office', 'key-national-only', 'key-rep-only']);
+
+function collectQueryFilterBindings(query: JsonObject, out: Set<string>): void {
+  if (isRecord(query.filterBindings)) {
+    for (const id of Object.keys(query.filterBindings)) out.add(id);
+  }
+  if (isRecord(query.modes)) walkFilterRefs(query.modes, out);
+  for (const modeKey of ['queryModes', 'timeModes'] as const) {
+    const modeObj = query[modeKey];
+    if (!isRecord(modeObj)) continue;
+    if (typeof modeObj.filterId === 'string') out.add(modeObj.filterId);
+    if (!isRecord(modeObj.cases)) continue;
+    for (const caseDef of Object.values(modeObj.cases)) {
+      if (isRecord(caseDef) && isRecord(caseDef.filterBindings)) {
+        for (const id of Object.keys(caseDef.filterBindings)) out.add(id);
+      }
+    }
+  }
+}
+
 function isFilterConsumedByAnyQuery(filterId: string, dataSources: JsonObject): boolean {
+  const consumed = new Set<string>();
   for (const ds of Object.values(dataSources)) {
     if (!isRecord(ds) || !isRecord(ds.source)) continue;
     const query = isRecord(ds.source.query) ? ds.source.query : undefined;
     if (!query) continue;
-    if (isRecord(query.filterBindings) && filterId in query.filterBindings) return true;
-    if (isRecord(query.modes)) return true;
+    collectQueryFilterBindings(query, consumed);
+    if (consumed.has(filterId)) return true;
   }
   return false;
 }
@@ -263,16 +284,17 @@ function collectConsumedFilterIds(document: JsonObject, dataSources: JsonObject)
     if (!isRecord(ds) || !isRecord(ds.source)) continue;
     const query = isRecord(ds.source.query) ? ds.source.query : undefined;
     if (!query) continue;
-    if (isRecord(query.filterBindings)) {
-      for (const id of Object.keys(query.filterBindings)) consumed.add(id);
-    }
-    if (isRecord(query.modes)) walkFilterRefs(query.modes, consumed);
+    collectQueryFilterBindings(query, consumed);
   }
   walkFilterRefs(document.sections, consumed);
   walkFilterRefs(document.detailViews, consumed);
   walkFilterRefs(document.sectionGroups, consumed);
   walkFilterRefs(document.filters, consumed);
   return consumed;
+}
+
+function isIocKeyOfficeHostConsumed(filterId: string, consumedFilters: ReadonlySet<string>): boolean {
+  return IOC_KEY_OFFICE_FILTER_IDS.has(filterId) && consumedFilters.has('region');
 }
 
 function lintIocHeaderFilterEntry(
@@ -282,7 +304,7 @@ function lintIocHeaderFilterEntry(
   consumedFilters: ReadonlySet<string>,
   warnings: TableLintFinding[],
 ): void {
-  if (!consumedFilters.has(filterId)) {
+  if (!consumedFilters.has(filterId) && !isIocKeyOfficeHostConsumed(filterId, consumedFilters)) {
     warnings.push({
       severity: 'warning',
       code: 'IOC_HEADER_FILTER_NO_CONSUMER',
@@ -383,6 +405,7 @@ function lintIocHeaderSelectLabels(
 
 function isQueryScopeBoolean(filterId: string, def: JsonObject, dataSources: JsonObject): boolean {
   if (asString(def.type) !== 'boolean') return false;
+  if (IOC_KEY_OFFICE_FILTER_IDS.has(filterId)) return true;
   const label = asString(def.label) ?? '';
   if (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(filterId)) return true;
   return isFilterConsumedByAnyQuery(filterId, dataSources);
@@ -509,6 +532,35 @@ function lintIocHeader(
   }
 }
 
+function checkBindingMapForHierarchy(
+  bindings: JsonObject,
+  basePath: string,
+  dsId: string,
+  filterMap: Map<string, JsonObject>,
+  warnings: TableLintFinding[],
+): void {
+  for (const [filterId, binding] of Object.entries(bindings)) {
+    const filterDef = filterMap.get(filterId);
+    const isHierarchy =
+      asString(filterDef?.type) === 'dimension' &&
+      Array.isArray(filterDef?.hierarchy) &&
+      filterDef.hierarchy.length >= 2;
+    if (!isHierarchy || !isRecord(binding) || asString(binding.target) !== 'dimension') continue;
+    if (!isRecord(binding.levelQueryFields)) {
+      warnings.push({
+        severity: 'warning',
+        code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+        path: `${basePath}/${filterId}`,
+        relatedPaths: ['/filters'],
+        message: `数据源 "${dsId}" 绑定了层级筛选器 "${filterId}"，但未声明 levelQueryFields，切层级时无法按层级切换 DQE 维度字段。`,
+        fixOptions: [
+          `在 filterBindings.${filterId} 中使用 levelQueryFields: { "<levelId>": "<DQE维度字段>" } 逐级映射`,
+        ],
+      });
+    }
+  }
+}
+
 function lintHierarchyFilterBindings(
   filterMap: Map<string, JsonObject>,
   dataSources: JsonObject,
@@ -516,28 +568,24 @@ function lintHierarchyFilterBindings(
 ): void {
   for (const [dsId, ds] of Object.entries(dataSources)) {
     if (!isRecord(ds) || !isRecord(ds.source) || !isRecord(ds.source.query)) continue;
-    const bindings = isRecord(ds.source.query.filterBindings)
-      ? ds.source.query.filterBindings
-      : undefined;
-    if (!bindings) continue;
-    for (const [filterId, binding] of Object.entries(bindings)) {
-      const filterDef = filterMap.get(filterId);
-      const isHierarchy =
-        asString(filterDef?.type) === 'dimension' &&
-        Array.isArray(filterDef?.hierarchy) &&
-        filterDef.hierarchy.length >= 2;
-      if (!isHierarchy || !isRecord(binding) || asString(binding.target) !== 'dimension') continue;
-      if (!isRecord(binding.levelQueryFields)) {
-        warnings.push({
-          severity: 'warning',
-          code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
-          path: `/dataSources/${dsId}/source/query/filterBindings/${filterId}`,
-          relatedPaths: ['/filters'],
-          message: `数据源 "${dsId}" 绑定了层级筛选器 "${filterId}"，但未声明 levelQueryFields，切层级时无法按层级切换 DQE 维度字段。`,
-          fixOptions: [
-            `在 filterBindings.${filterId} 中使用 levelQueryFields: { "<levelId>": "<DQE维度字段>" } 逐级映射`,
-          ],
-        });
+    const query = ds.source.query;
+    const base = `/dataSources/${dsId}/source/query`;
+    if (isRecord(query.filterBindings)) {
+      checkBindingMapForHierarchy(query.filterBindings, `${base}/filterBindings`, dsId, filterMap, warnings);
+    }
+    for (const modeKey of ['queryModes', 'timeModes'] as const) {
+      const modeObj = query[modeKey];
+      if (!isRecord(modeObj) || !isRecord(modeObj.cases)) continue;
+      for (const [caseName, caseDef] of Object.entries(modeObj.cases)) {
+        if (isRecord(caseDef) && isRecord(caseDef.filterBindings)) {
+          checkBindingMapForHierarchy(
+            caseDef.filterBindings,
+            `${base}/${modeKey}/cases/${caseName}/filterBindings`,
+            dsId,
+            filterMap,
+            warnings,
+          );
+        }
       }
     }
   }

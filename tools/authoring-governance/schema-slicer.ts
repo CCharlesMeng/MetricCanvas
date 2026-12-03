@@ -64,9 +64,6 @@ const DS_QUERY_DEFS = [
   'queryScalarField',
   'queryRecordListField',
   'querySemanticHtmlField',
-  'groupedQueryFields',
-  'groupedDimensionQueryFieldGroup',
-  'groupedMeasureQueryFieldGroup',
   'querySource',
   'embeddedInitialRows',
 ] as const;

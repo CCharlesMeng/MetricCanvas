@@ -4,6 +4,8 @@
 > 职责边界：描述报告数据源沉淀口径、派生计算与取数规格归一；完整结构查 `schemas/data-sources/*`、`schemas/spec` 与 `schemas/executions` 分片。
 
 - 报告沉淀保留查询定义与采集时点内嵌初始行，时间范围为绝对区间，不声明动态筛选绑定。
+- **`fields` 唯一合法形态为平铺字典** `{ "<fieldId>": { type, role, label, queryField } }`（禁止 `{ dimensions, measures }` 分组结构，`page.validate` 报 `GROUPED_QUERY_FIELDS_FORBIDDEN`）。
+- **DQE `filter.dims` / `filter.metrics` 静默失效硬拦截**：`filter.dims[]` 必须用 `dim_name` + `dim_value_list`（数组，严禁 `name`/`values`，报 `FILTER_DIMS_INVALID`）；`filter.metrics[]` 必须用 `metric_name` + `metric_value_list`（数组，严禁标量，报 `FILTER_METRICS_INVALID`）。错误形态会被 DQE 静默忽略拉回未过滤全量，若已查过必须修正后重查。
 - 比率等派生指标写在数据源的 `compute:[{op:"ratio",numerator:"<id>",denominator:"<id>",output:"<id>",scale:100,onZeroDenominator:"null"}]`，其中 `numerator` 与 `denominator` 为字段 ID 字符串。
 
 ## 取数规格（`PageBuildSpec`）与执行结果归一

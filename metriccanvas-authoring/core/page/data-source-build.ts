@@ -8,6 +8,7 @@ import type { TypedError } from '../../../packages/page/src/errors';
 import { parsePage } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
 import { formatParseErrorDiagnostics, type PageAdjustment } from './authoring-tolerance';
+import { collectDqeDslFilterErrors } from './dqe-filter-guards';
 
 export interface FieldHint {
   id?: string;
@@ -409,6 +410,14 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
     return { status: 'error', data: {}, diagnostics: [unwrapped.error!] };
   }
   const dsl = unwrapped.dsl;
+  const dqeFilterErrors = collectDqeDslFilterErrors(dsl, '/dsl');
+  if (dqeFilterErrors.length > 0) {
+    return {
+      status: 'error',
+      data: { ok: false, dataSourceId: input.dataSourceId, errors: dqeFilterErrors },
+      diagnostics: dqeFilterErrors.map((e) => ({ ...e })),
+    };
+  }
   const sampleRows = Array.isArray(input.sampleRows) ? input.sampleRows.filter(isRecord) : [];
   const declared = collectDeclaredFields(dsl, sampleRows);
   if (declared.length === 0) {

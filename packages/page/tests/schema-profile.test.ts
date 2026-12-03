@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { pageSchema } from '../src/schema';
 import { deriveAuthoringSchema } from '../src/schema-canonical';
 import { deriveProfileAuthoringSchema } from '../src/schema-profile';
+import { parsePage } from '../src/validate';
 import { versionPolicy } from '../src/version';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
@@ -28,21 +29,29 @@ describe('profile-scoped authoring schemas (Phase 3)', () => {
     expect(reportDefs).not.toContain('iocHeaderComponent');
     expect(reportDefs).not.toContain('pagedJoinDataSource');
     expect(reportDefs).not.toContain('pagedUnionDataSource');
+    expect(reportDefs).not.toContain('groupedQueryFields');
     expect(reportDefs).toContain('reportHeaderComponent');
     expect(reportDefs).toContain('aiSummaryComponent');
 
     expect(dashboardDefs).not.toContain('reportHeaderComponent');
     expect(dashboardDefs).not.toContain('aiSummaryComponent');
     expect(dashboardDefs).not.toContain('embeddedInitialRows');
+    expect(dashboardDefs).not.toContain('groupedQueryFields');
     expect(dashboardDefs).toContain('iocHeaderComponent');
     expect(dashboardDefs).toContain('pagedJoinDataSource');
     expect(dashboardDefs).toContain('pagedUnionDataSource');
 
     const dashDefsMap = dashboardSchema.definitions as Record<string, { properties?: Record<string, unknown> }>;
+    expect(dashDefsMap.queryDataSource?.properties?.fields).toEqual({
+      $ref: '#/definitions/queryFields',
+    });
     for (const defName of ['querySource', 'pagedJoinSource', 'pagedUnionSource']) {
       expect(dashDefsMap[defName]?.properties).not.toHaveProperty('initial');
     }
     const reportDefsMap = reportSchema.definitions as Record<string, { properties?: Record<string, unknown> }>;
+    expect(reportDefsMap.queryDataSource?.properties?.fields).toEqual({
+      $ref: '#/definitions/queryFields',
+    });
     expect(reportDefsMap.querySource?.properties).toHaveProperty('initial');
   });
 
@@ -78,5 +87,40 @@ describe('profile-scoped authoring schemas (Phase 3)', () => {
       ),
     );
     expect(validateDashboard(reportDoc)).toBe(false);
+  });
+
+  it('suppresses groupedQueryFields dimensions/measures noise when flat query fields contain a field error', () => {
+    const parsed = parsePage({
+      schemaVersion: versionPolicy.current,
+      id: 'flat-fields-denoised',
+      layout: 'dashboard',
+      dataSources: {
+        ds1: {
+          fields: {
+            office: { type: 'invalid_type', role: 'dimension', label: '代表处', queryField: '代表处' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: { dsl_list: [{ output_dims: ['代表处'], output_metrics: [], filter: { dims: [], metrics: [] } }] },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            { id: 't1', type: 'table', layout: { span: 12 }, data: { main: 'ds1' }, props: { columns: [{ field: 'office', title: '代表处' }] } },
+          ],
+        },
+      ],
+    });
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) {
+      expect(parsed.errors.some((e) => e.path.startsWith('/dataSources/ds1/fields/office'))).toBe(true);
+      expect(parsed.errors.some((e) => e.message.includes('dimensions') || e.message.includes('measures'))).toBe(false);
+    }
   });
 });

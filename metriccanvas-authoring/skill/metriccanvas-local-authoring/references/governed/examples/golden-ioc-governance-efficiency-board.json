@@ -42,12 +42,12 @@
         },
         {
           "id": "region-dept",
-          "dimension": "region-dept-code",
+          "dimension": "region-dept-name",
           "label": "地区部"
         },
         {
           "id": "office",
-          "dimension": "rep-office-code",
+          "dimension": "rep-office-name",
           "label": "代表处"
         }
       ],
@@ -140,27 +140,20 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "key-rep-only": {
-              "target": "boolean",
-              "queryField": "是否重点国代",
-              "whenTrue": [
-                "是"
-              ]
-            },
             "mtime": {
               "target": "time"
             },
             "region": {
               "target": "dimension",
               "levelQueryFields": {
-                "geo": "地理PC编码",
-                "region-dept": "地区部编码",
-                "office": "代表处编码"
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
               }
             },
             "customer-category": {
               "target": "dimension",
-              "queryField": "客户分类"
+              "queryField": "客户级别"
             }
           },
           "body": {
@@ -219,13 +212,21 @@
             "mtime": {
               "target": "time"
             },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
             "customer-category": {
               "target": "dimension",
-              "queryField": "客户分类"
+              "queryField": "客户级别"
             },
             "sdt-duration-site": {
               "target": "dimension",
-              "queryField": "数据站点类型"
+              "queryField": "国内或海外"
             }
           },
           "body": {

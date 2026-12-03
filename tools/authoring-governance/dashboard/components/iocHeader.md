@@ -1,17 +1,17 @@
 # 组件：IOC 页头（`iocHeader`）
 
-- **唯一规范位置**：放在首 `section` 的首组件（`type: "iocHeader"`），业务属性全部写入 `props`（`identity`、`filterIds`、`filterRows`、`components`、`presentation`、`back`、`readOnly`、`note`）。
-- **身份与标题区（`identity`）**：支持 `title`（非空文本取值）、`titleNavigate`（标题下钻 `{ href, query?, visibleWhen?, enabledWhen?, validateTargetInputs? }`）、`code`（`{ label, value }`）、`description`、`tags[]` 与 `facts[]`。
-- **筛选承载与排布铁律（`filterIds` / `filterRows`）**：
-  - **紧跟标题同行展示**：常规 1–4 个筛选器**全部放 `props.filterIds` + `presentation: { layout: "inline", collapse: "none" }`，不要写 `filterRows`**，使筛选控件紧跟标题同一行展示、不折行。
-  - **固定前两个格顺序（强校验）**：页头 `filterIds` **必须严格按 `[仅看重点国代等范围布尔开关（如有）, 统计时间（timeRange/timePoint，如有）, 其余维度/区间/搜索筛选...]` 排序**——即有「仅看重点国代」开关时固定放第 1 格、时间放第 2 格（无开关时时间放第 1 格），区域/产品线/云服务/客户分类等全部放后面（顺序错乱 `page.lint` 会报 `IOC_HEADER_FILTER_ORDER_MISMATCH`）。
-  - **`filterRows` 只放超出主行的第二行补充筛选**：运行时会把 `filterRows` 里的筛选器从标题主行移到下方独立行；**严禁把全部 `filterIds` 都放进 `filterRows`**（否则标题右侧空置、筛选栏整体折行，`page.lint` 会报 `IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY`）。
-  - **多下拉必配 `emptyLabel`**：`inline` 模式下外部 label 隐藏；当页头存在 ≥ 2 个维度下拉筛选时，每个必须配明确的 `emptyLabel`（如 `"全部区域"`、`"全部云服务"`），否则未选态全显示“全部”难以区分（`page.lint` 会报 `IOC_HEADER_AMBIGUOUS_SELECT_LABELS`）。
-- **头部筛选可选项与全页联动 4 条硬核自检**：
-  1. **动态维度必用 `candidates`**：地区部/代表处/产品线/客户等业务维度筛选器，必须建独立或复用 DQE 候选源并在 `filters[]` 配 `candidates: { dataSource, valueField, labelField? }` + `searchable: true` + `emptyLabel`（可配 `selection: { mode: "multiple" }`），禁止只写死 2–3 个静态 `options` 或什么都不配（`page.lint` 会报 `IOC_HEADER_DIMENSION_NO_CANDIDATES`）。
-  2. **杜绝摆设筛选器**：每个挂在 `iocHeader` 上的筛选器都必须至少被一个受控查询源 `filterBindings`、或 `visibleWhen`/联动动作消费（否则报 `IOC_HEADER_FILTER_NO_CONSUMER`），并逐一核对全页同口径图表/表格/指标卡是否漏绑。
-  3. **层级筛选必配 `levelQueryFields`**：层级筛选器（`type:"dimension"` + `hierarchy`）在各受控数据源中必须用 `filterBindings.<id>.levelQueryFields` 逐级映射 DQE 维度字段。
-  4. **按口径显隐**：用页头维度筛选器切换整个分区/组件显隐时，`visibleWhen` 必须写 `part: "values"` + `op: "containsAny"`（严禁 `part: "value"`）。
+- **唯一位置**：首 `section` 首组件（`type: "iocHeader"`），属性全写 `props`（`identity`/`filterIds`/`filterRows`/`components`/`presentation`/`back`/`readOnly`/`note`）；禁旧根级 `iocHeader`/`dashboardToolbar`。
+- **标题区（`identity`）**：支持 `title`、`titleNavigate`、`code`、`description`、`tags[]`、`facts[]`。
+- **排布铁律**：
+  - **紧跟标题同行**：1–4 个筛选器全放 `filterIds` + `presentation: { layout: "inline", collapse: "none" }`，**勿把全部筛选器放进 `filterRows`**（会折行，`IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY`）。
+  - **固定前两格顺序**：严格 `[重点国代等范围布尔开关（如有）, 时间（timeRange/timePoint，如有）, 其余维度/区间...]`（`IOC_HEADER_FILTER_ORDER_MISMATCH`）。
+  - **多下拉配 `emptyLabel`**：`inline` 下 ≥2 个维度下拉必配明确 `emptyLabel`（`IOC_HEADER_AMBIGUOUS_SELECT_LABELS`）。
+- **联动 5 条自检**：
+  1. **禁裸维度阻塞查询（0 请求硬拦）**：非层级 `dimension` 无 `options`/`candidates` 且未被带 `props.options` 的 `filterGroup` 认领时会被门禁标 `BLOCKED` 导致 0 DQE 请求（`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）；图表卡内切换放 `compositeCard` 内 `filterGroup`，勿塞入页头。
+  2. **动态维度用 `candidates`**：业务维度优先配 `candidates: { dataSource, valueField, labelField? }` + `searchable: true`（`IOC_HEADER_DIMENSION_NO_CANDIDATES`）。
+  3. **CloudIOC 区域树与重点国代桥**：标准 `region` 层级为 `geo(geo-pc-code)`→`region-dept(region-dept-name)`→`office(rep-office-name)`，查询 `levelQueryFields` 为 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`；`key-national-only`/`key-rep-only`/`key-office` 由宿主桥自动注入绑定 `region` 的查询，**无需伪造 `是否重点国代`**。
+  4. **杜绝摆设**：其余页头筛选均须被 `filterBindings`/`queryModes` 或 `visibleWhen` 消费（`IOC_HEADER_FILTER_NO_CONSUMER`）。
+  5. **显隐条件**：维度值用 `part: "values"` + `op: "containsAny"`；组织层级用 `part: "level"` + `op: "eq"`。
 - **同行紧跟标题 + 固定顺序（仅看重点国代 #1 → 时间 #2 → 其余）+ 动态候选 + 白卡图表正例**：
 
 ```json mc-valid:page

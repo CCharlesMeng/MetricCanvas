@@ -368,4 +368,88 @@ describe('Table Capability Linter (Phase 2)', () => {
       'IOC_HEADER_FILTER_ORDER_MISMATCH',
     );
   });
+
+  it('recognizes IOC key-national-only host bridge and queryModes consumers without false warnings', () => {
+    const doc = {
+      schemaVersion: '6.144',
+      id: 'ioc-norms-querymodes-ok',
+      layout: 'dashboard',
+      filters: [
+        { id: 'key-national-only', type: 'boolean', label: '重点国代' },
+        { id: 'mtime', type: 'timeRange', display: 'period', precision: 'month', label: '统计期间', required: true, default: { mode: 'month' } },
+        {
+          id: 'region',
+          type: 'dimension',
+          dimension: 'geo-pc-code',
+          label: '区域',
+          emptyLabel: '区域',
+          hierarchy: [
+            { id: 'geo', dimension: 'geo-pc-code', label: '全球' },
+            { id: 'region-dept', dimension: 'region-dept-name', label: '地区部' },
+            { id: 'office', dimension: 'rep-office-name', label: '代表处' },
+          ],
+          defaultLevel: 'geo',
+          display: 'tree',
+        },
+        { id: 'chart-site', type: 'dimension', dimension: 'data-site-type', label: '站点', default: ['国内'] },
+        { id: 'chart-mode', type: 'dimension', dimension: 'business-mode', label: '口径', default: ['商务'] },
+      ],
+      dataSources: {
+        chart: {
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              queryModes: {
+                filterId: 'chart-mode',
+                cases: {
+                  商务: {
+                    filterBindings: {
+                      mtime: { target: 'time' },
+                      'chart-site': { target: 'dimension', queryField: '国内或海外' },
+                      region: { target: 'dimension', levelQueryFields: { geo: 'geo_pc_code', 'region-dept': '地区部', office: '代表处' } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'hdr',
+          container: 'plain',
+          components: [
+            {
+              id: 'h',
+              type: 'iocHeader',
+              props: { identity: { title: '行权规范情况' }, filterIds: ['key-national-only', 'mtime', 'region'], presentation: { layout: 'inline', collapse: 'none' } },
+            },
+          ],
+        },
+        {
+          id: 'chart-sec',
+          container: 'card',
+          components: [
+            {
+              id: 'fg1',
+              type: 'filterGroup',
+              props: { filterId: 'chart-site', options: [{ label: '中国区', value: '国内' }, { label: '海外', value: '海外' }] },
+            },
+            {
+              id: 'fg2',
+              type: 'filterGroup',
+              props: { filterId: 'chart-mode', display: 'select', options: [{ label: '商务', value: '商务' }, { label: '合同', value: '合同' }] },
+            },
+          ],
+        },
+      ],
+    };
+    const codes = lintPageTables(doc).warnings.map((w) => w.code);
+    expect(codes).not.toContain('IOC_HEADER_FILTER_NO_CONSUMER');
+    expect(codes).not.toContain('IOC_HEADER_FILTER_ORDER_MISMATCH');
+    expect(codes).not.toContain('FILTER_GROUP_NO_QUERY_CONSUMER');
+    expect(codes).not.toContain('HIERARCHY_FILTER_MISSING_LEVEL_BINDING');
+  });
 });

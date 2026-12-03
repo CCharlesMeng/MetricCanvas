@@ -7,7 +7,18 @@
  *     └── mc-tools.md       (profile tool guide)
  */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
@@ -576,6 +587,9 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '- **`INPUT_INVALID`（`query.prepare` / `results.normalize.v2`）**：优先读 `content.read(topic="schemas", key="spec")` 核对 `units[].intent`、`units[].pinnedComponent` 封闭枚举与 `time` 格式；`results.normalize.v2` 核对 `executions[]` 与 `spec.units[]` 数量一致且字段键匹配。',
     '- **`DATA_CONTEXT_SCHEMA_ERROR`**：`dataContext` 须由上层平台发现阶段注入完整快照（含 `formatVersion: "1.1"`、`id`、`version`、`generatedAt`、`source` 与 `executionEnvironments[]`）。',
     '- **`EVALUATION_CONTEXT_REQUIRED`（`page.validate` / `page.project`）**：页面含 `disableFuture` 或相对时间约束，调用时必须补充 `evaluation: { instant, timeZone }`（IANA 时区如 `Asia/Shanghai`）。',
+    '- **`FILTER_DIMS_INVALID` / `FILTER_METRICS_INVALID`（`dataSource.build` / `page.validate`）**：DQE `filter.dims[]` 必须用 `dim_name` + `dim_value_list`（数组，严禁 `name`/`values`）；`filter.metrics[]` 必须用 `metric_name` + `metric_value_list`（数组，严禁标量）。错误键名会被 DQE 静默忽略拉回未过滤全量，若已用错 DSL 调过 DQE 必须修正后重新取数。',
+    '- **`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`（`page.validate`）**：非层级可见维度筛选器既无 `options`/`candidates` 又未被带 `props.options` 的 `filterGroup` 认领时，运行时可信门禁会将其标为 `BLOCKED` 导致依赖查询 0 请求（永久灰骨架）。图表卡内切换应放 `compositeCard` 的 `filterGroup`（显式 `props.options`）并移出 `iocHeader.props.filterIds`。',
+    '- **`GROUPED_QUERY_FIELDS_FORBIDDEN`（`page.validate`）**：数据源 `fields` 必须使用平铺字典 `{ "<fieldId>": { type, role, label, queryField } }`，禁止写成 `{ dimensions, measures }` 分组结构。',
     '- **`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`（`page.lint`）**：查询分页、`pagedJoin` 或 `pagedUnion` 表格禁止写 `table.props.defaultSort`，须把默认排序放到数据源 `ordering.default`。',
     '- **`PRESENTATION_TOKENS_SCALE_CONFLICT`（`page.presentation`）**：字段单位 `unit` 与展示格式 `format` 冲突（例如非 Tokens 单位使用了 `compact-million-1` 等专用格式），核对 `specs/formats-and-conditions.md`。',
     '',
@@ -591,8 +605,23 @@ function sanitizeExportedMarkdown(dir: string): void {
       sanitizeExportedMarkdown(abs);
     } else if (entry.isFile() && entry.name.endsWith('.md')) {
       const raw = readFileSync(abs, 'utf8');
-      const cleaned = stripDocSnippetAnnotations(raw);
-      if (cleaned !== raw) writeFileSync(abs, cleaned, 'utf8');
+      const cleaned = stripDocSnippetAnnotations(raw)
+        .replace(/^<!-- AUTO-GENERATED-SCHEMA-REF:(?:START|END) -->\n?/gm, '')
+        .replace(/\n{3,}/g, '\n\n');
+      if (cleaned !== raw) writeFileSync(abs, cleaned);
+    }
+  }
+}
+
+function compactExportedJson(dir: string): void {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      compactExportedJson(abs);
+    } else if (entry.isFile() && entry.name.endsWith('.json')) {
+      const compact = `${JSON.stringify(JSON.parse(readFileSync(abs, 'utf8')))}\n`;
+      writeFileSync(abs, compact);
     }
   }
 }
@@ -616,6 +645,7 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
     }),
   );
   writeProfileSchemaSlices(repoRoot, profile, contentDir);
+  compactExportedJson(contentDir);
   writeFileSync(join(contentDir, 'index.json'), canonicalLine(buildContentIndex(contentDir)));
 
   const contentFiles: string[] = [];
@@ -635,25 +665,68 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
   );
 }
 
+function createSlimZodShim(repoRoot: string): { dir: string; entry: string } {
+  const pageReq = createRequire(resolve(repoRoot, 'packages/page/package.json'));
+  const zodRoot = dirname(pageReq.resolve('zod/package.json'));
+  const p = (rel: string) => JSON.stringify(join(zodRoot, rel));
+  const dir = mkdtempSync(join(tmpdir(), 'mc-zod-shim-'));
+  const ext = join(dir, 'external.mjs');
+  const entry = join(dir, 'index.mjs');
+  writeFileSync(
+    ext,
+    [
+      `export * from ${p('v4/classic/schemas.js')};`,
+      `export * from ${p('v4/classic/checks.js')};`,
+      `export * from ${p('v4/classic/errors.js')};`,
+      `export * from ${p('v4/classic/parse.js')};`,
+      `export * from ${p('v4/classic/compat.js')};`,
+      `import { config } from ${p('v4/core/core.js')};`,
+      `import en from ${p('v4/locales/en.js')};`,
+      'config(en());',
+      `export { config, $brand, NEVER } from ${p('v4/core/core.js')};`,
+      `export { globalRegistry, registry } from ${p('v4/core/registries.js')};`,
+      `export { treeifyError, prettifyError, formatError, flattenError } from ${p('v4/core/errors.js')};`,
+      `export { clone } from ${p('v4/core/util.js')};`,
+      `export * as util from ${p('v4/core/util.js')};`,
+      `export * as regexes from ${p('v4/core/regexes.js')};`,
+      `export { toJSONSchema } from ${p('v4/core/json-schema-processors.js')};`,
+      `export { ZodISODateTime, ZodISODate, ZodISOTime, ZodISODuration } from ${p('v4/classic/iso.js')};`,
+      `export * as iso from ${p('v4/classic/iso.js')};`,
+      `export * as coerce from ${p('v4/classic/coerce.js')};`,
+    ].join('\n'),
+  );
+  writeFileSync(
+    entry,
+    `import * as z from './external.mjs';\nexport * from './external.mjs';\nexport { z };\nexport default z;\n`,
+  );
+  return { dir, entry };
+}
+
 function bundleProfileCli(repoRoot: string, profile: AuthoringProfile, toolsDir: string): void {
   const entryFile = profile === 'dashboard' ? 'profile-cli-dashboard.ts' : 'profile-cli-report.ts';
-  buildSync({
-    absWorkingDir: repoRoot,
-    entryPoints: { cli: resolve(repoRoot, 'tools/authoring-governance', entryFile) },
-    outdir: toolsDir,
-    outExtension: { '.js': '.mjs' },
-    bundle: true,
-    splitting: true,
-    chunkNames: 'chunks/[name]-[hash]',
-    platform: 'node',
-    format: 'esm',
-    target: 'node22',
-    minify: true,
-    legalComments: 'none',
-    banner: {
-      js: 'import {createRequire as __mcCreateRequire} from "node:module"; const require = __mcCreateRequire(import.meta.url);',
-    },
-  });
+  const zodShim = createSlimZodShim(repoRoot);
+  try {
+    buildSync({
+      absWorkingDir: repoRoot,
+      entryPoints: { cli: resolve(repoRoot, 'tools/authoring-governance', entryFile) },
+      outdir: toolsDir,
+      outExtension: { '.js': '.mjs' },
+      bundle: true,
+      splitting: true,
+      chunkNames: 'chunks/[name]-[hash]',
+      platform: 'node',
+      format: 'esm',
+      target: 'node22',
+      minify: true,
+      legalComments: 'none',
+      alias: { zod: zodShim.entry },
+      banner: {
+        js: 'import {createRequire as __mcCreateRequire} from "node:module"; const require = __mcCreateRequire(import.meta.url);',
+      },
+    });
+  } finally {
+    rmSync(zodShim.dir, { recursive: true, force: true });
+  }
   const licenseSrc = resolve(
     repoRoot,
     'metriccanvas-authoring/skill/metriccanvas-local-authoring/scripts/THIRD-PARTY-LICENSES.md',

@@ -17,7 +17,10 @@ const REPORT_EXCLUDED_ROOT_PROPS = new Set([
   'detailViews',
 ]);
 
+const COMMON_EXCLUDED_DEFS = new Set(['groupedQueryFields']);
+
 const REPORT_EXCLUDED_DEFS = new Set([
+  ...COMMON_EXCLUDED_DEFS,
   'iocHeaderComponent',
   'mapChartComponent',
   'filterGroupComponent',
@@ -27,7 +30,11 @@ const REPORT_EXCLUDED_DEFS = new Set([
   'pagedUnionDataSource',
 ]);
 
-const DASHBOARD_EXCLUDED_DEFS = new Set(['reportHeaderComponent', 'aiSummaryComponent']);
+const DASHBOARD_EXCLUDED_DEFS = new Set([
+  ...COMMON_EXCLUDED_DEFS,
+  'reportHeaderComponent',
+  'aiSummaryComponent',
+]);
 
 const DASHBOARD_NO_INITIAL_SOURCE_DEFS = new Set([
   'querySource',
@@ -132,6 +139,24 @@ function pruneUnreachableDefinitions(schema: JsonSchemaObject): JsonSchemaObject
   return { ...schema, definitions: pruned };
 }
 
+function flattenSingleQueryFieldsUnion(schema: JsonSchemaObject): JsonSchemaObject {
+  if (!isRecord(schema.definitions)) return schema;
+  const qds = schema.definitions.queryDataSource;
+  if (!isRecord(qds) || !isRecord(qds.properties) || !isRecord(qds.properties.fields)) return schema;
+  const fieldsNode = qds.properties.fields;
+  if (!Array.isArray(fieldsNode.anyOf) || fieldsNode.anyOf.length !== 1) return schema;
+  const single = fieldsNode.anyOf[0];
+  if (!isRecord(single)) return schema;
+  const nextDefs: JsonSchemaObject = {
+    ...schema.definitions,
+    queryDataSource: {
+      ...qds,
+      properties: { ...qds.properties, fields: single },
+    },
+  };
+  return { ...schema, definitions: nextDefs };
+}
+
 export function deriveProfileAuthoringSchema(
   compatSchema: Readonly<JsonSchemaObject>,
   currentVersion: string,
@@ -139,7 +164,9 @@ export function deriveProfileAuthoringSchema(
 ): JsonSchemaObject {
   const base = deriveAuthoringSchema(compatSchema, currentVersion);
   const excludedDefs = profile === 'report' ? REPORT_EXCLUDED_DEFS : DASHBOARD_EXCLUDED_DEFS;
-  const strippedRaw = stripExcludedRefs(base, excludedDefs) as JsonSchemaObject;
+  const strippedRaw = flattenSingleQueryFieldsUnion(
+    stripExcludedRefs(base, excludedDefs) as JsonSchemaObject,
+  );
   const stripped =
     profile === 'dashboard' ? stripDashboardSourceInitial(strippedRaw) : strippedRaw;
   const properties = isRecord(stripped.properties) ? { ...stripped.properties } : {};
