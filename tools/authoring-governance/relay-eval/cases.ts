@@ -9,6 +9,7 @@ export type EvalCaseMode = 'create' | 'edit';
 export interface EvalCaseRequirements {
   minDynamicCandidateFilters: number;
   requireInlineHeaderDimTime?: boolean;
+  requireStrictHeaderOrder?: boolean;
   requireSearchable?: boolean;
   requireMultiSelect?: boolean;
   requireFilterGroup?: boolean;
@@ -21,6 +22,7 @@ export interface EvalCaseRequirements {
   minTables?: number;
   preservedDataSources?: string[];
   preservedSectionIds?: string[];
+  requiredComponents?: string[];
 }
 
 export interface RelayEvalCase {

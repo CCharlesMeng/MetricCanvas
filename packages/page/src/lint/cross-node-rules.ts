@@ -381,13 +381,72 @@ function lintIocHeaderSelectLabels(
   });
 }
 
+function isQueryScopeBoolean(filterId: string, def: JsonObject, dataSources: JsonObject): boolean {
+  if (asString(def.type) !== 'boolean') return false;
+  const label = asString(def.label) ?? '';
+  if (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(filterId)) return true;
+  return isFilterConsumedByAnyQuery(filterId, dataSources);
+}
+
+function headerSlotRank(filterId: string, def: JsonObject, dataSources: JsonObject): number {
+  if (isQueryScopeBoolean(filterId, def, dataSources)) return 0;
+  const t = asString(def.type);
+  if (t === 'timeRange' || t === 'timePoint') return 1;
+  return 2;
+}
+
+function lintIocHeaderFilterOrder(
+  entry: IndexedComponent,
+  filterMap: Map<string, JsonObject>,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  const declaredIds = Array.isArray(entry.props.filterIds)
+    ? entry.props.filterIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const rows = Array.isArray(entry.props.filterRows) ? entry.props.filterRows : [];
+  const moved = new Set<string>();
+  for (const row of rows) {
+    if (isRecord(row) && Array.isArray(row.filterIds)) {
+      for (const id of row.filterIds) if (typeof id === 'string') moved.add(id);
+    }
+  }
+  const primary = declaredIds.filter((id) => !moved.has(id));
+  let maxRank = -1;
+  let outOfOrder = false;
+  for (const id of primary) {
+    const def = filterMap.get(id);
+    if (!def) continue;
+    const rank = headerSlotRank(id, def, dataSources);
+    if (rank < maxRank) {
+      outOfOrder = true;
+      break;
+    }
+    maxRank = rank;
+  }
+  if (!outOfOrder) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'IOC_HEADER_FILTER_ORDER_MISMATCH',
+    path: `${entry.path}/props/filterIds`,
+    relatedPaths: ['/filters'],
+    message:
+      'iocHeader 页头筛选顺序不符合规范：有「仅看重点国代」等范围布尔开关时必须排第 1 格，时间筛选（timeRange/timePoint）紧随其后排第 2 格（无开关时排第 1 格），其余维度/区间筛选统一放后面。',
+    fixOptions: [
+      '调整 iocHeader.props.filterIds 顺序为：[重点国代开关（如有）, 时间筛选（如有）, 其余维度/区间筛选...]',
+    ],
+  });
+}
+
 function lintIocHeaderRowsAndLabels(
   entry: IndexedComponent,
   filterMap: Map<string, JsonObject>,
+  dataSources: JsonObject,
   warnings: TableLintFinding[],
 ): void {
   lintIocHeaderFilterRowsPrimary(entry, warnings);
   lintIocHeaderSelectLabels(entry, filterMap, warnings);
+  lintIocHeaderFilterOrder(entry, filterMap, dataSources, warnings);
 }
 
 function lintPlainSectionBareCharts(document: JsonObject, warnings: TableLintFinding[]): void {
@@ -418,6 +477,7 @@ function lintPlainSectionBareCharts(document: JsonObject, warnings: TableLintFin
 function lintIocHeader(
   entry: IndexedComponent,
   filterMap: Map<string, JsonObject>,
+  dataSources: JsonObject,
   consumedFilters: ReadonlySet<string>,
   warnings: TableLintFinding[],
 ): void {
@@ -431,7 +491,7 @@ function lintIocHeader(
       fixOptions: ['将 iocHeader 移动到 /sections/0/components/0'],
     });
   }
-  lintIocHeaderRowsAndLabels(entry, filterMap, warnings);
+  lintIocHeaderRowsAndLabels(entry, filterMap, dataSources, warnings);
   for (const filterId of collectIocHeaderFilterIds(entry.props)) {
     const filterDef = filterMap.get(filterId);
     if (!filterDef) {
@@ -669,7 +729,7 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
     else if (entry.type === 'pieChart') lintPieChart(entry, dataSources, warnings);
     else if (entry.type === 'categoryBreakdown') lintCategoryBreakdown(entry, allComponents, warnings);
     else if (entry.type === 'filterGroup') lintFilterGroup(entry, filterMap, dataSources, warnings);
-    else if (entry.type === 'iocHeader') lintIocHeader(entry, filterMap, consumedFilters, warnings);
+    else if (entry.type === 'iocHeader') lintIocHeader(entry, filterMap, dataSources, consumedFilters, warnings);
     else if (entry.type === 'mapChart') lintMapChart(entry, filterMap, warnings);
     else if (entry.type === 'tabContainer') lintTabContainer(entry, warnings);
     else if (entry.type === 'aiSummary') lintAiSummary(entry, dataSources, sectionIds, warnings);

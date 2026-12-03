@@ -168,8 +168,8 @@
               "title": "商审通过量与SDT决策时长分析"
             },
             "filterIds": [
-              "cloud-service",
               "key-only",
+              "cloud-service",
               "amount-range"
             ],
             "presentation": {

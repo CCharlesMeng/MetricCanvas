@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { lintPageTables } from '../packages/page/src/lint/table-linter';
 import { parsePage } from '../packages/page/src/validate';
+import {
+  ALL_DASHBOARD_COMPONENTS,
+  DASHBOARD_FULL_BENCHMARK,
+} from '../tools/authoring-governance/relay-eval/benchmark-suite';
 import { RELAY_EVAL_CASES, selectEvalCases } from '../tools/authoring-governance/relay-eval/cases';
 import {
   computeEfficiencyMetrics,
@@ -9,12 +14,25 @@ import {
 } from '../tools/authoring-governance/relay-eval/score';
 
 describe('relay-eval cases & scorer', () => {
-  it('validates case-02 seedPage cleanly with zero errors', () => {
+  it('validates case-02 and bench-06 seed pages cleanly with zero errors and zero warnings', () => {
     const editCase = RELAY_EVAL_CASES.find((c) => c.id === 'case-02-iterative-patch-filters');
     expect(editCase?.seedPage).toBeDefined();
-    const res = parsePage(editCase!.seedPage);
-    expect(res.ok).toBe(true);
-    if (!res.ok) throw new Error(JSON.stringify(res.errors));
+    const res1 = parsePage(editCase!.seedPage);
+    expect(res1.ok).toBe(true);
+    expect(lintPageTables(editCase!.seedPage).warnings).toEqual([]);
+
+    const bench06 = DASHBOARD_FULL_BENCHMARK.find((c) => c.id === 'bench-06-incremental-board-edit');
+    expect(bench06?.seedPage).toBeDefined();
+    const res2 = parsePage(bench06!.seedPage);
+    expect(res2.ok).toBe(true);
+    expect(lintPageTables(bench06!.seedPage).warnings).toEqual([]);
+  });
+
+  it('covers 18/18 (100%) Dashboard components across the 6-case full benchmark suite', () => {
+    const covered = new Set(
+      DASHBOARD_FULL_BENCHMARK.flatMap((c) => c.requirements.requiredComponents ?? []),
+    );
+    expect([...covered].sort()).toEqual([...ALL_DASHBOARD_COMPONENTS].sort());
   });
 
   it('scores a valid linked dynamic-candidate page higher than an unlinked static page', () => {
@@ -111,7 +129,7 @@ describe('relay-eval cases & scorer', () => {
             {
               id: 'hdr',
               type: 'iocHeader',
-              props: { filterIds: ['region', 'period', 'cloud-service'] },
+              props: { filterIds: ['period', 'region', 'cloud-service'] },
             },
           ],
         },

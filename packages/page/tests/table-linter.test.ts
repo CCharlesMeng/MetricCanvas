@@ -321,5 +321,51 @@ describe('Table Capability Linter (Phase 2)', () => {
         'PLAIN_SECTION_BARE_CHART',
       ]),
     );
+
+    const badOrderDoc = {
+      schemaVersion: '6.144',
+      id: 'header-bad-order',
+      layout: 'dashboard',
+      filters: [
+        { id: 'region', type: 'dimension', dimension: 'region', label: '区域', emptyLabel: '全部区域', options: [{ value: 'cn', label: '中国区' }] },
+        { id: 'period', type: 'timeRange', display: 'period', precision: 'month', label: '统计期间', default: { mode: 'month' } },
+        { id: 'key-only', type: 'boolean', label: '仅看重点国代', default: false },
+      ],
+      dataSources: {
+        s: {
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: {
+                region: { target: 'dimension', queryField: '区域' },
+                period: { target: 'time' },
+                'key-only': { target: 'boolean', queryField: '是否重点国代', whenTrue: ['是'] },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'h',
+          container: 'plain',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              props: {
+                identity: { title: '顺序反例' },
+                filterIds: ['region', 'period', 'key-only'],
+                presentation: { layout: 'inline', collapse: 'none' },
+              },
+            },
+          ],
+        },
+      ],
+    };
+    expect(lintPageTables(badOrderDoc).warnings.map((w) => w.code)).toContain(
+      'IOC_HEADER_FILTER_ORDER_MISMATCH',
+    );
   });
 });

@@ -4,7 +4,7 @@
 - **身份与标题区（`identity`）**：支持 `title`（非空文本取值）、`titleNavigate`（标题下钻 `{ href, query?, visibleWhen?, enabledWhen?, validateTargetInputs? }`）、`code`（`{ label, value }`）、`description`、`tags[]` 与 `facts[]`。
 - **筛选承载与排布铁律（`filterIds` / `filterRows`）**：
   - **紧跟标题同行展示**：常规 1–4 个筛选器**全部放 `props.filterIds` + `presentation: { layout: "inline", collapse: "none" }`，不要写 `filterRows`**，使筛选控件紧跟标题同一行展示、不折行。
-  - **固定前两个主位**：总览类看板页头的 `filterIds` **前两个固定格优先放「核心组织/区域维度」和「统计时间（`timeRange`/`timePoint`）」**（如 `["region", "period", ...]`），其余补充维度/开关紧随其后。
+  - **固定前两个格顺序（强校验）**：页头 `filterIds` **必须严格按 `[仅看重点国代等范围布尔开关（如有）, 统计时间（timeRange/timePoint，如有）, 其余维度/区间/搜索筛选...]` 排序**——即有「仅看重点国代」开关时固定放第 1 格、时间放第 2 格（无开关时时间放第 1 格），区域/产品线/云服务/客户分类等全部放后面（顺序错乱 `page.lint` 会报 `IOC_HEADER_FILTER_ORDER_MISMATCH`）。
   - **`filterRows` 只放超出主行的第二行补充筛选**：运行时会把 `filterRows` 里的筛选器从标题主行移到下方独立行；**严禁把全部 `filterIds` 都放进 `filterRows`**（否则标题右侧空置、筛选栏整体折行，`page.lint` 会报 `IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY`）。
   - **多下拉必配 `emptyLabel`**：`inline` 模式下外部 label 隐藏；当页头存在 ≥ 2 个维度下拉筛选时，每个必须配明确的 `emptyLabel`（如 `"全部区域"`、`"全部云服务"`），否则未选态全显示“全部”难以区分（`page.lint` 会报 `IOC_HEADER_AMBIGUOUS_SELECT_LABELS`）。
 - **头部筛选可选项与全页联动 4 条硬核自检**：
@@ -12,7 +12,7 @@
   2. **杜绝摆设筛选器**：每个挂在 `iocHeader` 上的筛选器都必须至少被一个受控查询源 `filterBindings`、或 `visibleWhen`/联动动作消费（否则报 `IOC_HEADER_FILTER_NO_CONSUMER`），并逐一核对全页同口径图表/表格/指标卡是否漏绑。
   3. **层级筛选必配 `levelQueryFields`**：层级筛选器（`type:"dimension"` + `hierarchy`）在各受控数据源中必须用 `filterBindings.<id>.levelQueryFields` 逐级映射 DQE 维度字段。
   4. **按口径显隐**：用页头维度筛选器切换整个分区/组件显隐时，`visibleWhen` 必须写 `part: "values"` + `op: "containsAny"`（严禁 `part: "value"`）。
-- **同行紧跟标题 + 固定主位（区域 + 时间）+ 动态候选 + 白卡图表正例**：
+- **同行紧跟标题 + 固定顺序（仅看重点国代 #1 → 时间 #2 → 其余）+ 动态候选 + 白卡图表正例**：
 
 ```json
 {
@@ -20,6 +20,8 @@
   "id": "ioc-header-linkage-demo",
   "layout": "dashboard",
   "filters": [
+    { "id": "key-only", "type": "boolean", "label": "仅看重点国代", "default": false },
+    { "id": "period", "type": "timeRange", "display": "period", "precision": "month", "label": "统计期间", "required": true, "default": { "mode": "month" } },
     {
       "id": "service-filter",
       "type": "dimension",
@@ -30,9 +32,7 @@
       "searchable": true,
       "selection": { "mode": "multiple" },
       "candidates": { "dataSource": "service-options", "valueField": "service", "labelField": "service" }
-    },
-    { "id": "period", "type": "timeRange", "display": "period", "precision": "month", "label": "统计期间", "required": true, "default": { "mode": "month" } },
-    { "id": "key-only", "type": "boolean", "label": "仅看重点国代", "default": false }
+    }
   ],
   "dataSources": {
     "service-options": {
@@ -78,7 +78,7 @@
           "layout": { "span": 12 },
           "props": {
             "identity": { "title": "动态筛选联动示例" },
-            "filterIds": ["service-filter", "period", "key-only"],
+            "filterIds": ["key-only", "period", "service-filter"],
             "presentation": { "layout": "inline", "collapse": "none" }
           }
         }

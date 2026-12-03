@@ -189,6 +189,10 @@ function walkComponents(node: unknown, out: JsonObj[]): void {
   if (Array.isArray(obj.components)) walkComponents(obj.components, out);
   if (Array.isArray(obj.sections)) walkComponents(obj.sections, out);
   if (Array.isArray(obj.tabs)) walkComponents(obj.tabs, out);
+  if (isObj(obj.props)) {
+    if (Array.isArray(obj.props.components)) walkComponents(obj.props.components, out);
+    if (Array.isArray(obj.props.tabs)) walkComponents(obj.props.tabs, out);
+  }
 }
 
 function collectHeaderFilterInfo(components: readonly JsonObj[]): {
@@ -361,6 +365,7 @@ const CRITICAL_WARNING_CODES = new Set([
   'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
   'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
   'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+  'IOC_HEADER_FILTER_ORDER_MISMATCH',
   'PLAIN_SECTION_BARE_CHART',
 ]);
 
@@ -377,17 +382,41 @@ function collectPrimaryHeaderIds(props: JsonObj): string[] {
   return filterIds.filter((id) => !moved.has(id));
 }
 
-function checkInlineHeaderDimTime(doc: JsonObj, components: readonly JsonObj[]): boolean {
+function headerSlotRank(id: string, def: JsonObj, consumedInBindings: ReadonlySet<string>): number {
+  const t = typeof def.type === 'string' ? def.type : '';
+  const label = typeof def.label === 'string' ? def.label : '';
+  if (
+    t === 'boolean' &&
+    (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(id) || consumedInBindings.has(id))
+  ) {
+    return 0;
+  }
+  if (t === 'timeRange' || t === 'timePoint') return 1;
+  return 2;
+}
+
+function checkStrictHeaderOrder(
+  doc: JsonObj,
+  components: readonly JsonObj[],
+  consumedInBindings: ReadonlySet<string>,
+): boolean {
   const hdr = components.find((c) => c.type === 'iocHeader');
   if (!hdr || !isObj(hdr.props)) return false;
   const primary = collectPrimaryHeaderIds(hdr.props);
-  if (primary.length < 2) return false;
-  const fMap = new Map<string, string>();
+  if (primary.length === 0) return false;
+  const fMap = new Map<string, JsonObj>();
   for (const f of Array.isArray(doc.filters) ? doc.filters : []) {
-    if (isObj(f) && typeof f.id === 'string' && typeof f.type === 'string') fMap.set(f.id, f.type);
+    if (isObj(f) && typeof f.id === 'string') fMap.set(f.id, f);
   }
-  const firstTwo = new Set([fMap.get(primary[0]!), fMap.get(primary[1]!)]);
-  return firstTwo.has('dimension') && (firstTwo.has('timeRange') || firstTwo.has('timePoint'));
+  let maxRank = -1;
+  for (const id of primary) {
+    const def = fMap.get(id);
+    if (!def) continue;
+    const rank = headerSlotRank(id, def, consumedInBindings);
+    if (rank < maxRank) return false;
+    maxRank = rank;
+  }
+  return true;
 }
 
 function evaluateCaseChecks(
@@ -402,14 +431,18 @@ function evaluateCaseChecks(
   const req = caseDef.requirements;
   const checks: Record<string, boolean> = {};
   checks.minDynamicCandidates = filterFeat.dynamicCount >= req.minDynamicCandidateFilters;
-  if (req.requireInlineHeaderDimTime) {
-    checks.inlineHeaderDimTime = checkInlineHeaderDimTime(doc, components);
+  if (req.requireInlineHeaderDimTime || req.requireStrictHeaderOrder) {
+    checks.strictHeaderOrder = checkStrictHeaderOrder(doc, components, dsInfo.consumedInBindings);
   }
   if (req.requireSearchable) checks.searchable = filterFeat.searchableCount >= 1;
   if (req.requireMultiSelect) checks.multiSelect = filterFeat.multiSelectCount >= 1;
   if (req.requireFilterGroup) checks.filterGroup = components.some((c) => c.type === 'filterGroup');
   if (req.requireVisibleWhen) checks.visibleWhen = hasObjectKeyDeep(doc.sections, 'visibleWhen');
   if (req.requirePagePatch) checks.usedPagePatch = efficiency.usedPagePatch;
+  if (req.requiredComponents && req.requiredComponents.length > 0) {
+    const present = new Set(components.map((c) => String(c.type)));
+    checks.requiredComponents = req.requiredComponents.every((t) => present.has(t));
+  }
   evaluateStructureCaseChecks(req, doc, components, dsInfo, checks);
   return checks;
 }

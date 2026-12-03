@@ -10,13 +10,15 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { selectEvalCases } from './cases';
+import { DASHBOARD_FULL_BENCHMARK } from './benchmark-suite';
+import { type RelayEvalCase, RELAY_EVAL_CASES } from './cases';
 import { type PackTarget, runLiveEval } from './live-runner';
 import { renderComparisonReport } from './score';
 import { runScriptedEval, type ScriptedPackReport } from './scripted-runner';
 
 interface CliArgs {
   mode: 'scripted' | 'live' | 'both';
+  suite: 'core' | 'full';
   model: string;
   packs: PackTarget[];
   caseIds?: string[];
@@ -38,32 +40,47 @@ function parsePackArg(raw: string): PackTarget {
   return { label, path };
 }
 
+const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => void> = {
+  '--mode': (state, value) => {
+    if (value !== 'scripted' && value !== 'live' && value !== 'both') {
+      throw new Error(`Invalid --mode "${value}"; expected scripted | live | both`);
+    }
+    state.mode = value;
+  },
+  '--suite': (state, value) => {
+    if (value !== 'core' && value !== 'full') {
+      throw new Error(`Invalid --suite "${value}"; expected core | full`);
+    }
+    state.suite = value;
+  },
+  '--model': (state, value) => {
+    state.model = value;
+  },
+  '--pack': (state, value) => {
+    state.packs.push(parsePackArg(value));
+  },
+  '--cases': (state, value) => {
+    state.caseIds = value.split(',').map((s) => s.trim()).filter(Boolean);
+  },
+  '--concurrency': (state, value) => {
+    state.concurrency = Number.parseInt(value, 10) || 3;
+  },
+  '--timeout-sec': (state, value) => {
+    state.timeoutSec = Number.parseInt(value, 10) || 300;
+  },
+  '--output': (state, value) => {
+    state.outputDir = resolve(value);
+  },
+};
+
 function applyCliFlag(state: CliArgs, flag: string, value: string | undefined): boolean {
   if (flag === '--archive') {
     state.archive = true;
     return false;
   }
-  if (!value) return false;
-  if (flag === '--mode') {
-    if (value !== 'scripted' && value !== 'live' && value !== 'both') {
-      throw new Error(`Invalid --mode "${value}"; expected scripted | live | both`);
-    }
-    state.mode = value;
-  } else if (flag === '--model') {
-    state.model = value;
-  } else if (flag === '--pack') {
-    state.packs.push(parsePackArg(value));
-  } else if (flag === '--cases') {
-    state.caseIds = value.split(',').map((s) => s.trim()).filter(Boolean);
-  } else if (flag === '--concurrency') {
-    state.concurrency = Number.parseInt(value, 10) || 3;
-  } else if (flag === '--timeout-sec') {
-    state.timeoutSec = Number.parseInt(value, 10) || 300;
-  } else if (flag === '--output') {
-    state.outputDir = resolve(value);
-  } else {
-    return false;
-  }
+  const handler = value ? VALUE_FLAG_HANDLERS[flag] : undefined;
+  if (!handler || !value) return false;
+  handler(state, value);
   return true;
 }
 
@@ -71,6 +88,7 @@ function parseCliArgs(argv: string[]): CliArgs {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const state: CliArgs = {
     mode: 'scripted',
+    suite: 'full',
     model: 'gemini-4-hydrogen-medium',
     packs: [],
     concurrency: 3,
@@ -112,6 +130,19 @@ function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
   return `${lines.join('\n')}\n`;
 }
 
+function resolveSuiteCases(suite: 'core' | 'full', caseIds?: string[]): RelayEvalCase[] {
+  const pool = suite === 'full' ? DASHBOARD_FULL_BENCHMARK : RELAY_EVAL_CASES;
+  if (!caseIds || caseIds.length === 0) return [...pool];
+  const wanted = new Set(caseIds);
+  const selected = pool.filter((c) => wanted.has(c.id));
+  if (selected.length !== wanted.size) {
+    const found = new Set(selected.map((c) => c.id));
+    const missing = [...wanted].filter((id) => !found.has(id));
+    throw new Error(`Unknown eval case id(s) in suite "${suite}": ${missing.join(', ')}`);
+  }
+  return selected;
+}
+
 async function main(): Promise<void> {
   const args = parseCliArgs(process.argv.slice(2));
   const runId = basename(args.outputDir);
@@ -132,7 +163,7 @@ async function main(): Promise<void> {
   }
 
   if (args.mode === 'live' || args.mode === 'both') {
-    const cases = selectEvalCases(args.caseIds);
+    const cases = resolveSuiteCases(args.suite, args.caseIds);
     const liveSummaries = await runLiveEval({
       runId,
       outputDir: args.outputDir,

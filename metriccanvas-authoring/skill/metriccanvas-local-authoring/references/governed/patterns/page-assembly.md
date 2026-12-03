@@ -27,7 +27,7 @@
 
 ## 3. 页头排布、全局参数与合法嵌套
 
-- **页头同行紧跟标题 + 固定主位**：常规 1–4 个筛选器全部保留在 `iocHeader.props.filterIds` 并配 `presentation: { layout: "inline", collapse: "none" }`，**前两个格固定放「核心组织/区域维度」和「统计时间」**，紧跟标题右侧不折行；并排多个维度下拉时每个配明确的 `emptyLabel`（如 `"全部区域"`、`"全部云服务"`）。
+- **页头同行紧跟标题 + 固定前两格顺序**：常规 1–4 个筛选器全部保留在 `iocHeader.props.filterIds` 并配 `presentation: { layout: "inline", collapse: "none" }`，**固定顺序为：第 1 格「仅看重点国代」等范围布尔开关（如有）、第 2 格「统计时间（`timeRange`/`timePoint`）」（无开关时放第 1 格）、其余区域/产品线/客户分类等放后面**，紧跟标题右侧不折行；并排多个维度下拉时每个配明确的 `emptyLabel`（如 `"全部区域"`、`"全部云服务"`）。
 - **输入贯通**：`params.query.dimensions`（默认键名 `dim_value_list`）承接上级下钻维度，`params.display`（初始键名 `value`）供 `iocHeader.props.identity` 动态展示；页级公共筛选挂入 `iocHeader.props.filterIds`，单张图表卡专属切换（如「中国区/海外」）放入 `compositeCard` 内 `filterGroup`；所有 `query` 源经 `filterBindings` / `paramBindings` 绑定且**零 `source.initial`**，`pagedJoin.records` 补列基础资料表显式声明 `notApplicableFilters`。
 - **仅此 4 类合法嵌套容器**：① `sections[].components`；② `compositeCard.props.components`；③ `tabContainer.props.tabs[].components`；④ `table.props.rowExpansion.table`。
 - **严禁禁忌**：严禁看板数据源使用 `inline`；严禁 `pieChart.ring` 填布尔值；严禁 `table` 同开 `rowExpansion` 与 `toolbar.export`；严禁后端查询分页表写 `props.defaultSort`（须写数据源 `ordering`）。

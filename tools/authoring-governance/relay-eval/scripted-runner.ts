@@ -105,6 +105,53 @@ function extractErrorCodes(parsed: Record<string, unknown>): string[] {
   return codes;
 }
 
+function runLayoutLintProbe(
+  cliPath: string,
+  seedPage: Record<string, unknown>,
+): ScriptedProbeResult {
+  const layoutProbeDoc = structuredClone(seedPage) as Record<string, unknown>;
+  const lpFilters = layoutProbeDoc.filters as Array<Record<string, unknown>>;
+  lpFilters.push(
+    { id: 'dim-a', label: '维度A', type: 'dimension', dimension: 'dim_a', display: 'select', options: [{ value: 'a', label: 'A' }] },
+    { id: 'dim-b', label: '维度B', type: 'dimension', dimension: 'dim_b', display: 'select', options: [{ value: 'b', label: 'B' }] },
+  );
+  const lpSecs = layoutProbeDoc.sections as Array<Record<string, unknown>>;
+  const lpHdr = (lpSecs[0]!.components as Array<Record<string, unknown>>)[0]!.props as Record<string, unknown>;
+  lpHdr.filterIds = ['period', 'dim-a', 'dim-b'];
+  lpHdr.filterRows = [{ title: '筛选', filterIds: ['period', 'dim-a', 'dim-b'] }];
+  lpSecs.push({
+    id: 'bare-chart-sec',
+    container: 'plain',
+    components: [{ id: 'bare-bar', type: 'barChart', data: { main: 'office-detail' }, props: {} }],
+  });
+  const lpRes = runCli(cliPath, ['invoke', 'page.lint'], { document: layoutProbeDoc });
+  const lpWarns = extractWarningCodes(lpRes.parsed);
+
+  const badOrderDoc = structuredClone(seedPage) as Record<string, unknown>;
+  (badOrderDoc.filters as Array<Record<string, unknown>>).push({
+    id: 'key-only',
+    label: '仅看重点国代',
+    type: 'boolean',
+    default: false,
+  });
+  const boHdr = ((badOrderDoc.sections as Array<Record<string, unknown>>)[0]!.components as Array<
+    Record<string, unknown>
+  >)[0]!.props as Record<string, unknown>;
+  boHdr.filterIds = ['period', 'key-only'];
+  const boRes = runCli(cliPath, ['invoke', 'page.lint'], { document: badOrderDoc });
+  const boWarns = extractWarningCodes(boRes.parsed);
+  return {
+    name: 'page.lint header wrap, filter order, ambiguous selects & bare chart',
+    passed:
+      lpWarns.includes('IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY') &&
+      lpWarns.includes('IOC_HEADER_AMBIGUOUS_SELECT_LABELS') &&
+      lpWarns.includes('PLAIN_SECTION_BARE_CHART') &&
+      boWarns.includes('IOC_HEADER_FILTER_ORDER_MISMATCH'),
+    durationMs: lpRes.durationMs + boRes.durationMs,
+    detail: `layout=${lpWarns.join(',') || 'none'} order=${boWarns.join(',') || 'none'}`,
+  };
+}
+
 function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
   const probes: ScriptedProbeResult[] = [];
   const seedPage = structuredClone(RELAY_EVAL_CASES[1]!.seedPage!) as Record<string, unknown>;
@@ -184,32 +231,7 @@ function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
     detail: `warnings=${ghostWarns.join(',') || 'none'}`,
   });
 
-  const layoutProbeDoc = structuredClone(seedPage) as Record<string, unknown>;
-  const lpFilters = layoutProbeDoc.filters as Array<Record<string, unknown>>;
-  lpFilters.push(
-    { id: 'dim-a', label: '维度A', type: 'dimension', dimension: 'dim_a', display: 'select', options: [{ value: 'a', label: 'A' }] },
-    { id: 'dim-b', label: '维度B', type: 'dimension', dimension: 'dim_b', display: 'select', options: [{ value: 'b', label: 'B' }] },
-  );
-  const lpSecs = layoutProbeDoc.sections as Array<Record<string, unknown>>;
-  const lpHdr = (lpSecs[0]!.components as Array<Record<string, unknown>>)[0]!.props as Record<string, unknown>;
-  lpHdr.filterIds = ['period', 'dim-a', 'dim-b'];
-  lpHdr.filterRows = [{ title: '筛选', filterIds: ['period', 'dim-a', 'dim-b'] }];
-  lpSecs.push({
-    id: 'bare-chart-sec',
-    container: 'plain',
-    components: [{ id: 'bare-bar', type: 'barChart', data: { main: 'office-detail' }, props: {} }],
-  });
-  const lpRes = runCli(cliPath, ['invoke', 'page.lint'], { document: layoutProbeDoc });
-  const lpWarns = extractWarningCodes(lpRes.parsed);
-  probes.push({
-    name: 'page.lint header wrap, ambiguous selects & bare chart in plain',
-    passed:
-      lpWarns.includes('IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY') &&
-      lpWarns.includes('IOC_HEADER_AMBIGUOUS_SELECT_LABELS') &&
-      lpWarns.includes('PLAIN_SECTION_BARE_CHART'),
-    durationMs: lpRes.durationMs,
-    detail: `warnings=${lpWarns.join(',') || 'none'}`,
-  });
+  probes.push(runLayoutLintProbe(cliPath, seedPage));
 
   return probes;
 }
