@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+/**
+ * Local quality & efficiency benchmark CLI for `mc-relay-dashboard-*.tar.gz`.
+ *
+ * Examples:
+ *   pnpm relay:eval --mode scripted --pack 1.0.4=../../artifacts/relay-handoff-1.0.4/mc-relay-dashboard-1.0.4.tar.gz
+ *   pnpm relay:eval --mode live --model gemini-4-hydrogen-medium \
+ *     --pack 1.0.3=../../artifacts/relay-handoff-1.0.3/mc-relay-dashboard-1.0.3.tar.gz \
+ *     --pack 1.0.4=../../artifacts/relay-handoff-1.0.4/mc-relay-dashboard-1.0.4.tar.gz
+ */
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { selectEvalCases } from './cases';
+import { type PackTarget, runLiveEval } from './live-runner';
+import { renderComparisonReport } from './score';
+import { runScriptedEval, type ScriptedPackReport } from './scripted-runner';
+
+interface CliArgs {
+  mode: 'scripted' | 'live' | 'both';
+  model: string;
+  packs: PackTarget[];
+  caseIds?: string[];
+  concurrency: number;
+  timeoutSec: number;
+  outputDir: string;
+  archive: boolean;
+}
+
+function parsePackArg(raw: string): PackTarget {
+  const eq = raw.indexOf('=');
+  if (eq > 0) {
+    const label = raw.slice(0, eq).trim();
+    const path = resolve(raw.slice(eq + 1).trim());
+    return { label, path };
+  }
+  const path = resolve(raw.trim());
+  const label = basename(path).replace(/\.tar\.gz$/, '');
+  return { label, path };
+}
+
+function applyCliFlag(state: CliArgs, flag: string, value: string | undefined): boolean {
+  if (flag === '--archive') {
+    state.archive = true;
+    return false;
+  }
+  if (!value) return false;
+  if (flag === '--mode') {
+    if (value !== 'scripted' && value !== 'live' && value !== 'both') {
+      throw new Error(`Invalid --mode "${value}"; expected scripted | live | both`);
+    }
+    state.mode = value;
+  } else if (flag === '--model') {
+    state.model = value;
+  } else if (flag === '--pack') {
+    state.packs.push(parsePackArg(value));
+  } else if (flag === '--cases') {
+    state.caseIds = value.split(',').map((s) => s.trim()).filter(Boolean);
+  } else if (flag === '--concurrency') {
+    state.concurrency = Number.parseInt(value, 10) || 3;
+  } else if (flag === '--timeout-sec') {
+    state.timeoutSec = Number.parseInt(value, 10) || 300;
+  } else if (flag === '--output') {
+    state.outputDir = resolve(value);
+  } else {
+    return false;
+  }
+  return true;
+}
+
+function parseCliArgs(argv: string[]): CliArgs {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const state: CliArgs = {
+    mode: 'scripted',
+    model: 'gemini-4-hydrogen-medium',
+    packs: [],
+    concurrency: 3,
+    timeoutSec: 300,
+    outputDir: resolve(`.scratch/relay-eval/${stamp}`),
+    archive: false,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    if (applyCliFlag(state, argv[i]!, argv[i + 1])) i += 1;
+  }
+  if (state.packs.length === 0) {
+    throw new Error('At least one --pack <label>=<path-to-tar.gz> is required');
+  }
+  for (const p of state.packs) {
+    if (!existsSync(p.path)) throw new Error(`Pack archive not found: ${p.path}`);
+  }
+  return state;
+}
+
+function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
+  const lines = [
+    '## Layer 1：确定性链路与体积回归（0 模型成本）',
+    '',
+    '| Pack | Self-Test | 最大卡片(KB) | 超 20KB 卡片 | 探针通过 | 耗时(ms) |',
+    '|---|---|---:|---:|---|---:|',
+  ];
+  for (const r of reports) {
+    const passed = r.probes.filter((p) => p.passed).length;
+    lines.push(
+      `| \`${r.packLabel}\` | ${r.selfTestSummary} | ${(r.maxCardBytes / 1024).toFixed(1)} | ${r.cardsOver20KB.length} | ${passed}/${r.probes.length} | ${r.totalDurationMs} |`,
+    );
+  }
+  for (const r of reports) {
+    lines.push('', `### \`${r.packLabel}\` 探针明细`);
+    for (const p of r.probes) {
+      lines.push(`- ${p.passed ? 'PASS' : 'FAIL'} \`${p.name}\` (${p.durationMs}ms) — ${p.detail}`);
+    }
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+async function main(): Promise<void> {
+  const args = parseCliArgs(process.argv.slice(2));
+  const runId = basename(args.outputDir);
+  mkdirSync(args.outputDir, { recursive: true });
+
+  const scriptedReports: ScriptedPackReport[] = [];
+  if (args.mode === 'scripted' || args.mode === 'both') {
+    for (const p of args.packs) {
+      const rep = runScriptedEval(p.label, p.path);
+      scriptedReports.push(rep);
+    }
+    writeFileSync(
+      join(args.outputDir, 'scripted-report.json'),
+      `${JSON.stringify(scriptedReports, null, 2)}\n`,
+    );
+    writeFileSync(join(args.outputDir, 'scripted-report.md'), renderScriptedMarkdown(scriptedReports));
+    process.stdout.write(`${renderScriptedMarkdown(scriptedReports)}\n`);
+  }
+
+  if (args.mode === 'live' || args.mode === 'both') {
+    const cases = selectEvalCases(args.caseIds);
+    const liveSummaries = await runLiveEval({
+      runId,
+      outputDir: args.outputDir,
+      model: args.model,
+      packs: args.packs,
+      cases,
+      concurrency: args.concurrency,
+      timeoutSec: args.timeoutSec,
+      archiveConversations: args.archive,
+    });
+    const reportMd = renderComparisonReport({ runId, model: args.model, packs: liveSummaries });
+    writeFileSync(
+      join(args.outputDir, 'live-report.json'),
+      `${JSON.stringify({ runId, model: args.model, packs: liveSummaries }, null, 2)}\n`,
+    );
+    writeFileSync(join(args.outputDir, 'live-report.md'), reportMd);
+    process.stdout.write(`${reportMd}\n`);
+  }
+}
+
+main().catch((err) => {
+  process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+  process.exit(1);
+});

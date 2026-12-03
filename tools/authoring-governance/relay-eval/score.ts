@@ -1,0 +1,596 @@
+/**
+ * Automated quality & efficiency scorer and comparison report renderer for `mc-relay` evals.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import type { RelayEvalCase } from './cases';
+
+export interface TraceEvent {
+  timestamp: string;
+  op: string;
+  durationMs: number;
+  inputBytes: number;
+  outputBytes: number;
+  status: string;
+  exitCode: number;
+  key?: string;
+  topic?: string;
+  errorCount?: number;
+  warningCount?: number;
+  diagnosticCodes?: string[];
+}
+
+export interface EfficiencyMetrics {
+  wallClockSec: number;
+  totalToolCalls: number;
+  contentReadCalls: number;
+  contentReadErrors: number;
+  validateCalls: number;
+  validateFailures: number;
+  firstPassValidate: boolean;
+  usedDataSourceBuild: boolean;
+  usedPagePatch: boolean;
+  totalToolPayloadBytes: number;
+  cliDurationMs: number;
+  opCounts: Record<string, number>;
+  readKeys: string[];
+  boundaryViolations: string[];
+}
+
+export interface ValidationSummary {
+  valid: boolean;
+  errorCount: number;
+  warningCount: number;
+  errorCodes: string[];
+  warningCodes: string[];
+}
+
+export interface QualityMetrics {
+  outputPresent: boolean;
+  schemaValid: boolean;
+  errorCount: number;
+  warningCount: number;
+  errorCodes: string[];
+  warningCodes: string[];
+  noInitial: boolean;
+  noInline: boolean;
+  dataSourceCount: number;
+  headerFilterCount: number;
+  headerLinkedCount: number;
+  headerLinkageRate: number;
+  dynamicCandidateFilterCount: number;
+  searchableFilterCount: number;
+  multiSelectFilterCount: number;
+  hasFilterRows: boolean;
+  querySourceFilterBindingAvg: number;
+  caseChecks: Record<string, boolean>;
+  qualityScore: number;
+}
+
+export interface CaseEvalResult {
+  caseId: string;
+  caseTitle: string;
+  packLabel: string;
+  conversationId?: string;
+  quality: QualityMetrics;
+  efficiency: EfficiencyMetrics;
+}
+
+export interface PackEvalSummary {
+  packLabel: string;
+  packPath: string;
+  releaseId?: string;
+  cases: CaseEvalResult[];
+  avgQualityScore: number;
+  passRate: number;
+  avgHeaderLinkageRate: number;
+  totalDynamicCandidates: number;
+  totalToolCalls: number;
+  totalValidateFailures: number;
+  totalContentReads: number;
+  avgWallClockSec: number;
+}
+
+type JsonObj = Record<string, unknown>;
+
+function isObj(v: unknown): v is JsonObj {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+export function parseTraceFile(tracePath: string): TraceEvent[] {
+  if (!existsSync(tracePath)) return [];
+  const raw = readFileSync(tracePath, 'utf8').trim();
+  if (!raw) return [];
+  const out: TraceEvent[] = [];
+  for (const line of raw.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      out.push(JSON.parse(line) as TraceEvent);
+    } catch {
+      // Ignore malformed trailing lines
+    }
+  }
+  return out;
+}
+
+interface TraceAcc {
+  opCounts: Record<string, number>;
+  readKeys: string[];
+  contentReadCalls: number;
+  contentReadErrors: number;
+  validateCalls: number;
+  validateFailures: number;
+  firstValidatePassed: boolean | null;
+  totalToolPayloadBytes: number;
+  cliDurationMs: number;
+}
+
+function accumulateTraceEvent(acc: TraceAcc, ev: TraceEvent): void {
+  acc.opCounts[ev.op] = (acc.opCounts[ev.op] ?? 0) + 1;
+  acc.totalToolPayloadBytes += ev.outputBytes || 0;
+  acc.cliDurationMs += ev.durationMs || 0;
+  if (ev.op === 'content.read') {
+    acc.contentReadCalls += 1;
+    if (ev.topic && ev.key) acc.readKeys.push(`${ev.topic}/${ev.key}`);
+    if (ev.status !== 'ok') acc.contentReadErrors += 1;
+    return;
+  }
+  if (ev.op === 'page.validate') {
+    acc.validateCalls += 1;
+    const failed = ev.status !== 'ok' || (ev.errorCount ?? 0) > 0;
+    if (failed) acc.validateFailures += 1;
+    if (acc.firstValidatePassed === null) acc.firstValidatePassed = !failed;
+  }
+}
+
+export function computeEfficiencyMetrics(
+  events: readonly TraceEvent[],
+  wallClockSec: number,
+  boundaryViolations: string[] = [],
+): EfficiencyMetrics {
+  const acc: TraceAcc = {
+    opCounts: {},
+    readKeys: [],
+    contentReadCalls: 0,
+    contentReadErrors: 0,
+    validateCalls: 0,
+    validateFailures: 0,
+    firstValidatePassed: null,
+    totalToolPayloadBytes: 0,
+    cliDurationMs: 0,
+  };
+  for (const ev of events) accumulateTraceEvent(acc, ev);
+
+  return {
+    wallClockSec: Math.round(wallClockSec * 10) / 10,
+    totalToolCalls: events.length,
+    contentReadCalls: acc.contentReadCalls,
+    contentReadErrors: acc.contentReadErrors,
+    validateCalls: acc.validateCalls,
+    validateFailures: acc.validateFailures,
+    firstPassValidate: acc.firstValidatePassed === true,
+    usedDataSourceBuild: (acc.opCounts['dataSource.build'] ?? 0) > 0,
+    usedPagePatch: (acc.opCounts['page.patch'] ?? 0) > 0,
+    totalToolPayloadBytes: acc.totalToolPayloadBytes,
+    cliDurationMs: acc.cliDurationMs,
+    opCounts: acc.opCounts,
+    readKeys: acc.readKeys,
+    boundaryViolations,
+  };
+}
+
+function walkComponents(node: unknown, out: JsonObj[]): void {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const item of node) walkComponents(item, out);
+    return;
+  }
+  const obj = node as JsonObj;
+  if (typeof obj.type === 'string' && typeof obj.id === 'string') out.push(obj);
+  if (Array.isArray(obj.components)) walkComponents(obj.components, out);
+  if (Array.isArray(obj.sections)) walkComponents(obj.sections, out);
+  if (Array.isArray(obj.tabs)) walkComponents(obj.tabs, out);
+}
+
+function collectHeaderFilterInfo(components: readonly JsonObj[]): {
+  headerFilterIds: string[];
+  hasFilterRows: boolean;
+} {
+  const seen = new Set<string>();
+  let hasFilterRows = false;
+  for (const comp of components) {
+    if (comp.type !== 'iocHeader' || !isObj(comp.props)) continue;
+    const props = comp.props;
+    if (Array.isArray(props.filterIds)) {
+      for (const id of props.filterIds) if (typeof id === 'string') seen.add(id);
+    }
+    if (Array.isArray(props.filterRows) && props.filterRows.length > 0) {
+      hasFilterRows = true;
+      for (const row of props.filterRows) {
+        if (isObj(row) && Array.isArray(row.filterIds)) {
+          for (const id of row.filterIds) if (typeof id === 'string') seen.add(id);
+        }
+      }
+    }
+  }
+  return { headerFilterIds: [...seen], hasFilterRows };
+}
+
+function collectCandidateDsIds(doc: JsonObj): Set<string> {
+  const ids = new Set<string>();
+  const filters = Array.isArray(doc.filters) ? doc.filters : [];
+  for (const f of filters) {
+    if (isObj(f) && isObj(f.candidates) && typeof f.candidates.dataSource === 'string') {
+      ids.add(f.candidates.dataSource);
+    }
+  }
+  return ids;
+}
+
+function isQueryPagedSource(source: JsonObj, query?: JsonObj): boolean {
+  const srcPaged = isObj(source.pagination) && source.pagination.mode === 'query';
+  const qryPaged = Boolean(query && isObj(query.pagination) && query.pagination.mode === 'query');
+  if (srcPaged || qryPaged) return true;
+  const body = query && isObj(query.body) ? query.body : undefined;
+  const dslList = body && Array.isArray(body.dsl_list) ? body.dsl_list : [];
+  const firstDsl = isObj(dslList[0]) ? dslList[0] : undefined;
+  if (!firstDsl) return false;
+  const hasOrderLimit = isObj(firstDsl.order) && typeof firstDsl.order.limit === 'number';
+  const hasPageInfo = isObj(firstDsl.page_info);
+  return hasOrderLimit || hasPageInfo;
+}
+
+function inspectDataSources(doc: JsonObj): {
+  noInitial: boolean;
+  noInline: boolean;
+  dataSourceCount: number;
+  consumedInBindings: Set<string>;
+  avgBindingsPerBizQuery: number;
+  candidateDsIds: Set<string>;
+  hasServerQueryPagination: boolean;
+} {
+  const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
+  const candidateDsIds = collectCandidateDsIds(doc);
+  let noInitial = true;
+  let noInline = true;
+  let bizQueryCount = 0;
+  let bizBindingTotal = 0;
+  let hasServerQueryPagination = false;
+  const consumedInBindings = new Set<string>();
+
+  for (const [id, ds] of Object.entries(dsMap)) {
+    if (!isObj(ds) || !isObj(ds.source)) continue;
+    if (ds.source.type === 'inline') noInline = false;
+    if (ds.source.initial !== undefined) noInitial = false;
+    const query = isObj(ds.source.query) ? ds.source.query : undefined;
+    if (isQueryPagedSource(ds.source, query)) hasServerQueryPagination = true;
+    if (!query) continue;
+    const bindings = isObj(query.filterBindings) ? Object.keys(query.filterBindings) : [];
+    for (const fid of bindings) consumedInBindings.add(fid);
+    if (!candidateDsIds.has(id)) {
+      bizQueryCount += 1;
+      bizBindingTotal += bindings.length;
+    }
+  }
+
+  return {
+    noInitial,
+    noInline,
+    dataSourceCount: Object.keys(dsMap).length,
+    consumedInBindings,
+    avgBindingsPerBizQuery: bizQueryCount > 0 ? Math.round((bizBindingTotal / bizQueryCount) * 100) / 100 : 0,
+    candidateDsIds,
+    hasServerQueryPagination,
+  };
+}
+
+function hasObjectKeyDeep(node: unknown, targetKey: string): boolean {
+  if (!node || typeof node !== 'object') return false;
+  if (Array.isArray(node)) return node.some((item) => hasObjectKeyDeep(item, targetKey));
+  const obj = node as JsonObj;
+  if (targetKey in obj && obj[targetKey] !== undefined) return true;
+  return Object.values(obj).some((val) => hasObjectKeyDeep(val, targetKey));
+}
+
+function collectFilterFeatures(doc: JsonObj): {
+  dynamicCount: number;
+  searchableCount: number;
+  multiSelectCount: number;
+  unitFilterIds: Set<string>;
+} {
+  const filters = Array.isArray(doc.filters) ? doc.filters : [];
+  let dynamicCount = 0;
+  let searchableCount = 0;
+  let multiSelectCount = 0;
+  const unitFilterIds = new Set<string>();
+  for (const f of filters) {
+    if (!isObj(f)) continue;
+    if (isObj(f.candidates) && typeof f.candidates.dataSource === 'string') dynamicCount += 1;
+    if (f.searchable === true) searchableCount += 1;
+    if (isObj(f.selection) && f.selection.mode === 'multiple') multiSelectCount += 1;
+    if (f.type === 'unit' && typeof f.id === 'string') unitFilterIds.add(f.id);
+  }
+  return { dynamicCount, searchableCount, multiSelectCount, unitFilterIds };
+}
+
+function evaluateStructureCaseChecks(
+  req: RelayEvalCase['requirements'],
+  doc: JsonObj,
+  components: readonly JsonObj[],
+  dsInfo: ReturnType<typeof inspectDataSources>,
+  checks: Record<string, boolean>,
+): void {
+  if (req.requireQueryPagination) {
+    const tableQueryPaged = components.some(
+      (c) =>
+        c.type === 'table' &&
+        isObj(c.props) &&
+        isObj(c.props.pagination) &&
+        c.props.pagination.mode === 'query',
+    );
+    checks.queryPagination = tableQueryPaged && dsInfo.hasServerQueryPagination;
+  }
+  if (req.requireNavigate) checks.navigate = hasObjectKeyDeep(doc.sections, 'navigate');
+  if (req.minMetricCards) {
+    checks.minMetricCards = components.filter((c) => c.type === 'metricCard').length >= req.minMetricCards;
+  }
+  if (req.minCharts) {
+    const charts = components.filter((c) => typeof c.type === 'string' && c.type.endsWith('Chart'));
+    checks.minCharts = charts.length >= req.minCharts;
+  }
+  if (req.minTables) {
+    checks.minTables = components.filter((c) => c.type === 'table').length >= req.minTables;
+  }
+  if (req.preservedDataSources) {
+    const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
+    checks.preservedDataSources = req.preservedDataSources.every((id) => id in dsMap);
+  }
+  if (req.preservedSectionIds) {
+    const secIds = new Set(
+      (Array.isArray(doc.sections) ? doc.sections : [])
+        .filter(isObj)
+        .map((s) => s.id)
+        .filter((id): id is string => typeof id === 'string'),
+    );
+    checks.preservedSectionIds = req.preservedSectionIds.every((id) => secIds.has(id));
+  }
+}
+
+function evaluateCaseChecks(
+  caseDef: RelayEvalCase,
+  doc: JsonObj,
+  components: readonly JsonObj[],
+  dsInfo: ReturnType<typeof inspectDataSources>,
+  filterFeat: ReturnType<typeof collectFilterFeatures>,
+  hasFilterRows: boolean,
+  efficiency: EfficiencyMetrics,
+): Record<string, boolean> {
+  const req = caseDef.requirements;
+  const checks: Record<string, boolean> = {};
+  checks.minDynamicCandidates = filterFeat.dynamicCount >= req.minDynamicCandidateFilters;
+  if (req.requireFilterRows) checks.filterRows = hasFilterRows;
+  if (req.requireSearchable) checks.searchable = filterFeat.searchableCount >= 1;
+  if (req.requireMultiSelect) checks.multiSelect = filterFeat.multiSelectCount >= 1;
+  if (req.requireFilterGroup) checks.filterGroup = components.some((c) => c.type === 'filterGroup');
+  if (req.requireVisibleWhen) checks.visibleWhen = hasObjectKeyDeep(doc.sections, 'visibleWhen');
+  if (req.requirePagePatch) checks.usedPagePatch = efficiency.usedPagePatch;
+  evaluateStructureCaseChecks(req, doc, components, dsInfo, checks);
+  return checks;
+}
+
+function computeQualityScore(
+  validation: ValidationSummary,
+  noInitial: boolean,
+  noInline: boolean,
+  headerLinkageRate: number,
+  dynamicCount: number,
+  minDynamic: number,
+  caseChecks: Record<string, boolean>,
+): number {
+  let score = 0;
+  if (validation.valid && validation.errorCount === 0) score += 25;
+  if (noInitial) score += 10;
+  if (noInline) score += 5;
+  score += Math.round(headerLinkageRate * 25);
+  const dynRatio = minDynamic > 0 ? Math.min(1, dynamicCount / minDynamic) : 1;
+  score += Math.round(dynRatio * 20);
+  const checkVals = Object.values(caseChecks);
+  const checkRate = checkVals.length > 0 ? checkVals.filter(Boolean).length / checkVals.length : 1;
+  score += Math.round(checkRate * 15);
+  const criticalWarnings = validation.warningCodes.filter((c) =>
+    c === 'IOC_HEADER_FILTER_NO_CONSUMER' ||
+    c === 'IOC_HEADER_DIMENSION_NO_CANDIDATES' ||
+    c === 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+  ).length;
+  score -= criticalWarnings * 8;
+  return Math.max(0, Math.min(100, score));
+}
+
+export function scoreCaseOutput(params: {
+  caseDef: RelayEvalCase;
+  packLabel: string;
+  pageDoc: JsonObj | null;
+  validation: ValidationSummary;
+  efficiency: EfficiencyMetrics;
+  conversationId?: string;
+}): CaseEvalResult {
+  const { caseDef, packLabel, pageDoc, validation, efficiency, conversationId } = params;
+  if (!pageDoc) {
+    return {
+      caseId: caseDef.id,
+      caseTitle: caseDef.title,
+      packLabel,
+      conversationId,
+      quality: {
+        outputPresent: false,
+        schemaValid: false,
+        errorCount: Math.max(1, validation.errorCount),
+        warningCount: validation.warningCount,
+        errorCodes: validation.errorCodes.length > 0 ? validation.errorCodes : ['OUTPUT_MISSING'],
+        warningCodes: validation.warningCodes,
+        noInitial: false,
+        noInline: false,
+        dataSourceCount: 0,
+        headerFilterCount: 0,
+        headerLinkedCount: 0,
+        headerLinkageRate: 0,
+        dynamicCandidateFilterCount: 0,
+        searchableFilterCount: 0,
+        multiSelectFilterCount: 0,
+        hasFilterRows: false,
+        querySourceFilterBindingAvg: 0,
+        caseChecks: {},
+        qualityScore: 0,
+      },
+      efficiency,
+    };
+  }
+
+  const components: JsonObj[] = [];
+  walkComponents(pageDoc.sections, components);
+  const { headerFilterIds, hasFilterRows } = collectHeaderFilterInfo(components);
+  const dsInfo = inspectDataSources(pageDoc);
+  const filterFeat = collectFilterFeatures(pageDoc);
+  const hasNoConsumerWarning = new Set(validation.warningCodes).has('IOC_HEADER_FILTER_NO_CONSUMER');
+  const headerLinkedCount = headerFilterIds.filter(
+    (id) => dsInfo.consumedInBindings.has(id) || filterFeat.unitFilterIds.has(id),
+  ).length;
+  const rawRate = headerFilterIds.length > 0 ? headerLinkedCount / headerFilterIds.length : 0;
+  const headerLinkageRate = hasNoConsumerWarning ? Math.min(rawRate, 0.75) : Math.round(rawRate * 100) / 100;
+
+  const caseChecks = evaluateCaseChecks(
+    caseDef,
+    pageDoc,
+    components,
+    dsInfo,
+    filterFeat,
+    hasFilterRows,
+    efficiency,
+  );
+  const qualityScore = computeQualityScore(
+    validation,
+    dsInfo.noInitial,
+    dsInfo.noInline,
+    headerLinkageRate,
+    filterFeat.dynamicCount,
+    caseDef.requirements.minDynamicCandidateFilters,
+    caseChecks,
+  );
+
+  return {
+    caseId: caseDef.id,
+    caseTitle: caseDef.title,
+    packLabel,
+    conversationId,
+    quality: {
+      outputPresent: true,
+      schemaValid: validation.valid && validation.errorCount === 0,
+      errorCount: validation.errorCount,
+      warningCount: validation.warningCount,
+      errorCodes: validation.errorCodes,
+      warningCodes: validation.warningCodes,
+      noInitial: dsInfo.noInitial,
+      noInline: dsInfo.noInline,
+      dataSourceCount: dsInfo.dataSourceCount,
+      headerFilterCount: headerFilterIds.length,
+      headerLinkedCount,
+      headerLinkageRate,
+      dynamicCandidateFilterCount: filterFeat.dynamicCount,
+      searchableFilterCount: filterFeat.searchableCount,
+      multiSelectFilterCount: filterFeat.multiSelectCount,
+      hasFilterRows,
+      querySourceFilterBindingAvg: dsInfo.avgBindingsPerBizQuery,
+      caseChecks,
+      qualityScore,
+    },
+    efficiency,
+  };
+}
+
+export function summarizePackResults(
+  packLabel: string,
+  packPath: string,
+  cases: CaseEvalResult[],
+  releaseId?: string,
+): PackEvalSummary {
+  const n = Math.max(1, cases.length);
+  const avgQualityScore = Math.round((cases.reduce((s, c) => s + c.quality.qualityScore, 0) / n) * 10) / 10;
+  const passRate = Math.round((cases.filter((c) => c.quality.schemaValid).length / n) * 1000) / 10;
+  const avgHeaderLinkageRate =
+    Math.round((cases.reduce((s, c) => s + c.quality.headerLinkageRate, 0) / n) * 1000) / 10;
+  const totalDynamicCandidates = cases.reduce((s, c) => s + c.quality.dynamicCandidateFilterCount, 0);
+  const totalToolCalls = cases.reduce((s, c) => s + c.efficiency.totalToolCalls, 0);
+  const totalValidateFailures = cases.reduce((s, c) => s + c.efficiency.validateFailures, 0);
+  const totalContentReads = cases.reduce((s, c) => s + c.efficiency.contentReadCalls, 0);
+  const avgWallClockSec =
+    Math.round((cases.reduce((s, c) => s + c.efficiency.wallClockSec, 0) / n) * 10) / 10;
+
+  return {
+    packLabel,
+    packPath,
+    releaseId,
+    cases,
+    avgQualityScore,
+    passRate,
+    avgHeaderLinkageRate,
+    totalDynamicCandidates,
+    totalToolCalls,
+    totalValidateFailures,
+    totalContentReads,
+    avgWallClockSec,
+  };
+}
+
+export function renderComparisonReport(params: {
+  runId: string;
+  model: string;
+  packs: PackEvalSummary[];
+}): string {
+  const lines: string[] = [
+    `# mc-relay 本地质量与效率评测报告（${params.runId}）`,
+    '',
+    `- **评测模型**：\`${params.model}\``,
+    `- **对比包数**：${params.packs.length}`,
+    '',
+    '## 1. 汇总对比（质量 + 效率）',
+    '',
+    '| Pack 版本 | 平均质量分 | Schema 通过率 | 页头筛选联动率 | 动态候选总数 | 总工具调用 | Validate 失败重试 | 读卡次数 | 平均耗时(s) |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+  ];
+
+  for (const p of params.packs) {
+    lines.push(
+      `| \`${p.packLabel}\` | **${p.avgQualityScore}** | ${p.passRate}% | ${p.avgHeaderLinkageRate}% | ${p.totalDynamicCandidates} | ${p.totalToolCalls} | ${p.totalValidateFailures} | ${p.totalContentReads} | ${p.avgWallClockSec} |`,
+    );
+  }
+
+  lines.push('', '## 2. 分场景明细', '');
+  lines.push(
+    '| 场景 | Pack | 质量分 | 合法/Err/Warn | 零Initial | 动态候选 | 页头联动 | 均值绑定数 | 工具调用(读卡/校验败) | 耗时(s) | 关键 Warn |',
+    '|---|---|---:|---|---|---|---|---:|---|---:|---|',
+  );
+
+  for (const p of params.packs) {
+    for (const c of p.cases) {
+      const q = c.quality;
+      const e = c.efficiency;
+      const warnStr = q.warningCodes.length > 0 ? q.warningCodes.join(', ') : '-';
+      lines.push(
+        `| \`${c.caseId}\` | \`${p.packLabel}\` | ${q.qualityScore} | ${q.schemaValid ? 'PASS' : 'FAIL'}/${q.errorCount}/${q.warningCount} | ${q.noInitial && q.noInline ? 'YES' : 'NO'} | ${q.dynamicCandidateFilterCount} | ${q.headerLinkedCount}/${q.headerFilterCount} | ${q.querySourceFilterBindingAvg} | ${e.totalToolCalls} (${e.contentReadCalls}/${e.validateFailures}) | ${e.wallClockSec} | ${warnStr} |`,
+      );
+    }
+  }
+
+  lines.push('', '## 3. 会话轨迹链接', '');
+  for (const p of params.packs) {
+    for (const c of p.cases) {
+      const link = c.conversationId ? `[${c.packLabel}/${c.caseId}](conversation://${c.conversationId})` : `${c.packLabel}/${c.caseId}`;
+      const failedChecks = Object.entries(c.quality.caseChecks)
+        .filter(([, ok]) => !ok)
+        .map(([k]) => k);
+      const detail = failedChecks.length > 0 ? `未满足项: \`${failedChecks.join(', ')}\`` : '全部业务断言通过';
+      lines.push(`- ${link} — 质量分 **${c.quality.qualityScore}**，${detail}`);
+    }
+  }
+
+  return `${lines.join('\n')}\n`;
+}
