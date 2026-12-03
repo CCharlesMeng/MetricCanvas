@@ -27,7 +27,7 @@ import type {
   PageSnapshotStream,
   RuntimeDataGateway,
 } from '../../../runtime/src';
-import type { NamedDataSlots } from '../../../widgets/src/internal';
+import type { DisplayDictionaries, NamedDataSlots } from '../../../widgets/src/internal';
 import type { NestedComponentRender, TableRenderBinding } from '../component-render';
 import { dimensionValueOf } from '../filters/cascade';
 import { filterMapRows, isHierarchyDeclaration } from '../region-map/map-hierarchy';
@@ -56,6 +56,7 @@ export interface ComponentBindingsDeps {
   getStream: () => PageSnapshotStream | null;
   getActiveGateway: () => RuntimeDataGateway;
   getTableController: () => ReturnType<typeof createTableController> | undefined;
+  getDisplayDictionaries?: () => DisplayDictionaries | undefined;
   writeFilter: (filterId: string, value: FilterValue | null) => void;
   writeManyFilters: (updates: Array<readonly [string, FilterValue | null]>) => void;
   urlSync: UrlParamSyncController;
@@ -155,6 +156,7 @@ export class SurfaceComponentBindings {
     component: Component,
     snapshotsBySlot: ComponentSnapshots,
   ): NamedDataSlots => {
+    const displayDictionaries = this.deps.getDisplayDictionaries?.();
     const data: NamedDataSlots = {};
     for (const [slot, sourceId] of Object.entries(component.data ?? {})) {
       const snapshot = this.prepareSlotSnapshot(component, slot, sourceId, snapshotsBySlot.get(slot));
@@ -175,6 +177,7 @@ export class SurfaceComponentBindings {
         snapshot: visible,
         fields,
         sourceStatus: snapshot.status,
+        ...(displayDictionaries ? { displayDictionaries } : {}),
         ...(progress ? { progress: { pendingFields: progress.pendingFields } } : {}),
         diagnostics: { componentId: component.id, sourceId, snapshot },
       };

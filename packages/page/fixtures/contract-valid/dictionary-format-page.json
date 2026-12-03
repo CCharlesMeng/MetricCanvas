@@ -1,0 +1,153 @@
+{
+  "schemaVersion": "6.145",
+  "id": "dictionary-format-page",
+  "layout": "dashboard",
+  "meta": {
+    "title": "展示字典格式契约样例",
+    "description": "覆盖 inline、平铺 query、分组 query 的 defaultFormat 与组件 binding format 声明 dictionary 展示字典"
+  },
+  "dataSources": {
+    "inline-offices": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "defaultFormat": { "type": "dictionary", "id": "rep-office-short" }
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "office": "德国代表处", "region": "欧洲地区部" }]
+      }
+    },
+    "flat-query": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处",
+          "defaultFormat": { "type": "dictionary", "id": "rep-office-short" }
+        },
+        "discount": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "净商务折扣",
+          "defaultFormat": "percent-1"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["代表处"],
+                "output_metrics": ["净商务折扣"],
+                "filter": { "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "grouped-query": {
+      "fields": {
+        "dimensions": {
+          "office": {
+            "queryField": "代表处",
+            "type": "string",
+            "defaultFormat": { "type": "dictionary", "id": "rep-office-short" }
+          },
+          "raw-region": {
+            "queryField": "地区部",
+            "type": "string",
+            "defaultFormat": "text"
+          }
+        },
+        "measures": {
+          "status": {
+            "queryField": "状态码",
+            "type": "number",
+            "defaultFormat": { "type": "dictionary", "id": "status-code" }
+          },
+          "discount": {
+            "queryField": "净商务折扣",
+            "type": "number",
+            "defaultFormat": "percent-1"
+          }
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["代表处", "地区部"],
+                "output_metrics": ["状态码", "净商务折扣"],
+                "filter": { "dims": [], "metrics": [] },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "inline-table",
+          "type": "table",
+          "layout": { "span": 4 },
+          "data": { "main": "inline-offices" },
+          "props": {
+            "columns": [
+              { "title": "代表处", "field": "office" },
+              {
+                "title": "地区部",
+                "field": {
+                  "data": "main",
+                  "field": "region",
+                  "format": { "type": "dictionary", "id": "region-dept-short" }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "flat-table",
+          "type": "table",
+          "layout": { "span": 4 },
+          "data": { "main": "flat-query" },
+          "props": {
+            "columns": [{ "field": "office" }, { "field": "discount" }]
+          }
+        },
+        {
+          "id": "grouped-table",
+          "type": "table",
+          "layout": { "span": 4 },
+          "data": { "main": "grouped-query" },
+          "props": {
+            "columns": [
+              { "field": "office" },
+              { "field": "raw-region" },
+              { "field": "status" },
+              { "field": "discount" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

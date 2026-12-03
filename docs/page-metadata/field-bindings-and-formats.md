@@ -47,6 +47,27 @@ text不执行HTML，日期格式只格式化日期值。语义HTML须用专用�
 
 完整合成入口 `/pages/table-time-format` 展示原始值、UTC+8 时间与日期、跨年、非法值和空值，并提供 Excel；不依赖后端，也不代表真实 DQE/Relay 验收。
 
+<a id="dictionary-format"></a>
+
+## 展示字典格式（6.145）
+
+标量 `string` / `number` 字段的 `defaultFormat` 与组件字段绑定的 `format` 支持声明 `{"type":"dictionary","id":"<字典标识>"}`，与字符串预设及 `{"type":"time",...}` 并列。字典标识遵循标准 `id` 格式，引用集成应用通过 Embed 挂载参数 `displayDictionaries` 全局注册的具名展示字典（支持静态映射对象或纯函数），页面元数据不写字符串裁剪或正则语法。
+
+```json
+{
+  "org-key": {
+    "type": "string",
+    "role": "dimension",
+    "queryField": "代表处",
+    "defaultFormat": { "type": "dictionary", "id": "rep-office-short" }
+  }
+}
+```
+
+- **仅作用于展示与导出**：用于明细表单元格、地图散点标签/悬浮标题/固定摘要，以及 Excel（浏览器与集成应用导出）和 PDF/PNG 静态导出；不改写结果快照、`rowKey`、页头候选、点击回写、底图地理匹配、排序、筛选或 DQE 查询值。
+- **显式生效与覆盖**：仅显式声明 `dictionary` 格式的字段或绑定生效，未声明页面与字段保持原值。单组件/单列可在绑定处用 `"format": "text"` 局部恢复原文。表格列同时声明 `enumValues` 时，`enumValues` 优先；地图同时收到旧集成应用 `regionMap.displayNames` 时，页面显式 `dictionary` 格式优先。
+- **安全回退与导出冻结**：集成应用未注册对应 `id`、函数抛错或返回空白/非字符串时自动回退原值。触发导出时，引擎在生成导出视图或工作簿前对当次数据行的取值预求值冻结为纯静态映射。6.144 及更早版本不得声明；`boolean`、`date`、`datetime`、`money` 等字段不可声明。
+
 ## 显式数值格式与精度
 
 6.123 起普通数值默认使用英文逗号千分位：未声明格式的真实数字、`number`、`number-0/1/2/3/4/5` 及已有 `-signed` 格式均分组。`number` 只分组，不引入精度截断，科学计数文本保持；其他格式保留原最大精度、去尾零、半值远离零与舍入零规则。`number-grouped` / `number-grouped-signed` 兼容原有最多三位小数规则，不作为其他格式的替代。

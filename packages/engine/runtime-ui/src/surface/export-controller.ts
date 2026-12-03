@@ -24,7 +24,11 @@ import {
   type PageSnapshotStream,
   type RuntimeDataGateway,
 } from '../../../runtime/src';
-import type { TableViewState } from '../../../widgets/src/internal';
+import {
+  cloneDisplayDictionaries,
+  type DisplayDictionaries,
+  type TableViewState,
+} from '../../../widgets/src/internal';
 import { createExportController } from '../export-controller';
 import type { SummaryCapture } from '../export-render-state';
 import type { MapViewport, RegionMapAdapter } from '../region-map';
@@ -78,6 +82,7 @@ export interface SurfaceExportDeps {
   getAppliedTableHeaderFilters: () => Record<string, TableHeaderFilters>;
   getTableController: () => ReturnType<typeof createTableController> | undefined;
   getRegionMap: () => RegionMapAdapter | undefined;
+  getDisplayDictionaries?: () => DisplayDictionaries | undefined;
   getLiveViewports: () => ReadonlyMap<string, () => MapViewport | undefined>;
   getSummaryCapture: () => SummaryCapture;
   getLocale?: () => string;
@@ -250,6 +255,7 @@ export class SurfaceExportController {
       blocked,
       state: {
         now: new Date(),
+        displayDictionaries: cloneDisplayDictionaries(this.deps.getDisplayDictionaries?.()),
         displaySnapshot: this.deps.getDisplaySnapshot(),
         filterRevision: this.deps.getFilterRevision(),
         currentYear: stream.captureComputeYear(),
@@ -295,6 +301,7 @@ export class SurfaceExportController {
       regionSelection: this.deps.currentRegionMapSelection(),
       geography: structuredClone(regionMap?.geography),
       displayNames: structuredClone(regionMap?.displayNames),
+      displayDictionaries: cloneDisplayDictionaries(this.deps.getDisplayDictionaries?.()),
       viewports: new Map(
         Array.from(this.deps.getLiveViewports(), ([key, read]) => [key, read()] as const),
       ),

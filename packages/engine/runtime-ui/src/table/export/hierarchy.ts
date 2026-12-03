@@ -82,6 +82,7 @@ export async function prepareHierarchyExport(
       context,
       selection,
       input.controller,
+      state.displayDictionaries,
     );
     signal.throwIfAborted();
     return [{ component: table, data: parent, name: '父子表格', children }];
@@ -102,6 +103,7 @@ async function collectChildren(
   context: HierarchyContext,
   selection: Awaited<ReturnType<typeof resolveHierarchySelection>>,
   controller: AbortController,
+  displayDictionaries?: import('../../../../widgets/src/internal').DisplayDictionaries,
 ): Promise<WorkbookTable[]> {
   assertParentFieldsVisible(page, parent, context);
   if (!rows.length) return [];
@@ -148,6 +150,7 @@ async function collectChildren(
           queries: new Map(),
           state: {
             ...context,
+            displayDictionaries,
             filters,
             tables: {},
             headerFilters: {},

@@ -92,7 +92,7 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
     await expect(chart).toBeVisible({timeout: 15_000});
     await expect.poll(() => mapPoint(chart)).toMatchObject({label: mapDisplayName, value: null, coloredAreas: 0});
     expect(pending).toEqual(new Set(['discount', 'margin']));
-    await expect(table.getByText(region, {exact: true})).toBeVisible();
+    await expect(table.getByText(mapDisplayName, {exact: true})).toBeVisible();
     const heading = page.locator('[data-map-tooltip-heading]');
     const rows = page.locator('[data-map-tooltip-row]');
     await hoverPoint(chart);

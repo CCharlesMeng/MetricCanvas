@@ -326,6 +326,23 @@ mount('#dashboard', { document, dataGateway, regionMap });
 
 启用后，标准 IOC Region 地图的显式写入动作及地区部内代表处地图点击依据当前候选树接入页头选择。代表处地图通过已声明的 `codeField` 与 `parentField` 读取组织值与父级。地图资料只影响地图呈现，业务查询继续按现有筛选绑定。可用 `packages/embed/examples/ioc-region-map.html` 查看独立合成集成应用。
 
+## 通用展示字典接入
+
+Schema 6.145 起，集成应用可在 `mount` / `handle.update`（或 `RuntimeView`）全局注入可选参数 `displayDictionaries`（`Record<string, Readonly<Record<string, string>> | ((value: string | number) => string | undefined)>`），按通用字典标识注册静态映射或纯函数转换器：
+
+```ts
+import { mount, type DisplayDictionaries } from '@metriccanvas/embed';
+
+const displayDictionaries: DisplayDictionaries = {
+  'region-dept-short': (value) =>
+    String(value) === '中国地区部' ? '中国区' : String(value).replace(/地区部$/, ''),
+  'rep-office-short': (value) => String(value).replace(/代表处$/, ''),
+};
+mount('#dashboard', { document, dataGateway, displayDictionaries });
+```
+
+只有页面在字段 `defaultFormat` 或组件绑定 `format` 中显式声明 `{"type":"dictionary","id":"..."}` 时才会消费对应字典；未声明该格式的页面不受影响，集成应用无需按页面分支判断。字典仅用于展示与导出（Excel / PDF / PNG），不改写原始行值、行键、点击回写与 DQE 查询；未命中、异常或空白返回均安全回退原值。详见 [展示字典格式](page-metadata/field-bindings-and-formats.md#dictionary-format) 与 [OM 展示字典接入 Handoff](integrations/om-display-dictionaries-handoff.md)。
+
 ## 定稿日期查询
 
 6.120 页面支持结构先呈现、相关查询等待异步时间条件；旧页面保持原初始化路径。Dashboard 期间筛选声明 `default.finalizationName` 时，明确输入的月份也要等待定稿日期校验。端口及字段映射沿用下述约定。

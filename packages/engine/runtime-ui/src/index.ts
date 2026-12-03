@@ -1,4 +1,8 @@
 export type {
+  DisplayDictionaries,
+  DisplayDictionary,
+} from '../../widgets/src/internal';
+export type {
   DataPeriodFact,
   DisplayInputsSnapshot,
   DisplayInputsSource,

@@ -125,7 +125,9 @@
     if (!row) return undefined;
     const title = resolveField(declaration.titleField, data);
     return {
-      title: formatValue(row[title.field], title.format, title.missingText),
+      title: formatValue(row[title.field], title.format, title.missingText, {
+        displayDictionaries: data.main.displayDictionaries,
+      }),
       fields: declaration.fields.map((entry) => {
         const field = resolveComponentValue(entry, data, props.emptyBehavior);
         return {

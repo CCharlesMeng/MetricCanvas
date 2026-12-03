@@ -84,6 +84,7 @@ DataWarning
 DeltaOperator
 DetailRecord
 DetailRecordList
+DictionaryValueFormat
 DimensionFilterDeclaration
 DimensionSelectionExtension
 DisplayInputsSnapshot
@@ -498,6 +499,7 @@ isChineseLocale
 isCombinedDataSource
 isConditionValue
 isDataComponent
+isDictionaryValueFormat
 isDqeQueryDefinition
 isEngineHandledUnit
 isEnglishHiddenQuantifier
@@ -531,6 +533,7 @@ isRelativeTimeExpression
 isTextValueComposition
 isTextValueReference
 isTimeRangeValue
+isTimeValueFormat
 isUnrestrictedIocRegion
 isValueFormatPreset
 isoWeekLabel

@@ -9,6 +9,8 @@ AuthRequiredEvent
 DataGateway
 DataPeriodFact
 DimensionValuesGateway
+DisplayDictionaries
+DisplayDictionary
 DisplayInputsSnapshot
 DisplayInputsSource
 DqeGatewayConfig

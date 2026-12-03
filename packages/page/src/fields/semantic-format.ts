@@ -13,17 +13,23 @@ const unitFormats: Readonly<Record<string, ValueFormatPreset>> = {
   '分钟': 'minutes-adaptive', '条': 'messages-adaptive'
 };
 
+function signedAdaptivePercent(preset: ValueFormatPreset | undefined): ValueFormatPreset {
+  return preset?.endsWith('-signed') ? 'percent-adaptive-signed' : 'percent-adaptive';
+}
+
 /** Only declared currency and units select a policy; labels and field ids carry no semantics. */
 export function semanticValueFormat(definition: ResolvedFieldDefinition | undefined): ValueFormatPreset | undefined {
   if (!definition || definition.role !== 'measure') return undefined;
-  if (definition.defaultFormat && semanticFormats.has(definition.defaultFormat)) return definition.defaultFormat;
+  const preset = typeof definition.defaultFormat === 'string' ? definition.defaultFormat : undefined;
+  if (definition.defaultFormat && !preset) return undefined;
+  if (preset && semanticFormats.has(preset)) return preset;
   if (definition.type === 'money') return definition.currency === 'USD' ? 'usd-adaptive' : 'cny-adaptive';
   if (definition.type !== 'number') return undefined;
-  if (definition.defaultFormat?.startsWith('percent-')) return definition.defaultFormat.endsWith('-signed') ? 'percent-adaptive-signed' : 'percent-adaptive';
+  if (preset?.startsWith('percent-')) return signedAdaptivePercent(preset);
   const unit = definition.unit?.trim() ?? '';
   if (isByteUnit(unit)) return 'bytes-adaptive';
-  if (unitFormats[unit] === 'percent-adaptive' && definition.defaultFormat?.endsWith('-signed')) return 'percent-adaptive-signed';
-  return unitFormats[unit];
+  const mapped = unitFormats[unit];
+  return mapped === 'percent-adaptive' ? signedAdaptivePercent(preset) : mapped;
 }
 
 /** Byte and bit rates retain their dimension; there is no implicit bit/byte conversion. */

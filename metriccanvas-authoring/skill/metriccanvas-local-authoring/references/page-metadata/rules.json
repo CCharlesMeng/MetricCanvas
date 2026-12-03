@@ -2348,6 +2348,17 @@
         "detail-component-reject-aisummary",
         "detail-component-reject-button"
       ]
+    },
+    {
+      "id": "dictionary-value-format",
+      "description": "6.145 标量 string/number 字段的 defaultFormat 与绑定 format 可引用集成应用注册的展示字典",
+      "valid": [
+        "dictionary-format-page"
+      ],
+      "invalid": [
+        "dictionary-format-before-6-145",
+        "dictionary-format-disallowed-field-type"
+      ]
     }
   ]
 }

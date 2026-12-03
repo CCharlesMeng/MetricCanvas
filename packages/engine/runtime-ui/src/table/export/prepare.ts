@@ -10,13 +10,18 @@ import {
 import type { EffectiveQuery, Page, TableComponent, TableQueryView } from '@metriccanvas/page/internal';
 import { projectComponentFields,resolveDataSourceFields } from '@metriccanvas/page/internal';
 import { DEFAULT_EXPORT_BATCH_SIZE, ExportViewError, EXPORT_MAX_ROWS, EXPORT_PREPARATION_TIMEOUT_MS, type RuntimeDataGateway } from '../../../../runtime/src';
-import type { NamedDataSlots } from '../../../../widgets/src/internal';
+import {
+  cloneDisplayDictionaries,
+  freezeDisplayDictionaries,
+  type DisplayDictionaries,
+  type NamedDataSlots,
+} from '../../../../widgets/src/internal';
 import { exportComponentData, type ExportRenderState } from '../../export-render-state';
 
 /** Freeze upstream inputs before any await. Fetch only this table's transitive dependency closure. */
 export async function prepareTableExport(input: {
   page: Page; component: TableComponent; queries: ReadonlyMap<string, EffectiveQuery>;
-  gateway: RuntimeDataGateway; state: Pick<ExportRenderState, 'filters' | 'tables' | 'headerFilters' | 'currentYear' | 'displaySnapshot' | 'filterRevision' | 'now'>;
+  gateway: RuntimeDataGateway; state: Pick<ExportRenderState, 'filters' | 'tables' | 'headerFilters' | 'currentYear' | 'displaySnapshot' | 'filterRevision' | 'now' | 'displayDictionaries'>;
   controller: AbortController; hierarchy?:HierarchySelection; views?: ReadonlyMap<string, import('@metriccanvas/page/internal').TableQueryView>; program?: import('@metriccanvas/data-execution/runtime').SourceProgram;
 }): Promise<NamedDataSlots> {
   const page = JSON.parse(JSON.stringify(input.page)) as Page;
@@ -28,7 +33,7 @@ export async function prepareTableExport(input: {
     ) ?? component;
   page.sections = [{ id: 'table-export', components: [declaration] }];
   const queries = structuredClone(new Map(input.queries));
-  const state = { ...input.state, filters: structuredClone(new Map(input.state.filters)), tables: JSON.parse(JSON.stringify(input.state.tables)), headerFilters: JSON.parse(JSON.stringify(input.state.headerFilters)) };
+  const state = { ...input.state, displayDictionaries: cloneDisplayDictionaries(input.state.displayDictionaries), filters: structuredClone(new Map(input.state.filters)), tables: JSON.parse(JSON.stringify(input.state.tables)), headerFilters: JSON.parse(JSON.stringify(input.state.headerFilters)) };
   const { signal } = input.controller;
   const timer = setTimeout(() => input.controller.abort(new ExportViewError('EXPORT_TIMEOUT', `导出准备超过 ${EXPORT_PREPARATION_TIMEOUT_MS / 60_000} 分钟`)), EXPORT_PREPARATION_TIMEOUT_MS);
   try {
@@ -40,19 +45,21 @@ export async function prepareTableExport(input: {
       const snapshot=snapshots.get(component.data.main);
       if(snapshot?.status==='ready')snapshots.set(component.data.main,projectSnapshotRows(snapshot,hierarchyRows(component,snapshot.rows,input.hierarchy)));
     }
-    return exportComponentData({ ...state, page, snapshots, summaries: {} }, component);
+    const displayDictionaries = freezeDisplayDictionaries(state.displayDictionaries, snapshots);
+    return exportComponentData({ ...state, displayDictionaries, page, snapshots, summaries: {} }, component);
   } finally { clearTimeout(timer); }
 }
 
 /** Complete detail snapshots are already bound to the clicked row's query scope. */
-export function detailExportData(page: Page, component: TableComponent, snapshots: ReadonlyMap<string, import('@metriccanvas/page/internal').DataSnapshot>): NamedDataSlots {
+export function detailExportData(page: Page, component: TableComponent, snapshots: ReadonlyMap<string, import('@metriccanvas/page/internal').DataSnapshot>, displayDictionaries?: DisplayDictionaries): NamedDataSlots {
+  const frozen = freezeDisplayDictionaries(displayDictionaries, snapshots);
   return Object.fromEntries(Object.entries(component.data).map(([slot, id]) => {
     const snapshot = snapshots.get(id);
     const count = snapshot?.status === 'ready' ? snapshot.rows.length : 0;
     if (!snapshot || (snapshot.status !== 'ready' && snapshot.status !== 'empty') || (snapshot.totalCount !== undefined && snapshot.totalCount !== count)) throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '详情表格缺少完整结果');
     const source = page.dataSources[id];
     if (source?.source.type === 'query' && snapshot.totalCount === undefined && source.source.resultScope !== 'complete') throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '详情表格缺少完整性证明');
-    return [slot, { fields: resolveDataSourceFields(source), snapshot: detailSnapshot(snapshot) }];
+    return [slot, { fields: resolveDataSourceFields(source), snapshot: detailSnapshot(snapshot), ...(frozen ? { displayDictionaries: frozen } : {}) }];
   }));
 }
 

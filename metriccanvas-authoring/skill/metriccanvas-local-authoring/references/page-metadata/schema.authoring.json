@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.144",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.144"
+      "const": "6.145",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.145"
     },
     "id": {
       "type": "string",
@@ -1459,66 +1459,89 @@
               "pattern": "^\\S+$"
             },
             "defaultFormat": {
-              "type": "string",
-              "enum": [
-                "text",
-                "number",
-                "number-0",
-                "number-1",
-                "number-signed",
-                "number-1-signed",
-                "number-2-signed",
-                "number-3-signed",
-                "number-4-signed",
-                "number-5-signed",
-                "number-grouped-signed",
-                "number-2",
-                "number-3",
-                "number-4",
-                "number-5",
-                "number-grouped",
-                "number-ungrouped",
-                "number-0-ungrouped",
-                "number-1-ungrouped",
-                "number-2-ungrouped",
-                "number-3-ungrouped",
-                "number-4-ungrouped",
-                "number-5-ungrouped",
-                "number-ungrouped-signed",
-                "number-1-ungrouped-signed",
-                "number-2-ungrouped-signed",
-                "number-3-ungrouped-signed",
-                "number-4-ungrouped-signed",
-                "number-5-ungrouped-signed",
-                "compact-wan-0",
-                "compact-wan-1",
-                "compact-million-0",
-                "compact-million-1",
-                "compact-million-2",
-                "compact-yi-1",
-                "cny-adaptive",
-                "usd-adaptive",
-                "cny-adaptive-trimmed",
-                "cny-adaptive-trimmed-no-yuan",
-                "usd-adaptive-km",
-                "count-adaptive",
-                "resource-adaptive",
-                "bytes-adaptive",
-                "minutes-adaptive",
-                "messages-adaptive",
-                "billing-hours",
-                "percent-adaptive",
-                "percent-adaptive-signed",
-                "percent-0",
-                "percent-1",
-                "percent-2",
-                "percent-raw",
-                "points-1-signed",
-                "yoy-p-signed",
-                "percent-2-signed",
-                "date",
-                "date-month-day",
-                "period"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "number-0",
+                    "number-1",
+                    "number-signed",
+                    "number-1-signed",
+                    "number-2-signed",
+                    "number-3-signed",
+                    "number-4-signed",
+                    "number-5-signed",
+                    "number-grouped-signed",
+                    "number-2",
+                    "number-3",
+                    "number-4",
+                    "number-5",
+                    "number-grouped",
+                    "number-ungrouped",
+                    "number-0-ungrouped",
+                    "number-1-ungrouped",
+                    "number-2-ungrouped",
+                    "number-3-ungrouped",
+                    "number-4-ungrouped",
+                    "number-5-ungrouped",
+                    "number-ungrouped-signed",
+                    "number-1-ungrouped-signed",
+                    "number-2-ungrouped-signed",
+                    "number-3-ungrouped-signed",
+                    "number-4-ungrouped-signed",
+                    "number-5-ungrouped-signed",
+                    "compact-wan-0",
+                    "compact-wan-1",
+                    "compact-million-0",
+                    "compact-million-1",
+                    "compact-million-2",
+                    "compact-yi-1",
+                    "cny-adaptive",
+                    "usd-adaptive",
+                    "cny-adaptive-trimmed",
+                    "cny-adaptive-trimmed-no-yuan",
+                    "usd-adaptive-km",
+                    "count-adaptive",
+                    "resource-adaptive",
+                    "bytes-adaptive",
+                    "minutes-adaptive",
+                    "messages-adaptive",
+                    "billing-hours",
+                    "percent-adaptive",
+                    "percent-adaptive-signed",
+                    "percent-0",
+                    "percent-1",
+                    "percent-2",
+                    "percent-raw",
+                    "points-1-signed",
+                    "yoy-p-signed",
+                    "percent-2-signed",
+                    "date",
+                    "date-month-day",
+                    "period"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "dictionary"
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]*$",
+                      "description": "集成应用注册的展示字典标识"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
               ]
             }
           },
@@ -2478,66 +2501,89 @@
               "pattern": "^\\S+$"
             },
             "defaultFormat": {
-              "type": "string",
-              "enum": [
-                "text",
-                "number",
-                "number-0",
-                "number-1",
-                "number-signed",
-                "number-1-signed",
-                "number-2-signed",
-                "number-3-signed",
-                "number-4-signed",
-                "number-5-signed",
-                "number-grouped-signed",
-                "number-2",
-                "number-3",
-                "number-4",
-                "number-5",
-                "number-grouped",
-                "number-ungrouped",
-                "number-0-ungrouped",
-                "number-1-ungrouped",
-                "number-2-ungrouped",
-                "number-3-ungrouped",
-                "number-4-ungrouped",
-                "number-5-ungrouped",
-                "number-ungrouped-signed",
-                "number-1-ungrouped-signed",
-                "number-2-ungrouped-signed",
-                "number-3-ungrouped-signed",
-                "number-4-ungrouped-signed",
-                "number-5-ungrouped-signed",
-                "compact-wan-0",
-                "compact-wan-1",
-                "compact-million-0",
-                "compact-million-1",
-                "compact-million-2",
-                "compact-yi-1",
-                "cny-adaptive",
-                "usd-adaptive",
-                "cny-adaptive-trimmed",
-                "cny-adaptive-trimmed-no-yuan",
-                "usd-adaptive-km",
-                "count-adaptive",
-                "resource-adaptive",
-                "bytes-adaptive",
-                "minutes-adaptive",
-                "messages-adaptive",
-                "billing-hours",
-                "percent-adaptive",
-                "percent-adaptive-signed",
-                "percent-0",
-                "percent-1",
-                "percent-2",
-                "percent-raw",
-                "points-1-signed",
-                "yoy-p-signed",
-                "percent-2-signed",
-                "date",
-                "date-month-day",
-                "period"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "number-0",
+                    "number-1",
+                    "number-signed",
+                    "number-1-signed",
+                    "number-2-signed",
+                    "number-3-signed",
+                    "number-4-signed",
+                    "number-5-signed",
+                    "number-grouped-signed",
+                    "number-2",
+                    "number-3",
+                    "number-4",
+                    "number-5",
+                    "number-grouped",
+                    "number-ungrouped",
+                    "number-0-ungrouped",
+                    "number-1-ungrouped",
+                    "number-2-ungrouped",
+                    "number-3-ungrouped",
+                    "number-4-ungrouped",
+                    "number-5-ungrouped",
+                    "number-ungrouped-signed",
+                    "number-1-ungrouped-signed",
+                    "number-2-ungrouped-signed",
+                    "number-3-ungrouped-signed",
+                    "number-4-ungrouped-signed",
+                    "number-5-ungrouped-signed",
+                    "compact-wan-0",
+                    "compact-wan-1",
+                    "compact-million-0",
+                    "compact-million-1",
+                    "compact-million-2",
+                    "compact-yi-1",
+                    "cny-adaptive",
+                    "usd-adaptive",
+                    "cny-adaptive-trimmed",
+                    "cny-adaptive-trimmed-no-yuan",
+                    "usd-adaptive-km",
+                    "count-adaptive",
+                    "resource-adaptive",
+                    "bytes-adaptive",
+                    "minutes-adaptive",
+                    "messages-adaptive",
+                    "billing-hours",
+                    "percent-adaptive",
+                    "percent-adaptive-signed",
+                    "percent-0",
+                    "percent-1",
+                    "percent-2",
+                    "percent-raw",
+                    "points-1-signed",
+                    "yoy-p-signed",
+                    "percent-2-signed",
+                    "date",
+                    "date-month-day",
+                    "period"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "dictionary"
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]*$",
+                      "description": "集成应用注册的展示字典标识"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
               ]
             },
             "queryField": {
@@ -2819,117 +2865,8 @@
             "type": "boolean"
           },
           "defaultFormat": {
-            "type": "string",
-            "enum": [
-              "text",
-              "number",
-              "number-0",
-              "number-1",
-              "number-signed",
-              "number-1-signed",
-              "number-2-signed",
-              "number-3-signed",
-              "number-4-signed",
-              "number-5-signed",
-              "number-grouped-signed",
-              "number-2",
-              "number-3",
-              "number-4",
-              "number-5",
-              "number-grouped",
-              "number-ungrouped",
-              "number-0-ungrouped",
-              "number-1-ungrouped",
-              "number-2-ungrouped",
-              "number-3-ungrouped",
-              "number-4-ungrouped",
-              "number-5-ungrouped",
-              "number-ungrouped-signed",
-              "number-1-ungrouped-signed",
-              "number-2-ungrouped-signed",
-              "number-3-ungrouped-signed",
-              "number-4-ungrouped-signed",
-              "number-5-ungrouped-signed",
-              "compact-wan-0",
-              "compact-wan-1",
-              "compact-million-0",
-              "compact-million-1",
-              "compact-million-2",
-              "compact-yi-1",
-              "cny-adaptive",
-              "usd-adaptive",
-              "cny-adaptive-trimmed",
-              "cny-adaptive-trimmed-no-yuan",
-              "usd-adaptive-km",
-              "count-adaptive",
-              "resource-adaptive",
-              "bytes-adaptive",
-              "minutes-adaptive",
-              "messages-adaptive",
-              "billing-hours",
-              "percent-adaptive",
-              "percent-adaptive-signed",
-              "percent-0",
-              "percent-1",
-              "percent-2",
-              "percent-raw",
-              "points-1-signed",
-              "yoy-p-signed",
-              "percent-2-signed",
-              "date",
-              "date-month-day",
-              "period"
-            ]
-          }
-        },
-        "required": [
-          "queryField",
-          "type"
-        ],
-        "additionalProperties": false
-      },
-      "minProperties": 1
-    },
-    "groupedMeasureQueryFieldGroup": {
-      "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
-      },
-      "additionalProperties": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "queryField": {
-                "type": "string",
-                "minLength": 1
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "date",
-                  "datetime"
-                ]
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1
-              },
-              "unit": {
-                "type": "string",
-                "minLength": 1
-              },
-              "nullable": {
-                "type": "boolean"
-              },
-              "collapsible": {
-                "type": "boolean"
-              },
-              "defaultFormat": {
+            "anyOf": [
+              {
                 "type": "string",
                 "enum": [
                   "text",
@@ -2990,6 +2927,161 @@
                   "date",
                   "date-month-day",
                   "period"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "dictionary"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                    "description": "集成应用注册的展示字典标识"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "queryField",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "minProperties": 1
+    },
+    "groupedMeasureQueryFieldGroup": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "queryField": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "date",
+                  "datetime"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1
+              },
+              "nullable": {
+                "type": "boolean"
+              },
+              "collapsible": {
+                "type": "boolean"
+              },
+              "defaultFormat": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "number",
+                      "number-0",
+                      "number-1",
+                      "number-signed",
+                      "number-1-signed",
+                      "number-2-signed",
+                      "number-3-signed",
+                      "number-4-signed",
+                      "number-5-signed",
+                      "number-grouped-signed",
+                      "number-2",
+                      "number-3",
+                      "number-4",
+                      "number-5",
+                      "number-grouped",
+                      "number-ungrouped",
+                      "number-0-ungrouped",
+                      "number-1-ungrouped",
+                      "number-2-ungrouped",
+                      "number-3-ungrouped",
+                      "number-4-ungrouped",
+                      "number-5-ungrouped",
+                      "number-ungrouped-signed",
+                      "number-1-ungrouped-signed",
+                      "number-2-ungrouped-signed",
+                      "number-3-ungrouped-signed",
+                      "number-4-ungrouped-signed",
+                      "number-5-ungrouped-signed",
+                      "compact-wan-0",
+                      "compact-wan-1",
+                      "compact-million-0",
+                      "compact-million-1",
+                      "compact-million-2",
+                      "compact-yi-1",
+                      "cny-adaptive",
+                      "usd-adaptive",
+                      "cny-adaptive-trimmed",
+                      "cny-adaptive-trimmed-no-yuan",
+                      "usd-adaptive-km",
+                      "count-adaptive",
+                      "resource-adaptive",
+                      "bytes-adaptive",
+                      "minutes-adaptive",
+                      "messages-adaptive",
+                      "billing-hours",
+                      "percent-adaptive",
+                      "percent-adaptive-signed",
+                      "percent-0",
+                      "percent-1",
+                      "percent-2",
+                      "percent-raw",
+                      "points-1-signed",
+                      "yoy-p-signed",
+                      "percent-2-signed",
+                      "date",
+                      "date-month-day",
+                      "period"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "dictionary"
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$",
+                        "description": "集成应用注册的展示字典标识"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  }
                 ]
               },
               "metricCode": {
@@ -7889,6 +7981,25 @@
                   "required": [
                     "type",
                     "pattern"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "dictionary"
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]*$",
+                      "description": "集成应用注册的展示字典标识"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id"
                   ],
                   "additionalProperties": false
                 }
@@ -14602,5 +14713,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.144"
+  "$id": "https://metriccanvas/page/authoring/v6.145"
 }

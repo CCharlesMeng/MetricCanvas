@@ -74,7 +74,44 @@ function timeFormatPaths(document: unknown): string[] {
   return paths;
 }
 
+function dictionaryFormatPaths(document: unknown): string[] {
+  const paths: string[] = [];
+  for (const sourcePath of dataSourcePaths(document, () => true)) {
+    const sourceId = sourcePath.slice('/dataSources/'.length);
+    const fields = record(record(record(document)?.dataSources)?.[sourceId])?.fields;
+    const fieldsRecord = record(fields);
+    if (!fieldsRecord) continue;
+    for (const [key, entry] of Object.entries(fieldsRecord)) {
+      const item = record(entry);
+      if (!item) continue;
+      if (record(item.defaultFormat)?.type === 'dictionary') {
+        paths.push(`${sourcePath}/fields/${key}/defaultFormat`);
+      } else if (key === 'dimensions' || key === 'measures') {
+        for (const [nestedKey, nested] of Object.entries(item)) {
+          if (record(record(nested)?.defaultFormat)?.type === 'dictionary') {
+            paths.push(`${sourcePath}/fields/${key}/${nestedKey}/defaultFormat`);
+          }
+        }
+      }
+    }
+  }
+  walkDocumentComponents(document, (component, path) => {
+    paths.push(
+      ...findPaths(component.props, (node) => record(node.format)?.type === 'dictionary').map(
+        (own) => `${path}/props${own}/format`
+      )
+    );
+  });
+  return paths;
+}
+
 export const filterAndFormatCapabilities = {
+  'dictionary-value-format': {
+    minor: 145,
+    legacyReadable: false,
+    description: '字段默认格式与字段绑定可引用集成应用注册的展示字典',
+    usedAt: dictionaryFormatPaths
+  },
   'finalization-name-list': {
     minor: 140,
     legacyReadable: false,

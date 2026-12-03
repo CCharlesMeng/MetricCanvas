@@ -337,6 +337,7 @@
     {#key visibilityInstance}
       <RuntimeView
         displayInputs={activeDisplayInputs}
+        displayDictionaries={hasRegionMap ? regionMapPreview.displayDictionaries : undefined}
         document={pageState.document}
         dataGateway={pageState.dataGateway}
         regionMap={hasRegionMap ? regionMapPreview.regionMap : undefined}

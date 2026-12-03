@@ -12,6 +12,7 @@ import { pagedJoinDataSourceZ } from './paged-join';
 import { pagedUnionDataSourceZ } from './paged-union';
 import { periodAggregationZ } from './period-aggregation';
 import {
+  defaultFieldValueFormatZ,
   fieldNameZ,
   fieldsZ,
   fieldValueZ,
@@ -337,7 +338,7 @@ const groupedStandardQueryFieldZ = z.object({
   unit: z.string().min(1).optional(),
   nullable: z.boolean().optional(),
   collapsible: z.boolean().optional(),
-  defaultFormat: valueFormatPresetZ.optional(),
+  defaultFormat: defaultFieldValueFormatZ.optional(),
 });
 
 const groupedMoneyQueryFieldZ = z.object({

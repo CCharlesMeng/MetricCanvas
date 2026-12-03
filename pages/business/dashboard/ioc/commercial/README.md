@@ -35,7 +35,7 @@ DQE_SIM_PORT=18387 pnpm --filter playground dev --host 127.0.0.1 --port 5187 --s
 
 商务类型使用6.80列声明 `enumValues`：字符串0显示项目商务框架，字符串1显示项目非框架；表头是前端完整枚举，不请求动态候选，筛选仍提交原编码。单元格与Excel均显示中文。需要本轮支持列枚举的引擎；此能力不改变审批人参数或既有分页。
 
-合同商务总览地理资料由 Operation Map 统一接入，部署时同步提供 regionDepartment 展示事实。详见 [OM 地图接入](../../../../../docs/operation-map-geography.md)。
+合同商务总览地理资料由 Operation Map 统一接入，部署时同步提供 `regionDepartment` 展示事实；`regions` 与 `offices` 的 `org-key` 字段已声明 `defaultFormat: { "type": "dictionary", "id": "region-dept-short" | "rep-office-short" }`，集成应用全局注入 `displayDictionaries` 后，地图与总览明细表（含导出）同步展示简称，未声明该格式的其他页面不受影响。详见 [OM 地图接入](../../../../../docs/operation-map-geography.md) 与 [OM 展示字典接入 Handoff](../../../../../docs/integrations/om-display-dictionaries-handoff.md)。
 
 合同商务总览中，全球、地区部和代表处的明细表均占四栏，外框总高 576 px。表体显示全部返回的行，超过可用高度时在表内滚动，放大或还原表格时沿用该高度。
 

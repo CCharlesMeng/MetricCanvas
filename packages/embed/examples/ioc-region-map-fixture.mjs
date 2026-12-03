@@ -26,6 +26,16 @@ const displayNames = {
   office: { 德国代表处: '德国', 法国代表处: ' ' }
 };
 
+/** @type {import('@metriccanvas/engine/ui').DisplayDictionaries} */
+const shortDictionaries = {
+  'region-dept-short': value => {
+    const raw = String(value);
+    if (raw === '中国地区部') return '中国区';
+    return raw.replace(/地区部$/, '');
+  },
+  'rep-office-short': value => String(value).replace(/代表处$/, '')
+};
+
 /** @type {Record<string, Record<string, import('@metriccanvas/engine/ui').MapViewport>>} */
 const departmentViewports = {
   world: {
@@ -64,9 +74,10 @@ export function createRegionMapFixture(withOperationMapRegion, { focus = true, d
     }
   });
 
+  const shortMode = new URLSearchParams(initialSearch).get('mapLabels') === 'short';
   /** @type {import('@metriccanvas/engine/ui').RegionMapAdapter} */
   const regionMap = {
-    displayNames: new URLSearchParams(initialSearch).get('mapLabels') === 'short' ? displayNames : undefined,
+    displayNames: shortMode ? displayNames : undefined,
     geography: {
       world: {
         'region-dept': {
@@ -87,5 +98,5 @@ export function createRegionMapFixture(withOperationMapRegion, { focus = true, d
       if (focus && request.level === 'region-dept') return departmentViewports[request.basemap][request.value];
     }
   };
-  return { dataGateway, regionMap, queries, viewRequests, ...createRegionDepartmentFacts([...regionNodes,...officeNodes], initialSearch) };
+  return { dataGateway, regionMap, displayDictionaries: shortMode ? shortDictionaries : undefined, queries, viewRequests, ...createRegionDepartmentFacts([...regionNodes,...officeNodes], initialSearch) };
 }

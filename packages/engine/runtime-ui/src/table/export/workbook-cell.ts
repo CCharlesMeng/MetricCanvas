@@ -1,4 +1,11 @@
-import type { FieldDefinition, FieldValue, TableColumn, TimeValueFormat } from '@metriccanvas/page/internal';
+import {
+  isDictionaryValueFormat,
+  isTimeValueFormat,
+  type FieldDefinition,
+  type FieldValue,
+  type TableColumn,
+  type TimeValueFormat,
+} from '@metriccanvas/page/internal';
 import type { Cell, CellObject } from 'write-excel-file/universal';
 import {
   absoluteDisplayText,
@@ -10,6 +17,7 @@ import {
   formatTableCell,
   formatValue,
   hasDisplayValue,
+  lookupDisplayDictionary,
   resolveField,
   tableEnumLabel,
   tableRowColumn,
@@ -42,12 +50,16 @@ export function tableWorkbookCell(bodyColumn: TableColumn, row: AlignedTableRow,
   const resolved = resolveField(column.field, data);
   const value = alignedFieldValue(column.field, data, row);
   const fallback = alignedFallback(column.field, data, row);
-  if (fallback) return { value: typeof resolved.format === 'object' ? formatTableCell(fallback.raw, resolved.format) : String(fallback.raw), type: String };
+  if (fallback) return { value: isTimeValueFormat(resolved.format) ? formatTableCell(fallback.raw, resolved.format) : String(fallback.raw), type: String };
   if (!hasDisplayValue(value)) return resolved.missingText === undefined ? missingText : formatValue(value, resolved.format, resolved.missingText);
   const label = tableEnumLabel(value, column.enumValues);
   if (label !== undefined) return { value: label, type: String };
+  if (isDictionaryValueFormat(resolved.format)) {
+    const mapped = lookupDisplayDictionary(data[resolved.data]?.displayDictionaries, resolved.format.id, value);
+    return { value: mapped ?? String(value), type: String };
+  }
   if (typeof value === 'number' && absoluteDisplayText(value, column.absoluteDisplayLimit) !== undefined) return limitedNumberCell(column, row, data, value);
-  if (typeof resolved.format === 'object') return timeCell(value, resolved.format, alignedCellArrow(column, data, row), column.arrowRule?.position === 'after');
+  if (isTimeValueFormat(resolved.format)) return timeCell(value, resolved.format, alignedCellArrow(column, data, row), column.arrowRule?.position === 'after');
   if (resolved.format && !compatibleTableFormat(value, resolved.format)) {
     return { value: formatTableCell(value, resolved.format), type: String };
   }
