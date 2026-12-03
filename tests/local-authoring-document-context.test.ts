@@ -120,12 +120,23 @@ describe('原始目标页面的准确 Schema 上下文', () => {
     ]));
   });
 
-  it('格式对象 type 缺失仍可定位其属性，但不按 leaf key 推断对象分支', () => {
+  it('格式对象 type 缺失时不按 leaf key 推断对象分支，显式 type 后可定位对应分支属性', () => {
     const document = page();
     document.sections[0].components[0].props.columns[0].field.format = { pattern: 'YYYY-MM-DD' };
     expect(locate(document, `${tableAt}/props/columns/0/field/format/type`)).toMatchObject({
+      status: 'needs-context',
+      contextAt: `${tableAt}/props/columns/0/field/format`,
+      needs: [{ documentAt: `${tableAt}/props/columns/0/field/format/type`, values: ['time', 'dictionary'] }]
+    });
+    document.sections[0].components[0].props.columns[0].field.format = { type: 'time', pattern: 'YYYY-MM-DD' };
+    expect(locate(document, `${tableAt}/props/columns/0/field/format/type`)).toMatchObject({
       status: 'resolved', owner: 'staticFieldBinding',
       id: 'schema:#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/1/properties/type'
+    });
+    document.sections[0].components[0].props.columns[0].field.format = { type: 'dictionary', id: 'region-dept-short' };
+    expect(locate(document, `${tableAt}/props/columns/0/field/format/id`)).toMatchObject({
+      status: 'resolved', owner: 'staticFieldBinding',
+      id: 'schema:#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2/properties/id'
     });
     document.sections[0].components[0].props.columns[0].field.format = 42;
     expect(locate(document, `${tableAt}/props/columns/0/field/format`)).toMatchObject({ status: 'resolved' });

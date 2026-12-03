@@ -69,4 +69,11 @@ export {
   semanticHtmlInstructions,
 } from './shared/semantic-html/semantic-html';
 export { tableValueColor } from './shared/formatting/value-color';
+export {
+  cloneDisplayDictionaries,
+  type DisplayDictionaries,
+  type DisplayDictionary,
+  freezeDisplayDictionaries,
+  lookupDisplayDictionary,
+} from './shared/formatting/display-dictionary';
 export { DEFAULT_NULL_TEXT, formatValue, hasDisplayValue } from './shared/formatting/value-format';

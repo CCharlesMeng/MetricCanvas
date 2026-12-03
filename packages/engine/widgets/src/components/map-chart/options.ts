@@ -1,10 +1,16 @@
-import { isIocOfficeLevel, type MapChartProps, type Row } from '@metriccanvas/page/internal';
+import {
+  isDictionaryValueFormat,
+  isIocOfficeLevel,
+  type MapChartProps,
+  type Row,
+} from '@metriccanvas/page/internal';
 import type { EChartsOption } from 'echarts';
 import { formatChartNumber, formatterValue } from '../../shared/charts/chart-option';
 import type { ColorList } from '../../shared/charts/chart-palette';
-import type { MainDataSlots } from '../../shared/component-data';
+import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
 import { resolveField } from '../../shared/component-data';
 import { type ResolvedComponentValue, resolveComponentValue } from '../../shared/component-value';
+import { lookupDisplayDictionary } from '../../shared/formatting/display-dictionary';
 import { finiteNumber } from '../../shared/formatting/value-format';
 import type { MapFocus } from './auto-focus';
 import { mapRows, organizationBinding } from './geography';
@@ -144,9 +150,13 @@ export function mapOption(
   const levels = props.legend ? mapLegendLevels(props.legend.bands, scale) : undefined;
   const pieces = levels && scale ? mapLegendPieces(levels) : undefined;
 
-  const pointLabel = mapPointLabel(props, value, locations, inlinePin);
+  const resolvedLocations = {
+    ...locations,
+    displayNames: resolvedMapDisplayNames(rows, name, data, locations),
+  };
+  const pointLabel = mapPointLabel(props, value, resolvedLocations, inlinePin);
   return {
-    tooltip: mapTooltip(data, props, name.field, value, locations),
+    tooltip: mapTooltip(data, props, name.field, value, resolvedLocations),
     // geo 组件承载底图(散点叠加需要 geo 坐标系),map 系列经 geoIndex 挂靠其上
     geo: {
       map: props.map,
@@ -287,6 +297,22 @@ function mapPointLabel(
       return `${label} {metric|${formatChartNumber(metric, value.format, value.missingText, value.unit)}}`;
     },
   };
+}
+
+function resolvedMapDisplayNames(
+  rows: readonly Row[],
+  name: ResolvedField,
+  data: MainDataSlots,
+  locations: ReturnType<typeof mapRows>,
+): Map<Row, string> {
+  if (!isDictionaryValueFormat(name.format)) return locations.displayNames;
+  const dictionaries = data.main.displayDictionaries;
+  const merged = new Map<Row, string>(locations.displayNames);
+  for (const row of rows) {
+    const mapped = lookupDisplayDictionary(dictionaries, name.format.id, row[name.field]);
+    if (mapped !== undefined) merged.set(row, mapped);
+  }
+  return merged;
 }
 
 function mapDisplayName(

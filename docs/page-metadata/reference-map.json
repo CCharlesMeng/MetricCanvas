@@ -203,6 +203,7 @@
       ],
       "examples": [
         "grouped-fields-page",
+        "dictionary-format-page",
         "reference-branches-page",
         "query-numeric-tolerance",
         "stored-count-measures",
@@ -2033,6 +2034,7 @@
     "#/definitions/arrowRule/oneOf/0/properties/position": "箭头相对主数值的位置，省略为before；屏幕及Excel保持一致。",
     "#/definitions/arrowRule/oneOf/1/properties/position": "箭头相对主数值的位置，省略为before；屏幕及Excel保持一致。",
     "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/1/properties/pattern": "时间格式串；固定 UTC+8。",
+    "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2/properties/id": "6.145：集成应用注册的展示字典标识。",
     "finalizationName": "按名称查询默认日期；失败用当前日期，用户可改。",
     "#/definitions/tableComponent/properties/props/properties/defaultSort": "6.108：完整本地结果按最终静态 main 列字段声明初始排序；先计算、再排序和分页，不覆盖后续会话选择。",
     "#/definitions/barChartComponent/properties/props/properties/order/properties/direction": "类别次序，asc 升序，desc 降序，空值均排末尾。",
@@ -2500,7 +2502,8 @@
     "#/properties/schemaVersion=\"6.141\"": "地图提示可在同一行绑定主指标与对比值，散点名称可带地图指标。",
     "#/properties/schemaVersion=\"6.142\"": "表格可显式指定屏幕外框总高度。",
     "#/properties/schemaVersion=\"6.143\"": "页面顶层可选 i18n 承载多语言译文，统一运行时支持实例级 locale 热切换与英文数值单位换算。",
-    "#/properties/schemaVersion=\"6.144\"": "指标卡行动作支持 filterTable 联动表格表头筛选；表格置顶汇总支持 followFilters 表头过滤联动与 pagedUnion 按成员 byMember 的 sum/ratio 汇总。"
+    "#/properties/schemaVersion=\"6.144\"": "指标卡行动作支持 filterTable 联动表格表头筛选；表格置顶汇总支持 followFilters 表头过滤联动与 pagedUnion 按成员 byMember 的 sum/ratio 汇总。",
+    "#/properties/schemaVersion=\"6.145\"": "字段 defaultFormat 与组件字段绑定 format 支持 { type: \"dictionary\", id } 引用集成应用全局注册的展示字典，统一用于表格、地图及导出。"
   },
   "branchExceptions": {
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0": {
@@ -3435,6 +3438,17 @@
       ],
       "dependencies": []
     },
+    "fields.dictionary": {
+      "module": "field-bindings-and-formats",
+      "title": "展示字典格式",
+      "roots": [
+        "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2"
+      ],
+      "headings": [
+        "展示字典格式（6.145）"
+      ],
+      "dependencies": []
+    },
     "filters.finalization": {
       "module": "filters",
       "title": "定稿名称与页面默认日期",
@@ -3624,6 +3638,7 @@
     ],
     "field-bindings-and-formats.md": [
       "时间格式串与固定 UTC+8（6.102）",
+      "展示字典格式（6.145）",
       "显式数值格式与精度",
       "整数与缺失值的统一显示",
       "统一语义格式（6.93）",

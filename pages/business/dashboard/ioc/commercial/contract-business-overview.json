@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.145",
   "id": "contract-business-overview",
   "layout": "dashboard",
   "meta": {
@@ -546,7 +546,11 @@
         "org-key": {
           "type": "string",
           "role": "dimension",
-          "queryField": "地区部"
+          "queryField": "地区部",
+          "defaultFormat": {
+            "type": "dictionary",
+            "id": "region-dept-short"
+          }
         },
         "discount": {
           "type": "number",
@@ -806,7 +810,11 @@
         "org-key": {
           "type": "string",
           "role": "dimension",
-          "queryField": "代表处"
+          "queryField": "代表处",
+          "defaultFormat": {
+            "type": "dictionary",
+            "id": "rep-office-short"
+          }
         },
         "region-key": {
           "type": "string",

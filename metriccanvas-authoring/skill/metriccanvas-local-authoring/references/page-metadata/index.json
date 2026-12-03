@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.144",
-  "schemaSha256": "362ef7b63f5421ff230e6f3c2584d7195320df855e50f0ad2caa9c6d30ddbd12",
+  "schemaVersion": "6.145",
+  "schemaSha256": "a2c257a532a7a1c945042d3ad942af9815b1990faf029e7ff9a17ac5f72a410a",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -171,6 +171,7 @@
       ],
       "examples": [
         "grouped-fields-page",
+        "dictionary-format-page",
         "reference-branches-page",
         "query-numeric-tolerance",
         "stored-count-measures",
@@ -1438,7 +1439,8 @@
         "6.141",
         "6.142",
         "6.143",
-        "6.144"
+        "6.144",
+        "6.145"
       ]
     },
     {
@@ -3577,6 +3579,12 @@
       "pointer": "#/definitions/scalarField/oneOf/0/properties/defaultFormat",
       "path": "@scalarField · oneOf[0].defaultFormat",
       "required": "本分支可选",
+      "module": "fields.md"
+    },
+    {
+      "pointer": "#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/0",
+      "path": "@scalarField · oneOf[0].defaultFormat · anyOf[0]",
+      "required": "独立分支（不合并required）",
       "module": "fields.md",
       "enum": [
         "text",
@@ -3638,6 +3646,25 @@
         "date-month-day",
         "period"
       ]
+    },
+    {
+      "pointer": "#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/1",
+      "path": "@scalarField · oneOf[0].defaultFormat · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "fields.md"
+    },
+    {
+      "pointer": "#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/1/properties/type",
+      "path": "@scalarField · oneOf[0].defaultFormat · anyOf[1].type",
+      "required": "本分支必填",
+      "module": "fields.md",
+      "const": "dictionary"
+    },
+    {
+      "pointer": "#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/1/properties/id",
+      "path": "@scalarField · oneOf[0].defaultFormat · anyOf[1].id",
+      "required": "本分支必填",
+      "module": "fields.md"
     },
     {
       "pointer": "#/definitions/scalarField/oneOf/1",
@@ -4819,6 +4846,12 @@
       "pointer": "#/definitions/queryScalarField/oneOf/0/properties/defaultFormat",
       "path": "@queryScalarField · oneOf[0].defaultFormat",
       "required": "本分支可选",
+      "module": "fields.md"
+    },
+    {
+      "pointer": "#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/0",
+      "path": "@queryScalarField · oneOf[0].defaultFormat · anyOf[0]",
+      "required": "独立分支（不合并required）",
       "module": "fields.md",
       "enum": [
         "text",
@@ -4880,6 +4913,25 @@
         "date-month-day",
         "period"
       ]
+    },
+    {
+      "pointer": "#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/1",
+      "path": "@queryScalarField · oneOf[0].defaultFormat · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "fields.md"
+    },
+    {
+      "pointer": "#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/1/properties/type",
+      "path": "@queryScalarField · oneOf[0].defaultFormat · anyOf[1].type",
+      "required": "本分支必填",
+      "module": "fields.md",
+      "const": "dictionary"
+    },
+    {
+      "pointer": "#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/1/properties/id",
+      "path": "@queryScalarField · oneOf[0].defaultFormat · anyOf[1].id",
+      "required": "本分支必填",
+      "module": "fields.md"
     },
     {
       "pointer": "#/definitions/queryScalarField/oneOf/0/properties/queryField",
@@ -5232,6 +5284,12 @@
       "pointer": "#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat",
       "path": "@groupedDimensionQueryFieldGroup{key}.defaultFormat",
       "required": "本分支可选",
+      "module": "fields.md"
+    },
+    {
+      "pointer": "#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/0",
+      "path": "@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[0]",
+      "required": "独立分支（不合并required）",
       "module": "fields.md",
       "enum": [
         "text",
@@ -5293,6 +5351,25 @@
         "date-month-day",
         "period"
       ]
+    },
+    {
+      "pointer": "#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/1",
+      "path": "@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "fields.md"
+    },
+    {
+      "pointer": "#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/1/properties/type",
+      "path": "@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[1].type",
+      "required": "本分支必填",
+      "module": "fields.md",
+      "const": "dictionary"
+    },
+    {
+      "pointer": "#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/1/properties/id",
+      "path": "@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[1].id",
+      "required": "本分支必填",
+      "module": "fields.md"
     },
     {
       "pointer": "#/definitions/groupedDimensionQueryFieldGroup/propertyNames",
@@ -5378,6 +5455,12 @@
       "pointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat",
       "path": "@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat",
       "required": "本分支可选",
+      "module": "fields.md"
+    },
+    {
+      "pointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/0",
+      "path": "@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[0]",
+      "required": "独立分支（不合并required）",
       "module": "fields.md",
       "enum": [
         "text",
@@ -5439,6 +5522,25 @@
         "date-month-day",
         "period"
       ]
+    },
+    {
+      "pointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/1",
+      "path": "@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "fields.md"
+    },
+    {
+      "pointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/1/properties/type",
+      "path": "@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[1].type",
+      "required": "本分支必填",
+      "module": "fields.md",
+      "const": "dictionary"
+    },
+    {
+      "pointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/1/properties/id",
+      "path": "@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[1].id",
+      "required": "本分支必填",
+      "module": "fields.md"
     },
     {
       "pointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/metricCode",
@@ -11472,6 +11574,25 @@
     {
       "pointer": "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/1/properties/pattern",
       "path": "@staticFieldBinding · anyOf[1].format · anyOf[1].pattern",
+      "required": "本分支必填",
+      "module": "field-bindings-and-formats.md"
+    },
+    {
+      "pointer": "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2",
+      "path": "@staticFieldBinding · anyOf[1].format · anyOf[2]",
+      "required": "独立分支（不合并required）",
+      "module": "field-bindings-and-formats.md"
+    },
+    {
+      "pointer": "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2/properties/type",
+      "path": "@staticFieldBinding · anyOf[1].format · anyOf[2].type",
+      "required": "本分支必填",
+      "module": "field-bindings-and-formats.md",
+      "const": "dictionary"
+    },
+    {
+      "pointer": "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2/properties/id",
+      "path": "@staticFieldBinding · anyOf[1].format · anyOf[2].id",
       "required": "本分支必填",
       "module": "field-bindings-and-formats.md"
     },
@@ -22291,6 +22412,18 @@
       "pointer": "#/dataSources/metrics/fields/amount"
     },
     {
+      "schemaPointer": "#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/0",
+      "module": "fields.md",
+      "file": "examples/component-lineChart.json",
+      "pointer": "#/dataSources/empty/fields/actual/defaultFormat"
+    },
+    {
+      "schemaPointer": "#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/1",
+      "module": "fields.md",
+      "file": "examples/dictionary-format-page.json",
+      "pointer": "#/dataSources/inline-offices/fields/office/defaultFormat"
+    },
+    {
       "schemaPointer": "#/definitions/scalarField/oneOf/1",
       "module": "fields.md",
       "file": "examples/reference-branches-page.json",
@@ -22453,6 +22586,18 @@
       "pointer": "#/dataSources/customers/fields/name"
     },
     {
+      "schemaPointer": "#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/0",
+      "module": "fields.md",
+      "file": "examples/unified-overflow-header.json",
+      "pointer": "#/dataSources/opportunity-list/fields/winodds/defaultFormat"
+    },
+    {
+      "schemaPointer": "#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/1",
+      "module": "fields.md",
+      "file": "examples/dictionary-format-page.json",
+      "pointer": "#/dataSources/flat-query/fields/office/defaultFormat"
+    },
+    {
       "schemaPointer": "#/definitions/queryScalarField/oneOf/1",
       "module": "fields.md",
       "file": "examples/unified-overflow-header.json",
@@ -22483,10 +22628,34 @@
       "pointer": "#/dataSources/grouped/fields"
     },
     {
+      "schemaPointer": "#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/0",
+      "module": "fields.md",
+      "file": "examples/dictionary-format-page.json",
+      "pointer": "#/dataSources/grouped-query/fields/dimensions/raw-region/defaultFormat"
+    },
+    {
+      "schemaPointer": "#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/1",
+      "module": "fields.md",
+      "file": "examples/dictionary-format-page.json",
+      "pointer": "#/dataSources/grouped-query/fields/dimensions/office/defaultFormat"
+    },
+    {
       "schemaPointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0",
       "module": "fields.md",
       "file": "examples/grouped-fields-page.json",
       "pointer": "#/dataSources/grouped/fields/measures/growth"
+    },
+    {
+      "schemaPointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/0",
+      "module": "fields.md",
+      "file": "examples/dictionary-format-page.json",
+      "pointer": "#/dataSources/grouped-query/fields/measures/discount/defaultFormat"
+    },
+    {
+      "schemaPointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/1",
+      "module": "fields.md",
+      "file": "examples/dictionary-format-page.json",
+      "pointer": "#/dataSources/grouped-query/fields/measures/status/defaultFormat"
     },
     {
       "schemaPointer": "#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/1",
@@ -23284,6 +23453,12 @@
       "schemaPointer": "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/1",
       "module": "field-bindings-and-formats.md",
       "file": "examples/table-time-format.json",
+      "pointer": "#/sections/0/components/0/props/columns/1/field/format"
+    },
+    {
+      "schemaPointer": "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2",
+      "module": "field-bindings-and-formats.md",
+      "file": "examples/dictionary-format-page.json",
       "pointer": "#/sections/0/components/0/props/columns/1/field/format"
     },
     {
@@ -24520,5 +24695,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "a9cbd262a3e901ce0bfa1af6fdb9faf16c52b39d994641ae4b0a2deb1b7b34ad"
+  "semanticSourceDigest": "951952727c83a342f308358d05215c88dc76147ec841389ca8cdfddca3ef5571"
 }

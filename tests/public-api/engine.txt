@@ -129,6 +129,8 @@ AiSummaryGenerate
 AuthRequiredEvent
 BrowserDrillReturn
 DataPeriodFact
+DisplayDictionaries
+DisplayDictionary
 DisplayInputsSnapshot
 DisplayInputsSource
 DrillReturnBrowser

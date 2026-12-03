@@ -20,6 +20,7 @@
   let gateway = $state.raw(untrack(() => initialInput.dataGateway));
   let regionMap = $state.raw(untrack(() => initialInput.regionMap));
   let facts = $state.raw(untrack(() => initialInput.displayInputs));
+  let dictionaries = $state.raw(untrack(() => initialInput.displayDictionaries));
   let exportHandler = $state.raw(untrack(() => initialInput.exportHandler));
   let authHandler = $state.raw(untrack(() => initialInput.onAuthRequired));
   function readExportPermission(value: RuntimeInput['permissions']) {
@@ -30,7 +31,7 @@
   let previousInput = untrack(() => initialInput);
 
   function sameRenderInput(next: RuntimeInput, previous: RuntimeInput): boolean {
-    return Object.keys({...previous,...next}).filter(key=>key!=='onAuthRequired' && key!=='permissions' && key!=='exportHandler' && key!=='locale')
+    return Object.keys({...previous,...next}).filter(key=>key!=='onAuthRequired' && key!=='permissions' && key!=='exportHandler' && key!=='locale' && key!=='displayDictionaries')
       .every(key=>next[key as keyof RuntimeInput]===previous[key as keyof RuntimeInput]);
   }
 
@@ -39,11 +40,12 @@
     authHandler = next.onAuthRequired;
     exportHandler = next.exportHandler;
     locale = next.locale;
-    // Permissions, auth handlers and locale have independent reactive state. Updating only these
+    dictionaries = next.displayDictionaries;
+    // Permissions, auth handlers, locale and displayDictionaries have independent reactive state. Updating only these
     // must preserve the mounted session, open dialogs, filters and in-flight reads.
     const hasHostUpdate = next.permissions !== undefined || previousInput.permissions !== undefined ||
       next.onAuthRequired !== previousInput.onAuthRequired || next.exportHandler !== previousInput.exportHandler ||
-      next.locale !== previousInput.locale;
+      next.locale !== previousInput.locale || next.displayDictionaries !== previousInput.displayDictionaries;
     const keepSession = hasHostUpdate && sameRenderInput(next, previousInput);
     previousInput = next;
     if (keepSession) return;
@@ -60,6 +62,7 @@
   {exportHandler}
   {locale}
   displayInputs={facts}
+  displayDictionaries={dictionaries}
   document={input.document}
   execution={input.execution}
   dataGateway={gateway}

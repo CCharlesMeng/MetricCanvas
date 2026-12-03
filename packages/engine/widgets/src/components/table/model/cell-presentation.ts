@@ -3,6 +3,8 @@ import {
   type FieldBinding,
   type FieldValue,
   fieldContractViolations,
+  isDictionaryValueFormat,
+  isTimeValueFormat,
   type TableColumn,
   type ValueFormat,
 } from '@metriccanvas/page/internal';
@@ -37,7 +39,8 @@ export function tableDataWarnings(data: NamedDataSlots): DataWarning[] {
 
 const warned = new WeakMap<object, Set<string>>();
 export function compatibleTableFormat(value: FieldValue, format: ValueFormat): boolean {
-  if (typeof format === 'object') return timeInstant(value) !== undefined;
+  if (isTimeValueFormat(format)) return timeInstant(value) !== undefined;
+  if (isDictionaryValueFormat(format)) return typeof value === 'string' || typeof value === 'number';
   if (format === 'text' || format === 'period') return true;
   if (format === 'date' || format === 'date-month-day') {
     return (

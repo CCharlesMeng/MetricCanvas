@@ -69,7 +69,7 @@ recordList使用显式items.fields约束每条嵌套记录，限制在已支持�
 ready 数据快照和数据网关结果可以附带 cellFallbacks，按当前快照行下标及稳定页面字段 id 记录 raw 与 reason。所有行投影和序列化同步重排证据，派生计算不会把输入原文变成输出值。普通 query 初始行保存原始查询标量，重新打开时归一化；pagedJoin 的已归一化 initial 可附带相同证据，且不改变业务字段字典。初始行、动态查询和 Excel 保持一致。该字段是结果的展示证据，不是页面表达式或展示策略开关。
 
 
-页面协议 6.144。结构真源为本册[schema.json](schema.json)，SHA256 `362ef7b63f5421ff230e6f3c2584d7195320df855e50f0ad2caa9c6d30ddbd12`。字段表自动生成；可选不等于有默认值。
+页面协议 6.145。结构真源为本册[schema.json](schema.json)，SHA256 `a2c257a532a7a1c945042d3ad942af9815b1990faf029e7ff9a17ac5f72a410a`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -224,7 +224,17 @@ Schema位置：`#/definitions/scalarField/oneOf/0/properties/defaultFormat`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "string" | 本分支可选 | enum=["text","number","number-0","number-1","number-signed","number-1-signed","number-2-signed","number-3-signed","number-4-signed","number-5-signed","number-grouped-signed","number-2","number-3","number-4","number-5","number-grouped","number-ungrouped","number-0-ungrouped","number-1-ungrouped","number-2-ungrouped","number-3-ungrouped","number-4-ungrouped","number-5-ungrouped","number-ungrouped-signed","number-1-ungrouped-signed","number-2-ungrouped-signed","number-3-ungrouped-signed","number-4-ungrouped-signed","number-5-ungrouped-signed","compact-wan-0","compact-wan-1","compact-million-0","compact-million-1","compact-million-2","compact-yi-1","cny-adaptive","usd-adaptive","cny-adaptive-trimmed","cny-adaptive-trimmed-no-yuan","usd-adaptive-km","count-adaptive","resource-adaptive","bytes-adaptive","minutes-adaptive","messages-adaptive","billing-hours","percent-adaptive","percent-adaptive-signed","percent-0","percent-1","percent-2","percent-raw","points-1-signed","yoy-p-signed","percent-2-signed","date","date-month-day","period"] | Schema未设默认；装配/运行时默认见语义说明 | 字段的缺省显示格式；显式绑定format优先。 |
+| anyOf联合 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 字段的缺省显示格式；显式绑定format优先。 |
+
+<a id="schema-232f646566696e6974696f6e732f7363616c61724669656c642f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f30"></a>
+
+### `@scalarField · oneOf[0].defaultFormat · anyOf[0]`
+
+Schema位置：`#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 独立分支（不合并required） | enum=["text","number","number-0","number-1","number-signed","number-1-signed","number-2-signed","number-3-signed","number-4-signed","number-5-signed","number-grouped-signed","number-2","number-3","number-4","number-5","number-grouped","number-ungrouped","number-0-ungrouped","number-1-ungrouped","number-2-ungrouped","number-3-ungrouped","number-4-ungrouped","number-5-ungrouped","number-ungrouped-signed","number-1-ungrouped-signed","number-2-ungrouped-signed","number-3-ungrouped-signed","number-4-ungrouped-signed","number-5-ungrouped-signed","compact-wan-0","compact-wan-1","compact-million-0","compact-million-1","compact-million-2","compact-yi-1","cny-adaptive","usd-adaptive","cny-adaptive-trimmed","cny-adaptive-trimmed-no-yuan","usd-adaptive-km","count-adaptive","resource-adaptive","bytes-adaptive","minutes-adaptive","messages-adaptive","billing-hours","percent-adaptive","percent-adaptive-signed","percent-0","percent-1","percent-2","percent-raw","points-1-signed","yoy-p-signed","percent-2-signed","date","date-month-day","period"] | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
 | 允许值 | 解释与适用条件 |
 |---|---|
@@ -285,7 +295,41 @@ Schema位置：`#/definitions/scalarField/oneOf/0/properties/defaultFormat`。
 | "percent-2-signed" | 原数值百分比，2位小数并显示正负号。 |
 | "date" | 日期值或日期格式；timePoint中表示YYYY-MM-DD粒度。 |
 | "date-month-day" | 只展示月日的日期格式。 |
-| "period" | 日期单点原值显示，范围“开始 至 结束”；同端点折叠，空筛选为全部期间。 |
+| "period" | 时间窗口：基准所在完整周期；offset按指定unit移动周期。 |
+
+<a id="schema-232f646566696e6974696f6e732f7363616c61724669656c642f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f31"></a>
+
+### `@scalarField · oneOf[0].defaultFormat · anyOf[1]`
+
+Schema位置：`#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["type","id"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7363616c61724669656c642f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f312f70726f706572746965732f74797065"></a>
+
+### `@scalarField · oneOf[0].defaultFormat · anyOf[1].type`
+
+Schema位置：`#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/1/properties/type`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="dictionary" | Schema未设默认；装配/运行时默认见语义说明 | 选择所属结构的类型分支。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "dictionary" | 用于选择@scalarField · oneOf[0].defaultFormat · anyOf[1].type分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f7363616c61724669656c642f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f312f70726f706572746965732f6964"></a>
+
+### `@scalarField · oneOf[0].defaultFormat · anyOf[1].id`
+
+Schema位置：`#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/1/properties/id`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 集成应用注册的展示字典标识 |
 
 <a id="schema-232f646566696e6974696f6e732f7363616c61724669656c642f6f6e654f662f31"></a>
 
@@ -870,7 +914,17 @@ Schema位置：`#/definitions/queryScalarField/oneOf/0/properties/defaultFormat`
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "string" | 本分支可选 | enum=["text","number","number-0","number-1","number-signed","number-1-signed","number-2-signed","number-3-signed","number-4-signed","number-5-signed","number-grouped-signed","number-2","number-3","number-4","number-5","number-grouped","number-ungrouped","number-0-ungrouped","number-1-ungrouped","number-2-ungrouped","number-3-ungrouped","number-4-ungrouped","number-5-ungrouped","number-ungrouped-signed","number-1-ungrouped-signed","number-2-ungrouped-signed","number-3-ungrouped-signed","number-4-ungrouped-signed","number-5-ungrouped-signed","compact-wan-0","compact-wan-1","compact-million-0","compact-million-1","compact-million-2","compact-yi-1","cny-adaptive","usd-adaptive","cny-adaptive-trimmed","cny-adaptive-trimmed-no-yuan","usd-adaptive-km","count-adaptive","resource-adaptive","bytes-adaptive","minutes-adaptive","messages-adaptive","billing-hours","percent-adaptive","percent-adaptive-signed","percent-0","percent-1","percent-2","percent-raw","points-1-signed","yoy-p-signed","percent-2-signed","date","date-month-day","period"] | Schema未设默认；装配/运行时默认见语义说明 | 字段的缺省显示格式；显式绑定format优先。 |
+| anyOf联合 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 字段的缺省显示格式；显式绑定format优先。 |
+
+<a id="schema-232f646566696e6974696f6e732f71756572795363616c61724669656c642f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f30"></a>
+
+### `@queryScalarField · oneOf[0].defaultFormat · anyOf[0]`
+
+Schema位置：`#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 独立分支（不合并required） | enum=["text","number","number-0","number-1","number-signed","number-1-signed","number-2-signed","number-3-signed","number-4-signed","number-5-signed","number-grouped-signed","number-2","number-3","number-4","number-5","number-grouped","number-ungrouped","number-0-ungrouped","number-1-ungrouped","number-2-ungrouped","number-3-ungrouped","number-4-ungrouped","number-5-ungrouped","number-ungrouped-signed","number-1-ungrouped-signed","number-2-ungrouped-signed","number-3-ungrouped-signed","number-4-ungrouped-signed","number-5-ungrouped-signed","compact-wan-0","compact-wan-1","compact-million-0","compact-million-1","compact-million-2","compact-yi-1","cny-adaptive","usd-adaptive","cny-adaptive-trimmed","cny-adaptive-trimmed-no-yuan","usd-adaptive-km","count-adaptive","resource-adaptive","bytes-adaptive","minutes-adaptive","messages-adaptive","billing-hours","percent-adaptive","percent-adaptive-signed","percent-0","percent-1","percent-2","percent-raw","points-1-signed","yoy-p-signed","percent-2-signed","date","date-month-day","period"] | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
 | 允许值 | 解释与适用条件 |
 |---|---|
@@ -931,7 +985,41 @@ Schema位置：`#/definitions/queryScalarField/oneOf/0/properties/defaultFormat`
 | "percent-2-signed" | 原数值百分比，2位小数并显示正负号。 |
 | "date" | 日期值或日期格式；timePoint中表示YYYY-MM-DD粒度。 |
 | "date-month-day" | 只展示月日的日期格式。 |
-| "period" | 日期单点原值显示，范围“开始 至 结束”；同端点折叠，空筛选为全部期间。 |
+| "period" | 时间窗口：基准所在完整周期；offset按指定unit移动周期。 |
+
+<a id="schema-232f646566696e6974696f6e732f71756572795363616c61724669656c642f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f31"></a>
+
+### `@queryScalarField · oneOf[0].defaultFormat · anyOf[1]`
+
+Schema位置：`#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["type","id"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f71756572795363616c61724669656c642f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f312f70726f706572746965732f74797065"></a>
+
+### `@queryScalarField · oneOf[0].defaultFormat · anyOf[1].type`
+
+Schema位置：`#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/1/properties/type`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="dictionary" | Schema未设默认；装配/运行时默认见语义说明 | 选择所属结构的类型分支。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "dictionary" | 用于选择@queryScalarField · oneOf[0].defaultFormat · anyOf[1].type分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f71756572795363616c61724669656c642f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f312f70726f706572746965732f6964"></a>
+
+### `@queryScalarField · oneOf[0].defaultFormat · anyOf[1].id`
+
+Schema位置：`#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/1/properties/id`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 集成应用注册的展示字典标识 |
 
 <a id="schema-232f646566696e6974696f6e732f71756572795363616c61724669656c642f6f6e654f662f302f70726f706572746965732f71756572794669656c64"></a>
 
@@ -1401,7 +1489,17 @@ Schema位置：`#/definitions/groupedDimensionQueryFieldGroup/additionalProperti
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "string" | 本分支可选 | enum=["text","number","number-0","number-1","number-signed","number-1-signed","number-2-signed","number-3-signed","number-4-signed","number-5-signed","number-grouped-signed","number-2","number-3","number-4","number-5","number-grouped","number-ungrouped","number-0-ungrouped","number-1-ungrouped","number-2-ungrouped","number-3-ungrouped","number-4-ungrouped","number-5-ungrouped","number-ungrouped-signed","number-1-ungrouped-signed","number-2-ungrouped-signed","number-3-ungrouped-signed","number-4-ungrouped-signed","number-5-ungrouped-signed","compact-wan-0","compact-wan-1","compact-million-0","compact-million-1","compact-million-2","compact-yi-1","cny-adaptive","usd-adaptive","cny-adaptive-trimmed","cny-adaptive-trimmed-no-yuan","usd-adaptive-km","count-adaptive","resource-adaptive","bytes-adaptive","minutes-adaptive","messages-adaptive","billing-hours","percent-adaptive","percent-adaptive-signed","percent-0","percent-1","percent-2","percent-raw","points-1-signed","yoy-p-signed","percent-2-signed","date","date-month-day","period"] | Schema未设默认；装配/运行时默认见语义说明 | 字段的缺省显示格式；显式绑定format优先。 |
+| anyOf联合 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 字段的缺省显示格式；显式绑定format优先。 |
+
+<a id="schema-232f646566696e6974696f6e732f67726f7570656444696d656e73696f6e51756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f70726f706572746965732f64656661756c74466f726d61742f616e794f662f30"></a>
+
+### `@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[0]`
+
+Schema位置：`#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 独立分支（不合并required） | enum=["text","number","number-0","number-1","number-signed","number-1-signed","number-2-signed","number-3-signed","number-4-signed","number-5-signed","number-grouped-signed","number-2","number-3","number-4","number-5","number-grouped","number-ungrouped","number-0-ungrouped","number-1-ungrouped","number-2-ungrouped","number-3-ungrouped","number-4-ungrouped","number-5-ungrouped","number-ungrouped-signed","number-1-ungrouped-signed","number-2-ungrouped-signed","number-3-ungrouped-signed","number-4-ungrouped-signed","number-5-ungrouped-signed","compact-wan-0","compact-wan-1","compact-million-0","compact-million-1","compact-million-2","compact-yi-1","cny-adaptive","usd-adaptive","cny-adaptive-trimmed","cny-adaptive-trimmed-no-yuan","usd-adaptive-km","count-adaptive","resource-adaptive","bytes-adaptive","minutes-adaptive","messages-adaptive","billing-hours","percent-adaptive","percent-adaptive-signed","percent-0","percent-1","percent-2","percent-raw","points-1-signed","yoy-p-signed","percent-2-signed","date","date-month-day","period"] | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
 | 允许值 | 解释与适用条件 |
 |---|---|
@@ -1462,7 +1560,41 @@ Schema位置：`#/definitions/groupedDimensionQueryFieldGroup/additionalProperti
 | "percent-2-signed" | 原数值百分比，2位小数并显示正负号。 |
 | "date" | 日期值或日期格式；timePoint中表示YYYY-MM-DD粒度。 |
 | "date-month-day" | 只展示月日的日期格式。 |
-| "period" | 日期单点原值显示，范围“开始 至 结束”；同端点折叠，空筛选为全部期间。 |
+| "period" | 时间窗口：基准所在完整周期；offset按指定unit移动周期。 |
+
+<a id="schema-232f646566696e6974696f6e732f67726f7570656444696d656e73696f6e51756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f70726f706572746965732f64656661756c74466f726d61742f616e794f662f31"></a>
+
+### `@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[1]`
+
+Schema位置：`#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["type","id"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f67726f7570656444696d656e73696f6e51756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f70726f706572746965732f64656661756c74466f726d61742f616e794f662f312f70726f706572746965732f74797065"></a>
+
+### `@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[1].type`
+
+Schema位置：`#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/1/properties/type`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="dictionary" | Schema未设默认；装配/运行时默认见语义说明 | 选择所属结构的类型分支。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "dictionary" | 用于选择@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[1].type分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f67726f7570656444696d656e73696f6e51756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f70726f706572746965732f64656661756c74466f726d61742f616e794f662f312f70726f706572746965732f6964"></a>
+
+### `@groupedDimensionQueryFieldGroup{key}.defaultFormat · anyOf[1].id`
+
+Schema位置：`#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/1/properties/id`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 集成应用注册的展示字典标识 |
 
 <a id="schema-232f646566696e6974696f6e732f67726f7570656444696d656e73696f6e51756572794669656c6447726f75702f70726f70657274794e616d6573"></a>
 
@@ -1600,7 +1732,17 @@ Schema位置：`#/definitions/groupedMeasureQueryFieldGroup/additionalProperties
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "string" | 本分支可选 | enum=["text","number","number-0","number-1","number-signed","number-1-signed","number-2-signed","number-3-signed","number-4-signed","number-5-signed","number-grouped-signed","number-2","number-3","number-4","number-5","number-grouped","number-ungrouped","number-0-ungrouped","number-1-ungrouped","number-2-ungrouped","number-3-ungrouped","number-4-ungrouped","number-5-ungrouped","number-ungrouped-signed","number-1-ungrouped-signed","number-2-ungrouped-signed","number-3-ungrouped-signed","number-4-ungrouped-signed","number-5-ungrouped-signed","compact-wan-0","compact-wan-1","compact-million-0","compact-million-1","compact-million-2","compact-yi-1","cny-adaptive","usd-adaptive","cny-adaptive-trimmed","cny-adaptive-trimmed-no-yuan","usd-adaptive-km","count-adaptive","resource-adaptive","bytes-adaptive","minutes-adaptive","messages-adaptive","billing-hours","percent-adaptive","percent-adaptive-signed","percent-0","percent-1","percent-2","percent-raw","points-1-signed","yoy-p-signed","percent-2-signed","date","date-month-day","period"] | Schema未设默认；装配/运行时默认见语义说明 | 字段的缺省显示格式；显式绑定format优先。 |
+| anyOf联合 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 字段的缺省显示格式；显式绑定format优先。 |
+
+<a id="schema-232f646566696e6974696f6e732f67726f757065644d65617375726551756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f30"></a>
+
+### `@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[0]`
+
+Schema位置：`#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 独立分支（不合并required） | enum=["text","number","number-0","number-1","number-signed","number-1-signed","number-2-signed","number-3-signed","number-4-signed","number-5-signed","number-grouped-signed","number-2","number-3","number-4","number-5","number-grouped","number-ungrouped","number-0-ungrouped","number-1-ungrouped","number-2-ungrouped","number-3-ungrouped","number-4-ungrouped","number-5-ungrouped","number-ungrouped-signed","number-1-ungrouped-signed","number-2-ungrouped-signed","number-3-ungrouped-signed","number-4-ungrouped-signed","number-5-ungrouped-signed","compact-wan-0","compact-wan-1","compact-million-0","compact-million-1","compact-million-2","compact-yi-1","cny-adaptive","usd-adaptive","cny-adaptive-trimmed","cny-adaptive-trimmed-no-yuan","usd-adaptive-km","count-adaptive","resource-adaptive","bytes-adaptive","minutes-adaptive","messages-adaptive","billing-hours","percent-adaptive","percent-adaptive-signed","percent-0","percent-1","percent-2","percent-raw","points-1-signed","yoy-p-signed","percent-2-signed","date","date-month-day","period"] | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
 | 允许值 | 解释与适用条件 |
 |---|---|
@@ -1661,7 +1803,41 @@ Schema位置：`#/definitions/groupedMeasureQueryFieldGroup/additionalProperties
 | "percent-2-signed" | 原数值百分比，2位小数并显示正负号。 |
 | "date" | 日期值或日期格式；timePoint中表示YYYY-MM-DD粒度。 |
 | "date-month-day" | 只展示月日的日期格式。 |
-| "period" | 日期单点原值显示，范围“开始 至 结束”；同端点折叠，空筛选为全部期间。 |
+| "period" | 时间窗口：基准所在完整周期；offset按指定unit移动周期。 |
+
+<a id="schema-232f646566696e6974696f6e732f67726f757065644d65617375726551756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f31"></a>
+
+### `@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[1]`
+
+Schema位置：`#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["type","id"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f67726f757065644d65617375726551756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f312f70726f706572746965732f74797065"></a>
+
+### `@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[1].type`
+
+Schema位置：`#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/1/properties/type`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="dictionary" | Schema未设默认；装配/运行时默认见语义说明 | 选择所属结构的类型分支。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "dictionary" | 用于选择@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[1].type分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f67726f757065644d65617375726551756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f6f6e654f662f302f70726f706572746965732f64656661756c74466f726d61742f616e794f662f312f70726f706572746965732f6964"></a>
+
+### `@groupedMeasureQueryFieldGroup{key} · oneOf[0].defaultFormat · anyOf[1].id`
+
+Schema位置：`#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/1/properties/id`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 集成应用注册的展示字典标识 |
 
 <a id="schema-232f646566696e6974696f6e732f67726f757065644d65617375726551756572794669656c6447726f75702f6164646974696f6e616c50726f706572746965732f6f6e654f662f302f70726f706572746965732f6d6574726963436f6465"></a>
 
@@ -1992,6 +2168,7 @@ Schema位置：`#/definitions/cellFallbacks/propertyNames`。
 ## 示例与溯源（生成）
 
 - [grouped-fields-page](examples/grouped-fields-page.json)：完整合法页面；查询仅为静态契约证据。
+- [dictionary-format-page](examples/dictionary-format-page.json)：完整合法页面；查询仅为静态契约证据。
 - [reference-branches-page](examples/reference-branches-page.json)：完整合法页面；查询仅为静态契约证据。
 - [query-numeric-tolerance](examples/query-numeric-tolerance.json)：完整合法页面；查询仅为静态契约证据。
 - [stored-count-measures](examples/stored-count-measures.json)：完整合法页面；查询仅为静态契约证据。
@@ -2001,6 +2178,8 @@ Schema位置：`#/definitions/cellFallbacks/propertyNames`。
 
 - `#/definitions/field/anyOf/0`：[合法完整页面](examples/component-metricCard.json)，JSON Pointer `#/dataSources/metrics/fields/amount`。
 - `#/definitions/scalarField/oneOf/0`：[合法完整页面](examples/component-metricCard.json)，JSON Pointer `#/dataSources/metrics/fields/amount`。
+- `#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/0`：[合法完整页面](examples/component-lineChart.json)，JSON Pointer `#/dataSources/empty/fields/actual/defaultFormat`。
+- `#/definitions/scalarField/oneOf/0/properties/defaultFormat/anyOf/1`：[合法完整页面](examples/dictionary-format-page.json)，JSON Pointer `#/dataSources/inline-offices/fields/office/defaultFormat`。
 - `#/definitions/scalarField/oneOf/1`：[合法完整页面](examples/reference-branches-page.json)，JSON Pointer `#/dataSources/amounts/fields/amount`。
 - `#/definitions/field/anyOf/1`：[合法完整页面](examples/component-fieldText.json)，JSON Pointer `#/dataSources/notes/fields/items`。
 - `#/definitions/field/anyOf/2`：[合法完整页面](examples/component-fieldText.json)，JSON Pointer `#/dataSources/notes/fields/body`。
@@ -2012,11 +2191,17 @@ Schema位置：`#/definitions/cellFallbacks/propertyNames`。
 - `#/definitions/fieldValue/anyOf/1`：[合法完整页面](examples/component-fieldText.json)，JSON Pointer `#/dataSources/notes/source/rows/0/items`。
 - `#/definitions/queryField/anyOf/0`：[合法完整页面](examples/component-rankingDetailCard.json)，JSON Pointer `#/dataSources/customers/fields/name`。
 - `#/definitions/queryScalarField/oneOf/0`：[合法完整页面](examples/component-rankingDetailCard.json)，JSON Pointer `#/dataSources/customers/fields/name`。
+- `#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/0`：[合法完整页面](examples/unified-overflow-header.json)，JSON Pointer `#/dataSources/opportunity-list/fields/winodds/defaultFormat`。
+- `#/definitions/queryScalarField/oneOf/0/properties/defaultFormat/anyOf/1`：[合法完整页面](examples/dictionary-format-page.json)，JSON Pointer `#/dataSources/flat-query/fields/office/defaultFormat`。
 - `#/definitions/queryScalarField/oneOf/1`：[合法完整页面](examples/unified-overflow-header.json)，JSON Pointer `#/dataSources/opportunity-list/fields/bidding-amount`。
 - `#/definitions/queryField/anyOf/1`：[合法完整页面](examples/component-rankingDetailCard.json)，JSON Pointer `#/dataSources/customers/fields/events`。
 - `#/definitions/queryField/anyOf/2`：[合法完整页面](examples/component-rankingDetailCard.json)，JSON Pointer `#/dataSources/customers/fields/reason`。
 - `#/definitions/queryField/anyOf/3`：[合法完整页面](examples/query-numeric-tolerance.json)，JSON Pointer `#/dataSources/samples/fields/rate`。
+- `#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/0`：[合法完整页面](examples/dictionary-format-page.json)，JSON Pointer `#/dataSources/grouped-query/fields/dimensions/raw-region/defaultFormat`。
+- `#/definitions/groupedDimensionQueryFieldGroup/additionalProperties/properties/defaultFormat/anyOf/1`：[合法完整页面](examples/dictionary-format-page.json)，JSON Pointer `#/dataSources/grouped-query/fields/dimensions/office/defaultFormat`。
 - `#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0`：[合法完整页面](examples/grouped-fields-page.json)，JSON Pointer `#/dataSources/grouped/fields/measures/growth`。
+- `#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/0`：[合法完整页面](examples/dictionary-format-page.json)，JSON Pointer `#/dataSources/grouped-query/fields/measures/discount/defaultFormat`。
+- `#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/0/properties/defaultFormat/anyOf/1`：[合法完整页面](examples/dictionary-format-page.json)，JSON Pointer `#/dataSources/grouped-query/fields/measures/status/defaultFormat`。
 - `#/definitions/groupedMeasureQueryFieldGroup/additionalProperties/oneOf/1`：[合法完整页面](examples/grouped-fields-page.json)，JSON Pointer `#/dataSources/grouped/fields/measures/revenue`。
 - `#/definitions/groupedQueryFields/anyOf/0`：[合法完整页面](examples/grouped-fields-page.json)，JSON Pointer `#/dataSources/grouped/fields`。
 - `#/definitions/groupedQueryFields/anyOf/1`：[合法完整页面](examples/grouped-fields-page.json)，JSON Pointer `#/dataSources/grouped/fields`。

@@ -42,7 +42,7 @@
   const rowScopeInstanceId = $props.id();
 
   let {
-    document, hostCanExport, exportHandler, displayInputs, sectionsContent, dataGateway,
+    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sectionsContent, dataGateway,
     regionMap, aiSummary, initialSearch = '', navigation, filterEditing, onevent,
     onAuthRequired, pageRevisionId, execution, locale,
   }: RuntimeSurfaceProps = $props();
@@ -123,6 +123,7 @@
     getAppliedTableHeaderFilters: () => lifecycleState.appliedTableHeaderFilters,
     getTableController: () => lifecycle.currentTableController,
     getRegionMap: () => regionMap,
+    getDisplayDictionaries: () => displayDictionaries,
     getLiveViewports: () => liveViewports,
     getSummaryCapture: () => summaryCapture,
     getLocale: () => activeLocale,
@@ -166,6 +167,7 @@
     getStream: () => lifecycle.currentStream,
     getActiveGateway: () => lifecycle.currentGateway,
     getTableController: () => lifecycle.currentTableController,
+    getDisplayDictionaries: () => displayDictionaries,
     writeFilter: (filterId, value) => lifecycle.currentFilterState?.write(filterId, value),
     writeManyFilters: (updates) => lifecycle.currentFilterState?.writeMany(updates),
     urlSync,
@@ -247,6 +249,7 @@
     getExportState: () => exportState,
     getPresentation: () => presentation,
     getRegionMap: () => regionMap,
+    getDisplayDictionaries: () => displayDictionaries,
     getExportHandler: () => exportHandler,
     getHostCanExport: () => hostCanExport,
     getDocument: () => document,

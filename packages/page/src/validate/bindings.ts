@@ -4,6 +4,7 @@ import type { TypedError } from '../errors';
 import {
   fieldName as fieldNameOf,
   fieldSlot,
+  isDictionaryValueFormat,
   moneyFormatMatchesCurrency,
   staticFieldBinding,
   type FieldBinding,
@@ -61,6 +62,14 @@ export function resolveBinding(
     !moneyFormatMatchesCurrency(binding.format, field.currency)
   ) {
     return { error: '金额格式与静态货币不匹配' };
+  }
+  if (
+    typeof binding !== 'string' &&
+    isDictionaryValueFormat(binding.format) &&
+    field.type !== 'string' &&
+    field.type !== 'number'
+  ) {
+    return { error: '展示字典格式只支持 string 或 number 字段' };
   }
   return { field, fieldName };
 }

@@ -115,6 +115,8 @@ export interface RuntimeViewProps {
   hostCanExport?: boolean;
   exportHandler?: import('./table/export/host').TableExportHandler;
   displayInputs?: DisplayInputs;
+  /** Host-supplied named display dictionaries for `{ type: "dictionary", id }` formats. */
+  displayDictionaries?: import('../../widgets/src/internal').DisplayDictionaries;
   document: unknown;
 
   execution?: import('../../runtime/src').ExecutionBootstrap;

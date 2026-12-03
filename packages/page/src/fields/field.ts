@@ -87,7 +87,18 @@ export const valueFormatPresets = [
 
 export type ValueFormatPreset = (typeof valueFormatPresets)[number];
 export interface TimeValueFormat { type: 'time'; pattern: string }
-export type ValueFormat = ValueFormatPreset | TimeValueFormat;
+export interface DictionaryValueFormat { type: 'dictionary'; id: string }
+export type ValueFormat = ValueFormatPreset | TimeValueFormat | DictionaryValueFormat;
+
+export function isTimeValueFormat(format: ValueFormat | undefined): format is TimeValueFormat {
+  return typeof format === 'object' && format !== null && format.type === 'time';
+}
+
+export function isDictionaryValueFormat(
+  format: ValueFormat | undefined,
+): format is DictionaryValueFormat {
+  return typeof format === 'object' && format !== null && format.type === 'dictionary';
+}
 
 /** 金额格式的静态货币语义；展示、选择投影与校验共用。 */
 export function moneyFormatCurrency(format: ValueFormat | undefined): 'CNY' | 'USD' | undefined {
@@ -123,7 +134,6 @@ interface FieldMetadata {
    * `groupSubtotal` / `grandTotal` 作用于未声明可折叠的字段是校验失败。
    */
   collapsible?: boolean;
-  defaultFormat?: ValueFormatPreset;
   /** 外部指标定义服务识别的静态编码。 */
   metricCode?: string;
 }
@@ -131,12 +141,14 @@ interface FieldMetadata {
 export interface StandardScalarFieldDefinition extends FieldMetadata {
   type: StandardFieldType;
   role: 'dimension' | 'measure';
+  defaultFormat?: ValueFormatPreset | DictionaryValueFormat;
   currency?: never;
 }
 
 export interface MoneyFieldDefinition extends FieldMetadata {
   type: 'money';
   role: 'measure';
+  defaultFormat?: ValueFormatPreset;
   currency: 'CNY' | 'USD';
 }
 

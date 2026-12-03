@@ -1,7 +1,7 @@
 import type {Page} from '../page';
 import type {TypedError} from '../errors';
 import {exhaustiveCases,numberRangeIssue,rangeInBaseUnits} from '../filters/amount-filter';
-import {hasQueryFieldMapping,moneyFormatMatchesCurrency} from '../fields/field';
+import {hasQueryFieldMapping,isDictionaryValueFormat,moneyFormatMatchesCurrency} from '../fields/field';
 type FailFn = (path: string, message: string) => void;
 type PageFilterList = NonNullable<Page['filters']>;
 type NumberRangeFilter = Extract<PageFilterList[number], { type: 'numberRange' }>;
@@ -118,11 +118,26 @@ export function amountErrors(page:Page):TypedError[]{
  return errors;
 }
 
+function validateSourceDefaultFormats(
+  id: string,
+  source: Page['dataSources'][string],
+  errors: TypedError[],
+): void {
+  for (const [fieldId, field] of Object.entries(source.fields)) {
+    if (field.type === 'money' && !moneyFormatMatchesCurrency(field.defaultFormat, field.currency)) {
+      errors.push({ type: 'SCHEMA_ERROR', path: `/dataSources/${id}/fields/${fieldId}`, message: '金额格式必须匹配静态货币' });
+    }
+    if (field.role !== 'detail' && isDictionaryValueFormat(field.defaultFormat) && field.type !== 'string' && field.type !== 'number') {
+      errors.push({ type: 'SCHEMA_ERROR', path: `/dataSources/${id}/fields/${fieldId}/defaultFormat`, message: '展示字典格式只支持 string 或 number 字段' });
+    }
+  }
+}
+
 /** Currency equality used to be implicit when CNY was the only money type. */
 export function moneyComputeErrors(page:Page):TypedError[]{
  const errors:TypedError[]=[];
  for(const [id,source]of Object.entries(page.dataSources)){
-  for(const [fieldId,field]of Object.entries(source.fields))if(field.type==='money'&&!moneyFormatMatchesCurrency(field.defaultFormat,field.currency))errors.push({type:'SCHEMA_ERROR',path:`/dataSources/${id}/fields/${fieldId}`,message:'金额格式必须匹配静态货币'});
+  validateSourceDefaultFormats(id,source,errors);
   for(const [i,op]of (source.compute??[]).entries()){
    const ids=op.op==='sumFields'?op.fields:op.op==='selectField'?Object.values(op.cases):op.op==='delta'?[op.minuend,op.subtrahend]:op.op==='ratio'?[op.numerator,op.denominator]:op.op==='cagr'?[op.beginning,op.ending]:[];
    const money=ids.map(id=>source.fields[id]).filter(field=>field?.type==='money');

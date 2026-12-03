@@ -9,6 +9,8 @@ import {
   type FieldValue
 } from '@metriccanvas/page/internal';
 
+import type { DisplayDictionaries } from './formatting/display-dictionary';
+
 export type ReadyDataSnapshot = Extract<DataSnapshot, { status: 'ready' }>;
 
 /** 统一运行时已解析的数据槽：数据快照与其数据源字段契约保持同槽交付。 */
@@ -20,6 +22,8 @@ export interface ComponentDataSlot {
   diagnostics?: { componentId?: string; sourceId?: string; snapshot: DataSnapshot };
   snapshot: ReadyDataSnapshot;
   fields: Record<string, ResolvedFieldDefinition>;
+  /** Host-supplied named display dictionaries for `{ type: "dictionary", id }` formats. */
+  displayDictionaries?: DisplayDictionaries;
 }
 
 export type MainDataSlots = { main: ComponentDataSlot };

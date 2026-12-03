@@ -1,0 +1,28 @@
+{
+  "case": "dictionary-format-disallowed-field-type",
+  "invariant": "dictionary-value-format",
+  "expected": [
+    {
+      "type": "SCHEMA_ERROR",
+      "message": "展示字典格式只支持 string 或 number 字段",
+      "paths": [
+        "/dataSources/inline-offices/fields/office/defaultFormat"
+      ]
+    }
+  ],
+  "inputExcerpt": {
+    "dataSources": {
+      "inline-offices": {
+        "fields": {
+          "office": {
+            "defaultFormat": {
+              "type": "dictionary",
+              "id": "rep-office-short"
+            }
+          }
+        }
+      }
+    }
+  },
+  "note": "仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。"
+}

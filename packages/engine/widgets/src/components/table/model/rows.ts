@@ -4,6 +4,8 @@ import { appendDisplayUnit } from '../../../shared/formatting/display-unit';
 import {
   copyFieldFallback,
   fieldName,
+  isDictionaryValueFormat,
+  isTimeValueFormat,
   pinnedSnapshotError,
   restoreCellFallbacks,
   rowCellFallback,
@@ -20,6 +22,7 @@ import type { NamedDataSlots } from '../../../shared/component-data';
 import { resolveField } from '../../../shared/component-data';
 import { reportTableFormats, formatTableCell, compatibleTableFormat, tableEnumLabel } from './cell-presentation';
 import { DEFAULT_NULL_TEXT, finiteNumber, valuePolarity } from '../../../shared/formatting/value-format';
+import { lookupDisplayDictionary } from '../../../shared/formatting/display-dictionary';
 
 export interface AlignedTableRow {
   main: Row;
@@ -287,7 +290,7 @@ export function alignedCellText(binding: FieldBinding, data: NamedDataSlots, row
   const resolved = resolveField(binding, data);
   if (row.kind === 'pinnedTop' && resolved.data === '__unbound') return resolved.missingText ?? '';
   const fallback = alignedFallback(binding, data, row);
-  if (fallback) return typeof resolved.format === 'object' ? formatTableCell(fallback.raw, resolved.format) : String(fallback.raw);
+  if (fallback) return isTimeValueFormat(resolved.format) ? formatTableCell(fallback.raw, resolved.format) : String(fallback.raw);
   const value = alignedFieldValue(binding, data, row);
   if (value == null && (data[resolved.data]?.sourceStatus === 'loading' || data[resolved.data]?.sourceStatus === 'error' || data[resolved.data]?.progress?.pendingFields.includes(resolved.field))) return DEFAULT_NULL_TEXT;
   const enumLabel = tableEnumLabel(value, enumValues);
@@ -295,7 +298,7 @@ export function alignedCellText(binding: FieldBinding, data: NamedDataSlots, row
   const limited = absoluteDisplayText(value, absoluteDisplayLimit);
   if (limited !== undefined) return appendDisplayUnit(limited, value, unit);
   const text = formatTableCell(value, resolved.format, resolved.missingText,
-    { unit: resolvedUnit(resolved), displayUnit: unit, absoluteDisplayLimit });
+    { unit: resolvedUnit(resolved), displayUnit: unit, absoluteDisplayLimit, displayDictionaries: data[resolved.data]?.displayDictionaries });
   return appendDisplayUnit(text, value, unit, resolved.format);
 }
 
@@ -305,6 +308,12 @@ export function alignedCellArrow(column: TableColumn, data: NamedDataSlots, row:
   const resolved = resolveField(column.field, data);
   const value = alignedFieldValue(column.field, data, row);
   if (tableEnumLabel(value, column.enumValues) !== undefined) return '';
+  if (
+    isDictionaryValueFormat(resolved.format) &&
+    lookupDisplayDictionary(data[resolved.data]?.displayDictionaries, resolved.format.id, value) !== undefined
+  ) {
+    return '';
+  }
   if (resolved.format && value !== undefined && value !== null && !compatibleTableFormat(value, resolved.format)) return '';
   if (finiteNumber(value) === undefined) return '';
   const direction = valuePolarity(value, absoluteDisplayText(value, column.absoluteDisplayLimit) === undefined ? resolved.format : undefined);
