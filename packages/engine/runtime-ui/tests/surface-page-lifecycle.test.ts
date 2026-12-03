@@ -951,6 +951,34 @@ describe('surface/page-lifecycle', () => {
     h.lifecycle.dispose();
   });
 
+  it('emits filter-change when filterRevision advances without value changes', async () => {
+    const replaceSearch = vi.fn();
+    const h = createLifecycleHarness({ navigation: { replaceSearch } });
+    const doc = {
+      ...validInlineDocument(),
+      filters: [{ id: 'region', type: 'dimension', dimension: 'office', label: '区域', default: ['A'] }],
+    };
+
+    await h.lifecycle.run(doc, undefined, 'region=A', { replaceSearch }, (e) => h.events.push(e), 'rev-sync', undefined);
+    await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+
+    const filterState = h.lifecycle.currentFilterState!;
+    filterState.preparing('region', true);
+    const replaceCalls = replaceSearch.mock.calls.length;
+    const closeCalls = h.closeDetail.mock.calls.length;
+    filterState.completePreparation(new Map([['region', { type: 'dimension', dimension: 'office', values: ['A'] }]]));
+
+    expect(h.getState().filterRevision).toBe(1);
+    expect(h.events.filter((e) => e.type === 'filter-change').at(-1)).toEqual({
+      type: 'filter-change',
+      search: 'region=A',
+      filterRevision: 1,
+    });
+    expect(replaceSearch).toHaveBeenCalledTimes(replaceCalls);
+    expect(h.closeDetail).toHaveBeenCalledTimes(closeCalls);
+    h.lifecycle.dispose();
+  });
+
   it('aborts cleanly when dispose() interrupts run() at any microtask boundary', async () => {
     for (const ticks of [0, 1, 2]) {
       const h = createLifecycleHarness();

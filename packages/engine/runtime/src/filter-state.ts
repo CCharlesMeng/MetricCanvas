@@ -188,13 +188,16 @@ function refreshFilterContext(ctx: FilterStoreContext): void {
 function completeFilterPreparation(ctx: FilterStoreContext, values: FilterValues): void {
   if (!ctx.preparation.size) return;
   const next = new Map(ctx.current);
+  let progressed = false;
   for (const [id, value] of values) {
     if (!ctx.preparation.delete(id)) continue;
+    progressed = true;
     if (!ctx.current.has(id)) {
       next.set(id, value);
       ctx.baseline.set(id, value);
     }
   }
+  if (!progressed) return;
   ctx.revision++;
   replaceFilterState(ctx, next);
 }

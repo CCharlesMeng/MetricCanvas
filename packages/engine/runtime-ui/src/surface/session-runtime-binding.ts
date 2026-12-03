@@ -380,6 +380,7 @@ function subscribeFilterState(
   host.addDisposer(
     state.subscribe((values) => {
       const previous = host.getState().filterValues;
+      const previousRevision = host.getState().filterRevision;
       regionSession.reconcileInitialization(previous, values, state);
       const preparing = [...state.preparation()];
       host.publish({
@@ -399,6 +400,7 @@ function subscribeFilterState(
       );
       host.cancelBlockedExports(ctx.loaded);
       const changed = changedFilters(previous, values);
+      const revisionChanged = state.revision !== previousRevision;
       const loader = host.getCandidatesLoader();
       if (loader && changed.size) {
         loadAll(loader, values);
@@ -413,8 +415,14 @@ function subscribeFilterState(
         declarations: presentationPage.filters ?? [],
         pageState: { phase: 'ready', page: presentationPage, capabilities: ctx.capabilities },
       });
-      if (primed && ctx.capabilities.filters && changed.size > 0) {
-        handleUserFilterChange(host, ctx, state, previous, values);
+      if (primed && ctx.capabilities.filters) {
+        if (changed.size > 0) handleUserFilterChange(host, ctx, state, previous, values);
+        else if (revisionChanged) {
+          const current = host.getState();
+          host.urlSync.syncFilterSearch(
+            ctx.loaded, current.declarations, current.preparingFilters, state, ctx.navigationAdapter, ctx.emit, false,
+          );
+        }
       }
       primed = true;
       host.syncTableState(ctx.loaded);

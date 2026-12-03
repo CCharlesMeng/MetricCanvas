@@ -244,6 +244,7 @@ export class UrlParamSyncController {
     state: FilterState,
     navigationAdapter: RuntimeNavigation | undefined,
     emit: ((event: RuntimeViewEvent) => void) | undefined,
+    replaceWhenUnchanged = true,
   ): string {
     const merged = mergedSearch(
       page,
@@ -254,8 +255,9 @@ export class UrlParamSyncController {
       navigationAdapter?.preserveSearchParams,
     );
     const nextSearch = this.syncedTabSearch(merged);
+    const searchChanged = nextSearch !== this.sessionSearch.replace(/^\?/, '');
     this.sessionSearch = nextSearch;
-    replaceRuntimeSearch(navigationAdapter, nextSearch);
+    if (replaceWhenUnchanged || searchChanged) replaceRuntimeSearch(navigationAdapter, nextSearch);
     emit?.({ type: 'filter-change', search: nextSearch, filterRevision: state.revision });
     return nextSearch;
   }
