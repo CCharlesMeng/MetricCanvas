@@ -312,6 +312,109 @@ function lintIocHeaderFilterEntry(
   }
 }
 
+const BARE_CHART_TYPES = new Set([
+  'lineChart',
+  'barChart',
+  'pieChart',
+  'gaugeChart',
+  'radarChart',
+  'scatterChart',
+]);
+
+function lintIocHeaderFilterRowsPrimary(
+  entry: IndexedComponent,
+  warnings: TableLintFinding[],
+): void {
+  const props = entry.props;
+  const declaredIds = Array.isArray(props.filterIds)
+    ? props.filterIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const rows = Array.isArray(props.filterRows) ? props.filterRows : [];
+  if (rows.length === 0 || declaredIds.length === 0) return;
+  const moved = new Set<string>();
+  for (const row of rows) {
+    if (isRecord(row) && Array.isArray(row.filterIds)) {
+      for (const id of row.filterIds) if (typeof id === 'string') moved.add(id);
+    }
+  }
+  if (!declaredIds.every((id) => moved.has(id))) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
+    path: `${entry.path}/props/filterRows`,
+    relatedPaths: [`${entry.path}/props/filterIds`],
+    message:
+      'iocHeader 的 filterRows 将全部筛选器移出了标题主行，导致筛选栏整体折到标题下方。请将核心主筛选（组织/区域维度 + 时间）留在 filterIds 主行紧跟标题，仅在筛选器过多时把额外次要筛选放入 filterRows。',
+    fixOptions: [
+      '常规 1–4 个筛选器直接移除 filterRows，全部放 filterIds 并配合 presentation.layout: "inline" 紧跟标题单行展示',
+      '若确需两行筛选，仅将次要补充筛选放入 filterRows，确保至少 2 个核心主筛选留在 filterIds 主行',
+    ],
+  });
+}
+
+function lintIocHeaderSelectLabels(
+  entry: IndexedComponent,
+  filterMap: Map<string, JsonObject>,
+  warnings: TableLintFinding[],
+): void {
+  const presentation = isRecord(entry.props.presentation) ? entry.props.presentation : undefined;
+  if (asString(presentation?.layout) === 'stacked') return;
+  const unlabeledSelects: string[] = [];
+  for (const id of collectIocHeaderFilterIds(entry.props)) {
+    const def = filterMap.get(id);
+    if (!def || asString(def.type) !== 'dimension') continue;
+    const display = asString(def.display) ?? 'select';
+    if ((display === 'select' || display === 'tree') && !asString(def.emptyLabel)) {
+      unlabeledSelects.push(id);
+    }
+  }
+  if (unlabeledSelects.length < 2) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+    path: `${entry.path}/props/filterIds`,
+    relatedPaths: ['/filters'],
+    message: `iocHeader 在 inline 模式下并排存在 ${unlabeledSelects.length} 个未声明 emptyLabel 的维度下拉筛选器（${unlabeledSelects.join(', ')}），未选时会全部显示「全部」难以区分。`,
+    fixOptions: [
+      '为每个维度下拉筛选器显式声明 emptyLabel（如 "全部区域"、"全部云服务"），让未选态一目了然',
+    ],
+  });
+}
+
+function lintIocHeaderRowsAndLabels(
+  entry: IndexedComponent,
+  filterMap: Map<string, JsonObject>,
+  warnings: TableLintFinding[],
+): void {
+  lintIocHeaderFilterRowsPrimary(entry, warnings);
+  lintIocHeaderSelectLabels(entry, filterMap, warnings);
+}
+
+function lintPlainSectionBareCharts(document: JsonObject, warnings: TableLintFinding[]): void {
+  if (asString(document.layout) !== 'dashboard') return;
+  const sections = Array.isArray(document.sections) ? document.sections : [];
+  for (let i = 0; i < sections.length; i++) {
+    const sec = sections[i];
+    if (!isRecord(sec) || asString(sec.container) !== 'plain') continue;
+    const comps = Array.isArray(sec.components) ? sec.components : [];
+    const bareCharts = comps
+      .filter((c) => isRecord(c) && BARE_CHART_TYPES.has(asString(c.type) ?? ''))
+      .map((c) => asString((c as JsonObject).type) ?? '');
+    if (bareCharts.length === 0) continue;
+    warnings.push({
+      severity: 'warning',
+      code: 'PLAIN_SECTION_BARE_CHART',
+      path: `/sections/${i}/container`,
+      relatedPaths: [`/sections/${i}/components`],
+      message: `看板分区 "${asString(sec.id) ?? i}" 使用了 container: "plain" 且直接放置了图表（${bareCharts.join(', ')}），图表会裸露在浅灰画布上没有白色底。`,
+      fixOptions: [
+        '若需每个图表各自拥有独立白色圆角卡片底（如双图并排 span:6+6），请删除该分区的 container: "plain"（省略即使用看板默认单元白卡）',
+        '若需整个分区共用一张白色大卡片，请改为 container: "card"',
+      ],
+    });
+  }
+}
+
 function lintIocHeader(
   entry: IndexedComponent,
   filterMap: Map<string, JsonObject>,
@@ -328,6 +431,7 @@ function lintIocHeader(
       fixOptions: ['将 iocHeader 移动到 /sections/0/components/0'],
     });
   }
+  lintIocHeaderRowsAndLabels(entry, filterMap, warnings);
   for (const filterId of collectIocHeaderFilterIds(entry.props)) {
     const filterDef = filterMap.get(filterId);
     if (!filterDef) {
@@ -557,6 +661,7 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
   collectComponents(document.sections, '/sections', allComponents);
 
   lintHierarchyFilterBindings(filterMap, dataSources, warnings);
+  lintPlainSectionBareCharts(document, warnings);
 
   for (const entry of allComponents) {
     lintComponentVisibility(entry, filterMap, warnings);

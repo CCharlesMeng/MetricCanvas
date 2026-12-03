@@ -64,14 +64,23 @@ describe('relay-eval cases & scorer', () => {
           id: 'region',
           type: 'dimension',
           dimension: 'region',
+          emptyLabel: '全部区域',
           searchable: true,
           selection: { mode: 'multiple' },
           candidates: { dataSource: 'region-options', valueField: 'region', labelField: 'region' },
         },
         {
+          id: 'period',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          default: { mode: 'month' },
+        },
+        {
           id: 'cloud-service',
           type: 'dimension',
           dimension: 'cloud_service',
+          emptyLabel: '全部云服务',
           searchable: true,
           selection: { mode: 'multiple' },
           candidates: { dataSource: 'service-options', valueField: 'svc', labelField: 'svc' },
@@ -85,7 +94,11 @@ describe('relay-eval cases & scorer', () => {
             type: 'query',
             query: {
               kind: 'dqe',
-              filterBindings: { region: { queryField: '区域' }, 'cloud-service': { queryField: '云服务类型' } },
+              filterBindings: {
+                region: { queryField: '区域' },
+                period: { target: 'time' },
+                'cloud-service': { queryField: '云服务类型' },
+              },
             },
           },
         },
@@ -93,11 +106,12 @@ describe('relay-eval cases & scorer', () => {
       sections: [
         {
           id: 'header',
+          container: 'plain',
           components: [
             {
               id: 'hdr',
               type: 'iocHeader',
-              props: { filterRows: [{ filterIds: ['region', 'cloud-service'] }] },
+              props: { filterIds: ['region', 'period', 'cloud-service'] },
             },
           ],
         },

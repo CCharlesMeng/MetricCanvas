@@ -120,7 +120,7 @@
     },
     {
       "file": "references/governed/components/iocHeader.md",
-      "sha256": "33e507f9d1cdac9a0eb7e6b8b7ae81f44dfd13b1bbcf6d27d4c26dc120f81190"
+      "sha256": "8e204dd36654f7ac3bdba1620c8c03dd3ac349746edcf874d3384c0e8cf6e70b"
     },
     {
       "file": "references/governed/components/keyValuePanel.md",
@@ -164,7 +164,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-charts-and-filters.json",
-      "sha256": "ee5ac82bd981569ed649282c0a046962f539e861e7b41ec388b8b23feab66bf3"
+      "sha256": "05eb369bb93a328f8b93e23dc34549d34de2f6f972da9a3fe75b03a9ea5fb5c6"
     },
     {
       "file": "references/governed/examples/golden-dashboard-detail-table.json",
@@ -268,7 +268,7 @@
     },
     {
       "file": "references/governed/patterns/page-assembly.md",
-      "sha256": "0f87f7dfdcb03505f150ea9b1b5e072ce78b8e8664b90d8131d184cff0b63c43"
+      "sha256": "5bbfed23ab07dd2d1ed70499feed1e3aa35c1bceb81fc4083a9a782712e516fc"
     },
     {
       "file": "references/governed/patterns/period-comparison.md",
@@ -284,7 +284,7 @@
     },
     {
       "file": "references/governed/specs/filters-and-params.md",
-      "sha256": "b90dbc993091055db87623bbda525a08423e8cc90fbe115707875e14a6755ae7"
+      "sha256": "b3849448d6b3d0c1563e4fdb93305345e55c158c393e5e6075176075b8f3ec3b"
     },
     {
       "file": "references/governed/specs/formats-and-conditions.md",
@@ -4200,7 +4200,7 @@
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "0b7c206bc8d019463ba9b865020bc4dba95d4d2b3c974d8f63e15a8fe3715034"
+      "sha256": "df9407c9ecf01d52837ec3b23ccbe34303a73e131e6c6298d94cfd92de9444d4"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4212,7 +4212,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "48837731a5f8dc6e5d50782c686207b49e7fc673a729456a84c4a5b475e1b660"
+      "sha256": "5ff4ae0697d1415900a84f8b6de0e72404ac06e37a929f271b71a467aa5c0dec"
     }
   ]
 }

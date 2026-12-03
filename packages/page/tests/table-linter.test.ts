@@ -249,4 +249,77 @@ describe('Table Capability Linter (Phase 2)', () => {
       'MAP_HIERARCHY_FILTER_MISMATCH',
     );
   });
+
+  it('warns when filterRows empties primary header row, multiple inline selects lack emptyLabel, or plain dashboard section holds bare charts', () => {
+    const doc = {
+      schemaVersion: '6.144',
+      id: 'header-layout-and-bare-chart',
+      layout: 'dashboard',
+      filters: [
+        {
+          id: 'region',
+          type: 'dimension',
+          dimension: 'region',
+          label: '区域',
+          display: 'select',
+          options: [{ value: 'cn', label: '中国区' }],
+        },
+        {
+          id: 'service',
+          type: 'dimension',
+          dimension: 'service',
+          label: '云服务',
+          display: 'select',
+          options: [{ value: 'ecs', label: '弹性计算' }],
+        },
+      ],
+      dataSources: {
+        summary: {
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: {
+                region: { target: 'dimension', queryField: '区域' },
+                service: { target: 'dimension', queryField: '云服务' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'header',
+          container: 'plain',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              props: {
+                identity: { title: '总览' },
+                filterIds: ['region', 'service'],
+                filterRows: [{ title: '筛选', filterIds: ['region', 'service'] }],
+                presentation: { layout: 'inline', collapse: 'none' },
+              },
+            },
+          ],
+        },
+        {
+          id: 'charts',
+          container: 'plain',
+          components: [
+            { id: 'c1', type: 'barChart', data: { main: 'summary' }, props: {} },
+          ],
+        },
+      ],
+    };
+    const codes = lintPageTables(doc).warnings.map((w) => w.code);
+    expect(codes).toEqual(
+      expect.arrayContaining([
+        'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
+        'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+        'PLAIN_SECTION_BARE_CHART',
+      ]),
+    );
+  });
 });

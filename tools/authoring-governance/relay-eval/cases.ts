@@ -8,7 +8,7 @@ export type EvalCaseMode = 'create' | 'edit';
 
 export interface EvalCaseRequirements {
   minDynamicCandidateFilters: number;
-  requireFilterRows?: boolean;
+  requireInlineHeaderDimTime?: boolean;
   requireSearchable?: boolean;
   requireMultiSelect?: boolean;
   requireFilterGroup?: boolean;
@@ -41,13 +41,13 @@ function buildCase02SeedPage(): Record<string, unknown> {
     id: 'biz-compliance-monitor',
     layout: 'dashboard',
     meta: {
-      title: 'i18n:page.title',
+      title: '商务规范监控看板',
       description: '商务规范监控存量看板',
     },
     filters: [
       {
         id: 'period',
-        label: 'i18n:filter.period',
+        label: '统计月份',
         type: 'timeRange',
         display: 'period',
         precision: 'month',
@@ -62,8 +62,8 @@ function buildCase02SeedPage(): Record<string, unknown> {
             type: 'money',
             role: 'measure',
             currency: 'CNY',
-            unit: '万元',
-            label: 'i18n:field.signedAmount',
+            unit: '元',
+            label: '签约金额',
             defaultFormat: 'cny-adaptive',
             queryField: '签约金额',
           },
@@ -71,7 +71,7 @@ function buildCase02SeedPage(): Record<string, unknown> {
             type: 'number',
             role: 'measure',
             unit: '%',
-            label: 'i18n:field.complianceRate',
+            label: '商务申请规范率',
             defaultFormat: 'percent-1',
             queryField: '商务申请规范率',
           },
@@ -102,15 +102,15 @@ function buildCase02SeedPage(): Record<string, unknown> {
             type: 'string',
             role: 'dimension',
             nullable: false,
-            label: 'i18n:field.officeName',
+            label: '代表处',
             queryField: '代表处',
           },
           'signed-amount': {
             type: 'money',
             role: 'measure',
             currency: 'CNY',
-            unit: '万元',
-            label: 'i18n:field.signedAmount',
+            unit: '元',
+            label: '签约金额',
             defaultFormat: 'cny-adaptive',
             queryField: '签约金额',
           },
@@ -118,7 +118,7 @@ function buildCase02SeedPage(): Record<string, unknown> {
             type: 'number',
             role: 'measure',
             unit: '%',
-            label: 'i18n:field.complianceRate',
+            label: '商务申请规范率',
             defaultFormat: 'percent-1',
             queryField: '商务申请规范率',
           },
@@ -148,21 +148,24 @@ function buildCase02SeedPage(): Record<string, unknown> {
     sections: [
       {
         id: 'header-sec',
+        container: 'plain',
         components: [
           {
             id: 'page-header',
             type: 'iocHeader',
             layout: { span: 12 },
             props: {
-              identity: { title: 'i18n:page.title' },
+              identity: { title: '商务规范监控看板' },
               filterIds: ['period'],
+              presentation: { layout: 'inline', collapse: 'none' },
             },
           },
         ],
       },
       {
         id: 'kpi-sec',
-        title: 'i18n:sec.kpi',
+        title: '核心指标',
+        container: 'plain',
         components: [
           {
             id: 'kpi-signed',
@@ -170,8 +173,8 @@ function buildCase02SeedPage(): Record<string, unknown> {
             layout: { span: 6 },
             data: { main: 'kpi-summary' },
             props: {
-              title: 'i18n:field.signedAmount',
-              rows: [{ valueField: 'signed-amount', label: 'i18n:field.signedAmount' }],
+              title: '签约金额',
+              rows: [{ valueField: 'signed-amount', label: '签约金额' }],
             },
           },
           {
@@ -180,15 +183,16 @@ function buildCase02SeedPage(): Record<string, unknown> {
             layout: { span: 6 },
             data: { main: 'kpi-summary' },
             props: {
-              title: 'i18n:field.complianceRate',
-              rows: [{ valueField: 'compliance-rate', label: 'i18n:field.complianceRate' }],
+              title: '商务申请规范率',
+              rows: [{ valueField: 'compliance-rate', label: '商务申请规范率' }],
             },
           },
         ],
       },
       {
         id: 'detail-sec',
-        title: 'i18n:sec.detail',
+        title: '代表处明细',
+        container: 'card',
         components: [
           {
             id: 'office-table',
@@ -198,9 +202,9 @@ function buildCase02SeedPage(): Record<string, unknown> {
             props: {
               rowKey: 'office-name',
               columns: [
-                { field: 'office-name', title: 'i18n:field.officeName' },
-                { field: 'signed-amount', title: 'i18n:field.signedAmount', sortable: true },
-                { field: 'compliance-rate', title: 'i18n:field.complianceRate', sortable: true },
+                { field: 'office-name', title: '代表处' },
+                { field: 'signed-amount', title: '签约金额', sortable: true },
+                { field: 'compliance-rate', title: '商务申请规范率', sortable: true },
               ],
             },
           },
@@ -229,18 +233,18 @@ function buildCase02SeedPage(): Record<string, unknown> {
 export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
   {
     id: 'case-01-ioc-overview-filters',
-    title: '新建 IOC 多维经营总览看板（动态页头筛选 + 多行筛选栏 + 全页联动）',
+    title: '新建 IOC 多维经营总览看板（同行页头 + 固定区域与时间前两格 + 全白底图表）',
     mode: 'create',
     userPrompt: [
-      '请新建一个「全球云服务商务经营总览」Dashboard 页面（layout: "dashboard"），满足以下业务要求：',
-      '1. 页头使用 iocHeader，分为两行筛选栏（filterRows）：',
-      '   - 第 1 行（业务范围）：「区域（region）」和「云服务类型（cloud-service）」，两个维度筛选器都必须通过独立无过滤 DQE 候选数据源（candidates）动态拉取全量可选项，且开启搜索（searchable: true）与多选（selection.mode: "multiple"），不要手写死 2-3 个静态 options；',
-      '   - 第 2 行（时间与口径）：「统计期间（stat-month）」月度时间区间筛选，以及「仅看重点国代（key-only）」布尔开关筛选（开启时按 DQE 字段「是否重点国代」等于 "是" 过滤）。',
-      '2. 正文 3 个业务分区：',
-      '   - 核心 KPI 区：3 张 metricCard（签约金额、商务申请规范率、超期审批单数），绑定总览查询源；',
-      '   - 趋势与分布区：左侧月度趋势 lineChart（签约金额 + 商务申请规范率），右侧区域排行 barChart（按签约金额对比各区域）；',
+      '请新建一个「全球云服务商务经营总览」Dashboard 页面（layout: "dashboard"），满足以下业务与排版要求：',
+      '1. 页头使用 iocHeader，筛选栏必须**紧跟标题同行展示、禁止整体折行到标题下方**：',
+      '   - 前两个格固定放「区域（region）」与「统计期间（stat-month）」，其后紧跟「云服务类型（cloud-service）」和「仅看重点国代（key-only）」布尔开关（开启时按「是否重点国代」等于 "是" 过滤）；',
+      '   - 「区域」与「云服务类型」两个维度筛选器都必须通过独立无过滤 DQE 候选源（candidates）动态拉取全量可选项，开启搜索（searchable: true）、多选（selection.mode: "multiple"），并分别配置明确的 emptyLabel（如「全部区域」「全部云服务」），避免并排下拉全显示“全部”。',
+      '2. 正文 3 个业务分区，**所有内容模块（指标卡、左右两张图表、下方明细表）都必须拥有白色卡片底**（图表分区禁止裸露在灰底上）：',
+      '   - 核心 KPI 区：3 张 metricCard（签约金额用人民币自适应格式、商务申请规范率、超期审批单数），绑定总览查询源；',
+      '   - 趋势与分布区：左侧月度趋势 lineChart（签约金额 + 商务申请规范率），右侧区域排行 barChart（按签约金额对比各区域），两张图表各自拥有独立白底卡片；',
       '   - 代表处明细区：table 展示代表处、区域、签约金额、商务申请规范率、超期审批单数，支持排序。',
-      '3. 所有查询数据源均使用 query 类型且不写 source.initial（零静态初始数据）；页头每一个筛选器都必须真实联动到对应业务查询数据源的 filterBindings，不能出现未消费的假筛选。',
+      '3. 所有查询数据源均使用 query 类型且零 source.initial；页头 4 个筛选器必须全部真实联动到对应业务查询数据源的 filterBindings，0 error 且 0 warning。',
     ].join('\n'),
     dqeContext: {
       verifiedBy: 'upstream-dqe-fixture',
@@ -253,7 +257,7 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 区域: '中国区', 签约金额: 18500 }, { 区域: '欧洲区', 签约金额: 9200 }],
+          sampleRows: [{ 区域: '中国区', 签约金额: 251000000 }, { 区域: '欧洲区', 签约金额: 101000000 }],
           note: '独立无过滤候选数据源，不要挂载 filterBindings',
         },
         {
@@ -264,7 +268,7 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 云服务类型: '弹性计算', 签约金额: 12000 }, { 云服务类型: 'AI算力', 签约金额: 8800 }],
+          sampleRows: [{ 云服务类型: '弹性计算', 签约金额: 116000000 }, { 云服务类型: 'AI算力', 签约金额: 143000000 }],
           note: '独立无过滤候选数据源，不要挂载 filterBindings',
         },
       ],
@@ -276,7 +280,8 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             output_metrics: ['签约金额', '商务申请规范率', '超期审批单数'],
             filter: { dims: [], metrics: [] },
           },
-          sampleRows: [{ 签约金额: 42800.5, 商务申请规范率: 0.946, 超期审批单数: 19 }],
+          sampleRows: [{ 签约金额: 473000000, 商务申请规范率: 94.6, 超期审批单数: 22 }],
+          note: '签约金额原始单位为人民币元（宜配 money/CNY + cny-adaptive），规范率为百分数 94.6 表示 94.6%（宜配 percent-1）',
           supportedFilterFields: { region: '区域', 'cloud-service': '云服务类型', 'stat-month': '统计月份', 'key-only': '是否重点国代' },
         },
         {
@@ -287,7 +292,7 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '统计月份', type: 'asc' },
           },
-          sampleRows: [{ 统计月份: '2026-10', 签约金额: 20100, 商务申请规范率: 0.935 }, { 统计月份: '2026-11', 签约金额: 22700.5, 商务申请规范率: 0.946 }],
+          sampleRows: [{ 统计月份: '2026-10', 签约金额: 174000000, 商务申请规范率: 93.0 }, { 统计月份: '2026-11', 签约金额: 299000000, 商务申请规范率: 94.6 }],
           supportedFilterFields: { region: '区域', 'cloud-service': '云服务类型', 'stat-month': '统计月份', 'key-only': '是否重点国代' },
         },
         {
@@ -298,7 +303,7 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 区域: '中国区', 签约金额: 18500 }, { 区域: '欧洲区', 签约金额: 9200 }],
+          sampleRows: [{ 区域: '中国区', 签约金额: 251000000 }, { 区域: '欧洲区', 签约金额: 101000000 }],
           supportedFilterFields: { region: '区域', 'cloud-service': '云服务类型', 'stat-month': '统计月份', 'key-only': '是否重点国代' },
         },
         {
@@ -309,14 +314,14 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 代表处: '深圳代表处', 区域: '中国区', 签约金额: 5200, 商务申请规范率: 0.96, 超期审批单数: 2 }],
+          sampleRows: [{ 代表处: '上海代表处', 区域: '中国区', 签约金额: 102000000, 商务申请规范率: 95.8, 超期审批单数: 1 }],
           supportedFilterFields: { region: '区域', 'cloud-service': '云服务类型', 'stat-month': '统计月份', 'key-only': '是否重点国代' },
         },
       ],
     },
     requirements: {
       minDynamicCandidateFilters: 2,
-      requireFilterRows: true,
+      requireInlineHeaderDimTime: true,
       requireSearchable: true,
       requireMultiSelect: true,
       minMetricCards: 3,

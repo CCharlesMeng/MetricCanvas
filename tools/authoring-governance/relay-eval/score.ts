@@ -355,19 +355,56 @@ function evaluateStructureCaseChecks(
   }
 }
 
+const CRITICAL_WARNING_CODES = new Set([
+  'IOC_HEADER_FILTER_NO_CONSUMER',
+  'IOC_HEADER_DIMENSION_NO_CANDIDATES',
+  'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+  'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
+  'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+  'PLAIN_SECTION_BARE_CHART',
+]);
+
+function collectPrimaryHeaderIds(props: JsonObj): string[] {
+  const filterIds = Array.isArray(props.filterIds)
+    ? props.filterIds.filter((x): x is string => typeof x === 'string')
+    : [];
+  const rows = Array.isArray(props.filterRows) ? props.filterRows : [];
+  const moved = new Set<string>();
+  for (const r of rows) {
+    if (!isObj(r) || !Array.isArray(r.filterIds)) continue;
+    for (const id of r.filterIds) if (typeof id === 'string') moved.add(id);
+  }
+  return filterIds.filter((id) => !moved.has(id));
+}
+
+function checkInlineHeaderDimTime(doc: JsonObj, components: readonly JsonObj[]): boolean {
+  const hdr = components.find((c) => c.type === 'iocHeader');
+  if (!hdr || !isObj(hdr.props)) return false;
+  const primary = collectPrimaryHeaderIds(hdr.props);
+  if (primary.length < 2) return false;
+  const fMap = new Map<string, string>();
+  for (const f of Array.isArray(doc.filters) ? doc.filters : []) {
+    if (isObj(f) && typeof f.id === 'string' && typeof f.type === 'string') fMap.set(f.id, f.type);
+  }
+  const firstTwo = new Set([fMap.get(primary[0]!), fMap.get(primary[1]!)]);
+  return firstTwo.has('dimension') && (firstTwo.has('timeRange') || firstTwo.has('timePoint'));
+}
+
 function evaluateCaseChecks(
   caseDef: RelayEvalCase,
   doc: JsonObj,
   components: readonly JsonObj[],
   dsInfo: ReturnType<typeof inspectDataSources>,
   filterFeat: ReturnType<typeof collectFilterFeatures>,
-  hasFilterRows: boolean,
+  _hasFilterRows: boolean,
   efficiency: EfficiencyMetrics,
 ): Record<string, boolean> {
   const req = caseDef.requirements;
   const checks: Record<string, boolean> = {};
   checks.minDynamicCandidates = filterFeat.dynamicCount >= req.minDynamicCandidateFilters;
-  if (req.requireFilterRows) checks.filterRows = hasFilterRows;
+  if (req.requireInlineHeaderDimTime) {
+    checks.inlineHeaderDimTime = checkInlineHeaderDimTime(doc, components);
+  }
   if (req.requireSearchable) checks.searchable = filterFeat.searchableCount >= 1;
   if (req.requireMultiSelect) checks.multiSelect = filterFeat.multiSelectCount >= 1;
   if (req.requireFilterGroup) checks.filterGroup = components.some((c) => c.type === 'filterGroup');
@@ -396,11 +433,7 @@ function computeQualityScore(
   const checkVals = Object.values(caseChecks);
   const checkRate = checkVals.length > 0 ? checkVals.filter(Boolean).length / checkVals.length : 1;
   score += Math.round(checkRate * 15);
-  const criticalWarnings = validation.warningCodes.filter((c) =>
-    c === 'IOC_HEADER_FILTER_NO_CONSUMER' ||
-    c === 'IOC_HEADER_DIMENSION_NO_CANDIDATES' ||
-    c === 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
-  ).length;
+  const criticalWarnings = validation.warningCodes.filter((c) => CRITICAL_WARNING_CODES.has(c)).length;
   score -= criticalWarnings * 8;
   return Math.max(0, Math.min(100, score));
 }

@@ -12,6 +12,7 @@
       "type": "dimension",
       "dimension": "cloud_service",
       "label": "云服务类型",
+      "emptyLabel": "全部云服务",
       "display": "select",
       "searchable": true,
       "selection": {
@@ -170,21 +171,6 @@
               "cloud-service",
               "key-only",
               "amount-range"
-            ],
-            "filterRows": [
-              {
-                "title": "业务范围",
-                "filterIds": [
-                  "cloud-service"
-                ]
-              },
-              {
-                "title": "口径与区间",
-                "filterIds": [
-                  "key-only",
-                  "amount-range"
-                ]
-              }
             ],
             "presentation": {
               "layout": "inline",
