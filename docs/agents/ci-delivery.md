@@ -4,7 +4,7 @@
 
 日常提交前不再在本地重复跑全量跨包构建与全量浏览器套件，本地只跑秒级闭环，全量重型回归统一交给远端 PR CI：
 
-- **本地提交前必跑（`< 30s`）**：`pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `public-api:check` + `test:governance:check` + `floor:check`）+ 受影响包的定向 `pnpm test <路径>`；修改协议、公开导出或减债时加跑一条 `pnpm sync`（`~15s`）。
+- **本地提交前必跑（`< 30s`）**：`pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `public-api:check` + `test:governance:check` + `governance:check` + `floor:check`）+ 受影响包的定向 `pnpm test <路径>`；修改协议、公开导出或减债时加跑一条 `pnpm sync`（`~15s`）。
 - **暂存后必跑**：`node tools/scripts/check-repo-hygiene.mjs --staged && node tools/scripts/check-diff-floor.mjs --staged`。
 
 ## 2. 远端 PR CI 与定期全量 CI

@@ -140,4 +140,64 @@ describe('full authoring governance checks (Batch 1)', () => {
       assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_PLAYGROUND_TARGET(')));
     });
   });
+
+  it('enforces the 6.146+ new-capability ratchet: explicit registration, L1 golden coverage (or explicit reason), and governed Skill doc keywords', () => {
+    withTempGovernance((tempDir) => {
+      const layoutPath = join(tempDir, 'capabilities', 'layout-and-cards.json');
+      const cardPath = join(tempDir, 'dashboard/components/metricCard.md');
+      const goldenPath = join(tempDir, 'dashboard/examples/golden-multi-object-paged-union.json');
+
+      // 1. Unregistered 6.146+ capability must fail (no implicit SCHEMA_ONLY).
+      const layoutDomain = JSON.parse(readFileSync(layoutPath, 'utf8'));
+      const originalEntry = structuredClone(
+        layoutDomain.entries.find((item) => item.capability === 'metric-card-change-action'),
+      );
+      layoutDomain.entries = layoutDomain.entries.filter(
+        (item) => item.capability !== 'metric-card-change-action',
+      );
+      writeFileSync(layoutPath, JSON.stringify(layoutDomain));
+      const unregistered = checkCapabilityMatrix(repoRoot, tempDir);
+      assert.ok(
+        unregistered.violations.some((v) => v.startsWith('CAPABILITY_UNREGISTERED_NEW(metric-card-change-action@6.146)')),
+      );
+
+      // 2. SCHEMA_ONLY without reason AND missing governedDoc/docKeywords must both fail.
+      layoutDomain.entries.unshift({
+        capability: 'metric-card-change-action',
+        disposition: 'SCHEMA_ONLY',
+        verificationTarget: 'L2_COMPONENT',
+      });
+      writeFileSync(layoutPath, JSON.stringify(layoutDomain));
+      const missingL1AndDoc = checkCapabilityMatrix(repoRoot, tempDir);
+      assert.ok(
+        missingL1AndDoc.violations.some((v) =>
+          v.startsWith('CAPABILITY_NEW_MISSING_L1_OR_REASON(metric-card-change-action@6.146)'),
+        ),
+      );
+      assert.ok(
+        missingL1AndDoc.violations.some((v) =>
+          v.startsWith('CAPABILITY_NEW_MISSING_GOVERNED_DOC(metric-card-change-action@6.146)'),
+        ),
+      );
+
+      // 3. Restoring L1-dashboard + governedDoc but stripping changes[].action from golden JSON and card keyword must fail.
+      layoutDomain.entries[0] = originalEntry;
+      writeFileSync(layoutPath, JSON.stringify(layoutDomain));
+      const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
+      delete golden.sections[0].components[1].props.rows[0].changes;
+      writeFileSync(goldenPath, JSON.stringify(golden));
+      writeFileSync(cardPath, readFileSync(cardPath, 'utf8').replace('changes[].action', 'removed-token'));
+      const missingGoldenAndKeyword = checkCapabilityMatrix(repoRoot, tempDir);
+      assert.ok(
+        missingGoldenAndKeyword.violations.includes(
+          'CAPABILITY_MISSING_L1_COVERAGE(metric-card-change-action): dashboard',
+        ),
+      );
+      assert.ok(
+        missingGoldenAndKeyword.violations.some((v) =>
+          v.startsWith('CAPABILITY_GOVERNED_DOC_KEYWORD_MISSING(metric-card-change-action):'),
+        ),
+      );
+    });
+  });
 });

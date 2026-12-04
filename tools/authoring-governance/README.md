@@ -7,11 +7,10 @@
 - **门禁 A（1:1 组件卡精确双射）**：`dashboard/components/`（`index.md` + 18 张 `<componentType>.md`）与 `report/components/`（`index.md` + 15 张 `<componentType>.md`）必须与 `schema.authoring.{dashboard,report}.json` 的组件枚举 1:1 精确匹配，且每张卡 `≤ 4096` 字节、无流程步骤词或版本演进散文。
 - **门禁 B（L1 黄金示例 100% 组件覆盖）**：`dashboard/examples/`（10 份，18/18 组件）与 `report/examples/`（2 份，15/15 组件）中每个枚举组件至少出现于 ≥ 1 份 L1 JSON，且全部通过 `schema.authoring.<profile>.json`、产品 `pnpm validate` 与 `lintPageTables` 零静态预警。
 - **封闭防膨胀**：`workflows/`（纯动词，禁 DSL 与 JSON 块）+ `patterns/`（拓扑骨架）+ `components/`（1:1 跟随 Schema 组件枚举）+ `specs/`（封顶 4 张，报告裁剪为 2 张）。
-- **213 项能力全量覆盖**：`capabilities/*.json`（7 个按业务域拆分的注册表文件）将全部注册能力显式归类为 `L1-*`、`LINTER_AND_CARD`、`SCHEMA_ONLY` 或 `LEGACY_COMPAT`，补齐五维 `verificationTarget` 权威归属，由 `scan-page-capabilities.ts` 自动扫描派生 L1/L2 页面实际覆盖能力，`UNCOVERED = 0`。
+- **能力全量覆盖与 `6.146+` 单向棘轮**：`capabilities/*.json`（7 个按业务域拆分的注册表文件）将全部注册能力显式归类为 `L1-*`、`LINTER_AND_CARD`、`SCHEMA_ONLY` 或 `LEGACY_COMPAT`，由 `scan-page-capabilities.ts` 自动扫描派生 L1/L2 页面实际覆盖能力。自 `6.146`（`NEW_CAPABILITY_RATCHET_MINOR = 146`）起，所有新引入的协议能力强制满足三项硬卡口：① 显式登记（禁止静默 `implicitSchemaOnly`）；② 在 L1 黄金示例 JSON 中实际命中（或声明非 L1 例外及 ≥8 字 `reason`）；③ 声明 `governedDoc`（或 `componentCard`）及非空 `docKeywords` 并实测命中对应 Skill 治理卡/规范正文。
 
 ## 运行门禁与测试
 
 ```sh
-node tools/authoring-governance/check-governance.mjs
-node --test tools/authoring-governance/check-governance.test.mjs tools/authoring-governance/check-pilot.test.mjs
+pnpm governance:check   # 已接入 pnpm verify:fast 与 CI authoring job
 ```

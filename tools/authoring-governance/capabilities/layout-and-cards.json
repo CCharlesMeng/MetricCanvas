@@ -5,7 +5,9 @@
     {
       "capability": "metric-card-change-action",
       "disposition": "L1-dashboard",
-      "verificationTarget": "L2_COMPONENT"
+      "verificationTarget": "L2_COMPONENT",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["changes[].action"]
     },
     {
       "capability": "metric-card-filter-table",
