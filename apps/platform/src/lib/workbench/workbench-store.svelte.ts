@@ -5,7 +5,7 @@ import type {
   AuthoringSnapshot,
   createAuthoringCoordinator,
   DraftRef,
-} from './authoring-coordinator';
+} from './session/authoring-coordinator';
 import type { createAuthoringLanguage, LanguageSnapshot } from './authoring-language';
 import type {
   createAuthoringLanguageRecovery,

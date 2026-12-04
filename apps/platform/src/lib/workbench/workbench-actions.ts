@@ -4,14 +4,14 @@ import type { PlatformServices } from '../integration/services';
 import type { PageRevision } from '../page-assets/contract';
 import type { createAssetManagement } from '../page-assets/management';
 import { pageListEntry, parseRuntimePage } from '../page-bridge';
-import type { AuthoringPort } from './authoring-coordinator';
+import type { AuthoringPort } from './session/authoring-coordinator';
 import type { createAuthoringLanguage, LanguagePort } from './authoring-language';
 import type {
   createAuthoringLanguageRecovery,
   TrustedLanguageRecoveryPort,
 } from './authoring-language-recovery';
 import type { HumanConfirmationPort, PublicationPort } from './authoring-publication';
-import type { StableSavePort } from './authoring-sync';
+import type { StableSavePort } from './session/authoring-sync';
 import {
   changeComponentType,
   deleteComponent,

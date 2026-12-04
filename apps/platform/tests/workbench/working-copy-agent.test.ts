@@ -2,7 +2,7 @@ import {expect,it,vi} from 'vitest';
 import type {PageDocument} from '@metriccanvas/page';
 import type {DialogueAgentPort,DialoguePageRequest} from '../../src/lib/integration/contract';
 import {createWorkingCopyAgent} from '../../src/lib/workbench/ai-bridge/working-copy-agent';
-import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../../src/lib/workbench/authoring-coordinator';
+import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../../src/lib/workbench/session/authoring-coordinator';
 import {createCanvasAuthoringDraft} from '../../src/lib/workbench/editing/document-edit';
 import type {PageRevision} from '../../src/lib/page-assets/contract';
 

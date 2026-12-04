@@ -5,7 +5,7 @@
   import type { PlatformServices } from '../integration/services';
   import type { PageRevision } from '../page-assets/contract';
   import RevisionPreview from '../RevisionPreview.svelte';
-  import type { DraftRef } from './authoring-coordinator';
+  import type { DraftRef } from './session/authoring-coordinator';
   import type { createAuthoringPublication } from './authoring-publication';
   import { installCanvasScrollGuard } from './canvas-scroll-guard';
   import type { CanvasAuthoringDraft, ComponentLocator } from './editing/document-edit';

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { createAuthoringSync, type DurableAuthoringState, type DurableSaveCommand, type StrongSaved, type StableSavePort } from '../../src/lib/workbench/authoring-sync';
+import { createAuthoringSync, type DurableAuthoringState, type DurableSaveCommand, type StrongSaved, type StableSavePort } from '../../src/lib/workbench/session/authoring-sync';
 import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 function draft(title: string) {

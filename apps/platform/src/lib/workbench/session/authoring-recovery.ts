@@ -1,6 +1,6 @@
 import { validate } from '@metriccanvas/page';
 import { restoreCanvasAuthoringDraft } from '../editing/document-edit';
-import type { DurableAuthoringState } from '../authoring-sync';
+import type { DurableAuthoringState } from './authoring-sync';
 import type { StorageScope, StoredRecord } from './authoring-storage';
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);

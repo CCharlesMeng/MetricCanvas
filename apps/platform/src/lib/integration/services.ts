@@ -5,7 +5,7 @@ import {platformFilterCandidates} from './filter-candidates';
 import {isDisplayInputs} from '@metriccanvas/engine';
 import {aiSummary as defaultAiSummary} from '@metriccanvas/engine/ui/ai-summary/yunbao-assistant';
 import type {AiSummaryConfig} from '@metriccanvas/engine/ui/types';
-import {createWorkSession} from '../workbench/work-session';
+import {createWorkSession} from '../workbench/session/work-session';
 import {createWorkbenchDqeGateway} from '../workbench/data-gateway';
 import { getContext } from 'svelte';
 import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';

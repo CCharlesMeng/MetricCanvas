@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/authoring-coordinator';
+import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/session/authoring-coordinator';
 import { createAuthoringLanguageRecovery, type RecoverySummary, type TrustedLanguageRecoveryPort } from '../../src/lib/workbench/authoring-language-recovery';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
-import type { DurableAuthoringState, StableSavePort } from '../../src/lib/workbench/authoring-sync';
+import type { DurableAuthoringState, StableSavePort } from '../../src/lib/workbench/session/authoring-sync';
 import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
 

@@ -1,6 +1,6 @@
 import { canonicalizeJson } from '@metriccanvas/page';
 import type { PageAssets } from './contract';
-import type { StableSavePort } from '../workbench/authoring-sync';
+import type { StableSavePort } from '../workbench/session/authoring-sync';
 
 /** A confirmed provider response is evidence; no fabricated hash or remote idempotency. */
 export function createSingleSavePort(assets: PageAssets): StableSavePort {

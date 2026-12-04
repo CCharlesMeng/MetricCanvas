@@ -1,7 +1,7 @@
 import {canonicalizeJson} from '@metriccanvas/page';
 import type {DialogueAgentPort, DialoguePageRequest, DialoguePageInput} from '../../integration/contract';
 import type {PageRevision} from '../../page-assets/contract';
-import type {createAuthoringCoordinator} from '../authoring-coordinator';
+import type {createAuthoringCoordinator} from '../session/authoring-coordinator';
 
 type Coordinator = ReturnType<typeof createAuthoringCoordinator>;
 type Lease = ReturnType<Coordinator['beginLanguage']>;

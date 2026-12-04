@@ -1,6 +1,6 @@
 import type { DialogueAdapter } from '../../dialogue/port';
 import type { PageRevision } from '../../page-assets/contract';
-import { confirmedPageAssetCapabilities, type AuthoringPort } from '../authoring-coordinator';
+import { confirmedPageAssetCapabilities, type AuthoringPort } from '../session/authoring-coordinator';
 import { APPLY_PAGE_EVENT } from './apply-page';
 
 /** Standalone manual fixture: no SDK, backend, DQE or production writes. */

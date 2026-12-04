@@ -1,11 +1,12 @@
 import { expect, it, vi } from 'vitest';
 import { normalizePageDocument } from '@metriccanvas/page';
-import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/authoring-coordinator';
-import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from '../../src/lib/workbench/authoring-sync';
+import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/session/authoring-coordinator';
+import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from '../../src/lib/workbench/session/authoring-sync';
 import typeFixture from './fixtures/document-edit.json';
 import { createCanvasAuthoringDraft, changeComponentType } from '../../src/lib/workbench/editing/document-edit';
 import { validateAuthoringRecord } from '../../src/lib/workbench/session/authoring-recovery';
-import { validateHistoryPage } from '../../src/lib/workbench/authoring-history';
+import { validateHistoryPage } from '../../src/lib/workbench/session/authoring-history';
+import { createSingleStepHistoryController, type HistoryController } from '../../src/lib/workbench/session/history-controller';
 import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
 const scope = { actorId: 'alice', workspaceId: 'w', pageId: 'p' };
 const ref = { pageId: 'p', revisionId: 'r1', resourceId: 'resource' };
@@ -104,4 +105,33 @@ it('undo of a chart type switch restores the exact hidden option tree', async ()
   const restored = await sync.undo(false);
   expect(restored).toEqual(created.draft);
   warn.mockRestore(); sync.dispose();
+});
+
+it('authoring-sync delegates local undo history through the injectable HistoryController seam', async () => {
+  const f = setup();
+  const baseController = createSingleStepHistoryController();
+  const calls: string[] = [];
+  const spyHistory: HistoryController = {
+    canUndo: (state) => baseController.canUndo(state),
+    record: (state, previousDraft) => { calls.push('record'); baseController.record(state, previousDraft); },
+    peekUndo: (state) => { calls.push('peekUndo'); return baseController.peekUndo(state); },
+    applyUndo: (state, targetDraft) => { calls.push('applyUndo'); baseController.applyUndo(state, targetDraft); },
+  };
+  const sync = createAuthoringSync({
+    initial: f.stored().value,
+    restoredVersion: 1,
+    storage: f.storage,
+    port: f.port,
+    identity: () => scope,
+    online: false,
+    history: spyHistory,
+  });
+  expect(sync.snapshot().canUndo).toBe(false);
+  await sync.enqueue(draft('edited'), 'edit', true);
+  expect(sync.snapshot().canUndo).toBe(true);
+  const undone = await sync.undo(true);
+  expect(JSON.stringify(undone)).toContain('original');
+  expect(sync.snapshot().canUndo).toBe(false);
+  expect(calls).toEqual(['record', 'peekUndo', 'applyUndo']);
+  sync.dispose();
 });

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import ToolAction from '../../ToolAction.svelte';
-  import type { DraftRef } from '../authoring-coordinator';
-  import type { RevisionHistoryPage, RevisionHistoryEntry } from '../authoring-history';
+  import type { DraftRef } from './authoring-coordinator';
+  import type { RevisionHistoryPage, RevisionHistoryEntry } from './authoring-history';
   let { list, restore }: {
     list: (cursor: string | null, snapshot?: DraftRef, signal?: AbortSignal) => Promise<RevisionHistoryPage>;
     restore: (ref: DraftRef, signal?: AbortSignal) => Promise<void>;

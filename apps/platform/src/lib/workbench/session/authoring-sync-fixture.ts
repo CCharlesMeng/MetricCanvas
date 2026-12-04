@@ -1,5 +1,5 @@
 /** Development-only external-boundary stand-in; routes are supplied by the browser test harness. */
-import type { StableSavePort } from '../authoring-sync';
+import type { StableSavePort } from './authoring-sync';
 export type SyncFixtureMode = 'delay' | 'lost-ack' | 'conflict' | 'offline';
 async function request(path: string, body: unknown) {
   const response = await fetch(`/__fixtures/authoring/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -21,7 +21,7 @@ export function createStableSaveFixture(mode: () => SyncFixtureMode): StableSave
 
 import { createPageAssetServices } from '../../page-assets';
 const {pageAuthoringPort} = createPageAssetServices();
-import type { AuthoringPort } from '../authoring-coordinator';
+import type { AuthoringPort } from './authoring-coordinator';
 /** Explicit dev-only lifecycle history port; no production endpoint is inferred. */
 export function createAuthoringHistoryFixture(): AuthoringPort {
   const { assets: _assets, ...rest } = pageAuthoringPort;

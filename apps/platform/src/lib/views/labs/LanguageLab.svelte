@@ -3,7 +3,7 @@
   import PageAuthoringWorkbench from '$lib/PageAuthoringWorkbench.svelte';
   import type { DialogueAdapter } from '$lib/dialogue/port';
   import type { LanguagePort, createAuthoringLanguage } from '$lib/workbench/authoring-language';
-  import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/authoring-coordinator';
+  import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/session/authoring-coordinator';
   import {usePlatformServices} from '../../integration/services';
   const {pageAuthoringPort} = usePlatformServices();
   let openedPage = false;
