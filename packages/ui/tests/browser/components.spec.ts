@@ -34,4 +34,33 @@ for(const shadow of [false,true]){test.describe(`root ${shadow}`,()=>{
   await expect.poll(async()=>{const r=await popup.boundingBox();return !!r&&r.x>=7&&r.x+r.width<=383&&r.y>=7&&r.y+r.height<=353;}).toBe(true);
   await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
  });
+ test(`alert, checkbox, switch, collapse and drawer work across mount roots; shadow=${shadow}`,async({page})=>{
+  const alert=page.getByTestId('harness-alert');
+  await expect(alert).toBeVisible();
+  await alert.getByRole('button',{name:'关闭告警'}).click();
+  await expect(alert).not.toBeVisible();
+  await expect(page.getByLabel('告警关闭')).toHaveText('true');
+  const checkbox=page.getByLabel('勾选复选');
+  await expect(page.locator('[data-checkbox-tag="demo"]')).toBeVisible();
+  await checkbox.click();
+  await expect(page.getByLabel('复选结果')).toHaveText('true');
+  const toggle=page.getByRole('switch',{name:'启用开关'});
+  await expect(toggle).toHaveAttribute('aria-checked','false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked','true');
+  await expect(page.getByLabel('开关结果')).toHaveText('true');
+  const panelB=page.getByRole('button',{name:'面板二'});
+  await expect(panelB).toHaveAttribute('aria-expanded','false');
+  await panelB.click();
+  await expect(panelB).toHaveAttribute('aria-expanded','true');
+  await expect(page.getByText('面板二正文')).toBeVisible();
+  const drawerTrigger=page.getByRole('button',{name:'打开抽屉'});
+  await drawerTrigger.click();
+  const drawer=page.getByRole('dialog',{name:'抽屉标题'});
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByText('抽屉正文')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(drawer).not.toBeVisible();
+  await expect(drawerTrigger).toBeFocused();
+ });
 });}

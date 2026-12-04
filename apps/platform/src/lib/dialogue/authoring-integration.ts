@@ -1,4 +1,4 @@
-import type { LanguagePort, createAuthoringLanguage } from '../workbench/authoring-language';
+import type { LanguagePort, createAuthoringLanguage } from '../workbench/ai-bridge/authoring-language';
 /** Deployment-owned authenticated Relay adapter. Functions, never model-supplied JSON. */
 export interface AuthoringIntegration { language: LanguagePort; connect?(controller: ReturnType<typeof createAuthoringLanguage>): void | (() => void) }
 declare global { var __METRICCANVAS_AUTHORING__: AuthoringIntegration | undefined; }

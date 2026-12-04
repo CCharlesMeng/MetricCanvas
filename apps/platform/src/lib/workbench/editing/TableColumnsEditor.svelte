@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Input, Select } from '@metriccanvas/ui';
-  import { Switch } from '../../ui';
+  import { Input, Select, Switch } from '@metriccanvas/ui';
   import { usePlatformServices } from '../../integration/services';
   import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from './document-edit';
   import { editTableColumn, moveTableColumn, type TableColumnInteractionPatch } from './schema-editor';

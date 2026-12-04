@@ -1,6 +1,6 @@
 import { validate } from '@metriccanvas/page';
 import { afterEach, expect, it } from 'vitest';
-import { createAuthoringPublication } from '../../src/lib/workbench/authoring-publication';
+import { createAuthoringPublication } from '../../src/lib/workbench/publishing/authoring-publication';
 import { createPublicationFixture } from '../fixtures/publication-fixture';
 
 const cleanups: (() => void)[] = [];

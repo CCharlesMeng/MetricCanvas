@@ -1,8 +1,8 @@
 <script lang="ts">
   const dev = import.meta.env.DEV;
   import PageAuthoringWorkbench from '$lib/PageAuthoringWorkbench.svelte';
-  import type { TrustedLanguageRecoveryPort } from '$lib/workbench/authoring-language-recovery';
-  import type { LanguagePort, createAuthoringLanguage } from '$lib/workbench/authoring-language';
+  import type { TrustedLanguageRecoveryPort } from '$lib/workbench/ai-bridge/authoring-language-recovery';
+  import type { LanguagePort, createAuthoringLanguage } from '$lib/workbench/ai-bridge/authoring-language';
   import type { DialogueAdapter } from '$lib/dialogue/port';
   import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/session/authoring-coordinator';
   let language: ReturnType<typeof createAuthoringLanguage> | null = null;

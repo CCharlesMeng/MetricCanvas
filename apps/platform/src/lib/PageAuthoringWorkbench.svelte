@@ -4,7 +4,10 @@
   import { createHref } from './integration/routes';
   import { usePlatformServices } from './integration/services';
   import { createAssetManagement } from './page-assets/management';
-  import { unavailableHumanConfirmation, unavailablePublicationPort } from './workbench/authoring-publication';
+  import {
+    unavailableHumanConfirmation,
+    unavailablePublicationPort,
+  } from './workbench/publishing/authoring-publication';
   import { unavailableStableSave } from './workbench/session/authoring-sync';
   import DataSourceStudio from './workbench/data-studio/DataSourceStudio.svelte';
   import Inspector from './workbench/editing/Inspector.svelte';

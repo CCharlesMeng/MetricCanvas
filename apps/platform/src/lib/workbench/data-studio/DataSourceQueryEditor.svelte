@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { DataGateway } from '@metriccanvas/engine';
-  import { Button } from '@metriccanvas/ui';
+  import { Alert, Button } from '@metriccanvas/ui';
   import type { DataContextFieldCandidate } from '../../integration/contract';
-  import { Alert } from '../../ui';
   import { findCatalogCandidate, type ResolvedDataCatalog } from './data-source-context';
   import {
     addDimensionToDataSource,

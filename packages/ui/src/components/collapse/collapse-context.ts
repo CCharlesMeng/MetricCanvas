@@ -9,7 +9,7 @@ export interface CollapseContext {
   readonly compact: boolean;
 }
 
-const KEY = Symbol('mc-platform-collapse');
+const KEY = Symbol('mc-ui-collapse');
 
 export function setCollapse(ctx: CollapseContext): void {
   setContext(KEY, ctx);

@@ -1,6 +1,7 @@
 <script lang="ts">
- import {Button,Input,Textarea,Select,Tabs,Tag,Empty,Grid,Pagination,Dropdown,Dialog,DatePicker,type DateRangeValue,type GridSort} from '../../src';
+ import {Alert,Button,Checkbox,Collapse,CollapseItem,Drawer,Input,Textarea,Select,Switch,Tabs,Tag,Empty,Grid,Pagination,Dropdown,Dialog,DatePicker,type CollapseValue,type DateRangeValue,type GridSort} from '../../src';
  let text=$state('');let note=$state('');let choice=$state('a');let tab=$state('a');let page=$state(1);let sorted=$state<GridSort>();let dialog=$state(false);let saved=$state('');let action=$state('');let disabled=$state(false);let date=$state<DateRangeValue|null>(null);let mode=$state('date');
+ let checked=$state(false);let switched=$state(false);let collapseValue=$state<CollapseValue>(['sec-a']);let drawer=$state(false);let alertClosed=$state(false);
  const boundary=new URLSearchParams(location.search).get('boundary');
  const options=[{value:'a',label:'选项一'},{value:'b',label:'选项二'},{value:'c',label:'禁用选项',disabled:true}];const rows=boundary==='empty'?[]:[{id:'one',name:boundary==='long'?'长页面名称与说明'.repeat(40):'第一行'},{id:'two',name:'第二行'}];
 </script>
@@ -12,5 +13,19 @@
  <Pagination {page} total={100} pageSize={20} onchange={value=>page=value}/><output aria-label="当前页">{page}</output>
  <Dropdown {options} onselect={value=>action=value}/><output aria-label="菜单结果">{action}</output><Button onclick={()=>dialog=true}>打开对话框</Button><Dialog open={dialog} title="确认操作" onclose={()=>dialog=false}><Input label="对话框输入"/>{#snippet footer()}<Button onclick={()=>dialog=false}>确认</Button>{/snippet}</Dialog>
  <label>日期形态<select bind:value={mode}><option value="year">年份</option><option value="quarter">季度</option><option value="date">日期</option><option value="month">月份</option><option value="daterange">日期范围</option><option value="monthrange">月份范围</option></select></label><div data-date><DatePicker label="日期选择" precision={mode==='year'?'year':mode==='quarter'?'quarter':mode.startsWith('month')?'month':'date'} range={mode.endsWith('range')} value={date} onchange={value=>date=value} {disabled}/></div><output aria-label="日期结果">{JSON.stringify(date)}</output>
+ <section aria-label="扩展原语">
+  <Alert type="warning" closable testId="harness-alert" description="告警内容" onclose={()=>alertClosed=true}/>
+  <output aria-label="告警关闭">{String(alertClosed)}</output>
+  <Checkbox value={checked} label="勾选复选" {disabled} data-checkbox-tag="demo" onchange={value=>checked=value}/>
+  <output aria-label="复选结果">{String(checked)}</output>
+  <Switch value={switched} label="启用开关" {disabled} onchange={value=>switched=value}/>
+  <output aria-label="开关结果">{String(switched)}</output>
+  <Collapse bind:value={collapseValue}>
+   <CollapseItem name="sec-a" title="面板一">面板一正文</CollapseItem>
+   <CollapseItem name="sec-b" title="面板二">面板二正文</CollapseItem>
+  </Collapse>
+  <Button onclick={()=>drawer=true}>打开抽屉</Button>
+  <Drawer open={drawer} title="抽屉标题" onclose={()=>drawer=false}><p>抽屉正文</p></Drawer>
+ </section>
 </main>
 <style>main{padding:24px;max-width:1000px;margin:auto}section{display:grid;gap:16px;max-width:480px}main>:global(*){margin-bottom:16px}h1{font:600 20px Arial}main{font:14px Arial}@media(max-width:600px){main{padding:16px}}</style>

@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "d6a4360dddf862659287c0834cfea968afc0faa3",
+  "sourceCommit": "7d6ab52412d868718be5ae00c371cd96c07e7110",
   "snapshot": "HEAD",
-  "inventorySha256": "028713461bb7bb48a968b45097da36ec566832d3b06582ea65ed1100489a68a1",
+  "inventorySha256": "6b72cce9ee33e0bbcfa9384b3d79367fdf3b26a65087bee3bac306d195d265a3",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -30,13 +30,6 @@
       "qualifiedName": "<anonymous@22:11>/<anonymous@31:11>",
       "line": 31,
       "selfCC": 19
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/parameter-instance.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createParameterInstanceSession/open",
-      "line": 29,
-      "selfCC": 16
     },
     {
       "file": "metriccanvas-authoring/contracts/authored/authoring-turn-contract.ts",
@@ -766,42 +759,6 @@
       "selfCC": 1,
       "subtreeCC": 76,
       "nestedFunctions": 28
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-language-recovery.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringLanguageRecovery",
-      "line": 34,
-      "selfCC": 1,
-      "subtreeCC": 103,
-      "nestedFunctions": 32
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-language.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringLanguage",
-      "line": 56,
-      "selfCC": 1,
-      "subtreeCC": 110,
-      "nestedFunctions": 39
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-publication.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringPublication",
-      "line": 38,
-      "selfCC": 1,
-      "subtreeCC": 92,
-      "nestedFunctions": 32
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/inline-parameter-publication.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createInlineParameterPublication",
-      "line": 14,
-      "selfCC": 1,
-      "subtreeCC": 50,
-      "nestedFunctions": 18
     },
     {
       "file": "metriccanvas-authoring/contracts/authored/publication-contract.ts",

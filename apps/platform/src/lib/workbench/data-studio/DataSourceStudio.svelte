@@ -1,9 +1,8 @@
 <script lang="ts">
   import type { DataGateway } from '@metriccanvas/engine';
   import type { PageDocument } from '@metriccanvas/page';
-  import { Button, Input, Tag } from '@metriccanvas/ui';
+  import { Alert, Button, Drawer, Input, Switch, Tag } from '@metriccanvas/ui';
   import type { DataContextPort } from '../../integration/contract';
-  import { Alert, Drawer, Switch } from '../../ui';
   import { resolveDataContextCatalog, type ResolvedDataCatalog } from './data-source-context';
   import DataSourceFormulaEditor from './DataSourceFormulaEditor.svelte';
   import DataSourceQueryEditor from './DataSourceQueryEditor.svelte';

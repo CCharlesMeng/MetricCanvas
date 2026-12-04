@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Button } from '@metriccanvas/ui';
-  import { Checkbox, Drawer } from '../ui';
+  import { Button, Checkbox, Drawer } from '@metriccanvas/ui';
   import { copyMetadataJson, formatMetadataJson, metadataInitialSources } from './metadata-json';
 
   let {
@@ -70,7 +69,7 @@
           {#each sources as source (source.id)}
             <Checkbox
               value={includedInitialSourceIds.includes(source.id)}
-              dataAttr={source.id}
+              data-metadata-initial-source={source.id}
               onchange={(checked) => toggleSource(source.id, checked)}
             >
               <code>{source.id}</code>

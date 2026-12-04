@@ -2,6 +2,10 @@
 <script lang="ts">
   import { flushSync, type Snippet } from 'svelte';
 
+  type DataAttributes = {
+    [key: `data-${string}`]: string | undefined;
+  };
+
   let {
     value = false,
     label = '',
@@ -11,7 +15,7 @@
     indeterminate = false,
     name,
     id,
-    dataAttr
+    ...rest
   }: {
     value?: boolean;
     label?: string;
@@ -21,8 +25,7 @@
     indeterminate?: boolean;
     name?: string;
     id?: string;
-    dataAttr?: string;
-  } = $props();
+  } & DataAttributes = $props();
 
   function toggle(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
@@ -37,7 +40,7 @@
   }
 </script>
 
-<label class="mc-checkbox" class:inactive={disabled} data-metadata-initial-source={dataAttr}>
+<label class="mc-checkbox" class:inactive={disabled} {...rest}>
   <input type="checkbox" checked={value} {indeterminate} {disabled} {id} {name} onchange={toggle} />
   <!-- OpenTiny 3.32.0 Check / Halfselect / CheckedSur icon paths (MIT). -->
   <span class="symbol">

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createAuthoringLanguage, authoringDocumentHash, type LanguagePort, type LanguageResult, type LanguageContext } from '../../src/lib/workbench/authoring-language';
+import { createAuthoringLanguage, authoringDocumentHash, type LanguagePort, type LanguageResult, type LanguageContext } from '../../src/lib/workbench/ai-bridge/authoring-language';
 import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/session/authoring-coordinator';
 import { DRAFT_SAVED_EVENT, type SavedDraft } from '../../src/lib/dialogue/port';
 import type { PageRevision } from '../../src/lib/page-assets/contract';

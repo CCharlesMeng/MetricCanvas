@@ -2,7 +2,7 @@
   import {onMount} from 'svelte';
   import {createDqeGateway} from '@metriccanvas/engine/dqe';
   import source from '../../../../../../packages/page/fixtures/parameter-extraction/tokens-parameter-source.json';
-  import {createInlineParameterPublication} from '../inline-parameter-publication';
+  import {createInlineParameterPublication} from './inline-parameter-publication';
   import {previewParameterPage} from './preview-parameter-page';
   import InlineParameterReview from './InlineParameterReview.svelte';
   let key='fixture-r1';

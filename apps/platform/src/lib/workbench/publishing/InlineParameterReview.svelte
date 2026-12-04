@@ -3,7 +3,7 @@
   import {RuntimeView} from '@metriccanvas/engine/ui';
   import type {DataGateway} from '@metriccanvas/engine';
   import type {PlatformServices} from '../../integration/services';
-  import type {createInlineParameterPublication} from '../inline-parameter-publication';
+  import type {createInlineParameterPublication} from './inline-parameter-publication';
   let {publication,dataGateway,aiSummary}:{publication:ReturnType<typeof createInlineParameterPublication>;dataGateway?:DataGateway;aiSummary?:PlatformServices['aiSummary']}=$props();
   let view=$state(untrack(()=>publication.snapshot()));
   let confirmed=$state(false);let inputs=$state('{}');let inputError=$state('');

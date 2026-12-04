@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import CloseIcon from '../../shared/CloseIcon.svelte';
   import AlertIcon from './AlertIcon.svelte';
-  import CloseIcon from './CloseIcon.svelte';
 
   type AlertType = 'info' | 'success' | 'warning' | 'error' | 'simple';
   let {

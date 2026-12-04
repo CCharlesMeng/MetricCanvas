@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Input, Select, Textarea } from '@metriccanvas/ui';
-  import { Switch } from '../../ui';
+  import { Input, Select, Switch, Textarea } from '@metriccanvas/ui';
   import ConditionProperties from './ConditionProperties.svelte';
   import type { ConditionFilter } from './condition-editor';
   import type { PropertyControl, PropertyEdit } from './property-edit';
