@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import scene from '../../../../packages/page/fixtures/contract-valid/chart-echarts-option-page.json';
 import typeFixture from './fixtures/document-edit.json';
-import { changeComponentType, createCanvasAuthoringDraft, editComponent, restoreCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
-import { editProperty, propertyControls } from '../../src/lib/workbench/property-edit';
+import { changeComponentType, createCanvasAuthoringDraft, editComponent, restoreCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
 
 it('ordinary edits and persisted reopening retain hidden options; controls do not expose them', () => {
   const created = createCanvasAuthoringDraft(scene);

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import type { DqeQueryDefinition } from '@metriccanvas/page/internal';
-import { dateBindingsForFilter, dateQueryLeaves, editDateQueryBindings, inferredPeriodPolicy } from '../../src/lib/workbench/report-date-bindings';
-import { periodPolicyPreview, policyFromChoice } from '../../src/lib/workbench/period-policy-edit';
-import {filterConditionChoices,basicFilterCondition,basicConditionSelection} from '../../src/lib/workbench/condition-editor';
+import { dateBindingsForFilter, dateQueryLeaves, editDateQueryBindings, inferredPeriodPolicy } from '../../src/lib/workbench/editing/report-date-bindings';
+import { periodPolicyPreview, policyFromChoice } from '../../src/lib/workbench/editing/period-policy-edit';
+import {filterConditionChoices,basicFilterCondition,basicConditionSelection} from '../../src/lib/workbench/editing/condition-editor';
 const leaf=(period:string):import('@metriccanvas/page/internal').DqeQueryCase=>({body:{dsl_list:[{filter:{time:{period,is_aggregate:true}}}]},filterBindings:{period:{target:'time'}}});
 function query(kind:'body'|'queryModes'|'timeModes'):DqeQueryDefinition {
   if(kind==='body')return {language:'dqe',...leaf('month')};

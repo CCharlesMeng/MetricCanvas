@@ -1,5 +1,5 @@
 import type { PageDocument } from '@metriccanvas/page';
-import { componentCatalogEntry, type Component } from '@metriccanvas/page/internal';
+import { componentCatalogEntry, type Component } from './page-bridge';
 import type { AuthoringComponentLocator } from '@metriccanvas/metric-canvas/types';
 
 export type ComponentLocator = AuthoringComponentLocator;

@@ -1,5 +1,5 @@
 import type { PageDocument } from '@metriccanvas/page';
-import { createAnalysisPageState } from '../workbench/analysis-page-state';
+import { createAnalysisPageState } from '../workbench/ai-bridge/analysis-page-state';
 
 /** Internal event v1. draftId must address an immutable saved revision, never latest. */
 export const DRAFT_SAVED_EVENT = 'metriccanvas:draft-saved';

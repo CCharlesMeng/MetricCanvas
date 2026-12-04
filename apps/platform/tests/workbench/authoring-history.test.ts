@@ -3,10 +3,10 @@ import { normalizePageDocument } from '@metriccanvas/page';
 import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/authoring-coordinator';
 import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from '../../src/lib/workbench/authoring-sync';
 import typeFixture from './fixtures/document-edit.json';
-import { createCanvasAuthoringDraft, changeComponentType } from '../../src/lib/workbench/document-edit';
-import { validateAuthoringRecord } from '../../src/lib/workbench/authoring-recovery';
+import { createCanvasAuthoringDraft, changeComponentType } from '../../src/lib/workbench/editing/document-edit';
+import { validateAuthoringRecord } from '../../src/lib/workbench/session/authoring-recovery';
 import { validateHistoryPage } from '../../src/lib/workbench/authoring-history';
-import type { AuthoringStorage } from '../../src/lib/workbench/authoring-storage';
+import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
 const scope = { actorId: 'alice', workspaceId: 'w', pageId: 'p' };
 const ref = { pageId: 'p', revisionId: 'r1', resourceId: 'resource' };
 function draft(title: string) {

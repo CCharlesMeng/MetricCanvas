@@ -1,10 +1,10 @@
 import { normalizePageDocument } from '@metriccanvas/page';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createAuthoringSync, type DurableAuthoringState, type DurableSaveCommand, type StableSavePort } from '../../src/lib/workbench/authoring-sync';
-import { validateAuthoringRecord } from '../../src/lib/workbench/authoring-recovery';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
+import { validateAuthoringRecord } from '../../src/lib/workbench/session/authoring-recovery';
+import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/authoring-coordinator';
-import { AuthoringStorageConflict, type AuthoringStorage, type StoredRecord } from '../../src/lib/workbench/authoring-storage';
+import { AuthoringStorageConflict, type AuthoringStorage, type StoredRecord } from '../../src/lib/workbench/session/authoring-storage';
 const scope = { actorId: 'alice', workspaceId: 'w', pageId: 'p' };
 const base = { pageId: 'p', revisionId: 'r1', resourceId: 'resource' };
 function draft(title = 'offline') {

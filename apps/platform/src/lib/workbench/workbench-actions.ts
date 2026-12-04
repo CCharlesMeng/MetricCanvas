@@ -1,5 +1,5 @@
 import type { AuthoringIntent } from '@metriccanvas/metric-canvas';
-import { pageListEntry, parseRuntimePage } from '@metriccanvas/page/internal';
+import { pageListEntry, parseRuntimePage } from '../page-bridge';
 import type { DialogueAdapter, ReadSavedDraft } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import type { PageRevision } from '../page-assets/contract';
@@ -19,13 +19,13 @@ import {
   type CanvasAuthoringDraft,
   type ComponentLocator,
   type DocumentEditResult,
-} from './document-edit';
+} from './editing/document-edit';
 import type { ParameterSourcePort } from './inline-parameter-publication';
 import type { createParameterInstanceSession, ParameterInstancePort } from './parameter-instance';
-import { editProperty, type PropertyEdit } from './property-edit';
+import { editProperty, type PropertyEdit } from './editing/property-edit';
 import type { WorkbenchPageViewModel } from './transient-page';
 import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-session';
-import type { createWorkingCopyAgent } from './working-copy-agent';
+import type { createWorkingCopyAgent } from './ai-bridge/working-copy-agent';
 
 export interface PageAuthoringWorkbenchProps {
   taskUrl?: URL;

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { RuntimeView } from '@metriccanvas/engine/ui';
-  import { aiSummary } from '@metriccanvas/engine/ui/ai-summary/yunbao-assistant';
   import { MetricCanvas, type AuthoringIntent } from '@metriccanvas/metric-canvas';
   import type { PageDocument } from '@metriccanvas/page';
   import type { PlatformServices } from '../integration/services';
@@ -9,10 +8,10 @@
   import type { DraftRef } from './authoring-coordinator';
   import type { createAuthoringPublication } from './authoring-publication';
   import { installCanvasScrollGuard } from './canvas-scroll-guard';
-  import type { CanvasAuthoringDraft, ComponentLocator } from './document-edit';
-  import InlineParameterReview from './InlineParameterReview.svelte';
+  import type { CanvasAuthoringDraft, ComponentLocator } from './editing/document-edit';
+  import InlineParameterReview from './publishing/InlineParameterReview.svelte';
   import type { createInlineParameterPublication } from './inline-parameter-publication';
-  import PublicationReview from './PublicationReview.svelte';
+  import PublicationReview from './publishing/PublicationReview.svelte';
   import type { ParameterInstanceViewState } from './workbench-session';
 
   let {
@@ -31,6 +30,7 @@
     hasCloudAgent,
     instanceState,
     dataGateway,
+    aiSummary,
     displayInputs,
     readSavedPreview,
     onCloseParameterInstance,
@@ -51,6 +51,7 @@
     hasCloudAgent: boolean;
     instanceState: ParameterInstanceViewState;
     dataGateway: PlatformServices['workbenchGateway'];
+    aiSummary: PlatformServices['aiSummary'];
     displayInputs: PlatformServices['displayInputs'];
     readSavedPreview: (pageId: string, revisionId: string, signal?: AbortSignal) => Promise<PageRevision>;
     onCloseParameterInstance: () => void;
@@ -66,9 +67,9 @@
 
 <div bind:this={pageScrollEl} class="page-scroll" class:reading={previewOpen}>
   {#if parameterReviewOpen && parameterReview}
-    <InlineParameterReview publication={parameterReview} {dataGateway} />
+    <InlineParameterReview publication={parameterReview} {dataGateway} {aiSummary} />
   {:else if publicationOpen && publication}
-    <PublicationReview {publication} />
+    <PublicationReview {publication} {aiSummary} />
   {:else if previewOpen && !previewRef && currentDocument && active}
     <RuntimeView {aiSummary} {displayInputs} document={currentDocument} {dataGateway} />
   {:else if previewOpen && previewRef && active}

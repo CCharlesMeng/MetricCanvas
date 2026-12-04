@@ -1,4 +1,4 @@
-import {createIndexedAuthoringStorage,type AuthoringStorage,type StorageScope} from './authoring-storage';
+import {createIndexedAuthoringStorage,type AuthoringStorage,type StorageScope} from './session/authoring-storage';
 import {navigationTarget,platformPath,resolvePlatformRoute,workTaskKey} from '../integration/routes';
 export interface WorkTask {key:string;url:string}
 export interface WorkSessionState {format:1;current:string|null;tasks:WorkTask[];directory:string;scroll:number;focus:string|null}

@@ -1,7 +1,7 @@
 import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
-import type { CanvasAuthoringDraft } from './document-edit';
+import type { CanvasAuthoringDraft } from './editing/document-edit';
 import type { DraftRef, OperationContext } from './authoring-coordinator';
-import type { AuthoringStorage, StorageScope } from './authoring-storage';
+import type { AuthoringStorage, StorageScope } from './session/authoring-storage';
 
 export interface DurableSaveCommand {
   context: OperationContext; base: DraftRef | null; pageId: string; document: PageDocument;

@@ -3,7 +3,7 @@ import { validate, versionPolicy } from '@metriccanvas/page';
 import {
   adHocDefinitionsOf, DATA_APP_ROLLING_TIME_LIMITATION, isPlaceholderPageId,
   pageIdConfirmationPayload, promoteToDataApp, promoteToReport, type FormulaTrace
-} from '../../src/lib/workbench/promote';
+} from '../../src/lib/workbench/publishing/promote';
 import fixtureDocuments from './fixtures/promote-cases.json';
 const fixtures: Record<string, unknown>[] = fixtureDocuments;
 const TRANSIENT_ID = 'ask-transient-8f2c3a1b';

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { validate, versionPolicy } from '@metriccanvas/page';
 import type { QueryFieldDefinition, DataRow } from '@metriccanvas/page/internal';
 import vectors from '../../../../metriccanvas-authoring/test-harness/fixtures/component-building.json';
-import { constructComponent, type ComponentInput } from '../../src/lib/workbench/component-building';
-import type { ComponentCandidate } from '../../src/lib/workbench/component-selection';
-import { changeComponentType, createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
+import { constructComponent, type ComponentInput } from '../../src/lib/workbench/editing/component-building';
+import type { ComponentCandidate } from '../../src/lib/workbench/editing/component-selection';
+import { changeComponentType, createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 
 interface Vector {
   type: string;

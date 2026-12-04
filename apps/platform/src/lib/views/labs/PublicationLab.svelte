@@ -5,7 +5,7 @@
  import type { createPublicationFixture } from '../../../../tests/fixtures/publication-fixture';
  import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/authoring-coordinator';
  import type { PageRevision } from '$lib/page-assets/contract';
- import PublicationReview from '$lib/workbench/PublicationReview.svelte';
+ import PublicationReview from '$lib/workbench/publishing/PublicationReview.svelte';
  import {createAuthoringPublication} from '$lib/workbench/authoring-publication';
  let publication=$state<ReturnType<typeof createAuthoringPublication>|null>(null);
  let mode=$state('success');
@@ -15,10 +15,10 @@
  let setMode:((mode:string)=>void)|undefined;
  let changeSource:(()=>void)|undefined;
  let counts=$state('');
- let inlineFixture=$state<typeof import('$lib/workbench/InlineParameterFixture.svelte').default|null>(null);
+ let inlineFixture=$state<typeof import('$lib/workbench/publishing/InlineParameterFixture.svelte').default|null>(null);
  onMount(()=>{
   if(!dev)return;
-  if(new URLSearchParams(location.search).has('inline')){void import('$lib/workbench/InlineParameterFixture.svelte').then(module=>{inlineFixture=module.default;});return;}
+  if(new URLSearchParams(location.search).has('inline')){void import('$lib/workbench/publishing/InlineParameterFixture.svelte').then(module=>{inlineFixture=module.default;});return;}
   let disposed=false,cleanup=()=>{};
   void import('../../../../tests/fixtures/publication-fixture').then(({createPublicationFixture})=>{
    if(disposed)return;const fixture=createPublicationFixture();fixtureRef=fixture;let scope='1';

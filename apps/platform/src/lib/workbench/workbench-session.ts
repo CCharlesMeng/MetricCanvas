@@ -3,19 +3,19 @@ import { canonicalizeJson, type PageDocument } from '@metriccanvas/page';
 import { listenForSavedDrafts, unavailableDraftReader, type DialogueAdapter, type DialogueMountContext, type ReadSavedDraft } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import { resolvePlatformRoute } from '../integration/routes';
-import { listenForApplyPage } from './apply-page';
+import { listenForApplyPage } from './ai-bridge/apply-page';
 import { createAuthoringCoordinator, type AuthoringPort, type AuthoringSnapshot } from './authoring-coordinator';
 import { createAuthoringLanguage, type LanguagePort, type LanguageSnapshot } from './authoring-language';
 import { createAuthoringLanguageRecovery, type LanguageRecoverySnapshot, type TrustedLanguageRecoveryPort } from './authoring-language-recovery';
 import { createAuthoringPublication, type HumanConfirmationPort, type PublicationPort } from './authoring-publication';
-import { createIndexedAuthoringStorage } from './authoring-storage';
+import { createIndexedAuthoringStorage } from './session/authoring-storage';
 import type { DurableAuthoringState, StableSavePort } from './authoring-sync';
-import { type ComponentLocator, type CanvasAuthoringDraft } from './document-edit';
+import { type ComponentLocator, type CanvasAuthoringDraft } from './editing/document-edit';
 import { createInlineParameterPublication, type ParameterSourcePort } from './inline-parameter-publication';
 import { createParameterInstanceSession, type ParameterInstancePort } from './parameter-instance';
-import { previewParameterPage } from './preview-parameter-page';
+import { previewParameterPage } from './publishing/preview-parameter-page';
 import type { PageComponentView } from './transient-page';
-import { createWorkingCopyAgent, type WorkingAgentState } from './working-copy-agent';
+import { createWorkingCopyAgent, type WorkingAgentState } from './ai-bridge/working-copy-agent';
 
 export const CLOUD_NAVIGATION_NOTICE = '云宝正在处理当前页面，暂不能切换页面或会话。';
 

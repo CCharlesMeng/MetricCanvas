@@ -1,7 +1,7 @@
 import { versionPolicy } from '@metriccanvas/page';
 import { expect, it } from 'vitest';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
-import { editProperty, propertyControls, type PropertyEdit } from '../../src/lib/workbench/property-edit';
+import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import { editProperty, propertyControls, type PropertyEdit } from '../../src/lib/workbench/editing/property-edit';
 import { propertyFixture } from './property-fixture';
 function setup() { const result = createCanvasAuthoringDraft(propertyFixture()); if (!result.ok) throw Error(result.message); return result.draft; }
 function apply(id: string, edit: PropertyEdit) {

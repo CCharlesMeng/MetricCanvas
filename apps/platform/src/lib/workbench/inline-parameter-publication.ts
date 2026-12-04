@@ -1,5 +1,5 @@
 import {applyPageParamSelection,extractPageParams,resolvePageParams,type PageDocument,type PageParamExtraction,type ExtractionContext} from '@metriccanvas/page';
-import type {TextValue} from '@metriccanvas/page/internal';
+import type {TextValue} from '../page-bridge';
 export interface VerifiedParameterSource extends ExtractionContext {document:unknown;}
 export interface ParameterSourcePort {
   /** Trusted program channel: return the exact final DQE-verified revision, not model-authored JSON. */

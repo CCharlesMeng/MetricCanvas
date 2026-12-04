@@ -4,7 +4,7 @@ import {createPageAssetsClient} from '../src/lib/page-assets/java-adapter';
 import {createPageInfoPort} from '../src/lib/page-assets/info';
 import {validateInfo} from '../src/lib/page-assets/info-edit';
 import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../src/lib/workbench/authoring-coordinator';
-import {createCanvasAuthoringDraft} from '../src/lib/workbench/document-edit';
+import {createCanvasAuthoringDraft} from '../src/lib/workbench/editing/document-edit';
 
 it('direct title updates preserve published state and do not submit unsaved canvas changes',async()=>{
   let document:PageDocument={schemaVersion:'6.5',id:'p',layout:'dashboard',meta:{title:'旧页名'},dataSources:{},sections:[{id:'s',components:[{id:'t',type:'text',layout:{span:12},props:{body:'服务端正文'}}]}]};

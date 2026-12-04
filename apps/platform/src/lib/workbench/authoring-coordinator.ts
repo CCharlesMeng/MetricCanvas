@@ -1,11 +1,11 @@
-import { pageParamDeclarations } from '@metriccanvas/page/internal';
+import { pageParamDeclarations } from '../page-bridge';
 import { normalizePageDocument, canonicalizeJson, type PageDocument } from '@metriccanvas/page';
 import { createAuthoringSync, type DurableAuthoringState, type StableSavePort, type SyncSnapshot } from './authoring-sync';
 import { validateHistoryPage, type ListRevisions } from './authoring-history';
-import { validateAuthoringRecord } from './authoring-recovery';
-import type { AuthoringStorage, StoredRecord } from './authoring-storage';
+import { validateAuthoringRecord } from './session/authoring-recovery';
+import type { AuthoringStorage, StoredRecord } from './session/authoring-storage';
 import { PageAssetsError, type PageRevision, type SavePageRevision, type PageAssets } from '../page-assets/contract';
-import { createCanvasAuthoringDraft, projectCanvasDraft, type CanvasAuthoringDraft } from './document-edit';
+import { createCanvasAuthoringDraft, projectCanvasDraft, type CanvasAuthoringDraft } from './editing/document-edit';
 import { type SavedDraft, type ReadSavedDraft, unavailableDraftReader } from '../dialogue/port';
 
 /** Internal authoring-coordinator/1. Not a provider HTTP DTO or T04 strong Saved receipt. */

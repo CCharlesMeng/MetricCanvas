@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validate } from '@metriccanvas/page';
 import scenario from './fixtures/platform-canvas-experience.json';
 import queryPage from './fixtures/document-edit.json';
-import { createCanvasAuthoringDraft, deleteComponent, moveComponent, restoreCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
+import { createCanvasAuthoringDraft, deleteComponent, moveComponent, restoreCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 
 function draftOf(document: Record<string, unknown> = scenario) {
   const result = createCanvasAuthoringDraft(document);

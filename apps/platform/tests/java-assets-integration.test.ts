@@ -4,7 +4,7 @@ import {createPageAssetsClient} from '../src/lib/page-assets/java-adapter';
 import {installRuntimeConfig} from '../src/lib/runtime-config';
 import {createSingleSavePort} from '../src/lib/page-assets/single-save';
 import {createAuthoringSync, type DurableAuthoringState} from '../src/lib/workbench/authoring-sync';
-import {createCanvasAuthoringDraft} from '../src/lib/workbench/document-edit';
+import {createCanvasAuthoringDraft} from '../src/lib/workbench/editing/document-edit';
 import type {PageDocument} from '@metriccanvas/page';
 import {extractPageParams,applyPageParamSelection,canonicalizeJson} from '@metriccanvas/page';
 import tokensSource from '../../../packages/page/fixtures/parameter-extraction/tokens-parameter-source.json';
