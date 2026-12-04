@@ -136,7 +136,7 @@
     },
     {
       "file": "references/governed/components/metricCard.md",
-      "sha256": "cfe7ccae48b056fcd4c4ec04c7438da8bddf9a7b0e95643887f3697e0499365f"
+      "sha256": "33511ad29e6ebfca06b3c65182252efaf2ced6b9d6d5390284f447b3c4540da7"
     },
     {
       "file": "references/governed/components/pieChart.md",
@@ -196,7 +196,7 @@
     },
     {
       "file": "references/governed/examples/golden-multi-object-paged-union.json",
-      "sha256": "299f6b2223f91f9ccb764c51e0c647de9678fb89a1abc7caa6558de8daf0949f"
+      "sha256": "9b9b4c6b7e5eef27e2c8ca174538e664c68f6ebe0b4791007641e359395b9b25"
     },
     {
       "file": "references/governed/examples/golden-multi-slot-pinned-table.json",
