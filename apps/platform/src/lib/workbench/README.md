@@ -6,12 +6,12 @@
 
 | 路径 | 职责边界 |
 |---|---|
-| 顶层（`workbench/*.{ts,svelte}`） | 工作台装配壳（`WorkbenchHeaderBar`、`WorkbenchCanvasStage`、`WorkbenchStatusBanners`、`WorkbenchPageManagementDialog`、`MetadataJsonDrawer`、`PageAssetInfo`）、Svelte 5 响应式状态容器（`workbench-store.svelte.ts`）、会话挂载与动作模块（`workbench-session.ts`、`workbench-actions.ts`）、工作台网关（`data-gateway.ts`、`dev-detail.ts`）、视图辅助（`transient-page.ts`、`canvas-scroll-guard.ts`、`metadata-json.ts`）以及待 Batch 4 拆解复杂度债后迁入对应子域的 5 个 AI/发布状态机文件 |
+| 顶层（`workbench/*.{ts,svelte}`） | 工作台装配壳（`WorkbenchHeaderBar`、`WorkbenchCanvasStage`、`WorkbenchStatusBanners`、`WorkbenchPageManagementDialog`、`MetadataJsonDrawer`、`PageAssetInfo`）、Svelte 5 响应式状态容器（`workbench-store.svelte.ts`）、会话挂载与动作模块（`workbench-session.ts`、`workbench-actions.ts`）、工作台网关（`data-gateway.ts`、`dev-detail.ts`）与视图辅助（`transient-page.ts`、`canvas-scroll-guard.ts`、`metadata-json.ts`）；全目录复杂度债已清零 |
 | `session/` | 创作会话核心状态机与持久化（全量迁入、0 复杂度债）：`authoring-coordinator.ts`（拆出 `coordinator-helpers.ts`、`coordinator-io.ts`、`coordinator-leases.ts`）、`authoring-sync.ts`（拆出 `sync-protocol.ts` 与可替换单步撤销接缝 `history-controller.ts`）、`authoring-history.ts`、`work-session.ts`、`authoring-storage.ts`、`authoring-recovery.ts`、`authoring-sync-fixture.ts`、`AuthoringHistory.svelte` |
 | `editing/` | 本地纯函数文档改写与检查器 UI（全量迁入、0 复杂度债）：`Inspector.svelte`、Schema 驱动属性编辑（`schema-editor.ts`）、组件/表格列/置顶行/IOC 页头/日期与条件编辑（`document-edit.ts`、`property-edit.ts`、`report-date-edit.ts`、`table-pinned-edit.ts` 等） |
 | `data-studio/` | DataSource Studio V2（全量迁入并拆瘦）：`DataSourceStudio.svelte`、`DataSourceQueryEditor.svelte`（拆出 `DataSourceCompositePanel`、`DataSourceFieldGroupCard`、`DataSourceFilterSortPanel`）、`DataSourceFormulaEditor.svelte`、`data-source-studio.ts`（拆出 `data-source-types.ts`、`data-source-composite.ts`）、`data-source-mutations.ts`、`data-source-context.ts`、`data-source-verify.ts` |
-| `publishing/` | 发布审查视图与沉淀：`PublicationReview.svelte`、`InlineParameterReview.svelte`、`InlineParameterFixture.svelte`、`preview-parameter-page.ts`、`promote.ts`、`promote-flow.ts`、`PromotePanel.svelte`（`authoring-publication.ts`、`inline-parameter-publication.ts`、`parameter-instance.ts` 将在 Batch 4 拆债清零后迁入） |
-| `ai-bridge/` | AI 代理与页面应用桥接：`working-copy-agent.ts`、`apply-page.ts`、`apply-page-fixture.ts`、`analysis-page-state.ts`（`authoring-language.ts`、`authoring-language-recovery.ts` 将在 Batch 4 拆债清零后迁入） |
+| `publishing/` | 发布审查视图、沉淀与状态机（全量迁入、0 复杂度债）：`authoring-publication.ts`（拆出 `publication-protocol.ts`）、`inline-parameter-publication.ts`、`parameter-instance.ts`、`PublicationReview.svelte`、`InlineParameterReview.svelte`、`InlineParameterFixture.svelte`、`preview-parameter-page.ts`、`promote.ts`、`promote-flow.ts`、`PromotePanel.svelte` |
+| `ai-bridge/` | AI 代理、语言创作与页面应用桥接（全量迁入、0 复杂度债）：`authoring-language.ts`（拆出 `language-protocol.ts`）、`authoring-language-recovery.ts`（拆出 `language-recovery-protocol.ts`）、`working-copy-agent.ts`、`apply-page.ts`、`apply-page-fixture.ts`、`analysis-page-state.ts` |
 
 ## 依赖约定
 

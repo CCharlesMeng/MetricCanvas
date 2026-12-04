@@ -6,11 +6,11 @@
   import type { PageRevision } from '../page-assets/contract';
   import RevisionPreview from '../RevisionPreview.svelte';
   import type { DraftRef } from './session/authoring-coordinator';
-  import type { createAuthoringPublication } from './authoring-publication';
+  import type { createAuthoringPublication } from './publishing/authoring-publication';
   import { installCanvasScrollGuard } from './canvas-scroll-guard';
   import type { CanvasAuthoringDraft, ComponentLocator } from './editing/document-edit';
   import InlineParameterReview from './publishing/InlineParameterReview.svelte';
-  import type { createInlineParameterPublication } from './inline-parameter-publication';
+  import type { createInlineParameterPublication } from './publishing/inline-parameter-publication';
   import PublicationReview from './publishing/PublicationReview.svelte';
   import type { ParameterInstanceViewState } from './workbench-session';
 

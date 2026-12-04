@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Button, Input, Select } from '@metriccanvas/ui';
-  import { Alert } from '../../ui';
+  import { Alert, Button, Input, Select } from '@metriccanvas/ui';
   import {
     addFormulaColumn,
     removeFormulaColumn,

@@ -5,12 +5,12 @@ import type { PageRevision } from '../page-assets/contract';
 import type { createAssetManagement } from '../page-assets/management';
 import { pageListEntry, parseRuntimePage } from '../page-bridge';
 import type { AuthoringPort } from './session/authoring-coordinator';
-import type { createAuthoringLanguage, LanguagePort } from './authoring-language';
+import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
 import type {
   createAuthoringLanguageRecovery,
   TrustedLanguageRecoveryPort,
-} from './authoring-language-recovery';
-import type { HumanConfirmationPort, PublicationPort } from './authoring-publication';
+} from './ai-bridge/authoring-language-recovery';
+import type { HumanConfirmationPort, PublicationPort } from './publishing/authoring-publication';
 import type { StableSavePort } from './session/authoring-sync';
 import {
   changeComponentType,
@@ -23,8 +23,8 @@ import {
 } from './editing/document-edit';
 import { editProperty, type PropertyEdit } from './editing/property-edit';
 import { editReportDate, type ReportDateEdit } from './editing/report-date-edit';
-import type { ParameterSourcePort } from './inline-parameter-publication';
-import type { createParameterInstanceSession, ParameterInstancePort } from './parameter-instance';
+import type { ParameterSourcePort } from './publishing/inline-parameter-publication';
+import type { createParameterInstanceSession, ParameterInstancePort } from './publishing/parameter-instance';
 import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-session';
 import type { WorkbenchStore } from './workbench-store.svelte';
 

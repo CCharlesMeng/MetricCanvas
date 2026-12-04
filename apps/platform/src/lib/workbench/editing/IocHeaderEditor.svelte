@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Input } from '@metriccanvas/ui';
-  import { Checkbox } from '../../ui';
+  import { Checkbox, Input } from '@metriccanvas/ui';
   import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from './document-edit';
   import { editIocHeader } from './schema-editor';
 

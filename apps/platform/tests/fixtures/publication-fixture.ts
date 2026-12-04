@@ -11,7 +11,7 @@ import {
 import type {
   HumanConfirmationPort,
   PublicationPort,
-} from '../../src/lib/workbench/authoring-publication';
+} from '../../src/lib/workbench/publishing/authoring-publication';
 
 const clone = <T>(v: T): T => structuredClone(v),
   hash = (v: unknown) => canonicalizeJson(v);

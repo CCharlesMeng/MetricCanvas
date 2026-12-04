@@ -4,7 +4,7 @@
  import { createInjectedDqeGateway } from '../../runtime-config';
  const dataGateway=createInjectedDqeGateway();
  import type { PlatformServices } from '../../integration/services';
- import type { createAuthoringPublication } from '../authoring-publication';
+ import type { createAuthoringPublication } from './authoring-publication';
  let {publication,aiSummary}:{publication:ReturnType<typeof createAuthoringPublication>;aiSummary?:PlatformServices['aiSummary']}=$props();
  let view=$state(untrack(()=>publication.snapshot()));
  let retain=$state(true);

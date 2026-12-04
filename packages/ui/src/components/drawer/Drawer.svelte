@@ -2,7 +2,7 @@
 <script module lang="ts">
   const locks = new WeakMap<HTMLElement, { count: number; overflow: string }>();
   function resolveScrollTarget(element: HTMLDialogElement): HTMLElement | null {
-    // Microfrontend embeds mount inside `.platform-app`; never lock the integrating portal's `body`.
+    // Embedded host containers (such as microfrontend `.platform-app`) lock their own scroll container rather than the host portal's `body`.
     const appRoot = element.closest<HTMLElement>('.platform-app');
     return appRoot ? appRoot.querySelector<HTMLElement>('.shell-main') : element.ownerDocument.body;
   }
@@ -22,7 +22,7 @@
 </script>
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import CloseIcon from './CloseIcon.svelte';
+  import CloseIcon from '../../shared/CloseIcon.svelte';
 
   let {
     open,

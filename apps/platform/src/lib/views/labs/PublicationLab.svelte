@@ -6,7 +6,7 @@
  import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/session/authoring-coordinator';
  import type { PageRevision } from '$lib/page-assets/contract';
  import PublicationReview from '$lib/workbench/publishing/PublicationReview.svelte';
- import {createAuthoringPublication} from '$lib/workbench/authoring-publication';
+ import {createAuthoringPublication} from '$lib/workbench/publishing/authoring-publication';
  let publication=$state<ReturnType<typeof createAuthoringPublication>|null>(null);
  let mode=$state('success');
  let embedded=$state(false);

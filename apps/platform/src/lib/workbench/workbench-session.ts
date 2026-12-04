@@ -11,22 +11,22 @@ import type { PlatformServices } from '../integration/services';
 import { listenForApplyPage } from './ai-bridge/apply-page';
 import { createWorkingCopyAgent } from './ai-bridge/working-copy-agent';
 import { type AuthoringPort, createAuthoringCoordinator } from './session/authoring-coordinator';
-import { createAuthoringLanguage, type LanguagePort } from './authoring-language';
+import { createAuthoringLanguage, type LanguagePort } from './ai-bridge/authoring-language';
 import {
   createAuthoringLanguageRecovery,
   type TrustedLanguageRecoveryPort,
-} from './authoring-language-recovery';
+} from './ai-bridge/authoring-language-recovery';
 import {
   createAuthoringPublication,
   type HumanConfirmationPort,
   type PublicationPort,
-} from './authoring-publication';
+} from './publishing/authoring-publication';
 import type { DurableAuthoringState, StableSavePort } from './session/authoring-sync';
 import {
   createInlineParameterPublication,
   type ParameterSourcePort,
-} from './inline-parameter-publication';
-import { createParameterInstanceSession, type ParameterInstancePort } from './parameter-instance';
+} from './publishing/inline-parameter-publication';
+import { createParameterInstanceSession, type ParameterInstancePort } from './publishing/parameter-instance';
 import { previewParameterPage } from './publishing/preview-parameter-page';
 import { createIndexedAuthoringStorage } from './session/authoring-storage';
 import type { WorkbenchStore } from './workbench-store.svelte';

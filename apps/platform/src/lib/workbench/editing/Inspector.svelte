@@ -1,8 +1,7 @@
 <script lang="ts">
   import {presentationControls} from './property-edit';
   import ToolAction from '../../ToolAction.svelte';
-  import {Button,Select,Input} from '@metriccanvas/ui';
-  import {Collapse,CollapseItem,Switch} from '../../ui';
+  import { Button, Collapse, CollapseItem, Input, Select, Switch } from '@metriccanvas/ui';
   import ReportDateProperties from './ReportDateProperties.svelte';
   import TableColumnsEditor from './TableColumnsEditor.svelte';
   import IocHeaderEditor from './IocHeaderEditor.svelte';

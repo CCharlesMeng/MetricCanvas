@@ -6,12 +6,12 @@ import type {
   createAuthoringCoordinator,
   DraftRef,
 } from './session/authoring-coordinator';
-import type { createAuthoringLanguage, LanguageSnapshot } from './authoring-language';
+import type { createAuthoringLanguage, LanguageSnapshot } from './ai-bridge/authoring-language';
 import type {
   createAuthoringLanguageRecovery,
   LanguageRecoverySnapshot,
-} from './authoring-language-recovery';
-import type { createAuthoringPublication } from './authoring-publication';
+} from './ai-bridge/authoring-language-recovery';
+import type { createAuthoringPublication } from './publishing/authoring-publication';
 import type { ComponentDataSlotInfo } from './data-studio/data-source-studio';
 import {
   type CanvasAuthoringDraft,
@@ -20,8 +20,8 @@ import {
   locatorOfComponent,
 } from './editing/document-edit';
 import { propertyControls } from './editing/property-edit';
-import type { createInlineParameterPublication } from './inline-parameter-publication';
-import type { createParameterInstanceSession } from './parameter-instance';
+import type { createInlineParameterPublication } from './publishing/inline-parameter-publication';
+import type { createParameterInstanceSession } from './publishing/parameter-instance';
 import { type PageComponentView, workbenchPageViewModel } from './transient-page';
 
 export interface SelectedFieldRow {

@@ -2,7 +2,7 @@
   const dev = import.meta.env.DEV;
   import PageAuthoringWorkbench from '$lib/PageAuthoringWorkbench.svelte';
   import type { DialogueAdapter } from '$lib/dialogue/port';
-  import type { LanguagePort, createAuthoringLanguage } from '$lib/workbench/authoring-language';
+  import type { LanguagePort, createAuthoringLanguage } from '$lib/workbench/ai-bridge/authoring-language';
   import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/session/authoring-coordinator';
   import {usePlatformServices} from '../../integration/services';
   const {pageAuthoringPort} = usePlatformServices();
