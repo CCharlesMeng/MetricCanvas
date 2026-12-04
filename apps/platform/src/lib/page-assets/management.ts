@@ -1,6 +1,6 @@
 import type { AssetRef, MutationOutcome, PageAssets, PageRevision } from './contract';
-import { createIndexedAuthoringStorage, type AuthoringStorage } from '../workbench/authoring-storage';
-import {createCanvasAuthoringDraft} from '../workbench/document-edit';
+import { createIndexedAuthoringStorage, type AuthoringStorage } from '../workbench/session/authoring-storage';
+import {createCanvasAuthoringDraft} from '../workbench/editing/document-edit';
 import type { DurableAuthoringState } from '../workbench/authoring-sync';
 import { readPageAssetsRuntimeConfig } from '../runtime-config';
 

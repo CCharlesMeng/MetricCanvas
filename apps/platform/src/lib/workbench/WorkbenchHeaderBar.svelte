@@ -4,7 +4,7 @@
   import ReadingHeader from '../ReadingHeader.svelte';
   import ToolAction from '../ToolAction.svelte';
   import type { AuthoringSnapshot, DraftRef } from './authoring-coordinator';
-  import type { CanvasAuthoringDraft } from './document-edit';
+  import type { CanvasAuthoringDraft } from './editing/document-edit';
   import type { WorkbenchPageViewModel } from './transient-page';
   import { readMetaTitle } from './workbench-session';
 

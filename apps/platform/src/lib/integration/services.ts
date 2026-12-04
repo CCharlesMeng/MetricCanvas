@@ -3,6 +3,8 @@ import {createPageInfoPort} from '../page-assets/info';
 import type {DataContextPort, PageInfoPort, ReadPanguDeployment} from './contract';
 import {platformFilterCandidates} from './filter-candidates';
 import {isDisplayInputs} from '@metriccanvas/engine';
+import {aiSummary as defaultAiSummary} from '@metriccanvas/engine/ui/ai-summary/yunbao-assistant';
+import type {AiSummaryConfig} from '@metriccanvas/engine/ui/types';
 import {createWorkSession} from '../workbench/work-session';
 import {createWorkbenchDqeGateway} from '../workbench/data-gateway';
 import { getContext } from 'svelte';
@@ -15,7 +17,7 @@ import { createPanguDialogueAdapter, panguDialogueAdapter } from '../dialogue/ru
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
 export const PLATFORM_CONTEXT = Symbol('platform-services');
 export function createPlatformServices(session: ReturnType<typeof createPlatformSession>, navigation: PlatformNavigation, options: {
-  embedded: boolean; displayInputs?:unknown; filterCandidates?:unknown; dialogueAdapter?: DialogueAdapter; readPanguDeployment?: ReadPanguDeployment; authoring?: AuthoringIntegration; pageInfo?:PageInfoPort; dataContext?:DataContextPort;
+  embedded: boolean; displayInputs?:unknown; filterCandidates?:unknown; dialogueAdapter?: DialogueAdapter; readPanguDeployment?: ReadPanguDeployment; authoring?: AuthoringIntegration; pageInfo?:PageInfoPort; dataContext?:DataContextPort; aiSummary?:AiSummaryConfig;
 }) {
   if(options.displayInputs!==undefined&&!isDisplayInputs(options.displayInputs))throw Error('displayInputs必须实现getSnapshot/subscribe');
   const displayInputs=isDisplayInputs(options.displayInputs)?options.displayInputs:undefined;
@@ -33,6 +35,7 @@ export function createPlatformServices(session: ReturnType<typeof createPlatform
     workbenchGateway:{...createWorkbenchDqeGateway(session.fetchImpl,session.readConfig),...candidates},
     dataGateway:{...createInjectedDqeGateway(session.fetchImpl,undefined,session.readConfig),...candidates},
     embedded:options.embedded,
+    aiSummary:options.aiSummary??defaultAiSummary,
     dialogueAdapter, authoring:options.authoring, dataContext:options.dataContext};
 }
 export type PlatformServices = ReturnType<typeof createPlatformServices>;

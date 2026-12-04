@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { retainChartConstants } from '../../src/lib/workbench/chart-value-conversion';
+import { retainChartConstants } from '../../src/lib/workbench/editing/chart-value-conversion';
 import fixture from './fixtures/document-edit.json';
-import { createCanvasAuthoringDraft, changeComponentType } from '../../src/lib/workbench/document-edit';
+import { createCanvasAuthoringDraft, changeComponentType } from '../../src/lib/workbench/editing/document-edit';
 import { versionPolicy } from '@metriccanvas/page';
 
 it('retains mixed field/constant series when switching between cartesian chart shapes', () => {

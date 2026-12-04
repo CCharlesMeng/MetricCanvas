@@ -3,9 +3,9 @@
   import type { RuntimeDataGateway } from '@metriccanvas/engine';
   import dashboardFixture from '../../../../packages/page/fixtures/compat/dashboard-period-filter.json';
   import fixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json';
-  import ReportDateProperties from '../../src/lib/workbench/ReportDateProperties.svelte';
-  import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
-  import { editReportDate, type ReportDateEdit } from '../../src/lib/workbench/report-date-edit';
+  import ReportDateProperties from '../../src/lib/workbench/editing/ReportDateProperties.svelte';
+  import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+  import { editReportDate, type ReportDateEdit } from '../../src/lib/workbench/editing/report-date-edit';
   const dashboard=new URLSearchParams(location.search).has('dashboard');
   const locator=dashboard?null:{sectionId:'header',componentId:'page-header'};
   function initial():CanvasAuthoringDraft {const result=createCanvasAuthoringDraft(dashboard?dashboardFixture:fixture);if(!result.ok)throw Error(result.message);return result.draft;}

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import fixture from '../../../../pages/capabilities/table/table-presentation-and-columns.json';
 const unionFixture = fixture;
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
-import { propertyControls, editProperty } from '../../src/lib/workbench/property-edit';
-import { editPinnedTable, pinnedTableControl } from '../../src/lib/workbench/table-pinned-edit';
+import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import { propertyControls, editProperty } from '../../src/lib/workbench/editing/property-edit';
+import { editPinnedTable, pinnedTableControl } from '../../src/lib/workbench/editing/table-pinned-edit';
 import { versionPolicy } from '@metriccanvas/page/internal';
 
 function findTable(document: Record<string, unknown>, sectionId: string, componentId: string): Record<string, unknown> {

@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "e8ce59f70b187f8a58ffc9fee4440a4516c63027",
+  "sourceCommit": "ed2149f33d1eb4da8e4b28064005e66ea0eaa0cf",
   "snapshot": "HEAD",
-  "inventorySha256": "87315e7ec93478b70122178ae297b7b455569c92e9fd4c25688378bfb1bc9d8f",
+  "inventorySha256": "0a5227050b1d6678142d5604e62a1b3dd19015ef23b4bcbe26479a2c94835e67",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -39,39 +39,11 @@
       "selfCC": 26
     },
     {
-      "file": "apps/platform/src/lib/workbench/component-selection.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "hardGateReasons",
-      "line": 144,
-      "selfCC": 21
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/document-edit.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "authoringSectionsOf",
-      "line": 290,
-      "selfCC": 17
-    },
-    {
       "file": "apps/platform/src/lib/workbench/parameter-instance.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createParameterInstanceSession/open",
       "line": 29,
       "selfCC": 16
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/report-date-edit.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "editReportDate",
-      "line": 32,
-      "selfCC": 38
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/ReportDateProperties.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "load",
-      "line": 34,
-      "selfCC": 22
     },
     {
       "file": "apps/platform/src/lib/workbench/work-session.ts",
@@ -111,16 +83,16 @@
     {
       "file": "metriccanvas-authoring/examples/adapter_template/firstparty/dqe_http.py",
       "language": "python",
-      "qualifiedName": "_violates_field",
-      "line": 299,
-      "selfCC": 16
+      "qualifiedName": "DqeHttpExecutionPort.execute",
+      "line": 63,
+      "selfCC": 17
     },
     {
       "file": "metriccanvas-authoring/examples/adapter_template/firstparty/dqe_http.py",
       "language": "python",
-      "qualifiedName": "DqeHttpExecutionPort.execute",
-      "line": 63,
-      "selfCC": 17
+      "qualifiedName": "_violates_field",
+      "line": 299,
+      "selfCC": 16
     },
     {
       "file": "metriccanvas-authoring/examples/adapter_template/firstparty/lifecycle_http.py",
@@ -244,16 +216,16 @@
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/scenario_flow_server.py",
       "language": "python",
-      "qualifiedName": "dependencies",
-      "line": 187,
-      "selfCC": 16
+      "qualifiedName": "FlowExecution.execute",
+      "line": 151,
+      "selfCC": 28
     },
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/scenario_flow_server.py",
       "language": "python",
-      "qualifiedName": "FlowExecution.execute",
-      "line": 151,
-      "selfCC": 28
+      "qualifiedName": "dependencies",
+      "line": 187,
+      "selfCC": 16
     },
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/scenario_quality.py",
@@ -293,16 +265,16 @@
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/adapters/firstparty/dqe_http.py",
       "language": "python",
-      "qualifiedName": "_violates_field",
-      "line": 299,
-      "selfCC": 16
+      "qualifiedName": "DqeHttpExecutionPort.execute",
+      "line": 63,
+      "selfCC": 17
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/adapters/firstparty/dqe_http.py",
       "language": "python",
-      "qualifiedName": "DqeHttpExecutionPort.execute",
-      "line": 63,
-      "selfCC": 17
+      "qualifiedName": "_violates_field",
+      "line": 299,
+      "selfCC": 16
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/adapters/firstparty/lifecycle_http.py",

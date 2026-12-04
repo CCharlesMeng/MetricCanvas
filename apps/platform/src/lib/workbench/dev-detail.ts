@@ -1,5 +1,5 @@
 import type { DqeDevDetail } from '@metriccanvas/engine/dqe';
-import type { JsonValue } from '@metriccanvas/page/internal';
+import type { JsonValue } from '../page-bridge';
 
 /**
  * 开发期查询明细通道的实现。

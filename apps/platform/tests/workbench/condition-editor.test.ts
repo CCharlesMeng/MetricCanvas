@@ -1,8 +1,8 @@
 import {expect,it} from 'vitest';
 import type {Condition} from '@metriccanvas/page/internal';
-import {basicConditionSelection,basicFilterCondition,conditionSummary,filterConditionChoices,presentationLabel} from '../../src/lib/workbench/condition-editor';
-import {createCanvasAuthoringDraft} from '../../src/lib/workbench/document-edit';
-import {editProperty,presentationControls,propertyControls} from '../../src/lib/workbench/property-edit';
+import {basicConditionSelection,basicFilterCondition,conditionSummary,filterConditionChoices,presentationLabel} from '../../src/lib/workbench/editing/condition-editor';
+import {createCanvasAuthoringDraft} from '../../src/lib/workbench/editing/document-edit';
+import {editProperty,presentationControls,propertyControls} from '../../src/lib/workbench/editing/property-edit';
 import scenario from './fixtures/platform-canvas-experience.json';
 import auditScenario from './fixtures/platform-interaction-audit.json';
 

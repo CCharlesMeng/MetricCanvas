@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthoringSync, type DurableAuthoringState, type DurableSaveCommand, type StrongSaved, type StableSavePort } from '../../src/lib/workbench/authoring-sync';
-import type { AuthoringStorage } from '../../src/lib/workbench/authoring-storage';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
+import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
+import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 function draft(title: string) {
   const result = createCanvasAuthoringDraft({ schemaVersion: '6.5', layout: 'report', id: 'sync-page', dataSources: {}, sections: [{ id: 's', title: 's', container: 'panel', components: [{ id: 't', type: 'text', layout: { span: 12 }, props: { title, body: 'body' } }] }] });
   if (!result.ok) throw Error(result.message); return result.draft;

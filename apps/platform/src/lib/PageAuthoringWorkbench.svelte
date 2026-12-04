@@ -10,15 +10,15 @@
   import type { createAuthoringLanguageRecovery } from './workbench/authoring-language-recovery';
   import { unavailableHumanConfirmation, unavailablePublicationPort, type createAuthoringPublication } from './workbench/authoring-publication';
   import { unavailableStableSave } from './workbench/authoring-sync';
-  import { componentCandidatesFor, editComponent, type ComponentLocator } from './workbench/document-edit';
+  import { componentCandidatesFor, editComponent, type ComponentLocator } from './workbench/editing/document-edit';
   import type { createInlineParameterPublication } from './workbench/inline-parameter-publication';
-  import Inspector from './workbench/Inspector.svelte';
-  import DataSourceStudio from './workbench/DataSourceStudio.svelte';
-  import type { ComponentDataSlotInfo } from './workbench/data-source-studio';
+  import Inspector from './workbench/editing/Inspector.svelte';
+  import DataSourceStudio from './workbench/data-studio/DataSourceStudio.svelte';
+  import type { ComponentDataSlotInfo } from './workbench/data-studio/data-source-studio';
   import MetadataJsonDrawer from './workbench/MetadataJsonDrawer.svelte';
   import type { createParameterInstanceSession } from './workbench/parameter-instance';
-  import { propertyControls } from './workbench/property-edit';
-  import { editReportDate } from './workbench/report-date-edit';
+  import { propertyControls } from './workbench/editing/property-edit';
+  import { editReportDate } from './workbench/editing/report-date-edit';
   import { workbenchPageViewModel } from './workbench/transient-page';
   import WorkbenchCanvasStage from './workbench/WorkbenchCanvasStage.svelte';
   import WorkbenchHeaderBar from './workbench/WorkbenchHeaderBar.svelte';
@@ -36,7 +36,7 @@
     readDisplayTitle, readSelectedColumnCount, readSelectedFieldRows, readSelectedSpan,
     type ParameterInstanceViewState,
   } from './workbench/workbench-session';
-  import type { createWorkingCopyAgent } from './workbench/working-copy-agent';
+  import type { createWorkingCopyAgent } from './workbench/ai-bridge/working-copy-agent';
 
   const services = usePlatformServices();
   const { pageAuthoringPort, pageSavePort } = services;
@@ -241,6 +241,7 @@
       {active} {previewOpen} {previewRef} {parameterReviewOpen} {parameterReview}
       {publicationOpen} {publication} {currentDocument} {currentDraft} {selectedComponent}
       {savePending} {loading} hasCloudAgent={!!cloudAgent} {instanceState} {dataGateway}
+      aiSummary={services.aiSummary}
       displayInputs={services.displayInputs}
       readSavedPreview={(p, r, s) => readWorkbenchSavedPreview(actionState, p, r, s)}
       onCloseParameterInstance={() => parameterInstance?.close()}

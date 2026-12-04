@@ -60,7 +60,7 @@
 
 当前 Java 接入对同一资源进行草稿保存和发布状态更新，不保证独立发布副本；平台没有独立的发布内容读取链路。历史接口只返回摘要，恢复接口返回恢复后的完整页面，但没有恢复前历史正文读取、恢复追加修订或跨窗口基线检查保证。[现行生命周期结论](../adr/topics/page-lifecycle-and-publish-governance.md)、[ADR 0080](../adr/0080-java-assets-single-attempt-save-and-status-publication.md)、[Java 契约](../../service/platform-java.yaml)。
 
-历史由外部 Java 页面资产服务负责。当前契约没有说明历史生成时机、数据库结构、快照或差量格式、保留期限。浏览器 IndexedDB 保存工作副本、未同步操作和管理操作保护记录，不是远端历史版本库。[浏览器存储](../../apps/platform/src/lib/workbench/authoring-storage.ts)、[管理保护](../../apps/platform/src/lib/page-assets/management.ts)。
+历史由外部 Java 页面资产服务负责。当前契约没有说明历史生成时机、数据库结构、快照或差量格式、保留期限。浏览器 IndexedDB 保存工作副本、未同步操作和管理操作保护记录，不是远端历史版本库。[浏览器存储](../../apps/platform/src/lib/workbench/session/authoring-storage.ts)、[管理保护](../../apps/platform/src/lib/page-assets/management.ts)。
 
 ## 信息结构与视觉原则
 

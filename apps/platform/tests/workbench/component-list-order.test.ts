@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import scenario from './fixtures/platform-canvas-experience.json';
-import {componentListMove} from '../../src/lib/workbench/component-list-order';
-import {createCanvasAuthoringDraft, moveComponent} from '../../src/lib/workbench/document-edit';
+import {componentListMove} from '../../src/lib/workbench/editing/component-list-order';
+import {createCanvasAuthoringDraft, moveComponent} from '../../src/lib/workbench/editing/document-edit';
 
 function draft() {
   const result = createCanvasAuthoringDraft(structuredClone(scenario));

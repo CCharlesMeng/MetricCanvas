@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import sample from '../../../../packages/page/fixtures/contract-valid/chart-constant-values-page.json';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
-import { editProperty, propertyControls } from '../../src/lib/workbench/property-edit';
+import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
 
 function draft() {
   const result = createCanvasAuthoringDraft(sample);

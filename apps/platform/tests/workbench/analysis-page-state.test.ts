@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PageDocument } from '@metriccanvas/page';
-import { createAnalysisPageState } from '../../src/lib/workbench/analysis-page-state';
+import { createAnalysisPageState } from '../../src/lib/workbench/ai-bridge/analysis-page-state';
 
 function page(id: string): PageDocument {
   return {
