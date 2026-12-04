@@ -7,6 +7,7 @@ import {aiSummary as defaultAiSummary} from '@metriccanvas/engine/ui/ai-summary/
 import type {AiSummaryConfig} from '@metriccanvas/engine/ui/types';
 import {createWorkSession} from '../workbench/session/work-session';
 import {createWorkbenchDqeGateway} from '../workbench/data-gateway';
+import {withWorkbenchQueryCache} from '../workbench/workbench-query-cache';
 import { getContext } from 'svelte';
 import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
 import { createPageAssetServices } from '../page-assets';
@@ -30,9 +31,21 @@ export function createPlatformServices(session: ReturnType<typeof createPlatform
     ?panguDialogueAdapter:createPanguDialogueAdapter(options.readPanguDeployment));
   const dialogueSessions=dialogueAdapter.agent?createDialogueSessions(dialogueAdapter.agent):undefined;
   session.onInvalidate(()=>dialogueSessions?.dispose());
+  const workbenchGateway=withWorkbenchQueryCache(
+    {...createWorkbenchDqeGateway(session.fetchImpl,session.readConfig),...candidates},
+    {
+      scopeKey:()=>{
+        const current=session.readConfig();
+        return current
+          ?[current.dqeEndpoint,current.authToken,current.operatorId,current.workspaceId]
+          :null;
+      },
+    },
+  );
+  session.onInvalidate(()=>workbenchGateway.clear());
   return {workSession,displayInputs,...assets,session,navigation,dialogueSessions,
     pageInfo:options.pageInfo??createPageInfoPort(assets.pageAssets),
-    workbenchGateway:{...createWorkbenchDqeGateway(session.fetchImpl,session.readConfig),...candidates},
+    workbenchGateway,
     dataGateway:{...createInjectedDqeGateway(session.fetchImpl,undefined,session.readConfig),...candidates},
     embedded:options.embedded,
     aiSummary:options.aiSummary??defaultAiSummary,

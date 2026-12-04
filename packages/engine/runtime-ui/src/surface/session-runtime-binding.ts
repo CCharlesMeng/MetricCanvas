@@ -96,6 +96,7 @@ export interface SessionBindingHost {
   isSessionCurrent: (mySession: number) => boolean;
   isAuthInvalidated: () => boolean;
   getDisplaySnapshot: () => DisplaySnapshot | undefined;
+  getDeclarationPage: () => Page | undefined;
   getFilterEditingReadOnly: () => boolean | undefined;
   getActiveGateway: () => RuntimeDataGateway;
   getCandidateSession: () => ReturnType<typeof createSourceCandidateSession> | undefined;
@@ -252,7 +253,9 @@ export function activateSessionFilterState(
       candidates: true,
       displayInputs: () => host.getDisplaySnapshot(),
       finalizationDates: () => host.getState().resolvedFinalizationDates,
-      readOnly: () => host.getFilterEditingReadOnly() === true || pageFiltersReadOnly(loaded),
+      readOnly: () =>
+        host.getFilterEditingReadOnly() === true ||
+        pageFiltersReadOnly(host.getDeclarationPage() ?? loaded),
     });
   } catch (cause) {
     const errors = [classifyRuntimeError(cause, '/filters', '筛选初始化值不符合声明或日期边界')];
