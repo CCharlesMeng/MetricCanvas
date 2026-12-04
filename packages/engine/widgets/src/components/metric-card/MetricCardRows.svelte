@@ -67,6 +67,22 @@
   {#if !display.pending && display.unit}<span class="unit">{display.unit}</span>{/if}
 {/snippet}
 
+{#snippet metricChangeValue(item: ReturnType<typeof resolveMetricChangeDisplay>)}
+  {#if item.showTrendArrow}
+    <span
+      class:up={item.direction === 'positive'}
+      class:down={item.direction === 'negative'}
+      class="trend-arrow"
+      aria-hidden="true"
+    >{item.direction === 'positive' ? '↑' : '↓'}</span>
+  {/if}
+  {#if item.pending}
+    {@render loadingValue()}
+  {:else}
+    <span class="change-text">{item.text}{#if item.unit}<span class="change-unit">{item.unit}</span>{/if}</span>
+  {/if}
+{/snippet}
+
 {#each rows as row, index (`${row.label}:${index}`)}
   {@const display = resolveMetricValueDisplay(row, data, loading)}
   {@const action = row.action}
@@ -111,23 +127,25 @@
       <div class="changes">
         {#each row.changes as change, changeIndex (`${change.label}:${changeIndex}`)}
           {@const item = resolveMetricChangeDisplay(change, data, loading, showTrendArrows)}
+          {@const changeAction = change.action}
           <span class:positive={item.color === 'green'} class:negative={item.color === 'red'} class="change">
             <span class="change-label">{item.label}</span>
-            <span class="change-value" style:color={item.colorStyle}>
-              {#if item.showTrendArrow}
-                <span
-                  class:up={item.direction === 'positive'}
-                  class:down={item.direction === 'negative'}
-                  class="trend-arrow"
-                  aria-hidden="true"
-                >{item.direction === 'positive' ? '↑' : '↓'}</span>
-              {/if}
-              {#if item.pending}
-                {@render loadingValue()}
-              {:else}
-                <span>{item.text}{#if item.unit}<span class="change-unit">{item.unit}</span>{/if}</span>
-              {/if}
-            </span>
+            {#if !item.pending && item.raw != null && changeAction && onaction}
+              <button
+                type="button"
+                class="change-value change-link"
+                data-metric-change-action
+                aria-label={`${item.label} ${item.text}${item.unit ?? ''}`}
+                style:color={item.colorStyle}
+                onclick={() => onaction?.(changeAction)}
+              >
+                {@render metricChangeValue(item)}
+              </button>
+            {:else}
+              <span class="change-value" style:color={item.colorStyle}>
+                {@render metricChangeValue(item)}
+              </span>
+            {/if}
           </span>
         {/each}
       </div>
@@ -178,10 +196,24 @@
   .value-link .row-value {
     text-decoration-line: underline;
   }
-  .value-link:focus-visible {
+  .value-link:focus-visible,
+  .change-link:focus-visible {
     outline: 2px solid var(--mc-color-primary, #08359e);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+  .change-link {
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+  }
+  .change-link .change-text {
+    text-decoration-line: underline;
   }
   .row-label {
     color: #595959;

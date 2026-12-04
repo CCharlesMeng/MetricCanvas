@@ -63,6 +63,28 @@
 - 仍与同行的 `link: true` 互斥；重复点击同一指标值保持幂等选中并重置目标表页码为 0。静态导出与禁用态不触发。
 - 完整演示见 `/pages/table-joins-union-and-recovery#union-pinned-metric-filter` 与黄金示例 `golden-multi-object-paged-union`。
 
+<a id="metric-change-action"></a>
+
+## 子指标变化项点击联动（6.146）
+
+`metricCard.props.rows[].changes[]` 与 `secondaryRows[].changes[]` 均可独立声明与主指标行同形的 `action`（`selectTab`、`filterTable` 或二者组合），复用同一运行时切换页签与表头筛选联动逻辑：
+
+```json
+{
+  "label": "有效商务决策次数",
+  "field": { "data": "main", "field": "biz-decision-valid-numerator" },
+  "tone": "neutral",
+  "action": {
+    "on": "click",
+    "selectTab": { "componentId": "norms-detail-tabs", "tabId": "decision-valid" },
+    "filterTable": { "componentId": "decision-valid-table", "field": "biz-type", "values": ["商务"] }
+  }
+}
+```
+
+- 仅在该子指标数值非空且非加载态时渲染为可点击入口；缺失值显示占位、不触发动作。
+- 未声明 `action` 时保持纯展示不变；`selectTab` 与 `filterTable` 的目标引用、列筛选类型与枚举校验规则与主指标行一致。
+
 <a id="metric-conditional-navigation"></a>
 
 ## 指标值条件导航

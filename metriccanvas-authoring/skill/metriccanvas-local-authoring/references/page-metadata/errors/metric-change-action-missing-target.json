@@ -1,0 +1,39 @@
+{
+  "case": "metric-change-action-missing-target",
+  "invariant": "metric-card-change-action",
+  "expected": [
+    {
+      "type": "SCHEMA_ERROR",
+      "message": "filterTable 必须引用当前页的表格组件",
+      "paths": [
+        "/sections/0/components/0/props/rows/0/changes/0/action/filterTable/componentId"
+      ]
+    }
+  ],
+  "inputExcerpt": {
+    "sections": [
+      {
+        "components": [
+          {
+            "props": {
+              "rows": [
+                {
+                  "changes": [
+                    {
+                      "action": {
+                        "filterTable": {
+                          "componentId": "missing-table"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "note": "仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。"
+}

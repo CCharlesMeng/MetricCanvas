@@ -142,7 +142,7 @@ Dashboard 的 plain/card 内容分区可以在顶层相邻指标卡的 `layout.b
 数值与单位遵循[统一语义格式](../field-bindings-and-formats.md#numeric-value-display)：组件显式格式优先，自动金额和数量不再重复追加旧的元/万等单位标签。比率变化项使用正负号，即使 `showTrendArrows: true` 也不显示箭头；绝对变化项保留既有箭头行为。进度环图形可裁到0–100%，文字仍按真实比率格式化，不把超过100%的真实值改成100%。缺失比率默认显示 `—`，自定义缺失文字按原声明。合成场景 `/pages/semantic-numeric-display`。
 
 
-页面协议 6.145。结构真源为本册[schema.json](../schema.json)，SHA256 `a2c257a532a7a1c945042d3ad942af9815b1990faf029e7ff9a17ac5f72a410a`。字段表自动生成；可选不等于有默认值。
+页面协议 6.146。结构真源为本册[schema.json](../schema.json)，SHA256 `6786393d48ec71c26ced8650aca3483d76c9520762705899dd743bf490fbaf81`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -605,6 +605,26 @@ Schema位置：`#/definitions/metricCardComponent/properties/props/properties/ro
 |---|---|---|---|---|
 | 引用 #/definitions/colorRule | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
+<a id="schema-232f646566696e6974696f6e732f6d657472696343617264436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f726f77732f6974656d732f70726f706572746965732f6368616e6765732f6974656d732f70726f706572746965732f616374696f6e"></a>
+
+### `@metricCardComponent.props.rows[].changes[].action`
+
+Schema位置：`#/definitions/metricCardComponent/properties/props/properties/rows/items/properties/changes/items/properties/action`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| allOf交集 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 该子指标变化项独立执行的点击动作（切换 Tab 或联动表格表头筛选）。 |
+
+<a id="schema-232f646566696e6974696f6e732f6d657472696343617264436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f726f77732f6974656d732f70726f706572746965732f6368616e6765732f6974656d732f70726f706572746965732f616374696f6e2f616c6c4f662f30"></a>
+
+### `@metricCardComponent.props.rows[].changes[].action · allOf[0]`
+
+Schema位置：`#/definitions/metricCardComponent/properties/props/properties/rows/items/properties/changes/items/properties/action/allOf/0`。目标：[#/definitions/metricRowAction](../actions-and-navigation.md#schema-232f646566696e6974696f6e732f6d6574726963526f77416374696f6e)。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| 引用 #/definitions/metricRowAction | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
 <a id="schema-232f646566696e6974696f6e732f6d657472696343617264436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f726f77732f6974656d732f70726f706572746965732f6368616e6765732f6974656d732f70726f706572746965732f76697369626c655768656e"></a>
 
 ### `@metricCardComponent.props.rows[].changes[].visibleWhen`
@@ -861,6 +881,26 @@ Schema位置：`#/definitions/metricCardComponent/properties/props/properties/se
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | 引用 #/definitions/colorRule | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f6d657472696343617264436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f7365636f6e64617279526f77732f6974656d732f70726f706572746965732f6368616e6765732f6974656d732f70726f706572746965732f616374696f6e"></a>
+
+### `@metricCardComponent.props.secondaryRows[].changes[].action`
+
+Schema位置：`#/definitions/metricCardComponent/properties/props/properties/secondaryRows/items/properties/changes/items/properties/action`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| allOf交集 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 该子指标变化项独立执行的点击动作（切换 Tab 或联动表格表头筛选）。 |
+
+<a id="schema-232f646566696e6974696f6e732f6d657472696343617264436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f7365636f6e64617279526f77732f6974656d732f70726f706572746965732f6368616e6765732f6974656d732f70726f706572746965732f616374696f6e2f616c6c4f662f30"></a>
+
+### `@metricCardComponent.props.secondaryRows[].changes[].action · allOf[0]`
+
+Schema位置：`#/definitions/metricCardComponent/properties/props/properties/secondaryRows/items/properties/changes/items/properties/action/allOf/0`。目标：[#/definitions/metricRowAction](../actions-and-navigation.md#schema-232f646566696e6974696f6e732f6d6574726963526f77416374696f6e)。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| 引用 #/definitions/metricRowAction | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
 <a id="schema-232f646566696e6974696f6e732f6d657472696343617264436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f7365636f6e64617279526f77732f6974656d732f70726f706572746965732f6368616e6765732f6974656d732f70726f706572746965732f76697369626c655768656e"></a>
 

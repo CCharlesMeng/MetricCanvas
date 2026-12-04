@@ -23,6 +23,7 @@ export interface MetricValueDisplay {
 }
 
 export interface MetricChangeDisplay {
+  raw: FieldValue | undefined;
   label: string;
   pending: boolean;
   text: string;
@@ -111,6 +112,7 @@ export function resolveMetricChangeDisplay(
     !pending && Boolean(showTrendArrows) && direction !== 'neutral' && !isPercentFormat(field.format);
   const unit = hasDisplayValue(value) && fieldUnitText(change.unit, field.format, text) ? change.unit : undefined;
   return {
+    raw: value,
     label: change.label,
     pending,
     text,

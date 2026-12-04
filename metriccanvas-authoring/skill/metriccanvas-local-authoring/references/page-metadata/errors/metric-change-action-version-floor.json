@@ -1,0 +1,65 @@
+{
+  "case": "metric-change-action-version-floor",
+  "invariant": "metric-card-change-action",
+  "expected": [
+    {
+      "type": "SCHEMA_ERROR",
+      "message": "指标卡子指标变化项点击切换 Tab 或联动表格表头筛选 由 6.146 引入，文档声明的是 6.145",
+      "paths": [
+        "/sections/0/components/0/props/rows/0/changes/0/action",
+        "/sections/0/components/0/props/rows/0/changes/1/action"
+      ]
+    }
+  ],
+  "inputExcerpt": {
+    "sections": [
+      {
+        "components": [
+          {
+            "props": {
+              "rows": [
+                {
+                  "changes": [
+                    {
+                      "action": {
+                        "on": "click",
+                        "selectTab": {
+                          "componentId": "detail-tabs",
+                          "tabId": "list"
+                        },
+                        "filterTable": {
+                          "componentId": "details-table",
+                          "field": "category",
+                          "values": [
+                            "…（共1项）"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "action": {
+                        "on": "click",
+                        "selectTab": {
+                          "componentId": "detail-tabs",
+                          "tabId": "list"
+                        },
+                        "filterTable": {
+                          "componentId": "details-table",
+                          "field": "category",
+                          "values": [
+                            "…（共1项）"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "note": "仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。"
+}
