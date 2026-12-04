@@ -77,6 +77,63 @@ test('workbench selects components, edits properties, previews working vs saved 
   await expect.poll(() => writes.some((entry) => entry.method === 'PUT')).toBe(true);
 });
 
+test('workbench supports multi-step undo and redo with button states', async ({ page }) => {
+  const identity = createTestIdentity('multistep-undo-redo');
+  const record = buildAssetRecord(canvasFixture, {
+    resourceId: 'res-multistep-1',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+
+  await injectRuntimeConfig(page, identity);
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record] });
+
+  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  const undoButton = page.getByRole('button', { name: '撤销上一步', exact: true });
+  const redoButton = page.getByRole('button', { name: '重做下一步', exact: true });
+  await expect(undoButton).toBeDisabled();
+  await expect(redoButton).toBeDisabled();
+
+  const orderItems = page.locator('[data-order-component]');
+  await expect(orderItems.first()).toBeVisible();
+  await orderItems.first().click();
+
+  const titleInput = page.getByLabel('组件标题');
+  const originalTitle = await titleInput.inputValue();
+
+  await titleInput.fill('第一步标题');
+  await titleInput.press('Enter');
+  await expect(undoButton).toBeEnabled();
+  await expect(redoButton).toBeDisabled();
+
+  await titleInput.fill('第二步标题');
+  await titleInput.press('Enter');
+  await expect(titleInput).toHaveValue('第二步标题');
+  await expect(undoButton).toBeEnabled();
+  await expect(redoButton).toBeDisabled();
+
+  await undoButton.click();
+  await expect(titleInput).toHaveValue('第一步标题');
+  await expect(undoButton).toBeEnabled();
+  await expect(redoButton).toBeEnabled();
+
+  await undoButton.click();
+  await expect(titleInput).toHaveValue(originalTitle);
+  await expect(undoButton).toBeDisabled();
+  await expect(redoButton).toBeEnabled();
+
+  await redoButton.click();
+  await expect(titleInput).toHaveValue('第一步标题');
+  await expect(undoButton).toBeEnabled();
+  await expect(redoButton).toBeEnabled();
+
+  await redoButton.click();
+  await expect(titleInput).toHaveValue('第二步标题');
+  await expect(undoButton).toBeEnabled();
+  await expect(redoButton).toBeDisabled();
+});
+
 test('chart inspector edits emptyBehavior switch and adds constant series into saved draft', async ({ page }) => {
   const identity = createTestIdentity('chart-edit');
   const record = buildAssetRecord(chartFixture, {

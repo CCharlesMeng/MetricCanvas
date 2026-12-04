@@ -21,7 +21,7 @@
     applyWorkbenchReportDateEdit, changeWorkbenchComponentType, commitWorkbenchPageTitle,
     directPublishWorkbench, dispatchWorkbenchAuthoringIntent, executeWorkbenchSaveRevision,
     manageWorkbenchPageRecord, moveWorkbenchComponentFromList, readWorkbenchSavedPreview,
-    selectWorkbenchComponentFromList, undoWorkbenchEdit, type PageAuthoringWorkbenchProps,
+    redoWorkbenchEdit, selectWorkbenchComponentFromList, undoWorkbenchEdit, type PageAuthoringWorkbenchProps,
   } from './workbench/workbench-actions';
   import { buildWorkbenchCoordinator, mountWorkbenchSession } from './workbench/workbench-session';
   import { WorkbenchStore } from './workbench/workbench-store.svelte';
@@ -106,6 +106,7 @@
     onReplaceBoundTitle={() => { store.replaceBoundTitle = true; }}
     onTogglePreview={() => store.togglePreview()}
     onUndo={() => undoWorkbenchEdit(store)}
+    onRedo={() => redoWorkbenchEdit(store)}
     onOpenMetadata={() => { store.metadataOpen = true; }}
     onOpenSettings={() => { store.settingsOpen = true; }}
     onSaveRevision={() => executeWorkbenchSaveRevision(store)}

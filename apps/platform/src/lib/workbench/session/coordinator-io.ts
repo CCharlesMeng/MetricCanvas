@@ -57,9 +57,19 @@ export interface CoordinatorIoHost {
   adoptLoadedRevision(revision: PageRevision, pageId: string): void;
   disposeActiveSync(): void;
   bindSyncInstance(active: ReturnType<typeof createAuthoringSync>): void;
-  attachSync(prepared?: LocalWorkRecord | null, incoming?: boolean, receipt?: PageRevision): Promise<void>;
+  attachSync(
+    prepared?: LocalWorkRecord | null,
+    incoming?: boolean,
+    receipt?: PageRevision,
+    undoDraft?: CanvasAuthoringDraft,
+  ): Promise<void>;
   requireSynchronizedRef(): DraftRef;
-  replaceDraft(draft: CanvasAuthoringDraft, description?: string, forceOperation?: boolean): boolean;
+  replaceDraft(
+    draft: CanvasAuthoringDraft,
+    description?: string,
+    forceOperation?: boolean,
+    clearHistory?: boolean,
+  ): boolean;
 }
 
 async function resolveSyncRecord(
@@ -68,6 +78,7 @@ async function resolveSyncRecord(
   prepared: LocalWorkRecord | null | undefined,
   incoming: boolean,
   receipt: PageRevision | undefined,
+  undoDraft: CanvasAuthoringDraft | undefined,
   expected: string,
 ): Promise<LocalWorkRecord | null | 'stale'> {
   const raw = prepared === undefined ? await host.syncConfig!.storage.read(storageScope) : prepared;
@@ -82,6 +93,7 @@ async function resolveSyncRecord(
     draft: host.state.draft!,
     stored,
     receipt,
+    undoDraft,
   });
   const version = await host.syncConfig!.storage.write(storageScope, stored.version, structuredClone(value));
   if (!host.currentScopeMatches(expected)) return 'stale';
@@ -93,6 +105,7 @@ export async function runCoordinatorAttachSync(
   prepared?: LocalWorkRecord | null,
   incoming = false,
   receipt?: PageRevision,
+  undoDraft?: CanvasAuthoringDraft,
 ): Promise<void> {
   if (!host.syncConfig || !host.state.draft) return;
   host.disposeActiveSync();
@@ -110,7 +123,7 @@ export async function runCoordinatorAttachSync(
   host.emit();
   try {
     assertSyncIdentity(identity);
-    const stored = await resolveSyncRecord(host, storageScope, prepared, incoming, receipt, expected);
+    const stored = await resolveSyncRecord(host, storageScope, prepared, incoming, receipt, undoDraft, expected);
     if (stored === 'stale') return;
     if (stored) {
       host.patchState({ draft: stored.value.draft, ref: stored.value.base, dirty: hasPendingLocalWork(stored) });
@@ -124,6 +137,7 @@ export async function runCoordinatorAttachSync(
         ref: host.state.ref,
         draft: host.state.draft!,
         receipt,
+        undoDraft,
       });
     const active = createAuthoringSync({
       initial,
@@ -331,7 +345,7 @@ export async function runCoordinatorRestoreRevision(
   host.requireSynchronizedRef();
   const parsed = createCanvasAuthoringDraft({ ...revision.document });
   if (!parsed.ok) throw Error(parsed.message);
-  if (!host.replaceDraft(parsed.draft, `恢复历史修订 ${ref.revisionId}`, true)) {
+  if (!host.replaceDraft(parsed.draft, `恢复历史修订 ${ref.revisionId}`, true, true)) {
     throw Error('当前工作副本不能恢复历史。');
   }
 }
