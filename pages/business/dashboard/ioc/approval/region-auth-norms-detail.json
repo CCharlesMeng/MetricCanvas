@@ -1,10 +1,17 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.146",
   "id": "region-auth-norms-detail",
   "layout": "dashboard",
   "meta": {
-    "title": "行权规范-代表处",
-    "description": "行权规范代表处审批人维度明细。由统计期间与区域筛选驱动：region 筛选器为 geo-pc-code 层级维度（geo/region-dept/office），各查询数据源 filterBindings 绑定 region 并经 levelQueryFields 映射 geo_pc_code/地区部/代表处（中文字段名，与 region-authorization-norms 源页一致，匹配 output_dims 维度名以命中数据）下推，供页内 region 筛选器手动选区域（候选值为编码）；代表处下钻入口传代表处名称（页面参数 rep-office-name，dim_name=代表处），各查询数据源 paramBindings 绑定 rep-office-name 并按代表处名称字段下推过滤。region 筛选器与 rep-office-name 参数共用 queryField 代表处，按 schema 契约声明 initialParam=rep-office-name、defaultLevel=office，使筛选器初值来源与参数绑定同一来源（满足「查询与筛选必须引用同一参数初值来源」校验），下钻传入代表处名时 region 筛选器初值定位到该代表处。KPI 卡片绑定真实 DQE 查询（指标：有效商务决策意见占比、有效合同决策意见占比、紧急决策商务比例、紧急决策合同比例、商务申请规范率、合同申请规范率，见 docs/contract-business 契约 ZB0006339/6345/6340/6342/6341/6346），由统计期间筛选驱动。并按决策意见明细、紧急决策商务明细、评审组织人驳回情况统计三个 Tab 切换明细表，支持审批人/项目名称/评审组织人搜索、表头维度筛选、排序与分页。决策意见明细表采用 pagedUnion 多来源合并（参考 pages/capabilities/table/multi-source-table.json：两个独立查询成员按 rowKey/sourceField 合并、异字段投影统一、整体排序与服务端分页），商务成员与合同成员各绑一个真实 DQE 查询，由统计期间筛选驱动。商务成员见契约 ZB0006339 有效商务决策意见占比（依赖 valid_commercial_decision_cnt、ZB0001983 商审审批人决策次数），output_dims 取商务审批人、地区部、代表处、审批人角色，output_metrics 取商审审批人决策次数、有效商务决策意见占比、有效商务决策次数；合同成员见契约 ZB0006345 有效合同决策意见占比（依赖 valid_contract_decision_cnt、ZB0001414 审批人决策次数（合同）），output_dims 取审批人姓名、地区部、代表处、审批人角色，output_metrics 取审批人决策次数（合同）、有效合同决策意见占比、有效合同决策意见次数。两成员投影统一为审批人、区域、代表处、审批人角色、类型（商务成员常量=商务、合同成员常量=合同）、决策总次数、有效意见数、有效意见占比（商务行=商审审批人决策次数/有效商务决策次数/有效商务决策意见占比，合同行=审批人决策次数（合同）/有效合同决策意见次数/有效合同决策意见占比），rowKey 取各成员审批人、sourceField(memberId) 取来源常量。有效意见数作为 output_dims 非指标；有效意见占比由 DQE 侧按分子/分母计算返回。表格类型列枚举固定为合同/商务，表头 select 筛选支持全选（同时显示两类）或单选，决策总次数与有效意见数两列分别按类型列级下钻（navigateBySource 按 biz-type 分流）：决策总次数（分母=商审审批人决策次数）商务行下钻 business-decision-details、合同行下钻 contract-decision-details；有效意见数（分子=有效商务决策次数）商务行下钻 business-decision-details、合同行下钻 contract-decision-details。商务行两个下钻入口均下钻 business-decision-details，经来源页 is-valid 筛选器（是否有效商务决策，options 全部/有效，default=有效）按 filter source 传递：有效意见数下钻默认筛有效，决策总次数下钻同样传递来源页 is-valid 当前值（默认有效，可在来源页切换全部后下钻查看全部记录）。两下钻页主表均为 dws_t_commercial_approver_decision_cnt_metric_detail_global（见 docs/contract-business/ZB0001983 商审审批人决策次数.md），主题表为商务基本信息表 dwd_crm.dwd_t_biz_basic_global（见 docs/contract-business/商务基本信息表.md，取责任人 owner_name、商务类型 biz_type），由 DQE 网关按 biz_id + data_site_type 关联。评审组织人驳回情况统计表（申请规范率明细）采用 pagedUnion 多来源合并（参考 pages/capabilities/table/multi-source-table.json：两个独立查询成员按 rowKey/sourceField 合并、异字段投影统一、整体排序与服务端分页），商务成员与合同成员各绑一个真实 DQE 查询，由统计期间筛选驱动。商务成员见契约 ZB0006341 商务申请规范率（依赖商审驳回次数、ZB0001983 商审审批人决策次数），output_dims 取商务审批人、代表处，output_metrics 取商审审批人决策次数、商审驳回次数、商务申请规范率；合同成员见契约 ZB0006346 合同申请规范率（依赖合同驳回次数、ZB0006074 销售合同评审决策任务数量），output_dims 取审批人姓名、代表处，output_metrics 取销售合同评审决策任务数量、合同驳回次数、合同申请规范率。两成员投影统一为评审组织人、代表处、类型（商务成员常量=商务、合同成员常量=合同）、审批次数、驳回次数、驳回率（商务行=商审审批人决策次数/商审驳回次数/商务申请规范率，合同行=销售合同评审决策任务数量/合同驳回次数/合同申请规范率），rowKey 取各成员审批人、sourceField(memberId) 取来源常量。表格类型列枚举固定为合同/商务，表头 select 筛选支持全选（同时显示两类）或单选，审批次数与驳回次数两列均按类型列级下钻（navigateBySource 按 biz-type 分流）：审批次数商务行下钻 business-approval-count-details、合同行下钻 contract-approval-count；驳回次数商务行下钻 business-rejection-details、合同行下钻 contract-rejection-details。紧急决策商务明细表采用 pagedJoin 多查询组合源（参考 pages/business-rejection-details.json：主表对象查询为业务行域成员、主题表 DQE 查询为补列成员，按商务ID关联、分批完整读取后统一搜索/筛选/排序/分页）。主表为紧急决策商务明细（dws_t_urgent_commercial_decision_app_cnt_metric_detail_global，object_type=Business/Emergency Business Decision Details），对象查询取商务ID、代表处（rep_office_name_cn）、需紧急决策（emergency_switch）、商务审批通过时间（dtime）、站点（站点），由统计期间筛选驱动（mtime 下推商务审批通过时间）；主题表为商务基本信息表（dwd_crm.dwd_t_biz_basic_global，见 docs/contract-business/商务基本信息表.md），DQE 查询取商务ID、商务编号（biz_code）、项目名称（project_name）、责任人（owner_name）、客户名称（cust_company_name）、商务类型（biz_type，0=项目商务框架，1=项目非框架，3=框架-基础PO商务）、创建时间（create_time）、商务生效时间（valid_time）、商务失效时间（expire_time）、生命状态（biz_status）、站点（站点类型），全量更新无时间语义故 notApplicableFilters 声明 mtime。A表 left join B表，两成员按 biz_id + 站点关联（biz_id 为行键，站点作为 DQE 网关侧复合关联条件）；主题表字段可能缺匹配故投影允许 null。rowKey 取自动记录标识 record-id，单槽查询分页表消费。紧急决策合同明细表采用 pagedJoin 多查询组合源（参考 pages/business-rejection-details.json：主表对象查询为业务行域成员、主题表 DQE 查询为补列成员，按合同ID关联、分批完整读取后统一搜索/筛选/排序/分页）。主表为紧急决策合同明细表（dws_t_urgent_decision_contract_cnt_metric_detail_global，无独立 md，按描述建源），对象查询取代表处（rep_office_name_cn）、合同编号（contract_code）、版本号（version_no）、站点（站点），由统计期间筛选驱动（mtime 下推合同审批完成时间）；主题表为合同基本信息表（dwd_crm.dwd_t_customer_all_contract_basic_global），DQE 查询取项目名称（project_name）、合同责任人（owner_name）、合同激活时间（active_time）、实际生效时间（actual_effect_time）、实际失效时间（actual_expire_time）、客户名称（company_name）、站点（站点类型），全量更新无时间语义故 notApplicableFilters 声明 mtime。两成员按合同ID（contract_id）+ 站点关联（合同ID 为行键，站点作为 DQE 网关侧复合关联条件）；主题表字段可能缺匹配故投影允许 null。rowKey 取自动记录标识 record-id，单槽查询分页表消费。客户分类筛选器（id=customer-category，dimension customerCategory，queryField 客户类型，options 卓越NA/战略NA/核心NA，多选 allBehavior=values）与父页 region-authorization-norms 一致，绑定到全部数据源 filterBindings（KPI、决策意见明细两成员、紧急决策商务/合同明细主表与基本信息表补列成员、申请规范率明细两成员），按 NA 级别（public_cloud_na_level）过滤 KPI 与明细；紧急决策明细主表对象查询无该字段，DQE 网关侧处理字段支持差异（与父页对含 ZB0006345/ZB0006342 的 KPI 查询统一绑定同一做法）。"
+    "title": {
+      "parts": [
+        "行权规范-",
+        {
+          "param": "rep-office-name"
+        }
+      ]
+    },
+    "description": "行权规范代表处审批人维度明细。由统计期间筛选与代表处下钻参数驱动：代表处下钻入口（父页 region-authorization-norms 代表处列 link）传代表处名称（页面参数 rep-office-name，dim_name=代表处），各查询数据源 paramBindings 绑定 rep-office-name 并按代表处名称字段下推过滤（页面参数不经候选值门禁，避免名称与编码候选不匹配导致筛选器被 blocked）。页内不再设 region 头部筛选器，区域范围完全由下钻传入的代表处名称决定。KPI 卡片绑定真实 DQE 查询（指标：有效商务决策意见占比、有效合同决策意见占比、紧急决策商务比例、紧急决策合同比例、商务申请规范率、合同申请规范率，见 docs/contract-business 契约 ZB0006339/6345/6340/6342/6341/6346），由统计期间筛选驱动。并按决策意见明细、紧急决策商务明细、评审组织人驳回情况统计三个 Tab 切换明细表，支持审批人/项目名称/评审组织人搜索、表头维度筛选、排序与分页。决策意见明细表采用 pagedUnion 多来源合并（参考 pages/capabilities/table/multi-source-table.json：两个独立查询成员按 rowKey/sourceField 合并、异字段投影统一、整体排序与服务端分页），商务成员与合同成员各绑一个真实 DQE 查询，由统计期间筛选驱动。商务成员见契约 ZB0006339 有效商务决策意见占比（依赖 valid_commercial_decision_cnt、ZB0001983 商审审批人决策次数），output_dims 取商务审批人、地区部、代表处、审批人角色，output_metrics 取商审审批人决策次数、有效商务决策意见占比、有效商务决策次数；合同成员见契约 ZB0006345 有效合同决策意见占比（依赖 valid_contract_decision_cnt、ZB0001414 审批人决策次数（合同）），output_dims 取审批人姓名、地区部、代表处、审批人角色，output_metrics 取审批人决策次数（合同）、有效合同决策意见占比、有效合同决策意见次数。两成员投影统一为审批人、区域、代表处、审批人角色、类型（商务成员常量=商务、合同成员常量=合同）、决策总次数、有效意见数、有效意见占比（商务行=商审审批人决策次数/有效商务决策次数/有效商务决策意见占比，合同行=审批人决策次数（合同）/有效合同决策意见次数/有效合同决策意见占比），rowKey 取各成员审批人、sourceField(memberId) 取来源常量。有效意见数作为 output_dims 非指标；有效意见占比由 DQE 侧按分子/分母计算返回。表格类型列枚举固定为合同/商务，表头 select 筛选支持全选（同时显示两类）或单选，决策总次数与有效意见数两列分别按类型列级下钻（navigateBySource 按 biz-type 分流）：决策总次数（分母=商审审批人决策次数）商务行下钻 business-decision-details、合同行下钻 contract-decision-details；有效意见数（分子=有效商务决策次数）商务行下钻 business-decision-details、合同行下钻 contract-decision-details。商务行两个下钻入口均下钻 business-decision-details，经来源页 is-valid 筛选器（是否有效商务决策，options 全部/有效，default=有效）按 filter source 传递：有效意见数下钻默认筛有效，决策总次数下钻同样传递来源页 is-valid 当前值（默认有效，可在来源页切换全部后下钻查看全部记录）。两下钻页主表均为 dws_t_commercial_approver_decision_cnt_metric_detail_global（见 docs/contract-business/ZB0001983 商审审批人决策次数.md），主题表为商务基本信息表 dwd_crm.dwd_t_biz_basic_global（见 docs/contract-business/商务基本信息表.md，取责任人 owner_name、商务类型 biz_type），由 DQE 网关按 biz_id + data_site_type 关联。评审组织人驳回情况统计表（申请规范率明细）采用 pagedUnion 多来源合并（参考 pages/capabilities/table/multi-source-table.json：两个独立查询成员按 rowKey/sourceField 合并、异字段投影统一、整体排序与服务端分页），商务成员与合同成员各绑一个真实 DQE 查询，由统计期间筛选驱动。商务成员见契约 ZB0006341 商务申请规范率（依赖商审驳回次数、ZB0001983 商审审批人决策次数），output_dims 取商务审批人、代表处，output_metrics 取商审审批人决策次数、商审驳回次数、商务申请规范率；合同成员见契约 ZB0006346 合同申请规范率（依赖合同驳回次数、ZB0006074 销售合同评审决策任务数量），output_dims 取审批人姓名、代表处，output_metrics 取销售合同评审决策任务数量、合同驳回次数、合同申请规范率。两成员投影统一为评审组织人、代表处、类型（商务成员常量=商务、合同成员常量=合同）、审批次数、驳回次数、驳回率（商务行=商审审批人决策次数/商审驳回次数/商务申请规范率，合同行=销售合同评审决策任务数量/合同驳回次数/合同申请规范率），rowKey 取各成员审批人、sourceField(memberId) 取来源常量。表格类型列枚举固定为合同/商务，表头 select 筛选支持全选（同时显示两类）或单选，审批次数与驳回次数两列均按类型列级下钻（navigateBySource 按 biz-type 分流）：审批次数商务行下钻 business-approval-count-details、合同行下钻 contract-approval-count；驳回次数商务行下钻 business-rejection-details、合同行下钻 contract-rejection-details。紧急决策商务明细表采用 pagedJoin 多查询组合源（参考 pages/business-rejection-details.json：主表对象查询为业务行域成员、主题表 DQE 查询为补列成员，按商务ID关联、分批完整读取后统一搜索/筛选/排序/分页）。主表为紧急决策商务明细（dws_t_urgent_commercial_decision_app_cnt_metric_detail_global，object_type=Business/Emergency Business Decision Details），对象查询取商务ID、代表处（rep_office_name_cn）、需紧急决策（emergency_switch）、商务审批通过时间（dtime）、站点（站点），由统计期间筛选驱动（mtime 下推商务审批通过时间）；主题表为商务基本信息表（dwd_crm.dwd_t_biz_basic_global，见 docs/contract-business/商务基本信息表.md），DQE 查询取商务ID、商务编号（biz_code）、项目名称（project_name）、责任人（owner_name）、客户名称（cust_company_name）、商务类型（biz_type，0=项目商务框架，1=项目非框架，3=框架-基础PO商务）、创建时间（create_time）、商务生效时间（valid_time）、商务失效时间（expire_time）、生命状态（biz_status_name）、站点（站点类型），全量更新无时间语义故 notApplicableFilters 声明 mtime。A表 left join B表，两成员按 biz_id + 站点关联（biz_id 为行键，站点作为 DQE 网关侧复合关联条件）；主题表字段可能缺匹配故投影允许 null。rowKey 取自动记录标识 record-id，单槽查询分页表消费。紧急决策合同明细表采用 pagedJoin 多查询组合源（参考 pages/business-rejection-details.json：主表对象查询为业务行域成员、主题表 DQE 查询为补列成员，按合同ID关联、分批完整读取后统一搜索/筛选/排序/分页）。主表为紧急决策合同明细表（dws_t_urgent_decision_contract_cnt_metric_detail_global，无独立 md，按描述建源），对象查询取代表处（rep_office_name_cn）、合同编号（contract_code）、版本号（version_no）、站点（站点），由统计期间筛选驱动（mtime 下推合同审批完成时间）；主题表为合同基本信息表（dwd_crm.dwd_t_customer_all_contract_basic_global），DQE 查询取项目名称（project_name）、合同责任人（owner_name）、合同激活时间（active_time）、实际生效时间（actual_effect_time）、实际失效时间（actual_expire_time）、客户名称（company_name）、站点（站点类型），全量更新无时间语义且无区域分权字段故 notApplicableFilters 声明 mtime，主题表不绑定 rep-office-name 参数（按合同ID关联主表，主表已由下钻传入的代表处名称筛选，主题表无需代表处筛选，避免下钻携带代表处后切换地区部时主题表仍按旧代表处过滤）。两成员按合同ID（contract_id）+ 站点关联（合同ID 为行键，站点作为 DQE 网关侧复合关联条件）；主题表字段可能缺匹配故投影允许 null。rowKey 取自动记录标识 record-id，单槽查询分页表消费。客户分类筛选器（id=customer-category，dimension customerCategory，queryField 客户类型，options 卓越NA/战略NA/核心NA，多选 allBehavior=values）与父页 region-authorization-norms 一致，绑定到全部数据源 filterBindings（KPI、决策意见明细两成员、紧急决策商务/合同明细主表与基本信息表补列成员、申请规范率明细两成员），按 NA 级别（public_cloud_na_level）过滤 KPI 与明细；紧急决策明细主表对象查询无该字段，DQE 网关侧处理字段支持差异（与父页对含 ZB0006345/ZB0006342 的 KPI 查询统一绑定同一做法）。"
   },
   "params": {
     "query": {
@@ -36,40 +43,9 @@
       "label": "统计期间",
       "required": true,
       "default": {
-        "mode": "month"
+        "mode": "month",
+        "finalizationName": "行权规范"
       }
-    },
-    {
-      "id": "region",
-      "type": "dimension",
-      "dimension": "geo-pc-code",
-      "label": "区域",
-      "emptyLabel": "区域",
-      "selection": {
-        "mode": "single"
-      },
-      "hierarchy": [
-        {
-          "id": "geo",
-          "dimension": "geo-pc-code",
-          "label": "全球"
-        },
-        {
-          "id": "region-dept",
-          "dimension": "region-dept-code",
-          "label": "地区部"
-        },
-        {
-          "id": "office",
-          "dimension": "rep-office-code",
-          "label": "代表处"
-        }
-      ],
-      "defaultLevel": "office",
-      "initialParam": "rep-office-name",
-      "display": "tree",
-      "treeSelection": "level",
-      "searchable": true
     },
     {
       "id": "customer-category",
@@ -95,6 +71,10 @@
         {
           "label": "核心NA",
           "value": "核心NA"
+        },
+        {
+          "label": "商业客户",
+          "value": "商业客户"
         }
       ]
     }
@@ -107,42 +87,120 @@
           "role": "measure",
           "label": "商务决策意见有效占比",
           "defaultFormat": "percent-1",
-          "queryField": "有效商务决策意见占比"
+          "queryField": "有效商务决策意见占比",
+          "metricCode": "ZB0006339"
+        },
+        "biz-decision-valid-numerator": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效商务决策次数",
+          "queryField": "有效商务决策次数"
+        },
+        "biz-decision-valid-denominator": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效商务决策意见分母",
+          "queryField": "有效商务决策意见分母"
         },
         "contract-decision-valid-rate": {
           "type": "number",
           "role": "measure",
           "label": "合同决策意见有效占比",
           "defaultFormat": "percent-1",
-          "queryField": "有效合同决策意见占比"
+          "queryField": "有效合同决策意见占比",
+          "metricCode": "ZB0006345"
+        },
+        "contract-decision-valid-numerator": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效合同决策意见次数",
+          "queryField": "有效合同决策意见次数"
+        },
+        "contract-decision-valid-denominator": {
+          "type": "number",
+          "role": "measure",
+          "label": "有效合同决策意见占比分母",
+          "queryField": "有效合同决策意见占比分母"
         },
         "biz-urgent-decision-rate": {
           "type": "number",
           "role": "measure",
           "label": "商务紧急决策比例",
           "defaultFormat": "percent-1",
-          "queryField": "紧急决策商务比例"
+          "queryField": "紧急决策商务比例",
+          "metricCode": "ZB0006340"
+        },
+        "biz-urgent-decision-numerator": {
+          "type": "number",
+          "role": "measure",
+          "label": "紧急决策商务申请数量",
+          "queryField": "紧急决策商务申请数量"
+        },
+        "biz-urgent-decision-denominator": {
+          "type": "number",
+          "role": "measure",
+          "label": "审批通过商务申请数量",
+          "queryField": "审批通过商务申请数量"
         },
         "contract-urgent-decision-rate": {
           "type": "number",
           "role": "measure",
           "label": "合同紧急决策比例",
           "defaultFormat": "percent-1",
-          "queryField": "紧急决策合同比例"
+          "queryField": "紧急决策合同比例",
+          "metricCode": "ZB0006342"
+        },
+        "contract-urgent-decision-numerator": {
+          "type": "number",
+          "role": "measure",
+          "label": "紧急决策合同单量",
+          "queryField": "紧急决策合同单量"
+        },
+        "contract-urgent-decision-denominator": {
+          "type": "number",
+          "role": "measure",
+          "label": "决策合同单量",
+          "queryField": "决策合同单量"
         },
         "biz-apply-norm-rate": {
           "type": "number",
           "role": "measure",
           "label": "商务申请规范率",
           "defaultFormat": "percent-1",
-          "queryField": "商务申请规范率"
+          "queryField": "商务申请规范率",
+          "metricCode": "ZB0006341"
+        },
+        "biz-apply-norm-numerator": {
+          "type": "number",
+          "role": "measure",
+          "label": "商审规范次数",
+          "queryField": "商审规范次数"
+        },
+        "biz-apply-norm-denominator": {
+          "type": "number",
+          "role": "measure",
+          "label": "审批决策次数",
+          "queryField": "审批决策次数"
         },
         "contract-apply-norm-rate": {
           "type": "number",
           "role": "measure",
           "label": "合同申请规范率",
           "defaultFormat": "percent-1",
-          "queryField": "合同申请规范率"
+          "queryField": "合同申请规范率",
+          "metricCode": "ZB0006346"
+        },
+        "contract-apply-norm-numerator": {
+          "type": "number",
+          "role": "measure",
+          "label": "合同规范次数",
+          "queryField": "合同规范次数"
+        },
+        "contract-apply-norm-denominator": {
+          "type": "number",
+          "role": "measure",
+          "label": "销售合同评审决策任务数量",
+          "queryField": "销售合同评审决策任务数量"
         }
       },
       "source": {
@@ -156,18 +214,30 @@
                 "output_dims": [],
                 "output_metrics": [
                   "有效商务决策意见占比",
+                  "有效商务决策次数",
+                  "有效商务决策意见分母",
                   "有效合同决策意见占比",
+                  "有效合同决策意见次数",
+                  "有效合同决策意见占比分母",
                   "紧急决策商务比例",
+                  "紧急决策商务申请数量",
+                  "审批通过商务申请数量",
                   "紧急决策合同比例",
+                  "紧急决策合同单量",
+                  "决策合同单量",
                   "商务申请规范率",
-                  "合同申请规范率"
+                  "商审规范次数",
+                  "审批决策次数",
+                  "合同申请规范率",
+                  "合同规范次数",
+                  "销售合同评审决策任务数量"
                 ],
                 "filter": {
                   "dims": [],
                   "metrics": [],
                   "time": {
                     "period": "month",
-                    "is_aggregate": false
+                    "is_aggregate": true
                   }
                 },
                 "order": {}
@@ -175,14 +245,6 @@
             ]
           },
           "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
             "mtime": {
               "target": "time"
             },
@@ -213,7 +275,8 @@
           "type": "string",
           "role": "dimension",
           "label": "区域",
-          "queryField": "地区部"
+          "queryField": "地区部",
+          "nullable": false
         },
         "commercial-office": {
           "type": "string",
@@ -227,14 +290,14 @@
           "role": "dimension",
           "label": "审批人角色",
           "queryField": "审批角色",
-          "nullable": true
+          "nullable": false
         },
         "commercial-decision-count": {
           "type": "number",
           "role": "measure",
           "label": "决策总次数",
           "unit": "次",
-          "queryField": "商审审批人决策次数"
+          "queryField": "有效商务决策意见分母"
         },
         "commercial-valid-count": {
           "type": "number",
@@ -266,14 +329,14 @@
                 "output_metrics": [
                   "有效商务决策次数",
                   "有效商务决策意见占比",
-                  "商审审批人决策次数"
+                  "有效商务决策意见分母"
                 ],
                 "filter": {
                   "dims": [],
                   "metrics": [],
                   "time": {
                     "period": "month",
-                    "is_aggregate": false
+                    "is_aggregate": true
                   }
                 },
                 "order": {}
@@ -281,14 +344,6 @@
             ]
           },
           "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
             "mtime": {
               "target": "time"
             },
@@ -319,7 +374,8 @@
           "type": "string",
           "role": "dimension",
           "label": "区域",
-          "queryField": "地区部"
+          "queryField": "地区部",
+          "nullable": false
         },
         "contract-office": {
           "type": "string",
@@ -333,14 +389,14 @@
           "role": "dimension",
           "label": "审批人角色",
           "queryField": "审批角色",
-          "nullable": true
+          "nullable": false
         },
         "contract-decision-count": {
           "type": "number",
           "role": "measure",
           "label": "决策总次数",
           "unit": "次",
-          "queryField": "有效合同决策次数"
+          "queryField": "有效合同决策意见占比分母"
         },
         "contract-valid-count": {
           "type": "number",
@@ -371,7 +427,7 @@
                 ],
                 "output_metrics": [
                   "有效合同决策意见次数",
-                  "有效合同决策次数",
+                  "有效合同决策意见占比分母",
                   "有效合同决策意见占比"
                 ],
                 "filter": {
@@ -379,7 +435,7 @@
                   "metrics": [],
                   "time": {
                     "period": "month",
-                    "is_aggregate": false
+                    "is_aggregate": true
                   }
                 },
                 "order": {}
@@ -387,14 +443,6 @@
             ]
           },
           "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
             "mtime": {
               "target": "time"
             },
@@ -478,7 +526,9 @@
             "source": "commercial-decision-valid",
             "rowKeyFields": [
               "commercial-approver",
-              "commercial-office"
+              "commercial-office",
+              "commercial-region",
+              "commercial-role"
             ],
             "projection": {
               "approver-name": {
@@ -511,7 +561,9 @@
             "source": "contract-decision-valid",
             "rowKeyFields": [
               "contract-approver",
-              "contract-office"
+              "contract-office",
+              "contract-region",
+              "contract-role"
             ],
             "projection": {
               "approver-name": {
@@ -557,7 +609,7 @@
           "nulls": "last"
         },
         "pagination": {
-          "pageSize": 10
+          "pageSize": 20
         }
       }
     },
@@ -624,14 +676,6 @@
             ]
           },
           "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
             "mtime": {
               "target": "time",
               "queryField": "账期",
@@ -681,6 +725,13 @@
           "queryField": "客户名称",
           "nullable": true
         },
+        "biz-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务编号",
+          "queryField": "商务编号",
+          "nullable": true
+        },
         "biz-type": {
           "type": "number",
           "role": "dimension",
@@ -713,7 +764,7 @@
           "type": "string",
           "role": "dimension",
           "label": "生命状态",
-          "queryField": "商务状态",
+          "queryField": "商务状态名称",
           "nullable": true
         },
         "site": {
@@ -741,9 +792,10 @@
                   "项目名称",
                   "责任人名称",
                   "客户名称",
+                  "商务编号",
                   "失效时间",
                   "生效时间",
-                  "商务状态",
+                  "商务状态名称",
                   "站点类型"
                 ],
                 "filter": {
@@ -752,20 +804,6 @@
                 "order": {}
               }
             ]
-          },
-          "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
-            "customer-category": {
-              "target": "dimension",
-              "queryField": "客户类型"
-            }
           },
           "paramBindings": {
             "rep-office-name": {
@@ -806,6 +844,12 @@
           "type": "string",
           "role": "dimension",
           "label": "客户名称",
+          "nullable": true
+        },
+        "biz-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务编号",
           "nullable": true
         },
         "biz-type": {
@@ -872,7 +916,8 @@
             },
             "canSelectPage": false,
             "notApplicableFilters": [
-              "mtime"
+              "mtime",
+              "customer-category"
             ]
           }
         },
@@ -900,6 +945,10 @@
           "customer-name": {
             "member": "basic",
             "field": "customer-name"
+          },
+          "biz-code": {
+            "member": "basic",
+            "field": "biz-code"
           },
           "biz-type": {
             "member": "basic",
@@ -1038,14 +1087,6 @@
             ]
           },
           "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
             "mtime": {
               "target": "time",
               "queryField": "账期",
@@ -1150,18 +1191,6 @@
                 "order": {}
               }
             ]
-          },
-          "filterBindings": {
-            "customer-category": {
-              "target": "dimension",
-              "queryField": "客户类型"
-            }
-          },
-          "paramBindings": {
-            "rep-office-name": {
-              "target": "dimension",
-              "queryField": "代表处"
-            }
           }
         }
       }
@@ -1269,7 +1298,7 @@
             "canSelectPage": false,
             "notApplicableFilters": [
               "mtime",
-              "region"
+              "customer-category"
             ]
           }
         },
@@ -1374,7 +1403,7 @@
           "role": "measure",
           "label": "审批次数",
           "unit": "次",
-          "queryField": "商审审批人决策次数"
+          "queryField": "审批决策次数"
         },
         "commercial-reject-count": {
           "type": "number",
@@ -1388,7 +1417,7 @@
           "role": "measure",
           "label": "驳回率",
           "defaultFormat": "percent-1",
-          "queryField": "商务申请规范率"
+          "queryField": "商务申请驳回率"
         }
       },
       "source": {
@@ -1404,33 +1433,25 @@
                 ],
                 "output_metrics": [
                   "商审驳回次数",
-                  "商审审批人决策次数",
-                  "商务申请规范率"
+                  "审批决策次数",
+                  "商务申请驳回率"
                 ],
                 "filter": {
                   "dims": [],
                   "metrics": [],
                   "time": {
                     "period": "month",
-                    "is_aggregate": false
+                    "is_aggregate": true
                   }
                 },
                 "order": {
-                  "order_by_field": "商审审批人决策次数",
+                  "order_by_field": "审批决策次数",
                   "type": "desc"
                 }
               }
             ]
           },
           "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
             "mtime": {
               "target": "time"
             },
@@ -1483,7 +1504,7 @@
           "role": "measure",
           "label": "驳回率",
           "defaultFormat": "percent-1",
-          "queryField": "合同申请规范率"
+          "queryField": "合同申请驳回率"
         }
       },
       "source": {
@@ -1499,7 +1520,7 @@
                 ],
                 "output_metrics": [
                   "销售合同评审决策任务数量",
-                  "合同申请规范率",
+                  "合同申请驳回率",
                   "合同驳回次数"
                 ],
                 "filter": {
@@ -1507,7 +1528,7 @@
                   "metrics": [],
                   "time": {
                     "period": "month",
-                    "is_aggregate": false
+                    "is_aggregate": true
                   }
                 },
                 "order": {
@@ -1518,14 +1539,6 @@
             ]
           },
           "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
             "mtime": {
               "target": "time"
             },
@@ -1667,39 +1680,52 @@
           "nulls": "last"
         },
         "pagination": {
-          "pageSize": 10
+          "pageSize": 20
         }
       }
     }
   },
   "sections": [
     {
-      "id": "notice",
+      "id": "header",
       "container": "plain",
       "components": [
         {
-          "id": "page-header",
+          "id": "ioc-header",
           "type": "iocHeader",
           "layout": {
             "span": 12
           },
           "props": {
             "identity": {
-              "title": "行权规范-代表处"
+              "title": {
+                "parts": [
+                  "行权规范-",
+                  {
+                    "param": "rep-office-name"
+                  }
+                ]
+              }
             },
             "filterIds": [
               "mtime",
-              "region",
               "customer-category"
             ],
             "presentation": {
               "layout": "inline",
-              "density": "compact",
-              "collapse": "none"
+              "density": "normal",
+              "collapse": "overflow"
             },
-            "note": "统计期间筛选驱动全页查询"
+            "note": "统计期间筛选驱动全页查询",
+            "back": true
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "notice",
+      "container": "plain",
+      "components": [
         {
           "id": "data-scope-notice",
           "type": "text",
@@ -1734,14 +1760,136 @@
                 "valueField": {
                   "data": "main",
                   "field": "biz-decision-valid-rate"
-                }
+                },
+                "changes": [
+                  {
+                    "label": "有效商务决策次数",
+                    "field": {
+                      "data": "main",
+                      "field": "biz-decision-valid-numerator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "decision-valid"
+                      },
+                      "filterTable": {
+                        "componentId": "decision-valid-table",
+                        "field": "biz-type",
+                        "values": [
+                          "商务"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "label": "有效商务决策意见分母",
+                    "field": {
+                      "data": "main",
+                      "field": "biz-decision-valid-denominator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "decision-valid"
+                      },
+                      "filterTable": {
+                        "componentId": "decision-valid-table",
+                        "field": "biz-type",
+                        "values": [
+                          "商务"
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "action": {
+                  "on": "click",
+                  "selectTab": {
+                    "componentId": "norms-detail-tabs",
+                    "tabId": "decision-valid"
+                  },
+                  "filterTable": {
+                    "componentId": "decision-valid-table",
+                    "field": "biz-type",
+                    "values": [
+                      "商务"
+                    ]
+                  }
+                },
+                "showDefinition": true
               },
               {
                 "label": "合同决策意见有效占比",
                 "valueField": {
                   "data": "main",
                   "field": "contract-decision-valid-rate"
-                }
+                },
+                "changes": [
+                  {
+                    "label": "有效合同决策意见次数",
+                    "field": {
+                      "data": "main",
+                      "field": "contract-decision-valid-numerator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "decision-valid"
+                      },
+                      "filterTable": {
+                        "componentId": "decision-valid-table",
+                        "field": "biz-type",
+                        "values": [
+                          "合同"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "label": "有效合同决策意见占比分母",
+                    "field": {
+                      "data": "main",
+                      "field": "contract-decision-valid-denominator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "decision-valid"
+                      },
+                      "filterTable": {
+                        "componentId": "decision-valid-table",
+                        "field": "biz-type",
+                        "values": [
+                          "合同"
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "action": {
+                  "on": "click",
+                  "selectTab": {
+                    "componentId": "norms-detail-tabs",
+                    "tabId": "decision-valid"
+                  },
+                  "filterTable": {
+                    "componentId": "decision-valid-table",
+                    "field": "biz-type",
+                    "values": [
+                      "合同"
+                    ]
+                  }
+                },
+                "showDefinition": true
               }
             ]
           }
@@ -1763,14 +1911,124 @@
                 "valueField": {
                   "data": "main",
                   "field": "biz-urgent-decision-rate"
-                }
+                },
+                "changes": [
+                  {
+                    "label": "紧急决策商务申请数量",
+                    "field": {
+                      "data": "main",
+                      "field": "biz-urgent-decision-numerator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "urgent-decision"
+                      },
+                      "filterTable": {
+                        "componentId": "urgent-decision-table",
+                        "field": "need-urgent-decision",
+                        "values": [
+                          "ON"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "label": "审批通过商务申请数量",
+                    "field": {
+                      "data": "main",
+                      "field": "biz-urgent-decision-denominator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "urgent-decision"
+                      },
+                      "filterTable": {
+                        "componentId": "urgent-decision-table",
+                        "field": "need-urgent-decision",
+                        "values": [
+                          "ON",
+                          "OFF"
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "action": {
+                  "on": "click",
+                  "selectTab": {
+                    "componentId": "norms-detail-tabs",
+                    "tabId": "urgent-decision"
+                  }
+                },
+                "showDefinition": true
               },
               {
                 "label": "合同紧急决策比例",
                 "valueField": {
                   "data": "main",
                   "field": "contract-urgent-decision-rate"
-                }
+                },
+                "changes": [
+                  {
+                    "label": "紧急决策合同单量",
+                    "field": {
+                      "data": "main",
+                      "field": "contract-urgent-decision-numerator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "urgent-decision"
+                      },
+                      "filterTable": {
+                        "componentId": "urgent-contract-table",
+                        "field": "urgent-decision-switch",
+                        "values": [
+                          "ON"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "label": "决策合同单量",
+                    "field": {
+                      "data": "main",
+                      "field": "contract-urgent-decision-denominator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "urgent-decision"
+                      },
+                      "filterTable": {
+                        "componentId": "urgent-contract-table",
+                        "field": "urgent-decision-switch",
+                        "values": [
+                          "ON",
+                          "OFF"
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "action": {
+                  "on": "click",
+                  "selectTab": {
+                    "componentId": "norms-detail-tabs",
+                    "tabId": "urgent-decision"
+                  }
+                },
+                "showDefinition": true
               }
             ]
           }
@@ -1792,14 +2050,136 @@
                 "valueField": {
                   "data": "main",
                   "field": "biz-apply-norm-rate"
-                }
+                },
+                "changes": [
+                  {
+                    "label": "商审规范次数",
+                    "field": {
+                      "data": "main",
+                      "field": "biz-apply-norm-numerator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "apply-norm"
+                      },
+                      "filterTable": {
+                        "componentId": "reviewer-rejection-table",
+                        "field": "biz-type",
+                        "values": [
+                          "商务"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "label": "审批决策次数",
+                    "field": {
+                      "data": "main",
+                      "field": "biz-apply-norm-denominator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "apply-norm"
+                      },
+                      "filterTable": {
+                        "componentId": "reviewer-rejection-table",
+                        "field": "biz-type",
+                        "values": [
+                          "商务"
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "action": {
+                  "on": "click",
+                  "selectTab": {
+                    "componentId": "norms-detail-tabs",
+                    "tabId": "apply-norm"
+                  },
+                  "filterTable": {
+                    "componentId": "reviewer-rejection-table",
+                    "field": "biz-type",
+                    "values": [
+                      "商务"
+                    ]
+                  }
+                },
+                "showDefinition": true
               },
               {
                 "label": "合同申请规范率",
                 "valueField": {
                   "data": "main",
                   "field": "contract-apply-norm-rate"
-                }
+                },
+                "changes": [
+                  {
+                    "label": "合同规范次数",
+                    "field": {
+                      "data": "main",
+                      "field": "contract-apply-norm-numerator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "apply-norm"
+                      },
+                      "filterTable": {
+                        "componentId": "reviewer-rejection-table",
+                        "field": "biz-type",
+                        "values": [
+                          "合同"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "label": "销售合同评审决策任务数量",
+                    "field": {
+                      "data": "main",
+                      "field": "contract-apply-norm-denominator"
+                    },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": {
+                        "componentId": "norms-detail-tabs",
+                        "tabId": "apply-norm"
+                      },
+                      "filterTable": {
+                        "componentId": "reviewer-rejection-table",
+                        "field": "biz-type",
+                        "values": [
+                          "合同"
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "action": {
+                  "on": "click",
+                  "selectTab": {
+                    "componentId": "norms-detail-tabs",
+                    "tabId": "apply-norm"
+                  },
+                  "filterTable": {
+                    "componentId": "reviewer-rejection-table",
+                    "field": "biz-type",
+                    "values": [
+                      "合同"
+                    ]
+                  }
+                },
+                "showDefinition": true
               }
             ]
           }
@@ -1847,10 +2227,9 @@
                             "value": "approver-name",
                             "label": "审批人",
                             "field": "approver-name",
-                            "placeholder": "输入完整审批人姓名搜索"
+                            "placeholder": "输入完整审批人姓名"
                           }
-                        ],
-                        "defaultValue": "approver-name"
+                        ]
                       },
                       "export": {
                         "format": "xlsx",
@@ -1887,7 +2266,8 @@
                         "title": "类型",
                         "width": 100,
                         "filterable": {
-                          "mode": "select"
+                          "mode": "select",
+                          "showSelectAll": true
                         },
                         "enumValues": [
                           {
@@ -1924,6 +2304,14 @@
                                 "rep-office-name": {
                                   "source": "row",
                                   "field": "rep-office-name"
+                                },
+                                "approver-role": {
+                                  "source": "row",
+                                  "field": "approver-role"
+                                },
+                                "customer-class": {
+                                  "source": "filter",
+                                  "id": "customer-category"
                                 }
                               }
                             },
@@ -1941,6 +2329,14 @@
                                 "rep-office-name": {
                                   "source": "row",
                                   "field": "rep-office-name"
+                                },
+                                "approver-role": {
+                                  "source": "row",
+                                  "field": "approver-role"
+                                },
+                                "customer-class": {
+                                  "source": "filter",
+                                  "id": "customer-category"
                                 }
                               }
                             }
@@ -1972,9 +2368,17 @@
                                   "source": "row",
                                   "field": "rep-office-name"
                                 },
+                                "approver-role": {
+                                  "source": "row",
+                                  "field": "approver-role"
+                                },
                                 "is-valid": {
                                   "source": "param",
                                   "id": "is-valid"
+                                },
+                                "customer-class": {
+                                  "source": "filter",
+                                  "id": "customer-category"
                                 }
                               }
                             },
@@ -1992,6 +2396,18 @@
                                 "rep-office-name": {
                                   "source": "row",
                                   "field": "rep-office-name"
+                                },
+                                "approver-role": {
+                                  "source": "row",
+                                  "field": "approver-role"
+                                },
+                                "is-valid": {
+                                  "source": "param",
+                                  "id": "is-valid"
+                                },
+                                "customer-class": {
+                                  "source": "filter",
+                                  "id": "customer-category"
                                 }
                               }
                             }
@@ -2024,7 +2440,7 @@
                     },
                     "props": {
                       "rowKey": "record-id",
-                      "title": "紧急决策商务明细",
+                      "title": "商务紧急决策明细",
                       "fit": "content",
                       "rowNumber": {
                         "title": "序号",
@@ -2033,14 +2449,31 @@
                       },
                       "toolbar": {
                         "search": {
-                          "fields": [
-                            "project-name"
+                          "options": [
+                            {
+                              "value": "project-name",
+                              "label": "项目名称",
+                              "field": "project-name",
+                              "placeholder": "输入完整项目名称"
+                            },
+                            {
+                              "value": "customer-name",
+                              "label": "客户名称",
+                              "field": "customer-name",
+                              "placeholder": "输入完整客户名称"
+                            },
+                            {
+                              "value": "owner-name",
+                              "label": "责任人",
+                              "field": "owner-name",
+                              "placeholder": "输入完整责任人名称"
+                            }
                           ],
-                          "placeholder": "输入项目名称搜索"
+                          "defaultValue": "project-name"
                         },
                         "export": {
                           "format": "xlsx",
-                          "filename": "紧急决策商务明细"
+                          "filename": "商务紧急决策明细"
                         }
                       },
                       "pagination": {
@@ -2066,6 +2499,11 @@
                         {
                           "field": "customer-name",
                           "title": "客户名称",
+                          "width": 140
+                        },
+                        {
+                          "field": "biz-code",
+                          "title": "商务编号",
                           "width": 140
                         },
                         {
@@ -2096,11 +2534,28 @@
                           "width": 110,
                           "filterable": {
                             "mode": "select",
-                            "showSearch": true
-                          }
+                            "showSelectAll": true
+                          },
+                          "enumValues": [
+                            {
+                              "value": "ON",
+                              "label": "是"
+                            },
+                            {
+                              "value": "OFF",
+                              "label": "否"
+                            }
+                          ]
                         },
                         {
-                          "field": "biz-approve-time",
+                          "field": {
+                            "data": "main",
+                            "field": "biz-approve-time",
+                            "format": {
+                              "type": "time",
+                              "pattern": "YYYY-MM-DD HH:mm:ss"
+                            }
+                          },
                           "title": "商务审批通过时间",
                           "width": 160,
                           "sortable": true
@@ -2129,7 +2584,7 @@
                           "width": 100,
                           "filterable": {
                             "mode": "select",
-                            "showSearch": true
+                            "showSelectAll": true
                           }
                         }
                       ]
@@ -2146,7 +2601,7 @@
                     },
                     "props": {
                       "rowKey": "record-id",
-                      "title": "紧急决策合同明细",
+                      "title": "合同紧急决策明细",
                       "fit": "content",
                       "rowNumber": {
                         "title": "序号",
@@ -2155,14 +2610,31 @@
                       },
                       "toolbar": {
                         "search": {
-                          "fields": [
-                            "project-name"
+                          "options": [
+                            {
+                              "value": "project-name",
+                              "label": "项目名称",
+                              "field": "project-name",
+                              "placeholder": "输入完整项目名称"
+                            },
+                            {
+                              "value": "customer-name",
+                              "label": "客户名称",
+                              "field": "customer-name",
+                              "placeholder": "输入完整客户名称"
+                            },
+                            {
+                              "value": "contract-owner-name",
+                              "label": "合同责任人",
+                              "field": "contract-owner-name",
+                              "placeholder": "输入完整责任人名称"
+                            }
                           ],
-                          "placeholder": "输入项目名称搜索"
+                          "defaultValue": "project-name"
                         },
                         "export": {
                           "format": "xlsx",
-                          "filename": "紧急决策合同明细"
+                          "filename": "合同紧急决策明细"
                         }
                       },
                       "pagination": {
@@ -2225,8 +2697,18 @@
                           "width": 110,
                           "filterable": {
                             "mode": "select",
-                            "showSearch": true
-                          }
+                            "showSelectAll": true
+                          },
+                          "enumValues": [
+                            {
+                              "value": "ON",
+                              "label": "是"
+                            },
+                            {
+                              "value": "OFF",
+                              "label": "否"
+                            }
+                          ]
                         },
                         {
                           "field": "approve-complete-time",
@@ -2239,8 +2721,7 @@
                           "title": "决策阶段",
                           "width": 120,
                           "filterable": {
-                            "mode": "select",
-                            "showSearch": true
+                            "mode": "select"
                           }
                         }
                       ]
@@ -2276,10 +2757,9 @@
                             "value": "reviewer-name",
                             "label": "评审组织人",
                             "field": "reviewer-name",
-                            "placeholder": "输入完整评审组织人姓名搜索"
+                            "placeholder": "输入完整评审组织人姓名"
                           }
-                        ],
-                        "defaultValue": "reviewer-name"
+                        ]
                       },
                       "export": {
                         "format": "xlsx",
@@ -2306,7 +2786,8 @@
                         "title": "类型",
                         "width": 100,
                         "filterable": {
-                          "mode": "select"
+                          "mode": "select",
+                          "showSelectAll": true
                         },
                         "enumValues": [
                           {
@@ -2343,6 +2824,10 @@
                                 "rep-office-name": {
                                   "source": "row",
                                   "field": "rep-office-name"
+                                },
+                                "customer-class": {
+                                  "source": "filter",
+                                  "id": "customer-category"
                                 }
                               }
                             },
@@ -2360,6 +2845,10 @@
                                 "rep-office-name": {
                                   "source": "row",
                                   "field": "rep-office-name"
+                                },
+                                "customer-class": {
+                                  "source": "filter",
+                                  "id": "customer-category"
                                 }
                               }
                             }
@@ -2390,6 +2879,10 @@
                                 "rep-office-name": {
                                   "source": "row",
                                   "field": "rep-office-name"
+                                },
+                                "customer-class": {
+                                  "source": "filter",
+                                  "id": "customer-category"
                                 }
                               }
                             },
@@ -2407,6 +2900,10 @@
                                 "rep-office-name": {
                                   "source": "row",
                                   "field": "rep-office-name"
+                                },
+                                "customer-class": {
+                                  "source": "filter",
+                                  "id": "customer-category"
                                 }
                               }
                             }
@@ -2443,6 +2940,10 @@
                             "rep-office-name": {
                               "source": "row",
                               "field": "rep-office-name"
+                            },
+                            "customer-class": {
+                              "source": "filter",
+                              "id": "customer-category"
                             }
                           }
                         }
@@ -2468,6 +2969,10 @@
                             "rep-office-name": {
                               "source": "row",
                               "field": "rep-office-name"
+                            },
+                            "customer-class": {
+                              "source": "filter",
+                              "id": "customer-category"
                             }
                           }
                         }

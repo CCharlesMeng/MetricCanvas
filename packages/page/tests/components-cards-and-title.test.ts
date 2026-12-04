@@ -885,6 +885,150 @@ describe('指标卡页面', () => {
       expect.objectContaining({ path: '/sections/0/components/0/props/rows/0/link' })
     );
   });
+
+  it('支持 6.146 子指标 changes[].action 联动并校验版本下限与目标引用', () => {
+    const makeDoc = (schemaVersion: string, changeAction: Record<string, unknown>, onSecondary = false) => ({
+      schemaVersion,
+      id: 'metric-change-action-test',
+      layout: 'dashboard',
+      meta: { title: '子指标变化项点击联动' },
+      dataSources: {
+        kpi: {
+          fields: {
+            rate: { type: 'number', role: 'measure', defaultFormat: 'percent-1' },
+            validCount: { type: 'number', role: 'measure' }
+          },
+          source: { type: 'inline', rows: [{ rate: 80, validCount: 8 }] }
+        },
+        details: {
+          fields: {
+            bizType: { type: 'string', role: 'dimension' },
+            count: { type: 'number', role: 'measure' }
+          },
+          source: { type: 'inline', rows: [{ bizType: '商务', count: 8 }] }
+        }
+      },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'kpi-card',
+              type: 'metricCard',
+              layout: { span: 12 },
+              data: { main: 'kpi' },
+              props: {
+                variant: onSecondary ? 'primaryDetail' : 'compactStrip',
+                rows: [
+                  {
+                    label: '商务决策意见有效占比',
+                    valueField: 'rate',
+                    ...(onSecondary
+                      ? {}
+                      : {
+                          changes: [
+                            { label: '有效商务决策次数', field: 'validCount', tone: 'neutral', action: changeAction }
+                          ]
+                        })
+                  }
+                ],
+                ...(onSecondary
+                  ? {
+                      secondaryRows: [
+                        {
+                          label: '合同占比',
+                          valueField: 'rate',
+                          changes: [
+                            { label: '有效合同次数', field: 'validCount', tone: 'neutral', action: changeAction }
+                          ]
+                        }
+                      ]
+                    }
+                  : {})
+              }
+            },
+            {
+              id: 'detail-tabs',
+              type: 'tabContainer',
+              layout: { span: 12 },
+              props: {
+                defaultTab: 'decision',
+                tabs: [
+                  {
+                    id: 'decision',
+                    label: '明细',
+                    component: {
+                      id: 'decision-table',
+                      type: 'table',
+                      layout: { span: 12 },
+                      data: { main: 'details' },
+                      props: {
+                        columns: [
+                          {
+                            field: 'bizType',
+                            title: '类型',
+                            filterable: { mode: 'select' },
+                            enumValues: [
+                              { value: '商务', label: '商务' },
+                              { value: '合同', label: '合同' }
+                            ]
+                          },
+                          { field: 'count', title: '次数' }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    });
+
+    const combined = {
+      on: 'click',
+      selectTab: { componentId: 'detail-tabs', tabId: 'decision' },
+      filterTable: { componentId: 'decision-table', field: 'bizType', values: ['商务'] }
+    };
+
+    expect(validate(makeDoc('6.146', combined))).toEqual([]);
+    expect(validate(makeDoc('6.146', combined, true))).toEqual([]);
+    expect(requiredMinorVersion(makeDoc('6.146', combined))).toBe(146);
+
+    expect(validate(makeDoc('6.145', combined))).toContainEqual(
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/rows/0/changes/0/action',
+        message: expect.stringMatching(/6\.146 引入/)
+      })
+    );
+
+    expect(
+      validate(
+        makeDoc('6.146', {
+          on: 'click',
+          filterTable: { componentId: 'missing-table', field: 'bizType', values: ['商务'] }
+        })
+      )
+    ).toContainEqual(
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/rows/0/changes/0/action/filterTable/componentId'
+      })
+    );
+
+    expect(
+      validate(
+        makeDoc('6.146', {
+          on: 'click',
+          selectTab: { componentId: 'detail-tabs', tabId: 'missing-tab' }
+        })
+      )
+    ).toContainEqual(
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/rows/0/changes/0/action/selectTab/tabId'
+      })
+    );
+  });
 });
 });
 

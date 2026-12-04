@@ -81,7 +81,7 @@ Playground：`/pages/report-ai-summary`。直接正文、结构回退与双区�
 字段与联合分支以生成结构表为准。完整页面用于结构/语义校验，渲染行为结合浏览器证据。返回[模块索引](../README.md)。
 
 
-页面协议 6.145。结构真源为本册[schema.json](../schema.json)，SHA256 `a2c257a532a7a1c945042d3ad942af9815b1990faf029e7ff9a17ac5f72a410a`。字段表自动生成；可选不等于有默认值。
+页面协议 6.146。结构真源为本册[schema.json](../schema.json)，SHA256 `6786393d48ec71c26ced8650aca3483d76c9520762705899dd743bf490fbaf81`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

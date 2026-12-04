@@ -62,6 +62,28 @@
 - 仍与同行的 `link: true` 互斥；重复点击同一指标值保持幂等选中并重置目标表页码为 0。静态导出与禁用态不触发。
 - 完整演示见 `/pages/table-joins-union-and-recovery#union-pinned-metric-filter` 与黄金示例 `golden-multi-object-paged-union`。
 
+<a id="metric-change-action"></a>
+
+## 子指标变化项点击联动（6.146）
+
+`metricCard.props.rows[].changes[]` 与 `secondaryRows[].changes[]` 均可独立声明与主指标行同形的 `action`（`selectTab`、`filterTable` 或二者组合），复用同一运行时切换页签与表头筛选联动逻辑：
+
+```json
+{
+  "label": "有效商务决策次数",
+  "field": { "data": "main", "field": "biz-decision-valid-numerator" },
+  "tone": "neutral",
+  "action": {
+    "on": "click",
+    "selectTab": { "componentId": "norms-detail-tabs", "tabId": "decision-valid" },
+    "filterTable": { "componentId": "decision-valid-table", "field": "biz-type", "values": ["商务"] }
+  }
+}
+```
+
+- 仅在该子指标数值非空且非加载态时渲染为可点击入口；缺失值显示占位、不触发动作。
+- 未声明 `action` 时保持纯展示不变；`selectTab` 与 `filterTable` 的目标引用、列筛选类型与枚举校验规则与主指标行一致。
+
 <a id="metric-conditional-navigation"></a>
 
 ## 指标值条件导航
@@ -156,7 +178,7 @@ Schema 6.131 起，`urlParams: false` 的维度筛选器没有本页 URL 输入�
 6.106 起，列动作和组件动作的 `openDetail.title` 可声明固定标题或 `{parts:[固定文字,{field:当前行字段,format:可选格式},…]}`。快照与查询详情共用同一取值规则；旧 `titleField` 继续读取，与 `title` 互斥。完整声明、空值与版本边界见[详情组合标题](components/table.md#detail-composed-title)，合成场景 `/pages/partner-health-interactions` 包含组合标题的表格入口与固定标题的图表入口。
 
 
-页面协议 6.145。结构真源为本册[schema.json](schema.json)，SHA256 `a2c257a532a7a1c945042d3ad942af9815b1990faf029e7ff9a17ac5f72a410a`。字段表自动生成；可选不等于有默认值。
+页面协议 6.146。结构真源为本册[schema.json](schema.json)，SHA256 `6786393d48ec71c26ced8650aca3483d76c9520762705899dd743bf490fbaf81`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -1515,6 +1537,7 @@ Schema位置：`#/definitions/componentAction/anyOf/2/properties/openDetail/anyO
 - `metric-row-link-needs-navigate`：指标行声明 link 时组件必须有 navigate 或 openDetail 动作。反例：[metric-row-link-without-navigate](errors/metric-row-link-without-navigate.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `metric-card-select-tab`：指标值只能切换当前页目标容器中已声明的页签。反例：[metric-select-tab-missing-container](errors/metric-select-tab-missing-container.json)、[metric-select-tab-invalid-container-type](errors/metric-select-tab-invalid-container-type.json)、[metric-select-tab-unknown-tab](errors/metric-select-tab-unknown-tab.json)、[metric-select-tab-link-conflict](errors/metric-select-tab-link-conflict.json)、[metric-select-tab-secondary-link-conflict](errors/metric-select-tab-secondary-link-conflict.json)、[metric-select-tab-card-level](errors/metric-select-tab-card-level.json)、[metric-select-tab-unsupported-row-action](errors/metric-select-tab-unsupported-row-action.json)、[metric-select-tab-version-floor](errors/metric-select-tab-version-floor.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `metric-card-filter-table`：指标值只能联动当前页目标表格中已开启 select 表头筛选的列，能力下限 6.144。反例：[metric-filter-table-version-floor](errors/metric-filter-table-version-floor.json)、[metric-filter-table-missing-target](errors/metric-filter-table-missing-target.json)、[metric-filter-table-non-filterable-column](errors/metric-filter-table-non-filterable-column.json)、[metric-filter-table-invalid-enum-value](errors/metric-filter-table-invalid-enum-value.json)、[metric-filter-table-link-conflict](errors/metric-filter-table-link-conflict.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `metric-card-change-action`：指标卡子指标变化项复用 metricRowAction，仅校验同页目标 Tab 与已开启 select 表头筛选的目标列，能力下限 6.146。反例：[metric-change-action-version-floor](errors/metric-change-action-version-floor.json)、[metric-change-action-missing-target](errors/metric-change-action-missing-target.json)、[metric-change-action-invalid-enum-value](errors/metric-change-action-invalid-enum-value.json)、[metric-change-action-invalid-tab](errors/metric-change-action-invalid-tab.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `actions-live-only`：旧版本writeFilter只允许query组件；6.35的本地入口必须有查询或显隐消费方。反例：[write-filter-on-inline-component](errors/write-filter-on-inline-component.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `write-filter-target`：回写目标是已声明的 dimension 筛选器。反例：[write-filter-undeclared](errors/write-filter-undeclared.json)、[write-filter-non-dimension](errors/write-filter-non-dimension.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `navigation-filter-source`：导航绑定只能引用已声明的筛选器。反例：[navigation-filter-undeclared](errors/navigation-filter-undeclared.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
@@ -1527,6 +1550,7 @@ Schema位置：`#/definitions/componentAction/anyOf/2/properties/openDetail/anyO
 - [tab-url-source](examples/tab-url-source.json)：完整合法页面；查询仅为静态契约证据。
 - [metric-card-select-tab](examples/metric-card-select-tab.json)：完整合法页面；查询仅为静态契约证据。
 - [metric-card-filter-table](examples/metric-card-filter-table.json)：完整合法页面；查询仅为静态契约证据。
+- [metric-card-change-action](examples/metric-card-change-action.json)：完整合法页面；查询仅为静态契约证据。
 - [time-modes-page](examples/time-modes-page.json)：完整合法页面；查询仅为静态契约证据。
 - [navigation-source-page](examples/navigation-source-page.json)：完整合法页面；查询仅为静态契约证据。
 - [navigation-list-page](examples/navigation-list-page.json)：完整合法页面；查询仅为静态契约证据。

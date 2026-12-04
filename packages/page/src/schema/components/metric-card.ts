@@ -20,6 +20,7 @@ const metricCardChangeZ = z
     unit: textValueZ.optional(),
     tone: z.enum(['auto', 'neutral', 'positive', 'danger']).optional(),
     colorRule: colorRuleZ.optional(),
+    action: metricRowActionZ.optional().describe('该子指标变化项独立执行的点击动作（切换 Tab 或联动表格表头筛选）。'),
     ...visibilityShape
   })
   .strict();

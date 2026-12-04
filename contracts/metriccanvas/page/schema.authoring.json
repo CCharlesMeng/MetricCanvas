@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.145",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.145"
+      "const": "6.146",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.146"
     },
     "id": {
       "type": "string",
@@ -7582,6 +7582,14 @@
                             }
                           ]
                         },
+                        "action": {
+                          "description": "该子指标变化项独立执行的点击动作（切换 Tab 或联动表格表头筛选）。",
+                          "allOf": [
+                            {
+                              "$ref": "#/definitions/metricRowAction"
+                            }
+                          ]
+                        },
                         "visibleWhen": {
                           "allOf": [
                             {
@@ -7685,6 +7693,14 @@
                           "allOf": [
                             {
                               "$ref": "#/definitions/colorRule"
+                            }
+                          ]
+                        },
+                        "action": {
+                          "description": "该子指标变化项独立执行的点击动作（切换 Tab 或联动表格表头筛选）。",
+                          "allOf": [
+                            {
+                              "$ref": "#/definitions/metricRowAction"
                             }
                           ]
                         },
@@ -14713,5 +14729,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.145"
+  "$id": "https://metriccanvas/page/authoring/v6.146"
 }

@@ -626,7 +626,7 @@ sign 模式的零、负零及缺失不显示箭头；fixed 模式与固定颜色
 配置示例见 [table-expand](../examples/table-expand.json)，Playground 入口 `/pages/table-expand`。
 
 
-页面协议 6.145。结构真源为本册[schema.json](../schema.json)，SHA256 `a2c257a532a7a1c945042d3ad942af9815b1990faf029e7ff9a17ac5f72a410a`。字段表自动生成；可选不等于有默认值。
+页面协议 6.146。结构真源为本册[schema.json](../schema.json)，SHA256 `6786393d48ec71c26ced8650aca3483d76c9520762705899dd743bf490fbaf81`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

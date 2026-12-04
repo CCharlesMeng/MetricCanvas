@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.145",
+  "schemaVersion": "6.146",
   "id": "golden-multi-metric-record-join",
   "meta": {
     "title": "黄金示例：多指标一对多记录拼表（pagedJoin.records + 筛选豁免与下钻参数）",

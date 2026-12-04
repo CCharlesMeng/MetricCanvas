@@ -453,6 +453,37 @@ export const cardAndContainerInvariants: InvariantDefinition[] = [
     ]
   },
   {
+    id: 'metric-card-change-action',
+    description: '指标卡子指标变化项复用 metricRowAction，仅校验同页目标 Tab 与已开启 select 表头筛选的目标列，能力下限 6.146',
+    valid: ['metric-card-change-action'],
+    cases: [
+      {
+        case: 'metric-change-action-version-floor',
+        base: 'metric-card-change-action',
+        expect: /6\.146 引入/,
+        mutate: document => { document.schemaVersion = '6.145'; }
+      },
+      {
+        case: 'metric-change-action-missing-target',
+        base: 'metric-card-change-action',
+        expect: /filterTable 必须引用当前页的表格组件/,
+        mutate: document => { firstComponent(document).props.rows[0].changes[0].action.filterTable.componentId = 'missing-table'; }
+      },
+      {
+        case: 'metric-change-action-invalid-enum-value',
+        base: 'metric-card-change-action',
+        expect: /enumValues/,
+        mutate: document => { firstComponent(document).props.rows[0].changes[0].action.filterTable.values = ['未知类型']; }
+      },
+      {
+        case: 'metric-change-action-invalid-tab',
+        base: 'metric-card-change-action',
+        expect: /selectTab 引用的页签不属于目标 Tab 容器/,
+        mutate: document => { firstComponent(document).props.rows[0].changes[0].action.selectTab.tabId = 'missing-tab'; }
+      }
+    ]
+  },
+  {
     id: 'tab-content-boundary',
     description: 'Tab混合内容禁止页头、嵌套Tab及子内容铺底，能力下限6.49',
     valid: ['tab-mixed-content'],

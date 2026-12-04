@@ -576,6 +576,7 @@
         "tab-url-source",
         "metric-card-select-tab",
         "metric-card-filter-table",
+        "metric-card-change-action",
         "time-modes-page",
         "navigation-source-page",
         "navigation-list-page",
@@ -599,6 +600,7 @@
         "metric-row-link-needs-navigate",
         "metric-card-select-tab",
         "metric-card-filter-table",
+        "metric-card-change-action",
         "actions-live-only",
         "write-filter-target",
         "navigation-filter-source"
@@ -2503,7 +2505,8 @@
     "#/properties/schemaVersion=\"6.142\"": "表格可显式指定屏幕外框总高度。",
     "#/properties/schemaVersion=\"6.143\"": "页面顶层可选 i18n 承载多语言译文，统一运行时支持实例级 locale 热切换与英文数值单位换算。",
     "#/properties/schemaVersion=\"6.144\"": "指标卡行动作支持 filterTable 联动表格表头筛选；表格置顶汇总支持 followFilters 表头过滤联动与 pagedUnion 按成员 byMember 的 sum/ratio 汇总。",
-    "#/properties/schemaVersion=\"6.145\"": "字段 defaultFormat 与组件字段绑定 format 支持 { type: \"dictionary\", id } 引用集成应用全局注册的展示字典，统一用于表格、地图及导出。"
+    "#/properties/schemaVersion=\"6.145\"": "字段 defaultFormat 与组件字段绑定 format 支持 { type: \"dictionary\", id } 引用集成应用全局注册的展示字典，统一用于表格、地图及导出。",
+    "#/properties/schemaVersion=\"6.146\"": "指标卡主、次指标行的 changes[] 子指标支持声明与主指标行同形的 action（selectTab / filterTable），非空数值点击即可切换页签或联动表格表头筛选。"
   },
   "branchExceptions": {
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0": {
@@ -3662,6 +3665,7 @@
       "当前内容工具边界",
       "指标值切换同页 Tab（6.126）",
       "指标值联动表格表头筛选（6.144）",
+      "子指标变化项点击联动（6.146）",
       "指标值条件导航",
       "链接传参与目标页签",
       "6.40 显式跨页传值",

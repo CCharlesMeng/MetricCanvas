@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "6.146",
+  "id": "metric-card-change-action",
+  "layout": "dashboard",
+  "meta": {
+    "title": "指标卡子指标变化项点击联动（合成演示）"
+  },
+  "dataSources": {
+    "kpi": {
+      "fields": {
+        "validRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "validCount": { "type": "number", "role": "measure" },
+        "totalCount": { "type": "number", "role": "measure" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "validRate": 80, "validCount": 8, "totalCount": 10 }]
+      }
+    },
+    "details": {
+      "fields": {
+        "category": { "type": "string", "role": "dimension" },
+        "amount": { "type": "number", "role": "measure" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "category": "商务", "amount": 120 },
+          { "category": "合同", "amount": 80 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "kpi-card",
+          "type": "metricCard",
+          "layout": { "span": 12 },
+          "data": { "main": "kpi" },
+          "props": {
+            "variant": "compactStrip",
+            "rows": [
+              {
+                "label": "商务决策意见有效占比",
+                "valueField": { "data": "main", "field": "validRate" },
+                "changes": [
+                  {
+                    "label": "有效商务决策次数",
+                    "field": { "data": "main", "field": "validCount" },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": { "componentId": "detail-tabs", "tabId": "list" },
+                      "filterTable": {
+                        "componentId": "details-table",
+                        "field": "category",
+                        "values": ["商务"]
+                      }
+                    }
+                  },
+                  {
+                    "label": "有效商务决策意见分母",
+                    "field": { "data": "main", "field": "totalCount" },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "selectTab": { "componentId": "detail-tabs", "tabId": "list" },
+                      "filterTable": {
+                        "componentId": "details-table",
+                        "field": "category",
+                        "values": ["商务"]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "detail-tabs",
+          "type": "tabContainer",
+          "layout": { "span": 12 },
+          "props": {
+            "defaultTab": "overview",
+            "tabs": [
+              {
+                "id": "overview",
+                "label": "概览",
+                "component": {
+                  "id": "overview-text",
+                  "type": "text",
+                  "layout": { "span": 12 },
+                  "props": { "body": "点击子指标变化项切换页签并同步明细表表头筛选。" }
+                }
+              },
+              {
+                "id": "list",
+                "label": "明细",
+                "component": {
+                  "id": "details-table",
+                  "type": "table",
+                  "layout": { "span": 12 },
+                  "data": { "main": "details" },
+                  "props": {
+                    "columns": [
+                      {
+                        "field": "category",
+                        "title": "类型",
+                        "filterable": { "mode": "select" },
+                        "enumValues": [
+                          { "value": "商务", "label": "商务" },
+                          { "value": "合同", "label": "合同" }
+                        ]
+                      },
+                      {
+                        "field": "amount",
+                        "title": "金额"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

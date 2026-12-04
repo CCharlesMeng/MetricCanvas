@@ -98,6 +98,17 @@ function tabMultiTablePaths(document: unknown): string[] {
 }
 
 export const componentCapabilities = {
+  'metric-card-change-action': {
+    minor: 146,
+    legacyReadable: false,
+    description: '指标卡子指标变化项点击切换 Tab 或联动表格表头筛选',
+    usedAt: (document) =>
+      metricCardRowPaths(document, (row) => {
+        const changes = row?.changes;
+        if (!Array.isArray(changes)) return [];
+        return changes.flatMap((change, index) => (has(record(change), 'action') ? [`/changes/${index}/action`] : []));
+      })
+  },
   'metric-card-filter-table': {
     minor: 144,
     legacyReadable: false,
