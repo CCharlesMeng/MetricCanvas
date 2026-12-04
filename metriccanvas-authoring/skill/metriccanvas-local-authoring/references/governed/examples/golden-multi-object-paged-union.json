@@ -2,19 +2,21 @@
   "schemaVersion": "6.146",
   "id": "golden-multi-object-paged-union",
   "meta": {
-    "title": "黄金示例：多对象纵向合并表（pagedUnion 三种行键策略 + 首行合计联动 + 指标卡表头联动）",
-    "description": "合同、商务、专项三个查询源纵向合并，同页演示单键 rowKey、组合键 rowKeyFields 与 uuid 生成键、统一排序、后端分页、搜索、按来源下钻、byMember 置顶汇总随表头过滤联动（sum/ratio），以及指标卡 filterTable 表头联动。"
+    "title": "黄金示例：多对象纵向合并表（pagedUnion 三种行键策略 + 首行合计联动 + 指标卡与子指标表头联动）",
+    "description": "合同、商务、专项三个查询源纵向合并，同页演示单键 rowKey、组合键 rowKeyFields 与 uuid 生成键、统一排序、后端分页、搜索、按来源下钻、byMember 置顶汇总随表头过滤联动（sum/ratio），以及指标卡主行 rows[].action 与子指标 changes[].action 的 filterTable 表头联动。"
   },
   "layout": "dashboard",
   "dataSources": {
     "kpi-overview": {
       "fields": {
         "biz-rate": { "type": "number", "role": "measure", "label": "商务有效意见占比", "defaultFormat": "percent-1" },
+        "biz-valid-count": { "type": "number", "role": "measure", "label": "有效商务意见数", "defaultFormat": "number-grouped" },
+        "biz-total-count": { "type": "number", "role": "measure", "label": "商务决策总次数", "defaultFormat": "number-grouped" },
         "tier-one-rate": { "type": "number", "role": "measure", "label": "一级审批有效占比", "defaultFormat": "percent-1" }
       },
       "source": {
         "type": "inline",
-        "rows": [{ "biz-rate": 80, "tier-one-rate": 75 }]
+        "rows": [{ "biz-rate": 80, "biz-valid-count": 80, "biz-total-count": 100, "tier-one-rate": 75 }]
       }
     },
     "contract": {
@@ -261,6 +263,34 @@
               {
                 "label": "商务有效意见占比",
                 "valueField": "biz-rate",
+                "changes": [
+                  {
+                    "label": "有效商务意见数",
+                    "field": "biz-valid-count",
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "filterTable": {
+                        "componentId": "opinions-table",
+                        "field": "businessType",
+                        "values": ["商务"]
+                      }
+                    }
+                  },
+                  {
+                    "label": "商务决策总次数",
+                    "field": "biz-total-count",
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "filterTable": {
+                        "componentId": "opinions-table",
+                        "field": "businessType",
+                        "values": ["商务"]
+                      }
+                    }
+                  }
+                ],
                 "action": {
                   "on": "click",
                   "filterTable": {
