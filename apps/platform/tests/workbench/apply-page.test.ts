@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { APPLY_PAGE_EVENT, listenForApplyPage, pageIdOf } from '../../src/lib/workbench/ai-bridge/apply-page';
 import { createApplyPageFixture } from '../../src/lib/workbench/ai-bridge/apply-page-fixture';
-import { createAuthoringCoordinator } from '../../src/lib/workbench/authoring-coordinator';
-import { unavailableStableSave, type DurableAuthoringState } from '../../src/lib/workbench/authoring-sync';
+import { createAuthoringCoordinator } from '../../src/lib/workbench/session/authoring-coordinator';
+import { unavailableStableSave, type DurableAuthoringState } from '../../src/lib/workbench/session/authoring-sync';
 import type { StoredRecord } from '../../src/lib/workbench/session/authoring-storage';
 
 it('validates event payloads and removes the listener on disposal', async () => {

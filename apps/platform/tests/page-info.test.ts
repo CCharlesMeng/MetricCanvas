@@ -3,7 +3,7 @@ import type {PageDocument} from '@metriccanvas/page';
 import {createPageAssetsClient} from '../src/lib/page-assets/java-adapter';
 import {createPageInfoPort} from '../src/lib/page-assets/info';
 import {validateInfo} from '../src/lib/page-assets/info-edit';
-import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../src/lib/workbench/authoring-coordinator';
+import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../src/lib/workbench/session/authoring-coordinator';
 import {createCanvasAuthoringDraft} from '../src/lib/workbench/editing/document-edit';
 
 it('direct title updates preserve published state and do not submit unsaved canvas changes',async()=>{

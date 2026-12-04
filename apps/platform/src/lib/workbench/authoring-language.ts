@@ -3,7 +3,7 @@ import type { PageRevision } from '../page-assets/contract';
 import { canonicalizeJson, validate } from '@metriccanvas/page';
 import { listenForSavedDrafts, DRAFT_SAVED_EVENT, draftIdOf, type SavedDraft } from '../dialogue/port';
 import { createAnalysisPageState } from './ai-bridge/analysis-page-state';
-import type { createAuthoringCoordinator, DraftRef } from './authoring-coordinator';
+import type { createAuthoringCoordinator, DraftRef } from './session/authoring-coordinator';
 
 /** Internal trusted program port, not a Java/Relay wire contract. No document in run results. */
 export interface LanguageContext {

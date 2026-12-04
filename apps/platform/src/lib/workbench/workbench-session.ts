@@ -10,7 +10,7 @@ import { resolvePlatformRoute } from '../integration/routes';
 import type { PlatformServices } from '../integration/services';
 import { listenForApplyPage } from './ai-bridge/apply-page';
 import { createWorkingCopyAgent } from './ai-bridge/working-copy-agent';
-import { type AuthoringPort, createAuthoringCoordinator } from './authoring-coordinator';
+import { type AuthoringPort, createAuthoringCoordinator } from './session/authoring-coordinator';
 import { createAuthoringLanguage, type LanguagePort } from './authoring-language';
 import {
   createAuthoringLanguageRecovery,
@@ -21,7 +21,7 @@ import {
   type HumanConfirmationPort,
   type PublicationPort,
 } from './authoring-publication';
-import type { DurableAuthoringState, StableSavePort } from './authoring-sync';
+import type { DurableAuthoringState, StableSavePort } from './session/authoring-sync';
 import {
   createInlineParameterPublication,
   type ParameterSourcePort,

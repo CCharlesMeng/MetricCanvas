@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "ed2149f33d1eb4da8e4b28064005e66ea0eaa0cf",
+  "sourceCommit": "d6a4360dddf862659287c0834cfea968afc0faa3",
   "snapshot": "HEAD",
-  "inventorySha256": "0a5227050b1d6678142d5604e62a1b3dd19015ef23b4bcbe26479a2c94835e67",
+  "inventorySha256": "028713461bb7bb48a968b45097da36ec566832d3b06582ea65ed1100489a68a1",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -32,25 +32,11 @@
       "selfCC": 19
     },
     {
-      "file": "apps/platform/src/lib/workbench/authoring-history.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "validateHistoryPage",
-      "line": 17,
-      "selfCC": 26
-    },
-    {
       "file": "apps/platform/src/lib/workbench/parameter-instance.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createParameterInstanceSession/open",
       "line": 29,
       "selfCC": 16
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/work-session.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createWorkSession/restore",
-      "line": 40,
-      "selfCC": 17
     },
     {
       "file": "metriccanvas-authoring/contracts/authored/authoring-turn-contract.ts",
@@ -782,24 +768,6 @@
       "nestedFunctions": 28
     },
     {
-      "file": "apps/platform/src/lib/workbench/authoring-coordinator.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringCoordinator",
-      "line": 56,
-      "selfCC": 1,
-      "subtreeCC": 338,
-      "nestedFunctions": 81
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-coordinator.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringCoordinator/beginPreparation",
-      "line": 265,
-      "selfCC": 4,
-      "subtreeCC": 47,
-      "nestedFunctions": 9
-    },
-    {
       "file": "apps/platform/src/lib/workbench/authoring-language-recovery.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createAuthoringLanguageRecovery",
@@ -827,15 +795,6 @@
       "nestedFunctions": 32
     },
     {
-      "file": "apps/platform/src/lib/workbench/authoring-sync.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringSync",
-      "line": 56,
-      "selfCC": 7,
-      "subtreeCC": 188,
-      "nestedFunctions": 49
-    },
-    {
       "file": "apps/platform/src/lib/workbench/inline-parameter-publication.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createInlineParameterPublication",
@@ -843,15 +802,6 @@
       "selfCC": 1,
       "subtreeCC": 50,
       "nestedFunctions": 18
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/work-session.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createWorkSession",
-      "line": 6,
-      "selfCC": 2,
-      "subtreeCC": 54,
-      "nestedFunctions": 34
     },
     {
       "file": "metriccanvas-authoring/contracts/authored/publication-contract.ts",

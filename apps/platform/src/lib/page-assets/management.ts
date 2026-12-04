@@ -1,7 +1,7 @@
 import type { AssetRef, MutationOutcome, PageAssets, PageRevision } from './contract';
 import { createIndexedAuthoringStorage, type AuthoringStorage } from '../workbench/session/authoring-storage';
 import {createCanvasAuthoringDraft} from '../workbench/editing/document-edit';
-import type { DurableAuthoringState } from '../workbench/authoring-sync';
+import type { DurableAuthoringState } from '../workbench/session/authoring-sync';
 import { readPageAssetsRuntimeConfig } from '../runtime-config';
 
 export interface ActionRecord { status: 'sending' | 'confirmed' | 'rejected' | 'unknown'; action: 'restore' | 'remove'; version?: number }

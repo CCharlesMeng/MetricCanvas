@@ -4,7 +4,7 @@
   import type { TrustedLanguageRecoveryPort } from '$lib/workbench/authoring-language-recovery';
   import type { LanguagePort, createAuthoringLanguage } from '$lib/workbench/authoring-language';
   import type { DialogueAdapter } from '$lib/dialogue/port';
-  import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/authoring-coordinator';
+  import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/session/authoring-coordinator';
   let language: ReturnType<typeof createAuthoringLanguage> | null = null;
   async function request(path: string, value: unknown, signal?: AbortSignal) {
     if (!dev) throw Error('Development fixture only');

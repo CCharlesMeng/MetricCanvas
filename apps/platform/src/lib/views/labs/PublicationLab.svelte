@@ -3,7 +3,7 @@
  import {onMount} from 'svelte';
  import PageAuthoringWorkbench from '$lib/PageAuthoringWorkbench.svelte';
  import type { createPublicationFixture } from '../../../../tests/fixtures/publication-fixture';
- import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/authoring-coordinator';
+ import { confirmedPageAssetCapabilities, type AuthoringPort } from '$lib/workbench/session/authoring-coordinator';
  import type { PageRevision } from '$lib/page-assets/contract';
  import PublicationReview from '$lib/workbench/publishing/PublicationReview.svelte';
  import {createAuthoringPublication} from '$lib/workbench/authoring-publication';

@@ -1,6 +1,6 @@
 import { canonicalizeJson, validate } from '@metriccanvas/page';
 import type { SavedDraft } from '../dialogue/port';
-import type { createAuthoringCoordinator, DraftRef } from './authoring-coordinator';
+import type { createAuthoringCoordinator, DraftRef } from './session/authoring-coordinator';
 
 type Identity = { actorId: string; workspaceId: string };
 export interface RecoverySummary extends Identity {

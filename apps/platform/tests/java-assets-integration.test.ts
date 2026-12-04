@@ -3,12 +3,12 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createPageAssetsClient} from '../src/lib/page-assets/java-adapter';
 import {installRuntimeConfig} from '../src/lib/runtime-config';
 import {createSingleSavePort} from '../src/lib/page-assets/single-save';
-import {createAuthoringSync, type DurableAuthoringState} from '../src/lib/workbench/authoring-sync';
+import {createAuthoringSync, type DurableAuthoringState} from '../src/lib/workbench/session/authoring-sync';
 import {createCanvasAuthoringDraft} from '../src/lib/workbench/editing/document-edit';
 import type {PageDocument} from '@metriccanvas/page';
 import {extractPageParams,applyPageParamSelection,canonicalizeJson} from '@metriccanvas/page';
 import tokensSource from '../../../packages/page/fixtures/parameter-extraction/tokens-parameter-source.json';
-import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../src/lib/workbench/authoring-coordinator';
+import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../src/lib/workbench/session/authoring-coordinator';
 
 const document:PageDocument={schemaVersion:'6.5',id:'test-page',layout:'report',dataSources:{},sections:[{id:'main',components:[{id:'t',type:'text',layout:{span:12},props:{body:'内容'}}]}]};
 const config={dqeEndpoint:'',pageMetadataBaseUrl:'https://java.test/rest/cdi/cdinl2databuilderservice/v1',authToken:'test-token',operatorId:'user',workspaceId:'ws'};
@@ -173,7 +173,7 @@ it('replaces the local confirmed projection after rollback even when revision nu
 });
 
 it('preserves the AI receipt across repeated reopenings with an eventually consistent GET',async()=>{
- const {createAuthoringCoordinator,confirmedPageAssetCapabilities}=await import('../src/lib/workbench/authoring-coordinator');
+ const {createAuthoringCoordinator,confirmedPageAssetCapabilities}=await import('../src/lib/workbench/session/authoring-coordinator');
  installRuntimeConfig(config);
  const api=createPageAssetsClient({fetchImpl:async()=>Response.json({...receipt,revision_id:'r1',revision_number:1})});
  const records=new Map<string,{version:number;value:DurableAuthoringState}>();

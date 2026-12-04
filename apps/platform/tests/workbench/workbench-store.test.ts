@@ -4,7 +4,7 @@ import {
   type AuthoringPort,
   confirmedPageAssetCapabilities,
   createAuthoringCoordinator,
-} from '../../src/lib/workbench/authoring-coordinator';
+} from '../../src/lib/workbench/session/authoring-coordinator';
 import {
   applyWorkbenchDocumentEdit,
   applyWorkbenchPropertyEdit,

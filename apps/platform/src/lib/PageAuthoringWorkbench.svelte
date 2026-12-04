@@ -5,7 +5,7 @@
   import { usePlatformServices } from './integration/services';
   import { createAssetManagement } from './page-assets/management';
   import { unavailableHumanConfirmation, unavailablePublicationPort } from './workbench/authoring-publication';
-  import { unavailableStableSave } from './workbench/authoring-sync';
+  import { unavailableStableSave } from './workbench/session/authoring-sync';
   import DataSourceStudio from './workbench/data-studio/DataSourceStudio.svelte';
   import Inspector from './workbench/editing/Inspector.svelte';
   import MetadataJsonDrawer from './workbench/MetadataJsonDrawer.svelte';

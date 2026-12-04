@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { listenForSavedDrafts, DRAFT_SAVED_EVENT } from '../../src/lib/dialogue/port';
-import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/authoring-coordinator';
+import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/session/authoring-coordinator';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 import { PageAssetsError, type PageRevision } from '../../src/lib/page-assets/contract';
 const document = { schemaVersion: '6.5', layout: 'report', id: 'p', dataSources: {}, sections: [{ id: 's', title: 's', container: 'panel', components: [{ id: 't', type: 'text', layout: { span: 12 }, props: { title: '原标题', body: 'body' } }] }] };
