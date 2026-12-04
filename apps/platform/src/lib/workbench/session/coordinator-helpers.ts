@@ -174,6 +174,7 @@ export function createFreshSyncState(params: {
   ref: DraftRef | null;
   draft: CanvasAuthoringDraft;
   receipt?: PageRevision;
+  undoDraft?: CanvasAuthoringDraft;
 }): DurableAuthoringState {
   return {
     format: params.format,
@@ -182,6 +183,7 @@ export function createFreshSyncState(params: {
     base: params.ref,
     draft: params.draft,
     queue: [],
+    ...(params.undoDraft ? { undoDraft: structuredClone(params.undoDraft) } : {}),
     ...(params.receipt ? { confirmed: params.receipt } : {}),
   };
 }
@@ -194,6 +196,7 @@ export function createIncomingSyncState(params: {
   draft: CanvasAuthoringDraft;
   stored: LocalWorkRecord;
   receipt?: PageRevision;
+  undoDraft?: CanvasAuthoringDraft;
 }): DurableAuthoringState {
   const confirmed = params.receipt
     ? { confirmed: params.receipt }
@@ -207,8 +210,20 @@ export function createIncomingSyncState(params: {
     base: params.ref,
     draft: params.draft,
     queue: [],
+    ...(params.undoDraft ? { undoDraft: structuredClone(params.undoDraft) } : {}),
     ...confirmed,
   };
+}
+
+export function samePagePreviousDraft(
+  currentDraft: CanvasAuthoringDraft | null,
+  nextDraft: CanvasAuthoringDraft,
+  newPage: boolean,
+): CanvasAuthoringDraft | undefined {
+  if (newPage || !currentDraft) return undefined;
+  if (currentDraft.pageDocument.id !== nextDraft.pageDocument.id) return undefined;
+  if (stableSerialize(currentDraft.pageDocument) === stableSerialize(nextDraft.pageDocument)) return undefined;
+  return structuredClone(currentDraft);
 }
 
 export function hasPendingLocalWork(stored: LocalWorkRecord): boolean {

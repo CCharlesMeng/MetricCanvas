@@ -34,6 +34,7 @@ export interface CoordinatorLeaseHost {
     prepared?: StoredRecord<DurableAuthoringState> | null,
     incoming?: boolean,
     receipt?: PageRevision,
+    undoDraft?: CanvasAuthoringDraft,
   ): Promise<void>;
   acceptSavedDraft(draft: SavedDraft, lease?: symbol, newPage?: boolean): boolean;
   save(preparationPermit?: symbol): Promise<SaveOutcome | null>;

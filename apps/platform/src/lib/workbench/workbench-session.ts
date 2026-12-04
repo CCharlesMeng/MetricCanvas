@@ -29,6 +29,10 @@ import {
 import { createParameterInstanceSession, type ParameterInstancePort } from './publishing/parameter-instance';
 import { previewParameterPage } from './publishing/preview-parameter-page';
 import { createIndexedAuthoringStorage } from './session/authoring-storage';
+import {
+  isWorkbenchHistoryShortcutBlocked,
+  resolveWorkbenchHistoryShortcut,
+} from './workbench-shortcuts';
 import type { WorkbenchStore } from './workbench-store.svelte';
 
 export {
@@ -503,12 +507,41 @@ function setupDialogueAndWindowListeners(ctx: WorkbenchMountContext): () => void
   };
 }
 
+async function runHistoryShortcutAction(store: WorkbenchStore, action: 'undo' | 'redo'): Promise<void> {
+  try {
+    if (action === 'undo') await store.coordinator.undo();
+    else await store.coordinator.redo();
+    store.relocateSelection();
+    store.editError = '';
+  } catch (error) {
+    store.editError = String(error);
+  }
+}
+
+function registerHistoryShortcuts(ctx: WorkbenchMountContext): () => void {
+  const onKeyDown = (event: KeyboardEvent) => {
+    const action = resolveWorkbenchHistoryShortcut(
+      event,
+      isWorkbenchHistoryShortcutBlocked(ctx.store, ctx.getActive()),
+    );
+    if (!action) return;
+    const sync = ctx.store.authoring.sync;
+    if (action === 'undo' && !sync?.canUndo) return;
+    if (action === 'redo' && !sync?.canRedo) return;
+    event.preventDefault();
+    void runHistoryShortcutAction(ctx.store, action);
+  };
+  window.addEventListener('keydown', onKeyDown);
+  return () => window.removeEventListener('keydown', onKeyDown);
+}
+
 export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
   const cleanups = [
     registerNavigationAndSessionGuards(ctx),
     setupRecoveryAndSync(ctx),
     setupInstanceAndPublication(ctx),
     setupDialogueAndWindowListeners(ctx),
+    registerHistoryShortcuts(ctx),
   ];
   return () => {
     for (const cleanup of cleanups) cleanup();

@@ -18,6 +18,7 @@ import {
   type OperationContext,
   parsePreviewDraftInput,
   refOf,
+  samePagePreviousDraft,
   type SaveOutcome,
   stableSerialize,
 } from './coordinator-helpers';
@@ -252,8 +253,13 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     });
   }
 
-  attachSync(prepared?: LocalWorkRecord | null, incoming = false, receipt?: PageRevision): Promise<void> {
-    return runCoordinatorAttachSync(this, prepared, incoming, receipt);
+  attachSync(
+    prepared?: LocalWorkRecord | null,
+    incoming = false,
+    receipt?: PageRevision,
+    undoDraft?: CanvasAuthoringDraft,
+  ): Promise<void> {
+    return runCoordinatorAttachSync(this, prepared, incoming, receipt, undoDraft);
   }
 
   enableAutoSync(config: SyncConfig): void {
@@ -328,7 +334,12 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     };
   }
 
-  replaceDraft(draft: CanvasAuthoringDraft, description = '手工页面修改', forceOperation = false): boolean {
+  replaceDraft(
+    draft: CanvasAuthoringDraft,
+    description = '手工页面修改',
+    forceOperation = false,
+    clearHistory = false,
+  ): boolean {
     if (this.replacementBlocked()) return false;
     if (this.owner && this.owner !== this.identityKey()) {
       this.state = { ...this.state, error: '身份已变化，请重新打开页面后编辑。' };
@@ -347,10 +358,12 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     if (this.state.save?.status === 'saved') this.state = { ...this.state, save: null };
     this.emit();
     if (this.sync) {
-      void this.sync.enqueue(draft, description, this.retainDimensionValues, forceOperation).catch((error: unknown) => {
-        this.state = { ...this.state, error: coordinatorErrorMessage(error) };
-        this.emit();
-      });
+      void this.sync
+        .enqueue(draft, description, this.retainDimensionValues, forceOperation, undefined, clearHistory)
+        .catch((error: unknown) => {
+          this.state = { ...this.state, error: coordinatorErrorMessage(error) };
+          this.emit();
+        });
     }
     return true;
   }
@@ -427,15 +440,17 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       this.emit();
       return false;
     }
+    const previousDraft = samePagePreviousDraft(this.state.draft, parsed.draft, newPage);
     this.owner = this.identityKey();
     this.change(parsed.draft);
     this.state = { ...this.state, ref: structuredClone(draft.ref), dirty: false, save: null };
-    void this.attachSync(undefined, true, receipt);
+    void this.attachSync(undefined, true, receipt, previousDraft);
     this.emit();
     return true;
   }
 
-  async undo(): Promise<void> {
+  private async applyHistoryDirection(direction: 'undo' | 'redo'): Promise<void> {
+    const label = direction === 'undo' ? '撤销' : '重做';
     if (
       this.preparation ||
       this.languageLease ||
@@ -444,15 +459,26 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       this.state.loading ||
       this.owner !== this.identityKey()
     ) {
-      throw Error('当前工作副本不能撤销。');
+      throw Error(`当前工作副本不能${label}。`);
     }
     const expected = this.scope();
-    const draft = await this.sync.undo(this.retainDimensionValues);
+    const draft =
+      direction === 'undo'
+        ? await this.sync.undo(this.retainDimensionValues)
+        : await this.sync.redo(this.retainDimensionValues);
     if (this.disposed || this.scope() !== expected) return;
     if (draft) {
       this.change(draft);
       this.emit();
     }
+  }
+
+  undo(): Promise<void> {
+    return this.applyHistoryDirection('undo');
+  }
+
+  redo(): Promise<void> {
+    return this.applyHistoryDirection('redo');
   }
 
   async publish(): Promise<void> {
@@ -521,6 +547,7 @@ export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions)
     acceptSavedDraft: (draft: SavedDraft, lease?: symbol, newPage = false) =>
       controller.acceptSavedDraft(draft, lease, newPage),
     undo: () => controller.undo(),
+    redo: () => controller.redo(),
     publish: () => controller.publish(),
     publishTemplate: (document: PageDocument, expectedSource: string, selectedIds: readonly string[]) =>
       controller.publishTemplate(document, expectedSource, selectedIds),

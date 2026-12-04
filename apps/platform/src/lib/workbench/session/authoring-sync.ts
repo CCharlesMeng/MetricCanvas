@@ -1,8 +1,8 @@
-import { normalizePageDocument } from '@metriccanvas/page';
+import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import type { PageRevision } from '../../page-assets/contract';
 import type { CanvasAuthoringDraft } from '../editing/document-edit';
 import type { AuthoringStorage, StorageScope } from './authoring-storage';
-import { createSingleStepHistoryController, type HistoryController } from './history-controller';
+import { createMultiStepHistoryController, type HistoryController } from './history-controller';
 import {
   buildSaveCommand,
   createInitialSyncStatus,
@@ -63,14 +63,14 @@ class AuthoringSyncController {
   private retryBlocked = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private identityInvalidated = false;
-  private undoing = false;
+  private historyBusy = false;
   private status: SyncSnapshot;
   private serial: Promise<unknown> = Promise.resolve();
 
   constructor(options: AuthoringSyncOptions) {
     this.options = options;
     this.delays = options.retryDelays ?? [1000, 3000, 10000];
-    this.history = options.history ?? createSingleStepHistoryController();
+    this.history = options.history ?? createMultiStepHistoryController();
     this.state = normalizeInitialDurableState(
       options.initial,
       options.manualSave,
@@ -102,6 +102,7 @@ class AuthoringSyncController {
       pending: this.state.queue.length,
       base: this.state.base,
       canUndo: this.history.canUndo(this.state),
+      canRedo: this.history.canRedo(this.state),
       dirty: !!this.state.localDirty || this.state.queue.length > 0,
     });
   }
@@ -360,6 +361,7 @@ class AuthoringSyncController {
     retainDimensionValues: boolean,
     forceOperation = false,
     intent?: 'saveDraft' | 'publish',
+    clearHistory = false,
   ): Promise<void> {
     if (!this.identityMatches()) {
       this.pause('identity-changed', '身份已变化，编辑未写入旧用户记录，请重新打开页面。');
@@ -375,7 +377,8 @@ class AuthoringSyncController {
         this.state.draft = structuredClone(draft);
         return;
       }
-      this.history.record(this.state, this.state.draft);
+      if (clearHistory) this.history.clear(this.state);
+      else this.history.record(this.state, this.state.draft);
       this.state.draft = structuredClone(draft);
       if (this.options.manualSave && !intent) {
         this.state.localDirty = true;
@@ -431,6 +434,7 @@ class AuthoringSyncController {
       throw Error('页面修订身份不匹配。');
     }
     const protectedRebase = await this.transaction(() => {
+      this.history.clear(this.state);
       this.state.base = { pageId: revision.pageId, resourceId: revision.resourceId!, revisionId: revision.revisionId };
       this.state.confirmed = structuredClone(revision);
       this.state.draft = structuredClone(draft);
@@ -439,48 +443,76 @@ class AuthoringSyncController {
     if (!protectedRebase) throw Error('新页面基线未能在本地保护。');
   }
 
-  private async settleIssuedOperationsForUndo(): Promise<void> {
+  private async settleIssuedOperationsForHistory(label: string): Promise<void> {
     if (!this.running && !this.state.queue.some((item) => item.command)) return;
     await this.retry();
     if (this.running || this.state.queue.some((item) => item.command)) {
-      throw Error('原操作结果尚未确定或存在冲突，请先核实后撤销。');
+      throw Error(`原操作结果尚未确定或存在冲突，请先核实后${label}。`);
     }
   }
 
-  async undo(retainDimensionValues = true): Promise<CanvasAuthoringDraft | null> {
-    if (this.undoing) return null;
-    this.undoing = true;
+  private assertHistoryReady(label: string): void {
+    if (this.disposed || !this.identityMatches()) throw Error('身份已变化或工作台已关闭。');
+    if (!this.durable) throw Error(`本地工作尚未保护，不能${label}。`);
+  }
+
+  private async commitHistoryStep(
+    direction: 'undo' | 'redo',
+    requested: CanvasAuthoringDraft,
+    targetDraft: CanvasAuthoringDraft,
+    document: PageDocument,
+    retainDimensionValues: boolean,
+    label: string,
+  ): Promise<void> {
+    await this.transaction(() => {
+      if (!sameSyncValue(this.state.draft, requested)) throw Error(`${label}期间工作副本已变化。`);
+      if (direction === 'undo') this.history.applyUndo(this.state, targetDraft);
+      else this.history.applyRedo(this.state, targetDraft);
+      if (this.options.manualSave) {
+        this.state.localDirty = true;
+      } else {
+        this.state.queue.push({
+          operationId: this.nextOperationId(),
+          document,
+          description: direction === 'undo' ? '撤销上一步完整操作' : '重做上一步完整操作',
+          retainDimensionValues,
+        });
+      }
+    });
+  }
+
+  private async applyHistoryStep(
+    direction: 'undo' | 'redo',
+    retainDimensionValues: boolean,
+  ): Promise<CanvasAuthoringDraft | null> {
+    if (this.historyBusy) return null;
+    this.historyBusy = true;
+    const label = direction === 'undo' ? '撤销' : '重做';
     try {
       await this.serial;
-      if (this.disposed || !this.identityMatches()) throw Error('身份已变化或工作台已关闭。');
-      if (!this.durable) throw Error('本地工作尚未保护，不能撤销。');
+      this.assertHistoryReady(label);
       const requested = structuredClone(this.state.draft);
-      await this.settleIssuedOperationsForUndo();
-      if (!sameSyncValue(this.state.draft, requested)) throw Error('撤销期间工作副本已变化，请重新选择操作。');
-      const draft = this.history.peekUndo(this.state);
+      await this.settleIssuedOperationsForHistory(label);
+      if (!sameSyncValue(this.state.draft, requested)) throw Error(`${label}期间工作副本已变化，请重新选择操作。`);
+      const draft = direction === 'undo' ? this.history.peekUndo(this.state) : this.history.peekRedo(this.state);
       if (!draft) return null;
       const parsed = normalizePageDocument(draft.pageDocument);
-      if (!parsed.ok) throw Error('撤销目标未通过页面校验。');
-      await this.transaction(() => {
-        if (!sameSyncValue(this.state.draft, requested)) throw Error('撤销期间工作副本已变化。');
-        this.history.applyUndo(this.state, draft);
-        if (this.options.manualSave) {
-          this.state.localDirty = true;
-        } else {
-          this.state.queue.push({
-            operationId: this.nextOperationId(),
-            document: parsed.document,
-            description: '撤销上一步完整操作',
-            retainDimensionValues,
-          });
-        }
-      });
+      if (!parsed.ok) throw Error(`${label}目标未通过页面校验。`);
+      await this.commitHistoryStep(direction, requested, draft, parsed.document, retainDimensionValues, label);
       if (this.disposed || !this.identityMatches()) throw Error('工作范围已变化，原操作已保留。');
       void this.pump();
       return structuredClone(this.state.draft);
     } finally {
-      this.undoing = false;
+      this.historyBusy = false;
     }
+  }
+
+  undo(retainDimensionValues = true): Promise<CanvasAuthoringDraft | null> {
+    return this.applyHistoryStep('undo', retainDimensionValues);
+  }
+
+  redo(retainDimensionValues = true): Promise<CanvasAuthoringDraft | null> {
+    return this.applyHistoryStep('redo', retainDimensionValues);
   }
 
   private async lookupAndResolveHead(head: QueuedOperation): Promise<boolean> {
@@ -539,6 +571,7 @@ class AuthoringSyncController {
   dispose(): void {
     this.disposed = true;
     if (this.timer) clearTimeout(this.timer);
+    this.history.clear(this.state);
     this.listeners.clear();
   }
 }
@@ -556,11 +589,13 @@ export function createAuthoringSync(options: AuthoringSyncOptions) {
       retainDimensionValues: boolean,
       forceOperation = false,
       intent?: 'saveDraft' | 'publish',
-    ) => controller.enqueue(draft, description, retainDimensionValues, forceOperation, intent),
+      clearHistory = false,
+    ) => controller.enqueue(draft, description, retainDimensionValues, forceOperation, intent, clearHistory),
     commit: (retainDimensionValues = true) => controller.commit(retainDimensionValues),
     protect: () => controller.protect(),
     rebase: (revision: PageRevision, draft: CanvasAuthoringDraft) => controller.rebase(revision, draft),
     undo: (retainDimensionValues = true) => controller.undo(retainDimensionValues),
+    redo: (retainDimensionValues = true) => controller.redo(retainDimensionValues),
     retry: (manual = true) => controller.retry(manual),
     dispose: () => controller.dispose(),
   };

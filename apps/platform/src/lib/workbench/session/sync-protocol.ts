@@ -83,6 +83,7 @@ export interface DurableAuthoringState {
 
 export interface SyncSnapshot {
   canUndo?: boolean;
+  canRedo?: boolean;
   dirty?: boolean;
   pending: number;
   protection: 'pending' | 'protected' | 'failed';

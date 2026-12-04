@@ -26,7 +26,22 @@ import { editReportDate, type ReportDateEdit } from './editing/report-date-edit'
 import type { ParameterSourcePort } from './publishing/inline-parameter-publication';
 import type { createParameterInstanceSession, ParameterInstancePort } from './publishing/parameter-instance';
 import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-session';
+import {
+  isWorkbenchHistoryShortcutBlocked,
+  resolveWorkbenchHistoryShortcut,
+  type HistoryShortcutEventLike,
+  type HistoryShortcutTargetLike,
+  type WorkbenchHistoryShortcut,
+} from './workbench-shortcuts';
 import type { WorkbenchStore } from './workbench-store.svelte';
+
+export {
+  isWorkbenchHistoryShortcutBlocked,
+  resolveWorkbenchHistoryShortcut,
+  type HistoryShortcutEventLike,
+  type HistoryShortcutTargetLike,
+  type WorkbenchHistoryShortcut,
+};
 
 export interface PageAuthoringWorkbenchProps {
   taskUrl?: URL;
@@ -113,6 +128,17 @@ export function applyWorkbenchReportDateEdit(store: WorkbenchStore, edit: Report
 export async function undoWorkbenchEdit(store: WorkbenchStore) {
   try {
     await store.coordinator.undo();
+    store.relocateSelection();
+    store.editError = '';
+  } catch (error) {
+    store.editError = String(error);
+  }
+}
+
+export async function redoWorkbenchEdit(store: WorkbenchStore) {
+  try {
+    await store.coordinator.redo();
+    store.relocateSelection();
     store.editError = '';
   } catch (error) {
     store.editError = String(error);
