@@ -6,7 +6,7 @@
 
 | 路径 | 职责边界 |
 |---|---|
-| 顶层（`workbench/*.{ts,svelte}`） | 工作台装配壳（`WorkbenchHeaderBar`、`WorkbenchCanvasStage`、`WorkbenchStatusBanners`、`WorkbenchPageManagementDialog`、`MetadataJsonDrawer`、`PageAssetInfo`）、会话挂载与动作胶水（`workbench-session.ts`、`workbench-actions.ts`）、工作台网关（`data-gateway.ts`、`dev-detail.ts`）、视图辅助（`transient-page.ts`、`canvas-scroll-guard.ts`、`metadata-json.ts`）以及待 Batch 3/4 拆解复杂度债后迁入对应子域的 9 个状态机文件 |
+| 顶层（`workbench/*.{ts,svelte}`） | 工作台装配壳（`WorkbenchHeaderBar`、`WorkbenchCanvasStage`、`WorkbenchStatusBanners`、`WorkbenchPageManagementDialog`、`MetadataJsonDrawer`、`PageAssetInfo`）、Svelte 5 响应式状态容器（`workbench-store.svelte.ts`）、会话挂载与动作模块（`workbench-session.ts`、`workbench-actions.ts`）、工作台网关（`data-gateway.ts`、`dev-detail.ts`）、视图辅助（`transient-page.ts`、`canvas-scroll-guard.ts`、`metadata-json.ts`）以及待 Batch 3/4 拆解复杂度债后迁入对应子域的 9 个状态机文件 |
 | `session/` | 创作会话持久化与恢复辅助：`authoring-storage.ts`、`authoring-recovery.ts`、`authoring-sync-fixture.ts`、`AuthoringHistory.svelte`（`authoring-coordinator.ts`、`authoring-sync.ts`、`authoring-history.ts`、`work-session.ts` 将在 Batch 3 拆债清零后迁入） |
 | `editing/` | 本地纯函数文档改写与检查器 UI（全量迁入、0 复杂度债）：`Inspector.svelte`、Schema 驱动属性编辑（`schema-editor.ts`）、组件/表格列/置顶行/IOC 页头/日期与条件编辑（`document-edit.ts`、`property-edit.ts`、`report-date-edit.ts`、`table-pinned-edit.ts` 等） |
 | `data-studio/` | DataSource Studio V2（全量迁入并拆瘦）：`DataSourceStudio.svelte`、`DataSourceQueryEditor.svelte`（拆出 `DataSourceCompositePanel`、`DataSourceFieldGroupCard`、`DataSourceFilterSortPanel`）、`DataSourceFormulaEditor.svelte`、`data-source-studio.ts`（拆出 `data-source-types.ts`、`data-source-composite.ts`）、`data-source-mutations.ts`、`data-source-context.ts`、`data-source-verify.ts` |
