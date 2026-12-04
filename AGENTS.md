@@ -40,7 +40,7 @@
 
 ### 本地快检与交付底线（Stage 4–5）
 
-- **本地 30 秒快检**：提交前执行 `pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `public-api:check` + `test:governance:check` + `floor:check`）+ 受影响定向单测；改契约/导出面时跑一次 `pnpm sync`。全量构建、跨包分片与浏览器回归交由远端 PR CI 执行（[`docs/agents/ci-delivery.md`](docs/agents/ci-delivery.md)）；交付 Embed 时满足 [`docs/agents/embed-distribution.md`](docs/agents/embed-distribution.md) 单 JS `≤ 1 MB`。
+- **本地 30 秒快检**：提交前执行 `pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `public-api:check` + `test:governance:check` + `governance:check` + `floor:check`）+ 受影响定向单测；改契约/导出面或引入 `6.146+` 新能力时同步 L1 黄金示例与 Skill 治理卡并跑一次 `pnpm sync`。全量构建、跨包分片与浏览器回归交由远端 PR CI 执行（[`docs/agents/ci-delivery.md`](docs/agents/ci-delivery.md)）；交付 Embed 时满足 [`docs/agents/embed-distribution.md`](docs/agents/embed-distribution.md) 单 JS `≤ 1 MB`。
 - **独立审查按需触发**：常规改动默认不拉子代理审查；仅在用户明确要求或跨包核心状态机/安全边界大重构时按 [`docs/agents/code-review-and-retro.md`](docs/agents/code-review-and-retro.md) 启用 `dual-axis-review`。
 
 #### 提交内容与文件体积（必选）

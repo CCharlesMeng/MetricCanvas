@@ -9,11 +9,13 @@ interface ScannedPageDoc {
 }
 
 interface CapabilitySpec {
+  minor: number;
   usedAt(document: unknown): string[];
 }
 
 export interface PageCapabilityScanResult {
   capabilities: string[];
+  capabilityMinors: Record<string, number>;
   l1Dashboard: Record<string, string[]>;
   l1Report: Record<string, string[]>;
   l2Pages: Record<string, string[]>;
@@ -101,8 +103,13 @@ export async function scanPageCapabilities(
   const reportDocs = loadDocsFromFiles(reportDir, collectJsonFiles(reportDir));
   const l2Docs = loadDocsFromFiles(pagesDir, collectJsonFiles(pagesDir));
 
+  const capabilityMinors = Object.fromEntries(
+    Object.entries(pageCapabilities).map(([cap, spec]) => [cap, spec.minor])
+  );
+
   return {
     capabilities: Object.keys(pageCapabilities),
+    capabilityMinors,
     l1Dashboard: recordCapabilityHits(dashDocs, pageCapabilities),
     l1Report: recordCapabilityHits(reportDocs, pageCapabilities),
     l2Pages: recordCapabilityHits(l2Docs, pageCapabilities),

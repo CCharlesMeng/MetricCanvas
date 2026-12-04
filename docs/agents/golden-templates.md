@@ -103,7 +103,8 @@ pnpm verify:fast && pnpm complexity:check
 | 3. 兼容防腐层（按需） | `packages/page/src/normalize/compatibility.ts`（`resolvePageCompatibility` / `PageRuntimeCompatibility`）<br/>`packages/page/src/normalize/index.ts` | 若涉及历史字段读取兼容或版本行为分叉，统一收敛到入口 ACL 边界，禁止在 `runtime` / `runtime-ui` / `widgets` 中直接判断 `schemaVersion` |
 | 4. 语义校验 | `packages/page/src/validate/`（`sections.ts`、`data-sources.ts`、`filters.ts`、`bindings.ts`、`compute.ts`、`invariants.ts`、`components/*.ts`） | 补齐引用存在性、互斥冲突、空值/边界与精确 JSON Pointer 错误路径 |
 | 5. 一致性向量 | `tools/scripts/conformance-vectors/*.ts`<br/>`tools/scripts/page-conformance-vectors.ts` | 覆盖正式声明、错误声明与旧版本能力下限拒绝三类输入 |
-| 6. 文档、样例与派生契约 | `docs/page-metadata/*.md`、`docs/page-metadata/reference-map.json`（及必要时的 `PAGE-METADATA.md` / `docs/page-parameters.md`）、`pages/` | 更新权威语义正文、指针注释与可运行样例，运行 `pnpm authoring:contracts` 同步全部派生副本 |
+| 6. 协议正文与引用索引 | `docs/page-metadata/*.md`、`docs/page-metadata/reference-map.json`（及必要时的 `PAGE-METADATA.md` / `docs/page-parameters.md`） | 更新权威语义正文与指针注释（新增 H2 标题须同步登记 `authoringSemanticHeadings`） |
+| 7. L1 黄金示例与 Skill 治理卡（`6.146+` 必选） | `tools/authoring-governance/capabilities/*.json`<br/>`tools/authoring-governance/{dashboard,report}/examples/golden-*.json`<br/>`tools/authoring-governance/{dashboard,report}/{components,specs}/*.md` | 登记新能力并声明 `governedDoc` + `docKeywords`；在对应 L1 黄金示例加入真实用法（非仅改版本号；非 L1 例外须写明 `reason`）并同步更新 Skill 治理卡，随后运行 `pnpm sync && pnpm governance:check` 刷齐全部派生副本 |
 
 ### 2. ACL 兼容开关骨架
 
