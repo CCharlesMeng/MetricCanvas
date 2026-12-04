@@ -102,6 +102,17 @@ export function createTableControllerContext(
   };
 }
 
+/** Syncs pure-presentation page updates without resetting local pagination, sort, or filter state. */
+export function updateTableControllerPage(ctx: TableControllerContext, page: Page): void {
+  ctx.page = page;
+  ctx.compat = resolvePageCompatibility(page);
+  ctx.declarations = new Map(
+    flattenPageComponents(page)
+      .filter((node): node is DeclaredTable => node.type === 'table')
+      .map((node) => [node.id, node]),
+  );
+}
+
 export function normalizeHeaderDraft(
   value: TableHeaderFilterValue,
 ): TableHeaderFilters[string] | undefined {
