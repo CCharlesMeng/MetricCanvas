@@ -54,12 +54,39 @@ interface MountConfiguration {
 
 interface AttachedRuntime {
   container: HTMLElement;
+  containerRef: WeakRef<HTMLElement>;
   host: HTMLElement;
   root: EmbedRootExports;
   configuration: MountConfiguration;
 }
 
 const instances = new WeakMap<HTMLElement, MountedInstance>();
+const mountedContainers = new Set<WeakRef<HTMLElement>>();
+
+/** Download the mounted Report PDF, inferring the target only when one instance exists. */
+export async function downloadReportPdf(target?: string | HTMLElement): Promise<void> {
+  const instance = target === undefined
+    ? singleMountedInstance()
+    : instances.get(resolveTarget(target));
+  if (!instance) throw mountError('找不到可下载 PDF 的 MetricCanvas 实例。');
+  return instance.handle.downloadReportPdf();
+}
+
+function singleMountedInstance(): MountedInstance | undefined {
+  let match: MountedInstance | undefined;
+  for (const reference of mountedContainers) {
+    const container = reference.deref();
+    if (!container) {
+      mountedContainers.delete(reference);
+      continue;
+    }
+    const instance = instances.get(container);
+    if (!instance) continue;
+    if (match) throw mountError('当前有多个 MetricCanvas 实例，请指定要下载 PDF 的挂载目标。');
+    match = instance;
+  }
+  return match;
+}
 
 function readInput(input: RuntimeInput, configuration: MountConfiguration): RuntimeInput {
   // Replacing only the auth handler must not recreate the navigation dependency.
@@ -86,6 +113,7 @@ function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHand
       attached = undefined;
       instance.configuration.onEvent = undefined;
       instances.delete(instance.container);
+      mountedContainers.delete(instance.containerRef);
       try {
         void unmount(instance.root);
       } finally {
@@ -138,7 +166,8 @@ export function mount(
     throw cause;
   }
 
-  const handle = createRuntimeHandle({ container, host, root, configuration });
+  const containerRef = new WeakRef(container);
+  const handle = createRuntimeHandle({ container, containerRef, host, root, configuration });
   instances.set(container, {
     handle,
     update(nextOptions) {
@@ -146,6 +175,7 @@ export function mount(
       handle.update(nextOptions);
     }
   });
+  mountedContainers.add(containerRef);
   return handle;
 }
 

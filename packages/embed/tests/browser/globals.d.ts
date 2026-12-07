@@ -1,22 +1,19 @@
 import type {
-  MountOptions,
   RuntimeEvent,
   RuntimeHandle
 } from '../../src/types';
-import type { DqeGatewayConfig, RuntimeDataGateway } from '../../src';
+import type { RuntimeDataGateway } from '../../src';
+
+type GlobalRuntime = typeof import('../../src') & { readonly ready: Promise<GlobalRuntime> };
 
 declare global {
-  const MetricCanvas: {
-    readonly ready: Promise<typeof import('../../src')>;
-    projectNavigationInputs: typeof import('../../src').projectNavigationInputs;
-    mount(target: string | HTMLElement, options: MountOptions): RuntimeHandle;
-    createDqeGateway(config?: DqeGatewayConfig): RuntimeDataGateway;
-  };
+  const MetricCanvas: GlobalRuntime;
 
   /** 由 addInitScript 注入到页面里；只在 page.evaluate 的函数体内可用。 */
   function iocGateway(): RuntimeDataGateway;
 
   interface Window {
+    metric_canvas: GlobalRuntime;
     rebundledMetricCanvas: typeof import('../../src');
     pageDocument: any;
     runtime: RuntimeHandle;

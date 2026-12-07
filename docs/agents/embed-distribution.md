@@ -6,7 +6,7 @@
 
 - **每个发布 JavaScript 文件未压缩原始体积 ≤1,000,000 字节。** `1M` 固定采用十进制口径；`.js`、`.mjs`、`.cjs`、公共入口与异步分块全部计入。压缩传输体积、归档体积或平均值不能替代逐文件检查。
 - 超限时调整模块边界或减少依赖；上限属于用户确认的产品基线，调整上限需要用户明确变更要求。
-- 保留稳定的 `metriccanvas-runtime.es.js` 与 `metriccanvas-runtime.global.js`。两种风格共用内部模块，ES 直接 import，global 在 `MetricCanvas.ready` 完成后提供公开 API。`mount` 同步返回带有 `update()`、`downloadReportPdf()` 和 `destroy()` 的实例。
+- 保留稳定的 `metriccanvas-runtime.es.js` 与 `metriccanvas-runtime.global.js`。两种风格共用内部模块，ES 直接 import，global 在 `window.metric_canvas.ready` 完成后提供公开 API，兼容名 `window.MetricCanvas` 指向同一对象。`mount` 同步返回带有 `update()`、`downloadReportPdf()` 和 `destroy()` 的实例。
 - 以约十个分块为目标，widgets 按表格、图表组件和其他控件继续拆分后，当前门禁为完整分发 10–16 个 JS 文件；公共入口各小于 10,000 字节。Excel 与底图保留按需导入，组件样式继续注入挂载根。
 - 图表由统一模块使用 `echarts/core` 注册页面协议及引擎生成选项需要的能力；高级 `echartsOption` 的既有允许范围保持。XLSX 使用 `write-excel-file/universal` 生成工作簿，ExcelJS 仅作开发依赖中的独立读取器。依赖回归门禁按 `charts~`、`excel~` 分别汇总，原始 JS 总计上限为 600,000 / 100,000 字节，不能通过换分块数量掩盖全量入口回流。大文件压缩使用 Blob Worker，集成应用 CSP 的 `worker-src` 需允许 `blob:`。验证图表变体、地图与散点、类别窗口、图片导出，以及 Excel 数字/日期格式、合并表头、冻结行、多表和异常说明；Excel 仍在用户导出时加载。
 - 完整目录须自包含：所有静态与动态字面量导入、模块相对 URL 引用指向包内实际文件。复制、发布和升级均包含完整 `chunks/`，分块由浏览器自动加载。

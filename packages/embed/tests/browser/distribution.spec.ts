@@ -7,7 +7,7 @@ let copiedDist: string;
 const publicPath = '/copied-project/static/metriccanvas/';
 const runtimeExports = [
   'ExecutionError', 'ExportViewError', 'createDqeGateway', 'createLastFilterRecorder',
-  'loadExecution', 'mount', 'prepareExecution', 'projectNavigationInputs', 'withOperationMapRegion'
+  'downloadReportPdf', 'loadExecution', 'mount', 'prepareExecution', 'projectNavigationInputs', 'withOperationMapRegion'
 ];
 
 test.beforeAll(async () => {
@@ -53,6 +53,7 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
     return Object.keys(runtime).sort();
   }, `${publicPath}metriccanvas-runtime.es.js`);
   expect(exports).toEqual(runtimeExports);
+  expect(await page.evaluate(() => 'metric_canvas' in window)).toBe(false);
   await expect(page.getByRole('heading', { name: 'Copied runtime' }).first()).toBeVisible();
   await expectHeaderImages(page);
   const chunkRequests = requests.filter((path) => path.includes('/chunks/'));
@@ -63,7 +64,7 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
   expect(await page.evaluate(async (url) => {
     await MetricCanvas.ready;
     const esm = await import(url);
-    return MetricCanvas.mount === esm.mount;
+    return MetricCanvas.mount === esm.mount && window.metric_canvas.downloadReportPdf === esm.downloadReportPdf;
   }, `${publicPath}metriccanvas-runtime.es.js`)).toBe(true);
   expect(requests.filter((path) => path.includes('/chunks/') && !path.includes('/global-bridge-'))).toEqual(chunkRequests);
   await page.evaluate(() => { window.runtime.destroy(); window.runtime.destroy(); });
@@ -83,7 +84,8 @@ test('classic global entry resolves beside its own URL and exposes the same publ
   await serveCopiedDistribution(page);
   await page.addScriptTag({ url: `${publicPath}metriccanvas-runtime.global.js` });
   const exports = await page.evaluate(async () => {
-    const runtime = await MetricCanvas.ready;
+    const runtime = await window.metric_canvas.ready;
+    if (runtime !== MetricCanvas) throw new Error('Global aliases must share one runtime.');
     return Object.keys(runtime).filter((key) => key !== 'ready').sort();
   });
   expect(exports).toEqual(runtimeExports);
@@ -94,7 +96,7 @@ test('classic global entry resolves beside its own URL and exposes the same publ
     const loaded = new Promise<void>((resolve) => { script.onload = () => resolve(); });
     document.head.append(script);
     await loaded;
-    return MetricCanvas === original && MetricCanvas.ready === original.ready;
+    return window.metric_canvas === original && MetricCanvas === original && MetricCanvas.ready === original.ready;
   }, `${publicPath}metriccanvas-runtime.global.js`)).toBe(true);
   await page.evaluate(() => {
     window.runtime = MetricCanvas.mount('#dashboard', { document: {
