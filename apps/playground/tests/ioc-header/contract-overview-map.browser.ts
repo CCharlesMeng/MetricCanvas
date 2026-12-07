@@ -220,3 +220,67 @@ for (const [mtime, mapId, comparisons] of [
     }
   });
 }
+
+test('合同商务总览放大表格后切换页头区域，保持表格覆盖地图且不错位到下方', async ({ page }) => {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', route => {
+    const items: DqeItem[] = route.request().postDataJSON().dsl_list;
+    return route.fulfill({ json: { retCode: 'CBC.0000', results: items.map(item => syntheticResult(item)) } });
+  });
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await page.goto('/pages/contract-business-overview');
+
+  const grid = page.locator('[data-section-id="overview-content"] > .section-grid');
+  const regionTrigger = page.locator('[data-filter-id="region"]').getByRole('button', { name: '区域', exact: true });
+  const globalTable = page.locator('[data-component="overview-content/global-overview-table"]');
+  const worldMap = page.locator('[data-component="overview-content/world-map"]');
+
+  await expect(worldMap).toBeVisible({ timeout: 15_000 });
+  await expect(globalTable).toBeVisible();
+  const gridWidth = (await grid.boundingBox())!.width;
+  const initialTableWidth = (await globalTable.boundingBox())!.width;
+
+  await globalTable.getByRole('button', { name: '放大表格' }).click();
+  await expect(worldMap).toBeHidden();
+  expect((await globalTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+
+  // 1) 全球 -> 中国地区部（表格与地图均切换）
+  await regionTrigger.click();
+  await page.getByRole('button', { name: '中国地区部', exact: true }).click();
+  const chinaTable = page.locator('[data-component="overview-content/china-overview-table"]');
+  const chinaDeptMap = page.locator('[data-component="overview-content/china-department-map"]');
+  await expect(chinaTable).toBeVisible();
+  await expect(chinaTable.getByRole('button', { name: '还原表格' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(chinaDeptMap).toBeHidden();
+  expect((await chinaTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+
+  // 2) 中国地区部 -> 上海代表处（表格切换，代表处地图按地区部事实挂载）
+  await regionTrigger.click();
+  const expandChina = page.getByRole('button', { name: '展开中国地区部' });
+  if (await expandChina.isVisible()) await expandChina.click();
+  await page.getByRole('button', { name: '上海代表处', exact: true }).click();
+  const officeTable = page.locator('[data-component="overview-content/office-overview-table"]');
+  const chinaOfficeMap = page.locator('[data-component="overview-content/china-map"]');
+  await expect(officeTable).toBeVisible();
+  await expect(officeTable.getByRole('button', { name: '还原表格' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(chinaOfficeMap).toBeHidden();
+  expect((await officeTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+
+  // 3) 上海代表处 -> 德国代表处（表格保持不变，同行的地图由 china-map 切换为 regional-map）
+  await regionTrigger.click();
+  const expandEurope = page.getByRole('button', { name: '展开欧洲地区部' });
+  if (await expandEurope.isVisible()) await expandEurope.click();
+  await page.getByRole('button', { name: '德国代表处', exact: true }).click();
+  const regionalOfficeMap = page.locator('[data-component="overview-content/regional-map"]');
+  await expect(officeTable).toBeVisible();
+  await expect(officeTable.getByRole('button', { name: '还原表格' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(regionalOfficeMap).toBeHidden();
+  expect((await officeTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+
+  // 4) 还原表格后，当前区域地图与表格恢复并排展示
+  await officeTable.getByRole('button', { name: '还原表格' }).click();
+  await expect(regionalOfficeMap).toBeVisible();
+  const mapBox = (await regionalOfficeMap.boundingBox())!;
+  const restoredTableBox = (await officeTable.boundingBox())!;
+  expect(Math.abs(mapBox.y - restoredTableBox.y)).toBeLessThanOrEqual(2);
+  expect(restoredTableBox.width).toBeCloseTo(initialTableWidth, 1);
+});

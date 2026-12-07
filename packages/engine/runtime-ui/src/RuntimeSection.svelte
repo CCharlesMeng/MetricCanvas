@@ -1,6 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { getContext, onDestroy, setContext } from 'svelte';
+  import { getContext, onDestroy, setContext, untrack } from 'svelte';
   import { STATIC_EXPORT_CONTEXT, TABLE_EXPAND_CONTEXT, type TableExpandControl } from '../../widgets/src/internal';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import {
@@ -17,7 +17,13 @@
   } from './backdrop-safe-area';
   import type { RuntimeSectionProps } from './composition-types';
   import { sectionGridColumnCount, sectionGridTemplate } from './section-grid';
-  import { expandTableRow, restoreTableRow, tableExpandCell, type ExpandedTableRow } from './table-expand-layout';
+  import {
+    expandTableRow,
+    resolveExpandedTableCell,
+    restoreTableRow,
+    tableExpandCell,
+    type ExpandedTableRow
+  } from './table-expand-layout';
   import MetricConnectionRow from './MetricConnectionRow.svelte';
   import { metricConnectionItems } from './metric-connections';
 
@@ -69,11 +75,29 @@
     toggle: toggleExpandedTable
   });
 
+  let previousExpandableKeys: ReadonlySet<string> = new Set();
+
   $effect(() => {
-    const cell = expandedTable?.cell;
-    if (!cell) return;
-    if (hidden || contentOnly || cell.parentElement !== sectionGrid ||
-      !expandableTableCells.has(cell.dataset.component ?? '')) restoreExpandedTable();
+    const grid = sectionGrid;
+    const currentExpandable = expandableTableCells;
+    // 依赖可见组件列表顺序，确保同行对端组件（如地图随区域/期间切换）替换时重算隐藏集合。
+    void layoutItems;
+    const prevExpandable = previousExpandableKeys;
+    previousExpandableKeys = currentExpandable;
+
+    const current = untrack(() => expandedTable);
+    if (!current) return;
+    if (hidden || contentOnly || !grid) {
+      restoreExpandedTable();
+      return;
+    }
+    const targetCell = resolveExpandedTableCell(grid, current.cell, currentExpandable, prevExpandable);
+    if (!targetCell) {
+      restoreExpandedTable();
+      return;
+    }
+    restoreTableRow(current);
+    expandedTable = expandTableRow(targetCell);
   });
   onDestroy(restoreExpandedTable);
 
