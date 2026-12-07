@@ -15,6 +15,7 @@ import {
 } from '@metriccanvas/page/internal';
 import type { PageParamValues, PageSnapshotStream } from '../../../runtime/src';
 import type { RuntimeNavigation } from '../types';
+import { samePageURLInput, sameURLSearch } from '../url-search';
 import { parseAndValidateDocument } from './page-document-init';
 import type {
   PageCapabilities,
@@ -312,6 +313,19 @@ function reconcileHotPatchSelectedGroup(
   return fallback;
 }
 
+function isEquivalentHotPatchSearch(
+  declarationPage: Page,
+  prevSearch: string,
+  nextSearch: string,
+  navigation: RuntimeNavigation | undefined,
+): boolean {
+  if (sameURLSearch(nextSearch, prevSearch)) return true;
+  return (
+    navigation?.preserveUnknownSearchParams !== false &&
+    samePageURLInput(declarationPage, nextSearch, prevSearch)
+  );
+}
+
 function isHotPatchEligible(input: DocumentHotPatchInput): boolean {
   const {
     state,
@@ -337,7 +351,12 @@ function isHotPatchEligible(input: DocumentHotPatchInput): boolean {
     activeSemanticSignature !== undefined &&
     nextNavigation === prevNavigation &&
     nextInput.dataGateway === prevInput.dataGateway &&
-    nextInput.initialSearch === prevInput.initialSearch &&
+    isEquivalentHotPatchSearch(
+      declarationPage,
+      prevInput.initialSearch,
+      nextInput.initialSearch,
+      nextNavigation,
+    ) &&
     nextInput.pageRevisionId === prevInput.pageRevisionId &&
     nextInput.execution === prevInput.execution
   );

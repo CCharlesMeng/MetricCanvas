@@ -241,7 +241,7 @@ function createHarness() {
   });
   lifecycleState = lifecycle.snapshot;
 
-  return { lifecycle, events, closeDetail, getState: () => lifecycleState };
+  return { lifecycle, urlSync, events, closeDetail, getState: () => lifecycleState };
 }
 
 function createCountingGateway() {
@@ -531,6 +531,80 @@ describe('surface/document-hot-patch', () => {
     );
     await expect.poll(() => h.getState().pageState.phase).toBe('invalid');
     expect(h.events.some((event) => event.type === 'invalid')).toBe(true);
+
+    h.lifecycle.dispose();
+  });
+
+  it('keeps the active session without refetching by default when only URL encoding or unknown host query params change', async () => {
+    const h = createHarness();
+    const { gateway, queries } = createCountingGateway();
+    const baseDoc = createQueryDocument();
+    const emit = (event: RuntimeViewEvent) => h.events.push(event);
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+
+    h.lifecycle.applySessionInput(
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '?region=华北',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    await waitUntilReady(h.getState);
+    const initialSession = h.lifecycle.currentSession;
+    const initialQueryCount = queries.length;
+
+    // 1. Encoding-only difference (`华北` vs `%E5%8D%8E%E5%8C%97`) must not restart the session.
+    h.lifecycle.applySessionInput(
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '?region=%E5%8D%8E%E5%8C%97',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    expect(h.lifecycle.currentSession).toBe(initialSession);
+    expect(queries.length).toBe(initialQueryCount);
+
+    // 2. Host toggling an unknown param (`assistantOpen=true`) with preserveUnknownSearchParams keeps session alive.
+    h.lifecycle.applySessionInput(
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '?region=华北&assistantOpen=true',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    expect(h.lifecycle.currentSession).toBe(initialSession);
+    expect(queries.length).toBe(initialQueryCount);
+    expect(h.urlSync.getSessionSearch()).toContain('assistantOpen=true');
+
+    // 3. Changing an actual page-declared filter value still restarts the session.
+    h.lifecycle.applySessionInput(
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '?region=华东&assistantOpen=true',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    await expect
+      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .toBe(true);
+    expect(h.lifecycle.currentSession).toBeGreaterThan(initialSession);
 
     h.lifecycle.dispose();
   });

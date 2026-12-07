@@ -37,6 +37,7 @@ export type {
   RuntimeConfigurationErrorCode,
   RuntimeNavigation,
   RuntimeNavigationTarget,
+  RuntimeReplaceSearchContext,
   RuntimeViewEvent,
 } from './types';
 export {

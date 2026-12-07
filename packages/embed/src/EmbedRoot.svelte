@@ -15,7 +15,7 @@
     onEvent?: (event: RuntimeEvent) => void;
   } = $props();
 
-  let input = $state(untrack(() => initialInput));
+  let input = $state.raw(untrack(() => initialInput));
   // Injected application session identity must survive Svelte's per-root deep proxies.
   let summaryConfig = $state.raw(untrack(() => initialInput.aiSummary));
   let gateway = $state.raw(untrack(() => initialInput.dataGateway));

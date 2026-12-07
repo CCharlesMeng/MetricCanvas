@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { browserNavigation, browserSearchURL } from '../src/browser-navigation';
+import { browserNavigation, browserSearchURL, sameBrowserURL } from '../src/browser-navigation';
 
 describe('default Embed address replacement', () => {
   it('keeps the path and ordinary anchor, including encoded and repeated values', () => {
@@ -37,10 +37,42 @@ describe('default Embed address replacement', () => {
     navigation.replaceSearch?.('account=A');
     expect(browser.history.replaceState).toHaveBeenCalledTimes(1);
   });
+
+  it('skips replaceState by default when only key order or percent-encoding differs (such as : vs %3A)', () => {
+    const browser = windowFixture('https://example.test/page?mtime=month:2026-12&region-dept=%E5%85%A8%E7%90%83&assistantOpen=true');
+    const navigation = browserNavigation(undefined, browser);
+    expect(
+      sameBrowserURL(
+        'https://example.test/page?mtime=month:2026-12&region-dept=%E5%85%A8%E7%90%83&assistantOpen=true',
+        'https://example.test/page?region-dept=%E5%85%A8%E7%90%83&mtime=month%3A2026-12&assistantOpen=true',
+      ),
+    ).toBe(true);
+    navigation.replaceSearch?.('region-dept=%E5%85%A8%E7%90%83&mtime=month%3A2026-12', {
+      managedKeys: ['mtime', 'region-dept'],
+    });
+    expect(browser.history.replaceState).not.toHaveBeenCalled();
+  });
+
+  it('automatically preserves live host query keys added after mount in both normal and hash routes by default', () => {
+    const browser = windowFixture('https://example.test/page?mtime=month:2026-12&region-dept=CN&assistantOpen=true');
+    const navigation = browserNavigation(undefined, browser);
+    navigation.replaceSearch?.('mtime=month%3A2026-11', {
+      managedKeys: ['mtime', 'region-dept'],
+    });
+    expect(browser.location.href).toBe('https://example.test/page?mtime=month%3A2026-11&assistantOpen=true');
+
+    const hashUrl = browserSearchURL(
+      'https://example.test/shell?portal=1#/detail?mtime=month:2026-12&region-dept=CN&assistantOpen=true#sec',
+      'mtime=month%3A2026-11',
+      { managedKeys: ['mtime', 'region-dept'] },
+    );
+    expect(hashUrl.search).toBe('?portal=1');
+    expect(hashUrl.hash).toBe('#/detail?mtime=month%3A2026-11&assistantOpen=true#sec');
+  });
 });
 
-function windowFixture(): Window {
-  const location = { href: 'https://example.test/page?account=A&extra=x#section' };
+function windowFixture(href = 'https://example.test/page?account=A&extra=x#section'): Window {
+  const location = { href };
   return { location,
-    history: { state: { navigationId: 7 }, replaceState: vi.fn((_state, _title, href) => { location.href = String(href); }) } } as unknown as Window;
+    history: { state: { navigationId: 7 }, replaceState: vi.fn((_state, _title, next) => { location.href = String(next); }) } } as unknown as Window;
 }

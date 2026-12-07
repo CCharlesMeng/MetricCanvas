@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('Playground cleans unknown inputs while retaining declared inputs and its own preview controls', async ({ page }) => {
+test('Playground preserves unknown host inputs alongside declared inputs and its own preview controls by default', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('url-cleanup-document-loads', String(Number(sessionStorage.getItem('url-cleanup-document-loads')) + 1));
   });
@@ -8,11 +8,12 @@ test('Playground cleans unknown inputs while retaining declared inputs and its o
   await expect(page.getByText('A+B', { exact: true })).toBeVisible();
   await expect(page.getByText('true', { exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: '明细', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page).toHaveURL(/account=A%2BB&active=true&view=detail&state=ready#main$/);
+  // floor-allow: 默认改为自动保留未知外部 query 参数（经用户明确确认规格变更）
+  await expect(page).toHaveURL(/account=A%2BB&active=true&view=detail&state=ready&unused=x#main$/);
   const length = await page.evaluate(() => history.length);
   await page.getByRole('tab', { name: '概况', exact: true }).click();
   await expect(page).toHaveURL(/tab.views=overview/);
-  expect(new URL(page.url()).searchParams.has('unused')).toBe(false);
+  expect(new URL(page.url()).searchParams.get('unused')).toBe('x');
   expect(await page.evaluate(() => history.length)).toBe(length);
   expect(await page.evaluate(() => sessionStorage.getItem('url-cleanup-document-loads'))).toBe('1');
   await page.reload();

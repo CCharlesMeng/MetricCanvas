@@ -2,7 +2,7 @@ import {
   createSourceCandidateSession,
   inheritFinalizationCache,
 } from '@metriccanvas/data-execution/runtime';
-import { canonicalizeJson, type Page } from '@metriccanvas/page';
+import { canonicalizeJson, parsePage, type Page } from '@metriccanvas/page';
 import {
   collectFilterTextValueReferences,
   type DimensionFilterDeclaration,
@@ -35,6 +35,7 @@ import { warnRuntimeFallback } from '../runtime-errors';
 import { selectedSectionGroup, visibleSections } from '../section-navigation';
 import { createTableController } from '../table/controller';
 import type { AiSummaryConfig, RuntimeNavigation, RuntimeViewEvent } from '../types';
+import { samePageURLInput, sameURLSearch } from '../url-search';
 import {
   computeDataSemanticSignature,
   type DocumentHotPatchResult,
@@ -210,6 +211,50 @@ export class PageLifecycleController {
       initialSearch: this.appliedInput?.initialSearch,
     });
 
+  private resolveActivePageForSearch(document: unknown): Page | undefined {
+    if (this.declarationPage) return this.declarationPage;
+    const parsed = parsePage(document);
+    return parsed.ok ? parsed.page : undefined;
+  }
+
+  private isSameSessionTransport(
+    prev: SessionInput,
+    next: SessionInput,
+    adapter: RuntimeNavigation | undefined,
+  ): boolean {
+    return (
+      !this.authInvalidated &&
+      next.document === prev.document &&
+      next.dataGateway === prev.dataGateway &&
+      next.pageRevisionId === prev.pageRevisionId &&
+      next.execution === prev.execution &&
+      adapter === this.appliedNavigation
+    );
+  }
+
+  private shouldKeepSessionForEquivalentSearch(
+    next: SessionInput,
+    adapter: RuntimeNavigation | undefined,
+  ): boolean {
+    const prev = this.appliedInput;
+    if (!prev || !this.isSameSessionTransport(prev, next, adapter)) return false;
+    if (sameURLSearch(next.initialSearch, prev.initialSearch)) {
+      this.appliedInput = next;
+      return true;
+    }
+    if (adapter?.preserveUnknownSearchParams === false) return false;
+    const page = this.resolveActivePageForSearch(next.document);
+    if (!page) return false;
+    const sessionSearch = this.deps.urlSync.getSessionSearch();
+    const equivalent =
+      samePageURLInput(page, next.initialSearch, prev.initialSearch) ||
+      (sessionSearch !== '' && samePageURLInput(page, next.initialSearch, sessionSearch));
+    if (!equivalent) return false;
+    this.appliedInput = next;
+    this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch);
+    return true;
+  }
+
   applySessionInput(
     next: SessionInput,
     adapter: RuntimeNavigation | undefined,
@@ -217,6 +262,7 @@ export class PageLifecycleController {
   ): void {
     // URL feedback can arrive before the destination document. Keep the source session live.
     if (this.deps.iocNav.shouldIgnoreSessionFeedback(this.appliedInput, next)) return;
+    if (this.shouldKeepSessionForEquivalentSearch(next, adapter)) return;
     const hotPatch = evaluateDocumentHotPatch({
       state: this.state,
       prevInput: this.appliedInput,
@@ -524,14 +570,15 @@ export class PageLifecycleController {
     if (this.session !== mySession || this.authInvalidated) return;
     this.publish({ candidateClock: new Date() });
 
-    const parsed = parseAndValidateDocument(raw, search, gatewayOverride, bootstrap);
+    const activeSearch = this.appliedInput?.initialSearch ?? search;
+    const parsed = parseAndValidateDocument(raw, activeSearch, gatewayOverride, bootstrap);
     if (!parsed.ok) {
       this.publishParseFailure(parsed, emit);
       return;
     }
     const { loaded, paramDeclarations, params, initialTabs, tabSelections, selectedGroup } = parsed;
     this.publish({ pageParams: params.values, initialTabs, tabSelections, selectedGroup });
-    this.deps.urlSync.bindSession(loaded, search, navigationAdapter, emit, () => this.state.tabSelections);
+    this.deps.urlSync.bindSession(loaded, activeSearch, navigationAdapter, emit, () => this.state.tabSelections);
 
     const { nextCandidateSession, finalizationController, capabilities, textBindings } =
       this.setupSessionGateways(raw, loaded, params, gatewayOverride, revisionId);
@@ -543,7 +590,7 @@ export class PageLifecycleController {
       textBindings,
       nextCandidateSession,
       signal: finalizationController.signal,
-      search,
+      search: activeSearch,
       navigationAdapter,
       emit,
       revisionId,

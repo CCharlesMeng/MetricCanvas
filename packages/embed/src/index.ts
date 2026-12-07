@@ -33,7 +33,7 @@ export type {
   RuntimeDataGateway
 } from '@metriccanvas/engine';
 export type { McExportRequest, McExportSheet, McExportResult, TableExportHandler } from '@metriccanvas/engine/ui';
-export type { AuthRequiredEvent, AiSummaryConfig, NavigationInputContract, RuntimeNavigation, RuntimeNavigationTarget } from '@metriccanvas/engine/ui';
+export type { AuthRequiredEvent, AiSummaryConfig, NavigationInputContract, RuntimeNavigation, RuntimeNavigationTarget, RuntimeReplaceSearchContext } from '@metriccanvas/engine/ui';
 export type { DisplayDictionaries, DisplayDictionary, MapGeography, MapViewport, RegionMapAdapter, RegionMapDisplayNames, RegionMapViewportRequest } from '@metriccanvas/engine/ui';
 
 interface EmbedRootExports {
@@ -88,9 +88,38 @@ function singleMountedInstance(): MountedInstance | undefined {
   return match;
 }
 
+function sameStringList(
+  left: readonly string[] | undefined,
+  right: readonly string[] | undefined,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right || left.length !== right.length) return false;
+  return left.every((value, index) => value === right[index]);
+}
+
+function sameNavigationInput(
+  left: RuntimeInput['navigation'],
+  right: RuntimeInput['navigation'],
+): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return (
+    left.resolveHref === right.resolveHref &&
+    left.resolveTargetInputs === right.resolveTargetInputs &&
+    left.replaceSearch === right.replaceSearch &&
+    left.navigate === right.navigate &&
+    left.back === right.back &&
+    left.preserveUnknownSearchParams === right.preserveUnknownSearchParams &&
+    sameStringList(left.preserveSearchParams, right.preserveSearchParams) &&
+    left.returnContext?.entryId === right.returnContext?.entryId &&
+    left.returnContext?.label === right.returnContext?.label &&
+    left.returnContext?.back === right.returnContext?.back
+  );
+}
+
 function readInput(input: RuntimeInput, configuration: MountConfiguration): RuntimeInput {
-  // Replacing only the auth handler must not recreate the navigation dependency.
-  if (input.navigation !== configuration.navigationInput) {
+  // Replacing only the auth handler or passing an equivalent navigation config must not recreate the dependency.
+  if (!sameNavigationInput(input.navigation, configuration.navigationInput)) {
     configuration.navigationInput = input.navigation;
     configuration.navigation = browserNavigation(configuration.navigationInput, window);
   }

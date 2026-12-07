@@ -43,6 +43,7 @@ RuntimeHandle
 RuntimeInput
 RuntimeNavigation
 RuntimeNavigationTarget
+RuntimeReplaceSearchContext
 TableExportHandler
 TypedError
 createDqeGateway
