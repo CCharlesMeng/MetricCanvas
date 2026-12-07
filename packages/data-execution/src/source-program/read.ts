@@ -199,8 +199,12 @@ function appliedSource(ctx: ReadContext, id: string, source: DataSource): DataSo
 
 function rejectCandidate(ctx: ReadContext, id: string, cause: unknown): void {
   if (ctx.request.signal.aborted) throw cause;
-  ctx.candidateRejected.add(id);
   const error = preservedQueryError(cause, '筛选候选校验失败');
+  if (error.code === 'DQE_CANCELLED') {
+    ctx.raw.set(id, { status: 'error', error });
+    return;
+  }
+  ctx.candidateRejected.add(id);
   debugWarn('[MetricCanvas][SOURCE_PROGRAM] 筛选候选校验失败', {
     sourceId: id,
     code: error.code,

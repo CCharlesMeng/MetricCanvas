@@ -1,5 +1,6 @@
 import { debugWarn } from '../debug-warnings';
 import { dqeTimeoutMs } from '../dqe-timeout';
+import { preservedQueryError } from '../query/query-error';
 import {
   finalizationDate, finalizationName, localCalendarDate, supportsNativePreparation,
   type DqeRequestBody, type Page
@@ -55,6 +56,7 @@ export async function lookupFinalizationDates(
     return new Map([...dates].filter(([name]) => names.has(name)));
   } catch (cause) {
     signal?.throwIfAborted();
+    if (preservedQueryError(cause).code === 'DQE_CANCELLED') return new Map();
     // Business values and upstream messages must not escape through diagnostics.
     debugWarn('[MetricCanvas] 定稿日期查询不可用，默认时间回退当前日期');
   }

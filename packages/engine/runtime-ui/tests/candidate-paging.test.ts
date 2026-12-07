@@ -83,3 +83,20 @@ it('keeps an open menu idle until its dependencies are ready', () => {
   expect(requests[0]).toMatchObject({offset:0,search:'model'});
   paging.dispose();
 });
+
+it('keeps external cancellation silent without marking candidate paging as errored', async () => {
+  const publish = vi.fn<(page:CandidatePages)=>void>();
+  const paging = candidatePaging(publish);
+  paging.configure({
+    key: 'cancel-case',
+    filterId: 'service',
+    sourceId: 'service-options',
+    limit: 10,
+    read: () => Promise.reject(Object.assign(new Error('signal is aborted without reason'), { name: 'AbortError' })),
+  });
+  paging.setOpen(true);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(publish.mock.lastCall?.[0]).toMatchObject({ loading: false, error: false });
+  paging.dispose();
+});
