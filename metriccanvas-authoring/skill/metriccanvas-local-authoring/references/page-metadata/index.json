@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.146",
-  "schemaSha256": "6786393d48ec71c26ced8650aca3483d76c9520762705899dd743bf490fbaf81",
+  "schemaVersion": "6.147",
+  "schemaSha256": "17ae4a59f2ea5ea1f1adc7e791b514cae167f34f909768fbd4aefba1dcb46a06",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -450,6 +450,7 @@
         "componentAction",
         "detailTitle",
         "selectTabAction",
+        "scrollToAction",
         "metricRowAction"
       ],
       "keywords": [
@@ -464,6 +465,7 @@
         "metric-card-select-tab",
         "metric-card-filter-table",
         "metric-card-change-action",
+        "metric-card-scroll-to",
         "time-modes-page",
         "navigation-source-page",
         "navigation-list-page",
@@ -476,6 +478,7 @@
         "metric-card-select-tab",
         "metric-card-filter-table",
         "metric-card-change-action",
+        "metric-card-scroll-to",
         "actions-live-only",
         "write-filter-target",
         "navigation-filter-source"
@@ -1443,7 +1446,8 @@
         "6.143",
         "6.144",
         "6.145",
-        "6.146"
+        "6.146",
+        "6.147"
       ]
     },
     {
@@ -11726,6 +11730,12 @@
       "module": "actions-and-navigation.md"
     },
     {
+      "pointer": "#/definitions/selectTabAction/properties/scrollTo",
+      "path": "@selectTabAction.scrollTo",
+      "required": "本分支可选",
+      "module": "actions-and-navigation.md"
+    },
+    {
       "pointer": "#/definitions/metricRowAction/anyOf/1",
       "path": "@metricRowAction · anyOf[1]",
       "required": "独立分支（不合并required）",
@@ -11797,6 +11807,38 @@
     {
       "pointer": "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/tabId",
       "path": "@metricRowAction · anyOf[1].selectTab.tabId",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/1/properties/scrollTo",
+      "path": "@metricRowAction · anyOf[1].scrollTo",
+      "required": "本分支可选",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/metricRowAction/anyOf/2",
+      "path": "@metricRowAction · anyOf[2]",
+      "required": "独立分支（不合并required）",
+      "module": "actions-and-navigation.md",
+      "ref": "#/definitions/scrollToAction"
+    },
+    {
+      "pointer": "#/definitions/scrollToAction",
+      "path": "@scrollToAction",
+      "required": "类型/分支",
+      "module": "actions-and-navigation.md"
+    },
+    {
+      "pointer": "#/definitions/scrollToAction/properties/on",
+      "path": "@scrollToAction.on",
+      "required": "本分支必填",
+      "module": "actions-and-navigation.md",
+      "const": "click"
+    },
+    {
+      "pointer": "#/definitions/scrollToAction/properties/scrollTo",
+      "path": "@scrollToAction.scrollTo",
       "required": "本分支必填",
       "module": "actions-and-navigation.md"
     },
@@ -23521,6 +23563,12 @@
       "pointer": "#/sections/0/components/0/props/rows/1/action/filterTable/values/0"
     },
     {
+      "schemaPointer": "#/definitions/metricRowAction/anyOf/2",
+      "module": "actions-and-navigation.md",
+      "file": "examples/metric-card-scroll-to.json",
+      "pointer": "#/sections/0/components/0/props/rows/0/action"
+    },
+    {
       "schemaPointer": "#/definitions/colorRule/oneOf/0",
       "module": "field-bindings-and-formats.md",
       "file": "examples/explicit-presentation-page.json",
@@ -24724,5 +24772,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "f57fac590bfd50c41d2d605ac36a02f7ae8783917d8a1b737081db14e0fa4448"
+  "semanticSourceDigest": "ecefb5aa94138f776e70938fc258ffc19664c61676c5527b9adb0ddf146a8ee9"
 }

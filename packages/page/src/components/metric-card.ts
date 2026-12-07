@@ -136,7 +136,7 @@ function metricRowActionErrors(
   actionPath: string
 ): TypedError[] {
   const errors: TypedError[] = [];
-  if (action.selectTab) {
+  if ('selectTab' in action && action.selectTab) {
     const { componentId, tabId } = action.selectTab;
     const targetPath = `${actionPath}/selectTab`;
     const target = page.sections.flatMap(section => section.components).find(component => component.id === componentId);
@@ -148,6 +148,17 @@ function metricRowActionErrors(
   }
   if ('filterTable' in action && action.filterTable) {
     errors.push(...filterTableActionErrors(page, action.filterTable, `${actionPath}/filterTable`));
+  }
+  if (action.scrollTo !== undefined) {
+    const hasComponent = flattenPageComponents(page).some(component => component.id === action.scrollTo);
+    const hasSection = page.sections.some(section => section.id === action.scrollTo);
+    if (!hasComponent && !hasSection) {
+      errors.push({
+        type: 'SCHEMA_ERROR',
+        path: `${actionPath}/scrollTo`,
+        message: 'scrollTo 必须引用当前页已声明的组件 ID 或分区 ID'
+      });
+    }
   }
   return errors;
 }

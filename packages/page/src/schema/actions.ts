@@ -79,10 +79,19 @@ const filterTableTargetZ = z
 export const selectTabActionZ = z
   .object({
     on: z.literal('click'),
-    selectTab: selectTabTargetZ
+    selectTab: selectTabTargetZ,
+    scrollTo: idZ.optional()
   })
   .strict()
   .meta({ id: 'selectTabAction' });
+
+export const scrollToActionZ = z
+  .object({
+    on: z.literal('click'),
+    scrollTo: idZ
+  })
+  .strict()
+  .meta({ id: 'scrollToAction' });
 
 export const metricRowActionZ = z
   .union([
@@ -91,9 +100,11 @@ export const metricRowActionZ = z
       .object({
         on: z.literal('click'),
         filterTable: filterTableTargetZ,
-        selectTab: selectTabTargetZ.optional()
+        selectTab: selectTabTargetZ.optional(),
+        scrollTo: idZ.optional()
       })
-      .strict()
+      .strict(),
+    scrollToActionZ
   ])
   .meta({ id: 'metricRowAction' });
 

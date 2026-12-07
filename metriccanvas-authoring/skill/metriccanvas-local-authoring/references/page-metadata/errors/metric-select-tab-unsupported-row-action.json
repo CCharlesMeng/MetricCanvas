@@ -14,6 +14,7 @@
       "message": "存在未定义字段 navigate(拼写错误?)",
       "paths": [
         "/sections/0/components/0/props/rows/0/action/navigate",
+        "/sections/0/components/0/props/rows/0/action/navigate",
         "/sections/0/components/0/props/rows/0/action/navigate"
       ]
     },
@@ -22,6 +23,13 @@
       "message": "缺少必填字段 filterTable",
       "paths": [
         "/sections/0/components/0/props/rows/0/action/filterTable"
+      ]
+    },
+    {
+      "type": "SCHEMA_ERROR",
+      "message": "缺少必填字段 scrollTo",
+      "paths": [
+        "/sections/0/components/0/props/rows/0/action/scrollTo"
       ]
     },
     {

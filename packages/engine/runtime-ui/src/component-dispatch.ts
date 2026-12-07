@@ -160,7 +160,7 @@ function dispatchMetricRowAction(
   const selectFromMetric = runtime.tabSelection?.selectFromMetric;
   if (!selectFromMetric) return undefined;
   return (action) => {
-    if (action.selectTab) {
+    if ('selectTab' in action && action.selectTab) {
       selectFromMetric(componentId, action.selectTab.componentId, action.selectTab.tabId);
     }
   };

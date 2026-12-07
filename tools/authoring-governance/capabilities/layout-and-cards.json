@@ -3,6 +3,13 @@
   "summary": "页面布局、指标卡、容器、文本细节与条件呈现能力",
   "entries": [
     {
+      "capability": "metric-card-scroll-to",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L2_COMPONENT",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["scrollTo"]
+    },
+    {
       "capability": "metric-card-change-action",
       "disposition": "L1-dashboard",
       "verificationTarget": "L2_COMPONENT",

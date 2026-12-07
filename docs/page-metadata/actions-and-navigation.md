@@ -85,6 +85,27 @@
 - 仅在该子指标数值非空且非加载态时渲染为可点击入口；缺失值显示占位、不触发动作。
 - 未声明 `action` 时保持纯展示不变；`selectTab` 与 `filterTable` 的目标引用、列筛选类型与枚举校验规则与主指标行一致。
 
+<a id="metric-scroll-to"></a>
+
+## 指标卡页内锚点滚动定位（6.147）
+
+`metricCard.props.rows[]`、`secondaryRows[]` 及其各自的 `changes[]` 中的 `action` 均支持声明 `scrollTo: "<targetId>"`，点击后**不改写 URL、不触发导航或数据重查**，直接滚动并聚焦到当前页对应的组件或分区；`scrollTo` 既可单独使用，也可与 `selectTab` / `filterTable` 组合使用（先切页签/筛表，再滚动定位）：
+
+```json
+{
+  "label": "超期项目数",
+  "valueField": "overdue-count",
+  "action": {
+    "on": "click",
+    "scrollTo": "detail-table"
+  }
+}
+```
+
+- `scrollTo` 须引用当前页已声明的组件 ID（含 `compositeCard`、`tabContainer` 内组件）或分区 ID（`sections[].id`）；缺失引用在结构校验阶段报错。
+- 若目标 ID 在同一页中同时命中组件 ID 与分区 ID：创作期静态 Linter（`METRIC_SCROLL_TO_AMBIGUOUS_ID`）会提示修改其中一个 ID 以消除歧义；运行时不报错阻断，优先滚动到对应组件并输出非阻断警告。
+- 若目标所在分区归属于隐藏的 `sectionGroup`，运行时会先切换到目标分组再平滑滚动（遵循 `prefers-reduced-motion`）并移动焦点；目标因条件隐藏、或处于静态导出/禁用态时不触发。
+
 <a id="metric-conditional-navigation"></a>
 
 ## 指标值条件导航

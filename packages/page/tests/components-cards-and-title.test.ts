@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest';
-import { componentCatalogEntry, parsePage, requiredMinorVersion, validate, versionPolicy, componentCatalog } from '../src/internal';
+import { componentCatalogEntry, lintPageTables, parsePage, requiredMinorVersion, validate, versionPolicy, componentCatalog } from '../src/internal';
 import { validate as __m_validate_2 } from '@metriccanvas/page';
 import { readFileSync } from 'node:fs';
 import { parsePage as __m_parsePage_2, validate as __m_validate_3, parsePage as __m_parsePage_3, validate as __m_validate_4, validate as __m_validate_6 } from '../src/validate';
@@ -1026,6 +1026,100 @@ describe('指标卡页面', () => {
     ).toContainEqual(
       expect.objectContaining({
         path: '/sections/0/components/0/props/rows/0/changes/0/action/selectTab/tabId'
+      })
+    );
+  });
+
+  it('支持 6.147 指标行与子指标 scrollTo 锚点跳转，创作期检测同名歧义且运行时校验不阻断', () => {
+    const makeDoc = (
+      schemaVersion: string,
+      rowAction: Record<string, unknown>,
+      options: { overlapSectionId?: boolean; onChange?: boolean } = {}
+    ) => ({
+      schemaVersion,
+      id: 'metric-scroll-to-spec',
+      layout: 'dashboard',
+      meta: { title: '指标卡锚点跳转' },
+      dataSources: {
+        kpi: {
+          fields: {
+            total: { type: 'number', role: 'measure' },
+            pending: { type: 'number', role: 'measure' }
+          },
+          source: { type: 'inline', rows: [{ total: 10, pending: 2 }] }
+        },
+        details: {
+          fields: {
+            name: { type: 'string', role: 'dimension' }
+          },
+          source: { type: 'inline', rows: [{ name: '项目甲' }] }
+        }
+      },
+      sections: [
+        {
+          id: 'summary-section',
+          components: [
+            {
+              id: 'kpi-card',
+              type: 'metricCard',
+              layout: { span: 12 },
+              data: { main: 'kpi' },
+              props: {
+                rows: [
+                  options.onChange
+                    ? {
+                        label: '总数',
+                        valueField: 'total',
+                        changes: [{ label: '待处理', field: 'pending', action: rowAction }]
+                      }
+                    : { label: '总数', valueField: 'total', action: rowAction }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          id: options.overlapSectionId ? 'detail-table' : 'detail-section',
+          components: [
+            {
+              id: 'detail-table',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'details' },
+              props: { columns: [{ field: 'name', title: '名称' }] }
+            }
+          ]
+        }
+      ]
+    });
+
+    const scrollToComp = { on: 'click', scrollTo: 'detail-table' };
+    const scrollToSec = { on: 'click', scrollTo: 'detail-section' };
+    expect(validate(makeDoc('6.147', scrollToComp))).toEqual([]);
+    expect(validate(makeDoc('6.147', scrollToSec))).toEqual([]);
+    expect(validate(makeDoc('6.147', scrollToComp, { onChange: true }))).toEqual([]);
+    expect(requiredMinorVersion(makeDoc('6.147', scrollToComp))).toBe(147);
+
+    expect(validate(makeDoc('6.146', scrollToComp))).toContainEqual(
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/rows/0/action/scrollTo',
+        message: expect.stringMatching(/6\.147 引入/)
+      })
+    );
+    expect(validate(makeDoc('6.147', { on: 'click', scrollTo: 'missing-id' }))).toContainEqual(
+      expect.objectContaining({
+        path: '/sections/0/components/0/props/rows/0/action/scrollTo',
+        message: expect.stringMatching(/scrollTo 必须引用当前页已声明的组件 ID 或分区 ID/)
+      })
+    );
+
+    const ambiguousDoc = makeDoc('6.147', scrollToComp, { overlapSectionId: true });
+    expect(validate(ambiguousDoc)).toEqual([]);
+    const lint = lintPageTables(ambiguousDoc);
+    expect(lint.warnings).toContainEqual(
+      expect.objectContaining({
+        code: 'METRIC_SCROLL_TO_AMBIGUOUS_ID',
+        path: '/sections/0/components/0/props/rows/0/action/scrollTo'
       })
     );
   });

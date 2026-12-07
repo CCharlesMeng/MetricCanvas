@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "6.147",
+  "id": "metric-card-scroll-to",
+  "layout": "dashboard",
+  "meta": {
+    "title": "指标卡页内锚点滚动定位（合成演示）"
+  },
+  "dataSources": {
+    "kpi": {
+      "fields": {
+        "overdueCount": { "type": "number", "role": "measure" },
+        "highRiskCount": { "type": "number", "role": "measure" },
+        "pendingCount": { "type": "number", "role": "measure" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "overdueCount": 12, "highRiskCount": 5, "pendingCount": 3 }]
+      }
+    },
+    "details": {
+      "fields": {
+        "name": { "type": "string", "role": "dimension" },
+        "amount": { "type": "number", "role": "measure" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "name": "示例项目甲", "amount": 120 },
+          { "name": "示例项目乙", "amount": 80 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "summary-section",
+      "components": [
+        {
+          "id": "kpi-card",
+          "type": "metricCard",
+          "layout": { "span": 12 },
+          "data": { "main": "kpi" },
+          "props": {
+            "variant": "compactStrip",
+            "rows": [
+              {
+                "label": "超期项目数",
+                "valueField": { "data": "main", "field": "overdueCount" },
+                "action": {
+                  "on": "click",
+                  "scrollTo": "details-table"
+                },
+                "changes": [
+                  {
+                    "label": "待处理数",
+                    "field": { "data": "main", "field": "pendingCount" },
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "scrollTo": "detail-section"
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "高风险项目数",
+                "valueField": { "data": "main", "field": "highRiskCount" },
+                "action": {
+                  "on": "click",
+                  "selectTab": { "componentId": "detail-tabs", "tabId": "list" },
+                  "scrollTo": "detail-tabs"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "detail-section",
+      "components": [
+        {
+          "id": "detail-tabs",
+          "type": "tabContainer",
+          "layout": { "span": 12 },
+          "props": {
+            "defaultTab": "overview",
+            "tabs": [
+              {
+                "id": "overview",
+                "label": "概览",
+                "component": {
+                  "id": "overview-text",
+                  "type": "text",
+                  "layout": { "span": 12 },
+                  "props": { "body": "点击上方指标值可直接滚动定位到下方明细区。" }
+                }
+              },
+              {
+                "id": "list",
+                "label": "明细",
+                "component": {
+                  "id": "details-table",
+                  "type": "table",
+                  "layout": { "span": 12 },
+                  "data": { "main": "details" },
+                  "props": {
+                    "columns": [
+                      { "field": "name", "title": "项目名称" },
+                      { "field": "amount", "title": "金额" }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

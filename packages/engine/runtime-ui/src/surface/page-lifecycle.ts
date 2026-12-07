@@ -98,6 +98,7 @@ export interface PageLifecycleDeps {
   iocNav: IocNavigationController;
   closeDetail: (restoreFocus?: boolean) => void;
   resetExports: () => void;
+  scrollToTarget?: (page: Page, targetId: string) => void;
   cancelBlockedExports: (page: Page) => void;
   clearSummaryCapture: () => void;
   onChange: (
@@ -464,11 +465,14 @@ export class PageLifecycleController {
     ) {
       return;
     }
-    if (action.selectTab) {
+    if ('selectTab' in action && action.selectTab) {
       this.selectTabFromMetric(sourceId, action.selectTab.componentId, action.selectTab.tabId);
     }
     if ('filterTable' in action && action.filterTable) {
       this.filterTableFromMetric(action.filterTable);
+    }
+    if (action.scrollTo !== undefined) {
+      this.deps.scrollToTarget?.(this.state.pageState.page, action.scrollTo);
     }
   };
 

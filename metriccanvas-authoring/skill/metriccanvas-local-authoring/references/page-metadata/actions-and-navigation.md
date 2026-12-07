@@ -84,6 +84,27 @@
 - 仅在该子指标数值非空且非加载态时渲染为可点击入口；缺失值显示占位、不触发动作。
 - 未声明 `action` 时保持纯展示不变；`selectTab` 与 `filterTable` 的目标引用、列筛选类型与枚举校验规则与主指标行一致。
 
+<a id="metric-scroll-to"></a>
+
+## 指标卡页内锚点滚动定位（6.147）
+
+`metricCard.props.rows[]`、`secondaryRows[]` 及其各自的 `changes[]` 中的 `action` 均支持声明 `scrollTo: "<targetId>"`，点击后**不改写 URL、不触发导航或数据重查**，直接滚动并聚焦到当前页对应的组件或分区；`scrollTo` 既可单独使用，也可与 `selectTab` / `filterTable` 组合使用（先切页签/筛表，再滚动定位）：
+
+```json
+{
+  "label": "超期项目数",
+  "valueField": "overdue-count",
+  "action": {
+    "on": "click",
+    "scrollTo": "detail-table"
+  }
+}
+```
+
+- `scrollTo` 须引用当前页已声明的组件 ID（含 `compositeCard`、`tabContainer` 内组件）或分区 ID（`sections[].id`）；缺失引用在结构校验阶段报错。
+- 若目标 ID 在同一页中同时命中组件 ID 与分区 ID：创作期静态 Linter（`METRIC_SCROLL_TO_AMBIGUOUS_ID`）会提示修改其中一个 ID 以消除歧义；运行时不报错阻断，优先滚动到对应组件并输出非阻断警告。
+- 若目标所在分区归属于隐藏的 `sectionGroup`，运行时会先切换到目标分组再平滑滚动（遵循 `prefers-reduced-motion`）并移动焦点；目标因条件隐藏、或处于静态导出/禁用态时不触发。
+
 <a id="metric-conditional-navigation"></a>
 
 ## 指标值条件导航
@@ -178,7 +199,7 @@ Schema 6.131 起，`urlParams: false` 的维度筛选器没有本页 URL 输入�
 6.106 起，列动作和组件动作的 `openDetail.title` 可声明固定标题或 `{parts:[固定文字,{field:当前行字段,format:可选格式},…]}`。快照与查询详情共用同一取值规则；旧 `titleField` 继续读取，与 `title` 互斥。完整声明、空值与版本边界见[详情组合标题](components/table.md#detail-composed-title)，合成场景 `/pages/partner-health-interactions` 包含组合标题的表格入口与固定标题的图表入口。
 
 
-页面协议 6.146。结构真源为本册[schema.json](schema.json)，SHA256 `6786393d48ec71c26ced8650aca3483d76c9520762705899dd743bf490fbaf81`。字段表自动生成；可选不等于有默认值。
+页面协议 6.147。结构真源为本册[schema.json](schema.json)，SHA256 `17ae4a59f2ea5ea1f1adc7e791b514cae167f34f909768fbd4aefba1dcb46a06`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -255,6 +276,16 @@ Schema位置：`#/definitions/selectTabAction/properties/selectTab/properties/ta
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 目标容器 props.tabs 中已声明的页签 ID。 |
+
+<a id="schema-232f646566696e6974696f6e732f73656c656374546162416374696f6e2f70726f706572746965732f7363726f6c6c546f"></a>
+
+### `@selectTabAction.scrollTo`
+
+Schema位置：`#/definitions/selectTabAction/properties/scrollTo`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 可选搭档动作：切页签后平滑滚动定位到当前页目标组件 ID 或分区 ID。 |
 
 <a id="schema-232f646566696e6974696f6e732f6d6574726963526f77416374696f6e2f616e794f662f31"></a>
 
@@ -379,6 +410,60 @@ Schema位置：`#/definitions/metricRowAction/anyOf/1/properties/selectTab/prope
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 目标容器 props.tabs 中已声明的页签 ID。 |
+
+<a id="schema-232f646566696e6974696f6e732f6d6574726963526f77416374696f6e2f616e794f662f312f70726f706572746965732f7363726f6c6c546f"></a>
+
+### `@metricRowAction · anyOf[1].scrollTo`
+
+Schema位置：`#/definitions/metricRowAction/anyOf/1/properties/scrollTo`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 可选搭档动作：完成联动后平滑滚动定位到当前页目标组件 ID 或分区 ID。 |
+
+<a id="schema-232f646566696e6974696f6e732f6d6574726963526f77416374696f6e2f616e794f662f32"></a>
+
+### `@metricRowAction · anyOf[2]`
+
+Schema位置：`#/definitions/metricRowAction/anyOf/2`。目标：[#/definitions/scrollToAction](actions-and-navigation.md#schema-232f646566696e6974696f6e732f7363726f6c6c546f416374696f6e)。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| 引用 #/definitions/scrollToAction | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7363726f6c6c546f416374696f6e"></a>
+
+### `@scrollToAction`
+
+Schema位置：`#/definitions/scrollToAction`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 类型/分支 | required=["on","scrollTo"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7363726f6c6c546f416374696f6e2f70726f706572746965732f6f6e"></a>
+
+### `@scrollToAction.on`
+
+Schema位置：`#/definitions/scrollToAction/properties/on`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="click" | Schema未设默认；装配/运行时默认见语义说明 | 触发动作的受控事件。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "click" | 用于选择@scrollToAction.on分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f7363726f6c6c546f416374696f6e2f70726f706572746965732f7363726f6c6c546f"></a>
+
+### `@scrollToAction.scrollTo`
+
+Schema位置：`#/definitions/scrollToAction/properties/scrollTo`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 当前页已声明的目标组件 ID 或分区 ID；点击后不改写 URL，直接滚动并聚焦目标。 |
 
 <a id="schema-232f646566696e6974696f6e732f616374696f6e73"></a>
 
@@ -1538,6 +1623,7 @@ Schema位置：`#/definitions/componentAction/anyOf/2/properties/openDetail/anyO
 - `metric-card-select-tab`：指标值只能切换当前页目标容器中已声明的页签。反例：[metric-select-tab-missing-container](errors/metric-select-tab-missing-container.json)、[metric-select-tab-invalid-container-type](errors/metric-select-tab-invalid-container-type.json)、[metric-select-tab-unknown-tab](errors/metric-select-tab-unknown-tab.json)、[metric-select-tab-link-conflict](errors/metric-select-tab-link-conflict.json)、[metric-select-tab-secondary-link-conflict](errors/metric-select-tab-secondary-link-conflict.json)、[metric-select-tab-card-level](errors/metric-select-tab-card-level.json)、[metric-select-tab-unsupported-row-action](errors/metric-select-tab-unsupported-row-action.json)、[metric-select-tab-version-floor](errors/metric-select-tab-version-floor.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `metric-card-filter-table`：指标值只能联动当前页目标表格中已开启 select 表头筛选的列，能力下限 6.144。反例：[metric-filter-table-version-floor](errors/metric-filter-table-version-floor.json)、[metric-filter-table-missing-target](errors/metric-filter-table-missing-target.json)、[metric-filter-table-non-filterable-column](errors/metric-filter-table-non-filterable-column.json)、[metric-filter-table-invalid-enum-value](errors/metric-filter-table-invalid-enum-value.json)、[metric-filter-table-link-conflict](errors/metric-filter-table-link-conflict.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `metric-card-change-action`：指标卡子指标变化项复用 metricRowAction，仅校验同页目标 Tab 与已开启 select 表头筛选的目标列，能力下限 6.146。反例：[metric-change-action-version-floor](errors/metric-change-action-version-floor.json)、[metric-change-action-missing-target](errors/metric-change-action-missing-target.json)、[metric-change-action-invalid-enum-value](errors/metric-change-action-invalid-enum-value.json)、[metric-change-action-invalid-tab](errors/metric-change-action-invalid-tab.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `metric-card-scroll-to`：指标卡行或子指标变化项点击执行页内锚点滚动定位，引用当前页组件 ID 或分区 ID，能力下限 6.147。反例：[metric-scroll-to-version-floor](errors/metric-scroll-to-version-floor.json)、[metric-scroll-to-missing-target](errors/metric-scroll-to-missing-target.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `actions-live-only`：旧版本writeFilter只允许query组件；6.35的本地入口必须有查询或显隐消费方。反例：[write-filter-on-inline-component](errors/write-filter-on-inline-component.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `write-filter-target`：回写目标是已声明的 dimension 筛选器。反例：[write-filter-undeclared](errors/write-filter-undeclared.json)、[write-filter-non-dimension](errors/write-filter-non-dimension.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `navigation-filter-source`：导航绑定只能引用已声明的筛选器。反例：[navigation-filter-undeclared](errors/navigation-filter-undeclared.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
@@ -1551,6 +1637,7 @@ Schema位置：`#/definitions/componentAction/anyOf/2/properties/openDetail/anyO
 - [metric-card-select-tab](examples/metric-card-select-tab.json)：完整合法页面；查询仅为静态契约证据。
 - [metric-card-filter-table](examples/metric-card-filter-table.json)：完整合法页面；查询仅为静态契约证据。
 - [metric-card-change-action](examples/metric-card-change-action.json)：完整合法页面；查询仅为静态契约证据。
+- [metric-card-scroll-to](examples/metric-card-scroll-to.json)：完整合法页面；查询仅为静态契约证据。
 - [time-modes-page](examples/time-modes-page.json)：完整合法页面；查询仅为静态契约证据。
 - [navigation-source-page](examples/navigation-source-page.json)：完整合法页面；查询仅为静态契约证据。
 - [navigation-list-page](examples/navigation-list-page.json)：完整合法页面；查询仅为静态契约证据。
@@ -1563,6 +1650,7 @@ Schema位置：`#/definitions/componentAction/anyOf/2/properties/openDetail/anyO
 - `#/definitions/metricRowAction/anyOf/1`：[合法完整页面](examples/metric-card-filter-table.json)，JSON Pointer `#/sections/0/components/0/props/rows/0/action`。
 - `#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/values/items/anyOf/0`：[合法完整页面](examples/metric-card-filter-table.json)，JSON Pointer `#/sections/0/components/0/props/rows/0/action/filterTable/values/0`。
 - `#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/values/items/anyOf/1`：[合法完整页面](examples/metric-card-filter-table.json)，JSON Pointer `#/sections/0/components/0/props/rows/1/action/filterTable/values/0`。
+- `#/definitions/metricRowAction/anyOf/2`：[合法完整页面](examples/metric-card-scroll-to.json)，JSON Pointer `#/sections/0/components/0/props/rows/0/action`。
 - `#/definitions/componentAction/anyOf/0`：[合法完整页面](examples/reference-branches-page.json)，JSON Pointer `#/sections/0/components/1/props/actions/0`。
 - `#/definitions/componentAction/anyOf/0/anyOf/0`：[合法完整页面](examples/reference-branches-page.json)，JSON Pointer `#/sections/0/components/1/props/actions/0`。
 - `#/definitions/componentAction/anyOf/0/anyOf/1`：[合法完整页面](examples/page-visibility-region-linkage.json)，JSON Pointer `#/sections/0/components/0/props/action`。

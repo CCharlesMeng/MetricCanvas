@@ -480,11 +480,18 @@ describe('dispatch parity per component family', () => {
       on: 'click' as const,
       selectTab: { componentId: 'c-tabs', tabId: 't1' },
       filterTable: { componentId: 'c-table', field: 'bizType', values: ['商务'] },
+      scrollTo: 'c-table',
+    };
+    const scrollOnly = {
+      on: 'click' as const,
+      scrollTo: 'detail-section',
     };
     livePlan.props.onaction?.(filterOnly);
     livePlan.props.onaction?.(combined);
+    livePlan.props.onaction?.(scrollOnly);
     expect(metricRowAction).toHaveBeenNthCalledWith(1, 'c-metric', filterOnly);
     expect(metricRowAction).toHaveBeenNthCalledWith(2, 'c-metric', combined);
+    expect(metricRowAction).toHaveBeenNthCalledWith(3, 'c-metric', scrollOnly);
 
     const exportPlan = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.metricCard),
