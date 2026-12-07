@@ -12,7 +12,7 @@
     },
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "3d1977aa18cb980dd6b5abaf54cbda5a7fbd6ccbbb6334e841c409ab36043b22"
+      "sha256": "76aee3074a0853848d91fdc3ded7b6bc131e72d7bb83fbea99feb9065a27e80f"
     },
     {
       "file": "references/example-guides/charts-presentation-and-series/bar-category-order.md",
@@ -288,7 +288,7 @@
     },
     {
       "file": "references/page-metadata/actions-and-navigation.md",
-      "sha256": "97f392be044d2b0ed9ad3cde1d463ec444c4534745fbd64c3016fd29acbb7879"
+      "sha256": "f987f7f8b124cde1cd9cb588eda89bc532200402176fc456469282db91fbcf09"
     },
     {
       "file": "references/page-metadata/authoring-analysis-rebind.md",
@@ -4116,7 +4116,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "90f7b45c05596ee6e1e7f75c4b66acd3aec3dfa50830b0575187597d8c4f9529"
+      "sha256": "c5a8dd988c169bac65850e89dc2918beb8122579ef92fbc3fabc9dd99d126d94"
     },
     {
       "file": "references/page-metadata/page.md",

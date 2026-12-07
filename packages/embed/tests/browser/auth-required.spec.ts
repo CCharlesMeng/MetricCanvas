@@ -57,12 +57,12 @@ test('removing the handler uses existing errors; callback replacement does not r
   await page.evaluate(()=>{
     window.authState.status=403;
     const {onAuthRequired:_removed,...input}=window.authInput;
-    window.runtime.update({...input,initialSearch:'changed=1'});
+    window.runtime.update({...input,document:{...(input.document as Record<string,unknown>),id:'dqe-request-timeout-1'}});
   });
   await expect.poll(()=>page.evaluate(()=>window.authState.events.some(event=>event.type==='data-error'&&event.code==='DQE_FORBIDDEN'))).toBe(true);
   expect(await page.evaluate(()=>window.authState.handled)).toBe(0);
   await expect(page.getByRole('table')).toHaveCount(1);
-  await page.evaluate(()=>window.runtime.update({...window.authInput,initialSearch:'changed=2',onAuthRequired:()=>{window.authState.handled+=10;}}));
+  await page.evaluate(()=>window.runtime.update({...window.authInput,document:{...(window.authInput.document as Record<string,unknown>),id:'dqe-request-timeout-2'},onAuthRequired:()=>{window.authState.handled+=10;}}));
   await expect.poll(()=>page.evaluate(()=>window.authState.handled)).toBe(10);
 });
 

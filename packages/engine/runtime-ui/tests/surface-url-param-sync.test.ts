@@ -132,11 +132,20 @@ describe('surface/url-param-sync', () => {
       declarations,
       new Map(),
     );
-    const merged = mergedSearch(page, declarations, [], state, 'region=CN&utm=1&drop=2', ['utm']);
+    const merged = mergedSearch(page, declarations, [], state, 'region=CN&utm=1&drop=2', {
+      preserveUnknownSearchParams: false,
+      preserveSearchParams: ['utm'],
+    });
     const params = new URLSearchParams(merged);
     expect(params.get('utm')).toBe('1');
     expect(params.get('region')).toBe('EU');
     expect(params.has('drop')).toBe(false);
+
+    const preserved = new URLSearchParams(
+      mergedSearch(page, declarations, [], state, 'region=CN&assistantOpen=true'),
+    );
+    expect(preserved.get('region')).toBe('EU');
+    expect(preserved.get('assistantOpen')).toBe('true');
   });
 
   it('syncs tab and filter search through RuntimeNavigation.replaceSearch and emits events', () => {
@@ -147,7 +156,10 @@ describe('surface/url-param-sync', () => {
 
     tabs = { 'tabs-1': 'b' };
     h.controller.syncTabSearch(tabs);
-    expect(replaceSearch).toHaveBeenCalledWith(expect.stringContaining('tab.tabs-1=b'));
+    expect(replaceSearch).toHaveBeenCalledWith(
+      expect.stringContaining('tab.tabs-1=b'),
+      { managedKeys: ['region', 'tab.tabs-1'] },
+    );
     expect(h.events.at(-1)).toEqual({ type: 'tab-change', search: h.controller.getSessionSearch() });
 
     h.filterState.write('region', { type: 'dimension', dimension: 'region', values: ['US'] });

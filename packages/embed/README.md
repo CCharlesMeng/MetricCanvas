@@ -355,27 +355,28 @@ Schema 6.121 的 `regionFilter.props.officeNavigate` 可让代表处选择跨页
 
 运行 `pnpm build`、`MC_EMBED_EXAMPLE_PORT=4186 pnpm preview:examples`，打开 [带侧栏的小 div 挂载示例](http://127.0.0.1:4186/examples/detail-overlay.html)。它使用 `pages/capabilities/table/table-hierarchy-and-expansion.json` 的内联合成数据，覆盖高层级侧栏、transform 和 overflow 裁剪，不依赖 DQE。
 
-## 默认 URL 清理与 Angular 接入
+## 默认 URL 同步与 Angular 接入
 
-初始化通过后自动删除未声明的 URL 参数；页面参数、筛选器实际 URL 名称和 Tab 输入保留，值不被重写，非法已声明输入仍按原规则报错。清理只替换当前历史记录，不刷新、不增加记录、不重查、不发送筛选或 Tab 变更事件。详细行为见[URL 参数清理与地址同步](../../docs/page-metadata/actions-and-navigation.md#url-参数清理与地址同步)。
+初始化与页内筛选/Tab 同步默认**自动保留所有未声明的外部 URL 参数**（零配置适配门户自有参数，无需穷举白名单），同时仍清理 `urlParams: false` 显式禁用的旧筛选键；页面参数、筛选器实际 URL 名称和 Tab 输入保留，值不被重写，非法已声明输入仍按原规则报错。详细行为见[URL 参数清理与地址同步](../../docs/page-metadata/actions-and-navigation.md#url-参数清理与地址同步)。
 
-普通浏览器接入无需提供 `replaceSearch`。集成应用有自用参数时显式认领：
+普通浏览器接入无需提供 `replaceSearch` 或参数白名单；如个别独立场景确需严格删除未知参数，可显式关闭：
 
 ```ts
 mount(container, {
   document,
-  navigation: { preserveSearchParams: ['resource', 'tenant'] }
+  // 零配置默认保留所有门户参数；仅在需要严格清理未知键时传 false：
+  // navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['resource', 'tenant'] }
 });
 ```
 
-默认实现保留当前 `history.state`、路径、锚点，支持普通 query 与 `#/...?...` / `#!/...?...`；不访问父窗口、不派发伪造路由事件。`navigation.replaceSearch` 自定义实现优先，其他导航回调继续保留。地址回写支持同步或 `Promise<void>`，失败时输出诊断而不打断已初始化页面。需要自行管理地址时提供回调；完整 update 未再提供覆盖时恢复默认实现。多个实例共享同一集成应用 URL 时，由集成应用提供统一地址适配器协调。
+默认实现保留当前 `history.state`、路径、锚点，支持普通 query 与 `#/...?...` / `#!/...?...`，按参数语义判等避免仅因 `:` 与 `%3A` 编码差异重复改写地址，并自动保留挂载后由集成应用动态新增的未知 query 参数（向自定义 `replaceSearch(search, { managedKeys })` 传入本页管辖键集合）。`navigation.replaceSearch` 自定义实现优先，其他导航回调继续保留。地址回写支持同步或 `Promise<void>`，失败时输出诊断而不打断已初始化页面。需要自行管理地址时提供回调；完整 update 未再提供覆盖时恢复默认实现。多个实例共享同一集成应用 URL 时，由集成应用提供统一地址适配器协调。
 
 Operation Map 使用 Angular，建议采用[完整 Angular 适配示例](examples/angular-navigation.ts)：
 
 ```ts
 import { createAngularNavigation } from './angular-navigation';
 
-const navigation = createAngularNavigation(router, ngZone, ['resource', 'tenant']);
+const navigation = createAngularNavigation(router, ngZone);
 const runtime = mount(container, { document, navigation });
 ```
 

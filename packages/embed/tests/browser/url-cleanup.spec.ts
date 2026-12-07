@@ -25,40 +25,44 @@ async function open(page: Page, mode: string, url: string, adapter = 'default') 
     const moduleURL = '/dist/metriccanvas-runtime.es.js';
     const api = mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
     const navigation = adapter === 'custom' ? {
+      preserveUnknownSearchParams: false,
       preserveSearchParams: ['tenant'],
       replaceSearch(search: string) { window.cleanupProbe.searches.push(search); }
     } : adapter === 'failure' ? {
+      preserveUnknownSearchParams: false,
       replaceSearch: async () => { throw Error('host rejected URL update'); }
-    } : { preserveSearchParams: ['tenant'] };
+    } : adapter === 'strict' ? {
+      preserveUnknownSearchParams: false,
+      preserveSearchParams: ['tenant']
+    } : undefined;
     window.runtime = api.mount('#dashboard', { document, navigation,
       onEvent(event: RuntimeEvent) { window.cleanupProbe.events.push(event.type); } });
   }, { document, mode, url, adapter });
 }
 
 for (const mode of ['esm', 'classic']) {
-  test(`${mode}: initialization cleans only unknown keys and keeps input state without extra history or events`, async ({ page }) => {
-    const input = '/examples/inline.html?account=A%2BB&active=true&view=detail&tenant=t&unknown=1#section';
+  test(`${mode}: default initialization preserves unknown host keys without extra history or events`, async ({ page }) => {
+    const input = '/examples/inline.html?account=A%2BB&active=true&view=detail&tenant=t&assistantOpen=true#section';
     await open(page, mode, input);
     await expect(page.getByText('A+B', { exact: true })).toBeVisible();
     await expect(page.getByText('true', { exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: '明细', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(page).toHaveURL(/account=A%2BB&active=true&view=detail&tenant=t#section$/);
+    await expect(page).toHaveURL(/account=A%2BB&active=true&view=detail&tenant=t&assistantOpen=true#section$/);
     expect(await page.evaluate(() => history.state)).toEqual({ navigationId: 7, custom: 'retained' });
-    expect(await page.evaluate(() => window.cleanupProbe)).toEqual({ replacements: 1, searches: [], events: ['ready'] });
+    expect(await page.evaluate(() => window.cleanupProbe)).toEqual({ replacements: 0, searches: [], events: ['ready'] });
     const length = await page.evaluate(() => history.length);
     await page.getByRole('tab', { name: '概况', exact: true }).click();
     await expect(page).toHaveURL(/tab.views=overview/);
-    expect(new URL(page.url()).searchParams.has('unknown')).toBe(false);
+    expect(new URL(page.url()).searchParams.get('assistantOpen')).toBe('true');
     expect(new URL(page.url()).searchParams.get('tenant')).toBe('t');
     expect(await page.evaluate(() => history.length)).toBe(length);
     await page.reload();
-    // This host's bootstrap uses explicit empty input; URL was replaced, not a second navigation.
     await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
-    expect(new URL(page.url()).searchParams.has('unknown')).toBe(false);
+    expect(new URL(page.url()).searchParams.get('assistantOpen')).toBe('true');
   });
 
-  test(`${mode}: hash route cleanup removes extras in both query areas and retains outer host keys`, async ({ page }) => {
-    await open(page, mode, '/examples/inline.html?tenant=t&account=outer&extra=x#!/detail?account=inner&active=true&view=detail&extra=y#section');
+  test(`${mode}: explicit strict mode cleans unknown keys in both query areas and retains outer host keys`, async ({ page }) => {
+    await open(page, mode, '/examples/inline.html?tenant=t&account=outer&extra=x#!/detail?account=inner&active=true&view=detail&extra=y#section', 'strict');
     await expect(page.getByText('inner', { exact: true })).toBeVisible();
     const url = new URL(page.url());
     expect(url.search).toBe('?tenant=t');
@@ -74,7 +78,7 @@ test('custom host adapter owns writing; a full update without it restores the br
   await expect(page.getByText('A', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.cleanupProbe.searches)).toEqual(['account=A&tenant=t']);
   expect(new URL(page.url()).searchParams.get('unused')).toBe('x');
-  await page.evaluate(document => window.runtime.update({ document, navigation: { preserveSearchParams: ['tenant'] } }), document);
+  await page.evaluate(document => window.runtime.update({ document, navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['tenant'] } }), document);
   await expect(page).toHaveURL(/\?account=A&tenant=t$/);
   expect(await page.evaluate(() => window.cleanupProbe.replacements)).toBe(1);
 });

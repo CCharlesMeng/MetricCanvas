@@ -29,7 +29,13 @@ import type { OfficeNavigationInput } from '../ioc-header/office-navigation';
 import { pendingIocRegionURL } from '../ioc-region-default';
 import { warnRuntimeFallback } from '../runtime-errors';
 import type { RuntimeNavigation, RuntimeNavigationTarget, RuntimeViewEvent } from '../types';
-import { initializeURLSearch, pageURLSearch, replaceRuntimeSearch } from '../url-search';
+import {
+  initializeURLSearch,
+  mergePreservedHostSearch,
+  pageURLSearch,
+  replaceRuntimeSearch,
+  type SearchPreservation,
+} from '../url-search';
 import type { PageState, UrlSyncSnapshot } from './types';
 
 export interface InitialFilterURLResult {
@@ -71,9 +77,9 @@ export function mergedSearch(
   preparingFilters: readonly string[],
   state: FilterState,
   initial: string,
-  preserveSearchParams?: readonly string[],
+  preserve?: SearchPreservation,
 ): string {
-  const params = new URLSearchParams(pageURLSearch(page, initial, preserveSearchParams));
+  const params = new URLSearchParams(pageURLSearch(page, initial, preserve));
   const iocRegion = usesIocRegion(page);
   for (const declaration of declarations) {
     if (preparingFilters.includes(declaration.id)) continue;
@@ -104,9 +110,9 @@ export function initialSearchWithFinalization(
     preparingFilters,
     state,
     initial,
-    navigationAdapter?.preserveSearchParams,
+    navigationAdapter,
   );
-  if (next !== initial) replaceRuntimeSearch(navigationAdapter, next);
+  if (next !== initial) replaceRuntimeSearch(navigationAdapter, next, page);
   return next;
 }
 
@@ -226,6 +232,10 @@ export class UrlParamSyncController {
     return this.sessionSearch;
   }
 
+  syncPreservedHostSearch(page: Page, incomingSearch: string): void {
+    this.sessionSearch = mergePreservedHostSearch(page, this.sessionSearch, incomingSearch);
+  }
+
   syncedTabSearch(value: string): string {
     if (!this.sessionPage) return value;
     return tabSearch(value, this.tabSelectionsRef(), this.sessionPage);
@@ -236,7 +246,7 @@ export class UrlParamSyncController {
     const nextSearch = tabSearch(this.sessionSearch, selections, this.sessionPage);
     if (nextSearch === this.sessionSearch.replace(/^\?/, '')) return;
     this.sessionSearch = nextSearch;
-    replaceRuntimeSearch(this.sessionNavigation, nextSearch);
+    replaceRuntimeSearch(this.sessionNavigation, nextSearch, this.sessionPage);
     this.sessionEmit?.({ type: 'tab-change', search: nextSearch });
   }
 
@@ -255,12 +265,12 @@ export class UrlParamSyncController {
       preparingFilters,
       state,
       this.sessionSearch,
-      navigationAdapter?.preserveSearchParams,
+      navigationAdapter,
     );
     const nextSearch = this.syncedTabSearch(merged);
     const searchChanged = nextSearch !== this.sessionSearch.replace(/^\?/, '');
     this.sessionSearch = nextSearch;
-    if (replaceWhenUnchanged || searchChanged) replaceRuntimeSearch(navigationAdapter, nextSearch);
+    if (replaceWhenUnchanged || searchChanged) replaceRuntimeSearch(navigationAdapter, nextSearch, page);
     emit?.({ type: 'filter-change', search: nextSearch, filterRevision: state.revision });
     return nextSearch;
   }
@@ -390,7 +400,7 @@ export class UrlParamSyncController {
             this.deps.getPreparingFilters(),
             filterState,
             search,
-            navigation?.preserveSearchParams,
+            navigation,
           )
         : search;
     const target: RuntimeNavigationTarget = { href, sourcePageId, sourceSearch, ...entry };

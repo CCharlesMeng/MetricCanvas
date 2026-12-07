@@ -148,6 +148,7 @@ RuntimeConfigurationError
 RuntimeConfigurationErrorCode
 RuntimeNavigation
 RuntimeNavigationTarget
+RuntimeReplaceSearchContext
 RuntimeView
 RuntimeViewEvent
 TableExportHandler
@@ -170,6 +171,7 @@ RuntimeConfigurationError
 RuntimeConfigurationErrorCode
 RuntimeNavigation
 RuntimeNavigationTarget
+RuntimeReplaceSearchContext
 RuntimeViewEvent
 RuntimeViewProps
 configurationError
