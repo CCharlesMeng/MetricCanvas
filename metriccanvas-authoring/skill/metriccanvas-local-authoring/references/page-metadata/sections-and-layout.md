@@ -47,7 +47,7 @@ Tab和组合卡是受控容器组件，子项允许类型由各自Schema分支�
 6.35新增的就地条件与层级状态语义见[条件显隐与动作资格](conditions.md)，旧页面原有行为保持。
 
 
-页面协议 6.146。结构真源为本册[schema.json](schema.json)，SHA256 `6786393d48ec71c26ced8650aca3483d76c9520762705899dd743bf490fbaf81`。字段表自动生成；可选不等于有默认值。
+页面协议 6.147。结构真源为本册[schema.json](schema.json)，SHA256 `17ae4a59f2ea5ea1f1adc7e791b514cae167f34f909768fbd4aefba1dcb46a06`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

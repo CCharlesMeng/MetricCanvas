@@ -41,6 +41,7 @@ const COLUMN_INVARIANT_SLOT = '__column_invariants__';
 
 /** 保持 conformance 向量覆盖表的稳定顺序，保证生成产物字节级一致。 */
 const CANONICAL_INVARIANT_ORDER: readonly string[] = [
+  'metric-card-scroll-to',
   'metric-card-change-action',
   'metric-card-filter-table', 'table-pinned-top-linked',
   'chart-tooltip-color-rule', 'pie-legend-color-rule', 'paged-join-auto-pagination', 'dimension-binding-operator',

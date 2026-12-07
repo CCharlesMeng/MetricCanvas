@@ -563,6 +563,7 @@
         "componentAction",
         "detailTitle",
         "selectTabAction",
+        "scrollToAction",
         "metricRowAction"
       ],
       "keywords": [
@@ -577,6 +578,7 @@
         "metric-card-select-tab",
         "metric-card-filter-table",
         "metric-card-change-action",
+        "metric-card-scroll-to",
         "time-modes-page",
         "navigation-source-page",
         "navigation-list-page",
@@ -601,6 +603,7 @@
         "metric-card-select-tab",
         "metric-card-filter-table",
         "metric-card-change-action",
+        "metric-card-scroll-to",
         "actions-live-only",
         "write-filter-target",
         "navigation-filter-source"
@@ -1506,10 +1509,13 @@
     "#/definitions/selectTabAction/properties/selectTab": "指标值点击后选中当前页面的指定页签，使用当前筛选状态。",
     "#/definitions/selectTabAction/properties/selectTab/properties/componentId": "当前页面中目标 tabContainer 组件的 ID。",
     "#/definitions/selectTabAction/properties/selectTab/properties/tabId": "目标容器 props.tabs 中已声明的页签 ID。",
+    "#/definitions/selectTabAction/properties/scrollTo": "可选搭档动作：切页签后平滑滚动定位到当前页目标组件 ID 或分区 ID。",
+    "#/definitions/scrollToAction/properties/scrollTo": "当前页已声明的目标组件 ID 或分区 ID；点击后不改写 URL，直接滚动并聚焦目标。",
     "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/componentId": "当前页面中目标表格组件的 ID。",
     "#/definitions/metricRowAction/anyOf/1/properties/selectTab": "可选搭档动作：先切换到目标页签，再同步目标表格表头筛选。",
     "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/componentId": "当前页面中目标 tabContainer 组件的 ID。",
     "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/tabId": "目标容器 props.tabs 中已声明的页签 ID。",
+    "#/definitions/metricRowAction/anyOf/1/properties/scrollTo": "可选搭档动作：完成联动后平滑滚动定位到当前页目标组件 ID 或分区 ID。",
     "filterTable": "指标值点击后不跳转页面，同步设置目标表格指定列的 select 表头筛选值；可与 selectTab 搭配先切页签再联动表头。",
     "followFilters": "开启后置顶汇总行跟随主表表头筛选与表内搜索联动重查；缺省 false 保持独立汇总。",
     "byMember": "分页合并源（pagedUnion）表格按成员名映射到各自独立汇总数据槽，表头筛选来源列时自动裁剪激活成员。",
@@ -2063,6 +2069,7 @@
   },
   "enumNotes": {
     "100": "ratio输出乘100，匹配百分比原值展示。",
+    "#/properties/schemaVersion=\"6.147\"": "指标卡行或子指标变化项点击支持页内锚点滚动定位 scrollTo，可单独或与 selectTab / filterTable 组合使用。",
     "#/properties/schemaVersion=\"6.124\"": "联动清空时，原本不限的可选平面维度或金额范围可在新范围校验后自动继续。",
     "#/properties/schemaVersion=\"6.123\"": "普通数值默认千分位，ungrouped 显式关闭。",
     "#/properties/schemaVersion=\"6.121\"": "IOC Region 选中代表处时可跨页下钻，直达时替换当前历史记录。",
@@ -3666,6 +3673,7 @@
       "指标值切换同页 Tab（6.126）",
       "指标值联动表格表头筛选（6.144）",
       "子指标变化项点击联动（6.146）",
+      "指标卡页内锚点滚动定位（6.147）",
       "指标值条件导航",
       "链接传参与目标页签",
       "6.40 显式跨页传值",

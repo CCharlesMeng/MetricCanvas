@@ -56,13 +56,23 @@ function indexFilters(document: JsonObject): Map<string, JsonObject> {
   return map;
 }
 
-function indexSectionIds(document: JsonObject): Set<string> {
-  const ids = new Set<string>();
-  if (!Array.isArray(document.sections)) return ids;
-  for (const sec of document.sections) {
-    if (isRecord(sec) && typeof sec.id === 'string') ids.add(sec.id);
+function indexSectionPaths(document: JsonObject): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!Array.isArray(document.sections)) return map;
+  for (let i = 0; i < document.sections.length; i++) {
+    const sec = document.sections[i];
+    if (isRecord(sec) && typeof sec.id === 'string') map.set(sec.id, `/sections/${i}`);
   }
-  return ids;
+  return map;
+}
+
+function indexComponentPaths(allComponents: IndexedComponent[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const entry of allComponents) {
+    const id = asString(entry.component.id);
+    if (id && !map.has(id)) map.set(id, entry.path);
+  }
+  return map;
 }
 
 function getDataSourceFields(dataSources: JsonObject, sourceId: string | undefined): JsonObject {
@@ -414,12 +424,67 @@ function lintComponentVisibility(
   }
 }
 
+function checkScrollToAmbiguity(
+  action: unknown,
+  actionPath: string,
+  sectionPaths: Map<string, string>,
+  componentPaths: Map<string, string>,
+  warnings: TableLintFinding[],
+): void {
+  const targetId = isRecord(action) ? asString(action.scrollTo) : undefined;
+  if (!targetId) return;
+  const sectionPath = sectionPaths.get(targetId);
+  const componentPath = componentPaths.get(targetId);
+  if (!sectionPath || !componentPath) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'METRIC_SCROLL_TO_AMBIGUOUS_ID',
+    path: `${actionPath}/scrollTo`,
+    relatedPaths: [componentPath, sectionPath],
+    message: `scrollTo 引用的 "${targetId}" 同时是组件 ID 和分区 ID；运行时将优先滚动到组件，请在创作期修改其中一个 ID 消除歧义。`,
+    fixOptions: [
+      `修改组件 ${componentPath}/id 或分区 ${sectionPath}/id，使两者不重名`,
+      `然后同步更新 ${actionPath}/scrollTo 指向唯一目标 ID`,
+    ],
+  });
+}
+
+function lintMetricCardScrollTo(
+  entry: IndexedComponent,
+  sectionPaths: Map<string, string>,
+  componentPaths: Map<string, string>,
+  warnings: TableLintFinding[],
+): void {
+  for (const key of ['rows', 'secondaryRows'] as const) {
+    const rows = Array.isArray(entry.props[key]) ? entry.props[key] : [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (!isRecord(row)) continue;
+      checkScrollToAmbiguity(row.action, `${entry.path}/props/${key}/${i}/action`, sectionPaths, componentPaths, warnings);
+      const changes = Array.isArray(row.changes) ? row.changes : [];
+      for (let j = 0; j < changes.length; j++) {
+        const change = changes[j];
+        if (!isRecord(change)) continue;
+        checkScrollToAmbiguity(
+          change.action,
+          `${entry.path}/props/${key}/${i}/changes/${j}/action`,
+          sectionPaths,
+          componentPaths,
+          warnings,
+        );
+      }
+    }
+  }
+}
+
 export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFinding[]): void {
   const dataSources = isRecord(document.dataSources) ? document.dataSources : {};
   const filterMap = indexFilters(document);
-  const sectionIds = indexSectionIds(document);
+  const sectionPaths = indexSectionPaths(document);
+  const sectionIds = new Set(sectionPaths.keys());
   const allComponents: IndexedComponent[] = [];
   collectComponents(document.sections, '/sections', allComponents);
+  const componentPaths = indexComponentPaths(allComponents);
 
   for (const entry of allComponents) {
     lintComponentVisibility(entry, filterMap, warnings);
@@ -432,5 +497,6 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
     else if (entry.type === 'tabContainer') lintTabContainer(entry, warnings);
     else if (entry.type === 'aiSummary') lintAiSummary(entry, dataSources, sectionIds, warnings);
     else if (entry.type === 'table') lintTableCrossNodeExtras(entry, dataSources, filterMap, warnings);
+    else if (entry.type === 'metricCard') lintMetricCardScrollTo(entry, sectionPaths, componentPaths, warnings);
   }
 }

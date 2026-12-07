@@ -13,7 +13,9 @@
   import { filterTextPage, periodFactPage } from './filter-text';
   import { visiblePendingPeriodModes } from './filters/pending-period-mode';
   import MetricDefinitionLayer from './metric-definition/MetricDefinitionLayer.svelte';
+  import { resolveMetricScrollTarget } from './metric-row-action';
   import { withReportView } from './report-export/report-view';
+  import { warnRuntimeFallback } from './runtime-errors';
   import { sectionGroupFor } from './section-navigation';
   import { SurfaceComponentBindings } from './surface/component-bindings';
   import { DetailModalController } from './surface/detail-modal-controller';
@@ -150,6 +152,9 @@
     iocNav,
     closeDetail: (restoreFocus) => untrack(() => detailModal.closeDetail(restoreFocus)),
     resetExports: () => surfaceExport.reset(),
+    scrollToTarget: (page, targetId) => {
+      void scrollToMetricTarget(page, targetId);
+    },
     cancelBlockedExports: (page) => surfaceExport.cancelBlockedExports(page),
     clearSummaryCapture: () => summaryCapture.clear(),
     onChange: (next, patch) => {
@@ -301,6 +306,19 @@
     detailModal.closeDetail(false);
   });
 
+  function focusAndScrollTarget(target: HTMLElement, smooth: boolean) {
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    if (!smooth) {
+      target.scrollIntoView({ block: 'start' });
+      return;
+    }
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }
+
   async function locateSection(page: Page, sectionId: string) {
     const currentSession = lifecycle.currentSession;
     const targetGroup = sectionGroupFor(page, sectionId);
@@ -311,9 +329,37 @@
       (element) => element.dataset.sectionId === sectionId,
     );
     if (!target) return;
-    target.tabIndex = -1;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'start' });
+    focusAndScrollTarget(target, false);
+  }
+
+  async function scrollToMetricTarget(page: Page, targetId: string) {
+    const resolved = resolveMetricScrollTarget(page, targetId);
+    if (!resolved) return;
+    if (resolved.ambiguous) {
+      warnRuntimeFallback(
+        'metricCard.scrollTo',
+        `scrollTo 目标 "${targetId}" 同时命中组件 ID 与分区 ID，运行时优先滚动到组件`,
+        { targetId, sectionId: resolved.sectionId, componentId: resolved.componentId },
+      );
+    }
+    if (resolved.kind === 'component' && presentation?.component(targetId).enabled === false) {
+      return;
+    }
+    const currentSession = lifecycle.currentSession;
+    const targetGroup = sectionGroupFor(page, resolved.sectionId);
+    if (targetGroup) lifecycle.selectGroup(targetGroup);
+    await tick();
+    if (lifecycle.currentSession !== currentSession || !surfaceRoot) return;
+    const target =
+      resolved.kind === 'component'
+        ? Array.from(surfaceRoot.querySelectorAll<HTMLElement>('[data-component]')).find(
+            (element) => element.dataset.component === `${resolved.sectionId}/${resolved.hostComponentId}`,
+          )
+        : Array.from(surfaceRoot.querySelectorAll<HTMLElement>('[data-section-id]')).find(
+            (element) => element.dataset.sectionId === resolved.sectionId,
+          );
+    if (!target) return;
+    focusAndScrollTarget(target, true);
   }
 </script>
 

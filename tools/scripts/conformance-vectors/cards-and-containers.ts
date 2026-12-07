@@ -484,6 +484,25 @@ export const cardAndContainerInvariants: InvariantDefinition[] = [
     ]
   },
   {
+    id: 'metric-card-scroll-to',
+    description: '指标卡行或子指标变化项点击执行页内锚点滚动定位，引用当前页组件 ID 或分区 ID，能力下限 6.147',
+    valid: ['metric-card-scroll-to'],
+    cases: [
+      {
+        case: 'metric-scroll-to-version-floor',
+        base: 'metric-card-scroll-to',
+        expect: /6\.147 引入/,
+        mutate: document => { document.schemaVersion = '6.146'; }
+      },
+      {
+        case: 'metric-scroll-to-missing-target',
+        base: 'metric-card-scroll-to',
+        expect: /scrollTo 必须引用当前页已声明的组件 ID 或分区 ID/,
+        mutate: document => { firstComponent(document).props.rows[0].action.scrollTo = 'missing-anchor'; }
+      }
+    ]
+  },
+  {
     id: 'tab-content-boundary',
     description: 'Tab混合内容禁止页头、嵌套Tab及子内容铺底，能力下限6.49',
     valid: ['tab-mixed-content'],

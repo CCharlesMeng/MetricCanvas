@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.146",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.146"
+      "const": "6.147",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.147"
     },
     "id": {
       "type": "string",
@@ -7534,7 +7534,7 @@
                     "type": "boolean"
                   },
                   "action": {
-                    "description": "该指标值独立执行的点击动作（切换 Tab 或联动表格表头筛选）；与同一行的 link: true 互斥。",
+                    "description": "该指标值独立执行的点击动作（切换 Tab、联动表格表头筛选或页内锚点滚动定位）；与同一行的 link: true 互斥。",
                     "allOf": [
                       {
                         "$ref": "#/definitions/metricRowAction"
@@ -7583,7 +7583,7 @@
                           ]
                         },
                         "action": {
-                          "description": "该子指标变化项独立执行的点击动作（切换 Tab 或联动表格表头筛选）。",
+                          "description": "该子指标变化项独立执行的点击动作（切换 Tab、联动表格表头筛选或页内锚点滚动定位）。",
                           "allOf": [
                             {
                               "$ref": "#/definitions/metricRowAction"
@@ -7648,7 +7648,7 @@
                     "type": "boolean"
                   },
                   "action": {
-                    "description": "该指标值独立执行的点击动作（切换 Tab 或联动表格表头筛选）；与同一行的 link: true 互斥。",
+                    "description": "该指标值独立执行的点击动作（切换 Tab、联动表格表头筛选或页内锚点滚动定位）；与同一行的 link: true 互斥。",
                     "allOf": [
                       {
                         "$ref": "#/definitions/metricRowAction"
@@ -7697,7 +7697,7 @@
                           ]
                         },
                         "action": {
-                          "description": "该子指标变化项独立执行的点击动作（切换 Tab 或联动表格表头筛选）。",
+                          "description": "该子指标变化项独立执行的点击动作（切换 Tab、联动表格表头筛选或页内锚点滚动定位）。",
                           "allOf": [
                             {
                               "$ref": "#/definitions/metricRowAction"
@@ -8106,6 +8106,10 @@
                 "tabId"
               ],
               "additionalProperties": false
+            },
+            "scrollTo": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
             }
           },
           "required": [
@@ -8113,6 +8117,9 @@
             "filterTable"
           ],
           "additionalProperties": false
+        },
+        {
+          "$ref": "#/definitions/scrollToAction"
         }
       ]
     },
@@ -8139,11 +8146,33 @@
             "tabId"
           ],
           "additionalProperties": false
+        },
+        "scrollTo": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
         }
       },
       "required": [
         "on",
         "selectTab"
+      ],
+      "additionalProperties": false
+    },
+    "scrollToAction": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "string",
+          "const": "click"
+        },
+        "scrollTo": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        }
+      },
+      "required": [
+        "on",
+        "scrollTo"
       ],
       "additionalProperties": false
     },
@@ -14729,5 +14758,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.146"
+  "$id": "https://metriccanvas/page/authoring/v6.147"
 }

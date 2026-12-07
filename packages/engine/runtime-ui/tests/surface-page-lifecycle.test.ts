@@ -3,6 +3,7 @@ import type { EffectiveQuery, FilterDeclaration, TableComponent } from '@metricc
 import { describe, expect, it, vi } from 'vitest';
 import type { DisplayInputs, DisplaySnapshot } from '../../runtime/src';
 import { compilePresentation } from '../../runtime/src/internal';
+import { resolveMetricScrollTarget } from '../src/metric-row-action';
 import { IocNavigationController } from '../src/surface/ioc-navigation-controller';
 import {
   collectPendingInitialFilters,
@@ -69,6 +70,7 @@ function createLifecycleHarness(
   const closeDetail = vi.fn();
   const resetExports = vi.fn();
   const clearSummaryCapture = vi.fn();
+  const scrollToTarget = vi.fn();
 
   const currentPresentation = () => {
     if (!options.withPresentation || lifecycleState.pageState.phase !== 'ready') return null;
@@ -128,6 +130,7 @@ function createLifecycleHarness(
     iocNav,
     closeDetail,
     resetExports,
+    scrollToTarget,
     cancelBlockedExports: () => {},
     clearSummaryCapture,
     onChange: (next) => {
@@ -142,6 +145,7 @@ function createLifecycleHarness(
     closeDetail,
     resetExports,
     clearSummaryCapture,
+    scrollToTarget,
     getState: () => lifecycleState,
     setDisplaySnapshot: (next: DisplaySnapshot | undefined) => {
       displaySnapshot = next;
@@ -999,5 +1003,135 @@ describe('surface/page-lifecycle', () => {
       expect(h.lifecycle.currentTableController).toBeUndefined();
       expect(h.events.some((event) => event.type === 'ready' || event.type === 'invalid')).toBe(false);
     }
+  });
+
+  it('dispatches metricCard scrollTo action without URL mutation and prioritizes component on ambiguous IDs', async () => {
+    const navigate = vi.fn();
+    const replaceSearch = vi.fn();
+    const h = createLifecycleHarness({ navigation: { navigate, replaceSearch } });
+    const doc = {
+      schemaVersion: supportedVersions().at(-1)!,
+      id: 'metric-scroll-runtime',
+      layout: 'dashboard',
+      meta: { title: 'Metric Scroll Runtime' },
+      dataSources: {
+        kpi: {
+          fields: { count: { type: 'number', role: 'measure' } },
+          source: { type: 'inline', rows: [{ count: 5 }] },
+        },
+        details: {
+          fields: { name: { type: 'string', role: 'dimension' } },
+          source: { type: 'inline', rows: [{ name: '项目甲' }] },
+        },
+      },
+      sections: [
+        {
+          id: 'top-section',
+          components: [
+            {
+              id: 'kpi-1',
+              type: 'metricCard',
+              layout: { span: 12 },
+              data: { main: 'kpi' },
+              props: {
+                rows: [{ label: '超期数', valueField: 'count', action: { on: 'click', scrollTo: 'shared-id' } }],
+              },
+            },
+          ],
+        },
+        {
+          id: 'shared-id',
+          components: [
+            {
+              id: 'shared-id',
+              type: 'tabContainer',
+              layout: { span: 12 },
+              props: {
+                defaultTab: 'overview',
+                tabs: [
+                  {
+                    id: 'overview',
+                    label: '概览',
+                    component: {
+                      id: 'overview-text',
+                      type: 'text',
+                      layout: { span: 12 },
+                      props: { body: '说明' },
+                    },
+                  },
+                  {
+                    id: 'list',
+                    label: '明细',
+                    component: {
+                      id: 'nested-table',
+                      type: 'table',
+                      layout: { span: 12 },
+                      data: { main: 'details' },
+                      props: { columns: [{ field: 'name', title: '名称' }] },
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+        {
+          id: 'footer-section',
+          components: [
+            {
+              id: 'footer-note',
+              type: 'text',
+              layout: { span: 12 },
+              props: { body: '底部' },
+            },
+          ],
+        },
+      ],
+    };
+
+    await h.lifecycle.run(doc, undefined, '', { navigate, replaceSearch }, (e) => h.events.push(e), 'rev-scroll', undefined);
+    await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+    const pageState = h.getState().pageState;
+    expect(pageState.phase).toBe('ready');
+    if (pageState.phase !== 'ready') return;
+
+    // 1. Ambiguous ID resolves to component first and marks ambiguous=true (no runtime error).
+    expect(resolveMetricScrollTarget(pageState.page, 'shared-id')).toEqual({
+      kind: 'component',
+      sectionId: 'shared-id',
+      hostComponentId: 'shared-id',
+      componentId: 'shared-id',
+      ambiguous: true,
+    });
+    // 2. Nested component inside tabContainer resolves to its host component in the section.
+    expect(resolveMetricScrollTarget(pageState.page, 'nested-table')).toEqual({
+      kind: 'component',
+      sectionId: 'shared-id',
+      hostComponentId: 'shared-id',
+      componentId: 'nested-table',
+      ambiguous: false,
+    });
+    // 3. Section-only ID resolves to section.
+    expect(resolveMetricScrollTarget(pageState.page, 'footer-section')).toEqual({
+      kind: 'section',
+      sectionId: 'footer-section',
+      ambiguous: false,
+    });
+
+    // 4. Pure scrollTo triggers scrollToTarget without navigation or URL rewrite.
+    h.lifecycle.runMetricRowAction('kpi-1', { on: 'click', scrollTo: 'footer-section' });
+    expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'footer-section');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(replaceSearch).not.toHaveBeenCalled();
+
+    // 5. Combined selectTab + scrollTo switches tab and scrolls to target.
+    h.lifecycle.runMetricRowAction('kpi-1', {
+      on: 'click',
+      selectTab: { componentId: 'shared-id', tabId: 'list' },
+      scrollTo: 'nested-table',
+    });
+    expect(h.getState().tabSelections['shared-id']).toBe('list');
+    expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'nested-table');
+    h.lifecycle.dispose();
   });
 });
