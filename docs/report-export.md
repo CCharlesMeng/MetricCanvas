@@ -16,6 +16,8 @@
 
 内置下载任务属于页面实例，不新增全局导出状态。点击时固定已应用查询、表格视图、期间与已解析文字，之后的筛选草稿及交互不改变本次导出。内部静态视图复用正式组件，继承当前页面宽度、容器查询上下文、主题、内边距及分区间距；展开全部正文后等待字体、图片和图表就绪。
 
+集成应用提供的已注册字体逐级传入 Report 独立视图、PDF 编码文档及 PDF/PNG 的截图副本。运行时在测量文字前等待目标文档的字体就绪，截图画布与文字基线测量使用截图副本所在的文档。系统缺少字体或字形时，浏览器仍按字体列表选用回退字体。
+
 主线程必须处理DOM、计算样式和布局。样式复制及截图器的克隆、解析、绘制遍历使用6ms时间预算；到达预算后通过 `scheduler.yield()` 或定时任务让出执行权。内部截图Module基于锁定的html2canvas 1.4.1生成，保留上游CSS/伪元素/计数器行为，一次克隆解析、分块复用；不在每块重新解析整份DOM，不把iframe误当作后台线程。原生布局、单次DOM操作及组件挂载仍由浏览器执行，时间预算不等于所有设备的硬实时保证。
 
 每个PDF任务创建一个Dedicated Web Worker。主线程通过transfer list发送ImageBitmap；Worker使用OffscreenCanvas裁切、原生无损PNG编码和jsPDF 4.2.1组装文件，最后传回ArrayBuffer。原生不透明RGB PNG直接复用IDAT压缩流（PDF FlateDecode、PNG Predictor 15），避免重建像素再由JavaScript压缩；支持原生压缩流时对已有过滤行重整压缩，控制文件体积。其他PNG格式走jsPDF无损路径。主线程不再执行整页toDataURL、PDF图片解码压缩或最终文件序列化。图表及渐变文字的小图使用异步Blob编码。
@@ -53,7 +55,7 @@ A4默认竖向，宽内容整份横向。采用零额外外边距，保留页面
 ## 回归入口
 
 - `packages/embed/tests/browser/report-pdf.spec.ts`：配置页面、ShadowRoot实际下载、失败重试、无取消入口及销毁清理。
-- `apps/playground/tests/report/report-pdf-fidelity.browser.ts`：SDT六分区、50行合成数据、连续分页及3500行像素接缝；页面与静态视图几何、并排卡片、图表冻结与底色对齐。
+- `apps/playground/tests/report/report-pdf-fidelity.browser.ts`：PDF 和 PNG 自定义粗体字形与间距，SDT 六分区、50 行合成数据、连续分页及 3500 行像素接缝，页面与静态视图几何、并排卡片、图表冻结与底色对齐。
 - `apps/playground/tests/report/report-pdf-performance.browser.ts`（`--project=perf`）：SDT三次下载与500行长报的主线程长任务和16ms心跳延迟，以及画布面积上限。
 - `apps/playground/tests/report/report-monthly-complete.browser.ts`：完整月报响应布局及部分分页/取数失败后的可用内容导出与资源释放。
 - `packages/engine/runtime-ui/tests/report-pdf-png.test.ts`：原生PNG压缩流与PDF解码像素一致性。

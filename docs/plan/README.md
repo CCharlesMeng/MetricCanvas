@@ -6,6 +6,7 @@
 
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
+| Report 导出文字保真 | 第一阶段落地，问题设备待复验 | [实施方案](2026-12-07-report-export-text-fidelity.md)：统一排版与绘制的字体资源，按实际设备样本处理剩余问题 |
 | Platform 工作台整体重构（Batch 1–5） | Batch 1–4（PR #249/#250/#251/#252）已合入，Batch 5 已完成待合入 | [主计划](2026-12-04-platform-workbench-refactoring.md)：`workbench/` 子域分桶与热点拆瘦、Svelte 5 Store 消胶水、巨型状态机拆解、`@metriccanvas/ui` 原语归位、引擎纯展示热更新与试跑缓存复用（多步 Undo/Redo 落盘单列后续跟踪） |
 | 跨仓与外部联调待跟进台账 | 本仓实现与本地验收已完成，真实外部环境待联调/补验 | [外部联调台账](external-integration-tracker.md)：集中跟踪真实 DQE、Relay/MC 采用、CloudIOC/IOC 页头、云宝 AI 总结、内网盘古对话、目标集成门户微前端及 CodeCheck 发布复验 |
 | 报告与报表双包拆分、知识入口重构及示例治理 | Phase 0–3 及 `local-authoring` 接入本仓实现与本地门禁完成；真实 Relay 采用待验 | [主计划](2026-11-30-authoring-profile-split-and-example-governance.md)、[治理目录](../../tools/authoring-governance/README.md)：`report`/`dashboard` 双包裁剪、封闭集合知识树、L1–L4 示例治理、能力覆盖矩阵、三步自然语言路由与表格 Linter/脚手架 |

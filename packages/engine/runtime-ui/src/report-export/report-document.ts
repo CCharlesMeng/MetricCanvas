@@ -1,4 +1,5 @@
 import { abortable } from './report-capture-view';
+import { copyReportFonts } from './report-fonts';
 import { reportThemeProperties } from './report-theme-properties';
 
 /** Only engine-owned styles are injected by the mounted Svelte components.
@@ -25,7 +26,7 @@ export async function createReportDocument(source: HTMLElement, width: number, s
     base.href = owner.baseURI;
     document.head.append(base);
     // Fonts are resources, not rules copied from the parent's CSS cascade.
-    owner.fonts.forEach(font => document.fonts.add(font));
+    copyReportFonts(owner, document);
     const holder = document.createElement('div');
     holder.dataset.metriccanvasExportStage = '';
     holder.style.cssText = `width:${width}px;container:mc-runtime / inline-size;`;

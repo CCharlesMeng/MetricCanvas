@@ -1,8 +1,85 @@
 // Browser invariants for Report PDF fidelity: frozen charts, background/pseudo-elements, gradient text, continuous A4 seams and 0.5px layout parity.
 // Spec: docs/report-export.md#版面与保存
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import sdtInput from '../../../../pages/business/report/sdt/commercial-sdt-efficiency-ultimate-monthly.json' with { type: 'json' };
 import reportDateFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json' with { type: 'json' };
+
+const markerFont = readFileSync(new URL('./fixtures/report-export-marker.woff', import.meta.url)).toString('base64');
+
+for (const [format, fontSource] of [['pdf', 'FontFace'], ['png', '@font-face']] as const) {
+  test(`Report ${format} draws bold custom glyphs from ${fontSource} at their laid-out spacing`, async ({ page }) => {
+    await page.goto('/preview?prototype=report-date');
+    await page.waitForFunction(() => typeof Reflect.get(window, '__mcMountPdfFixture') === 'function');
+    await page.evaluate(async ({ font, format, fontSource }) => {
+      // The original test font draws each 8 as a narrow solid bar with a 350/1000-em advance.
+      if (fontSource === 'FontFace') {
+        const bytes = Uint8Array.from(atob(font), character => character.charCodeAt(0));
+        document.fonts.add(await new FontFace('Report Export Marker', bytes, { weight: '700' }).load());
+      } else {
+        const rule = document.createElement('style');
+        rule.textContent = `@font-face { font-family: "Report Export Marker"; font-weight: 700; src: url(data:font/woff;base64,${font}); }`;
+        document.head.append(rule);
+        await document.fonts.load('700 24px "Report Export Marker"', '8888');
+      }
+      const mount = Reflect.get(window, '__mcMountPdfFixture') as (target: HTMLElement, input: unknown) => void;
+      const host = document.createElement('div');
+      host.id = 'font-fidelity';
+      host.style.width = '640px';
+      document.body.append(host);
+      mount(host, {
+        id: 'report-font-fidelity', layoutForm: 'report', dataSources: {},
+        sections: [{ id: 'title', components: [{
+          id: 'header', type: 'reportHeader', layout: { span: 12 },
+          props: { title: '8888', exportButtons: [{ format, filename: 'report-font-fidelity' }] },
+        }] }],
+      });
+
+      const postMessage = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (data: { kind?: string; bitmap?: ImageBitmap }, ...args: unknown[]) {
+        if (data.kind === 'bitmap' && data.bitmap && !Reflect.has(window, '__reportFontInk')) {
+          const scale = format === 'pdf' ? 2 : 3;
+          const canvas = document.createElement('canvas');
+          canvas.width = data.bitmap.width;
+          canvas.height = Math.min(data.bitmap.height, 220 * scale);
+          const context = canvas.getContext('2d')!;
+          context.drawImage(data.bitmap, 0, 0);
+          const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          const columns = new Set<number>();
+          for (let pixel = 0; pixel < rgba.length; pixel += 4) {
+            if (rgba[pixel] > 220 && rgba[pixel + 1] < 40 && rgba[pixel + 2] > 170) {
+              columns.add((pixel / 4) % canvas.width);
+            }
+          }
+          const sorted = [...columns].sort((left, right) => left - right);
+          Reflect.set(window, '__reportFontInk', {
+            glyphs: sorted.filter((column, index) => index === 0 || column > sorted[index - 1] + 1).length,
+            width: sorted.length ? (sorted.at(-1)! - sorted[0] + 1) / scale : 0,
+          });
+        }
+        return (postMessage as (data: unknown, ...args: unknown[]) => void).call(this, data, ...args);
+      };
+    }, { font: markerFont, format, fontSource });
+
+    const title = page.locator('#font-fidelity h1');
+    await expect(title).toHaveText('8888');
+    const titleWidth = await title.evaluate(element => {
+      const content = element.closest<HTMLElement>('.page-content')!;
+      content.style.fontFamily = '"Report Export Marker", sans-serif';
+      content.style.setProperty('--mc-page-title-color', '#ff00d4');
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return text.getBoundingClientRect().width;
+    });
+    const download = page.waitForEvent('download');
+    const attribute = format === 'pdf' ? 'data-report-pdf-download' : 'data-report-image-download';
+    await page.locator(`#font-fidelity [${attribute}]`).click();
+    expect((await download).suggestedFilename()).toBe(`report-font-fidelity.${format}`);
+    const ink = await page.evaluate(() => Reflect.get(window, '__reportFontInk') as { glyphs: number; width: number });
+    expect(ink.glyphs).toBe(4);
+    expect(Math.abs(ink.width - titleWidth)).toBeLessThanOrEqual(4);
+  });
+}
 
 async function mountRuntimeExportFixture(page: Page, doc: unknown, width: number, id: string) {
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
