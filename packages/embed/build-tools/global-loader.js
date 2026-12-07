@@ -4,7 +4,11 @@
   if (!(script instanceof HTMLScriptElement) || !script.src) {
     throw new Error('MetricCanvas global entry must be loaded from a script src.');
   }
-  if (window.MetricCanvas && window.MetricCanvas.ready) return;
+  const existing = window.metric_canvas?.ready ? window.metric_canvas : window.MetricCanvas;
+  if (existing?.ready) {
+    window.metric_canvas = window.MetricCanvas = existing;
+    return;
+  }
   const runtime = {};
   const moduleScript = document.createElement('script');
   moduleScript.type = 'module';
@@ -18,6 +22,6 @@
     };
   });
   Object.defineProperty(runtime, 'ready', { value: ready, enumerable: true });
-  window.MetricCanvas = runtime;
+  window.metric_canvas = window.MetricCanvas = runtime;
   document.head.append(moduleScript);
 })();

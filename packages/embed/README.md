@@ -10,7 +10,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `dist/metriccanvas-runtime.global.js` | 经典 `<script>` 加载入口，等待 `MetricCanvas.ready` 后使用全局 API |
+| `dist/metriccanvas-runtime.global.js` | 经典 `<script>` 加载入口，等待 `window.metric_canvas.ready` 后使用全局 API |
 | `dist/metriccanvas-runtime.es.js` | ES module |
 | `dist/chunks/*.js` | 两种入口共用的模块，带内容哈希，由浏览器自动加载 |
 | `dist/package.json` | ESM 类型声明，复制到项目中仍须保留 |
@@ -56,7 +56,7 @@ Webpack 5 二次打包支持 Terser `compress.pure_getters:true`。行内子表�
 
 升级时发布完整目录，入口不设永久缓存，带哈希的 chunks 可长期缓存；保留仍被旧页面引用的分块及旧版本资源，或采用版本目录发布。
 
-**global 加载时序变更：** 旧的同步 `<script>` 后立即调用 API 改为等待 `MetricCanvas.ready`。Promise 完成后所有既有公开 API 可用，失败时 Promise 拒绝；`mount`、`update`、`destroy` 本身的同步调用方式不变。重复加载同一个 global 入口复用已有对象与 ready。
+**global 接入**使用 `window.metric_canvas`。加载 `metriccanvas-runtime.global.js` 后，先等待 `window.metric_canvas.ready` 再调用 API。加载失败时 Promise 会拒绝。`window.MetricCanvas` 指向同一个对象，重复加载同一个 global 入口会复用命名空间和 `ready`。
 
 ## 挂载仅内联页面
 
@@ -322,7 +322,9 @@ button.addEventListener('click', async () => {
 });
 ```
 
-global 接入在 `await MetricCanvas.ready` 后使用 `MetricCanvas.mount`，实例方法相同。Promise 在生成文件并发起浏览器下载后完成。默认文件名依次取首个顶层 Report 页头标题、页面 `meta.title` 或“导出报告”。页面未就绪、实例销毁、当前页面为 Dashboard、已有整页导出运行中或导出失败时，Promise 会拒绝。
+global 接入在 `await window.metric_canvas.ready` 后使用 `window.metric_canvas.mount`。Promise 在生成文件并发起浏览器下载后完成。默认文件名依次取首个顶层 Report 页头标题、页面 `meta.title` 或“导出报告”。页面未就绪、实例销毁、当前页面为 Dashboard、已有整页导出运行中或导出失败时，Promise 会拒绝。
+
+报告实例就绪后，也可以直接从命名空间触发下载。页面只挂载一个 Embed 实例时，使用 `await window.metric_canvas.downloadReportPdf()`。有多个实例时传入挂载目标，例如 `await window.metric_canvas.downloadReportPdf('#report')`，也可以传入实际 DOM 元素。ES 模块接入可直接导入同名函数 `downloadReportPdf`。
 
 ### Report 导出按钮（6.31）
 

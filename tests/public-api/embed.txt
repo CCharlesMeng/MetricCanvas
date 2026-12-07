@@ -47,6 +47,7 @@ TableExportHandler
 TypedError
 createDqeGateway
 createLastFilterRecorder
+downloadReportPdf
 loadExecution
 mount
 prepareExecution
