@@ -138,6 +138,7 @@ function dispatchTargetFetch(
 ): void {
   ctx.requests.get(root)?.abort();
   void ctx.program.prepareInputs(root, ctx.values).catch((cause) => {
+    if (ctx.disposed || preservedQueryError(cause).code === 'DQE_CANCELLED') return;
     debugWarn('[MetricCanvas][ORCHESTRATOR] 预准备输入失败（将由源读取上报）', {
       sourceId: root,
       cause,

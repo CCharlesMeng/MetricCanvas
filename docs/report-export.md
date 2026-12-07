@@ -1,6 +1,8 @@
 # 报告导出、单张 PNG 与浏览器 PDF 下载
 
-页面通过 `reportHeader.props.exportButtons`（6.31）声明PDF/PNG整页下载，旧 `pdfExport`（6.28）与 `pngExport`（6.30）兼容读取；HTML挂载与Svelte统一运行时使用同一实现。集成应用不提供编码回调，也不安装PDF库。`withExportView`、`ExportViewOptions`、`PreparedExportView`、`ExportViewConsumer` 已移除，不提供兼容入口。页面配置见下文。
+页面通过 `reportHeader.props.exportButtons`（6.31）声明 PDF/PNG 整页下载，旧 `pdfExport`（6.28）与 `pngExport`（6.30）兼容读取。集成应用也可以在 Embed 实例上调用 `downloadReportPdf()`，由自己的交互触发 Report PDF 下载。统一运行时负责两种入口的渲染和编码，原公共 `withExportView` 入口已移除。
+
+页面发出 `ready` 后可调用 `await runtime.downloadReportPdf()`，此时页面可以省略下载按钮配置。调用使用当时已应用的筛选并以 2 倍清晰度生成 PDF。默认文件名依次取首个顶层 Report 页头标题、页面 `meta.title` 或“导出报告”。Promise 完成表示已发起浏览器下载，失败或取消会拒绝。用法见 [Embed 接入](../packages/embed/README.md#由集成应用触发-report-pdf-下载)。
 
 ## 配置与操作
 

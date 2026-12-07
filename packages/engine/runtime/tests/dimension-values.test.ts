@@ -296,3 +296,22 @@ it('reload ignores an older response even when its adapter ignores cancellation'
   await settled(); expect(snapshotOf('区域')).toMatchObject({ status: 'ready', candidates: [{ value: 'new', label: '新范围' }] });
   loader.dispose();
 });
+
+it('silently drops external abort/DQE_CANCELLED without caching error and allows subsequent reload', async () => {
+  const { gateway, calls } = deferredGateway();
+  const loader = createDimensionValuesLoader(gateway);
+  const snapshotOf = track(loader);
+  loader.load('区域');
+  calls[0]!.deferred.reject(new Error('signal is aborted without reason'));
+  await settled();
+  expect(snapshotOf('区域').status).not.toBe('error');
+  loader.load('区域');
+  expect(calls).toHaveLength(2);
+  calls[1]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'east', label: '华东' }] });
+  await settled();
+  expect(snapshotOf('区域')).toEqual({
+    status: 'ready',
+    candidates: [{ value: 'east', label: '华东' }],
+  });
+  loader.dispose();
+});

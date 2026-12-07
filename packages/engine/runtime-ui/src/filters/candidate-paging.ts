@@ -85,7 +85,11 @@ export function candidatePaging(publish:(page:CandidatePages)=>void, schedule:Id
       const result = await current.read(offset, search, request.signal);
       if (request === inflight) merge(result, current, offset);
     } catch (cause) {
-      if (request === inflight) failedWindow(current, offset, preservedQueryError(cause).code);
+      if (request === inflight) {
+        const code = preservedQueryError(cause).code;
+        if (code === 'DQE_CANCELLED') update({ ...snapshot, loading: false });
+        else failedWindow(current, offset, code);
+      }
     } finally {
       if (inflight === request) inflight = undefined;
     }

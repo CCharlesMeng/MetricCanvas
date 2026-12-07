@@ -331,8 +331,29 @@ export class SurfaceExportController {
     );
   }
 
-  async downloadReport(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
-    if (this.isReportBusy) return;
+  downloadReport(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
+    if (this.isReportBusy) return Promise.resolve();
+    // Button failures are already reflected in its status and console diagnostics.
+    return this.runReportDownload(props, button).catch(() => undefined);
+  }
+
+  async downloadReportPdf(): Promise<void> {
+    const current = this.deps.getPageState();
+    if (current.phase !== 'ready' || this.deps.getInitializing()) {
+      throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
+    }
+    if (current.page.layout === 'dashboard') {
+      throw new Error('仅 Report 页面支持下载整页 PDF');
+    }
+    const page = this.deps.getLocalizedPage?.() ?? current.page;
+    const header = page.sections.flatMap((section) => section.components)
+      .find((component) => component.type === 'reportHeader');
+    const title = header?.props.title || page.meta?.title || '';
+    await this.runReportDownload({ title }, { format: 'pdf' });
+  }
+
+  private async runReportDownload(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
+    if (this.isReportBusy) throw new ExportViewError('EXPORT_BUSY', '该导出任务正在执行');
     const generation = ++this.reportExportGeneration;
     const filename = reportExportFilename(props, button);
     const scale = reportExportScale(button.format, button.scale);
@@ -348,6 +369,7 @@ export class SurfaceExportController {
       );
     } catch (cause) {
       this.handleReportExportError(cause, generation);
+      throw cause;
     } finally {
       if (generation === this.reportExportGeneration) {
         this.publish({ reportExportMessage: '' });

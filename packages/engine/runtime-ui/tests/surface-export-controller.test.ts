@@ -2,6 +2,7 @@ import type { Page } from '@metriccanvas/page';
 import { derivePageCapabilities, type ReportHeaderProps } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { ExportViewError, type PageSnapshotStream } from '../../runtime/src';
+import { createExportController, type ExportTaskState } from '../src/export-controller';
 import {
   PAGE_EXPORT_TASK,
   type SurfaceExportAdapters,
@@ -82,6 +83,34 @@ function createHarness(options: {
 }
 
 describe('surface/export-controller', () => {
+  it('downloads a Report without a header using its title, and rejects a concurrent call', async () => {
+    const target = {} as HTMLElement;
+    const downloadReportPdf = vi.fn(async () => ({ pageCount: 1 }));
+    const h = createHarness({
+      adapters: {
+        withReportView: (_input, consume) =>
+          consume({ target, signal: new AbortController().signal }),
+        downloadReportPdf,
+      },
+    });
+
+    const first = h.controller.downloadReportPdf();
+    await expect(h.controller.downloadReportPdf()).rejects.toMatchObject({ code: 'EXPORT_BUSY' });
+    await expect(first).resolves.toBeUndefined();
+    expect(downloadReportPdf).toHaveBeenCalledExactlyOnceWith(
+      target, expect.any(AbortSignal), '月度经营报告.pdf', expect.any(Function), 2,
+    );
+  });
+
+  it('rejects programmatic export when the page is not ready or is a dashboard', async () => {
+    const loading = createHarness({ pageState: { phase: 'loading' } });
+    await expect(loading.controller.downloadReportPdf()).rejects.toMatchObject({ code: 'EXPORT_NOT_READY' });
+
+    const page: Page = { ...makePage(), layout: 'dashboard' };
+    const dashboard = createHarness({ pageState: { phase: 'ready', page, capabilities: derivePageCapabilities(page) } });
+    await expect(dashboard.controller.downloadReportPdf()).rejects.toThrow('仅 Report 页面支持下载整页 PDF');
+  });
+
   it('orchestrates PDF export with progress messages and clears message when done', async () => {
     const messages: string[] = [];
     const pdfCalls: Array<{ filename: string; scale: number }> = [];
@@ -162,6 +191,24 @@ describe('surface/export-controller', () => {
     }
   });
 
+  it('returns a rendering failure to the caller and releases the task for retry', async () => {
+    const failure = new Error('PDF 编码失败');
+    const encode = vi.fn().mockRejectedValueOnce(failure).mockResolvedValueOnce({ pageCount: 1 });
+    const h = createHarness({ adapters: {
+      withReportView: (_input, consume) =>
+        consume({ target: {} as HTMLElement, signal: new AbortController().signal }),
+      downloadReportPdf: encode,
+    } });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(h.controller.downloadReportPdf()).rejects.toBe(failure);
+      await expect(h.controller.downloadReportPdf()).resolves.toBeUndefined();
+      expect(encode).toHaveBeenCalledTimes(2);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it('rejects prepareReport with EXPORT_NOT_READY when page is not ready', async () => {
     const h = createHarness({ pageState: { phase: 'loading' } });
     await expect(h.controller.prepareReport(async () => 'ok')).rejects.toThrow('页面实例尚未就绪');
@@ -172,5 +219,28 @@ describe('surface/export-controller', () => {
     h.controller.reset();
     expect(h.getSnapshot().tableExportStates[PAGE_EXPORT_TASK]).toBeUndefined();
     expect(h.getSnapshot().reportExportMessage).toBe('');
+  });
+
+  it('keeps manual export cancellation silent while surfacing timeout errors in createExportController', async () => {
+    let states: Record<string, ExportTaskState> = {};
+    const taskController = createExportController((next) => {
+      states = next;
+    });
+
+    const cancelledRun = taskController.run('table-1', (controller) =>
+      new Promise<void>((_resolve, reject) => {
+        controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
+      }),
+    );
+    taskController.cancel('table-1');
+    await expect(cancelledRun).rejects.toThrow('导出已取消');
+    expect(states['table-1']).toEqual({ busy: false });
+
+    const timeoutRun = taskController.run('table-2', (controller) => {
+      controller.abort(new ExportViewError('EXPORT_TIMEOUT', '导出超时'));
+      return Promise.reject(controller.signal.reason);
+    });
+    await expect(timeoutRun).rejects.toThrow('导出超时');
+    expect(states['table-2']).toEqual({ busy: false, error: '导出超时' });
   });
 });

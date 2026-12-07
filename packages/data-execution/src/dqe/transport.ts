@@ -10,6 +10,7 @@ import type {
   QueryDiagnosticContext,
 } from '../ports';
 import { reportQueryHttpError } from '../query/query-http-error';
+import { requestInterruptionCode } from '../query/query-error';
 import type { DqeDevDetail } from './dev-detail';
 import {
   type DiagnosticCallMeta,
@@ -172,6 +173,25 @@ function settleSuccess(
   call.resolve(result);
 }
 
+function signalInterruption(signal?: AbortSignal): 'DQE_CANCELLED' | 'DQE_TIMEOUT' | undefined {
+  if (!signal?.aborted) return undefined;
+  return requestInterruptionCode(signal.reason) ?? 'DQE_CANCELLED';
+}
+
+function batchAbortInterruption(
+  timedOut: boolean,
+  controller: AbortController,
+  calls: readonly PendingQuery[],
+): 'DQE_CANCELLED' | 'DQE_TIMEOUT' | undefined {
+  if (timedOut) return undefined;
+  const controllerInterruption = signalInterruption(controller.signal);
+  if (controllerInterruption) return controllerInterruption;
+  if (!calls.every((call) => call.signal?.aborted)) return undefined;
+  return calls.some((call) => signalInterruption(call.signal) === 'DQE_TIMEOUT')
+    ? 'DQE_TIMEOUT'
+    : 'DQE_CANCELLED';
+}
+
 function settleFailure(
   ctx: DqeTransportContext,
   call: PendingQuery,
@@ -180,7 +200,11 @@ function settleFailure(
   requestId?: string,
 ): void {
   if (!settleCall(call)) return;
-  if (cause instanceof DqeGatewayError && cause.detail !== undefined) {
+  if (
+    cause instanceof DqeGatewayError &&
+    cause.code !== 'DQE_CANCELLED' &&
+    cause.detail !== undefined
+  ) {
     console.error(`[MetricCanvas][${cause.code}] ${cause.message}`, {
       ...call.context,
       executionId: call.executionId,
@@ -268,7 +292,12 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
     const results = envelopeResults(await response.json(), calls.length);
     settleBatchResults(ctx, calls, results, batchId, requestId);
   } catch (cause) {
-    const error = classifiedFetchError(cause, timedOut, ctx.timeoutMs);
+    const error = classifiedFetchError(
+      cause,
+      timedOut,
+      ctx.timeoutMs,
+      batchAbortInterruption(timedOut, controller, calls),
+    );
     for (const call of calls) {
       settleFailure(ctx, call, error, batchId, requestId);
     }
@@ -417,7 +446,10 @@ export async function fetchDimensionValuesOnce(
     const [result] = envelopeResults(await response.json(), 1);
     return unpackDimensionValuesResult(result, dimension);
   } catch (cause) {
-    throw classifiedFetchError(cause, timedOut, ctx.timeoutMs);
+    const aborted = timedOut
+      ? undefined
+      : (signalInterruption(signal) ?? signalInterruption(controller.signal));
+    throw classifiedFetchError(cause, timedOut, ctx.timeoutMs, aborted);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', abortByCaller);
