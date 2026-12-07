@@ -82,6 +82,34 @@ function createHarness(options: {
 }
 
 describe('surface/export-controller', () => {
+  it('downloads a Report without a header using its title, and rejects a concurrent call', async () => {
+    const target = {} as HTMLElement;
+    const downloadReportPdf = vi.fn(async () => ({ pageCount: 1 }));
+    const h = createHarness({
+      adapters: {
+        withReportView: (_input, consume) =>
+          consume({ target, signal: new AbortController().signal }),
+        downloadReportPdf,
+      },
+    });
+
+    const first = h.controller.downloadReportPdf();
+    await expect(h.controller.downloadReportPdf()).rejects.toMatchObject({ code: 'EXPORT_BUSY' });
+    await expect(first).resolves.toBeUndefined();
+    expect(downloadReportPdf).toHaveBeenCalledExactlyOnceWith(
+      target, expect.any(AbortSignal), '月度经营报告.pdf', expect.any(Function), 2,
+    );
+  });
+
+  it('rejects programmatic export when the page is not ready or is a dashboard', async () => {
+    const loading = createHarness({ pageState: { phase: 'loading' } });
+    await expect(loading.controller.downloadReportPdf()).rejects.toMatchObject({ code: 'EXPORT_NOT_READY' });
+
+    const page: Page = { ...makePage(), layout: 'dashboard' };
+    const dashboard = createHarness({ pageState: { phase: 'ready', page, capabilities: derivePageCapabilities(page) } });
+    await expect(dashboard.controller.downloadReportPdf()).rejects.toThrow('仅 Report 页面支持下载整页 PDF');
+  });
+
   it('orchestrates PDF export with progress messages and clears message when done', async () => {
     const messages: string[] = [];
     const pdfCalls: Array<{ filename: string; scale: number }> = [];
@@ -159,6 +187,24 @@ describe('surface/export-controller', () => {
       expect(errorSpy).toHaveBeenCalledTimes(1);
     } finally {
       errorSpy.mockRestore();
+    }
+  });
+
+  it('returns a rendering failure to the caller and releases the task for retry', async () => {
+    const failure = new Error('PDF 编码失败');
+    const encode = vi.fn().mockRejectedValueOnce(failure).mockResolvedValueOnce({ pageCount: 1 });
+    const h = createHarness({ adapters: {
+      withReportView: (_input, consume) =>
+        consume({ target: {} as HTMLElement, signal: new AbortController().signal }),
+      downloadReportPdf: encode,
+    } });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(h.controller.downloadReportPdf()).rejects.toBe(failure);
+      await expect(h.controller.downloadReportPdf()).resolves.toBeUndefined();
+      expect(encode).toHaveBeenCalledTimes(2);
+    } finally {
+      log.mockRestore();
     }
   });
 
