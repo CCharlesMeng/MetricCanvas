@@ -1,6 +1,6 @@
 import {nativeSourceFilterIds} from '@metriccanvas/page/internal';
 import { expansionRowKey, sourceFilterIds, isUnrestrictedIocRegion, type Page, type TableComponent, type Row, type DisplaySnapshot, type DataSnapshot } from '@metriccanvas/page/internal';
-import { createSourceProgram, createCandidateValidator, supportsMembershipCandidates } from '@metriccanvas/data-execution/runtime';
+import { createSourceProgram, createCandidateValidator, preservedQueryError, supportsMembershipCandidates } from '@metriccanvas/data-execution/runtime';
 import type { DataGateway } from '../ports';
 import type { FilterValues } from '../filter-state';
 import type { PageParamValues } from '../page-params';
@@ -113,7 +113,7 @@ export function createHierarchySelectionSession(page:Page,table:TableComponent,g
       current={...choice,status:'pending'};changed();
       void resolveHierarchySelection(page,table,gateway,context,active.signal).then(result=>{
         if(active.signal.aborted)return;if(result.status==='selected')receipt={key:next,value:result};current=result;changed();
-      },cause=>{if(active.signal.aborted)return;current={...choice,status:'error',message:cause instanceof Error?cause.message:'父级定位失败'};changed();});
+      },cause=>{if(active.signal.aborted||preservedQueryError(cause).code==='DQE_CANCELLED')return;current={...choice,status:'error',message:cause instanceof Error?cause.message:'父级定位失败'};changed();});
     },
     dispose(){request?.abort();}
   };

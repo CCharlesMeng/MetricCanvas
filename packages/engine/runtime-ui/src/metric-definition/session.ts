@@ -1,3 +1,4 @@
+import { preservedQueryError } from '@metriccanvas/data-execution/runtime';
 import type { MetricDefinition, MetricDefinitionsGateway } from '../../../runtime/src';
 
 type FetchDefinitions = MetricDefinitionsGateway['fetchMetricDefinitions'];
@@ -75,8 +76,10 @@ export function createMetricDefinitionTip(publish: (next: MetricDefinitionTipSta
       const definition = definitions.find(item => item?.code === target.code && hasDefinitionText(item));
       if (definition) cache.set(target.code, definition);
       update(definition ? { ...state, phase: 'loaded', definition } : { ...state, phase: 'error' });
-    } catch {
-      if (!signal.aborted && state) update({ ...state, phase: 'error' });
+    } catch (cause) {
+      if (!signal.aborted && state && preservedQueryError(cause).code !== 'DQE_CANCELLED') {
+        update({ ...state, phase: 'error' });
+      }
     }
   }
 

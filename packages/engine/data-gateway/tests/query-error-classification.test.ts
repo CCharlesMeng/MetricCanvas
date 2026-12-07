@@ -100,6 +100,20 @@ const cases: ClassificationCase[] = [
     }) as typeof fetch,
   },
   {
+    name: '非标准 signal is aborted 错误 → 取消',
+    code: 'DQE_CANCELLED',
+    fetchImpl: (async () => {
+      throw new Error('signal is aborted without reason');
+    }) as typeof fetch,
+  },
+  {
+    name: 'cause 链中包裹的 AbortError → 取消',
+    code: 'DQE_CANCELLED',
+    fetchImpl: (async () => {
+      throw new Error('fetch wrapper rejected', { cause: abortError() });
+    }) as typeof fetch,
+  },
+  {
     name: '信封 retCode 失败 → 上游失败(信封)',
     code: 'DQE_ENVELOPE_ERROR',
     fetchImpl: (async () =>
@@ -218,5 +232,20 @@ describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,is
     await expect(gateway.fetchData(query)).rejects.toMatchObject({
       code: 'DQE_FILTER_BINDING_ERROR',
     });
+  });
+
+  it('已中止信号下 fetch 抛出非标准异常仍归类为 DQE_CANCELLED 而非传输错误', async () => {
+    const gateway = createDqeGateway({
+      fetchImpl: ((_input: unknown, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('自定义取消异常')), {
+            once: true,
+          });
+        })) as typeof fetch,
+    });
+    const controller = new AbortController();
+    const pending = gateway.fetchDimensionValues!('客户级别', { signal: controller.signal });
+    controller.abort('route switched');
+    await expect(pending).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
   });
 });

@@ -1,5 +1,25 @@
+import { preservedQueryError } from '@metriccanvas/data-execution/runtime';
 import { ExportViewError } from '../../runtime/src';
 export interface ExportTaskState { busy: boolean; error?: string; }
+
+function isCancelledExport(controller: AbortController, cause: unknown): boolean {
+  const reason = controller.signal.aborted ? controller.signal.reason : undefined;
+  if (reason instanceof ExportViewError) return reason.code === 'EXPORT_CANCELLED';
+  if (cause instanceof ExportViewError && cause.code === 'EXPORT_CANCELLED') return true;
+  if (controller.signal.aborted && reason === undefined) return true;
+  return (
+    preservedQueryError(reason).code === 'DQE_CANCELLED' ||
+    preservedQueryError(cause).code === 'DQE_CANCELLED'
+  );
+}
+
+function exportFailureMessage(controller: AbortController, cause: unknown): string {
+  if (controller.signal.aborted && controller.signal.reason instanceof Error) {
+    return controller.signal.reason.message;
+  }
+  return cause instanceof Error ? cause.message : '导出失败';
+}
+
 /** Task lifecycle only. Capture and data/DOM/file adapters stay at their existing seams. */
 export function createExportController(changed: (state: Record<string, ExportTaskState>) => void) {
   const tasks = new Map<string, AbortController>();
@@ -14,7 +34,15 @@ export function createExportController(changed: (state: Record<string, ExportTas
         if (token === generation) { states = { ...states, [id]: { busy: false } }; changed(states); }
         return result;
       } catch (cause) {
-        if (token === generation) { states = { ...states, [id]: { busy: false, error: controller.signal.aborted ? (controller.signal.reason instanceof Error ? controller.signal.reason.message : '导出已取消') : cause instanceof Error ? cause.message : '导出失败' } }; changed(states); }
+        if (token === generation) {
+          states = {
+            ...states,
+            [id]: isCancelledExport(controller, cause)
+              ? { busy: false }
+              : { busy: false, error: exportFailureMessage(controller, cause) },
+          };
+          changed(states);
+        }
         throw cause;
       } finally { if (tasks.get(id) === controller) tasks.delete(id); }
     },

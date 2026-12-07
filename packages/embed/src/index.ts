@@ -38,6 +38,7 @@ export type { DisplayDictionaries, DisplayDictionary, MapGeography, MapViewport,
 
 interface EmbedRootExports {
   update(input: RuntimeInput): void;
+  downloadReportPdf(): Promise<void>;
 }
 
 interface MountedInstance {
@@ -74,6 +75,10 @@ function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHand
     update(input) {
       if (!attached) throw mountError('MetricCanvas 实例已销毁，不能再次更新。');
       attached.root.update(readInput(input, attached.configuration));
+    },
+    async downloadReportPdf() {
+      if (!attached) throw mountError('MetricCanvas 实例已销毁，无法下载 PDF。');
+      return attached.root.downloadReportPdf();
     },
     destroy() {
       const instance = attached;

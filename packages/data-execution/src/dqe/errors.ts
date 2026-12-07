@@ -57,12 +57,13 @@ export function isAbortError(cause: unknown): boolean {
 
 /**
  * fetch 失败的稳定分类:已分类错误原样保留,网关自身超时(timedOut 旗标)、
- * 外部取消(AbortError)与传输失败各有独立分类。
+ * 外部取消(AbortError 或已中止 signal)与传输失败各有独立分类。
  */
 export function classifiedFetchError(
   cause: unknown,
   timedOut: boolean,
   timeoutMs: number,
+  abortedInterruption?: 'DQE_CANCELLED' | 'DQE_TIMEOUT',
 ): DqeGatewayError {
   if (cause instanceof DqeGatewayError) return cause;
   if (timedOut) {
@@ -70,7 +71,7 @@ export function classifiedFetchError(
       timeoutMs,
     });
   }
-  const interruption = requestInterruptionCode(cause);
+  const interruption = requestInterruptionCode(cause) ?? abortedInterruption;
   if (interruption === 'DQE_TIMEOUT') return new DqeGatewayError(interruption, 'DQE 请求超时');
   if (interruption === 'DQE_CANCELLED') return cancelledError();
   return new DqeGatewayError('DQE_TRANSPORT_ERROR', `DQE 请求不可达:${String(cause)}`);

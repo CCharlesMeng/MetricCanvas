@@ -137,6 +137,10 @@
     onChange: (next) => { exportState = next; },
   });
 
+  export function downloadReportPdf(): Promise<void> {
+    return surfaceExport.downloadReportPdf();
+  }
+
   const lifecycle: PageLifecycleController = new PageLifecycleController({
     getDisplaySnapshot: () => displaySnapshot,
     getFilterEditingReadOnly: () => filterEditing?.readOnly,

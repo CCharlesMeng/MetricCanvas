@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ExportViewError } from '@metriccanvas/engine';
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import { untrack } from 'svelte';
   import type {
@@ -29,6 +30,12 @@
   let hostCanExport = $state(untrack(() => readExportPermission(initialInput.permissions)));
   let locale = $state(untrack(() => initialInput.locale));
   let previousInput = untrack(() => initialInput);
+  let runtimeView: ReturnType<typeof RuntimeView> | undefined;
+
+  export async function downloadReportPdf(): Promise<void> {
+    if (!runtimeView) throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
+    return runtimeView.downloadReportPdf();
+  }
 
   function sameRenderInput(next: RuntimeInput, previous: RuntimeInput): boolean {
     return Object.keys({...previous,...next}).filter(key=>key!=='onAuthRequired' && key!=='permissions' && key!=='exportHandler' && key!=='locale' && key!=='displayDictionaries')
@@ -58,6 +65,7 @@
 </script>
 
 <RuntimeView
+  bind:this={runtimeView}
   {hostCanExport}
   {exportHandler}
   {locale}

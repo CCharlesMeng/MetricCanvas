@@ -190,6 +190,17 @@ export function createDimensionValuesLoader(gateway: RuntimeDataGateway): Dimens
       cache.set(key, snapshot);
       publish(slot, snapshot, contextSlot);
     }
+    function fail(cause: unknown) {
+      const error = preservedQueryError(cause);
+      if (error.code === 'DQE_CANCELLED') {
+        if (requests.get(slot) === controller) {
+          requests.delete(slot);
+          activeKeys.delete(slot);
+        }
+        return;
+      }
+      settle({ status: 'error', error });
+    }
     let pending: Promise<
       FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>
     >;
@@ -198,7 +209,7 @@ export function createDimensionValuesLoader(gateway: RuntimeDataGateway): Dimens
         ? gateway.fetchFilterCandidates!(filterRequest, { signal: controller.signal })
         : capability(gateway)!(dimension, { signal: controller.signal, constraints: normalized });
     } catch (cause) {
-      settle({ status: 'error', error: preservedQueryError(cause) });
+      fail(cause);
       return;
     }
     pending.then(
@@ -233,7 +244,7 @@ export function createDimensionValuesLoader(gateway: RuntimeDataGateway): Dimens
             ];
         settle(candidates.length ? { status: 'ready', candidates } : { status: 'empty' });
       },
-      (cause) => settle({ status: 'error', error: preservedQueryError(cause) }),
+      (cause) => fail(cause),
     );
   }
 

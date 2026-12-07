@@ -12,7 +12,11 @@ import {
   type RenderEntry,
   resolveComponentDispatch,
 } from '../src/component-dispatch';
-import type { NestedComponentRender, TableRenderBinding } from '../src/component-render';
+import {
+  componentDataNotices,
+  type NestedComponentRender,
+  type TableRenderBinding,
+} from '../src/component-render';
 import { createRetainedScreenData } from '../src/retained-screen-data';
 import { COMPONENT_HOST_POLICIES, type ComponentHostPolicyMap } from '../src/widget-host-state';
 
@@ -628,6 +632,23 @@ describe('dispatch parity per component family', () => {
     if (errorTable.host.mode === 'widgetHost') {
       expect(errorTable.host.notices).toEqual([]);
     }
+
+    expect(
+      componentDataNotices(
+        SAMPLE_COMPONENTS.table,
+        { status: 'error', error: { code: 'DQE_CANCELLED', message: 'DQE 请求已被取消' } },
+        new Map(),
+        makeTableBinding({ failureNotice: 'union failed' }),
+      ),
+    ).toEqual([]);
+    expect(
+      componentDataNotices(
+        SAMPLE_COMPONENTS.table,
+        { status: 'error', error: { code: 'DQE_TIMEOUT', message: 'timeout' } },
+        new Map(),
+        makeTableBinding({ failureNotice: 'union failed' }),
+      ),
+    ).toEqual(['union failed']);
   });
 
   it('retains non-slot-preserving widget data on reload while letting metricCard bypass retained cache', () => {
