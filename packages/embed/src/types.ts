@@ -37,6 +37,8 @@ export interface MountOptions extends RuntimeInput {
 
 export interface RuntimeHandle {
   update(input: RuntimeInput): void;
+  /** Generates and starts a browser download for the current Report after its ready event. */
+  downloadReportPdf(): Promise<void>;
   destroy(): void;
 }
 

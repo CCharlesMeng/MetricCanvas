@@ -46,7 +46,7 @@ pnpm --filter @metriccanvas/embed build
 </script>
 ```
 
-`pageDocument` 为集成应用已取得的页面文档。在项目自身的 JS module 中也可以使用相对路径 import；浏览器或项目构建器会处理依赖，ES 接入无须等待 `ready`，`mount` 仍同步返回具有 `update` / `destroy` 的实例。
+`pageDocument` 为集成应用已取得的页面文档。在项目自身的 JS module 中也可以使用相对路径 import；浏览器或项目构建器会处理依赖，ES 接入无须等待 `MetricCanvas.ready`，`mount` 同步返回具有 `update()`、`downloadReportPdf()` 和 `destroy()` 的实例。
 
 复制到 Webpack 5 项目的 `src/` 下时，连同 `package.json` 一起复制；其中的 `"type": "module"` 只作用于该分发目录，使构建器按 ESM 处理内部模块。旧版目录缺少此文件时，可在 `metriccanvas-runtime.es.js` 同级新增 `package.json`，内容为 `{"type":"module"}`，再重新构建项目。无需修改项目根目录的模块类型。缺失时，Webpack 可能对 Rolldown 的 CommonJS 兼容辅助代码产生 `Critical dependency: require function is used...` 警告。
 
@@ -297,7 +297,32 @@ ESM 同名导出也可用。初始实际参数/筛选及逐源快照来自执行
 
 从页面协议6.28起，Report顶层页头声明`props.pdfExport: {label: "下载报告", filename: "经营分析报告.pdf"}`即可启用内置下载；两项可省略，默认按钮为“下载 PDF”，文件名取页头标题。按钮与filterIds共用工具带，无日期控件也可显示。HTML运行时分包已包含PDF依赖，集成应用无需自行安装html2canvas或jsPDF，也无需编写下载回调。更新使用包含本能力的新运行时产物。
 
-`withExportView`及其静态DOM类型已移除，不提供旧入口兼容。整页PDF只通过页面声明的内置按钮下载，没有取消按钮。图片与PDF编码在Dedicated Worker执行，主线程分批处理DOM；浏览器须支持Worker、ImageBitmap、OffscreenCanvas，集成应用CSP允许`worker-src blob:`。范围、固定限额、错误与生命周期见[接入说明](../../docs/report-export.md)。
+图片与 PDF 编码在 Dedicated Worker 执行，主线程分批处理 DOM。浏览器须支持 Worker、ImageBitmap、OffscreenCanvas，集成应用 CSP 须允许 `worker-src blob:`。范围、固定限额、错误与生命周期见[接入说明](../../docs/report-export.md)。
+
+### 由集成应用触发 Report PDF 下载
+
+页面发出 `ready` 后，调用 `await runtime.downloadReportPdf()`。Report 可以省略页头下载按钮配置，集成应用可在自己的点击处理函数里调用。
+
+```js
+const button = document.querySelector('#download-report-pdf');
+button.disabled = true;
+const runtime = mount('#report', {
+  document: pageDocument,
+  onEvent(event) {
+    if (event.type === 'ready') button.disabled = false;
+  },
+});
+
+button.addEventListener('click', async () => {
+  try {
+    await runtime.downloadReportPdf();
+  } catch (error) {
+    console.error('报告下载失败', error);
+  }
+});
+```
+
+global 接入在 `await MetricCanvas.ready` 后使用 `MetricCanvas.mount`，实例方法相同。Promise 在生成文件并发起浏览器下载后完成。默认文件名依次取首个顶层 Report 页头标题、页面 `meta.title` 或“导出报告”。页面未就绪、实例销毁、当前页面为 Dashboard、已有整页导出运行中或导出失败时，Promise 会拒绝。
 
 ### Report 导出按钮（6.31）
 

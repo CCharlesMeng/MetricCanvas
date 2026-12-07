@@ -6,6 +6,46 @@ declare global {
   interface Window { __observePdfNavigation: (intent: PdfNavigationIntent) => Promise<void> }
 }
 
+test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PDF', async ({ page }) => {
+  await page.goto('/examples/report-pdf-download.html');
+  await expect(page.locator('[data-report-pdf-download]').first()).toBeVisible();
+  await page.evaluate(async () => {
+    window.runtime.destroy();
+    const report = {
+      schemaVersion: '6.11', layout: 'report', id: 'embed-pdf-api', dataSources: {},
+      sections: [{ id: 'main', components: [{
+        id: 'title', type: 'reportHeader', layout: { span: 12 }, props: { title: '集成应用报告' }
+      }] }],
+    };
+    await new Promise<void>((resolve) => {
+      window.runtime = MetricCanvas.mount('#report', {
+        document: report,
+        onEvent: (event) => { if (event.type === 'ready') resolve(); },
+      });
+    });
+    const button = document.createElement('button');
+    button.textContent = '保存报告';
+    const status = document.createElement('output');
+    button.onclick = async () => {
+      try {
+        await window.runtime.downloadReportPdf();
+        status.textContent = '开始下载';
+      } catch (error) {
+        status.textContent = String(error);
+      }
+    };
+    document.querySelector('main')!.prepend(button, status);
+  });
+  await expect(page.locator('[data-report-pdf-download]')).toHaveCount(0);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '保存报告' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('集成应用报告.pdf');
+  expect((await readFile((await download.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+  await expect(page.locator('output')).toHaveText('开始下载');
+});
+
 test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口', async ({ page, context }, testInfo) => {
   test.setTimeout(90_000);
   const navigation: PdfNavigationIntent[] = [];
