@@ -1,6 +1,7 @@
 import {
   createFinalizationPreparation,
   type createSourceCandidateSession,
+  preservedQueryError,
 } from '@metriccanvas/data-execution/runtime';
 import type { Page, TypedError } from '@metriccanvas/page';
 import {
@@ -132,7 +133,13 @@ function failTimeInitialization(
   emit: ((event: RuntimeViewEvent) => void) | undefined,
   cause?: unknown,
 ): void {
-  if (!host.isSessionCurrent(mySession) || signal.aborted) return;
+  if (
+    !host.isSessionCurrent(mySession) ||
+    signal.aborted ||
+    preservedQueryError(cause).code === 'DQE_CANCELLED'
+  ) {
+    return;
+  }
   publishFilterError(
     host,
     emit,
@@ -517,7 +524,13 @@ function attachFinalizationCompletion(
       ctx.emit?.({ type: 'ready', pageId: ctx.loaded.id });
     })
     .catch((cause) => {
-      if (!host.isSessionCurrent(ctx.mySession) || ctx.signal.aborted) return;
+      if (
+        !host.isSessionCurrent(ctx.mySession) ||
+        ctx.signal.aborted ||
+        preservedQueryError(cause).code === 'DQE_CANCELLED'
+      ) {
+        return;
+      }
       const errors: TypedError[] = [
         classifyRuntimeError(cause, '/filters', '定稿日期无法生成合法的时间默认值'),
       ];

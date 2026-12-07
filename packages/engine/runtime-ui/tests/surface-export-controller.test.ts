@@ -2,6 +2,7 @@ import type { Page } from '@metriccanvas/page';
 import { derivePageCapabilities, type ReportHeaderProps } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { ExportViewError, type PageSnapshotStream } from '../../runtime/src';
+import { createExportController, type ExportTaskState } from '../src/export-controller';
 import {
   PAGE_EXPORT_TASK,
   type SurfaceExportAdapters,
@@ -172,5 +173,28 @@ describe('surface/export-controller', () => {
     h.controller.reset();
     expect(h.getSnapshot().tableExportStates[PAGE_EXPORT_TASK]).toBeUndefined();
     expect(h.getSnapshot().reportExportMessage).toBe('');
+  });
+
+  it('keeps manual export cancellation silent while surfacing timeout errors in createExportController', async () => {
+    let states: Record<string, ExportTaskState> = {};
+    const taskController = createExportController((next) => {
+      states = next;
+    });
+
+    const cancelledRun = taskController.run('table-1', (controller) =>
+      new Promise<void>((_resolve, reject) => {
+        controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
+      }),
+    );
+    taskController.cancel('table-1');
+    await expect(cancelledRun).rejects.toThrow('导出已取消');
+    expect(states['table-1']).toEqual({ busy: false });
+
+    const timeoutRun = taskController.run('table-2', (controller) => {
+      controller.abort(new ExportViewError('EXPORT_TIMEOUT', '导出超时'));
+      return Promise.reject(controller.signal.reason);
+    });
+    await expect(timeoutRun).rejects.toThrow('导出超时');
+    expect(states['table-2']).toEqual({ busy: false, error: '导出超时' });
   });
 });

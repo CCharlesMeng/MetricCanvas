@@ -80,6 +80,6 @@ export { rendersWithoutWidgetHost } from './widget-host-state';
 
 /** Preserve the existing notice presentation while distinguishing union failures from empty results. */
 export function componentDataNotices(component: Component, snapshot: DataSnapshot, snapshots: ReadonlyMap<string, DataSnapshot>, table?: TableRenderBinding): string[] {
-  if (snapshot.status === 'error' && table?.failureNotice) return [table.failureNotice];
+  if (snapshot.status === 'error' && snapshot.error.code !== 'DQE_CANCELLED' && table?.failureNotice) return [table.failureNotice];
   return partialDataNotices(component, snapshots, table?.paginationConfig?.mode === 'query');
 }

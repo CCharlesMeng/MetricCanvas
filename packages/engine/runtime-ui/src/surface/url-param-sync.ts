@@ -1,4 +1,7 @@
-import type { createFinalizationPreparation } from '@metriccanvas/data-execution/runtime';
+import {
+  type createFinalizationPreparation,
+  preservedQueryError,
+} from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
   declaredNavigationTargets,
@@ -280,7 +283,10 @@ export class UrlParamSyncController {
             }
           })
           .catch((cause) => {
-            if (!controller.signal.aborted) {
+            if (
+              !controller.signal.aborted &&
+              preservedQueryError(cause).code !== 'DQE_CANCELLED'
+            ) {
               warnRuntimeFallback('NAVIGATION_TARGET_INPUTS', '读取目标页面输入契约失败', {
                 href,
                 cause,
