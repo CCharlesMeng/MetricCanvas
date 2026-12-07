@@ -2,6 +2,7 @@ import { planPdfPages } from './report-pdf-pagination';
 import { reportScheduler } from './report-scheduler';
 import { createPdfWorker } from './report-pdf-worker';
 import { prepareReportCapture } from './report-pdf-capture';
+import { prepareReportFonts } from './report-fonts';
 
 import { abortable, copyPdfView, freezeGradientText, pdfStyles } from './report-capture-view';
 
@@ -106,7 +107,7 @@ async function encodeReport(target:HTMLElement,signal:AbortSignal,filename:strin
     await abortable(loaded, signal);
     const view = frame.contentDocument?.querySelector<HTMLElement>('[data-export-view]');
     if (!view) throw new Error('无法创建报告 PDF 编码视图');
-    await abortable(view.ownerDocument.fonts.ready, signal);
+    await abortable(prepareReportFonts(owner, view), signal);
     await abortable(Promise.all(Array.from(view.querySelectorAll('img')).map(image => image.decode())), signal);
     await freezeGradientText(view, signal,pause,scale);
     signal.throwIfAborted();

@@ -4,7 +4,7 @@
 
 ## 入口与模块清单
 
-- 视图与上下文：`report-export-context.ts`（导出上下文与文件名清洗）、`report-view.ts`（`withReportView`，准备完整数据快照并挂载 `../ExportView.svelte`）、`report-document.ts`（创建隔离 `iframe` 与透传 `--mc-*` 变量）。
+- 视图与上下文：`report-export-context.ts`（导出上下文与文件名清洗）、`report-view.ts`（`withReportView`，准备完整数据快照并挂载 `../ExportView.svelte`）、`report-document.ts`（创建隔离 `iframe` 与透传 `--mc-*` 变量）、`report-fonts.ts`（在导出文档间传递已注册的字体资源）。
 - 捕获与调度：`report-capture-view.ts`（冻结计算样式与渐变文字）、`report-scheduler.ts`（主线程分帧让出）、`report-pdf-capture.ts`（`tools/scripts/build-report-pdf.mjs` 由 `html2canvas` 生成的受控适配器）、`report-theme-properties.ts`（生成主题变量清单）。
 - PDF 流水线：`report-pdf-client.ts`、`report-pdf-pagination.ts`、`report-pdf-png.ts`、`report-pdf-protocol.ts`、`report-pdf-worker.ts`、`report-pdf-worker-entry.ts`、`report-pdf-worker-source.ts`（生成内联 Worker）。
 - PNG 流水线：`report-png-client.ts`、`report-png-encoder.ts`、`report-png-protocol.ts`、`report-png-worker-entry.ts`、`report-png-worker-source.ts`（生成内联 Worker）及共用 `report-worker.ts`。
@@ -14,6 +14,8 @@
 1. 点击导出时冻结当前已应用筛选与数据作用域，通过 `prepareExportSnapshots` 取得完整数据后在沙箱 `iframe` 独立渲染 `ExportView`。
 2. `EChart` 先转为静态 `<img>` 并停用动画，再分块捕获为 `ImageBitmap` 交由内联 Dedicated Worker 编码；父文档样式与水印不渗透进导出视图。
 3. 任一页或图表失败即整体拒绝并清理 `iframe`、Worker 与 `ObjectURL`。生成产物由 `pnpm report-pdf:build` 同步、`pnpm report-pdf:check` 防漂移。
+
+Report 视图、PDF 编码文档和截图副本逐级传递字体。截图器在字体就绪后计算文字边界，并使用截图副本文档创建画布、测量文字基线。Playground 的导出保真用例使用自制测试字体检查 PDF 和 PNG 送入编码器的粗体字形数量与间距。
 
 ## 验证与页面试验场样例
 
