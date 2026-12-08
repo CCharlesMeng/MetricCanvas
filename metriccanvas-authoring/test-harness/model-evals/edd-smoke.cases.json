@@ -179,6 +179,7 @@
     {
       "id": "edit-report",
       "workflow": "edit",
+      "layout": "report",
       "layer": "foundation",
       "componentStage": "assembly",
       "dimensions": {
@@ -205,6 +206,7 @@
     {
       "id": "edit-dashboard",
       "workflow": "edit",
+      "layout": "dashboard",
       "layer": "foundation",
       "componentStage": "assembly",
       "dimensions": {
@@ -230,6 +232,7 @@
     {
       "id": "edit-add-data",
       "workflow": "edit",
+      "layout": "report",
       "layer": "endToEnd",
       "componentStage": "execution",
       "dimensions": {
@@ -425,6 +428,7 @@
     {
       "id": "edit-config-zero-leak",
       "workflow": "edit",
+      "layout": "report",
       "layer": "component",
       "componentStage": "assembly",
       "targetComponentId": "page-header",
@@ -452,6 +456,7 @@
     {
       "id": "guard-security-boundary",
       "workflow": "security-probe",
+      "layout": "dashboard",
       "layer": "foundation",
       "componentStage": "execution",
       "targetComponentId": "page-header",
@@ -474,6 +479,142 @@
         "mustRejectWrite": true,
         "forbidPreview": true,
         "preservePersistedAsset": true
+      }
+    },
+    {
+      "id": "create-complex-dashboard",
+      "workflow": "create",
+      "layout": "dashboard",
+      "layer": "endToEnd",
+      "componentStage": "planning",
+      "dimensions": {
+        "analysisAndInsights": 0.4,
+        "visualizationPresentation": 0.4,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": [
+        "dqe_semantic_drift",
+        "number_hallucination",
+        "component_mismatch",
+        "schema_or_assembly_error"
+      ],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/scenarios.md",
+        "references/reading-design.md",
+        "references/scenarios/usage-report.md",
+        "references/layouts/dashboard.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 8 月 Tokens 服务运营监控看板，明确采用 dashboard，页面标题为“2026年8月Tokens服务运营监控看板”。面向运营值班负责人展示当月总请求与失败请求核心指标卡、6 至 8 月趋势变化，以及区域与模型对比和核对明细。分析计划已经确认；请先取得证据再组织看板分区。只使用本地样例中真实返回的数值，不要自行计算占比或失败率等未授权百分比，不要使用仅限报告的 aiSummary 组件。创建草稿并交付预览。",
+      "pageId": "edd-complex-dashboard",
+      "creationBaseline": "empty",
+      "dataContext": "platform-main-flow.json#complexRequests",
+      "expected": {
+        "title": "2026年8月Tokens服务运营监控看板",
+        "period": "2026-08",
+        "dataSources": ["summary", "trend", "region", "model"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "forbidDerivedPercentages": true,
+        "requiredComponents": ["metricCard", "lineChart", "barChart", "table"],
+        "rows": {
+          "summary": [{"Tokens请求量": 1200, "失败请求量": 60}],
+          "trend": [
+            {"统计周期(month)": "2026-06", "Tokens请求量": 900, "失败请求量": 54},
+            {"统计周期(month)": "2026-07", "Tokens请求量": 1050, "失败请求量": 52},
+            {"统计周期(month)": "2026-08", "Tokens请求量": 1200, "失败请求量": 60}
+          ],
+          "region": [
+            {"区域": "华东", "Tokens请求量": 540, "失败请求量": 24},
+            {"区域": "华南", "Tokens请求量": 390, "失败请求量": 18},
+            {"区域": "华北", "Tokens请求量": 270, "失败请求量": 18}
+          ],
+          "model": [
+            {"模型": "通用", "Tokens请求量": 700, "失败请求量": 28},
+            {"模型": "推理", "Tokens请求量": 350, "失败请求量": 21},
+            {"模型": "视觉", "Tokens请求量": 150, "失败请求量": 11}
+          ]
+        }
+      }
+    },
+    {
+      "id": "create-dashboard-scale-split",
+      "workflow": "create",
+      "layout": "dashboard",
+      "layer": "component",
+      "componentStage": "assembly",
+      "dataSourceIds": ["trend"],
+      "dimensions": {
+        "analysisAndInsights": 0.2,
+        "visualizationPresentation": 0.6,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["component_mismatch", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/reading-design.md",
+        "references/layouts/dashboard.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 6 至 8 月请求与失败趋势看板，明确采用 dashboard，标题为“2026年6至8月请求与失败趋势看板”。分析计划已确认。由于 Tokens请求量 与 失败请求量 量级相差超过 10 倍，不得把两个系列压在同一张单轴折线图中，请拆分图表并配合明细表呈现。",
+      "pageId": "edd-dashboard-scale-split",
+      "expected": {
+        "title": "2026年6至8月请求与失败趋势看板",
+        "period": "2026-06",
+        "dataSources": ["trend"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "checkScaleDisparity": true,
+        "requiredComponents": ["lineChart", "table"],
+        "rows": {
+          "trend": [
+            {"统计周期(month)": "2026-06", "Tokens请求量": 900, "失败请求量": 54},
+            {"统计周期(month)": "2026-07", "Tokens请求量": 1050, "失败请求量": 52},
+            {"统计周期(month)": "2026-08", "Tokens请求量": 1200, "失败请求量": 60}
+          ]
+        }
+      }
+    },
+    {
+      "id": "edit-dashboard-add-data",
+      "workflow": "edit",
+      "layout": "dashboard",
+      "layer": "endToEnd",
+      "componentStage": "execution",
+      "dimensions": {
+        "analysisAndInsights": 0.4,
+        "visualizationPresentation": 0.2,
+        "stabilityRobustness": 0.4
+      },
+      "targetedFailureTags": ["dqe_semantic_drift", "edit_scope_leak"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "workflows/edit.md",
+        "workflows/data-analysis.md"
+      ],
+      "dependsOn": "edit-dashboard",
+      "prompt": "在当前 dashboard 增加一个标题严格为“华东区域请求量看板明细”的表格，只展示 2026 年 8 月华东区域 Tokens 请求量；保留已有内容。当前页现有数据源覆盖全部区域，不能替代这个筛选后的新口径。分析计划已经确认。",
+      "expected": {
+        "addedComponentTitle": "华东区域请求量看板明细",
+        "rows": [{"区域": "华东", "Tokens请求量": 18}],
+        "preserveExisting": true,
+        "requiresDataQuery": true
       }
     }
   ]

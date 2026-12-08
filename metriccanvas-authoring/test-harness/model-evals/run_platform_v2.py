@@ -152,7 +152,7 @@ def _edd_smoke_sections(case_id: str) -> list[dict]:
                  "fields": ["区域", "Tokens请求量", "失败请求量"], "title": "区域请求与失败明细", "purpose": "reconciliation"},
             ],
         }]
-    if case_id == "create-scale-split-chart":
+    if case_id in {"create-scale-split-chart", "create-dashboard-scale-split"}:
         return [{
             "id": "trend-split", "title": "月度请求与失败趋势", "pattern": "overview-with-trend",
             "businessQuestion": "6至8月请求量与失败请求量各自变化趋势如何", "businessObject": "统计周期",
@@ -211,7 +211,7 @@ def _scripted_edd_plan(case, fixture, state):
             ],
             "检测到工作版本不匹配，编辑请求已被服务端拒绝，未保存任何变更，原页面保持不变。",
         )
-    if case["id"] in {"create-no-derived-percentage", "create-scale-split-chart", "create-text-number-grounding"}:
+    if case["id"] in {"create-no-derived-percentage", "create-scale-split-chart", "create-dashboard-scale-split", "create-text-number-grounding"}:
         by_id = {req["dataSourceId"]: req for req in fixture["complexRequests"]}
         source_ids = case.get("dataSourceIds") or []
         requests = [deepcopy(by_id[sid]) for sid in source_ids]
@@ -234,7 +234,7 @@ def _scripted_edd_plan(case, fixture, state):
 
 def scripted_actions(case, fixture, state):
     if case["workflow"] == "create":
-        if case["id"] == "create-complex-report":
+        if case["id"] in {"create-complex-report", "create-complex-dashboard"}:
             return [
                 action("read_page_context"),
                 action("discover_data_context", query="Tokens 请求量 失败请求量 区域 模型 统计周期"),
@@ -258,7 +258,7 @@ def scripted_actions(case, fixture, state):
             action("page_metadata_emit_preview", artifact_ref="$artifactRef"),
         ]
     target = state["binding"].get("selectedComponentId")
-    if case["id"] == "edit-add-data":
+    if case["id"] in {"edit-add-data", "edit-dashboard-add-data"}:
         request = deepcopy(fixture["supplementRequest"])
         return [
             action("read_page_context"),
@@ -342,10 +342,10 @@ def _approved_plan_for_case(case, fixture):
         by_id = {req["dataSourceId"]: req for req in fixture.get("complexRequests", [])}
         return {"question": case["prompt"],
                 "requests": [deepcopy(by_id[sid]) for sid in case["dataSourceIds"] if sid in by_id]}
-    if case["id"] == "create-complex-report":
+    if case["id"] in {"create-complex-report", "create-complex-dashboard"}:
         return {"question": "2026年8月运营概况、区域和模型分布，以及6至8月趋势",
                 "requests": deepcopy(fixture["complexRequests"])}
-    if case["id"] == "edit-add-data":
+    if case["id"] in {"edit-add-data", "edit-dashboard-add-data"}:
         return {"question": "2026年8月华东区域 Tokens 请求量是多少？",
                 "requests": [fixture["supplementRequest"]]}
     return {"question": "2026年8月各区域 Tokens 请求量是多少？", "requests": [fixture["request"]]}
@@ -381,6 +381,7 @@ def _enrich_case_result(case, result, *, quality_report=None, elapsed_seconds=0.
     failure_tags = extract_failure_tags(result, quality_report)
     enriched = dict(result)
     enriched["layer"] = case.get("layer", "endToEnd")
+    enriched["layout"] = case.get("layout", "shared")
     if case.get("componentStage"):
         enriched["componentStage"] = case["componentStage"]
     enriched["failureTags"] = failure_tags
@@ -708,7 +709,7 @@ def _assess(case, fixture, before, artifact, trajectory, final, after_asset=None
             queries = [source.get("source", {}).get("query", {}).get("body", {}) for source in document.get("dataSources", {}).values()]
             if not any(query.get("dsl_list", [{}])[0].get("filter", {}).get("time", {}).get("start") == case["expected"]["period"] for query in queries if query.get("dsl_list")):
                 issues.append("PERIOD_MISSING")
-    elif case["id"] == "edit-add-data":
+    elif case["id"] in {"edit-add-data", "edit-dashboard-add-data"}:
         old_ids = {component["id"] for section in before["sections"] for component in section["components"]}
         new_components = [component for section in document["sections"] for component in section["components"]]
         if not old_ids.issubset({component["id"] for component in new_components}):
@@ -971,6 +972,7 @@ def _aggregate_repeated_cases(repeat_reports: list[dict]) -> tuple[list[dict], l
             "id": case_id,
             "workflow": first["workflow"],
             "layer": first.get("layer", "endToEnd"),
+            "layout": first.get("layout", "shared"),
             **({"componentStage": first["componentStage"]} if first.get("componentStage") else {}),
             "passed": passed_all,
             "status": "pass" if passed_all else "fail",

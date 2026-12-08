@@ -351,6 +351,47 @@ class ComponentPresentationTest(unittest.TestCase):
         codes = {gap['code'] for gap in result['gaps']}
         self.assertEqual(codes, {'EMPTY_SECTION_GAP', 'FIELD_FORMAT_CONFLICT'})
 
+    def test_masks_chinese_month_ranges_and_checks_layout_component_compatibility(self):
+        report_doc = _base_document(
+            sections=[{
+                'id': 'trend',
+                'components': [{
+                    'id': 'note',
+                    'type': 'text',
+                    'props': {'body': '2026年6至8月，请求量由 900 次升至 1200 次，2025至2026年整体平稳。'},
+                }],
+            }],
+            data_sources={
+                'trend': {
+                    'fields': {'requests': {'type': 'number', 'role': 'measure'}},
+                    'source': {'type': 'inline', 'rows': [{'requests': 900}, {'requests': 1200}]},
+                },
+            },
+        )
+        num_res = mc_quality.verify_report_numbers(report_doc)
+        self.assertEqual(num_res['status'], 'pass', num_res)
+
+        bad_dashboard = _base_document(
+            sections=[{
+                'id': 's1',
+                'components': [{'id': 'sum', 'type': 'aiSummary', 'props': {'body': '仅报表支持'}}],
+            }],
+        )
+        bad_dashboard['layout'] = 'dashboard'
+        dash_res = mc_quality.inspect_component_presentation(bad_dashboard)
+        self.assertEqual(dash_res['status'], 'gap')
+        self.assertEqual(dash_res['gaps'][0]['code'], 'LAYOUT_COMPONENT_MISMATCH')
+
+        bad_report = _base_document(
+            sections=[{
+                'id': 's1',
+                'components': [{'id': 'hdr', 'type': 'iocHeader', 'props': {'title': 'IOC'}}],
+            }],
+        )
+        rep_res = mc_quality.inspect_component_presentation(bad_report)
+        self.assertEqual(rep_res['status'], 'gap')
+        self.assertEqual(rep_res['gaps'][0]['code'], 'LAYOUT_COMPONENT_MISMATCH')
+
 
 class InspectAssemblyQualityIntegrationTest(unittest.TestCase):
     def _spec(self):

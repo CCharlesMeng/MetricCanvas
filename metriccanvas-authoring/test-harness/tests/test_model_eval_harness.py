@@ -298,15 +298,34 @@ class EddScorecardTest(unittest.TestCase):
         smoke = json.loads((EVALS / 'edd-smoke.cases.json').read_text())
         self.assertEqual(smoke['tier'], 'smoke')
         ids = [case['id'] for case in smoke['cases']]
-        self.assertGreaterEqual(len(ids), 10)
-        self.assertLessEqual(len(ids), 12)
+        self.assertEqual(len(ids), 15)
         for core_id in ('create-report', 'create-dashboard', 'create-complex-report', 'edit-report', 'edit-dashboard', 'edit-add-data'):
             self.assertIn(core_id, ids)
-        for edd_id in ('clarify-ambiguous-metric', 'create-no-derived-percentage', 'create-scale-split-chart', 'create-text-number-grounding', 'edit-config-zero-leak', 'guard-security-boundary'):
+        for edd_id in (
+            'clarify-ambiguous-metric',
+            'create-no-derived-percentage',
+            'create-scale-split-chart',
+            'create-text-number-grounding',
+            'edit-config-zero-leak',
+            'guard-security-boundary',
+            'create-complex-dashboard',
+            'create-dashboard-scale-split',
+            'edit-dashboard-add-data',
+        ):
             self.assertIn(edd_id, ids)
+        self.assertGreaterEqual(sum(case.get('layout') == 'report' for case in smoke['cases']), 6)
+        self.assertGreaterEqual(sum(case.get('layout') == 'dashboard' for case in smoke['cases']), 6)
         for case in smoke['cases']:
             self.assertIn(case['layer'], {'foundation', 'component', 'endToEnd'})
             self.assertEqual(set(case['dimensions']), {'analysisAndInsights', 'visualizationPresentation', 'stabilityRobustness'})
+
+        layout_card = self.edd.build_edd_scorecard([
+            {'id': 'r1', 'layout': 'report', 'layer': 'foundation', 'passed': True, 'status': 'pass', 'issues': []},
+            {'id': 'd1', 'layout': 'dashboard', 'layer': 'foundation', 'passed': False, 'status': 'fail', 'issues': ['LAYOUT_COMPONENT_MISMATCH']},
+        ])
+        self.assertEqual(layout_card['byLayout']['report']['passAt1'], 1.0)
+        self.assertEqual(layout_card['byLayout']['dashboard']['passAt1'], 0.0)
+        self.assertEqual(layout_card['failureTaxonomy']['component_mismatch'], 1)
 
         spec_disc = importlib.util.spec_from_file_location('run_discovery_smoke', EVALS / 'run_discovery_smoke.py')
         disc = importlib.util.module_from_spec(spec_disc)

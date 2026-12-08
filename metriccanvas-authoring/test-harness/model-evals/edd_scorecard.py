@@ -112,6 +112,7 @@ ISSUE_TO_FAILURE_TAG: dict[str, str] = {
     "CHART_SCALE_COLLAPSES_SERIES": "component_mismatch",
     "PIE_DATA_MISMATCH": "component_mismatch",
     "FIELD_FORMAT_CONFLICT": "component_mismatch",
+    "LAYOUT_COMPONENT_MISMATCH": "component_mismatch",
     "COMPONENT_MISMATCH": "component_mismatch",
     "REQUIRED_COMPONENTS_MISSING": "component_mismatch",
     "COMPONENT_COVERAGE_MISSING": "component_mismatch",
@@ -576,6 +577,45 @@ def _determine_maturity(
     return "research", None, []
 
 
+def _build_layout_breakdown(flat_runs: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    grouped: dict[str, list[dict[str, Any]]] = {"report": [], "dashboard": [], "shared": []}
+    for run in flat_runs:
+        layout = str(run.get("layout") or "shared")
+        bucket = layout if layout in grouped else "shared"
+        grouped[bucket].append(run)
+    result: dict[str, dict[str, Any]] = {}
+    for bucket, runs in grouped.items():
+        if not runs:
+            result[bucket] = {
+                "status": "not-run",
+                "caseCount": 0,
+                "totalRuns": 0,
+                "passedRuns": 0,
+                "passAt1": None,
+                "passAllK": None,
+                "dimensions": {dim: None for dim in DIMENSIONS},
+            }
+            continue
+        by_case: dict[str, list[dict[str, Any]]] = {}
+        for run in runs:
+            by_case.setdefault(str(run.get("id", "unknown")), []).append(run)
+        metrics = compute_pass_metrics(by_case)
+        dim_scores = {
+            dim: round(sum(1 for r in runs if map_case_dimensions(r)[dim]["passed"]) / len(runs), 4)
+            for dim in DIMENSIONS
+        }
+        result[bucket] = {
+            "status": "pass" if metrics["passedRuns"] == metrics["totalRuns"] else "fail",
+            "caseCount": metrics["caseCount"],
+            "totalRuns": metrics["totalRuns"],
+            "passedRuns": metrics["passedRuns"],
+            "passAt1": metrics["passAt1"],
+            "passAllK": metrics["passAllK"],
+            "dimensions": dim_scores,
+        }
+    return result
+
+
 def build_edd_scorecard(
     case_results: list[dict[str, Any]],
     *,
@@ -591,6 +631,7 @@ def build_edd_scorecard(
     taxonomy_counts = _tally_failure_taxonomy(flat_runs)
     dimensions = _build_dimension_scores(flat_runs, pass_metrics, taxonomy_counts, summaries)
     layers = _build_layers(flat_runs, pass_metrics, summaries)
+    by_layout = _build_layout_breakdown(flat_runs)
     maturity_level, next_level, blockers = _determine_maturity(
         layers, dimensions, pass_metrics, taxonomy_counts, effective_repeats, summaries
     )
@@ -602,6 +643,7 @@ def build_edd_scorecard(
         "passMetrics": pass_metrics,
         "layers": layers,
         "dimensions": dimensions,
+        "byLayout": by_layout,
         "failureTaxonomy": taxonomy_counts,
         "totalFailures": sum(taxonomy_counts.values()),
     }
@@ -680,8 +722,22 @@ def _compare_taxonomy(base_tax: dict[str, int], cand_tax: dict[str, int]) -> dic
     return {"added": added, "resolved": resolved, "byTag": by_tag}
 
 
+def _compare_layouts(base_card: dict[str, Any], cand_card: dict[str, Any]) -> dict[str, dict[str, float | None]]:
+    base_layouts = base_card.get("byLayout") if isinstance(base_card.get("byLayout"), dict) else {}
+    cand_layouts = cand_card.get("byLayout") if isinstance(cand_card.get("byLayout"), dict) else {}
+    deltas: dict[str, dict[str, float | None]] = {}
+    for layout in ("report", "dashboard", "shared"):
+        b_val = base_layouts.get(layout, {}).get("passAt1")
+        c_val = cand_layouts.get(layout, {}).get("passAt1")
+        if b_val is None and c_val is None:
+            continue
+        delta = round(float(c_val) - float(b_val), 4) if (b_val is not None and c_val is not None) else None
+        deltas[layout] = {"baseline": b_val, "candidate": c_val, "delta": delta}
+    return deltas
+
+
 def compare_scorecards(baseline_report: dict[str, Any], candidate_report: dict[str, Any]) -> dict[str, Any]:
-    """Compare baseline and candidate reports across dimensions, stability, taxonomy, and efficiency."""
+    """Compare baseline and candidate reports across dimensions, layouts, stability, taxonomy, and efficiency."""
     base_card = _extract_scorecard(baseline_report)
     cand_card = _extract_scorecard(candidate_report)
     dimension_deltas: dict[str, dict[str, float]] = {}
@@ -722,10 +778,23 @@ def compare_scorecards(baseline_report: dict[str, Any], candidate_report: dict[s
         "regressionReasons": regression_reasons,
         "maturity": {"baseline": b_level, "candidate": c_level, "direction": direction},
         "dimensionDeltas": dimension_deltas,
+        "layoutDeltas": _compare_layouts(base_card, cand_card),
         "passMetricsDelta": pass_deltas,
         "failureTaxonomyDelta": taxonomy_diff,
         "efficiencyMedians": _compare_efficiency(baseline_report, candidate_report),
     }
+
+
+def _format_layout_delta_line(layout_deltas: dict[str, dict[str, float | None]]) -> str | None:
+    parts = []
+    for layout in ("report", "dashboard"):
+        entry = layout_deltas.get(layout)
+        if not entry or entry.get("candidate") is None:
+            continue
+        delta = entry.get("delta")
+        suffix = f"({delta:+.2%})" if isinstance(delta, (int, float)) else "(new)"
+        parts.append(f"{layout}={entry['candidate']:.2%}{suffix}")
+    return ("  layouts: " + ", ".join(parts)) if parts else None
 
 
 def format_comparison_brief(comparison: dict[str, Any]) -> str:
@@ -741,12 +810,17 @@ def format_comparison_brief(comparison: dict[str, Any]) -> str:
         + ", ".join(f"{d}={dims[d]['candidate']:.2%}({dims[d]['delta']:+.2%})" for d in DIMENSIONS),
         f"  pass: pass@1={pm['passAt1']['candidate']:.2%}({pm['passAt1']['delta']:+.2%}), "
         f"pass^k={pm['passAllK']['candidate']:.2%}({pm['passAllK']['delta']:+.2%})",
+    ]
+    layout_line = _format_layout_delta_line(comparison.get("layoutDeltas") or {})
+    if layout_line:
+        lines.append(layout_line)
+    lines.append(
         "  medians: "
         + ", ".join(
             f"{k}={eff[k]['candidate']}({eff[k]['delta']:+g})"
             for k in ("modelRequests", "toolCalls", "totalTokens", "seconds")
         ),
-    ]
+    )
     if comparison["regressionReasons"]:
         lines.append("  reasons: " + "; ".join(comparison["regressionReasons"]))
     return "\n".join(lines)

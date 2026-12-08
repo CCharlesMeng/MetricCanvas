@@ -29,6 +29,8 @@ _DATE_SLASH_RE = re.compile(r'^((?:19|20)\d{2})[/.](\d{1,2})(?:[/.](\d{1,2}))?$'
 _HTML_TAG_RE = re.compile(r'<[^>]+>')
 _MASK_PATTERNS = (
     re.compile(r'\b(?:19|20)\d{2}\s*[-/.]\s*\d{1,2}(?:\s*[-/.]\s*\d{1,2})?(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?\b'),
+    re.compile(r'(?:19|20)\d{2}\s*[至到\-~—–]\s*(?:19|20)\d{2}\s*年'),
+    re.compile(r'(?:(?:19|20)\d{2}\s*年\s*)?\d{1,2}\s*[至到\-~—–]\s*\d{1,2}\s*月'),
     re.compile(r'(?:19|20)\d{2}\s*年(?:\s*\d{1,2}\s*月(?:\s*\d{1,2}\s*[日号])?)?'),
     re.compile(r'(?<!\d)\d{1,2}\s*月(?:\s*\d{1,2}\s*[日号])?'),
     re.compile(r'(?<!\d)\d{1,2}\s*[日号]'),
@@ -996,14 +998,41 @@ def _check_empty_sections(document: dict) -> list[dict]:
     return gaps
 
 
+_LAYOUT_FORBIDDEN_COMPONENTS: dict[str, frozenset[str]] = {
+    'dashboard': frozenset({'aiSummary'}),
+    'report': frozenset({'iocHeader'}),
+}
+
+
+def _check_layout_component_compatibility(document: dict) -> list[dict]:
+    layout = document.get('layout') if isinstance(document, dict) else None
+    forbidden = _LAYOUT_FORBIDDEN_COMPONENTS.get(str(layout or ''))
+    if not forbidden:
+        return []
+    gaps: list[dict] = []
+    for path, component in _iter_components(document):
+        comp_type = component.get('type')
+        if comp_type in forbidden:
+            gaps.append({
+                'code': 'LAYOUT_COMPONENT_MISMATCH',
+                'path': path,
+                'componentId': str(component.get('id') or ''),
+                'layout': layout,
+                'componentType': comp_type,
+                'message': f"Component '{comp_type}' is not allowed in '{layout}' layout.",
+            })
+    return gaps
+
+
 def inspect_component_presentation(
     document: dict,
     evidence_rows: dict[str, list[dict]] | None = None,
 ) -> dict:
-    """Inspect multi-series scale disparity, chart/data mismatches, empty sections, and format conflicts."""
+    """Inspect multi-series scale disparity, chart/data mismatches, empty sections, layout rules, and format conflicts."""
     rows_by_source, fields_by_source = _collect_evidence(document, evidence_rows)
     gaps: list[dict] = []
     gaps.extend(_check_empty_sections(document))
+    gaps.extend(_check_layout_component_compatibility(document))
     gaps.extend(_check_default_format_conflicts(fields_by_source))
     for path, component in _iter_components(document):
         comp_type = component.get('type')
