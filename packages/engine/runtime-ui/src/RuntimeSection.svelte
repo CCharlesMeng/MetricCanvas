@@ -227,6 +227,7 @@
         class:backdrop-cell={component.id === backdropId}
         class="cell"
         data-component={`${section.id}/${component.id}`}
+        data-component-id={component.id}
         data-component-type={component.type}
         data-component-variant={componentVariant(component)}
         data-backdrop-safe={component.id === backdropId ? safeAreaAnchor : undefined}

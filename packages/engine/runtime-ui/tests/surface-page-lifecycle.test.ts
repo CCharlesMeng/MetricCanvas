@@ -1103,12 +1103,13 @@ describe('surface/page-lifecycle', () => {
       componentId: 'shared-id',
       ambiguous: true,
     });
-    // 2. Nested component inside tabContainer resolves to its host component in the section.
+    // 2. Nested component inside tabContainer resolves to its host component and tabTarget in the section.
     expect(resolveMetricScrollTarget(pageState.page, 'nested-table')).toEqual({
       kind: 'component',
       sectionId: 'shared-id',
       hostComponentId: 'shared-id',
       componentId: 'nested-table',
+      tabTarget: { componentId: 'shared-id', tabId: 'list' },
       ambiguous: false,
     });
     // 3. Section-only ID resolves to section.
@@ -1120,7 +1121,7 @@ describe('surface/page-lifecycle', () => {
 
     // 4. Pure scrollTo triggers scrollToTarget without navigation or URL rewrite.
     h.lifecycle.runMetricRowAction('kpi-1', { on: 'click', scrollTo: 'footer-section' });
-    expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'footer-section');
+    expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'footer-section', 'kpi-1');
     expect(navigate).not.toHaveBeenCalled();
     expect(replaceSearch).not.toHaveBeenCalled();
 
@@ -1131,7 +1132,7 @@ describe('surface/page-lifecycle', () => {
       scrollTo: 'nested-table',
     });
     expect(h.getState().tabSelections['shared-id']).toBe('list');
-    expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'nested-table');
+    expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'nested-table', 'kpi-1');
     h.lifecycle.dispose();
   });
 });

@@ -58,7 +58,7 @@
 </script>
 
 <TableDataDiagnostic pageId={contextPage.id} table={component} {snapshot} />
-<div aria-busy={snapshot.status === 'loading'} inert={snapshot.status === 'loading' && !data.main.progress}>
+<div data-component-id={component.id} aria-busy={snapshot.status === 'loading'} inert={snapshot.status === 'loading' && !data.main.progress}>
 <Table data={safeData} props={{ ...component.props, pagination: binding.paginationConfig }} view={binding.view}
   columnCandidates={binding.columnCandidates} oncandidatepreloadvisible={binding.oncandidatepreloadvisible}
   oncandidateopen={binding.oncandidateopen} oncandidatesearch={binding.oncandidatesearch} oncandidatemore={binding.oncandidatemore} oncandidateretry={binding.oncandidateretry}

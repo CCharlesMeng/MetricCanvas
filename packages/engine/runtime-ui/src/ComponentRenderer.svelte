@@ -183,7 +183,7 @@
 {/snippet}
 
 {#snippet renderButton(plan: ComponentDispatchPlanFor<'button'>)}
-  <div data-button-id={plan.buttonId}>
+  <div data-button-id={plan.buttonId} data-component-id={plan.buttonId}>
     <Button disabled={plan.disabled} onclick={plan.onclick}>{plan.label}</Button>
   </div>
 {/snippet}
@@ -271,6 +271,7 @@
   {:else}
     <WidgetHost
       snapshot={plan.host.snapshot}
+      componentId={entry.component.id}
       retained={plan.host.retained}
       notices={plan.host.notices}
     >
