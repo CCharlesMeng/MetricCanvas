@@ -469,7 +469,7 @@
     --mc-table-header-border: #f0f0f0;
     --mc-table-row-height: 48px;
     --mc-table-cell-border: #f0f0f0;
-    font-family: Helvetica, Arial, PingFangSC-Regular, 'Hiragino Sans GB', 'Microsoft YaHei', 微软雅黑, 'Microsoft JhengHei';
+    font-family: inherit;
     font-size: 14px;
     line-height: 1.5;
   }

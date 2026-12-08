@@ -49,7 +49,7 @@
   h3 {
     margin: 0;
     color: var(--mc-card-title-color, #121e3b);
-    font-family: 'PingFang SC', sans-serif;
+    font-family: inherit;
     font-style: normal;
     font-size: var(--mc-card-title-font-size, 20px);
     font-weight: var(--mc-card-title-font-weight, 600);
@@ -59,7 +59,7 @@
   }
   .subtitle {
     color: #595959;
-    font-family: Helvetica, Arial, PingFangSC-Regular, 'Hiragino Sans GB', 'Microsoft YaHei', 微软雅黑, 'Microsoft JhengHei';
+    font-family: inherit;
     font-size: 12px;
     font-weight: 400;
     line-height: 22px;

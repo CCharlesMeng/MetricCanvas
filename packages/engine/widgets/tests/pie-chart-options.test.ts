@@ -54,14 +54,29 @@ describe('pieOption · compactRing', () => {
     });
 
     expect(series(pieOption(data, props))).toMatchObject({
-      radius: '72%',
-      label: { show: true },
-      labelLine: { show: true }
+      radius: '56%',
+      label: { show: true, edgeDistance: 6, bleedMargin: 6, overflow: 'break', lineHeight: 16 },
+      labelLine: { show: true, length: 10, length2: 8 }
     });
   });
 
   it('普通饼图省略 center，由 ECharts 使用默认中心坐标', () => {
     expect(series(pieOption(data, props))).not.toHaveProperty('center');
+  });
+
+  it('开启外置标签且非紧凑环图时收敛外半径并自动折行，窄环高内径不倒挂', () => {
+    expect(series(pieOption(data, { ...props, ring: '40%' }))).toMatchObject({
+      radius: ['40%', '58%'],
+      label: { show: true, edgeDistance: 6, bleedMargin: 6, overflow: 'break' },
+    });
+    expect(series(pieOption(data, { ...props, ring: '60%' }))).toMatchObject({
+      radius: ['44%', '58%'],
+      label: { show: true, edgeDistance: 6, bleedMargin: 6, overflow: 'break' },
+    });
+    expect(series(pieOption(data, { ...props, ring: '65%' }))).toMatchObject({
+      radius: ['65%', '72%'],
+      label: { show: true, edgeDistance: 6, bleedMargin: 6, overflow: 'break' },
+    });
   });
 });
 

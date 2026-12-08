@@ -24,11 +24,12 @@ import {
 import { chartSeriesColor } from '../../shared/charts/chart-series-presentation';
 import { chartTooltip, seriesTooltipValue } from '../../shared/charts/chart-tooltip';
 import type { MainDataSlots } from '../../shared/component-data';
-import { fieldLabel, resolveField } from '../../shared/component-data';
+import { fieldLabel, resolveField, slotRows } from '../../shared/component-data';
 import { resolveComponentValue } from '../../shared/component-value';
 import { chartLegendVisible, seriesDisplayName } from '../../shared/formatting/display-unit';
+import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
-import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
+import { finiteNumber } from '../../shared/formatting/value-format';
 
 /**
  * 已解析命名数据槽 + 折线图 props → ECharts option 的纯翻译。
@@ -41,7 +42,7 @@ export function lineOption(
   props: LineChartProps,
   palette?: ColorList,
 ): EChartsOption {
-  const rows = data.main.snapshot.rows;
+  const rows = slotRows(data.main);
   const x = resolveField(props.xField, data);
   const entries = props.series.map((series) => ({
     series,
@@ -61,7 +62,7 @@ export function lineOption(
     xAxis: {
       type: 'category',
       name: fieldLabel(props.xField, data),
-      data: rows.map((row) => formatValue(row[x.field], x.format, x.missingText)),
+      data: rows.map((row) => formatRowFieldValue(row, x, { displayDictionaries: data.main.displayDictionaries })),
       ...categoryLabelOption(props.categoryLabels, props.showValueLabels),
     },
     yAxis: dualOrSingleAxis(

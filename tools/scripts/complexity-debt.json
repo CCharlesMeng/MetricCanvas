@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "7d6ab52412d868718be5ae00c371cd96c07e7110",
+  "sourceCommit": "ac807a330446d00695074dcf821bfdbc7ba3ddc4",
   "snapshot": "HEAD",
-  "inventorySha256": "6b72cce9ee33e0bbcfa9384b3d79367fdf3b26a65087bee3bac306d195d265a3",
+  "inventorySha256": "248d299199e909fe62e744063ae5ef3b3364568c8d83ec5f09cb5e3d0f617b5d",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -363,13 +363,6 @@
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/components/structure_presentation.py",
       "language": "python",
-      "qualifiedName": "apply_presentation",
-      "line": 28,
-      "selfCC": 31
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/components/structure_presentation.py",
-      "language": "python",
       "qualifiedName": "preserve_unedited",
       "line": 61,
       "selfCC": 18
@@ -392,8 +385,8 @@
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/composition/page_structure.py",
       "language": "python",
       "qualifiedName": "validate_plan",
-      "line": 36,
-      "selfCC": 24
+      "line": 48,
+      "selfCC": 19
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/composition/table_pagination.py",

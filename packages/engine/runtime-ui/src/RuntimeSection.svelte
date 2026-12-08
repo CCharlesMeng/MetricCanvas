@@ -560,12 +560,45 @@
     flex: none;
   }
   .container-panel > .section-grid {
-    --section-grid-gap: 12px;
+    --section-grid-gap: 16px;
 
-    gap: 12px;
-    padding: 25px 16px 18px;
-    background: var(--mc-color-surface);
+    gap: 16px;
+    padding: 20px 18px;
+    background: var(--mc-color-report-content-surface, #f7f9ff);
     border-radius: var(--mc-radius-section);
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .chart-cell,
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .table-cell,
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .ranking-detail-cell,
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='gauge'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='rankingCard'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='categoryBreakdown'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='keyValuePanel'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='fieldText'] {
+    box-sizing: border-box;
+    padding: 16px 18px;
+    background: var(--mc-color-surface, #fff);
+    border: 1px solid var(--mc-color-report-content-frame, #d4d5ff);
+    border-radius: var(--mc-radius-report-content, 12px);
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .table-cell {
+    --mc-table-padding-top: 0px;
+    --mc-table-padding-inline: 0px;
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .ranking-detail-cell {
+    --mc-ranking-report-frame-border: 0;
+    --mc-ranking-report-frame-padding: 0;
+    --mc-ranking-report-frame-surface: transparent;
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='gauge'][data-component-variant='mini'] {
+    min-height: 0;
+    align-items: center;
+    justify-content: center;
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='gauge'][data-component-variant='mini'] > :global(*) {
+    display: flex;
+    width: 100%;
+    justify-content: center;
   }
   .container-panel .chart-cell {
     min-height: 270px;
@@ -631,9 +664,8 @@
       padding-left: 20px;
     }
     .container-panel > .section-grid {
-      gap: 10px 8px;
-      padding-right: 12px;
-      padding-left: 12px;
+      gap: 14px;
+      padding: 16px 14px;
     }
     .container-card > .section-grid {
       column-gap: 16px;

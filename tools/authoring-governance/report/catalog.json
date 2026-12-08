@@ -27,7 +27,7 @@
       "askIfMissing": [
         "请确认报告基准期及是否需要包含 PDF/PNG 导出与 AI 分析摘要？"
       ],
-      "covers": ["layout:report", "comp:reportHeader", "comp:aiSummary", "comp:metricCard", "comp:barChart", "comp:lineChart", "comp:pieChart", "comp:table", "comp:text", "comp:button"]
+      "covers": ["layout:report", "comp:reportHeader", "comp:aiSummary", "comp:metricCard", "comp:barChart", "comp:lineChart", "comp:pieChart", "comp:table", "comp:text"]
     },
     {
       "id": "golden-report-comparison-ranking",
@@ -43,7 +43,7 @@
       "askIfMissing": [
         "请确认排名依据的主指标以及是否需要派生计算达成率？"
       ],
-      "covers": ["layout:report", "compute:ratio", "comp:fieldText", "comp:keyValuePanel", "comp:gauge", "comp:categoryBreakdown", "comp:rankingCard", "comp:rankingDetailCard"]
+      "covers": ["layout:report", "compute:ratio", "comp:fieldText", "comp:keyValuePanel", "comp:gauge", "comp:categoryBreakdown", "comp:rankingCard", "comp:rankingDetailCard", "comp:button"]
     }
   ]
 }

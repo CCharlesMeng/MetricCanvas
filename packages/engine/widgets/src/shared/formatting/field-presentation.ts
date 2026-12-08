@@ -1,12 +1,62 @@
-import { localizeDisplayUnit, type FieldValue, type ResolvedField, type ValueFormat } from '@metriccanvas/page/internal';
+import {
+  isDictionaryValueFormat,
+  localizeDisplayUnit,
+  rowCellFallback,
+  type FieldValue,
+  type ResolvedField,
+  type Row,
+  type ValueFormat,
+} from '@metriccanvas/page/internal';
+import { lookupDisplayDictionary, type DisplayDictionaries } from './display-dictionary';
 import { hasRatioSuffix } from './display-unit';
 import { currentWidgetLocale } from '../contexts/locale-context';
-import { finiteNumber, formatValue, isSignedNumberFormat } from './value-format';
+import {
+  finiteNumber,
+  formatValue,
+  isSignedNumberFormat,
+  type ValueFormatContext,
+} from './value-format';
 import { formatIncludesUnit } from './numeric-presentation';
+
+export function rowFieldRawValue(row: Row | undefined, field: string): FieldValue | undefined {
+  const value = row?.[field];
+  return value != null ? value : rowCellFallback(row, field)?.raw;
+}
 
 export function formatFieldValue(value: FieldValue | undefined, field: ResolvedField, unit?: string, displayUnit = unit): string {
   return formatValue(value, field.format, field.missingText, {
     unit: resolvedUnit(field) ?? unit, displayUnit
+  });
+}
+
+function formatFallbackDisplay(
+  raw: FieldValue,
+  format: ValueFormat | undefined,
+  displayDictionaries: DisplayDictionaries | undefined,
+): string {
+  if (isDictionaryValueFormat(format)) {
+    return lookupDisplayDictionary(displayDictionaries, format.id, raw) ?? String(raw);
+  }
+  return String(raw);
+}
+
+/** 优先读取字段值；若为空且携带标量降级原文（cellFallbacks），则按原文/字典展示而非静默降级为缺失符。 */
+export function formatRowFieldValue(
+  row: Row | undefined,
+  field: ResolvedField,
+  options?: ValueFormatContext,
+): string {
+  const value = row?.[field.field];
+  if (value == null) {
+    const fallback = rowCellFallback(row, field.field);
+    if (fallback !== undefined) {
+      return formatFallbackDisplay(fallback.raw, field.format, options?.displayDictionaries);
+    }
+  }
+  return formatValue(value, field.format, field.missingText, {
+    ...options,
+    unit: resolvedUnit(field) ?? options?.unit,
+    displayUnit: options?.displayUnit ?? options?.unit,
   });
 }
 
@@ -30,4 +80,18 @@ export function formatChangeValue(value: FieldValue | undefined, field: Resolved
   if (numeric === undefined || numeric <= 0 || text.startsWith('+') || text.startsWith('>')) return text;
   const signed = isPercentFormat(field.format) || (positiveTone && !isSignedNumberFormat(field.format));
   return signed ? `+${text}` : text;
+}
+
+export function formatRowChangeValue(
+  row: Row | undefined,
+  field: ResolvedField,
+  positiveTone = false,
+  unit?: string,
+  displayDictionaries?: DisplayDictionaries,
+): string {
+  const value = row?.[field.field];
+  if (value == null && rowCellFallback(row, field.field) !== undefined) {
+    return formatRowFieldValue(row, field, { displayDictionaries });
+  }
+  return formatChangeValue(value, field, positiveTone, unit);
 }

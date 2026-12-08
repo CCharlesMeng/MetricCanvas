@@ -62,7 +62,7 @@
 {#if error}<div class="error" role="alert">{error}</div>{/if}
 
 <style>
-  .tools { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-left:auto; min-width:0; max-width:100%; font-family:Helvetica,Arial,PingFangSC-Regular,'Hiragino Sans GB','Microsoft YaHei',微软雅黑,'Microsoft JhengHei'; }
+  .tools { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-left:auto; min-width:0; max-width:100%; font-family:inherit; }
   .search-group { display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100%; min-width:0; }
   .search-group.with-options { width:376px; }
   .search-option { width:128px; min-width:0; flex:none; }

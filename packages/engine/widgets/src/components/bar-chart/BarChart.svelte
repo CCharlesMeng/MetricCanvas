@@ -3,7 +3,7 @@
   import type { BarChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { resolveField } from '../../shared/component-data';
-  import { formatValue } from '../../shared/formatting/value-format';
+  import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
   import EChart from '../../shared/charts/EChart.svelte';
   import { type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
   import { cartesianChartSource } from '../../shared/charts/chart-series-presentation';
@@ -46,7 +46,7 @@
   const category = $derived(resolveField(props.categoryField, data));
   const categories = $derived(
     rows
-      .map((row) => formatValue(row[category.field], category.format, category.missingText))
+      .map((row) => formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }))
       .filter(Boolean)
   );
   function handleItemClick(dataIndex: number, _name?: string, seriesIndex = 0): void {
@@ -96,7 +96,7 @@
     flex-direction: column;
   }
   h3 {
-    margin: 0 0 8px;
+    margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);
     color: var(--mc-card-title-color, var(--mc-color-report-heading, #121e3b));
     font-size: var(--mc-card-title-font-size, 18px);
     font-weight: var(--mc-card-title-font-weight, 600);
