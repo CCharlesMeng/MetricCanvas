@@ -407,16 +407,16 @@ function syncPostFilterChange(
   state: RuntimeFilterState,
   previous: FilterValues,
   values: FilterValues,
-  changedSize: number,
+  changed: ReadonlySet<string>,
   revisionChanged: boolean,
   isSystemSync: boolean,
 ): void {
   if (!ctx.capabilities.filters) return;
-  if (changedSize > 0 && !isSystemSync) {
+  if (changed.size > 0 && !isSystemSync) {
     handleUserFilterChange(host, ctx, state, previous, values);
     return;
   }
-  if (changedSize > 0 || revisionChanged) {
+  if (changed.size > 0 || revisionChanged) {
     const current = host.getState();
     host.urlSync.syncFilterSearch(
       ctx.loaded,
@@ -426,6 +426,8 @@ function syncPostFilterChange(
       ctx.navigationAdapter,
       ctx.emit,
       false,
+      changed,
+      isSystemSync,
     );
   }
 }
@@ -485,7 +487,7 @@ function subscribeFilterState(
           state,
           previous,
           values,
-          changed.size,
+          changed,
           revisionChanged,
           systemSync.active(),
         );
@@ -570,14 +572,14 @@ function attachFinalizationCompletion(
       prepared.finalizationDates = dates;
       const current = host.getState();
       host.publish({ resolvedFinalizationDates: dates, chosenPendingPeriods: new Map() });
+      applyPendingPeriodsToFilterState(
+        state,
+        ctx.loaded,
+        dates,
+        current.chosenPendingPeriods,
+        current.initialPeriodModes,
+      );
       systemSync.run(() => {
-        applyPendingPeriodsToFilterState(
-          state,
-          ctx.loaded,
-          dates,
-          current.chosenPendingPeriods,
-          current.initialPeriodModes,
-        );
         state.completePreparation(prepared.preparation.values(dates, state.preparation()));
       });
       ctx.emit?.({ type: 'ready', pageId: ctx.loaded.id });

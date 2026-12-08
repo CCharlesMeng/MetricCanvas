@@ -104,3 +104,19 @@ export function readingHref(base:string,pageId:string,resourceId:string):string 
 export function settingsHref(base:string,pageId:string,resourceId:string):string {
   return platformPath(base,'/manage/pages/[pageId]/settings',{pageId})+'?'+new URLSearchParams({resource:resourceId});
 }
+
+/** Stable identity of platform-owned route fields, ignoring unknown host query parameters. */
+export function platformRouteKey(route:PlatformRoute):string {
+  switch(route.kind){
+    case 'create': return JSON.stringify(['create',route.pageId,route.resourceId,route.taskId,route.sessionId,route.newTask,route.showPageInfo]);
+    case 'management': return JSON.stringify(['management',route.page,route.state]);
+    case 'reading':
+    case 'settings': return JSON.stringify([route.kind,route.pageId,route.resourceId]);
+    case 'invalid': return JSON.stringify(['invalid',route.path,route.message]);
+    default: return JSON.stringify(['not-found',route.path]);
+  }
+}
+
+export function samePlatformRoute(left:URL,right:URL,base:string):boolean {
+  return platformRouteKey(resolvePlatformRoute(left,base).route)===platformRouteKey(resolvePlatformRoute(right,base).route);
+}

@@ -7,8 +7,11 @@ import {
   mergePreservedHostSearch,
   pageManagedURLKeys,
   pageURLSearch,
+  pageWatchedURLKeys,
   replaceRuntimeSearch,
+  sameNavigationShape,
   samePageURLInput,
+  samePageURLInputs,
   sameURLSearch,
 } from '../src/url-search';
 
@@ -150,5 +153,31 @@ describe('page URL input cleanup', () => {
         '?account=IGNORED&assistantOpen=true',
       ),
     ).toBe('account=A&assistantOpen=true');
+    expect(
+      mergePreservedHostSearch(
+        page,
+        'account=A&tenant=t1',
+        '?account=IGNORED&tenant=t2&unlisted=drop',
+        { preserveUnknownSearchParams: false, preserveSearchParams: ['tenant'] },
+      ),
+    ).toBe('account=A&tenant=t2');
+    expect(pageWatchedURLKeys(fixture)).toEqual(['account', 'active', 'tab.views', 'view']);
+    expect(pageWatchedURLKeys(regionFixture)).toEqual(
+      expect.arrayContaining(['region', 'region.level', 'region-dept', 'rep-office']),
+    );
+    expect(samePageURLInputs(fixture, '?account=A&host=1', '?account=A&host=2&drawer=open')).toBe(true);
+    expect(samePageURLInputs(fixture, '?account=A&host=1', '?account=B&host=1')).toBe(false);
+    expect(
+      sameNavigationShape(
+        { replaceSearch: () => {}, navigate: () => true, preserveSearchParams: ['tenant'] },
+        { replaceSearch: () => {}, navigate: () => false, preserveSearchParams: ['tenant'] },
+      ),
+    ).toBe(true);
+    expect(
+      sameNavigationShape(
+        { replaceSearch: () => {}, preserveUnknownSearchParams: false },
+        { preserveUnknownSearchParams: false },
+      ),
+    ).toBe(false);
   });
 });

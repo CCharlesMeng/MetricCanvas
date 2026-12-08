@@ -1,8 +1,21 @@
 import {preserveNavigationEntry} from '@metriccanvas/engine/ui/navigation';
-import {isPlatformPath,navigationTarget,normalizeRouteBase,platformPath} from './routes';
+import {isPlatformPath,navigationTarget,normalizeRouteBase,platformPath,samePlatformRoute} from './routes';
 export {isPlatformPath,normalizeRouteBase,platformPath} from './routes';
 export type LeaveGuard = (destination?:URL) => boolean|Promise<boolean>;
 export interface NavigationOptions {replaceState?:boolean;signal?:AbortSignal;from?:{href:string;revision:number}}
+function runLeaveGuards(checks:readonly LeaveGuard[],destination?:URL,position=0):boolean|Promise<boolean>{
+  if(position===checks.length)return true;
+  const result=checks[position](destination);
+  return typeof result==='boolean'?result&&runLeaveGuards(checks,destination,position+1):result.then(allowed=>allowed&&runLeaveGuards(checks,destination,position+1));
+}
+function clickNavigationTarget(event:MouseEvent,currentUrl:URL,base:string):URL|undefined{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return undefined;
+  const anchor=(event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
+  if(anchor?.closest('[data-runtime-navigation]'))return undefined;
+  if(!anchor||anchor.hasAttribute('download')||anchor.target&&anchor.target!=='_self')return undefined;
+  const next=new URL(anchor.href,currentUrl);
+  return next.origin===currentUrl.origin&&isPlatformPath(next.pathname,base)?next:undefined;
+}
 /** Own only prefix URLs. All internal commits share a serial guard queue and a latest-intent check. */
 export function createPlatformNavigation(container:HTMLElement,routeBase:string){
   const base=normalizeRouteBase(routeBase),stateKey='__metriccanvasNavigation',instance=crypto.randomUUID();
@@ -12,15 +25,7 @@ export function createPlatformNavigation(container:HTMLElement,routeBase:string)
   const guards=new Map<LeaveGuard,()=>boolean>(),listeners=new Set<(url:URL)=>void>();
   const state=()=>({...history.state,[stateKey]:{instance,index}});
   preserveNavigationEntry(()=>history.replaceState(state(),'',url));
-  function canLeave(destination?:URL):boolean|Promise<boolean>{
-    const checks=[...guards.keys()];
-    function check(position:number):boolean|Promise<boolean>{
-      if(position===checks.length)return true;
-      const result=checks[position](destination);
-      return typeof result==='boolean'?result&&check(position+1):result.then(allowed=>allowed&&check(position+1));
-    }
-    return check(0);
-  }
+  const canLeave=(destination?:URL)=>runLeaveGuards([...guards.keys()],destination);
   function publish(next:URL){url=next;for(const listener of listeners)listener(new URL(url));}
   function enqueue(action:(current:()=>boolean)=>Promise<boolean>,options:NavigationOptions={}){
     const intent=++revision;
@@ -48,12 +53,8 @@ export function createPlatformNavigation(container:HTMLElement,routeBase:string)
     },options);
   }
   const click=(event:MouseEvent)=>{
-    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    const anchor=(event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
-    if(anchor?.closest('[data-runtime-navigation]'))return;
-    if(!anchor||anchor.hasAttribute('download')||anchor.target&&anchor.target!=='_self')return;
-    const next=new URL(anchor.href,url);
-    if(next.origin!==url.origin||!isPlatformPath(next.pathname,base))return;
+    const next=clickNavigationTarget(event,url,base);
+    if(!next)return;
     event.preventDefault();void navigate(next).catch(()=>{});
   };
   const pop=()=>{
@@ -68,7 +69,9 @@ export function createPlatformNavigation(container:HTMLElement,routeBase:string)
     const next=navigationTarget(input,base);
     const intent=revision+1;
     void enqueue(async current=>{
-      let allowed=false;try{allowed=await canLeave(next);}catch{ /* Failed protection cancels the history move too. */ }
+      const sameRoute=next.pathname===url.pathname&&samePlatformRoute(next,url,base);
+      let allowed=sameRoute;
+      if(!sameRoute){try{allowed=await canLeave(next);}catch{ /* Failed protection cancels the history move too. */ }}
       if(!current()||location.href!==input.href)return false;
       if(allowed){
         index=entry?.instance===instance?entry.index:index;

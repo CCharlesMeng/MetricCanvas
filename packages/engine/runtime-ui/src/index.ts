@@ -44,3 +44,4 @@ export {
   configurationError,
   isDataGateway,
 } from './types';
+export { pageWatchedURLKeys, samePageURLInputs } from './url-search';

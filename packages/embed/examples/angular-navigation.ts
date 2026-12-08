@@ -1,6 +1,10 @@
 import type { NgZone } from '@angular/core';
 import type { Params, Router } from '@angular/router';
-import type { RuntimeNavigation, RuntimeReplaceSearchContext } from '@metriccanvas/embed';
+import {
+  samePageURLInputs,
+  type RuntimeNavigation,
+  type RuntimeReplaceSearchContext,
+} from '@metriccanvas/embed';
 
 export interface AngularNavigationOptions {
   preserveSearchParams?: readonly string[];
@@ -68,4 +72,16 @@ export function createAngularNavigation(
       if (!success) throw Error('Angular Router cancelled MetricCanvas URL synchronization');
     }
   };
+}
+
+/**
+ * Filter external host URL changes in Angular `popstate` / `queryParams` listeners:
+ * only forward `runtime.update(...)` when page-declared params, filters, or tabs actually changed.
+ */
+export function shouldReloadForURLChange(
+  document: unknown,
+  appliedSearch: string,
+  incomingSearch: string,
+): boolean {
+  return !samePageURLInputs(document, appliedSearch, incomingSearch);
 }

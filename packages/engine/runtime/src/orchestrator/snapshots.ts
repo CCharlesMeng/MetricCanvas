@@ -127,7 +127,12 @@ function clearCompletedProgress(ctx: OrchestratorSessionContext, next: PageDataS
   for (const id of ctx.progress.keys()) {
     const status = next.get(id)?.status;
     const preserveError = ctx.page.dataSources[id]?.source.type === 'pagedJoin';
-    if (status === 'ready' || status === 'empty' || (status === 'error' && !preserveError)) {
+    if (
+      isSourceGated(ctx, id) ||
+      status === 'ready' ||
+      status === 'empty' ||
+      (status === 'error' && !preserveError)
+    ) {
       ctx.progress.delete(id);
     }
   }
