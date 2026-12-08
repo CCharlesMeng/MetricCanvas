@@ -1135,4 +1135,121 @@ describe('surface/page-lifecycle', () => {
     expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'nested-table', 'kpi-1');
     h.lifecycle.dispose();
   });
+
+  it('skips redundant replaceSearch and user-edit side effects when finalization completes an existing URL period, and resets filter gates on cross-page switch', async () => {
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+    const h = createLifecycleHarness({ navigation });
+    const finalizationDoc = {
+      schemaVersion: supportedVersions().at(-1)!,
+      id: 'finalization-no-loop',
+      layout: 'dashboard',
+      meta: { title: 'Finalization Page' },
+      filters: [
+        {
+          id: 'mtime',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: '统计期间',
+          required: true,
+          default: { mode: 'month', finalizationName: '行权规范' },
+        },
+      ],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', label: '金额', queryField: '金额' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['金额'],
+                    filter: { time: { period: 'month', is_aggregate: false }, dims: [], metrics: [] },
+                  },
+                ],
+              },
+              filterBindings: { mtime: { target: 'time' } },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'sec-1',
+          components: [
+            {
+              id: 'tbl-1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'sales' },
+              props: { title: '销售额', columns: [{ field: 'amount', title: '金额' }] },
+            },
+          ],
+        },
+      ],
+    };
+    const gateway = {
+      finalizationSource: {
+        nameField: '名称',
+        dateField: '截止日期',
+        body: {
+          dsl_list: [{ output_dims: ['名称', '截止日期'], output_metrics: [], filter: { dims: [], metrics: [] } }] as [
+            { output_dims: string[]; output_metrics: string[]; filter: { dims: never[]; metrics: never[] } },
+          ],
+        },
+      },
+      async fetchData(query: EffectiveQuery) {
+        const dims = query.body.dsl_list[0]?.output_dims;
+        if (Array.isArray(dims) && dims.includes('名称')) {
+          return { rows: [{ name: '行权规范', date: '2026-11-15' }], totalCount: 1 };
+        }
+        return { rows: [{ amount: 99 }], totalCount: 1 };
+      },
+    };
+
+    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    h.lifecycle.applySessionInput(
+      {
+        document: finalizationDoc,
+        dataGateway: gateway,
+        initialSearch: '?mtime=month:2026-10',
+        pageRevisionId: 'rev-fin',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'finalization-no-loop')).toBe(true);
+
+    // Finalization restored the exact same period already in the URL: no replaceSearch loop, no detail close, filter-change still syncs revision.
+    expect(replaceSearch).not.toHaveBeenCalled();
+    expect(h.closeDetail).toHaveBeenCalledTimes(1); // Only initial resetForNewSession, never triggered again by completePreparation.
+    expect(h.events.filter((e) => e.type === 'filter-change').at(-1)).toMatchObject({
+      filterRevision: 1,
+    });
+
+    // Cross-page switch immediately clears stale blocked/preparing filter gates from the previous page.
+    h.lifecycle.currentFilterState!.preparing('mtime', true);
+    expect(h.getState().blockedFilters).toContain('mtime');
+    h.lifecycle.applySessionInput(
+      {
+        document: validInlineDocument(),
+        dataGateway: undefined,
+        initialSearch: '',
+        pageRevisionId: 'rev-inline',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    expect(h.getState().blockedFilters).toEqual([]);
+    expect(h.getState().preparingFilters).toEqual([]);
+    expect(h.getState().confirmationFilters).toEqual([]);
+    await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+    h.lifecycle.dispose();
+  });
 });

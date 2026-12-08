@@ -298,12 +298,33 @@ export function loadOneDimensionCandidates(
   });
 }
 
+interface SystemSyncScope {
+  active: () => boolean;
+  run: (fn: () => void) => void;
+}
+
+function createSystemSyncScope(): SystemSyncScope {
+  let depth = 0;
+  return {
+    active: () => depth > 0,
+    run(fn) {
+      depth++;
+      try {
+        fn();
+      } finally {
+        depth--;
+      }
+    },
+  };
+}
+
 export function attachOrchestratorAndLoaders(
   host: SessionBindingHost,
   ctx: SessionRunContext,
   state: RuntimeFilterState,
   prepared: PreparedSessionFilters,
 ): void {
+  const systemSync = createSystemSyncScope();
   const regionSession = host.iocNav.createRegionSession(
     ctx.loaded,
     ctx.search,
@@ -335,20 +356,22 @@ export function attachOrchestratorAndLoaders(
       host.filterCandidateContext(),
       state,
     );
-    regionSession.handleCandidates(
-      next,
-      state,
-      current.filterValues,
-      current.declarations,
-      host.filterCandidateContext(),
-      () => {
-        const loader = host.getCandidatesLoader();
-        if (loader) loadAll(loader, host.getState().filterValues);
-      },
-    );
+    systemSync.run(() => {
+      regionSession.handleCandidates(
+        next,
+        state,
+        current.filterValues,
+        current.declarations,
+        host.filterCandidateContext(),
+        () => {
+          const loader = host.getCandidatesLoader();
+          if (loader) loadAll(loader, host.getState().filterValues);
+        },
+      );
+    });
   };
 
-  subscribeFilterState(host, ctx, state, regionSession, loadAll, receiveCandidates);
+  subscribeFilterState(host, ctx, state, regionSession, loadAll, receiveCandidates, systemSync);
   const snapshot = host.getState();
   const initializedSearch = initialSearchWithFinalization(
     ctx.loaded,
@@ -373,9 +396,38 @@ export function attachOrchestratorAndLoaders(
     },
   });
   attachPageStream(host, ctx, state);
-  attachFinalizationCompletion(host, ctx, state, prepared);
-  attachPeriodFactsRefresher(host, state, prepared, ctx.mySession);
+  attachFinalizationCompletion(host, ctx, state, prepared, systemSync);
+  attachPeriodFactsRefresher(host, state, prepared, ctx.mySession, systemSync);
   if (ctx.capabilities.filters) attachCandidatesLoader(host, ctx.mySession, receiveCandidates, loadAll);
+}
+
+function syncPostFilterChange(
+  host: SessionBindingHost,
+  ctx: SessionRunContext,
+  state: RuntimeFilterState,
+  previous: FilterValues,
+  values: FilterValues,
+  changedSize: number,
+  revisionChanged: boolean,
+  isSystemSync: boolean,
+): void {
+  if (!ctx.capabilities.filters) return;
+  if (changedSize > 0 && !isSystemSync) {
+    handleUserFilterChange(host, ctx, state, previous, values);
+    return;
+  }
+  if (changedSize > 0 || revisionChanged) {
+    const current = host.getState();
+    host.urlSync.syncFilterSearch(
+      ctx.loaded,
+      current.declarations,
+      current.preparingFilters,
+      state,
+      ctx.navigationAdapter,
+      ctx.emit,
+      false,
+    );
+  }
 }
 
 function subscribeFilterState(
@@ -385,6 +437,7 @@ function subscribeFilterState(
   regionSession: IocRegionSession,
   loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void,
   receiveCandidates: (next: DimensionValuesSnapshots) => void,
+  systemSync: SystemSyncScope,
 ): void {
   let primed = false;
   host.addDisposer(
@@ -425,14 +478,17 @@ function subscribeFilterState(
         declarations: presentationPage.filters ?? [],
         pageState: { phase: 'ready', page: presentationPage, capabilities: ctx.capabilities },
       });
-      if (primed && ctx.capabilities.filters) {
-        if (changed.size > 0) handleUserFilterChange(host, ctx, state, previous, values);
-        else if (revisionChanged) {
-          const current = host.getState();
-          host.urlSync.syncFilterSearch(
-            ctx.loaded, current.declarations, current.preparingFilters, state, ctx.navigationAdapter, ctx.emit, false,
-          );
-        }
+      if (primed) {
+        syncPostFilterChange(
+          host,
+          ctx,
+          state,
+          previous,
+          values,
+          changed.size,
+          revisionChanged,
+          systemSync.active(),
+        );
       }
       primed = true;
       host.syncTableState(ctx.loaded);
@@ -505,6 +561,7 @@ function attachFinalizationCompletion(
   ctx: SessionRunContext,
   state: RuntimeFilterState,
   prepared: PreparedSessionFilters,
+  systemSync: SystemSyncScope,
 ): void {
   void prepared.preparation
     .resolve()
@@ -513,14 +570,16 @@ function attachFinalizationCompletion(
       prepared.finalizationDates = dates;
       const current = host.getState();
       host.publish({ resolvedFinalizationDates: dates, chosenPendingPeriods: new Map() });
-      applyPendingPeriodsToFilterState(
-        state,
-        ctx.loaded,
-        dates,
-        current.chosenPendingPeriods,
-        current.initialPeriodModes,
-      );
-      state.completePreparation(prepared.preparation.values(dates, state.preparation()));
+      systemSync.run(() => {
+        applyPendingPeriodsToFilterState(
+          state,
+          ctx.loaded,
+          dates,
+          current.chosenPendingPeriods,
+          current.initialPeriodModes,
+        );
+        state.completePreparation(prepared.preparation.values(dates, state.preparation()));
+      });
       ctx.emit?.({ type: 'ready', pageId: ctx.loaded.id });
     })
     .catch((cause) => {
@@ -544,6 +603,7 @@ function attachPeriodFactsRefresher(
   state: RuntimeFilterState,
   prepared: PreparedSessionFilters,
   mySession: number,
+  systemSync: SystemSyncScope,
 ): void {
   const initialState = host.getState();
   const pendingInitial = collectPendingInitialFilters(
@@ -571,7 +631,9 @@ function attachPeriodFactsRefresher(
     );
     const seeded = seedPendingInitialFilters(pendingInitial, current.filterValues, defaults);
     if (seeded.size !== current.filterValues.size) {
-      state.commit({ type: 'initialize', values: seeded });
+      systemSync.run(() => {
+        state.commit({ type: 'initialize', values: seeded });
+      });
     }
     state.refreshContext();
     const loader = host.getCandidatesLoader();

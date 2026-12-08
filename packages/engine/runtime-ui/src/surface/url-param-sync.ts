@@ -34,6 +34,7 @@ import {
   mergePreservedHostSearch,
   pageURLSearch,
   replaceRuntimeSearch,
+  sameURLSearch,
   type SearchPreservation,
 } from '../url-search';
 import type { PageState, UrlSyncSnapshot } from './types';
@@ -112,7 +113,7 @@ export function initialSearchWithFinalization(
     initial,
     navigationAdapter,
   );
-  if (next !== initial) replaceRuntimeSearch(navigationAdapter, next, page);
+  if (!sameURLSearch(next, initial)) replaceRuntimeSearch(navigationAdapter, next, page);
   return next;
 }
 
@@ -244,7 +245,7 @@ export class UrlParamSyncController {
   syncTabSearch(selections: Record<string, string>): void {
     if (!this.sessionPage) return;
     const nextSearch = tabSearch(this.sessionSearch, selections, this.sessionPage);
-    if (nextSearch === this.sessionSearch.replace(/^\?/, '')) return;
+    if (sameURLSearch(nextSearch, this.sessionSearch)) return;
     this.sessionSearch = nextSearch;
     replaceRuntimeSearch(this.sessionNavigation, nextSearch, this.sessionPage);
     this.sessionEmit?.({ type: 'tab-change', search: nextSearch });
@@ -257,7 +258,7 @@ export class UrlParamSyncController {
     state: FilterState,
     navigationAdapter: RuntimeNavigation | undefined,
     emit: ((event: RuntimeViewEvent) => void) | undefined,
-    replaceWhenUnchanged = true,
+    replaceWhenUnchanged = false,
   ): string {
     const merged = mergedSearch(
       page,
@@ -268,7 +269,7 @@ export class UrlParamSyncController {
       navigationAdapter,
     );
     const nextSearch = this.syncedTabSearch(merged);
-    const searchChanged = nextSearch !== this.sessionSearch.replace(/^\?/, '');
+    const searchChanged = !sameURLSearch(nextSearch, this.sessionSearch);
     this.sessionSearch = nextSearch;
     if (replaceWhenUnchanged || searchChanged) replaceRuntimeSearch(navigationAdapter, nextSearch, page);
     emit?.({ type: 'filter-change', search: nextSearch, filterRevision: state.revision });

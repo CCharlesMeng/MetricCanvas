@@ -136,6 +136,6 @@ function reportSearchError(error: unknown): void {
 
 export function initializeURLSearch(page: Page, search: string, navigation?: RuntimeNavigation): string {
   const cleaned = pageURLSearch(page, search, navigation);
-  if (cleaned !== new URLSearchParams(search).toString()) replaceRuntimeSearch(navigation, cleaned, page);
+  if (!sameURLSearch(cleaned, search)) replaceRuntimeSearch(navigation, cleaned, page);
   return cleaned;
 }
