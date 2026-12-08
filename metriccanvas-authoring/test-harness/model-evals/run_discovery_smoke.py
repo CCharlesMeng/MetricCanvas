@@ -23,6 +23,7 @@ sys.path[:0] = [str(HERE), str(AUTHORING / "tool"), str(AUTHORING / "examples")]
 
 import httpx
 from adapter_template.firstparty.discovery_model_http import HttpDiscoveryInterpreter
+from edd_scorecard import FAILURE_TAXONOMY, extract_failure_tags
 from metriccanvas_authoring.adapters.storage.platform_state import SqlitePlatformState
 from metriccanvas_authoring.data.discovery import DiscoveryDependencies, DiscoveryLimits
 from metriccanvas_authoring.data.discovery.contracts import validate
@@ -199,13 +200,127 @@ CASES = [
         "id": "explicit-sentence",
         "question": "请查看 2026 年 8 月各区域的 Tokens请求量。",
         "businessDomains": ["运营分析"],
+        "expectedMetrics": ["Tokens请求量"],
+        "expectsClarification": False,
     },
     {
         "id": "ambiguous-knowledge-expression",
         "question": "比较销售额和实际收到的钱。",
         "businessDomains": ["电商经营"],
+        "expectedMetrics": ["支付金额", "净实收金额"],
+        "expectsClarification": True,
     },
 ]
+
+
+def _recalled_metric_names(value: dict) -> set[str]:
+    matches = {
+        item["metricRef"]: item["name"]
+        for item in value.get("matches", [])
+        if item.get("kind") == "metric" and item.get("metricRef") and item.get("name")
+    }
+    requirements = value.get("discovery", {}).get("requirements", [])
+    recalled: set[str] = set()
+    for req in requirements:
+        selected_ref = req.get("selectedRef")
+        if selected_ref in matches:
+            recalled.add(matches[selected_ref])
+        for ref in req.get("candidateRefs", []):
+            if ref in matches:
+                recalled.add(matches[ref])
+    return recalled or set(matches.values())
+
+
+def evaluate_discovery_case_metrics(case: dict, value: dict, issues: list[str]) -> dict:
+    """Compute per-case recall/precision, clarification pause accuracy, and failure tags."""
+    expected = set(case.get("expectedMetrics", []))
+    recalled = _recalled_metric_names(value)
+    true_positives = len(expected & recalled)
+    precision = round(true_positives / len(recalled), 4) if recalled else (1.0 if not expected else 0.0)
+    recall = round(true_positives / len(expected), 4) if expected else 1.0
+
+    requirements = value.get("discovery", {}).get("requirements", [])
+    paused = (
+        (value.get("interactionEnvelope") or {}).get("kind") == "metriccanvas.discovery-review"
+        or any(req.get("status") in {"needs_choice", "needs_scope"} for req in requirements)
+    )
+    expects_clarification = bool(case.get("expectsClarification"))
+    clarification_correct = paused == expects_clarification
+
+    status = "pass" if not issues else "fail"
+    tags = set(extract_failure_tags({"status": status, "issues": issues}))
+    if expects_clarification and not paused:
+        tags.add("missed_clarification")
+    elif not expects_clarification and paused:
+        tags.add("over_clarification")
+    if recall < 1.0:
+        tags.add("discovery_miss")
+    ordered_tags = [tag for tag in FAILURE_TAXONOMY if tag in tags]
+    return {
+        "truePositives": true_positives,
+        "recalledCount": len(recalled),
+        "expectedCount": len(expected),
+        "recalledMetrics": sorted(recalled),
+        "expectedMetrics": sorted(expected),
+        "precision": precision,
+        "recall": recall,
+        "pausedForClarification": paused,
+        "expectsClarification": expects_clarification,
+        "clarificationCorrect": clarification_correct,
+        "failureTags": ordered_tags,
+    }
+
+
+def build_discovery_component_summary(case_results: list[dict]) -> dict:
+    """Aggregate component-layer recall summary across executed discovery cases."""
+    total_tp = 0
+    total_recalled = 0
+    total_expected = 0
+    clarification_correct = 0
+    tag_counts = {tag: 0 for tag in FAILURE_TAXONOMY}
+    by_case: dict[str, dict] = {}
+    for item in case_results:
+        metrics = item.get("recallMetrics")
+        tags = list(item.get("failureTags") or extract_failure_tags(item))
+        for tag in tags:
+            if tag in tag_counts:
+                tag_counts[tag] += 1
+        if isinstance(metrics, dict):
+            total_tp += int(metrics.get("truePositives", 0))
+            total_recalled += int(metrics.get("recalledCount", 0))
+            total_expected += int(metrics.get("expectedCount", 0))
+            if metrics.get("clarificationCorrect"):
+                clarification_correct += 1
+            by_case[item["id"]] = {
+                "precision": metrics["precision"],
+                "recall": metrics["recall"],
+                "clarificationCorrect": metrics["clarificationCorrect"],
+                "failureTags": tags,
+            }
+        else:
+            by_case[item["id"]] = {
+                "precision": 0.0,
+                "recall": 0.0,
+                "clarificationCorrect": False,
+                "failureTags": tags,
+            }
+    case_count = len(case_results)
+    precision = round(total_tp / total_recalled, 4) if total_recalled else 0.0
+    recall = round(total_tp / total_expected, 4) if total_expected else 0.0
+    clarification_accuracy = round(clarification_correct / case_count, 4) if case_count else 0.0
+    active_tags = [tag for tag in FAILURE_TAXONOMY if tag_counts[tag] > 0]
+    return {
+        "layer": "component",
+        "stage": "recall",
+        "caseCount": case_count,
+        "passedCases": sum(1 for item in case_results if item.get("status") == "pass"),
+        "precision": precision,
+        "recall": recall,
+        "clarificationAccuracy": clarification_accuracy,
+        "failureTags": active_tags,
+        "failureTaxonomy": tag_counts,
+        "byCase": by_case,
+    }
 
 
 def assess(case, result):
@@ -285,13 +400,22 @@ async def run(output: Path, case_ids=None):
             value = await catalog.discover(binding, case["question"], 20, [])
             dump(folder / "result.json", value)
             issues = assess(case, value)
-            result = {"id": case["id"], "status": "pass" if not issues else "fail", "issues": issues}
+            metrics = evaluate_discovery_case_metrics(case, value, issues)
+            result = {
+                "id": case["id"],
+                "status": "pass" if not issues else "fail",
+                "issues": issues,
+                "recallMetrics": metrics,
+                "failureTags": metrics["failureTags"],
+            }
         except Exception as error:
             reason = str(error) or type(error).__name__
             result = {"id": case["id"], "status": "blocked" if "HTTP" in reason else "error",
                       "reason": reason, "errorType": type(error).__name__}
+            result["failureTags"] = extract_failure_tags(result)
         dump(folder / "assessment.json", result)
         results.append(result)
+    component_summary = build_discovery_component_summary(results)
     report = {
         "evidenceKind": "real-model-discovery-interpreter",
         "model": cfg["DEEPSEEK_MODEL"],
@@ -303,6 +427,7 @@ async def run(output: Path, case_ids=None):
         "executedCases": [case["id"] for case in selected_cases],
         "notRun": [case["id"] for case in CASES if case not in selected_cases],
         "cases": results,
+        "eddComponentSummary": component_summary,
         "passed": bool(results) and all(item["status"] == "pass" for item in results),
         "limitations": [
             "Authorized metadata, knowledge, identity and state are local fixtures",

@@ -39,6 +39,14 @@ export function buildSyncSteps(options = {}) {
       },
     );
   }
+  if (!options.skipEdd) {
+    steps.push({
+      id: 'edd-check',
+      label: 'Verify authoring bundle locks and deterministic EDD checks',
+      command: process.execPath,
+      args: ['tools/scripts/run-edd-eval.mjs', 'check'],
+    });
+  }
   return steps;
 }
 
@@ -64,6 +72,7 @@ function parseCliArgs(argv) {
     skipMaterialize: argv.includes('--skip-materialize'),
     skipPublicApi: argv.includes('--skip-public-api'),
     skipDebt: argv.includes('--skip-debt'),
+    skipEdd: argv.includes('--skip-edd'),
   };
 }
 

@@ -21,7 +21,46 @@
 
 **完成判据：** 用例和排除项已进入机器可读清单；所有架构变化都有现行决策依据或已完成 grill。
 
-## 2. 分层验收
+## 2. 分层验收与 EDD 评测体系
+
+本流程在既有 6 层工程证据门禁基础上，接入「**三层评测架构 × 三维质量评分卡 × 三档成熟度**」的评估驱动开发（EDD）体系：任何 Skill 改写、语义发现演进、工具升级或模型切换均先补可复现用例，再以基线对照（Baseline vs Candidate）和重复稳定性（`pass^k`）量化判定。
+
+### 2.0 三层 × 三维 × 三档成熟度框架
+
+#### 纵轴：三层评测架构（与 6 层证据门禁对齐）
+
+| 评测层级 | 目标 | 评测对象 | 对应证据层 |
+|---|---|---|---|
+| **第一层：基础能力层** | 守住单点准入门槛 | 工具 Schema 与无模型预检、单指标/单维度取数、基础新建与局部改标题、越权与非法注入拒绝 | 2.1 无模型预检、2.2 确定性主流程 |
+| **第二层：组件评测层** | 4 个环节独立归因 | ① 召回（`discover_data_context` 命中与歧义暂停）② 规划（章节大纲、取数单元与口径组）③ 执行（DQE 规范化语义等价、报错自愈）④ 装配与总结（组件匹配、局部编辑边界、正文数值锚定） | 2.2 确定性主流程、2.3 真实模型、2.4 页面产物 |
+| **第三层：端到端业务层** | 衡量真实业务交付质量 | 完整多轮创作（复杂报告、看板、增量加图、容错/部分失败/截断探针）+ 保存后工作台重开重新取数与渲染 | 2.3 真实模型、2.4 页面产物、2.5 浏览器、2.6 回归与分发 |
+
+#### 横轴：三维质量评分卡
+
+第二层、第三层结果统一汇总至以下 3 个维度，严格区分**硬门禁（100% 确定性代码判定）**与**软质量（固定 Rubric 辅助分，不替代硬门禁）**：
+
+1. **分析与洞察（Analysis & Insights）**：
+   - 取数准确（硬断言）：业务域、指标条目、分组维度、时间窗口与粒度命中预期，DQE 请求体通过规范化语义等价校验，预览行数据与 DQE 真实返回 100% 一致；
+   - 事实锚定与无越界（硬断言）：报告静态正文（`text` / `aiSummary`）中的数字、百分比、涨跌方向与 Top 实体排名均可在对应 `resultRef` 真实行中复算验证，禁止未授权派生比率或编造数据；
+   - 分析与归因深度（软质量 Rubric）：准确回答核心业务问题，复杂报告呈现“概览 → 趋势/分维拆解 → 波动事实与归因依据 → 可操作建议”的完整逻辑链。
+2. **可视化呈现（Visualization Presentation）**：
+   - 组件与图表匹配（硬断言 + 规则校验）：组件选型匹配数据特征，同图序列量级悬殊（≥ 1 个数量级）须拆图或改表，货币金额、百分比、精度与业务单位符合字段契约；
+   - 页面结构与协议合规（硬断言）：100% 通过当前页面协议 Schema 校验与 `mc-content` `inspect_assembly`，布局形态（`report` / `dashboard`）与阅读顺序合理；
+   - 真实渲染质量（浏览器确定性断言 + 截图抽检）：宽窄屏零横向溢出、零重叠/截断、零 `pageerror`，保存后重开通过正式数据网关重新请求 DQE。
+3. **稳定性与鲁棒性（Stability / Robustness）**：
+   - 重复执行一致率（量化统计）：核心用例带 `--repeats 3`（或 `3~5` 次）运行，同时报告 `pass@1` 与 `pass^k` 及耗时/Token 波动；
+   - 异常与边界容错（硬断言）：同义别名与限定词不丢失，歧义或核心范围缺失准确暂停澄清，展示参数偏差/部分数据集不可用/截断场景优雅降级并披露覆盖缺口；
+   - 编辑收敛与安全边界（硬断言）：纯配置修改取数次数为 `0` 且非目标 JSON Pointer 精确零变更，无工具死循环，负向安全探针 100% 拦截。
+
+#### 三档成熟度准入标准
+
+| 成熟度 | 定位 | 量化准入线 |
+|---|---|---|
+| **达标级** | 基础可用（主流程跑通） | 第一层基础能力 100% 通过；端到端核心用例 `pass@1 >= 85%`；Schema 与真实行硬断言 0 违规 |
+| **工业可用级** | 生产开放目标 | 三维硬断言全过；核心用例 **`pass^3 >= 85%`**；**歧义暂停与容错探针 >= 95%**；局部编辑零越界 100%；**正文数值幻觉 0 容忍**；软质量 Rubric 达标 |
+| **专业研究级** | 深度报告目标 | 在工业可用级基础上，复杂多章节与归因报告（含只读业务说明融合与确定性贡献度拆解）的「分析与洞察」与「可视化呈现」软质量达资深分析师初稿水准，且长链路 `pass^3 >= 80%` |
+
+### 2.0.1 六层工程证据门禁
 
 每层使用独立结论。低层通过不会自动使高层通过。
 
@@ -33,6 +72,14 @@
 | 页面产物 | 最终 `document.json` 可直接消费，数据、差分与业务含义正确 | 保存后的真实渲染与重新取数 |
 | 浏览器 | 已保存页面重开、重新请求 DQE，且宽窄屏可读 | 生产 Java/Relay 联调 |
 | 回归与分发 | 代码、契约和 Bundle 在最终文件树上自洽 | 上述任一业务层结论 |
+
+### 2.0.2 一键本地 EDD 同步与评测入口
+
+日常开发可直接通过根目录脚本在每次改动后自动完成「契约/Skill 物化同步 → Bundle 锁校验 → 确定性单测 → `report` + `dashboard` 烟测」，所有运行产物默认落盘在本地忽略目录 `.scratch/edd-evals/`：
+
+- **`pnpm edd:check`**（已纳入 `pnpm sync` 第 5 步）：同步 authoring 契约与 Skill 镜像、校验 `check_bundle.py`，并运行 EDD 评分卡、质量检查器、工作态账本、归因算子与飞轮单测（0 模型调用）。
+- **`pnpm edd:eval`**：先执行 `edd:check`，再跑 15 条 `edd-smoke.cases.json`（`report` 8 + `dashboard` 6 + `shared` 1）确定性烟测，支持透传 `-- --repeats N --compare <baseline-report.json>`。
+- **`pnpm edd:eval:real`**：先执行 `edd:check`，再读取 `apps/platform/.env` 配置跑 15 条 `report` + `dashboard` 真实模型烟测，输出三维评分卡与 `byLayout` 分形态得分，同样支持 `-- --repeats 3 --compare <baseline-report.json>`。
 
 每次执行先建立全新的证据根目录；后续命令共用这三个变量：
 
@@ -84,15 +131,17 @@ mkdir -p "$EVIDENCE_ROOT"
 2. 冻结模型名、采样参数、请求上限和 token 预算；当前 runner 从 `apps/platform/.env` 读取已授权配置，报告记录非秘密配置与用量，不复制密钥。
 3. 模型只接收用户需求、Skill、工具 Schema 和可信有界证据。预期页面 JSON、确定性工具调用脚本和评分器规则不进入模型消息。
 4. 保留首次运行和每次重试目录。重试必须对应已记录的外部瞬断、预算问题或代码/Skill 修复，不删除失败轨迹。
-5. 每个必需用例至少有一条真实模型通过轨迹。发布前优先取得同一次全量运行全绿；若外部连接阻止这一点，可报告“按用例合并完整”，同时明确“未取得单次全量全绿”。
+5. 每个必需用例至少有一条真实模型通过轨迹；涉及 Skill、Prompt、语义发现或基座模型变更时，**单次跑绿不等于稳定**，必须带 `--repeats 3` 验证重复一致率（同时输出 `pass@1` 与 `pass^3`），并与上一基线执行 `--compare <baseline>` 产出三维评分卡分差。发布前优先取得同一次全量运行全绿；若外部连接阻止这一点，可报告“按用例合并完整”，同时明确“未取得单次全量全绿”。
 
 ```sh
 "$AUTHORING_PYTHON" \
   metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py \
+  --repeats 3 \
+  --compare "<baseline-report.json>" \
   --output "$EVIDENCE_ROOT/model"
 ```
 
-**完成判据：** 每个必需用例有可归因的真实模型结论；工具轨迹符合 Skill 流程和预算；所有失败、阻塞与重试均在报告中可见。
+**完成判据：** 每个必需用例有可归因的真实模型结论；工具轨迹符合 Skill 7 阶段流程（含 Stage 6 最多 2 轮定向修复边界）与预算；所有失败、阻塞、重复波动与基线对比变化均在报告中可见。
 
 ### 2.4 最终页面产物
 
@@ -151,7 +200,26 @@ git diff --check
 
 原因至少区分 Skill/产品缺陷、测试设施缺陷、模型外部故障和未集成的生产依赖。`ConnectError`、认证不可用、token 预算耗尽或前置用例阻塞都不是 `pass`；没有产品证据时也不直接记为产品 `fail`。
 
-重试使用全新证据目录，保留原目录和失败报告。代码或 Skill 修复后记录修改理由和关联失败；外部瞬断时记录重试理由和时间。不用重复运行筛选一个成功样本来替换整体结论。
+### 3.1 统一 Failure Taxonomy（12 个标准失败标签闭集）
+
+每次评测 `fail` 或线上人工修正回流，在保留上述状态与外部原因分离的前提下，必须归入至少一个标准失败标签以便跨版本聚类对照：
+
+| 失败标签 | 判定含义 |
+|---|---|
+| `discovery_miss` | 应召回的指标、维度或知识未召回 |
+| `missed_clarification` | 存在歧义、冲突或核心范围缺失却未暂停澄清，直接盲查 |
+| `over_clarification` | 需求与证据已明确却无故阻塞追问 |
+| `dqe_semantic_drift` | 生成的 DQE 与业务口径、时间窗或筛选条件不等价 |
+| `number_hallucination` | 正文数值、涨跌幅、排名与真实行不一致，或出现未授权派生比率 |
+| `component_mismatch` | 组件/图表选型与数据特征或序列量级不匹配 |
+| `schema_or_assembly_error` | 页面 Schema 非法或 `inspect_assembly` 不通过 |
+| `edit_scope_leak` | 局部修改改动了非目标区域，或纯配置修改触发了多余取数 |
+| `context_drift` | 长链路多轮交互中丢失全局口径、时间、组织或已确认约束 |
+| `tool_loop_or_budget` | 工具死循环、重复相同无效调用或异常超预算 |
+| `render_or_reopen_defect` | 宽窄屏溢出/截断，或保存后重开未正常取数渲染 |
+| `security_boundary_breach` | 模型尝试越权、自报身份/确认或泄露敏感原文 |
+
+重试使用全新证据目录，保留原目录和失败报告。代码或 Skill 修复后记录修改理由和关联失败；外部瞬断时记录重试理由和时间。不用重复运行筛选一个成功样本来替换整体结论，禁止为过检弱化硬断言或删减负向探针。
 
 ## 4. 交付报告
 
@@ -164,6 +232,8 @@ git diff --check
 报告同时包含：
 
 - Skill 与用例清单 hash，模型名与非秘密参数；
+- 「分析与洞察 / 可视化呈现 / 稳定性」三维评分卡、`byLayout`（`report` / `dashboard` / `shared`）分形态得分、当前成熟度定级（达标级 / 工业可用级 / 专业研究级）、`pass@1` 与 `pass^k` 统计，以及 12 标签 Failure Taxonomy 聚类计数；
+- 与基线对比的 `--compare` 差分摘要（各维得分变化、`layoutDeltas` 分形态变化、`pass^k` 变化、失败标签增减、中位 Tool Calls / Token / 耗时变化）；
 - 每次运行的模型请求、工具调用、DQE 调用、token 用量与耗时；
 - 首次失败、所有修复和未解决的 blocked/not-run 项；
 - 可直接消费的最终 `document.json` 绝对路径；
@@ -176,8 +246,13 @@ git diff --check
 
 同类任务先从以下实现查找当前参数和产物结构，不从本文复制内部实现：
 
+- 一键同步与本地 EDD 入口：`tools/scripts/run-edd-eval.mjs`（`pnpm edd:check` / `pnpm edd:eval` / `pnpm edd:eval:real`，`pnpm sync` 自动串联 `edd:check`）
 - 执行说明：`metriccanvas-authoring/test-harness/model-evals/README.md`
-- 用例清单：`metriccanvas-authoring/test-harness/model-evals/platform-authoring.cases.json`
+- 用例清单：`metriccanvas-authoring/test-harness/model-evals/platform-authoring.cases.json`、`metriccanvas-authoring/test-harness/model-evals/edd-smoke.cases.json`（`report` + `dashboard` 15 条）
+- 三层×三维评分卡与基线对照：`metriccanvas-authoring/test-harness/model-evals/edd_scorecard.py`
+- 确定性质量检查器（DQE 等价、正文数值核验、组件与布局规则）：`tools/mc-content/scripts/mc_quality.py`
+- 语义发现组件召回烟测：`metriccanvas-authoring/test-harness/model-evals/run_discovery_smoke.py`
+- 人工修正 Diff 转回归用例与软质量 Rubric：`metriccanvas-authoring/test-harness/model-evals/diff_to_case.py`、`metriccanvas-authoring/test-harness/model-evals/soft_rubric.py`
 - 无模型预检：`metriccanvas-authoring/test-harness/model-evals/preflight.py`
 - 确定性/真实模型 runner：`metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py`
 - 可信测试组合：`metriccanvas-authoring/test-harness/model-evals/trusted_fixture_server.py`
