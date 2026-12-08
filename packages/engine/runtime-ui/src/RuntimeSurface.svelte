@@ -151,6 +151,7 @@
     getOnAuthRequired: () => untrack(() => onAuthRequired),
     getOnEvent: () => untrack(() => onevent),
     getPresentation: () => presentation,
+    getLocale: () => activeLocale,
     urlSync,
     iocNav,
     closeDetail: (restoreFocus) => untrack(() => detailModal.closeDetail(restoreFocus)),
@@ -304,6 +305,15 @@
       scrollStabilizer.cancel();
       lifecycle.applySessionInput(next, adapter, emit);
     });
+  });
+
+  let lastNotifiedLocale: string | undefined;
+  $effect(() => {
+    const currentLocale = activeLocale;
+    if (lastNotifiedLocale !== undefined && lastNotifiedLocale !== currentLocale) {
+      untrack(() => lifecycle.notifyLocaleChange());
+    }
+    lastNotifiedLocale = currentLocale;
   });
 
   onDestroy(() => {

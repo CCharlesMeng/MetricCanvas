@@ -19,3 +19,33 @@ it('does not drop unsupported time/boolean dependencies or broaden an empty dime
  await expect(gateway.fetchFilterCandidates(request,{signal:controller.signal})).rejects.toMatchObject({name:'AbortError'});
  expect(fetchImpl).not.toHaveBeenCalled();
 });
+
+it('forwards opt-in localeHeader on DQE data and candidate requests without adding headers by default', async () => {
+  const fetchImpl = vi.fn<typeof fetch>(async () =>
+    Response.json({
+      retCode: 'CBC.0000',
+      results: [{ code: 'SUCCESS', data: [{ 'region-dept-code': 'R1', 'region-dept-code__label': 'East' }], total_count: 1 }],
+    }),
+  );
+  const defaultGateway = createDqeGateway({ endpoint: 'https://intranet.invalid/execute', fetchImpl });
+  await defaultGateway.fetchFilterCandidates({ ...request, locale: 'en-US' }, { signal: new AbortController().signal });
+  const defaultHeaders = (fetchImpl.mock.calls[0]?.[1]?.headers ?? {}) as Record<string, string>;
+  expect(defaultHeaders).not.toHaveProperty('lang');
+  expect(defaultHeaders).not.toHaveProperty('Accept-Language');
+
+  const stringHeaderGateway = createDqeGateway({
+    endpoint: 'https://intranet.invalid/execute',
+    localeHeader: 'lang',
+    fetchImpl,
+  });
+  await stringHeaderGateway.fetchFilterCandidates({ ...request, locale: 'en-US' }, { signal: new AbortController().signal });
+  expect(fetchImpl.mock.calls[1]?.[1]?.headers).toMatchObject({ lang: 'en-US' });
+
+  const fnHeaderGateway = createDqeGateway({
+    endpoint: 'https://intranet.invalid/execute',
+    localeHeader: (locale) => ({ 'x-lang': locale === 'en-US' ? 'en' : 'zh' }),
+    fetchImpl,
+  });
+  await fnHeaderGateway.fetchDimensionValues('region-dept-code', { signal: new AbortController().signal, locale: 'en-US' });
+  expect(fetchImpl.mock.calls[2]?.[1]?.headers).toMatchObject({ 'x-lang': 'en' });
+});

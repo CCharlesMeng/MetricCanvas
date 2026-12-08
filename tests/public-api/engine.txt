@@ -191,6 +191,7 @@ RuntimeSectionProps
 RuntimeSurface
 RuntimeSurfaceProps
 sectionGridColumnCount
+useUiMessages
 
 ## ./dqe
 DEFAULT_DQE_ENDPOINT

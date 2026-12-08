@@ -1,6 +1,6 @@
 # MetricCanvas 系统性国际化架构与清零实施方案
 
-状态：方案已确认，隔离工作树（`feat/systematic-i18n`）实施中
+状态：Wave 1–4 已在隔离工作树（`feat/systematic-i18n`）落地并通过本地校验，待评审合入
 日期：2026-12-08
 前置决策：[ADR-0133（页面顶层可选 `i18n` 与纯引擎格式化）](../adr/0133-page-i18n-and-engine-localization.md)
 适用协议基线：`page-i18n` 引入于 `6.143`，当前页面协议版本 `6.147`（真源 `packages/page/src/version-bounds.ts`）

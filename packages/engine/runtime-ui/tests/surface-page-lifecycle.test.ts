@@ -1,7 +1,7 @@
 import { supportedVersions } from '@metriccanvas/page';
 import type { EffectiveQuery, FilterDeclaration, TableComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
-import type { DisplayInputs, DisplaySnapshot } from '../../runtime/src';
+import type { DisplayInputs, DisplaySnapshot, RuntimeDataGateway } from '../../runtime/src';
 import { compilePresentation } from '../../runtime/src/internal';
 import { resolveMetricScrollTarget } from '../src/metric-row-action';
 import { IocNavigationController } from '../src/surface/ioc-navigation-controller';
@@ -61,6 +61,7 @@ function createLifecycleHarness(
     onAuthRequired?: (e: AuthRequiredEvent) => void;
     navigation?: RuntimeNavigation;
     withPresentation?: boolean;
+    getLocale?: () => string;
   } = {},
 ) {
   const events: RuntimeViewEvent[] = [];
@@ -126,6 +127,7 @@ function createLifecycleHarness(
     getOnAuthRequired: () => options.onAuthRequired,
     getOnEvent: () => (e) => events.push(e),
     getPresentation: currentPresentation,
+    getLocale: options.getLocale,
     urlSync,
     iocNav,
     closeDetail,
@@ -1250,6 +1252,84 @@ describe('surface/page-lifecycle', () => {
     expect(h.getState().preparingFilters).toEqual([]);
     expect(h.getState().confirmationFilters).toEqual([]);
     await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+    h.lifecycle.dispose();
+  });
+
+  it('forwards active locale through dataGateway and refetches query pages on hot-switch without disturbing inline pages or filters', async () => {
+    let activeLocale = 'zh-CN';
+    const seenDataLocales: Array<string | undefined> = [];
+    const seenCandidateLocales: Array<string | undefined> = [];
+    const seenMetricLocales: Array<string | undefined> = [];
+    const gateway: RuntimeDataGateway = {
+      fetchData: vi.fn(async (_query, diagnostics) => {
+        seenDataLocales.push(diagnostics?.locale);
+        return { rows: [{ amount: activeLocale === 'en-US' ? 200 : 100 }], totalCount: 1 };
+      }),
+      fetchDimensionValues: vi.fn<NonNullable<RuntimeDataGateway['fetchDimensionValues']>>(async (_dimension, opts) => {
+        seenCandidateLocales.push(opts?.locale);
+        return { kind: 'values', candidates: [{ value: 'east', label: opts?.locale === 'en-US' ? 'East' : '华东' }] };
+      }),
+      fetchMetricDefinitions: vi.fn<NonNullable<RuntimeDataGateway['fetchMetricDefinitions']>>(async (codes, opts) => {
+        seenMetricLocales.push(opts?.locale);
+        return codes.map((code) => ({
+          code,
+          name: opts?.locale === 'en-US' ? 'Revenue' : '收入',
+          definition: 'def',
+          formula: 'f',
+          manager: 'owner',
+          latestUpdateTime: null,
+          url: null,
+        }));
+      }),
+    };
+
+    const h = createLifecycleHarness({ getLocale: () => activeLocale });
+    const queryDoc = {
+      ...validInlineDocument(),
+      id: 'locale-query-page',
+      filters: [{ id: 'region', type: 'dimension', dimension: 'region', label: '区域', default: ['east'] }],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', nullable: false, label: '金额', queryField: 'amount' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: { region: { target: 'dimension', queryField: 'region' } },
+              body: {
+                dsl_list: [
+                  { output_dims: [], output_metrics: ['amount'], filter: { dims: [], metrics: [] }, order: {} },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+
+    await h.lifecycle.run(queryDoc, gateway, '', undefined, (e) => h.events.push(e), 'rev-loc', undefined);
+    await expect.poll(() => seenDataLocales.length >= 1).toBe(true);
+    expect(seenDataLocales).toContain('zh-CN');
+    expect(seenCandidateLocales).toContain('zh-CN');
+
+    // Metric definitions port also automatically inherits activeLocale.
+    await h.getState().fetchMetricDefinitions?.(['M1']);
+    expect(seenMetricLocales).toEqual(['zh-CN']);
+
+    // Hot-switch to en-US: refetches query & candidates with en-US while keeping filter selection ['east'].
+    activeLocale = 'en-US';
+    h.lifecycle.notifyLocaleChange();
+    await expect.poll(() => seenDataLocales.includes('en-US')).toBe(true);
+    await expect.poll(() => seenCandidateLocales.includes('en-US')).toBe(true);
+    expect(h.getState().filterValues.get('region')).toEqual({ type: 'dimension', dimension: 'region', values: ['east'] });
+
+    // Inline page triggers zero gateway reads on notifyLocaleChange.
+    const callsBeforeInline = (gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length;
+    await h.lifecycle.run(validInlineDocument(), undefined, '', undefined, (e) => h.events.push(e), 'rev-in', undefined);
+    await expect.poll(() => h.getState().pageState.phase === 'ready').toBe(true);
+    activeLocale = 'zh-CN';
+    h.lifecycle.notifyLocaleChange();
+    expect((gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBeforeInline);
     h.lifecycle.dispose();
   });
 });

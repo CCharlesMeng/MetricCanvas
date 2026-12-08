@@ -4116,7 +4116,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "1d0d607bd76651d82da34be07fd96d96919610c7aa87bb6cb2e92b5343057c78"
+      "sha256": "9977682173a5bc502dc3ea481969062f4d290269c63668150165099916d1a7e7"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -4188,27 +4188,27 @@
     },
     {
       "file": "scripts/analyze-data.mjs",
-      "sha256": "34c01e4e0cd9ca2c44d09615e23800011c45f5b045d594a76e2b252e62ca2320"
+      "sha256": "6077558cce2f123081b8e2b8e70794c25c0e269ae36340e64e7645bc51f2edc1"
     },
     {
       "file": "scripts/associate-data.mjs",
-      "sha256": "0a2e0942cbbd010c4c44fef48684edc7401fd9127b5353733dd6b555d7496b0e"
+      "sha256": "57fb0df48123d7a6ad3e79ce07052d05a120e024e80f32ef48605237c1df72b6"
     },
     {
       "file": "scripts/configure-metric-tips.mjs",
-      "sha256": "039b1f508af1d00e62464d1f2b394c33ce8083df5c27eeb81bbdec42634267af"
+      "sha256": "af98ced357a028dc46b9050b7fd57eff7f9318857766a6d8593353fb1a3a2dd6"
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "df266e7e501352ec289f4bb70a1d23a772c7fb97185d28d84f9dbac3627f43ca"
+      "sha256": "5398fa3cc0e7f13f7dc0e5c252b78976e10ca0ef2c51f18dd4cc0d118f07b8ae"
     },
     {
       "file": "scripts/read-knowledge.mjs",
-      "sha256": "b2cd4af5554febcea1ffd90f10cfbdb0a6926ba298315b423e5b3f09c9cb08b5"
+      "sha256": "ea153dbcb4e2bc4719080a8c9eafc660c949dbb953d1b1b51842c42ffb6c9c62"
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "7ad47e5136ca8386319cebf1908430367d733b335e338d66b663616aafb4b544"
+      "sha256": "5460115589f16991bfbc84afae6af0818a13053885533cb1370bbc60bcc8a3d5"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4216,11 +4216,11 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "f894844e7a9149be5e6636b2fbafa07cd770349f795a168a185f9d1c5055b29b"
+      "sha256": "dff0a936494c7e85c43653220f2cfefd70eeebf283ad633e6e8ef90975ba1743"
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "3d56c792699eddac2dabfbfa076df6ae2491299d5d0dd60222e9ac6cf32582d1"
+      "sha256": "305f78543e47cd261283d1cc395ca62549a4b5aa2e0b26ebab9a164a39ba0c3c"
     }
   ]
 }

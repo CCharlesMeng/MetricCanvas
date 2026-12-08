@@ -129,4 +129,15 @@ describe('summary input scopes and identity', () => {
     expect(Object.keys(aiSummaryRelatedData(projected, props, { tabs: 'comparison' }))).toEqual(['comparison']);
     expect(aiSummaryRelatedData({ ...projected, sections: [] }, props)).toEqual({});
   });
+
+  it('switches output instruction and input key cleanly under en-US while keeping zh-CN deterministic', () => {
+    const { props, context, snapshots } = setup();
+    const zh = assembleGenerationInput(props, 'summary', snapshots, { ...context, locale: 'zh-CN' })!;
+    const en = assembleGenerationInput(props, 'summary', snapshots, { ...context, locale: 'en-US' })!;
+    expect(zh.question).toContain('只根据所给查询条件');
+    expect(zh.contextInfo.locale).toBeUndefined();
+    expect(en.question).toContain('Respond in English');
+    expect(en.contextInfo.locale).toBe('en-US');
+    expect(en.key).not.toBe(zh.key);
+  });
 });

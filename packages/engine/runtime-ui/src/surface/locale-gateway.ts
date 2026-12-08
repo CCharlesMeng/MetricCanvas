@@ -1,0 +1,87 @@
+import {
+  inheritFinalizationCache,
+  inheritMembershipCandidates,
+} from '@metriccanvas/data-execution/runtime';
+import type {
+  QueryDiagnosticContext,
+  RuntimeDataGateway,
+} from '../../../runtime/src';
+
+function withLocaleDiagnostic(
+  context: QueryDiagnosticContext | undefined,
+  locale: string | undefined,
+): QueryDiagnosticContext | undefined {
+  if (!locale || context?.locale) return context;
+  return { ...context, locale };
+}
+
+/**
+ * Wraps a RuntimeDataGateway once at the surface boundary so every data,
+ * candidate, and metric-definition call carries the active locale while
+ * preserving membership-candidate and finalization-cache identity.
+ */
+export function withLocaleGateway(
+  base: RuntimeDataGateway,
+  getLocale: (() => string | undefined) | undefined,
+): RuntimeDataGateway {
+  if (!getLocale) return base;
+  const wrapped: RuntimeDataGateway = {
+    fetchData(query, diagnosticContext, signal) {
+      return base.fetchData(query, withLocaleDiagnostic(diagnosticContext, getLocale()), signal);
+    },
+    ...(base.fetchColumnCandidates
+      ? {
+          fetchColumnCandidates(request, context, signal, onProgress) {
+            return base.fetchColumnCandidates!(
+              request,
+              withLocaleDiagnostic(context, getLocale()),
+              signal,
+              onProgress,
+            );
+          },
+        }
+      : {}),
+    ...(base.fetchDimensionValues
+      ? {
+          fetchDimensionValues(dimension, options) {
+            const locale = options?.locale ?? getLocale();
+            return base.fetchDimensionValues!(
+              dimension,
+              locale ? { ...options, locale } : options,
+            );
+          },
+        }
+      : {}),
+    ...(base.fetchFilterCandidates
+      ? {
+          fetchFilterCandidates(request, options) {
+            const locale = request.locale ?? getLocale();
+            return base.fetchFilterCandidates!(
+              locale && !request.locale ? { ...request, locale } : request,
+              options,
+            );
+          },
+        }
+      : {}),
+    ...(base.fetchMetricDefinitions
+      ? {
+          fetchMetricDefinitions(metricCodes, options) {
+            const locale = options?.locale ?? getLocale();
+            return base.fetchMetricDefinitions!(
+              metricCodes,
+              locale ? { ...options, locale } : options,
+            );
+          },
+        }
+      : {}),
+  };
+  if (base.finalizationSource !== undefined) {
+    Object.defineProperty(wrapped, 'finalizationSource', {
+      enumerable: true,
+      get: () => base.finalizationSource,
+    });
+  }
+  inheritMembershipCandidates(wrapped, base);
+  inheritFinalizationCache(wrapped, base);
+  return wrapped;
+}

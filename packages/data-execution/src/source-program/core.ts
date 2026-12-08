@@ -193,7 +193,9 @@ function resolveSourceReadScope(
   freshness: SourceRead['freshness'],
   inputs: DisplayInputsSnapshot | undefined,
 ): string {
-  const nextScope = inputs ? `context:${canonicalizeJson(inputs)}` : 'session';
+  const activeLocale = state.config.getLocale?.() ?? state.config.diagnostics?.locale;
+  const localePrefix = activeLocale ? `locale:${activeLocale}:` : '';
+  const nextScope = `${localePrefix}${inputs ? `context:${canonicalizeJson(inputs)}` : 'session'}`;
   if (nextScope !== state.contextScope) {
     state.runner.forgetScope(state.contextScope);
     state.union.clear();

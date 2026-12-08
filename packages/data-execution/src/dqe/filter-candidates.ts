@@ -23,6 +23,7 @@ export function dimensionFilterCandidates(
     const result = await fetch(request.dimension, {
       signal,
       constraints: request.constraints.dimensions,
+      ...(request.locale ? { locale: request.locale } : {}),
     });
     signal.throwIfAborted();
     if (result.kind !== 'values') return result;

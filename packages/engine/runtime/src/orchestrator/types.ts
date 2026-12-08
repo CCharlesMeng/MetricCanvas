@@ -39,6 +39,7 @@ export interface PageSnapshotStream extends Subscribable<PageDataSnapshots> {
   getQueryPageSize(dataSourceId: string): number | undefined;
   getSourceProgram(): ReturnType<typeof createSourceProgram> | undefined;
   refreshQuery(dataSourceId: string): void;
+  refreshAllQueries?(): void;
   setQueryPage(dataSourceId: string, pageIndex: number): void;
   setQueryPageSize(dataSourceId: string, pageSize: number): void;
   setQuerySort(
@@ -59,6 +60,7 @@ export interface OrchestrateTimeContext {
   filterRevision?: () => number;
   now?: Date;
   clock?: () => Date;
+  getLocale?: () => string | undefined;
   candidateSession?: SourceCandidateSession;
 }
 
@@ -126,6 +128,7 @@ export interface OrchestratorSession {
   syncPresentation(): void;
   activate(): void;
   refresh(id: string): void;
+  refreshAll(): void;
   syncLocalTableView(id: string, view: TableQueryView): void;
   program: ReturnType<typeof createSourceProgram>;
   tables: Map<string, TableSession>;

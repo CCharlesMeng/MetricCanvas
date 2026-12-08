@@ -100,6 +100,7 @@ export interface SessionBindingHost {
   getDeclarationPage: () => Page | undefined;
   getFilterEditingReadOnly: () => boolean | undefined;
   getActiveGateway: () => RuntimeDataGateway;
+  getLocale?: () => string | undefined;
   getCandidateSession: () => ReturnType<typeof createSourceCandidateSession> | undefined;
   getStream: () => PageSnapshotStream | null;
   setStream: (stream: PageSnapshotStream | null) => void;
@@ -539,6 +540,7 @@ function attachPageStream(
       displayInputs: () => host.getDisplaySnapshot(),
       filterRevision: () => state.revision,
       clock: () => state.clock(),
+      getLocale: host.getLocale,
       candidateSession: ctx.nextCandidateSession,
     },
     host.getState().tabSelections,
@@ -654,7 +656,7 @@ function attachCandidatesLoader(
   receiveCandidates: (next: DimensionValuesSnapshots) => void,
   loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void,
 ): void {
-  const loader = createDimensionValuesLoader(host.getActiveGateway());
+  const loader = createDimensionValuesLoader(host.getActiveGateway(), host.getLocale);
   host.setCandidatesLoader(loader);
   host.addDisposer(() => {
     loader.dispose();
