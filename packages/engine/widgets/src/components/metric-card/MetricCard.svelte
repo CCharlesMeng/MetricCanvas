@@ -2,8 +2,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { MetricCardProps, MetricCardRow, Row } from '@metriccanvas/page/internal';
-  import { metricCardTipAnchor } from '@metriccanvas/page/internal';
+  import { formatUiMessage, metricCardTipAnchor } from '@metriccanvas/page/internal';
   import type { MetricDataSlots } from '../../shared/component-data';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
   import Skeleton from '../../shared/Skeleton.svelte';
   import { DEFAULT_NULL_TEXT } from '../../shared/formatting/value-format';
   import MetricCardActivityProgress from './MetricCardActivityProgress.svelte';
@@ -40,6 +41,8 @@
     onaction
   }: Props = $props();
 
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   const tipAnchor = $derived(definitionTip ? metricCardTipAnchor(props) : undefined);
   const titleAccessory = $derived(tipAnchor === 'title' ? definitionTip : undefined);
   const rowAccessory = $derived(tipAnchor === 'row' ? definitionTip : undefined);
@@ -100,7 +103,7 @@
         />
       </div>
     {:else}
-      <div class="metric-values placeholder-values" aria-label={`${title ?? '指标'}数据待补充`}>
+      <div class="metric-values placeholder-values" aria-label={formatUiMessage(ui.metricPendingAria, title ?? ui.metricLabel)}>
         <div class="metric-row">
           <span class="row-value">{@render pendingOrMissing()}</span>
         </div>

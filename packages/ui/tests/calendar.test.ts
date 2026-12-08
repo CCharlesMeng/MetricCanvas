@@ -77,3 +77,21 @@ it('projects caps to navigation precision but checks whole natural spans',()=>{
 it('detects a blocked date inside a range and within a larger natural period',()=>{
  const blocked=[{from:'2026-07-15',to:'2026-07-16'}];expect(calendarExclusion({from:'2026-07-01',to:'2026-08-01'},'date',blocked)).toBe(true);expect(calendarExclusion({from:'2026-Q3',to:'2026-Q3'},'quarter',blocked)).toBe(true);expect(calendarExclusion({from:'2026-08',to:'2026-09'},'month',blocked)).toBe(false);
 });
+
+import { uiMessages } from '../src/shared/messages';
+it('localizes calendar labels, validation messages, and UI message catalog to English without CJK', () => {
+  expect(uiMessages('en-US').monthLabels[0]).toBe('Jan');
+  expect(calendarDraft('2020-05', '', 'month', false, true, '2020-06', undefined, 'en-US')).toEqual({
+    ok: false,
+    error: 'Date must not be earlier than 2020-06'
+  });
+  expect(calendarDraft('2026-11', '', 'month', false, true, undefined, '2026-10', 'en-US')).toEqual({
+    ok: false,
+    error: 'Date must not be later than 2026-10'
+  });
+  const en = uiMessages('en-US');
+  for (const value of Object.values(en)) {
+    const sample = Array.isArray(value) ? value.join(' ') : String(value);
+    expect(sample).not.toMatch(/[\u4e00-\u9fff]/);
+  }
+});

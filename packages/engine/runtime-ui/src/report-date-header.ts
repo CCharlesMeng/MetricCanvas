@@ -1,7 +1,9 @@
 import {
+  engineUiMessages,
   type FilterDeclaration,
   flattenPageComponents,
   formatPeriod,
+  isEnglishLocale,
   type ReportHeaderProps,
   usesLegacyReportHeaderPeriod,
 } from '@metriccanvas/page/internal';
@@ -20,6 +22,7 @@ export function headerPeriod(
   declarations: readonly FilterDeclaration[],
   values: FilterValues,
   legacyReportHeaderPeriod: boolean | string,
+  locale?: string,
 ): string | undefined {
   const enabled =
     typeof legacyReportHeaderPeriod === 'boolean'
@@ -27,6 +30,8 @@ export function headerPeriod(
       : usesLegacyReportHeaderPeriod(legacyReportHeaderPeriod);
   if (!enabled) return undefined;
   if (!props.filterIds?.length) return undefined;
+  const ui = engineUiMessages(locale);
+  const sep = isEnglishLocale(locale) ? '; ' : '；';
   const dates = headerDateDeclarations(props, declarations);
   return dates
     .map((filter) => {
@@ -35,11 +40,11 @@ export function headerPeriod(
         value?.type === 'timePoint'
           ? value.value
           : value?.type === 'timeRange'
-            ? formatPeriod({ start: value.from, end: value.to })
-            : '全部期间';
-      return dates.length === 1 ? period : `${filter.label ?? '期间'}：${period}`;
+            ? formatPeriod({ start: value.from, end: value.to }, locale)
+            : ui.allPeriods;
+      return dates.length === 1 ? period : `${filter.label ?? ui.periodLabel}${ui.colon}${period}`;
     })
-    .join('；');
+    .join(sep);
 }
 
 export function contentFilterDeclarations(

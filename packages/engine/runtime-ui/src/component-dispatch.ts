@@ -7,6 +7,7 @@
  */
 import {
   type Component,
+  engineUiMessages,
   isChartComponent,
   isIocRegionMapHierarchyFilter,
   type MetricCardRow,
@@ -237,7 +238,7 @@ export const COMPONENT_DISPATCH = {
         runtime
           .presentation?.()
           ?.context.declarations.find((filter) => filter.id === component.props.filterId)?.label ??
-        '筛选',
+        engineUiMessages(runtime.locale).filterLabel,
       exportMode: runtime.exportMode,
       disabled: runtime.filterGroupReadOnly || state.gate?.enabled === false,
       onchange: (value: string) => runtime.onfiltergroup?.(component, value),

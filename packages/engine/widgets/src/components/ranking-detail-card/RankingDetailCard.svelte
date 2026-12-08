@@ -5,16 +5,18 @@
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import Skeleton from '../../shared/Skeleton.svelte';
   import TextSkeleton from '../../shared/TextSkeleton.svelte';
-  import type { RankingDetailCardProps } from '@metriccanvas/page/internal';
+  import { formatUiMessage, isEnglishLocale, type RankingDetailCardProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
   import {
     publishRowAlignment,
     type RowAlignmentHandle
   } from '../../shared/contexts/row-alignment';
-  import { useUiMessages } from '../../shared/contexts/locale-context';
+  import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { buildRankingDetailRows } from './rows';
+  const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
+  const en = $derived(isEnglishLocale(readLocale()));
   const ui = $derived(readUi());
   import rankingDeclineIconUrl from '../../assets/ranking-decline.svg?inline';
   import rankingGrowthIconUrl from '../../assets/ranking-growth.svg?inline';
@@ -96,7 +98,7 @@
       {:else}
       {#each rows as row, rowIndex (row.rank)}
         <li bind:this={rowElements[rowIndex]} class="ranking-detail-row">
-        <span class:top-three={row.rank <= 3} class="rank" aria-label={`第 ${row.rank} 名`}>
+        <span class:top-three={row.rank <= 3} class="rank" aria-label={formatUiMessage(ui.rankAria, row.rank)}>
           {row.rank}
         </span>
         <div class="detail">
@@ -107,14 +109,14 @@
             {/each}
           </div>
           <div class="metric-line">
-            {#if props.metricLabel}<span class="metric-label">{props.metricLabel}：</span>{/if}
+            {#if props.metricLabel}<span class="metric-label">{props.metricLabel}{ui.colon}</span>{/if}
             <span class="value">{row.value}</span>
             {#if row.change}
               <span
                 class:positive={row.change.polarity === 'positive'}
                 class:negative-value={row.change.polarity === 'negative'}
                 class="change"
-              >（环比：{row.change.text}）</span>
+              >{en ? ` (${ui.momPrefix}: ${row.change.text})` : `（${ui.momPrefix}${ui.colon}${row.change.text}）`}</span>
             {/if}
           </div>
           {#if row.description}<p>{row.description}</p>{/if}
@@ -129,7 +131,7 @@
               open={row.details.defaultExpanded}
               ontoggle={() => alignment?.changed()}
             >
-              <summary>归因明细（{row.details.items.length}）</summary>
+              <summary>{formatUiMessage(ui.attributionDetails, row.details.items.length)}</summary>
               <ul>
                 {#each row.details.items as item, itemIndex (`${item.title}:${itemIndex}`)}
                   <li>

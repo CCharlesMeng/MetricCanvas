@@ -1,6 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import type { TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
+  import { formatUiMessage, type TableColumn, type TableProps as TableComponentProps } from '@metriccanvas/page/internal';
   import type { NamedDataSlots } from '../../../shared/component-data';
   import { resolveField } from '../../../shared/component-data';
   import { useUiMessages } from '../../../shared/contexts/locale-context';
@@ -50,6 +50,7 @@
   }: Props = $props();
 
   const readUi = useUiMessages();
+  const ui = $derived(readUi());
   const osTheme = $derived(props.variant !== 'reportCompact');
   const reportCompact = $derived(props.variant === 'reportCompact');
   const sortIndexOf = $derived(new Map(view.sort.map((rule, index) => [rule.field, index])));
@@ -84,7 +85,7 @@
           data-column-index="0"
           rowspan={columnLayout.headerRows.length}
           style="left:0;top:0"
-          aria-label="展开子表格"
+          aria-label={ui.expandSubtable}
         ></th>
       {/if}
       {#if props.rowNumber && rowIndex === 0}
@@ -129,13 +130,13 @@
                   type="button"
                   class="sort-toggle"
                   disabled={view.pausedFields?.includes(field)}
-                  title={view.pausedFields?.includes(field) ? '搜索期间暂停该列排序，清空搜索后恢复' : '点击排序,Shift+点击追加多列排序'}
+                  title={view.pausedFields?.includes(field) ? ui.sortPausedTip : ui.sortClickTip}
                   onclick={(event) => toggleSort(column, event)}
                 >
                   <span>{cell.title}</span>
                   {#if sortIndexOf.has(field)}
                     {@const rule = view.sort[sortIndexOf.get(field)!]!}
-                    <span class="sort-state" aria-label="排序:{rule.direction}">
+                    <span class="sort-state" aria-label={formatUiMessage(ui.sortStateAria, rule.direction)}>
                       {#if reportCompact}
                         {rule.direction === 'asc' ? '↑' : '↓'}
                       {:else}

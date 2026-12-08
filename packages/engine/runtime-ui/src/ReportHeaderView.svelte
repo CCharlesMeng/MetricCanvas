@@ -2,7 +2,7 @@
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
   import { REPORT_EXPORT_CONTEXT, reportExportButtons, type ReportExportContext } from './report-export/report-export-context';
-  import { isEnglishLocale, type ReportHeaderProps } from '@metriccanvas/page/internal';
+  import { formatUiMessage, localizeEngineErrorMessage, type ReportHeaderProps } from '@metriccanvas/page/internal';
   import { ReportHeader } from '../../widgets/src';
   import { useRuntimeLocale, useUiMessages } from '../../widgets/src/internal';
   let { props, period, controls, onback, exportMode = false }: {
@@ -12,12 +12,13 @@
   const exporter = getContext<ReportExportContext | undefined>(REPORT_EXPORT_CONTEXT);
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
-  const en = $derived(isEnglishLocale(readLocale()));
+  const locale = $derived(readLocale());
   const ui = $derived(readUi());
-  const buttons = $derived(reportExportButtons(props));
+  const buttons = $derived(reportExportButtons(props, locale));
   const showDates = $derived(!!props.filterIds?.length && !!controls);
   const showToolbar = $derived(!exportMode && (showDates || (!!exporter && buttons.length > 0)));
-  const rendered = $derived(period === undefined ? props : { ...props, asOf: {label:props.asOf?.label??(en?'Current Period':'当前期间'),value:period} });
+  const rendered = $derived(period === undefined ? props : { ...props, asOf: {label:props.asOf?.label??ui.currentPeriod,value:period} });
+  const exportErrorText = $derived(exporter?.error ? formatUiMessage(ui.exportFailedWithReason, localizeEngineErrorMessage(exporter.error, locale)) : undefined);
 </script>
 {#if showToolbar}
   <div class="date-toolbar" data-report-date-toolbar data-report-toolbar>
@@ -30,10 +31,10 @@
           {@const active = exporter.active === button}
           <button type="button" data-report-pdf-download={button.format === 'pdf' ? '' : undefined} data-report-image-download={button.format === 'png' ? '' : undefined}
             disabled={exporter.busy} aria-busy={active && exporter.busy} aria-live="polite"
-            title={active && exporter.error ? (en ? `Export failed: ${exporter.error}` : `导出失败：${exporter.error}`) : undefined}
-            onclick={() => exporter.download(props, button)}>{active && exporter.busy ? (exporter.message || (en ? 'Preparing report...' : '正在准备报告…')) : active && exporter.error ? (en ? 'Export failed, retry' : '导出失败，重试') : (button.label?.trim() || (button.format === 'pdf' ? ui.exportPdf : ui.exportPng))}</button>
+            title={active && exportErrorText ? exportErrorText : undefined}
+            onclick={() => exporter.download(props, button)}>{active && exporter.busy ? (exporter.message || ui.preparingReport) : active && exporter.error ? ui.exportFailedRetry : (button.label?.trim() || (button.format === 'pdf' ? ui.exportPdf : ui.exportPng))}</button>
         {/each}
-        {#if exporter.error && buttons.includes(exporter.active!)}<span role="alert">{en ? `Export failed: ${exporter.error}` : `导出失败：${exporter.error}`}</span>{/if}
+        {#if exportErrorText && buttons.includes(exporter.active!)}<span role="alert">{exportErrorText}</span>{/if}
       </div>
     {/if}
   </div>

@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import CloseIcon from '../../shared/CloseIcon.svelte';
+  import { useUiMessages } from '../../shared/messages';
   import AlertIcon from './AlertIcon.svelte';
 
   type AlertType = 'info' | 'success' | 'warning' | 'error' | 'simple';
@@ -34,7 +35,9 @@
   } = $props();
 
   const id = $props.id();
-  const titles = { info: '消息', success: '成功', warning: '警告', error: '错误', simple: '' };
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
+  const titles = $derived({ info: ui.alertInfo, success: ui.alertSuccess, warning: ui.alertWarning, error: ui.alertError, simple: '' });
   let visible = $state(true);
   let heading = $derived(size === 'large' && showTitle ? title || titles[type] : '');
 
@@ -62,7 +65,7 @@
       </div>
     </div>
     {#if closable}
-      <button type="button" class="close" aria-label="关闭告警" onclick={dismiss}><CloseIcon /></button>
+      <button type="button" class="close" aria-label={ui.closeAlert} onclick={dismiss}><CloseIcon /></button>
     {/if}
   </div>
 {/if}

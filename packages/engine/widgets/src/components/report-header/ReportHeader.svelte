@@ -32,7 +32,7 @@
       <button
         class="report-icon"
         type="button"
-        aria-label="返回上一页"
+        aria-label={ui.backToPrevious}
         disabled={!onback}
         onclick={onback}
       >
@@ -42,7 +42,7 @@
       </button>
       <h1>{props.title}</h1>
       {#if props.tags?.length}
-        <div class="tags" aria-label="项目标签">
+        <div class="tags" aria-label={ui.projectTagsAria}>
           {#each props.tags as tag, index (`${tag}:${index}`)}
             <span>{tag}</span>
           {/each}
@@ -105,7 +105,7 @@
         <div class="subtitle-content"><SemanticHtml source={props.subtitle} /></div>
       {:else if props.subtitle}<p>{props.subtitle}</p>{/if}
       {#if props.tags?.length}
-        <div class="tags" aria-label="报告标签">
+        <div class="tags" aria-label={ui.reportTagsAria}>
           {#each props.tags as tag, index (`${tag}:${index}`)}
             <span>{tag}</span>
           {/each}
@@ -124,7 +124,7 @@
         <div class="subtitle-content"><SemanticHtml source={props.subtitle} /></div>
       {:else if props.subtitle}<p>{props.subtitle}</p>{/if}
       {#if props.tags?.length}
-        <div class="tags" aria-label="报告标签">
+        <div class="tags" aria-label={ui.reportTagsAria}>
           {#each props.tags as tag, index (`${tag}:${index}`)}
             <span>{tag}</span>
           {/each}

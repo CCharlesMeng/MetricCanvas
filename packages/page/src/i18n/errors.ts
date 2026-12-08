@@ -27,6 +27,8 @@ const ENGINE_ERROR_EXACT_EN: Readonly<Record<string, string>> = {
   '比较期数据加载或计算失败，结果暂不可用。请重试。': 'Comparison data failed to load or compute. Please retry.',
   '关联数据加载或计算失败，结果暂不可用。请重试。': 'Joined data failed to load or compute. Please retry.',
   '多来源数据加载失败，请刷新重试。': 'Multi-source data failed to load. Please refresh and retry.',
+  '查询超时，请重试': 'Query timed out. Please try again.',
+  查询超时: 'Query timed out',
   该操作暂不可用: 'This action is currently unavailable',
   父级定位未完成: 'Parent lookup is incomplete',
   父级匹配失败: 'Failed to match parent record',

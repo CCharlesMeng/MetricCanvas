@@ -227,7 +227,7 @@ describe('组合卡的卡内表面压平', () => {
     const tag = /\.project-detail \.tags span\s*\{([^}]*)\}/.exec(header)?.[1] ?? '';
 
     expect(header).toContain('<button');
-    expect(header).toContain('aria-label="返回上一页"');
+    expect(header).toContain('aria-label={ui.backToPrevious}');
     expect(header).toContain('onclick={onback}');
     expect(tags).toContain('display: flex;');
     expect(tags).toContain('gap: 12px;');

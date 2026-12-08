@@ -11,6 +11,7 @@ export interface UiMessages {
   clear: string;
   clearFilter: string;
   clearSelectionLabel: string;
+  selectedCount: string;
   confirm: string;
   cancel: string;
   close: string;
@@ -101,6 +102,7 @@ const ZH_CN_UI_MESSAGES: UiMessages = {
   clear: '清空',
   clearFilter: '清除筛选',
   clearSelectionLabel: '清空{0}',
+  selectedCount: '已选 {0} 项',
   confirm: '确定',
   cancel: '取消',
   close: '关闭',
@@ -191,6 +193,7 @@ const EN_US_UI_MESSAGES: UiMessages = {
   clear: 'Clear',
   clearFilter: 'Clear filter',
   clearSelectionLabel: 'Clear {0}',
+  selectedCount: '{0} selected',
   confirm: 'Confirm',
   cancel: 'Cancel',
   close: 'Close',

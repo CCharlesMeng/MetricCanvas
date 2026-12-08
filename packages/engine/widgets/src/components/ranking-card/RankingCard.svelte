@@ -5,7 +5,7 @@
   import { getContext } from 'svelte';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
-  import type { RankingCardProps, Row } from '@metriccanvas/page/internal';
+  import { formatUiMessage, type RankingCardProps, type Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { fieldLabel, resolveField, slotRows } from '../../shared/component-data';
   import { useUiMessages } from '../../shared/contexts/locale-context';
@@ -43,7 +43,7 @@
     {@const changePolarity = valuePolarity(change ? row[change.field] : undefined)}
     <li class="ranking-item">
       <span
-        aria-label={`第 ${index + 1} 名`}
+        aria-label={formatUiMessage(ui.rankAria, index + 1)}
         class:top-three={index < 3}
         class="rank"
       >

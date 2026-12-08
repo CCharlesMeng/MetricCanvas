@@ -102,6 +102,7 @@
     getActiveGateway: () => lifecycle.currentGateway,
     getPresentation: () => presentation,
     getSurfaceRoot: () => surfaceRoot,
+    getLocale: () => activeLocale,
     actionAllowed: (component, action, row) => bindings.actionAllowed(component, action, row),
     visibleTableRows: (component) => bindings.visibleTableRows(component),
     onChange: (next) => { detailState = next; },

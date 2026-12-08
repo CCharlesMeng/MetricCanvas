@@ -122,6 +122,7 @@ export interface EngineUiMessages {
   exporting: string;
   cancelExport: string;
   exportFailedWithReason: string;
+  exportFailedRetry: string;
   preparingReport: string;
   generatingPdfProgress: string;
   generatingImageProgress: string;
@@ -264,6 +265,7 @@ export interface EngineUiMessages {
   localFilterToolbarAria: string;
   sectionNavigationAria: string;
   pieTableLegendAria: string;
+  metricLabel: string;
   metricPendingAria: string;
   unsupportedContentFormat: string;
   authoringDropHint: string;
@@ -330,6 +332,7 @@ const ZH_CN_UI_MESSAGES: EngineUiMessages = {
   exporting: '正在导出…',
   cancelExport: '取消导出',
   exportFailedWithReason: '导出失败：{0}',
+  exportFailedRetry: '导出失败，重试',
   preparingReport: '正在准备报告…',
   generatingPdfProgress: '正在生成 PDF（{0}/{1} 页）…',
   generatingImageProgress: '正在生成图片（{0}%）…',
@@ -472,6 +475,7 @@ const ZH_CN_UI_MESSAGES: EngineUiMessages = {
   localFilterToolbarAria: '局部筛选工具栏',
   sectionNavigationAria: '内容导航',
   pieTableLegendAria: '表格式图例',
+  metricLabel: '指标',
   metricPendingAria: '{0}数据待补充',
   unsupportedContentFormat: '内容格式不受支持',
   authoringDropHint: '拖动组件到此分区',
@@ -538,6 +542,7 @@ const EN_US_UI_MESSAGES: EngineUiMessages = {
   exporting: 'Exporting...',
   cancelExport: 'Cancel Export',
   exportFailedWithReason: 'Export failed: {0}',
+  exportFailedRetry: 'Export failed, retry',
   preparingReport: 'Preparing report...',
   generatingPdfProgress: 'Generating PDF ({0}/{1} pages)...',
   generatingImageProgress: 'Generating image ({0}%)...',
@@ -680,6 +685,7 @@ const EN_US_UI_MESSAGES: EngineUiMessages = {
   localFilterToolbarAria: 'Local filter toolbar',
   sectionNavigationAria: 'Section navigation',
   pieTableLegendAria: 'Table legend',
+  metricLabel: 'Metric',
   metricPendingAria: '{0} data pending',
   unsupportedContentFormat: 'Unsupported content format',
   authoringDropHint: 'Drag components to this section',
