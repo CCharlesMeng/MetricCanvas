@@ -7,7 +7,8 @@ let copiedDist: string;
 const publicPath = '/copied-project/static/metriccanvas/';
 const runtimeExports = [
   'ExecutionError', 'ExportViewError', 'createDqeGateway', 'createLastFilterRecorder',
-  'downloadReportPdf', 'loadExecution', 'mount', 'prepareExecution', 'projectNavigationInputs', 'withOperationMapRegion'
+  'downloadReportPdf', 'loadExecution', 'mount', 'pageWatchedURLKeys',
+  'prepareExecution', 'projectNavigationInputs', 'samePageURLInputs', 'withOperationMapRegion'
 ];
 
 test.beforeAll(async () => {
