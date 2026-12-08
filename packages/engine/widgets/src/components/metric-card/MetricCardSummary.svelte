@@ -119,7 +119,7 @@
     justify-content: space-between;
     gap: 14px;
     width: 100%;
-    height: 128px;
+    min-height: 128px;
     padding: 15px 0 13px 12px;
     background: var(--mc-color-surface, #fff);
     border-radius: 12px;

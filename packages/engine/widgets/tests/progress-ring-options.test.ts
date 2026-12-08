@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   normalizeProgressValue,
@@ -61,5 +62,36 @@ describe('progressRingOption', () => {
     expect(normalizeProgressValue(Number.NaN)).toBe(0);
     expect(normalizeProgressValue(-1)).toBe(0);
     expect(normalizeProgressValue(101)).toBe(100);
+  });
+
+  it('环图与迷你仪表采用文档流分离结构，杜绝多行标签与中心数字重叠', () => {
+    const progressRing = readFileSync(
+      new URL('../src/components/metric-card/ProgressRing.svelte', import.meta.url),
+      'utf8',
+    );
+    const activityProgress = readFileSync(
+      new URL('../src/components/metric-card/MetricCardActivityProgress.svelte', import.meta.url),
+      'utf8',
+    );
+    const summary = readFileSync(
+      new URL('../src/components/metric-card/MetricCardSummary.svelte', import.meta.url),
+      'utf8',
+    );
+    const gauge = readFileSync(
+      new URL('../src/components/gauge/Gauge.svelte', import.meta.url),
+      'utf8',
+    );
+
+    expect(progressRing).toContain('<div class="ring-dial">');
+    expect(progressRing).toMatch(/\.progress-ring\s*\{[^}]*display:\s*inline-flex;[^}]*flex-direction:\s*column;/s);
+    expect(progressRing).toMatch(/\.ring-dial\s*\{[^}]*display:\s*grid;[^}]*place-items:\s*center;/s);
+    expect(progressRing).toMatch(/\.label\s*\{[^}]*position:\s*static;[^}]*overflow-wrap:\s*anywhere;/s);
+    expect(progressRing).not.toContain('top: var(--progress-ring-number-top');
+    expect(progressRing).not.toContain('bottom: var(--progress-ring-label-bottom');
+
+    expect(activityProgress).toMatch(/\.activity-progress\s*:global\(\.row-label\)\s*\{[^}]*position:\s*static;/s);
+    expect(summary).toMatch(/\.summary\s+\.metric-content\s*\{[^}]*min-height:\s*128px;/s);
+    expect(gauge).toMatch(/\.mini\s+p\s*\{[^}]*position:\s*static;[^}]*overflow-wrap:\s*anywhere;/s);
+    expect(gauge).not.toMatch(/\.mini\s+\.reading\s*\{[^}]*top:\s*48px;/s);
   });
 });

@@ -44,7 +44,7 @@
 
 <style>
   h3 {
-    margin: 0;
+    margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);
     color: var(--mc-card-title-color, #18181b);
     font-size: var(--mc-card-title-font-size, 13px);
     font-weight: var(--mc-card-title-font-weight, 500);

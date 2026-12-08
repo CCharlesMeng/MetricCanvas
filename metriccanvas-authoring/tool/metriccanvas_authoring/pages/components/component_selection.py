@@ -109,18 +109,56 @@ def component_default_span(component_type: str) -> int:
     return int(entry["defaultSpan"])
 
 
+_TIME_GRANULARITY_SUFFIXES = ("(day)", "(week)", "(month)", "(M)", "(quarter)", "(year)")
+_TIME_DIMENSION_TOKENS = (
+    "日期",
+    "月份",
+    "月度",
+    "季度",
+    "年度",
+    "年份",
+    "周期",
+    "账期",
+    "时间",
+    "统计月",
+    "统计日",
+    "month",
+    "date",
+    "quarter",
+    "year",
+    "week",
+    "period",
+)
+
+
+def is_time_dimension(field_id: str, field: Mapping[str, Any]) -> bool:
+    if field.get("role") != "dimension":
+        return False
+    if field.get("type") in {"date", "datetime"}:
+        return True
+    query_field = str(field.get("queryField") or "")
+    if query_field.endswith(_TIME_GRANULARITY_SUFFIXES):
+        return True
+    combined = f"{field_id} {field.get('label', '')} {query_field}".lower()
+    return any(token in combined for token in _TIME_DIMENSION_TOKENS)
+
+
 def _result_shape(
     fields: Mapping[str, Mapping[str, Any]], row_count: int | None
 ) -> ResultShape:
-    scalar_fields = [field for field in fields.values() if field["role"] != "detail"]
-    dimensions = [field for field in scalar_fields if field["role"] == "dimension"]
-    measures = [field for field in scalar_fields if field["role"] == "measure"]
+    scalar_fields = [
+        (field_id, field)
+        for field_id, field in fields.items()
+        if field["role"] != "detail"
+    ]
+    dimensions = [item for item in scalar_fields if item[1]["role"] == "dimension"]
+    measures = [item for item in scalar_fields if item[1]["role"] == "measure"]
     return ResultShape(
         dimension_count=len(dimensions),
         measure_count=len(measures),
         row_count=row_count,
         has_time_dimension=any(
-            field["type"] in {"date", "datetime"} for field in dimensions
+            is_time_dimension(field_id, field) for field_id, field in dimensions
         ),
     )
 

@@ -73,24 +73,15 @@ def present_metric_summary(block, source, component, relations, *, match_id):
 
 
 def pack_section(components, blocks):
-    """Normalize unpinned relative widths within each visual row, preserving source order."""
-    authored = {b['id']: b for b in blocks}
-    adjustments, row = [], []
-    def flush():
-        if not row: return
-        total = sum(c['layout']['span'] for c in row)
-        if total != 12 and not any('width' in authored.get(c['id'], {}) for c in row):
-            weights = [c['layout']['span'] * 12 / total for c in row]
-            spans = [int(w) for w in weights]
-            for i in sorted(range(len(row)), key=lambda i: -(weights[i]-spans[i]))[:12-sum(spans)]: spans[i] += 1
-            for c, span in zip(row, spans):
-                c['layout']['span'] = span
-                adjustments.append({'rule':'proportional-row-packing','objectId':c['id'],'span':span})
-        row.clear()
-    for c in components:
-        span=c['layout']['span']
-        if sum(x['layout']['span'] for x in row) + span > 12: flush()
-        row.append(c)
-        if sum(x['layout']['span'] for x in row) == 12: flush()
-    flush()
-    return adjustments
+    """Apply 1-A grouping for metricCards and fill unpinned non-card rows, preserving order."""
+    from metriccanvas_authoring.pages.composition.section_layout import pack_section_components
+    pinned = {b['id'] for b in blocks if 'width' in b}
+    changes = pack_section_components(components, pinned_ids=pinned)
+    return [
+        {
+            'rule': 'metric-card-group-packing' if change['code'].startswith('METRIC_CARD_') else 'proportional-row-packing',
+            'objectId': change['objectId'],
+            'span': change['span'],
+        }
+        for change in changes
+    ]

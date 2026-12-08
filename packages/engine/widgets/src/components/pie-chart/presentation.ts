@@ -1,13 +1,22 @@
 import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
-import type { CategoryBreakdownProps, FieldValue, PieChartProps, ResolvedFieldDefinition, Row, ValueFormat } from '@metriccanvas/page/internal';
-import { resolveField, type MainDataSlots, type ResolvedField } from '../../shared/component-data';
+import {
+  copyFieldFallback,
+  type CategoryBreakdownProps,
+  type FieldValue,
+  type PieChartProps,
+  type ResolvedFieldDefinition,
+  type Row,
+  type ValueFormat,
+} from '@metriccanvas/page/internal';
+import { resolveField, slotRows, type MainDataSlots, type ResolvedField } from '../../shared/component-data';
 import { categoryDomain } from '../../shared/charts/chart-palette';
+import { formatRowFieldValue, rowFieldRawValue } from '../../shared/formatting/field-presentation';
 import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
 
 /** One ordered projection for sectors, table rows and click identities. Never mutates the snapshot. */
 export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
   const value = resolveComponentValue(props, data, props.emptyBehavior);
-  const rows = data.main.snapshot.rows.filter(row => finiteNumber(value.read(row)) !== undefined);
+  const rows = slotRows(data.main).filter(row => finiteNumber(value.read(row)) !== undefined);
   if (props.categoryOrder) return categoryOrderedRows(rows, data, props);
   if (!props.sort) return rows;
   const direction = props.sort === 'asc' ? 1 : -1;
@@ -17,15 +26,23 @@ export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
 function categoryOrderedRows(rows: Row[], data: MainDataSlots, props: PieChartProps): Row[] {
   const category = resolveField(props.categoryField, data);
   const order = new Map(props.categoryOrder!.map((value, index) => [JSON.stringify(value), index]));
-  const rank = (row: Row) => order.get(JSON.stringify(row[category.field])) ?? order.size;
+  const rank = (row: Row) => order.get(JSON.stringify(rowFieldRawValue(row, category.field))) ?? order.size;
   return rows.sort((a, b) => rank(a) - rank(b));
 }
 
 /** Fixed category declarations also reserve colors for currently absent categories. */
 export function pieCategoryDomain(data: MainDataSlots, props: PieChartProps): string[] {
   const category = resolveField(props.categoryField, data);
-  const values = [...(props.categoryOrder ?? []), ...data.main.snapshot.rows.map(row => row[category.field])];
-  return categoryDomain(values.map(value => formatValue(value, category.format, category.missingText)));
+  const rows = slotRows(data.main);
+  const configured = (props.categoryOrder ?? []).map((value) =>
+    formatValue(value, category.format, category.missingText, {
+      displayDictionaries: data.main.displayDictionaries,
+    }),
+  );
+  const fromRows = rows.map((row) =>
+    formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }),
+  );
+  return categoryDomain([...configured, ...fromRows]);
 }
 
 /** 占比标签和图例使用同一份有效数值合计，不依赖图表库预舍入的 percent。 */
@@ -44,6 +61,7 @@ type LegendColumn = NonNullable<PieChartProps['legend']>['columns'][number];
 interface ProjectedColumn {
   label: string;
   definition: ResolvedFieldDefinition;
+  sourceField?: string;
   missingText?: string;
   format?: ValueFormat;
   read(row: Row): FieldValue | undefined;
@@ -61,7 +79,7 @@ function projectColumn(column: LegendColumn, data: MainDataSlots, value: Resolve
   if ('field' in column) {
     const resolved = resolveField(column.field, data);
     return {
-      label: column.label, missingText: resolved.missingText, format: resolved.format,
+      label: column.label, sourceField: resolved.field, missingText: resolved.missingText, format: resolved.format,
       definition: projectedDefinition(resolved, 'measure'),
       read: row => row[resolved.field]
     };
@@ -71,6 +89,18 @@ function projectColumn(column: LegendColumn, data: MainDataSlots, value: Resolve
     definition: { type: 'number', role: 'measure', defaultFormat: column.format ?? 'percent-adaptive' },
     read: row => piePercentage(value.read(row), total)
   };
+}
+
+function projectLegendRow(row: Row, categoryField: string, columns: readonly ProjectedColumn[]): Row {
+  const projected: Row = {
+    __category: row[categoryField] ?? null,
+    ...Object.fromEntries(columns.map((column, index) => [`__value_${index}`, column.read(row) ?? null])),
+  };
+  copyFieldFallback(row, categoryField, projected, '__category');
+  columns.forEach((column, index) => {
+    if (column.sourceField) copyFieldFallback(row, column.sourceField, projected, `__value_${index}`);
+  });
+  return projected;
 }
 
 /** Reuse the existing borderless table, with private projection fields closed inside this view. */
@@ -86,10 +116,8 @@ export function pieLegendData(data: MainDataSlots, props: PieChartProps) {
   columns.forEach((column, index) => { fields[`__value_${index}`] = column.definition; });
   const legendData: MainDataSlots = { main: {
     fields,
-    snapshot: { ...data.main.snapshot, rows: rows.map(row => ({
-      __category: row[category.field] ?? null,
-      ...Object.fromEntries(columns.map((column, index) => [`__value_${index}`, column.read(row) ?? null]))
-    })) }
+    displayDictionaries: data.main.displayDictionaries,
+    snapshot: { ...data.main.snapshot, cellFallbacks: undefined, rows: rows.map(row => projectLegendRow(row, category.field, columns)) }
   } };
   const legendProps: CategoryBreakdownProps = {
     categoryField: { data: 'main', field: '__category', missingText: category.missingText, format: category.format },

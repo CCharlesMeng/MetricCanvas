@@ -1,8 +1,14 @@
 import { hasRatioSuffix } from '../../shared/formatting/display-unit';
-import { formatFieldValue } from '../../shared/formatting/field-presentation';
-import type { CategoryBreakdownProps, ColorRule, FieldValue } from '@metriccanvas/page/internal';
+import type { DisplayDictionaries } from '../../shared/formatting/display-dictionary';
+import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
+import {
+  rowCellFallback,
+  type CategoryBreakdownProps,
+  type ColorRule,
+  type Row,
+} from '@metriccanvas/page/internal';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
-import { fieldLabel, resolveField } from '../../shared/component-data';
+import { fieldLabel, resolveField, slotRows } from '../../shared/component-data';
 import { hasDisplayValue } from '../../shared/formatting/value-format';
 import { valueColor, type ValueColor } from '../../shared/formatting/value-color';
 import {
@@ -39,8 +45,17 @@ export interface CategoryColumnPresentation {
   colorRule?: ColorRule;
 }
 
-function columnValue(value: FieldValue | undefined, resolved: ResolvedField, unit?: string): string {
-  const text = formatFieldValue(value, resolved, undefined, unit);
+function columnValue(
+  row: Row,
+  resolved: ResolvedField,
+  unit?: string,
+  displayDictionaries?: DisplayDictionaries
+): string {
+  const value = row[resolved.field];
+  if (value == null && rowCellFallback(row, resolved.field) !== undefined) {
+    return formatRowFieldValue(row, resolved, { displayDictionaries });
+  }
+  const text = formatRowFieldValue(row, resolved, { displayUnit: unit, displayDictionaries });
   return unit && hasDisplayValue(value) && !hasRatioSuffix(text, unit) ? `${text} ${unit}` : text;
 }
 
@@ -67,9 +82,10 @@ export function categoryBreakdownView(
     resolved: resolveField(column.field, data)
   }));
   const hasColorRules = columns.some(column => column.colorRule !== undefined);
-  const rows = data.main.snapshot.rows;
+  const rows = slotRows(data.main);
+  const dictionaries = data.main.displayDictionaries;
   const categories = rows.map((row) =>
-    formatFieldValue(row[category.field], category)
+    formatRowFieldValue(row, category, { displayDictionaries: dictionaries })
   );
   const domain = swatchDomain ?? categoryDomain(categories);
   const categoryLabel =
@@ -90,7 +106,7 @@ export function categoryBreakdownView(
         category: name,
         ...(swatch ? { swatch } : {}),
         values: columns.map((column) =>
-          columnValue(row[column.resolved.field], column.resolved, column.unit)
+          columnValue(row, column.resolved, column.unit, dictionaries)
         ),
         ...(hasColorRules ? {
           valueColors: columns.map(({ colorRule, resolved }) =>

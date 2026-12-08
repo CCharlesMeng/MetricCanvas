@@ -1,13 +1,18 @@
-import { formatFieldValue, formatChangeValue } from '../../shared/formatting/field-presentation';
+import {
+  formatFieldValue,
+  formatRowChangeValue,
+  formatRowFieldValue,
+  rowFieldRawValue,
+} from '../../shared/formatting/field-presentation';
+import type { DisplayDictionaries } from '../../shared/formatting/display-dictionary';
 import type {
   DetailRecord,
-  FieldValue,
   RankingDetailCardProps,
   RecordListFieldDefinition,
   Row
 } from '@metriccanvas/page/internal';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
-import { resolveField } from '../../shared/component-data';
+import { resolveField, slotRows } from '../../shared/component-data';
 import { valuePolarity, type ValuePolarity } from '../../shared/formatting/value-format';
 
 export interface RankingDetailChange {
@@ -56,21 +61,22 @@ export function buildRankingDetailRows(
     : undefined;
   const details = props.details ? resolveField(props.details.field, data) : undefined;
 
-  return data.main.snapshot.rows.map((row, index) => ({
+  const dictionaries = data.main.displayDictionaries;
+  return slotRows(data.main).map((row, index) => ({
     rank: index + 1,
-    name: formatFieldValue(row[name.field], name),
-    value: formatFieldValue(row[value.field], value),
-    badges: badges.flatMap((field) => badgeText(row[field.field], field)),
+    name: formatRowFieldValue(row, name, { displayDictionaries: dictionaries }),
+    value: formatRowFieldValue(row, value, { displayDictionaries: dictionaries }),
+    badges: badges.flatMap((field) => badgeText(row, field, dictionaries)),
     ...(change
       ? {
           change: {
-            text: formatChangeValue(row[change.field], change),
+            text: formatRowChangeValue(row, change, false, undefined, dictionaries),
             polarity: valuePolarity(row[change.field])
           }
         }
       : {}),
-    ...(description && hasDisplayValue(row[description.field])
-      ? { description: formatFieldValue(row[description.field], description) }
+    ...(description && hasDisplayValue(rowFieldRawValue(row, description.field))
+      ? { description: formatRowFieldValue(row, description, { displayDictionaries: dictionaries }) }
       : {}),
     ...(semanticDescription
       ? buildSemanticDescription(row, semanticDescription)
@@ -133,8 +139,14 @@ function nestedItem(
   };
 }
 
-function badgeText(value: FieldValue | undefined, field: ResolvedField): string[] {
-  return hasDisplayValue(value) ? [formatFieldValue(value, field)] : [];
+function badgeText(
+  row: Row,
+  field: ResolvedField,
+  displayDictionaries?: DisplayDictionaries
+): string[] {
+  return hasDisplayValue(rowFieldRawValue(row, field.field))
+    ? [formatRowFieldValue(row, field, { displayDictionaries })]
+    : [];
 }
 
 function hasDisplayValue(value: unknown): boolean {

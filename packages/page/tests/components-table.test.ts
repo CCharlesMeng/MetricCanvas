@@ -523,6 +523,77 @@ describe('Table Capability Linter (Phase 2)', () => {
       expect.arrayContaining(['AI_SUMMARY_RELATED_SOURCE_MISSING', 'AI_SUMMARY_RELATED_SECTION_MISSING']),
     );
   });
+
+  it('flags INITIAL_ROW_SCALAR_TYPE_MISMATCH when query initial.rows mismatch declared scalar field type (e.g. date receiving YYYY-MM)', () => {
+    const doc = {
+      dataSources: {
+        monthly: {
+          fields: {
+            month: { type: 'date', role: 'dimension', queryField: '周期(month)' },
+            revenue: { type: 'number', role: 'measure', queryField: '收入' },
+          },
+          source: {
+            type: 'query',
+            query: { language: 'dqe', body: {} },
+            initial: {
+              capturedAt: '2026-04-30T00:00:00Z',
+              rows: [
+                { '周期(month)': '2026-03', 收入: 100 },
+                { '周期(month)': '2026-04', 收入: 120 },
+              ],
+            },
+          },
+        },
+        grouped: {
+          fields: {
+            dimensions: {
+              quarter: { type: 'date', queryField: '季度' },
+            },
+            measures: {
+              total: { type: 'number', queryField: '总额' },
+            },
+          },
+          source: {
+            type: 'query',
+            query: { language: 'dqe', body: {} },
+            initial: {
+              capturedAt: '2026-04-30T00:00:00Z',
+              rows: [{ 季度: '2026-Q1', 总额: 500 }],
+            },
+          },
+        },
+        validDaily: {
+          fields: {
+            day: { type: 'date', role: 'dimension', queryField: '日期' },
+            revenue: { type: 'number', role: 'measure', queryField: '收入' },
+          },
+          source: {
+            type: 'query',
+            query: { language: 'dqe', body: {} },
+            initial: {
+              capturedAt: '2026-04-30T00:00:00Z',
+              rows: [{ 日期: '2026-04-30', 收入: 88 }],
+            },
+          },
+        },
+      },
+      sections: [],
+    };
+
+    const report = lintPageTables(doc);
+    expect(report.ok).toBe(false);
+    const findings = report.warnings.filter((w) => w.code === 'INITIAL_ROW_SCALAR_TYPE_MISMATCH');
+    expect(findings).toHaveLength(2);
+    expect(findings[0]).toMatchObject({
+      path: '/dataSources/monthly/source/initial/rows',
+      relatedPaths: ['/dataSources/monthly/fields/month'],
+    });
+    expect(findings[0]?.fixOptions?.[0]).toContain('"string"');
+    expect(findings[1]).toMatchObject({
+      path: '/dataSources/grouped/source/initial/rows',
+      relatedPaths: ['/dataSources/grouped/fields/quarter'],
+    });
+  });
 });
 });
 

@@ -21,7 +21,7 @@
     },
     {
       "file": "page/component-catalog.json",
-      "sha256": "56c4603338a5dd20da332fc8b0215361e5fcc475bfc70babc7db0c01cdf98867"
+      "sha256": "624dcfef09c1c05f89ad250c6a631159d1820adfd947da9285c8b3d220f5db3f"
     },
     {
       "file": "page/conformance/coverage.json",
@@ -7549,7 +7549,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "c822a5f3ccdbc31df550b6ad018eb2cf4405fbe68c3da84c977b323b4c1a5813"
+      "sha256": "169ae3a998fb6e795fbd78dc88b5fd8f138b7b0e94643d75e38f7c6e7a9c28f1"
     },
     {
       "file": "page/reference/page.md",

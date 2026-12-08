@@ -1,6 +1,73 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
+import type { Component } from 'svelte';
+import { compile } from 'svelte/compiler';
+import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import type { MetricDataSlots } from '../src/shared/component-data';
+import { setRowCellFallbacks, type Row } from '@metriccanvas/page/internal';
+import type { MainDataSlots, MetricDataSlots } from '../src/shared/component-data';
 import { fieldLabel, fieldValue, resolveField } from '../src/shared/component-data';
+import { formatRowFieldValue } from '../src/shared/formatting/field-presentation';
+import { barOption } from '../src/components/bar-chart/options';
+import { categoryBreakdownView } from '../src/components/category-breakdown/rows';
+import { lineOption } from '../src/components/line-chart/options';
+import { mapOption } from '../src/components/map-chart/options';
+import { pieOption } from '../src/components/pie-chart/options';
+import { pieLegendData } from '../src/components/pie-chart/presentation';
+import { buildRankingDetailRows } from '../src/components/ranking-detail-card/rows';
+
+const require = createRequire(import.meta.url);
+const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
+
+async function loadServerComponent(
+  relativeEntry: string,
+): Promise<Component<Record<string, unknown>>> {
+  const bundled = await build({
+    stdin: {
+      resolveDir: srcDir,
+      contents: `export { default } from '${relativeEntry}';`,
+    },
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+    conditions: ['svelte'],
+    external: ['svelte', 'svelte/*'],
+    plugins: [
+      {
+        name: 'svelte-server',
+        setup(plugin) {
+          plugin.onResolve({ filter: /\.svg\?inline$/ }, (args) => ({
+            path: args.path,
+            namespace: 'svg-inline',
+          }));
+          plugin.onLoad({ filter: /.*/, namespace: 'svg-inline' }, () => ({
+            contents: 'export default "data:image/svg+xml,";',
+            loader: 'js',
+          }));
+          plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
+            contents: compile(readFileSync(args.path, 'utf8'), {
+              generate: 'server',
+              filename: args.path,
+            }).js.code,
+            loader: 'js',
+          }));
+        },
+      },
+    ],
+  });
+  const code = bundled.outputFiles[0]!.text.replace(
+    /(['"])(svelte(?:\/[^'"]+)?)\1/g,
+    (_match, _quote, specifier: string) =>
+      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
+  );
+  const mod = (await import(
+    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
+  )) as { default: Component<Record<string, unknown>> };
+  return mod.default;
+}
 
 const data: MetricDataSlots = {
   main: {
@@ -109,5 +176,126 @@ describe('component named data slots', () => {
         longTable
       )
     ).toBe(12);
+  });
+});
+
+describe('cellFallbacks 非表格组件消费一致性', () => {
+  function degradedDateSlots(): MainDataSlots {
+    const row: Row = { period: null, amount: 42, badge: null, note: null };
+    setRowCellFallbacks(row, {
+      period: { raw: '2026-04', reason: 'TYPE_MISMATCH' },
+      badge: { raw: '2026-04', reason: 'TYPE_MISMATCH' },
+      note: { raw: '2026-04', reason: 'TYPE_MISMATCH' },
+    });
+    return {
+      main: {
+        snapshot: {
+          status: 'ready',
+          rows: [row],
+          cellFallbacks: {
+            0: {
+              period: { raw: '2026-04', reason: 'TYPE_MISMATCH' },
+              badge: { raw: '2026-04', reason: 'TYPE_MISMATCH' },
+              note: { raw: '2026-04', reason: 'TYPE_MISMATCH' },
+            },
+          },
+        },
+        fields: {
+          period: { type: 'date', role: 'dimension', label: '月份', defaultFormat: 'date' },
+          amount: { type: 'number', role: 'measure', label: '金额' },
+          badge: { type: 'date', role: 'dimension', label: '标签', defaultFormat: 'date' },
+          note: { type: 'date', role: 'dimension', label: '说明', defaultFormat: 'date' },
+        },
+      },
+    };
+  }
+
+  it('formatRowFieldValue 优先读取标量降级原文并支持字典映射与缺失回退', () => {
+    const slots = degradedDateSlots();
+    const field = resolveField('period', slots);
+    expect(formatRowFieldValue(slots.main.snapshot.rows[0], field)).toBe('2026-04');
+    expect(formatRowFieldValue({ period: null }, field)).toBe('—');
+    expect(
+      formatRowFieldValue(
+        slots.main.snapshot.rows[0],
+        { ...field, format: { type: 'dictionary', id: 'months' } },
+        { displayDictionaries: { months: { '2026-04': '2026年4月' } } },
+      ),
+    ).toBe('2026年4月');
+  });
+
+  it('LineChart / BarChart / PieChart / RankingDetailCard / CategoryBreakdown / MapChart 消费 cellFallbacks 返回原文 2026-04', () => {
+    const slots = degradedDateSlots();
+
+    const line = lineOption(slots, { xField: 'period', series: [{ field: 'amount' }] });
+    expect((line.xAxis as { data: string[] }).data).toEqual(['2026-04']);
+
+    const bar = barOption(slots, { categoryField: 'period', series: [{ field: 'amount' }] });
+    expect((bar.xAxis as { data: string[] }).data).toEqual(['2026-04']);
+
+    const mixed = barOption(slots, {
+      categoryField: 'period',
+      series: [{ field: 'amount', kind: 'bar', axis: 'primary' }],
+    });
+    expect((mixed.xAxis as { data: string[] }).data).toEqual(['2026-04']);
+
+    const pie = pieOption(slots, { categoryField: 'period', valueField: 'amount' });
+    expect((pie.series as Array<{ data: Array<{ name: string }> }>)[0]!.data[0]!.name).toBe('2026-04');
+    const pieLegend = pieLegendData(slots, {
+      categoryField: 'period',
+      valueField: 'amount',
+      legend: { type: 'table', columns: [{ label: '金额', field: 'amount' }] },
+    });
+    expect(categoryBreakdownView(pieLegend.data, pieLegend.props).rows[0]!.category).toBe('2026-04');
+
+    const detail = buildRankingDetailRows(slots, {
+      nameField: 'period',
+      valueField: 'amount',
+      badgeFields: ['badge'],
+      descriptionField: 'note',
+    });
+    expect(detail[0]).toMatchObject({
+      name: '2026-04',
+      badges: ['2026-04'],
+      description: '2026-04',
+    });
+
+    const breakdown = categoryBreakdownView(slots, {
+      categoryField: 'period',
+      columns: [{ label: '金额', field: 'amount' }],
+    });
+    expect(breakdown.rows[0]!.category).toBe('2026-04');
+
+    const map = mapOption(
+      slots,
+      { map: 'china', nameField: 'period', valueField: 'amount' },
+      new Map(),
+    );
+    expect((map.series as Array<{ data: Array<{ name: string }> }>)[0]!.data[0]!.name).toBe('2026-04');
+  });
+
+  it('RankingCard / KeyValuePanel / FieldText 渲染携带 cellFallbacks 的行时展示原文 2026-04 而非 —', async () => {
+    const slots = degradedDateSlots();
+    const RankingCard = await loadServerComponent('./components/ranking-card/RankingCard.svelte');
+    const KeyValuePanel = await loadServerComponent('./components/key-value-panel/KeyValuePanel.svelte');
+    const FieldText = await loadServerComponent('./components/field-text/FieldText.svelte');
+
+    const rankingHtml = render(RankingCard, {
+      props: { data: slots, props: { nameField: 'period', valueField: 'amount' } },
+    }).body;
+    expect(rankingHtml).toContain('2026-04');
+    expect(rankingHtml).not.toContain('>—<');
+
+    const kvHtml = render(KeyValuePanel, {
+      props: { data: slots, props: { items: [{ label: '月份', field: 'period' }] } },
+    }).body;
+    expect(kvHtml).toContain('2026-04');
+    expect(kvHtml).not.toContain('—');
+
+    const textHtml = render(FieldText, {
+      props: { data: slots, props: { field: 'period' } },
+    }).body;
+    expect(textHtml).toContain('2026-04');
+    expect(textHtml).not.toContain('—');
   });
 });

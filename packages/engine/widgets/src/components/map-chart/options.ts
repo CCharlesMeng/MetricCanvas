@@ -8,9 +8,10 @@ import type { EChartsOption } from 'echarts';
 import { formatChartNumber, formatterValue } from '../../shared/charts/chart-option';
 import type { ColorList } from '../../shared/charts/chart-palette';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
-import { resolveField } from '../../shared/component-data';
+import { resolveField, slotRows } from '../../shared/component-data';
 import { type ResolvedComponentValue, resolveComponentValue } from '../../shared/component-value';
 import { lookupDisplayDictionary } from '../../shared/formatting/display-dictionary';
+import { rowFieldRawValue } from '../../shared/formatting/field-presentation';
 import { finiteNumber } from '../../shared/formatting/value-format';
 import type { MapFocus } from './auto-focus';
 import { mapRows, organizationBinding } from './geography';
@@ -31,7 +32,7 @@ export function geoRegionName(
   nameField: string,
   nameMap?: Record<string, string>,
 ): string {
-  const raw = String(row[nameField] ?? '');
+  const raw = String(rowFieldRawValue(row, nameField) ?? '');
   return nameMap?.[raw] ?? raw;
 }
 
@@ -101,7 +102,7 @@ export function mapOption(
   regionalPinUrl?: string,
   geography?: ReturnType<typeof mapRows>,
 ): EChartsOption {
-  const rows = data.main.snapshot.rows;
+  const rows = slotRows(data.main);
   const name = resolveField(props.nameField, data);
   const value = resolveComponentValue(props, data, props.emptyBehavior);
   const locations = geography ?? mapRows(rows, name.field, props);
@@ -127,7 +128,7 @@ export function mapOption(
     const point = locations.placements.get(row)!.point;
     const cp = 'lngLat' in point ? point.lngLat : centers.get(point.feature);
     if (!cp) return [];
-    const rawName = String(row[name.field] ?? '');
+    const rawName = String(rowFieldRawValue(row, name.field) ?? '');
     const pinned =
       pinnedMatch !== undefined && row[pinnedMatch.field] === props.pinnedSummary?.matchValue;
     return [
@@ -309,7 +310,11 @@ function resolvedMapDisplayNames(
   const dictionaries = data.main.displayDictionaries;
   const merged = new Map<Row, string>(locations.displayNames);
   for (const row of rows) {
-    const mapped = lookupDisplayDictionary(dictionaries, name.format.id, row[name.field]);
+    const mapped = lookupDisplayDictionary(
+      dictionaries,
+      name.format.id,
+      rowFieldRawValue(row, name.field),
+    );
     if (mapped !== undefined) merged.set(row, mapped);
   }
   return merged;
@@ -332,7 +337,8 @@ function mapTooltip(
 ): EChartsOption['tooltip'] {
   const hovered = (params: unknown) =>
     (isScatterItem(params) ? locations.points : locations.areas).get(itemName(params));
-  const title = (row: Row) => mapDisplayName(locations, row, String(row[nameField] ?? ''));
+  const title = (row: Row) =>
+    mapDisplayName(locations, row, String(rowFieldRawValue(row, nameField) ?? ''));
   if (props.tooltipRows) {
     const markup = groupedMapTooltip(props.tooltipRows, data, props.emptyBehavior);
     return {
