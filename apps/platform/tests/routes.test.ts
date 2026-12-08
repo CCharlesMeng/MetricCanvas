@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {createHref,resolvePlatformRoute,workTaskKey} from '../src/lib/integration/routes';
+import {createHref,platformRouteKey,resolvePlatformRoute,samePlatformRoute,workTaskKey} from '../src/lib/integration/routes';
 const url=(path:string)=>new URL(path,'https://portal.test');
 describe('platform route contract',()=>{
   it.each(['/metrics','/metrics/','/metrics/ask'])('preserves creation intent through the legacy entry %s',path=>{
@@ -30,5 +30,13 @@ describe('platform route contract',()=>{
     expect(parsed.route).toMatchObject({kind:'create',pageId:'a/b + c',resourceId:'r&1'});
     expect(parsed.url.searchParams.get('filter')).toBe('x');
     expect(resolvePlatformRoute(url('/mc-other/ask'),'/mc').url.pathname).toBe('/mc-other/ask');
+  });
+  it('computes stable platform route identity independent of unknown host query params',()=>{
+    const a=url('/mc/manage/pages/p1?resource=r1&hostPanel=closed');
+    const b=url('/mc/manage/pages/p1?resource=r1&hostPanel=open&trace=42');
+    const c=url('/mc/manage/pages/p1?resource=r2&hostPanel=open');
+    expect(samePlatformRoute(a,b,'/mc')).toBe(true);
+    expect(platformRouteKey(resolvePlatformRoute(a,'/mc').route)).toBe(platformRouteKey(resolvePlatformRoute(b,'/mc').route));
+    expect(samePlatformRoute(a,c,'/mc')).toBe(false);
   });
 });

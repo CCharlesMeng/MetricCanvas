@@ -51,6 +51,8 @@ createLastFilterRecorder
 downloadReportPdf
 loadExecution
 mount
+pageWatchedURLKeys
 prepareExecution
 projectNavigationInputs
+samePageURLInputs
 withOperationMapRegion

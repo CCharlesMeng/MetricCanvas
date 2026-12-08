@@ -1,5 +1,6 @@
 import { debugWarn } from '@metriccanvas/data-execution/runtime';
-import { filterURLKeys, usesIocRegion, walkPageComponents, type Page } from '@metriccanvas/page/internal';
+import { parsePage, type Page } from '@metriccanvas/page';
+import { filterURLKeys, usesIocRegion, walkPageComponents } from '@metriccanvas/page/internal';
 import type { RuntimeNavigation } from './types';
 
 export type SearchPreservation =
@@ -36,6 +37,49 @@ function collectPageURLKeys(page: Page): PageURLKeySets {
 export function pageManagedURLKeys(page: Page): readonly string[] {
   const { owned, disabled } = collectPageURLKeys(page);
   return [...new Set([...owned, ...disabled])];
+}
+
+/** Return the URL query keys actively watched by a raw or parsed page document (excludes `urlParams: false`). */
+export function pageWatchedURLKeys(document: unknown): readonly string[] {
+  const parsed = parsePage(document);
+  if (!parsed.ok) return [];
+  return [...collectPageURLKeys(parsed.page).owned];
+}
+
+/** Compare two query strings using only the URL keys watched by a raw or parsed page document. */
+export function samePageURLInputs(document: unknown, left: string, right: string): boolean {
+  const parsed = parsePage(document);
+  if (!parsed.ok) return sameURLSearch(left, right);
+  return samePageURLInput(parsed.page, left, right);
+}
+
+function sameStringList(
+  left: readonly string[] | undefined,
+  right: readonly string[] | undefined,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right || left.length !== right.length) return false;
+  return left.every((value, index) => value === right[index]);
+}
+
+/** Compare navigation configuration shape, ignoring fresh callback closures with identical behavior. */
+export function sameNavigationShape(
+  left: RuntimeNavigation | undefined,
+  right: RuntimeNavigation | undefined,
+): boolean {
+  if (left === right) return true;
+  return (
+    Boolean(left?.resolveHref) === Boolean(right?.resolveHref) &&
+    Boolean(left?.resolveTargetInputs) === Boolean(right?.resolveTargetInputs) &&
+    Boolean(left?.replaceSearch) === Boolean(right?.replaceSearch) &&
+    Boolean(left?.navigate) === Boolean(right?.navigate) &&
+    Boolean(left?.back) === Boolean(right?.back) &&
+    left?.preserveUnknownSearchParams === right?.preserveUnknownSearchParams &&
+    sameStringList(left?.preserveSearchParams, right?.preserveSearchParams) &&
+    left?.returnContext?.entryId === right?.returnContext?.entryId &&
+    left?.returnContext?.label === right?.returnContext?.label &&
+    Boolean(left?.returnContext?.back) === Boolean(right?.returnContext?.back)
+  );
 }
 
 function preservationOptions(preserve: SearchPreservation | undefined): {
@@ -81,15 +125,19 @@ export function mergePreservedHostSearch(
   page: Page,
   currentSearch: string,
   incomingSearch: string,
+  preserve?: SearchPreservation,
 ): string {
   const { owned, disabled } = collectPageURLKeys(page);
+  const { list, preserveUnknown } = preservationOptions(preserve);
+  const allowedHost = new Set(list);
   const current = new URLSearchParams(currentSearch);
   const incoming = new URLSearchParams(incomingSearch);
   for (const key of new Set(current.keys())) {
     if (!owned.has(key)) current.delete(key);
   }
   for (const [key, value] of incoming) {
-    if (!owned.has(key) && !disabled.has(key)) current.append(key, value);
+    if (owned.has(key) || disabled.has(key)) continue;
+    if (preserveUnknown || allowedHost.has(key)) current.append(key, value);
   }
   return current.toString();
 }

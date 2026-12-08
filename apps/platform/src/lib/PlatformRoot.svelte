@@ -1,7 +1,7 @@
 <script lang="ts">
   import {onMount,setContext,untrack} from 'svelte';
   import PrimaryAction from './PrimaryAction.svelte';
-  import {createHref,resolvePlatformRoute} from './integration/routes';
+  import {createHref,platformRouteKey,resolvePlatformRoute} from './integration/routes';
   import ToolAction from './ToolAction.svelte';
   import {PLATFORM_CONTEXT,type PlatformServices} from './integration/services';
   import PlatformFrame from './PlatformFrame.svelte';
@@ -19,7 +19,8 @@
   const route = $derived(resolvePlatformRoute(url,services.navigation.base).route);
   const path = $derived(route.path);
   const creating = $derived(route.kind==='create');
-  const key = $derived(url.pathname + url.search);
+  const key = $derived(platformRouteKey(route));
+  const createRouteKey = $derived(route.kind==='create'?key:null);
   onMount(() => {
     const stopWork=services.workSession.subscribe(value=>{work=value;});
     void services.workSession.restore().then(()=>{restored=true;}).catch(error=>{workError=String(error);});
@@ -28,10 +29,11 @@
     return ()=>{stopRoute();stopSession();stopWork();};
   });
   $effect(()=>{
-    if(!active||!restored||route.kind!=='create'||DevView)return;
+    if(!active||!restored||!createRouteKey||DevView)return;
+    const currentRoute=untrack(()=>route);
+    if(currentRoute.kind!=='create')return;
     workError='';opening=true;
-    const next=new URL(url),from=services.navigation.checkpoint(),controller=new AbortController();
-    const currentRoute=route;
+    const next=untrack(()=>new URL(url)),from=services.navigation.checkpoint(),controller=new AbortController();
     void (async()=>{
       if(services.dialogueSessions){
         const id=await services.dialogueSessions.open(currentRoute.sessionId,next.href);

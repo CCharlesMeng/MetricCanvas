@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "1c23bfcb3aa02dd9a27aa46467cf32011e607a70",
+  "sourceCommit": "50f3b3df170c9d9b41a2ba92a34962803fd14a1b",
   "snapshot": "HEAD",
-  "inventorySha256": "f8c554f44ba887d3ecabf3e254004cb0defd516bd8d84eb0b4ccba5946eb8eaf",
+  "inventorySha256": "052c2f0b84e7222b14dbb05d2e0432e4d419368c60f82bc5e9ce0e2062caa6b6",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -727,15 +727,6 @@
       "selfCC": 6,
       "subtreeCC": 50,
       "nestedFunctions": 8
-    },
-    {
-      "file": "apps/platform/src/lib/integration/navigation.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createPlatformNavigation",
-      "line": 7,
-      "selfCC": 1,
-      "subtreeCC": 57,
-      "nestedFunctions": 32
     },
     {
       "file": "apps/platform/src/lib/page-assets/java-adapter.ts",
