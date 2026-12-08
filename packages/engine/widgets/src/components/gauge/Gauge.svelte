@@ -144,22 +144,25 @@
   .mini {
     --mc-gauge-dial-size: 112px;
 
-    position: relative;
     box-sizing: border-box;
     width: 100%;
     max-width: 120px;
-    height: 128px;
+    height: auto;
+    min-height: 128px;
     min-width: 0;
     flex: none;
     justify-content: flex-start;
-    gap: 0;
+    gap: 4px;
     padding: 0;
     text-shadow: 0 1px 5px rgb(0 0 0 / 0.05);
   }
+  .mini .gauge-plot {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+  }
   .mini .dial {
-    position: absolute;
-    top: 0;
-    left: 4px;
+    position: relative;
     width: calc(100% - 8px);
     max-width: 112px;
     height: auto;
@@ -170,7 +173,6 @@
     height: 100%;
   }
   .mini .reading {
-    top: 48px;
     flex-direction: row;
     align-items: baseline;
     gap: 0;
@@ -186,17 +188,16 @@
     line-height: 14px;
   }
   .mini p {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 48px;
-    height: 28px;
+    position: static;
+    width: 100%;
+    min-height: 28px;
+    height: auto;
     margin: 0 auto;
     color: #777;
     font-size: 12px;
     line-height: 14px;
     text-align: center;
     white-space: pre-line;
+    overflow-wrap: anywhere;
   }
 </style>

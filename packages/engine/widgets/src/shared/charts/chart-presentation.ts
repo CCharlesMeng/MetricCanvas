@@ -2,7 +2,7 @@ import type { CategoryLabels, ValueFormat } from '@metriccanvas/page/internal';
 import type { EChartsOption, GridComponentOption, LegendComponentOption, LabelLayoutOptionCallbackParams } from 'echarts';
 import { currentWidgetLocale } from '../contexts/locale-context';
 import { finiteNumber } from '../formatting/value-format';
-import { formatChartNumber, formatterValue } from './chart-option';
+import { CHART_FONT_FAMILY, formatChartNumber, formatterValue } from './chart-option';
 import { format } from './echarts-runtime';
 
 export function categoryLabelOption(labels?: CategoryLabels, showValues = false) {
@@ -17,7 +17,7 @@ export function categoryLabelOption(labels?: CategoryLabels, showValues = false)
 export function pointValueLabel(valueFormat?: ValueFormat, missingText?: string, unit?: string, displayUnit?: string, locale?: string) {
   const activeLocale = currentWidgetLocale(locale);
   return {
-    show: true, position: 'top' as const, distance: 5, color: '#191919', fontSize: 11,
+    show: true, position: 'top' as const, distance: 5, color: '#191919', fontSize: 12,
     formatter: (params: unknown) => {
       const value = finiteNumber(formatterValue(params));
       return value === undefined ? '' : formatChartNumber(value, valueFormat, missingText, unit, displayUnit, activeLocale);
@@ -41,29 +41,42 @@ export function valueLabelLayout(values: Array<number | null | undefined>, line 
 /** Geometry only. Uses ECharts text metrics and the current drawing box, never business metadata. */
 export function cartesianFrame(option: EChartsOption, width: number, expand: boolean, height = 0): { option: EChartsOption; minHeight: number | undefined } {
   const grid = first(option.grid) ?? {};
-  const legendHeight = legendSpace(option, width);
+  const { legend, legendHeight } = resolveLegendFrame(option, width);
   const numericAxes = [...array(option.xAxis), ...array(option.yAxis)].filter(axis => axis.type !== 'category');
   const axisNameSpace = numericAxes.some(axis => axis.name) ? 20 : 0;
-  const top = Math.max(number(grid.top, height), legendHeight + axisNameSpace + (expand ? 24 : 8));
+  const topGap = expand ? 24 : legendHeight > 0 ? 12 : 8;
+  const top = Math.max(number(grid.top, height), legendHeight + axisNameSpace + topGap);
   const labelSpace = categoryLabelSpace(option);
   const fittedGrid: GridComponentOption = { ...grid, top,
     ...numericXAxisSpace(option, grid, width),
     ...(expand ? { left: Math.max(number(grid.left, width), 24), right: Math.max(number(grid.right, width), 36,
       ...array(option.xAxis).map(axis => axis.name ? textWidth(String(axis.name)) + 20 : 0)) } : {}) };
   return {
-    option: { ...option, grid: fittedGrid },
+    option: { ...option, ...(legend !== undefined ? { legend } : {}), grid: fittedGrid },
     minHeight: expand ? top + Math.max(220, ...array(option.yAxis).map(axis => axis.type === 'category' ? (axis.data?.length ?? 0) * 18 : 0)) + labelSpace + number(grid.bottom, height) : undefined
   };
 }
 
-function legendSpace(option: EChartsOption, width: number): number {
+function resolveLegendFrame(option: EChartsOption, width: number): { legend: EChartsOption['legend']; legendHeight: number } {
   const legend = first(option.legend);
-  if (!legend || legend.show === false) return 0;
+  if (!legend || legend.show === false) return { legend: option.legend, legendHeight: 0 };
+  const names = legendNames(option, legend);
+  const rows = legendRows(legend, names, width);
+  if (rows > 2 && legend.type === undefined) {
+    const scrolled: LegendComponentOption = { ...legend, type: 'scroll' };
+    return {
+      legend: Array.isArray(option.legend) ? [scrolled, ...option.legend.slice(1)] : scrolled,
+      legendHeight: 24,
+    };
+  }
+  return { legend: option.legend, legendHeight: rows * 24 };
+}
+
+function legendNames(option: EChartsOption, legend: LegendComponentOption): string[] {
   const series = option.series ? (Array.isArray(option.series) ? option.series : [option.series]) : [];
-  const names = [...new Set((legend.data ?? series.map(item => item.name))
+  return [...new Set((legend.data ?? series.map(item => item.name))
     .map(item => typeof item === 'string' ? item : item && typeof item === 'object' ? item.name : undefined)
     .filter((name): name is string => typeof name === 'string'))];
-  return legendRows(legend, names, width) * 24;
 }
 
 function categoryLabelSpace(option: EChartsOption): number {
@@ -78,7 +91,7 @@ function categoryLabelSpace(option: EChartsOption): number {
   return labelSpace;
 }
 
-function textWidth(text: string) { return format.getTextRect(text, '12px sans-serif').width; }
+function textWidth(text: string) { return format.getTextRect(text, `12px ${CHART_FONT_FAMILY}`).width; }
 
 /** A horizontal value-axis name extends past the grid even in the normal category window. */
 function numericXAxisSpace(option: EChartsOption, grid: GridComponentOption, width: number) {

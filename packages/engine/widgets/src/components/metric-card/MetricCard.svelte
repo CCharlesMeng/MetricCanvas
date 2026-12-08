@@ -51,6 +51,20 @@
       props.variant === 'compactStack'
   );
   const hasSecondaryPanel = $derived(Boolean(props.secondaryRows || props.secondaryTitle));
+  const defaultCardRows = $derived.by(() => {
+    if (
+      !props.variant &&
+      !hasSecondaryPanel &&
+      props.rows.length === 1 &&
+      props.title?.trim() &&
+      props.rows[0].label.trim() === props.title.trim() &&
+      !rowAccessory &&
+      !rowDefinitionTip
+    ) {
+      return [{ ...props.rows[0], label: '' }];
+    }
+    return props.rows;
+  });
 </script>
 
 {#snippet pendingOrMissing()}
@@ -175,7 +189,7 @@
       <div class="metric-content">
         <div class="metric-values">
           <MetricCardRows
-            rows={props.rows}
+            rows={defaultCardRows}
             {data}
             {loading}
             {shimmer}
@@ -231,6 +245,7 @@
   }
   .metric-card:not(.compact-summary):not(.dual-summary):not(.compact-strip):not(.compact-stack) {
     padding: var(--mc-metric-card-padding, 0);
+    background: var(--mc-color-surface, #fff);
     border: var(--mc-metric-card-border, 0);
     border-radius: var(--mc-metric-card-radius, 0);
   }
@@ -253,9 +268,10 @@
   }
   h3 {
     margin: 0 0 0.25rem;
-    color: #18181b;
-    font-size: 0.875rem;
-    font-weight: 500;
+    color: var(--mc-card-title-color, #18181b);
+    font-size: var(--mc-card-title-font-size, 0.875rem);
+    font-weight: var(--mc-card-title-font-weight, 500);
+    line-height: var(--mc-card-title-line-height, inherit);
   }
   .compact-summary,
   .dual-summary,

@@ -85,9 +85,9 @@ class ComponentSelectionParityTest(unittest.TestCase):
             ("rankingCard", fields_of(measures=3), 10, "3 个度量字段"),
             (
                 "rankingDetailCard",
-                fields_of(dimensions=4, measures=2),
+                fields_of(dimensions=0, measures=2),
                 10,
-                "4 个维度字段",
+                "0 个维度字段",
             ),
             ("metricCard", fields_of(), 1, "1 个维度字段"),
             ("metricCard", fields_of(dimensions=0), 12, "12 行"),
@@ -149,6 +149,27 @@ class ComponentSelectionParityTest(unittest.TestCase):
         )
         self.assertFalse(candidate_of(rejected_pin, "mapChart").ok)
         self.assertFalse(any(candidate.recommended for candidate in rejected_pin))
+
+    def test_ranking_detail_card_accepts_multi_dim_multi_measure_attribution(self) -> None:
+        fields = fields_of(dimensions=4, measures=2)
+        candidates = recommend_components(
+            fields,
+            row_count=10,
+            intent="ranking",
+            pinned=None,
+        )
+        ranking_detail = candidate_of(candidates, "rankingDetailCard")
+        self.assertTrue(ranking_detail.ok)
+        self.assertTrue(ranking_detail.recommended)
+
+    def test_monthly_string_time_dimension_still_prefers_line_chart_for_trend(self) -> None:
+        fields = {
+            "month": {"role": "dimension", "type": "string", "queryField": "周期(month)", "label": "周期"},
+            "revenue": {"role": "measure", "type": "number", "queryField": "收入", "label": "收入"},
+        }
+        first = recommend_components(fields, row_count=6, intent="trend", pinned=None)[0]
+        self.assertEqual(first.component_type, "lineChart")
+        self.assertTrue(first.recommended)
 
 
 if __name__ == "__main__":

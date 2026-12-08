@@ -62,8 +62,8 @@ componentCatalogRegistry.add(rankingDetailCardComponentZ, {
   dataShape: '名称 dimension + 数值 measure，可选变化 measure、最多两个徽标 dimension、普通说明 dimension、语义 HTML 说明 semanticHtml/detail，以及可展开 recordList/detail',
   authoringShape: {
     bindsData: true,
-    dimensions: { min: 1, max: 1 },
-    measures: { min: 1, max: 1 }
+    dimensions: { min: 1 },
+    measures: { min: 1 }
   },
   title: 'optional',
   defaultSpan: 6

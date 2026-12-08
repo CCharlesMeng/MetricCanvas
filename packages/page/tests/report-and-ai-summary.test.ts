@@ -158,7 +158,12 @@ describe('流水报告公共组件契约', () => {
     expect(componentCatalog.find((entry) => entry.type === 'rankingDetailCard')).toMatchObject({
       title: 'optional',
       defaultSpan: 6,
-      requiredProps: ['nameField', 'valueField']
+      requiredProps: ['nameField', 'valueField'],
+      authoringShape: {
+        bindsData: true,
+        dimensions: { min: 1 },
+        measures: { min: 1 }
+      }
     });
   });
 

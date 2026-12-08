@@ -320,9 +320,10 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 6px;
-    font-size: var(--mc-font-size-report-level-4, 18px);
-    font-weight: 400;
-    line-height: 30px;
+    color: var(--mc-card-title-color, var(--mc-color-report-heading, #121e3b));
+    font-size: var(--mc-card-title-font-size, var(--mc-font-size-report-level-4, 18px));
+    font-weight: var(--mc-card-title-font-weight, 400);
+    line-height: var(--mc-card-title-line-height, 30px);
   }
   .ranking-detail-card.report h3 img {
     width: 25px;
@@ -333,9 +334,9 @@
     gap: 20px;
   }
   .ranking-detail-card.report .ranking-content {
-    padding: 18px 12px;
-    background: var(--mc-color-report-content-surface, #fcfcff);
-    border: 1px solid var(--mc-color-report-content-frame, #d4d5ff);
+    padding: var(--mc-ranking-report-frame-padding, 18px 12px);
+    background: var(--mc-ranking-report-frame-surface, var(--mc-color-report-content-surface, #fcfcff));
+    border: var(--mc-ranking-report-frame-border, 1px solid var(--mc-color-report-content-frame, #d4d5ff));
     border-radius: var(--mc-radius-report-content, 12px);
   }
   .ranking-detail-card.report .ranking-detail-row {

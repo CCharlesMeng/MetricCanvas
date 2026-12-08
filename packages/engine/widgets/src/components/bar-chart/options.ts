@@ -29,11 +29,12 @@ import {
 import { chartSeriesColor } from '../../shared/charts/chart-series-presentation';
 import { chartTooltip, seriesTooltipValue } from '../../shared/charts/chart-tooltip';
 import type { MainDataSlots } from '../../shared/component-data';
-import { resolveField } from '../../shared/component-data';
+import { resolveField, slotRows } from '../../shared/component-data';
 import { resolveComponentValue } from '../../shared/component-value';
 import { chartLegendVisible, seriesDisplayName } from '../../shared/formatting/display-unit';
+import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
-import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
+import { finiteNumber } from '../../shared/formatting/value-format';
 import { resolveBarSeriesValue } from './series-value';
 
 const DEFAULT_BAR_WIDTH = 16;
@@ -45,7 +46,7 @@ const FLOATING_LABEL_MIN_LENGTH = 7;
 type LegendSelection = Readonly<Record<string, boolean>>;
 
 export function barDisplayRows(data: MainDataSlots, order: BarChartProps['order']): readonly Row[] {
-  const rows = data.main.snapshot.rows;
+  const rows = slotRows(data.main);
   return order ? sortTableRows(rows, [order]) : rows;
 }
 
@@ -223,8 +224,11 @@ export function barOption(
 }
 
 function barCategories(data: MainDataSlots, props: BarChartProps, rows: readonly Row[]): string[] {
+  slotRows(data.main);
   const category = resolveField(props.categoryField, data);
-  return rows.map((row) => formatValue(row[category.field], category.format, category.missingText));
+  return rows.map((row) =>
+    formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }),
+  );
 }
 
 function barSeriesNames(data: MainDataSlots, props: BarChartProps): string[] {
@@ -414,8 +418,7 @@ function mixedOption(
   palette?: ColorList,
 ): EChartsOption {
   const activeLocale = currentWidgetLocale();
-  const rows = data.main.snapshot.rows;
-  const category = resolveField(props.categoryField, data);
+  const rows = slotRows(data.main);
   const entries = props.series.map((series) => ({
     series,
     field: resolveBarSeriesValue(series, data, props.emptyBehavior),
@@ -433,9 +436,7 @@ function mixedOption(
     tooltip: chartTooltip(entries, props.echartsOption?.tooltip),
     xAxis: {
       type: 'category',
-      data: rows.map((row) =>
-        formatValue(row[category.field], category.format, category.missingText),
-      ),
+      data: barCategories(data, props, rows),
       ...categoryLabelOption(props.categoryLabels, props.showValueLabels),
     },
     yAxis: props.dualAxis

@@ -3,6 +3,6 @@
 > 职责边界：纯步骤与工具顺序，不写 DSL 字段规则。
 
 1. 明确报告主题、统计基准期与待核查指标；先经宿主程序完成数据发现与受授权查询。
-2. 对照 `catalog.json` 命中报告范式并读取对应 `patterns/` 卡片。
-3. 优先通过受控工具 `results.normalize.v2` → `page.compose.v2` 装配报告候选，不手写裸查询体。
-4. 运行 `page.validate` 与 `page.presentation` 复核，分别汇报校验结果与交付状态。
+2. 对照 `catalog.json` 命中报告范式并读取对应 `patterns/` 卡片，按「页头 → 独立报告摘要版块 → 核心指标卡 → 趋势/对比/结构分析 → TOP 客户归因与明细」组织章节。
+3. 优先通过受控工具 `results.normalize.v2` → `page.compose.v2` 装配报告候选，不手写裸查询体；摘要分点并用红绿语义突出向好与预警，TOP 客户归因优先采用详细排行卡。
+4. 运行 `page.validate` 与 `page.presentation` 复核；全成功交付时仅输出必要预览标记，严禁在报告卡片下方追加冗长文字复述或技术回执，仅在部分交付或失败时简短说明缺口。

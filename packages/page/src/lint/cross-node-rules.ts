@@ -3,6 +3,8 @@
  * Complements `table-linter.ts` by catching high-frequency multi-node mistakes
  * with structured `relatedPaths` and actionable `fixOptions`.
  */
+import type { QueryDataSourceFieldDefinition } from '../fields/field';
+import { normalizeQueryRows } from '../query/query-rows';
 import type { TableLintFinding } from './table-linter';
 
 type JsonObject = Record<string, unknown>;
@@ -477,6 +479,83 @@ function lintMetricCardScrollTo(
   }
 }
 
+function expandFlatFields(rawFields: JsonObject): Record<string, QueryDataSourceFieldDefinition> {
+  const out: Record<string, QueryDataSourceFieldDefinition> = {};
+  for (const [id, def] of Object.entries(rawFields)) {
+    if (isRecord(def) && typeof def.type === 'string' && typeof def.role === 'string') {
+      out[id] = def as unknown as QueryDataSourceFieldDefinition;
+    }
+  }
+  return out;
+}
+
+function expandGroupedFields(rawFields: JsonObject): Record<string, QueryDataSourceFieldDefinition> {
+  const expanded: Record<string, QueryDataSourceFieldDefinition> = {};
+  for (const [groupKey, role] of [
+    ['dimensions', 'dimension'],
+    ['measures', 'measure'],
+  ] as const) {
+    const group = rawFields[groupKey];
+    if (!isRecord(group)) continue;
+    for (const [id, def] of Object.entries(group)) {
+      if (!isRecord(def) || typeof def.type !== 'string') continue;
+      const resolvedRole = def.type === 'money' ? 'measure' : role;
+      expanded[id] = { ...def, role: resolvedRole } as unknown as QueryDataSourceFieldDefinition;
+    }
+  }
+  return expanded;
+}
+
+function expandQueryFieldsForLint(rawFields: unknown): Record<string, QueryDataSourceFieldDefinition> {
+  if (!isRecord(rawFields)) return {};
+  const isGrouped = Object.hasOwn(rawFields, 'dimensions') || Object.hasOwn(rawFields, 'measures');
+  return isGrouped ? expandGroupedFields(rawFields) : expandFlatFields(rawFields);
+}
+
+function pushScalarMismatchWarning(
+  sourceId: string,
+  item: { fieldId: string; queryField: string; count: number; expectedType?: string },
+  warnings: TableLintFinding[],
+): void {
+  const fix =
+    item.expectedType === 'date'
+      ? `若字段 "${item.fieldId}" 为月/季/年粒度（如 "2026-04"），请将 /dataSources/${sourceId}/fields/${item.fieldId}/type 改为 "string"（仅完整 YYYY-MM-DD 日期使用 "date"）`
+      : `修正 /dataSources/${sourceId}/fields/${item.fieldId}/type 以匹配真实返回标量类型`;
+  warnings.push({
+    severity: 'warning',
+    code: 'INITIAL_ROW_SCALAR_TYPE_MISMATCH',
+    path: `/dataSources/${sourceId}/source/initial/rows`,
+    relatedPaths: [`/dataSources/${sourceId}/fields/${item.fieldId}`],
+    message: `查询数据源 "${sourceId}" 的初始行字段 "${item.queryField}"（映射为 "${item.fieldId}"）有 ${item.count} 行值与声明类型 "${item.expectedType ?? 'unknown'}" 不匹配，将被统一运行时降级。`,
+    fixOptions: [fix, `或修正 /dataSources/${sourceId}/source/initial/rows 中 "${item.queryField}" 的值格式`],
+  });
+}
+
+function lintSingleQuerySourceInitialRows(
+  sourceId: string,
+  ds: unknown,
+  warnings: TableLintFinding[],
+): void {
+  if (!isRecord(ds) || !isRecord(ds.source) || ds.source.type !== 'query') return;
+  const initial = isRecord(ds.source.initial) ? ds.source.initial : undefined;
+  if (!initial || !Array.isArray(initial.rows) || initial.rows.length === 0) return;
+  const fields = expandQueryFieldsForLint(ds.fields);
+  if (Object.keys(fields).length === 0) return;
+  const normalized = normalizeQueryRows(initial.rows, fields);
+  if (!normalized.ok || !normalized.warnings?.length) return;
+  for (const item of normalized.warnings) {
+    if (item.code === 'SCALAR_TYPE_MISMATCH') {
+      pushScalarMismatchWarning(sourceId, item, warnings);
+    }
+  }
+}
+
+function lintInitialRowScalarTypes(dataSources: JsonObject, warnings: TableLintFinding[]): void {
+  for (const [sourceId, ds] of Object.entries(dataSources)) {
+    lintSingleQuerySourceInitialRows(sourceId, ds, warnings);
+  }
+}
+
 export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFinding[]): void {
   const dataSources = isRecord(document.dataSources) ? document.dataSources : {};
   const filterMap = indexFilters(document);
@@ -485,6 +564,8 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
   const allComponents: IndexedComponent[] = [];
   collectComponents(document.sections, '/sections', allComponents);
   const componentPaths = indexComponentPaths(allComponents);
+
+  lintInitialRowScalarTypes(dataSources, warnings);
 
   for (const entry of allComponents) {
     lintComponentVisibility(entry, filterMap, warnings);
