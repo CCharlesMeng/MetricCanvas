@@ -32,6 +32,7 @@
       "tests/test_server_config.py"
     ],
     "evaluation": [
+      "tests/test_edd_quality_checkers.py",
       "tests/test_model_eval_harness.py"
     ],
     "delivery": [

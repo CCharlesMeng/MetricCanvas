@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "7d6ab52412d868718be5ae00c371cd96c07e7110",
+  "sourceCommit": "ac807a330446d00695074dcf821bfdbc7ba3ddc4",
   "snapshot": "HEAD",
-  "inventorySha256": "6b72cce9ee33e0bbcfa9384b3d79367fdf3b26a65087bee3bac306d195d265a3",
+  "inventorySha256": "9cefd08a8d10085a65e564a9f2c4ae36b475b333fc31add5be567fdd9a7d35e6",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -167,13 +167,6 @@
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py",
       "language": "python",
-      "qualifiedName": "_execute_case",
-      "line": 230,
-      "selfCC": 44
-    },
-    {
-      "file": "metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py",
-      "language": "python",
       "qualifiedName": "_assess",
       "line": 326,
       "selfCC": 93
@@ -188,9 +181,9 @@
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py",
       "language": "python",
-      "qualifiedName": "run",
-      "line": 516,
-      "selfCC": 75
+      "qualifiedName": "_execute_case",
+      "line": 425,
+      "selfCC": 34
     },
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/scenario_flow_server.py",
