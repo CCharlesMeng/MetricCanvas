@@ -1,4 +1,4 @@
-import { basicNumberFormat, type ResolvedField, type ValueFormat } from '@metriccanvas/page/internal';
+import { basicNumberFormat, isEnglishLocale, localizeDisplayUnit, type ResolvedField, type ValueFormat } from '@metriccanvas/page/internal';
 import type { CellObject } from 'write-excel-file/universal';
 import {
   appendDisplayUnit,
@@ -19,11 +19,17 @@ interface NumberStyle {
   fallback?: string;
 }
 
-const scalableDivisors = new Set([1, 1000, 1000000]);
+const scalableDivisors = new Set([1, 1000, 1000000, 1000000000]);
 
 export function literalWorkbookFormat(text: string): string {
   const clean = text.replace(/[\u0000-\u001f\u007f]/g, '');
   return clean ? `"${clean.replaceAll('"', '"\\""')}"` : '';
+}
+
+function localizedUnit(unit: string | undefined, locale?: string): string | undefined {
+  if (!unit) return undefined;
+  if (!isEnglishLocale(locale)) return unit;
+  return localizeDisplayUnit(unit, locale) || undefined;
 }
 
 function presentationSuffix(preset: string, displayUnit?: string, space = false): string {
@@ -41,43 +47,65 @@ function basicStyle(format: ValueFormat | undefined, value: number): NumberStyle
   return { code, digits };
 }
 
-function rawScaleUnit(field: ResolvedField, scale: NumericScale, displayUnit?: string): string | undefined {
-  if (field.definition?.type === 'money') return field.definition.currency === 'USD' ? '美元' : '元';
-  const sourceUnit = resolvedUnit(field);
+const RAW_FORMAT_UNITS: Readonly<Record<string, readonly [zh: string, en: string | undefined]>> = {
+  'billing-hours': ['秒', 's'],
+  'minutes-adaptive': ['分钟', 'min'],
+  'messages-adaptive': ['条', undefined],
+};
+
+function rawScaleUnit(field: ResolvedField, scale: NumericScale, displayUnit?: string, locale?: string): string | undefined {
+  const english = isEnglishLocale(locale);
+  if (field.definition?.type === 'money') {
+    const usd = field.definition.currency === 'USD';
+    return english ? (usd ? 'USD' : 'CNY') : (usd ? '美元' : '元');
+  }
+  const sourceUnit = localizedUnit(resolvedUnit(field), locale);
   if (sourceUnit) return sourceUnit;
-  if (typeof field.format === 'string' && field.format.startsWith('cny-')) return '元';
-  if (field.format === 'billing-hours') return '秒';
-  if (field.format === 'minutes-adaptive') return '分钟';
-  if (field.format === 'messages-adaptive') return '条';
-  if (scale.unit && displayUnit?.startsWith(scale.unit)) return displayUnit.slice(scale.unit.length).trim() || undefined;
+  if (typeof field.format === 'string') {
+    if (field.format.startsWith('cny-')) return english ? 'CNY' : '元';
+    const mapped = RAW_FORMAT_UNITS[field.format];
+    if (mapped) return english ? mapped[1] : mapped[0];
+  }
+  if (scale.unit && displayUnit?.startsWith(scale.unit)) {
+    return localizedUnit(displayUnit.slice(scale.unit.length).trim() || undefined, locale);
+  }
   return undefined;
 }
 
-export function workbookColumnUnit(field: ResolvedField, displayUnit?: string): { raw: boolean; unit?: string } {
+export function workbookColumnUnit(field: ResolvedField, displayUnit?: string, locale?: string): { raw: boolean; unit?: string } {
   const unit = resolvedUnit(field);
-  const low = numericScale(field.format, 0, unit);
-  const high = numericScale(field.format, Number.MAX_VALUE, unit);
+  const low = numericScale(field.format, 0, unit, false, locale);
+  const high = numericScale(field.format, Number.MAX_VALUE, unit, false, locale);
   const unsupported = [low, high].find(scale => scale && !scalableDivisors.has(scale.divisor));
-  return unsupported ? { raw: true, unit: rawScaleUnit(field, unsupported, displayUnit) } : { raw: false, unit: displayUnit ?? unit };
+  if (unsupported) return { raw: true, unit: rawScaleUnit(field, unsupported, displayUnit, locale) };
+  return { raw: false, unit: localizedUnit(displayUnit ?? unit, locale) };
 }
 
-function scaledStyle(scale: NumericScale, field: ResolvedField, value: number, displayUnit?: string): NumberStyle {
+function scaledStyle(scale: NumericScale, field: ResolvedField, value: number, displayUnit?: string, locale?: string): NumberStyle {
   if (!scalableDivisors.has(scale.divisor)) {
-    const unit = rawScaleUnit(field, scale, displayUnit);
+    const unit = rawScaleUnit(field, scale, displayUnit, locale);
     return { ...basicStyle('number', value)!, suffix: unit ? ` ${unit}` : undefined };
   }
   const decimals = scale.digits ? `.${'#'.repeat(scale.digits)}` : '';
   const commas = ','.repeat(Math.log10(scale.divisor) / 3);
-  const base = `${scale.grouped ? '#,##' : ''}0${decimals}${commas}`;
+  const prefix = scale.prefix ? literalWorkbookFormat(scale.prefix) : '';
+  const base = `${prefix}${scale.grouped ? '#,##' : ''}0${decimals}${commas}`;
+  const zero = `${prefix}0`;
+  const code = scale.digits || prefix ? `${base};-${base};${zero}` : base;
   return {
-    code: scale.digits ? `${base};-${base};0` : base,
-    digits: scale.digits, factor: 1 / scale.divisor, suffix: presentationSuffix(scale.unit, displayUnit, scale.space)
+    code,
+    digits: scale.digits,
+    factor: 1 / scale.divisor,
+    suffix: presentationSuffix(scale.unit, localizedUnit(displayUnit, locale), scale.space),
   };
 }
 
-function ratioStyle(format: ValueFormat | undefined, value: number): NumberStyle | undefined {
+function ratioStyle(format: ValueFormat | undefined, value: number, locale?: string): NumberStyle | undefined {
   if (typeof format !== 'string') return undefined;
-  if (format === 'points-1-signed') return { code: '+0.#;-0.#;0', digits: 1, suffix: 'P', fallback: '0.0"P"' };
+  if (format === 'points-1-signed') {
+    const unit = isEnglishLocale(locale) ? 'p' : 'P';
+    return { code: '+0.#;-0.#;0', digits: 1, suffix: unit, fallback: `0.0"${unit}"` };
+  }
   if (format === 'yoy-p-signed') return { code: '+0;-0;0', digits: 0, factor: 100, percent: true, fallback: '0%' };
   const fixed = /^percent-([012])(-signed)?$/.exec(format);
   if (fixed) return ratioDecimals(Number(fixed[1]), !!fixed[2], '0');
@@ -94,14 +122,15 @@ function ratioDecimals(digits: number, signed: boolean, placeholder: string): Nu
   return { code: signed ? `+${base};-${base};0` : base, digits, suffix: '%', fallback: '0.00"%"' };
 }
 
-function numberStyle(field: ResolvedField, value: number, displayUnit?: string): NumberStyle {
+function numberStyle(field: ResolvedField, value: number, displayUnit?: string, locale?: string): NumberStyle {
   const { format } = field;
-  const ratio = ratioStyle(format, value);
-  if (ratio) return { ...ratio, suffix: ratio.percent ? undefined : presentationSuffix(ratio.suffix ?? '', displayUnit) };
-  const scale = numericScale(format, Math.abs(value), resolvedUnit(field));
-  if (scale) return scaledStyle(scale, field, value, displayUnit);
+  const unit = localizedUnit(displayUnit, locale);
+  const ratio = ratioStyle(format, value, locale);
+  if (ratio) return { ...ratio, suffix: ratio.percent ? undefined : presentationSuffix(ratio.suffix ?? '', unit) };
+  const scale = numericScale(format, Math.abs(value), resolvedUnit(field), false, locale);
+  if (scale) return scaledStyle(scale, field, value, displayUnit, locale);
   const style = basicStyle(format, value) ?? { code: 'General' };
-  return { ...style, suffix: presentationSuffix('', displayUnit) };
+  return { ...style, suffix: presentationSuffix('', unit) };
 }
 
 function decorateNumber(code: string, style: NumberStyle, arrow: string, after: boolean): string {
@@ -111,11 +140,19 @@ function decorateNumber(code: string, style: NumberStyle, arrow: string, after: 
   return code.split(';').map(section => `${prefix}${section}${percent}${suffix}`).join(';');
 }
 
-export function numericWorkbookCell(value: number, field: ResolvedField, displayUnit: string | undefined, arrow: string, after: boolean, absoluteDisplayLimit?: number): CellObject {
-  const style = numberStyle(field, value, displayUnit);
-  const limit = absoluteDisplayLimit === undefined ? ratioLimitText(value, field.format, displayUnit) : undefined;
+export function numericWorkbookCell(
+  value: number,
+  field: ResolvedField,
+  displayUnit: string | undefined,
+  arrow: string,
+  after: boolean,
+  absoluteDisplayLimit?: number,
+  locale?: string,
+): CellObject {
+  const style = numberStyle(field, value, displayUnit, locale);
+  const limit = absoluteDisplayLimit === undefined ? ratioLimitText(value, field.format, displayUnit, locale) : undefined;
   if (limit) {
-    const label = appendDisplayUnit(limit, value, displayUnit, field.format);
+    const label = appendDisplayUnit(limit, value, displayUnit, field.format, locale);
     const text = !arrow ? label : after ? `${label} ${arrow}` : `${arrow} ${label}`;
     return registerWorkbookFallback({ value, type: Number, format: literalWorkbookFormat(text) }, style.fallback);
   }
