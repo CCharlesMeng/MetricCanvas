@@ -1,6 +1,6 @@
 # Data Agent 能力升级、Skill 执行流程与 EDD 评测体系 Spec
 
-日期：2026-12-08。状态：已确认基线（Wave 1 推进中；未改动页面协议 Schema）。
+日期：2026-12-08。状态：MC 侧 `MC-1`–`MC-6` 本仓实现与本地验收完成（未改动页面协议 Schema）；Relay 侧已拆出独立评审交接单 [2026-12-08-relay-edd-and-workflow-handoff.md](2026-12-08-relay-edd-and-workflow-handoff.md) 待联调。
 
 > 本文面向两个独立行动方编写：**MC 侧**（本仓公共产品、创作 Skill、Python 确定性工具、`mc-content` 与评测基础设施）与 **Relay 侧**（内部可信创作程序通道、对话编排、业务知识接入、HITL 交互与生产观测）。第三部分与第四部分严格按责任边界分开陈述，可直接拆分跟进。
 

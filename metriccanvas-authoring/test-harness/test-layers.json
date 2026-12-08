@@ -20,7 +20,9 @@
       "tests/test_paged_join.py",
       "tests/test_presentation_editing.py",
       "tests/test_mc_content.py",
-      "tests/test_authoring_contract_reliability.py"
+      "tests/test_authoring_contract_reliability.py",
+      "tests/test_attribution_operators.py",
+      "tests/test_report_ledger.py"
     ],
     "adapters": [
       "tests/test_content_baselines.py",
@@ -33,6 +35,7 @@
     ],
     "evaluation": [
       "tests/test_edd_quality_checkers.py",
+      "tests/test_mc6_knowledge_and_flywheel.py",
       "tests/test_model_eval_harness.py"
     ],
     "delivery": [
