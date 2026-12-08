@@ -4,15 +4,37 @@ import { applyComputation } from '../compute';
 import { progressSnapshot, type ScreenProgress } from '../screen-progress';
 import { tableKeyUnions } from './table-key-union';
 
+function readyDependencyRows(snapshot: DataSnapshot | undefined, scalar: boolean): readonly Row[] | undefined {
+  const rows = snapshot?.status === 'ready' ? snapshot.rows : snapshot?.status === 'empty' ? [] : undefined;
+  if (!rows) return;
+  if (scalar && 'totalCount' in snapshot! && snapshot.totalCount !== undefined && snapshot.totalCount !== rows.length) return;
+  return rows;
+}
+
+function collectReadyDependencies(
+  unionSources: readonly string[],
+  operators: readonly NonNullable<DataSource['compute']>[number][],
+  snapshots: ReadonlyMap<string, DataSnapshot>,
+): Map<string, readonly Row[]> {
+  const scalar = new Set(
+    operators.flatMap(op => op.op === 'joinAggregate' && !op.keys.length ? [op.source] : [])
+  );
+  const dependencyIds = new Set<string>([
+    ...unionSources,
+    ...operators.flatMap(op => op.op === 'joinAggregate' ? [op.source] : []),
+  ]);
+  const dependencies = new Map<string, readonly Row[]>();
+  for (const id of dependencyIds) {
+    const rows = readyDependencyRows(snapshots.get(id), scalar.has(id));
+    if (rows) dependencies.set(id, rows);
+  }
+  return dependencies;
+}
+
 function partialUnion(source: DataSource, snapshots: ReadonlyMap<string, DataSnapshot>): ScreenProgress | undefined {
   const [union, ...operators] = source.compute!;
   if (union.op !== 'unionKeys') return;
-  const dependencies = new Map<string, readonly Row[]>();
-  for (const member of union.sources) {
-    const snapshot = snapshots.get(member);
-    if (snapshot?.status === 'ready') dependencies.set(member, snapshot.rows);
-    if (snapshot?.status === 'empty') dependencies.set(member, []);
-  }
+  const dependencies = collectReadyDependencies(union.sources, operators, snapshots);
   const sources = union.sources.filter(id => dependencies.has(id));
   if (!sources.length) return;
   const pending: string[] = [];
