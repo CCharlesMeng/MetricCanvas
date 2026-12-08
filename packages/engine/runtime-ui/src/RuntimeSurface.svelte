@@ -23,6 +23,7 @@
   import { IocNavigationController } from './surface/ioc-navigation-controller';
   import { PageLifecycleController } from './surface/page-lifecycle';
   import { createSurfaceStores, registerSurfaceContexts } from './surface/runtime-contexts';
+  import { createScrollStabilizer, findScrollTargetElement } from './surface/scroll-stabilizer';
   import SurfaceDetailModal from './surface/SurfaceDetailModal.svelte';
   import SurfacePageContent from './surface/SurfacePageContent.svelte';
   import SurfaceStatusView from './surface/SurfaceStatusView.svelte';
@@ -53,6 +54,7 @@
 
   let surfaceRoot: HTMLDivElement | undefined;
   const { liveViewports, summaryCapture } = createSurfaceStores();
+  const scrollStabilizer = createScrollStabilizer();
 
   const urlSync: UrlParamSyncController = new UrlParamSyncController({
     getPageState: () => lifecycleState.pageState,
@@ -152,8 +154,8 @@
     iocNav,
     closeDetail: (restoreFocus) => untrack(() => detailModal.closeDetail(restoreFocus)),
     resetExports: () => surfaceExport.reset(),
-    scrollToTarget: (page, targetId) => {
-      void scrollToMetricTarget(page, targetId);
+    scrollToTarget: (page, targetId, sourceId) => {
+      void scrollToMetricTarget(page, targetId, sourceId);
     },
     cancelBlockedExports: (page) => surfaceExport.cancelBlockedExports(page),
     clearSummaryCapture: () => summaryCapture.clear(),
@@ -297,27 +299,18 @@
     const next = { document, dataGateway, initialSearch, pageRevisionId, execution };
     const adapter = navigation;
     const emit = onevent;
-    untrack(() => lifecycle.applySessionInput(next, adapter, emit));
+    untrack(() => {
+      scrollStabilizer.cancel();
+      lifecycle.applySessionInput(next, adapter, emit);
+    });
   });
 
   onDestroy(() => {
+    scrollStabilizer.cancel();
     surfaceExport.dispose();
     lifecycle.dispose();
     detailModal.closeDetail(false);
   });
-
-  function focusAndScrollTarget(target: HTMLElement, smooth: boolean) {
-    target.tabIndex = -1;
-    target.focus({ preventScroll: true });
-    if (!smooth) {
-      target.scrollIntoView({ block: 'start' });
-      return;
-    }
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  }
 
   async function locateSection(page: Page, sectionId: string) {
     const currentSession = lifecycle.currentSession;
@@ -325,14 +318,18 @@
     if (targetGroup) lifecycle.selectGroup(targetGroup);
     await tick();
     if (lifecycle.currentSession !== currentSession || !surfaceRoot) return;
-    const target = Array.from(surfaceRoot.querySelectorAll<HTMLElement>('[data-section-id]')).find(
-      (element) => element.dataset.sectionId === sectionId,
+    const root = surfaceRoot;
+    scrollStabilizer.scrollTo(
+      () =>
+        lifecycle.currentSession === currentSession
+          ? findScrollTargetElement(root, { kind: 'section', sectionId, ambiguous: false })
+          : undefined,
+      root,
+      { smooth: false },
     );
-    if (!target) return;
-    focusAndScrollTarget(target, false);
   }
 
-  async function scrollToMetricTarget(page: Page, targetId: string) {
+  async function scrollToMetricTarget(page: Page, targetId: string, sourceId: string) {
     const resolved = resolveMetricScrollTarget(page, targetId);
     if (!resolved) return;
     if (resolved.ambiguous) {
@@ -348,18 +345,20 @@
     const currentSession = lifecycle.currentSession;
     const targetGroup = sectionGroupFor(page, resolved.sectionId);
     if (targetGroup) lifecycle.selectGroup(targetGroup);
+    if (resolved.tabTarget) {
+      lifecycle.selectTabFromMetric(sourceId, resolved.tabTarget.componentId, resolved.tabTarget.tabId);
+    }
     await tick();
     if (lifecycle.currentSession !== currentSession || !surfaceRoot) return;
-    const target =
-      resolved.kind === 'component'
-        ? Array.from(surfaceRoot.querySelectorAll<HTMLElement>('[data-component]')).find(
-            (element) => element.dataset.component === `${resolved.sectionId}/${resolved.hostComponentId}`,
-          )
-        : Array.from(surfaceRoot.querySelectorAll<HTMLElement>('[data-section-id]')).find(
-            (element) => element.dataset.sectionId === resolved.sectionId,
-          );
-    if (!target) return;
-    focusAndScrollTarget(target, true);
+    const root = surfaceRoot;
+    scrollStabilizer.scrollTo(
+      () =>
+        lifecycle.currentSession === currentSession
+          ? findScrollTargetElement(root, resolved)
+          : undefined,
+      root,
+      { smooth: true },
+    );
   }
 </script>
 

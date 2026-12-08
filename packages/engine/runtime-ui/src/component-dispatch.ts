@@ -330,6 +330,7 @@ export const COMPONENT_DISPATCH = {
       titleIcon: component.props.titleIcon,
       variant: component.props.variant,
       spans: component.props.components.map((item) => item.layout.span),
+      itemIds: component.props.components.map((item) => item.id),
       minHeights: component.props.components.map(compositeChildMinHeight),
       dividers: component.props.dividers,
     },

@@ -99,7 +99,7 @@ export interface PageLifecycleDeps {
   iocNav: IocNavigationController;
   closeDetail: (restoreFocus?: boolean) => void;
   resetExports: () => void;
-  scrollToTarget?: (page: Page, targetId: string) => void;
+  scrollToTarget?: (page: Page, targetId: string, sourceId: string) => void;
   cancelBlockedExports: (page: Page) => void;
   clearSummaryCapture: () => void;
   onChange: (
@@ -518,7 +518,7 @@ export class PageLifecycleController {
       this.filterTableFromMetric(action.filterTable);
     }
     if (action.scrollTo !== undefined) {
-      this.deps.scrollToTarget?.(this.state.pageState.page, action.scrollTo);
+      this.deps.scrollToTarget?.(this.state.pageState.page, action.scrollTo, sourceId);
     }
   };
 
