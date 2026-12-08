@@ -1,8 +1,8 @@
-import {expect,it} from 'vitest';
+import {expect,it,vi} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import {mainColumnField,resolvePeriodSelection,tableColumnLeaves,type DataSnapshot,type EffectiveQuery,type Page} from '@metriccanvas/page/internal';
 import {createSourceProgram,type FilterValue} from '@metriccanvas/data-execution/runtime';
-import type {RuntimeDataGateway} from '../../runtime/src';
+import {createFilterState,orchestrate,type PageDataSnapshots,type RuntimeDataGateway} from '../../runtime/src';
 import business from '../../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json';
 
 const now=new Date('2026-11-13T04:00:00Z');
@@ -194,4 +194,82 @@ it.each(periodCases)('shares $mode scoped aggregate rows and applies the discoun
       expect(item.filter).toMatchObject({time:{is_aggregate:true}});
     }
   } finally {program.dispose();}
+});
+
+it('reveals ready region-dept union rows progressively while net-discount current and monthly change are slow', async () => {
+  const parsed = parsePage(business);
+  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  const { page } = parsed;
+  let releaseCurrent!: () => void;
+  let releaseMonth!: () => void;
+  const holdCurrent = new Promise<void>(resolve => { releaseCurrent = resolve; });
+  const holdMonth = new Promise<void>(resolve => { releaseMonth = resolve; });
+
+  const gateway: RuntimeDataGateway = {
+    async fetchData(query) {
+      const metrics = queryMetrics(query);
+      const rawDims = query.body.dsl_list[0].output_dims;
+      const dims = Array.isArray(rawDims) ? rawDims.filter((dim): dim is string => typeof dim === 'string') : [];
+      if (dims.includes('地区部') && metrics.includes(discountMetric)) {
+        await holdCurrent;
+        return { rows: [{'region-dept-name':'中国区','net-discount-rate':0.85},{'region-dept-name':'拉美','net-discount-rate':0.78}], totalCount: 2 };
+      }
+      if (dims.includes('地区部') && metrics.includes(`${discountMetric}月变化`)) {
+        await holdMonth;
+        return { rows: [{'region-dept-name':'中国区','net-discount-month-change':1.2},{'region-dept-name':'拉美','net-discount-month-change':-0.5},{'region-dept-name':'仅变化源','net-discount-month-change':0.3}], totalCount: 3 };
+      }
+      if (dims.includes('地区部') && metrics.includes('框架执行率')) {
+        return { rows: [{'region-dept-name':'中国区','framework-execution-rate':0.9,'major-contract-sign-rate':0.1,'forbidden-clause-sign-rate':0.05}], totalCount: 1 };
+      }
+      if (dims.includes('地区部') && !dims.includes('代表处') && metrics.includes('决策闭环任务总体闭环率(投标-商务-合同)')) {
+        return { rows: [{'decision-business-type':'商务','region-dept-name':'中国区','closure-rate':0.95},{'decision-business-type':'合同','region-dept-name':'中国区','closure-rate':0.92}], totalCount: 2 };
+      }
+      return { rows: [], totalCount: 0 };
+    },
+    async fetchFilterCandidates() { return { kind:'values', candidates:[{value:'全球',label:'全球',level:'geo'}] }; },
+    async fetchDimensionValues() { return { kind:'values', candidates:[{value:'全球',label:'全球'}] }; }
+  };
+
+  const conditions = conditionsFor(page);
+  conditions.set('mtime', { type:'timeRange', ...resolvePeriodSelection({ mode:'month', value:'2026-09' }, now, periodPrecision(page)) });
+  const stream = orchestrate(page, gateway, createFilterState(conditions));
+  let snapshots: PageDataSnapshots = new Map();
+  const stop = stream.subscribe(next => { snapshots = next; });
+  try {
+    await vi.waitFor(() => {
+      const progress = stream.getScreenProgress?.('region-dept-metrics');
+      expect(progress?.snapshot.rows).toEqual([expect.objectContaining({
+        'region-dept-name': '中国区',
+        'framework-execution-rate': 0.9,
+        'commercial-closure-rate': 0.95,
+        'contract-closure-rate': 0.92
+      })]);
+      expect(progress?.pendingFields).toEqual(['net-discount-rate', 'net-discount-month-change']);
+    });
+    expect(snapshots.get('region-dept-metrics')?.status).toBe('loading');
+
+    releaseCurrent();
+    await vi.waitFor(() => {
+      const progress = stream.getScreenProgress?.('region-dept-metrics');
+      expect(progress?.snapshot.rows.map(row => row['region-dept-name'])).toEqual(['中国区', '拉美']);
+      expect(progress?.snapshot.rows[0]?.['net-discount-rate']).toBe(0.85);
+      expect(progress?.snapshot.rows[1]?.['framework-execution-rate']).toBeNull();
+      expect(progress?.pendingFields).toEqual(['net-discount-month-change']);
+    });
+
+    releaseMonth();
+    await vi.waitFor(() => {
+      expect(snapshots.get('region-dept-metrics')).toMatchObject({
+        status: 'ready',
+        totalCount: 2,
+        rows: [
+          expect.objectContaining({ 'region-dept-name':'中国区', 'net-discount-rate':0.85, 'net-discount-month-change':1.2 }),
+          expect.objectContaining({ 'region-dept-name':'拉美', 'net-discount-rate':0.78, 'net-discount-month-change':-0.5 })
+        ]
+      });
+    });
+    expect(stream.getScreenProgress?.('region-dept-metrics')).toBeUndefined();
+  } finally {
+    stop();
+  }
 });

@@ -23577,8 +23577,8 @@
     {
       "schemaPointer": "#/definitions/colorRule/oneOf/1",
       "module": "field-bindings-and-formats.md",
-      "file": "examples/number-precision-five.json",
-      "pointer": "#/sections/0/components/0/props/columns/2/colorRule"
+      "file": "examples/business-result-metrics.json",
+      "pointer": "#/sections/4/components/0/props/components/1/props/series/2/tooltip/colorRule"
     },
     {
       "schemaPointer": "#/definitions/componentAction/anyOf/0",

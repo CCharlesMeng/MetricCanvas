@@ -12,7 +12,7 @@
     },
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "76aee3074a0853848d91fdc3ded7b6bc131e72d7bb83fbea99feb9065a27e80f"
+      "sha256": "867c53dd5de238c44327aa0f8a9dd621b5dba7b28f597d15e8f3c8f142709567"
     },
     {
       "file": "references/example-guides/charts-presentation-and-series/bar-category-order.md",
@@ -388,7 +388,7 @@
     },
     {
       "file": "references/page-metadata/compute.md",
-      "sha256": "2fe1c6041941fe0e1223f65b8de250682ae03a4b9587240f1a3078e948f22b5d"
+      "sha256": "1616ebb6cd43c5b83081b2ddffdfa38323e41d32fdc85dc711e13cfeb9bebe8c"
     },
     {
       "file": "references/page-metadata/conditions.md",
@@ -396,7 +396,7 @@
     },
     {
       "file": "references/page-metadata/data-sources.md",
-      "sha256": "b307e20ec74114aa5cf36f282d8aa670d6f7c150adf25a605d4a766520d37bf5"
+      "sha256": "8199d018d1bc4ee1ea82f4557edae8146e5f6501989751c22769e323e777e6dd"
     },
     {
       "file": "references/page-metadata/errors/actual-after-captured-month.json",
@@ -948,7 +948,7 @@
     },
     {
       "file": "references/page-metadata/errors/dimension-filter-url-opt-out-version.json",
-      "sha256": "0af9114804d7aed9eda6256a6f9afb8203e849e74c20ab91b66f1f7f5e098d1e"
+      "sha256": "fc919de9467a19fb0db6137a4b40d41ed4ec7ba186ff9a4215095fa522435a33"
     },
     {
       "file": "references/page-metadata/errors/dimension-measure-legacy.json",
@@ -2960,7 +2960,7 @@
     },
     {
       "file": "references/page-metadata/examples/business-result-metrics.json",
-      "sha256": "798a515cd320ffe60491418d2f98ba33e35ef1278512763b2763f854415d2264"
+      "sha256": "645158eab0686883bb404a7a3fad1311dae47b5288df9c45e2d8c3e47a4b6ead"
     },
     {
       "file": "references/page-metadata/examples/calendar-window-page.json",
@@ -4104,7 +4104,7 @@
     },
     {
       "file": "references/page-metadata/field-bindings-and-formats.md",
-      "sha256": "fd8e3627579321f6294deb27ab750353cb921521984c648451a906b8c2e5cf3a"
+      "sha256": "5c430249c679d93dc389e5dcae85305c876504b88200a62ce41a9c6a50cbfb2c"
     },
     {
       "file": "references/page-metadata/fields.md",
@@ -4116,7 +4116,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "3ca10982aec8b7910ffbbcee352a2251092ca79c00b8bf0e0ccd3bd18f325141"
+      "sha256": "1d0d607bd76651d82da34be07fd96d96919610c7aa87bb6cb2e92b5343057c78"
     },
     {
       "file": "references/page-metadata/page.md",
