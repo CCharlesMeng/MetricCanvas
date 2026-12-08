@@ -97,31 +97,75 @@ function sameStringList(
   return left.every((value, index) => value === right[index]);
 }
 
-function sameNavigationInput(
+function sameNavigationShape(
   left: RuntimeInput['navigation'],
   right: RuntimeInput['navigation'],
 ): boolean {
   if (left === right) return true;
-  if (!left || !right) return false;
   return (
-    left.resolveHref === right.resolveHref &&
-    left.resolveTargetInputs === right.resolveTargetInputs &&
-    left.replaceSearch === right.replaceSearch &&
-    left.navigate === right.navigate &&
-    left.back === right.back &&
-    left.preserveUnknownSearchParams === right.preserveUnknownSearchParams &&
-    sameStringList(left.preserveSearchParams, right.preserveSearchParams) &&
-    left.returnContext?.entryId === right.returnContext?.entryId &&
-    left.returnContext?.label === right.returnContext?.label &&
-    left.returnContext?.back === right.returnContext?.back
+    Boolean(left?.resolveHref) === Boolean(right?.resolveHref) &&
+    Boolean(left?.resolveTargetInputs) === Boolean(right?.resolveTargetInputs) &&
+    Boolean(left?.replaceSearch) === Boolean(right?.replaceSearch) &&
+    Boolean(left?.navigate) === Boolean(right?.navigate) &&
+    Boolean(left?.back) === Boolean(right?.back) &&
+    left?.preserveUnknownSearchParams === right?.preserveUnknownSearchParams &&
+    sameStringList(left?.preserveSearchParams, right?.preserveSearchParams) &&
+    left?.returnContext?.entryId === right?.returnContext?.entryId &&
+    left?.returnContext?.label === right?.returnContext?.label &&
+    Boolean(left?.returnContext?.back) === Boolean(right?.returnContext?.back)
   );
 }
 
+function createForwardedNavigation(
+  configuration: Pick<MountConfiguration, 'navigationInput'>,
+  browser: Window,
+): RuntimeInput['navigation'] {
+  const current = configuration.navigationInput;
+  const forwarded: NonNullable<RuntimeInput['navigation']> = {
+    ...(current?.preserveSearchParams ? { preserveSearchParams: [...current.preserveSearchParams] } : {}),
+    ...(current?.preserveUnknownSearchParams !== undefined
+      ? { preserveUnknownSearchParams: current.preserveUnknownSearchParams }
+      : {}),
+    ...(current?.returnContext
+      ? {
+          returnContext: {
+            entryId: current.returnContext.entryId,
+            ...(current.returnContext.label !== undefined ? { label: current.returnContext.label } : {}),
+            ...(current.returnContext.back
+              ? { back: () => configuration.navigationInput?.returnContext?.back?.() }
+              : {}),
+          },
+        }
+      : {}),
+    ...(current?.resolveHref
+      ? { resolveHref: (href: string) => configuration.navigationInput?.resolveHref?.(href) ?? href }
+      : {}),
+    ...(current?.resolveTargetInputs
+      ? {
+          resolveTargetInputs: (href: string, options: { signal: AbortSignal }) =>
+            configuration.navigationInput?.resolveTargetInputs?.(href, options),
+        }
+      : {}),
+    ...(current?.replaceSearch
+      ? {
+          replaceSearch: (search, context) =>
+            configuration.navigationInput?.replaceSearch?.(search, context),
+        }
+      : {}),
+    ...(current?.navigate
+      ? { navigate: (target) => configuration.navigationInput?.navigate?.(target) }
+      : {}),
+    ...(current?.back ? { back: () => configuration.navigationInput?.back?.() } : {}),
+  };
+  return browserNavigation(forwarded, browser);
+}
+
 function readInput(input: RuntimeInput, configuration: MountConfiguration): RuntimeInput {
-  // Replacing only the auth handler or passing an equivalent navigation config must not recreate the dependency.
-  if (!sameNavigationInput(input.navigation, configuration.navigationInput)) {
-    configuration.navigationInput = input.navigation;
-    configuration.navigation = browserNavigation(configuration.navigationInput, window);
+  // Replacing only callback closures or passing an equivalent navigation config must not recreate the dependency.
+  const shapeChanged = !sameNavigationShape(input.navigation, configuration.navigationInput);
+  configuration.navigationInput = input.navigation;
+  if (shapeChanged) {
+    configuration.navigation = createForwardedNavigation(configuration, window);
   }
   return runtimeInput(input, configuration.navigation);
 }
@@ -141,6 +185,7 @@ function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHand
       if (!instance) return;
       attached = undefined;
       instance.configuration.onEvent = undefined;
+      instance.configuration.navigationInput = undefined;
       instances.delete(instance.container);
       mountedContainers.delete(instance.containerRef);
       try {
@@ -168,8 +213,9 @@ export function mount(
   const configuration: MountConfiguration = {
     onEvent,
     navigationInput,
-    navigation: browserNavigation(navigationInput, window)
+    navigation: undefined,
   };
+  configuration.navigation = createForwardedNavigation(configuration, window);
   const host = document.createElement('div');
   host.dataset.metriccanvasRuntime = '';
   host.style.display = 'block';

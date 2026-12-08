@@ -589,22 +589,73 @@ describe('surface/document-hot-patch', () => {
     expect(queries.length).toBe(initialQueryCount);
     expect(h.urlSync.getSessionSearch()).toContain('assistantOpen=true');
 
-    // 3. Changing an actual page-declared filter value still restarts the session.
+    // 2b. Cloned document arriving with URL feedback matching active sessionSearch hot-patches instead of restarting.
+    h.urlSync.setSessionSearch('region=华北&assistantOpen=true');
+    const clonedDoc = structuredClone(baseDoc);
+    clonedDoc.meta.title = '克隆标题';
     h.lifecycle.applySessionInput(
       {
-        document: baseDoc,
+        document: clonedDoc,
         dataGateway: gateway,
-        initialSearch: '?region=华东&assistantOpen=true',
+        initialSearch: '?assistantOpen=true&region=%E5%8D%8E%E5%8C%97',
         pageRevisionId: 'rev-1',
         execution: undefined,
       },
       navigation,
       emit,
     );
+    expect(h.lifecycle.currentSession).toBe(initialSession);
+    expect(queries.length).toBe(initialQueryCount);
+
+    // 2c. Strict preserveUnknownSearchParams=false also keeps session when incoming search matches sessionSearch.
+    const strictNav = { replaceSearch, preserveUnknownSearchParams: false };
+    h.lifecycle.applySessionInput(
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '?region=华北',
+        pageRevisionId: 'rev-strict',
+        execution: undefined,
+      },
+      strictNav,
+      emit,
+    );
     await expect
       .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
-    expect(h.lifecycle.currentSession).toBeGreaterThan(initialSession);
+    const strictSession = h.lifecycle.currentSession;
+    const strictQueryCount = queries.length;
+    h.urlSync.setSessionSearch('region=%E5%8D%8E%E4%B8%9C');
+    h.lifecycle.applySessionInput(
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '?region=华东',
+        pageRevisionId: 'rev-strict',
+        execution: undefined,
+      },
+      strictNav,
+      emit,
+    );
+    expect(h.lifecycle.currentSession).toBe(strictSession);
+    expect(queries.length).toBe(strictQueryCount);
+
+    // 3. Changing an actual page-declared filter value still restarts the session.
+    h.lifecycle.applySessionInput(
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '?region=华南&assistantOpen=true',
+        pageRevisionId: 'rev-strict',
+        execution: undefined,
+      },
+      strictNav,
+      emit,
+    );
+    await expect
+      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .toBe(true);
+    expect(h.lifecycle.currentSession).toBeGreaterThan(strictSession);
 
     h.lifecycle.dispose();
   });

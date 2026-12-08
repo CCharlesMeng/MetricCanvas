@@ -174,6 +174,20 @@ describe('surface/url-param-sync', () => {
     expect(nextSearch).toContain('region=US');
     expect(nextSearch).toContain('tab.tabs-1=b');
     expect(h.events.at(-1)?.type).toBe('filter-change');
+
+    // Semantically equivalent search (key order / percent-encoding) skips replaceSearch but still emits filter-change.
+    const callsBefore = replaceSearch.mock.calls.length;
+    h.controller.setSessionSearch('tab.tabs-1=b&region=US');
+    h.controller.syncFilterSearch(
+      h.page,
+      h.declarations,
+      [],
+      h.filterState,
+      { replaceSearch },
+      (e) => h.events.push(e),
+    );
+    expect(replaceSearch).toHaveBeenCalledTimes(callsBefore);
+    expect(h.events.at(-1)).toMatchObject({ type: 'filter-change', filterRevision: h.filterState.revision });
   });
 
   it('blocks navigation when validateTargetInputs references a blocked filter', () => {

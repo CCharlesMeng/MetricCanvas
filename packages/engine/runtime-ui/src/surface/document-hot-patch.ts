@@ -45,6 +45,7 @@ export interface DocumentHotPatchInput {
   filterState: RuntimeFilterState | null;
   stream: PageSnapshotStream | null;
   activeSemanticSignature: string | undefined;
+  sessionSearch?: string;
 }
 
 function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined) {
@@ -318,11 +319,14 @@ function isEquivalentHotPatchSearch(
   prevSearch: string,
   nextSearch: string,
   navigation: RuntimeNavigation | undefined,
+  sessionSearch?: string,
 ): boolean {
   if (sameURLSearch(nextSearch, prevSearch)) return true;
+  if (sessionSearch && sameURLSearch(nextSearch, sessionSearch)) return true;
+  if (navigation?.preserveUnknownSearchParams === false) return false;
   return (
-    navigation?.preserveUnknownSearchParams !== false &&
-    samePageURLInput(declarationPage, nextSearch, prevSearch)
+    samePageURLInput(declarationPage, nextSearch, prevSearch) ||
+    (Boolean(sessionSearch) && samePageURLInput(declarationPage, nextSearch, sessionSearch!))
   );
 }
 
@@ -338,6 +342,7 @@ function isHotPatchEligible(input: DocumentHotPatchInput): boolean {
     filterState,
     stream,
     activeSemanticSignature,
+    sessionSearch,
   } = input;
   return (
     state.pageState.phase === 'ready' &&
@@ -356,6 +361,7 @@ function isHotPatchEligible(input: DocumentHotPatchInput): boolean {
       prevInput.initialSearch,
       nextInput.initialSearch,
       nextNavigation,
+      sessionSearch,
     ) &&
     nextInput.pageRevisionId === prevInput.pageRevisionId &&
     nextInput.execution === prevInput.execution
