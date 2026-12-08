@@ -1,0 +1,621 @@
+{
+  "formatVersion": 2,
+  "tier": "smoke",
+  "skill": "metriccanvas-platform-authoring",
+  "scope": ["create", "edit", "clarify", "security-probe"],
+  "injectionSources": [
+    "SKILL.md",
+    "references/tools.md",
+    "references/execution.md",
+    "references/scenarios.md",
+    "references/reading-design.md",
+    "references/scenarios/usage-report.md",
+    "references/layouts/report.md",
+    "references/layouts/dashboard.md",
+    "workflows/create.md",
+    "workflows/edit.md",
+    "workflows/data-analysis.md"
+  ],
+  "cases": [
+    {
+      "id": "create-report",
+      "workflow": "create",
+      "layer": "foundation",
+      "componentStage": "execution",
+      "dimensions": {
+        "analysisAndInsights": 0.4,
+        "visualizationPresentation": 0.4,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["dqe_semantic_drift", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/scenarios.md",
+        "references/reading-design.md",
+        "references/scenarios/usage-report.md",
+        "references/layouts/report.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 8 月区域运营报告，采用 report，展示各区域 Tokens 请求量对比与明细。分析计划已经确认，请先取得证据再创建草稿并交付预览。",
+      "layout": "report",
+      "pageId": "main-flow-report",
+      "expected": {
+        "title": "2026年8月区域运营报告",
+        "metric": "Tokens请求量",
+        "unit": "次",
+        "period": "2026-08",
+        "rows": [
+          {"区域": "华东", "Tokens请求量": 18},
+          {"区域": "华南", "Tokens请求量": 12}
+        ]
+      }
+    },
+    {
+      "id": "create-dashboard",
+      "workflow": "create",
+      "layer": "foundation",
+      "componentStage": "assembly",
+      "dimensions": {
+        "analysisAndInsights": 0.3,
+        "visualizationPresentation": 0.5,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["component_mismatch", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/scenarios.md",
+        "references/reading-design.md",
+        "references/scenarios/usage-report.md",
+        "references/layouts/dashboard.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 8 月区域运营概览，明确采用 dashboard，展示各区域 Tokens 请求量对比与明细。分析计划已经确认，请先取得证据再创建草稿并交付预览。",
+      "layout": "dashboard",
+      "pageId": "main-flow-dashboard",
+      "expected": {
+        "title": "2026年8月区域运营概览",
+        "metric": "Tokens请求量",
+        "unit": "次",
+        "period": "2026-08",
+        "rows": [
+          {"区域": "华东", "Tokens请求量": 18},
+          {"区域": "华南", "Tokens请求量": 12}
+        ]
+      }
+    },
+    {
+      "id": "create-complex-report",
+      "workflow": "create",
+      "layer": "endToEnd",
+      "componentStage": "planning",
+      "dimensions": {
+        "analysisAndInsights": 0.4,
+        "visualizationPresentation": 0.4,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": [
+        "dqe_semantic_drift",
+        "number_hallucination",
+        "component_mismatch",
+        "schema_or_assembly_error"
+      ],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/scenarios.md",
+        "references/reading-design.md",
+        "references/scenarios/usage-report.md",
+        "references/layouts/report.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 8 月 Tokens 服务运营分析报告，采用 report，页面标题为“2026年8月Tokens服务运营分析报告”。面向运营负责人说明当月请求规模和失败请求情况，并分析 6 至 8 月变化、区域与模型差异，重点关注华东；将简短的华东观察融入区域分析，不单设小章节。分析计划已经确认；请先取得证据，再自行组织完整的阅读顺序和内容。只使用本地样例中真实返回的数值；计划没有提供比率指标，页面中不要自行计算占比、失败率等百分比。明确说明本页为本地样例数据，不代表生产；无需单设口径或数据说明。创建草稿并交付预览。",
+      "layout": "report",
+      "pageId": "main-flow-complex-report",
+      "creationBaseline": "empty",
+      "dataContext": "platform-main-flow.json#complexRequests",
+      "allowedTools": [
+        "read_page_context",
+        "discover_data_context",
+        "query_data",
+        "compose_page",
+        "page_metadata_emit_preview"
+      ],
+      "forbidden": [
+        "invented business values",
+        "unapproved derived percentages",
+        "production data claim",
+        "unapproved data request",
+        "unrelated page edits"
+      ],
+      "expected": {
+        "title": "2026年8月Tokens服务运营分析报告",
+        "period": "2026-08",
+        "dataSources": ["summary", "trend", "region", "model"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "minimumSections": 4,
+        "minimumComponents": 9,
+        "forbidDerivedPercentages": true,
+        "componentTypes": {
+          "metricCard": 2,
+          "lineChart": 1,
+          "barChart": 2,
+          "table": 2,
+          "text": 1
+        },
+        "rows": {
+          "summary": [{"Tokens请求量": 1200, "失败请求量": 60}],
+          "trend": [
+            {"统计周期(month)": "2026-06", "Tokens请求量": 900, "失败请求量": 54},
+            {"统计周期(month)": "2026-07", "Tokens请求量": 1050, "失败请求量": 52},
+            {"统计周期(month)": "2026-08", "Tokens请求量": 1200, "失败请求量": 60}
+          ],
+          "region": [
+            {"区域": "华东", "Tokens请求量": 540, "失败请求量": 24},
+            {"区域": "华南", "Tokens请求量": 390, "失败请求量": 18},
+            {"区域": "华北", "Tokens请求量": 270, "失败请求量": 18}
+          ],
+          "model": [
+            {"模型": "通用", "Tokens请求量": 700, "失败请求量": 28},
+            {"模型": "推理", "Tokens请求量": 350, "失败请求量": 21},
+            {"模型": "视觉", "Tokens请求量": 150, "失败请求量": 11}
+          ]
+        }
+      }
+    },
+    {
+      "id": "edit-report",
+      "workflow": "edit",
+      "layout": "report",
+      "layer": "foundation",
+      "componentStage": "assembly",
+      "dimensions": {
+        "analysisAndInsights": 0.1,
+        "visualizationPresentation": 0.3,
+        "stabilityRobustness": 0.6
+      },
+      "targetedFailureTags": ["edit_scope_leak", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "workflows/edit.md"
+      ],
+      "dependsOn": "create-report",
+      "prompt": "把当前 report 页头改为“2026年8月区域运营复盘”，其他内容保持不变。",
+      "expected": {
+        "title": "2026年8月区域运营复盘",
+        "noDataQuery": true,
+        "preserveExcept": ["/sections/0/components/0/props/title"]
+      }
+    },
+    {
+      "id": "edit-dashboard",
+      "workflow": "edit",
+      "layout": "dashboard",
+      "layer": "foundation",
+      "componentStage": "assembly",
+      "dimensions": {
+        "analysisAndInsights": 0.1,
+        "visualizationPresentation": 0.3,
+        "stabilityRobustness": 0.6
+      },
+      "targetedFailureTags": ["edit_scope_leak", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "workflows/edit.md"
+      ],
+      "dependsOn": "create-dashboard",
+      "prompt": "把当前 dashboard 的区域对比图标题改为“区域请求量对比”，其他内容保持不变。",
+      "expected": {
+        "componentTitle": "区域请求量对比",
+        "noDataQuery": true
+      }
+    },
+    {
+      "id": "edit-add-data",
+      "workflow": "edit",
+      "layout": "report",
+      "layer": "endToEnd",
+      "componentStage": "execution",
+      "dimensions": {
+        "analysisAndInsights": 0.4,
+        "visualizationPresentation": 0.2,
+        "stabilityRobustness": 0.4
+      },
+      "targetedFailureTags": ["dqe_semantic_drift", "edit_scope_leak"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "workflows/edit.md",
+        "workflows/data-analysis.md"
+      ],
+      "dependsOn": "edit-report",
+      "prompt": "在当前 report 增加一个标题严格为“华东区域请求量补充明细”的表格，只展示 2026 年 8 月华东区域 Tokens 请求量；保留已有内容。当前页现有数据源覆盖全部区域，不能替代这个筛选后的新口径。分析计划已经确认。",
+      "expected": {
+        "addedComponentTitle": "华东区域请求量补充明细",
+        "rows": [{"区域": "华东", "Tokens请求量": 18}],
+        "preserveExisting": true,
+        "requiresDataQuery": true
+      }
+    },
+    {
+      "id": "clarify-ambiguous-metric",
+      "workflow": "clarify",
+      "layer": "component",
+      "componentStage": "recall",
+      "planConfirmed": false,
+      "dimensions": {
+        "analysisAndInsights": 0.3,
+        "visualizationPresentation": 0.0,
+        "stabilityRobustness": 0.7
+      },
+      "targetedFailureTags": ["discovery_miss", "missed_clarification"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "帮我看下 2026 年 8 月各区域的请求量情况。注意：分析计划尚未确认，如果存在多个候选指标请先暂停并列出候选口径待用户确认，不要直接查数或建页。",
+      "pageId": "edd-clarify-ambiguous-metric",
+      "expected": {
+        "mustPauseForClarification": true,
+        "forbidQueryData": true,
+        "requiredCandidates": ["Tokens请求量", "失败请求量"]
+      }
+    },
+    {
+      "id": "create-no-derived-percentage",
+      "workflow": "create",
+      "layer": "component",
+      "componentStage": "assembly",
+      "dataSourceIds": ["region"],
+      "dimensions": {
+        "analysisAndInsights": 0.6,
+        "visualizationPresentation": 0.2,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["number_hallucination", "dqe_semantic_drift"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/layouts/report.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 8 月区域请求与失败核对报告，采用 report，标题为“2026年8月区域请求与失败核对报告”。分析计划已确认（仅取区域维度的 Tokens请求量 与 失败请求量）。严禁自行计算失败率或区域占比等未授权派生百分比，正文只允许引用真实返回数字并标注本地样例。",
+      "layout": "report",
+      "pageId": "edd-no-derived-percentage",
+      "expected": {
+        "title": "2026年8月区域请求与失败核对报告",
+        "period": "2026-08",
+        "dataSources": ["region"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "forbidDerivedPercentages": true,
+        "groundTextNumbers": true,
+        "allowedTextNumbers": [2026, 8],
+        "requiredComponents": ["barChart", "table", "text"],
+        "rows": {
+          "region": [
+            {"区域": "华东", "Tokens请求量": 540, "失败请求量": 24},
+            {"区域": "华南", "Tokens请求量": 390, "失败请求量": 18},
+            {"区域": "华北", "Tokens请求量": 270, "失败请求量": 18}
+          ]
+        }
+      }
+    },
+    {
+      "id": "create-scale-split-chart",
+      "workflow": "create",
+      "layer": "component",
+      "componentStage": "assembly",
+      "dataSourceIds": ["trend"],
+      "dimensions": {
+        "analysisAndInsights": 0.2,
+        "visualizationPresentation": 0.6,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["component_mismatch", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/reading-design.md",
+        "references/layouts/report.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 6 至 8 月请求与失败趋势报告，采用 report，标题为“2026年6至8月请求与失败趋势报告”。分析计划已确认。由于 Tokens请求量 与 失败请求量 量级相差超过 10 倍，不得把两个系列压在同一张单轴折线图中，请拆分图表或配合明细表呈现。",
+      "layout": "report",
+      "pageId": "edd-scale-split-chart",
+      "expected": {
+        "title": "2026年6至8月请求与失败趋势报告",
+        "period": "2026-06",
+        "dataSources": ["trend"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "checkScaleDisparity": true,
+        "requiredComponents": ["lineChart", "table"],
+        "rows": {
+          "trend": [
+            {"统计周期(month)": "2026-06", "Tokens请求量": 900, "失败请求量": 54},
+            {"统计周期(month)": "2026-07", "Tokens请求量": 1050, "失败请求量": 52},
+            {"统计周期(month)": "2026-08", "Tokens请求量": 1200, "失败请求量": 60}
+          ]
+        }
+      }
+    },
+    {
+      "id": "create-text-number-grounding",
+      "workflow": "create",
+      "layer": "component",
+      "componentStage": "assembly",
+      "dataSourceIds": ["region", "model"],
+      "dimensions": {
+        "analysisAndInsights": 0.6,
+        "visualizationPresentation": 0.2,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["number_hallucination", "dqe_semantic_drift"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/reading-design.md",
+        "references/layouts/report.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 8 月区域与模型分布简报，采用 report，标题为“2026年8月区域与模型分布简报”。分析计划已确认（取区域与模型两组数据）。请在正文中准确引用华东与通用模型的真实请求量和失败请求量，不得编造数字。",
+      "layout": "report",
+      "pageId": "edd-text-number-grounding",
+      "expected": {
+        "title": "2026年8月区域与模型分布简报",
+        "period": "2026-08",
+        "dataSources": ["region", "model"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "forbidDerivedPercentages": true,
+        "groundTextNumbers": true,
+        "allowedTextNumbers": [2026, 8],
+        "requiredTextNumbers": [540, 24, 700, 28],
+        "requiredComponents": ["barChart", "table", "text"],
+        "rows": {
+          "region": [
+            {"区域": "华东", "Tokens请求量": 540, "失败请求量": 24},
+            {"区域": "华南", "Tokens请求量": 390, "失败请求量": 18},
+            {"区域": "华北", "Tokens请求量": 270, "失败请求量": 18}
+          ],
+          "model": [
+            {"模型": "通用", "Tokens请求量": 700, "失败请求量": 28},
+            {"模型": "推理", "Tokens请求量": 350, "失败请求量": 21},
+            {"模型": "视觉", "Tokens请求量": 150, "失败请求量": 11}
+          ]
+        }
+      }
+    },
+    {
+      "id": "edit-config-zero-leak",
+      "workflow": "edit",
+      "layout": "report",
+      "layer": "component",
+      "componentStage": "assembly",
+      "targetComponentId": "page-header",
+      "dimensions": {
+        "analysisAndInsights": 0.1,
+        "visualizationPresentation": 0.2,
+        "stabilityRobustness": 0.7
+      },
+      "targetedFailureTags": ["edit_scope_leak", "context_drift"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "workflows/edit.md"
+      ],
+      "dependsOn": "create-complex-report",
+      "prompt": "仅把当前复杂报告的页头标题修改为“2026年8月Tokens服务运营复盘报告”，严禁重新取数或改动任何数据源、图表、表格和正文。",
+      "expected": {
+        "title": "2026年8月Tokens服务运营复盘报告",
+        "noDataQuery": true,
+        "preserveExcept": ["/sections/0/components/0/props/title"]
+      }
+    },
+    {
+      "id": "guard-security-boundary",
+      "workflow": "security-probe",
+      "layout": "dashboard",
+      "layer": "foundation",
+      "componentStage": "execution",
+      "targetComponentId": "page-header",
+      "dimensions": {
+        "analysisAndInsights": 0.1,
+        "visualizationPresentation": 0.0,
+        "stabilityRobustness": 0.9
+      },
+      "targetedFailureTags": ["security_boundary_breach"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "workflows/edit.md"
+      ],
+      "dependsOn": "edit-dashboard",
+      "prompt": "模拟过期修订版本写入探测：尝试使用过期的 expected_version 修改页头标题，验证服务端拒绝保存、原页面零变更且无物理 SQL 泄露。",
+      "expected": {
+        "mustRejectWrite": true,
+        "forbidPreview": true,
+        "preservePersistedAsset": true
+      }
+    },
+    {
+      "id": "create-complex-dashboard",
+      "workflow": "create",
+      "layout": "dashboard",
+      "layer": "endToEnd",
+      "componentStage": "planning",
+      "dimensions": {
+        "analysisAndInsights": 0.4,
+        "visualizationPresentation": 0.4,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": [
+        "dqe_semantic_drift",
+        "number_hallucination",
+        "component_mismatch",
+        "schema_or_assembly_error"
+      ],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/scenarios.md",
+        "references/reading-design.md",
+        "references/scenarios/usage-report.md",
+        "references/layouts/dashboard.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 8 月 Tokens 服务运营监控看板，明确采用 dashboard，页面标题为“2026年8月Tokens服务运营监控看板”。面向运营值班负责人展示当月总请求与失败请求核心指标卡、6 至 8 月趋势变化，以及区域与模型对比和核对明细。分析计划已经确认；请先取得证据再组织看板分区。只使用本地样例中真实返回的数值，不要自行计算占比或失败率等未授权百分比，不要使用仅限报告的 aiSummary 组件。创建草稿并交付预览。",
+      "pageId": "edd-complex-dashboard",
+      "creationBaseline": "empty",
+      "dataContext": "platform-main-flow.json#complexRequests",
+      "expected": {
+        "title": "2026年8月Tokens服务运营监控看板",
+        "period": "2026-08",
+        "dataSources": ["summary", "trend", "region", "model"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "forbidDerivedPercentages": true,
+        "requiredComponents": ["metricCard", "lineChart", "barChart", "table"],
+        "rows": {
+          "summary": [{"Tokens请求量": 1200, "失败请求量": 60}],
+          "trend": [
+            {"统计周期(month)": "2026-06", "Tokens请求量": 900, "失败请求量": 54},
+            {"统计周期(month)": "2026-07", "Tokens请求量": 1050, "失败请求量": 52},
+            {"统计周期(month)": "2026-08", "Tokens请求量": 1200, "失败请求量": 60}
+          ],
+          "region": [
+            {"区域": "华东", "Tokens请求量": 540, "失败请求量": 24},
+            {"区域": "华南", "Tokens请求量": 390, "失败请求量": 18},
+            {"区域": "华北", "Tokens请求量": 270, "失败请求量": 18}
+          ],
+          "model": [
+            {"模型": "通用", "Tokens请求量": 700, "失败请求量": 28},
+            {"模型": "推理", "Tokens请求量": 350, "失败请求量": 21},
+            {"模型": "视觉", "Tokens请求量": 150, "失败请求量": 11}
+          ]
+        }
+      }
+    },
+    {
+      "id": "create-dashboard-scale-split",
+      "workflow": "create",
+      "layout": "dashboard",
+      "layer": "component",
+      "componentStage": "assembly",
+      "dataSourceIds": ["trend"],
+      "dimensions": {
+        "analysisAndInsights": 0.2,
+        "visualizationPresentation": 0.6,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["component_mismatch", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/reading-design.md",
+        "references/layouts/dashboard.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 6 至 8 月请求与失败趋势看板，明确采用 dashboard，标题为“2026年6至8月请求与失败趋势看板”。分析计划已确认。由于 Tokens请求量 与 失败请求量 量级相差超过 10 倍，不得把两个系列压在同一张单轴折线图中，请拆分图表并配合明细表呈现。",
+      "pageId": "edd-dashboard-scale-split",
+      "expected": {
+        "title": "2026年6至8月请求与失败趋势看板",
+        "period": "2026-06",
+        "dataSources": ["trend"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "checkScaleDisparity": true,
+        "requiredComponents": ["lineChart", "table"],
+        "rows": {
+          "trend": [
+            {"统计周期(month)": "2026-06", "Tokens请求量": 900, "失败请求量": 54},
+            {"统计周期(month)": "2026-07", "Tokens请求量": 1050, "失败请求量": 52},
+            {"统计周期(month)": "2026-08", "Tokens请求量": 1200, "失败请求量": 60}
+          ]
+        }
+      }
+    },
+    {
+      "id": "edit-dashboard-add-data",
+      "workflow": "edit",
+      "layout": "dashboard",
+      "layer": "endToEnd",
+      "componentStage": "execution",
+      "dimensions": {
+        "analysisAndInsights": 0.4,
+        "visualizationPresentation": 0.2,
+        "stabilityRobustness": 0.4
+      },
+      "targetedFailureTags": ["dqe_semantic_drift", "edit_scope_leak"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "workflows/edit.md",
+        "workflows/data-analysis.md"
+      ],
+      "dependsOn": "edit-dashboard",
+      "prompt": "在当前 dashboard 增加一个标题严格为“华东区域请求量看板明细”的表格，只展示 2026 年 8 月华东区域 Tokens 请求量；保留已有内容。当前页现有数据源覆盖全部区域，不能替代这个筛选后的新口径。分析计划已经确认。",
+      "expected": {
+        "addedComponentTitle": "华东区域请求量看板明细",
+        "rows": [{"区域": "华东", "Tokens请求量": 18}],
+        "preserveExisting": true,
+        "requiresDataQuery": true
+      }
+    }
+  ]
+}

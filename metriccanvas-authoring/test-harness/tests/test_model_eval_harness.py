@@ -161,4 +161,262 @@ class ModelEvalHarnessTest(unittest.TestCase):
         self.assertEqual(raw['counts'],{'blocked':5,'pass':6,'fail':3})
         self.assertEqual(len(raw['results']),14)
 
+
+class EddScorecardTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec_edd = importlib.util.spec_from_file_location('edd_scorecard', EVALS / 'edd_scorecard.py')
+        cls.edd = importlib.util.module_from_spec(spec_edd)
+        spec_edd.loader.exec_module(cls.edd)
+        sys.modules['edd_scorecard'] = cls.edd
+
+    def test_failure_taxonomy_frozen_and_quality_codes_mapped(self):
+        expected_tags = (
+            'discovery_miss', 'missed_clarification', 'over_clarification',
+            'dqe_semantic_drift', 'number_hallucination', 'component_mismatch',
+            'schema_or_assembly_error', 'edit_scope_leak', 'context_drift',
+            'tool_loop_or_budget', 'render_or_reopen_defect', 'security_boundary_breach',
+        )
+        self.assertEqual(self.edd.FAILURE_TAXONOMY, expected_tags)
+        self.assertEqual(len(self.edd.FAILURE_TAXONOMY), 12)
+        quality_report = {
+            'issues': [
+                'UNAPPROVED_DERIVED_PERCENTAGE',
+                {'code': 'REPORT_NUMBER_UNGROUNDED'},
+                {'rule': 'SERIES_SCALE_DISPARITY'},
+                {'ruleId': 'PIE_DATA_MISMATCH'},
+                {'type': 'FIELD_FORMAT_CONFLICT'},
+            ]
+        }
+        tags = self.edd.extract_failure_tags({'status': 'fail', 'issues': []}, quality_report=quality_report)
+        self.assertEqual(tags, ['number_hallucination', 'component_mismatch'])
+
+    def test_optional_quality_hook_absent_and_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp) / 'missing_mc_quality.py'
+            self.assertIsNone(self.edd.run_optional_quality_check({'id': 'p'}, {}, quality_module_path=missing))
+            hook = Path(tmp) / 'mc_quality.py'
+            hook.write_text(
+                'def check_page_quality(doc, rows):\n'
+                '    return {"available": True, "issues": ["REPORT_NUMBER_UNGROUNDED", "SERIES_SCALE_DISPARITY"]}\n'
+            )
+            report = self.edd.run_optional_quality_check({'id': 'p'}, {}, quality_module_path=hook)
+            self.assertEqual(report['issues'], ['REPORT_NUMBER_UNGROUNDED', 'SERIES_SCALE_DISPARITY'])
+            tags = self.edd.extract_failure_tags({'status': 'fail', 'issues': []}, quality_report=report)
+            self.assertEqual(tags, ['number_hallucination', 'component_mismatch'])
+
+    def test_compute_pass_metrics_tracks_pass_at_1_pass_all_k_and_flaky(self):
+        runs_by_case = {
+            'stable-pass': [{'passed': True}, {'passed': True}, {'passed': True}],
+            'flaky-case': [{'passed': True}, {'passed': False}, {'passed': True}],
+            'always-fail': [{'passed': False}, {'passed': False}, {'passed': False}],
+        }
+        metrics = self.edd.compute_pass_metrics(runs_by_case)
+        self.assertEqual(metrics['repeats'], 3)
+        self.assertEqual(metrics['caseCount'], 3)
+        self.assertEqual(metrics['totalRuns'], 9)
+        self.assertEqual(metrics['passedRuns'], 5)
+        self.assertAlmostEqual(metrics['passAt1'], round(5 / 9, 4))
+        self.assertAlmostEqual(metrics['passAllK'], round(1 / 3, 4))
+        self.assertEqual(metrics['flakyCases'], ['flaky-case'])
+        self.assertTrue(metrics['byCase']['flaky-case']['flaky'])
+        self.assertEqual(metrics['byCase']['stable-pass']['passAllK'], 1.0)
+        self.assertEqual(metrics['byCase']['flaky-case']['passAllK'], 0.0)
+
+    def test_maturity_levels_and_blockers(self):
+        failing = [
+            {'id': 'c1', 'layer': 'foundation', 'componentStage': 'execution', 'passed': False, 'status': 'fail', 'issues': ['INVALID_OR_MISSING_DOCUMENT']},
+            {'id': 'c2', 'layer': 'endToEnd', 'componentStage': 'assembly', 'passed': True, 'status': 'pass', 'issues': []},
+        ]
+        card_below = self.edd.build_edd_scorecard(failing, repeats=1)
+        self.assertEqual(card_below['maturityLevel'], 'below_standard')
+        self.assertEqual(card_below['nextMaturityLevel'], 'standard')
+        self.assertTrue(card_below['blockers'])
+        self.assertEqual(card_below['failureTaxonomy']['schema_or_assembly_error'], 1)
+
+        passing_single = [
+            {'id': 'c1', 'layer': 'foundation', 'componentStage': 'execution', 'passed': True, 'status': 'pass', 'issues': []},
+            {'id': 'c2', 'layer': 'endToEnd', 'componentStage': 'assembly', 'passed': True, 'status': 'pass', 'issues': []},
+        ]
+        card_standard = self.edd.build_edd_scorecard(passing_single, repeats=1)
+        self.assertEqual(card_standard['maturityLevel'], 'standard')
+        self.assertEqual(card_standard['nextMaturityLevel'], 'industrial')
+        self.assertTrue(any('repeats >= 3' in b for b in card_standard['blockers']))
+
+        passing_three = [
+            {'id': cid, 'layer': layer, 'componentStage': stage, 'passed': True, 'status': 'pass', 'issues': []}
+            for _ in range(3)
+            for cid, layer, stage in [('c1', 'foundation', 'execution'), ('c2', 'component', 'recall'), ('c3', 'endToEnd', 'assembly')]
+        ]
+        card_industrial = self.edd.build_edd_scorecard(passing_three, repeats=3)
+        self.assertEqual(card_industrial['maturityLevel'], 'industrial')
+        self.assertEqual(card_industrial['nextMaturityLevel'], 'research')
+        self.assertEqual(set(card_industrial['layers']), {'foundation', 'component', 'endToEnd'})
+        self.assertEqual(set(card_industrial['layers']['component']['stages']), {'recall', 'planning', 'execution', 'assembly'})
+        self.assertEqual(set(card_industrial['dimensions']), {'analysisAndInsights', 'visualizationPresentation', 'stabilityRobustness'})
+
+        card_research = self.edd.build_edd_scorecard(
+            passing_three,
+            repeats=3,
+            layer_summaries={
+                'softRubric': {'analysisAndInsights': 0.9, 'visualizationPresentation': 0.88},
+                'deepReportVerified': True,
+                'longChainPassAllK': 0.9,
+            },
+        )
+        self.assertEqual(card_research['maturityLevel'], 'research')
+        self.assertIsNone(card_research['nextMaturityLevel'])
+        self.assertEqual(card_research['blockers'], [])
+
+    def test_compare_scorecards_detects_regression_and_efficiency_medians(self):
+        baseline_cases = [
+            {'id': 'c1', 'passed': True, 'status': 'pass', 'issues': [], 'modelRequests': 4, 'toolCalls': 5, 'totalTokens': 1000, 'seconds': 2.0},
+            {'id': 'c2', 'passed': True, 'status': 'pass', 'issues': [], 'modelRequests': 6, 'toolCalls': 7, 'totalTokens': 1400, 'seconds': 4.0},
+        ]
+        candidate_cases = [
+            {'id': 'c1', 'passed': True, 'status': 'pass', 'issues': [], 'modelRequests': 3, 'toolCalls': 5, 'totalTokens': 900, 'seconds': 1.5},
+            {'id': 'c2', 'passed': False, 'status': 'fail', 'issues': ['UNAPPROVED_DERIVED_PERCENTAGE'], 'modelRequests': 5, 'toolCalls': 9, 'totalTokens': 1700, 'seconds': 4.5},
+        ]
+        base_report = {'passed': True, 'cases': baseline_cases, 'eddScorecard': self.edd.build_edd_scorecard(baseline_cases, repeats=1)}
+        cand_report = {'passed': False, 'cases': candidate_cases, 'eddScorecard': self.edd.build_edd_scorecard(candidate_cases, repeats=1)}
+
+        diff = self.edd.compare_scorecards(base_report, cand_report)
+        self.assertTrue(diff['regressed'])
+        self.assertLess(diff['dimensionDeltas']['analysisAndInsights']['delta'], 0)
+        self.assertLess(diff['passMetricsDelta']['passAt1']['delta'], 0)
+        self.assertEqual(diff['failureTaxonomyDelta']['added'], {'number_hallucination': 1})
+        self.assertEqual(diff['efficiencyMedians']['modelRequests']['baseline'], 5.0)
+        self.assertEqual(diff['efficiencyMedians']['modelRequests']['candidate'], 4.0)
+        self.assertEqual(diff['efficiencyMedians']['toolCalls']['delta'], 1.0)
+        self.assertIn('[EDD Compare] status=REGRESSED', self.edd.format_comparison_brief(diff))
+
+        self_diff = self.edd.compare_scorecards(base_report, base_report)
+        self.assertFalse(self_diff['regressed'])
+        self.assertEqual(self_diff['failureTaxonomyDelta']['added'], {})
+
+    def test_edd_smoke_suite_structure_and_discovery_component_summary(self):
+        smoke = json.loads((EVALS / 'edd-smoke.cases.json').read_text())
+        self.assertEqual(smoke['tier'], 'smoke')
+        ids = [case['id'] for case in smoke['cases']]
+        self.assertEqual(len(ids), 15)
+        for core_id in ('create-report', 'create-dashboard', 'create-complex-report', 'edit-report', 'edit-dashboard', 'edit-add-data'):
+            self.assertIn(core_id, ids)
+        for edd_id in (
+            'clarify-ambiguous-metric',
+            'create-no-derived-percentage',
+            'create-scale-split-chart',
+            'create-text-number-grounding',
+            'edit-config-zero-leak',
+            'guard-security-boundary',
+            'create-complex-dashboard',
+            'create-dashboard-scale-split',
+            'edit-dashboard-add-data',
+        ):
+            self.assertIn(edd_id, ids)
+        self.assertGreaterEqual(sum(case.get('layout') == 'report' for case in smoke['cases']), 6)
+        self.assertGreaterEqual(sum(case.get('layout') == 'dashboard' for case in smoke['cases']), 6)
+        for case in smoke['cases']:
+            self.assertIn(case['layer'], {'foundation', 'component', 'endToEnd'})
+            self.assertEqual(set(case['dimensions']), {'analysisAndInsights', 'visualizationPresentation', 'stabilityRobustness'})
+
+        layout_card = self.edd.build_edd_scorecard([
+            {'id': 'r1', 'layout': 'report', 'layer': 'foundation', 'passed': True, 'status': 'pass', 'issues': []},
+            {'id': 'd1', 'layout': 'dashboard', 'layer': 'foundation', 'passed': False, 'status': 'fail', 'issues': ['LAYOUT_COMPONENT_MISMATCH']},
+        ])
+        self.assertEqual(layout_card['byLayout']['report']['passAt1'], 1.0)
+        self.assertEqual(layout_card['byLayout']['dashboard']['passAt1'], 0.0)
+        self.assertEqual(layout_card['failureTaxonomy']['component_mismatch'], 1)
+
+        spec_disc = importlib.util.spec_from_file_location('run_discovery_smoke', EVALS / 'run_discovery_smoke.py')
+        disc = importlib.util.module_from_spec(spec_disc)
+        spec_disc.loader.exec_module(disc)
+        explicit_value = {
+            'matches': [{'kind': 'metric', 'metricRef': 'm1', 'name': 'Tokens请求量'}],
+            'discovery': {'requirements': [{'expression': 'Tokens请求量', 'status': 'resolved', 'selectedRef': 'm1', 'candidateRefs': ['m1']}]},
+        }
+        ambiguous_value = {
+            'matches': [
+                {'kind': 'metric', 'metricRef': 'm2', 'name': '支付金额'},
+                {'kind': 'metric', 'metricRef': 'm3', 'name': '净实收金额'},
+            ],
+            'discovery': {'requirements': [{'expression': '销售额', 'status': 'needs_choice', 'candidateRefs': ['m2', 'm3']}]},
+            'interactionEnvelope': {'kind': 'metriccanvas.discovery-review'},
+        }
+        m1 = disc.evaluate_discovery_case_metrics(disc.CASES[0], explicit_value, [])
+        m2 = disc.evaluate_discovery_case_metrics(disc.CASES[1], ambiguous_value, [])
+        summary = disc.build_discovery_component_summary([
+            {'id': disc.CASES[0]['id'], 'status': 'pass', 'issues': [], 'recallMetrics': m1, 'failureTags': m1['failureTags']},
+            {'id': disc.CASES[1]['id'], 'status': 'pass', 'issues': [], 'recallMetrics': m2, 'failureTags': m2['failureTags']},
+        ])
+        self.assertEqual(summary['precision'], 1.0)
+        self.assertEqual(summary['recall'], 1.0)
+        self.assertEqual(summary['clarificationAccuracy'], 1.0)
+        self.assertEqual(summary['failureTags'], [])
+
+    @unittest.skipUnless(importlib.util.find_spec('fastmcp'), 'Requires existing authoring Python environment')
+    def test_run_platform_v2_scripted_repeats_and_compare(self):
+        if str(EVALS) not in sys.path:
+            sys.path.insert(0, str(EVALS))
+        import run_platform_v2 as runner
+
+        async def _fake_single_pass(output: Path, *, suite_path: Path, scripted: bool, case_ids, tolerance_probe: bool, metadata_partial_probe: bool, evidence_probe, tier: str):
+            output.mkdir(parents=True, exist_ok=False)
+            results = [
+                {
+                    'id': 'create-report', 'workflow': 'create', 'layer': 'foundation',
+                    'componentStage': 'execution', 'passed': True, 'status': 'pass',
+                    'issues': [], 'failureTags': [], 'toolCalls': 5, 'modelRequests': 0,
+                    'totalTokens': 0, 'seconds': 0.1,
+                    'dimensionChecks': self.edd.map_case_dimensions({'passed': True, 'status': 'pass'}, []),
+                },
+                {
+                    'id': 'edit-report', 'workflow': 'edit', 'layer': 'foundation',
+                    'componentStage': 'assembly', 'passed': True, 'status': 'pass',
+                    'issues': [], 'failureTags': [], 'toolCalls': 3, 'modelRequests': 0,
+                    'totalTokens': 0, 'seconds': 0.1,
+                    'dimensionChecks': self.edd.map_case_dimensions({'passed': True, 'status': 'pass'}, []),
+                },
+            ]
+            report = {
+                'evidenceKind': 'deterministic-main-flow', 'model': 'scripted-no-model',
+                'tier': tier, 'suiteFile': suite_path.name,
+                'toleranceProbe': tolerance_probe, 'metadataPartialProbe': metadata_partial_probe,
+                'evidenceProbe': evidence_probe, 'elapsedSeconds': 0.2,
+                'modelCalls': 0, 'tokens': 0, 'tokenBudget': 600000,
+                'requestReserve': 'not-applicable',
+                'requestedCases': ['create-report', 'edit-report'],
+                'executedCases': ['create-report', 'edit-report'],
+                'notRun': [], 'cases': results, 'passed': True,
+                'limitations': ['stubbed-single-pass'],
+            }
+            return runner._attach_edd_fields(report, results, repeats=1)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.object(runner, '_run_single_pass', side_effect=_fake_single_pass):
+                base_out = root / 'run-repeats-2'
+                base_report = asyncio.run(runner.run(base_out, scripted=True, repeats=2, tier='smoke'))
+                self.assertTrue(base_report['passed'])
+                self.assertEqual(base_report['repeats'], 2)
+                self.assertEqual(base_report['suiteFile'], 'edd-smoke.cases.json')
+                self.assertTrue((base_out / 'repeat-1/report.json').is_file())
+                self.assertTrue((base_out / 'repeat-2/report.json').is_file())
+                self.assertEqual(base_report['repeatSummary']['passAt1'], 1.0)
+                self.assertEqual(base_report['repeatSummary']['passAllK'], 1.0)
+                self.assertEqual(base_report['eddScorecard']['maturityLevel'], 'standard')
+
+                cmp_out = root / 'run-compare'
+                cmp_report = asyncio.run(runner.run(
+                    cmp_out, scripted=True, repeats=2, tier='smoke',
+                    compare_path=base_out / 'report.json',
+                ))
+                self.assertIn('comparison', cmp_report)
+                self.assertFalse(cmp_report['comparison']['regressed'])
+                saved = json.loads((cmp_out / 'report.json').read_text())
+                self.assertIn('eddScorecard', saved)
+                self.assertIn('failureTaxonomy', saved)
+                self.assertIn('repeatSummary', saved)
+                self.assertIn('comparison', saved)
+
+
 if __name__=='__main__':unittest.main()
