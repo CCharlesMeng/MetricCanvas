@@ -6,6 +6,7 @@
 
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
+| 系统性国际化架构与存量清零（Wave 1–4） | 方案已确认，工作树实施中 | [系统性方案](2026-12-08-systematic-i18n-architecture-and-rollout.md)：打通 `@metriccanvas/ui` 独立 Locale Context、组合式单位解析引擎（补齐 `位` 等量词）、强类型分域词典与结构化错误映射、Excel/PDF/PNG 冻结导出上下文、数据网关 `locale` 透传与缓存隔离，以及 `pnpm i18n:check` 硬编码中文棘轮与 Schema 遍历覆盖护栏 |
 | Report 导出文字保真 | 第一阶段落地，问题设备待复验 | [实施方案](2026-12-07-report-export-text-fidelity.md)：统一排版与绘制的字体资源，按实际设备样本处理剩余问题 |
 | Platform 工作台整体重构（Batch 1–5） | Batch 1–4（PR #249/#250/#251/#252）已合入，Batch 5 已完成待合入 | [主计划](2026-12-04-platform-workbench-refactoring.md)：`workbench/` 子域分桶与热点拆瘦、Svelte 5 Store 消胶水、巨型状态机拆解、`@metriccanvas/ui` 原语归位、引擎纯展示热更新与试跑缓存复用（多步 Undo/Redo 落盘单列后续跟踪） |
 | 跨仓与外部联调待跟进台账 | 本仓实现与本地验收已完成，真实外部环境待联调/补验 | [外部联调台账](external-integration-tracker.md)：集中跟踪真实 DQE、Relay/MC 采用、CloudIOC/IOC 页头、云宝 AI 总结、内网盘古对话、目标集成门户微前端及 CodeCheck 发布复验 |
