@@ -139,7 +139,7 @@
     color: #191919;
     font-size: 14px;
     line-height: 1;
-    font-family: Helvetica, Arial, PingFangSC-Regular, 'Hiragino Sans GB', 'Microsoft YaHei', 微软雅黑, 'Microsoft JhengHei';
+    font-family: inherit;
   }
   .pager-actions {
     display: flex;

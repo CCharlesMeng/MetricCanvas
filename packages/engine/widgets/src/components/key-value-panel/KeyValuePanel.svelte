@@ -2,13 +2,13 @@
 <script lang="ts">
   import Skeleton from '../../shared/Skeleton.svelte';
   import { hasDisplayValue } from '../../shared/formatting/value-format';
-  import { formatFieldValue, fieldUnitText } from '../../shared/formatting/field-presentation';
+  import { formatRowFieldValue, fieldUnitText } from '../../shared/formatting/field-presentation';
   import { getContext } from 'svelte';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import type { KeyValuePanelProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
-  import { fieldValue, resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
+  import { fieldRow, resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
   import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
   import rewardIconUrl from '../../assets/ioc-card-title-reward.svg?inline';
   import medalIconUrl from '../../assets/ioc-medal.svg?inline';
@@ -41,9 +41,14 @@
   <dl style:--key-value-columns={columns}>
     {#each props.items as item, itemIndex (itemIndex)}
       {@const resolved = resolveField(item.field, data)}
-      {@const value = fieldValue(item.field, data)}
+      {@const row = fieldRow(item.field, data)}
+      {@const value = row?.[resolved.field]}
       {@const semantic = semanticHtmlFieldPresentation(resolved, value)}
-      {@const text = formatFieldValue(value, resolved, item.unit)}
+      {@const text = formatRowFieldValue(row, resolved, {
+        unit: item.unit,
+        displayUnit: item.unit,
+        displayDictionaries: data.main.displayDictionaries
+      })}
       <div class="entry">
         <dt>
           {#if item.icon}

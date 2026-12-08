@@ -21,7 +21,7 @@
     },
     {
       "file": "page/component-catalog.json",
-      "sha256": "56c4603338a5dd20da332fc8b0215361e5fcc475bfc70babc7db0c01cdf98867"
+      "sha256": "624dcfef09c1c05f89ad250c6a631159d1820adfd947da9285c8b3d220f5db3f"
     },
     {
       "file": "page/conformance/coverage.json",
@@ -581,11 +581,11 @@
     },
     {
       "file": "page/conformance/invalid/dimension-filter-url-opt-out-true.json",
-      "sha256": "206d42a420a12f2352c5d25495c7e78fa4c43cff8e846e6d6c4edba5a1d45a48"
+      "sha256": "fc90ad067b64d9662eddb8c49cb6c8113a537a953a035e6fae70aee1f6307439"
     },
     {
       "file": "page/conformance/invalid/dimension-filter-url-opt-out-version.json",
-      "sha256": "76841591da4c076e8db9a8df6344d393fc83c44ac72f4a9f489242c276e0a910"
+      "sha256": "94b39d600fed918895229f8c9137250749175b614ce5a7b47e948b922e024617"
     },
     {
       "file": "page/conformance/invalid/dimension-measure-legacy.json",
@@ -2617,7 +2617,7 @@
     },
     {
       "file": "page/conformance/valid/business-result-metrics.json",
-      "sha256": "798a515cd320ffe60491418d2f98ba33e35ef1278512763b2763f854415d2264"
+      "sha256": "645158eab0686883bb404a7a3fad1311dae47b5288df9c45e2d8c3e47a4b6ead"
     },
     {
       "file": "page/conformance/valid/calendar-window-page.json",
@@ -3857,7 +3857,7 @@
     },
     {
       "file": "page/reference/compute.md",
-      "sha256": "d7dea3cadfc882e794c887361ef48b76b1f81d5ea6ba26309aa12f9935406d8b"
+      "sha256": "3f11548098fb429e8923bbbcb86caa2d3f0ae1c4ebd923850af302b40f2aefbd"
     },
     {
       "file": "page/reference/conditions.md",
@@ -3865,7 +3865,7 @@
     },
     {
       "file": "page/reference/data-sources.md",
-      "sha256": "852d6c59c26670dd60110e531a9a5f9309675eac05473ead3a60bcd7a2420804"
+      "sha256": "d95080417d3ebdbedc65afd39f0cc48759bf2fd548f1999f6444b172fc3ab287"
     },
     {
       "file": "page/reference/errors/actual-after-captured-month.json",
@@ -4417,7 +4417,7 @@
     },
     {
       "file": "page/reference/errors/dimension-filter-url-opt-out-version.json",
-      "sha256": "60d5cffffd187aa5cd5a2a20c28d8d08613ea467a3a2c5adc781512be0916cab"
+      "sha256": "9006137409c6705cfedd9437522988f701189581ded7d02e64b92502346f8a1b"
     },
     {
       "file": "page/reference/errors/dimension-measure-legacy.json",
@@ -6429,7 +6429,7 @@
     },
     {
       "file": "page/reference/examples/business-result-metrics.json",
-      "sha256": "798a515cd320ffe60491418d2f98ba33e35ef1278512763b2763f854415d2264"
+      "sha256": "645158eab0686883bb404a7a3fad1311dae47b5288df9c45e2d8c3e47a4b6ead"
     },
     {
       "file": "page/reference/examples/calendar-window-page.json",
@@ -7537,7 +7537,7 @@
     },
     {
       "file": "page/reference/field-bindings-and-formats.md",
-      "sha256": "125aee91e9a1f96d987012e5d59d67123a5aa9fe933def96a60d121e3d8eede2"
+      "sha256": "246589e457e2ebddbd0807f168f5c215ab4334396be4fe53b54ded34373534a2"
     },
     {
       "file": "page/reference/fields.md",
@@ -7549,7 +7549,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "1ab836c29d4fa77667e445fc2b95f6e5afcfb74a578e0aee0961106da07345af"
+      "sha256": "75fdad4c919d3c75ec0f2c11fa894439745487246bf1bbb9e2eb8eb9e5ac4502"
     },
     {
       "file": "page/reference/page.md",

@@ -99,3 +99,153 @@ test('an asynchronous host rejection does not break the initialized page', async
   await expect(page.getByText('明细内容', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('cross-page update into finalization + key-national-only page with inline navigation closures converges without query storms', async ({ page }) => {
+  const pageA = JSON.parse(readFileSync(new URL('../../../../pages/business/dashboard/ioc/commercial/governance-compliance.json', import.meta.url), 'utf8'));
+  const pageB = JSON.parse(readFileSync(new URL('../../../../pages/business/dashboard/ioc/approval/region-authorization-norms.json', import.meta.url), 'utf8'));
+  const setFinalization = (doc: { filters?: Array<{ id: string; default?: Record<string, unknown> }> }, name: string) => {
+    const mtime = doc.filters?.find(filter => filter.id === 'mtime');
+    if (mtime?.default && typeof mtime.default === 'object') mtime.default.finalizationName = name;
+  };
+  setFinalization(pageA, '行权效率');
+  setFinalization(pageB, '行权规范');
+
+  let executeStarted = 0;
+  let executeSucceeded = 0;
+  let executeAborted = 0;
+  page.on('request', req => { if (req.url().includes('/repro-dsl-execute')) executeStarted++; });
+  page.on('response', res => { if (res.url().includes('/repro-dsl-execute') && res.status() === 200) executeSucceeded++; });
+  page.on('requestfailed', req => { if (req.url().includes('/repro-dsl-execute')) executeAborted++; });
+
+  await page.route('**/repro-dsl-execute', async route => {
+    const item = route.request().postDataJSON()?.dsl_list?.[0] as { output_dims?: string[]; output_metrics?: string[] } | undefined;
+    if (item?.output_dims?.includes('名称')) {
+      return route.fulfill({ json: { retCode: 'CBC.0000', results: [{ code: 'SUCCESS', total_count: 2, data: [
+        { 名称: '行权效率', 截止日期: '2026-11-15' },
+        { 名称: '行权规范', 截止日期: '2026-11-15' },
+      ] }] } });
+    }
+    const row: Record<string, string | number> = {};
+    for (const dim of item?.output_dims ?? []) row[dim] = '示例';
+    for (const metric of item?.output_metrics ?? []) row[metric] = 1;
+    await route.fulfill({ json: { retCode: 'CBC.0000', results: [{ code: 'SUCCESS', total_count: 1, data: [row] }] } });
+  });
+
+  await page.goto('/examples/inline.html');
+  await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
+  await page.evaluate(async ({ pageA }) => {
+    window.runtime.destroy();
+    const moduleURL = '/dist/metriccanvas-runtime.es.js';
+    const api: typeof import('../../src') = await import(moduleURL);
+    const regionNodes = [
+      { level: 'region-dept', value: '全球', label: '全球' },
+      { level: 'region-dept', value: '中国地区部', label: '中国地区部' },
+    ];
+    const officeNodes = [
+      { level: 'office', value: '上海代表处', label: '上海代表处', parent: { level: 'region-dept', value: '中国地区部' } },
+    ];
+    const regionHandler = async (request: { level?: string }, options: { signal: AbortSignal }) => {
+      options.signal.throwIfAborted();
+      const values = request.level === 'geo' ? [] : regionNodes;
+      return { kind: 'values' as const, candidates: request.level === 'office' ? [...values, ...officeNodes] : values };
+    };
+    const base = api.createDqeGateway({
+      endpoint: '/repro-dsl-execute',
+      headers: { 'X-Auth-Token': 't', 'X-Operator-Id': 'u', 'X-Workspace-Id': 'w' },
+      finalizationSource: {
+        nameField: '名称',
+        dateField: '截止日期',
+        body: { dsl_list: [{ output_dims: ['名称', '截止日期'], output_metrics: [], filter: { dims: [], metrics: [] } }] },
+      },
+    });
+    const gateway = api.withOperationMapRegion({
+      ...base,
+      fetchData: base.fetchData.bind(base),
+      fetchFilterCandidates: async (request, options) => {
+        if (request.filterId === 'region') return regionHandler(request, options);
+        if (['key-national-only', 'key-rep-only', 'key-office'].includes(request.filterId)) {
+          return { kind: 'values', candidates: [{ value: '上海代表处', label: '上海代表处' }] };
+        }
+        return { kind: 'unavailable' };
+      },
+      fetchDimensionValues: async () => ({ kind: 'values', candidates: [{ value: '卓越NA', label: '卓越NA' }] }),
+    }, { fetchRegionCandidates: regionHandler });
+
+    const host = window as unknown as {
+      __testGateway: typeof gateway;
+      __testDoc: unknown;
+      __testMakeNav: () => { replaceSearch: (search: string) => void };
+      __testUpdates: number;
+      __testLatestNavTag: number;
+      __testReadyPages: string[];
+    };
+    host.__testGateway = gateway;
+    host.__testDoc = pageA;
+    host.__testUpdates = 0;
+    host.__testLatestNavTag = 0;
+    host.__testReadyPages = [];
+    let navId = 0;
+    host.__testMakeNav = () => {
+      const currentTag = ++navId;
+      return {
+        replaceSearch: (search: string) => {
+          host.__testLatestNavTag = currentTag;
+          const serialized = search.replaceAll('%3A', ':');
+          const nextUrl = `${location.pathname}${serialized ? `?${serialized}` : ''}`;
+          const mismatch = search !== location.search.replace(/^\?/, '');
+          history.replaceState(history.state, '', nextUrl);
+          if (mismatch && host.__testUpdates < 30) {
+            host.__testUpdates++;
+            queueMicrotask(() => {
+              window.runtime.update({
+                document: host.__testDoc,
+                dataGateway: host.__testGateway,
+                initialSearch: location.search,
+                navigation: host.__testMakeNav(),
+              });
+            });
+          }
+        },
+      };
+    };
+
+    window.runtime = api.mount('#dashboard', {
+      document: pageA,
+      dataGateway: gateway,
+      initialSearch: location.search,
+      navigation: host.__testMakeNav(),
+      onEvent(event: RuntimeEvent) {
+        if (event.type === 'ready') host.__testReadyPages.push(event.pageId);
+      },
+    });
+  }, { pageA });
+
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __testReadyPages: string[] }).__testReadyPages)).toContain('governance-compliance');
+  await expect.poll(() => executeSucceeded).toBeGreaterThanOrEqual(7);
+
+  executeStarted = 0;
+  executeSucceeded = 0;
+  executeAborted = 0;
+  await page.evaluate(({ pageB }) => {
+    const host = window as unknown as {
+      __testGateway: unknown;
+      __testDoc: unknown;
+      __testMakeNav: () => { replaceSearch: (search: string) => void };
+      __testUpdates: number;
+    };
+    host.__testUpdates = 0;
+    host.__testDoc = pageB;
+    window.runtime.update({
+      document: pageB,
+      dataGateway: host.__testGateway as Parameters<typeof window.runtime.update>[0]['dataGateway'],
+      initialSearch: location.search,
+      navigation: host.__testMakeNav(),
+    });
+  }, { pageB });
+
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __testReadyPages: string[] }).__testReadyPages)).toContain('region-authorization-norms');
+  await expect.poll(() => executeSucceeded).toBeGreaterThanOrEqual(5);
+  expect(executeAborted).toBe(0);
+  expect(executeStarted).toBe(executeSucceeded);
+  expect(await page.evaluate(() => (window as unknown as { __testUpdates: number }).__testUpdates)).toBeLessThanOrEqual(2);
+});

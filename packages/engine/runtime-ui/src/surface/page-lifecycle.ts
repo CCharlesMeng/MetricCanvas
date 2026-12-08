@@ -238,14 +238,17 @@ export class PageLifecycleController {
   ): boolean {
     const prev = this.appliedInput;
     if (!prev || !this.isSameSessionTransport(prev, next, adapter)) return false;
-    if (sameURLSearch(next.initialSearch, prev.initialSearch)) {
+    const sessionSearch = this.deps.urlSync.getSessionSearch();
+    if (
+      sameURLSearch(next.initialSearch, prev.initialSearch) ||
+      (sessionSearch !== '' && sameURLSearch(next.initialSearch, sessionSearch))
+    ) {
       this.appliedInput = next;
       return true;
     }
     if (adapter?.preserveUnknownSearchParams === false) return false;
     const page = this.resolveActivePageForSearch(next.document);
     if (!page) return false;
-    const sessionSearch = this.deps.urlSync.getSessionSearch();
     const equivalent =
       samePageURLInput(page, next.initialSearch, prev.initialSearch) ||
       (sessionSearch !== '' && samePageURLInput(page, next.initialSearch, sessionSearch));
@@ -274,6 +277,7 @@ export class PageLifecycleController {
       filterState: this.filterState,
       stream: this.stream,
       activeSemanticSignature: this.activeSemanticSignature,
+      sessionSearch: this.deps.urlSync.getSessionSearch(),
     });
     if (hotPatch) {
       this.applyHotPatch(hotPatch, next, adapter, emit);
@@ -621,6 +625,9 @@ export class PageLifecycleController {
       initializing: true,
       pageState: { phase: 'loading' },
       snapshots: new Map(),
+      blockedFilters: [],
+      confirmationFilters: [],
+      preparingFilters: [],
       filterValues: new Map(),
       resolvedFinalizationDates: undefined,
       initialPeriodModes: new Map(),

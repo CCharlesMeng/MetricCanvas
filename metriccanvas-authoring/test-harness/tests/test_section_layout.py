@@ -12,6 +12,7 @@ sys.path.insert(0, str(BUNDLE_ROOT / "tool"))
 
 from metriccanvas_authoring.pages.composition.section_layout import (  # noqa: E402
     SECTION_COLUMN_COUNT,
+    metric_card_group_spans,
     pack_section_spans,
 )
 
@@ -86,6 +87,49 @@ class SectionLayoutParityTest(unittest.TestCase):
     def test_controlled_column_tracks_only_change_integer_allocation(self) -> None:
         self.assertEqual(pack_section_spans([4, 4, 3], 3), [1, 1, 1])
         self.assertEqual(pack_section_spans([4], 3), [3])
+
+    def test_metric_card_group_spans_rule_1a(self) -> None:
+        expected = {
+            1: [4],
+            2: [4, 4],
+            3: [4, 4, 4],
+            4: [3, 3, 3, 3],
+            5: [4, 4, 4, 4, 4],
+            6: [4, 4, 4, 4, 4, 4],
+            7: [3, 3, 3, 3, 4, 4, 4],
+            8: [3, 3, 3, 3, 3, 3, 3, 3],
+            9: [4, 4, 4, 4, 4, 4, 4, 4, 4],
+        }
+        for count, spans in expected.items():
+            with self.subTest(count=count):
+                self.assertEqual(metric_card_group_spans(count), spans)
+                self.assertTrue(all(span <= 4 for span in spans))
+
+    def test_report_pack_default_widths_fills_non_card_rows_and_caps_metric_cards(self) -> None:
+        from metriccanvas_authoring.pages.referenced import pack_default_widths
+
+        components = [
+            {"id": "k1", "type": "metricCard", "layout": {"span": 3}},
+            {"id": "k2", "type": "metricCard", "layout": {"span": 3}},
+            {"id": "c1", "type": "barChart", "layout": {"span": 4}},
+            {"id": "c2", "type": "pieChart", "layout": {"span": 4}},
+        ]
+        blocks = [
+            {"id": "k1"},
+            {"id": "k2"},
+            {"id": "c1", "width": "third"},
+            {"id": "c2", "width": "third"},
+        ]
+        adjustments: list[dict[str, object]] = []
+        pack_default_widths(components, blocks, layout="report", adjustments=adjustments, section_path="/sections/0")
+        self.assertEqual([c["layout"]["span"] for c in components], [4, 4, 6, 6])
+        self.assertTrue(any(a["code"] == "INCOMPLETE_ROW_PACKED" for a in adjustments))
+
+        pinned_card = [{"id": "k1", "type": "metricCard", "layout": {"span": 6}}]
+        card_adjustments: list[dict[str, object]] = []
+        pack_default_widths(pinned_card, [{"id": "k1", "width": "half"}], layout="report", adjustments=card_adjustments, section_path="/sections/0")
+        self.assertEqual(pinned_card[0]["layout"]["span"], 4)
+        self.assertTrue(any(a["code"] == "METRIC_CARD_SPAN_CAPPED" for a in card_adjustments))
 
 
 if __name__ == "__main__":

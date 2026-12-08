@@ -989,6 +989,6 @@ Schema位置：`#/definitions/tableData/propertyNames`。
 - `#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2`：[合法完整页面](examples/dictionary-format-page.json)，JSON Pointer `#/sections/0/components/0/props/columns/1/field/format`。
 - `#/definitions/fieldBinding/anyOf/1`：[合法完整页面](examples/time-binding-branches-page.json)，JSON Pointer `#/sections/0/components/0/props/rows/0/valueField`。
 - `#/definitions/colorRule/oneOf/0`：[合法完整页面](examples/explicit-presentation-page.json)，JSON Pointer `#/sections/0/components/0/props/columns/2/colorRule`。
-- `#/definitions/colorRule/oneOf/1`：[合法完整页面](examples/number-precision-five.json)，JSON Pointer `#/sections/0/components/0/props/columns/2/colorRule`。
+- `#/definitions/colorRule/oneOf/1`：[合法完整页面](examples/business-result-metrics.json)，JSON Pointer `#/sections/4/components/0/props/components/1/props/series/2/tooltip/colorRule`。
 - `#/definitions/fieldReference/anyOf/0`：[合法完整页面](examples/reference-branches-page.json)，JSON Pointer `#/sections/0/components/2/props/actions/0/field`。
 - `#/definitions/fieldReference/anyOf/1`：[合法完整页面](examples/reference-branches-page.json)，JSON Pointer `#/sections/0/components/1/props/actions/0/field`。

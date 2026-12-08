@@ -5,6 +5,7 @@
   import { loadingChartSource } from './chart-loading';
   import * as echarts from './echarts-runtime';
   import type { EChartsOption, SeriesOption, XAXisComponentOption } from 'echarts';
+  import { withChartTextStyle } from './chart-option';
   import { cartesianFrame } from './chart-presentation';
   import { copyChartOption, logChartFailure, type ChartSource, type ChartStage } from './chart-option-extension';
 
@@ -69,7 +70,8 @@
   }
 
   function nextChartOption(option: EChartsOption, staticExport: boolean): EChartsOption {
-    const base = staticExport ? exportOption(option) : option;
+    const styled = withChartTextStyle(option);
+    const base = staticExport ? exportOption(styled) : styled;
     return !staticExport && prefersReducedMotion() ? { ...base, animation: false } : base;
   }
 

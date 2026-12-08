@@ -90,13 +90,15 @@
   {@const rowRecord = resolveMetricRowRecord(row.valueField, data) ?? {}}
   {@const href = linkHref?.(rowRecord)}
   <div class="metric-row">
-    <span class="row-label" class:with-title-accessory={accessory !== undefined || code !== undefined}>
-      {#if code}
-        <span>{row.label}</span>{@render rowDefinitionTip?.(row.label, code)}
-      {:else}
-        {row.label}{@render accessory?.(row.label)}
-      {/if}
-    </span>
+    {#if row.label || code || accessory}
+      <span class="row-label" class:with-title-accessory={accessory !== undefined || code !== undefined}>
+        {#if code}
+          <span>{row.label}</span>{@render rowDefinitionTip?.(row.label, code)}
+        {:else}
+          {row.label}{@render accessory?.(row.label)}
+        {/if}
+      </span>
+    {/if}
     {#if !display.pending && display.raw != null && action && onaction}
       <button
         type="button"

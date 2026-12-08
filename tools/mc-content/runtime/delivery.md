@@ -11,7 +11,7 @@ saveStatus=saved 且有可信 ref/draftId 才证明保存。page_metadata_emit_p
 {{PAGE_METADATA_PREVIEW_JSON}}
 ```
 
-模型原样输出，不填 JSON。保存成功但预览失败时只保留响应标记与准确状态，暂不输出预览标记。Relay 拥有最终替换、卡片注入和实际可见性验收。MC 不新增标记格式或保存准入。
+模型原样输出，不填 JSON。全成功交付（`status=changed` 且 `preview=ready`）时仅输出以上两个标记，下方无需追加冗长文字复述或技术回执；仅在 `partial`、保存成功但预览失败或存在未完成缺口时保留响应标记并补充简短状态说明，暂不输出预览标记。Relay 拥有最终替换、卡片注入和实际可见性验收。MC 不新增标记格式或保存准入。
 
 共享页面刷新保持已有 query/fields/compute/组件；execute(metadata) 的 initial 成败、清理与完整产物交接见 runtime/page-data-execution。执行不负责保存。
 

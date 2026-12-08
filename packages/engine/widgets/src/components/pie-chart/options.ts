@@ -5,7 +5,8 @@ import type { MainDataSlots } from '../../shared/component-data';
 import { resolveField } from '../../shared/component-data';
 import { formatChartNumber } from '../../shared/charts/chart-option';
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
-import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
+import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
+import { finiteNumber } from '../../shared/formatting/value-format';
 import { pieRows, pieCategoryDomain, pieValueTotal, piePercentage } from './presentation';
 export { pieRows } from './presentation';
 import { formatterValue } from '../../shared/charts/chart-option';
@@ -60,11 +61,29 @@ export function pieTableLegendGeometry(ring: PieChartProps['ring'], plot: PiePlo
   return { series: { radius, center }, legendOffset };
 }
 
-function pieGeometry(props: PieChartProps, tableGeometry?: PieGeometry): PieGeometry {
+function pieGeometry(
+  props: PieChartProps,
+  showLabelLine: boolean,
+  tableGeometry?: PieGeometry
+): PieGeometry {
   if (props.variant === 'compactRing') {
     return { radius: [props.ring ?? '58%', '82%'], center: ['50%', '50%'] };
   }
-  return tableGeometry ?? { radius: props.ring ? [props.ring, '72%'] : '72%' };
+  if (tableGeometry) return tableGeometry;
+  if (!showLabelLine) {
+    return { radius: props.ring ? [props.ring, '72%'] : '72%' };
+  }
+  if (!props.ring) {
+    return { radius: '56%' };
+  }
+  const inner = Number.parseFloat(props.ring);
+  if (Number.isFinite(inner) && inner <= 45) {
+    return { radius: [props.ring, '58%'] };
+  }
+  if (Number.isFinite(inner) && inner <= 60) {
+    return { radius: ['44%', '58%'] };
+  }
+  return { radius: [props.ring, '72%'] };
 }
 
 /**
@@ -87,7 +106,9 @@ export function pieOption(
   const total = pieValueTotal(rows, value);
   const showLabelLine = props.labelLine ?? !props.legend;
   const compactRing = props.variant === 'compactRing';
-  const names = rows.map((row) => formatValue(row[category.field], category.format, category.missingText));
+  const names = rows.map((row) =>
+    formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries })
+  );
   // Keep the full category domain so a missing sector never shifts colors shared with other views.
   const domain = pieCategoryDomain(data, props);
   return {
@@ -103,14 +124,24 @@ export function pieOption(
     series: [
       {
         type: 'pie',
-        ...pieGeometry(props, tableGeometry),
+        ...pieGeometry(props, showLabelLine, tableGeometry),
         label: {
           show: compactRing ? false : showLabelLine,
-          ...(total === 0 ? { alignTo: 'edge' as const, edgeDistance: 8, overflow: 'none' as const } : {}),
+          ...(!compactRing && showLabelLine
+            ? {
+                edgeDistance: 6,
+                bleedMargin: 6,
+                overflow: 'break' as const,
+                lineHeight: 16,
+                ...(total === 0 ? { alignTo: 'edge' as const } : {})
+              }
+            : {}),
           formatter: (params: DefaultLabelFormatterCallbackParams) =>
             `${params.name}: ${formatChartNumber(piePercentage(formatterValue(params.value), total), 'percent-adaptive')}`
         },
-        labelLine: { show: compactRing ? false : showLabelLine },
+        labelLine: compactRing || !showLabelLine
+          ? { show: false }
+          : { show: true, length: 10, length2: 8 },
         data: rows.flatMap((row, index) => {
           const numeric = finiteNumber(value.read(row));
           if (numeric === undefined) return [];

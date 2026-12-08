@@ -8,6 +8,7 @@ from metriccanvas_authoring.pages.components.capabilities import (
 )
 from metriccanvas_authoring.pages.components.component_selection import (
     component_default_span,
+    is_time_dimension,
     recommend_components,
 )
 from metriccanvas_authoring.data.executable_units import (
@@ -59,10 +60,128 @@ def assemble_page_document(
     return add_query_table_pagination(document)
 
 
+_RANKING_DESCRIPTION_TOKENS = (
+    "原因",
+    "归因",
+    "说明",
+    "描述",
+    "备注",
+    "点评",
+    "分析",
+    "摘要",
+    "reason",
+    "desc",
+    "note",
+    "explain",
+    "attribution",
+    "summary",
+)
+_CHANGE_MEASURE_TOKENS = (
+    "环比",
+    "同比",
+    "变化",
+    "增长",
+    "增速",
+    "降幅",
+    "涨跌",
+    "增幅",
+    "change",
+    "yoy",
+    "mom",
+    "growth",
+    "delta",
+)
+
+
+def _is_description_dimension(
+    field_id: str,
+    field: dict[str, Any],
+    rows: Sequence[dict[str, Any]],
+) -> bool:
+    combined = f"{field_id} {field.get('label', '')} {field.get('queryField', '')}".lower()
+    if any(token in combined for token in _RANKING_DESCRIPTION_TOKENS):
+        return True
+    raw_key = str(field.get("queryField") or field_id)
+    max_len = 0
+    for row in rows:
+        value = row.get(raw_key, row.get(field_id))
+        if isinstance(value, str):
+            max_len = max(max_len, len(value.strip()))
+    return max_len >= 16
+
+
+def _is_change_measure(field_id: str, field: dict[str, Any]) -> bool:
+    if field.get("unit") == "%":
+        return True
+    default_format = str(field.get("defaultFormat") or "")
+    if default_format.startswith(("percent", "points")):
+        return True
+    combined = f"{field_id} {field.get('label', '')} {field.get('queryField', '')}".lower()
+    return any(token in combined for token in _CHANGE_MEASURE_TOKENS)
+
+
+def _ranking_detail_card_props(
+    unit: ExecutableUnit,
+    dimensions: Sequence[tuple[str, dict[str, Any]]],
+    measures: Sequence[tuple[str, dict[str, Any]]],
+    rows: Sequence[dict[str, Any]],
+    layout: str | None,
+) -> dict[str, Any]:
+    props: dict[str, Any] = {
+        **({} if unit.title is None else {"title": unit.title}),
+        "nameField": dimensions[0][0],
+        "valueField": measures[0][0],
+    }
+    if layout == "report":
+        props["variant"] = "report"
+    description_id: str | None = None
+    badges: list[str] = []
+    for dim_id, dim_field in dimensions[1:]:
+        if description_id is None and _is_description_dimension(dim_id, dim_field, rows):
+            description_id = dim_id
+        elif len(badges) < 2:
+            badges.append(dim_id)
+    if badges:
+        props["badgeFields"] = badges
+    if description_id is not None:
+        props["descriptionField"] = description_id
+    for measure_id, measure_field in measures[1:]:
+        if _is_change_measure(measure_id, measure_field):
+            props["changeField"] = measure_id
+            break
+    return props
+
+
+def _simple_component_props(
+    component_type: str,
+    unit: ExecutableUnit,
+    scalars: Sequence[tuple[str, dict[str, Any]]],
+    dimensions: Sequence[tuple[str, dict[str, Any]]],
+    measures: Sequence[tuple[str, dict[str, Any]]],
+    series: list[dict[str, Any]],
+    rows: Sequence[dict[str, Any]],
+    layout: str | None,
+) -> dict[str, Any]:
+    title_part = {} if unit.title is None else {"title": unit.title}
+    if component_type == "pieChart":
+        return {**title_part, "categoryField": dimensions[0][0], "valueField": measures[0][0]}
+    if component_type == "gauge":
+        return {**title_part, "valueField": measures[0][0]}
+    if component_type == "keyValuePanel":
+        return {**title_part, "items": [{"label": field.get("label", field_id), "field": field_id} for field_id, field in scalars]}
+    if component_type == "categoryBreakdown":
+        return {**title_part, "categoryField": dimensions[0][0], "columns": [{"label": field.get("label", field_id), "field": field_id} for field_id, field in measures]}
+    if component_type == "rankingDetailCard":
+        return _ranking_detail_card_props(unit, dimensions, measures, rows, layout)
+    return {**title_part, "nameField": dimensions[0][0], "valueField": measures[0][0]}
+
+
 def build_data_component(
     unit: ExecutableUnit,
     execution: DqeExecutionResult,
     unit_index: int,
+    *,
+    layout: str | None = None,
 ) -> dict[str, Any]:
     row_count = (
         execution.total_count
@@ -147,7 +266,7 @@ def build_data_component(
                     (
                         field
                         for field in dimensions
-                        if field[1]["type"] in {"date", "datetime"}
+                        if is_time_dimension(field[0], field[1])
                     ),
                     dimensions[0],
                 )
@@ -171,44 +290,17 @@ def build_data_component(
                 return props
 
             props = table_props()
-        elif selected.component_type == "pieChart":
-            props = {
-                **({} if unit.title is None else {"title": unit.title}),
-                "categoryField": dimensions[0][0],
-                "valueField": measures[0][0],
-            }
-        elif selected.component_type == "gauge":
-            props = {
-                **({} if unit.title is None else {"title": unit.title}),
-                "valueField": measures[0][0],
-            }
-        elif selected.component_type == "keyValuePanel":
-            props = {
-                **({} if unit.title is None else {"title": unit.title}),
-                "items": [
-                    {"label": field.get("label", field_id), "field": field_id}
-                    for field_id, field in scalars
-                ],
-            }
-        elif selected.component_type == "categoryBreakdown":
-            def category_breakdown_props():
-                props = {
-                    **({} if unit.title is None else {"title": unit.title}),
-                    "categoryField": dimensions[0][0],
-                    "columns": [
-                        {"label": field.get("label", field_id), "field": field_id}
-                        for field_id, field in measures
-                    ],
-                }
-                return props
-
-            props = category_breakdown_props()
         else:
-            props = {
-                **({} if unit.title is None else {"title": unit.title}),
-                "nameField": dimensions[0][0],
-                "valueField": measures[0][0],
-            }
+            props = _simple_component_props(
+                selected.component_type,
+                unit,
+                scalars,
+                dimensions,
+                measures,
+                series,
+                execution.rows,
+                layout,
+            )
         return props
 
     props = component_props()

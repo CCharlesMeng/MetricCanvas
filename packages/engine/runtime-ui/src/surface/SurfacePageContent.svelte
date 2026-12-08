@@ -346,6 +346,16 @@
     --mc-page-content-padding-block-start: 0px;
     --mc-report-date-toolbar-margin-inline: calc(-1 * var(--mc-page-content-padding-inline));
   }
+  .page-content[data-page-layout-form='report'] {
+    --mc-card-title-font-size: 16px;
+    --mc-card-title-font-weight: 600;
+    --mc-card-title-line-height: 24px;
+    --mc-card-title-color: var(--mc-color-report-heading, #121e3b);
+    --mc-white-card-border: 1px solid var(--mc-color-report-content-frame, #d4d5ff);
+    --mc-white-card-padding: 16px 18px;
+    --mc-white-card-radius: var(--mc-radius-report-content, 12px);
+    --mc-white-card-border-color: var(--mc-color-report-content-frame, #d4d5ff);
+  }
   /* 看板形态:占满宿主给出的全部宽度,中性画布,分区之间只靠间距分隔。
      报表形态的定宽居中与浅蓝画布留在 `.page-content` 缺省规则里不动,
      两档的差别全部落在这一处,分区内部的 12 列网格两档共用。

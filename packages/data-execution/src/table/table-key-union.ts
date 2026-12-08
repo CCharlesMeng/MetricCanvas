@@ -9,14 +9,21 @@ interface TableKeyUnion {
   periodArms: Map<string, Condition>;
 }
 
-function uniqueKeyJoins(source: DataSource, key: string): JoinAggregateOperator[] | undefined {
+function keyScopedJoins(source: DataSource, key: string): JoinAggregateOperator[] | undefined {
+  if (source.source.type !== 'inline') return;
   const [union, ...rest] = source.compute ?? [];
   if (union?.op !== 'unionKeys' || union.keys.length !== 1 || union.keys[0] !== key) return;
   const joins = rest.filter((op): op is JoinAggregateOperator => op.op === 'joinAggregate');
-  if (joins.length !== rest.length || joins.length !== union.sources.length) return;
-  const bySource = new Set(joins.filter(join => join.keys.length === 1 && join.keys[0].local === key &&
-    join.keys[0].foreign === key && join.values.every(value => value.aggregate === 'unique')).map(join => join.source));
-  if (union.sources.every(id => bySource.has(id))) return joins;
+  if (joins.length !== rest.length) return;
+  const valid = joins.every(join =>
+    join.keys.length === 0 || (join.keys.length === 1 && join.keys[0].local === key)
+  );
+  return valid ? joins : undefined;
+}
+
+function isUniqueKeyJoin(join: JoinAggregateOperator, key: string): boolean {
+  return join.keys.length === 1 && join.keys[0].local === key &&
+    join.keys[0].foreign === key && join.values.every(value => value.aggregate === 'unique');
 }
 
 function periodGuard(source: DataSource, condition: Condition | undefined): condition is Condition {
@@ -30,20 +37,26 @@ function periodGuard(source: DataSource, condition: Condition | undefined): cond
   return supported?.length === 1 && supported[0] === condition.value;
 }
 
-function guardedArms(table: TableComponent, joins: JoinAggregateOperator[], page: Page) {
+function guardedArms(table: TableComponent, union: UnionKeysOperator, joins: JoinAggregateOperator[], key: string, page: Page) {
   const columns = tableColumnLeaves(table.props.columns);
   const arms = new Map<string, Condition>();
-  for (const join of joins) {
-    const guards = join.values.map(value => columns.find(column => mainColumnField(column.field) === value.output)?.visibleWhen);
+  for (const member of union.sources) {
+    const memberJoins = joins.filter(join => join.source === member);
+    if (!memberJoins.length || !memberJoins.every(join => isUniqueKeyJoin(join, key))) continue;
+    const guards = memberJoins.flatMap(join =>
+      join.values.map(value => columns.find(column => mainColumnField(column.field) === value.output)?.visibleWhen)
+    );
     const first = guards[0];
-    if (periodGuard(page.dataSources[join.source], first) && guards.every(guard => JSON.stringify(guard) === JSON.stringify(first))) arms.set(join.source, first);
+    if (periodGuard(page.dataSources[member], first) && guards.every(guard => JSON.stringify(guard) === JSON.stringify(first))) {
+      arms.set(member, first);
+    }
   }
   return arms;
 }
 
 const plansByPage = new WeakMap<Page, ReadonlyMap<string, TableKeyUnion>>();
 
-/** Only a single table's explicitly keyed detail union can use period-specific arms. */
+/** Single-table keyed detail unions support progressive display and optional period-arm pruning. */
 export function tableKeyUnions(page: Page): ReadonlyMap<string, TableKeyUnion> {
   const cached = plansByPage.get(page);
   if (cached) return cached;
@@ -54,12 +67,13 @@ export function tableKeyUnions(page: Page): ReadonlyMap<string, TableKeyUnion> {
     if (table.type !== 'table' || !table.props.rowKey) continue;
     const id = table.data.main;
     const source = page.dataSources[id];
-    if (source?.compute?.[0]?.op !== 'unionKeys' || dependencies.has(id)) continue;
+    const union = source?.compute?.[0];
+    if (union?.op !== 'unionKeys' || dependencies.has(id)) continue;
     if (components.some(other => other !== table && Object.values(other.data ?? {}).includes(id))) continue;
-    const joins = uniqueKeyJoins(source, table.props.rowKey);
+    const joins = keyScopedJoins(source, table.props.rowKey);
     if (!joins) continue;
-    const periodArms = guardedArms(table, joins, page);
-    if (periodArms.size) plans.set(id, { key: table.props.rowKey, periodArms });
+    const periodArms = guardedArms(table, union, joins, table.props.rowKey, page);
+    plans.set(id, { key: table.props.rowKey, periodArms });
   }
   plansByPage.set(page, plans);
   return plans;
@@ -68,8 +82,10 @@ export function tableKeyUnions(page: Page): ReadonlyMap<string, TableKeyUnion> {
 /** Only omit a formally inapplicable row source whose measure join was also pruned. */
 export function projectPeriodKeyUnions(page: Page, sources: Map<string, DataSource>, context: ConditionContext): void {
   for (const [id, plan] of tableKeyUnions(page)) {
-    const source = sources.get(id)!;
-    const [union, ...joins] = source.compute!;
+    if (!plan.periodArms.size) continue;
+    const source = sources.get(id);
+    if (!source?.compute?.length) continue;
+    const [union, ...joins] = source.compute;
     if (union.op !== 'unionKeys' || source.source.type !== 'inline') continue;
     const joined = new Set(joins.flatMap(op => op.op === 'joinAggregate' ? [op.source] : []));
     const members = union.sources.filter(member => {

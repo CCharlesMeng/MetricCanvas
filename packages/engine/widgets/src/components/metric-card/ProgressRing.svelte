@@ -24,48 +24,55 @@
 </script>
 
 <div class="progress-ring" aria-busy={loading} aria-label={loading ? label : `${label} ${display}`}>
-  <div class="chart" aria-hidden="true">
-    <EChart {option} updateMode="merge" />
-  </div>
-  <div class="number">
-    {#if loading}
-      <Skeleton width="44px" inline {shimmer} />
-    {:else}
-      <span class="value">{percent ? display.slice(0, -1) : display}</span>
-      {#if percent}<span class="percent">%</span>{/if}
-    {/if}
+  <div class="ring-dial">
+    <div class="chart" aria-hidden="true">
+      <EChart {option} updateMode="merge" />
+    </div>
+    <div class="number">
+      {#if loading}
+        <Skeleton width="44px" inline {shimmer} />
+      {:else}
+        <span class="value">{percent ? display.slice(0, -1) : display}</span>
+        {#if percent}<span class="percent">%</span>{/if}
+      {/if}
+    </div>
   </div>
   <span class="label">{label}</span>
 </div>
 
 <style>
   .progress-ring {
-    position: relative;
-    display: grid;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
     width: var(--progress-ring-size, 104px);
-    height: var(--progress-ring-height, 105px);
+    height: auto;
+    min-height: var(--progress-ring-height, 105px);
     flex: 0 0 var(--progress-ring-size, 104px);
+  }
+  .ring-dial {
+    position: relative;
+    width: var(--progress-ring-chart-size, 92px);
+    height: var(--progress-ring-chart-size, 92px);
+    display: grid;
     place-items: center;
+    flex: none;
   }
   .chart {
     position: absolute;
-    top: 0;
-    left: var(--progress-ring-inset, 6px);
+    inset: 0;
     display: flex;
-    width: var(--progress-ring-chart-size, 92px);
-    height: var(--progress-ring-chart-size, 92px);
+    width: 100%;
+    height: 100%;
     pointer-events: none;
   }
   .number {
-    position: absolute;
-    top: var(--progress-ring-number-top, 46px);
-    left: var(--progress-ring-inset, 6px);
+    position: relative;
     z-index: 1;
     display: flex;
-    width: var(--progress-ring-chart-size, 92px);
     align-items: baseline;
     justify-content: center;
-    transform: translateY(-50%);
     color: #0f1a4d;
   }
   .number .value {
@@ -78,14 +85,12 @@
     font-size: var(--progress-ring-percent-font-size, 11px);
   }
   .label {
-    position: absolute;
-    bottom: var(--progress-ring-label-bottom, 16px);
-    left: 0;
-    z-index: 1;
-    width: var(--progress-ring-size, 104px);
+    position: static;
+    width: 100%;
     color: #777;
-    font-size: var(--progress-ring-label-font-size, 16px);
-    line-height: var(--progress-ring-label-line-height, 20px);
+    font-size: var(--progress-ring-label-font-size, 12px);
+    line-height: var(--progress-ring-label-line-height, 16px);
     text-align: center;
+    overflow-wrap: anywhere;
   }
 </style>

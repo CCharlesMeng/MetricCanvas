@@ -283,6 +283,17 @@
                           "minLength": 1,
                           "maxLength": 8000
                         },
+                        "bodyFormat": {
+                          "const": "semanticHtml"
+                        },
+                        "variant": {
+                          "enum": [
+                            "plain",
+                            "insight",
+                            "reportInline",
+                            "riskNotice"
+                          ]
+                        },
                         "purpose": {
                           "enum": [
                             "primary-value",
@@ -582,6 +593,66 @@
                               "required": [
                                 "kind"
                               ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "ranking-detail"
+                                },
+                                "nameField": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                },
+                                "valueField": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                },
+                                "changeField": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                },
+                                "badgeFields": {
+                                  "type": "array",
+                                  "minItems": 1,
+                                  "maxItems": 2,
+                                  "uniqueItems": true,
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  }
+                                },
+                                "descriptionField": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                },
+                                "tone": {
+                                  "enum": [
+                                    "positive",
+                                    "negative",
+                                    "neutral"
+                                  ]
+                                },
+                                "metricLabel": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                },
+                                "variant": {
+                                  "enum": [
+                                    "report"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ]
                             }
                           ]
                         }
@@ -590,7 +661,6 @@
                         "id",
                         "type",
                         "source",
-                        "component",
                         "fields",
                         "title",
                         "purpose"

@@ -63,15 +63,47 @@
       ]
     },
     {
+      "id": "report-summary",
+      "title": "报告摘要",
+      "container": "plain",
+      "components": [
+        {
+          "id": "ranking-summary",
+          "type": "text",
+          "layout": { "span": 12 },
+          "props": {
+            "variant": "reportInline",
+            "bodyFormat": "semanticHtml",
+            "body": "<p><strong>• 总体达成：</strong>当前总体达成率 82.0%，华东一组得分 92.5（环比 <span class=\"tone-positive\">+3.2P</span>）居首，华南二组稳健增长（环比 <span class=\"tone-positive\">+1.5P</span>）。</p><p><strong>• 重点关注：</strong>华北三组环比 <span class=\"tone-negative\">-1.8P</span>，需重点排查长尾项目闭环进展。</p>"
+          }
+        }
+      ]
+    },
+    {
       "id": "summary-and-ranking",
       "title": "达成与排名",
+      "container": "panel",
       "components": [
         {
           "id": "summary-field-text",
           "type": "fieldText",
-          "layout": { "span": 12 },
+          "layout": { "span": 9 },
           "data": { "main": "totals" },
           "props": { "title": "总体评语", "field": "summaryText" }
+        },
+        {
+          "id": "open-dashboard-btn",
+          "type": "button",
+          "layout": { "span": 3 },
+          "props": {
+            "label": "前往实时报表",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/golden-dashboard-ioc-overview"
+              }
+            }
+          }
         },
         {
           "id": "kv-summary",
@@ -134,6 +166,8 @@
           "data": { "main": "team-ranking" },
           "props": {
             "title": "重点团队点评",
+            "variant": "report",
+            "tone": "neutral",
             "nameField": "team",
             "valueField": "score",
             "changeField": "change",

@@ -11,6 +11,7 @@ import {
   mapGeographyEntryZ,
   type Row,
 } from '@metriccanvas/page/internal';
+import { rowFieldRawValue } from '../../shared/formatting/field-presentation';
 
 export type OrganizationLevel = IocOrganizationLevel;
 export type RegionMapDisplayNames = Readonly<
@@ -125,8 +126,8 @@ export function mapRows(
   const organizationNames = binding && input?.displayNames?.[binding.level];
   const shared = Boolean(binding && (input?.host || input?.page));
   for (const row of rows) {
-    const name = String(row[nameField] ?? '');
-    const organization = String(row[binding?.field ?? nameField] ?? '');
+    const name = String(rowFieldRawValue(row, nameField) ?? '');
+    const organization = String(rowFieldRawValue(row, binding?.field ?? nameField) ?? '');
     const entries =
       binding && input
         ? organizationEntries(input, props.map, binding.level, organization)
