@@ -73,8 +73,7 @@
         "comp:lineChart",
         "comp:pieChart",
         "comp:table",
-        "comp:text",
-        "comp:button"
+        "comp:text"
       ]
     },
     {
@@ -90,6 +89,7 @@
       "covers": [
         "layout:report",
         "compute:ratio",
+        "comp:button",
         "comp:fieldText",
         "comp:keyValuePanel",
         "comp:gauge",

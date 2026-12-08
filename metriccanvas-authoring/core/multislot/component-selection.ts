@@ -251,29 +251,109 @@ export function packSectionSpans(ratios: readonly number[], columnCount = SECTIO
   return spans;
 }
 
-function flushDefaultWidthRow(row: JsonRecord[], pinned: ReadonlySet<string>): void {
-  if (row.length === 0 || row.some((component) => pinned.has(component.id))) return;
-  const spans = packSectionSpans(row.map((component) => component.layout.span as number));
+export function packMetricCardRowSpans(count: number): number[] {
+  if (count <= 0) return [];
+  if (count <= 3) return Array(count).fill(4);
+  if (count === 4) return [3, 3, 3, 3];
+  const rowCount = Math.ceil(count / 4);
+  const base = Math.floor(count / rowCount);
+  const remainder = count % rowCount;
+  const spans: number[] = [];
+  for (let i = 0; i < rowCount; i++) {
+    const rowLen = base + (i < remainder ? 1 : 0);
+    const span = rowLen >= 4 ? 3 : 4;
+    for (let j = 0; j < rowLen; j++) spans.push(span);
+  }
+  return spans;
+}
+
+function flushDefaultWidthRow(
+  row: JsonRecord[],
+  pinned: ReadonlySet<string>,
+  packIncompleteReportRow: boolean,
+  adjustments?: JsonRecord[],
+  sectionIndex?: number,
+): void {
+  if (row.length === 0) return;
+  const currentSpans = row.map((component) => component.layout.span as number);
+  const used = currentSpans.reduce((sum, v) => sum + v, 0);
+  if (row.some((component) => pinned.has(component.id))) {
+    if (!packIncompleteReportRow || used >= SECTION_COLUMN_COUNT) return;
+    if (row.every((component) => component.type === 'metricCard')) return;
+    const spans = packSectionSpans(currentSpans);
+    for (let i = 0; i < row.length; i++) {
+      row[i]!.layout.span = spans[i];
+    }
+    adjustments?.push({
+      code: 'INCOMPLETE_ROW_PACKED',
+      path: sectionIndex !== undefined ? `/sections/${sectionIndex}` : '/sections',
+      from: currentSpans,
+      to: spans,
+    });
+    return;
+  }
+  const spans = packSectionSpans(currentSpans);
   for (let i = 0; i < row.length; i++) {
     row[i]!.layout.span = spans[i];
   }
 }
 
-export function packDefaultWidths(components: JsonRecord[], blocks: JsonRecord[]): void {
+export function packDefaultWidths(
+  components: JsonRecord[],
+  blocks: JsonRecord[],
+  options: { layout?: string; adjustments?: JsonRecord[]; sectionIndex?: number } = {},
+): void {
   const pinned = new Set(blocks.filter((block) => 'width' in block).map((block) => block.id as string));
+  const isReport = options.layout === 'report';
+  if (isReport) {
+    let idx = 0;
+    while (idx < components.length) {
+      if (components[idx]!.type === 'metricCard' && !pinned.has(components[idx]!.id)) {
+        const run: JsonRecord[] = [];
+        while (idx < components.length && components[idx]!.type === 'metricCard' && !pinned.has(components[idx]!.id)) {
+          run.push(components[idx]!);
+          idx++;
+        }
+        const spans = packMetricCardRowSpans(run.length);
+        for (let i = 0; i < run.length; i++) {
+          run[i]!.layout.span = spans[i];
+        }
+        continue;
+      }
+      const nonCardRun: JsonRecord[] = [];
+      while (idx < components.length && !(components[idx]!.type === 'metricCard' && !pinned.has(components[idx]!.id))) {
+        nonCardRun.push(components[idx]!);
+        idx++;
+      }
+      let row: JsonRecord[] = [];
+      let used = 0;
+      for (const component of nonCardRun) {
+        const span = component.layout.span as number;
+        if (used + span > SECTION_COLUMN_COUNT) {
+          flushDefaultWidthRow(row, pinned, true, options.adjustments, options.sectionIndex);
+          row = [];
+          used = 0;
+        }
+        row.push(component);
+        used += span;
+      }
+      flushDefaultWidthRow(row, pinned, true, options.adjustments, options.sectionIndex);
+    }
+    return;
+  }
   let row: JsonRecord[] = [];
   let used = 0;
   for (const component of components) {
     const span = component.layout.span as number;
     if (used + span > SECTION_COLUMN_COUNT) {
-      flushDefaultWidthRow(row, pinned);
+      flushDefaultWidthRow(row, pinned, false);
       row = [];
       used = 0;
     }
     row.push(component);
     used += span;
   }
-  flushDefaultWidthRow(row, pinned);
+  flushDefaultWidthRow(row, pinned, false);
 }
 
 function appendSectionTransitionImpacts(sections: JsonRecord[], impacts: string[]): void {

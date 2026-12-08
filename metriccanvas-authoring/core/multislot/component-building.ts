@@ -99,6 +99,29 @@ function buildComponentProps(
         categoryField: dimensions[0]![0],
         columns: measures.map(([id, field]) => ({ label: field.label ?? id, field: id })),
       };
+    case 'rankingDetailCard': {
+      const nameField = dimensions[0]![0];
+      const valueField = measures[0]![0];
+      const extraDims = dimensions.slice(1);
+      const descHint = /reason|desc|note|comment|summary|explain|cause|detail|归因|原因|说明|备注|点评/i;
+      const descEntry =
+        extraDims.find(([id, f]) => descHint.test(`${id} ${String(f.label ?? '')}`)) ??
+        (extraDims.length >= 2 ? extraDims[extraDims.length - 1] : undefined);
+      const badgeEntries = extraDims.filter((entry) => entry !== descEntry).slice(0, 2);
+      const changeHint = /change|mom|yoy|delta|rate|growth|diff|环比|同比|变化|增速/i;
+      const extraMeasures = measures.slice(1);
+      const changeEntry =
+        extraMeasures.find(([id, f]) => changeHint.test(`${id} ${String(f.label ?? '')}`)) ?? extraMeasures[0];
+      return {
+        ...titleProp,
+        nameField,
+        valueField,
+        variant: 'report',
+        ...(badgeEntries.length > 0 ? { badgeFields: badgeEntries.map(([id]) => id) } : {}),
+        ...(descEntry ? { descriptionField: descEntry[0] } : {}),
+        ...(changeEntry ? { changeField: changeEntry[0] } : {}),
+      };
+    }
     default:
       return { ...titleProp, nameField: dimensions[0]![0], valueField: measures[0]![0] };
   }
@@ -253,6 +276,7 @@ const PRESENTATION_COMPONENTS: Readonly<Record<string, string>> = {
   'metric-summary': 'metricCard',
   'bar-comparison': 'barChart',
   'record-list': 'table',
+  'ranking-detail': 'rankingDetailCard',
 };
 
 function requireChangeField(
@@ -423,8 +447,62 @@ export function applyPresentation(block: JsonRecord, source: JsonRecord, compone
       props.toolbar = toolbar;
     }
     applyRecordListColumns(p, source, props);
+  } else if (p.kind === 'ranking-detail') {
+    if ('variant' in p) props.variant = p.variant;
+    if ('nameField' in p) props.nameField = fieldId(source.fields, p.nameField);
+    if ('valueField' in p) props.valueField = fieldId(source.fields, p.valueField);
+    if ('changeField' in p) props.changeField = fieldId(source.fields, p.changeField);
+    if ('descriptionField' in p) props.descriptionField = fieldId(source.fields, p.descriptionField);
+    if (Array.isArray(p.badgeFields)) {
+      props.badgeFields = (p.badgeFields as string[]).map((f) => fieldId(source.fields, f));
+    }
   }
   return component;
+}
+
+function resolveRuleChartComponent(
+  block: JsonRecord,
+  fields: Record<string, JsonRecord>,
+  rows: JsonRecord[],
+  count: number | null,
+  adjustments?: JsonRecord[],
+  blockPath?: string,
+): string {
+  const purpose = typeof block.purpose === 'string' ? block.purpose : undefined;
+  const requested = typeof block.component === 'string' ? block.component : undefined;
+  if (requested) {
+    if (purpose === 'trend' && requested === 'pieChart') {
+      adjustments?.push({
+        code: 'CHART_TYPE_RULE_ENFORCED',
+        path: `${blockPath ?? ''}/component`,
+        blockId: block.id,
+        from: requested,
+        to: 'lineChart',
+        purpose,
+      });
+      return 'lineChart';
+    }
+    return requested;
+  }
+  if (block.presentation?.kind && block.presentation.kind in PRESENTATION_COMPONENTS) {
+    return PRESENTATION_COMPONENTS[block.presentation.kind]!;
+  }
+  if (purpose === 'trend') return 'lineChart';
+  if (purpose === 'distribution') return 'pieChart';
+  if (purpose === 'comparison') return 'barChart';
+  if (purpose === 'primary-value' || purpose === 'change') return 'metricCard';
+  if (purpose === 'reconciliation') return 'table';
+  if (purpose === 'ranking') {
+    const dims = Object.values(fields).filter((f) => f.role === 'dimension').length;
+    const meas = Object.values(fields).filter((f) => f.role === 'measure').length;
+    return dims > 1 || meas > 1 ? 'rankingDetailCard' : 'rankingCard';
+  }
+  const candidates = recommendComponents(fields, {
+    rowCount: count !== null ? count : rows.length,
+    intent: block.intent ?? purposeIntent(purpose),
+    pinned: null,
+  });
+  return candidates.find((c) => c.recommended)?.componentType ?? 'table';
 }
 
 export function buildSingleSourceBlock(
@@ -433,6 +511,8 @@ export function buildSingleSourceBlock(
   pattern: string,
   relations: readonly JsonRecord[],
   evidence?: JsonRecord | null,
+  adjustments?: JsonRecord[],
+  blockPath?: string,
 ): JsonRecord {
   const source = sources[block.source];
   if (!source) {
@@ -445,9 +525,9 @@ export function buildSingleSourceBlock(
   const fields: Record<string, JsonRecord> = {};
   for (const key of keys) fields[key] = clone(source.fields[key]!);
   let { rows, count } = componentRows(source, evidence);
-  const componentType: string = block.component;
+  const componentType = resolveRuleChartComponent(block, fields, rows, count, adjustments, blockPath);
   if (source.source.type === 'pagedJoin') {
-    return pagedTableComponent(block, source, keys);
+    return pagedTableComponent({ ...block, component: componentType }, source, keys);
   }
   const match = block.match as JsonRecord | undefined;
   if (match && componentType !== 'metricCard') {
@@ -496,5 +576,7 @@ export function buildSingleSourceBlock(
 export function blockTextComponent(block: JsonRecord): JsonRecord {
   const props: JsonRecord = { body: block.body };
   if ('title' in block) props.title = block.title;
+  if ('bodyFormat' in block) props.bodyFormat = block.bodyFormat;
+  if ('variant' in block) props.variant = block.variant;
   return { id: block.id, type: 'text', layout: { span: 12 }, props };
 }

@@ -1,10 +1,8 @@
-# 范式：标准经营归因分析报告（`business-report`）
+# 范式：标准业务经营分析报告
 
-- **克隆基线**：携带真实 DQE 查询与全局参数首选 `examples/golden-report-query-full-scene.json`；纯内联最小快照参考 `examples/golden-report-business-overview.json`。
-- **典型业务场景**：月度/季度经营复盘、产品线营收归因、客户续费诊断报告，要求页头可切统计期间并导出 PDF/PNG，正文先给 AI 诊断结论再展开趋势、结构与战区明细表。
-- **四段式章节拓扑（12 列栅格）**：
-  - `header`（`container:"plain"`）：`reportHeader(12)` 挂载日期筛选 `filterIds`、全局展示标签 `tags`（引用 `params.display`）与 `exportButtons`；
-  - `executive-overview`：`aiSummary(12, relatedDataSources)` + `metricCard × 3 (4+4+4)`（含主指标、同比 `secondaryRows` 与预算达成 `progress`）；
-  - `trend-and-mix`：`barChart(7, dualAxis:true)` + `pieChart(5, ring:"60%")` + `categoryBreakdown(12, swatches:true)`；
-  - `detail-review`：`rankingDetailCard(5, variant:"report")` + 本地分页 `table(7)` + 口径说明 `text(12)`。
-- **克隆改写要点**：部门/口径等非日期公共条件统一写入顶层 `params.query.dimensions`（默认值用 `dim_value_list`）+ `paramBindings`；严禁把维度筛选塞进 `reportHeader.props.filterIds`。
+- L1 黄金示例：[golden-report-business-overview.json](../examples/golden-report-business-overview.json)
+- 默认拓扑顺序：`reportHeader`（`header` 分区，`container: "plain"`）→ 独立报告摘要版块（`report-summary` 分区，`container: "plain"`，防双层套框）→ 核心指标卡（`overview`，`container: "panel"`）→ 趋势/对比/结构分析（`trend-and-share`，`container: "panel"`）→ TOP 客户归因与明细核对。
+- 摘要语义规范：正文分点输出核心结论，使用 `semanticHtml` 红绿着色——增长/向好标绿（`<span class="tone-positive">`），下降/预警标红（`<span class="tone-negative">`）。
+- 指标卡 1-A 排布：默认一行 4 卡（`span: 3`），单卡严格封顶 `span ≤ 4`（1–3 张用 `span: 4`，4 张用 `span: 3`，超过 4 张按 `ceil(N/4)` 均分无孤行）；非卡片行补满 12 列不留白；报告末尾保持干净，不追加无意义的跳转按钮。
+- TOP 客户归因装配：多维多度量排行使用 `rankingDetailCard` + `variant: "report"`，完整呈现对象名、主指标、环比变化、行业/等级徽标与归因说明。
+- 关联规则：`components/reportHeader.md`、`components/aiSummary.md`、`components/rankingDetailCard.md`、`specs/formats-and-conditions.md`

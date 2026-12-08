@@ -389,7 +389,13 @@
             "tags": [{ "param": "scope-label" }],
             "exportButtons": [{ "format": "png" }, { "format": "pdf" }]
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "report-summary",
+      "container": "plain",
+      "components": [
         {
           "id": "exec-ai-summary",
           "type": "aiSummary",
@@ -398,7 +404,7 @@
             "title": "核心经营与行权诊断",
             "variant": "reportInline",
             "relatedDataSources": ["sdt-exec-kpi", "sdt-monthly-trend", "framework-band-mix"],
-            "body": "<p><strong>商审提效与折扣质量同步改善：</strong>统计期内商审SDT平均决策时长收敛至 1.6 天（同比缩短 18.4%），净商务折扣（原价）同比提升 1.7 个百分点至 65.4%，75%以上健康与超额达成框架占比合计达 81.0%。</p>"
+            "body": "<p><strong>• 商审提效显著：</strong>统计期内商审SDT平均决策时长收敛至 1.6 天（同比 <span class=\"tone-positive\">缩短 18.4%</span>），决策总体闭环率达 95.2%。</p><p><strong>• 折扣与框架结构向好：</strong>净商务折扣（原价）同比提升 <span class=\"tone-positive\">+1.7 个百分点</span>至 65.4%，75%以上健康与超额达成框架占比合计达 81.0%。</p>"
           }
         }
       ]

@@ -11,12 +11,7 @@
       "fields": {
         "completed": { "type": "number", "role": "measure", "label": "完成数" },
         "target": { "type": "number", "role": "measure", "label": "目标数" },
-        "rate": {
-          "type": "number",
-          "role": "measure",
-          "label": "总体达成率",
-          "defaultFormat": "percent-1"
-        },
+        "rate": { "type": "number", "role": "measure", "label": "总体达成率", "defaultFormat": "percent-1" },
         "summaryText": { "type": "string", "role": "dimension", "label": "阶段评语" }
       },
       "compute": [
@@ -31,30 +26,14 @@
       ],
       "source": {
         "type": "inline",
-        "rows": [
-          {
-            "completed": 82,
-            "target": 100,
-            "summaryText": "当前总体达成率 82.0%，头部区域表现突出。"
-          }
-        ]
+        "rows": [{ "completed": 82, "target": 100, "summaryText": "当前总体达成率 82.0%，头部区域表现突出。" }]
       }
     },
     "team-ranking": {
       "fields": {
         "team": { "type": "string", "role": "dimension", "label": "团队" },
-        "score": {
-          "type": "number",
-          "role": "measure",
-          "label": "得分",
-          "defaultFormat": "number-1"
-        },
-        "change": {
-          "type": "number",
-          "role": "measure",
-          "label": "环比变化",
-          "defaultFormat": "points-1-signed"
-        },
+        "score": { "type": "number", "role": "measure", "label": "得分", "defaultFormat": "number-1" },
+        "change": { "type": "number", "role": "measure", "label": "环比变化", "defaultFormat": "points-1-signed" },
         "note": { "type": "string", "role": "dimension", "label": "说明" }
       },
       "source": {
@@ -84,15 +63,47 @@
       ]
     },
     {
+      "id": "report-summary",
+      "title": "报告摘要",
+      "container": "plain",
+      "components": [
+        {
+          "id": "ranking-summary",
+          "type": "text",
+          "layout": { "span": 12 },
+          "props": {
+            "variant": "reportInline",
+            "bodyFormat": "semanticHtml",
+            "body": "<p><strong>• 总体达成：</strong>当前总体达成率 82.0%，华东一组得分 92.5（环比 <span class=\"tone-positive\">+3.2P</span>）居首，华南二组稳健增长（环比 <span class=\"tone-positive\">+1.5P</span>）。</p><p><strong>• 重点关注：</strong>华北三组环比 <span class=\"tone-negative\">-1.8P</span>，需重点排查长尾项目闭环进展。</p>"
+          }
+        }
+      ]
+    },
+    {
       "id": "summary-and-ranking",
       "title": "达成与排名",
+      "container": "panel",
       "components": [
         {
           "id": "summary-field-text",
           "type": "fieldText",
-          "layout": { "span": 12 },
+          "layout": { "span": 9 },
           "data": { "main": "totals" },
           "props": { "title": "总体评语", "field": "summaryText" }
+        },
+        {
+          "id": "open-dashboard-btn",
+          "type": "button",
+          "layout": { "span": 3 },
+          "props": {
+            "label": "前往实时报表",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/golden-dashboard-ioc-overview"
+              }
+            }
+          }
         },
         {
           "id": "kv-summary",
@@ -155,6 +166,8 @@
           "data": { "main": "team-ranking" },
           "props": {
             "title": "重点团队点评",
+            "variant": "report",
+            "tone": "neutral",
             "nameField": "team",
             "valueField": "score",
             "changeField": "change",

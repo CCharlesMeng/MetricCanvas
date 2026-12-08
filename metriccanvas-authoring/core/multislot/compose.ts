@@ -41,6 +41,8 @@ export function blockComponent(
     relations?: readonly JsonRecord[];
     evidence?: JsonRecord | null;
     evidenceRecords?: Record<string, JsonRecord | null | undefined>;
+    adjustments?: JsonRecord[];
+    blockPath?: string;
   } = {},
 ): JsonRecord {
   if (block.type === 'text') {
@@ -49,7 +51,15 @@ export function blockComponent(
   if ('tableSlots' in block) {
     return buildMultislotTable(block, sources, options.evidenceRecords ?? {}, pattern);
   }
-  return buildSingleSourceBlock(block, sources, pattern, options.relations ?? [], options.evidence);
+  return buildSingleSourceBlock(
+    block,
+    sources,
+    pattern,
+    options.relations ?? [],
+    options.evidence,
+    options.adjustments,
+    options.blockPath,
+  );
 }
 
 function validationDiagnostics(issues: readonly PageContractIssue[], blockId?: string): JsonRecord[] {
@@ -147,31 +157,40 @@ function composeBlock(
   target: JsonRecord,
   section: JsonRecord,
   block: JsonRecord,
+  si: number,
+  bi: number,
   sources: Record<string, JsonRecord>,
   combinations: Record<string, JsonRecord>,
   records: Record<string, JsonRecord | null | undefined>,
   evaluation: TemporalEvaluation | undefined,
   multislot: boolean,
+  composeAdjustments: JsonRecord[],
 ): JsonRecord {
   const schema = multislot && 'tableSlots' in block ? MULTISLOT_BLOCK : RESULT_SECTION.properties.blocks.items;
   if (!isSchemaValid(schema, block)) {
     throw new StructureError('STRUCTURE_BLOCK_INVALID');
   }
   const record = block.source ? records[block.source] : undefined;
+  const blockAdjustments: JsonRecord[] = [];
   const component = blockComponent(block, sources, section.pattern, {
     relations: record?.relations ?? [],
     evidence: record,
     evidenceRecords: records,
+    adjustments: blockAdjustments,
+    blockPath: `/sections/${si}/blocks/${bi}`,
   });
   trialComponent(document, target, component, sources, combinations, evaluation);
   target.components.push(component);
-  if ((block.component === 'pieChart' || block.match) && record && incompleteInitial(sources[block.source]!, record)) {
+  if ((component.type === 'pieChart' || block.match) && record && incompleteInitial(sources[block.source]!, record)) {
     delete sources[block.source]!.source.initial;
   }
-  const adjustments =
-    'tableSlots' in block
+  const adjustments = [
+    ...blockAdjustments,
+    ...('tableSlots' in block
       ? [{ code: 'TABLE_SLOT_ALIGNMENT_COVERAGE', slots: slotCoverage(block, sources, records) }]
-      : [];
+      : []),
+  ];
+  composeAdjustments.push(...blockAdjustments);
   return {
     id: block.id,
     status: 'applied',
@@ -190,6 +209,7 @@ function composeSection(
   records: Record<string, JsonRecord | null | undefined>,
   evaluation: TemporalEvaluation | undefined,
   multislot: boolean,
+  composeAdjustments: JsonRecord[],
 ): JsonRecord[] {
   const target: JsonRecord = { id: clone(section.id) };
   if ('title' in section) target.title = clone(section.title);
@@ -202,7 +222,20 @@ function composeSection(
     const block = section.blocks[bi]!;
     try {
       outcomes.push(
-        composeBlock(document, target, section, block, sources, combinations, records, evaluation, multislot),
+        composeBlock(
+          document,
+          target,
+          section,
+          block,
+          si,
+          bi,
+          sources,
+          combinations,
+          records,
+          evaluation,
+          multislot,
+          composeAdjustments,
+        ),
       );
       const last = target.components[target.components.length - 1]!;
       used.push(...(Object.values(last.data ?? {}) as string[]));
@@ -223,7 +256,11 @@ function composeSection(
   for (const key of used) {
     Object.assign(document.dataSources, referencedDefinitions(sources, key));
   }
-  packDefaultWidths(target.components, section.blocks);
+  packDefaultWidths(target.components, section.blocks, {
+    layout: document.layout,
+    adjustments: composeAdjustments,
+    sectionIndex: si,
+  });
   document.sections.push(target);
   return outcomes;
 }
@@ -308,6 +345,7 @@ export function composeCandidate(
         records,
         options.evaluation,
         multislot,
+        adjustments,
       ),
     );
   }

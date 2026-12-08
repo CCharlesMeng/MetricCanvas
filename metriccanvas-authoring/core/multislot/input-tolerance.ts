@@ -70,12 +70,12 @@ function normalizeBlock(
   const blockPath = `${sectionPath}/blocks/${bi}`;
   const variant = variants.find((item) => item.properties?.type?.const === block.type);
   if (!variant) return;
-  for (const key of ['width', 'purpose'] as const) {
+  for (const key of ['width', 'purpose', 'bodyFormat', 'variant'] as const) {
     if (key in variant.properties) {
       applyOptionalRule(block, key, variant.properties[key], blockPath, adjustments);
     }
   }
-  if (block.type === 'data' && 'component' in block && !block.match) {
+  if (block.type === 'data' && 'component' in block && block.component !== undefined && !block.match) {
     if (!isSchemaValid(variant.properties.component, block.component)) {
       block.component = 'table';
       adjustments.push({ code: 'COMPONENT_FALLBACK_TABLE', path: `${blockPath}/component` });
