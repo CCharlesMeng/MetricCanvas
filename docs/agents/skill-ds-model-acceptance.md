@@ -73,6 +73,14 @@
 | 浏览器 | 已保存页面重开、重新请求 DQE，且宽窄屏可读 | 生产 Java/Relay 联调 |
 | 回归与分发 | 代码、契约和 Bundle 在最终文件树上自洽 | 上述任一业务层结论 |
 
+### 2.0.2 一键本地 EDD 同步与评测入口
+
+日常开发可直接通过根目录脚本在每次改动后自动完成「契约/Skill 物化同步 → Bundle 锁校验 → 确定性单测 → `report` + `dashboard` 烟测」，所有运行产物默认落盘在本地忽略目录 `.scratch/edd-evals/`：
+
+- **`pnpm edd:check`**（已纳入 `pnpm sync` 第 5 步）：同步 authoring 契约与 Skill 镜像、校验 `check_bundle.py`，并运行 EDD 评分卡、质量检查器、工作态账本、归因算子与飞轮单测（0 模型调用）。
+- **`pnpm edd:eval`**：先执行 `edd:check`，再跑 15 条 `edd-smoke.cases.json`（`report` 8 + `dashboard` 6 + `shared` 1）确定性烟测，支持透传 `-- --repeats N --compare <baseline-report.json>`。
+- **`pnpm edd:eval:real`**：先执行 `edd:check`，再读取 `apps/platform/.env` 配置跑 15 条 `report` + `dashboard` 真实模型烟测，输出三维评分卡与 `byLayout` 分形态得分，同样支持 `-- --repeats 3 --compare <baseline-report.json>`。
+
 每次执行先建立全新的证据根目录；后续命令共用这三个变量：
 
 ```sh
@@ -224,8 +232,8 @@ git diff --check
 报告同时包含：
 
 - Skill 与用例清单 hash，模型名与非秘密参数；
-- 「分析与洞察 / 可视化呈现 / 稳定性」三维评分卡、当前成熟度定级（达标级 / 工业可用级 / 专业研究级）、`pass@1` 与 `pass^k` 统计，以及 12 标签 Failure Taxonomy 聚类计数；
-- 与基线对比的 `--compare` 差分摘要（各维得分变化、`pass^k` 变化、失败标签增减、中位 Tool Calls / Token / 耗时变化）；
+- 「分析与洞察 / 可视化呈现 / 稳定性」三维评分卡、`byLayout`（`report` / `dashboard` / `shared`）分形态得分、当前成熟度定级（达标级 / 工业可用级 / 专业研究级）、`pass@1` 与 `pass^k` 统计，以及 12 标签 Failure Taxonomy 聚类计数；
+- 与基线对比的 `--compare` 差分摘要（各维得分变化、`layoutDeltas` 分形态变化、`pass^k` 变化、失败标签增减、中位 Tool Calls / Token / 耗时变化）；
 - 每次运行的模型请求、工具调用、DQE 调用、token 用量与耗时；
 - 首次失败、所有修复和未解决的 blocked/not-run 项；
 - 可直接消费的最终 `document.json` 绝对路径；
@@ -238,8 +246,13 @@ git diff --check
 
 同类任务先从以下实现查找当前参数和产物结构，不从本文复制内部实现：
 
+- 一键同步与本地 EDD 入口：`tools/scripts/run-edd-eval.mjs`（`pnpm edd:check` / `pnpm edd:eval` / `pnpm edd:eval:real`，`pnpm sync` 自动串联 `edd:check`）
 - 执行说明：`metriccanvas-authoring/test-harness/model-evals/README.md`
-- 用例清单：`metriccanvas-authoring/test-harness/model-evals/platform-authoring.cases.json`
+- 用例清单：`metriccanvas-authoring/test-harness/model-evals/platform-authoring.cases.json`、`metriccanvas-authoring/test-harness/model-evals/edd-smoke.cases.json`（`report` + `dashboard` 15 条）
+- 三层×三维评分卡与基线对照：`metriccanvas-authoring/test-harness/model-evals/edd_scorecard.py`
+- 确定性质量检查器（DQE 等价、正文数值核验、组件与布局规则）：`tools/mc-content/scripts/mc_quality.py`
+- 语义发现组件召回烟测：`metriccanvas-authoring/test-harness/model-evals/run_discovery_smoke.py`
+- 人工修正 Diff 转回归用例与软质量 Rubric：`metriccanvas-authoring/test-harness/model-evals/diff_to_case.py`、`metriccanvas-authoring/test-harness/model-evals/soft_rubric.py`
 - 无模型预检：`metriccanvas-authoring/test-harness/model-evals/preflight.py`
 - 确定性/真实模型 runner：`metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py`
 - 可信测试组合：`metriccanvas-authoring/test-harness/model-evals/trusted_fixture_server.py`

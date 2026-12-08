@@ -316,3 +316,20 @@ MC 侧本地受控评测与 Relay 侧生产评测**共用同一套分层结构�
 1. **工业可用级的量化阈值**：冻结为 `pass^3 ≥ 85%`、歧义暂停与容错探针 ≥ 95%、正文数值幻觉 0 容忍；
 2. **Stage 6 质检回炉上限**：冻结为程序通道内自动定向修复最多 2 轮，超限降级为 `partial` 或显式缺口；
 3. **MC 与 Relay 的 Wave 1 启动顺序**：MC 侧先行实施 `MC-1` + `MC-2` + `MC-3` 并产出本地基线评分卡，第 6 章（`RL-1` ~ `RL-6`）作为独立清单交 Relay 团队评审排期。
+
+---
+
+## 9. 本地 0-Baseline 实测结论与下一步（闭卷评测集扩展）
+
+### 9.1 已落地闭环与本地 0-Baseline
+
+- **工程闭环**：`MC-1`–`MC-6` 与 Relay 交接单已全部落地；`pnpm sync`（`node tools/scripts/sync-workspace.mjs`）自动串联 `edd-check`，根目录提供 `pnpm edd:check` / `pnpm edd:eval` / `pnpm edd:eval:real` 一键同步与评测入口。
+- **确定性烟测（15 条，`report` 8 + `dashboard` 6 + `shared` 1）**：`15/15 (100%)` 全通过（`analysis = 100%`、`visual = 100%`、`stability = 100%`）。
+- **真实模型 0-Baseline（`deepseek-v4-flash`，15 条单次）**：
+  - 总通过率 `pass@1 = 73.3% (11/15)`；三维硬门禁 `analysis = 100%`（0 数值幻觉）、`visual = 80.0%`、`stability = 93.3%`；
+  - 分形态得分 `dashboard = 5/6 (83.3%)`、`report = 5/8 (62.5%)`、`shared = 1/1 (100%)`；
+  - 暴露的 3 类真实缺口：`CREATE_EVIDENCE_CHAIN_MISSING`（2 条用例跳过 `discover_data_context` 直接查数）、`SERIES_SCALE_DISPARITY`（22.5×/25× 系列同轴未拆图）、`PREVIEW_NOT_DELIVERED`（复杂报告交付时遗漏字面交付标记并级联阻塞后续纯配置编辑）。
+
+### 9.2 下一里程碑：去“开卷化”的闭卷真实评测集
+
+现有 `edd-smoke.cases.json` / `platform-authoring.cases.json` 复用单一 Tokens 样例夹具，与 Skill 场景文档及 `pages/business/` 黄金示例存在较高语义重叠，更适合作为**协议/链路回归烟测集**，不足以独立代表真实盲测表现。下一阶段在针对 0-Baseline 做大规模 Skill/工具调优前，将先行审计并扩建**与 Skill 参考和黄金示例零重叠的闭卷 Held-Out 评测集**（新业务域、口语化无暗示提问、多轮噪声编辑与更贴近生产的表结构），以闭卷集作为真实优化标尺。
