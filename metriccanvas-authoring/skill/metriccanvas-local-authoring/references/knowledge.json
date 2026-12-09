@@ -136,7 +136,7 @@
     },
     {
       "file": "references/governed/components/metricCard.md",
-      "sha256": "8bb08699abfb178f944bb08eb03b4d1cfda27af7cabc77b52a25617359904b01"
+      "sha256": "71cbe68873191e3b03482e684661d3c05b404afa9b6969c274b7b4b961910c79"
     },
     {
       "file": "references/governed/components/pieChart.md",
@@ -172,7 +172,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-ioc-overview.json",
-      "sha256": "1f47247f3207c110038af197908a54dcb4efe771a2ed88b94999cca805008695"
+      "sha256": "fce82b1081169a925293cd4eeaaa74d32eccbe87dd3c69b8771779226b9bd253"
     },
     {
       "file": "references/governed/examples/golden-dashboard-line-gauge-kv.json",
@@ -184,7 +184,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-period-comparison.json",
-      "sha256": "412c258d8c20f6fffbedb0562a8511d831875a1482ac50bab599b19d65c424b8"
+      "sha256": "59dc4b9ed838c9eeb14ae35a13c37498568f12b6b4aea9737922de3f8a0bbf83"
     },
     {
       "file": "references/governed/examples/golden-ioc-contract-business-overview.json",

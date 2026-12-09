@@ -3,8 +3,8 @@
   "id": "golden-dashboard-ioc-overview",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 机会点与商务管线概览（组件化 iocHeader + 组合卡 + 指标定义气泡 + Tab 混合内容 + 按行查询展开与下钻）",
-    "description": "演示 IOC 机会点与商务概览页的纯 DQE 查询写法：首分区组件化 iocHeader、compositeCard 组合卡、metricCard 定义气泡与同比、tabContainer 混合表格与柱图、按父行查询子表格展开与代表处下钻。"
+    "title": "黄金示例：IOC 机会点与商务管线概览",
+    "description": "演示 iocHeader、compositeCard、metricCard 定义气泡与同比联动、tabContainer 混合视图、行展开与下钻。"
   },
   "filters": [
     {
@@ -37,47 +37,42 @@
       "id": "row-office",
       "type": "dimension",
       "dimension": "rep_office_code",
-      "label": "展开子表代表处输入",
+      "label": "代表处",
       "visible": false
     }
   ],
   "dataSources": {
-    "overview-kpi": {
+    "kpi": {
       "fields": {
-        "pipeline": {
+        "p": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "机会点预签总额",
           "queryField": "bidding_amount"
         },
-        "pipeline-yoy": {
+        "py": {
           "type": "number",
           "role": "measure",
-          "label": "预签同比",
           "defaultFormat": "percent-adaptive-signed",
           "queryField": "bidding_amount_yoy"
         },
-        "support-rate": {
+        "sr": {
           "type": "number",
           "role": "measure",
-          "label": "Pipeline支撑率",
           "defaultFormat": "percent-1",
           "metricCode": "ZB0000943",
           "queryField": "pipeline_support_rate"
         },
-        "support-rate-yoy": {
+        "sry": {
           "type": "number",
           "role": "measure",
-          "label": "同比变化",
           "defaultFormat": "points-1-signed",
           "queryField": "pipeline_support_rate_yoy"
         },
-        "active-deals": {
+        "cnt": {
           "type": "number",
           "role": "measure",
           "unit": "个",
-          "label": "重点在跟机会数",
           "defaultFormat": "number-grouped",
           "queryField": "active_opportunity_count"
         }
@@ -121,33 +116,29 @@
         }
       }
     },
-    "office-list": {
+    "offices": {
       "fields": {
-        "office-id": {
+        "oid": {
           "type": "string",
           "role": "dimension",
-          "label": "代表处编码",
           "nullable": false,
           "queryField": "rep_office_code"
         },
-        "office-name": {
+        "oname": {
           "type": "string",
           "role": "dimension",
-          "label": "代表处",
           "nullable": false,
           "queryField": "代表处"
         },
-        "pipeline": {
+        "p": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "机会点预签额",
           "queryField": "bidding_amount"
         },
-        "support-rate": {
+        "sr": {
           "type": "number",
           "role": "measure",
-          "label": "Pipeline支撑率",
           "defaultFormat": "percent-1",
           "queryField": "pipeline_support_rate"
         }
@@ -194,31 +185,27 @@
         }
       }
     },
-    "office-top-deals": {
+    "deals": {
       "fields": {
-        "deal-code": {
+        "dc": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "机会点编码",
           "queryField": "机会点编码"
         },
-        "deal-name": {
+        "dn": {
           "type": "string",
           "role": "dimension",
-          "label": "项目名称",
           "queryField": "机会点名称"
         },
         "owner": {
           "type": "string",
           "role": "dimension",
-          "label": "商务责任人",
           "queryField": "Owner"
         },
         "stage": {
           "type": "string",
           "role": "dimension",
-          "label": "当前阶段",
           "queryField": "销售阶段"
         }
       },
@@ -269,11 +256,11 @@
           },
           "props": {
             "identity": {
-              "title": "机会点与商务管线概览"
+              "title": "机会点与商务概览"
             },
             "components": [
               {
-                "id": "header-period",
+                "id": "h-period",
                 "type": "periodFilter",
                 "props": {
                   "precision": "month",
@@ -283,11 +270,11 @@
                 }
               },
               {
-                "id": "header-key-office",
+                "id": "h-office",
                 "type": "keyOfficeFilter"
               },
               {
-                "id": "header-customer-category",
+                "id": "h-cat",
                 "type": "filterControl",
                 "props": {
                   "filterId": "customer-category"
@@ -318,22 +305,22 @@
                   "span": 6
                 },
                 "data": {
-                  "main": "overview-kpi"
+                  "main": "kpi"
                 },
                 "props": {
                   "variant": "primaryDetail",
                   "tipCode": "ZB0000942",
                   "rows": [
                     {
-                      "label": "机会点预签总额",
+                      "label": "预签总额",
                       "valueField": {
-                        "field": "pipeline",
+                        "field": "p",
                         "format": "cny-adaptive"
                       },
                       "changes": [
                         {
                           "label": "同比",
-                          "field": "pipeline-yoy"
+                          "field": "py"
                         }
                       ],
                       "action": {
@@ -354,27 +341,27 @@
                   "span": 6
                 },
                 "data": {
-                  "main": "overview-kpi"
+                  "main": "kpi"
                 },
                 "props": {
                   "variant": "primaryDetail",
                   "rows": [
                     {
                       "label": "Pipeline支撑率",
-                      "valueField": "support-rate",
+                      "valueField": "sr",
                       "showDefinition": true,
                       "changes": [
                         {
                           "label": "同比",
-                          "field": "support-rate-yoy"
+                          "field": "sry"
                         }
                       ]
                     }
                   ],
                   "secondaryRows": [
                     {
-                      "label": "重点在跟机会数",
-                      "valueField": "active-deals"
+                      "label": "在跟机会数",
+                      "valueField": "cnt"
                     }
                   ]
                 }
@@ -408,50 +395,50 @@
                       "span": 12
                     },
                     "data": {
-                      "main": "office-list"
+                      "main": "offices"
                     },
                     "props": {
-                      "rowKey": "office-id",
+                      "rowKey": "oid",
                       "rowExpansion": {
                         "mode": "single",
                         "data": {
                           "type": "query",
-                          "source": "office-top-deals",
+                          "source": "deals",
                           "filters": [
                             "row-office"
                           ],
                           "bindings": {
                             "row-office": {
                               "source": "row",
-                              "field": "office-id"
+                              "field": "oid"
                             }
                           }
                         },
                         "table": {
-                          "rowKey": "deal-code",
-                          "title": "重点商审项目明细",
+                          "rowKey": "dc",
+                          "title": "重点项目明细",
                           "pagination": {
                             "mode": "query"
                           },
                           "columns": [
                             {
-                              "field": "deal-name",
+                              "field": "dn",
                               "title": "项目名称"
                             },
                             {
                               "field": "owner",
-                              "title": "商务责任人"
+                              "title": "责任人"
                             },
                             {
                               "field": "stage",
-                              "title": "当前阶段"
+                              "title": "阶段"
                             }
                           ]
                         }
                       },
                       "columns": [
                         {
-                          "field": "office-name",
+                          "field": "oname",
                           "title": "代表处",
                           "link": true,
                           "navigate": {
@@ -459,23 +446,23 @@
                             "query": {
                               "rep-office-name": {
                                 "source": "row",
-                                "field": "office-name"
+                                "field": "oname"
                               }
                             }
                           }
                         },
                         {
                           "field": {
-                            "field": "pipeline",
+                            "field": "p",
                             "format": "cny-adaptive"
                           },
-                          "title": "机会点预签额",
+                          "title": "预签额",
                           "align": "right",
                           "sortable": true
                         },
                         {
-                          "field": "support-rate",
-                          "title": "Pipeline支撑率",
+                          "field": "sr",
+                          "title": "支撑率",
                           "align": "right",
                           "sortable": true
                         }
@@ -486,7 +473,7 @@
               },
               {
                 "id": "office-trend",
-                "label": "代表处预签对比",
+                "label": "代表处对比",
                 "components": [
                   {
                     "id": "office-bar",
@@ -495,19 +482,19 @@
                       "span": 12
                     },
                     "data": {
-                      "main": "office-list"
+                      "main": "offices"
                     },
                     "props": {
-                      "title": "代表处机会点预签额对比",
-                      "categoryField": "office-name",
+                      "title": "代表处预签额对比",
+                      "categoryField": "oname",
                       "order": {
-                        "field": "pipeline",
+                        "field": "p",
                         "direction": "desc"
                       },
                       "series": [
                         {
-                          "field": "pipeline",
-                          "label": "机会点预签额"
+                          "field": "p",
+                          "label": "预签额"
                         }
                       ]
                     }
