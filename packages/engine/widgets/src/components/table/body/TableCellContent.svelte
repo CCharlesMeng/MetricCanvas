@@ -259,6 +259,10 @@
     outline-offset: 1px;
     border-radius: 4px;
   }
+  .selectable-cell:disabled,
+  .link-cell[aria-disabled='true'] {
+    cursor: default;
+  }
   .cell-trend-value.with-trend-arrow {
     display: inline-flex;
     align-items: center;

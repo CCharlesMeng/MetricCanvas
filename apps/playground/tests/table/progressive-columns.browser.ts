@@ -6,10 +6,15 @@ test('selected columns appear first; a failed supplement keeps them and prevents
   const table=page.locator('.table-widget');
   await expect(table.getByRole('cell',{name:'测试项目1',exact:true})).toBeVisible();
   await expect(table).toHaveAttribute('aria-busy','true');
-  await expect(table.locator('tbody')).toHaveAttribute('inert','');
+  // floor-allow: confirmed contract update — ready hyperlink columns remain clickable while other columns are still loading or failed
+  await expect(table.locator('tbody')).not.toHaveAttribute('inert','');
   await expect(table.locator('tbody tr').first().locator('.skeleton')).not.toHaveCount(0);
   await expect(table.locator('.loading-spinner')).toHaveCount(0);
   await expect(table.getByRole('button',{name:'导出',exact:true})).toBeDisabled();
+  const firstLink=table.getByRole('link',{name:'测试项目1',exact:true});
+  await expect(firstLink).toHaveAttribute('href','/pages/project-detail?project-id=P000001');
+  await firstLink.click();
+  await expect(page.locator('[data-last-navigation]')).toHaveText('/pages/project-detail?project-id=P000001');
   await page.getByRole('button',{name:'返回下一批补列',exact:true}).click();
   await expect(table).toHaveAttribute('aria-busy','true');
   await expect(table.getByRole('cell',{name:'进行中',exact:true}).first()).toBeVisible();
@@ -28,6 +33,10 @@ test('selected columns appear first; a failed supplement keeps them and prevents
   await expect(table.getByRole('cell',{name:'测试项目11',exact:true})).toBeVisible();
   await expect(table.locator('tbody tr').first()).toContainText('—');
   await expect(table.getByRole('button',{name:'导出',exact:true})).toBeDisabled();
+  const failedRowLink=table.getByRole('link',{name:'测试项目11',exact:true});
+  await expect(failedRowLink).toHaveAttribute('href','/pages/project-detail?project-id=P000011');
+  await failedRowLink.click();
+  await expect(page.locator('[data-last-navigation]')).toHaveText('/pages/project-detail?project-id=P000011');
   expect(errors).toEqual([]);
 });
 

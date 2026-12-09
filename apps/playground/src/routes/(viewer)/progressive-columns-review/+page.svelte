@@ -2,6 +2,25 @@
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import type { RuntimeDataGateway } from '@metriccanvas/engine';
   import fullDocument from '../../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
+  import type { EffectiveQuery, PageSection } from '@metriccanvas/page/internal';
+  const baseSection = structuredClone(
+    fullDocument.sections.find(section => section.id === 'paged-join-progressive')!
+  ) as unknown as PageSection;
+  const tableComponent = baseSection.components.find(component => component.id === 'pjp-projects-table');
+  if (tableComponent?.type === 'table') {
+    tableComponent.props.columns = tableComponent.props.columns.map(column =>
+      column.kind !== 'group' && column.field === 'project-name'
+        ? {
+            ...column,
+            link: true,
+            navigate: {
+              href: '/pages/project-detail',
+              query: { 'project-id': { source: 'row', field: 'project-id' } },
+            },
+          }
+        : column
+    );
+  }
   const document = {
     schemaVersion: fullDocument.schemaVersion,
     id: 'paged-join-progressive',
@@ -12,14 +31,14 @@
       'pjp-project-information': fullDocument.dataSources['pjp-project-information'],
       'pjp-projects': fullDocument.dataSources['pjp-projects'],
     },
-    sections: [fullDocument.sections.find(section => section.id === 'paged-join-progressive')!],
+    sections: [baseSection],
   };
   import { createPagedJoinPreview } from '../../../../fixtures/query-join-gateway';
-  import type { EffectiveQuery } from '@metriccanvas/page/internal';
 
   type Pending = { kind: 'selection' | 'supplement'; resolve(): void; reject(cause: Error): void };
   let waiting = $state.raw<Pending[]>([]);
   let holdSelection = $state(false);
+  let lastNavigation = $state('');
   const preview = createPagedJoinPreview();
   const gateway: RuntimeDataGateway = {
     async fetchData(query, context, signal) {
@@ -52,8 +71,18 @@
   <button disabled={!waiting.some(item => item.kind === 'selection')} onclick={() => release('selection')}>返回选页结果</button>
   <button disabled={!waiting.some(item => item.kind === 'supplement')} onclick={() => release('supplement')}>返回下一批补列</button>
   <button disabled={!waiting.some(item => item.kind === 'supplement')} onclick={() => release('supplement', true)}>补列失败</button>
+  <output data-last-navigation>{lastNavigation}</output>
 </aside>
-<RuntimeView {document} dataGateway={gateway} />
+<RuntimeView
+  {document}
+  dataGateway={gateway}
+  navigation={{
+    navigate(target) {
+      lastNavigation = target.href;
+      return true;
+    },
+  }}
+/>
 
 <style>
   aside { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:16px 24px; background:#fff; border-bottom:1px solid #e4e4e7; }
