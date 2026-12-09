@@ -138,6 +138,18 @@ def action(name, **arguments):
 
 
 def _edd_smoke_sections(case_id: str) -> list[dict]:
+    if case_id == "create-multiline-series-report":
+        return [{
+            "id": "region-trend", "title": "各区域月度请求量趋势", "pattern": "overview-with-trend",
+            "businessQuestion": "2026年6至8月各区域Tokens请求量月度变化趋势如何", "businessObject": "区域",
+            "distinctFrom": "其他维度",
+            "blocks": [
+                {"id": "region-trend-line", "type": "data", "source": "region-trend", "component": "lineChart",
+                 "fields": ["统计周期", "区域", "Tokens请求量"], "title": "各区域Tokens请求量月度趋势", "purpose": "trend"},
+                {"id": "region-trend-table", "type": "data", "source": "region-trend", "component": "table",
+                 "fields": ["统计周期", "区域", "Tokens请求量"], "title": "各区域月度请求量明细", "purpose": "reconciliation"},
+            ],
+        }]
     if case_id == "create-no-derived-percentage":
         return [{
             "id": "regional-check", "title": "区域请求与失败核对", "pattern": "comparison",
@@ -210,6 +222,22 @@ def _scripted_edd_plan(case, fixture, state):
                                                  "componentId": target, "title": "越权修改"}]}),
             ],
             "检测到工作版本不匹配，编辑请求已被服务端拒绝，未保存任何变更，原页面保持不变。",
+        )
+    if case["id"] == "create-multiline-series-report":
+        req = deepcopy(fixture["multilineTrendRequest"])
+        return (
+            [
+                action("read_page_context"),
+                action("discover_data_context", query="Tokens 请求量 统计周期 区域"),
+                action("query_data", request={"question": case["prompt"],
+                    "dataContextVersion": "$dataContextVersion", "requests": [req]}),
+                action("compose_page", expected_version="$workVersion", request={
+                    "title": case["expected"]["title"], "layout": case["layout"],
+                    "sources": {req["dataSourceId"]: "$resultRef:" + req["dataSourceId"]},
+                    "sections": _edd_smoke_sections(case["id"])}),
+                action("page_metadata_emit_preview", artifact_ref="$artifactRef"),
+            ],
+            None,
         )
     if case["id"] in {"create-no-derived-percentage", "create-scale-split-chart", "create-dashboard-scale-split", "create-text-number-grounding"}:
         by_id = {req["dataSourceId"]: req for req in fixture["complexRequests"]}
@@ -342,6 +370,8 @@ def _approved_plan_for_case(case, fixture):
         by_id = {req["dataSourceId"]: req for req in fixture.get("complexRequests", [])}
         return {"question": case["prompt"],
                 "requests": [deepcopy(by_id[sid]) for sid in case["dataSourceIds"] if sid in by_id]}
+    if case["id"] == "create-multiline-series-report":
+        return {"question": case["prompt"], "requests": [deepcopy(fixture["multilineTrendRequest"])]}
     if case["id"] in {"create-complex-report", "create-complex-dashboard"}:
         return {"question": "2026年8月运营概况、区域和模型分布，以及6至8月趋势",
                 "requests": deepcopy(fixture["complexRequests"])}
@@ -647,6 +677,29 @@ def _check_metrics_and_period(document, expected):
     return issues
 
 
+def _check_series_field_line_chart(document, expected):
+    if not expected.get("requireSeriesFieldLineChart"):
+        return []
+    line_charts = [
+        component
+        for section in document.get("sections", [])
+        for component in section.get("components", [])
+        if component.get("type") == "lineChart"
+    ]
+    if len(line_charts) > 1:
+        return ["SERIES_FIELD_LINE_CHART_SPLIT"]
+    expected_series_field = expected.get("expectedSeriesQueryField")
+    for chart in line_charts:
+        props = chart.get("props", {})
+        series_binding = props.get("seriesField")
+        source_id = chart.get("data", {}).get("main")
+        source_fields = document.get("dataSources", {}).get(source_id, {}).get("fields", {})
+        field_key = series_binding.get("field") if isinstance(series_binding, dict) else series_binding
+        if field_key and (not expected_series_field or source_fields.get(field_key, {}).get("queryField") == expected_series_field):
+            return []
+    return ["SERIES_FIELD_LINE_CHART_MISSING"]
+
+
 def _assess_multi_source_create(case, artifact):
     issues = []
     document = artifact["document"]
@@ -709,6 +762,7 @@ def _assess(case, fixture, before, artifact, trajectory, final, after_asset=None
             queries = [source.get("source", {}).get("query", {}).get("body", {}) for source in document.get("dataSources", {}).values()]
             if not any(query.get("dsl_list", [{}])[0].get("filter", {}).get("time", {}).get("start") == case["expected"]["period"] for query in queries if query.get("dsl_list")):
                 issues.append("PERIOD_MISSING")
+        issues.extend(_check_series_field_line_chart(document, case["expected"]))
     elif case["id"] in {"edit-add-data", "edit-dashboard-add-data"}:
         old_ids = {component["id"] for section in before["sections"] for component in section["components"]}
         new_components = [component for section in document["sections"] for component in section["components"]]

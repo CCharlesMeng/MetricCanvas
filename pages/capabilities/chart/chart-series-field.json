@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "6.148",
+  "id": "chart-series-field",
+  "layout": "dashboard",
+  "meta": {
+    "title": "长表动态多系列：lineChart 与 barChart 的 seriesField",
+    "description": "演示单源长表按 seriesField 动态拆分为多线折线图、分组柱图与堆叠柱图，含缺失日期补空与重复分组键诊断。"
+  },
+  "dataSources": {
+    "product-monthly-trend": {
+      "fields": {
+        "month": { "type": "string", "role": "dimension", "label": "月份", "nullable": false },
+        "product": { "type": "string", "role": "dimension", "label": "产品线", "nullable": false },
+        "amount": { "type": "number", "role": "measure", "label": "销售额", "unit": "万元", "defaultFormat": "number-0" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "month": "2026-01", "product": "产品A", "amount": 100 },
+          { "month": "2026-01", "product": "产品B", "amount": 200 },
+          { "month": "2026-01", "product": "产品C", "amount": 130 },
+          { "month": "2026-02", "product": "产品A", "amount": 150 },
+          { "month": "2026-02", "product": "产品B", "amount": 250 },
+          { "month": "2026-03", "product": "产品A", "amount": 180 },
+          { "month": "2026-03", "product": "产品B", "amount": 220 },
+          { "month": "2026-03", "product": "产品C", "amount": 170 },
+          { "month": "2026-04", "product": "产品A", "amount": 210 },
+          { "month": "2026-04", "product": "产品B", "amount": 260 },
+          { "month": "2026-04", "product": "产品C", "amount": 195 }
+        ]
+      }
+    },
+    "region-customer-mix": {
+      "fields": {
+        "region": { "type": "string", "role": "dimension", "label": "大区", "nullable": false },
+        "tier": { "type": "string", "role": "dimension", "label": "客户等级", "nullable": false },
+        "sales": { "type": "number", "role": "measure", "label": "签约额", "unit": "万元", "defaultFormat": "number-0" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "region": "华东", "tier": "华为 NA", "sales": 2400 },
+          { "region": "华东", "tier": "商业客户", "sales": 1720 },
+          { "region": "华南", "tier": "华为 NA", "sales": 1950 },
+          { "region": "华南", "tier": "商业客户", "sales": 1440 },
+          { "region": "华北", "tier": "华为 NA", "sales": 1680 },
+          { "region": "华北", "tier": "商业客户", "sales": 1160 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "长表动态多系列（seriesField · 6.148）" },
+            "presentation": { "layout": "inline", "collapse": "none" }
+          }
+        },
+        {
+          "id": "multi-line-series-field",
+          "type": "lineChart",
+          "layout": { "span": 12 },
+          "data": { "main": "product-monthly-trend" },
+          "props": {
+            "title": "各产品线月度销售额趋势（单源长表 seriesField，产品C 在 2 月缺失补空）",
+            "xField": "month",
+            "seriesField": "product",
+            "smooth": true,
+            "series": [{ "field": "amount" }]
+          }
+        },
+        {
+          "id": "grouped-bar-series-field",
+          "type": "barChart",
+          "layout": { "span": 6 },
+          "data": { "main": "region-customer-mix" },
+          "props": {
+            "title": "各大区客户结构分组柱图（seriesField）",
+            "categoryField": "region",
+            "seriesField": "tier",
+            "series": [{ "field": "sales" }]
+          }
+        },
+        {
+          "id": "stacked-bar-series-field",
+          "type": "barChart",
+          "layout": { "span": 6 },
+          "data": { "main": "region-customer-mix" },
+          "props": {
+            "title": "各大区客户结构堆叠柱图（seriesField + 柱顶合计数）",
+            "categoryField": "region",
+            "seriesField": "tier",
+            "stacked": true,
+            "showStackTotalLabels": true,
+            "series": [{ "field": "sales" }]
+          }
+        }
+      ]
+    }
+  ]
+}

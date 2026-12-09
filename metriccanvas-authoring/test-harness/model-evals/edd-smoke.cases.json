@@ -6,6 +6,7 @@
   "injectionSources": [
     "SKILL.md",
     "references/tools.md",
+    "references/editing.md",
     "references/execution.md",
     "references/scenarios.md",
     "references/reading-design.md",
@@ -245,6 +246,7 @@
       "injectionSources": [
         "SKILL.md",
         "references/tools.md",
+        "references/editing.md",
         "references/execution.md",
         "workflows/edit.md",
         "workflows/data-analysis.md"
@@ -604,6 +606,7 @@
       "injectionSources": [
         "SKILL.md",
         "references/tools.md",
+        "references/editing.md",
         "references/execution.md",
         "workflows/edit.md",
         "workflows/data-analysis.md"
@@ -615,6 +618,51 @@
         "rows": [{"区域": "华东", "Tokens请求量": 18}],
         "preserveExisting": true,
         "requiresDataQuery": true
+      }
+    },
+    {
+      "id": "create-multiline-series-report",
+      "workflow": "create",
+      "layout": "report",
+      "layer": "component",
+      "componentStage": "assembly",
+      "dimensions": {
+        "analysisAndInsights": 0.3,
+        "visualizationPresentation": 0.5,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["component_mismatch", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/reading-design.md",
+        "references/layouts/report.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 6 至 8 月分区域月度趋势报告，采用 report，标题为“2026年6至8月各区域Tokens请求量月度趋势”。分析计划已确认：按统计周期和区域两个维度查询 2026 年 6 至 8 月各区域的 Tokens请求量，并在同一张多线折线图中按区域展示趋势曲线（不要拆成多张单线图），同时配一张明细表核对各月各区域数值。创建草稿并交付预览。",
+      "pageId": "edd-multiline-series-report",
+      "expected": {
+        "title": "2026年6至8月各区域Tokens请求量月度趋势",
+        "metric": "Tokens请求量",
+        "unit": "次",
+        "period": "2026-06",
+        "requiredComponents": ["lineChart", "table"],
+        "requireSeriesFieldLineChart": true,
+        "expectedSeriesQueryField": "区域",
+        "rows": [
+          {"统计周期(month)": "2026-06", "区域": "华东", "Tokens请求量": 420},
+          {"统计周期(month)": "2026-06", "区域": "华南", "Tokens请求量": 300},
+          {"统计周期(month)": "2026-06", "区域": "华北", "Tokens请求量": 180},
+          {"统计周期(month)": "2026-07", "区域": "华东", "Tokens请求量": 480},
+          {"统计周期(month)": "2026-07", "区域": "华南", "Tokens请求量": 340},
+          {"统计周期(month)": "2026-07", "区域": "华北", "Tokens请求量": 230},
+          {"统计周期(month)": "2026-08", "区域": "华东", "Tokens请求量": 540},
+          {"统计周期(month)": "2026-08", "区域": "华南", "Tokens请求量": 390},
+          {"统计周期(month)": "2026-08", "区域": "华北", "Tokens请求量": 270}
+        ]
       }
     }
   ]

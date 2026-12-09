@@ -23,12 +23,23 @@ INTENT_KEYWORDS: Mapping[str, tuple[str, ...]] = {
 }
 
 
+PIE_MAX_CATEGORIES = 8
+LINE_MAX_SERIES = 6
+BAR_HORIZONTAL_MAX_CATEGORIES = 10
+BAR_HORIZONTAL_MAX_LABEL_WEIGHT = 6.0
+SCALE_RATIO_SPLIT_LIMIT = 10.0
+
+
 @dataclass(frozen=True, slots=True)
 class ResultShape:
     dimension_count: int
     measure_count: int
     row_count: int | None
     has_time_dimension: bool
+    has_negative_measure: bool = False
+    category_count: int | None = None
+    series_count: int | None = None
+    max_scale_ratio: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,9 +58,10 @@ def recommend_components(
     row_count: int | None,
     intent: str | None,
     pinned: str | None,
+    rows: Sequence[Mapping[str, Any]] | None = None,
 ) -> tuple[ComponentCandidate, ...]:
     """Apply the machine-readable product catalog gate, then intent ordering."""
-    shape = _result_shape(fields, row_count)
+    shape = _result_shape(fields, row_count, rows)
     catalog = product_catalog()
     evaluated = [
         ComponentCandidate(
@@ -143,8 +155,123 @@ def is_time_dimension(field_id: str, field: Mapping[str, Any]) -> bool:
     return any(token in combined for token in _TIME_DIMENSION_TOKENS)
 
 
+def _row_field_value(
+    row: Mapping[str, Any], field_id: str, field: Mapping[str, Any]
+) -> Any:
+    query_field = field.get("queryField")
+    if isinstance(query_field, str) and query_field in row:
+        return row[query_field]
+    return row.get(field_id)
+
+
+def _label_visual_weight(text: str) -> float:
+    return sum(0.5 if ord(ch) < 128 else 1.0 for ch in text)
+
+
+def _ordered_pair_dimensions(
+    dimensions: Sequence[tuple[str, Mapping[str, Any]]],
+) -> tuple[tuple[str, Mapping[str, Any]], tuple[str, Mapping[str, Any]]]:
+    axis = next(
+        (item for item in dimensions if is_time_dimension(item[0], item[1])),
+        dimensions[0],
+    )
+    series = next(item for item in dimensions if item[0] != axis[0])
+    return axis, series
+
+
+def should_use_horizontal_bar(
+    dimensions: Sequence[tuple[str, Mapping[str, Any]]],
+    rows: Sequence[Mapping[str, Any]] | None,
+) -> bool:
+    if len(dimensions) != 1 or not rows:
+        return False
+    field_id, field = dimensions[0]
+    values = [
+        str(val)
+        for row in rows
+        if (val := _row_field_value(row, field_id, field)) is not None
+    ]
+    if len(set(values)) > BAR_HORIZONTAL_MAX_CATEGORIES:
+        return True
+    return any(
+        _label_visual_weight(text) > BAR_HORIZONTAL_MAX_LABEL_WEIGHT
+        for text in values
+    )
+
+
+def _has_negative_measure(
+    measures: Sequence[tuple[str, Mapping[str, Any]]],
+    rows: Sequence[Mapping[str, Any]],
+) -> bool:
+    for row in rows:
+        for field_id, field in measures:
+            val = _row_field_value(row, field_id, field)
+            if isinstance(val, (int, float)) and not isinstance(val, bool) and val < 0:
+                return True
+    return False
+
+
+def _distinct_field_count(
+    field_id: str,
+    field: Mapping[str, Any],
+    rows: Sequence[Mapping[str, Any]],
+) -> int:
+    return len(
+        {
+            val
+            for row in rows
+            if (val := _row_field_value(row, field_id, field)) is not None
+        }
+    )
+
+
+def _measure_scale_ratio(
+    measures: Sequence[tuple[str, Mapping[str, Any]]],
+    rows: Sequence[Mapping[str, Any]] | None,
+) -> float | None:
+    if len(measures) < 2 or not rows:
+        return None
+    peaks: list[float] = []
+    for field_id, field in measures:
+        values = [
+            abs(float(val))
+            for row in rows
+            if isinstance((val := _row_field_value(row, field_id, field)), (int, float))
+            and not isinstance(val, bool)
+        ]
+        peak = max(values, default=0.0)
+        if peak > 0.0:
+            peaks.append(peak)
+    if len(peaks) < 2:
+        return None
+    return max(peaks) / min(peaks)
+
+
+def _profile_rows(
+    dimensions: Sequence[tuple[str, Mapping[str, Any]]],
+    measures: Sequence[tuple[str, Mapping[str, Any]]],
+    rows: Sequence[Mapping[str, Any]] | None,
+) -> tuple[bool, int | None, int | None]:
+    if not rows:
+        return False, None, None
+    has_negative = _has_negative_measure(measures, rows)
+    if len(dimensions) == 1:
+        fid, fdef = dimensions[0]
+        return has_negative, _distinct_field_count(fid, fdef, rows), None
+    if len(dimensions) == 2:
+        axis, series = _ordered_pair_dimensions(dimensions)
+        return (
+            has_negative,
+            _distinct_field_count(axis[0], axis[1], rows),
+            _distinct_field_count(series[0], series[1], rows),
+        )
+    return has_negative, None, None
+
+
 def _result_shape(
-    fields: Mapping[str, Mapping[str, Any]], row_count: int | None
+    fields: Mapping[str, Mapping[str, Any]],
+    row_count: int | None,
+    rows: Sequence[Mapping[str, Any]] | None = None,
 ) -> ResultShape:
     scalar_fields = [
         (field_id, field)
@@ -153,6 +280,9 @@ def _result_shape(
     ]
     dimensions = [item for item in scalar_fields if item[1]["role"] == "dimension"]
     measures = [item for item in scalar_fields if item[1]["role"] == "measure"]
+    has_negative, category_count, series_count = _profile_rows(
+        dimensions, measures, rows
+    )
     return ResultShape(
         dimension_count=len(dimensions),
         measure_count=len(measures),
@@ -160,7 +290,52 @@ def _result_shape(
         has_time_dimension=any(
             is_time_dimension(field_id, field) for field_id, field in dimensions
         ),
+        has_negative_measure=has_negative,
+        category_count=category_count,
+        series_count=series_count,
+        max_scale_ratio=_measure_scale_ratio(measures, rows),
     )
+
+
+def _check_cartesian_features(
+    component_type: str, shape: ResultShape, reasons: list[str]
+) -> None:
+    if shape.dimension_count == 2:
+        if shape.measure_count != 1:
+            reasons.append("长表分组（seriesField）模式仅支持 1 个度量字段")
+        if (
+            component_type == "lineChart"
+            and shape.series_count is not None
+            and shape.series_count > LINE_MAX_SERIES
+        ):
+            reasons.append(
+                f"多线折线图系列数 {shape.series_count} 超过上限 {LINE_MAX_SERIES}，请改用 Top 5 + 明细表或拆图"
+            )
+    if (
+        shape.measure_count >= 2
+        and shape.max_scale_ratio is not None
+        and shape.max_scale_ratio >= SCALE_RATIO_SPLIT_LIMIT
+    ):
+        reasons.append(
+            f"同轴多系列量级差 {shape.max_scale_ratio:.1f} 倍达到红线（≥ {int(SCALE_RATIO_SPLIT_LIMIT)} 倍），请拆分为独立图表或主图加明细表"
+        )
+
+
+def _check_chart_data_features(
+    component_type: str, shape: ResultShape, reasons: list[str]
+) -> None:
+    if component_type in {"lineChart", "barChart"}:
+        _check_cartesian_features(component_type, shape, reasons)
+    if component_type == "pieChart":
+        if shape.has_negative_measure:
+            reasons.append("度量包含负值，禁止使用饼图（请改用条形图或表格）")
+        if (
+            shape.category_count is not None
+            and shape.category_count > PIE_MAX_CATEGORIES
+        ):
+            reasons.append(
+                f"类别数 {shape.category_count} 超过饼图上限 {PIE_MAX_CATEGORIES}，请改用横向条形图或表格"
+            )
 
 
 def _hard_gate_reasons(
@@ -191,6 +366,7 @@ def _hard_gate_reasons(
         shape.measure_count,
         reading.get("measures"),
     )
+    _check_chart_data_features(str(entry["type"]), shape, reasons)
     min_scalar_fields = reading.get("minScalarFields")
     if (
         isinstance(min_scalar_fields, int)

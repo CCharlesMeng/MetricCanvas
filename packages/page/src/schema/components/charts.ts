@@ -64,6 +64,9 @@ export const barChartComponentZ = z
         echartsOption: chartOptionZ.optional(),
         variant: z.literal('reportForecast').optional(),
         categoryField: fieldBindingZ,
+        seriesField: fieldBindingZ
+          .optional()
+          .describe('按维度取值将长表动态拆分为多个柱系列；声明时 series 仅允许 1 个字段度量且不支持双轴/混合/均值/预测/order'),
         order: tableSortZ.optional().describe('按 main 数据槽的结果字段排序类别，省略时沿用数据源行序'),
         series: z.array(barChartSeriesZ).min(1),
         stacked: z.boolean().optional(),
@@ -83,13 +86,13 @@ export const barChartComponentZ = z
 
 componentCatalogRegistry.add(barChartComponentZ, {
   label: '柱状图',
-  aliases: ['条形图', '柱图', '柱线混合图'],
+  aliases: ['条形图', '柱图', '分组柱图', '堆叠柱图', '柱线混合图'],
   purpose: '比较离散类别之间的大小或展示分类分布',
-  chooseWhen: ['区域/渠道/产品对比', '分类分布', '多指标类别比较'],
-  dataShape: '一个 dimension 类别字段 + 一个或多个 metric 字段',
+  chooseWhen: ['区域/渠道/产品对比', '分类分布', '多指标类别比较', '同类别维度的长表分组/堆叠对比'],
+  dataShape: '一个 dimension 类别字段 + 一个或多个 metric 字段；或类别 dimension + seriesField 分类 dimension + 一个 metric 字段',
   authoringShape: {
     bindsData: true,
-    dimensions: { min: 1, max: 1 },
+    dimensions: { min: 1, max: 2 },
     measures: { min: 1 }
   },
   title: 'optional',
@@ -109,6 +112,9 @@ export const lineChartComponentZ = z
         emptyBehavior: chartEmptyBehaviorZ.optional(),
         echartsOption: chartOptionZ.optional(),
         xField: fieldBindingZ,
+        seriesField: fieldBindingZ
+          .optional()
+          .describe('按维度取值将长表动态拆分为多条折线系列；声明时 series 仅允许 1 个字段度量且不支持双轴'),
         series: z.array(chartSeriesZ).min(1),
         smooth: z.boolean().optional(),
         areaGradient: z.boolean().optional(),
@@ -127,13 +133,13 @@ export const lineChartComponentZ = z
 
 componentCatalogRegistry.add(lineChartComponentZ, {
   label: '折线图',
-  aliases: ['线图', '趋势图'],
+  aliases: ['线图', '趋势图', '多线折线图', '多系列折线图'],
   purpose: '展示指标随时间或有序维度的变化趋势',
-  chooseWhen: ['趋势、走势、按日/月变化、时间序列'],
-  dataShape: '一个 date/datetime/dimension 横轴字段 + 一个或多个 metric 字段',
+  chooseWhen: ['趋势、走势、按日/月变化、时间序列', '同时间轴、同单位、同量级的多指标或多对象合并趋势'],
+  dataShape: '一个 date/datetime/dimension 横轴字段 + 一个或多个 metric 字段；或横轴 dimension + seriesField 分类 dimension + 一个 metric 字段',
   authoringShape: {
     bindsData: true,
-    dimensions: { min: 1, max: 1 },
+    dimensions: { min: 1, max: 2 },
     measures: { min: 1 }
   },
   title: 'optional',

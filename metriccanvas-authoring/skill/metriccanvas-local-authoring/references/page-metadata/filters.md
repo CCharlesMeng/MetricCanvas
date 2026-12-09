@@ -444,7 +444,7 @@ Dashboard 的 `display:"period"` 可在同一 `default.finalizationName` 传入�
 合成入口 `/pages/finalization-default-time` 演示最早月份；`?state=partial` 仅返回合同数据的 2026-09-30，定稿月为 9 月；`?state=missing` 演示回退。
 
 
-页面协议 6.147。结构真源为本册[schema.json](schema.json)，SHA256 `17ae4a59f2ea5ea1f1adc7e791b514cae167f34f909768fbd4aefba1dcb46a06`。字段表自动生成；可选不等于有默认值。
+页面协议 6.148。结构真源为本册[schema.json](schema.json)，SHA256 `ff9298fcddce8e6b64ae49144422336264fd78f8e7bc2a5987422c8e9e3a102c`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

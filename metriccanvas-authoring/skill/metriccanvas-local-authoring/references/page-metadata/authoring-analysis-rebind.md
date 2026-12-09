@@ -38,7 +38,7 @@ node scripts/associate-data.mjs page.rebind --page page.json --input rebind.json
 可观察 Dashboard 场景：`/pages/authoring-analysis-rebind`。场景说明提供完整命令、候选与重复行键拒绝步骤。页面协议字段增减为零；关联、证据核对、范围比较及原子换源均由创作核心承接。
 
 
-页面协议 6.147。结构真源为本册[schema.json](schema.json)，SHA256 `17ae4a59f2ea5ea1f1adc7e791b514cae167f34f909768fbd4aefba1dcb46a06`。字段表自动生成；可选不等于有默认值。
+页面协议 6.148。结构真源为本册[schema.json](schema.json)，SHA256 `ff9298fcddce8e6b64ae49144422336264fd78f8e7bc2a5987422c8e9e3a102c`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

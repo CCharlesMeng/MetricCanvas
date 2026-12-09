@@ -1,5 +1,9 @@
 # pages/capabilities/chart
 
+## 长表动态多系列 `seriesField`（6.148）
+
+入口 `/pages/chart-series-field`（内联合成数据，无需 DQE）。展示单源长表在 `lineChart` 与 `barChart` 中通过 `props.seriesField` 动态去重横轴并拆分为多系列：多线折线图自动按 `month` 去重、按 `product` 拆出 3 条曲线并在 `2026-02` 为缺失的产品 C 补 `null`；下方左右两张柱图分别验证分组柱与堆叠柱（含柱顶合计数与图例切换）。
+
 ## 悬浮提示数字着色（6.134）
 
 <!-- example-guide: task=chart-tooltip-color-rule; page=charts-presentation-and-series; components=tipc-bar,tipc-line,tipc-mixed; verified=structure,browser -->

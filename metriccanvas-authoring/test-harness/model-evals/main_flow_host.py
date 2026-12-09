@@ -72,13 +72,20 @@ def create_main_flow_server(state_path: Path, current_turns):
     )
     from metriccanvas_authoring.data.semantic_catalog import SemanticCatalog
     store = SqlitePlatformState(state_path.parent / "work.db")
+    authorized_requests = [fixture["request"], fixture["supplementRequest"], *fixture.get("complexRequests", [])]
+    if fixture.get("multilineTrendRequest"):
+        req = deepcopy(fixture["multilineTrendRequest"])
+        authorized_requests.append(req)
+        if len(req.get("groupBy", [])) == 2:
+            reversed_req = deepcopy(req)
+            reversed_req["groupBy"] = list(reversed(req["groupBy"]))
+            authorized_requests.append(reversed_req)
     return create_platform_server(
         dependencies,
         current_turns=current_turns,
         store=store,
         semantic_catalog=SemanticCatalog(metadata, store),
-        analysis_authorization=MainFlowAuthorization(
-            [fixture["request"], fixture["supplementRequest"], *fixture.get("complexRequests", [])]),
+        analysis_authorization=MainFlowAuthorization(authorized_requests),
         lifecycle_service=KnownLifecycleHttp(base_url + "/user-page-metadata"),
         lifecycle_identities=identities,
         relay_preview=MainFlowPreview(state_path.parent / "preview.json"),

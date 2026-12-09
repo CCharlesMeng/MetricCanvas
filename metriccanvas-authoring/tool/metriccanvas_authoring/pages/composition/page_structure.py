@@ -145,7 +145,7 @@ def _enforce_ranking_type(component_type, fields, candidates):
 
 def _enforced_chart_type(component_type, purpose, fields, rows, count):
     from metriccanvas_authoring.pages.components.component_selection import is_time_dimension, recommend_components
-    candidates = {c.component_type for c in recommend_components(fields, row_count=count, intent=None, pinned=None) if c.ok}
+    candidates = {c.component_type for c in recommend_components(fields, row_count=count, intent=None, pinned=None, rows=rows) if c.ok}
     if purpose == 'trend' and component_type in {'pieChart', 'rankingCard', 'rankingDetailCard'}:
         has_time = any(is_time_dimension(fid, f) for fid, f in fields.items())
         return 'lineChart' if has_time and 'lineChart' in candidates else component_type
@@ -166,7 +166,7 @@ def _auto_select_component_type(block, fields, rows, count):
     if block.get('match'):
         return 'metricCard'
     intent = block.get('intent', purpose_intent(block.get('purpose')))
-    candidates = recommend_components(fields, row_count=count, intent=intent, pinned=None)
+    candidates = recommend_components(fields, row_count=count, intent=intent, pinned=None, rows=rows)
     selected = next((c for c in candidates if c.recommended), None)
     if selected is None:
         raise StructureError('COMPONENT_GATE_REJECTED')

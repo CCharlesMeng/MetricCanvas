@@ -1557,6 +1557,7 @@
     "capturedAt": "内嵌行的有效RFC3339捕获时间。",
     "categories": "该透视目标列按顺序匹配的类别取值。",
     "categoryField": "类别维度字段绑定。",
+    "seriesField": "按维度取值将长表动态拆分为多个系列的分组维度字段绑定。",
     "categoryLabel": "类别列头；缺省取字段label，false显式隐藏列头。",
     "changeField": "变化量/变化率的字段绑定。",
     "changes": "变化项集合，具体形状由所属分支约束。",
@@ -2069,6 +2070,7 @@
   },
   "enumNotes": {
     "100": "ratio输出乘100，匹配百分比原值展示。",
+    "#/properties/schemaVersion=\"6.148\"": "折线图与柱状图支持 props.seriesField 将单源长表按分类维度动态拆分为多系列，并全面禁止图表字段绑定使用 match。",
     "#/properties/schemaVersion=\"6.147\"": "指标卡行或子指标变化项点击支持页内锚点滚动定位 scrollTo，可单独或与 selectTab / filterTable 组合使用。",
     "#/properties/schemaVersion=\"6.124\"": "联动清空时，原本不限的可选平面维度或金额范围可在新范围校验后自动继续。",
     "#/properties/schemaVersion=\"6.123\"": "普通数值默认千分位，ungrouped 显式关闭。",
@@ -3705,6 +3707,7 @@
       "查阅方式"
     ],
     "components/barChart.md": [
+      "长表动态分组与堆叠 `seriesField`（6.148）",
       "分类组合系列与页头筛选",
       "悬浮提示数字着色（6.134）",
       "折线圆点按数值正负着色（6.128）",
@@ -3720,6 +3723,7 @@
       "柱图按字段排序（6.132）"
     ],
     "components/lineChart.md": [
+      "长表动态多系列 `seriesField`（6.148）",
       "双轴刻度与网格线",
       "查阅方式",
       "常量取值（6.59）",

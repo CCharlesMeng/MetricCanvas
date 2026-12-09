@@ -1,6 +1,7 @@
 import { checkBarAverage } from '../../components/bar-average';
 import { barForecastBoundaryIssues } from '../../components/bar-forecast-boundary';
 import { valueSourceBinding, type ComponentValueSource } from '../../components/component-value';
+import { staticFieldBinding, type FieldBinding } from '../../fields/field';
 import { isQueryDataSource } from '../../query/data-source';
 import type { TypedError } from '../../errors';
 import type { Component, Page } from '../../page';
@@ -8,6 +9,7 @@ import { matchesFieldValue } from '../../query/result-field-contract';
 import {
   actionErrors,
   bindingChecker,
+  bindingKey,
   checkBinding,
   checkColorRule,
   checkValueSource,
@@ -17,12 +19,84 @@ import {
 } from '../bindings';
 import { escapePointer, schemaError } from '../helpers';
 
+const CARTESIAN_MATCH_HINT = '长表多系列请使用 props.seriesField 或数据源 compute.pivot';
+const PIE_MATCH_HINT = '请通过查询筛选或数据源 compute 过滤行集';
+
+function forbidChartMatch(
+  ctx: ComponentValidationContext,
+  binding: FieldBinding | undefined,
+  path: string,
+  hint: string
+): void {
+  if (binding === undefined) return;
+  const leaf = staticFieldBinding(binding);
+  if (typeof leaf !== 'string' && leaf.match !== undefined) {
+    ctx.errors.push(
+      schemaError(
+        `${path}/match`,
+        `图表字段绑定不支持 match（match 仅用于单值组件定位单行）；${hint}`
+      )
+    );
+  }
+}
+
+function checkChartSeriesField(
+  ctx: ComponentValidationContext,
+  axisField: FieldBinding,
+  seriesField: FieldBinding | undefined,
+  series: Extract<Component, { type: 'barChart' | 'lineChart' }>['props']['series'],
+  dualAxis: boolean | undefined
+): void {
+  if (seriesField === undefined) return;
+  const propsPath = `${ctx.componentPath}/props`;
+  const seriesFieldPath = `${propsPath}/seriesField`;
+  checkBinding(ctx, seriesField, seriesFieldPath, 'dimension');
+  forbidChartMatch(ctx, seriesField, seriesFieldPath, CARTESIAN_MATCH_HINT);
+  if (bindingKey(seriesField) === bindingKey(axisField)) {
+    ctx.errors.push(schemaError(seriesFieldPath, 'seriesField 不得与横轴/类别字段相同'));
+  }
+  if (series.length !== 1 || valueSourceBinding(series[0]!) === undefined) {
+    ctx.errors.push(
+      schemaError(`${propsPath}/series`, '声明 seriesField 时 series 必须恰好包含 1 个字段度量系列，不支持多系列或常量系列')
+    );
+  }
+  if (dualAxis) {
+    ctx.errors.push(schemaError(`${propsPath}/dualAxis`, '声明 seriesField 时不支持 dualAxis 双轴'));
+  }
+}
+
+function checkBarSeriesFieldConflicts(
+  ctx: ComponentValidationContext,
+  props: Extract<Component, { type: 'barChart' }>['props']
+): void {
+  if (props.seriesField === undefined) return;
+  const propsPath = `${ctx.componentPath}/props`;
+  if (props.variant !== undefined) {
+    ctx.errors.push(schemaError(`${propsPath}/variant`, '声明 seriesField 时不支持 variant 预测形态'));
+  }
+  if (props.order !== undefined) {
+    ctx.errors.push(schemaError(`${propsPath}/order`, '声明 seriesField 时不支持前端 order 类别排序，请在数据源排序'));
+  }
+  const hasUnsupported = props.series.some(
+    (item) =>
+      item.kind !== undefined ||
+      item.axis !== undefined ||
+      item.role !== undefined ||
+      item.stackOrder !== undefined ||
+      ('aggregate' in item && item.aggregate !== undefined)
+  );
+  if (hasUnsupported) {
+    ctx.errors.push(schemaError(`${propsPath}/series`, '声明 seriesField 时不支持混合系列、预测角色或均值聚合'));
+  }
+}
+
 function checkChartSeries(
   ctx: ComponentValidationContext,
   series: Extract<Component, { type: 'barChart' | 'lineChart' }>['props']['series'][number],
   path: string
 ): void {
   checkValueSource(ctx, series, path, 'field', 'measure');
+  forbidChartMatch(ctx, valueSourceBinding(series), `${path}/field`, CARTESIAN_MATCH_HINT);
   if ('tooltip' in series && series.tooltip) checkColorRule(ctx, series.field, `${path}/tooltip`, false);
 }
 
@@ -153,6 +227,16 @@ export function validateBarChart(
   checkBarOrder(ctx, component.props);
   checkBarAverage(component.props, `${ctx.componentPath}/props`, ctx.errors);
   checkBinding(ctx, component.props.categoryField, `${ctx.componentPath}/props/categoryField`, 'dimension');
+  forbidChartMatch(ctx, component.props.categoryField, `${ctx.componentPath}/props/categoryField`, CARTESIAN_MATCH_HINT);
+  forbidChartMatch(ctx, component.props.order?.field, `${ctx.componentPath}/props/order/field`, CARTESIAN_MATCH_HINT);
+  checkChartSeriesField(
+    ctx,
+    component.props.categoryField,
+    component.props.seriesField,
+    component.props.series,
+    component.props.dualAxis
+  );
+  checkBarSeriesFieldConflicts(ctx, component.props);
   component.props.series.forEach((series, index) => {
     const seriesPath = `${ctx.componentPath}/props/series/${index}`;
     checkChartSeries(ctx, series, seriesPath);
@@ -179,6 +263,14 @@ export function validateLineChart(
     );
   }
   checkBinding(ctx, component.props.xField, `${ctx.componentPath}/props/xField`, 'dimension');
+  forbidChartMatch(ctx, component.props.xField, `${ctx.componentPath}/props/xField`, CARTESIAN_MATCH_HINT);
+  checkChartSeriesField(
+    ctx,
+    component.props.xField,
+    component.props.seriesField,
+    component.props.series,
+    component.props.dualAxis
+  );
   component.props.series.forEach((series, index) =>
     checkChartSeries(ctx, series, `${ctx.componentPath}/props/series/${index}`)
   );
@@ -192,11 +284,14 @@ export function validatePieChart(
   component: Extract<Component, { type: 'pieChart' }>
 ): void {
   checkBinding(ctx, component.props.categoryField, `${ctx.componentPath}/props/categoryField`, 'dimension');
+  forbidChartMatch(ctx, component.props.categoryField, `${ctx.componentPath}/props/categoryField`, PIE_MATCH_HINT);
   checkValueSource(ctx, component.props, `${ctx.componentPath}/props`, 'valueField', 'measure');
+  forbidChartMatch(ctx, valueSourceBinding(component.props), `${ctx.componentPath}/props/valueField`, PIE_MATCH_HINT);
   component.props.legend?.columns.forEach((column, index) => {
     if (!('field' in column)) return;
     const columnPath = `${ctx.componentPath}/props/legend/columns/${index}`;
     checkBinding(ctx, column.field, `${columnPath}/field`, 'measure');
+    forbidChartMatch(ctx, column.field, `${columnPath}/field`, PIE_MATCH_HINT);
     if (column.colorRule) checkColorRule(ctx, column.field, columnPath, false);
   });
   if (component.props.sort && component.props.categoryOrder) {

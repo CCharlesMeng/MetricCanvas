@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.147",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.147"
+      "const": "6.148",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.148"
     },
     "id": {
       "type": "string",
@@ -8868,6 +8868,14 @@
             "categoryField": {
               "$ref": "#/definitions/fieldBinding"
             },
+            "seriesField": {
+              "description": "按维度取值将长表动态拆分为多个柱系列；声明时 series 仅允许 1 个字段度量且不支持双轴/混合/均值/预测/order",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/fieldBinding"
+                }
+              ]
+            },
             "order": {
               "description": "按 main 数据槽的结果字段排序类别，省略时沿用数据源行序",
               "type": "object",
@@ -9338,6 +9346,14 @@
             },
             "xField": {
               "$ref": "#/definitions/fieldBinding"
+            },
+            "seriesField": {
+              "description": "按维度取值将长表动态拆分为多条折线系列；声明时 series 仅允许 1 个字段度量且不支持双轴",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/fieldBinding"
+                }
+              ]
             },
             "series": {
               "minItems": 1,
@@ -14758,5 +14774,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.147"
+  "$id": "https://metriccanvas/page/authoring/v6.148"
 }
