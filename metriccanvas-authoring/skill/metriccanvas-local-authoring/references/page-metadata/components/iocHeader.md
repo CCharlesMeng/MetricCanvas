@@ -37,6 +37,31 @@ RegionFilter 固定提供可搜索、可清空的单选组织树，层级为 `ge
 
 完整合成验收入口 `/pages/ioc-header-controls-and-map`，声明与操作见场景目录 `pages/capabilities/ioc-header/README.md`。真实 Operation Map 接口与 DQE 数据由集成环境另验。
 
+<a id="ioc-header-standard-filters"></a>
+
+## 内置期间与重点国代控件（6.148）
+
+`iocHeader.props.components` 新增两个与 `regionFilter` 对称的标准内置控件，减少跨页命名分裂，存量 `filterControl` 写法完全向后兼容：
+
+- `periodFilter`：自动注入标准统计期间筛选 `id: "mtime"`（`type: "timeRange"`、`display: "period"`、`required: true`、`precision: "month"`、`default: { mode: "month" }`），可按需覆写 `props.label`、`props.precision`（`"month" | "date"`）、`props.periodModes`、`props.default`（含 `finalizationName`）、`props.min`、`props.max`、`props.disableFuture`、`props.availability`、`props.required`。数据源照常绑定 `filterBindings.mtime`。
+- `keyOfficeFilter`：自动注入标准重点国代布尔筛选 `id: "key-national-only"`（`type: "boolean"`、`label: "仅看重点国代"`、`default: false`），可按需覆写 `props.label`、`props.default`。
+
+使用 `periodFilter` 或 `keyOfficeFilter` 时不得在顶层 `filters[]` 重复声明同名 `mtime` 或 `key-national-only`。跨页切换时，引擎默认按语义槽（区域、期间、重点国代及其他页头维度）在内存中无感承接用户主动操作过的页头筛选，并自动处理精度转换与候选回退，不额外触发 `replaceSearch`。
+
+```json
+{
+  "id": "header", "type": "iocHeader", "layout": { "span": 12 },
+  "props": {
+    "identity": { "title": "行权规范情况" },
+    "components": [
+      { "id": "header-key-office", "type": "keyOfficeFilter" },
+      { "id": "header-period", "type": "periodFilter", "props": { "precision": "month", "default": { "mode": "month", "finalizationName": "行权规范" } } },
+      { "id": "header-region", "type": "regionFilter" }
+    ]
+  }
+}
+```
+
 ## 标题跳转（6.115）
 
 `props.identity.titleNavigate` 是可选的普通导航目标，复用表格列 `navigate` 的 `href`、`query`、`validateTargetInputs`、`visibleWhen` 和 `enabledWhen`。必须同时声明 `identity.title`；不增加 `link` 开关，不改变标题的文本取值写法。
@@ -117,7 +142,7 @@ RegionFilter 固定提供可搜索、可清空的单选组织树，层级为 `ge
 统计期间使用当前已应用值。近一年显式映射模式值及起止范围，以便目标页恢复同一窗口。目标 URL 键由其实际筛选声明决定。合成入口 `/pages/ioc-header-office-drill-and-title-link` 与 `/pages/navigation-target-capabilities`，操作见 `pages/capabilities/ioc-header/README.md`。
 
 
-页面协议 6.147。结构真源为本册[schema.json](../schema.json)，SHA256 `17ae4a59f2ea5ea1f1adc7e791b514cae167f34f909768fbd4aefba1dcb46a06`。字段表自动生成；可选不等于有默认值。
+页面协议 6.148。结构真源为本册[schema.json](../schema.json)，SHA256 `67c59177d0ed64d4156c7b69533f1f7a54f56cf206e6751791136f3809127c86`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -1048,6 +1073,290 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/com
 |---|---|---|---|---|
 | "string" | 条件结构 | minLength=1 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f32"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2]`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["id","type"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f6964"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].id`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/id`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 稳定标识符；唯一性范围由所属页面、分区、组件或字段空间决定。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f74797065"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].type`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/type`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="periodFilter" | Schema未设默认；装配/运行时默认见语义说明 | 选择所属结构的类型分支。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "periodFilter" | 用于选择@iocHeaderComponent.props.components[] · oneOf[2].type分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f7073"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 本分支可选 | additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 组件的受控呈现配置。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f6c6162656c"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.label`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/label`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | minLength=1 | Schema未设默认；装配/运行时默认见语义说明 | 人类可读标签，不代替稳定id。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f707265636973696f6e"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.precision`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/precision`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | enum=["month","date"] | Schema未设默认；装配/运行时默认见语义说明 | 显示精度，不改原始数据。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "month" | 月粒度；timePoint使用YYYY-MM。 |
+| "date" | 日期值或日期格式；timePoint中表示YYYY-MM-DD粒度。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f706572696f644d6f646573"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.periodModes`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.148：内置 periodFilter 允许切换的自然期间模式列表；省略时支持全部自然期间模式。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f706572696f644d6f6465732f6974656d73"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.periodModes[]`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes/items`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 每个数组项 | enum=["year","quarter","month","last12Months"] | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "year" | 年粒度。 |
+| "quarter" | 季度粒度。 |
+| "month" | 月粒度；timePoint使用YYYY-MM。 |
+| "last12Months" | 当前月之前十二个完整月份，显示只读范围。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f7265717569726564"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.required`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/required`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 参数是否必需；缺值时是否阻止初始化。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f6d696e"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.min`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/min`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 量表下界。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f6d6178"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.max`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/max`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 时间上限与min/disableFuture/禁选范围取交集；完整自然期不能截短。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f64697361626c65467574757265"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.disableFuture`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/disableFuture`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 默认保持禁止未来期间；显式false取消该项限制，仍受min/max/可信期间及禁选范围约束。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f617661696c6162696c697479"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.availability`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 本分支可选 | required=["fact","max"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 具名可信期间事实；initial与default/initialParam互斥，max独立校验。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f617661696c6162696c6974792f70726f706572746965732f66616374"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.availability.fact`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability/properties/fact`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 只用于IOC facts.value及availability；从可信displayInputs源读取，不从URL或Page数据推断。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f617661696c6162696c6974792f70726f706572746965732f696e697469616c"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.availability.initial`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability/properties/initial`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | enum=["latest","latestComplete"] | Schema未设默认；装配/运行时默认见语义说明 | 与声明查询条件匹配的内嵌初始行。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "latest" | 事实粒度下最新有数据期间，不隐含完成。 |
+| "latestComplete" | 事实粒度下最新完成期间；缺少时不可回退latest。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f617661696c6162696c6974792f70726f706572746965732f6d6178"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.availability.max`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability/properties/max`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | enum=["latest","latestComplete"] | Schema未设默认；装配/运行时默认见语义说明 | 时间上限与min/disableFuture/禁选范围取交集；完整自然期不能截短。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "latest" | 事实粒度下最新有数据期间，不隐含完成。 |
+| "latestComplete" | 事实粒度下最新完成期间；缺少时不可回退latest。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f617661696c6162696c6974792f70726f706572746965732f626c6f636b4d697373696e67"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.availability.blockMissing`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability/properties/blockMissing`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "boolean" | 本分支可选 | const=true | Schema未设默认；装配/运行时默认见语义说明 | 仅显式true时禁选missingRanges；缺数默认仍可查询空结果。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| true | 用于选择@iocHeaderComponent.props.components[] · oneOf[2].props.availability.blockMissing分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.default`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/default`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| allOf交集 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 作者声明的初始默认；不是运行时随状态变化重新应用的值。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f322f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c742f616c6c4f662f30"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[2].props.default · allOf[0]`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/default/allOf/0`。目标：[#/definitions/periodSelection](../filters.md#schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e)。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| 引用 #/definitions/periodSelection | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f33"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[3]`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["id","type"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f332f70726f706572746965732f6964"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[3].id`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/id`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 稳定标识符；唯一性范围由所属页面、分区、组件或字段空间决定。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f332f70726f706572746965732f74797065"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[3].type`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/type`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="keyOfficeFilter" | Schema未设默认；装配/运行时默认见语义说明 | 选择所属结构的类型分支。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "keyOfficeFilter" | 用于选择@iocHeaderComponent.props.components[] · oneOf[3].type分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f332f70726f706572746965732f70726f7073"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[3].props`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/props`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 本分支可选 | additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 组件的受控呈现配置。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f332f70726f706572746965732f70726f70732f70726f706572746965732f6c6162656c"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[3].props.label`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/props/properties/label`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | minLength=1 | Schema未设默认；装配/运行时默认见语义说明 | 人类可读标签，不代替稳定id。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f332f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[3].props.default`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/props/properties/default`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 作者声明的初始默认；不是运行时随状态变化重新应用的值。 |
+
 <a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f66696c746572526f7773"></a>
 
 ### `@iocHeaderComponent.props.filterRows`
@@ -1158,6 +1467,7 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/pre
 
 - `ioc-header-component`：首section首组件全宽、唯一且不混写旧根字段。反例：[ioc-component-detail](../errors/ioc-component-detail.json)、[ioc-component-position](../errors/ioc-component-position.json)、[ioc-component-span](../errors/ioc-component-span.json)、[ioc-component-mixed](../errors/ioc-component-mixed.json)、[ioc-component-count](../errors/ioc-component-count.json)、[ioc-component-old-version](../errors/ioc-component-old-version.json)、[ioc-component-legacy-version](../errors/ioc-component-legacy-version.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `ioc-header-controls`：页头显式组合控件，RegionFilter 唯一拥有标准 region，旧排列仍可读。反例：[ioc-controls-root-filter](../errors/ioc-controls-root-filter.json)、[ioc-controls-root-region](../errors/ioc-controls-root-region.json)、[ioc-controls-version](../errors/ioc-controls-version.json)、[ioc-controls-mixed](../errors/ioc-controls-mixed.json)、[ioc-controls-duplicate-region](../errors/ioc-controls-duplicate-region.json)、[ioc-controls-unknown-filter](../errors/ioc-controls-unknown-filter.json)、[ioc-controls-duplicate-id](../errors/ioc-controls-duplicate-id.json)、[ioc-controls-duplicate-claim](../errors/ioc-controls-duplicate-claim.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `ioc-header-standard-filters`：IOC 页头内置 periodFilter（mtime）与 keyOfficeFilter（key-national-only）标准控件及防重声明。反例：[ioc-controls-root-period](../errors/ioc-controls-root-period.json)、[ioc-controls-root-key-office](../errors/ioc-controls-root-key-office.json)、[ioc-standard-filters-version](../errors/ioc-standard-filters-version.json)、[ioc-standard-filters-duplicate-period](../errors/ioc-standard-filters-duplicate-period.json)、[ioc-standard-filters-duplicate-key-office](../errors/ioc-standard-filters-duplicate-key-office.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `ioc-region-office-navigation`：IOC Region 直接下钻自动携带代表处，其他输入复用普通导航。反例：[ioc-office-navigation-version](../errors/ioc-office-navigation-version.json)、[ioc-office-navigation-reserved-key](../errors/ioc-office-navigation-reserved-key.json)、[ioc-office-navigation-no-row](../errors/ioc-office-navigation-no-row.json)、[ioc-office-navigation-legacy-root](../errors/ioc-office-navigation-legacy-root.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `ioc-header-filter-rows`：6.135 IOC 页头的筛选行只引用已认领的筛选且全行唯一。反例：[ioc-filter-rows-version](../errors/ioc-filter-rows-version.json)、[ioc-filter-rows-unclaimed](../errors/ioc-filter-rows-unclaimed.json)、[ioc-filter-rows-duplicate](../errors/ioc-filter-rows-duplicate.json)、[ioc-filter-rows-empty](../errors/ioc-filter-rows-empty.json)、[ioc-filter-rows-legacy-root](../errors/ioc-filter-rows-legacy-root.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
@@ -1171,6 +1481,7 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/pre
 - [ioc-component-availability-page](../examples/ioc-component-availability-page.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-component-ioc-header-page](../examples/ioc-component-ioc-header-page.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-header-controls](../examples/ioc-header-controls.json)：完整合法页面；查询仅为静态契约证据。
+- [ioc-header-standard-filters](../examples/ioc-header-standard-filters.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-office-drill-overview](../examples/ioc-office-drill-overview.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-office-drill-detail](../examples/ioc-office-drill-detail.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-office-navigation-page-param](../examples/ioc-office-navigation-page-param.json)：完整合法页面；查询仅为静态契约证据。
@@ -1208,3 +1519,5 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/pre
 - `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0`：[语义拒绝反例](../errors/ioc-office-navigation-no-row.json)：Region 控件没有行上下文，row 分支由导航语义拒绝。（规则 `ioc-region-office-navigation`）。此项不计入合法示例覆盖。
 - `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/1`：[合法完整页面](../examples/ioc-office-navigation-page-param.json)，JSON Pointer `#/sections/0/components/0/props/components/0/props/officeNavigate/query/view`。
 - `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/2`：[合法完整页面](../examples/business-result-metrics.json)，JSON Pointer `#/sections/0/components/0/props/components/2/props/officeNavigate/query/rep-office-name`。
+- `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2`：[合法完整页面](../examples/ioc-header-standard-filters.json)，JSON Pointer `#/sections/0/components/0/props/components/1`。
+- `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3`：[合法完整页面](../examples/ioc-header-standard-filters.json)，JSON Pointer `#/sections/0/components/0/props/components/0`。

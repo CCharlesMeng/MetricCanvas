@@ -47,7 +47,7 @@
   let {
     document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sectionsContent, dataGateway,
     regionMap, aiSummary, initialSearch = '', navigation, filterEditing, onevent,
-    onAuthRequired, pageRevisionId, execution, locale,
+    onAuthRequired, pageRevisionId, execution, locale, headerSharedState,
   }: RuntimeSurfaceProps = $props();
 
   const activeLocale = $derived(normalizeLocale(locale));
@@ -148,6 +148,7 @@
     getDisplaySnapshot: () => displaySnapshot,
     getFilterEditingReadOnly: () => filterEditing?.readOnly,
     getAiSummary: () => untrack(() => aiSummary),
+    getHeaderSharedState: () => untrack(() => headerSharedState),
     getOnAuthRequired: () => untrack(() => onAuthRequired),
     getOnEvent: () => untrack(() => onevent),
     getPresentation: () => presentation,
@@ -319,7 +320,7 @@
   onDestroy(() => {
     scrollStabilizer.cancel();
     surfaceExport.dispose();
-    lifecycle.dispose();
+    lifecycle.destroy();
     detailModal.closeDetail(false);
   });
 

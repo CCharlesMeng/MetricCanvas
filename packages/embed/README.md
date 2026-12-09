@@ -247,6 +247,7 @@ runtime.destroy();
 - 对同一 DOM 元素重复 `mount(target, options)` 会按 `update` 语义替换完整运行输入并返回原句柄，不创建第二个实例或抛出重复挂载错误；CSS 选择器和元素引用只要指向同一元素就共享实例；
 - 重复 `mount` 使用本次 `onEvent` 替换旧回调，省略时移除旧回调；`runtime.update(input)` 显式传入 `onEvent` 时同步替换回调，省略 `onEvent` 时保留当前回调。各次 `mount` 返回的句柄相同，任一个句柄的 `destroy` 都会结束该实例，因此同一容器应有一个生命周期所有者；
 - 集成应用监听 URL 变化（如 `popstate` 或外层路由查询串变更）时，可使用导出的 `samePageURLInputs(document, prevSearch, nextSearch)` 与 `pageWatchedURLKeys(document)` 仅响应当前页面声明关注的参数、筛选与页签键；无关外部参数变化既可在集成应用源头跳过，也会在引擎 `update()` 内保持会话不刷新；
+- 跨页 IOC 页头状态共享默认由当前挂载实例在内存中按语义槽自动承接（仅记用户主动交互或合法显式 URL，零自动 `replaceSearch`，`destroy()`、鉴权失效或切换 `dataGateway` 时自动清理）；若集成应用需要在组件销毁重建（如 AI 页 ↔ 非 AI 页往返）间保留页头共享态，可调用 `createHeaderSharedState({ maxEntries, ttlMs })` 传入 `headerSharedState`，并在登出或切换身份时调用 `clear()` / `dispose()`；
 - `update` 替换页面文档和运行依赖；
 - 更新后，既有页面会话的异步结果不写入新页面；
 - `destroy` 清理 Shadow DOM 和运行时会话；

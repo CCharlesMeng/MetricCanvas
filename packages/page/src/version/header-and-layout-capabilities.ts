@@ -103,7 +103,25 @@ function presentationCapabilityPaths(document: unknown): string[] {
   return found;
 }
 
+function standardHeaderControlPaths(document: unknown): string[] {
+  return headerDeclarations(document).flatMap(({ props: headerProps, path }) => {
+    if (!Array.isArray(headerProps.components)) return [];
+    return headerProps.components.flatMap((value, index) => {
+      const control = record(value);
+      return control?.type === 'periodFilter' || control?.type === 'keyOfficeFilter'
+        ? [`${path}/components/${index}/type`]
+        : [];
+    });
+  });
+}
+
 export const headerAndLayoutCapabilities = {
+  'ioc-header-standard-filters': {
+    minor: 148,
+    legacyReadable: false,
+    description: 'IOC 页头内置期间筛选（periodFilter）与重点国代筛选（keyOfficeFilter）标准控件',
+    usedAt: standardHeaderControlPaths
+  },
   'page-i18n': {
     minor: 143,
     legacyReadable: false,

@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.147",
-  "schemaSha256": "17ae4a59f2ea5ea1f1adc7e791b514cae167f34f909768fbd4aefba1dcb46a06",
+  "schemaVersion": "6.148",
+  "schemaSha256": "67c59177d0ed64d4156c7b69533f1f7a54f56cf206e6751791136f3809127c86",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -1173,6 +1173,7 @@
         "ioc-component-availability-page",
         "ioc-component-ioc-header-page",
         "ioc-header-controls",
+        "ioc-header-standard-filters",
         "ioc-office-drill-overview",
         "ioc-office-drill-detail",
         "ioc-office-navigation-page-param",
@@ -1181,6 +1182,7 @@
       "rules": [
         "ioc-header-component",
         "ioc-header-controls",
+        "ioc-header-standard-filters",
         "ioc-region-office-navigation",
         "ioc-header-filter-rows"
       ]
@@ -1447,7 +1449,8 @@
         "6.144",
         "6.145",
         "6.146",
-        "6.147"
+        "6.147",
+        "6.148"
       ]
     },
     {
@@ -2907,6 +2910,262 @@
       "pointer": "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/propertyNames",
       "path": "$.iocHeader.components[] · oneOf[1].props.officeNavigate.query · propertyNames",
       "required": "条件结构",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2",
+      "path": "$.iocHeader.components[] · oneOf[2]",
+      "required": "独立分支（不合并required）",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/id",
+      "path": "$.iocHeader.components[] · oneOf[2].id",
+      "required": "本分支必填",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/type",
+      "path": "$.iocHeader.components[] · oneOf[2].type",
+      "required": "本分支必填",
+      "module": "page.md",
+      "const": "periodFilter"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props",
+      "path": "$.iocHeader.components[] · oneOf[2].props",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/label",
+      "path": "$.iocHeader.components[] · oneOf[2].props.label",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/precision",
+      "path": "$.iocHeader.components[] · oneOf[2].props.precision",
+      "required": "本分支可选",
+      "module": "page.md",
+      "enum": [
+        "month",
+        "date"
+      ]
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/periodModes",
+      "path": "$.iocHeader.components[] · oneOf[2].props.periodModes",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/periodModes/items",
+      "path": "$.iocHeader.components[] · oneOf[2].props.periodModes[]",
+      "required": "每个数组项",
+      "module": "page.md",
+      "enum": [
+        "year",
+        "quarter",
+        "month",
+        "last12Months"
+      ]
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/required",
+      "path": "$.iocHeader.components[] · oneOf[2].props.required",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/min",
+      "path": "$.iocHeader.components[] · oneOf[2].props.min",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/max",
+      "path": "$.iocHeader.components[] · oneOf[2].props.max",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/disableFuture",
+      "path": "$.iocHeader.components[] · oneOf[2].props.disableFuture",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/availability",
+      "path": "$.iocHeader.components[] · oneOf[2].props.availability",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/availability/properties/fact",
+      "path": "$.iocHeader.components[] · oneOf[2].props.availability.fact",
+      "required": "本分支必填",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/availability/properties/initial",
+      "path": "$.iocHeader.components[] · oneOf[2].props.availability.initial",
+      "required": "本分支可选",
+      "module": "page.md",
+      "enum": [
+        "latest",
+        "latestComplete"
+      ]
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/availability/properties/max",
+      "path": "$.iocHeader.components[] · oneOf[2].props.availability.max",
+      "required": "本分支必填",
+      "module": "page.md",
+      "enum": [
+        "latest",
+        "latestComplete"
+      ]
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/availability/properties/blockMissing",
+      "path": "$.iocHeader.components[] · oneOf[2].props.availability.blockMissing",
+      "required": "本分支可选",
+      "module": "page.md",
+      "const": true
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/default",
+      "path": "$.iocHeader.components[] · oneOf[2].props.default",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/default/allOf/0",
+      "path": "$.iocHeader.components[] · oneOf[2].props.default · allOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "page.md",
+      "ref": "#/definitions/periodSelection"
+    },
+    {
+      "pointer": "#/definitions/periodSelection",
+      "path": "@periodSelection",
+      "required": "类型/分支",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/0",
+      "path": "@periodSelection · anyOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/0/properties/mode",
+      "path": "@periodSelection · anyOf[0].mode",
+      "required": "本分支必填",
+      "module": "filters.md",
+      "enum": [
+        "year",
+        "quarter",
+        "month"
+      ]
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/0/properties/value",
+      "path": "@periodSelection · anyOf[0].value",
+      "required": "本分支可选",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/1",
+      "path": "@periodSelection · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/1/properties/mode",
+      "path": "@periodSelection · anyOf[1].mode",
+      "required": "本分支必填",
+      "module": "filters.md",
+      "const": "last12Months"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/2",
+      "path": "@periodSelection · anyOf[2]",
+      "required": "独立分支（不合并required）",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/2/properties/mode",
+      "path": "@periodSelection · anyOf[2].mode",
+      "required": "本分支必填",
+      "module": "filters.md",
+      "enum": [
+        "year",
+        "quarter",
+        "month",
+        "last12Months"
+      ]
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName",
+      "path": "@periodSelection · anyOf[2].finalizationName",
+      "required": "本分支必填",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/0",
+      "path": "@periodSelection · anyOf[2].finalizationName · anyOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1",
+      "path": "@periodSelection · anyOf[2].finalizationName · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1/items",
+      "path": "@periodSelection · anyOf[2].finalizationName · anyOf[1][]",
+      "required": "每个数组项",
+      "module": "filters.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/3",
+      "path": "$.iocHeader.components[] · oneOf[3]",
+      "required": "独立分支（不合并required）",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/3/properties/id",
+      "path": "$.iocHeader.components[] · oneOf[3].id",
+      "required": "本分支必填",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/3/properties/type",
+      "path": "$.iocHeader.components[] · oneOf[3].type",
+      "required": "本分支必填",
+      "module": "page.md",
+      "const": "keyOfficeFilter"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/3/properties/props",
+      "path": "$.iocHeader.components[] · oneOf[3].props",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/3/properties/props/properties/label",
+      "path": "$.iocHeader.components[] · oneOf[3].props.label",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/3/properties/props/properties/default",
+      "path": "$.iocHeader.components[] · oneOf[3].props.default",
+      "required": "本分支可选",
       "module": "page.md"
     },
     {
@@ -9928,90 +10187,6 @@
       "required": "独立分支（不合并required）",
       "module": "filters.md",
       "ref": "#/definitions/periodSelection"
-    },
-    {
-      "pointer": "#/definitions/periodSelection",
-      "path": "@periodSelection",
-      "required": "类型/分支",
-      "module": "filters.md"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/0",
-      "path": "@periodSelection · anyOf[0]",
-      "required": "独立分支（不合并required）",
-      "module": "filters.md"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/0/properties/mode",
-      "path": "@periodSelection · anyOf[0].mode",
-      "required": "本分支必填",
-      "module": "filters.md",
-      "enum": [
-        "year",
-        "quarter",
-        "month"
-      ]
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/0/properties/value",
-      "path": "@periodSelection · anyOf[0].value",
-      "required": "本分支可选",
-      "module": "filters.md"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/1",
-      "path": "@periodSelection · anyOf[1]",
-      "required": "独立分支（不合并required）",
-      "module": "filters.md"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/1/properties/mode",
-      "path": "@periodSelection · anyOf[1].mode",
-      "required": "本分支必填",
-      "module": "filters.md",
-      "const": "last12Months"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/2",
-      "path": "@periodSelection · anyOf[2]",
-      "required": "独立分支（不合并required）",
-      "module": "filters.md"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/2/properties/mode",
-      "path": "@periodSelection · anyOf[2].mode",
-      "required": "本分支必填",
-      "module": "filters.md",
-      "enum": [
-        "year",
-        "quarter",
-        "month",
-        "last12Months"
-      ]
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName",
-      "path": "@periodSelection · anyOf[2].finalizationName",
-      "required": "本分支必填",
-      "module": "filters.md"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/0",
-      "path": "@periodSelection · anyOf[2].finalizationName · anyOf[0]",
-      "required": "独立分支（不合并required）",
-      "module": "filters.md"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1",
-      "path": "@periodSelection · anyOf[2].finalizationName · anyOf[1]",
-      "required": "独立分支（不合并required）",
-      "module": "filters.md"
-    },
-    {
-      "pointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1/items",
-      "path": "@periodSelection · anyOf[2].finalizationName · anyOf[1][]",
-      "required": "每个数组项",
-      "module": "filters.md"
     },
     {
       "pointer": "#/definitions/timeRangeFilter/properties/default/anyOf/4",
@@ -21031,6 +21206,178 @@
       "module": "components/iocHeader.md"
     },
     {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2]",
+      "required": "独立分支（不合并required）",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/id",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].id",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/type",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].type",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md",
+      "const": "periodFilter"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/label",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.label",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/precision",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.precision",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md",
+      "enum": [
+        "month",
+        "date"
+      ]
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.periodModes",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes/items",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.periodModes[]",
+      "required": "每个数组项",
+      "module": "components/iocHeader.md",
+      "enum": [
+        "year",
+        "quarter",
+        "month",
+        "last12Months"
+      ]
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/required",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.required",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/min",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.min",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/max",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.max",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/disableFuture",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.disableFuture",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.availability",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability/properties/fact",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.availability.fact",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability/properties/initial",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.availability.initial",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md",
+      "enum": [
+        "latest",
+        "latestComplete"
+      ]
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability/properties/max",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.availability.max",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md",
+      "enum": [
+        "latest",
+        "latestComplete"
+      ]
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/availability/properties/blockMissing",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.availability.blockMissing",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md",
+      "const": true
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/default",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.default",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/default/allOf/0",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[2].props.default · allOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "components/iocHeader.md",
+      "ref": "#/definitions/periodSelection"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[3]",
+      "required": "独立分支（不合并required）",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/id",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[3].id",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/type",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[3].type",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md",
+      "const": "keyOfficeFilter"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/props",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[3].props",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/props/properties/label",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[3].props.label",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3/properties/props/properties/default",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[3].props.default",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
       "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/filterRows",
       "path": "@iocHeaderComponent.props.filterRows",
       "required": "本分支可选",
@@ -22351,6 +22698,54 @@
       }
     },
     {
+      "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/2",
+      "module": "page.md",
+      "negativeWitness": {
+        "file": "errors/ioc-controls-root-period.json",
+        "reason": "旧根级 iocHeader 仅兼容历史属性；新增 periodFilter 子控件必须位于首 section 的页头组件中。",
+        "rule": "ioc-header-standard-filters"
+      }
+    },
+    {
+      "schemaPointer": "#/definitions/periodSelection/anyOf/0",
+      "module": "filters.md",
+      "file": "examples/ioc-header-page.json",
+      "pointer": "#/filters/0/default"
+    },
+    {
+      "schemaPointer": "#/definitions/periodSelection/anyOf/1",
+      "module": "filters.md",
+      "file": "examples/sdt-period-aggregation.json",
+      "pointer": "#/filters/0/default"
+    },
+    {
+      "schemaPointer": "#/definitions/periodSelection/anyOf/2",
+      "module": "filters.md",
+      "file": "examples/finalization-default-time.json",
+      "pointer": "#/filters/0/default"
+    },
+    {
+      "schemaPointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/0",
+      "module": "filters.md",
+      "file": "examples/finalization-default-time-detail.json",
+      "pointer": "#/filters/0/default/finalizationName"
+    },
+    {
+      "schemaPointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1",
+      "module": "filters.md",
+      "file": "examples/finalization-default-time.json",
+      "pointer": "#/filters/0/default/finalizationName"
+    },
+    {
+      "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/3",
+      "module": "page.md",
+      "negativeWitness": {
+        "file": "errors/ioc-controls-root-key-office.json",
+        "reason": "旧根级 iocHeader 仅兼容历史属性；新增 keyOfficeFilter 子控件必须位于首 section 的页头组件中。",
+        "rule": "ioc-header-standard-filters"
+      }
+    },
+    {
       "schemaPointer": "#/properties/params/anyOf/0",
       "module": "page.md",
       "file": "examples/ioc-header-title-link.json",
@@ -23393,36 +23788,6 @@
       "module": "filters.md",
       "file": "examples/ioc-header-page.json",
       "pointer": "#/filters/0/default"
-    },
-    {
-      "schemaPointer": "#/definitions/periodSelection/anyOf/0",
-      "module": "filters.md",
-      "file": "examples/ioc-header-page.json",
-      "pointer": "#/filters/0/default"
-    },
-    {
-      "schemaPointer": "#/definitions/periodSelection/anyOf/1",
-      "module": "filters.md",
-      "file": "examples/sdt-period-aggregation.json",
-      "pointer": "#/filters/0/default"
-    },
-    {
-      "schemaPointer": "#/definitions/periodSelection/anyOf/2",
-      "module": "filters.md",
-      "file": "examples/finalization-default-time.json",
-      "pointer": "#/filters/0/default"
-    },
-    {
-      "schemaPointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/0",
-      "module": "filters.md",
-      "file": "examples/finalization-default-time-detail.json",
-      "pointer": "#/filters/0/default/finalizationName"
-    },
-    {
-      "schemaPointer": "#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1",
-      "module": "filters.md",
-      "file": "examples/finalization-default-time.json",
-      "pointer": "#/filters/0/default/finalizationName"
     },
     {
       "schemaPointer": "#/definitions/timeRangeFilter/properties/default/anyOf/4",
@@ -24634,6 +24999,18 @@
       "pointer": "#/sections/0/components/0/props/components/2/props/officeNavigate/query/rep-office-name"
     },
     {
+      "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2",
+      "module": "components/iocHeader.md",
+      "file": "examples/ioc-header-standard-filters.json",
+      "pointer": "#/sections/0/components/0/props/components/1"
+    },
+    {
+      "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3",
+      "module": "components/iocHeader.md",
+      "file": "examples/ioc-header-standard-filters.json",
+      "pointer": "#/sections/0/components/0/props/components/0"
+    },
+    {
       "schemaPointer": "#/definitions/mapGeographyEntry/properties/point/anyOf/0",
       "module": "components/mapChart.md",
       "file": "examples/ioc-region-map-demo.json",
@@ -24772,5 +25149,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "ad7de26d80ee50ff7e68d20f64aa560c1b67c0f41b899a9ce8809bb0cc239197"
+  "semanticSourceDigest": "5bfe4607f31581653f18d06ac9996fe2bf4649cd85c8d14a5b7c1a50c005d2fb"
 }

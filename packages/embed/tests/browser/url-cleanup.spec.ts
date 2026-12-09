@@ -452,3 +452,139 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-metriccanvas-runtime]').length)).toBe(1);
   expect(executeStarted).toBe(queriesBeforeExternal);
 });
+
+test('shares IOC header state across pages with different filter names via external createHeaderSharedState, with zero replaceSearch and clean dispose', async ({ page }) => {
+  await page.goto('/examples/inline.html');
+  await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
+
+  const result = await page.evaluate(async () => {
+    window.runtime.destroy();
+    const moduleURL = '/dist/metriccanvas-runtime.es.js';
+    const api: typeof import('../../src') = await import(moduleURL);
+    const shared = api.createHeaderSharedState({ maxEntries: 16 });
+    const replaceCalls: string[] = [];
+    const filterEvents: Array<{ page?: string; search: string }> = [];
+
+    const makeDoc = (id: string, standard: boolean) => ({
+      schemaVersion: '6.148',
+      id,
+      layout: 'dashboard',
+      meta: { title: id },
+      filters: [
+        ...(standard
+          ? []
+          : [
+              { id: 'period', type: 'timeRange', display: 'period', precision: 'date', label: '统计期间', required: true, default: { mode: 'month' } },
+              { id: 'key-office', type: 'boolean', label: '重点国代', default: false },
+            ]),
+        {
+          id: standard ? 'customer-category' : 'customer-class',
+          type: 'dimension',
+          dimension: 'customerCategory',
+          label: '客户分类',
+          options: [
+            { value: '战略NA', label: '战略NA' },
+            { value: '卓越NA', label: '卓越NA' },
+          ],
+        },
+      ],
+      dataSources: {
+        ds: {
+          fields: { v: { type: 'number', role: 'measure', label: '值' } },
+          source: { type: 'inline', rows: [{ v: 1 }] },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: id },
+                components: standard
+                  ? [
+                      { id: 'c-key', type: 'keyOfficeFilter' },
+                      { id: 'c-period', type: 'periodFilter', props: { precision: 'month' } },
+                      { id: 'c-cust', type: 'filterControl', props: { filterId: 'customer-category' } },
+                    ]
+                  : [
+                      { id: 'c-key', type: 'filterControl', props: { filterId: 'key-office' } },
+                      { id: 'c-period', type: 'filterControl', props: { filterId: 'period' } },
+                      { id: 'c-cust', type: 'filterControl', props: { filterId: 'customer-class' } },
+                    ],
+              },
+            },
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'ds' },
+              props: { title: id, columns: [{ field: 'v', title: '值' }] },
+            },
+          ],
+        },
+      ],
+    });
+
+    const waitReady = (pageId: string, opts: Parameters<typeof api.mount>[1]) =>
+      new Promise<void>((resolve) => {
+        const nextOpts = {
+          ...opts,
+          onEvent(event: RuntimeEvent) {
+            if (event.type === 'filter-change') filterEvents.push({ page: pageId, search: event.search });
+            if (event.type === 'ready' && event.pageId === pageId) resolve();
+          },
+        };
+        if (window.runtime) window.runtime.update(nextOpts);
+        else window.runtime = api.mount('#dashboard', nextOpts);
+      });
+
+    // Mount Page A with explicit URL params (updates external shared store).
+    (window as unknown as { runtime?: typeof window.runtime }).runtime = undefined;
+    await waitReady('share-a', {
+      document: makeDoc('share-a', false),
+      initialSearch: '?period=month:2026-09&key-office=true&customer-class=%E6%88%98%E7%95%A5NA',
+      headerSharedState: shared,
+      navigation: { replaceSearch: (s: string) => { replaceCalls.push(s); } },
+    });
+
+    // Simulate AI -> non-AI -> AI: destroy mount handle, external shared store survives!
+    window.runtime.destroy();
+    (window as unknown as { runtime?: typeof window.runtime }).runtime = undefined;
+    replaceCalls.length = 0;
+
+    // Fresh mount on Page B (6.148 periodFilter + keyOfficeFilter) with empty URL inherits shared state with 0 replaceSearch!
+    await waitReady('share-b', {
+      document: makeDoc('share-b', true),
+      initialSearch: '',
+      headerSharedState: shared,
+      navigation: { replaceSearch: (s: string) => { replaceCalls.push(s); } },
+    });
+
+    const bSnapshot = Object.fromEntries(shared.snapshot());
+    const bEvents = filterEvents.filter((e) => e.page === 'share-b');
+    const bReplaceCount = replaceCalls.length;
+    window.runtime.destroy();
+    const survivesAfterUnmount = shared.size;
+    shared.dispose();
+    return {
+      bSnapshot,
+      bEvents,
+      bReplaceCount,
+      survivesAfterUnmount,
+      disposed: shared.disposed,
+      sizeAfterDispose: shared.size,
+    };
+  });
+
+  expect(result.bReplaceCount).toBe(0);
+  expect(result.survivesAfterUnmount).toBe(3);
+  expect(result.disposed).toBe(true);
+  expect(result.sizeAfterDispose).toBe(0);
+  expect(result.bSnapshot['ioc:key-office']).toEqual({ kind: 'boolean', value: true });
+  expect(result.bSnapshot['dim:customerCategory']).toEqual({ kind: 'dimension', values: ['战略NA'] });
+  expect(result.bSnapshot['ioc:period']).toMatchObject({ kind: 'time', selection: { mode: 'month', value: '2026-09' } });
+});

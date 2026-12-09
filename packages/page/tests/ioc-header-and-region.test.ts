@@ -235,6 +235,92 @@ describe('IOC Header controls',()=>{
   ])('rejects %s',(_name,change)=>{
     const source=sample();change(source);expect(parsePage(source).ok).toBe(false);
   });
+
+  it('expands standard periodFilter and keyOfficeFilter controls in 6.148 without mutating compact source and enforces conflicts/floor', () => {
+    const doc = {
+      schemaVersion: '6.148',
+      id: 'ioc-standard-controls',
+      layout: 'dashboard',
+      meta: { title: '标准页头控件' },
+      dataSources: {
+        ds: {
+          fields: { amount: { type: 'number', role: 'measure', label: '金额' } },
+          source: { type: 'inline', rows: [{ amount: 42 }] },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: '标准页头控件' },
+                components: [
+                  { id: 'c-key', type: 'keyOfficeFilter', props: { label: '重点国代' } },
+                  {
+                    id: 'c-period',
+                    type: 'periodFilter',
+                    props: { precision: 'date', default: { mode: 'month', finalizationName: '行权规范' } },
+                  },
+                  {
+                    id: 'c-region',
+                    type: 'regionFilter',
+                    props: { officeNavigate: { href: '/pages/office-detail' } },
+                  },
+                ],
+              },
+            },
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'ds' },
+              props: { title: '数据', columns: [{ field: 'amount', title: '金额' }] },
+            },
+          ],
+        },
+      ],
+    };
+    const before = JSON.stringify(doc);
+    const parsed = parsePage(doc);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(JSON.stringify(doc)).toBe(before);
+    expect(parsed.page.filters?.find((f) => f.id === 'mtime')).toMatchObject({
+      type: 'timeRange',
+      display: 'period',
+      precision: 'date',
+      required: true,
+      default: { mode: 'month', finalizationName: '行权规范' },
+    });
+    expect(parsed.page.filters?.find((f) => f.id === 'key-national-only')).toMatchObject({
+      type: 'boolean',
+      label: '重点国代',
+      default: false,
+    });
+    expect(parsed.page.filters?.find((f) => f.id === 'region')).toEqual(standardIocRegionFilter());
+    // Re-parsing a parsed page with officeNavigate retains compact source without duplicate filter errors.
+    expect(parsePage(parsed.page).ok).toBe(true);
+
+    const floorRejected = structuredClone(doc);
+    floorRejected.schemaVersion = '6.147';
+    const floorResult = parsePage(floorRejected);
+    expect(floorResult.ok).toBe(false);
+    if (!floorResult.ok) {
+      expect(floorResult.errors.some((e) => e.path === '/sections/0/components/0/props/components/0/type')).toBe(true);
+    }
+
+    const dupPeriod = structuredClone(doc) as Record<string, unknown>;
+    dupPeriod.filters = [{ id: 'mtime', type: 'timeRange', display: 'period', default: { mode: 'month' } }];
+    expect(parsePage(dupPeriod).ok).toBe(false);
+
+    const dupKeyOffice = structuredClone(doc) as Record<string, unknown>;
+    dupKeyOffice.filters = [{ id: 'key-national-only', type: 'boolean', default: false }];
+    expect(parsePage(dupKeyOffice).ok).toBe(false);
+  });
 });
 });
 
