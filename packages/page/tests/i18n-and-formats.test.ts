@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliedAmountRange, checkPageI18n, collectFilterTextValueReferences, extractPageI18n, formatPageI18n, formatPeriod, formatPeriodFact, isEngineHandledUnit, localizeDisplayUnit, localizeEngineErrorMessage, localizeFilterTextUsages, localizePageDocument, mineGlossaryCandidates, normalizeLocale, parsePage, versionPolicy, validate as __m_validate_3 } from '../src/internal';
+import { appliedAmountRange, BUILTIN_GLOSSARY_EN_US, checkPageI18n, collectFilterTextValueReferences, extractPageI18n, formatPageI18n, formatPeriod, formatPeriodFact, isEngineHandledUnit, localizeDisplayUnit, localizeEngineErrorMessage, localizeFilterTextUsages, localizePageDocument, mineGlossaryCandidates, normalizeLocale, parsePage, versionPolicy, validate as __m_validate_3 } from '../src/internal';
 import { readFileSync } from 'node:fs';
 import { parsePage as __m_parsePage_2, validate as __m_validate_2, parsePage as __m_parsePage_3, parsePage as __m_parsePage_4 } from '../src/validate';
 import { projectFieldSelections } from '../src/fields/field-selection';
@@ -571,6 +571,92 @@ describe('page i18n schema 6.143 and core localization', () => {
     expect(localized[0]?.composition?.value).toEqual({
       parts: ['Efficiency Overview (', { filter: 'period', format: 'period' }, ')'],
     });
+  });
+
+  it('auto-localizes high-frequency IOC terms via BUILTIN_GLOSSARY_EN_US without page i18n config', () => {
+    for (const [source, translation] of Object.entries(BUILTIN_GLOSSARY_EN_US)) {
+      expect(translation.trim().length, `empty translation for ${source}`).toBeGreaterThan(0);
+      expect(translation, `CJK residual in translation for ${source}`).not.toMatch(/[\u4e00-\u9fff]/);
+    }
+
+    const iocDoc = {
+      schemaVersion: versionPolicy.current,
+      id: 'ioc-glossary-auto',
+      layout: 'dashboard',
+      meta: { title: '伙伴健康度', description: '注：不含混合云（HCS）的数据' },
+      filters: [
+        { id: 'key-office', type: 'boolean', label: '仅看重点国代', default: false },
+        { id: 'domestic', type: 'boolean', label: '仅国内', default: false },
+        {
+          id: 'region',
+          type: 'dimension',
+          dimension: 'region',
+          label: '区域范围',
+          options: [
+            { value: 'CN', label: '中国区' },
+            { value: 'OVERSEAS', label: '海外' },
+          ],
+          hierarchy: [
+            { id: 'global', dimension: 'g', label: '全球' },
+            { id: 'department', dimension: 'd', label: '地区部' },
+            { id: 'office', dimension: 'o', label: '代表处' },
+          ],
+        },
+        {
+          id: 'customer',
+          type: 'dimension',
+          dimension: 'customer',
+          label: '客户分类',
+          options: [
+            { value: 'EXCELLENT', label: '卓越NA' },
+            { value: 'STRATEGIC', label: '战略NA' },
+            { value: 'CORE', label: '核心NA' },
+            { value: 'SMB', label: '商业客户（SMB）' },
+          ],
+        },
+      ],
+      dataSources: {
+        summary: {
+          fields: {
+            opportunities: { type: 'number', role: 'measure', label: '机会点数' },
+            win_rate: { type: 'number', role: 'measure', label: '赢单率' },
+          },
+          source: { type: 'inline', rows: [] },
+        },
+      },
+      sections: [],
+    };
+
+    const localized = localizePageDocument(iocDoc, 'en-US') as typeof iocDoc;
+    expect(localized.meta.title).toBe('Partner Health');
+    expect(localized.meta.description).toBe('Note: Excludes Hybrid Cloud (HCS) data');
+    expect(localized.filters[0].label).toBe('Key Rep Offices Only');
+    expect(localized.filters[1].label).toBe('Domestic Only');
+    expect(localized.filters[2].options?.map((o) => o.label)).toEqual(['China', 'Overseas']);
+    expect(localized.filters[2].hierarchy?.map((h) => h.label)).toEqual(['Global', 'Regional Office', 'Rep Office']);
+    expect(localized.filters[3].options?.map((o) => o.label)).toEqual([
+      'Premier NA',
+      'Strategic NA',
+      'Core NA',
+      'Commercial (SMB)',
+    ]);
+    expect(localized.dataSources.summary.fields.opportunities.label).toBe('Opportunities');
+    expect(localized.dataSources.summary.fields.win_rate.label).toBe('Win Rate');
+
+    const overridden = localizePageDocument(
+      {
+        ...iocDoc,
+        i18n: {
+          locales: {
+            'en-US': {
+              messages: { 仅看重点国代: 'Key Offices Only' },
+            },
+          },
+        },
+      },
+      'en-US',
+    ) as typeof iocDoc;
+    expect(overridden.filters[0].label).toBe('Key Offices Only');
   });
 });
 });

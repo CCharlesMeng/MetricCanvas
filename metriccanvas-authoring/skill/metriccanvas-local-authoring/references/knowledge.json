@@ -276,7 +276,7 @@
     },
     {
       "file": "references/i18n-glossary.json",
-      "sha256": "014fd95a5da9011ed71c16feef9592773b8b397461101b05f8951faec62ecdf7"
+      "sha256": "4ccc839e6d356b7ab5243910c6ee04d5cb62e4ee1f9463c538681bb8e405e376"
     },
     {
       "file": "references/map-regions.json",
@@ -4188,23 +4188,23 @@
     },
     {
       "file": "scripts/analyze-data.mjs",
-      "sha256": "6077558cce2f123081b8e2b8e70794c25c0e269ae36340e64e7645bc51f2edc1"
+      "sha256": "d3594291f7c0351643fc1bc2a19b0c064b45a390077c7b1c7f67b30b696603c5"
     },
     {
       "file": "scripts/associate-data.mjs",
-      "sha256": "57fb0df48123d7a6ad3e79ce07052d05a120e024e80f32ef48605237c1df72b6"
+      "sha256": "48c794db8477033b8753a32d27da5595c928a8b808f679c0dcb88a17581902d1"
     },
     {
       "file": "scripts/configure-metric-tips.mjs",
-      "sha256": "af98ced357a028dc46b9050b7fd57eff7f9318857766a6d8593353fb1a3a2dd6"
+      "sha256": "751aadbf436699dd24e6672d2d17852adf6c424bbf6f5dde659a13e90e4ac53e"
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "5398fa3cc0e7f13f7dc0e5c252b78976e10ca0ef2c51f18dd4cc0d118f07b8ae"
+      "sha256": "51c2ff3b6b5fb8b71fc034398bf494e42e8c5aa8921192bfa58abef01366153b"
     },
     {
       "file": "scripts/read-knowledge.mjs",
-      "sha256": "ea153dbcb4e2bc4719080a8c9eafc660c949dbb953d1b1b51842c42ffb6c9c62"
+      "sha256": "85878f4602d897a8f33c40bc4e85301a9dcbf637deb8d41b843f621cded0d80f"
     },
     {
       "file": "scripts/scaffold-table.mjs",
@@ -4216,11 +4216,11 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "dff0a936494c7e85c43653220f2cfefd70eeebf283ad633e6e8ef90975ba1743"
+      "sha256": "9f601a304d8bd4003c19abef00ab00179d24325de59a7252b899cd4cd48b758c"
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "305f78543e47cd261283d1cc395ca62549a4b5aa2e0b26ebab9a164a39ba0c3c"
+      "sha256": "a981cf4703a512c1e6689c8cefd9a9fb4804df00b107e3d066b00094c6270859"
     }
   ]
 }
