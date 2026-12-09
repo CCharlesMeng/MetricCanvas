@@ -69,7 +69,7 @@ export function groupChartRows(
 
   if (duplicateCount > 0) {
     debugWarn(
-      '[MetricCanvas] 图表 seriesField 存在重复分组键，已保留首个值',
+      '[MetricCanvas] Duplicate chart seriesField grouping key; keeping first row value',
       {
         componentId: diagnostic?.componentId ?? 'direct-chart',
         componentType: diagnostic?.componentType ?? 'chart',
