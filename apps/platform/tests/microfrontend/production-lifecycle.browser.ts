@@ -277,7 +277,7 @@ async function verifyLeaveGuardAndIdentityInvalidation(page: Page, state: AssetM
 
   await page.getByRole('link', { name: '创作', exact: true }).click();
   await expect(page.getByRole('main', { name: '页面画布', exact: true }).getByRole('heading', { name: '未确认的标题', exact: true })).toBeVisible();
-  await expect(page.getByText(/草稿已保存。|已保存页面修订/).first()).toBeVisible();
+  await expect(page.getByTestId('workbench-save-status')).toContainText('已保存');
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeDisabled();
 
   await page.evaluate(() => (window as unknown as HostApi).go('/outside'));
