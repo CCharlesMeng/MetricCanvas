@@ -69,11 +69,22 @@ const INTENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   summary: ['核心指标', 'KPI'],
 };
 
+const PIE_MAX_CATEGORIES = 8;
+const LINE_MAX_SERIES = 6;
+const BAR_HORIZONTAL_MAX_CATEGORIES = 10;
+const BAR_HORIZONTAL_MAX_LABEL_WEIGHT = 6;
+const SCALE_RATIO_SPLIT_LIMIT = 10;
+const TIME_DIMENSION_HINT = /date|time|month|week|day|quarter|year|period|日期|时间|月份|周期|季度|年份|账期/i;
+
 interface ResultShape {
   dimensionCount: number;
   measureCount: number;
   rowCount: number | null;
   hasTimeDimension: boolean;
+  hasNegativeMeasure: boolean;
+  categoryCount: number | null;
+  seriesCount: number | null;
+  maxScaleRatio: number | null;
 }
 
 export interface ComponentCandidate {
@@ -85,15 +96,115 @@ export interface ComponentCandidate {
   reasons: readonly string[];
 }
 
-function resultShape(fields: Record<string, JsonRecord>, rowCount: number | null): ResultShape {
-  const scalarFields = Object.values(fields).filter((field) => field.role !== 'detail');
-  const dimensions = scalarFields.filter((field) => field.role === 'dimension');
-  const measures = scalarFields.filter((field) => field.role === 'measure');
+export function isTimeDimension(fieldId: string, field: JsonRecord): boolean {
+  if (field.type === 'date' || field.type === 'datetime') return true;
+  return TIME_DIMENSION_HINT.test(`${fieldId} ${String(field.label ?? '')} ${String(field.queryField ?? '')}`);
+}
+
+function rowFieldValue(row: JsonRecord, fieldId: string, field: JsonRecord): unknown {
+  const qf = typeof field.queryField === 'string' ? field.queryField : undefined;
+  return qf && qf in row ? row[qf] : row[fieldId];
+}
+
+function labelVisualWeight(text: string): number {
+  let weight = 0;
+  for (let i = 0; i < text.length; i++) {
+    weight += text.charCodeAt(i) < 128 ? 0.5 : 1;
+  }
+  return weight;
+}
+
+export function orderedPairDimensions(
+  dimensions: Array<readonly [string, JsonRecord]>,
+): [readonly [string, JsonRecord], readonly [string, JsonRecord]] {
+  const axis = dimensions.find(([id, field]) => isTimeDimension(id, field)) ?? dimensions[0]!;
+  const series = dimensions.find(([id]) => id !== axis[0]) ?? dimensions[1]!;
+  return [axis, series];
+}
+
+export function shouldUseHorizontalBar(
+  dimensions: Array<readonly [string, JsonRecord]>,
+  rows?: readonly JsonRecord[],
+): boolean {
+  if (dimensions.length !== 1 || !rows || rows.length === 0) return false;
+  const [fieldId, field] = dimensions[0]!;
+  const labels = rows
+    .map((row) => rowFieldValue(row, fieldId, field))
+    .filter((v) => v !== null && v !== undefined)
+    .map((v) => String(v));
+  if (new Set(labels).size > BAR_HORIZONTAL_MAX_CATEGORIES) return true;
+  return labels.some((text) => labelVisualWeight(text) > BAR_HORIZONTAL_MAX_LABEL_WEIGHT);
+}
+
+function distinctFieldCount(fieldId: string, field: JsonRecord, rows: readonly JsonRecord[]): number {
+  const seen = new Set<unknown>();
+  for (const row of rows) {
+    const val = rowFieldValue(row, fieldId, field);
+    if (val !== null && val !== undefined) seen.add(val);
+  }
+  return seen.size;
+}
+
+function measureScaleRatio(
+  measures: Array<readonly [string, JsonRecord]>,
+  rows?: readonly JsonRecord[],
+): number | null {
+  if (measures.length < 2 || !rows || rows.length === 0) return null;
+  const peaks: number[] = [];
+  for (const [fieldId, field] of measures) {
+    let peak = 0;
+    for (const row of rows) {
+      const val = rowFieldValue(row, fieldId, field);
+      if (typeof val === 'number' && Number.isFinite(val)) {
+        const abs = Math.abs(val);
+        if (abs > peak) peak = abs;
+      }
+    }
+    if (peak > 0) peaks.push(peak);
+  }
+  if (peaks.length < 2) return null;
+  return Math.max(...peaks) / Math.min(...peaks);
+}
+
+function hasNegativeMeasure(measures: Array<readonly [string, JsonRecord]>, rows?: readonly JsonRecord[]): boolean {
+  if (!rows || rows.length === 0) return false;
+  for (const row of rows) {
+    for (const [fieldId, field] of measures) {
+      const val = rowFieldValue(row, fieldId, field);
+      if (typeof val === 'number' && val < 0) return true;
+    }
+  }
+  return false;
+}
+
+function resultShape(
+  fields: Record<string, JsonRecord>,
+  rowCount: number | null,
+  rows?: readonly JsonRecord[],
+): ResultShape {
+  const scalarEntries = Object.entries(fields).filter(([, field]) => field.role !== 'detail');
+  const dimensions = scalarEntries.filter(([, field]) => field.role === 'dimension');
+  const measures = scalarEntries.filter(([, field]) => field.role === 'measure');
+  let categoryCount: number | null = null;
+  let seriesCount: number | null = null;
+  if (rows && rows.length > 0) {
+    if (dimensions.length === 1) {
+      categoryCount = distinctFieldCount(dimensions[0]![0], dimensions[0]![1], rows);
+    } else if (dimensions.length === 2) {
+      const [axis, series] = orderedPairDimensions(dimensions);
+      categoryCount = distinctFieldCount(axis[0], axis[1], rows);
+      seriesCount = distinctFieldCount(series[0], series[1], rows);
+    }
+  }
   return {
     dimensionCount: dimensions.length,
     measureCount: measures.length,
     rowCount,
-    hasTimeDimension: dimensions.some((field) => field.type === 'date' || field.type === 'datetime'),
+    hasTimeDimension: dimensions.some(([id, field]) => isTimeDimension(id, field)),
+    hasNegativeMeasure: hasNegativeMeasure(measures, rows),
+    categoryCount,
+    seriesCount,
+    maxScaleRatio: measureScaleRatio(measures, rows),
   };
 }
 
@@ -127,6 +238,36 @@ function checkRowAndPropConstraints(reasons: string[], entry: ComponentCatalogEn
   }
 }
 
+function checkCartesianFeatures(componentType: string, shape: ResultShape, reasons: string[]): void {
+  if (shape.dimensionCount === 2) {
+    if (shape.measureCount !== 1) {
+      reasons.push('长表分组（seriesField）模式仅支持 1 个度量字段');
+    }
+    if (componentType === 'lineChart' && shape.seriesCount !== null && shape.seriesCount > LINE_MAX_SERIES) {
+      reasons.push(`多线折线图系列数 ${shape.seriesCount} 超过上限 ${LINE_MAX_SERIES}，请改用 Top 5 + 明细表或拆图`);
+    }
+  }
+  if (shape.measureCount >= 2 && shape.maxScaleRatio !== null && shape.maxScaleRatio >= SCALE_RATIO_SPLIT_LIMIT) {
+    reasons.push(
+      `同轴多系列量级差 ${shape.maxScaleRatio.toFixed(1)} 倍达到红线（≥ ${SCALE_RATIO_SPLIT_LIMIT} 倍），请拆分为独立图表或主图加明细表`,
+    );
+  }
+}
+
+function checkChartDataFeatures(componentType: string, shape: ResultShape, reasons: string[]): void {
+  if (componentType === 'lineChart' || componentType === 'barChart') {
+    checkCartesianFeatures(componentType, shape, reasons);
+  }
+  if (componentType === 'pieChart') {
+    if (shape.hasNegativeMeasure) {
+      reasons.push('度量包含负值，禁止使用饼图（请改用条形图或表格）');
+    }
+    if (shape.categoryCount !== null && shape.categoryCount > PIE_MAX_CATEGORIES) {
+      reasons.push(`类别数 ${shape.categoryCount} 超过饼图上限 ${PIE_MAX_CATEGORIES}，请改用横向条形图或表格`);
+    }
+  }
+}
+
 function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): string[] {
   const reading = entry.authoringShape;
   const dataShape = entry.dataShape;
@@ -139,6 +280,7 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
   }
   checkCountConstraint(reasons, dataShape, '维度', shape.dimensionCount, reading.dimensions);
   checkCountConstraint(reasons, dataShape, '度量', shape.measureCount, reading.measures);
+  checkChartDataFeatures(entry.type, shape, reasons);
   if (typeof reading.minScalarFields === 'number' && shape.dimensionCount + shape.measureCount < reading.minScalarFields) {
     reasons.push(`数据形状「${dataShape}」不满足：结果形状不含任何 dimension/measure 标量字段`);
   }
@@ -168,9 +310,9 @@ function candidateScore(
 
 export function recommendComponents(
   fields: Record<string, JsonRecord>,
-  options: { rowCount: number | null; intent: string | null; pinned: string | null },
+  options: { rowCount: number | null; intent: string | null; pinned: string | null; rows?: readonly JsonRecord[] },
 ): ComponentCandidate[] {
-  const shape = resultShape(fields, options.rowCount);
+  const shape = resultShape(fields, options.rowCount, options.rows);
   const catalogOrder = new Map<string, number>();
   const entryByType = new Map<string, ComponentCatalogEntry>();
   const evaluated = componentCatalog.map((entry, index) => {

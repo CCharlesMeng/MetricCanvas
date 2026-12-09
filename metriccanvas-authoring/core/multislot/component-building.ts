@@ -1,6 +1,8 @@
 import {
   ASSEMBLED_COMPONENT_TYPES,
+  orderedPairDimensions,
   recommendComponents,
+  shouldUseHorizontalBar,
   type ComponentCandidate,
 } from './component-selection';
 import { PATTERNS } from './contracts';
@@ -58,12 +60,29 @@ function selectCandidate(unit: DataUnitInput, candidates: ComponentCandidate[], 
   return selected;
 }
 
+function buildCartesianProps(
+  componentType: 'barChart' | 'lineChart',
+  titleProp: JsonRecord,
+  dimensions: Array<readonly [string, JsonRecord]>,
+  series: JsonRecord[],
+  rows: readonly JsonRecord[],
+): JsonRecord {
+  const axisKey = componentType === 'lineChart' ? 'xField' : 'categoryField';
+  if (dimensions.length === 2) {
+    const [axisDim, seriesDim] = orderedPairDimensions(dimensions);
+    return { ...titleProp, [axisKey]: axisDim[0], seriesField: seriesDim[0], series: series.slice(0, 1) };
+  }
+  const horizontal = componentType === 'barChart' && shouldUseHorizontalBar(dimensions, rows);
+  return { ...titleProp, [axisKey]: dimensions[0]![0], ...(horizontal ? { horizontal: true } : {}), series };
+}
+
 function buildComponentProps(
   componentType: string,
   title: string | null,
   scalars: Array<readonly [string, JsonRecord]>,
   dimensions: Array<readonly [string, JsonRecord]>,
   measures: Array<readonly [string, JsonRecord]>,
+  rows: readonly JsonRecord[],
 ): JsonRecord {
   const titleProp = title === null ? {} : { title };
   const series = measures.map(([id, field]) => ({ field: id, label: field.label ?? id }));
@@ -74,11 +93,8 @@ function buildComponentProps(
         rows: measures.map(([id, field]) => ({ label: field.label ?? id, valueField: id })),
       };
     case 'barChart':
-      return { ...titleProp, categoryField: dimensions[0]![0], series };
-    case 'lineChart': {
-      const timeDim = dimensions.find(([, field]) => field.type === 'date' || field.type === 'datetime') ?? dimensions[0]!;
-      return { ...titleProp, xField: timeDim[0], series };
-    }
+    case 'lineChart':
+      return buildCartesianProps(componentType, titleProp, dimensions, series, rows);
     case 'table':
       return {
         ...titleProp,
@@ -133,6 +149,7 @@ export function buildDataComponent(unit: DataUnitInput, execution: ExecutionEvid
     rowCount,
     intent: unit.intent,
     pinned: unit.pinnedComponent,
+    rows: execution.rows,
   });
   const selected = selectCandidate(unit, candidates, unitIndex);
   if (!ASSEMBLED_COMPONENT_TYPES.has(selected.componentType)) {
@@ -145,7 +162,7 @@ export function buildDataComponent(unit: DataUnitInput, execution: ExecutionEvid
   const scalars = Object.entries(unit.fields).filter(([, field]) => field.role !== 'detail');
   const dimensions = scalars.filter(([, field]) => field.role === 'dimension');
   const measures = scalars.filter(([, field]) => field.role === 'measure');
-  const props = buildComponentProps(selected.componentType, unit.title, scalars, dimensions, measures);
+  const props = buildComponentProps(selected.componentType, unit.title, scalars, dimensions, measures, execution.rows);
   return {
     id: `${unit.dataSourceId}-${kebabCase(selected.componentType)}`,
     type: selected.componentType,
@@ -487,9 +504,20 @@ function resolveRuleChartComponent(
   if (block.presentation?.kind && block.presentation.kind in PRESENTATION_COMPONENTS) {
     return PRESENTATION_COMPONENTS[block.presentation.kind]!;
   }
-  if (purpose === 'trend') return 'lineChart';
-  if (purpose === 'distribution') return 'pieChart';
-  if (purpose === 'comparison') return 'barChart';
+  const candidates = recommendComponents(fields, {
+    rowCount: count !== null ? count : rows.length,
+    intent: block.intent ?? purposeIntent(purpose),
+    pinned: null,
+    rows,
+  });
+  const okTypes = new Set(candidates.filter((c) => c.ok).map((c) => c.componentType));
+  if (purpose === 'trend' && okTypes.has('lineChart')) return 'lineChart';
+  if (purpose === 'distribution') {
+    if (okTypes.has('pieChart') && count === rows.length) return 'pieChart';
+    if (okTypes.has('barChart')) return 'barChart';
+    return 'table';
+  }
+  if (purpose === 'comparison' && okTypes.has('barChart')) return 'barChart';
   if (purpose === 'primary-value' || purpose === 'change') return 'metricCard';
   if (purpose === 'reconciliation') return 'table';
   if (purpose === 'ranking') {
@@ -497,11 +525,6 @@ function resolveRuleChartComponent(
     const meas = Object.values(fields).filter((f) => f.role === 'measure').length;
     return dims > 1 || meas > 1 ? 'rankingDetailCard' : 'rankingCard';
   }
-  const candidates = recommendComponents(fields, {
-    rowCount: count !== null ? count : rows.length,
-    intent: block.intent ?? purposeIntent(purpose),
-    pinned: null,
-  });
   return candidates.find((c) => c.recommended)?.componentType ?? 'table';
 }
 
