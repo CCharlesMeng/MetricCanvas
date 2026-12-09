@@ -1,3 +1,4 @@
+import type { SortOrders } from '@metriccanvas/data-execution/runtime';
 import { tablePinnedSlots, restoreCellFallbacks, snapshotCellFallbacks, pinnedSnapshotError } from '@metriccanvas/page/internal';
 import { compilePresentation, projectPresentationRows } from '../../runtime/src/internal';
 import type { Page, Component, DataSnapshot, Row } from '@metriccanvas/page/internal';
@@ -8,6 +9,7 @@ import { applyTableSearch } from './table/search';
 import { applySearchFilters } from './filters/inline-search';
 import { filterMapRows, isHierarchyDeclaration, resolveMapBasemap } from './region-map/map-hierarchy';
 import { sortTableRows, filterTableRowsByHeaders } from './table/state';
+import { tableBaselineSort } from './table/sort-orders';
 import { renderableDataSnapshot, hostRenderSnapshot } from './widget-host-state';
 import type { AiSummarySnapshot } from './ai-summary';
 
@@ -17,6 +19,7 @@ export interface ExportRenderState {
   geography?: Page['mapOverrides'];
   displayNames?: import('./region-map').RegionMapDisplayNames;
   displayDictionaries?: DisplayDictionaries;
+  sortOrders?: SortOrders;
   regionSelection?: Pick<import('./region-map').RegionMapViewportRequest,'level'|'value'>;
   viewports?: Map<string,import('./region-map').MapViewport|undefined>;
   page: Page;
@@ -42,6 +45,28 @@ export function exportComponentSnapshot(state: ExportRenderState, component: Com
   if([...slots.values()].some(snapshot=>snapshot.status==='ready'||snapshot.status==='empty'))return hostRenderSnapshot(component,available);
   return hostRenderSnapshot(component,slots);
 }
+function exportTableRows(
+  state: ExportRenderState,
+  component: Extract<Component, { type: 'table' }>,
+  source: Page['dataSources'][string],
+  fields: ReturnType<typeof resolveDataSourceFields>,
+  rawRows: readonly Row[],
+): Row[] {
+  let rows = projectPresentationRows(component, rawRows, {
+    declarations: state.page.filters ?? [],
+    filters: state.filters,
+    filterRevision: state.filterRevision,
+    displaySnapshot: state.displaySnapshot,
+  });
+  if (source.source.type === 'inline' || (source.source.type === 'query' && source.source.resultScope === 'complete')) {
+    rows = applyTableSearch(rows, component, state.tables[component.id]?.searchQuery, state.tables[component.id]?.search);
+  }
+  if (component.props.pagination?.mode === 'query') return rows;
+  rows = filterTableRowsByHeaders(applySearchFilters(rows, state.filters, fields), state.headerFilters[component.id] ?? {});
+  const userSort = state.tables[component.id]?.sort ?? [];
+  const activeSort = userSort.length ? userSort : (tableBaselineSort(component) ?? []);
+  return sortTableRows(rows, activeSort, state.sortOrders);
+}
 export function exportComponentData(state:ExportRenderState,component:Component): NamedDataSlots {
   const data:NamedDataSlots={};
   for(const [slot,id] of Object.entries(component.data??{})) {
@@ -50,14 +75,7 @@ export function exportComponentData(state:ExportRenderState,component:Component)
     if(!source||!snapshot) continue;
     const fields=resolveDataSourceFields(source);
     const ready=renderableDataSnapshot(snapshot); if(!ready)continue;
-    let rows:Row[]=component.type==='table'&&slot==='main'?projectPresentationRows(component,ready.rows,{declarations:state.page.filters??[],filters:state.filters,filterRevision:state.filterRevision,displaySnapshot:state.displaySnapshot}):ready.rows;
-    if(component.type==='table'&&slot==='main'&&(source.source.type==='inline'||(source.source.type==='query'&&source.source.resultScope==='complete'))) {
-      rows=applyTableSearch(rows,component,state.tables[component.id]?.searchQuery,state.tables[component.id]?.search);
-    }
-    if(component.type==='table'&&slot==='main'&&component.props.pagination?.mode!=='query') {
-      rows=filterTableRowsByHeaders(applySearchFilters(rows,state.filters,fields),state.headerFilters[component.id]??{});
-      rows=sortTableRows(rows,state.tables[component.id]?.sort??[]);
-    }
+    let rows:Row[]=component.type==='table'&&slot==='main'?exportTableRows(state,component,source,fields,ready.rows):ready.rows;
     if(component.type==='mapChart'&&slot==='main'&&component.props.hierarchyFilter) {
       const declaration=state.page.filters?.find(f=>f.id===component.props.hierarchyFilter);
       if(isHierarchyDeclaration(declaration))rows=filterMapRows(rows,component.props,declaration,state.filters.get(declaration.id));

@@ -47,6 +47,8 @@ RuntimeInput
 RuntimeNavigation
 RuntimeNavigationTarget
 RuntimeReplaceSearchContext
+SortOrder
+SortOrders
 TableExportHandler
 TypedError
 createDqeGateway

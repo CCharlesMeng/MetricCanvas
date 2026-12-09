@@ -343,6 +343,7 @@ describe('page i18n schema 6.143 and core localization', () => {
       'param',
       'parentField',
       'parentLevel',
+      'order',
       'pattern',
       'periods',
       'permission',

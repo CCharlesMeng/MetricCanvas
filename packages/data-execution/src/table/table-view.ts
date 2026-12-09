@@ -1,10 +1,16 @@
-import { rowCellFallback, tablePredicates, type Row, type TableQueryView, type TablePredicate, type TableHeaderFilters, type TableSortRule } from '@metriccanvas/page/internal';
+import { rowCellFallback, tablePredicates, type Row, type TableDefaultSortRule, type TableQueryView, type TablePredicate, type TableHeaderFilters } from '@metriccanvas/page/internal';
+import { lookupSortOrderRank, type SortOrders } from './sort-orders';
 
 /** Empty groups stay last independently of direction; ties retain stable input order. */
-export function sortTableRows(rows: readonly Row[], rules: readonly TableSortRule[]): Row[] {
+export function sortTableRows(
+  rows: readonly Row[],
+  rules: readonly TableDefaultSortRule[],
+  sortOrders?: SortOrders,
+): Row[] {
+  if (!rules.length) return [...rows];
   return [...rows].sort((left, right) => {
     for (const rule of rules) {
-      const compared = compareTableCells(left, right, rule);
+      const compared = compareTableCells(left, right, rule, sortOrders);
       if (compared) return compared;
     }
     return 0;
@@ -20,10 +26,36 @@ function sortCell(row: Row, field: string) {
   const value = fallback ? String(fallback.raw) : row[field];
   return { value, group: emptySortValue(value) ? 2 : fallback ? 1 : 0 };
 }
-function compareTableCells(left: Row, right: Row, rule: TableSortRule): number {
+function compareOrderedValues(
+  a: unknown,
+  b: unknown,
+  order: string,
+  direction: 'asc' | 'desc' | undefined,
+  sortOrders: SortOrders | undefined,
+): number {
+  const rankA = lookupSortOrderRank(sortOrders, order, a);
+  const rankB = lookupSortOrderRank(sortOrders, order, b);
+  if (rankA !== undefined && rankB !== undefined) {
+    const diff = rankA - rankB;
+    return direction === 'desc' ? -diff : diff;
+  }
+  if (rankA !== undefined) return -1;
+  if (rankB !== undefined) return 1;
+  return 0;
+}
+function compareTableCells(
+  left: Row,
+  right: Row,
+  rule: TableDefaultSortRule,
+  sortOrders?: SortOrders,
+): number {
+  if ('order' in rule && !(sortOrders && Object.hasOwn(sortOrders, rule.order))) return 0;
   const a = sortCell(left, rule.field), b = sortCell(right, rule.field);
   if (a.group !== b.group) return a.group - b.group;
   if (a.group === 2) return 0;
+  if ('order' in rule) {
+    return compareOrderedValues(a.value, b.value, rule.order, rule.direction, sortOrders);
+  }
   const comparison = a.value! < b.value! ? -1 : a.value! > b.value! ? 1 : 0;
   return rule.direction === 'desc' ? -comparison : comparison;
 }
@@ -44,8 +76,23 @@ export function searchTableRows(rows: readonly Row[], fields: readonly string[],
   return rows.filter(row => fields.some(field => typeof row[field] === 'string' &&
     (match === 'equals' ? row[field] === term : row[field].toLowerCase().includes(term.toLowerCase()))));
 }
-export function evaluateTableView(rows: readonly Row[], view: TableQueryView, complete = false) {
-  const matching = sortTableRows(searchTableRows(filterTableRows(rows, view.predicates), view.search?.fields ?? [], view.search?.query, view.search?.match), view.sort);
+export interface EvaluateTableViewOptions {
+  baselineSort?: readonly TableDefaultSortRule[];
+  sortOrders?: SortOrders;
+}
+export function evaluateTableView(
+  rows: readonly Row[],
+  view: TableQueryView,
+  complete = false,
+  options?: EvaluateTableViewOptions,
+) {
+  const activeSort: readonly TableDefaultSortRule[] =
+    view.sort.length > 0 ? view.sort : (options?.baselineSort ?? []);
+  const matching = sortTableRows(
+    searchTableRows(filterTableRows(rows, view.predicates), view.search?.fields ?? [], view.search?.query, view.search?.match),
+    activeSort,
+    options?.sortOrders,
+  );
   const totalCount = matching.length;
   const pageIndex = Math.min(view.pageIndex, Math.max(0, Math.ceil(totalCount / view.pageSize) - 1));
   return { rows: complete ? matching : matching.slice(pageIndex * view.pageSize, (pageIndex + 1) * view.pageSize), totalCount, pageIndex };

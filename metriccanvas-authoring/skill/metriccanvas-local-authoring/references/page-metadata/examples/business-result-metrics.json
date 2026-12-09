@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.135",
+  "schemaVersion": "6.150",
   "id": "business-result-metrics",
   "layout": "dashboard",
   "meta": {
@@ -3681,6 +3681,12 @@
             "rowKey": "region-dept-name",
             "title": "地区部业务结果指标情况",
             "fit": "content",
+            "defaultSort": [
+              {
+                "field": "region-dept-name",
+                "order": "region-dept"
+              }
+            ],
             "rowNumber": {
               "title": "序号",
               "width": 60,

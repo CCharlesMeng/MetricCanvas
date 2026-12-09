@@ -3,6 +3,7 @@
   import type { Page } from '@metriccanvas/page';
   import {
     DEFAULT_LOCALE,
+    findIocRegionFilter,
     localizeFilterTextUsages,
     localizePageDocument,
     normalizeLocale,
@@ -41,14 +42,26 @@
     type UrlSyncSnapshot,
   } from './surface/types';
   import { targetInputKeyForPage, UrlParamSyncController } from './surface/url-param-sync';
+  import { mergeTableSortOrders } from './table/sort-orders';
 
   const rowScopeInstanceId = $props.id();
 
   let {
-    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sectionsContent, dataGateway,
+    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sortOrders, sectionsContent, dataGateway,
     regionMap, aiSummary, initialSearch = '', navigation, filterEditing, onevent,
     onAuthRequired, pageRevisionId, execution, locale, headerSharedState,
   }: RuntimeSurfaceProps = $props();
+
+  function readRegionCandidates() {
+    void lifecycleState.dimensionCandidates;
+    if (lifecycleState.pageState.phase !== 'ready') return undefined;
+    const declaration = findIocRegionFilter(lifecycleState.pageState.page);
+    return declaration ? lifecycle.sourceFilterCandidatesFor(declaration) : undefined;
+  }
+
+  function readResolvedSortOrders() {
+    return mergeTableSortOrders(sortOrders, readRegionCandidates());
+  }
 
   const activeLocale = $derived(normalizeLocale(locale));
 
@@ -129,6 +142,7 @@
     getTableController: () => lifecycle.currentTableController,
     getRegionMap: () => regionMap,
     getDisplayDictionaries: () => displayDictionaries,
+    getSortOrders: () => readResolvedSortOrders(),
     getLiveViewports: () => liveViewports,
     getSummaryCapture: () => summaryCapture,
     getLocale: () => activeLocale,
@@ -182,6 +196,8 @@
     getActiveGateway: () => lifecycle.currentGateway,
     getTableController: () => lifecycle.currentTableController,
     getDisplayDictionaries: () => displayDictionaries,
+    getSortOrders: () => sortOrders,
+    getRegionCandidates: () => readRegionCandidates(),
     writeFilter: (filterId, value) => lifecycle.currentFilterState?.write(filterId, value),
     writeManyFilters: (updates) => lifecycle.currentFilterState?.writeMany(updates),
     urlSync,
@@ -264,6 +280,7 @@
     getPresentation: () => presentation,
     getRegionMap: () => regionMap,
     getDisplayDictionaries: () => displayDictionaries,
+    getSortOrders: () => readResolvedSortOrders(),
     getExportHandler: () => exportHandler,
     getHostCanExport: () => hostCanExport,
     getDocument: () => document,

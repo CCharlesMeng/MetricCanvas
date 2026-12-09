@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.149",
+  "schemaVersion": "6.150",
   "id": "golden-dashboard-ioc-overview",
   "layout": "dashboard",
   "meta": {
@@ -374,6 +374,12 @@
                     },
                     "props": {
                       "rowKey": "office-id",
+                      "defaultSort": [
+                        {
+                          "field": "office-name",
+                          "order": "rep-office"
+                        }
+                      ],
                       "rowExpansion": {
                         "mode": "single",
                         "data": {

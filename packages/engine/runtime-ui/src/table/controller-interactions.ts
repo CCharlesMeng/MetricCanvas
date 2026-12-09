@@ -1,10 +1,11 @@
-import { evaluateTableView, tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
+import { evaluateTableView, type SortOrders, tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
 import {
   columnBindingKey,
   conditionSourceIds,
   fieldSelectionIds,
   flattenPageComponents,
   hasColumnConditions,
+  hasOrderedDefaultSort,
   type Page,
   type Row,
   sourceFilterIds,
@@ -45,6 +46,7 @@ import {
   tableFailureNotice,
 } from './controller-context';
 import { declaredQuerySort } from './query-sort';
+import { tableBaselineSort } from './sort-orders';
 
 export type TableRenderPresentation = Omit<
   TableRenderBinding,
@@ -132,9 +134,12 @@ export function presentTableRows(
   table: TableComponent,
   rows: readonly Row[],
   complete = false,
+  sortOrders?: SortOrders,
 ) {
   const current = currentTableView(ctx, table);
-  const result = evaluateTableView(rows, current, complete);
+  const model = tableColumns(ctx, table);
+  const baselineSort = tableBaselineSort(table, model.enabled ? model.fields : undefined);
+  const result = evaluateTableView(rows, current, complete, { baselineSort, sortOrders });
   if (
     table.props.rowExpansion?.selection &&
     !isRemoteTable(ctx, table) &&
@@ -152,7 +157,9 @@ export function renderTableViewState(
 ): TableViewState {
   const committed = currentTableView(ctx, table);
   const sort =
-    committed.sort.length || ctx.sortTouched.has(table.id)
+    committed.sort.length ||
+    ctx.sortTouched.has(table.id) ||
+    hasOrderedDefaultSort(table.props.defaultSort)
       ? committed.sort
       : declaredQuerySort(ctx.page.dataSources[table.data.main], ctx.conditions());
   return {

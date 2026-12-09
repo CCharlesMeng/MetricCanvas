@@ -1,7 +1,7 @@
 import {
-  normalizeTableSelectValues, normalizeTableSelectView, evaluateCondition, flattenPageComponents, hasHeaderDefaults, headerDefaultValues, mainColumnField,
+  normalizeTableSelectValues, normalizeTableSelectView, evaluateCondition, flattenPageComponents, hasHeaderDefaults, hasOrderedDefaultSort, headerDefaultValues, mainColumnField,
   tableColumnLeaves, tableDefaultsRemote, type ConditionContext, type Page, type TableColumnNode,
-  type TableComponent, type TableQueryView
+  type TableComponent, type TableQueryView, type TableSortRule
 } from '@metriccanvas/page/internal';
 import { defaultSourceView } from '../source-program/session';
 import { tableColumnPresentation } from '../presentation/table-presentation';
@@ -22,7 +22,10 @@ export function defaultTableView(page: Page, table: TableComponent, context: Con
     const values = normalizeTableSelectValues(column, headerDefaultValues(column, page)), field = mainColumnField(column.field);
     return values.length && field !== undefined ? [{field, op:'in' as const, values:[...values]}] : [];
   });
-  return { ...structuredClone(base), sort: structuredClone(table.props.defaultSort ?? base.sort), predicates };
+  const sort: TableSortRule[] = hasOrderedDefaultSort(table.props.defaultSort)
+    ? structuredClone(base.sort)
+    : structuredClone((table.props.defaultSort as TableSortRule[] | undefined) ?? base.sort);
+  return { ...structuredClone(base), sort, predicates };
 }
 /** Complete replacement preserves an explicitly restored empty view. */
 export function initialTableViews(page: Page, context: ConditionContext, restored: ReadonlyMap<string, TableQueryView> = new Map(), limits: ReadonlyMap<string, number> = new Map()) {

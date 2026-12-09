@@ -1,4 +1,4 @@
-import { debugWarn } from '@metriccanvas/data-execution/runtime';
+import { debugWarn, type SortOrders } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
   type Component,
@@ -21,6 +21,7 @@ import {
   tablePinnedSlots,
 } from '@metriccanvas/page/internal';
 import type {
+  DimensionValuesSnapshot,
   DisplaySnapshot,
   FilterValue,
   FilterValues,
@@ -34,6 +35,7 @@ import { filterMapRows, isHierarchyDeclaration } from '../region-map/map-hierarc
 import { usableMapProgress } from '../region-map/map-screen-progress';
 import type { createTableController } from '../table/controller';
 import { usableTableProgress } from '../table/screen-progress';
+import { mergeTableSortOrders, tableSortOrdersPending } from '../table/sort-orders';
 import { displayDataSnapshot, hostRenderSnapshot } from '../widget-host-state';
 import type { DetailModalController } from './detail-modal-controller';
 import type { SurfaceExportController } from './export-controller';
@@ -57,6 +59,8 @@ export interface ComponentBindingsDeps {
   getActiveGateway: () => RuntimeDataGateway;
   getTableController: () => ReturnType<typeof createTableController> | undefined;
   getDisplayDictionaries?: () => DisplayDictionaries | undefined;
+  getSortOrders?: () => SortOrders | undefined;
+  getRegionCandidates?: () => DimensionValuesSnapshot | undefined;
   writeFilter: (filterId: string, value: FilterValue | null) => void;
   writeManyFilters: (updates: Array<readonly [string, FilterValue | null]>) => void;
   urlSync: UrlParamSyncController;
@@ -79,6 +83,7 @@ export class SurfaceComponentBindings {
       getStream: deps.getStream,
       getActiveGateway: deps.getActiveGateway,
       getTableController: deps.getTableController,
+      getSortOrders: () => mergeTableSortOrders(deps.getSortOrders?.(), deps.getRegionCandidates?.()),
       writeManyFilters: deps.writeManyFilters,
       componentSnapshots: this.componentSnapshots,
       componentCapability: (component) => this.componentCapability(component),
@@ -134,18 +139,38 @@ export class SurfaceComponentBindings {
     );
   }
 
+  private tableMainSnapshot(
+    component: TableComponent,
+    lifecycle: SurfaceLifecycleSnapshot,
+    sourceId: string,
+  ): DataSnapshot {
+    if (
+      lifecycle.pageState.phase === 'ready' &&
+      tableSortOrdersPending(
+        lifecycle.pageState.page,
+        component,
+        this.deps.getSortOrders?.(),
+        this.deps.getRegionCandidates?.(),
+      )
+    ) {
+      return { status: 'loading' };
+    }
+    return (
+      this.deps.getTableController()?.hierarchySnapshot(
+        component,
+        lifecycle.snapshots.get(sourceId) ?? { status: 'loading' },
+      ) ?? { status: 'loading' }
+    );
+  }
+
   componentSnapshots = (component: Component): ComponentSnapshots => {
     const lifecycle = this.deps.getLifecycleState();
     if (component.type === 'table') void lifecycle.tableRevision;
-    const tableController = this.deps.getTableController();
     return new Map(
       Object.entries(component.data ?? {}).map(([slot, sourceId]) => [
         slot,
         component.type === 'table' && slot === 'main'
-          ? (tableController?.hierarchySnapshot(
-              component,
-              lifecycle.snapshots.get(sourceId) ?? { status: 'loading' },
-            ) ?? { status: 'loading' })
+          ? this.tableMainSnapshot(component, lifecycle, sourceId)
           : (lifecycle.snapshots.get(sourceId) ?? ({ status: 'loading' } as DataSnapshot)),
       ]),
     );

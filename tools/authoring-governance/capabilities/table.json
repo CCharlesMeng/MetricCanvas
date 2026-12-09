@@ -3,6 +3,13 @@
   "summary": "表格组件、列配置、工具栏、行展开与分页联合展示能力",
   "entries": [
     {
+      "capability": "table-default-sort-order",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#tabs-section",
+      "governedDoc": "dashboard/components/table.md",
+      "docKeywords": ["defaultSort", "order", "region-dept"]
+    },
+    {
       "capability": "table-height",
       "disposition": "L1-dashboard",
       "verificationTarget": "L3_PLAYGROUND:golden-dashboard-detail-table#main"

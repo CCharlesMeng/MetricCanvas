@@ -325,10 +325,12 @@ TableColumnGroup
 TableColumnNode
 TableComponent
 TableDataBinding
+TableDefaultSortRule
 TableHeaderFilters
 TableLintFinding
 TableLintReport
 TableLintSeverity
+TableOrderedSortRule
 TablePredicate
 TableProps
 TableQueryView
@@ -476,6 +478,7 @@ hasHeaderDefaults
 hasIocPeriodDefault
 hasIocRegionHeaderFilter
 hasLegacyDefaultHeader
+hasOrderedDefaultSort
 hasPeriodComparison
 hasPeriodQueryDefault
 hasQueryFieldMapping
@@ -679,11 +682,13 @@ tabSearch
 tableAlignedSlots
 tableColumnLeaves
 tableColumnNavigation
+tableDefaultSortRuleZ
 tableDefaultsRemote
 tableHeaderInputErrors
 tableHeaderParamReferences
 tableHeaders
 tableLeafColumns
+tableOrderedSortZ
 tablePinnedErrors
 tablePinnedFollowsFilters
 tablePinnedMemberSlots

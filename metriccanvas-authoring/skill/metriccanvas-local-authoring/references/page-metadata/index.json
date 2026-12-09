@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.149",
-  "schemaSha256": "bb4eb9b2ebc2bd3e79450d2df9c2316bd1532a6f0d862948ef3c25121a4f5878",
+  "schemaVersion": "6.150",
+  "schemaSha256": "701483ce663370c8b5e690c215b445d1177ad017b08f463294779844d5e2058d",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -1451,7 +1451,8 @@
         "6.146",
         "6.147",
         "6.148",
-        "6.149"
+        "6.149",
+        "6.150"
       ]
     },
     {
@@ -15067,15 +15068,49 @@
       "module": "components/table.md"
     },
     {
-      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/properties/field",
-      "path": "@tableComponent.props.defaultSort[].field",
+      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/0",
+      "path": "@tableComponent.props.defaultSort[] · anyOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/0/properties/field",
+      "path": "@tableComponent.props.defaultSort[] · anyOf[0].field",
       "required": "本分支必填",
       "module": "components/table.md"
     },
     {
-      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/properties/direction",
-      "path": "@tableComponent.props.defaultSort[].direction",
+      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/0/properties/direction",
+      "path": "@tableComponent.props.defaultSort[] · anyOf[0].direction",
       "required": "本分支必填",
+      "module": "components/table.md",
+      "enum": [
+        "asc",
+        "desc"
+      ]
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1",
+      "path": "@tableComponent.props.defaultSort[] · anyOf[1]",
+      "required": "独立分支（不合并required）",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1/properties/field",
+      "path": "@tableComponent.props.defaultSort[] · anyOf[1].field",
+      "required": "本分支必填",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1/properties/order",
+      "path": "@tableComponent.props.defaultSort[] · anyOf[1].order",
+      "required": "本分支必填",
+      "module": "components/table.md"
+    },
+    {
+      "pointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1/properties/direction",
+      "path": "@tableComponent.props.defaultSort[] · anyOf[1].direction",
+      "required": "本分支可选",
       "module": "components/table.md",
       "enum": [
         "asc",
@@ -24231,6 +24266,18 @@
       "pointer": "#/detailViews/0/components/0"
     },
     {
+      "schemaPointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/0",
+      "module": "components/table.md",
+      "file": "examples/table-default-sort.json",
+      "pointer": "#/sections/0/components/1/props/defaultSort/0"
+    },
+    {
+      "schemaPointer": "#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1",
+      "module": "components/table.md",
+      "file": "examples/business-result-metrics.json",
+      "pointer": "#/sections/2/components/0/props/defaultSort/0"
+    },
+    {
       "schemaPointer": "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0",
       "module": "components/table.md",
       "file": "examples/tab-mixed-content.json",
@@ -25176,5 +25223,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "0c20e055aeae9959fbbc04bbfeede0e7ebec236c11dac86c47b1b615968c2915"
+  "semanticSourceDigest": "ec6465333c640680d6c0f2f2195aa9c21f59e6f0d62d8bcef5611a6c382a31a6"
 }

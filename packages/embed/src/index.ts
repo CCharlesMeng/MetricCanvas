@@ -44,7 +44,7 @@ export type {
 } from '@metriccanvas/engine';
 export type { McExportRequest, McExportSheet, McExportResult, TableExportHandler } from '@metriccanvas/engine/ui';
 export type { AuthRequiredEvent, AiSummaryConfig, NavigationInputContract, RuntimeNavigation, RuntimeNavigationTarget, RuntimeReplaceSearchContext } from '@metriccanvas/engine/ui';
-export type { DisplayDictionaries, DisplayDictionary, MapGeography, MapViewport, RegionMapAdapter, RegionMapDisplayNames, RegionMapViewportRequest } from '@metriccanvas/engine/ui';
+export type { DisplayDictionaries, DisplayDictionary, MapGeography, MapViewport, RegionMapAdapter, RegionMapDisplayNames, RegionMapViewportRequest, SortOrder, SortOrders } from '@metriccanvas/engine/ui';
 
 interface EmbedRootExports {
   update(input: RuntimeInput): void;
@@ -273,6 +273,7 @@ function runtimeInput(input: RuntimeInput, navigation: RuntimeInput['navigation'
     exportHandler: input.exportHandler,
     ...(input.displayInputs!==undefined?{displayInputs:input.displayInputs}:{}),
     ...(input.displayDictionaries!==undefined?{displayDictionaries:input.displayDictionaries}:{}),
+    ...(input.sortOrders!==undefined?{sortOrders:input.sortOrders}:{}),
     ...(input.regionMap !== undefined ? { regionMap: input.regionMap } : {}),
     ...(input.execution !== undefined ? {execution:input.execution} : {}),
     ...(input.filterEditing !== undefined ? { filterEditing: input.filterEditing } : {}),

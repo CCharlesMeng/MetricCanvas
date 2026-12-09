@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "3a2e4b4c29138c88619ab009a5cbb0c6956c8a56",
+  "sourceCommit": "343315dadbea8d772b79747af9e2e8218ca9b7be",
   "snapshot": "HEAD",
-  "inventorySha256": "962ddbfbdb0d537d8aa6f2ee2f015af42cd0e944c1d8946ec5b37832db9fa623",
+  "inventorySha256": "f42c9e96b1918d2fee96a221658021cad0ef072340ff3c0cb6069e20c3b9bb9c",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -457,13 +457,6 @@
       "qualifiedName": "candidatesResult",
       "line": 126,
       "selfCC": 16
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/export-render-state.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "exportComponentData",
-      "line": 41,
-      "selfCC": 23
     },
     {
       "file": "packages/engine/runtime-ui/src/filter-text.ts",

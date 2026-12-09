@@ -13,7 +13,7 @@
 
 | 属性 | 必填 | 类型与合法枚举 |
 | :--- | :--- | :--- |
-| `defaultSort` | 否 | object { field, direction }[] |
+| `defaultSort` | 否 | (object { field, direction } \| object { field, order, direction })[] |
 | `rowVisibleWhen` | 否 | Condition |
 | `title` | 否 | TextValue (string \| ref) |
 | `subtitle` | 否 | TextValue (string \| ref) |
@@ -41,7 +41,8 @@
 | 属性 | 必填 | 类型与合法枚举 |
 | :--- | :--- | :--- |
 | `field` | 是 | string |
-| `direction` | 是 | "asc" \| "desc" |
+| `direction` | 条件 | "asc" \| "desc" |
+| `order` | 条件 | string |
 
 #### `props.toolbar`
 

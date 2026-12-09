@@ -88,6 +88,42 @@ it('accepts an explicit complete query with computed final fields', () => {
   }}};
   expect(parsePage(page).ok).toBe(true);
 });
+it('accepts 6.150 named defaultSort order rules and enforces capability floor and id rules', () => {
+  const ordered = {
+    ...document(),
+    schemaVersion: '6.150',
+    sections: [{
+      id: 'main',
+      components: [{
+        id: 'results',
+        type: 'table',
+        layout: { span: 12 },
+        data: { main: 'rows' },
+        props: {
+          rowKey: 'name',
+          defaultSort: [
+            { field: 'name', order: 'region-dept' },
+            { field: 'score', direction: 'desc' }
+          ],
+          columns: [{ field: 'name' }, { field: 'score', sortable: true }],
+          pagination: { mode: 'local', pageSize: 10 }
+        }
+      }]
+    }]
+  };
+  expect(parsePage(ordered).ok).toBe(true);
+  const reversed = structuredClone(ordered);
+  (reversed.sections[0].components[0].props.defaultSort[0] as Record<string, unknown>).direction = 'desc';
+  expect(parsePage(reversed).ok).toBe(true);
+
+  const floorViolation = parsePage({ ...ordered, schemaVersion: '6.149' });
+  expect(floorViolation.ok).toBe(false);
+  expect(floorViolation.errors.some(error => error.path.endsWith('/props/defaultSort/0/order'))).toBe(true);
+
+  const blankOrder = structuredClone(ordered);
+  (blankOrder.sections[0].components[0].props.defaultSort[0] as Record<string, unknown>).order = '';
+  expect(parsePage(blankOrder).ok).toBe(false);
+});
 });
 
 describe('table-toolbar', () => {
