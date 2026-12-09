@@ -152,6 +152,7 @@ export async function runCoordinatorAttachSync(
     host.emit();
     active.start();
   } catch (error) {
+    console.warn('[MetricCanvas][workbench-sync] 本地草稿保护未就绪，已降级为内存编辑：', error);
     if (host.currentScopeMatches(expected)) {
       host.patchState({
         loading: false,
@@ -388,6 +389,17 @@ export async function runCoordinatorSave(
     origin: { kind: 'manual' },
     operationId: host.options.operationId?.() ?? crypto.randomUUID(),
   };
+  if (!identity.actorId || !identity.workspaceId) {
+    const outcome: SaveOutcome = {
+      status: 'rejected',
+      context,
+      code: 'UNAUTHENTICATED',
+      message: '登录状态已失效，请刷新页面重新登录后再保存。',
+    };
+    host.patchState({ save: outcome });
+    host.emit();
+    return outcome;
+  }
   if (host.owner !== host.identityKey()) {
     const outcome: SaveOutcome = {
       status: 'rejected',

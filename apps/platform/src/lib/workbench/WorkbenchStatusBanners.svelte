@@ -1,9 +1,11 @@
 <script lang="ts">
   import { Alert } from '@metriccanvas/ui';
   import type { AuthoringSnapshot, DraftRef } from './session/authoring-coordinator';
+  import type { StableSavePort } from './session/authoring-sync';
   import type { createAuthoringLanguage, LanguageSnapshot } from './ai-bridge/authoring-language';
   import type { createAuthoringLanguageRecovery, LanguageRecoverySnapshot } from './ai-bridge/authoring-language-recovery';
   import type { WorkingAgentState } from './ai-bridge/working-copy-agent';
+  import { buildWorkbenchNotices, type NoticeActionKind } from './workbench-notices';
 
   let {
     recoveryState,
@@ -12,12 +14,14 @@
     language,
     cloudState,
     authoring,
+    stableSaveDelivery,
     saveNotice,
     saveError,
     editError,
     manageHref,
     onCheckRecovery,
     onPreviewRecovery,
+    onNoticeAction,
   }: {
     recoveryState: LanguageRecoverySnapshot | null;
     languageRecovery: ReturnType<typeof createAuthoringLanguageRecovery> | null;
@@ -25,13 +29,25 @@
     language: ReturnType<typeof createAuthoringLanguage> | null;
     cloudState: WorkingAgentState | null;
     authoring: AuthoringSnapshot;
+    stableSaveDelivery?: StableSavePort['delivery'];
     saveNotice: string;
     saveError: string;
     editError: string;
     manageHref: string;
     onCheckRecovery: () => void;
     onPreviewRecovery: (ref: DraftRef) => void;
+    onNoticeAction?: (kind: NoticeActionKind) => void;
   } = $props();
+
+  const notices = $derived(
+    buildWorkbenchNotices({
+      authoring,
+      saveNotice,
+      saveError,
+      editError,
+      stableSaveDelivery,
+    }),
+  );
 </script>
 
 {#if recoveryState}
@@ -96,41 +112,84 @@
   {/if}
 {/if}
 {#if cloudState?.message}<Alert type="info" compact role="status">{cloudState.message}</Alert>{/if}
-{#if saveNotice}<Alert type="success" compact role="status">{saveNotice}</Alert>{/if}
-{#if authoring.sync?.lastSaved?.revision?.isDraft === false}<Alert type="success" compact role="status">当前页面已发布。</Alert>{/if}
-{#if authoring.sync}
-  {#if authoring.sync.protection === 'failed'}
-    <Alert type="error" compact role="alert">浏览器保护失败，请勿关闭页面。{authoring.sync.message}</Alert>
-  {:else if authoring.sync.phase === 'unknown'}
-    <Alert type="warning" compact role="status" testId="authoring-save-state">
-      保存结果未确认，已停止重复发送。工作副本与原操作记录仍在此浏览器保护。
-    </Alert>
-  {:else if authoring.sync.pending > 0}
-    <Alert type="info" compact role="status">
-      {authoring.sync.protection === 'protected' ? '已在浏览器保护' : '正在保护到浏览器'}，待同步 {authoring.sync.pending} 个操作。{authoring.sync.message}
-    </Alert>
-  {:else if authoring.dirty}
-    <Alert type="info" compact role="status" testId="authoring-save-state">
-      {authoring.sync.protection === 'protected' ? '已在此浏览器保护，尚未保存到服务端。' : '正在保护当前修改…'}
-    </Alert>
-  {:else if authoring.sync.lastSaved}
-    <Alert type="success" compact role="status" testId="authoring-save-state">草稿已保存。</Alert>
-  {/if}
-{/if}
-{#if saveError || authoring.error}
-  <Alert type="error" compact role="alert">{saveError || authoring.error}</Alert>
-{/if}
-{#if authoring.save?.status === 'unknown'}
-  <Alert type="error" compact role="alert">
-    保存结果未确定，已暂停再次保存。{authoring.save.message} 工作副本仅在本页内存中，尚无浏览器恢复保护。
+{#each notices as notice (notice.id)}
+  <Alert type={notice.type} compact role={notice.role} testId={notice.testId}>
+    <span class="notice-row">
+      <span class="notice-text">{notice.message}</span>
+      {#if notice.action || notice.secondaryAction}
+        <span class="notice-actions">
+          {#if notice.action}
+            <button
+              type="button"
+              class="notice-btn"
+              class:primary={notice.action.primary}
+              onclick={() => onNoticeAction?.(notice.action!.kind)}
+            >
+              {notice.action.label}
+            </button>
+          {/if}
+          {#if notice.secondaryAction}
+            <button
+              type="button"
+              class="notice-btn"
+              onclick={() => onNoticeAction?.(notice.secondaryAction!.kind)}
+            >
+              {notice.secondaryAction.label}
+            </button>
+          {/if}
+        </span>
+      {/if}
+    </span>
   </Alert>
-{/if}
-{#if authoring.save?.status === 'rejected'}
-  <Alert type="error" compact role="alert">{authoring.save.code}：{authoring.save.message}</Alert>
-{/if}
-{#if editError}<Alert type="error" compact role="alert">{editError}</Alert>{/if}
+{/each}
 
 <style>
+  .notice-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    width: 100%;
+  }
+  .notice-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .notice-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+  .notice-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 2px 10px;
+    border: 1px solid currentColor;
+    border-radius: var(--tv-border-radius-sm, 4px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--tv-font-size-sm, 12px);
+    line-height: 18px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .notice-btn.primary {
+    border-color: var(--tv-color-bg-active-control, #1476ff);
+    background: var(--tv-color-bg-active-control, #1476ff);
+    color: #fff;
+  }
+  .notice-btn:hover {
+    opacity: 0.88;
+  }
+  .notice-btn:focus-visible {
+    outline: 2px solid var(--tv-color-bg-active-control, #1476ff);
+    outline-offset: 2px;
+  }
   .btn {
     display: inline-flex;
     align-items: center;

@@ -93,6 +93,15 @@ describe('navigation transactions',()=>{
     expect(navigation.current().searchParams.get('host')).toBe('2');
     navigation.destroy();
   });
+  it('skips leave guards when skipLeaveGuard is explicitly set for internal URL sync',async()=>{
+    const {navigation}=browser('/create?task=t1');
+    const guard=vi.fn(()=>false);
+    navigation.registerGuard(guard);
+    expect(await navigation.navigate('/create?task=t1&page=p1',{replaceState:true,skipLeaveGuard:true})).toBe(true);
+    expect(guard).not.toHaveBeenCalled();
+    expect(navigation.current().searchParams.get('page')).toBe('p1');
+    navigation.destroy();
+  });
 });
 it('reading filter URL replacement updates the current entry without a navigation or restoration entry',()=>{
  const b=browser('/manage/pages/P?resource=r');let notifications=0;const stop=b.navigation.subscribe(()=>notifications++);b.navigation.replaceSearch('resource=r&month=2026-08');expect(b.navigation.current().searchParams.get('month')).toBe('2026-08');expect(b.entries).toHaveLength(1);expect(notifications).toBe(1);stop();b.navigation.destroy();

@@ -133,23 +133,22 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   const titleInput = page.getByLabel('组件标题');
   await titleInput.fill('离线受保护标题');
   await titleInput.press('Enter');
-  await expect(page.getByTestId('authoring-save-state')).toContainText('已在此浏览器保护，尚未保存到服务端。');
+  await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
+  await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeEnabled();
 
   await page.evaluate(() => history.replaceState(null, '', '/dialogue?page=fixture-page&resource=fixture-resource'));
   await page.reload();
   await page.getByLabel('嵌入工作台', { exact: true }).check();
   await page.locator('[data-order-component]').first().click();
   await expect(page.getByLabel('组件标题')).toHaveValue('离线受保护标题');
-  await expect(page.getByTestId('authoring-save-state')).toContainText('已在此浏览器保护，尚未保存到服务端。');
+  await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
 
   await page.getByLabel('同步替身场景').selectOption('lost-ack');
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect(page.getByTestId('authoring-save-state')).toContainText('保存结果未确认');
 
   await page.getByLabel('同步替身场景').selectOption('delay');
-  await page.getByRole('button', { name: '页面管理', exact: true }).click();
-  await page.getByRole('button', { name: '核实并重试同步', exact: true }).click();
-  await page.getByRole('button', { name: '关闭', exact: true }).click();
+  await page.getByRole('button', { name: '检查保存状态', exact: true }).click();
   await expect(page.getByTestId('authoring-save-state')).toContainText('草稿已保存。');
 
   const peer = await context.newPage();
@@ -180,7 +179,7 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
   const titleInput = page.getByLabel('组件标题');
   await titleInput.fill('待损坏本地记录');
   await titleInput.press('Enter');
-  await expect(page.getByTestId('authoring-save-state')).toContainText('已在此浏览器保护，尚未保存到服务端。');
+  await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
 
   const poisonedKey = JSON.stringify([identity.operatorId, identity.workspaceId, 'dialogue-draft']);
   await page.evaluate(async ({ key, opId, wsId }) => {

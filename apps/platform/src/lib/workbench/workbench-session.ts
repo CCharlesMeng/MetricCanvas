@@ -46,7 +46,7 @@ export {
   type SelectedFieldRow,
 } from './workbench-store.svelte';
 
-export const CLOUD_NAVIGATION_NOTICE = '云宝正在处理当前页面，暂不能切换页面或会话。';
+export const CLOUD_NAVIGATION_NOTICE = 'AI 正在处理当前页面，请等待本轮完成后再切换。';
 
 export interface WorkbenchMountContext {
   store: WorkbenchStore;
@@ -177,21 +177,19 @@ function registerNavigationAndSessionGuards(ctx: WorkbenchMountContext): () => v
       if (!destination) {
         return (
           !hasUnsavedWorkbenchWork(coordinator) ||
-          window.confirm('当前工作尚未确认保存，仍要离开？原恢复记录将保留。')
+          window.confirm('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？')
         );
       }
       if (!canNavigateDuringCloudAgent(ctx, destination)) {
         store.editError = CLOUD_NAVIGATION_NOTICE;
         return false;
       }
+      flushWorkbenchActiveInput(store, { blur: true });
+      if (!hasUnsavedWorkbenchWork(coordinator)) return true;
       return (async () => {
-        flushWorkbenchActiveInput(store, { blur: true });
         const protectedWork = await coordinator.protect();
-        if (!protectedWork) {
-          store.editError = '浏览器保护尚未成功，不能离开当前工作。';
-          return false;
-        }
-        return true;
+        if (protectedWork) return true;
+        return window.confirm('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？');
       })();
     },
     () =>
@@ -514,7 +512,7 @@ async function runHistoryShortcutAction(store: WorkbenchStore, action: 'undo' | 
     store.relocateSelection();
     store.editError = '';
   } catch (error) {
-    store.editError = String(error);
+    store.editError = error instanceof Error ? error.message : String(error);
   }
 }
 

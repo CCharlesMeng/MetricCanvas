@@ -20,8 +20,9 @@
     applyWorkbenchComponentEdit, applyWorkbenchDraftResult, applyWorkbenchPropertyEdit,
     applyWorkbenchReportDateEdit, changeWorkbenchComponentType, commitWorkbenchPageTitle,
     directPublishWorkbench, dispatchWorkbenchAuthoringIntent, executeWorkbenchSaveRevision,
-    manageWorkbenchPageRecord, moveWorkbenchComponentFromList, readWorkbenchSavedPreview,
-    redoWorkbenchEdit, selectWorkbenchComponentFromList, undoWorkbenchEdit, type PageAuthoringWorkbenchProps,
+    handleWorkbenchNoticeAction, manageWorkbenchPageRecord, moveWorkbenchComponentFromList,
+    readWorkbenchSavedPreview, redoWorkbenchEdit, selectWorkbenchComponentFromList,
+    undoWorkbenchEdit, type PageAuthoringWorkbenchProps,
   } from './workbench/workbench-actions';
   import { buildWorkbenchCoordinator, mountWorkbenchSession } from './workbench/workbench-session';
   import { WorkbenchStore } from './workbench/workbench-store.svelte';
@@ -79,9 +80,9 @@
       void services.workSession.bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
         .then((address) => {
           if (active && address && new URL(address, taskUrl).href !== services.navigation.current().href) {
-            void services.navigation.navigate(address, { replaceState: true });
+            void services.navigation.navigate(address, { replaceState: true, skipLeaveGuard: true });
           }
-        }).catch((error) => { store.editError = String(error); });
+        }).catch((error) => { store.editError = error instanceof Error ? error.message : String(error); });
     }
   });
 </script>
@@ -129,6 +130,7 @@
         onTogglePublication={() => { store.publicationOpen = !store.publicationOpen; }}
         onDirectPublish={() => directPublishWorkbench(store)}
         hasAssetsPort={!!authoringPort.assets}
+        hasHistoryCapability={authoringPort.capabilities.history}
         onToggleHistory={() => { store.historyOpen = !store.historyOpen; }}
         authoring={store.authoring} pageModel={store.pageModel}
         stableSaveDelivery={stableSavePort.delivery}
@@ -145,10 +147,12 @@
     <WorkbenchStatusBanners
       recoveryState={store.recoveryState} languageRecovery={store.languageRecovery}
       languageState={store.languageState} language={store.language} cloudState={store.cloudState}
-      authoring={store.authoring} saveNotice={store.saveNotice} saveError={store.saveError}
+      authoring={store.authoring} stableSaveDelivery={stableSavePort.delivery}
+      saveNotice={store.saveNotice} saveError={store.saveError}
       editError={store.editError} manageHref={resolve('/manage')}
       onCheckRecovery={() => store.languageRecovery?.check((taskUrl ?? services.navigation.current()).searchParams.get('page'))}
       onPreviewRecovery={(ref) => store.openRecoveryPreview(ref)}
+      onNoticeAction={(kind) => void handleWorkbenchNoticeAction(store, kind, (taskUrl ?? services.navigation.current()).searchParams.get('page'))}
     />
 
     <WorkbenchCanvasStage
@@ -158,6 +162,7 @@
       currentDocument={store.currentDocument} currentDraft={store.currentDraft}
       selectedComponent={store.selectedComponent} savePending={store.savePending}
       loading={store.loading} hasCloudAgent={!!store.cloudAgent}
+      allowDelete={(store.pageModel?.components.length ?? 0) > 1}
       instanceState={store.instanceState} {dataGateway}
       aiSummary={services.aiSummary} displayInputs={services.displayInputs}
       readSavedPreview={(p, r, s) => readWorkbenchSavedPreview(store, p, r, s)}

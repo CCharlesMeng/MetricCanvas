@@ -28,6 +28,7 @@
     savePending,
     loading,
     hasCloudAgent,
+    allowDelete = true,
     instanceState,
     dataGateway,
     aiSummary,
@@ -49,6 +50,7 @@
     savePending: boolean;
     loading: boolean;
     hasCloudAgent: boolean;
+    allowDelete?: boolean;
     instanceState: ParameterInstanceViewState;
     dataGateway: PlatformServices['workbenchGateway'];
     aiSummary: PlatformServices['aiSummary'];
@@ -101,7 +103,7 @@
       selected={selectedComponent ?? undefined}
       draftSections={currentDraft?.authoringSections}
       inlineControls={false}
-      allowDelete
+      {allowDelete}
       onintent={onAuthoringIntent}
     />
   {:else}

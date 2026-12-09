@@ -115,9 +115,11 @@
         <strong class="canvas-title">{displayTitle}</strong>
       {/if}
       {#if pageModel && !previewOpen}
-        <Tag type={pageModel.transient ? 'warning' : authoring.dirty ? 'warning' : 'info'}>
-          {pageModel.transient ? '临时页面态' : authoring.dirty ? '未保存工作副本' : '已保存页面修订'}
-        </Tag>
+        <span data-testid="workbench-save-status">
+          <Tag type={pageModel.transient ? 'warning' : authoring.dirty ? 'warning' : 'info'}>
+            {pageModel.transient ? '临时预览' : authoring.dirty ? '未保存' : '已保存'}
+          </Tag>
+        </span>
         {#if pageModel.adHocFormulas.length > 0}
           <!-- 临时指标与已定义指标视觉可区分(ADR-0036、#67):文档含现场
                生成的 formula 口径时,结果区常驻警示徽标。 -->

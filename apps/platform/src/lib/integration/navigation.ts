@@ -2,7 +2,7 @@ import {preserveNavigationEntry} from '@metriccanvas/engine/ui/navigation';
 import {isPlatformPath,navigationTarget,normalizeRouteBase,platformPath,samePlatformRoute} from './routes';
 export {isPlatformPath,normalizeRouteBase,platformPath} from './routes';
 export type LeaveGuard = (destination?:URL) => boolean|Promise<boolean>;
-export interface NavigationOptions {replaceState?:boolean;signal?:AbortSignal;from?:{href:string;revision:number}}
+export interface NavigationOptions {replaceState?:boolean;skipLeaveGuard?:boolean;signal?:AbortSignal;from?:{href:string;revision:number}}
 function runLeaveGuards(checks:readonly LeaveGuard[],destination?:URL,position=0):boolean|Promise<boolean>{
   if(position===checks.length)return true;
   const result=checks[position](destination);
@@ -44,7 +44,7 @@ export function createPlatformNavigation(container:HTMLElement,routeBase:string)
     return enqueue(async current=>{
       // Even a same-address intent supersedes older requests, without re-running guards.
       if(next.href===url.href&&location.href===url.href)return false;
-      if(!await canLeave(next)||!current())return false;
+      if(!options.skipLeaveGuard&&!await canLeave(next)||!current())return false;
       const entry=history.state?.[stateKey];
       if(entry?.instance===instance)index=entry.index;
       if(!options.replaceState)index++;

@@ -189,7 +189,17 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   saveBlockedByReceipt(): boolean {
-    return this.unresolved() || (this.state.save?.status === 'rejected' && this.state.save.code === 'REVISION_CONFLICT');
+    const syncBlocking = !!this.sync && this.state.sync?.protection === 'failed';
+    const pendingOrUnknown =
+      this.state.loading ||
+      syncBlocking ||
+      this.state.save?.status === 'pending' ||
+      this.state.save?.status === 'unknown' ||
+      (this.state.sync?.pending ?? 0) > 0;
+    return (
+      pendingOrUnknown ||
+      (this.state.save?.status === 'rejected' && this.state.save.code === 'REVISION_CONFLICT')
+    );
   }
 
   private replacementBlocked(): boolean {
