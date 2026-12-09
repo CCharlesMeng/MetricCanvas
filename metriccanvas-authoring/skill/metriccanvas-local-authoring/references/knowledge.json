@@ -12,7 +12,7 @@
     },
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "867c53dd5de238c44327aa0f8a9dd621b5dba7b28f597d15e8f3c8f142709567"
+      "sha256": "b0987df34fe29858825aa149e36b861af2d0a6ff6c57a21052e5684f4c0d21ee"
     },
     {
       "file": "references/example-guides/charts-presentation-and-series/bar-category-order.md",
@@ -396,7 +396,7 @@
     },
     {
       "file": "references/page-metadata/data-sources.md",
-      "sha256": "8199d018d1bc4ee1ea82f4557edae8146e5f6501989751c22769e323e777e6dd"
+      "sha256": "5fa5902008dbb0f345573e7ad97e9997d4fa60a27a01bd601604a345c6563690"
     },
     {
       "file": "references/page-metadata/errors/actual-after-captured-month.json",

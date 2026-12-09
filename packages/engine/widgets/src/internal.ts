@@ -28,6 +28,12 @@ export {
   tableRowColumn,
 } from './components/table/model/rows';
 export {
+  gateTableCellProgress,
+  gateTableProgressAction,
+  type TableActionGate,
+  type TableProgressContext,
+} from './components/table/model/progress-interaction';
+export {
   shouldApplyTableHeaderFilter,
   type TableHeaderFilterValue,
   type TablePaginationState,

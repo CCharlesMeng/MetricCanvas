@@ -19,6 +19,7 @@
     tableRowColumn,
     type AlignedTableRow
   } from '../model/rows';
+  import { gateTableCellProgress } from '../model/progress-interaction';
   import TableCellContent from './TableCellContent.svelte';
   import TableControlIcon from '../layout/TableControlIcon.svelte';
   import { computeRateBarWidth, formatStickyCellStyle } from '../layout/table-layout';
@@ -80,6 +81,12 @@
   }: Props = $props();
 
   const osTheme = $derived(props.variant !== 'reportCompact');
+  const rowIncomplete = $derived(loading || Boolean(data.main.progress));
+  const progressContext = $derived({
+    incomplete: rowIncomplete,
+    loading,
+    pendingFields: data.main.progress?.pendingFields
+  });
 
   function columnField(column: TableColumn): string {
     return resolveField(column.field, data).field;
@@ -102,7 +109,7 @@
 </script>
 
 <tbody
-  inert={loading || Boolean(data.main.progress)}
+  inert={loading && !data.main.progress}
   data-variant={props.variant ?? 'default'}
   data-os-theme={osTheme ? '' : undefined}
   data-fit={props.fit}
@@ -121,6 +128,7 @@
             <button
               class="row-expand-button"
               type="button"
+              disabled={rowIncomplete}
               aria-label={expansion!.expanded(row.main) ? '收起子表格' : '展开子表格'}
               aria-expanded={expansion!.expanded(row.main)}
               aria-controls={`${expansion!.id}-${encodeURIComponent(expansion!.key(row.main)!)}`}
@@ -159,7 +167,13 @@
           {@const actionGate =
             row.kind === 'pinnedTop'
               ? { eligible: false, enabled: false }
-              : (interactionGate?.(row.main, column) ?? { eligible: true, enabled: true })}
+              : gateTableCellProgress(
+                  interactionGate?.(row.main, column) ?? { eligible: true, enabled: true },
+                  column,
+                  props.actions,
+                  row.main,
+                  progressContext
+                )}
           {@const selectable = Boolean(hasValue && column.selection && interactive && actionGate.eligible)}
           {@const linkable = Boolean(hasValue && column.link && interactive && !column.selection && actionGate.eligible)}
           {@const overflowText =
@@ -182,7 +196,7 @@
             class:fixed={Boolean(column.fixed)}
             class:emphasized={column.emphasis === 'strong'}
             class:selectable
-            class:linkable
+            class:linkable={linkable && actionGate.enabled}
             class:selected
             class:danger
             class:negative
@@ -458,6 +472,10 @@
   .row-expand-button:focus-visible {
     outline: 2px solid #1476ff;
     outline-offset: -2px;
+  }
+  .row-expand-button:disabled {
+    cursor: default;
+    opacity: 0.45;
   }
   tbody[data-os-theme] > .row-expansion-row > .row-expansion-cell {
     padding: 16px 16px 16px 40px;
