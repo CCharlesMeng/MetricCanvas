@@ -2,16 +2,29 @@
 
 本包专供 Relay 报告 Skill 使用，已裁剪掉 IOC、地图、多源 `pagedJoin`/`pagedUnion` 等报表专属内容。
 
-## 1. 按任务进入流程（`workflows/`，纯操作步骤）
+## 1. 知识直读寻址规范（`content.read` / `read_mc_content`）
 
-| 你的任务 | 唯一入口 |
+传 `topic` 与 `key` 时**不带 `.md` / `.json` 扩展名**，直接按以下精确键值读取（零截断，单卡 ≤ 4 KB）：
+
+| 类别 | `topic` | 可用 `key` |
+| :--- | :--- | :--- |
+| **流程（纯步骤）** | `workflows` | `new-report`、`edit-report` |
+| **报告范式** | `patterns` | `business-report`、`comparison-ranking-report` |
+| **组件契约（15 类）** | `components` | `index` 或具体组件名（如 `aiSummary`、`reportHeader`、`metricCard`、`barChart`、`lineChart`、`pieChart`、`table`、`text`） |
+| **横切机制（2 张）** | `specs` | `data-sources`、`formats-and-conditions` |
+| **L1 黄金示例（2 份）** | `examples` | `golden-report-business-overview`、`golden-report-comparison-ranking` |
+| **目录与裁剪 Schema** | `root` | `catalog`（决策树与选型索引）、`schema.authoring.report`（仅在组件卡信息不足时按需读，避免整份载入） |
+| **全量索引** | `index` | `knowledge`（返回完整 `index.json` 目录树） |
+
+## 2. 按任务进入流程
+
+| 你的任务 | 读取入口 |
 | :--- | :--- |
-| 数据先行新建报告 | `workflows/new-report.md` |
-| 局部修改已有报告 | `workflows/edit-report.md` |
+| 数据先行新建报告 | `topic: "workflows", key: "new-report"` |
+| 局部修改已有报告（含给指定章节补加模块 AI 总结） | `topic: "workflows", key: "edit-report"` |
 
-## 2. 两条知识主入口（纯 DSL 事实）
+## 3. 校验与预检工具入参速查（`invoke_mc_tool`）
 
-- **报告范式（`patterns/`）**：`business-report`、`comparison-ranking-report`
-- **组件契约（`components/`，1:1 平铺 15 类）**：先查 `components/index.md` 业务意图路由表，再按组件名直读 `components/<componentType>.md`
-- **L1 黄金示例索引**：见 `catalog.json`（2 份，15/15 组件全覆盖）
-- **底层封闭机制卡（`specs/`，报告裁剪集 2 张）**：`data-sources`、`formats-and-conditions`
+- `page.validate`：`{ "document": <完整页面 JSON 对象>, "expectedLayout": "report" }`
+- `page.lint`：`{ "document": <完整页面 JSON 对象> }`
+- `page.presentation`：`{ "document": <完整页面 JSON 对象> }`

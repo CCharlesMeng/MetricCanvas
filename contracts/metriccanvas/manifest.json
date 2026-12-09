@@ -21,7 +21,7 @@
     },
     {
       "file": "page/component-catalog.json",
-      "sha256": "624dcfef09c1c05f89ad250c6a631159d1820adfd947da9285c8b3d220f5db3f"
+      "sha256": "357ea0f2e70bb070b9d8fb1508285948471bec2d2a8ce0a3094a80c3e33123d8"
     },
     {
       "file": "page/conformance/coverage.json",
@@ -3773,7 +3773,7 @@
     },
     {
       "file": "page/reference/components/aiSummary.md",
-      "sha256": "df30b01ac93f1c87ddf9cfd70d4c38116576fadb8c63cf5a03fa2e775b2d143f"
+      "sha256": "8b86afb35938bc5f3029a2d3cec80e54d91428e63b0861385ec38f29e4a92b84"
     },
     {
       "file": "page/reference/components/barChart.md",
@@ -7549,7 +7549,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "6af01d04bad9d84917c6561677b37b19d8144fbbffb94068cfca57a22da4b9d9"
+      "sha256": "d0e239adc107dadf1e15d7e9e68bfa24d6cdcc7eadc585c6f4225eb671732d58"
     },
     {
       "file": "page/reference/page.md",

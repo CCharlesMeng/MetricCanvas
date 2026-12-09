@@ -133,6 +133,13 @@
       "utterance": "生成一份季度经营复盘报告，需要顶部日期筛选、AI 核心结论与本地排序的区域营收表",
       "expectedLayout": "report",
       "expectedComponents": ["reportHeader", "aiSummary", "table"]
+    },
+    {
+      "id": "ab-19",
+      "profile": "report",
+      "utterance": "生成一份月度经营分析报告，顶部放页面级静态核心结论，并在「区域分布」章节顶部单独增加一个模块级动态 AI 总结（使用 reportInline 行内紧凑样式与 container 容器作用域，不重复声明关联数据源）",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "aiSummary", "barChart", "table"]
     }
   ]
 }

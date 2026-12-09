@@ -64,7 +64,7 @@ Report 页头时间筛选由 filterBindings 控制既有查询。无正文时，
 
 ## 呈现与导出
 
-默认完整复用 SDT“报告摘要”的 ReportSummary：渐变背景、白色内框、浅紫描边内容区三层结构；默认标题为“报告摘要”，可用 title 修改。显式 variant: reportInline 使用既有紧凑 TextBlock。
+默认完整复用 SDT“报告摘要”的 ReportSummary：渐变背景、白色内框、浅紫描边内容区三层结构；默认标题为“报告摘要”，可用 title 修改。显式 variant: reportInline 复用同一 ReportSummary 内容渲染逻辑（无图标，保留浅紫描边内容区、受控语义 HTML 段落/配色与换行，有 title 时展示独立标题行）。
 
 合规 HTML 按语义渲染；结构不合规时提取安全可读文字并保留换行，不执行脚本或加载资源。纯文本回退也可缓存和导出。无正文生成时，空响应或失败显示局部错误并支持重试。
 

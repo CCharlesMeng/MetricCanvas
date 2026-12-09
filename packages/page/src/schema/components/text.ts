@@ -42,7 +42,7 @@ componentCatalogRegistry.add(textComponentZ, {
     '摘要默认使用 text；说明、提示、后端返回或已确认结论均选择本组件',
     '页面内分隔章节的大标题使用 variant: heading，标题写在 props.title，通常放在 container: plain 的分区里',
     '摘要需要分色富文本时声明 bodyFormat: semanticHtml，并在 body 中只使用受控标签和语义类',
-    '分析报告摘要使用 variant: reportInline；它会默认显示图标和“AI 总结：”，metadata 只需声明正文'
+    '分析报告模块内摘要使用 variant: reportInline；它复用页面级摘要内容区渲染逻辑（无图标、保留语义 HTML 段落与换行），有 title 时展示独立标题行'
   ],
   dataShape: '不绑定页面数据源',
   authoringShape: { bindsData: false },

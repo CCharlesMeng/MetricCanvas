@@ -12,7 +12,7 @@
     },
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "b0987df34fe29858825aa149e36b861af2d0a6ff6c57a21052e5684f4c0d21ee"
+      "sha256": "d3a9089c3140482b24c93e60273c7eb213226fc9ff0a3f6516cf67dd9b459db0"
     },
     {
       "file": "references/example-guides/charts-presentation-and-series/bar-category-order.md",
@@ -304,7 +304,7 @@
     },
     {
       "file": "references/page-metadata/components/aiSummary.md",
-      "sha256": "956d5ccd80fca6641ac2c0abf8af08ba4686df5278275a1f58a526bd1fc2d85a"
+      "sha256": "539aa29af8ed3402013fcb913b67d9ea7da67b03a94730fed0ddd7bba03f7e9e"
     },
     {
       "file": "references/page-metadata/components/barChart.md",
@@ -4116,7 +4116,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "a7e7f44310976076f04d8ac1255004c992c9360a9700558542ea6971932690d6"
+      "sha256": "d29163d5f86db296f88854af53fc20ca101e03f62faa804bfa28da75ad559ac9"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -4180,7 +4180,7 @@
     },
     {
       "file": "references/page-patterns/report-composition.md",
-      "sha256": "002b0ad8ca21360cde57f7d9b656a285d08027252b7ce6916e77ce006934f261"
+      "sha256": "57aaad00af7f7c2a530bd255bea5d3cb0af72384841b4d7b0118344f46874f12"
     },
     {
       "file": "references/page-patterns/report-monthly.json",
@@ -4188,19 +4188,19 @@
     },
     {
       "file": "scripts/analyze-data.mjs",
-      "sha256": "d3594291f7c0351643fc1bc2a19b0c064b45a390077c7b1c7f67b30b696603c5"
+      "sha256": "97be4f5d0af93bc3492602605af8454f96b1b6acbf6acb2b226dd6d009779c60"
     },
     {
       "file": "scripts/associate-data.mjs",
-      "sha256": "48c794db8477033b8753a32d27da5595c928a8b808f679c0dcb88a17581902d1"
+      "sha256": "f589a365fe6f248f52e572b2b8be6c8ef0a54f74a70fed139d75a188cee08fa5"
     },
     {
       "file": "scripts/configure-metric-tips.mjs",
-      "sha256": "751aadbf436699dd24e6672d2d17852adf6c424bbf6f5dde659a13e90e4ac53e"
+      "sha256": "0c2fcfe38df2b20912c5d83b751a6b3bfbdedda3fb512155d4721c5c257c600b"
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "51c2ff3b6b5fb8b71fc034398bf494e42e8c5aa8921192bfa58abef01366153b"
+      "sha256": "7213284b95943d5e084694b3bed378750a9eb87bc572a47fd36c3bad3da6ddb9"
     },
     {
       "file": "scripts/read-knowledge.mjs",
@@ -4208,7 +4208,7 @@
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "5460115589f16991bfbc84afae6af0818a13053885533cb1370bbc60bcc8a3d5"
+      "sha256": "65db1f9094a36c3ce2776622f6f915e9f52318b00b75cf563ba9f8a78b4ee2d7"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4216,11 +4216,11 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "9f601a304d8bd4003c19abef00ab00179d24325de59a7252b899cd4cd48b758c"
+      "sha256": "0c1895e075995764f7164c3b07f41847a2233b8947856ca2e42107e7c8f5712b"
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "a981cf4703a512c1e6689c8cefd9a9fb4804df00b107e3d066b00094c6270859"
+      "sha256": "b43046a8bc71026875abccc3270b6de46d7ef16bdc69061e263f25fb58b9a936"
     }
   ]
 }

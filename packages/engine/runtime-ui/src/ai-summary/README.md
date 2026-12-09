@@ -27,7 +27,7 @@ ai-summary/
 
 runtime/input 收集当前可见区域的数据源与实际查询，等待关联查询退出 loading 后组装完整输入。runtime/session 持有应用会话；AiSummary 卸载只退订，已经启动的任务继续完成并缓存。任务不能放回组件的局部生命周期。
 
-view/content 是组件容错的唯一实现，生成结果和后端正文共用。View 使用 widgets/shared/ReportSummary.svelte 与 SDT 报告摘要共享外观；显式 reportInline 使用既有 TextBlock。页面 Schema 与范围校验继续归 page 包，不在这里重复定义。
+view/content 是组件容错的唯一实现，生成结果和后端正文共用。View 统一使用 widgets/shared/ReportSummary.svelte：默认 `layered` 复用页面级三层报告摘要外观，显式 `reportInline` 复用 `ReportSummary` 的 `inline` 模式（无图标、与页面级一致的语义 HTML 段落/配色与换行渲染逻辑）。页面 Schema 与范围校验继续归 page 包，不在这里重复定义。
 
 ## 验证入口
 
