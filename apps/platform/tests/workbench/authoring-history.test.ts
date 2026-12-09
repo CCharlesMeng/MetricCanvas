@@ -1,12 +1,22 @@
 import { expect, it, vi } from 'vitest';
 import { normalizePageDocument } from '@metriccanvas/page';
-import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/authoring-coordinator';
-import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from '../../src/lib/workbench/authoring-sync';
+import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/session/authoring-coordinator';
+import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from '../../src/lib/workbench/session/authoring-sync';
 import typeFixture from './fixtures/document-edit.json';
-import { createCanvasAuthoringDraft, changeComponentType } from '../../src/lib/workbench/document-edit';
-import { validateAuthoringRecord } from '../../src/lib/workbench/authoring-recovery';
-import { validateHistoryPage } from '../../src/lib/workbench/authoring-history';
-import type { AuthoringStorage } from '../../src/lib/workbench/authoring-storage';
+import { createCanvasAuthoringDraft, changeComponentType } from '../../src/lib/workbench/editing/document-edit';
+import { validateAuthoringRecord } from '../../src/lib/workbench/session/authoring-recovery';
+import { validateHistoryPage } from '../../src/lib/workbench/session/authoring-history';
+import {
+  createMultiStepHistoryController,
+  createSingleStepHistoryController,
+  DEFAULT_HISTORY_MAX_STEPS,
+  type HistoryController,
+} from '../../src/lib/workbench/session/history-controller';
+import {
+  isWorkbenchHistoryShortcutBlocked,
+  resolveWorkbenchHistoryShortcut,
+} from '../../src/lib/workbench/workbench-actions';
+import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
 const scope = { actorId: 'alice', workspaceId: 'w', pageId: 'p' };
 const ref = { pageId: 'p', revisionId: 'r1', resourceId: 'resource' };
 function draft(title: string) {
@@ -104,4 +114,424 @@ it('undo of a chart type switch restores the exact hidden option tree', async ()
   const restored = await sync.undo(false);
   expect(restored).toEqual(created.draft);
   warn.mockRestore(); sync.dispose();
+});
+
+it('authoring-sync delegates local undo history through the injectable HistoryController seam', async () => {
+  const f = setup();
+  const baseController = createSingleStepHistoryController();
+  const calls: string[] = [];
+  const spyHistory: HistoryController = {
+    canUndo: (state) => baseController.canUndo(state),
+    canRedo: (state) => baseController.canRedo(state),
+    record: (state, previousDraft) => { calls.push('record'); baseController.record(state, previousDraft); },
+    peekUndo: (state) => { calls.push('peekUndo'); return baseController.peekUndo(state); },
+    applyUndo: (state, targetDraft) => { calls.push('applyUndo'); baseController.applyUndo(state, targetDraft); },
+    peekRedo: (state) => baseController.peekRedo(state),
+    applyRedo: (state, targetDraft) => baseController.applyRedo(state, targetDraft),
+    clear: (state) => baseController.clear(state),
+  };
+  const sync = createAuthoringSync({
+    initial: f.stored().value,
+    restoredVersion: 1,
+    storage: f.storage,
+    port: f.port,
+    identity: () => scope,
+    online: false,
+    history: spyHistory,
+  });
+  expect(sync.snapshot().canUndo).toBe(false);
+  await sync.enqueue(draft('edited'), 'edit', true);
+  expect(sync.snapshot().canUndo).toBe(true);
+  const undone = await sync.undo(true);
+  expect(JSON.stringify(undone)).toContain('original');
+  expect(sync.snapshot().canUndo).toBe(false);
+  expect(calls).toEqual(['record', 'peekUndo', 'applyUndo']);
+  sync.dispose();
+});
+
+function titleOf(value: ReturnType<typeof draft> | null | undefined): string {
+  const sections = value?.pageDocument.sections as
+    | Array<{ components?: Array<{ props?: { title?: string } }> }>
+    | undefined;
+  return String(sections?.[0]?.components?.[0]?.props?.title ?? '');
+}
+
+it('supports multi-step undo/redo and clears redo stack on a new edit after undo', async () => {
+  const f = setup();
+  const sync = createAuthoringSync({
+    manualSave: true,
+    initial: { ...f.stored().value, format: 3, localDirty: false },
+    restoredVersion: 1,
+    storage: f.storage,
+    port: f.port,
+    identity: () => scope,
+  });
+  expect(sync.snapshot()).toMatchObject({ canUndo: false, canRedo: false });
+
+  await sync.enqueue(draft('step-1'), 'step 1', true);
+  await sync.enqueue(draft('step-2'), 'step 2', true);
+  await sync.enqueue(draft('step-3'), 'step 3', true);
+  expect(sync.snapshot()).toMatchObject({ canUndo: true, canRedo: false });
+  expect(titleOf(f.stored().value.undoDraft)).toBe('step-2');
+
+  expect(titleOf(await sync.undo())).toBe('step-2');
+  expect(sync.snapshot()).toMatchObject({ canUndo: true, canRedo: true });
+  expect(titleOf(f.stored().value.undoDraft)).toBe('step-1');
+
+  expect(titleOf(await sync.undo())).toBe('step-1');
+  expect(titleOf(f.stored().value.undoDraft)).toBe('original');
+
+  expect(titleOf(await sync.undo())).toBe('original');
+  expect(sync.snapshot()).toMatchObject({ canUndo: false, canRedo: true });
+  expect(f.stored().value.undoDraft).toBeUndefined();
+  expect(await sync.undo()).toBeNull();
+
+  expect(titleOf(await sync.redo())).toBe('step-1');
+  expect(sync.snapshot()).toMatchObject({ canUndo: true, canRedo: true });
+  expect(titleOf(f.stored().value.undoDraft)).toBe('original');
+
+  expect(titleOf(await sync.redo())).toBe('step-2');
+  expect(titleOf(await sync.redo())).toBe('step-3');
+  expect(sync.snapshot()).toMatchObject({ canUndo: true, canRedo: false });
+  expect(await sync.redo()).toBeNull();
+
+  expect(titleOf(await sync.undo())).toBe('step-2');
+  expect(sync.snapshot().canRedo).toBe(true);
+  await sync.enqueue(draft('branch-edit'), 'branch', true);
+  expect(sync.snapshot()).toMatchObject({ canUndo: true, canRedo: false });
+  expect(await sync.redo()).toBeNull();
+  expect(titleOf(await sync.undo())).toBe('step-2');
+  sync.dispose();
+});
+
+it('caps in-memory undo history at the default 30-step bound by dropping the oldest entries', async () => {
+  const f = setup();
+  const sync = createAuthoringSync({
+    manualSave: true,
+    initial: { ...f.stored().value, format: 3, localDirty: false },
+    restoredVersion: 1,
+    storage: f.storage,
+    port: f.port,
+    identity: () => scope,
+    history: createMultiStepHistoryController(DEFAULT_HISTORY_MAX_STEPS),
+  });
+  for (let i = 1; i <= DEFAULT_HISTORY_MAX_STEPS + 5; i++) {
+    await sync.enqueue(draft(`edit-${i}`), `edit ${i}`, true);
+  }
+  const undoneTitles: string[] = [];
+  while (sync.snapshot().canUndo) {
+    const result = await sync.undo();
+    if (!result) break;
+    undoneTitles.push(titleOf(result));
+  }
+  expect(undoneTitles).toHaveLength(DEFAULT_HISTORY_MAX_STEPS);
+  expect(undoneTitles[0]).toBe('edit-34');
+  expect(undoneTitles.at(-1)).toBe('edit-5');
+  expect(sync.snapshot()).toMatchObject({ canUndo: false, canRedo: true });
+  sync.dispose();
+});
+
+it('preserves multi-step undo/redo across manual save and marks localDirty again on undo/redo', async () => {
+  const f = setup();
+  const sync = createAuthoringSync({
+    manualSave: true,
+    initial: { ...f.stored().value, format: 3, localDirty: false },
+    restoredVersion: 1,
+    storage: f.storage,
+    port: f.port,
+    identity: () => scope,
+  });
+  await sync.enqueue(draft('one'), 'one', true);
+  await sync.enqueue(draft('two'), 'two', true);
+  await sync.commit();
+  expect(f.port.save).toHaveBeenCalledTimes(1);
+  expect(sync.snapshot()).toMatchObject({ dirty: false, canUndo: true, canRedo: false });
+
+  expect(titleOf(await sync.undo())).toBe('one');
+  expect(sync.snapshot()).toMatchObject({ dirty: true, canUndo: true, canRedo: true });
+  expect(f.stored().value.localDirty).toBe(true);
+
+  expect(titleOf(await sync.undo())).toBe('original');
+  expect(sync.snapshot()).toMatchObject({ dirty: true, canUndo: false, canRedo: true });
+
+  expect(titleOf(await sync.redo())).toBe('one');
+  expect(titleOf(await sync.redo())).toBe('two');
+  expect(sync.snapshot()).toMatchObject({ dirty: true, canUndo: true, canRedo: false });
+  expect(f.stored().value.localDirty).toBe(true);
+  sync.dispose();
+});
+
+it('external rebase clears in-memory undo/redo stacks and persisted undoDraft', async () => {
+  const f = setup();
+  const sync = createAuthoringSync({
+    manualSave: true,
+    initial: { ...f.stored().value, format: 3, localDirty: false },
+    restoredVersion: 1,
+    storage: f.storage,
+    port: f.port,
+    identity: () => scope,
+  });
+  await sync.enqueue(draft('one'), 'one', true);
+  await sync.enqueue(draft('two'), 'two', true);
+  await sync.undo();
+  expect(sync.snapshot()).toMatchObject({ canUndo: true, canRedo: true });
+
+  const rebasedDraft = draft('rebased');
+  const parsed = normalizePageDocument(rebasedDraft.pageDocument);
+  if (!parsed.ok) throw Error('fixture');
+  await sync.rebase(
+    { ...ref, revisionId: 'r9', revisionNumber: 9, document: parsed.document, baseRevisionId: 'r1', contentHash: 'h', dataContextVersion: null, createdAt: '', createdBy: '' },
+    rebasedDraft,
+  );
+  expect(sync.snapshot()).toMatchObject({ canUndo: false, canRedo: false, dirty: false });
+  expect(f.stored().value.undoDraft).toBeUndefined();
+  expect(await sync.undo()).toBeNull();
+  expect(await sync.redo()).toBeNull();
+  sync.dispose();
+});
+
+it('reload recovery keeps one durable undo fallback step without changing format 3 and allows redo', async () => {
+  const f = setup();
+  const first = createAuthoringSync({
+    manualSave: true,
+    initial: { ...f.stored().value, format: 3, localDirty: false },
+    restoredVersion: 1,
+    storage: f.storage,
+    port: f.port,
+    identity: () => scope,
+  });
+  await first.enqueue(draft('step-1'), 'step 1', true);
+  await first.enqueue(draft('step-2'), 'step 2', true);
+  first.dispose();
+
+  const restored = validateAuthoringRecord(f.stored(), scope);
+  expect(restored.value.format).toBe(3);
+  expect(titleOf(restored.value.undoDraft)).toBe('step-1');
+
+  const second = createAuthoringSync({
+    manualSave: true,
+    initial: restored.value,
+    restoredVersion: restored.version,
+    storage: f.storage,
+    port: f.port,
+    identity: () => scope,
+  });
+  expect(second.snapshot()).toMatchObject({ canUndo: true, canRedo: false });
+  expect(titleOf(await second.undo())).toBe('step-1');
+  expect(second.snapshot()).toMatchObject({ canUndo: false, canRedo: true, dirty: true });
+  expect(validateAuthoringRecord(f.stored(), scope).value.undoDraft).toBeUndefined();
+
+  expect(titleOf(await second.redo())).toBe('step-2');
+  expect(second.snapshot()).toMatchObject({ canUndo: true, canRedo: false, dirty: true });
+  expect(titleOf(validateAuthoringRecord(f.stored(), scope).value.undoDraft)).toBe('step-1');
+  second.dispose();
+});
+
+it('coordinator.redo enforces lease/identity gates and restoreRevision clears undo/redo history', async () => {
+  const f = setup();
+  let actorId = 'alice';
+  const old = normalizePageDocument(draft('historical').pageDocument);
+  if (!old.ok) throw Error('fixture');
+  const oldRef = { ...ref, revisionId: 'old' };
+  const port: AuthoringPort = {
+    capabilities: { ...confirmedPageAssetCapabilities, exactRead: true, history: true },
+    getLatest: vi.fn(),
+    getRevision: vi.fn(async () => ({
+      ...oldRef,
+      document: old.document,
+      revisionNumber: 1,
+      baseRevisionId: null,
+      contentHash: 'fixture',
+      dataContextVersion: null,
+      createdBy: '',
+      createdAt: '',
+    })),
+    saveRevision: vi.fn(),
+  };
+  const coordinator = createAuthoringCoordinator({
+    manualSave: true,
+    port,
+    identity: () => ({ actorId, workspaceId: 'w' }),
+  });
+  const initialRecord: DurableAuthoringState = { ...f.stored().value, format: 3, localDirty: false };
+  await f.storage.write(scope, 1, initialRecord);
+  coordinator.enableAutoSync({ storage: f.storage, port: f.port });
+  await coordinator.load('p');
+  await settle();
+
+  coordinator.replaceDraft(draft('first'));
+  coordinator.replaceDraft(draft('second'));
+  await settle();
+  await coordinator.undo();
+  expect(titleOf(coordinator.snapshot().draft)).toBe('first');
+  expect(coordinator.snapshot().sync).toMatchObject({ canUndo: true, canRedo: true });
+
+  const preparation = coordinator.beginPreparation();
+  await expect(coordinator.redo()).rejects.toThrow(/不能重做/);
+  preparation.release();
+
+  const lease = coordinator.beginLanguage(undefined, true);
+  await expect(coordinator.redo()).rejects.toThrow(/不能重做/);
+  lease.release();
+
+  actorId = 'bob';
+  await expect(coordinator.redo()).rejects.toThrow(/不能重做/);
+  actorId = 'alice';
+
+  await coordinator.redo();
+  expect(titleOf(coordinator.snapshot().draft)).toBe('second');
+  expect(coordinator.snapshot().sync).toMatchObject({ canUndo: true, canRedo: false });
+
+  await coordinator.save();
+  await settle();
+  await coordinator.restoreRevision(oldRef);
+  await settle();
+  expect(titleOf(coordinator.snapshot().draft)).toBe('historical');
+  expect(coordinator.snapshot().sync).toMatchObject({ canUndo: false, canRedo: false });
+  coordinator.dispose();
+});
+
+it('same-page acceptSavedDraft clears stale redo and preserves previous draft as undo fallback', async () => {
+  const f = setup();
+  const port: AuthoringPort = {
+    capabilities: confirmedPageAssetCapabilities,
+    getLatest: vi.fn(),
+    getRevision: vi.fn(),
+    saveRevision: vi.fn(),
+  };
+  const coordinator = createAuthoringCoordinator({
+    manualSave: true,
+    port,
+    identity: () => scope,
+  });
+  await f.storage.write(scope, 1, { ...f.stored().value, format: 3, localDirty: false });
+  coordinator.enableAutoSync({ storage: f.storage, port: f.port });
+  await coordinator.load('p');
+  await settle();
+
+  coordinator.replaceDraft(draft('manual-1'));
+  await settle();
+  await coordinator.undo();
+  await coordinator.save();
+  await settle();
+  await coordinator.redo();
+  await coordinator.save();
+  await settle();
+  await coordinator.undo();
+  await coordinator.save();
+  await settle();
+  expect(coordinator.snapshot().sync?.canRedo).toBe(true);
+
+  const aiDoc = normalizePageDocument(draft('ai-saved').pageDocument);
+  if (!aiDoc.ok) throw Error('fixture');
+  expect(
+    coordinator.acceptSavedDraft({
+      draftId: 'ai-1',
+      ref: { ...ref, revisionId: 'r99' },
+      document: aiDoc.document,
+    }),
+  ).toBe(true);
+  await settle();
+  expect(titleOf(coordinator.snapshot().draft)).toBe('ai-saved');
+  expect(coordinator.snapshot().sync).toMatchObject({ canUndo: true, canRedo: false });
+  await coordinator.undo();
+  expect(titleOf(coordinator.snapshot().draft)).toBe('original');
+  coordinator.dispose();
+});
+
+it('resolveWorkbenchHistoryShortcut matches platform keys and never hijacks editable targets or blocked overlays', () => {
+  const canvasTarget = { tagName: 'DIV', isContentEditable: false };
+  const inputTarget = { tagName: 'INPUT', isContentEditable: false };
+  const textareaTarget = { tagName: 'TEXTAREA', isContentEditable: false };
+  const selectTarget = { tagName: 'SELECT', isContentEditable: false };
+  const contentEditableChild = {
+    tagName: 'SPAN',
+    isContentEditable: false,
+    closest: (selector: string) => (selector.includes('contenteditable') ? {} : null),
+  };
+
+  expect(
+    resolveWorkbenchHistoryShortcut(
+      { key: 'z', metaKey: true, ctrlKey: false, shiftKey: false, altKey: false, target: canvasTarget },
+      false,
+      true,
+    ),
+  ).toBe('undo');
+  expect(
+    resolveWorkbenchHistoryShortcut(
+      { key: 'Z', metaKey: true, ctrlKey: false, shiftKey: true, altKey: false, target: canvasTarget },
+      false,
+      true,
+    ),
+  ).toBe('redo');
+  expect(
+    resolveWorkbenchHistoryShortcut(
+      { key: 'y', metaKey: false, ctrlKey: true, shiftKey: false, altKey: false, target: canvasTarget },
+      false,
+      true,
+    ),
+  ).toBeNull();
+  expect(
+    resolveWorkbenchHistoryShortcut(
+      { key: 'z', metaKey: false, ctrlKey: true, shiftKey: false, altKey: false, target: canvasTarget },
+      false,
+      false,
+    ),
+  ).toBe('undo');
+  expect(
+    resolveWorkbenchHistoryShortcut(
+      { key: 'z', metaKey: false, ctrlKey: true, shiftKey: true, altKey: false, target: canvasTarget },
+      false,
+      false,
+    ),
+  ).toBe('redo');
+  expect(
+    resolveWorkbenchHistoryShortcut(
+      { key: 'y', metaKey: false, ctrlKey: true, shiftKey: false, altKey: false, target: canvasTarget },
+      false,
+      false,
+    ),
+  ).toBe('redo');
+
+  for (const target of [inputTarget, textareaTarget, selectTarget, contentEditableChild]) {
+    expect(
+      resolveWorkbenchHistoryShortcut(
+        { key: 'z', metaKey: true, ctrlKey: false, shiftKey: false, altKey: false, target },
+        false,
+        true,
+      ),
+    ).toBeNull();
+  }
+  expect(
+    resolveWorkbenchHistoryShortcut(
+      { key: 'z', metaKey: true, ctrlKey: false, shiftKey: false, altKey: false, target: canvasTarget },
+      true,
+      true,
+    ),
+  ).toBeNull();
+
+  const baseStore = {
+    previewOpen: false,
+    metadataOpen: false,
+    settingsOpen: false,
+    historyOpen: false,
+    publicationOpen: false,
+    parameterReviewOpen: false,
+    dataStudioSlot: null,
+    instanceState: { document: null, error: '', loading: false },
+    loading: false,
+    savePending: false,
+  };
+  expect(isWorkbenchHistoryShortcutBlocked(baseStore, true)).toBe(false);
+  expect(isWorkbenchHistoryShortcutBlocked(baseStore, false)).toBe(true);
+  expect(isWorkbenchHistoryShortcutBlocked({ ...baseStore, previewOpen: true }, true)).toBe(true);
+  expect(isWorkbenchHistoryShortcutBlocked({ ...baseStore, metadataOpen: true }, true)).toBe(true);
+  expect(isWorkbenchHistoryShortcutBlocked({ ...baseStore, settingsOpen: true }, true)).toBe(true);
+  expect(
+    isWorkbenchHistoryShortcutBlocked(
+      { ...baseStore, dataStudioSlot: { slot: 'dataSource', slotLabel: '数据源', dataSourceId: 'ds1', sharedWith: [] } },
+      true,
+    ),
+  ).toBe(true);
+  expect(isWorkbenchHistoryShortcutBlocked({ ...baseStore, savePending: true }, true)).toBe(true);
 });

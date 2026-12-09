@@ -47,11 +47,11 @@
     },
     {
       "file": "authored/section-patterns.json",
-      "sha256": "ef06cf06df0a9f975d752c08b10c78d942df3fabc8f74183e80cf38b376d5752"
+      "sha256": "0230ceb220cb35d3d801e2bc60e64d846ba7d68a07bc23fce18e158a5929818a"
     },
     {
       "file": "authored/page-structure-plan.schema.json",
-      "sha256": "5d4aca5be884f988673d8b5fe391ae53c8e949c2745b83819e9613a58585c520"
+      "sha256": "c7cd0c6d70cb2c68e10c6b8271fef41e2c6376a05d481b71b6215e3c05942653"
     },
     {
       "file": "authored/analysis-intents.json",
@@ -107,7 +107,7 @@
     },
     {
       "file": "exported/build-page-conformance.json",
-      "sha256": "8a0020565d8f78ea2d2eaf4118abdffbb98969abd34f15098826acf68beb6fc8"
+      "sha256": "75d6939fba3b692664d6d11a88cb639f68f0967ccbf226b58a298bcb3cf73ae5"
     }
   ]
 }

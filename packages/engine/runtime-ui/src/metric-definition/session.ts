@@ -1,3 +1,4 @@
+import { preservedQueryError } from '@metriccanvas/data-execution/runtime';
 import type { MetricDefinition, MetricDefinitionsGateway } from '../../../runtime/src';
 
 type FetchDefinitions = MetricDefinitionsGateway['fetchMetricDefinitions'];
@@ -25,12 +26,19 @@ export interface MetricDefinitionTips {
 
 export const METRIC_DEFINITION_TIPS = Symbol('metric-definition-tips');
 
-export function createMetricDefinitionTip(publish: (next: MetricDefinitionTipState | undefined) => void) {
+export function createMetricDefinitionTip(
+  publish: (next: MetricDefinitionTipState | undefined) => void,
+  getLocale?: () => string | undefined,
+) {
   const cache = new Map<string, MetricDefinition>();
   let fetchDefinitions: FetchDefinitions | undefined;
   let active: TipTarget | undefined;
   let request: AbortController | undefined;
   let state: MetricDefinitionTipState | undefined;
+
+  function cacheKey(code: string, locale: string | undefined): string {
+    return `${locale ?? ''}\0${code}`;
+  }
 
   function update(next: MetricDefinitionTipState | undefined) {
     state = next;
@@ -51,7 +59,7 @@ export function createMetricDefinitionTip(publish: (next: MetricDefinitionTipSta
       return;
     }
     active = target;
-    const definition = cache.get(target.code);
+    const definition = cache.get(cacheKey(target.code, getLocale?.()));
     if (!definition) {
       void retry();
       return;
@@ -68,15 +76,18 @@ export function createMetricDefinitionTip(publish: (next: MetricDefinitionTipSta
     const controller = new AbortController();
     request = controller;
     const { signal } = controller;
+    const locale = getLocale?.();
     update({ ...target, keyboard: state?.anchor === target.anchor ? state.keyboard : target.keyboard, phase: 'loading' });
     try {
-      const definitions = await fetch([target.code], { signal });
+      const definitions = await fetch([target.code], locale ? { signal, locale } : { signal });
       if (signal.aborted || !state) return;
       const definition = definitions.find(item => item?.code === target.code && hasDefinitionText(item));
-      if (definition) cache.set(target.code, definition);
+      if (definition) cache.set(cacheKey(target.code, locale), definition);
       update(definition ? { ...state, phase: 'loaded', definition } : { ...state, phase: 'error' });
-    } catch {
-      if (!signal.aborted && state) update({ ...state, phase: 'error' });
+    } catch (cause) {
+      if (!signal.aborted && state && preservedQueryError(cause).code !== 'DQE_CANCELLED') {
+        update({ ...state, phase: 'error' });
+      }
     }
   }
 

@@ -11,7 +11,7 @@ import {
   locatorOfComponent,
   moveComponent,
   unitOfDataSource
-} from '../../src/lib/workbench/document-edit';
+} from '../../src/lib/workbench/editing/document-edit';
 
 function assembled(): Record<string, unknown> {
   return structuredClone(documentFixture);

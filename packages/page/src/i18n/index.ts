@@ -1,4 +1,5 @@
 export * from './builtin-glossary';
+export * from './errors';
 export * from './locale';
 export * from './localize';
 export * from './parts-template';

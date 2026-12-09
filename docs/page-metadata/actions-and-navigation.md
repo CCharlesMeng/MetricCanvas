@@ -63,6 +63,49 @@
 - 仍与同行的 `link: true` 互斥；重复点击同一指标值保持幂等选中并重置目标表页码为 0。静态导出与禁用态不触发。
 - 完整演示见 `/pages/table-joins-union-and-recovery#union-pinned-metric-filter` 与黄金示例 `golden-multi-object-paged-union`。
 
+<a id="metric-change-action"></a>
+
+## 子指标变化项点击联动（6.146）
+
+`metricCard.props.rows[].changes[]` 与 `secondaryRows[].changes[]` 均可独立声明与主指标行同形的 `action`（`selectTab`、`filterTable` 或二者组合），复用同一运行时切换页签与表头筛选联动逻辑：
+
+```json
+{
+  "label": "有效商务决策次数",
+  "field": { "data": "main", "field": "biz-decision-valid-numerator" },
+  "tone": "neutral",
+  "action": {
+    "on": "click",
+    "selectTab": { "componentId": "norms-detail-tabs", "tabId": "decision-valid" },
+    "filterTable": { "componentId": "decision-valid-table", "field": "biz-type", "values": ["商务"] }
+  }
+}
+```
+
+- 仅在该子指标数值非空且非加载态时渲染为可点击入口；缺失值显示占位、不触发动作。
+- 未声明 `action` 时保持纯展示不变；`selectTab` 与 `filterTable` 的目标引用、列筛选类型与枚举校验规则与主指标行一致。
+
+<a id="metric-scroll-to"></a>
+
+## 指标卡页内锚点滚动定位（6.147）
+
+`metricCard.props.rows[]`、`secondaryRows[]` 及其各自的 `changes[]` 中的 `action` 均支持声明 `scrollTo: "<targetId>"`，点击后**不改写 URL、不触发导航或数据重查**，直接滚动并聚焦到当前页对应的组件或分区；`scrollTo` 既可单独使用，也可与 `selectTab` / `filterTable` 组合使用（先切页签/筛表，再滚动定位）：
+
+```json
+{
+  "label": "超期项目数",
+  "valueField": "overdue-count",
+  "action": {
+    "on": "click",
+    "scrollTo": "detail-table"
+  }
+}
+```
+
+- `scrollTo` 须引用当前页已声明的组件 ID（含 `compositeCard`、`tabContainer` 内组件）或分区 ID（`sections[].id`）；缺失引用在结构校验阶段报错。
+- 若目标 ID 在同一页中同时命中组件 ID 与分区 ID：创作期静态 Linter（`METRIC_SCROLL_TO_AMBIGUOUS_ID`）会提示修改其中一个 ID 以消除歧义；运行时不报错阻断，优先滚动到对应组件并输出非阻断警告。
+- 若目标所在分区归属于隐藏的 `sectionGroup`，运行时会先切换到目标分组再平滑滚动（遵循 `prefers-reduced-motion`）并移动焦点；目标因条件隐藏、或处于静态导出/禁用态时不触发。
+
 <a id="metric-conditional-navigation"></a>
 
 ## 指标值条件导航
@@ -138,19 +181,19 @@ Playground 入口 `/pages/metric-card-select-tab`。切换订单区域为中国�
 
 ## URL 参数清理与地址同步
 
-页面声明、页面参数和筛选初始化通过后，统一运行时清理本次输入查询串中的未知键：保留页面参数 id、筛选器实际 URL 键（含别名、范围分量和 IOC Region 标准键）、Tab 的 `initialTabUrlParam` 与 `tab.<组件id>`，以及集成应用在 `RuntimeNavigation.preserveSearchParams` 指定的集成应用键。不按参数内容猜类型，不改写保留值、重复值及相对顺序，不把默认值补入地址。已声明的非法值仍按原初始化规则诊断；阻止初始化时不清理地址。此行为不增加页面字段或 Schema 能力下限。
+页面声明、页面参数和筛选初始化通过后，统一运行时默认**自动保留所有未声明的外部 query 键**（如集成门户的 `assistantOpen` 等自有状态），仅清理本页显式声明 `urlParams: false` 禁用的筛选键（若其他声明认领了同名键则保留）。不按参数内容猜类型，不改写保留值、重复值及相对顺序，不把默认值补入地址。已声明的非法值仍按原初始化规则诊断；阻止初始化时不清理地址。此行为不增加页面字段或 Schema 能力下限。
 
-仅实际删除未知键时，初始化调用一次 `RuntimeNavigation.replaceSearch(search)`，传入不带 `?` 的完整保留查询串；该清理不发送 `filter-change` / `tab-change`，不触发重查。后续筛选、Tab 和来源页回跳上下文沿用清理规则，已删除参数不会重新带回。表头的 `initialParam` 仍是本次会话的初值，不因地址替换重新读取。
+仅实际删除键时，初始化调用一次 `RuntimeNavigation.replaceSearch(search, { managedKeys })`，传入不带 `?` 的保留查询串与本页管辖键集合；该清理不发送 `filter-change` / `tab-change`，不触发重查。后续筛选、Tab 和来源页回跳上下文沿用同一规则，外部键自动保留且不因仅外部键或 `:`/`%3A` 编码差异触发同页 `update` 重置会话。表头的 `initialParam` 仍是本次会话的初值，不因地址替换重新读取。
 
-`RuntimeView` 不直接操作浏览器地址，由集成应用提供可选的 `replaceSearch`；Embed 自动补齐缺省实现，集成应用自定义回调优先。默认实现在当前 window 用 `history.replaceState(history.state, '', url)` 替换当前历史记录；保持路径、普通锚点及历史状态，不刷新页面、不新增记录、不模拟 `popstate` / `hashchange`，不访问父窗口。识别 `#/...` / `#!/...` 时同时清理外层与 hash 查询；保留键原有位置，同名键以 hash 为准且删除外层旧副本，新筛选或 Tab 键写入 hash 路由查询。回写异常只报告诊断，不中断页面查询。
+`RuntimeView` 不直接操作浏览器地址，由集成应用提供可选的 `replaceSearch`；Embed 自动补齐缺省实现，集成应用自定义回调优先。默认实现在当前 window 用 `history.replaceState(history.state, '', url)` 替换当前历史记录；按解码后的参数语义判等（避免仅因 `:` 与 `%3A` 编码差异重复改写），仅替换本页 `managedKeys` 并自动保留挂载后由集成应用动态新增的外部 query 键；保持路径、普通锚点及历史状态，不刷新页面、不新增记录、不模拟 `popstate` / `hashchange`，不访问父窗口。识别 `#/...` / `#!/...` 时按归属保留外层与 hash 查询，新筛选或 Tab 键写入 hash 路由查询。回写异常只报告诊断，不中断页面查询。
 
-集成应用控制参数通过接入配置认领，例如 `navigation:{preserveSearchParams:['resource','tenant']}`，不进入页面 JSON。自定义回调可以额外补回自己维护的参数。显式 `initialSearch` 仍决定本次输入；空串没有可清理的初始化键，因此不会因初始化改写地址。之后的筛选或 Tab 操作仍经地址适配器同步；需要完全自行管理地址时提供自己的回调。
+集成应用接入零配置即可保留全部门户参数，无需穷举白名单；如个别独立场景确需严格删除未知键，可显式配置 `navigation:{preserveUnknownSearchParams:false,preserveSearchParams:['resource','tenant']}` 回到白名单清理模式。自定义回调可直接使用第二参数 `context.managedKeys` 仅更新本页键而不触碰门户其他参数。显式 `initialSearch` 仍决定本次输入；空串没有可清理的初始化键，因此不会因初始化改写地址。之后的筛选或 Tab 操作仍经地址适配器同步；需要完全自行管理地址时提供自己的回调。
 
 Angular 等路由框架应覆盖 `replaceSearch`，经自身 Router 更新 query 并替换当前记录；仅改浏览器 history 不能保证 Router 的内部状态同步。集成应用的 Angular 适配器使用 `Router.parseUrl` / `navigateByUrl(...,{replaceUrl:true})` 并保留重复键、路径和 fragment。路由订阅只在页面身份变化时调用 mount/update；清理或页内筛选导致的 query 变化不回灌完整 update。Router 的导航事件、守卫、取消与实际 Operation Map 生命周期由集成应用验证，核心引擎不依赖 Angular。
 
 Schema 6.131 起，`urlParams: false` 的维度筛选器没有本页 URL 输入。引擎清理旧链接中由该筛选器 ID 派生的键，并保留其他声明实际使用的同名键。见[维度筛选器关闭 URL 同步](filters.md#dimension-filter-url-opt-out)。
 
-完整合成页面 `/pages/url-input-cleanup?account=合成账号&active=true&view=detail&unused=删除` 展示账号、筛选及页签初始化，地址应移除 `unused`；`active=invalid` 展示输入错误并保留原地址。此页面只有合成内联数据；真实集成应用路由与服务接入另验。
+完整合成页面 `/pages/url-input-cleanup?account=合成账号&active=true&view=detail&unused=保留` 展示账号、筛选及页签初始化，默认自动保留未知参数 `unused`（显式配置 `preserveUnknownSearchParams: false` 时移除）；`active=invalid` 展示输入错误并保留原地址。此页面只有合成内联数据；真实集成应用路由与服务接入另验。
 
 ## 详情标题的当前行取值
 

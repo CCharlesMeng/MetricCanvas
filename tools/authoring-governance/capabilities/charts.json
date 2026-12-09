@@ -3,6 +3,13 @@
   "summary": "图表组件（柱线、饼图、仪表盘、地图）与轴图例能力",
   "entries": [
     {
+      "capability": "chart-series-field",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:chart-series-field#main",
+      "governedDoc": "dashboard/components/lineChart.md",
+      "docKeywords": ["seriesField"]
+    },
+    {
       "capability": "map-tooltip-rows",
       "disposition": "SCHEMA_ONLY",
       "verificationTarget": "L3_PLAYGROUND:ioc-header-controls-and-map#global-overview"

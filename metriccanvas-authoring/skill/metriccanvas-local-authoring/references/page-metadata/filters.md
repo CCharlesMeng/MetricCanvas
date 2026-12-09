@@ -444,9 +444,146 @@ Dashboard 的 `display:"period"` 可在同一 `default.finalizationName` 传入�
 合成入口 `/pages/finalization-default-time` 演示最早月份；`?state=partial` 仅返回合同数据的 2026-09-30，定稿月为 9 月；`?state=missing` 演示回退。
 
 
-页面协议 6.144。结构真源为本册[schema.json](schema.json)，SHA256 `362ef7b63f5421ff230e6f3c2584d7195320df855e50f0ad2caa9c6d30ddbd12`。字段表自动生成；可选不等于有默认值。
+页面协议 6.149。结构真源为本册[schema.json](schema.json)，SHA256 `bb4eb9b2ebc2bd3e79450d2df9c2316bd1532a6f0d862948ef3c25121a4f5878`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e"></a>
+
+### `@periodSelection`
+
+Schema位置：`#/definitions/periodSelection`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| anyOf联合 | 类型/分支 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f30"></a>
+
+### `@periodSelection · anyOf[0]`
+
+Schema位置：`#/definitions/periodSelection/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["mode"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f302f70726f706572746965732f6d6f6465"></a>
+
+### `@periodSelection · anyOf[0].mode`
+
+Schema位置：`#/definitions/periodSelection/anyOf/0/properties/mode`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | enum=["year","quarter","month"] | Schema未设默认；装配/运行时默认见语义说明 | 分页或其它受控结构的模式判别。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "year" | 年粒度。 |
+| "quarter" | 季度粒度。 |
+| "month" | 月粒度；timePoint使用YYYY-MM。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f302f70726f706572746965732f76616c7565"></a>
+
+### `@periodSelection · anyOf[0].value`
+
+Schema位置：`#/definitions/periodSelection/anyOf/0/properties/value`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 当前分支的固定值或绑定取值。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f31"></a>
+
+### `@periodSelection · anyOf[1]`
+
+Schema位置：`#/definitions/periodSelection/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["mode"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f312f70726f706572746965732f6d6f6465"></a>
+
+### `@periodSelection · anyOf[1].mode`
+
+Schema位置：`#/definitions/periodSelection/anyOf/1/properties/mode`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="last12Months" | Schema未设默认；装配/运行时默认见语义说明 | 分页或其它受控结构的模式判别。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "last12Months" | 用于选择@periodSelection · anyOf[1].mode分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f32"></a>
+
+### `@periodSelection · anyOf[2]`
+
+Schema位置：`#/definitions/periodSelection/anyOf/2`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["mode","finalizationName"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f6d6f6465"></a>
+
+### `@periodSelection · anyOf[2].mode`
+
+Schema位置：`#/definitions/periodSelection/anyOf/2/properties/mode`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | enum=["year","quarter","month","last12Months"] | Schema未设默认；装配/运行时默认见语义说明 | 分页或其它受控结构的模式判别。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "year" | 年粒度。 |
+| "quarter" | 季度粒度。 |
+| "month" | 月粒度；timePoint使用YYYY-MM。 |
+| "last12Months" | 定稿日期所在月及之前共十二个完整月，保留已应用窗口。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f66696e616c697a6174696f6e4e616d65"></a>
+
+### `@periodSelection · anyOf[2].finalizationName`
+
+Schema位置：`#/definitions/periodSelection/anyOf/2/properties/finalizationName`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| anyOf联合 | 本分支必填 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 按名称查询默认日期；失败用当前日期，用户可改。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f66696e616c697a6174696f6e4e616d652f616e794f662f30"></a>
+
+### `@periodSelection · anyOf[2].finalizationName · anyOf[0]`
+
+Schema位置：`#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 独立分支（不合并required） | minLength=1; pattern="\\S" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f66696e616c697a6174696f6e4e616d652f616e794f662f31"></a>
+
+### `@periodSelection · anyOf[2].finalizationName · anyOf[1]`
+
+Schema位置：`#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "array" | 独立分支（不合并required） | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f66696e616c697a6174696f6e4e616d652f616e794f662f312f6974656d73"></a>
+
+### `@periodSelection · anyOf[2].finalizationName · anyOf[1][]`
+
+Schema位置：`#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1/items`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 每个数组项 | minLength=1; pattern="\\S" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
 <a id="schema-232f646566696e6974696f6e732f64696d656e73696f6e46696c746572"></a>
 
@@ -1907,143 +2044,6 @@ Schema位置：`#/definitions/timeRangeFilter/properties/default/anyOf/3`。目�
 |---|---|---|---|---|
 | 引用 #/definitions/periodSelection | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e"></a>
-
-### `@periodSelection`
-
-Schema位置：`#/definitions/periodSelection`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| anyOf联合 | 类型/分支 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f30"></a>
-
-### `@periodSelection · anyOf[0]`
-
-Schema位置：`#/definitions/periodSelection/anyOf/0`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "object" | 独立分支（不合并required） | required=["mode"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f302f70726f706572746965732f6d6f6465"></a>
-
-### `@periodSelection · anyOf[0].mode`
-
-Schema位置：`#/definitions/periodSelection/anyOf/0/properties/mode`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "string" | 本分支必填 | enum=["year","quarter","month"] | Schema未设默认；装配/运行时默认见语义说明 | 分页或其它受控结构的模式判别。 |
-
-| 允许值 | 解释与适用条件 |
-|---|---|
-| "year" | 年粒度。 |
-| "quarter" | 季度粒度。 |
-| "month" | 月粒度；timePoint使用YYYY-MM。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f302f70726f706572746965732f76616c7565"></a>
-
-### `@periodSelection · anyOf[0].value`
-
-Schema位置：`#/definitions/periodSelection/anyOf/0/properties/value`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "string" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 当前分支的固定值或绑定取值。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f31"></a>
-
-### `@periodSelection · anyOf[1]`
-
-Schema位置：`#/definitions/periodSelection/anyOf/1`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "object" | 独立分支（不合并required） | required=["mode"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f312f70726f706572746965732f6d6f6465"></a>
-
-### `@periodSelection · anyOf[1].mode`
-
-Schema位置：`#/definitions/periodSelection/anyOf/1/properties/mode`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "string" | 本分支必填 | const="last12Months" | Schema未设默认；装配/运行时默认见语义说明 | 分页或其它受控结构的模式判别。 |
-
-| 允许值 | 解释与适用条件 |
-|---|---|
-| "last12Months" | 用于选择@periodSelection · anyOf[1].mode分支；同分支其它约束同时成立。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f32"></a>
-
-### `@periodSelection · anyOf[2]`
-
-Schema位置：`#/definitions/periodSelection/anyOf/2`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "object" | 独立分支（不合并required） | required=["mode","finalizationName"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f6d6f6465"></a>
-
-### `@periodSelection · anyOf[2].mode`
-
-Schema位置：`#/definitions/periodSelection/anyOf/2/properties/mode`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "string" | 本分支必填 | enum=["year","quarter","month","last12Months"] | Schema未设默认；装配/运行时默认见语义说明 | 分页或其它受控结构的模式判别。 |
-
-| 允许值 | 解释与适用条件 |
-|---|---|
-| "year" | 年粒度。 |
-| "quarter" | 季度粒度。 |
-| "month" | 月粒度；timePoint使用YYYY-MM。 |
-| "last12Months" | 定稿日期所在月及之前共十二个完整月，保留已应用窗口。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f66696e616c697a6174696f6e4e616d65"></a>
-
-### `@periodSelection · anyOf[2].finalizationName`
-
-Schema位置：`#/definitions/periodSelection/anyOf/2/properties/finalizationName`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| anyOf联合 | 本分支必填 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 按名称查询默认日期；失败用当前日期，用户可改。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f66696e616c697a6174696f6e4e616d652f616e794f662f30"></a>
-
-### `@periodSelection · anyOf[2].finalizationName · anyOf[0]`
-
-Schema位置：`#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/0`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "string" | 独立分支（不合并required） | minLength=1; pattern="\\S" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f66696e616c697a6174696f6e4e616d652f616e794f662f31"></a>
-
-### `@periodSelection · anyOf[2].finalizationName · anyOf[1]`
-
-Schema位置：`#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "array" | 独立分支（不合并required） | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
-
-<a id="schema-232f646566696e6974696f6e732f706572696f6453656c656374696f6e2f616e794f662f322f70726f706572746965732f66696e616c697a6174696f6e4e616d652f616e794f662f312f6974656d73"></a>
-
-### `@periodSelection · anyOf[2].finalizationName · anyOf[1][]`
-
-Schema位置：`#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1/items`。
-
-| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
-|---|---|---|---|---|
-| "string" | 每个数组项 | minLength=1; pattern="\\S" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
-
 <a id="schema-232f646566696e6974696f6e732f74696d6552616e676546696c7465722f70726f706572746965732f64656661756c742f616e794f662f34"></a>
 
 ### `@timeRangeFilter.default · anyOf[4]`
@@ -3368,6 +3368,11 @@ Schema位置：`#/definitions/searchFilter/properties/default`。
 
 ## 联合分支见证（生成）
 
+- `#/definitions/periodSelection/anyOf/0`：[合法完整页面](examples/ioc-header-page.json)，JSON Pointer `#/filters/0/default`。
+- `#/definitions/periodSelection/anyOf/1`：[合法完整页面](examples/sdt-period-aggregation.json)，JSON Pointer `#/filters/0/default`。
+- `#/definitions/periodSelection/anyOf/2`：[合法完整页面](examples/finalization-default-time.json)，JSON Pointer `#/filters/0/default`。
+- `#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/0`：[合法完整页面](examples/finalization-default-time-detail.json)，JSON Pointer `#/filters/0/default/finalizationName`。
+- `#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1`：[合法完整页面](examples/finalization-default-time.json)，JSON Pointer `#/filters/0/default/finalizationName`。
 - `#/definitions/dimensionFilter/properties/urlParams/anyOf/0`：[合法完整页面](examples/ioc-header-business.json)，JSON Pointer `#/filters/0/urlParams`。
 - `#/definitions/dimensionFilter/properties/urlParams/anyOf/1`：[合法完整页面](examples/business-result-metrics.json)，JSON Pointer `#/filters/9/urlParams`。
 - `#/definitions/timeRangeFilter/properties/modes/items/properties/default/anyOf/0`：[合法完整页面](examples/time-modes-page.json)，JSON Pointer `#/filters/0/modes/1/default`。
@@ -3379,11 +3384,6 @@ Schema位置：`#/definitions/searchFilter/properties/default`。
 - `#/definitions/timeRangeFilter/properties/default/anyOf/1`：[合法完整页面](examples/time-presets-page.json)，JSON Pointer `#/filters/0/default`。
 - `#/definitions/timeRangeFilter/properties/default/anyOf/2`：[合法完整页面](examples/reference-branches-page.json)，JSON Pointer `#/filters/2/default`。
 - `#/definitions/timeRangeFilter/properties/default/anyOf/3`：[合法完整页面](examples/ioc-header-page.json)，JSON Pointer `#/filters/0/default`。
-- `#/definitions/periodSelection/anyOf/0`：[合法完整页面](examples/ioc-header-page.json)，JSON Pointer `#/filters/0/default`。
-- `#/definitions/periodSelection/anyOf/1`：[合法完整页面](examples/sdt-period-aggregation.json)，JSON Pointer `#/filters/0/default`。
-- `#/definitions/periodSelection/anyOf/2`：[合法完整页面](examples/finalization-default-time.json)，JSON Pointer `#/filters/0/default`。
-- `#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/0`：[合法完整页面](examples/finalization-default-time-detail.json)，JSON Pointer `#/filters/0/default/finalizationName`。
-- `#/definitions/periodSelection/anyOf/2/properties/finalizationName/anyOf/1`：[合法完整页面](examples/finalization-default-time.json)，JSON Pointer `#/filters/0/default/finalizationName`。
 - `#/definitions/timeRangeFilter/properties/default/anyOf/4`：[合法完整页面](examples/finalization-date-defaults.json)，JSON Pointer `#/filters/2/default`。
 - `#/definitions/timePointFilter/properties/default/anyOf/0`：[合法完整页面](examples/ioc-header-incentives.json)，JSON Pointer `#/filters/0/default`。
 - `#/definitions/timePointFilter/properties/default/anyOf/1`：[合法完整页面](examples/finalization-date-defaults.json)，JSON Pointer `#/filters/0/default`。

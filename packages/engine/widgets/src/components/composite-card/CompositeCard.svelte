@@ -1,8 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext } from 'svelte';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   import type { Snippet } from 'svelte';
   import { compositeCardFlow } from './flow';
   import opportunityIconUrl from '../../assets/ioc-card-title-opportunity.svg?inline';
@@ -26,6 +29,8 @@
     variant?: 'compact' | 'projectNorms' | 'metricGrid';
     /** 子组件声明的 `layout.span`,数组顺序即自动流顺序。 */
     spans: readonly number[];
+    /** 子组件 ID 列表（与 spans 对齐），用于精准页内锚点定位。 */
+    itemIds?: readonly string[];
     /** Runtime projects leading controls to intrinsic-width alignment groups. */
     toolbar?: {left: number[]; right: number[]; count: number};
     /** Layout-owned drawing space; absent entries retain intrinsic sizing. */
@@ -36,7 +41,7 @@
     children: Snippet<[number]>;
   }
 
-  let { title, titleIcon, variant, spans, toolbar, minHeights, dividers, children }: Props = $props();
+  let { title, titleIcon, variant, spans, itemIds, toolbar, minHeights, dividers, children }: Props = $props();
 
   const contentOffset = $derived(toolbar?.count ?? 0);
   const slots = $derived(compositeCardFlow(spans.slice(contentOffset)));
@@ -58,12 +63,12 @@
         <span>{title}</span>
       </h3>{/if}
       {#if toolbar && contentOffset > 0}
-        <div class="filter-toolbar" role="group" aria-label="局部筛选工具栏">
+        <div class="filter-toolbar" role="group" aria-label={ui.localFilterToolbarAria}>
           {#if toolbar.left.length}<div class="toolbar-start">
-            {#each toolbar.left as index}<div class="toolbar-item">{@render children(index)}</div>{/each}
+            {#each toolbar.left as index}<div class="toolbar-item" data-component-id={itemIds?.[index]}>{@render children(index)}</div>{/each}
           </div>{/if}
           {#if toolbar.right.length}<div class="toolbar-end">
-            {#each toolbar.right as index}<div class="toolbar-item">{@render children(index)}</div>{/each}
+            {#each toolbar.right as index}<div class="toolbar-item" data-component-id={itemIds?.[index]}>{@render children(index)}</div>{/each}
           </div>{/if}
         </div>
       {/if}
@@ -77,6 +82,7 @@
         class:bleed-start={slot.precededInRow}
         class:bleed-end={slot.followedInRow}
         class="composite-slot"
+        data-component-id={itemIds?.[index + contentOffset]}
         style:min-height={minHeights?.[index + contentOffset] ? `${minHeights[index + contentOffset]}px` : undefined}
         style={`grid-column: span ${slot.span};`}
       >

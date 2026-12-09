@@ -147,6 +147,9 @@
     }
   });
 
+  const PLAYGROUND_VIEWER_PARAMS = ['revision', 'state', 'supplementKey', 'sourceFailure', 'rowFailure', 'recoveryState', 'mapLabels', 'locale', 'tips'] as const;
+  let activeLoadKey = '';
+
   $effect(() => {
     const id = pageId;
     const url = new URL(page.url.href);
@@ -157,6 +160,9 @@
     initialSearch = url.searchParams.toString();
     pageRevisionId = url.searchParams.get('revision') ?? undefined;
     activeLocale = normalizeLocale(url.searchParams.get('locale') ?? undefined);
+    const loadKey = JSON.stringify([id, ...PLAYGROUND_VIEWER_PARAMS.map(key => url.searchParams.getAll(key))]);
+    if (loadKey === activeLoadKey) return;
+    activeLoadKey = loadKey;
     void loadPage(id);
   });
 
@@ -337,6 +343,7 @@
     {#key visibilityInstance}
       <RuntimeView
         displayInputs={activeDisplayInputs}
+        displayDictionaries={hasRegionMap ? regionMapPreview.displayDictionaries : undefined}
         document={pageState.document}
         dataGateway={pageState.dataGateway}
         regionMap={hasRegionMap ? regionMapPreview.regionMap : undefined}

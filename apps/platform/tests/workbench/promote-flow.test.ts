@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { validate } from '@metriccanvas/page';
-import type { FormulaTrace } from '../../src/lib/workbench/promote';
+import type { FormulaTrace } from '../../src/lib/workbench/publishing/promote';
 import documentFixture from './fixtures/promote.json';
 import {
   buildPromotion,
   formalPageIdError,
   promotionSaveBody
-} from '../../src/lib/workbench/promote-flow';
+} from '../../src/lib/workbench/publishing/promote-flow';
 
 /**
  * 沉淀入口的工作台流程模型(#68):纯函数,脱离浏览器测试。

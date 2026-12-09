@@ -93,4 +93,14 @@ describe('engine i18n numeric and unit formatting (ADR-0133)', () => {
     );
     expect(usdAxis.name).toBe('$M');
   });
+
+  it('handles compositional units (位, 万位, 万天, 万元) cleanly in English', () => {
+    expect(fieldUnitText('位', 'number-0', '12', 'en-US')).toBeUndefined();
+    expect(fieldUnitText('万位', 'number-1', '1.2', 'en-US')).toBe('10K');
+    expect(fieldUnitText('万天', 'number-1', '1.2', 'en-US')).toBe('10K d');
+    expect(appendDisplayUnit('12', 12, '位', 'number-0', 'en-US')).toBe('12');
+    expect(appendDisplayUnit('1.5', 1.5, '万位', 'number-1', 'en-US')).toBe('1.5 10K');
+    expect(seriesDisplayName('Users', '位', 'en-US')).toBe('Users');
+    expect(seriesDisplayName('Users', '万位', 'en-US')).toBe('Users (10K)');
+  });
 });

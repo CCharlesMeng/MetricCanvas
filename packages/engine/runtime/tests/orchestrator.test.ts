@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import type { Page } from '@metriccanvas/page';
+import { describe, expect, it, vi } from 'vitest';
+import { type Page, parsePage } from '@metriccanvas/page';
 import { QUERY_ERROR_CODES, type EffectiveQuery } from '@metriccanvas/page/internal';
-import { createFilterState } from '../src/filter-state';
+import { createFilterState, type FilterValues } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
-import type { DataGateway, QueryDiagnosticContext } from '../src/ports';
+import { type DataGateway, type QueryDiagnosticContext } from '../src/ports';
+import { canSetQueryPageSize, notifySnapshotSubscriber, queryCondition, resolveQuerySortUpdate, reusableSnapshot, sameFilterValues } from '../src/orchestrator/helpers';
+import { createDqeGateway } from '@metriccanvas/data-execution/dqe';
+import example from '../../../../pages/capabilities/query/query-execution-and-objects.json';
 
+describe('orchestrator', () => {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function page(): Page {
@@ -468,4 +472,202 @@ describe('页面数据源快照编排', () => {
     ]);
     unsubscribe();
   });
+});
+});
+
+describe('orchestrator-helpers', () => {
+function compositePage(): Page {
+  return {
+    schemaVersion: '6.5',
+    id: 'composite-helpers-test',
+    filters: [],
+    dataSources: {
+      joined: {
+        fields: {
+          code: { type: 'string', role: 'dimension', nullable: false },
+          amount: { type: 'number', role: 'measure', nullable: false },
+        },
+        source: {
+          type: 'pagedUnion',
+          rowKey: 'code',
+          sourceField: 'origin',
+          members: {
+            left: { rowKey: 'code', source: 'left', projection: {} },
+            right: { rowKey: 'code', source: 'right', projection: {} },
+          },
+          ordering: {
+            default: [{ field: 'amount', direction: 'desc' }],
+            sortableFields: ['amount'],
+            nulls: 'last',
+          },
+          pagination: { pageSize: 50 },
+        },
+      },
+      left: {
+        fields: {
+          code: { type: 'string', role: 'dimension', nullable: false },
+          amount: { type: 'number', role: 'measure', nullable: false },
+        },
+        source: { type: 'inline', rows: [] },
+      },
+      right: {
+        fields: {
+          code: { type: 'string', role: 'dimension', nullable: false },
+          amount: { type: 'number', role: 'measure', nullable: false },
+        },
+        source: { type: 'inline', rows: [] },
+      },
+    },
+    sections: [],
+  };
+}
+
+describe('orchestrator pure helpers', () => {
+  it('identifies reusable snapshots and compares filter conditions accurately', () => {
+    expect(reusableSnapshot({ status: 'ready', rows: [] })).toBe(true);
+    expect(reusableSnapshot({ status: 'empty' })).toBe(true);
+    expect(reusableSnapshot({ status: 'loading' })).toBe(false);
+    expect(reusableSnapshot(undefined)).toBe(false);
+
+    const a: FilterValues = new Map([
+      ['region', { type: 'dimension', dimension: 'region', values: ['华东'] }],
+    ]);
+    const b: FilterValues = new Map([
+      ['region', { type: 'dimension', dimension: 'region', values: ['华东'] }],
+    ]);
+    const c: FilterValues = new Map([
+      ['region', { type: 'dimension', dimension: 'region', values: ['华北'] }],
+    ]);
+    expect(sameFilterValues(a, b)).toBe(true);
+    expect(sameFilterValues(a, c)).toBe(false);
+
+    expect(
+      queryCondition({
+        type: 'timeRange',
+        mode: 'month',
+        from: '2026-01-01',
+        to: '2026-01-31',
+      }),
+    ).toBe(
+      JSON.stringify({
+        type: 'timeRange',
+        mode: 'month',
+        from: '2026-01-01',
+        to: '2026-01-31',
+      }),
+    );
+  });
+
+  it('enforces composite pageSize cap and sortableFields fallback rules', () => {
+    const page = compositePage();
+    expect(canSetQueryPageSize(page, 'joined', 1000)).toBe(true);
+    expect(canSetQueryPageSize(page, 'joined', 1001)).toBe(false);
+    expect(canSetQueryPageSize(page, 'left', 5000)).toBe(true);
+
+    expect(resolveQuerySortUpdate(page, 'joined', [{ field: 'code', direction: 'asc' }])).toBeUndefined();
+    expect(resolveQuerySortUpdate(page, 'joined', [{ field: 'amount', direction: 'asc' }])).toEqual([
+      { field: 'amount', direction: 'asc' },
+    ]);
+    expect(resolveQuerySortUpdate(page, 'joined', [])).toEqual([
+      { field: 'amount', direction: 'desc' },
+    ]);
+  });
+
+  it('isolates exceptions thrown by snapshot subscribers', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() =>
+      notifySnapshotSubscriber(() => {
+        throw new Error('subscriber boom');
+      }, new Map()),
+    ).not.toThrow();
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+});
+});
+
+describe('section-request-order', () => {
+const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function fixture() {
+  const document = structuredClone(example);
+  const parsed = parsePage(document);
+  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  const page = parsed.page;
+  const cards = page.sections.find((section) => section.id === 'requests')!.components;
+  page.sections = [0, 5, 10].map((start) => ({
+    id: `section-${start}`,
+    components: cards.slice(start, start + 5),
+  }));
+  page.dataSources = Object.fromEntries(Object.entries(page.dataSources).filter(([key]) => key.startsWith('query-')).reverse());
+  page.filters = [{ id: 'scope', type: 'dimension', dimension: 'scope', default: ['A'] }];
+  for (const source of Object.values(page.dataSources)) {
+    if (source.source.type !== 'query') throw Error('Expected ordinary query');
+    source.source.query.filterBindings = { scope: { target: 'dimension', queryField: 'scope' } };
+  }
+  const first = page.sections[0].components[0];
+  if (first.type !== 'metricCard') throw Error('Expected first metric card');
+  page.sections[0].components[0] = {
+    id: 'first-tabs',
+    type: 'tabContainer',
+    layout: first.layout,
+    props: {
+      defaultTab: 'shown',
+      tabs: [
+        {
+          id: 'hidden',
+          label: '未激活',
+          components: [{ ...first, id: 'hidden-card', data: { main: 'query-15' } }],
+        },
+        { id: 'shown', label: '当前', components: [first] },
+      ],
+    },
+  };
+  return page;
+}
+
+it('submits ready queries in section/component order on mount and filter refresh without waiting for responses', async () => {
+  const pending: Array<{ field: string; resolve(response: Response): void }> = [];
+  const gateway = createDqeGateway({
+    fetchImpl: async (_url, init) => {
+      const {
+        dsl_list: [item],
+      } = JSON.parse(String(init?.body));
+      return new Promise<Response>((resolve) =>
+        pending.push({ field: item.output_metrics[0], resolve }),
+      );
+    },
+  });
+  const filters = createFilterState();
+  filters.write('scope', { type: 'dimension', dimension: 'scope', values: ['A'] });
+  const dispose = orchestrate(fixture(), gateway, filters).subscribe(() => {});
+  const expected = Array.from(
+    { length: 15 },
+    (_, index) => `合成数值${String(index + 1).padStart(2, '0')}`,
+  );
+  function settle() {
+    pending
+      .splice(0)
+      .forEach((call) =>
+        call.resolve(
+          Response.json({
+            retCode: 'CBC.0000',
+            results: [{ code: 'SUCCESS', data: [{ [call.field]: 1 }], total_count: 1 }],
+          }),
+        ),
+      );
+  }
+  try {
+    await turn();
+    expect(pending.map((call) => call.field)).toEqual(expected);
+    settle();
+    await turn();
+    filters.write('scope', { type: 'dimension', dimension: 'scope', values: ['B'] });
+    await turn();
+    expect(pending.map((call) => call.field)).toEqual(expected);
+  } finally {
+    dispose();
+    settle();
+  }
+});
 });

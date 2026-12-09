@@ -222,10 +222,12 @@ async function verifyHistoryApplyPageModalAndTokenRotation(page: Page, state: As
   await expect(page.getByTestId('workbench')).toBeVisible();
 
   await expect(page.getByTestId('chat-unavailable')).toBeVisible();
+  const canvas = page.getByRole('main', { name: '页面画布', exact: true });
+  await expect(canvas.getByText('页面内容', { exact: true })).toBeVisible();
   state.doc.sections[0].components[0].props.body = '窗口事件已刷新页面';
   state.revision++;
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('metriccanvas:apply-page', { detail: { pageId: 'asset-test' } })));
-  await expect(page.getByRole('main', { name: '页面画布', exact: true }).getByText('窗口事件已刷新页面', { exact: true })).toBeVisible();
+  await expect(canvas.getByText('窗口事件已刷新页面', { exact: true })).toBeVisible();
   expect(state.writes).toBe(0);
 
   const portalOverflow = await page.locator('body').evaluate((el) => el.style.overflow);

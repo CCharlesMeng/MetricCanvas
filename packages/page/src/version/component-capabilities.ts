@@ -98,6 +98,36 @@ function tabMultiTablePaths(document: unknown): string[] {
 }
 
 export const componentCapabilities = {
+  'metric-card-scroll-to': {
+    minor: 147,
+    legacyReadable: false,
+    description: '指标卡行或子指标变化项点击执行页内锚点滚动定位',
+    usedAt: (document) =>
+      metricCardRowPaths(document, (row) => {
+        const paths: string[] = [];
+        if (has(record(row?.action), 'scrollTo')) paths.push('/action/scrollTo');
+        const changes = row?.changes;
+        if (Array.isArray(changes)) {
+          changes.forEach((change, index) => {
+            if (has(record(record(change)?.action), 'scrollTo')) {
+              paths.push(`/changes/${index}/action/scrollTo`);
+            }
+          });
+        }
+        return paths;
+      })
+  },
+  'metric-card-change-action': {
+    minor: 146,
+    legacyReadable: false,
+    description: '指标卡子指标变化项点击切换 Tab 或联动表格表头筛选',
+    usedAt: (document) =>
+      metricCardRowPaths(document, (row) => {
+        const changes = row?.changes;
+        if (!Array.isArray(changes)) return [];
+        return changes.flatMap((change, index) => (has(record(change), 'action') ? [`/changes/${index}/action`] : []));
+      })
+  },
   'metric-card-filter-table': {
     minor: 144,
     legacyReadable: false,

@@ -7,10 +7,10 @@
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   import type { MapChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
-  import { resolveField } from '../../shared/component-data';
+  import { resolveField, slotRows } from '../../shared/component-data';
   import EChart from '../../shared/charts/EChart.svelte';
   import { MAP_SCALE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
-  import { formatValue } from '../../shared/formatting/value-format';
+  import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
   import { formatChartNumber } from '../../shared/charts/chart-option';
   import {
 
@@ -80,7 +80,7 @@
    * 上抛的 name 是底图区域名,而散点系列上抛的是原始维度值(见 options.ts 的
    * 「双名」注释)。只收一种的话,另一种点击会静默找不到行。
    */
-  const locations = $derived(mapRows(data.main.snapshot.rows, resolveField(props.nameField, data).field, chartProps, geography));
+  const locations = $derived(mapRows(slotRows(data.main), resolveField(props.nameField, data).field, chartProps, geography));
 
   const focus = $derived(viewport ?? (
     basemap && selection && chartProps.variant === 'regionalOverview'
@@ -119,13 +119,15 @@
     const declaration = props.pinnedSummary;
     if (!declaration) return undefined;
     const match = resolveField(declaration.matchField, data);
-    const row = data.main.snapshot.rows.find(
+    const row = slotRows(data.main).find(
       (candidate) => candidate[match.field] === declaration.matchValue
     );
     if (!row) return undefined;
     const title = resolveField(declaration.titleField, data);
     return {
-      title: formatValue(row[title.field], title.format, title.missingText),
+      title: formatRowFieldValue(row, title, {
+        displayDictionaries: data.main.displayDictionaries,
+      }),
       fields: declaration.fields.map((entry) => {
         const field = resolveComponentValue(entry, data, props.emptyBehavior);
         return {
@@ -290,7 +292,7 @@
     display: contents;
   }
   h3 {
-    margin: 0;
+    margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);
     color: var(--mc-card-title-color, #18181b);
     font-size: var(--mc-card-title-font-size, 13px);
     font-weight: var(--mc-card-title-font-weight, 500);

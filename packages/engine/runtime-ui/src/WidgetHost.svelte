@@ -7,12 +7,13 @@
 
   interface Props {
     snapshot: DataSnapshot;
+    componentId?: string;
     notices?: string[];
     retained?: boolean;
     ready: Snippet<[Extract<DataSnapshot, { status: 'ready' }>]>;
   }
 
-  let { snapshot, ready, notices = [], retained = false }: Props = $props();
+  let { snapshot, componentId, ready, notices = [], retained = false }: Props = $props();
   const renderable = $derived(displayDataSnapshot(snapshot));
 
   $effect(() => {
@@ -20,7 +21,7 @@
   });
 </script>
 
-<div class="widget-content" aria-busy={snapshot.status === 'loading'} inert={retained} data-retained={retained || undefined}>
+<div class="widget-content" data-component-id={componentId} aria-busy={snapshot.status === 'loading'} inert={retained} data-retained={retained || undefined}>
   {@render ready(renderable)}
 </div>
 

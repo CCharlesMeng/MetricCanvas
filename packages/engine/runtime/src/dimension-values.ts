@@ -71,11 +71,38 @@ export interface DimensionValuesStream extends Subscribable<DimensionValuesSnaps
 
 const IDLE: DimensionValuesSnapshot = { status: 'idle' };
 
+function withCandidateLocale(
+  filterRequest: FilterCandidatesRequest | undefined,
+  locale: string | undefined,
+): FilterCandidatesRequest | undefined {
+  if (!filterRequest || !locale || filterRequest.locale) return filterRequest;
+  return { ...filterRequest, locale };
+}
+
+function invokeCandidateGateway(
+  gateway: RuntimeDataGateway,
+  dimension: string,
+  constraints: Readonly<Record<string, readonly string[]>> | undefined,
+  signal: AbortSignal,
+  locale: string | undefined,
+  effectiveRequest: FilterCandidatesRequest | undefined,
+): Promise<FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>> {
+  if (effectiveRequest) {
+    return gateway.fetchFilterCandidates!(effectiveRequest, { signal });
+  }
+  return capability(gateway)!(dimension, {
+    signal,
+    constraints,
+    ...(locale ? { locale } : {}),
+  });
+}
+
 function candidateLoadIdentity(
   dimension: string,
   constraints: Readonly<Record<string, readonly string[]>> | undefined,
   inputScope: { filterId: string; level?: string; context?: string } | string | undefined,
   request: FilterCandidatesRequest | undefined,
+  locale?: string,
 ) {
   const scope = typeof inputScope === 'object' ? inputScope : undefined;
   const slot =
@@ -101,6 +128,7 @@ function candidateLoadIdentity(
     normalized ?? {},
     scope?.context ?? null,
     request ?? null,
+    locale ?? null,
   ]);
   return { slot, contextSlot, normalized, key };
 }
@@ -113,7 +141,10 @@ function candidateLoadIdentity(
  * - 在途请求经 AbortSignal 可取消,dispose 后过期结果不会覆盖筛选状态;
  * - 失败保留结构化查询错误分类(issue #51),未携带分类兜底 UNKNOWN。
  */
-export function createDimensionValuesLoader(gateway: RuntimeDataGateway): DimensionValuesStream {
+export function createDimensionValuesLoader(
+  gateway: RuntimeDataGateway,
+  getLocale?: () => string | undefined,
+): DimensionValuesStream {
   const snapshots = new Map<string, DimensionValuesSnapshot>();
   const subscribers = new Set<(value: DimensionValuesSnapshots) => void>();
   const requests = new Map<string, AbortController>();
@@ -154,11 +185,14 @@ export function createDimensionValuesLoader(gateway: RuntimeDataGateway): Dimens
     levels?: readonly string[],
   ): void {
     if (disposed) return;
+    const locale = filterRequest?.locale ?? getLocale?.();
+    const effectiveRequest = withCandidateLocale(filterRequest, locale);
     const { slot, contextSlot, normalized, key } = candidateLoadIdentity(
       dimension,
       constraints,
       inputScope,
-      filterRequest,
+      effectiveRequest,
+      locale,
     );
     if (!force && activeKeys.get(slot) === key) return;
     activeKeys.set(slot, key);
@@ -190,15 +224,31 @@ export function createDimensionValuesLoader(gateway: RuntimeDataGateway): Dimens
       cache.set(key, snapshot);
       publish(slot, snapshot, contextSlot);
     }
+    function fail(cause: unknown) {
+      const error = preservedQueryError(cause);
+      if (error.code === 'DQE_CANCELLED') {
+        if (requests.get(slot) === controller) {
+          requests.delete(slot);
+          activeKeys.delete(slot);
+        }
+        return;
+      }
+      settle({ status: 'error', error });
+    }
     let pending: Promise<
       FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>
     >;
     try {
-      pending = filterRequest
-        ? gateway.fetchFilterCandidates!(filterRequest, { signal: controller.signal })
-        : capability(gateway)!(dimension, { signal: controller.signal, constraints: normalized });
+      pending = invokeCandidateGateway(
+        gateway,
+        dimension,
+        normalized,
+        controller.signal,
+        locale,
+        effectiveRequest,
+      );
     } catch (cause) {
-      settle({ status: 'error', error: preservedQueryError(cause) });
+      fail(cause);
       return;
     }
     pending.then(
@@ -233,7 +283,7 @@ export function createDimensionValuesLoader(gateway: RuntimeDataGateway): Dimens
             ];
         settle(candidates.length ? { status: 'ready', candidates } : { status: 'empty' });
       },
-      (cause) => settle({ status: 'error', error: preservedQueryError(cause) }),
+      (cause) => fail(cause),
     );
   }
 

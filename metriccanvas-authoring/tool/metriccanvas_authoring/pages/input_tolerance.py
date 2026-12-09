@@ -38,7 +38,7 @@ def normalize_compose(request, schema):
             variant = next((v for v in variants if v['properties']['type']['const'] == block.get('type')), None)
             if variant is None:
                 return
-            for key in ('width', 'purpose'):
+            for key in ('width', 'purpose', 'bodyFormat', 'variant'):
                 if key in variant['properties']:
                     optional(block, key, variant['properties'][key], block_path)
             if block.get('type') == 'data' and 'component' in block and not block.get('match'):
@@ -52,7 +52,7 @@ def normalize_compose(request, schema):
                     styles = variant['properties']['presentation']['oneOf']
                     style = next((v for v in styles if v['properties']['kind']['const'] == presentation.get('kind')), None)
                     if style:
-                        for key in ('variant', 'density', 'horizontal', 'stacked'):
+                        for key in ('variant', 'density', 'horizontal', 'stacked', 'tone'):
                             if key in style['properties']:
                                 optional(presentation, key, style['properties'][key], block_path + '/presentation')
                         columns = presentation.get('columns')

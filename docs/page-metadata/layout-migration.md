@@ -40,7 +40,7 @@ node --import tsx tools/scripts/migrate-layout.ts old-page.json new-page.json
 - 当前生产样例：pages/和非legacy的packages/page/fixtures/contract-valid；都必须为唯一新写出。
 - 旧读取专用：legacy-layout-report.json、legacy-layout-dashboard.json。
 - 完整32项矩阵：contracts/metriccanvas/page/conformance/layout-compatibility.json，由当前公开规范化结果单向导出；TS与Python均比对完整输出/错误。
-- 当前写出与CLI门禁：packages/page/tests/canonical-writers.test.ts、layout-migration-cli.test.ts。
+- 当前写出与CLI门禁：`packages/page/tests/validate.test.ts`、`packages/page/tests/normalize-and-layout.test.ts`。
 - 打包与支持区间：tools/package-build/README.md；本次精确树、包摘要及实际浏览器结果见T07验收回执。
 
 本说明不代表真实Java/Relay、IOC或内网部署已完成；#103/#104继续跟踪真实消费者与部署。页面元数据参考手册的全模块字段生成/分发属于#126 M2交付，此次仅先明确布局迁移入口，不宣称手册主体已交付。

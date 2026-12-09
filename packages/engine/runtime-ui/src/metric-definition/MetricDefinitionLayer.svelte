@@ -1,6 +1,7 @@
 <script lang="ts">
   import { setContext, type Snippet } from 'svelte';
   import type { MetricDefinitionsGateway } from '../../../runtime/src';
+  import { useRuntimeLocale } from '../../../widgets/src/internal';
   import MetricDefinitionPopover from './MetricDefinitionPopover.svelte';
   import { createMetricDefinitionTip, METRIC_DEFINITION_TIPS, type MetricDefinitionTips, type MetricDefinitionTipState } from './session';
 
@@ -10,10 +11,11 @@
     children: Snippet;
   }
   let { fetchDefinitions, tabs, children }: Props = $props();
+  const readLocale = useRuntimeLocale();
   let active = $state.raw<MetricDefinitionTipState>();
   let panel = $state<HTMLElement>();
   const panelId = $props.id();
-  const tip = createMetricDefinitionTip(next => active = next);
+  const tip = createMetricDefinitionTip(next => active = next, () => readLocale());
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
   function close() {
@@ -52,6 +54,7 @@
 
   $effect(() => {
     tabs;
+    readLocale();
     return close;
   });
 </script>

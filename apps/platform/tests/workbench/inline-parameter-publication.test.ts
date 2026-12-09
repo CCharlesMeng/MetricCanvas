@@ -1,7 +1,7 @@
 import {expect,it,vi} from 'vitest';
 import fixture from '../../../../packages/page/fixtures/contract-valid/inline-params-values-page.json';
 import {resolvePageParams} from '@metriccanvas/page';
-import {createInlineParameterPublication} from '../../src/lib/workbench/inline-parameter-publication';
+import {createInlineParameterPublication} from '../../src/lib/workbench/publishing/inline-parameter-publication';
 function setup(status:'queued'|'unknown'|'confirmed'='queued'){
   const r=resolvePageParams(fixture);if(!r.ok)throw Error('fixture');
   const source=structuredClone(r.resolvedPage);delete source.params;

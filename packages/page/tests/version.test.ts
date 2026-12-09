@@ -1,7 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PAGE_SCHEMA_MAJOR, pageCapabilities, requiredMinorVersion, supportedVersions, versionErrors, versionPolicy } from '../src/version';
+import { type DataSource } from '../src/query/data-source';
+import { type Component, type Page } from '../src/page';
+import { componentErrors, componentValidatorRegistry } from '../src/validate/components/registry';
+import { computeErrors } from '../src/validate/compute';
+import { chartCapabilities } from '../src/version/chart-capabilities';
+import { componentCapabilities } from '../src/version/component-capabilities';
+import { filterAndFormatCapabilities } from '../src/version/filter-and-format-capabilities';
+import { headerAndLayoutCapabilities } from '../src/version/header-and-layout-capabilities';
+import { queryAndComputeCapabilities } from '../src/version/query-and-compute-capabilities';
+import { tableCapabilities } from '../src/version/table-capabilities';
+import document from '../fixtures/contract-valid/record-join-auto-page.json';
+import { parsePage } from '../src/validate';
+import __m_document_2 from '../fixtures/contract-valid/record-join-page.json';
+import queryDocument from '../fixtures/contract-valid/record-join-query-page.json';
+import example from '../fixtures/contract-valid/bar-category-order.json';
+import { normalizePageDocument, parsePage as __m_parsePage_2, versionPolicy as __m_versionPolicy_2 } from '../src';
+import { parseRuntimePage } from '../src/internal';
+
+describe('version', () => {
 // 固定能力引入版本表，避免用高分支三元表达式维护同一份期望。
 const introducedAt: Record<string, number> = {
+  'chart-series-field':149,
+  'ioc-header-standard-filters':148,
+  'metric-card-scroll-to':147,
+  'metric-card-change-action':146,
+  'dictionary-value-format':145,
   'number-ungrouped':123,
   'ioc-region-office-navigation':121,
   'unrestricted-filter-clear':124,
@@ -243,4 +267,198 @@ describe('5.x 的兼容读取与 6.x 版本边界', () => {
 it('strict URL inputs are an explicit capability and never inferred from a normalized version',()=>{
  expect(requiredMinorVersion({schemaVersion:'6.39',strictURLInputs:true})).toBe(40);
  expect(requiredMinorVersion({schemaVersion:'6.36'})).toBe(0);
+});
+});
+
+describe('validate-and-version-registry', () => {
+describe('validate component registry & version capability aggregation', () => {
+  it('mounts every semantic component validator in componentValidatorRegistry', () => {
+    expect(Object.keys(componentValidatorRegistry).sort()).toEqual([
+      'aiSummary',
+      'barChart',
+      'categoryBreakdown',
+      'fieldText',
+      'gauge',
+      'keyValuePanel',
+      'lineChart',
+      'mapChart',
+      'metricCard',
+      'pieChart',
+      'rankingCard',
+      'rankingDetailCard',
+      'tabContainer',
+      'table'
+    ]);
+  });
+
+  it('reports unknown data slots and delegates category validation through componentErrors', () => {
+    const component = {
+      id: 'tabs-1',
+      type: 'tabContainer',
+      layout: { span: 12 },
+      data: { extra: 'missingSource' },
+      props: {
+        defaultTab: 'unknown',
+        tabs: [
+          { id: 't1', label: 'One', components: [] },
+          { id: 't1', label: 'Dup', components: [] }
+        ]
+      }
+    } as unknown as Component;
+    const page = {
+      schemaVersion: versionPolicy.current,
+      id: 'p1',
+      layout: 'dashboard',
+      dataSources: {},
+      sections: []
+    } as unknown as Page;
+
+    const errors = componentErrors(page, component, '/sections/0/components/0', new Set());
+    expect(errors.map((e) => e.path)).toEqual([
+      '/sections/0/components/0/data/extra',
+      '/sections/0/components/0/props/tabs/1/id',
+      '/sections/0/components/0/props/defaultTab'
+    ]);
+  });
+
+  it('aggregates all domain capability modules without duplicates or omissions', () => {
+    const modules = [
+      tableCapabilities,
+      chartCapabilities,
+      componentCapabilities,
+      headerAndLayoutCapabilities,
+      filterAndFormatCapabilities,
+      queryAndComputeCapabilities
+    ];
+    const seen = new Set<string>();
+    for (const group of modules) {
+      for (const id of Object.keys(group)) {
+        expect(seen.has(id)).toBe(false);
+        seen.add(id);
+      }
+    }
+    expect(seen.size).toBe(Object.keys(pageCapabilities).length);
+    expect(Object.keys(versionPolicy.capabilities)).toEqual(Object.keys(pageCapabilities));
+    for (const [id, definition] of Object.entries(pageCapabilities)) {
+      expect(definition).toBeDefined();
+      expect(versionPolicy.capabilities[id as keyof typeof pageCapabilities]).toBe(definition.minor);
+    }
+  });
+
+  it('validates compute operators via the modular compute validator', () => {
+    const dataSource = {
+      fields: {
+        region: { type: 'string', role: 'dimension', nullable: false },
+        a: { type: 'number', role: 'measure', nullable: true },
+        out: { type: 'number', role: 'measure', nullable: true }
+      },
+      compute: [
+        { op: 'ratio', numerator: 'a', denominator: 'missing', output: 'out' },
+        { op: 'delta', minuend: 'a', subtrahend: 'a', output: 'out' }
+      ],
+      source: {
+        type: 'inline',
+        rows: [{ region: 'east', a: 10, out: 1 }]
+      }
+    } as unknown as DataSource;
+
+    const errors = computeErrors(dataSource, '/dataSources/s1');
+    expect(errors.map((e) => `${e.type}:${e.path}`)).toEqual([
+      'SCHEMA_ERROR:/dataSources/s1/compute/0/denominator',
+      'SCHEMA_ERROR:/dataSources/s1/compute/1/output',
+      'FIELD_CONTRACT_ERROR:/dataSources/s1/source/rows/0/out'
+    ]);
+  });
+});
+});
+
+describe('auto-pagination-version', () => {
+it('accepts auto in 6.118 without mutating the declaration and rejects it in 6.117',()=>{
+  const value=structuredClone(document),before=structuredClone(value);
+  expect(parsePage(value).errors).toEqual([]);expect(value).toEqual(before);
+  value.schemaVersion='6.117';
+  expect(parsePage(value).errors).toContainEqual(expect.objectContaining({path:'/dataSources/rejection-overview/source/pagination/mode',message:expect.stringContaining('6.118')}));
+});
+
+it('requires record-preserving mode and the complete fallback budgets',()=>{
+  const value=structuredClone(document),source=value.dataSources['rejection-overview'].source,records=source.records;
+  Reflect.deleteProperty(source,'records');
+  expect(parsePage(value).errors).toContainEqual(expect.objectContaining({path:'/dataSources/rejection-overview/source/records'}));
+  source.records=records;Reflect.deleteProperty(source.records,'batchSize');Reflect.deleteProperty(source,'fallback');
+  expect(parsePage(value).errors.map(error=>error.path)).toEqual(expect.arrayContaining(['/dataSources/rejection-overview/source/fallback','/dataSources/rejection-overview/source/records/batchSize']));
+});
+});
+
+describe('record-timeout-version', () => {
+  const document = __m_document_2;
+function configured(timeoutMs: number, schemaVersion = '6.117', queryPage = false) {
+  const value = structuredClone(queryPage ? queryDocument : document);
+  value.schemaVersion = schemaVersion;
+  value.dataSources['rejection-overview'].source.records.timeoutMs = timeoutMs;
+  return value;
+}
+
+describe.each([false, true])('record timeout version boundary, query page=%s', queryPage => {
+  it.each([120001, 180000])('accepts %s ms only in 6.117 or later', timeoutMs => {
+    const value = configured(timeoutMs, '6.117', queryPage), before = structuredClone(value);
+    expect(parsePage(value).errors).toEqual([]);
+    expect(value).toEqual(before);
+    expect(parsePage(configured(timeoutMs, '6.116', queryPage)).errors).toContainEqual(expect.objectContaining({
+      path: '/dataSources/rejection-overview/source/records/timeoutMs', message: expect.stringContaining('6.117')
+    }));
+  });
+  it.each([60000, 120000])('preserves the previous %s ms declaration on 6.116', timeoutMs => {
+    expect(parsePage(configured(timeoutMs, '6.116', queryPage)).ok).toBe(true);
+  });
+  it.each([0, -1, 1.5, 180001])('rejects invalid timeout %s', timeoutMs => {
+    expect(parsePage(configured(timeoutMs, '6.117', queryPage)).ok).toBe(false);
+  });
+});
+});
+
+describe('runtime-capability-floor', () => {
+  const parsePage = __m_parsePage_2;
+  const versionPolicy = __m_versionPolicy_2;
+it('renders supported capabilities while keeping the declaration and its legacy behaviors', () => {
+  const document = { ...structuredClone(example), schemaVersion: '6.123' };
+  const original = structuredClone(document);
+  const report = vi.fn();
+  const strict = parsePage(document);
+  expect(strict).toMatchObject({
+    ok: false,
+    errors: expect.arrayContaining([expect.objectContaining({
+      path: '/sections/0/components/0/props/order',
+      message: expect.stringContaining('6.132')
+    })])
+  });
+  expect(normalizePageDocument(document)).toMatchObject(strict);
+  expect(parseRuntimePage(document, {}, report)).toMatchObject({
+    ok: true, page: { schemaVersion: '6.123' }, errors: []
+  });
+  expect(report).toHaveBeenCalledExactlyOnceWith(strict.errors);
+  expect(document).toEqual(original);
+});
+
+it('still rejects an unusable result-field reference at its actual path', () => {
+  const document = { ...structuredClone(example), schemaVersion: '6.131' };
+  const chart = document.sections[0].components[0]!;
+  Object.assign(chart.props, { order: { field: 'missing-field', direction: 'desc' } });
+  const report = vi.fn();
+  expect(parseRuntimePage(document, {}, report)).toMatchObject({
+    ok: false,
+    errors: [expect.objectContaining({ path: '/sections/0/components/0/props/order/field' })]
+  });
+  expect(report).not.toHaveBeenCalled();
+});
+
+it.each(['5.4', '6.6', `6.${versionPolicy.minor + 1}`, '7.0'])(
+  'keeps the existing compatibility restrictions for %s',
+  schemaVersion => {
+    const document = { ...example, schemaVersion };
+    const report = vi.fn();
+    expect(parseRuntimePage(document, {}, report)).toEqual(parsePage(document));
+    expect(parseRuntimePage(document).ok).toBe(false);
+    expect(report).not.toHaveBeenCalled();
+  }
+);
 });

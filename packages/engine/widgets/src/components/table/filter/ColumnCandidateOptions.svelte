@@ -1,8 +1,14 @@
 <script lang="ts">
+  import { localizeEngineErrorMessage } from '@metriccanvas/page/internal';
   import { createSearchInput } from '@metriccanvas/ui';
+  import { useRuntimeLocale, useUiMessages } from '../../../shared/contexts/locale-context';
   import TextSkeleton from '../../../shared/TextSkeleton.svelte';
   import SelectAllOptions from './SelectAllOptions.svelte';
   import { placeholderOptionsLast, type TableColumnCandidates } from '../model/view-state';
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const locale = $derived(readLocale());
+  const ui = $derived(readUi());
   let { field, snapshot, selected, all = false, showSelectAll = false, showSearch = false, onchange, onselectall, onsearch, onmore, onretry }: {
     field: string; snapshot?: TableColumnCandidates; selected: (string | number)[];
     onchange: (value: string | number) => void;
@@ -38,7 +44,7 @@
 </script>
 <div class="candidates">
   {#if showSearch}
-    <input type="search" aria-label="搜索筛选候选值" placeholder="搜索选项" disabled={limited}
+    <input type="search" aria-label={ui.searchFilterCandidatesAria} placeholder={ui.searchOptionsPlaceholder} disabled={limited}
       value={searchDraft ?? snapshot?.search ?? ''} use:search.attach={!limited} />
   {/if}
   {#if showSelectAll && !snapshot?.search && !searchDraft?.trim()}
@@ -50,28 +56,28 @@
     {#each options as candidate (key(candidate.value))}
       <label class="candidate candidate-option" class:selected={candidate.missing}>
         <input type="checkbox" checked={candidate.missing || all || selected.includes(candidate.value)} disabled={all && !complete} onchange={() => onchange(candidate.value)} />
-        <span>{candidate.label}{#if candidate.missing}{' '}<small>已选{#if complete || snapshot?.status === 'empty' && !snapshot.search}，当前条件下无匹配{/if}</small>{/if}</span>
+        <span>{candidate.label}{#if candidate.missing}{' '}<small>{ui.selectedTag}{#if complete || snapshot?.status === 'empty' && !snapshot.search}{ui.selectedNoMatchSuffix}{/if}</small>{/if}</span>
       </label>
     {/each}
   </div>
   {/key}
   {#if snapshot?.status === 'loading'}
     {#if snapshot.candidates.length}
-      <span role="status">正在加载更多选项</span>
+      <span role="status">{ui.candidatesLoadingMore}</span>
     {:else}
       <TextSkeleton />
     {/if}
   {:else if snapshot?.status === 'unavailable'}
-    <span role="status">候选值能力不可用</span>
+    <span role="status">{ui.candidatesUnavailable}</span>
   {:else if snapshot?.status === 'error'}
     {#if limited}
-      <span role="status">{snapshot.error?.message}</span>
+      <span role="status">{localizeEngineErrorMessage(snapshot.error?.message ?? '', locale)}</span>
     {:else}
-      <span role="status">{snapshot.candidates.length ? '候选加载未完成' : '候选项加载失败'}</span>
-      <button type="button" onclick={() => onretry?.(field)}>重试</button>
+      <span role="status">{snapshot.candidates.length ? ui.candidatesLoadIncomplete : ui.candidatesLoadFailed}</span>
+      <button type="button" onclick={() => onretry?.(field)}>{ui.retry}</button>
     {/if}
   {:else if snapshot?.status === 'empty'}
-    <span role="status">没有候选项</span>
+    <span role="status">{ui.candidatesEmpty}</span>
   {:else if !snapshot}
     <TextSkeleton />
   {/if}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { formatUiMessage } from '@metriccanvas/page/internal';
+  import { useUiMessages } from '@metriccanvas/engine/ui/composition';
   import { observeSelectionActions } from './selection-actions';
   let { target, title, componentId, index, count, allowDelete = false, onmove, ondelete }: {
     target: HTMLElement | null;
@@ -10,6 +12,8 @@
     onmove: (delta: number) => void;
     ondelete: () => void;
   } = $props();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   let actions = $state<HTMLDivElement>();
   $effect(() => {
     if (!target || !actions) return;
@@ -17,11 +21,11 @@
   });
 </script>
 
-<div bind:this={actions} class="selection-actions" popover="manual" role="group" aria-label={`组件操作 ${componentId}`}>
+<div bind:this={actions} class="selection-actions" popover="manual" role="group" aria-label={formatUiMessage(ui.authoringActionsAria, componentId)}>
   <span class="selection-title" title={title}>{title}</span>
-  <button type="button" aria-label="上移组件" disabled={index <= 0} onclick={() => onmove(-1)}>↑ 上移</button>
-  <button type="button" aria-label="下移组件" disabled={index < 0 || index >= count - 1} onclick={() => onmove(1)}>↓ 下移</button>
-  {#if allowDelete}<span class="separator" aria-hidden="true"></span><button type="button" class="delete" aria-label={`删除组件 ${componentId}`} onclick={ondelete}>删除</button>{/if}
+  <button type="button" aria-label={ui.authoringMoveUpAria} disabled={index <= 0} onclick={() => onmove(-1)}>{ui.authoringMoveUp}</button>
+  <button type="button" aria-label={ui.authoringMoveDownAria} disabled={index < 0 || index >= count - 1} onclick={() => onmove(1)}>{ui.authoringMoveDown}</button>
+  {#if allowDelete}<span class="separator" aria-hidden="true"></span><button type="button" class="delete" aria-label={formatUiMessage(ui.authoringDeleteAria, componentId)} onclick={ondelete}>{ui.authoringDeleteShort}</button>{/if}
 </div>
 
 <style>

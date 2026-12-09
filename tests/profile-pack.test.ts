@@ -136,7 +136,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
         }),
       );
       expect(scaffoldRes.ok).toBe(true);
-      expect(scaffoldRes.document.schemaVersion).toBe('6.144');
+      expect(scaffoldRes.document.schemaVersion).toBe(versionPolicy.current);
 
       const reportIface = JSON.parse(
         readFileSync(join(reportOut, 'mc-tools/interface.json'), 'utf8'),

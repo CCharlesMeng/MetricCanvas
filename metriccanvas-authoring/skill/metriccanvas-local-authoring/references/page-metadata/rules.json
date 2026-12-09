@@ -1,6 +1,44 @@
 {
   "invariants": [
     {
+      "id": "ioc-header-standard-filters",
+      "description": "IOC 页头内置 periodFilter（mtime）与 keyOfficeFilter（key-national-only）标准控件及防重声明",
+      "valid": [
+        "ioc-header-standard-filters"
+      ],
+      "invalid": [
+        "ioc-controls-root-period",
+        "ioc-controls-root-key-office",
+        "ioc-standard-filters-version",
+        "ioc-standard-filters-duplicate-period",
+        "ioc-standard-filters-duplicate-key-office"
+      ]
+    },
+    {
+      "id": "metric-card-scroll-to",
+      "description": "指标卡行或子指标变化项点击执行页内锚点滚动定位，引用当前页组件 ID 或分区 ID，能力下限 6.147",
+      "valid": [
+        "metric-card-scroll-to"
+      ],
+      "invalid": [
+        "metric-scroll-to-version-floor",
+        "metric-scroll-to-missing-target"
+      ]
+    },
+    {
+      "id": "metric-card-change-action",
+      "description": "指标卡子指标变化项复用 metricRowAction，仅校验同页目标 Tab 与已开启 select 表头筛选的目标列，能力下限 6.146",
+      "valid": [
+        "metric-card-change-action"
+      ],
+      "invalid": [
+        "metric-change-action-version-floor",
+        "metric-change-action-missing-target",
+        "metric-change-action-invalid-enum-value",
+        "metric-change-action-invalid-tab"
+      ]
+    },
+    {
       "id": "metric-card-filter-table",
       "description": "指标值只能联动当前页目标表格中已开启 select 表头筛选的列，能力下限 6.144",
       "valid": [
@@ -2347,6 +2385,17 @@
         "detail-component-reject-fieldtext",
         "detail-component-reject-aisummary",
         "detail-component-reject-button"
+      ]
+    },
+    {
+      "id": "dictionary-value-format",
+      "description": "6.145 标量 string/number 字段的 defaultFormat 与绑定 format 可引用集成应用注册的展示字典",
+      "valid": [
+        "dictionary-format-page"
+      ],
+      "invalid": [
+        "dictionary-format-before-6-145",
+        "dictionary-format-disallowed-field-type"
       ]
     }
   ]

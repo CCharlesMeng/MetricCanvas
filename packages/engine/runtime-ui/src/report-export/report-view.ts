@@ -3,6 +3,7 @@ import { mount, unmount, tick } from 'svelte';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { ExportViewError, type RuntimeDataGateway } from '../../../runtime/src';
 import { prepareExportSnapshots } from '../../../runtime/src/internal';
+import { freezeDisplayDictionaries } from '../../../widgets/src/internal';
 import ExportView from '../ExportView.svelte';
 import type { ExportRenderState } from '../export-render-state';
 
@@ -39,6 +40,7 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
       }
     }
     state.snapshots=prepared;
+    state.displayDictionaries=freezeDisplayDictionaries(state.displayDictionaries,prepared);
     signal.throwIfAborted();
     document=await createReportDocument(sourceRoot,runtimeWidth,signal);
     const holder=document.holder;

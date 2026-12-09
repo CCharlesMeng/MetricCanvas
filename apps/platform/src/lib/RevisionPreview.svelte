@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { aiSummary } from '@metriccanvas/engine/ui/ai-summary/yunbao-assistant';
   import { canonicalizeJson, normalizePageDocument } from '@metriccanvas/page';
-  import { parseRuntimePage } from '@metriccanvas/page/internal';
+  import { parseRuntimePage } from './page-bridge';
   import type { ExecutionBootstrap } from '@metriccanvas/engine';
   import { RuntimeView,type RuntimeNavigation } from '@metriccanvas/engine/ui';
   import type { PageRevision } from './page-assets/contract';
   import {usePlatformServices} from './integration/services';
-  const {pageAssets, dataGateway,displayInputs} = usePlatformServices();
+  const {pageAssets, dataGateway, displayInputs, aiSummary} = usePlatformServices();
 
   let { pageId, revisionId, readRevision = pageAssets.getRevision, executeRevision, navigation, initialSearch }: {
     pageId: string; revisionId: string;navigation?:RuntimeNavigation;initialSearch?:string;

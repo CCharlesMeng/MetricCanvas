@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Input, Textarea } from '@metriccanvas/ui';
-  import { Checkbox } from '../ui';
+  import { Checkbox, Input, Textarea } from '@metriccanvas/ui';
   import type { PageInfoRecord } from '../integration/contract';
 
   let {

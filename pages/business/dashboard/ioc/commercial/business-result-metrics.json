@@ -1,10 +1,10 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.135",
   "id": "business-result-metrics",
   "layout": "dashboard",
   "meta": {
     "title": "业务结果指标情况",
-    "description": "地区部与代表处业务结果指标情况明细表。展示净商务折扣、净商务折扣同比变化、框架执行率、商务决策意见闭环率、合同决策意见闭环率、重大/高风险合同签署率与禁止类条款签署率。商务/合同决策意见闭环率来自契约 ZB0001419 决策闭环任务总体闭环率（dws_t_decision_closedloop_rate_compound_metric_global），按决策业务类型（商务/合同）透视后按地区部/代表处关联到主指标表。地区部表与代表处表分别消费两个粒度的决策闭环查询：代表处表消费 decision-closure-rate（output_dims 决策业务类型/地区部/代表处，pivot keyFields 地区部+代表处，按代表处关联）；地区部表消费 decision-closure-rate-region-dept（output_dims 决策业务类型/地区部，pivot keyFields 仅地区部，按地区部关联），避免 joinAggregate unique 在每个地区部匹配到多个代表处行时因取值歧义而失败。IOC 页头的业务类型和云服务排除项应用于净商务折扣图表及两张表的净商务折扣本期值和同比／环比。两张表按对应组织粒度关联补列，其他指标沿用原有查询条件。内嵌初始行为合成演示数据（占位值），不来自真实系统，不得用于业务判断。"
+    "description": "地区部与代表处业务结果指标情况明细表。展示净商务折扣、净商务折扣同比变化、框架执行率、商务决策意见闭环率、合同决策意见闭环率、重大/高风险合同签署率与禁止类条款签署率。商务/合同决策意见闭环率来自契约 ZB0001419 决策闭环任务总体闭环率（dws_t_decision_closedloop_rate_compound_metric_global），按决策业务类型（商务/合同）透视后按地区部/代表处关联到主指标表。地区部表与代表处表分别消费两个粒度的决策闭环查询：代表处表消费 decision-closure-rate（output_dims 决策业务类型/地区部/代表处，pivot keyFields 地区部+代表处，按代表处关联）；地区部表消费 decision-closure-rate-region-dept（output_dims 决策业务类型/地区部，pivot keyFields 仅地区部，按地区部关联），避免 joinAggregate unique 在每个地区部匹配到多个代表处行时因取值歧义而失败。IOC 页头的业务类型和云服务排除项应用于净商务折扣图表及两张表的净商务折扣本期值和同比／环比。两张表按对应组织粒度关联补列，其他指标沿用原有查询条件。两张指标表（region-dept-metrics / rep-office-metrics）改为 unionKeys 并集模式（参考 partner-health health-overview）：框架执行率/重大高风险合同率/禁止条款风险合同率三个指标拆为独立查询源（framework-contract-metrics-region-dept / framework-contract-metrics-rep-office，查询条件与原 main 查询一致），组合源 source 为 inline 空行 + compute[0] unionKeys（keys 取组织维度，sources 收框架源+决策闭环源+净商务折扣本期源三个有组织维度的源），其余指标仍按 joinAggregate 补列（onMissing null 显示 --）。行数 = 各源组织键并集（任一源出现的地区部/代表处都成行），修复原 main 查询指标稀疏（如框架执行率仅部分代表处有数）时行数跟随 main 坍缩的问题；两表声明 rowKey（region-dept-name / rep-office-name）与 unionKeys 键一致以启用引擎筛选下推优化。内嵌初始行为合成演示数据（占位值），不来自真实系统，不得用于业务判断。代表处表分区同样仅在 region 筛选为具体地区部/代表处时显示（visibleWhen 取 not(any[values isEmpty, values containsAny 全球])），与地区部表分区（values isEmpty 或含全球时显示）严格互补，全球/清空档只展示地区部表——与 region-authorization-norms 页同一交互。"
   },
   "filters": [
     {
@@ -390,8 +390,7 @@
         "region-dept-name": {
           "type": "string",
           "role": "dimension",
-          "label": "区域",
-          "queryField": "地区部"
+          "label": "区域"
         },
         "net-discount-rate": {
           "type": "number",
@@ -405,7 +404,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）季同比变化",
           "unit": "P",
-          "defaultFormat": "number-2-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "net-discount-year-change": {
@@ -413,7 +412,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）年同比变化",
           "unit": "P",
-          "defaultFormat": "number-2-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "net-discount-month-change": {
@@ -421,7 +420,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）月环比变化",
           "unit": "P",
-          "defaultFormat": "number-2-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "framework-execution-rate": {
@@ -429,7 +428,7 @@
           "role": "measure",
           "label": "框架执行率",
           "defaultFormat": "percent-1",
-          "queryField": "框架执行率"
+          "nullable": true
         },
         "commercial-closure-rate": {
           "type": "number",
@@ -450,64 +449,60 @@
           "role": "measure",
           "label": "重大/高风险合同签署率",
           "defaultFormat": "percent-1",
-          "queryField": "重大高风险合同率"
+          "nullable": true
         },
         "forbidden-clause-sign-rate": {
           "type": "number",
           "role": "measure",
           "label": "禁止类条款签署率",
           "defaultFormat": "percent-1",
-          "queryField": "云计算BU禁止条款风险合同率"
+          "nullable": true
         }
       },
       "source": {
-        "type": "query",
-        "resultScope": "complete",
-        "query": {
-          "language": "dqe",
-          "body": {
-            "dsl_list": [
-              {
-                "output_dims": [
-                  "地区部"
-                ],
-                "output_metrics": [
-                  "框架执行率",
-                  "重大高风险合同率",
-                  "云计算BU禁止条款风险合同率"
-                ],
-                "filter": {
-                  "dims": [],
-                  "metrics": [],
-                  "time": {
-                    "period": "month",
-                    "is_aggregate": true
-                  }
-                },
-                "order": {}
-              }
-            ]
-          },
-          "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
-            "mtime": {
-              "target": "time"
-            },
-            "customer-class": {
-              "target": "dimension",
-              "queryField": "客户级别"
-            }
-          }
-        }
+        "type": "inline",
+        "rows": []
       },
       "compute": [
+        {
+          "op": "unionKeys",
+          "sources": [
+            "framework-contract-metrics-region-dept",
+            "decision-closure-rate-region-dept",
+            "net-discount-region-dept-current"
+          ],
+          "keys": [
+            "region-dept-name"
+          ]
+        },
+        {
+          "op": "joinAggregate",
+          "source": "framework-contract-metrics-region-dept",
+          "keys": [
+            {
+              "local": "region-dept-name",
+              "foreign": "region-dept-name"
+            }
+          ],
+          "values": [
+            {
+              "field": "framework-execution-rate",
+              "output": "framework-execution-rate",
+              "aggregate": "unique"
+            },
+            {
+              "field": "major-contract-sign-rate",
+              "output": "major-contract-sign-rate",
+              "aggregate": "unique"
+            },
+            {
+              "field": "forbidden-clause-sign-rate",
+              "output": "forbidden-clause-sign-rate",
+              "aggregate": "unique"
+            }
+          ],
+          "onMissing": "null"
+        },
         {
           "op": "joinAggregate",
           "source": "decision-closure-rate-region-dept",
@@ -605,6 +600,84 @@
         }
       ]
     },
+    "framework-contract-metrics-region-dept": {
+      "fields": {
+        "region-dept-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "区域",
+          "queryField": "地区部"
+        },
+        "framework-execution-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "框架执行率",
+          "defaultFormat": "percent-1",
+          "queryField": "框架执行率"
+        },
+        "major-contract-sign-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "重大/高风险合同签署率",
+          "defaultFormat": "percent-1",
+          "queryField": "重大高风险合同率"
+        },
+        "forbidden-clause-sign-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "禁止类条款签署率",
+          "defaultFormat": "percent-1",
+          "queryField": "云计算BU禁止条款风险合同率"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "框架执行率",
+                  "重大高风险合同率",
+                  "云计算BU禁止条款风险合同率"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  }
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
+            "mtime": {
+              "target": "time"
+            },
+            "customer-class": {
+              "target": "dimension",
+              "queryField": "客户级别"
+            }
+          }
+        }
+      }
+    },
     "net-discount-trend": {
       "fields": {
         "rep-office": {
@@ -634,7 +707,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）月环比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "net-discount-quarter-change": {
@@ -642,7 +715,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）季同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "net-discount-year-change": {
@@ -650,7 +723,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）年同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         }
       },
@@ -840,7 +913,9 @@
                 "filter": {
                   "dims": [],
                   "metrics": [],
-                  "time": {}
+                  "time": {
+                    "is_aggregate": true
+                  }
                 },
                 "order": {}
               }
@@ -922,7 +997,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）月环比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）月变化"
         }
@@ -1034,7 +1109,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）季同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）季变化"
         }
@@ -1146,7 +1221,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）年同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）年变化"
         }
@@ -1587,7 +1662,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）季同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "net-discount-year-change": {
@@ -1595,7 +1670,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）年同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "net-discount-month-change": {
@@ -1603,7 +1678,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）月环比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "framework-execution-rate": {
@@ -1649,21 +1724,18 @@
       "compute": [
         {
           "op": "unionKeys",
+          "sources": [
+            "framework-contract-metrics-rep-office",
+            "decision-closure-rate",
+            "net-discount-rep-office-current"
+          ],
           "keys": [
             "rep-office-name"
-          ],
-          "sources": [
-            "rep-office-framework-contract",
-            "decision-closure-rate",
-            "net-discount-rep-office-current",
-            "net-discount-rep-office-quarter-change",
-            "net-discount-rep-office-year-change",
-            "net-discount-rep-office-month-change"
           ]
         },
         {
           "op": "joinAggregate",
-          "source": "rep-office-framework-contract",
+          "source": "framework-contract-metrics-rep-office",
           "keys": [
             {
               "local": "rep-office-name",
@@ -1786,6 +1858,84 @@
         }
       ]
     },
+    "framework-contract-metrics-rep-office": {
+      "fields": {
+        "rep-office-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处"
+        },
+        "framework-execution-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "框架执行率",
+          "defaultFormat": "percent-1",
+          "queryField": "框架执行率"
+        },
+        "major-contract-sign-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "重大/高风险合同签署率",
+          "defaultFormat": "percent-1",
+          "queryField": "重大高风险合同率"
+        },
+        "forbidden-clause-sign-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "禁止类条款签署率",
+          "defaultFormat": "percent-1",
+          "queryField": "云计算BU禁止条款风险合同率"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "框架执行率",
+                  "重大高风险合同率",
+                  "云计算BU禁止条款风险合同率"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": [],
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  }
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            },
+            "mtime": {
+              "target": "time"
+            },
+            "customer-class": {
+              "target": "dimension",
+              "queryField": "客户级别"
+            }
+          }
+        }
+      }
+    },
     "decision-closure-rate": {
       "fields": {
         "decision-business-type": {
@@ -1863,27 +2013,6 @@
                 "geo": "geo_pc_code",
                 "region-dept": "地区部",
                 "office": "代表处"
-              }
-            },
-            "decision-closure-site": {
-              "target": "dimension",
-              "queryField": "国内或海外",
-              "when": {
-                "any": [
-                  {
-                    "filter": "region",
-                    "part": "values",
-                    "op": "isEmpty"
-                  },
-                  {
-                    "filter": "region",
-                    "part": "values",
-                    "op": "containsAny",
-                    "values": [
-                      "全球"
-                    ]
-                  }
-                ]
               }
             },
             "mtime": {
@@ -1992,27 +2121,6 @@
                 "geo": "geo_pc_code",
                 "region-dept": "地区部",
                 "office": "代表处"
-              }
-            },
-            "decision-closure-site": {
-              "target": "dimension",
-              "queryField": "国内或海外",
-              "when": {
-                "any": [
-                  {
-                    "filter": "region",
-                    "part": "values",
-                    "op": "isEmpty"
-                  },
-                  {
-                    "filter": "region",
-                    "part": "values",
-                    "op": "containsAny",
-                    "values": [
-                      "全球"
-                    ]
-                  }
-                ]
               }
             },
             "mtime": {
@@ -2148,7 +2256,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）季同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）季变化"
         }
@@ -2239,7 +2347,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）年同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）年变化"
         }
@@ -2330,7 +2438,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）月环比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）月变化"
         }
@@ -2506,7 +2614,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）季同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）季变化"
         }
@@ -2618,7 +2726,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）年同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）年变化"
         }
@@ -2730,7 +2838,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）月环比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）月变化"
         }
@@ -2913,7 +3021,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）月环比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "net-discount-quarter-change": {
@@ -2921,7 +3029,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）季同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         },
         "net-discount-year-change": {
@@ -2929,7 +3037,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）年同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true
         }
       },
@@ -3171,7 +3279,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）月环比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）月变化"
         }
@@ -3254,7 +3362,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）季同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）季变化"
         }
@@ -3337,7 +3445,7 @@
           "role": "measure",
           "label": "净商务折扣（原价）年同比变化",
           "unit": "P",
-          "defaultFormat": "number-1-signed",
+          "defaultFormat": "points-1-signed",
           "nullable": true,
           "queryField": "净商务折扣（原价）年变化"
         }
@@ -3408,84 +3516,6 @@
               "target": "dimension",
               "queryField": "云服务",
               "operator": "!="
-            }
-          }
-        }
-      }
-    },
-    "rep-office-framework-contract": {
-      "fields": {
-        "rep-office-name": {
-          "type": "string",
-          "role": "dimension",
-          "label": "代表处",
-          "queryField": "代表处"
-        },
-        "framework-execution-rate": {
-          "type": "number",
-          "role": "measure",
-          "label": "框架执行率",
-          "defaultFormat": "percent-1",
-          "queryField": "框架执行率"
-        },
-        "major-contract-sign-rate": {
-          "type": "number",
-          "role": "measure",
-          "label": "重大/高风险合同签署率",
-          "defaultFormat": "percent-1",
-          "queryField": "重大高风险合同率"
-        },
-        "forbidden-clause-sign-rate": {
-          "type": "number",
-          "role": "measure",
-          "label": "禁止类条款签署率",
-          "defaultFormat": "percent-1",
-          "queryField": "云计算BU禁止条款风险合同率"
-        }
-      },
-      "source": {
-        "type": "query",
-        "resultScope": "complete",
-        "query": {
-          "language": "dqe",
-          "body": {
-            "dsl_list": [
-              {
-                "output_dims": [
-                  "代表处"
-                ],
-                "output_metrics": [
-                  "框架执行率",
-                  "重大高风险合同率",
-                  "云计算BU禁止条款风险合同率"
-                ],
-                "filter": {
-                  "dims": [],
-                  "metrics": [],
-                  "time": {
-                    "period": "month",
-                    "is_aggregate": true
-                  }
-                },
-                "order": {}
-              }
-            ]
-          },
-          "filterBindings": {
-            "region": {
-              "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
-            "mtime": {
-              "target": "time"
-            },
-            "customer-class": {
-              "target": "dimension",
-              "queryField": "客户级别"
             }
           }
         }
@@ -3648,6 +3678,7 @@
             "discount": "business-discount-summary"
           },
           "props": {
+            "rowKey": "region-dept-name",
             "title": "地区部业务结果指标情况",
             "fit": "content",
             "rowNumber": {
@@ -3663,7 +3694,7 @@
             },
             "pagination": {
               "mode": "local",
-              "pageSize": 10,
+              "pageSize": 20,
               "numbered": true
             },
             "columns": [
@@ -3853,6 +3884,7 @@
             "discount": "business-discount-summary"
           },
           "props": {
+            "rowKey": "rep-office-name",
             "title": "代表处业务结果指标情况",
             "fit": "content",
             "rowNumber": {
@@ -4068,11 +4100,29 @@
                 "contract",
                 "discount"
               ]
-            },
-            "rowKey": "rep-office-name"
+            }
           }
         }
-      ]
+      ],
+      "visibleWhen": {
+        "not": {
+          "any": [
+            {
+              "filter": "region",
+              "part": "values",
+              "op": "isEmpty"
+            },
+            {
+              "filter": "region",
+              "part": "values",
+              "op": "containsAny",
+              "values": [
+                "全球"
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "id": "net-discount-chart",
@@ -4157,6 +4207,13 @@
                       "label": "环比",
                       "kind": "line",
                       "axis": "secondary",
+                      "tooltip": {
+                        "colorRule": {
+                          "mode": "sign",
+                          "positive": "green",
+                          "negative": "red"
+                        }
+                      },
                       "visibleWhen": {
                         "filter": "mtime",
                         "part": "mode",
@@ -4169,6 +4226,13 @@
                       "label": "同比",
                       "kind": "line",
                       "axis": "secondary",
+                      "tooltip": {
+                        "colorRule": {
+                          "mode": "sign",
+                          "positive": "green",
+                          "negative": "red"
+                        }
+                      },
                       "visibleWhen": {
                         "filter": "mtime",
                         "part": "mode",
@@ -4181,6 +4245,13 @@
                       "label": "同比",
                       "kind": "line",
                       "axis": "secondary",
+                      "tooltip": {
+                        "colorRule": {
+                          "mode": "sign",
+                          "positive": "green",
+                          "negative": "red"
+                        }
+                      },
                       "visibleWhen": {
                         "filter": "mtime",
                         "part": "mode",

@@ -13,7 +13,9 @@
   import { filterTextPage, periodFactPage } from './filter-text';
   import { visiblePendingPeriodModes } from './filters/pending-period-mode';
   import MetricDefinitionLayer from './metric-definition/MetricDefinitionLayer.svelte';
+  import { resolveMetricScrollTarget } from './metric-row-action';
   import { withReportView } from './report-export/report-view';
+  import { warnRuntimeFallback } from './runtime-errors';
   import { sectionGroupFor } from './section-navigation';
   import { SurfaceComponentBindings } from './surface/component-bindings';
   import { DetailModalController } from './surface/detail-modal-controller';
@@ -21,6 +23,7 @@
   import { IocNavigationController } from './surface/ioc-navigation-controller';
   import { PageLifecycleController } from './surface/page-lifecycle';
   import { createSurfaceStores, registerSurfaceContexts } from './surface/runtime-contexts';
+  import { createScrollStabilizer, findScrollTargetElement } from './surface/scroll-stabilizer';
   import SurfaceDetailModal from './surface/SurfaceDetailModal.svelte';
   import SurfacePageContent from './surface/SurfacePageContent.svelte';
   import SurfaceStatusView from './surface/SurfaceStatusView.svelte';
@@ -42,15 +45,16 @@
   const rowScopeInstanceId = $props.id();
 
   let {
-    document, hostCanExport, exportHandler, displayInputs, sectionsContent, dataGateway,
+    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sectionsContent, dataGateway,
     regionMap, aiSummary, initialSearch = '', navigation, filterEditing, onevent,
-    onAuthRequired, pageRevisionId, execution, locale,
+    onAuthRequired, pageRevisionId, execution, locale, headerSharedState,
   }: RuntimeSurfaceProps = $props();
 
   const activeLocale = $derived(normalizeLocale(locale));
 
   let surfaceRoot: HTMLDivElement | undefined;
   const { liveViewports, summaryCapture } = createSurfaceStores();
+  const scrollStabilizer = createScrollStabilizer();
 
   const urlSync: UrlParamSyncController = new UrlParamSyncController({
     getPageState: () => lifecycleState.pageState,
@@ -98,6 +102,7 @@
     getActiveGateway: () => lifecycle.currentGateway,
     getPresentation: () => presentation,
     getSurfaceRoot: () => surfaceRoot,
+    getLocale: () => activeLocale,
     actionAllowed: (component, action, row) => bindings.actionAllowed(component, action, row),
     visibleTableRows: (component) => bindings.visibleTableRows(component),
     onChange: (next) => { detailState = next; },
@@ -123,6 +128,7 @@
     getAppliedTableHeaderFilters: () => lifecycleState.appliedTableHeaderFilters,
     getTableController: () => lifecycle.currentTableController,
     getRegionMap: () => regionMap,
+    getDisplayDictionaries: () => displayDictionaries,
     getLiveViewports: () => liveViewports,
     getSummaryCapture: () => summaryCapture,
     getLocale: () => activeLocale,
@@ -134,17 +140,26 @@
     onChange: (next) => { exportState = next; },
   });
 
+  export function downloadReportPdf(): Promise<void> {
+    return surfaceExport.downloadReportPdf();
+  }
+
   const lifecycle: PageLifecycleController = new PageLifecycleController({
     getDisplaySnapshot: () => displaySnapshot,
     getFilterEditingReadOnly: () => filterEditing?.readOnly,
     getAiSummary: () => untrack(() => aiSummary),
+    getHeaderSharedState: () => untrack(() => headerSharedState),
     getOnAuthRequired: () => untrack(() => onAuthRequired),
     getOnEvent: () => untrack(() => onevent),
     getPresentation: () => presentation,
+    getLocale: () => activeLocale,
     urlSync,
     iocNav,
     closeDetail: (restoreFocus) => untrack(() => detailModal.closeDetail(restoreFocus)),
     resetExports: () => surfaceExport.reset(),
+    scrollToTarget: (page, targetId, sourceId) => {
+      void scrollToMetricTarget(page, targetId, sourceId);
+    },
     cancelBlockedExports: (page) => surfaceExport.cancelBlockedExports(page),
     clearSummaryCapture: () => summaryCapture.clear(),
     onChange: (next, patch) => {
@@ -166,6 +181,7 @@
     getStream: () => lifecycle.currentStream,
     getActiveGateway: () => lifecycle.currentGateway,
     getTableController: () => lifecycle.currentTableController,
+    getDisplayDictionaries: () => displayDictionaries,
     writeFilter: (filterId, value) => lifecycle.currentFilterState?.write(filterId, value),
     writeManyFilters: (updates) => lifecycle.currentFilterState?.writeMany(updates),
     urlSync,
@@ -247,6 +263,7 @@
     getExportState: () => exportState,
     getPresentation: () => presentation,
     getRegionMap: () => regionMap,
+    getDisplayDictionaries: () => displayDictionaries,
     getExportHandler: () => exportHandler,
     getHostCanExport: () => hostCanExport,
     getDocument: () => document,
@@ -285,12 +302,25 @@
     const next = { document, dataGateway, initialSearch, pageRevisionId, execution };
     const adapter = navigation;
     const emit = onevent;
-    untrack(() => lifecycle.applySessionInput(next, adapter, emit));
+    untrack(() => {
+      scrollStabilizer.cancel();
+      lifecycle.applySessionInput(next, adapter, emit);
+    });
+  });
+
+  let lastNotifiedLocale: string | undefined;
+  $effect(() => {
+    const currentLocale = activeLocale;
+    if (lastNotifiedLocale !== undefined && lastNotifiedLocale !== currentLocale) {
+      untrack(() => lifecycle.notifyLocaleChange());
+    }
+    lastNotifiedLocale = currentLocale;
   });
 
   onDestroy(() => {
+    scrollStabilizer.cancel();
     surfaceExport.dispose();
-    lifecycle.dispose();
+    lifecycle.destroy();
     detailModal.closeDetail(false);
   });
 
@@ -300,13 +330,47 @@
     if (targetGroup) lifecycle.selectGroup(targetGroup);
     await tick();
     if (lifecycle.currentSession !== currentSession || !surfaceRoot) return;
-    const target = Array.from(surfaceRoot.querySelectorAll<HTMLElement>('[data-section-id]')).find(
-      (element) => element.dataset.sectionId === sectionId,
+    const root = surfaceRoot;
+    scrollStabilizer.scrollTo(
+      () =>
+        lifecycle.currentSession === currentSession
+          ? findScrollTargetElement(root, { kind: 'section', sectionId, ambiguous: false })
+          : undefined,
+      root,
+      { smooth: false },
     );
-    if (!target) return;
-    target.tabIndex = -1;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'start' });
+  }
+
+  async function scrollToMetricTarget(page: Page, targetId: string, sourceId: string) {
+    const resolved = resolveMetricScrollTarget(page, targetId);
+    if (!resolved) return;
+    if (resolved.ambiguous) {
+      warnRuntimeFallback(
+        'metricCard.scrollTo',
+        `scrollTo 目标 "${targetId}" 同时命中组件 ID 与分区 ID，运行时优先滚动到组件`,
+        { targetId, sectionId: resolved.sectionId, componentId: resolved.componentId },
+      );
+    }
+    if (resolved.kind === 'component' && presentation?.component(targetId).enabled === false) {
+      return;
+    }
+    const currentSession = lifecycle.currentSession;
+    const targetGroup = sectionGroupFor(page, resolved.sectionId);
+    if (targetGroup) lifecycle.selectGroup(targetGroup);
+    if (resolved.tabTarget) {
+      lifecycle.selectTabFromMetric(sourceId, resolved.tabTarget.componentId, resolved.tabTarget.tabId);
+    }
+    await tick();
+    if (lifecycle.currentSession !== currentSession || !surfaceRoot) return;
+    const root = surfaceRoot;
+    scrollStabilizer.scrollTo(
+      () =>
+        lifecycle.currentSession === currentSession
+          ? findScrollTargetElement(root, resolved)
+          : undefined,
+      root,
+      { smooth: true },
+    );
   }
 </script>
 

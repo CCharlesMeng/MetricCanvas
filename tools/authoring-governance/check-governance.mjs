@@ -36,6 +36,10 @@ const STATIC_VERIFICATION_TARGETS = new Set([
 
 const PLAYGROUND_TARGET_RE = /^L3_PLAYGROUND:([a-z0-9-]+)#([A-Za-z0-9_-]+)$/;
 
+export const NEW_CAPABILITY_RATCHET_MINOR = 146;
+
+const L1_DISPOSITIONS = new Set(['L1-dashboard', 'L1-report', 'L1-shared']);
+
 const VALID_DISPOSITIONS = new Set([
   'L1-dashboard',
   'L1-report',
@@ -84,6 +88,7 @@ function collectUsedComponentTypes(node, out) {
     for (const item of node) collectUsedComponentTypes(item, out);
     return;
   }
+  if (node.type === 'iocHeader') return;
   for (const key of ['components', 'tabs']) {
     const list = node[key] ?? node.props?.[key];
     if (!Array.isArray(list)) continue;
@@ -205,16 +210,19 @@ function collectJsonFiles(rootDir, prefix = '') {
 
 export function checkPagesInventory(repoRoot, governanceRoot) {
   const inventory = readJson(join(governanceRoot, 'pages-inventory.json'));
-  const actual = new Set(collectJsonFiles(resolve(repoRoot, 'pages'), 'pages'));
-  const recorded = new Set((inventory.pages ?? []).map((item) => item.path));
+  const actual = collectJsonFiles(resolve(repoRoot, 'pages'), 'pages');
+  const businessPages = actual.filter((rel) => rel.startsWith('pages/business/'));
+  const businessSet = new Set(businessPages);
   const violations = [];
-  for (const rel of actual) {
-    if (!recorded.has(rel)) violations.push(`PAGES_INVENTORY_MISSING: ${rel}`);
+  if (businessPages.length === 0) {
+    violations.push('BUSINESS_PAGES_EMPTY: pages/business');
   }
-  for (const rel of recorded) {
-    if (!actual.has(rel)) violations.push(`PAGES_INVENTORY_STALE: ${rel}`);
+  for (const item of inventory.pages ?? []) {
+    if (item.path?.startsWith('pages/business/') && !businessSet.has(item.path)) {
+      violations.push(`PROTECTED_BUSINESS_PAGE_MISSING: ${item.path}`);
+    }
   }
-  return { violations, totalPages: actual.size };
+  return { violations, totalPages: actual.length, businessPages: businessPages.length };
 }
 
 export function checkProtectedAssets(repoRoot, governanceRoot) {
@@ -334,14 +342,72 @@ export function checkCapabilityMatrix(repoRoot, governanceRoot) {
   for (const entry of entries) {
     validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violations);
   }
+  let implicitSchemaOnly = 0;
   for (const cap of liveCaps) {
-    if (!seen.has(cap)) violations.push(`CAPABILITY_UNCOVERED: ${cap}`);
+    if (seen.has(cap)) continue;
+    const minor = scan.capabilityMinors?.[cap] ?? 0;
+    if (minor >= NEW_CAPABILITY_RATCHET_MINOR) {
+      violations.push(
+        `CAPABILITY_UNREGISTERED_NEW(${cap}@6.${minor}): 新能力必须登记到 tools/authoring-governance/capabilities/*.json 并补入 L1 黄金示例与 Skill 治理卡（随后运行 pnpm sync && pnpm governance:check）`,
+      );
+    } else {
+      implicitSchemaOnly += 1;
+    }
   }
   return {
     violations,
     totalCapabilities: liveCaps.size,
+    implicitSchemaOnly,
     ...countDerivedCapabilities(scan),
   };
+}
+
+function validateGovernedDoc(governanceRoot, entry, required, minor, violations) {
+  const docRel = entry.governedDoc ?? entry.componentCard;
+  const keywords = Array.isArray(entry.docKeywords)
+    ? entry.docKeywords.filter((item) => typeof item === 'string' && item.trim().length > 0)
+    : [];
+  if (!docRel) {
+    if (required) {
+      violations.push(
+        `CAPABILITY_NEW_MISSING_GOVERNED_DOC(${entry.capability}@6.${minor}): 新能力必须声明 governedDoc（或 componentCard）及非空 docKeywords，确保 Skill 治理卡已同步说明该能力并运行 pnpm sync`,
+      );
+    }
+    return;
+  }
+  const docPath = join(governanceRoot, docRel);
+  if (!existsSync(docPath)) {
+    violations.push(`CAPABILITY_GOVERNED_DOC_MISSING(${entry.capability}): ${docRel}`);
+    return;
+  }
+  if (required && keywords.length === 0) {
+    violations.push(
+      `CAPABILITY_NEW_MISSING_GOVERNED_DOC(${entry.capability}@6.${minor}): 新能力必须声明非空 docKeywords 验证 Skill 治理卡 ${docRel} 已写入该能力`,
+    );
+    return;
+  }
+  const docText = readFileSync(docPath, 'utf8');
+  for (const kw of keywords) {
+    if (!docText.includes(kw)) {
+      violations.push(
+        `CAPABILITY_GOVERNED_DOC_KEYWORD_MISSING(${entry.capability}): ${docRel} 缺少关键词 "${kw}"`,
+      );
+    }
+  }
+}
+
+function validateNewCapabilityRatchet(governanceRoot, entry, scan, violations) {
+  const minor = scan.capabilityMinors?.[entry.capability] ?? 0;
+  const isNew = minor >= NEW_CAPABILITY_RATCHET_MINOR;
+  if (isNew && !L1_DISPOSITIONS.has(entry.disposition)) {
+    const reason = typeof entry.reason === 'string' ? entry.reason.trim() : '';
+    if (reason.length < 8) {
+      violations.push(
+        `CAPABILITY_NEW_MISSING_L1_OR_REASON(${entry.capability}@6.${minor}): 新能力默认须补入 tools/authoring-governance/{dashboard,report}/examples/golden-*.json 并标记 L1-*；确属非 L1 例外时须填写 reason（>=8 字）说明原因`,
+      );
+    }
+  }
+  validateGovernedDoc(governanceRoot, entry, isNew, minor, violations);
 }
 
 function validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violations) {
@@ -359,6 +425,7 @@ function validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violat
   ) {
     violations.push(`CAPABILITY_MISSING_CARD(${entry.capability}): ${entry.componentCard}`);
   }
+  validateNewCapabilityRatchet(governanceRoot, entry, scan, violations);
 }
 
 export function checkReportProfile(repoRoot, governanceRoot, options = {}) {

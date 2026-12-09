@@ -1,16 +1,26 @@
-import { isEnglishLocale } from './locale';
+export { type EngineUiMessages, engineUiMessages, formatUiMessage } from './ui-messages';
 
 /**
- * 引擎同源的通用 BI 基础术语表（en-US）。
- * 仅收敛跨行业通用的数据与界面基础词条，不包含具体业务部门专有黑话；
- * 由 `pnpm authoring:contracts` 单源同步到 `metriccanvas-local-authoring`。
+ * 引擎同源的通用 BI 与 IOC 高频基础术语表（en-US）。
+ * 覆盖跨页面高频出现的通用 BI 词条与 IOC 标准页头/筛选/经营/行权/健康度高频词条；
+ * 单页可通过顶层 `i18n.locales["en-US"].messages` 或 `overrides` 按需覆盖；
+ * 由 `pnpm authoring:contracts`（`pnpm sync`）单源同步到 `metriccanvas-local-authoring`。
  */
 export const BUILTIN_GLOSSARY_EN_US: Readonly<Record<string, string>> = {
+  // ── 通用 BI 基础术语 ──────────────────────────────────────────────────────
   统计期间: 'Period',
   期间: 'Period',
+  数据期间: 'Data Period',
   数据月份: 'Data Month',
+  统计年份: 'Year',
+  统计日期: 'Date',
+  年度: 'Annual',
+  季度: 'Quarter',
+  月度: 'Monthly',
   月份: 'Month',
   日期: 'Date',
+  近一年: 'Last 1Y',
+  较上期: 'vs. Prior',
   账期: 'Billing Period',
   采集时间: 'Capture Time',
   更新时间: 'Updated At',
@@ -44,6 +54,7 @@ export const BUILTIN_GLOSSARY_EN_US: Readonly<Record<string, string>> = {
   实际值: 'Actual',
   预测: 'Forecast',
   趋势: 'Trend',
+  趋势指标: 'Trend Metric',
   明细: 'Details',
   概览: 'Overview',
   总览: 'Overview',
@@ -62,6 +73,7 @@ export const BUILTIN_GLOSSARY_EN_US: Readonly<Record<string, string>> = {
   备注: 'Notes',
   说明: 'Description',
   责任人: 'Owner',
+  责任人名称: 'Owner Name',
   负责人: 'Owner',
   客户名称: 'Customer Name',
   项目名称: 'Project Name',
@@ -74,213 +86,274 @@ export const BUILTIN_GLOSSARY_EN_US: Readonly<Record<string, string>> = {
   暂无: 'N/A',
   暂无数据: 'No data',
   其他: 'Other',
+
+  // ── IOC 组织层级、区域范围与通用筛选 ──────────────────────────────────────
+  全球: 'Global',
+  中国区: 'China',
+  海外: 'Overseas',
+  '中国区/海外': 'China / Overseas',
+  国内或海外: 'China / Overseas',
+  仅国内: 'Domestic Only',
+  地区部: 'Regional Office',
+  代表处: 'Rep Office',
+  重点国代: 'Key Rep Offices',
+  仅看重点国代: 'Key Rep Offices Only',
+  全部区域: 'All Regions',
+  区域范围: 'Region Scope',
+  层级: 'Level',
+  组织: 'Organization',
+  生效组织: 'Effective Organization',
+  团队: 'Team',
+  华东: 'East China',
+  华南: 'South China',
+  华北: 'North China',
+  华中: 'Central China',
+  华西: 'West China',
+  '注：不含混合云（HCS）的数据': 'Note: Excludes Hybrid Cloud (HCS) data',
+  业务类型: 'Business Type',
+  子业务类型: 'Sub-Business Type',
+  云服务: 'Cloud Service',
+  云服务排除项: 'Excluded Cloud Services',
+  云行业: 'Cloud Industry',
+  云子行业: 'Cloud Sub-Industry',
+  产品: 'Product',
+  全部产品: 'All Products',
+  全部产业: 'All Sectors',
+  全部客户分类: 'All Customer Categories',
+  全部业务类型: 'All Business Types',
+  全部项目等级: 'All Project Tiers',
+  仅看本年新增: 'New This Year Only',
+  仅看已签约项目: 'Signed Projects Only',
+  仅看已完成项目: 'Completed Projects Only',
+  仅看重点项目: 'Key Projects Only',
+
+  // ── 客户分类、分级与账号 ──────────────────────────────────────────────────
+  客户分类: 'Customer Category',
+  客户级别: 'Customer Tier',
+  客户类型: 'Customer Type',
+  客户编号: 'Customer ID',
+  客户账号: 'Customer Account',
+  华为云账号: 'Huawei Cloud Account',
+  NA类型: 'NA Type',
+  卓越NA: 'Premier NA',
+  战略NA: 'Strategic NA',
+  核心NA: 'Core NA',
+  卓越: 'Premier',
+  战略: 'Strategic',
+  核心: 'Core',
+  商业客户: 'Commercial',
+  '商业客户（SMB）': 'Commercial (SMB)',
+  商业市场: 'Commercial Market',
+
+  // ── 销售、机会点、收入与经营指标 ──────────────────────────────────────────
+  金额: 'Amount',
+  收入: 'Revenue',
+  签约额: 'Signings',
+  签约数量: 'Signed Count',
+  订单量: 'Order Volume',
+  订单数: 'Orders',
+  订单对比: 'Order Comparison',
+  机会点数: 'Opportunities',
+  机会点编码: 'Opportunity Code',
+  机会点名称: 'Opportunity Name',
+  机会点阶段: 'Opportunity Stage',
+  赢单率: 'Win Rate',
+  赢率: 'Win Rate',
+  管道支撑率: 'Pipeline Coverage',
+  预签金额: 'Pre-Sign Amount',
+  总预签金额: 'Total Pre-Sign Amount',
+  净付费金额: 'Net Paid Amount',
+  净付费同比: 'Net Paid YoY',
+  净商务折扣: 'Net Commercial Discount',
+  '净商务折扣(原价)': 'Net Commercial Discount (List)',
+  '净商务折扣(原价)同比': 'Net Commercial Discount (List) YoY',
+  '净商务折扣(原价)环比': 'Net Commercial Discount (List) MoM',
+  商务券金额: 'Commercial Voucher Amount',
+  框架执行率: 'Framework Execution Rate',
+  框架已达成金额: 'Framework Achieved Amount',
+  经营贡献: 'Business Contribution',
+  经营明细: 'Business Details',
+  变化: 'Change',
+
+  // ── 商务、合同、行权与审批状态 ────────────────────────────────────────────
+  商务: 'Commercial',
+  商务ID: 'Commercial ID',
+  商务编号: 'Commercial ID',
+  商务编码: 'Commercial Code',
+  商务类型: 'Commercial Type',
+  商务状态: 'Commercial Status',
+  商务定级: 'Commercial Tiering',
+  商务级别名称: 'Commercial Tier',
+  商务责任人: 'Commercial Owner',
+  商务生效时间: 'Commercial Effective Time',
+  商务失效时间: 'Commercial Expiry Time',
+  商务审批通过时间: 'Commercial Approval Time',
+  商务审批明细: 'Commercial Approval Details',
+  标准销售商务: 'Standard Sales Commercial',
+  基础PO商务: 'Standard PO Commercial',
+  框架商务: 'Framework Commercial',
+  项目商务框架: 'Project Commercial Framework',
+  项目非框架: 'Non-Framework Project',
+  合同: 'Contract',
+  合同ID: 'Contract ID',
+  合同编号: 'Contract No.',
+  合同编码: 'Contract Code',
+  合同类型: 'Contract Type',
+  合同层级: 'Contract Level',
+  合同级别名称: 'Contract Tier',
+  合同状态名称: 'Contract Status',
+  合同责任人: 'Contract Owner',
+  合同总数: 'Total Contracts',
+  合同激活时间: 'Contract Activation Time',
+  合同生效日期: 'Contract Effective Date',
+  合同失效日期: 'Contract Expiry Date',
+  合同电子流创建时间: 'Contract Workflow Created At',
+  合同续签率: 'Contract Renewal Rate',
+  实际生效时间: 'Actual Effective Time',
+  实际失效时间: 'Actual Expiry Time',
+  生效时间: 'Effective Time',
+  立项级别: 'Project Approval Tier',
+  应立项级别: 'Required Approval Tier',
+  立项状态: 'Project Approval Status',
+  项目等级: 'Project Tier',
+  项目进展: 'Project Progress',
+  项目风险: 'Project Risk',
+  风险管控: 'Risk Control',
+  决策阶段: 'Decision Stage',
+  阶段名称: 'Stage Name',
+  闭环率: 'Closure Rate',
+  '闭环率(%)': 'Closure Rate (%)',
+  总闭环率: 'Overall Closure Rate',
+  决策意见闭环率: 'Decision Feedback Closure Rate',
+  决策意见有效性: 'Decision Feedback Effectiveness',
+  已闭环任务数: 'Closed Tasks',
+  已闭环数量: 'Closed Count',
+  无法落实率: 'Unactionable Rate',
+  禁止类条款签署率: 'Prohibited Clause Signing Rate',
+  '重大/高风险合同签署率': 'Major/High-Risk Contract Signing Rate',
+  合同申请规范率: 'Contract Application Compliance Rate',
+  商务申请规范率: 'Commercial Application Compliance Rate',
+  合同紧急决策比例: 'Contract Urgent Decision Ratio',
+  商务紧急决策比例: 'Commercial Urgent Decision Ratio',
+  代表处SDT决策时长: 'Rep Office SDT Decision Duration',
+  商务代表处SDT平均决策时长: 'Rep Office Commercial SDT Avg Decision Duration',
+  商务代表处SDT平均决策人数: 'Rep Office Commercial SDT Avg Decision Makers',
+  商审决策人数: 'Commercial Review Decision Makers',
+  合同决策代表处闭环率: 'Rep Office Contract Decision Closure Rate',
+  商务决策代表处闭环率: 'Rep Office Commercial Decision Closure Rate',
+  合同决策意见闭环率: 'Contract Decision Feedback Closure Rate',
+  商务决策意见闭环率: 'Commercial Decision Feedback Closure Rate',
+  合同决策条件闭环率: 'Contract Decision Condition Closure Rate',
+  商务条件决策闭环率: 'Commercial Condition Decision Closure Rate',
+  合同决策意见有效占比: 'Contract Decision Feedback Effective Share',
+  商务决策意见有效占比: 'Commercial Decision Feedback Effective Share',
+  合同决策闭环率明细: 'Contract Decision Closure Details',
+  商务决策闭环率明细: 'Commercial Decision Closure Details',
+  紧急决策开关: 'Urgent Decision Flag',
+  需紧急决策: 'Requires Urgent Decision',
+  审批人: 'Approver',
+  审批人审批开始时间: 'Approval Start Time',
+  审批中: 'In Approval',
+  审批通过: 'Approved',
+  驳回次数: 'Rejections',
+  生命状态: 'Lifecycle Status',
+  草稿: 'Draft',
+  提交中: 'Submitting',
+  提交失败: 'Submission Failed',
+  已过期: 'Expired',
+  废弃: 'Discarded',
+  有效授权: 'Active Authorization',
+  估计: 'Estimated',
+  已审核: 'Reviewed',
+  超期状态: 'Overdue Status',
+  注销_过期: 'Cancelled - Expired',
+  注销_审计: 'Cancelled - Under Audit',
+  注销_通过: 'Cancelled - Passed',
+  注销_已批准: 'Cancelled - Approved',
+  注销草稿: 'Cancellation Draft',
+  注销提交失败: 'Cancellation Submission Failed',
+
+  // ── 伙伴健康度、成熟度与评分体系 ──────────────────────────────────────────
+  伙伴ID: 'Partner ID',
+  伙伴名称: 'Partner Name',
+  伙伴账号: 'Partner Account',
+  伙伴计划: 'Partner Program',
+  '伙伴计划+等级': 'Partner Program & Tier',
+  伙伴健康度: 'Partner Health',
+  伙伴健康度得分: 'Partner Health Score',
+  伙伴经营贡献: 'Partner Business Contribution',
+  伙伴能力与贡献: 'Partner Capability & Contribution',
+  伙伴服务能力: 'Partner Service Capability',
+  伙伴人力投入: 'Partner Staffing Investment',
+  伙伴拓客能力: 'Partner Customer Acquisition',
+  伙伴拓渠能力: 'Partner Channel Expansion',
+  伙伴声音反馈: 'Partner Voice Feedback',
+  伙伴声音总数: 'Total Partner Voice Items',
+  伙伴声音闭环数: 'Closed Partner Voice Items',
+  伙伴声音闭环率得分: 'Partner Voice Closure Score',
+  区域伙伴明细: 'Regional Partner Details',
+  健康度得分: 'Health Score',
+  健康度总览: 'Health Overview',
+  成熟度得分: 'Maturity Score',
+  成熟度得分总览: 'Maturity Score Overview',
+  地区部成熟度得分: 'Regional Office Maturity Score',
+  地区部成熟度得分情况: 'Regional Office Maturity Scores',
+  代表处成熟度得分情况: 'Rep Office Maturity Scores',
+  地区部行权规范情况: 'Regional Office Governance Compliance',
+  得分: 'Score',
+  评分: 'Score',
+  总分: 'Total Score',
+  满分: 'Full Score',
+  扣分: 'Deduction',
+  扣分项: 'Deduction Item',
+  底线值: 'Baseline',
+  收入得分: 'Revenue Score',
+  年度得分: 'Annual Score',
+  季度得分: 'Quarterly Score',
+  月度得分: 'Monthly Score',
+  近一年得分: 'Last 1Y Score',
+  上一年度得分: 'Prior Year Score',
+  上一年得分: 'Prior Year Score',
+  上一季度得分: 'Prior Quarter Score',
+  上一月度得分: 'Prior Month Score',
+  年度平均分: 'Annual Avg Score',
+  季度平均分: 'Quarterly Avg Score',
+  月度平均分: 'Monthly Avg Score',
+  近一年平均分: 'Last 1Y Avg Score',
+  评估项: 'Evaluation Item',
+  评估项明细: 'Evaluation Item Details',
+  各评估项得分情况: 'Scores by Evaluation Item',
+  各区域得分情况: 'Scores by Region',
+  能力标签: 'Capability Tag',
+  能力标签名称: 'Capability Tag Name',
+  客户评价: 'Customer Rating',
+  客户对伙伴评价: 'Customer Rating of Partner',
+  客户对伙伴的满意度: 'Customer Satisfaction with Partner',
+  客户对伙伴的评价得分: 'Customer Partner Rating Score',
+  合作意愿: 'Cooperation Willingness',
+  合作感知和意愿: 'Cooperation Perception & Willingness',
+  合作意愿感知评分: 'Cooperation Perception Score',
+  伙伴对华为的感知: 'Partner Perception of Huawei',
+  反馈质量: 'Feedback Quality',
+  声音数量: 'Feedback Count',
+  人力投入: 'Staffing Investment',
+  '合规&诚信': 'Compliance & Integrity',
+  困难求助: 'Escalations & Support',
+  复盘总结: 'Retrospective Summary',
+  总代数量: 'Distributors',
+  CSP数量: 'CSPs',
+  价值云经销商数: 'Value Cloud Resellers',
+  价值云经销商数量: 'Value Cloud Resellers',
+  CSP价值客户数: 'Value CSP Customers',
+
+  // ── 高频筛选与搜索占位符 ──────────────────────────────────────────────────
+  输入代表处搜索: 'Search by rep office',
+  搜索代表处: 'Search Rep Office',
+  输入合同编号搜索: 'Search by contract no.',
+  输入项目名称搜索: 'Search by project name',
+  搜索伙伴名称: 'Search partner name',
+  请选择客户分类: 'Select customer category',
+  请选择行业: 'Select industry',
+  请选择产业: 'Select sector',
+  请选择预签金额: 'Select pre-sign amount',
 };
-
-export interface EngineUiMessages {
-  allPeriods: string;
-  all: string;
-  unlimited: string;
-  untitled: string;
-  rangeTo: string;
-  rangeDash: string;
-  listSeparator: string;
-  loading: string;
-  emptyData: string;
-  retry: string;
-  refresh: string;
-  reset: string;
-  confirm: string;
-  cancel: string;
-  close: string;
-  back: string;
-  moreFilters: string;
-  collapse: string;
-  expand: string;
-  searchPlaceholder: string;
-  selectPlaceholder: string;
-  selectAll: string;
-  clearSelection: string;
-  selectedCount: string;
-  exportExcel: string;
-  exportPng: string;
-  exportPdf: string;
-  exporting: string;
-  noExportPermission: string;
-  totalRows: string;
-  pageSizeUnit: string;
-  prevPage: string;
-  nextPage: string;
-  loadError: string;
-  noPermission: string;
-  loginRequired: string;
-  timeoutError: string;
-  versionErrorTitle: string;
-  invalidPageTitle: string;
-  configErrorTitle: string;
-  detailViewTitle: string;
-  aiSummaryGenerating: string;
-  aiSummaryRegenerate: string;
-  aiSummaryEmpty: string;
-  metricDefinitionTitle: string;
-  metricFormula: string;
-  metricManager: string;
-  metricUpdatedAt: string;
-  dayMode: string;
-  monthMode: string;
-  weekMode: string;
-  yearMode: string;
-  quarterMode: string;
-  periodYear: string;
-  periodQuarter: string;
-  periodMonth: string;
-  periodLast12Months: string;
-  rowNumberTitle: string;
-  reportSummaryTitle: string;
-  aiSummaryTitle: string;
-  colon: string;
-  noMatchingOptions: string;
-  includeMode: string;
-  excludeMode: string;
-}
-
-const ZH_CN_UI_MESSAGES: EngineUiMessages = {
-  allPeriods: '全部期间',
-  all: '全部',
-  unlimited: '不限',
-  untitled: '未命名',
-  rangeTo: ' 至 ',
-  rangeDash: '～',
-  listSeparator: '、',
-  loading: '加载中…',
-  emptyData: '暂无数据',
-  retry: '重试',
-  refresh: '刷新',
-  reset: '重置',
-  confirm: '确定',
-  cancel: '取消',
-  close: '关闭',
-  back: '返回',
-  moreFilters: '更多筛选',
-  collapse: '收起',
-  expand: '展开',
-  searchPlaceholder: '请输入关键词搜索',
-  selectPlaceholder: '请选择',
-  selectAll: '全选',
-  clearSelection: '清空',
-  selectedCount: '已选 {0} 项',
-  exportExcel: '导出 Excel',
-  exportPng: '导出图片',
-  exportPdf: '导出 PDF',
-  exporting: '导出中…',
-  noExportPermission: '暂无导出权限',
-  totalRows: '共 {0} 条',
-  pageSizeUnit: '条/页',
-  prevPage: '上一页',
-  nextPage: '下一页',
-  loadError: '数据加载失败',
-  noPermission: '暂无数据查看权限',
-  loginRequired: '登录状态已失效，请重新登录',
-  timeoutError: '数据查询超时，请稍后重试',
-  versionErrorTitle: '页面版本不兼容',
-  invalidPageTitle: '页面配置校验失败',
-  configErrorTitle: '运行时配置错误',
-  detailViewTitle: '详情',
-  aiSummaryGenerating: '正在生成分析总结…',
-  aiSummaryRegenerate: '重新生成',
-  aiSummaryEmpty: '暂无分析总结',
-  metricDefinitionTitle: '指标定义',
-  metricFormula: '计算公式',
-  metricManager: '负责人',
-  metricUpdatedAt: '更新时间',
-  dayMode: '按日',
-  monthMode: '按月',
-  weekMode: '按周',
-  yearMode: '按年',
-  quarterMode: '按季',
-  periodYear: '年',
-  periodQuarter: '季',
-  periodMonth: '月',
-  periodLast12Months: '近一年',
-  rowNumberTitle: '序号',
-  reportSummaryTitle: '报告摘要',
-  aiSummaryTitle: 'AI 总结',
-  colon: '：',
-  noMatchingOptions: '无匹配选项',
-  includeMode: '包含',
-  excludeMode: '排除',
-};
-
-const EN_US_UI_MESSAGES: EngineUiMessages = {
-  allPeriods: 'All Periods',
-  all: 'All',
-  unlimited: 'Unlimited',
-  untitled: 'Untitled',
-  rangeTo: ' to ',
-  rangeDash: '–',
-  listSeparator: ', ',
-  loading: 'Loading...',
-  emptyData: 'No data',
-  retry: 'Retry',
-  refresh: 'Refresh',
-  reset: 'Reset',
-  confirm: 'Confirm',
-  cancel: 'Cancel',
-  close: 'Close',
-  back: 'Back',
-  moreFilters: 'More Filters',
-  collapse: 'Collapse',
-  expand: 'Expand',
-  searchPlaceholder: 'Search...',
-  selectPlaceholder: 'Select',
-  selectAll: 'Select All',
-  clearSelection: 'Clear',
-  selectedCount: '{0} selected',
-  exportExcel: 'Export Excel',
-  exportPng: 'Export PNG',
-  exportPdf: 'Export PDF',
-  exporting: 'Exporting...',
-  noExportPermission: 'No export permission',
-  totalRows: '{0} total',
-  pageSizeUnit: '/ page',
-  prevPage: 'Previous',
-  nextPage: 'Next',
-  loadError: 'Failed to load data',
-  noPermission: 'No permission to view this data',
-  loginRequired: 'Session expired. Please sign in again.',
-  timeoutError: 'Query timed out. Please try again.',
-  versionErrorTitle: 'Incompatible Page Schema Version',
-  invalidPageTitle: 'Invalid Page Configuration',
-  configErrorTitle: 'Runtime Configuration Error',
-  detailViewTitle: 'Details',
-  aiSummaryGenerating: 'Generating summary...',
-  aiSummaryRegenerate: 'Regenerate',
-  aiSummaryEmpty: 'No summary available',
-  metricDefinitionTitle: 'Metric Definition',
-  metricFormula: 'Formula',
-  metricManager: 'Owner',
-  metricUpdatedAt: 'Updated',
-  dayMode: 'Day',
-  monthMode: 'Month',
-  weekMode: 'Week',
-  yearMode: 'Year',
-  quarterMode: 'Quarter',
-  periodYear: 'Year',
-  periodQuarter: 'Quarter',
-  periodMonth: 'Month',
-  periodLast12Months: 'Last 1Y',
-  rowNumberTitle: 'No.',
-  reportSummaryTitle: 'Executive Summary',
-  aiSummaryTitle: 'AI Summary',
-  colon: ': ',
-  noMatchingOptions: 'No matching options',
-  includeMode: 'Include',
-  excludeMode: 'Exclude',
-};
-
-export function engineUiMessages(locale?: string): EngineUiMessages {
-  return isEnglishLocale(locale) ? EN_US_UI_MESSAGES : ZH_CN_UI_MESSAGES;
-}
-
-export function formatUiMessage(template: string, ...args: Array<string | number>): string {
-  return template.replace(/\{(\d+)\}/g, (_, index) => String(args[Number(index)] ?? ''));
-}

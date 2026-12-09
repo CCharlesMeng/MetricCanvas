@@ -293,7 +293,7 @@ Top5主源属于有限选择，不能标作整个业务总体完整。主查询t
 
 ```sh
 pnpm validate
-pnpm exec vitest run packages/page/tests/query-result-bindings.test.ts packages/engine/runtime/tests/query-cascade.test.ts tools/dqe-sim/tests/business-sdt-cascade.test.ts
+pnpm exec vitest run packages/page/tests/query-bindings.test.ts packages/engine/runtime/tests/query-cascade.test.ts tools/dqe-sim/tests/business-sdt-cascade.test.ts
 pnpm dev:dqe
 ```
 

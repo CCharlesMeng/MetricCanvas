@@ -499,7 +499,7 @@ URL初值：`?region=O101&region.level=office&year=2026&product=all`。展开华
 1. 展开北辰科技，子表翻到第2页后收起并重开：仍为C01-011起始的第2页，不新增查询。
 2. 同时展开远山制造：从C02-001开始，数据和页码独立。
 3. 收起后切换父表页码，再返回重开：缓存已失效，重新请求第一页。整页刷新也会清空缓存。
-4. 请求数、隔离、刷新及20实例上限由 `apps/playground/tests/table/table-expand.browser.ts` 与 `packages/engine/runtime/tests/row-expansion.test.ts` 覆盖；条件/参数/上下文变化、错误/空结果、取消迟到响应同步验证。
+4. 请求数、隔离、刷新及20实例上限由 `apps/playground/tests/table/table-expand.browser.ts` 与 `packages/engine/runtime/tests/table-joins-and-expansion.test.ts` 覆盖；条件/参数/上下文变化、错误/空结果、取消迟到响应同步验证。
 
 此为本地仿真与浏览器证据，不代表真实DQE或生产权限联调。用户页面无需新增缓存字段。
 ## 商务类型前端枚举（6.80）

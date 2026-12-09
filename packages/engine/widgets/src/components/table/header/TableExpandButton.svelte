@@ -1,7 +1,9 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { useUiMessages } from '../../../shared/contexts/locale-context';
+  const readUi = useUiMessages();
   let { expanded, onclick }: { expanded: boolean; onclick: () => void } = $props();
-  const label = $derived(expanded ? '还原表格' : '放大表格');
+  const label = $derived(expanded ? readUi().restoreTable : readUi().expandTable);
 </script>
 
 <button type="button" aria-expanded={expanded} aria-label={label} title={label} {onclick}>

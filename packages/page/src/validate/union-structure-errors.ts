@@ -93,9 +93,12 @@ const staticFieldBindingObjectSchema = (
 const fieldFormatStringSchema = (
   staticFieldBindingObjectSchema.properties.format.anyOf as AnySchemaObject[]
 )[0];
-const fieldFormatObjectSchema = (
+const fieldFormatTimeSchema = (
   staticFieldBindingObjectSchema.properties.format.anyOf as AnySchemaObject[]
 )[1];
+const fieldFormatDictionarySchema = (
+  staticFieldBindingObjectSchema.properties.format.anyOf as AnySchemaObject[]
+)[2];
 const fieldBindingByFilterSchema = (definitions.fieldBinding.anyOf as AnySchemaObject[])[1];
 
 const tableColumnSchema = definitions.tableColumn;
@@ -759,12 +762,15 @@ function narrowStaticFieldFormat(
   );
   if (!hasFormatError) return errors;
   const format = record.format;
+  const formatObj = jsonRecord(format);
   const schema =
     typeof format === 'string'
       ? fieldFormatStringSchema
-      : jsonRecord(format)
-        ? fieldFormatObjectSchema
-        : undefined;
+      : formatObj?.type === 'time'
+        ? fieldFormatTimeSchema
+        : formatObj?.type === 'dictionary'
+          ? fieldFormatDictionarySchema
+          : undefined;
   if (!schema) return errors;
   const selected = validateBranch(schema, format, formatPath);
   if (!selected) return errors;

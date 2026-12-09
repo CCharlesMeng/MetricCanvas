@@ -7,6 +7,7 @@
  */
 import {
   type Component,
+  engineUiMessages,
   isChartComponent,
   isIocRegionMapHierarchyFilter,
   type MetricCardRow,
@@ -160,7 +161,7 @@ function dispatchMetricRowAction(
   const selectFromMetric = runtime.tabSelection?.selectFromMetric;
   if (!selectFromMetric) return undefined;
   return (action) => {
-    if (action.selectTab) {
+    if ('selectTab' in action && action.selectTab) {
       selectFromMetric(componentId, action.selectTab.componentId, action.selectTab.tabId);
     }
   };
@@ -237,7 +238,7 @@ export const COMPONENT_DISPATCH = {
         runtime
           .presentation?.()
           ?.context.declarations.find((filter) => filter.id === component.props.filterId)?.label ??
-        '筛选',
+        engineUiMessages(runtime.locale).filterLabel,
       exportMode: runtime.exportMode,
       disabled: runtime.filterGroupReadOnly || state.gate?.enabled === false,
       onchange: (value: string) => runtime.onfiltergroup?.(component, value),
@@ -330,6 +331,7 @@ export const COMPONENT_DISPATCH = {
       titleIcon: component.props.titleIcon,
       variant: component.props.variant,
       spans: component.props.components.map((item) => item.layout.span),
+      itemIds: component.props.components.map((item) => item.id),
       minHeights: component.props.components.map(compositeChildMinHeight),
       dividers: component.props.dividers,
     },

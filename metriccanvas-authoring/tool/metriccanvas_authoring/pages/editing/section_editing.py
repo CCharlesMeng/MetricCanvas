@@ -30,7 +30,7 @@ def edit_section(document, op, *, relations=(), evidence=None):
             if block['id'] in occupied:
                 raise StructureError('COMPONENT_ID_CONFLICT')
             occupied.add(block['id'])
-            target['components'].append(block_component(block, candidate['dataSources']))
+            target['components'].append(block_component(block, candidate['dataSources'], layout=candidate.get('layout')))
     elif target is None:
         raise StructureError('SECTION_NOT_FOUND')
     if any(c['type'] == 'reportHeader' for c in target['components']) and kind in {'move_section', 'remove_section'}:
@@ -58,5 +58,5 @@ def edit_section(document, op, *, relations=(), evidence=None):
         block = op['block']
         if any(c['id'] == block['id'] for s in sections for c in s['components']):
             raise StructureError('COMPONENT_ID_CONFLICT')
-        target['components'].append(block_component(block, candidate['dataSources'], relations=relations, evidence=evidence))
+        target['components'].append(block_component(block, candidate['dataSources'], relations=relations, evidence=evidence, layout=candidate.get('layout')))
     return candidate

@@ -1,0 +1,206 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { PageRevision } from '../../src/lib/page-assets/contract';
+import {
+  type AuthoringPort,
+  confirmedPageAssetCapabilities,
+  createAuthoringCoordinator,
+} from '../../src/lib/workbench/session/authoring-coordinator';
+import {
+  applyWorkbenchDocumentEdit,
+  applyWorkbenchPropertyEdit,
+  commitWorkbenchPageTitle,
+  dispatchWorkbenchAuthoringIntent,
+  readWorkbenchSavedPreview,
+} from '../../src/lib/workbench/workbench-actions';
+import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
+import documentFixture from './fixtures/document-edit.json';
+
+function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRevision {
+  const doc = structuredClone(documentFixture) as unknown as PageRevision['document'];
+  return {
+    pageId: String(doc.id),
+    resourceId: 'res-store-1',
+    revisionId: id,
+    revisionNumber,
+    isDraft,
+    document: doc,
+    baseRevisionId: null,
+    contentHash: '',
+    dataContextVersion: null,
+    createdBy: 'tester',
+    createdAt: '2026-12-04T00:00:00Z',
+  };
+}
+
+function setupStore(options?: { settingsOpen?: boolean }) {
+  const revision = fixtureRevision();
+  const port: AuthoringPort = {
+    capabilities: confirmedPageAssetCapabilities,
+    getLatest: vi.fn(async () => revision),
+    getRevision: vi.fn(async () => revision),
+    saveRevision: vi.fn(async () => fixtureRevision('r2', 2, true)),
+  };
+  const coordinator = createAuthoringCoordinator({
+    port,
+    identity: () => ({ actorId: 'tester', workspaceId: 'ws-1' }),
+    operationId: () => 'op-store-1',
+  });
+  const store = new WorkbenchStore(coordinator, options);
+  const unsubscribe = coordinator.subscribe((snapshot) => {
+    store.authoring = snapshot;
+  });
+  return { store, coordinator, port, revision, unsubscribe };
+}
+
+describe('WorkbenchStore 响应式状态与派生投影', () => {
+  it('按初始快照与配置项构建，并随 authoring/cloudState/publicationBusy 派生保存门控与标题', async () => {
+    const { store, coordinator, revision, unsubscribe } = setupStore({ settingsOpen: true });
+    expect(store.settingsOpen).toBe(true);
+    expect(store.currentDraft).toBeNull();
+    expect(store.displayTitle).toBe('新建页面');
+    expect(store.savePending).toBe(false);
+    expect(store.saveBlocked).toBe(false);
+    expect(store.saveNotice).toBe('');
+
+    await coordinator.load(revision.pageId);
+    expect(store.currentDraft).not.toBeNull();
+    expect(store.baseRevisionId).toBe('r1');
+    expect(store.displayTitle).toBe('ask-transient-0badc0de');
+    expect(store.titleIsBound).toBe(false);
+    expect(store.pageModel?.components.length).toBeGreaterThan(0);
+
+    store.publicationBusy = true;
+    expect(store.savePending).toBe(true);
+    expect(store.saveBlocked).toBe(true);
+
+    store.publicationBusy = false;
+    store.cloudState = { phase: 'preparing', message: '准备中' };
+    expect(store.savePending).toBe(true);
+    expect(store.saveBlocked).toBe(true);
+
+    store.cloudState = null;
+    expect(store.savePending).toBe(false);
+    expect(store.saveBlocked).toBe(false);
+
+    await coordinator.save();
+    expect(store.saveNotice).toBe('已保存修订 R2');
+
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('选中组件后派生视图、候选类型、布局跨度、字段清单与属性控件，并支持预览与数据槽辅助', async () => {
+    const { store, coordinator, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+
+    const first = store.pageModel!.components[0]!;
+    store.selectedComponent = { sectionId: 'main', componentId: first.componentId };
+    expect(store.selectedView?.componentId).toBe(first.componentId);
+    expect(store.selectedSpan).toBe(12);
+    expect(store.selectedColumnCount).toBe(12);
+    expect(store.selectedFieldRows.length).toBeGreaterThan(0);
+    expect(store.typeCandidates.length).toBeGreaterThan(0);
+    expect(store.inspectorProperties.length).toBeGreaterThan(0);
+
+    store.togglePreview();
+    expect(store.previewOpen).toBe(true);
+    expect(store.previewRef).toBeNull();
+
+    store.setPreviewSource('saved');
+    expect(store.previewRef).toEqual(store.authoring.ref);
+
+    store.setSavedPreview({ title: '已存页', revisionNumber: 1, status: '草稿' });
+    expect(store.savedPreviewTitle).toBe('已存页');
+    expect(store.savedPreviewNumber).toBe(1);
+    expect(store.savedPreviewStatus).toBe('草稿');
+
+    store.resetSavedPreview();
+    expect(store.savedPreviewTitle).toBe('');
+    expect(store.savedPreviewNumber).toBeUndefined();
+    expect(store.savedPreviewStatus).toBeUndefined();
+
+    store.exitPreview();
+    expect(store.previewOpen).toBe(false);
+    expect(store.previewRef).toBeNull();
+
+    store.dataStudioSlot = {
+      slot: 'main',
+      slotLabel: '主数据源',
+      dataSourceId: 'region-tokens',
+      sharedWith: [{ componentId: 'c2', title: '组件 2' }],
+    };
+    store.rebindDataStudioSlot('region_tokens_copy');
+    expect(store.dataStudioSlot?.dataSourceId).toBe('region_tokens_copy');
+    expect(store.dataStudioSlot?.sharedWith).toEqual([]);
+
+    unsubscribe();
+    coordinator.dispose();
+  });
+});
+
+describe('workbench-actions 直接读写 WorkbenchStore', () => {
+  it('标题编辑、意图分发与属性编辑直接通过 Store 完成，并遵守 savePending 与 flushingInput 门控', async () => {
+    const { store, coordinator, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+
+    store.publicationBusy = true;
+    commitWorkbenchPageTitle(store, '被阻塞的标题');
+    expect(store.displayTitle).toBe('ask-transient-0badc0de');
+
+    store.flushingInput = true;
+    commitWorkbenchPageTitle(store, '刷新中写入标题');
+    expect(store.displayTitle).toBe('刷新中写入标题');
+    store.flushingInput = false;
+    store.publicationBusy = false;
+
+    applyWorkbenchDocumentEdit(store, { ok: false, message: '模拟改写失败' });
+    expect(store.editError).toBe('模拟改写失败');
+
+    const target = store.pageModel!.components[0]!;
+    dispatchWorkbenchAuthoringIntent(store, {
+      type: 'select_component',
+      locator: { sectionId: 'main', componentId: target.componentId },
+    });
+    expect(store.selectedComponent?.componentId).toBe(target.componentId);
+
+    dispatchWorkbenchAuthoringIntent(store, {
+      type: 'edit_component',
+      locator: { sectionId: 'main', componentId: target.componentId },
+      edit: { title: '新图表标题' },
+    });
+    expect(store.selectedView?.title).toBe('新图表标题');
+    expect(store.editError).toBe('');
+
+    store.previewOpen = true;
+    expect(
+      applyWorkbenchPropertyEdit(store, { kind: 'property', name: 'stacked', value: true }),
+    ).toBe('页面当前不可编辑。');
+
+    store.previewOpen = false;
+    expect(
+      applyWorkbenchPropertyEdit(store, { kind: 'property', name: 'stacked', value: true }),
+    ).toBeUndefined();
+
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('readWorkbenchSavedPreview 回填已保存修订元信息，目标变化时拒绝读取', async () => {
+    const { store, coordinator, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+
+    await expect(readWorkbenchSavedPreview(store, revision.pageId, 'r1')).rejects.toThrow(
+      '预览目标已变化',
+    );
+
+    store.setPreviewSource('saved');
+    const loaded = await readWorkbenchSavedPreview(store, revision.pageId, 'r1');
+    expect(loaded.revisionId).toBe('r1');
+    expect(store.savedPreviewTitle).toBe('ask-transient-0badc0de');
+    expect(store.savedPreviewNumber).toBe(1);
+    expect(store.savedPreviewStatus).toBe('草稿');
+
+    unsubscribe();
+    coordinator.dispose();
+  });
+});

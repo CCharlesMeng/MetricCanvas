@@ -1,4 +1,7 @@
-import type { createFinalizationPreparation } from '@metriccanvas/data-execution/runtime';
+import {
+  type createFinalizationPreparation,
+  preservedQueryError,
+} from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
   declaredNavigationTargets,
@@ -26,7 +29,14 @@ import type { OfficeNavigationInput } from '../ioc-header/office-navigation';
 import { pendingIocRegionURL } from '../ioc-region-default';
 import { warnRuntimeFallback } from '../runtime-errors';
 import type { RuntimeNavigation, RuntimeNavigationTarget, RuntimeViewEvent } from '../types';
-import { initializeURLSearch, pageURLSearch, replaceRuntimeSearch } from '../url-search';
+import {
+  initializeURLSearch,
+  mergePreservedHostSearch,
+  pageURLSearch,
+  replaceRuntimeSearch,
+  sameURLSearch,
+  type SearchPreservation,
+} from '../url-search';
 import type { PageState, UrlSyncSnapshot } from './types';
 
 export interface InitialFilterURLResult {
@@ -68,20 +78,48 @@ export function mergedSearch(
   preparingFilters: readonly string[],
   state: FilterState,
   initial: string,
-  preserveSearchParams?: readonly string[],
+  preserve?: SearchPreservation,
+  onlyFilterIds?: ReadonlySet<string>,
 ): string {
-  const params = new URLSearchParams(pageURLSearch(page, initial, preserveSearchParams));
+  const params = new URLSearchParams(pageURLSearch(page, initial, preserve));
   const iocRegion = usesIocRegion(page);
+  const activeKeys = onlyFilterIds ? new Set<string>() : undefined;
   for (const declaration of declarations) {
     if (preparingFilters.includes(declaration.id)) continue;
-    for (const key of Object.values(filterURLKeys(declaration, iocRegion))) {
+    const keys = filterURLKeys(declaration, iocRegion);
+    if (
+      onlyFilterIds &&
+      !onlyFilterIds.has(declaration.id) &&
+      !Object.values(keys).some((key) => params.has(key))
+    ) {
+      continue;
+    }
+    for (const key of Object.values(keys)) {
       params.delete(key);
+      activeKeys?.add(key);
     }
   }
   for (const [key, value] of new URLSearchParams(state.toURL(declarations))) {
-    params.append(key, value);
+    if (!activeKeys || activeKeys.has(key)) params.append(key, value);
   }
   return params.toString();
+}
+
+function urlHasAnyChangedFilterKey(
+  page: Page,
+  declarations: readonly FilterDeclaration[],
+  search: string,
+  changedIds: ReadonlySet<string>,
+): boolean {
+  if (!changedIds.size) return false;
+  const params = new URLSearchParams(search);
+  const iocRegion = usesIocRegion(page);
+  for (const declaration of declarations) {
+    if (!changedIds.has(declaration.id)) continue;
+    const keys = filterURLKeys(declaration, iocRegion);
+    if (Object.values(keys).some((key) => params.has(key))) return true;
+  }
+  return false;
 }
 
 export function initialSearchWithFinalization(
@@ -101,9 +139,10 @@ export function initialSearchWithFinalization(
     preparingFilters,
     state,
     initial,
-    navigationAdapter?.preserveSearchParams,
+    navigationAdapter,
+    new Set(preparation.deferred.keys()),
   );
-  if (next !== initial) replaceRuntimeSearch(navigationAdapter, next);
+  if (!sameURLSearch(next, initial)) replaceRuntimeSearch(navigationAdapter, next, page);
   return next;
 }
 
@@ -168,6 +207,7 @@ export class UrlParamSyncController {
     targetInputs: new Map<string, NavigationInputContract>(),
   };
   private sessionSearch = '';
+  private sessionSearchBound = false;
   private sessionPage: Page | undefined;
   private sessionNavigation: RuntimeNavigation | undefined;
   private sessionEmit: ((event: RuntimeViewEvent) => void) | undefined;
@@ -202,14 +242,24 @@ export class UrlParamSyncController {
   ): void {
     this.sessionPage = page;
     this.sessionSearch = search;
+    this.sessionSearchBound = true;
     this.sessionNavigation = navigationAdapter;
     this.sessionEmit = emit;
     this.tabSelectionsRef = getTabSelections;
   }
 
+  updateNavigation(
+    navigationAdapter: RuntimeNavigation | undefined,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
+  ): void {
+    this.sessionNavigation = navigationAdapter;
+    this.sessionEmit = emit;
+  }
+
   resetSessionSearch(): void {
     this.sessionPage = undefined;
     this.sessionSearch = '';
+    this.sessionSearchBound = false;
     this.sessionNavigation = undefined;
     this.sessionEmit = undefined;
     this.tabSelectionsRef = () => ({});
@@ -217,10 +267,30 @@ export class UrlParamSyncController {
 
   setSessionSearch(search: string): void {
     this.sessionSearch = search;
+    this.sessionSearchBound = true;
   }
 
   getSessionSearch(): string {
     return this.sessionSearch;
+  }
+
+  hasSessionSearch(): boolean {
+    return this.sessionSearchBound;
+  }
+
+  syncPreservedHostSearch(
+    page: Page,
+    incomingSearch: string,
+    navigation?: RuntimeNavigation,
+  ): void {
+    if (!this.sessionSearchBound) return;
+    this.sessionSearch = mergePreservedHostSearch(page, this.sessionSearch, incomingSearch, navigation);
+    if (navigation?.preserveUnknownSearchParams === false) {
+      const cleaned = pageURLSearch(page, incomingSearch, navigation);
+      if (!sameURLSearch(cleaned, incomingSearch)) {
+        replaceRuntimeSearch(navigation, this.sessionSearch, page);
+      }
+    }
   }
 
   syncedTabSearch(value: string): string {
@@ -231,9 +301,9 @@ export class UrlParamSyncController {
   syncTabSearch(selections: Record<string, string>): void {
     if (!this.sessionPage) return;
     const nextSearch = tabSearch(this.sessionSearch, selections, this.sessionPage);
-    if (nextSearch === this.sessionSearch.replace(/^\?/, '')) return;
+    if (sameURLSearch(nextSearch, this.sessionSearch)) return;
     this.sessionSearch = nextSearch;
-    replaceRuntimeSearch(this.sessionNavigation, nextSearch);
+    replaceRuntimeSearch(this.sessionNavigation, nextSearch, this.sessionPage);
     this.sessionEmit?.({ type: 'tab-change', search: nextSearch });
   }
 
@@ -244,6 +314,9 @@ export class UrlParamSyncController {
     state: FilterState,
     navigationAdapter: RuntimeNavigation | undefined,
     emit: ((event: RuntimeViewEvent) => void) | undefined,
+    replaceWhenUnchanged = false,
+    onlyFilterIds?: ReadonlySet<string>,
+    syncURLOnlyIfPresent = false,
   ): string {
     const merged = mergedSearch(
       page,
@@ -251,11 +324,21 @@ export class UrlParamSyncController {
       preparingFilters,
       state,
       this.sessionSearch,
-      navigationAdapter?.preserveSearchParams,
+      navigationAdapter,
+      onlyFilterIds,
     );
     const nextSearch = this.syncedTabSearch(merged);
-    this.sessionSearch = nextSearch;
-    replaceRuntimeSearch(navigationAdapter, nextSearch);
+    const shouldWriteURL =
+      !syncURLOnlyIfPresent ||
+      urlHasAnyChangedFilterKey(page, declarations, this.sessionSearch, onlyFilterIds ?? new Set());
+    if (shouldWriteURL) {
+      const searchChanged = !sameURLSearch(nextSearch, this.sessionSearch);
+      this.sessionSearch = nextSearch;
+      this.sessionSearchBound = true;
+      if (replaceWhenUnchanged || searchChanged) {
+        replaceRuntimeSearch(navigationAdapter, nextSearch, page);
+      }
+    }
     emit?.({ type: 'filter-change', search: nextSearch, filterRevision: state.revision });
     return nextSearch;
   }
@@ -278,7 +361,10 @@ export class UrlParamSyncController {
             }
           })
           .catch((cause) => {
-            if (!controller.signal.aborted) {
+            if (
+              !controller.signal.aborted &&
+              preservedQueryError(cause).code !== 'DQE_CANCELLED'
+            ) {
               warnRuntimeFallback('NAVIGATION_TARGET_INPUTS', '读取目标页面输入契约失败', {
                 href,
                 cause,
@@ -382,7 +468,7 @@ export class UrlParamSyncController {
             this.deps.getPreparingFilters(),
             filterState,
             search,
-            navigation?.preserveSearchParams,
+            navigation,
           )
         : search;
     const target: RuntimeNavigationTarget = { href, sourcePageId, sourceSearch, ...entry };

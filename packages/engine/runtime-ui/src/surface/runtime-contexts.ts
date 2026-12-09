@@ -1,11 +1,14 @@
 import { canonicalizeJson } from '@metriccanvas/page';
 import { chartOptionPaths } from '@metriccanvas/page/internal';
+import { setUiLocale } from '@metriccanvas/ui';
 import { setContext } from 'svelte';
 import {
   CHART_OPTION_PATHS,
+  type DisplayDictionaries,
   RUNTIME_LOCALE_CONTEXT,
   TABLE_EXPORT_ALLOWED,
 } from '../../../widgets/src/internal';
+import { DISPLAY_DICTIONARIES_CONTEXT } from '../display-dictionaries-context';
 import { AI_SUMMARY_RUNTIME_CONTEXT, type AiSummaryRuntimeReader } from '../ai-summary';
 import {
   SOURCE_FILTER_CONTEXT,
@@ -45,6 +48,7 @@ export interface SurfaceContextWiring {
   getExportState: () => SurfaceExportSnapshot;
   getPresentation: () => PresentationResult | null;
   getRegionMap: () => RegionMapAdapter | undefined;
+  getDisplayDictionaries?: () => DisplayDictionaries | undefined;
   getExportHandler: () => TableExportHandler | undefined;
   getHostCanExport: () => boolean | undefined;
   getDocument: () => unknown;
@@ -100,8 +104,10 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   });
 
   setContext(TABLE_EXPORT_HANDLER, wiring.getExportHandler);
+  setContext(DISPLAY_DICTIONARIES_CONTEXT, () => wiring.getDisplayDictionaries?.());
   setContext(TABLE_EXPORT_ALLOWED, () => wiring.getHostCanExport() !== false);
   setContext(RUNTIME_LOCALE_CONTEXT, wiring.getLocale);
+  setUiLocale(wiring.getLocale);
   setContext(PRESENTATION_CONTEXT, wiring.getPresentation);
 
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {

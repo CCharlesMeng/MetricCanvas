@@ -1,6 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { getContext, onDestroy, setContext } from 'svelte';
+  import { getContext, onDestroy, setContext, untrack } from 'svelte';
   import { STATIC_EXPORT_CONTEXT, TABLE_EXPAND_CONTEXT, type TableExpandControl } from '../../widgets/src/internal';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import {
@@ -17,7 +17,13 @@
   } from './backdrop-safe-area';
   import type { RuntimeSectionProps } from './composition-types';
   import { sectionGridColumnCount, sectionGridTemplate } from './section-grid';
-  import { expandTableRow, restoreTableRow, tableExpandCell, type ExpandedTableRow } from './table-expand-layout';
+  import {
+    expandTableRow,
+    resolveExpandedTableCell,
+    restoreTableRow,
+    tableExpandCell,
+    type ExpandedTableRow
+  } from './table-expand-layout';
   import MetricConnectionRow from './MetricConnectionRow.svelte';
   import { metricConnectionItems } from './metric-connections';
 
@@ -69,11 +75,29 @@
     toggle: toggleExpandedTable
   });
 
+  let previousExpandableKeys: ReadonlySet<string> = new Set();
+
   $effect(() => {
-    const cell = expandedTable?.cell;
-    if (!cell) return;
-    if (hidden || contentOnly || cell.parentElement !== sectionGrid ||
-      !expandableTableCells.has(cell.dataset.component ?? '')) restoreExpandedTable();
+    const grid = sectionGrid;
+    const currentExpandable = expandableTableCells;
+    // 依赖可见组件列表顺序，确保同行对端组件（如地图随区域/期间切换）替换时重算隐藏集合。
+    void layoutItems;
+    const prevExpandable = previousExpandableKeys;
+    previousExpandableKeys = currentExpandable;
+
+    const current = untrack(() => expandedTable);
+    if (!current) return;
+    if (hidden || contentOnly || !grid) {
+      restoreExpandedTable();
+      return;
+    }
+    const targetCell = resolveExpandedTableCell(grid, current.cell, currentExpandable, prevExpandable);
+    if (!targetCell) {
+      restoreExpandedTable();
+      return;
+    }
+    restoreTableRow(current);
+    expandedTable = expandTableRow(targetCell);
   });
   onDestroy(restoreExpandedTable);
 
@@ -203,6 +227,7 @@
         class:backdrop-cell={component.id === backdropId}
         class="cell"
         data-component={`${section.id}/${component.id}`}
+        data-component-id={component.id}
         data-component-type={component.type}
         data-component-variant={componentVariant(component)}
         data-backdrop-safe={component.id === backdropId ? safeAreaAnchor : undefined}
@@ -535,12 +560,45 @@
     flex: none;
   }
   .container-panel > .section-grid {
-    --section-grid-gap: 12px;
+    --section-grid-gap: 16px;
 
-    gap: 12px;
-    padding: 25px 16px 18px;
-    background: var(--mc-color-surface);
+    gap: 16px;
+    padding: 20px 18px;
+    background: var(--mc-color-report-content-surface, #f7f9ff);
     border-radius: var(--mc-radius-section);
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .chart-cell,
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .table-cell,
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .ranking-detail-cell,
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='gauge'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='rankingCard'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='categoryBreakdown'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='keyValuePanel'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='fieldText'] {
+    box-sizing: border-box;
+    padding: 16px 18px;
+    background: var(--mc-color-surface, #fff);
+    border: 1px solid var(--mc-color-report-content-frame, #d4d5ff);
+    border-radius: var(--mc-radius-report-content, 12px);
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .table-cell {
+    --mc-table-padding-top: 0px;
+    --mc-table-padding-inline: 0px;
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .ranking-detail-cell {
+    --mc-ranking-report-frame-border: 0;
+    --mc-ranking-report-frame-padding: 0;
+    --mc-ranking-report-frame-surface: transparent;
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='gauge'][data-component-variant='mini'] {
+    min-height: 0;
+    align-items: center;
+    justify-content: center;
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='gauge'][data-component-variant='mini'] > :global(*) {
+    display: flex;
+    width: 100%;
+    justify-content: center;
   }
   .container-panel .chart-cell {
     min-height: 270px;
@@ -606,9 +664,8 @@
       padding-left: 20px;
     }
     .container-panel > .section-grid {
-      gap: 10px 8px;
-      padding-right: 12px;
-      padding-left: 12px;
+      gap: 14px;
+      padding: 16px 14px;
     }
     .container-card > .section-grid {
       column-gap: 16px;

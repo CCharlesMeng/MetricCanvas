@@ -8,7 +8,7 @@ MetricCanvas 统一运行时（渲染引擎）不拥有应用路由器、返回�
 
 [ADR-0066](adr/0066-self-contained-rendering-engine-host-boundary.md) 确认集成应用边界；[ADR-0067](adr/0067-url-navigation-with-explicit-parameter-bindings.md) 的 URL 导航已由 #109 实现，具体 6.0 协议见 [ADR-0068](adr/0068-plain-url-navigation-protocol.md)。
 
-- Svelte/页面搭建类集成应用用 npm 入口；普通 HTML/异构集成应用通过 JS 地址加载预构建引擎，再 `mount(target, options)`，使用返回的 `update`/`destroy`。`packages/embed` 是 JS 挂载入口所在包，不是独立应用或自定义元素。构建与发包方式以 #100 为准。
+- Svelte/页面搭建类集成应用用 npm 入口；普通 HTML/异构集成应用通过 JS 地址加载预构建引擎，再 `mount(target, options)`，使用返回的 `update()`、`downloadReportPdf()` 和 `destroy()`。`packages/embed` 提供 JS 挂载入口，构建与发包方式以 #100 为准。
 - 引擎统一提供字体、颜色、间距等视觉呈现，集成应用不配置字体、主题或自定义 CSS。`--mc-*` 是实现细节。已有页面文档的受控布局与组件配置继续生效；现有系统字体回退不保证跨操作系统字体完全一致。
 - JS 挂载入口的样式随产物注入 Shadow DOM。集成应用不依赖内部 DOM/类名；npm 入口亦不承诺能抵挡集成应用任意 CSS 覆盖。无需安装 shadcn-svelte 作为接入前置。
 - 集成应用自行获取页面文档并处理获取失败/重试，再传 `document`；渲染入口不接 `PageRepository`。页面校验与运行期间的数据状态归引擎。
@@ -16,6 +16,7 @@ MetricCanvas 统一运行时（渲染引擎）不拥有应用路由器、返回�
 - 取数失败通过现有数据错误语义报告；集成应用负责登录恢复及重试，引擎不增加身份端口，不承诺自动登录或无损恢复。凭据可在集成应用的网关内部更新，不必仅为刷新凭据替换整个网关对象。
 - [ADR-0069](adr/0069-local-boundary-substitutes-and-host-owned-credentials.md) 明确所有数据请求的请求头与相关 Cookie 均由集成应用决定，覆盖集成应用向 DQE、页面资产和公共 Chat 发出的请求。本仓不新增开发身份适配器或用户切换器，不自行补默认用户或覆盖集成应用提供的凭据；Cookie 由浏览器按集成应用选择的请求策略处理。该边界不免除服务端必填字段与权限校验，具体接口与 CORS 接线由 #101/#105/#106 对账。
 - `update(input)` 是完整运行输入替换，`document` 必填，省略的可选输入不会沿用旧值。文档、网关或初始查询串变化按既有语义初始化，不保证保留筛选与分页；同容器同时只允许一个实例，重复 `mount` 更新完整运行输入并返回原句柄，本次 `onEvent` 替换旧回调（省略则清除），普通 `update` 保留回调。同一容器须有一个生命周期所有者，任一共享句柄调用 `destroy` 都会销毁该实例。`destroy` 可重复调用，销毁后不能继续 `update`，容器可以重新挂载新实例。组件卸载仍须显式 `destroy`。
+- Report 发出 `ready` 后，集成应用可以调用实例的 `downloadReportPdf()`，将当前已应用筛选下的整份报告保存为 PDF。global 接入也可以调用 `window.metric_canvas.downloadReportPdf(target?)`，有多个挂载实例时传入挂载目标。页面可以省略下载按钮配置。调用方式和 Promise 语义见 [Embed 接入](../packages/embed/README.md#由集成应用触发-report-pdf-下载)。
 
 ## DQE 401 / 403 / 419 登录处理
 
@@ -325,6 +326,23 @@ mount('#dashboard', { document, dataGateway, regionMap });
 `level` 为 `region-dept` 或 `office`，`value` 为当前授权候选的业务值，`basemap` 为引擎实际选择的 `world` 或 `china`。回执为 `{ center: [longitude, latitude], zoom }`，中心经纬度有效范围分别为 ±180°、±90°，缩放为有限正值，以请求底图为基准。无匹配返回 `undefined`。集成应用向上游传递取消信号，负责业务组织映射与参数发布。引擎隔离迟到回执、校验回执并应用视口，缺失、无效或失败时保留默认视角。切换全球恢复默认视角。
 
 启用后，标准 IOC Region 地图的显式写入动作及地区部内代表处地图点击依据当前候选树接入页头选择。代表处地图通过已声明的 `codeField` 与 `parentField` 读取组织值与父级。地图资料只影响地图呈现，业务查询继续按现有筛选绑定。可用 `packages/embed/examples/ioc-region-map.html` 查看独立合成集成应用。
+
+## 通用展示字典接入
+
+Schema 6.145 起，集成应用可在 `mount` / `handle.update`（或 `RuntimeView`）全局注入可选参数 `displayDictionaries`（`Record<string, Readonly<Record<string, string>> | ((value: string | number) => string | undefined)>`），按通用字典标识注册静态映射或纯函数转换器：
+
+```ts
+import { mount, type DisplayDictionaries } from '@metriccanvas/embed';
+
+const displayDictionaries: DisplayDictionaries = {
+  'region-dept-short': (value) =>
+    String(value) === '中国地区部' ? '中国区' : String(value).replace(/地区部$/, ''),
+  'rep-office-short': (value) => String(value).replace(/代表处$/, ''),
+};
+mount('#dashboard', { document, dataGateway, displayDictionaries });
+```
+
+只有页面在字段 `defaultFormat` 或组件绑定 `format` 中显式声明 `{"type":"dictionary","id":"..."}` 时才会消费对应字典；未声明该格式的页面不受影响，集成应用无需按页面分支判断。字典仅用于展示与导出（Excel / PDF / PNG），不改写原始行值、行键、点击回写与 DQE 查询；未命中、异常或空白返回均安全回退原值。详见 [展示字典格式](page-metadata/field-bindings-and-formats.md#dictionary-format) 与 [OM 展示字典接入 Handoff](integrations/om-display-dictionaries-handoff.md)。
 
 ## 定稿日期查询
 

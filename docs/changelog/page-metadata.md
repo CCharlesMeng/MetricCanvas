@@ -3,7 +3,9 @@
 > 本文归集原 `PAGE-METADATA.md` 中的历次 6.x 次版本能力增量与运行时行为变更记录，便于按版本追溯演进脉络。
 > 当前作者协议版本、可读范围与各能力版本下限的唯一真源为 [`packages/page/src/version.ts`](../../packages/page/src/version.ts)；现行协议总览与模块导航请回到 [`PAGE-METADATA.md`](../../PAGE-METADATA.md)。
 
-## 近期演进与能力增量（逆序，含 6.32–6.143 及零字段引擎增强）
+## 近期演进与能力增量（逆序，含 6.32–6.149 及零字段引擎增强）
+
+Schema 6.149 为 `lineChart` 与 `barChart` 新增可选 `props.seriesField`，支持单源长表按 `(xField/categoryField, seriesField)` 动态去重横轴并拆分为多系列（支持分组、堆叠、横向条形与柱顶总高标签，重复分组键保留首个值并输出脱值控制台告警，点击回传精确原始行）；同步在语义校验中禁止 `lineChart` / `barChart` / `pieChart` 字段绑定使用 `match`，在 `lint` 中增加重复横轴预警，并同步更新组件选型引擎阈值与全景选型规范。见[折线图 seriesField](../page-metadata/components/lineChart.md#chart-series-field)、[柱状图 seriesField](../page-metadata/components/barChart.md#bar-series-field)、[组件选型全景规范](../chart-selection-panorama.md)与合成入口 `/pages/chart-series-field`。
 
 Schema 6.143 新增顶层可选 `i18n`（`defaultLocale`、`locales[locale].messages`、`locales[locale].overrides`），统一运行时支持 `locale` 实例级热切换、L1 通用壳文案本地化、英文非金额数值 `K/10K/M/100M/B` 分档换算、中文量词（个/家/户/条/人/次）隐藏、物理单位映射（天→d、分钟→min、小时→h、核→cores、卡→cards、百分点→p）以及导出语种冻结。本地创作 Skill 与 `pnpm i18n:*` 提供同源词表与无损格式化闭环。见[页面多语言](../page-metadata/page.md#page-i18n)、[英文数值单位换算](../page-metadata/field-bindings-and-formats.md#english-unit-localization)与合成入口 `/pages/page-i18n-demo`。
 

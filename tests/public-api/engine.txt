@@ -129,10 +129,15 @@ AiSummaryGenerate
 AuthRequiredEvent
 BrowserDrillReturn
 DataPeriodFact
+DisplayDictionaries
+DisplayDictionary
 DisplayInputsSnapshot
 DisplayInputsSource
 DrillReturnBrowser
 DrillReturnContext
+HeaderSharedSlotValue
+HeaderSharedState
+HeaderSharedStateOptions
 MapGeography
 MapViewport
 McExportRequest
@@ -146,6 +151,7 @@ RuntimeConfigurationError
 RuntimeConfigurationErrorCode
 RuntimeNavigation
 RuntimeNavigationTarget
+RuntimeReplaceSearchContext
 RuntimeView
 RuntimeViewEvent
 TableExportHandler
@@ -153,8 +159,11 @@ aiSummaryInputKey
 configurationError
 createAiSummaryTaskSession
 createBrowserDrillReturn
+createHeaderSharedState
 isDataGateway
+pageWatchedURLKeys
 preserveNavigationEntry
+samePageURLInputs
 
 ## ./ui/types
 AiSummaryConfig
@@ -168,6 +177,7 @@ RuntimeConfigurationError
 RuntimeConfigurationErrorCode
 RuntimeNavigation
 RuntimeNavigationTarget
+RuntimeReplaceSearchContext
 RuntimeViewEvent
 RuntimeViewProps
 configurationError
@@ -187,6 +197,7 @@ RuntimeSectionProps
 RuntimeSurface
 RuntimeSurfaceProps
 sectionGridColumnCount
+useUiMessages
 
 ## ./dqe
 DEFAULT_DQE_ENDPOINT

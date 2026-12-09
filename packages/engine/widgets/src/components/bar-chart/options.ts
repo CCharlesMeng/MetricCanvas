@@ -27,13 +27,15 @@ import {
   valueLabelLayout,
 } from '../../shared/charts/chart-presentation';
 import { chartSeriesColor } from '../../shared/charts/chart-series-presentation';
+import { groupChartRows, type GroupedChartRows } from '../../shared/charts/chart-series-grouping';
 import { chartTooltip, seriesTooltipValue } from '../../shared/charts/chart-tooltip';
 import type { MainDataSlots } from '../../shared/component-data';
-import { resolveField } from '../../shared/component-data';
-import { resolveComponentValue } from '../../shared/component-value';
+import { resolveField, slotRows } from '../../shared/component-data';
+import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
 import { chartLegendVisible, seriesDisplayName } from '../../shared/formatting/display-unit';
+import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
-import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
+import { finiteNumber } from '../../shared/formatting/value-format';
 import { resolveBarSeriesValue } from './series-value';
 
 const DEFAULT_BAR_WIDTH = 16;
@@ -44,9 +46,223 @@ const FLOATING_LABEL_MIN_LENGTH = 7;
 
 type LegendSelection = Readonly<Record<string, boolean>>;
 
+interface BarSeriesEntry {
+  series: BarChartProps['series'][number];
+  originalIndex: number;
+  roleIndex: number | undefined;
+  field: ResolvedComponentValue;
+  values: Array<number | undefined>;
+}
+
 export function barDisplayRows(data: MainDataSlots, order: BarChartProps['order']): readonly Row[] {
-  const rows = data.main.snapshot.rows;
+  const rows = slotRows(data.main);
   return order ? sortTableRows(rows, [order]) : rows;
+}
+
+function buildBarModel(
+  data: MainDataSlots,
+  props: BarChartProps,
+  rows: readonly Row[],
+  grouped: GroupedChartRows | undefined,
+): {
+  categories: string[];
+  declaredEntries: BarSeriesEntry[];
+  seriesEntries: BarSeriesEntry[];
+  order: number[];
+  legendData: string[];
+  showLegend: boolean;
+} {
+  if (grouped) {
+    const template = props.series[0];
+    if (!template) {
+      return { categories: grouped.categories, declaredEntries: [], seriesEntries: [], order: [], legendData: [], showLegend: false };
+    }
+    const field = resolveBarSeriesValue(template, data, props.emptyBehavior);
+    const declaredEntries: BarSeriesEntry[] = grouped.series.map((item, idx) => ({
+      series: { ...template, label: item.name },
+      originalIndex: idx,
+      roleIndex: undefined,
+      field,
+      values: item.rows.map((row) => (row ? finiteNumber(field.read(row)) : undefined)),
+    }));
+    const order = declaredEntries.map((_, idx) => idx);
+    const legendData = declaredEntries.map((entry) => seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit));
+    return { categories: grouped.categories, declaredEntries, seriesEntries: declaredEntries, order, legendData, showLegend: declaredEntries.length > 0 };
+  }
+  const categories = barCategories(data, props, rows);
+  const declaredEntries: BarSeriesEntry[] = props.series.map((series, originalIndex) => {
+    const field = resolveBarSeriesValue(series, data, props.emptyBehavior);
+    return {
+      series,
+      originalIndex,
+      roleIndex: chartRoleIndex(props, originalIndex),
+      field,
+      values: rows.map((row) => finiteNumber(field.read(row))),
+    };
+  });
+  const order = barSeriesOrder(props);
+  const seriesEntries = order.map((index) => declaredEntries[index]!);
+  const legendData = declaredEntries.map((entry) => seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit));
+  return { categories, declaredEntries, seriesEntries, order, legendData, showLegend: chartLegendVisible(chartDeclaration(props).series) };
+}
+
+interface BarSeriesRenderContext {
+  props: BarChartProps;
+  palette: ColorList | undefined;
+  grouped: boolean;
+  reportForecast: boolean;
+  topEntryByGroup: ReadonlyMap<string, BarSeriesEntry>;
+  stackLabels: ReadonlyMap<number, StackLabel>;
+}
+
+function barSeriesRoleColors(
+  roleIndex: number | undefined,
+  reportForecast: boolean,
+  palette: ColorList | undefined,
+): { roleColor?: string; forecastColor?: string } {
+  if (roleIndex === undefined) return {};
+  const roleColor = reportForecast
+    ? REPORT_COLORS[roleIndex % REPORT_COLORS.length]
+    : (serialColor(palette, roleIndex) ?? CHART_PALETTE[roleIndex % CHART_PALETTE.length]);
+  const forecastColor = reportForecast
+    ? REPORT_FORECAST_COLORS[roleIndex % REPORT_FORECAST_COLORS.length]
+    : roleColor;
+  return { roleColor, forecastColor };
+}
+
+function buildBarItemStyle(
+  entry: BarSeriesEntry,
+  ctx: BarSeriesRenderContext,
+  roleColor: string | undefined,
+  forecastColor: string | undefined,
+): Record<string, unknown> {
+  const { series, originalIndex } = entry;
+  const isTopSeries = !ctx.props.stacked || ctx.topEntryByGroup.get(series.role ?? 'default') === entry;
+  return {
+    color: ctx.grouped ? undefined : chartSeriesColor(ctx.props, originalIndex, ctx.palette),
+    ...(ctx.props.rounded ? { borderRadius: isTopSeries ? roundedCorners(ctx.props) : [0, 0, 0, 0] } : {}),
+    ...(series.role === 'actual' ? { color: roleColor } : {}),
+    ...(series.role === 'forecast'
+      ? {
+          color: forecastColor,
+          ...(!ctx.reportForecast ? { opacity: 0.35 } : {}),
+          borderColor: roleColor,
+          borderType: 'dashed' as const,
+          borderWidth: 1,
+        }
+      : {}),
+  };
+}
+
+function buildBarDisplayedValues(
+  values: Array<number | undefined>,
+  props: BarChartProps,
+  roleColor: string | undefined,
+  segmentLabelFormatter: (params: unknown) => string,
+): unknown[] {
+  if (props.showValueLabels) {
+    return values.map((value) =>
+      value === undefined
+        ? null
+        : {
+            value,
+            label: {
+              position: props.horizontal
+                ? value < 0
+                  ? ('left' as const)
+                  : ('right' as const)
+                : value < 0
+                  ? ('bottom' as const)
+                  : ('top' as const),
+            },
+          },
+    );
+  }
+  if (!props.showSegmentLabels) return values;
+  return values.map((value) => {
+    if (value === undefined) return undefined;
+    return isFloatingLabel(segmentLabelFormatter({ value }))
+      ? { value, label: floatingLabelStyle(roleColor) }
+      : value;
+  });
+}
+
+function buildBarSeriesItem(entry: BarSeriesEntry, ctx: BarSeriesRenderContext): BarSeriesOption {
+  const { series, originalIndex, roleIndex, field, values } = entry;
+  const { roleColor, forecastColor } = barSeriesRoleColors(roleIndex, ctx.reportForecast, ctx.palette);
+  const itemStyle = buildBarItemStyle(entry, ctx, roleColor, forecastColor);
+  const activeLocale = currentWidgetLocale();
+  const segmentLabelFormatter = valueLabelFormatter(field.format, field.unit, series.unit, activeLocale);
+  const displayedValues = buildBarDisplayedValues(values, ctx.props, roleColor, segmentLabelFormatter);
+  return {
+    name: seriesDisplayName(series.label ?? field.label, series.unit),
+    type: 'bar' as const,
+    ...(ctx.props.stacked ? { stack: 'total' } : {}),
+    barWidth: DEFAULT_BAR_WIDTH,
+    ...(ctx.grouped ? {} : barAxisIndex(ctx.props, originalIndex)),
+    ...(Object.keys(itemStyle).length > 0 ? { itemStyle } : {}),
+    ...(ctx.props.showValueLabels
+      ? {
+          label: pointValueLabel(field.format, field.missingText, field.unit, series.unit),
+          labelLayout: valueLabelLayout(values, false, ctx.props.horizontal),
+        }
+      : {}),
+    ...(ctx.props.showSegmentLabels
+      ? {
+          // 短金额保持柱内居中；长金额才横向避让，避免在画布边缘被截断。
+          labelLayout: floatingLabelLayout,
+          label: {
+            show: true,
+            position: 'inside' as const,
+            color: series.role === 'forecast' ? roleColor : '#fff',
+            fontSize: 12,
+            formatter: segmentLabelFormatter,
+          },
+        }
+      : {}),
+    ...ctx.stackLabels.get(originalIndex),
+    ...(series.role === 'forecast'
+      ? { lineStyle: { color: roleColor, opacity: 0.35, type: 'dashed' as const, width: 1 } }
+      : {}),
+    tooltip: { valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale) },
+    data: displayedValues,
+  } as BarSeriesOption;
+}
+
+function barGridOption(
+  reportForecast: boolean,
+  categoryCount: number,
+  props: BarChartProps,
+): Record<string, unknown> {
+  const extraPadding =
+    categoryCount > 20 && props.categoryLabels?.mode !== 'all'
+      ? props.horizontal
+        ? { right: 40 }
+        : { bottom: 36 }
+      : {};
+  return {
+    ...GRID,
+    ...(reportForecast ? { top: 44, right: 0, bottom: 20, left: 0 } : {}),
+    ...extraPadding,
+  };
+}
+
+function buildBarValueAxis(
+  props: BarChartProps,
+  rows: readonly Row[],
+  declaredEntries: readonly BarSeriesEntry[],
+  grouped: boolean,
+) {
+  const axisEntries = grouped && declaredEntries.length > 0 ? [declaredEntries[0]!] : declaredEntries;
+  return dualOrSingleAxis(
+    grouped ? false : props.dualAxis,
+    grouped ? 1 : chartDeclaration(props).series.length,
+    false,
+    chartAxisFormats(
+      props,
+      axisEntries.map(({ field, series }) => chartAxisField(field, rows, series.unit)),
+    ),
+  );
 }
 
 /**
@@ -62,180 +278,66 @@ export function barOption(
   props: BarChartProps,
   palette?: ColorList,
   rows: readonly Row[] = barDisplayRows(data, props.order),
+  preGrouped?: GroupedChartRows,
 ): EChartsOption {
   if (explicitChartAxes(props)) return mixedOption(data, props, palette);
-  const categories = barCategories(data, props, rows);
+  const grouped =
+    props.seriesField !== undefined
+      ? (preGrouped ?? groupChartRows(rows, data, props.categoryField, props.seriesField))
+      : undefined;
+  const { categories, declaredEntries, seriesEntries, order, legendData, showLegend } = buildBarModel(
+    data,
+    props,
+    rows,
+    grouped,
+  );
   const categoryAxis = {
     type: 'category' as const,
     data: categories,
     ...(props.horizontal ? { inverse: true } : {}),
     ...categoryLabelOption(props.categoryLabels, props.showValueLabels),
   };
-  const declaredEntries = props.series.map((series, originalIndex) => ({
-    series,
-    originalIndex,
-    roleIndex: chartRoleIndex(props, originalIndex),
-    field: resolveBarSeriesValue(series, data, props.emptyBehavior),
-  }));
-  const valueAxis = dualOrSingleAxis(
-    props.dualAxis,
-    chartDeclaration(props).series.length,
-    false,
-    chartAxisFormats(
-      props,
-      declaredEntries.map(({ field, series }) => chartAxisField(field, rows, series.unit)),
-    ),
-  );
+  const valueAxis = buildBarValueAxis(props, rows, declaredEntries, Boolean(grouped));
   const horizontalAxis = Array.isArray(valueAxis)
     ? valueAxis.map(horizontalValueLabels)
     : horizontalValueLabels(valueAxis);
   const reportForecast = props.variant === 'reportForecast';
-  const seriesEntries = barSeriesOrder(props).map((index) => declaredEntries[index]!);
-  const topEntryByGroup = new Map<string, (typeof seriesEntries)[number]>();
+  const topEntryByGroup = new Map<string, BarSeriesEntry>();
   for (const entry of seriesEntries) {
     topEntryByGroup.set(entry.series.role ?? 'default', entry);
   }
-  const legendData = barSeriesNames(data, props);
-  const stackLabels = barStackLabels(data, props, rows, categories, legendData);
+  const stackLabels = barStackLabels(data, props, rows, categories, declaredEntries, order, legendData, undefined, Boolean(grouped));
+  const seriesCtx: BarSeriesRenderContext = {
+    props,
+    palette,
+    grouped: Boolean(grouped),
+    reportForecast,
+    topEntryByGroup,
+    stackLabels,
+  };
   return {
     ...(palette ? { color: [...palette] } : {}),
-    ...(props.categoryLabels?.mode === 'all' ? {} : categoryWindow(rows.length, props.horizontal)),
-    grid: {
-      ...GRID,
-      ...(reportForecast ? { top: 44, right: 0, bottom: 20, left: 0 } : {}),
-      ...(rows.length > 20 && props.categoryLabels?.mode !== 'all'
-        ? props.horizontal
-          ? { right: 40 }
-          : { bottom: 36 }
-        : {}),
-    },
+    ...(props.categoryLabels?.mode === 'all' ? {} : categoryWindow(categories.length, props.horizontal)),
+    grid: barGridOption(reportForecast, categories.length, props),
     tooltip: chartTooltip(seriesEntries, props.echartsOption?.tooltip),
-    ...barLegend(props, legendData),
+    ...barLegend(props, legendData, showLegend),
     // 横向条形:类目轴与数值轴对调(覆盖存量两个水平条形组件的场景)
     xAxis: props.horizontal ? horizontalAxis : categoryAxis,
     yAxis: props.horizontal ? categoryAxis : valueAxis,
-    series: seriesEntries.map((entry) => {
-      const { series, originalIndex, roleIndex, field } = entry;
-      const roleColor =
-        roleIndex === undefined
-          ? undefined
-          : reportForecast
-            ? REPORT_COLORS[roleIndex % REPORT_COLORS.length]
-            : (serialColor(palette, roleIndex) ?? CHART_PALETTE[roleIndex % CHART_PALETTE.length]);
-      const forecastColor =
-        roleIndex === undefined || !reportForecast
-          ? roleColor
-          : REPORT_FORECAST_COLORS[roleIndex % REPORT_FORECAST_COLORS.length];
-      const isTopSeries = !props.stacked || topEntryByGroup.get(series.role ?? 'default') === entry;
-      const itemStyle = {
-        color: chartSeriesColor(props, originalIndex, palette),
-        ...(props.rounded
-          ? {
-              borderRadius: isTopSeries ? roundedCorners(props) : [0, 0, 0, 0],
-            }
-          : {}),
-        ...(series.role === 'actual' ? { color: roleColor } : {}),
-        ...(series.role === 'forecast'
-          ? {
-              color: forecastColor,
-              ...(!reportForecast ? { opacity: 0.35 } : {}),
-              borderColor: roleColor,
-              borderType: 'dashed' as const,
-              borderWidth: 1,
-            }
-          : {}),
-      };
-      const activeLocale = currentWidgetLocale();
-      const values = rows.map((row) => finiteNumber(field.read(row)));
-      const segmentLabelFormatter = valueLabelFormatter(field.format, field.unit, series.unit, activeLocale);
-      const displayedValues = props.showValueLabels
-        ? values.map((value) =>
-            value === undefined
-              ? null
-              : {
-                  value,
-                  label: {
-                    position: props.horizontal
-                      ? value < 0
-                        ? ('left' as const)
-                        : ('right' as const)
-                      : value < 0
-                        ? ('bottom' as const)
-                        : ('top' as const),
-                  },
-                },
-          )
-        : props.showSegmentLabels
-          ? values.map((value) => {
-              if (value === undefined) return undefined;
-              return isFloatingLabel(segmentLabelFormatter({ value }))
-                ? {
-                    value,
-                    label: floatingLabelStyle(roleColor),
-                  }
-                : value;
-            })
-          : values;
-      return {
-        name: seriesDisplayName(series.label ?? field.label, series.unit),
-        type: 'bar' as const,
-        ...(props.stacked ? { stack: 'total' } : {}),
-        barWidth: DEFAULT_BAR_WIDTH,
-        ...barAxisIndex(props, originalIndex),
-        ...(Object.keys(itemStyle).length > 0 ? { itemStyle } : {}),
-        ...(props.showValueLabels
-          ? {
-              label: pointValueLabel(field.format, field.missingText, field.unit, series.unit),
-              labelLayout: valueLabelLayout(values, false, props.horizontal),
-            }
-          : {}),
-        ...(props.showSegmentLabels
-          ? {
-              // 短金额保持柱内居中；长金额才横向避让，避免在画布边缘被截断。
-              labelLayout: floatingLabelLayout,
-              label: {
-                show: true,
-                position: 'inside' as const,
-                color: series.role === 'forecast' ? roleColor : '#fff',
-                fontSize: 12,
-                formatter: segmentLabelFormatter,
-              },
-            }
-          : {}),
-        ...stackLabels.get(originalIndex),
-        ...(series.role === 'forecast'
-          ? {
-              lineStyle: {
-                color: roleColor,
-                opacity: 0.35,
-                type: 'dashed' as const,
-                width: 1,
-              },
-            }
-          : {}),
-        tooltip: {
-          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale),
-        },
-        data: displayedValues,
-      };
-    }),
+    series: seriesEntries.map((entry) => buildBarSeriesItem(entry, seriesCtx)),
   };
 }
 
 function barCategories(data: MainDataSlots, props: BarChartProps, rows: readonly Row[]): string[] {
+  slotRows(data.main);
   const category = resolveField(props.categoryField, data);
-  return rows.map((row) => formatValue(row[category.field], category.format, category.missingText));
+  return rows.map((row) =>
+    formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }),
+  );
 }
 
-function barSeriesNames(data: MainDataSlots, props: BarChartProps): string[] {
-  return props.series.map((series) => {
-    const field = resolveBarSeriesValue(series, data, props.emptyBehavior);
-    return seriesDisplayName(series.label ?? field.label, series.unit);
-  });
-}
-
-function barLegend(props: BarChartProps, names: string[]): Pick<EChartsOption, 'legend'> {
-  if (!chartLegendVisible(chartDeclaration(props).series)) return {};
+function barLegend(props: BarChartProps, names: string[], showLegend: boolean): Pick<EChartsOption, 'legend'> {
+  if (!showLegend) return {};
   if (props.variant !== 'reportForecast') return { legend: { top: 0, left: 0 } };
   const data = props.series.some((series) => series.stackOrder !== undefined) ? names : undefined;
   return { legend: { top: 0, right: 0, ...(data ? { data } : {}) } };
@@ -248,20 +350,18 @@ export function barLegendProjection(
   props: BarChartProps,
   selection: LegendSelection | undefined,
   rows: readonly Row[],
+  preGrouped?: GroupedChartRows,
 ): EChartsOption {
   const legend = option.legend;
   if (!legend || Array.isArray(legend) || !Array.isArray(option.series)) return option;
   const selected = selection ?? legend.selected;
   if (!selected) return option;
-  const order = barSeriesOrder(props);
-  const labels = barStackLabels(
-    data,
-    props,
-    rows,
-    barCategories(data, props, rows),
-    barSeriesNames(data, props),
-    selected,
-  );
+  const grouped =
+    props.seriesField !== undefined
+      ? (preGrouped ?? groupChartRows(rows, data, props.categoryField, props.seriesField))
+      : undefined;
+  const { categories, declaredEntries, order, legendData } = buildBarModel(data, props, rows, grouped);
+  const labels = barStackLabels(data, props, rows, categories, declaredEntries, order, legendData, selected, Boolean(grouped));
   return {
     ...option,
     legend: { ...legend, selected },
@@ -279,33 +379,33 @@ function barStackLabels(
   props: BarChartProps,
   rows: readonly Row[],
   categories: string[],
+  declaredEntries: readonly BarSeriesEntry[],
+  order: readonly number[],
   names: string[],
   selected?: LegendSelection,
+  grouped = false,
 ): Map<number, StackLabel> {
   const labels = new Map<number, StackLabel>();
   if (!props.showStackTotalLabels) return labels;
-  const order = barSeriesOrder(props);
   const shown = order.filter((index) => selected?.[names[index]!] !== false);
-  const groups = stackLabelGroups(props, shown);
-  const fields = props.series.map((series) =>
-    resolveComponentValue(series, data, props.emptyBehavior),
-  );
-  const displayed = props.series.map((series) =>
-    resolveBarSeriesValue(series, data, props.emptyBehavior),
-  );
-  const totals = rows.map((row) =>
-    fields.reduce((total, field) => total + (finiteNumber(field.read(row)) ?? 0), 0),
+  const groups = stackLabelGroups(props, shown, declaredEntries);
+  const rawSeriesValues = grouped
+    ? declaredEntries.map((entry) => entry.values)
+    : props.series.map((series) => {
+        const field = resolveComponentValue(series, data, props.emptyBehavior);
+        return rows.map((row) => finiteNumber(field.read(row)));
+      });
+  const totals = categories.map((_, index) =>
+    rawSeriesValues.reduce((total, values) => total + (values[index] ?? 0), 0),
   );
   for (const group of groups) {
     const owner = group.at(-1)!;
-    const series = props.series[owner]!;
-    const field = resolveBarSeriesValue(series, data, props.emptyBehavior);
-    const points = rows.flatMap((row, index) => {
-      if (!group.some((member) => finiteNumber(displayed[member]!.read(row)) !== undefined))
-        return [];
-      const anchorFields = props.stacked ? displayed : fields;
-      const visible = shown.map((member) => finiteNumber(anchorFields[member]!.read(row)) ?? 0);
-      return [stackTotalPoint(categories[index]!, totals[index]!, visible, props.horizontal)];
+    const entry = declaredEntries[owner]!;
+    const points = categories.flatMap((category, index) => {
+      if (!group.some((member) => declaredEntries[member]!.values[index] !== undefined)) return [];
+      const anchorValues = props.stacked ? declaredEntries.map((item) => item.values) : rawSeriesValues;
+      const visible = shown.map((member) => anchorValues[member]![index] ?? 0);
+      return [stackTotalPoint(category, totals[index]!, visible, props.horizontal)];
     });
     labels.set(owner, {
       markPoint: {
@@ -318,7 +418,7 @@ function barStackLabels(
           distance: 8,
           color: '#121e3b',
           fontSize: 12,
-          formatter: valueLabelFormatter(field.format, field.unit, series.unit),
+          formatter: valueLabelFormatter(entry.field.format, entry.field.unit, entry.series.unit),
         },
         data: points,
       },
@@ -327,11 +427,15 @@ function barStackLabels(
   return labels;
 }
 
-function stackLabelGroups(props: BarChartProps, shown: number[]): number[][] {
+function stackLabelGroups(
+  props: BarChartProps,
+  shown: number[],
+  declaredEntries: readonly BarSeriesEntry[],
+): number[][] {
   if (!props.stacked) return shown.map((index) => [index]);
   const groups = new Map<string, number[]>();
   for (const index of shown) {
-    const key = props.series[index]!.role ?? 'default';
+    const key = declaredEntries[index]!.series.role ?? 'default';
     const group = groups.get(key) ?? [];
     group.push(index);
     groups.set(key, group);
@@ -414,8 +518,7 @@ function mixedOption(
   palette?: ColorList,
 ): EChartsOption {
   const activeLocale = currentWidgetLocale();
-  const rows = data.main.snapshot.rows;
-  const category = resolveField(props.categoryField, data);
+  const rows = slotRows(data.main);
   const entries = props.series.map((series) => ({
     series,
     field: resolveBarSeriesValue(series, data, props.emptyBehavior),
@@ -433,9 +536,7 @@ function mixedOption(
     tooltip: chartTooltip(entries, props.echartsOption?.tooltip),
     xAxis: {
       type: 'category',
-      data: rows.map((row) =>
-        formatValue(row[category.field], category.format, category.missingText),
-      ),
+      data: barCategories(data, props, rows),
       ...categoryLabelOption(props.categoryLabels, props.showValueLabels),
     },
     yAxis: props.dualAxis

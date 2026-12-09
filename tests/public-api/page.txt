@@ -39,6 +39,7 @@ BarForecastBoundaryIssue
 BarSeriesRole
 BooleanFilterDeclaration
 ButtonComponent
+CHINESE_SCALE_PREFIX_EN
 CagrOperator
 CalendarTimeRangeIssue
 CategoryBreakdownColumn
@@ -84,6 +85,7 @@ DataWarning
 DeltaOperator
 DetailRecord
 DetailRecordList
+DictionaryValueFormat
 DimensionFilterDeclaration
 DimensionSelectionExtension
 DisplayInputsSnapshot
@@ -498,6 +500,7 @@ isChineseLocale
 isCombinedDataSource
 isConditionValue
 isDataComponent
+isDictionaryValueFormat
 isDqeQueryDefinition
 isEngineHandledUnit
 isEnglishHiddenQuantifier
@@ -531,6 +534,7 @@ isRelativeTimeExpression
 isTextValueComposition
 isTextValueReference
 isTimeRangeValue
+isTimeValueFormat
 isUnrestrictedIocRegion
 isValueFormatPreset
 isoWeekLabel
@@ -539,6 +543,7 @@ legacyTableCandidateSearch
 lintPageTables
 localCalendarDate
 localizeDisplayUnit
+localizeEngineErrorMessage
 localizeFilterTextUsages
 localizePageDocument
 looksLikeHtml

@@ -1,0 +1,83 @@
+{
+  "case": "dictionary-format-before-6-145",
+  "invariant": "dictionary-value-format",
+  "expected": [
+    {
+      "type": "SCHEMA_ERROR",
+      "message": "字段默认格式与字段绑定可引用集成应用注册的展示字典 由 6.145 引入，文档声明的是 6.144",
+      "paths": [
+        "/dataSources/inline-offices/fields/office/defaultFormat",
+        "/dataSources/flat-query/fields/office/defaultFormat",
+        "/dataSources/grouped-query/fields/dimensions/office/defaultFormat",
+        "/dataSources/grouped-query/fields/measures/status/defaultFormat",
+        "/sections/0/components/0/props/columns/1/field/format"
+      ]
+    }
+  ],
+  "inputExcerpt": {
+    "dataSources": {
+      "inline-offices": {
+        "fields": {
+          "office": {
+            "defaultFormat": {
+              "type": "dictionary",
+              "id": "rep-office-short"
+            }
+          }
+        }
+      },
+      "flat-query": {
+        "fields": {
+          "office": {
+            "defaultFormat": {
+              "type": "dictionary",
+              "id": "rep-office-short"
+            }
+          }
+        }
+      },
+      "grouped-query": {
+        "fields": {
+          "dimensions": {
+            "office": {
+              "defaultFormat": {
+                "type": "dictionary",
+                "id": "rep-office-short"
+              }
+            }
+          },
+          "measures": {
+            "status": {
+              "defaultFormat": {
+                "type": "dictionary",
+                "id": "status-code"
+              }
+            }
+          }
+        }
+      }
+    },
+    "sections": [
+      {
+        "components": [
+          {
+            "props": {
+              "columns": [
+                "…",
+                {
+                  "field": {
+                    "format": {
+                      "type": "dictionary",
+                      "id": "region-dept-short"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "note": "仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。"
+}

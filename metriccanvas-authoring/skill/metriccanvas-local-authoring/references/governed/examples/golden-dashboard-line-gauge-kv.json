@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.144",
+  "schemaVersion": "6.149",
   "id": "golden-dashboard-line-gauge-kv",
   "layout": "dashboard",
   "meta": {
@@ -73,6 +73,24 @@
             ]
           }
         }
+      }
+    },
+    "region-delivery-trend": {
+      "fields": {
+        "month": { "type": "string", "role": "dimension", "label": "月份", "nullable": false },
+        "region": { "type": "string", "role": "dimension", "label": "区域", "nullable": false },
+        "delivered": { "type": "number", "role": "measure", "unit": "单", "label": "交付单量", "defaultFormat": "number-grouped" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "month": "2026-07", "region": "华东", "delivered": 620 },
+          { "month": "2026-07", "region": "华南", "delivered": 500 },
+          { "month": "2026-08", "region": "华东", "delivered": 710 },
+          { "month": "2026-08", "region": "华南", "delivered": 570 },
+          { "month": "2026-09", "region": "华东", "delivered": 790 },
+          { "month": "2026-09", "region": "华南", "delivered": 620 }
+        ]
       }
     },
     "delivery-summary": {
@@ -231,6 +249,19 @@
             "max": 100,
             "unit": "%",
             "label": "框架执行率"
+          }
+        },
+        {
+          "id": "delivery-region-multiline",
+          "type": "lineChart",
+          "layout": { "span": 12 },
+          "data": { "main": "region-delivery-trend" },
+          "props": {
+            "title": "各区域月度交付单量趋势（长表 seriesField 多线）",
+            "xField": "month",
+            "seriesField": "region",
+            "smooth": true,
+            "series": [{ "field": "delivered" }]
           }
         },
         {

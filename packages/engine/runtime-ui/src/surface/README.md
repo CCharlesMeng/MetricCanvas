@@ -5,7 +5,7 @@
 ## 入口与模块清单
 
 - `../RuntimeSurface.svelte`、`SurfacePageContent.svelte`、`SurfaceStatusView.svelte`、`SurfaceDetailModal.svelte`：顶层交互面、页面内容与布局形态分发、状态回退视图与详情弹窗/抽屉。
-- `page-lifecycle.ts`、`page-document-init.ts`：校验页面版本号与文档结构、本地化文本、解析不可变 `PageParamValues`。
+- `page-lifecycle.ts`、`page-document-init.ts`、`locale-gateway.ts`：校验页面版本号与文档结构、本地化文本、解析不可变 `PageParamValues`，并在挂载面边界统一注入 `locale` 透传数据网关。
 - `session-runtime-binding.ts`：绑定 `createFilterState`、`orchestrate`、`createTableController` 与候选加载会话，管理屏幕保留数据。
 - `url-param-sync.ts`：初始化读取 URL 筛选参数并将已提交筛选与 Tab 选择同步回浏览器地址栏。
 - `component-bindings.ts`、`table-bindings.ts`、`filter-candidates.ts`、`filter-writers.ts`：向组件分发数据槽、表格视图绑定及受控筛选写入器。
@@ -16,6 +16,7 @@
 
 1. 页面文档未通过 `@metriccanvas/page` 校验或参数解析失败前不启动取数编排；旧会话销毁时取消全部在途请求。
 2. 所有控件写操作经由统一 `FilterState` 提交，组件与分区之间不直接连线。
+3. Embed 实例和报告页头共用当前 Surface 的整页导出任务。程序化 PDF 入口读取已应用的报告状态并通过 Promise 返回结果，页头继续用自己的状态显示进度和失败。
 
 ## 验证与页面试验场样例
 

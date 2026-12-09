@@ -4,10 +4,10 @@
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import TextSkeleton from '../../shared/TextSkeleton.svelte';
-  import { formatFieldValue, fieldUnitText } from '../../shared/formatting/field-presentation';
+  import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
   import type { FieldTextProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
-  import { fieldValue, resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
+  import { fieldRow, resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
   import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
 
   /**
@@ -24,7 +24,8 @@
   const loading = $derived(!staticExport && data.main.sourceStatus === 'loading');
 
   const resolved = $derived(resolveField(props.field, data));
-  const value = $derived(fieldValue(props.field, data));
+  const row = $derived(fieldRow(props.field, data));
+  const value = $derived(row?.[resolved.field]);
   const semantic = $derived(semanticHtmlFieldPresentation(resolved, value));
 </script>
 
@@ -52,7 +53,7 @@
   {:else if semantic}
     <SemanticHtml source={semantic.source} format={semantic.format} />
   {:else}
-    <p>{formatFieldValue(value, resolved)}</p>
+    <p>{formatRowFieldValue(row, resolved, { displayDictionaries: data.main.displayDictionaries })}</p>
   {/if}
 </section>
 

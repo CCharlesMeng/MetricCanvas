@@ -3,7 +3,8 @@ import type { MainDataSlots, MetricDataSlots } from '../src/shared/component-dat
 import { valueColor, changeValueColor, tableValueColor } from '../src/shared/formatting/value-color';
 import { barOption } from '../src/components/bar-chart/options';
 import { lineOption } from '../src/components/line-chart/options';
-import { cartesianFrame } from '../src/shared/charts/chart-presentation';
+import { CHART_FONT_FAMILY, withChartTextStyle } from '../src/shared/charts/chart-option';
+import { cartesianFrame, pointValueLabel } from '../src/shared/charts/chart-presentation';
 import { init } from 'echarts';
 
 describe('numeric color rules', () => {
@@ -77,8 +78,10 @@ describe('all labels and persistent values', () => {
       const chart = init(null, undefined, { renderer: 'svg', ssr: true, width: 1076, height: frame.minHeight });
       try {
         chart.setOption({ ...frame.option, animation: false });
+        const isPointValueText = (text: RegExpMatchArray) =>
+          text[1]!.includes('font-size:12px') && text[1]!.includes('fill="#191919"');
         const labels = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)]
-          .filter(text => text[1]!.includes('font-size:11px'));
+          .filter(isPointValueText);
         const seriesCount = Array.isArray(option.series) ? option.series.length : 0;
         expect(labels).toHaveLength(30 * seriesCount);
         labels.forEach((label, i) => {
@@ -106,15 +109,17 @@ describe('all labels and persistent values', () => {
       const chart = init(null, undefined, { renderer: 'svg', ssr: true, width: 1190, height: frame.minHeight });
       try {
         chart.setOption({ ...frame.option, animation: false });
+        const isPointValueText = (text: RegExpMatchArray) =>
+          text[1]!.includes('font-size:12px') && text[1]!.includes('fill="#191919"');
         const texts = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)];
         for (const row of data.main.snapshot.rows) expect(texts.some(text => text[2] === row.name)).toBe(true);
-        const valueLabels = texts.filter(text => text[1]!.includes('font-size:11px'));
+        const valueLabels = texts.filter(isPointValueText);
         expect(valueLabels).toHaveLength(59 * (index === 2 ? 2 : 1));
         expect(valueLabels.filter(text => text[2] === '0')).toHaveLength(index === 2 ? 2 : 1);
         chart.resize({ width: 800, height: frame.minHeight });
-        const once = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)].filter(text => text[1]!.includes('font-size:11px')).map(text => text[0]);
+        const once = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)].filter(isPointValueText).map(text => text[0]);
         chart.resize({ width: 800, height: frame.minHeight });
-        const twice = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)].filter(text => text[1]!.includes('font-size:11px')).map(text => text[0]);
+        const twice = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)].filter(isPointValueText).map(text => text[0]);
         expect(twice).toEqual(once);
       } finally { chart.dispose(); }
     });
@@ -145,5 +150,46 @@ describe('all labels and persistent values', () => {
     const wide = cartesianFrame(option, 1190, true), narrow = cartesianFrame(option, 260, true);
     expect(narrow.minHeight).toBeGreaterThan(wide.minHeight!);
     expect(wide.minHeight).toBeGreaterThan(280);
+  });
+
+  it('injects shared root font stack and 12px defaults without overwriting explicit textStyle fields', () => {
+    expect(pointValueLabel().fontSize).toBe(12);
+    expect(withChartTextStyle({})).toMatchObject({
+      textStyle: { fontFamily: CHART_FONT_FAMILY, fontSize: 12 },
+    });
+    expect(withChartTextStyle({ textStyle: { fontSize: 14, color: '#333' } })).toMatchObject({
+      textStyle: { fontFamily: CHART_FONT_FAMILY, fontSize: 14, color: '#333' },
+    });
+    expect(withChartTextStyle({ textStyle: { fontFamily: 'monospace' } })).toMatchObject({
+      textStyle: { fontFamily: 'monospace', fontSize: 12 },
+    });
+  });
+
+  it('auto-scrolls multi-row legends beyond 2 rows and reserves legend + axis-name + 12px grid.top', () => {
+    const manySeries = Array.from({ length: 6 }, (_, index) => ({
+      field: 'value',
+      label: `长系列名称${index + 1}`,
+    }));
+    const option = lineOption(data, { xField: 'name', series: manySeries });
+    const framed = cartesianFrame(option, 280, false);
+    expect(framed.option.legend).toMatchObject({ top: 0, left: 0, type: 'scroll' });
+    expect((framed.option.grid as { top?: number }).top).toBeGreaterThanOrEqual(24 + 12);
+
+    const withAxisUnit = cartesianFrame(
+      { ...option, yAxis: { type: 'value', name: '万元' } },
+      280,
+      false,
+    );
+    expect((withAxisUnit.option.grid as { top?: number }).top).toBeGreaterThanOrEqual(24 + 20 + 12);
+
+    const explicitPlain = cartesianFrame(
+      { ...option, legend: { top: 0, left: 0, type: 'plain' } },
+      280,
+      false,
+    );
+    expect(explicitPlain.option.legend).toMatchObject({ type: 'plain' });
+    expect((explicitPlain.option.grid as { top?: number }).top).toBeGreaterThan(
+      (framed.option.grid as { top?: number }).top!,
+    );
   });
 });

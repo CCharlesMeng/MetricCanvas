@@ -172,6 +172,13 @@ export function visitIocHeaderProps(
       });
     }
   }
+  if (Array.isArray(props.filterRows)) {
+    props.filterRows.forEach((row, i) => {
+      if (isRecord(row)) {
+        emitTextValue(row, 'title', `${overridePath}.filterRow:${i}.title`, `${jsonPath}/filterRows/${i}/title`, cb);
+      }
+    });
+  }
   if (Array.isArray(props.components)) {
     props.components.forEach((ctrl, i) => {
       if (isRecord(ctrl) && isRecord(ctrl.props)) {
@@ -197,6 +204,19 @@ export function visitTableColumns(
     emitUnit(col, 'unit', `${colOvr}.unit`, `${colJson}/unit`, cb);
     visitBinding(col.field, `${colOvr}.field`, `${colJson}/field`, cb);
     visitActions(col.action, `${colOvr}.action`, `${colJson}/action`, cb);
+    if (isRecord(col.openDetail)) {
+      emitTextValue(col.openDetail, 'title', `${colOvr}.openDetail.title`, `${colJson}/openDetail/title`, cb);
+      if (Array.isArray(col.openDetail.fields)) {
+        col.openDetail.fields.forEach((field, fi) => {
+          if (isRecord(field)) {
+            emitTextValue(field, 'label', `${colOvr}.openDetail.field:${fi}.label`, `${colJson}/openDetail/fields/${fi}/label`, cb);
+          }
+        });
+      }
+    }
+    if (isRecord(col.pinnedTop)) {
+      emitTextValue(col.pinnedTop, 'text', `${colOvr}.pinnedTop.text`, `${colJson}/pinnedTop/text`, cb);
+    }
     if (Array.isArray(col.enumValues)) {
       col.enumValues.forEach((ev, ei) => {
         if (isRecord(ev)) {

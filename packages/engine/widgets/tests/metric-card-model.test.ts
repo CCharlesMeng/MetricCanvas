@@ -232,4 +232,49 @@ describe('MetricCard SSR variants and CSS injection', () => {
     });
     expect(compiledClient.js.code).toContain('onaction');
   });
+
+  it('renders non-null change actions as clickable buttons and suppresses clicks for null, loading, or static export', async () => {
+    const MetricCard = await loadMetricCard();
+    const changeAction: NonNullable<MetricCardRow['action']> = {
+      on: 'click',
+      selectTab: { componentId: 'norms-detail-tabs', tabId: 'decision-valid' },
+      filterTable: { componentId: 'decision-valid-table', field: 'biz-type', values: ['商务'] }
+    };
+    const data: MetricDataSlots = {
+      main: {
+        fields: {
+          rate: { type: 'number', role: 'measure', defaultFormat: 'percent-1' },
+          numerator: { type: 'number', role: 'measure' },
+          missingCount: { type: 'number', role: 'measure' }
+        },
+        snapshot: { status: 'ready', rows: [{ rate: 80, numerator: 12, missingCount: null }] }
+      }
+    };
+    const props: MetricCardProps = {
+      variant: 'compactStrip',
+      rows: [
+        {
+          label: '商务决策意见有效占比',
+          valueField: 'rate',
+          changes: [
+            { label: '有效商务决策次数', field: 'numerator', tone: 'neutral', action: changeAction },
+            { label: '有效商务决策意见分母', field: 'missingCount', tone: 'neutral', action: changeAction }
+          ]
+        }
+      ]
+    };
+
+    const interactive = render(MetricCard, { props: { data, props, onaction: () => {} } });
+    const changeButtons = interactive.body.match(/<button\b[^>]*data-metric-change-action[^>]*>/g) ?? [];
+    expect(changeButtons).toHaveLength(1);
+    expect(interactive.body).toContain('aria-label="有效商务决策次数 12"');
+    expect(interactive.body).not.toContain('aria-label="有效商务决策意见分母');
+
+    const loadingRender = render(MetricCard, { props: { data, props, loading: true, onaction: () => {} } });
+    expect(loadingRender.body).not.toContain('data-metric-change-action');
+
+    const staticExport = render(MetricCard, { props: { data, props } });
+    expect(staticExport.body).not.toContain('data-metric-change-action');
+    expect(staticExport.body).not.toContain('<button');
+  });
 });

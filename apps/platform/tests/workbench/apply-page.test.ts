@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import { APPLY_PAGE_EVENT, listenForApplyPage, pageIdOf } from '../../src/lib/workbench/apply-page';
-import { createApplyPageFixture } from '../../src/lib/workbench/apply-page-fixture';
-import { createAuthoringCoordinator } from '../../src/lib/workbench/authoring-coordinator';
-import { unavailableStableSave, type DurableAuthoringState } from '../../src/lib/workbench/authoring-sync';
-import type { StoredRecord } from '../../src/lib/workbench/authoring-storage';
+import { APPLY_PAGE_EVENT, listenForApplyPage, pageIdOf } from '../../src/lib/workbench/ai-bridge/apply-page';
+import { createApplyPageFixture } from '../../src/lib/workbench/ai-bridge/apply-page-fixture';
+import { createAuthoringCoordinator } from '../../src/lib/workbench/session/authoring-coordinator';
+import { unavailableStableSave, type DurableAuthoringState } from '../../src/lib/workbench/session/authoring-sync';
+import type { StoredRecord } from '../../src/lib/workbench/session/authoring-storage';
 
 it('validates event payloads and removes the listener on disposal', async () => {
   for (const detail of [null, [], {}, { pageId: '' }, { pageId: ' x' }, { pageId: 'x\n' }, { pageId: 'x'.repeat(513) }, { pageId: 'p', extra: true }]) expect(pageIdOf(detail)).toBeNull();

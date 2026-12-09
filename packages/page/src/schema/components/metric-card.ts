@@ -20,6 +20,7 @@ const metricCardChangeZ = z
     unit: textValueZ.optional(),
     tone: z.enum(['auto', 'neutral', 'positive', 'danger']).optional(),
     colorRule: colorRuleZ.optional(),
+    action: metricRowActionZ.optional().describe('该子指标变化项独立执行的点击动作（切换 Tab、联动表格表头筛选或页内锚点滚动定位）。'),
     ...visibilityShape
   })
   .strict();
@@ -33,7 +34,7 @@ const metricCardRowZ = z
     showDefinition: z.boolean().optional().describe('开启后沿 valueField 读取 metricCode，并在该指标名称右侧显示问号。'),
     /** 显式将该行的非空主值声明为组件 actions 的触发入口。 */
     link: z.boolean().optional(),
-    action: metricRowActionZ.optional().describe('该指标值独立执行的点击动作（切换 Tab 或联动表格表头筛选）；与同一行的 link: true 互斥。'),
+    action: metricRowActionZ.optional().describe('该指标值独立执行的点击动作（切换 Tab、联动表格表头筛选或页内锚点滚动定位）；与同一行的 link: true 互斥。'),
     unit: textValueZ.optional(),
     changes: z.array(metricCardChangeZ).optional()
   })

@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import PageAuthoringWorkbench from '$lib/PageAuthoringWorkbench.svelte';
   import { installRuntimeConfig, readRuntimeConfig } from '$lib/runtime-config';
-  import { createApplyPageFixture } from '$lib/workbench/apply-page-fixture';
+  import { createApplyPageFixture } from '$lib/workbench/ai-bridge/apply-page-fixture';
   let fixture = $state<ReturnType<typeof createApplyPageFixture> | null>(null);
   onMount(() => {
     if (!dev) return;

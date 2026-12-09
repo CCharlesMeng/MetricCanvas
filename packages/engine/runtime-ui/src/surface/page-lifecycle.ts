@@ -2,7 +2,7 @@ import {
   createSourceCandidateSession,
   inheritFinalizationCache,
 } from '@metriccanvas/data-execution/runtime';
-import type { Page } from '@metriccanvas/page';
+import { canonicalizeJson, parsePage, type Page } from '@metriccanvas/page';
 import {
   collectFilterTextValueReferences,
   type DimensionFilterDeclaration,
@@ -27,6 +27,7 @@ import {
   createAuthRequiredGateway,
   notifyAuthRequired,
 } from '../auth-required';
+import { filterTextPage, periodFactPage } from '../filter-text';
 import type { PendingPeriodChoice } from '../filters/pending-period-mode';
 import { type MetricRowAction, resolveFilterTableTarget } from '../metric-row-action';
 import { createRetainedScreenData } from '../retained-screen-data';
@@ -34,12 +35,22 @@ import { warnRuntimeFallback } from '../runtime-errors';
 import { selectedSectionGroup, visibleSections } from '../section-navigation';
 import { createTableController } from '../table/controller';
 import type { AiSummaryConfig, RuntimeNavigation, RuntimeViewEvent } from '../types';
+import { sameNavigationShape, samePageURLInput, sameURLSearch } from '../url-search';
+import {
+  computeDataSemanticSignature,
+  type DocumentHotPatchResult,
+  evaluateDocumentHotPatch,
+} from './document-hot-patch';
 import {
   type CandidateTimeContext,
   type FilterCandidateContext,
   sourceFilterCandidates,
   sourceFilterPagination,
 } from './filter-candidates';
+import {
+  createHeaderSharedState,
+  type HeaderSharedState,
+} from '../header-shared-state';
 import {
   writeBooleanFilter,
   writeDimensionFilter,
@@ -62,6 +73,7 @@ import {
   type SessionBindingHost,
   type SessionRunContext,
 } from './session-runtime-binding';
+import { withLocaleGateway } from './locale-gateway';
 import {
   inlineGateway,
   type PresentationResult,
@@ -85,13 +97,16 @@ export interface PageLifecycleDeps {
   getDisplaySnapshot: () => DisplaySnapshot | undefined;
   getFilterEditingReadOnly: () => boolean | undefined;
   getAiSummary: () => AiSummaryConfig | undefined;
+  getHeaderSharedState?: () => HeaderSharedState | undefined;
   getOnAuthRequired: () => ((event: AuthRequiredEvent) => void) | undefined;
   getOnEvent: () => ((event: RuntimeViewEvent) => void) | undefined;
   getPresentation: () => PresentationResult | null;
+  getLocale?: () => string | undefined;
   urlSync: UrlParamSyncController;
   iocNav: IocNavigationController;
   closeDetail: (restoreFocus?: boolean) => void;
   resetExports: () => void;
+  scrollToTarget?: (page: Page, targetId: string, sourceId: string) => void;
   cancelBlockedExports: (page: Page) => void;
   clearSummaryCapture: () => void;
   onChange: (
@@ -112,12 +127,19 @@ export class PageLifecycleController {
   private stream: PageSnapshotStream | null = null;
   private tableController: ReturnType<typeof createTableController> | undefined;
   private appliedInput: SessionInput | undefined;
+  private appliedDocumentSignature: string | undefined;
+  private appliedNavigation: RuntimeNavigation | undefined;
+  private activeSemanticSignature: string | undefined;
+  private activeRunContext: SessionRunContext | undefined;
   private session = 0;
   private disposers: Array<() => void> = [];
   private authInvalidated = false;
   private authNotified = false;
   private authPageId = '';
   private refreshPeriodFactsHandler: ((snapshot: DisplaySnapshot | undefined) => void) | undefined;
+  private ownedSharedState: HeaderSharedState | undefined;
+  private lastPageId: string | undefined;
+  private sessionExplicitURLFilterIds = new Set<string>();
 
   constructor(private readonly deps: PageLifecycleDeps) {}
 
@@ -130,6 +152,13 @@ export class PageLifecycleController {
   get currentTableController(): ReturnType<typeof createTableController> | undefined { return this.tableController; }
   get currentAppliedInput(): SessionInput | undefined { return this.appliedInput; }
   get currentSession(): number { return this.session; }
+  get currentHeaderSharedState(): HeaderSharedState { return this.activeSharedState(); }
+
+  private activeSharedState(): HeaderSharedState {
+    const external = this.deps.getHeaderSharedState?.();
+    if (external) return external;
+    return (this.ownedSharedState ??= createHeaderSharedState());
+  }
 
   private publish(patch: Partial<SurfaceLifecycleSnapshot>): void {
     this.state = { ...this.state, ...patch };
@@ -141,14 +170,23 @@ export class PageLifecycleController {
       retainedScreenData: this.retainedScreenData,
       urlSync: this.deps.urlSync,
       iocNav: this.deps.iocNav,
+      getHeaderSharedState: () => this.activeSharedState(),
+      setSessionExplicitURLFilterIds: (ids) => {
+        this.sessionExplicitURLFilterIds = new Set(ids);
+      },
+      addSessionExplicitURLFilterIds: (ids) => {
+        for (const id of ids) this.sessionExplicitURLFilterIds.add(id);
+      },
       getState: () => this.state,
       publish: (patch) => this.publish(patch),
       addDisposer: (fn) => this.disposers.push(fn),
       isSessionCurrent: (mySession) => this.session === mySession,
       isAuthInvalidated: () => this.authInvalidated,
       getDisplaySnapshot: this.deps.getDisplaySnapshot,
+      getDeclarationPage: () => this.declarationPage,
       getFilterEditingReadOnly: this.deps.getFilterEditingReadOnly,
       getActiveGateway: () => this.activeGateway,
+      getLocale: this.deps.getLocale,
       getCandidateSession: () => this.candidateSession,
       getStream: () => this.stream,
       setStream: (stream) => { this.stream = stream; },
@@ -199,6 +237,83 @@ export class PageLifecycleController {
       initialSearch: this.appliedInput?.initialSearch,
     });
 
+  private resolveActivePageForSearch(document: unknown): Page | undefined {
+    if (this.declarationPage) return this.declarationPage;
+    const parsed = parsePage(document);
+    return parsed.ok ? parsed.page : undefined;
+  }
+
+  private isSameDocument(prevDoc: unknown, nextDoc: unknown): boolean {
+    if (nextDoc === prevDoc) return true;
+    try {
+      this.appliedDocumentSignature ??= canonicalizeJson(prevDoc);
+      return canonicalizeJson(nextDoc) === this.appliedDocumentSignature;
+    } catch {
+      return false;
+    }
+  }
+
+  private syncLiveNavigation(
+    adapter: RuntimeNavigation | undefined,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
+  ): void {
+    this.appliedNavigation = adapter;
+    if (this.activeRunContext) {
+      this.activeRunContext.navigationAdapter = adapter;
+      this.activeRunContext.emit = emit;
+    }
+    this.deps.urlSync.updateNavigation(adapter, emit);
+  }
+
+  private isSameSessionTransport(
+    prev: SessionInput,
+    next: SessionInput,
+    adapter: RuntimeNavigation | undefined,
+  ): boolean {
+    return (
+      !this.authInvalidated &&
+      this.isSameDocument(prev.document, next.document) &&
+      next.dataGateway === prev.dataGateway &&
+      next.pageRevisionId === prev.pageRevisionId &&
+      next.execution === prev.execution &&
+      sameNavigationShape(adapter, this.appliedNavigation)
+    );
+  }
+
+  private shouldKeepSessionForEquivalentSearch(
+    next: SessionInput,
+    adapter: RuntimeNavigation | undefined,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
+  ): boolean {
+    const prev = this.appliedInput;
+    if (!prev || !this.isSameSessionTransport(prev, next, adapter)) return false;
+    const hasSession = this.deps.urlSync.hasSessionSearch();
+    const sessionSearch = this.deps.urlSync.getSessionSearch();
+    const prevAdapter = this.appliedNavigation;
+    if (
+      sameURLSearch(next.initialSearch, prev.initialSearch) ||
+      (hasSession && sameURLSearch(next.initialSearch, sessionSearch))
+    ) {
+      this.syncLiveNavigation(adapter, emit);
+      this.appliedInput = next;
+      if (adapter !== prevAdapter && adapter?.preserveUnknownSearchParams === false) {
+        const page = this.resolveActivePageForSearch(next.document);
+        if (page) this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch, adapter);
+      }
+      return true;
+    }
+    const page = this.resolveActivePageForSearch(next.document);
+    if (!page) return false;
+    const equivalent =
+      samePageURLInput(page, next.initialSearch, prev.initialSearch) ||
+      (hasSession && samePageURLInput(page, next.initialSearch, sessionSearch));
+    if (!equivalent) return false;
+    this.syncLiveNavigation(adapter, emit);
+    this.appliedInput = next;
+    this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch, adapter);
+    return true;
+  }
+
   applySessionInput(
     next: SessionInput,
     adapter: RuntimeNavigation | undefined,
@@ -206,8 +321,34 @@ export class PageLifecycleController {
   ): void {
     // URL feedback can arrive before the destination document. Keep the source session live.
     if (this.deps.iocNav.shouldIgnoreSessionFeedback(this.appliedInput, next)) return;
+    if (this.shouldKeepSessionForEquivalentSearch(next, adapter, emit)) return;
+    const hotPatch = evaluateDocumentHotPatch({
+      state: this.state,
+      prevInput: this.appliedInput,
+      nextInput: next,
+      prevNavigation: this.appliedNavigation,
+      nextNavigation: adapter,
+      authInvalidated: this.authInvalidated,
+      declarationPage: this.declarationPage,
+      filterState: this.filterState,
+      stream: this.stream,
+      activeSemanticSignature: this.activeSemanticSignature,
+      sessionSearch: this.deps.urlSync.getSessionSearch(),
+      hasSessionSearch: this.deps.urlSync.hasSessionSearch(),
+    });
+    if (hotPatch) {
+      this.applyHotPatch(hotPatch, next, adapter, emit);
+      return;
+    }
+    const previousPageId = this.declarationPage?.id ?? this.lastPageId;
+    const previousExplicitURLIds = new Set(this.sessionExplicitURLFilterIds);
+    if (this.appliedInput && next.dataGateway !== this.appliedInput.dataGateway) {
+      this.activeSharedState().clear();
+    }
     if (this.appliedInput) this.dispose();
     this.appliedInput = next;
+    this.appliedDocumentSignature = undefined;
+    this.appliedNavigation = adapter;
     void this.run(
       next.document,
       next.dataGateway,
@@ -216,7 +357,62 @@ export class PageLifecycleController {
       emit,
       next.pageRevisionId,
       next.execution,
+      previousPageId,
+      previousExplicitURLIds,
     );
+  }
+
+  private applyHotPatch(
+    patch: DocumentHotPatchResult,
+    next: SessionInput,
+    adapter: RuntimeNavigation | undefined,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
+  ): void {
+    this.deps.closeDetail(false);
+    this.declarationPage = patch.loaded;
+    this.textBindings = patch.textBindings;
+    this.appliedInput = next;
+    this.appliedDocumentSignature = undefined;
+    this.appliedNavigation = adapter;
+    this.activeSemanticSignature = patch.semanticSignature;
+    if (this.activeRunContext) {
+      this.activeRunContext.loaded = patch.loaded;
+      this.activeRunContext.capabilities = patch.capabilities;
+      this.activeRunContext.textBindings = patch.textBindings;
+      this.activeRunContext.navigationAdapter = adapter;
+      this.activeRunContext.emit = emit;
+    }
+    this.filterState?.configurePage(patch.loaded);
+    this.deps.urlSync.bindSession(
+      patch.loaded,
+      this.deps.urlSync.getSessionSearch(),
+      adapter,
+      emit,
+      () => this.state.tabSelections,
+    );
+    this.deps.urlSync.syncPreservedHostSearch(patch.loaded, next.initialSearch, adapter);
+    this.tableController?.updatePage(patch.loaded);
+    const tabsChanged =
+      canonicalizeJson(patch.tabSelections) !== canonicalizeJson(this.state.tabSelections);
+    const presentationPage = periodFactPage(
+      filterTextPage(
+        patch.loaded,
+        patch.textBindings,
+        this.state.filterValues,
+        this.filterState?.preparation(),
+      ),
+      this.deps.getDisplaySnapshot(),
+      this.filterState?.revision ?? this.state.filterRevision,
+    );
+    this.publish({
+      pageState: { phase: 'ready', page: presentationPage, capabilities: patch.capabilities },
+      declarations: presentationPage.filters ?? [],
+      initialTabs: patch.initialTabs,
+      tabSelections: patch.tabSelections,
+      selectedGroup: patch.selectedGroup,
+    });
+    if (tabsChanged) this.stream?.setActiveTabs(patch.tabSelections);
+    this.syncPresentation(presentationPage);
   }
 
   dispose(): void {
@@ -225,6 +421,11 @@ export class PageLifecycleController {
     this.deps.resetExports();
     this.tableController?.dispose();
     this.tableController = undefined;
+    this.declarationPage = undefined;
+    this.appliedDocumentSignature = undefined;
+    this.appliedNavigation = undefined;
+    this.activeSemanticSignature = undefined;
+    this.activeRunContext = undefined;
     this.session += 1;
     for (const fn of this.disposers) fn();
     this.disposers = [];
@@ -233,6 +434,14 @@ export class PageLifecycleController {
     this.textBindings = [];
     this.deps.iocNav.clearPendingOffice();
     this.deps.urlSync.resetSessionSearch();
+  }
+
+  destroy(): void {
+    this.dispose();
+    this.ownedSharedState?.dispose();
+    this.ownedSharedState = undefined;
+    this.lastPageId = undefined;
+    this.sessionExplicitURLFilterIds.clear();
   }
 
   receiveAuthRequired = (event: AuthRequiredEvent): void => {
@@ -253,6 +462,9 @@ export class PageLifecycleController {
 
   private clearAuthData(): void {
     invalidateAiSummaryPage(this.deps.getAiSummary(), this.authPageId);
+    this.activeSharedState().clear();
+    this.lastPageId = undefined;
+    this.sessionExplicitURLFilterIds.clear();
     this.retainedScreenData.clear();
     this.deps.clearSummaryCapture();
     this.declarationPage = undefined;
@@ -383,11 +595,14 @@ export class PageLifecycleController {
     ) {
       return;
     }
-    if (action.selectTab) {
+    if ('selectTab' in action && action.selectTab) {
       this.selectTabFromMetric(sourceId, action.selectTab.componentId, action.selectTab.tabId);
     }
     if ('filterTable' in action && action.filterTable) {
       this.filterTableFromMetric(action.filterTable);
+    }
+    if (action.scrollTo !== undefined) {
+      this.deps.scrollToTarget?.(this.state.pageState.page, action.scrollTo, sourceId);
     }
   };
 
@@ -431,6 +646,8 @@ export class PageLifecycleController {
     emit: ((event: RuntimeViewEvent) => void) | undefined,
     revisionId: string | undefined,
     bootstrap: ExecutionBootstrap | undefined,
+    previousPageId?: string,
+    previousExplicitURLIds?: ReadonlySet<string>,
   ): Promise<void> {
     if (this.authInvalidated) return;
     const mySession = this.resetForNewSession();
@@ -439,17 +656,20 @@ export class PageLifecycleController {
     if (this.session !== mySession || this.authInvalidated) return;
     this.publish({ candidateClock: new Date() });
 
-    const parsed = parseAndValidateDocument(raw, search, gatewayOverride, bootstrap);
+    const activeSearch = this.appliedInput?.initialSearch ?? search;
+    const parsed = parseAndValidateDocument(raw, activeSearch, gatewayOverride, bootstrap);
     if (!parsed.ok) {
       this.publishParseFailure(parsed, emit);
       return;
     }
     const { loaded, paramDeclarations, params, initialTabs, tabSelections, selectedGroup } = parsed;
+    this.lastPageId = loaded.id;
     this.publish({ pageParams: params.values, initialTabs, tabSelections, selectedGroup });
-    this.deps.urlSync.bindSession(loaded, search, navigationAdapter, emit, () => this.state.tabSelections);
+    this.deps.urlSync.bindSession(loaded, activeSearch, navigationAdapter, emit, () => this.state.tabSelections);
 
     const { nextCandidateSession, finalizationController, capabilities, textBindings } =
       this.setupSessionGateways(raw, loaded, params, gatewayOverride, revisionId);
+    this.activeSemanticSignature = computeDataSemanticSignature(loaded, params, textBindings);
     const host = this.createBindingHost();
     const ctx: SessionRunContext = {
       loaded,
@@ -457,13 +677,16 @@ export class PageLifecycleController {
       textBindings,
       nextCandidateSession,
       signal: finalizationController.signal,
-      search,
+      search: activeSearch,
       navigationAdapter,
       emit,
       revisionId,
       bootstrap,
       mySession,
+      previousPageId,
+      previousExplicitURLIds,
     };
+    this.activeRunContext = ctx;
     const prepared = await prepareSessionFilters(host, ctx, paramDeclarations);
     // Re-check session currency in run(): promise unwrapping from prepareSessionFilters yields a microtask where dispose() may run.
     if (!prepared || this.session !== mySession || this.authInvalidated) return;
@@ -476,6 +699,8 @@ export class PageLifecycleController {
     this.deps.resetExports();
     this.tableController?.dispose();
     this.tableController = undefined;
+    this.activeSemanticSignature = undefined;
+    this.activeRunContext = undefined;
     const mySession = ++this.session;
     this.deps.urlSync.setNavigationMessage('');
     this.deps.iocNav.setRegionURLIssue('');
@@ -485,6 +710,9 @@ export class PageLifecycleController {
       initializing: true,
       pageState: { phase: 'loading' },
       snapshots: new Map(),
+      blockedFilters: [],
+      confirmationFilters: [],
+      preparingFilters: [],
       filterValues: new Map(),
       resolvedFinalizationDates: undefined,
       initialPeriodModes: new Map(),
@@ -526,14 +754,16 @@ export class PageLifecycleController {
     this.authPageId = loaded.id;
     const authGateway = createAuthRequiredGateway(gatewayOverride ?? inlineGateway, this.receiveAuthRequired);
     this.disposers.push(() => authGateway.dispose());
-    const nextCandidateSession = createSourceCandidateSession(loaded, authGateway.gateway, {
+    const localeAuthGateway = withLocaleGateway(authGateway.gateway, this.deps.getLocale);
+    const nextCandidateSession = createSourceCandidateSession(loaded, localeAuthGateway, {
       displayInputs: () => this.deps.getDisplaySnapshot(),
       filterRevision: () => this.state.filterRevision,
       clock: () => this.state.candidateClock,
     });
-    inheritFinalizationCache(nextCandidateSession.gateway, authGateway.gateway);
+    const sessionGateway = withLocaleGateway(nextCandidateSession.gateway, this.deps.getLocale);
+    inheritFinalizationCache(sessionGateway, authGateway.gateway);
     this.candidateSession = nextCandidateSession;
-    this.activeGateway = nextCandidateSession.gateway;
+    this.activeGateway = sessionGateway;
     this.disposers.push(() => {
       nextCandidateSession.dispose();
       if (this.candidateSession === nextCandidateSession) this.candidateSession = undefined;
@@ -558,7 +788,7 @@ export class PageLifecycleController {
     this.tableController = createTableController(
       loaded,
       () => this.stream,
-      () => this.syncTableState(loaded),
+      () => this.syncTableState(this.declarationPage ?? loaded),
       () => this.state.filterValues,
       this.candidateTimeContext,
       () => ({
@@ -586,6 +816,19 @@ export class PageLifecycleController {
       );
     }
   };
+
+  /** Hot-switch locale: refetch non-inline sources and reload locale-keyed candidates while preserving filter selections. */
+  notifyLocaleChange(): void {
+    if (this.state.pageState.phase !== 'ready' || this.authInvalidated) return;
+    this.stream?.refreshAllQueries?.();
+    if (!this.candidatesLoader) return;
+    const host = this.createBindingHost();
+    for (const declaration of this.state.declarations) {
+      if (declaration.type === 'dimension') {
+        loadOneDimensionCandidates(host, this.candidatesLoader, declaration, this.state.filterValues, false);
+      }
+    }
+  }
 
   choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
     if (this.state.resolvedFinalizationDates || !this.filterState) return;

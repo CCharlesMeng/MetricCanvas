@@ -45,7 +45,7 @@ export function mountPdfRuntimeFixture(target: HTMLElement, input: unknown, data
   document.schemaVersion = versionPolicy.current;
   const header = document.sections.flatMap(section => section.components).find(component => component.type === 'reportHeader');
   if (!header || document.layoutForm === 'dashboard') throw Error('PDF fixture requires a Report header');
-  header.props.pdfExport = { filename: 'runtime-fidelity' };
+  if (!header.props.exportButtons) header.props.pdfExport = { filename: 'runtime-fidelity' };
   const runtime = mount(RuntimeView, { target, props: { document, dataGateway } });
   return {
     dispose: () => unmount(runtime),

@@ -21,6 +21,7 @@ import {
   normalizeHeaderDraft,
   type TableCandidateContextGetter,
   type TableHierarchyContextGetter,
+  updateTableControllerPage,
 } from './controller-context';
 import {
   applyTableHeaderFilter,
@@ -98,6 +99,7 @@ export function createTableController(
       applyTableHeaderFilter(ctx, table, field, value),
     reset: (table: TableComponent, previous: FilterValues, next: FilterValues) =>
       resetTableOnFilterChange(ctx, table, previous, next),
+    updatePage: (nextPage: Page) => updateTableControllerPage(ctx, nextPage),
     dispose: () => disposeTableController(ctx),
   };
 }

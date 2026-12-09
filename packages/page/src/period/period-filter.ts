@@ -72,7 +72,12 @@ export function periodSelectionFromRange(range: TimeRangeValue, mode: Exclude<Pe
   return resolved.from === range.from && resolved.to === range.to ? resolved.selection : undefined;
 }
 
-export function periodRangeLabel(range: TimeRangeValue): string {
+import { isEnglishLocale } from '../i18n/locale';
+
+export function periodRangeLabel(range: TimeRangeValue, locale?: string): string {
+  if (isEnglishLocale(locale)) {
+    return `${range.from.slice(0, 7)}–${range.to.slice(0, 7)}`;
+  }
   const month = (value: string) => `${value.slice(2,4)}年${Number(value.slice(5,7))}月`;
   return `${month(range.from)}~${month(range.to)}`;
 }

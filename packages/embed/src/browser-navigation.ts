@@ -1,19 +1,90 @@
-import {preserveNavigationEntry} from '@metriccanvas/engine/ui/navigation';
-import type { RuntimeNavigation } from '@metriccanvas/engine/ui';
+import { preserveNavigationEntry } from '@metriccanvas/engine/ui/navigation';
+import type { RuntimeNavigation, RuntimeReplaceSearchContext } from '@metriccanvas/engine/ui';
+
+const HASH_ROUTE_PATTERN = /^(#!?\/[^?#]*)(?:\?([^#]*))?(#.*)?$/;
+
+export interface BrowserSearchURLOptions {
+  preserveUnknown?: boolean;
+  managedKeys?: readonly string[];
+}
+
+function sameSearchParams(left: string, right: string): boolean {
+  const leftParams = new URLSearchParams(left);
+  const rightParams = new URLSearchParams(right);
+  const leftKeys = new Set(leftParams.keys());
+  const rightKeys = new Set(rightParams.keys());
+  if (leftKeys.size !== rightKeys.size) return false;
+  for (const key of leftKeys) {
+    const leftValues = leftParams.getAll(key);
+    const rightValues = rightParams.getAll(key);
+    if (leftValues.length !== rightValues.length) return false;
+    if (leftValues.some((value, index) => value !== rightValues[index])) return false;
+  }
+  return true;
+}
+
+/** Semantic URL comparison that ignores pure percent-encoding differences (e.g. `:` vs `%3A`). */
+export function sameBrowserURL(leftHref: string, rightHref: string): boolean {
+  if (leftHref === rightHref) return true;
+  const left = new URL(leftHref);
+  const right = new URL(rightHref);
+  if (left.origin !== right.origin || left.pathname !== right.pathname) return false;
+  if (!sameSearchParams(left.search, right.search)) return false;
+  const leftRoute = HASH_ROUTE_PATTERN.exec(left.hash);
+  const rightRoute = HASH_ROUTE_PATTERN.exec(right.hash);
+  if (!leftRoute || !rightRoute) return left.hash === right.hash;
+  return (
+    leftRoute[1] === rightRoute[1] &&
+    (leftRoute[3] ?? '') === (rightRoute[3] ?? '') &&
+    sameSearchParams(leftRoute[2] ?? '', rightRoute[2] ?? '')
+  );
+}
+
+function appendUnknownParams(
+  target: URLSearchParams,
+  source: URLSearchParams,
+  managed: ReadonlySet<string>,
+  incomingKeys: ReadonlySet<string>,
+): void {
+  for (const [key, value] of source) {
+    if (!managed.has(key) && !incomingKeys.has(key)) target.append(key, value);
+  }
+}
 
 /** Preserve where accepted keys lived; new keys belong to the active hash route, when present. */
-export function browserSearchURL(href: string, search: string): URL {
+export function browserSearchURL(
+  href: string,
+  search: string,
+  options?: BrowserSearchURLOptions,
+): URL {
   const url = new URL(href);
-  const route = /^(#!?\/[^?#]*)(?:\?([^#]*))?(#.*)?$/.exec(url.hash);
+  const route = HASH_ROUTE_PATTERN.exec(url.hash);
+  const incoming = new URLSearchParams(search);
+  const preserveUnknown =
+    options?.preserveUnknown !== false && options?.managedKeys !== undefined;
+  const managed = new Set(options?.managedKeys ?? []);
+  const incomingKeys = new Set(incoming.keys());
   if (!route) {
-    url.search = search;
+    if (preserveUnknown) {
+      const merged = new URLSearchParams(incoming);
+      appendUnknownParams(merged, url.searchParams, managed, incomingKeys);
+      url.search = merged.toString();
+    } else {
+      url.search = search;
+    }
     return url;
   }
   const outerKeys = new Set(url.searchParams.keys());
-  const routeKeys = new Set(new URLSearchParams(route[2]).keys());
-  const outer = new URLSearchParams(), inner = new URLSearchParams();
-  for (const [key, value] of new URLSearchParams(search)) {
+  const routeParams = new URLSearchParams(route[2]);
+  const routeKeys = new Set(routeParams.keys());
+  const outer = new URLSearchParams();
+  const inner = new URLSearchParams();
+  for (const [key, value] of incoming) {
     (outerKeys.has(key) && !routeKeys.has(key) ? outer : inner).append(key, value);
+  }
+  if (preserveUnknown) {
+    appendUnknownParams(outer, url.searchParams, managed, incomingKeys);
+    appendUnknownParams(inner, routeParams, managed, incomingKeys);
   }
   url.search = outer.toString();
   const query = inner.toString();
@@ -22,12 +93,25 @@ export function browserSearchURL(href: string, search: string): URL {
 }
 
 /** Embed supplies browser behavior only for the optional address-writing seam. */
-export function browserNavigation(navigation: RuntimeNavigation | undefined, browser: Window): RuntimeNavigation {
+export function browserNavigation(
+  navigation: RuntimeNavigation | undefined,
+  browser: Window,
+): RuntimeNavigation {
   return {
     ...navigation,
-    replaceSearch: navigation?.replaceSearch ?? (search => {
-      const next = browserSearchURL(browser.location.href, search);
-      if (next.href !== browser.location.href) preserveNavigationEntry(()=>browser.history.replaceState(browser.history.state, '', next.href),browser);
-    })
+    replaceSearch:
+      navigation?.replaceSearch ??
+      ((search: string, context?: RuntimeReplaceSearchContext) => {
+        const next = browserSearchURL(browser.location.href, search, {
+          preserveUnknown: navigation?.preserveUnknownSearchParams !== false,
+          managedKeys: context?.managedKeys,
+        });
+        if (!sameBrowserURL(next.href, browser.location.href)) {
+          preserveNavigationEntry(
+            () => browser.history.replaceState(browser.history.state, '', next.href),
+            browser,
+          );
+        }
+      }),
   };
 }

@@ -53,20 +53,23 @@
     "aliases": [
       "条形图",
       "柱图",
+      "分组柱图",
+      "堆叠柱图",
       "柱线混合图"
     ],
     "purpose": "比较离散类别之间的大小或展示分类分布",
     "chooseWhen": [
       "区域/渠道/产品对比",
       "分类分布",
-      "多指标类别比较"
+      "多指标类别比较",
+      "同类别维度的长表分组/堆叠对比"
     ],
-    "dataShape": "一个 dimension 类别字段 + 一个或多个 metric 字段",
+    "dataShape": "一个 dimension 类别字段 + 一个或多个 metric 字段；或类别 dimension + seriesField 分类 dimension + 一个 metric 字段",
     "authoringShape": {
       "bindsData": true,
       "dimensions": {
         "min": 1,
-        "max": 1
+        "max": 2
       },
       "measures": {
         "min": 1
@@ -84,18 +87,21 @@
     "label": "折线图",
     "aliases": [
       "线图",
-      "趋势图"
+      "趋势图",
+      "多线折线图",
+      "多系列折线图"
     ],
     "purpose": "展示指标随时间或有序维度的变化趋势",
     "chooseWhen": [
-      "趋势、走势、按日/月变化、时间序列"
+      "趋势、走势、按日/月变化、时间序列",
+      "同时间轴、同单位、同量级的多指标或多对象合并趋势"
     ],
-    "dataShape": "一个 date/datetime/dimension 横轴字段 + 一个或多个 metric 字段",
+    "dataShape": "一个 date/datetime/dimension 横轴字段 + 一个或多个 metric 字段；或横轴 dimension + seriesField 分类 dimension + 一个 metric 字段",
     "authoringShape": {
       "bindsData": true,
       "dimensions": {
         "min": 1,
-        "max": 1
+        "max": 2
       },
       "measures": {
         "min": 1
@@ -307,12 +313,10 @@
     "authoringShape": {
       "bindsData": true,
       "dimensions": {
-        "min": 1,
-        "max": 1
+        "min": 1
       },
       "measures": {
-        "min": 1,
-        "max": 1
+        "min": 1
       }
     },
     "requiredProps": [
@@ -415,7 +419,7 @@
       "摘要默认使用 text；说明、提示、后端返回或已确认结论均选择本组件",
       "页面内分隔章节的大标题使用 variant: heading，标题写在 props.title，通常放在 container: plain 的分区里",
       "摘要需要分色富文本时声明 bodyFormat: semanticHtml，并在 body 中只使用受控标签和语义类",
-      "分析报告摘要使用 variant: reportInline；它会默认显示图标和“AI 总结：”，metadata 只需声明正文"
+      "分析报告模块内摘要使用 variant: reportInline；它复用页面级摘要内容区渲染逻辑（无图标、保留语义 HTML 段落与换行），有 title 时展示独立标题行"
     ],
     "dataShape": "不绑定页面数据源",
     "authoringShape": {

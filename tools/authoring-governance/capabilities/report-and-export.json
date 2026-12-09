@@ -28,6 +28,11 @@
       "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#detail-section"
     },
     {
+      "capability": "dictionary-value-format",
+      "disposition": "SCHEMA_ONLY",
+      "verificationTarget": "L3_PLAYGROUND:contract-business-overview#overview-content"
+    },
+    {
       "capability": "semantic-numeric-formats",
       "disposition": "L1-shared",
       "verificationTarget": "L3_PLAYGROUND:golden-dashboard-charts-and-filters#main"

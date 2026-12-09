@@ -121,14 +121,14 @@
     width: 100%;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0;
-    margin-top: 26px;
-    padding-right: calc(clamp(44px, 16.715%, 59px) - 6px);
+    gap: 12px;
+    margin-top: 8px;
+    padding-right: 0;
   }
   .activity-progress .metric-values {
     display: flex;
     min-width: 0;
-    flex: 0 0 125px;
+    flex: 1 1 125px;
     flex-direction: column;
     gap: 0;
   }
@@ -143,17 +143,15 @@
     gap: 0;
   }
   .activity-progress :global(.row-label) {
-    position: absolute;
-    top: 17px;
-    left: 17px;
+    position: static;
     color: #0f1a4d;
     font-size: 18px;
     font-weight: 400;
     line-height: 25px;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .activity-progress :global(.value-line) {
-    margin: 17px 0 5px;
+    margin: 8px 0 5px;
     gap: 0;
   }
   .activity-progress :global(.row-value) {
@@ -200,14 +198,11 @@
       --progress-ring-size: 80px;
       --progress-ring-height: 81px;
       --progress-ring-chart-size: 70px;
-      --progress-ring-inset: 5px;
-      --progress-ring-number-top: 35px;
       --progress-ring-value-font-size: 20px;
       --progress-ring-value-line-height: 20px;
       --progress-ring-percent-font-size: 9px;
-      --progress-ring-label-bottom: 12px;
-      --progress-ring-label-font-size: 13px;
-      --progress-ring-label-line-height: 17px;
+      --progress-ring-label-font-size: 12px;
+      --progress-ring-label-line-height: 16px;
     }
   }
 </style>

@@ -3,8 +3,11 @@ import type { Page } from '@metriccanvas/page';
 import {
   conditionSourceIds,
   type DimensionFilterDeclaration,
+  engineUiMessages,
   type FilterDeclaration,
   flattenPageComponents,
+  formatUiMessage,
+  localizeEngineErrorMessage,
   localizePageDocument,
   nativeSourceFilterIds,
   type PolicyNode,
@@ -24,7 +27,11 @@ import {
   type PageSnapshotStream,
   type RuntimeDataGateway,
 } from '../../../runtime/src';
-import type { TableViewState } from '../../../widgets/src/internal';
+import {
+  cloneDisplayDictionaries,
+  type DisplayDictionaries,
+  type TableViewState,
+} from '../../../widgets/src/internal';
 import { createExportController } from '../export-controller';
 import type { SummaryCapture } from '../export-render-state';
 import type { MapViewport, RegionMapAdapter } from '../region-map';
@@ -78,6 +85,7 @@ export interface SurfaceExportDeps {
   getAppliedTableHeaderFilters: () => Record<string, TableHeaderFilters>;
   getTableController: () => ReturnType<typeof createTableController> | undefined;
   getRegionMap: () => RegionMapAdapter | undefined;
+  getDisplayDictionaries?: () => DisplayDictionaries | undefined;
   getLiveViewports: () => ReadonlyMap<string, () => MapViewport | undefined>;
   getSummaryCapture: () => SummaryCapture;
   getLocale?: () => string;
@@ -238,6 +246,7 @@ export class SurfaceExportController {
     const blocked =
       this.sourceBlocked(pageState.page, component.data.main) ||
       Boolean(expansionFilter && this.deps.getBlockedFilters().includes(expansionFilter));
+    const frozenLocale = this.deps.getLocale?.();
     const runTableExport = this.deps.adapters?.exportVisibleTable ?? exportVisibleTable;
     await runTableExport({
       exportHandler: this.deps.getExportHandler(),
@@ -248,8 +257,10 @@ export class SurfaceExportController {
       controller: this.taskController,
       params: this.deps.getPageParams(),
       blocked,
+      locale: frozenLocale,
       state: {
         now: new Date(),
+        displayDictionaries: cloneDisplayDictionaries(this.deps.getDisplayDictionaries?.()),
         displaySnapshot: this.deps.getDisplaySnapshot(),
         filterRevision: this.deps.getFilterRevision(),
         currentYear: stream.captureComputeYear(),
@@ -295,6 +306,7 @@ export class SurfaceExportController {
       regionSelection: this.deps.currentRegionMapSelection(),
       geography: structuredClone(regionMap?.geography),
       displayNames: structuredClone(regionMap?.displayNames),
+      displayDictionaries: cloneDisplayDictionaries(this.deps.getDisplayDictionaries?.()),
       viewports: new Map(
         Array.from(this.deps.getLiveViewports(), ([key, read]) => [key, read()] as const),
       ),
@@ -324,23 +336,47 @@ export class SurfaceExportController {
     );
   }
 
-  async downloadReport(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
-    if (this.isReportBusy) return;
+  downloadReport(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
+    if (this.isReportBusy) return Promise.resolve();
+    // Button failures are already reflected in its status and console diagnostics.
+    return this.runReportDownload(props, button).catch(() => undefined);
+  }
+
+  async downloadReportPdf(): Promise<void> {
+    const current = this.deps.getPageState();
+    if (current.phase !== 'ready' || this.deps.getInitializing()) {
+      throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
+    }
+    if (current.page.layout === 'dashboard') {
+      throw new Error('仅 Report 页面支持下载整页 PDF');
+    }
+    const page = this.deps.getLocalizedPage?.() ?? current.page;
+    const header = page.sections.flatMap((section) => section.components)
+      .find((component) => component.type === 'reportHeader');
+    const title = header?.props.title || page.meta?.title || '';
+    await this.runReportDownload({ title }, { format: 'pdf' });
+  }
+
+  private async runReportDownload(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
+    if (this.isReportBusy) throw new ExportViewError('EXPORT_BUSY', '该导出任务正在执行');
     const generation = ++this.reportExportGeneration;
-    const filename = reportExportFilename(props, button);
+    const frozenLocale = this.deps.getLocale?.();
+    const ui = engineUiMessages(frozenLocale);
+    const filename = reportExportFilename(props, button, frozenLocale);
     const scale = reportExportScale(button.format, button.scale);
     this.publish({
       reportExportActive: button,
       reportExportError: undefined,
-      reportExportMessage: '正在准备报告…',
+      reportExportMessage: ui.preparingReport,
     });
     try {
       await this.prepareReport(
-        (view) => this.consumeReportExport(view, button, filename, scale, generation),
+        (view) => this.consumeReportExport(view, button, filename, scale, generation, frozenLocale),
         scale,
       );
     } catch (cause) {
-      this.handleReportExportError(cause, generation);
+      this.handleReportExportError(cause, generation, frozenLocale);
+      throw cause;
     } finally {
       if (generation === this.reportExportGeneration) {
         this.publish({ reportExportMessage: '' });
@@ -354,7 +390,9 @@ export class SurfaceExportController {
     filename: string,
     scale: ReturnType<typeof reportExportScale>,
     generation: number,
+    locale?: string,
   ): Promise<void> {
+    const ui = engineUiMessages(locale);
     const updateMessage = (message: string) => {
       if (generation === this.reportExportGeneration) {
         this.publish({ reportExportMessage: message });
@@ -366,7 +404,7 @@ export class SurfaceExportController {
         view.target,
         view.signal,
         filename,
-        (done, total) => updateMessage(`正在生成 PDF（${done}/${total} 页）…`),
+        (done, total) => updateMessage(formatUiMessage(ui.generatingPdfProgress, done, total)),
         scale,
       );
       return;
@@ -377,7 +415,7 @@ export class SurfaceExportController {
       view.target,
       view.signal,
       reportExportScale('png', button.scale),
-      (done, total) => updateMessage(`正在生成图片（${Math.floor((done / total) * 100)}%）…`),
+      (done, total) => updateMessage(formatUiMessage(ui.generatingImageProgress, Math.floor((done / total) * 100))),
     );
     view.signal.throwIfAborted();
     const surfaceRoot = this.deps.getSurfaceRoot();
@@ -386,11 +424,12 @@ export class SurfaceExportController {
     }
   }
 
-  private handleReportExportError(cause: unknown, generation: number): void {
+  private handleReportExportError(cause: unknown, generation: number, locale?: string): void {
     if (generation !== this.reportExportGeneration) return;
     if (cause instanceof ExportViewError && cause.code === 'EXPORT_CANCELLED') return;
     if (!(cause instanceof ExportViewError && cause.code === 'EXPORT_CHART_FAILED')) {
-      this.publish({ reportExportError: cause instanceof Error ? cause.message : '导出失败' });
+      const rawMessage = cause instanceof Error ? cause.message : engineUiMessages(locale).exportFailedRetry;
+      this.publish({ reportExportError: localizeEngineErrorMessage(rawMessage, locale) });
     }
     console.error('[MetricCanvas][REPORT_EXPORT_FAILED] 报告导出失败', cause);
   }

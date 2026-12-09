@@ -1,47 +1,36 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import PanguDialogue from './dialogue/PanguDialogue.svelte';
-  import type { DialogueMountContext } from './dialogue/port';
   import { createHref } from './integration/routes';
   import { usePlatformServices } from './integration/services';
   import { createAssetManagement } from './page-assets/management';
-  import type { DraftRef } from './workbench/authoring-coordinator';
-  import type { createAuthoringLanguage } from './workbench/authoring-language';
-  import type { createAuthoringLanguageRecovery } from './workbench/authoring-language-recovery';
-  import { unavailableHumanConfirmation, unavailablePublicationPort, type createAuthoringPublication } from './workbench/authoring-publication';
-  import { unavailableStableSave } from './workbench/authoring-sync';
-  import { componentCandidatesFor, editComponent, type ComponentLocator } from './workbench/document-edit';
-  import type { createInlineParameterPublication } from './workbench/inline-parameter-publication';
-  import Inspector from './workbench/Inspector.svelte';
-  import DataSourceStudio from './workbench/DataSourceStudio.svelte';
-  import type { ComponentDataSlotInfo } from './workbench/data-source-studio';
+  import {
+    unavailableHumanConfirmation,
+    unavailablePublicationPort,
+  } from './workbench/publishing/authoring-publication';
+  import { unavailableStableSave } from './workbench/session/authoring-sync';
+  import DataSourceStudio from './workbench/data-studio/DataSourceStudio.svelte';
+  import Inspector from './workbench/editing/Inspector.svelte';
   import MetadataJsonDrawer from './workbench/MetadataJsonDrawer.svelte';
-  import type { createParameterInstanceSession } from './workbench/parameter-instance';
-  import { propertyControls } from './workbench/property-edit';
-  import { editReportDate } from './workbench/report-date-edit';
-  import { workbenchPageViewModel } from './workbench/transient-page';
   import WorkbenchCanvasStage from './workbench/WorkbenchCanvasStage.svelte';
   import WorkbenchHeaderBar from './workbench/WorkbenchHeaderBar.svelte';
   import WorkbenchPageManagementDialog from './workbench/WorkbenchPageManagementDialog.svelte';
   import WorkbenchStatusBanners from './workbench/WorkbenchStatusBanners.svelte';
   import {
-    applyWorkbenchDocumentEdit, applyWorkbenchPropertyEdit, changeWorkbenchComponentType,
-    commitWorkbenchPageTitle, dispatchWorkbenchAuthoringIntent, executeWorkbenchSaveRevision,
+    applyWorkbenchComponentEdit, applyWorkbenchDraftResult, applyWorkbenchPropertyEdit,
+    applyWorkbenchReportDateEdit, changeWorkbenchComponentType, commitWorkbenchPageTitle,
+    directPublishWorkbench, dispatchWorkbenchAuthoringIntent, executeWorkbenchSaveRevision,
     manageWorkbenchPageRecord, moveWorkbenchComponentFromList, readWorkbenchSavedPreview,
-    relocateWorkbenchSelection, selectWorkbenchComponentFromList,
-    type PageAuthoringWorkbenchProps, type WorkbenchActionState,
+    redoWorkbenchEdit, selectWorkbenchComponentFromList, undoWorkbenchEdit, type PageAuthoringWorkbenchProps,
   } from './workbench/workbench-actions';
-  import {
-    buildWorkbenchCoordinator, isDraftTitleBound, mountWorkbenchSession,
-    readDisplayTitle, readSelectedColumnCount, readSelectedFieldRows, readSelectedSpan,
-    type ParameterInstanceViewState,
-  } from './workbench/workbench-session';
-  import type { createWorkingCopyAgent } from './workbench/working-copy-agent';
+  import { buildWorkbenchCoordinator, mountWorkbenchSession } from './workbench/workbench-session';
+  import { WorkbenchStore } from './workbench/workbench-store.svelte';
 
   const services = usePlatformServices();
   const { pageAuthoringPort, pageSavePort } = services;
   const { resolve } = services.navigation;
   const readRuntimeConfig = services.session.readConfig;
+  const dataGateway = services.workbenchGateway;
 
   let {
     taskUrl, active = true, showPageInfo = false, parameterInstancePort, parameterContextRef,
@@ -54,256 +43,170 @@
   }: PageAuthoringWorkbenchProps = $props();
 
   const coordinator = untrack(() => buildWorkbenchCoordinator({ taskUrl, readRuntimeConfig, authoringPort, readSavedDraft }));
-  let cloudAgent = $state<ReturnType<typeof createWorkingCopyAgent> | null>(null);
-  let cloudState = $state<ReturnType<ReturnType<typeof createWorkingCopyAgent>['snapshot']> | null>(null);
-  let dialogueContext = $state.raw<DialogueMountContext | undefined>();
-  let activateTask = $state<(() => void) | null>(null);
-  let activated = false;
-  let publication = $state<ReturnType<typeof createAuthoringPublication> | null>(null);
-  let publicationOpen = $state(false);
-  let parameterReview = $state<ReturnType<typeof createInlineParameterPublication> | null>(null);
-  let parameterReviewOpen = $state(false);
-  let parameterInstance = $state<ReturnType<typeof createParameterInstanceSession> | null>(null);
-  let instanceState = $state<ParameterInstanceViewState>({ document: null, error: '', loading: false });
-  let publicationBusy = $state(false);
-  let language = $state<ReturnType<typeof createAuthoringLanguage> | null>(null);
-  let languageState = $state<ReturnType<ReturnType<typeof createAuthoringLanguage>['snapshot']> | null>(null);
-  let languageRecovery = $state<ReturnType<typeof createAuthoringLanguageRecovery> | null>(null);
-  let recoveryState = $state<ReturnType<ReturnType<typeof createAuthoringLanguageRecovery>['snapshot']> | null>(null);
-  let authoring = $state(coordinator.snapshot());
-
-  const currentDraft = $derived(authoring.draft);
-  const baseRevisionId = $derived(authoring.ref?.revisionId ?? null);
-  const savePending = $derived(
-    cloudState?.phase === 'preparing' || authoring.save?.status === 'pending' || authoring.languageLocked || publicationBusy,
-  );
-  const saveBlocked = $derived(
-    authoring.sync?.phase === 'unknown' || authoring.sync?.phase === 'identity-changed' ||
-      savePending || authoring.save?.status === 'unknown' ||
-      (authoring.save?.status === 'rejected' && authoring.save.code === 'REVISION_CONFLICT'),
-  );
-  const loading = $derived(authoring.loading);
-  const saveNotice = $derived(authoring.save?.status === 'saved' ? `已保存修订 R${authoring.save.revision.revisionNumber}` : '');
-  let saveError = $state('');
-  let editError = $state('');
-  let retainDimensionValues = $state(true);
-  let replaceBoundTitle = $state(false);
-  const titleIsBound = $derived(isDraftTitleBound(currentDraft));
-  let metadataOpen = $state(false);
-  let previewOpen = $state(false);
-  let historyOpen = $state(false);
-  let settingsOpen = $state(untrack(() => taskUrl?.searchParams.get('info') === '1'));
+  const store = new WorkbenchStore(coordinator, {
+    settingsOpen: untrack(() => taskUrl?.searchParams.get('info') === '1'),
+  });
   const recordManager = createAssetManagement(services.pageAssets, undefined, undefined, services.session.readConfig, services.workSession.canMutate);
-  let previewRef = $state<DraftRef | null>(null);
-  let savedPreviewTitle = $state('');
-  let savedPreviewNumber = $state<number | undefined>();
-  let savedPreviewStatus = $state<'草稿' | '已发布' | '状态待核实' | undefined>();
-  $effect(() => { void previewRef; savedPreviewTitle = ''; savedPreviewNumber = undefined; savedPreviewStatus = undefined; });
-
-  let metadataEntryEl: HTMLButtonElement | null = $state(null);
-  let flushingInput = false;
-  let workbenchElement: HTMLDivElement;
-  let selectedComponent = $state<ComponentLocator | null>(null);
-  let dataStudioSlot = $state<ComponentDataSlotInfo | null>(null);
-  const dataGateway = services.workbenchGateway;
-  $effect(() => {
-    void selectedComponent?.componentId;
-    if (previewOpen) dataStudioSlot = null;
-  });
-  let lastStudioComponentId: string | undefined;
-  $effect(() => {
-    const cid = selectedComponent?.componentId;
-    if (cid !== lastStudioComponentId) {
-      dataStudioSlot = null;
-      lastStudioComponentId = cid;
-    }
-  });
-
-  const displayTitle = $derived(readDisplayTitle(currentDraft));
-  const currentDocument = $derived(currentDraft?.pageDocument ?? null);
-  const canvasDocument = $derived(currentDraft?.canvasDocument ?? null);
-  const pageModel = $derived(currentDocument ? workbenchPageViewModel(currentDocument) : null);
-  const selectedView = $derived(selectedComponent === null ? null : (pageModel?.components.find((c) => c.componentId === selectedComponent?.componentId) ?? null));
-  const typeCandidates = $derived(currentDocument && selectedView?.dataSourceId ? componentCandidatesFor(currentDocument, selectedView.dataSourceId) : []);
-  const selectedSpan = $derived(readSelectedSpan(canvasDocument, selectedComponent));
-  const selectedColumnCount = $derived(readSelectedColumnCount(canvasDocument, selectedComponent));
-  const selectedFieldRows = $derived(readSelectedFieldRows(currentDocument, selectedView));
-
-  const actionState: WorkbenchActionState = {
-    coordinator, services, recordManager,
-    getWorkbenchElement: () => workbenchElement, getCurrentDraft: () => currentDraft,
-    getCurrentDocument: () => currentDocument, getCanvasDocument: () => canvasDocument,
-    getPageModel: () => pageModel, getSelectedComponent: () => selectedComponent,
-    setSelectedComponent: (locator) => { selectedComponent = locator; },
-    getSelectedViewDataSourceId: () => selectedView?.dataSourceId ?? null,
-    getCloudAgent: () => cloudAgent, getSavePending: () => savePending,
-    getSaveBlocked: () => saveBlocked, getFlushingInput: () => flushingInput,
-    getPreviewOpen: () => previewOpen, getLoading: () => loading, getPreviewRef: () => previewRef,
-    setSaveError: (message) => { saveError = message; }, setEditError: (message) => { editError = message; },
-    setSavedPreview: (info) => { savedPreviewTitle = info.title; savedPreviewNumber = info.revisionNumber; savedPreviewStatus = info.status; },
-  };
 
   // Coordinator owns the working copy; UI only projects snapshots and forwards intents.
   onMount(() =>
     mountWorkbenchSession({
-      taskUrl, services, coordinator, authoringPort, stableSavePort, dialogueAdapter,
+      store, taskUrl, services, authoringPort, stableSavePort, dialogueAdapter,
       languagePort, onLanguageReady, languageRecoveryPort, onLanguageRecoveryReady,
       parameterInstancePort, parameterContextRef, onParameterInstanceReady, parameterSourcePort,
-      publicationPort, humanConfirmation,
-      getActive: () => active, getWorkbenchElement: () => workbenchElement,
-      getCurrentDocument: () => currentDocument, getSelectedComponent: () => selectedComponent,
-      getPublicationBusy: () => publicationBusy, setFlushingInput: (v) => { flushingInput = v; },
-      setAuthoring: (v) => { authoring = v; }, setCloudAgent: (v) => { cloudAgent = v; },
-      getCloudAgent: () => cloudAgent, setCloudState: (v) => { cloudState = v; },
-      setDialogueContext: (v) => { dialogueContext = v; }, setActivateTask: (v) => { activateTask = v; },
-      getActivated: () => activated, setActivated: (v) => { activated = v; },
-      setPublication: (v) => { publication = v; }, getPublication: () => publication,
-      setPublicationBusy: (v) => { publicationBusy = v; }, setParameterReview: (v) => { parameterReview = v; },
-      getParameterReview: () => parameterReview, setParameterInstance: (v) => { parameterInstance = v; },
-      getParameterInstance: () => parameterInstance, setInstanceState: (v) => { instanceState = v; },
-      setLanguage: (v) => { language = v; }, setLanguageState: (v) => { languageState = v; },
-      setLanguageRecovery: (v) => { languageRecovery = v; }, setRecoveryState: (v) => { recoveryState = v; },
-      setPreviewOpen: (v) => { previewOpen = v; }, setSaveError: (v) => { saveError = v; },
-      getEditError: () => editError, setEditError: (v) => { editError = v; },
-      relocateSelection: () => relocateWorkbenchSelection(actionState),
+      publicationPort, humanConfirmation, getActive: () => active,
     }),
   );
 
-  $effect(() => { if (!active) activated = false; else if (activateTask) activateTask(); });
-  $effect(() => { if (active && showPageInfo) settingsOpen = true; });
-  $effect(() => { if (active && language) return services.authoring?.connect?.(language); });
+  $effect(() => { void store.previewRef; store.resetSavedPreview(); });
   $effect(() => {
-    if (taskUrl && authoring.draft) {
-      void services.workSession.bind(taskUrl, String(authoring.draft.pageDocument.id), authoring.ref?.resourceId)
+    void store.selectedComponent?.componentId;
+    if (store.previewOpen) store.dataStudioSlot = null;
+  });
+  let lastStudioComponentId: string | undefined;
+  $effect(() => {
+    const cid = store.selectedComponent?.componentId;
+    if (cid !== lastStudioComponentId) {
+      store.dataStudioSlot = null;
+      lastStudioComponentId = cid;
+    }
+  });
+  $effect(() => { if (!active) store.activated = false; else if (store.activateTask) store.activateTask(); });
+  $effect(() => { if (active && showPageInfo) store.settingsOpen = true; });
+  $effect(() => { if (active && store.language) return services.authoring?.connect?.(store.language); });
+  $effect(() => {
+    if (taskUrl && store.authoring.draft) {
+      void services.workSession.bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
         .then((address) => {
           if (active && address && new URL(address, taskUrl).href !== services.navigation.current().href) {
             void services.navigation.navigate(address, { replaceState: true });
           }
-        }).catch((error) => { editError = String(error); });
+        }).catch((error) => { store.editError = String(error); });
     }
   });
 </script>
 
 <svelte:head><title>MetricCanvas 页面搭建工作台</title></svelte:head>
 
-<div bind:this={workbenchElement} class="workbench" class:reading={previewOpen} data-testid="workbench">
+<div bind:this={store.workbenchElement} class="workbench" class:reading={store.previewOpen} data-testid="workbench">
   <WorkbenchHeaderBar
-    {previewOpen} {previewRef} {savedPreviewTitle} {savedPreviewNumber} {savedPreviewStatus}
-    {displayTitle} {authoring} {currentDraft} hasCurrentDocument={!!currentDocument}
-    {pageModel} {titleIsBound} {replaceBoundTitle} {savePending} {saveBlocked} {loading}
-    {baseRevisionId} {settingsOpen} bind:metadataEntryEl
-    onExitPreview={() => { previewOpen = false; previewRef = null; }}
-    onChangePreviewSource={(v) => { previewRef = v === 'saved' && authoring.ref ? { ...authoring.ref } : null; }}
+    previewOpen={store.previewOpen} previewRef={store.previewRef}
+    savedPreviewTitle={store.savedPreviewTitle} savedPreviewNumber={store.savedPreviewNumber}
+    savedPreviewStatus={store.savedPreviewStatus} displayTitle={store.displayTitle}
+    authoring={store.authoring} currentDraft={store.currentDraft}
+    hasCurrentDocument={!!store.currentDocument} pageModel={store.pageModel}
+    titleIsBound={store.titleIsBound} replaceBoundTitle={store.replaceBoundTitle}
+    savePending={store.savePending} saveBlocked={store.saveBlocked} loading={store.loading}
+    baseRevisionId={store.baseRevisionId} settingsOpen={store.settingsOpen}
+    bind:metadataEntryEl={store.metadataEntryEl}
+    onExitPreview={() => store.exitPreview()}
+    onChangePreviewSource={(v) => store.setPreviewSource(v)}
     onNavigateBack={() => services.navigation.navigate(services.workSession.snapshot().directory)}
-    onSavePageTitle={(v) => commitWorkbenchPageTitle(actionState, v)}
-    onReplaceBoundTitle={() => { replaceBoundTitle = true; }}
-    onTogglePreview={() => { previewRef = null; previewOpen = !previewOpen; }}
-    onUndo={async () => { try { await coordinator.undo(); editError = ''; } catch (e) { editError = String(e); } }}
-    onOpenMetadata={() => { metadataOpen = true; }}
-    onOpenSettings={() => { settingsOpen = true; }}
-    onSaveRevision={() => executeWorkbenchSaveRevision(actionState)}
+    onSavePageTitle={(v) => commitWorkbenchPageTitle(store, v)}
+    onReplaceBoundTitle={() => { store.replaceBoundTitle = true; }}
+    onTogglePreview={() => store.togglePreview()}
+    onUndo={() => undoWorkbenchEdit(store)}
+    onRedo={() => redoWorkbenchEdit(store)}
+    onOpenMetadata={() => { store.metadataOpen = true; }}
+    onOpenSettings={() => { store.settingsOpen = true; }}
+    onSaveRevision={() => executeWorkbenchSaveRevision(store)}
   />
 
   <aside class="chat" aria-label="分析会话" data-testid="workbench-track">
-    {#if active}<PanguDialogue adapter={dialogueAdapter} context={dialogueContext} />{/if}
+    {#if active}<PanguDialogue adapter={dialogueAdapter} context={store.dialogueContext} />{/if}
   </aside>
 
   <main class="canvas" aria-label="页面画布" data-testid="workbench-track">
-    {#if settingsOpen && !previewOpen}
+    {#if store.settingsOpen && !store.previewOpen}
       <WorkbenchPageManagementDialog
-        open={settingsOpen} onClose={() => { settingsOpen = false; }}
+        open={store.settingsOpen} onClose={() => { store.settingsOpen = false; }}
         onNewPage={() => services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}
-        hasParameterReview={!!parameterReview} onToggleParameterReview={() => { parameterReviewOpen = !parameterReviewOpen; }}
-        hasCloudAgent={!!cloudAgent} onCloudPublish={() => cloudAgent?.start('请发布当前页面元数据。', 'publish')}
-        publicationAvailable={publicationPort.available} onTogglePublication={() => { publicationOpen = !publicationOpen; }}
-        onDirectPublish={async () => {
-          if (!window.confirm('发布当前页面？后续保存编辑会将当前记录改为草稿。')) return;
-          try { await coordinator.publish(); } catch (error) { saveError = String(error); }
-        }}
-        hasAssetsPort={!!authoringPort.assets} onToggleHistory={() => { historyOpen = !historyOpen; }}
-        {authoring} {pageModel} stableSaveDelivery={stableSavePort.delivery}
-        bind:retainDimensionValues
+        hasParameterReview={!!store.parameterReview}
+        onToggleParameterReview={() => { store.parameterReviewOpen = !store.parameterReviewOpen; }}
+        hasCloudAgent={!!store.cloudAgent}
+        onCloudPublish={() => store.cloudAgent?.start('请发布当前页面元数据。', 'publish')}
+        publicationAvailable={publicationPort.available}
+        onTogglePublication={() => { store.publicationOpen = !store.publicationOpen; }}
+        onDirectPublish={() => directPublishWorkbench(store)}
+        hasAssetsPort={!!authoringPort.assets}
+        onToggleHistory={() => { store.historyOpen = !store.historyOpen; }}
+        authoring={store.authoring} pageModel={store.pageModel}
+        stableSaveDelivery={stableSavePort.delivery}
+        bind:retainDimensionValues={store.retainDimensionValues}
         onToggleRetainDimensionValues={(checked) => coordinator.setRetainDimensionValues(checked)}
-        onRetrySync={() => coordinator.retrySync()} {savePending} {saveBlocked} {loading} {historyOpen}
-        onManagePageRecord={(action, version) => manageWorkbenchPageRecord(actionState, action, version)}
+        onRetrySync={() => coordinator.retrySync()}
+        savePending={store.savePending} saveBlocked={store.saveBlocked}
+        loading={store.loading} historyOpen={store.historyOpen}
+        onManagePageRecord={(action, version) => manageWorkbenchPageRecord({ store, services, recordManager }, action, version)}
         listHistory={coordinator.listHistory} restoreRevision={coordinator.restoreRevision}
       />
     {/if}
 
     <WorkbenchStatusBanners
-      {recoveryState} {languageRecovery} {languageState} {language} {cloudState} {authoring}
-      {saveNotice} {saveError} {editError} manageHref={resolve('/manage')}
-      onCheckRecovery={() => languageRecovery?.check((taskUrl ?? services.navigation.current()).searchParams.get('page'))}
-      onPreviewRecovery={(ref) => { previewRef = ref; previewOpen = true; }}
+      recoveryState={store.recoveryState} languageRecovery={store.languageRecovery}
+      languageState={store.languageState} language={store.language} cloudState={store.cloudState}
+      authoring={store.authoring} saveNotice={store.saveNotice} saveError={store.saveError}
+      editError={store.editError} manageHref={resolve('/manage')}
+      onCheckRecovery={() => store.languageRecovery?.check((taskUrl ?? services.navigation.current()).searchParams.get('page'))}
+      onPreviewRecovery={(ref) => store.openRecoveryPreview(ref)}
     />
 
     <WorkbenchCanvasStage
-      {active} {previewOpen} {previewRef} {parameterReviewOpen} {parameterReview}
-      {publicationOpen} {publication} {currentDocument} {currentDraft} {selectedComponent}
-      {savePending} {loading} hasCloudAgent={!!cloudAgent} {instanceState} {dataGateway}
-      displayInputs={services.displayInputs}
-      readSavedPreview={(p, r, s) => readWorkbenchSavedPreview(actionState, p, r, s)}
-      onCloseParameterInstance={() => parameterInstance?.close()}
-      onAuthoringIntent={(intent) => dispatchWorkbenchAuthoringIntent(actionState, intent)}
+      {active} previewOpen={store.previewOpen} previewRef={store.previewRef}
+      parameterReviewOpen={store.parameterReviewOpen} parameterReview={store.parameterReview}
+      publicationOpen={store.publicationOpen} publication={store.publication}
+      currentDocument={store.currentDocument} currentDraft={store.currentDraft}
+      selectedComponent={store.selectedComponent} savePending={store.savePending}
+      loading={store.loading} hasCloudAgent={!!store.cloudAgent}
+      instanceState={store.instanceState} {dataGateway}
+      aiSummary={services.aiSummary} displayInputs={services.displayInputs}
+      readSavedPreview={(p, r, s) => readWorkbenchSavedPreview(store, p, r, s)}
+      onCloseParameterInstance={() => store.parameterInstance?.close()}
+      onAuthoringIntent={(intent) => dispatchWorkbenchAuthoringIntent(store, intent)}
     />
   </main>
 
   <aside class="inspector-track" aria-label="检查器" data-testid="workbench-track" data-contract-critical>
     <Inspector
-      {pageModel} selected={selectedComponent} {selectedView} {selectedSpan} {selectedColumnCount}
-      onClearSelection={() => { selectedComponent = null; }} dateDraft={currentDraft}
-      onApplyDraft={(result) => {
-        if ((!savePending || flushingInput) && currentDraft) {
-          applyWorkbenchDocumentEdit(actionState, result);
-        }
-      }}
-      onOpenDataStudio={(slot) => { dataStudioSlot = slot; }}
-      onDateEdit={(edit) => {
-        if (currentDraft && !previewOpen && !loading && (currentDraft.pageDocument.layout === 'dashboard' || selectedComponent)) {
-          applyWorkbenchDocumentEdit(actionState, editReportDate(currentDraft, currentDraft.pageDocument.layout === 'dashboard' ? null : selectedComponent, edit));
-        }
-      }}
-      properties={propertyControls(currentDraft, selectedComponent)}
-      onPropertyEdit={(edit) => applyWorkbenchPropertyEdit(actionState, edit)}
-      candidates={typeCandidates} fieldRows={selectedFieldRows} busy={savePending || previewOpen || loading}
-      onSelectType={(type) => changeWorkbenchComponentType(actionState, type)}
-      onSelectComponent={(id) => selectWorkbenchComponentFromList(actionState, id)}
-      onMoveComponent={(intent) => moveWorkbenchComponentFromList(actionState, intent)}
-      onEdit={(edit) => {
-        if ((!savePending || flushingInput) && currentDraft && selectedComponent) {
-          applyWorkbenchDocumentEdit(actionState, editComponent(currentDraft, selectedComponent, edit));
-        }
-      }}
+      pageModel={store.pageModel} selected={store.selectedComponent}
+      selectedView={store.selectedView} selectedSpan={store.selectedSpan}
+      selectedColumnCount={store.selectedColumnCount}
+      onClearSelection={() => { store.selectedComponent = null; }} dateDraft={store.currentDraft}
+      onApplyDraft={(result) => applyWorkbenchDraftResult(store, result)}
+      onOpenDataStudio={(slot) => { store.dataStudioSlot = slot; }}
+      onDateEdit={(edit) => applyWorkbenchReportDateEdit(store, edit)}
+      properties={store.inspectorProperties}
+      onPropertyEdit={(edit) => applyWorkbenchPropertyEdit(store, edit)}
+      candidates={store.typeCandidates} fieldRows={store.selectedFieldRows}
+      busy={store.savePending || store.previewOpen || store.loading}
+      onSelectType={(type) => changeWorkbenchComponentType(store, type)}
+      onSelectComponent={(id) => selectWorkbenchComponentFromList(store, id)}
+      onMoveComponent={(intent) => moveWorkbenchComponentFromList(store, intent)}
+      onEdit={(edit) => applyWorkbenchComponentEdit(store, edit)}
     />
   </aside>
 
-  {#if dataStudioSlot && currentDraft && selectedComponent && selectedView}
+  {#if store.dataStudioSlot && store.currentDraft && store.selectedComponent && store.selectedView}
     <DataSourceStudio
       open={true}
-      draft={currentDraft}
-      locator={selectedComponent}
-      componentTitle={selectedView.title ?? selectedView.componentLabel}
-      slot={dataStudioSlot.slot}
-      dataSourceId={dataStudioSlot.dataSourceId}
+      draft={store.currentDraft}
+      locator={store.selectedComponent}
+      componentTitle={store.selectedView.title ?? store.selectedView.componentLabel}
+      slot={store.dataStudioSlot.slot}
+      dataSourceId={store.dataStudioSlot.dataSourceId}
       {dataGateway}
       dataContextPort={services.dataContext}
-      busy={savePending || previewOpen || loading}
-      onClose={() => { dataStudioSlot = null; }}
-      onApplyDraft={(result) => {
-        if ((!savePending || flushingInput) && currentDraft) {
-          applyWorkbenchDocumentEdit(actionState, result);
-        }
-      }}
-      onRebound={(newId) => {
-        if (dataStudioSlot) dataStudioSlot = { ...dataStudioSlot, dataSourceId: newId, sharedWith: [] };
-      }}
+      busy={store.savePending || store.previewOpen || store.loading}
+      onClose={() => { store.dataStudioSlot = null; }}
+      onApplyDraft={(result) => applyWorkbenchDraftResult(store, result)}
+      onRebound={(newId) => store.rebindDataStudioSlot(newId)}
     />
   {/if}
 
-  {#if metadataOpen && currentDocument && pageModel}
+  {#if store.metadataOpen && store.currentDocument && store.pageModel}
     <MetadataJsonDrawer
-      document={currentDocument} pageId={pageModel.pageId} transient={pageModel.transient}
-      onclose={() => { metadataOpen = false; void tick().then(() => metadataEntryEl?.focus()); }}
+      document={store.currentDocument} pageId={store.pageModel.pageId} transient={store.pageModel.transient}
+      onclose={() => { store.metadataOpen = false; void tick().then(() => store.metadataEntryEl?.focus()); }}
     />
   {/if}
 </div>

@@ -409,7 +409,7 @@ Report 页面按三节组织，控件相互独立：
 4. URL保存 `tab.analysis` 与生效筛选，刷新恢复活动项；切换不增加后退记录。无效 `tab.analysis=missing` 回到概览；原图表演示链接仍可导航。
 5. 宽屏卡片并排，窄屏按已有栅格响应式回流，无横向溢出。旧Tab不声明contentLayout，保持纵向全宽。
 
-协议非法输入由 `packages/page/tests/tab-mixed-content.test.ts` 复现：页头、嵌套Tab、子内容backdrop、低于6.49。Report全展开与未访问AI空态由导出行为及浏览器验收覆盖；Dashboard不新增整页下载按钮。
+协议非法输入由 `packages/page/tests/normalize-and-layout.test.ts` 复现：页头、嵌套Tab、子内容backdrop、低于6.49。Report全展开与未访问AI空态由导出行为及浏览器验收覆盖；Dashboard不新增整页下载按钮。
 
 Report验收入口 `/pages/report-filters-and-queries`：初始停留概览，直接点击“导出混合内容”下载PNG，或“导出 PDF”下载PDF，预期展开概览、明细和30行客户，未访问总结显示空态且不触发AI请求。先访问明细生成总结再导出，则包含点击时已有文字。此页隐藏页面筛选并移除Dashboard专属图表筛选控件；其余混合内容声明与Dashboard页一致。
 

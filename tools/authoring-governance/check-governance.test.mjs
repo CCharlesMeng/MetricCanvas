@@ -8,6 +8,7 @@ import {
   checkCapabilityMatrix,
   checkComponentCardBijection,
   checkComponentL1Coverage,
+  checkPagesInventory,
   checkProtectedAssets,
   checkReportProfile,
   runFullGovernanceChecks,
@@ -96,7 +97,31 @@ describe('full authoring governance checks (Batch 1)', () => {
     });
   });
 
-  it('detects missing capabilities, invalid verificationTarget, and broken LINTER_AND_CARD references in capabilities/*.json', () => {
+  it('allows capability page changes without inventory churn while still protecting pages/business/**', () => {
+    withTempGovernance((tempDir) => {
+      const invPath = join(tempDir, 'pages-inventory.json');
+      const inventory = JSON.parse(readFileSync(invPath, 'utf8'));
+      inventory.pages = inventory.pages.filter((item) => item.path.startsWith('pages/business/'));
+      writeFileSync(invPath, JSON.stringify(inventory));
+      const clean = checkPagesInventory(repoRoot, tempDir);
+      assert.deepEqual(clean.violations, []);
+
+      inventory.pages.push({
+        path: 'pages/business/dashboard/ioc/missing-business.json',
+        tier: 'L3-business',
+        protected: true,
+      });
+      writeFileSync(invPath, JSON.stringify(inventory));
+      const missing = checkPagesInventory(repoRoot, tempDir);
+      assert.ok(
+        missing.violations.includes(
+          'PROTECTED_BUSINESS_PAGE_MISSING: pages/business/dashboard/ioc/missing-business.json',
+        ),
+      );
+    });
+  });
+
+  it('defaults unlisted capabilities to implicit SCHEMA_ONLY while still validating explicit matrix entries', () => {
     withTempGovernance((tempDir) => {
       const reportPath = join(tempDir, 'capabilities', 'report-and-export.json');
       const reportDomain = JSON.parse(readFileSync(reportPath, 'utf8'));
@@ -111,10 +136,71 @@ describe('full authoring governance checks (Batch 1)', () => {
       writeFileSync(tablePath, JSON.stringify(tableDomain));
 
       const result = checkCapabilityMatrix(repoRoot, tempDir);
-      assert.ok(result.violations.includes('CAPABILITY_UNCOVERED: page-i18n'));
+      assert.equal(result.implicitSchemaOnly, 1);
+      assert.ok(!result.violations.some((v) => v.startsWith('CAPABILITY_UNCOVERED:')));
       assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_CARD(')));
       assert.ok(
         result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_PLAYGROUND_TARGET(')),
+      );
+    });
+  });
+
+  it('enforces the 6.146+ new-capability ratchet: explicit registration, L1 golden coverage (or explicit reason), and governed Skill doc keywords', () => {
+    withTempGovernance((tempDir) => {
+      const layoutPath = join(tempDir, 'capabilities', 'layout-and-cards.json');
+      const cardPath = join(tempDir, 'dashboard/components/metricCard.md');
+      const goldenPath = join(tempDir, 'dashboard/examples/golden-multi-object-paged-union.json');
+
+      // 1. Unregistered 6.146+ capability must fail (no implicit SCHEMA_ONLY).
+      const layoutDomain = JSON.parse(readFileSync(layoutPath, 'utf8'));
+      const originalEntry = structuredClone(
+        layoutDomain.entries.find((item) => item.capability === 'metric-card-change-action'),
+      );
+      layoutDomain.entries = layoutDomain.entries.filter(
+        (item) => item.capability !== 'metric-card-change-action',
+      );
+      writeFileSync(layoutPath, JSON.stringify(layoutDomain));
+      const unregistered = checkCapabilityMatrix(repoRoot, tempDir);
+      assert.ok(
+        unregistered.violations.some((v) => v.startsWith('CAPABILITY_UNREGISTERED_NEW(metric-card-change-action@6.146)')),
+      );
+
+      // 2. SCHEMA_ONLY without reason AND missing governedDoc/docKeywords must both fail.
+      layoutDomain.entries.unshift({
+        capability: 'metric-card-change-action',
+        disposition: 'SCHEMA_ONLY',
+        verificationTarget: 'L2_COMPONENT',
+      });
+      writeFileSync(layoutPath, JSON.stringify(layoutDomain));
+      const missingL1AndDoc = checkCapabilityMatrix(repoRoot, tempDir);
+      assert.ok(
+        missingL1AndDoc.violations.some((v) =>
+          v.startsWith('CAPABILITY_NEW_MISSING_L1_OR_REASON(metric-card-change-action@6.146)'),
+        ),
+      );
+      assert.ok(
+        missingL1AndDoc.violations.some((v) =>
+          v.startsWith('CAPABILITY_NEW_MISSING_GOVERNED_DOC(metric-card-change-action@6.146)'),
+        ),
+      );
+
+      // 3. Restoring L1-dashboard + governedDoc but stripping changes[].action from golden JSON and card keyword must fail.
+      layoutDomain.entries[0] = originalEntry;
+      writeFileSync(layoutPath, JSON.stringify(layoutDomain));
+      const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
+      delete golden.sections[0].components[1].props.rows[0].changes;
+      writeFileSync(goldenPath, JSON.stringify(golden));
+      writeFileSync(cardPath, readFileSync(cardPath, 'utf8').replace('changes[].action', 'removed-token'));
+      const missingGoldenAndKeyword = checkCapabilityMatrix(repoRoot, tempDir);
+      assert.ok(
+        missingGoldenAndKeyword.violations.includes(
+          'CAPABILITY_MISSING_L1_COVERAGE(metric-card-change-action): dashboard',
+        ),
+      );
+      assert.ok(
+        missingGoldenAndKeyword.violations.some((v) =>
+          v.startsWith('CAPABILITY_GOVERNED_DOC_KEYWORD_MISSING(metric-card-change-action):'),
+        ),
       );
     });
   });

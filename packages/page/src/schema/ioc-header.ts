@@ -1,12 +1,32 @@
 import { z } from 'zod';
+import { availabilityZ, periodSelectionZ } from './filter';
 import { idZ, nonEmptyTextValueZ } from './primitives';
 import { navigationTargetZ } from './navigation';
 
 const officeNavigationZ = navigationTargetZ.pick({ href: true, query: true });
 
+const periodFilterPropsZ = z.object({
+  label: z.string().min(1).optional(),
+  precision: z.enum(['month', 'date']).optional(),
+  periodModes: z.array(z.enum(['year', 'quarter', 'month', 'last12Months'])).min(1).optional(),
+  required: z.boolean().optional(),
+  min: z.string().optional(),
+  max: z.string().optional(),
+  disableFuture: z.boolean().optional(),
+  availability: availabilityZ.optional(),
+  default: periodSelectionZ.optional(),
+}).strict();
+
+const keyOfficeFilterPropsZ = z.object({
+  label: z.string().min(1).optional(),
+  default: z.boolean().optional(),
+}).strict();
+
 export const iocHeaderControlZ = z.discriminatedUnion('type', [
   z.object({id:idZ,type:z.literal('filterControl'),props:z.object({filterId:idZ}).strict()}).strict(),
-  z.object({id:idZ,type:z.literal('regionFilter'),props:z.object({officeNavigate:officeNavigationZ.optional()}).strict().optional()}).strict()
+  z.object({id:idZ,type:z.literal('regionFilter'),props:z.object({officeNavigate:officeNavigationZ.optional()}).strict().optional()}).strict(),
+  z.object({id:idZ,type:z.literal('periodFilter'),props:periodFilterPropsZ.optional()}).strict(),
+  z.object({id:idZ,type:z.literal('keyOfficeFilter'),props:keyOfficeFilterPropsZ.optional()}).strict()
 ]);
 export type IocHeaderControl = z.infer<typeof iocHeaderControlZ>;
 

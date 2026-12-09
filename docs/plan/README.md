@@ -1,13 +1,16 @@
 # 计划总览
 
-更新：2026-12-01。先按下表选择任务；**`docs/plan/` 只保留未完成工作与跨仓联调台账**，已完成记录和被替代的分稿退出执行入口，必要历史依据使用归档路径或固定提交链接。这里的完成状态区分方案、本仓实现、本地验收与真实集成，不按文档日期或旧勾选推断生产完成。编写页面优先使用[现行文档导航](../README.md)，计划中的提案不作为字段契约。
+更新：2026-12-04。先按下表选择任务；**`docs/plan/` 只保留未完成工作与跨仓联调台账**，已完成记录和被替代的分稿退出执行入口，必要历史依据使用归档路径或固定提交链接。这里的完成状态区分方案、本仓实现、本地验收与真实集成，不按文档日期或旧勾选推断生产完成。编写页面优先使用[现行文档导航](../README.md)，计划中的提案不作为字段契约。
 
 ## 当前在研与未开工计划
 
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
+| 系统性国际化架构与存量清零（Wave 1–4） | 方案已确认，工作树实施中 | [系统性方案](2026-12-08-systematic-i18n-architecture-and-rollout.md)：打通 `@metriccanvas/ui` 独立 Locale Context、组合式单位解析引擎（补齐 `位` 等量词）、强类型分域词典与结构化错误映射、Excel/PDF/PNG 冻结导出上下文、数据网关 `locale` 透传与缓存隔离，以及 `pnpm i18n:literals:check` 硬编码中文棘轮与 Schema 遍历覆盖护栏 |
+| Data Agent 能力升级、Skill 流程与 EDD 评测体系 | MC 侧 `MC-1`–`MC-6` 本仓实现与本地验收完成；Relay 独立交接单已生成待排期联调 | [总规格](2026-12-08-data-agent-edd-and-authoring-workflow-spec.md)、[Relay 独立交接单](2026-12-08-relay-edd-and-workflow-handoff.md)：已落地火山引擎「三层 × 三维」EDD 评测引擎、Stage 6 确定性质检、Skill 7 阶段流程与参考索引、`work/` 分层工作态、白名单归因算子与 Diff 飞轮；后续基于 EDD 跑分持续优化并推进 Relay `RL-1`–`RL-6` 接入 |
+| Report 导出文字保真 | 第一阶段落地，问题设备待复验 | [实施方案](2026-12-07-report-export-text-fidelity.md)：统一排版与绘制的字体资源，按实际设备样本处理剩余问题 |
+| Platform 工作台整体重构（Batch 1–5） | Batch 1–4（PR #249/#250/#251/#252）已合入，Batch 5 已完成待合入 | [主计划](2026-12-04-platform-workbench-refactoring.md)：`workbench/` 子域分桶与热点拆瘦、Svelte 5 Store 消胶水、巨型状态机拆解、`@metriccanvas/ui` 原语归位、引擎纯展示热更新与试跑缓存复用（多步 Undo/Redo 落盘单列后续跟踪） |
 | 跨仓与外部联调待跟进台账 | 本仓实现与本地验收已完成，真实外部环境待联调/补验 | [外部联调台账](external-integration-tracker.md)：集中跟踪真实 DQE、Relay/MC 采用、CloudIOC/IOC 页头、云宝 AI 总结、内网盘古对话、目标集成门户微前端及 CodeCheck 发布复验 |
-| 全仓测试体系、示例资产与 CI 分层治理（Wave T1–T5） | Wave T1 已合入（PR #228、`e3c3d0e56`）；Wave T2A 已合入（PR #229、`b17fcb14a`）；Wave T2B 已合入（PR #232、`9dd45533f`）；Wave T3 已合入（PR #238、`ed8f080cf`）；**Wave T4 已完成（67 个遗留 `.mjs` 清零、Playground 45→0 + Platform 工作台 6 份 / 微前端 3 份 `.browser.ts` 接入 CI `--repeat-each=3` 51/51 & 9/9 零抖动、棘轮归零，`feat/wave-t4-legacy-mjs-and-platform`）**，待接续收官 Wave T5 | [主计划](2026-12-01-test-and-example-governance.md)、[测试治理规范](../agents/testing-governance.md)：正交五层测试宪法、反作弊与零债务修复协议、`capability-matrix` 按域拆瘦、`pages/` 与 L1 黄金示例合流重组、Embed/Playground 去重瘦身、遗留 `.mjs` 清退及零黑洞分层 CI 闭环 |
 | 报告与报表双包拆分、知识入口重构及示例治理 | Phase 0–3 及 `local-authoring` 接入本仓实现与本地门禁完成；真实 Relay 采用待验 | [主计划](2026-11-30-authoring-profile-split-and-example-governance.md)、[治理目录](../../tools/authoring-governance/README.md)：`report`/`dashboard` 双包裁剪、封闭集合知识树、L1–L4 示例治理、能力覆盖矩阵、三步自然语言路由与表格 Linter/脚手架 |
 | 平台打包与源码调试 | 第一期独立调试包本地完成，第二期真正分块未实施 | [两期计划](2026-10-14-platform-microfrontend-build.md)、[打包与调试](../platform-build.md)：后续测量分块收益，再冻结工具链并实施 |
 | **本次 Report 与 Dashboard 生成** | **方案已认可，生产实现未开始** | **[统一主计划](2026-10-12-report-dashboard-authoring-plan.md)**：六份分稿合并，集中目标、文本流程、`computed`、架构、C00–C11、协议、R/J/D 依赖和验收；接口/部署选型仍待冻结 |
@@ -24,6 +27,7 @@
 
 | 工作 / 整理批次 | 完成范围 | 查看结论或证据 |
 |---|---|---|
+| 全仓测试体系、示例资产与 CI 分层治理（Wave T1–T5，2026-12-01 ~ 2026-12-02） | Wave T1（#228）~ Wave T5 全部完成：五层测试宪法与 `test:governance:check` 门禁、能力矩阵拆瘦与 `pages/` 收敛至 44 份 `6.143` 规范页、Embed 78→20 正交瘦身与 Flake/遗留 `.mjs` 全清零、Platform 9 份与 Playground 110 份浏览器 suite 接入零黑洞分层 CI（0 孤儿测试）、Vitest 碎片按域合并（651→432）、纯逻辑核 `pnpm mutation:audit` 与防审查死循环规则固化 | [Wave T1–T5 收口结论](../archive/test-and-example-governance-2026-12-01/README.md)、[测试治理规范](../agents/testing-governance.md)、[CI 与范围交付](../agents/ci-delivery.md) |
 | 全仓源码架构、活文档与全生命周期治理（Wave 1–5，2026-11-30 ~ 2026-12-01） | Wave 1（#221）~ Wave 5（#227）全部完成：根目录 5 锚点收口、依赖/复杂度/卫生/活文档四大门禁、引擎/`widgets`/`page`/`data-execution`/`tools`/`platform`/`playground` 目录与热点整顿、新人导读与 36 项旧计划归档，以及全仓 `fileSizeAdvisories` 归零与 49 个遗留浏览器 `.mjs` 冻结棘轮 | [Wave 1–5 收口结论](../archive/repo-architecture-governance-2026-11-30/README.md)、[ARCHITECTURE.md](../../ARCHITECTURE.md)、[新人导读](../onboarding.md) |
 | Wave 3 计划目录大扫除（2026-11-30） | 归档 36 项本仓已实现/已合入历史计划与交接（109 文件），涵盖共享取数、多查询分页、表格候选/显隐/容错/行展开/表头筛选、页面显隐与区域联动、IOC 公共页头、Report AI 总结、内网盘古、Relay 四项交付与门户微前端等；全部未验外部联调已转入 [外部联调台账](external-integration-tracker.md) | [2026-11-30 整理结论](../archive/plan-cleanup-2026-11-30/README.md) |
 | 下钻详情页自动返回、IOC Header 组件化与筛选候选来源（2026-11-28） | Schema 6.96 / 6.81 / 6.90 / 6.126 / 6.34、重点国代与 IOC Region、DQE object 查询、Dashboard 期间筛选、Report PNG 导出及 MC 分发防护均已完成本仓实现与本地验收；真实集成/门户/Edge 另验 | [2026-11 整理结论](../archive/plan-cleanup-2026-11/README.md)、[ADR-0048](../adr/0048-navigation-intent-and-host-routing.md)、[ADR-0097](../adr/0097-report-date-filter-and-instance-export-view.md)、[ADR-0111](../adr/0111-metric-card-before-connection-layout.md)、[ADR-0124](../adr/0124-ioc-region-single-tree.md) |

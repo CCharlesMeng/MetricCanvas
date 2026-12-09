@@ -64,6 +64,12 @@
 |---|---|---|---|
 | [`repo-architecture-governance-2026-11-30/`](./repo-architecture-governance-2026-11-30/README.md) | 2026-12-01 | 「全仓源码架构、活文档与全生命周期治理（Wave 1–5）」全部收口（PR #221 ~ #227），正式守则与自动化门禁均已固化至 `ARCHITECTURE.md`、`AGENTS.md`、`docs/onboarding.md` 与 `tools/` 门禁脚本 | 1 |
 
+## 2026-12-02收口批次（Wave T5）
+
+| 批次 | 整理日期 | 结论及未完成事项去向 | 移动件数 |
+|---|---|---|---|
+| [`test-and-example-governance-2026-12-01/`](./test-and-example-governance-2026-12-01/README.md) | 2026-12-02 | 「全仓测试体系、示例资产与 CI 分层治理（Wave T1–T5）」全部收口（Wave T1 PR #228 ~ Wave T4 PR #239 + Wave T5），正交五层测试宪法、0 孤儿零黑洞分层 CI、432 域归并 Vitest、Stryker 增量变异审计与防审查死循环规则均已固化至正式文档与门禁 | 1 |
+
 ## 什么时候往这里加东西
 
 一个批次收口时做三件事，缺一件就不算收口：

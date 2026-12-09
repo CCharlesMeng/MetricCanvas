@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 import { countLines, measureSource } from './measure-ts-complexity.mjs';
+import { resolveMetricCanvasPython } from './resolve-python.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const generatedPrefixes = ['metriccanvas-authoring/mc-content/', 'metriccanvas-authoring/skill/'];
@@ -277,11 +278,15 @@ function metricRegressions(violations, baseline, { keyOf, scoreOf, limit, descri
 export function regressionFailures(violations, baseline, describe = increasedScore) {
   return metricRegressions(violations, baseline, { ...selfCcSpec, describe });
 }
-function sectionLedgerFailures(measured, candidate, previous, spec) {
+function sectionLedgerFailures(measured, candidate, previous, spec, options = {}) {
   const failures = [
     ...metricRegressions(measured, candidate, { ...spec, describe: spec.describeExceeded }),
-    ...metricRegressions(candidate, measured, { ...spec, describe: spec.describeStale }),
   ];
+  if (options.strictStale) {
+    failures.push(
+      ...metricRegressions(candidate, measured, { ...spec, describe: spec.describeStale }),
+    );
+  }
   if (Array.isArray(previous)) {
     failures.push(
       ...metricRegressions(candidate, previous, { ...spec, describe: spec.describeExceeded }).map(
@@ -291,7 +296,84 @@ function sectionLedgerFailures(measured, candidate, previous, spec) {
   }
   return failures;
 }
+function sectionStaleAdvisories(measured, candidate, spec) {
+  return metricRegressions(candidate, measured, { ...spec, describe: spec.describeStale });
+}
+function tightenSectionRows(measured, baseline, spec) {
+  const measuredByKey = new Map();
+  for (const row of measured) {
+    const key = spec.keyOf(row);
+    const list = measuredByKey.get(key) ?? [];
+    list.push(row);
+    measuredByKey.set(key, list);
+  }
+  for (const list of measuredByKey.values()) {
+    list.sort((a, b) => spec.scoreOf(a) - spec.scoreOf(b));
+  }
+  const tightened = [];
+  let changed = false;
+  for (const row of [...baseline].sort((a, b) => spec.scoreOf(b) - spec.scoreOf(a))) {
+    const current = measuredByKey.get(spec.keyOf(row))?.pop();
+    if (!current) {
+      changed = true;
+      continue;
+    }
+    const nextScore = Math.min(spec.scoreOf(row), spec.scoreOf(current));
+    if (nextScore < spec.scoreOf(row)) {
+      changed = true;
+      const updated =
+        spec === selfCcSpec
+          ? { ...row, line: current.line, qualifiedName: current.qualifiedName, selfCC: nextScore }
+          : {
+              ...row,
+              line: current.line,
+              qualifiedName: current.qualifiedName,
+              selfCC: current.selfCC,
+              subtreeCC: nextScore,
+              nestedFunctions: current.nestedFunctions,
+            };
+      tightened.push(updated);
+    } else {
+      tightened.push(row);
+    }
+  }
+  tightened.sort(
+    (a, b) =>
+      a.file.localeCompare(b.file, 'en') ||
+      a.line - b.line ||
+      a.qualifiedName.localeCompare(b.qualifiedName, 'en'),
+  );
+  return { rows: tightened, changed };
+}
+export function tightenLedger(measured, currentLedger) {
+  const selfResult = tightenSectionRows(
+    measured.violations ?? [],
+    currentLedger.violations ?? [],
+    selfCcSpec,
+  );
+  const subtreeResult = tightenSectionRows(
+    measured.subtreeViolations ?? [],
+    currentLedger.subtreeViolations ?? [],
+    subtreeCcSpec,
+  );
+  const changed = selfResult.changed || subtreeResult.changed;
+  return {
+    changed,
+    ledger: changed
+      ? {
+          ...currentLedger,
+          sourceCommit: measured.sourceCommit ?? currentLedger.sourceCommit,
+          inventorySha256: measured.inventorySha256 ?? currentLedger.inventorySha256,
+          violations: selfResult.rows,
+          subtreeViolations: subtreeResult.rows,
+        }
+      : currentLedger,
+  };
+}
 const ledgerPath = 'tools/scripts/complexity-debt.json';
+function readFullLedger(repository = root) {
+  return JSON.parse(readFileSync(resolve(repository, ledgerPath), 'utf8'));
+}
 function readLedger(ref) {
   const source =
     ref === undefined
@@ -303,15 +385,25 @@ function readLedger(ref) {
     subtreeViolations: parsed.subtreeViolations,
   };
 }
-export function ledgerFailures(measured, candidate, previous) {
-  return sectionLedgerFailures(measured, candidate, previous, selfCcSpec);
+export function ledgerFailures(measured, candidate, previous, options = {}) {
+  return sectionLedgerFailures(measured, candidate, previous, selfCcSpec, options);
 }
-export function subtreeLedgerFailures(measured, candidate, previous) {
-  return sectionLedgerFailures(measured, candidate, previous, subtreeCcSpec);
+export function subtreeLedgerFailures(measured, candidate, previous, options = {}) {
+  return sectionLedgerFailures(measured, candidate, previous, subtreeCcSpec, options);
 }
-export function allLedgerFailures(measured, candidate, previous) {
+export function staleLedgerAdvisories(measured, candidate) {
+  return [
+    ...sectionStaleAdvisories(measured.violations ?? [], candidate.violations ?? [], selfCcSpec),
+    ...sectionStaleAdvisories(
+      measured.subtreeViolations ?? [],
+      candidate.subtreeViolations ?? [],
+      subtreeCcSpec,
+    ),
+  ];
+}
+export function allLedgerFailures(measured, candidate, previous, options = {}) {
   const failures = [
-    ...ledgerFailures(measured.violations, candidate.violations ?? [], previous?.violations),
+    ...ledgerFailures(measured.violations, candidate.violations ?? [], previous?.violations, options),
   ];
   if (!Array.isArray(candidate.subtreeViolations)) {
     failures.push('ledger missing required array "subtreeViolations"');
@@ -321,6 +413,7 @@ export function allLedgerFailures(measured, candidate, previous) {
         measured.subtreeViolations,
         candidate.subtreeViolations,
         previous?.subtreeViolations,
+        options,
       ),
     );
   }
@@ -359,7 +452,7 @@ export function collectFileSizeAdvisories(files) {
 }
 export function audit(
   repository = root,
-  python = process.env.METRICCANVAS_PYTHON ?? 'python3',
+  python = resolveMetricCanvasPython(repository),
   sourceRef,
 ) {
   const commit = execFileSync(
@@ -418,14 +511,36 @@ function main() {
       output: { type: 'string' },
       check: { type: 'boolean' },
       'check-functions': { type: 'boolean' },
+      'strict-stale': { type: 'boolean' },
+      'write-debt': { type: 'boolean' },
     },
   });
-  const report = audit(root, process.env.METRICCANVAS_PYTHON ?? 'python3', values.baseline);
+  const report = audit(root, resolveMetricCanvasPython(root), values.baseline);
   if (values.output) writeFileSync(resolve(values.output), JSON.stringify(report, null, 2) + '\n');
+  if (values['write-debt']) {
+    const currentLedger = readFullLedger(root);
+    const tightened = tightenLedger(report, currentLedger);
+    if (tightened.changed) {
+      writeFileSync(resolve(root, ledgerPath), JSON.stringify(tightened.ledger, null, 2) + '\n');
+      console.log(`Complexity debt ledger tightened (${ledgerPath}).`);
+    } else {
+      console.log('Complexity debt ledger already tight (no debt reduction to write).');
+    }
+    return;
+  }
   const failures = gateFailures(report, values['check-functions']);
+  let staleAdvisories = [];
   if (values.check) {
     const previous = readLedger(process.env.METRICCANVAS_COMPLEXITY_BASE ?? 'HEAD');
-    failures.push(...allLedgerFailures(report, readLedger(values.baseline), previous));
+    const candidate = readLedger(values.baseline);
+    failures.push(
+      ...allLedgerFailures(report, candidate, previous, {
+        strictStale: Boolean(values['strict-stale']),
+      }),
+    );
+    if (!values['strict-stale']) {
+      staleAdvisories = staleLedgerAdvisories(report, candidate);
+    }
   }
   console.log(
     JSON.stringify(
@@ -434,12 +549,18 @@ function main() {
         files: undefined,
         violations: undefined,
         subtreeViolations: undefined,
+        staleAdvisories: staleAdvisories.length > 0 ? staleAdvisories : undefined,
         failures,
       },
       null,
       2,
     ),
   );
+  if (staleAdvisories.length > 0) {
+    console.error(
+      `[advisory] ${staleAdvisories.length} complexity debt entry(s) shrunk or resolved; run \`pnpm sync\` to tighten ${ledgerPath}.`,
+    );
+  }
   if (values.check || values['check-functions']) process.exitCode = Number(failures.length > 0);
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

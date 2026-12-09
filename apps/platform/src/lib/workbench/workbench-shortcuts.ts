@@ -1,0 +1,85 @@
+import type { WorkbenchStore } from './workbench-store.svelte';
+
+export type WorkbenchHistoryShortcut = 'undo' | 'redo' | null;
+
+export interface HistoryShortcutTargetLike {
+  tagName?: string;
+  isContentEditable?: boolean;
+  getAttribute?: (name: string) => string | null;
+  closest?: (selector: string) => unknown;
+}
+
+export interface HistoryShortcutEventLike {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  defaultPrevented?: boolean;
+  isComposing?: boolean;
+  target?: EventTarget | HistoryShortcutTargetLike | null;
+  composedPath?: () => readonly EventTarget[];
+}
+
+const EDITABLE_SHORTCUT_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+const EDITABLE_SHORTCUT_SELECTOR = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+function isEditableShortcutTarget(node: unknown): boolean {
+  if (!node || typeof node !== 'object') return false;
+  const candidate = node as HistoryShortcutTargetLike;
+  const tag = typeof candidate.tagName === 'string' ? candidate.tagName.toUpperCase() : '';
+  if (EDITABLE_SHORTCUT_TAGS.has(tag) || candidate.isContentEditable === true) return true;
+  const attr = candidate.getAttribute?.('contenteditable');
+  if (attr !== null && attr !== undefined && attr.toLowerCase() !== 'false') return true;
+  return Boolean(candidate.closest?.(EDITABLE_SHORTCUT_SELECTOR));
+}
+
+function detectMacPlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+}
+
+function hasPrimaryHistoryModifier(event: HistoryShortcutEventLike, isMac: boolean): boolean {
+  return isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+}
+
+export function resolveWorkbenchHistoryShortcut(
+  event: HistoryShortcutEventLike,
+  blocked: boolean,
+  isMac = detectMacPlatform(),
+): WorkbenchHistoryShortcut {
+  if (blocked || event.defaultPrevented || event.isComposing || event.altKey) return null;
+  if (isEditableShortcutTarget(event.composedPath?.()[0] ?? event.target)) return null;
+  if (!hasPrimaryHistoryModifier(event, isMac)) return null;
+  const key = event.key.toLowerCase();
+  if (key === 'z') return event.shiftKey ? 'redo' : 'undo';
+  return !isMac && key === 'y' && !event.shiftKey ? 'redo' : null;
+}
+
+export function isWorkbenchHistoryShortcutBlocked(
+  store: Pick<
+    WorkbenchStore,
+    | 'previewOpen'
+    | 'metadataOpen'
+    | 'settingsOpen'
+    | 'historyOpen'
+    | 'publicationOpen'
+    | 'parameterReviewOpen'
+    | 'dataStudioSlot'
+    | 'instanceState'
+    | 'loading'
+    | 'savePending'
+  >,
+  active: boolean,
+): boolean {
+  const modalOpen =
+    store.previewOpen ||
+    store.metadataOpen ||
+    store.settingsOpen ||
+    store.historyOpen ||
+    store.publicationOpen ||
+    store.parameterReviewOpen ||
+    Boolean(store.dataStudioSlot);
+  const instanceOpen = Boolean(store.instanceState.document || store.instanceState.loading || store.instanceState.error);
+  return !active || modalOpen || instanceOpen || store.loading || store.savePending;
+}

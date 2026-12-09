@@ -1,9 +1,9 @@
 import {expect,it,vi} from 'vitest';
 import type {PageDocument} from '@metriccanvas/page';
 import type {DialogueAgentPort,DialoguePageRequest} from '../../src/lib/integration/contract';
-import {createWorkingCopyAgent} from '../../src/lib/workbench/working-copy-agent';
-import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../../src/lib/workbench/authoring-coordinator';
-import {createCanvasAuthoringDraft} from '../../src/lib/workbench/document-edit';
+import {createWorkingCopyAgent} from '../../src/lib/workbench/ai-bridge/working-copy-agent';
+import {createAuthoringCoordinator,confirmedPageAssetCapabilities} from '../../src/lib/workbench/session/authoring-coordinator';
+import {createCanvasAuthoringDraft} from '../../src/lib/workbench/editing/document-edit';
 import type {PageRevision} from '../../src/lib/page-assets/contract';
 
 const document:PageDocument={schemaVersion:'6.5',id:'p',layout:'dashboard',dataSources:{},sections:[{id:'s',components:[{id:'t',type:'text',layout:{span:12},props:{title:'服务端旧标题',body:'内容'}}]}]};

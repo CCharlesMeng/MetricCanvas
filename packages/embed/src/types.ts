@@ -5,6 +5,8 @@ export interface RuntimeInput {
   onAuthRequired?: (event: import('@metriccanvas/engine/ui').AuthRequiredEvent) => void;
   exportHandler?: import('@metriccanvas/engine/ui').TableExportHandler;
   displayInputs?: import('@metriccanvas/engine').DisplayInputs;
+  /** Host-supplied named display dictionaries for `{ type: "dictionary", id }` formats. */
+  displayDictionaries?: import('@metriccanvas/engine/ui').DisplayDictionaries;
   /** Host-owned Excel permission for the current route. Only literal true grants export. */
   permissions?: { canExport?: boolean; funcAuthority?: readonly unknown[] };
   document: unknown;
@@ -20,6 +22,8 @@ export interface RuntimeInput {
   navigation?: RuntimeNavigation;
   /** 实例级语种（支持 zh-CN / en-US 及 zh_CN / en_US 归一化），支持 update 热切换且不重置会话。 */
   locale?: string;
+  /** 可选跨页页头共享状态槽；省略时由当前挂载句柄独占并在 destroy() 时自动清理。 */
+  headerSharedState?: import('@metriccanvas/engine/ui').HeaderSharedState;
 }
 
 /**
@@ -34,7 +38,9 @@ export interface MountOptions extends RuntimeInput {
 }
 
 export interface RuntimeHandle {
-  update(input: RuntimeInput): void;
+  update(input: MountOptions): void;
+  /** Generates and starts a browser download for the current Report after its ready event. */
+  downloadReportPdf(): Promise<void>;
   destroy(): void;
 }
 

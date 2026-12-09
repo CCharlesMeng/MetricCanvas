@@ -1,9 +1,9 @@
 <script lang="ts">
   import { Dialog } from '@metriccanvas/ui';
   import ToolAction from '../ToolAction.svelte';
-  import type { AuthoringPort, AuthoringSnapshot } from './authoring-coordinator';
-  import type { StableSavePort } from './authoring-sync';
-  import AuthoringHistory from './AuthoringHistory.svelte';
+  import type { AuthoringPort, AuthoringSnapshot } from './session/authoring-coordinator';
+  import type { StableSavePort } from './session/authoring-sync';
+  import AuthoringHistory from './session/AuthoringHistory.svelte';
   import PageAssetInfo from './PageAssetInfo.svelte';
   import type { WorkbenchPageViewModel } from './transient-page';
 

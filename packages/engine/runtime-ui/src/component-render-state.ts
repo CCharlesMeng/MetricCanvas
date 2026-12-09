@@ -66,6 +66,7 @@ export interface ComponentDispatchRuntime {
   sourceFilters?: SourceFilterReader;
   presentation?: PresentationReader;
   optionPaths?: () => Map<string, string>;
+  locale?: string;
 }
 
 export interface ResolvedRenderState {
@@ -190,7 +191,7 @@ export function widgetHostEnvelope(
   component: Component,
   entry: RenderEntry,
   state: ResolvedRenderState,
-  runtime: Pick<ComponentDispatchRuntime, 'pageSnapshots'>,
+  runtime: Pick<ComponentDispatchRuntime, 'pageSnapshots' | 'locale'>,
 ): WidgetHostEnvelope {
   const suppressNotices =
     COMPONENT_HOST_POLICIES[component.type].suppressesHostErrorNotices &&
@@ -201,6 +202,6 @@ export function widgetHostEnvelope(
     retained: state.screen.retained,
     notices: suppressNotices
       ? []
-      : componentDataNotices(component, entry.snapshot, runtime.pageSnapshots, state.table),
+      : componentDataNotices(component, entry.snapshot, runtime.pageSnapshots, state.table, runtime.locale),
   };
 }

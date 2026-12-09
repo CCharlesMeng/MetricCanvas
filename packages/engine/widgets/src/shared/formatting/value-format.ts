@@ -1,6 +1,13 @@
 import type { FieldValue, ValueFormat, ValueFormatPreset } from '@metriccanvas/page/internal';
-import { basicNumberFormat, formatPeriod, isEnglishLocale } from '@metriccanvas/page/internal';
+import {
+  basicNumberFormat,
+  formatPeriod,
+  isDictionaryValueFormat,
+  isEnglishLocale,
+  isTimeValueFormat,
+} from '@metriccanvas/page/internal';
 import { formatTime } from './time-format';
+import { lookupDisplayDictionary, type DisplayDictionaries } from './display-dictionary';
 import { formatAdaptiveMoney } from './adaptive-money-format';
 import { currentWidgetLocale } from '../contexts/locale-context';
 import { adaptiveNumericText } from './numeric-presentation';
@@ -12,7 +19,7 @@ export type ValuePolarity = 'positive' | 'negative' | 'neutral';
 type SignedNumberFormat = Extract<ValueFormat, `number${string}-signed`>;
 
 export const DEFAULT_NULL_TEXT = '—';
-export interface ValueFormatContext { unit?: string; mobile?: boolean; displayUnit?: string; absoluteDisplayLimit?: number; locale?: string }
+export interface ValueFormatContext { unit?: string; mobile?: boolean; displayUnit?: string; absoluteDisplayLimit?: number; locale?: string; displayDictionaries?: DisplayDictionaries }
 
 /** 是否呈现真实值；0、false 和恰好等于缺省文案的文本均有效。 */
 export function hasDisplayValue(value: FieldValue | undefined): value is NonNullable<FieldValue> {
@@ -36,7 +43,10 @@ export function formatValue(
   }
   const activeLocale = currentWidgetLocale(context.locale);
   if (format === 'text') return String(value);
-  if (typeof format === 'object') return formatTime(value, format, activeLocale);
+  if (isTimeValueFormat(format)) return formatTime(value, format, activeLocale);
+  if (isDictionaryValueFormat(format)) {
+    return lookupDisplayDictionary(context.displayDictionaries, format.id, value) ?? String(value);
+  }
   if (format === 'period') return formatPeriod(String(value), activeLocale);
   if (format === 'date') return formatDate(value);
   if (format === 'date-month-day') {

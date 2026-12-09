@@ -6,7 +6,7 @@
   import CategoryBreakdown from '../category-breakdown/CategoryBreakdown.svelte';
   import { chartSource, type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
-  import { useRuntimeLocale } from '../../shared/contexts/locale-context';
+  import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { PIE_PLOT_EDGE_INSET, pieOption, pieRows, pieTableLegendGeometry } from './options';
   import { pieCategoryDomain, pieLegendData } from './presentation';
 
@@ -26,6 +26,8 @@
      所以读一次就够,不需要 MapChart 那样的重读时机。 */
   let chartContainer = $state<HTMLDivElement>();
   const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY) ??
     (props.legend ? ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'] : undefined));
   const legend = $derived.by(() => {
@@ -80,7 +82,7 @@
     {#if legend}
       <div
         class="pie-legend"
-        aria-label="表格式图例"
+        aria-label={ui.pieTableLegendAria}
         style:left={tableGeometry ? `${tableGeometry.legendOffset}px` : undefined}
         bind:contentRect={legendSize}
       >
@@ -145,7 +147,7 @@
   }
   .has-table-legend .pie-layout.legend-left { flex-direction: row-reverse; }
   h3 {
-    margin: 0;
+    margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);
     color: var(--mc-card-title-color, #18181b);
     font-size: var(--mc-card-title-font-size, 13px);
     font-weight: var(--mc-card-title-font-weight, 500);

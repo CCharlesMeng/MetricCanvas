@@ -5,10 +5,11 @@
 
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { columnBindingKey } from '@metriccanvas/page/internal';
+  import { columnBindingKey, localizeEngineErrorMessage } from '@metriccanvas/page/internal';
   import { Empty } from '@metriccanvas/ui';
   import { debugWarn } from '../../shared/contexts/debug-warnings';
   import { readPixelLength } from '../../shared/contexts/inherited-style';
+  import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { visibleAfterPaint } from '../../shared/contexts/visible-after-paint';
   import {
     STATIC_EXPORT_CONTEXT,
@@ -38,6 +39,9 @@
   import type { TablePaginationState } from './model/view-state';
 
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
 
   /**
    * 表格(纯渲染):行与列定义 props 进,翻页/排序/表头筛选事件出,自身零状态。
@@ -225,9 +229,9 @@
       {/if}
     {/snippet}
   </TableHeading>
-  {#if view?.operationNotice}<p role="status">{view.operationNotice}</p>{/if}
+  {#if view?.operationNotice}<p role="status">{localizeEngineErrorMessage(view.operationNotice, readLocale())}</p>{/if}
   {#if leaves.length === 0}
-    <Empty message="当前条件下无可见列" />
+    <Empty message={ui.noVisibleColumns} />
   {:else}
     <div
       class:content-frame={props.variant === 'reportCompact'}
@@ -469,7 +473,7 @@
     --mc-table-header-border: #f0f0f0;
     --mc-table-row-height: 48px;
     --mc-table-cell-border: #f0f0f0;
-    font-family: Helvetica, Arial, PingFangSC-Regular, 'Hiragino Sans GB', 'Microsoft YaHei', 微软雅黑, 'Microsoft JhengHei';
+    font-family: inherit;
     font-size: 14px;
     line-height: 1.5;
   }

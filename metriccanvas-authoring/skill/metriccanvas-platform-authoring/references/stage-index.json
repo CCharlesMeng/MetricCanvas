@@ -1,0 +1,163 @@
+{
+  "formatVersion": 1,
+  "skill": "metriccanvas-platform-authoring",
+  "stages": [
+    {
+      "id": "stage0",
+      "title": "上下文与基线冻结",
+      "owner": "relay+read_page_context",
+      "loadReferences": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md"
+      ],
+      "l0Summary": "读取本轮可信 context_ref 与完整创作基线，确认 pageId、workVersion、mode 与 Java 当前资源一致；配置问答在此止步，其余任务按路径路由到纯配置修改、简单看板或复杂报告/归因流程。",
+      "exitEvidence": "read_page_context 返回 pageId、workVersion、mode 与 Java 核对一致的 ref；上下文失效或当前基线不匹配时停止并交集成程序重建轮次。"
+    },
+    {
+      "id": "stage1",
+      "title": "意图拆解、语义发现与取数核对",
+      "owner": "skill+discover_data_context+relay_hitl",
+      "loadReferences": [
+        "workflows/data-analysis.md",
+        "references/discovery-query.md"
+      ],
+      "l0Summary": "提取指标、维度、地域、时间、筛选与核心问题，复用有效语义摘要并补发现缺口；明确口径给出推荐计划，歧义候选或核心范围缺失暂停等待集中取数核对与可信授权。",
+      "exitEvidence": "核心需求项无阻塞歧义；集成程序完成集中取数核对并写入与当前 request 及 dataContextVersion 匹配的计划确认授权。"
+    },
+    {
+      "id": "stage2",
+      "title": "批量取数与证据覆盖校验",
+      "owner": "query_data",
+      "loadReferences": [
+        "workflows/data-analysis.md",
+        "references/discovery-query.md",
+        "references/numeric-format.md"
+      ],
+      "l0Summary": "在工具批次上限内合并执行已授权取数单元，逐项核对实际 scope、字段 ID、单位尺度、rows、coverage 与截断/部分失败状态；零值、空集与失败分开说明，相同无进展错误立即停止该分支。",
+      "exitEvidence": "全部核心取数单元获得本轮 resultRef、字段契约、coverage 与完整/截断状态；核心缺口阻塞依赖结论，辅助缺口保留可见说明。"
+    },
+    {
+      "id": "stage3",
+      "title": "确定性统计/归因与结构规划",
+      "owner": "deterministic_analysis+skill",
+      "loadReferences": [
+        "references/reading-design.md",
+        "references/plan-expression.md",
+        "references/scenarios.md"
+      ],
+      "l0Summary": "面向复杂多章节报告与归因诊断：消费确定性波动事实/单维贡献度及只读业务说明（若有），按读者问题冻结页面结构计划、章节顺序与数据引用映射；跨维度贡献不可相加，正文仅写有证据事实。",
+      "exitEvidence": "波动事实或单维贡献度已完成对账（适用时）；页面结构计划、章节顺序、业务问题与 resultRef 证据映射已冻结。"
+    },
+    {
+      "id": "stage4",
+      "title": "布局编译与阶段化规范对齐",
+      "owner": "relay+mc_content_compile_layout",
+      "loadReferences": [
+        "workflows/create.md",
+        "references/layouts/report.md",
+        "references/layouts/report-composition.md",
+        "references/layouts/dashboard.md"
+      ],
+      "l0Summary": "按 layout（report/dashboard）仅加载对应布局与章节组合规范，经程序通道 compile_layout 生成绑定本轮的 compiled.plan 与 inspectionSpec；提交前核对组件匹配与序列量级拆分（相差 >= 1 个数量级拆图或改表）。",
+      "exitEvidence": "compiled.plan 与对应 inspectionSpec 已生成并绑定本轮 requestId 与内容包版本；无未披露的 userRequired 能力缺口。"
+    },
+    {
+      "id": "stage5",
+      "title": "页面装配或局部受控编辑",
+      "owner": "compose_page+edit_page",
+      "loadReferences": [
+        "workflows/create.md",
+        "workflows/edit.md",
+        "references/editing.md",
+        "references/examples.md"
+      ],
+      "l0Summary": "新建调 compose_page（mode=new），修改调 edit_page（传入相同 page_id 与 expected_version）；保留未要求修改的身份项、筛选顺序、高级配置与业务正文；支持 partial 保留独立成功项；纯配置修改零取数。",
+      "exitEvidence": "产出合法候选页面文档或 partial 操作回执（applied/failed/skipped）、新 workVersion 及保存状态；冲突或未知保存交集成程序核对原提交。"
+    },
+    {
+      "id": "stage6",
+      "title": "程序级质检复核与定向修复",
+      "owner": "relay_program_channel+mc_inspector",
+      "loadReferences": [
+        "references/execution.md",
+        "references/errors.md",
+        "references/numeric-format.md"
+      ],
+      "l0Summary": "由程序通道执行 Schema、inspect_assembly、正文数值事实核验与组件/量级静态检查；不通过时仅按精确路径重读 workVersion 并用 edit_page 定向修复，最多 2 轮，严禁重跑 query_data 或重复 compose_page；超限降级为 partial 或显式缺口。",
+      "exitEvidence": "Schema 校验、inspect_assembly、正文数值核验与组件/量级规则全部通过（纯配置修改并确认非目标路径零越界），或达 2 轮上限后按 partial/显式缺口交付。"
+    },
+    {
+      "id": "stage7",
+      "title": "草稿保存回执与精确预览交接",
+      "owner": "page_metadata_emit_preview+skill",
+      "loadReferences": [
+        "references/delivery.md",
+        "references/execution.md"
+      ],
+      "l0Summary": "确认 saveStatus=saved 且 ref/draftId/artifactRef 完整后，以精确 artifactRef 准备预览；ready 时原样输出两个字面交付标记，分别说明结构校验、数据证据与视觉验收范围，不把保存或预览说成已发布。",
+      "exitEvidence": "page_metadata_emit_preview 返回 ready 且 artifactRef/ref 精确匹配（交接失败仅重试交接不重查不重保存）；最终答复完整披露完成项、partial 缺口与未验项。"
+    }
+  ],
+  "shortcuts": {
+    "pureConfigEdit": [
+      "stage0",
+      "stage5",
+      "stage6",
+      "stage7"
+    ],
+    "simpleDashboard": [
+      "stage0",
+      "stage1",
+      "stage2",
+      "stage4",
+      "stage5",
+      "stage6",
+      "stage7"
+    ],
+    "complexDashboard": [
+      "stage0",
+      "stage1",
+      "stage2",
+      "stage3",
+      "stage4",
+      "stage5",
+      "stage6",
+      "stage7"
+    ],
+    "complexReportOrAttribution": [
+      "stage0",
+      "stage1",
+      "stage2",
+      "stage3",
+      "stage4",
+      "stage5",
+      "stage6",
+      "stage7"
+    ]
+  },
+  "stage6RepairPolicy": {
+    "maxRounds": 2,
+    "repairTool": "edit_page",
+    "forbidRerunTools": [
+      "query_data",
+      "compose_page"
+    ],
+    "onExhausted": "degrade_to_partial_or_explicit_gap"
+  },
+  "onDemandReferences": {
+    "parameters": [
+      "workflows/parameters.md",
+      "references/parameters.md"
+    ],
+    "pageDataExecution": [
+      "references/page-data-execution.md"
+    ],
+    "businessReportScenario": [
+      "references/scenarios/business-report.md"
+    ],
+    "usageReportScenario": [
+      "references/scenarios/usage-report.md"
+    ]
+  }
+}

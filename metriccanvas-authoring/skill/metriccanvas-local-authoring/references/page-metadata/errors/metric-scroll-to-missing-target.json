@@ -1,0 +1,33 @@
+{
+  "case": "metric-scroll-to-missing-target",
+  "invariant": "metric-card-scroll-to",
+  "expected": [
+    {
+      "type": "SCHEMA_ERROR",
+      "message": "scrollTo 必须引用当前页已声明的组件 ID 或分区 ID",
+      "paths": [
+        "/sections/0/components/0/props/rows/0/action/scrollTo"
+      ]
+    }
+  ],
+  "inputExcerpt": {
+    "sections": [
+      {
+        "components": [
+          {
+            "props": {
+              "rows": [
+                {
+                  "action": {
+                    "scrollTo": "missing-anchor"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "note": "仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。"
+}

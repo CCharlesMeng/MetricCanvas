@@ -225,5 +225,29 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         }
       }
     ]
+  },
+  {
+    id: 'dictionary-value-format',
+    description: '6.145 标量 string/number 字段的 defaultFormat 与绑定 format 可引用集成应用注册的展示字典',
+    valid: ['dictionary-format-page'],
+    cases: [
+      {
+        case: 'dictionary-format-before-6-145',
+        base: 'dictionary-format-page',
+        expect: /6\.145 引入/,
+        mutate: (document) => {
+          document.schemaVersion = '6.144';
+        }
+      },
+      {
+        case: 'dictionary-format-disallowed-field-type',
+        base: 'dictionary-format-page',
+        expect: /展示字典格式只支持 string 或 number 字段/,
+        mutate: (document) => {
+          document.dataSources['inline-offices'].fields.office.type = 'boolean';
+          document.dataSources['inline-offices'].source.rows[0].office = true;
+        }
+      }
+    ]
   }
 ];

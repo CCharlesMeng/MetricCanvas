@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Page } from '@metriccanvas/page';
-  import { type Component, isEnglishLocale, resolvePageCompatibility } from '@metriccanvas/page/internal';
-  import { useRuntimeLocale } from '../../../widgets/src/internal';
+  import { type Component, formatUiMessage, resolvePageCompatibility } from '@metriccanvas/page/internal';
+  import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import ComponentRenderer from '../ComponentRenderer.svelte';
   import type { RuntimeSurfaceProps } from '../composition-types';
   import FilterBar from '../filters/FilterBar.svelte';
@@ -57,7 +57,9 @@
   } = $props();
 
   const readLocale = useRuntimeLocale();
-  const en = $derived(isEnglishLocale(readLocale()));
+  const readUi = useUiMessages();
+  const locale = $derived(readLocale());
+  const ui = $derived(readUi());
   const compat = $derived(resolvePageCompatibility(readyPage));
   const header = $derived(
     resolvePageHeader(readyPage, presentation?.filters ?? readyPage.filters ?? lifecycleState.declarations),
@@ -91,10 +93,10 @@
     if (lifecycleState.blockedFilters.length) {
       const labels = lifecycleState.blockedFilters
         .map((id) => (readyPage.filters ?? lifecycleState.declarations).find((f) => f.id === id)?.label ?? id)
-        .join(en ? ', ' : '、');
-      return en ? `Waiting for filter confirmation or candidates: ${labels}` : `等待筛选确认或可信候选：${labels}`;
+        .join(ui.listSeparator);
+      return formatUiMessage(ui.waitingFilterConfirmation, labels);
     }
-    return pageReadOnly ? (filterEditing?.reason ?? header.note ?? (en ? 'Filters are read-only' : '筛选只读')) : header.note;
+    return pageReadOnly ? (filterEditing?.reason ?? header.note ?? ui.filtersReadOnly) : header.note;
   });
 
   function readFilterGroupValue(component: Component): string | undefined {
@@ -201,6 +203,7 @@
           lifecycleState.declarations,
           lifecycleState.filterValues,
           compat.legacyReportHeaderPeriod,
+          locale,
         )}
       data={bindings.componentData(readyPage, component, slots)}
       snapshot={hostRenderSnapshot(component, slots)}
@@ -266,7 +269,7 @@
   {/if}
 
   {#if readyPage.sectionGroups || readyPage.sectionAnchors}
-    <nav class="section-navigation" aria-label="内容导航">
+    <nav class="section-navigation" aria-label={ui.sectionNavigationAria}>
       {#each (readyPage.sectionGroups ?? []).filter((group) => presentation?.groups.get(group.id)?.eligible !== false) as group (group.id)}
         <button
           type="button"
@@ -345,6 +348,16 @@
   .page-content.with-report-date-toolbar {
     --mc-page-content-padding-block-start: 0px;
     --mc-report-date-toolbar-margin-inline: calc(-1 * var(--mc-page-content-padding-inline));
+  }
+  .page-content[data-page-layout-form='report'] {
+    --mc-card-title-font-size: 16px;
+    --mc-card-title-font-weight: 600;
+    --mc-card-title-line-height: 24px;
+    --mc-card-title-color: var(--mc-color-report-heading, #121e3b);
+    --mc-white-card-border: 1px solid var(--mc-color-report-content-frame, #d4d5ff);
+    --mc-white-card-padding: 16px 18px;
+    --mc-white-card-radius: var(--mc-radius-report-content, 12px);
+    --mc-white-card-border-color: var(--mc-color-report-content-frame, #d4d5ff);
   }
   /* 看板形态:占满宿主给出的全部宽度,中性画布,分区之间只靠间距分隔。
      报表形态的定宽居中与浅蓝画布留在 `.page-content` 缺省规则里不动,

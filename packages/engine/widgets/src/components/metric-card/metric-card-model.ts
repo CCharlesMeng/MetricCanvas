@@ -7,9 +7,10 @@ import type {
   Row,
   ValueFormat
 } from '@metriccanvas/page/internal';
-import { fieldSlot } from '@metriccanvas/page/internal';
+import { engineUiMessages, fieldSlot } from '@metriccanvas/page/internal';
 import type { MetricDataSlots } from '../../shared/component-data';
 import { fieldRow, fieldValue, resolveField } from '../../shared/component-data';
+import { currentWidgetLocale } from '../../shared/contexts/locale-context';
 import { fieldUnitText, formatChangeValue, formatFieldValue, isPercentFormat } from '../../shared/formatting/field-presentation';
 import { changeValueColor, valueColor, valueColorStyle } from '../../shared/formatting/value-color';
 import { finiteNumber, hasDisplayValue, isSignedNumberFormat, valuePolarity } from '../../shared/formatting/value-format';
@@ -23,6 +24,7 @@ export interface MetricValueDisplay {
 }
 
 export interface MetricChangeDisplay {
+  raw: FieldValue | undefined;
   label: string;
   pending: boolean;
   text: string;
@@ -109,8 +111,9 @@ export function resolveMetricChangeDisplay(
   const direction = resolveChangeDirection(value, change, field.format, color);
   const showTrendArrow =
     !pending && Boolean(showTrendArrows) && direction !== 'neutral' && !isPercentFormat(field.format);
-  const unit = hasDisplayValue(value) && fieldUnitText(change.unit, field.format, text) ? change.unit : undefined;
+  const unit = hasDisplayValue(value) ? fieldUnitText(change.unit, field.format, text) : undefined;
   return {
+    raw: value,
     label: change.label,
     pending,
     text,
@@ -135,6 +138,6 @@ export function resolveMetricProgress(
     missingText: resolved.missingText,
     format: resolved.format,
     ringPercent: progress.ringPercent,
-    label: progress.label ?? '完成率'
+    label: progress.label ?? engineUiMessages(currentWidgetLocale()).completionRate
   };
 }

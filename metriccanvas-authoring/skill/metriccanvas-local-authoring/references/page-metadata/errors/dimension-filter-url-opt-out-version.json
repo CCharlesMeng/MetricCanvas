@@ -11,6 +11,15 @@
     },
     {
       "type": "SCHEMA_ERROR",
+      "message": "柱状图与折线图字段系列的悬浮提示支持数字颜色规则 由 6.134 引入，文档声明的是 6.130",
+      "paths": [
+        "/sections/4/components/0/props/components/1/props/series/2/tooltip/colorRule",
+        "/sections/4/components/0/props/components/1/props/series/3/tooltip/colorRule",
+        "/sections/4/components/0/props/components/1/props/series/4/tooltip/colorRule"
+      ]
+    },
+    {
+      "type": "SCHEMA_ERROR",
       "message": "维度筛选器可关闭本页 URL 输入和同步 由 6.131 引入，文档声明的是 6.130",
       "paths": [
         "/filters/9/urlParams"
@@ -29,6 +38,55 @@
                   "filterIds": [
                     "…（共2项）"
                   ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "…",
+      "…",
+      "…",
+      {
+        "components": [
+          {
+            "props": {
+              "components": [
+                "…",
+                {
+                  "props": {
+                    "series": [
+                      "…",
+                      "…",
+                      {
+                        "tooltip": {
+                          "colorRule": {
+                            "mode": "sign",
+                            "positive": "green",
+                            "negative": "red"
+                          }
+                        }
+                      },
+                      {
+                        "tooltip": {
+                          "colorRule": {
+                            "mode": "sign",
+                            "positive": "green",
+                            "negative": "red"
+                          }
+                        }
+                      },
+                      {
+                        "tooltip": {
+                          "colorRule": {
+                            "mode": "sign",
+                            "positive": "green",
+                            "negative": "red"
+                          }
+                        }
+                      }
+                    ]
+                  }
                 }
               ]
             }

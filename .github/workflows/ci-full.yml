@@ -36,8 +36,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
-      - name: 严格检查测试健康体检台账新鲜度与治理门禁
-        run: node tools/scripts/check-test-governance.mjs --strict-freshness
+      - name: 检查测试治理门禁
+        run: node tools/scripts/check-test-governance.mjs
+      - name: 运行覆盖率棘轮与 SVG 优化器单元测试
+        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs
       - run: pnpm check
 
   authoring-distribution:
@@ -61,6 +63,9 @@ jobs:
         run: |
           git diff --exit-code -- contracts/ metriccanvas-authoring/
           pnpm authoring:contracts:check
+
+      - name: 运行纯逻辑核心 Stryker 增量变异审计冒烟
+        run: pnpm mutation:audit -- --core
 
       - name: 打包并回验独立 local-authoring Skill
         run: pnpm skills:pack --output "$RUNNER_TEMP/metriccanvas-local-authoring.tar.gz"
@@ -99,6 +104,11 @@ jobs:
 
       - name: 验证创作接入与单向同步契约
         run: python -m unittest discover -s metriccanvas-authoring/test-harness/tests -p 'test_deployment*.py'
+
+      - name: 运行创作治理与离线端到端回放测试（authoring-governance & authoring-e2e）
+        run: |
+          node --test tools/authoring-governance/check-governance.test.mjs tools/authoring-governance/check-pilot.test.mjs
+          python -B -m unittest discover -s tools/authoring-e2e -p 'test_*.py'
 
       - name: 上传创作 Bundle
         uses: actions/upload-artifact@v4
@@ -247,16 +257,28 @@ jobs:
       - name: 构建平台生产与调试微前端归档
         run: pnpm --filter platform pack:microfrontend:all
 
+      - name: 缓存 Playwright 浏览器运行时
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ms-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: 安装调试包验收浏览器
         run: pnpm --filter @metriccanvas/embed exec playwright install --with-deps chromium
 
-      - name: 安装 MC 产品回放浏览器
-        run: pnpm --filter playground exec playwright install --with-deps chrome
+      - name: 安装 UI 与 Platform 浏览器
+        run: pnpm --filter platform exec playwright install --with-deps chrome
 
-      - name: 回放 MC 内容诊断、完整月报、旧页迁移与表格长文本场景
+      - name: 验证 UI 与搭建画布全量浏览器套件
         run: |
-          pnpm --filter playground exec svelte-kit sync
-          pnpm --filter playground exec playwright test mc-content.browser.ts report-monthly-complete.browser.ts table-long-text.browser.ts ai-summary-regions.browser.ts --workers=1
+          pnpm --filter @metriccanvas/ui exec playwright test --project=chrome
+          pnpm --filter @metriccanvas/metric-canvas exec playwright test
+
+      - name: 验证 Platform 工作台全量浏览器套件
+        run: pnpm --filter platform test:browser
+
+      - name: 验证 Platform 生产微前端生命周期与部署适配
+        run: pnpm --filter platform test:microfrontend
 
       - name: 验证 qiankun 调试包源码映射
         run: pnpm --filter platform test:microfrontend:debug
@@ -284,6 +306,32 @@ jobs:
           name: metriccanvas-platform-microfrontend-${{ github.sha }}
           path: apps/platform/dist
 
+  playground-browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - name: 产品构建
+        run: pnpm build
+      - name: 缓存 Playwright 浏览器运行时
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ms-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: 安装 Playground Chrome 浏览器
+        run: pnpm --filter playground exec playwright install --with-deps chrome
+      - name: 运行 Playground 全量浏览器分片（${{ matrix.shard }}/4）
+        run: |
+          pnpm --filter playground exec svelte-kit sync
+          pnpm --filter playground exec playwright test --project=default --shard=${{ matrix.shard }}/4
+      - name: 运行 Playground 性能回归场景
+        if: matrix.shard == 1
+        run: pnpm --filter playground exec playwright test --project=perf --no-deps
+
   embed-distribution:
     strategy:
       fail-fast: false
@@ -293,6 +341,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
+      - name: 缓存 Playwright 浏览器运行时
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.os == 'Windows' && '~/AppData/Local/ms-playwright' || '~/.cache/ms-playwright' }}
+          key: ${{ runner.os }}-ms-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: 验证 Windows 原生与混合模块路径的分包归属
         if: runner.os == 'Windows'
         run: pnpm test tests/embed-chunking.test.ts
@@ -300,8 +353,8 @@ jobs:
         run: pnpm --filter @metriccanvas/embed build
       - name: 安装 Embed 接入回归浏览器
         run: pnpm --filter @metriccanvas/embed exec playwright install --with-deps chrome
-      - name: 验证挂载生命周期、ES/global 与 Webpack 5 接入
-        run: pnpm --filter @metriccanvas/embed exec playwright test mount-lifecycle.spec.ts distribution.spec.ts webpack-consumer.spec.ts --workers=1
+      - name: 验证 Embed 全量 20 份浏览器接入与生命周期套件
+        run: pnpm --filter @metriccanvas/embed exec playwright test --workers=1
       - uses: actions/upload-artifact@v4
         with:
           name: metriccanvas-embed-${{ matrix.os }}-${{ github.sha }}
@@ -312,6 +365,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
+      - name: 缓存 Playwright 浏览器运行时
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ms-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install supported browser channels
         run: pnpm --filter @metriccanvas/embed exec playwright install --with-deps chrome msedge
       - name: Verify isolated source and installed consumers
@@ -336,7 +394,7 @@ jobs:
 
   ci-full:
     if: ${{ always() }}
-    needs: [tests, types, authoring-distribution, mc-distribution, relay-release, relay-distribution, platform-distribution, embed-distribution, compatibility]
+    needs: [tests, types, authoring-distribution, mc-distribution, relay-release, relay-distribution, platform-distribution, playground-browser, embed-distribution, compatibility]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

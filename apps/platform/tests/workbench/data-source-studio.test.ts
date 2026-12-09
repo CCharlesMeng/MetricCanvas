@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   extractPageDataContext,
   resolveDataContextCatalog,
-} from '../../src/lib/workbench/data-source-context';
+} from '../../src/lib/workbench/data-studio/data-source-context';
 import {
   addDimensionToDataSource,
   addFormulaColumn,
@@ -19,16 +19,16 @@ import {
   removeDataSourceFilterCondition,
   updateDataSourceSort,
   upsertDataSourceFilterCondition,
-} from '../../src/lib/workbench/data-source-mutations';
+} from '../../src/lib/workbench/data-studio/data-source-mutations';
 import {
   componentDataSlots,
   detachDataSourceForComponent,
   inspectDataSource,
   renameDataSourceFieldLabel,
   toggleDataSourceFilterBinding,
-} from '../../src/lib/workbench/data-source-studio';
-import { verifyCandidateDraftWithGateway } from '../../src/lib/workbench/data-source-verify';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
+} from '../../src/lib/workbench/data-studio/data-source-studio';
+import { verifyCandidateDraftWithGateway } from '../../src/lib/workbench/data-studio/data-source-verify';
+import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 
 const COMMERCIAL_OVERVIEW_PATH = resolve(
   process.cwd(),

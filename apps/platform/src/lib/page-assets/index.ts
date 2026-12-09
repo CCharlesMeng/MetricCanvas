@@ -1,5 +1,5 @@
-import { confirmedPageAssetCapabilities, type AuthoringPort } from '../workbench/authoring-coordinator';
-import { createIndexedAuthoringStorage } from '../workbench/authoring-storage';
+import { confirmedPageAssetCapabilities, type AuthoringPort } from '../workbench/session/authoring-coordinator';
+import { createIndexedAuthoringStorage } from '../workbench/session/authoring-storage';
 import { readPageAssetsRuntimeConfig } from '../runtime-config';
 import { PageAssetsError, type MutationOutcome, type PageRevision, type SaveAsset } from './contract';
 import { createPageAssetsClient } from './java-adapter';

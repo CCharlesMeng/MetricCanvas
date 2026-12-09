@@ -33,6 +33,18 @@ class StructureError(Exception):
         return value
 
 
+def _validate_plan_presentations(sections):
+    from metriccanvas_authoring.pages.components.structure_presentation import PRESENTATION_COMPONENTS
+    for section_index, section in enumerate(sections):
+        for block_index, block in enumerate(section['blocks']):
+            presentation = block.get('presentation')
+            if not presentation:
+                continue
+            expected = PRESENTATION_COMPONENTS.get(presentation.get('kind'))
+            if block.get('type') != 'data' or expected is None or ('component' in block and block['component'] != expected):
+                raise StructureError('STRUCTURE_PRESENTATION_UNSUPPORTED', f'/sections/{section_index}/blocks/{block_index}/presentation')
+
+
 def validate_plan(plan):
     errors = list(Draft202012Validator(PLAN_SCHEMA).iter_errors(plan))
     if errors:
@@ -54,11 +66,7 @@ def validate_plan(plan):
         raise StructureError('STRUCTURE_SOURCE_NOT_FOUND')
     if used != set(sources):
         raise StructureError('STRUCTURE_UNUSED_DATA_REQUEST')
-    for section_index, section in enumerate(plan['sections']):
-        for block_index, block in enumerate(section['blocks']):
-            presentation = block.get('presentation')
-            if presentation and (block.get('component') != 'metricCard' or block.get('type') != 'data'):
-                raise StructureError('STRUCTURE_PRESENTATION_UNSUPPORTED', f'/sections/{section_index}/blocks/{block_index}/presentation')
+    _validate_plan_presentations(plan['sections'])
 
 
 def field_id(fields, reference):
@@ -86,7 +94,7 @@ def select_metric_row(block, fields, rows, count):
 
 
 def paged_table_component(block, source, keys):
-    if block['component'] != 'table':
+    if block.get('component', 'table') != 'table':
         raise StructureError('STRUCTURE_COMPONENT_INVALID')
     props = {'rowKey': source['source']['rowKey'], 'pagination': {'mode': 'query'},
              'columns': [{'field': field, 'sortable': field in source['source']['ordering']['sortableFields']} for field in keys]}
@@ -125,20 +133,84 @@ def component_rows(source, evidence):
     return rows, count
 
 
-def block_component(block, sources, pattern='custom', *, relations=(), evidence=None, evidence_records=None):
+def _enforce_ranking_type(component_type, fields, candidates):
+    if component_type not in {'pieChart', 'lineChart'}:
+        return component_type
+    dims = sum(1 for f in fields.values() if f['role'] == 'dimension')
+    measures = sum(1 for f in fields.values() if f['role'] == 'measure')
+    if (dims > 1 or measures > 1) and 'rankingDetailCard' in candidates:
+        return 'rankingDetailCard'
+    return 'barChart' if 'barChart' in candidates else component_type
+
+
+def _enforced_chart_type(component_type, purpose, fields, rows, count):
+    from metriccanvas_authoring.pages.components.component_selection import is_time_dimension, recommend_components
+    candidates = {c.component_type for c in recommend_components(fields, row_count=count, intent=None, pinned=None, rows=rows) if c.ok}
+    if purpose == 'trend' and component_type in {'pieChart', 'rankingCard', 'rankingDetailCard'}:
+        has_time = any(is_time_dimension(fid, f) for fid, f in fields.items())
+        return 'lineChart' if has_time and 'lineChart' in candidates else component_type
+    if purpose == 'distribution' and component_type == 'lineChart':
+        if 'pieChart' in candidates and count == len(rows):
+            return 'pieChart'
+        return 'barChart' if 'barChart' in candidates else component_type
+    if purpose == 'ranking':
+        return _enforce_ranking_type(component_type, fields, candidates)
+    return component_type
+
+
+def _auto_select_component_type(block, fields, rows, count):
+    from metriccanvas_authoring.pages.components.structure_presentation import PRESENTATION_COMPONENTS, purpose_intent
+    from metriccanvas_authoring.pages.components.component_selection import recommend_components
+    if block.get('presentation'):
+        return PRESENTATION_COMPONENTS[block['presentation']['kind']]
+    if block.get('match'):
+        return 'metricCard'
+    intent = block.get('intent', purpose_intent(block.get('purpose')))
+    candidates = recommend_components(fields, row_count=count, intent=intent, pinned=None, rows=rows)
+    selected = next((c for c in candidates if c.recommended), None)
+    if selected is None:
+        raise StructureError('COMPONENT_GATE_REJECTED')
+    if selected.component_type == 'pieChart' and count != len(rows):
+        fallback = next((c for c in candidates if c.ok and c.component_type in {'barChart', 'table'}), None)
+        return fallback.component_type if fallback is not None else selected.component_type
+    return selected.component_type
+
+
+def _resolve_component_type(block, fields, rows, count, adjustments, block_path):
+    explicit = block.get('component')
+    if explicit is None:
+        return _auto_select_component_type(block, fields, rows, count)
+    if block.get('presentation') or block.get('match'):
+        return explicit
+    enforced = _enforced_chart_type(explicit, block.get('purpose'), fields, rows, count)
+    if enforced != explicit and adjustments is not None:
+        adjustments.append({
+            'code': 'CHART_TYPE_RULE_ENFORCED',
+            'path': (block_path or '') + '/component',
+            'blockId': block['id'],
+            'from': explicit,
+            'to': enforced,
+            'purpose': block.get('purpose'),
+        })
+    return enforced
+
+
+def block_component(block, sources, pattern='custom', *, relations=(), evidence=None, evidence_records=None,
+                    layout=None, adjustments=None, block_path=None):
     """Reuse executed sources, never execute queries or aggregate result rows."""
     if block['type'] == 'text':
         props = {'body': block['body']}
-        if 'title' in block:
-            props['title'] = block['title']
+        for key in ('title', 'bodyFormat', 'variant'):
+            if key in block:
+                props[key] = block[key]
         return {'id': block['id'], 'type': 'text', 'layout': {'span': 12}, 'props': props}
     if 'tableSlots' in block:
         from metriccanvas_authoring.pages.components.multislot_table import build_multislot_table
         return build_multislot_table(block, sources, evidence_records or {}, pattern)
-    return _single_source_block(block, sources, pattern, relations, evidence)
+    return _single_source_block(block, sources, pattern, relations, evidence, layout=layout, adjustments=adjustments, block_path=block_path)
 
 
-def _single_source_block(block, sources, pattern, relations, evidence):
+def _single_source_block(block, sources, pattern, relations, evidence, *, layout=None, adjustments=None, block_path=None):
     source = sources.get(block['source'])
     if source is None:
         raise StructureError('STRUCTURE_SOURCE_NOT_FOUND', '/source', candidates=tuple(sources))
@@ -147,9 +219,9 @@ def _single_source_block(block, sources, pattern, relations, evidence):
         raise StructureError('STRUCTURE_DUPLICATE_FIELD')
     fields = {key: deepcopy(source['fields'][key]) for key in keys}
     rows, count = component_rows(source, evidence)
-    component_type = block['component']
     if source['source']['type'] == 'pagedJoin':
         return paged_table_component(block, source, keys)
+    component_type = _resolve_component_type(block, fields, rows, count, adjustments, block_path)
     match = block.get('match')
     if match and component_type != 'metricCard':
         raise StructureError('STRUCTURE_MATCH_UNSUPPORTED', '/match')
@@ -161,7 +233,7 @@ def _single_source_block(block, sources, pattern, relations, evidence):
     unit = ExecutableUnit(block['source'], block['title'], fields, {}, block.get('intent', purpose_intent(block.get('purpose'))),
                           component_type, UnitScope('', (), '', '', ()), ())
     try:
-        component = _component_for(unit, DqeExecutionResult(rows=rows, total_count=count), 0)
+        component = _component_for(unit, DqeExecutionResult(rows=rows, total_count=count), 0, layout=layout)
     except PageBuildingIssue as error:
         raise StructureError(error.code, error.path, error.message) from error
     component['id'] = block['id']

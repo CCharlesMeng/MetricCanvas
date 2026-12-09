@@ -12,7 +12,7 @@ from metriccanvas_authoring.pages.validation.node_validator import compose_valid
 from metriccanvas_authoring.pages.editing.page_editing import EDIT_SCHEMA, apply_page_operation
 from metriccanvas_authoring.pages.editing.section_editing import SECTION_OPERATIONS, SECTION_TYPES, edit_section
 from metriccanvas_authoring.pages.editing.operation_batch import operation_batch
-from metriccanvas_authoring.pages.composition.section_layout import pack_section_spans
+from metriccanvas_authoring.pages.composition.section_layout import pack_section_components
 from metriccanvas_authoring.pages.composition.table_pagination import add_query_table_pagination, _components
 from metriccanvas_authoring.pages.input_tolerance import normalize_compose, compose_envelope
 
@@ -31,21 +31,32 @@ def incomplete_initial(source, record):
     return record['totalCount'] is None or len(initial.get('rows', [])) != record['totalCount']
 
 
-def pack_default_widths(components, blocks):
-    """Fill incomplete default rows; explicitly requested widths are pinned."""
+def pack_default_widths(components, blocks, *, layout='dashboard', adjustments=None, section_path=None):
+    """Apply 1-A card grouping and fill incomplete non-card rows (including pinned rows in report mode)."""
     pinned = {block['id'] for block in blocks if 'width' in block}
-    row = []
-    used = 0
-    def flush():
-        if row and not any(component['id'] in pinned for component in row):
-            for component, span in zip(row, pack_section_spans([c['layout']['span'] for c in row]), strict=True):
-                component['layout']['span'] = span
-    for component in components:
-        span = component['layout']['span']
-        if used + span > 12:
-            flush(); row = []; used = 0
-        row.append(component); used += span
-    flush()
+    is_report = layout == 'report'
+    changes = pack_section_components(
+        components,
+        pinned_ids=pinned,
+        fill_pinned_non_cards=is_report,
+        cap_metric_cards=is_report,
+    )
+    if adjustments is not None:
+        for change in changes:
+            if change['code'] == 'INCOMPLETE_ROW_PACKED' and (is_report or change.get('pinnedOverridden')):
+                adjustments.append({
+                    'code': 'INCOMPLETE_ROW_PACKED',
+                    'path': (section_path or '') + '/components/' + change['objectId'],
+                    'objectId': change['objectId'],
+                    'span': change['span'],
+                })
+            elif change['code'] == 'METRIC_CARD_SPAN_CAPPED':
+                adjustments.append({
+                    'code': 'METRIC_CARD_SPAN_CAPPED',
+                    'path': (section_path or '') + '/components/' + change['objectId'],
+                    'objectId': change['objectId'],
+                    'span': change['span'],
+                })
 
 
 
@@ -94,7 +105,7 @@ def _trial_component(document, target, component, sources, combinations, validat
         raise _ComponentValidationError(issues)
 
 
-def _compose_block(document, target, section, block, sources, combinations, records, validation, multislot):
+def _compose_block(document, target, section, si, bi, block, sources, combinations, records, validation, multislot):
     schema = RESULT_SECTION['properties']['blocks']['items']
     if multislot and 'tableSlots' in block:
         from metriccanvas_authoring.pages.multislot_contract import MULTISLOT_BLOCK
@@ -102,27 +113,34 @@ def _compose_block(document, target, section, block, sources, combinations, reco
     if not Draft202012Validator(schema).is_valid(block):
         raise StructureError('STRUCTURE_BLOCK_INVALID')
     record = records.get(block.get('source'))
+    adjustments = []
     component = block_component(block, sources, section['pattern'],
-                                relations=record.get('relations', ()) if record else (), evidence=record, evidence_records=records)
+                                relations=record.get('relations', ()) if record else (), evidence=record, evidence_records=records,
+                                layout=document.get('layout', 'report'), adjustments=adjustments,
+                                block_path=f'/sections/{si}/blocks/{bi}')
     _trial_component(document, target, component, sources, combinations, validation)
     target['components'].append(component)
-    if (block.get('component') == 'pieChart' or block.get('match')) and incomplete_initial(sources[block['source']], record):
+    if (component['type'] == 'pieChart' or block.get('match')) and incomplete_initial(sources[block['source']], record):
         sources[block['source']]['source'].pop('initial', None)
-    adjustments = []
     if 'tableSlots' in block:
         from metriccanvas_authoring.pages.components.multislot_table import slot_coverage
-        adjustments = [{'code': 'TABLE_SLOT_ALIGNMENT_COVERAGE', 'slots': slot_coverage(block, sources, records)}]
+        adjustments.append({'code': 'TABLE_SLOT_ALIGNMENT_COVERAGE', 'slots': slot_coverage(block, sources, records)})
     return {'id': block['id'], 'status': 'applied', 'component': {'id': component['id'], 'type': component['type']},
             'issues': [], 'adjustments': adjustments}
 
 
-def _compose_section(document, section, si, sources, combinations, records, validation, multislot):
+def _compose_section(document, section, si, sources, combinations, records, validation, multislot, adjustments=None):
     target = {k: deepcopy(section[k]) for k in ('id', 'title') if k in section}
     target.update(container=section.get('container', 'panel'), components=[])
     outcomes, used = [], []
     for bi, block in enumerate(section['blocks']):
         try:
-            outcomes.append(_compose_block(document, target, section, block, sources, combinations, records, validation, multislot))
+            outcome = _compose_block(document, target, section, si, bi, block, sources, combinations, records, validation, multislot)
+            outcomes.append(outcome)
+            if adjustments is not None:
+                for adj in outcome['adjustments']:
+                    if adj.get('code') == 'CHART_TYPE_RULE_ENFORCED':
+                        adjustments.append(adj)
             used.extend(target['components'][-1].get('data', {}).values())
         except StructureError as error:
             outcomes.append(failed_block_outcome(block['id'], error, si, bi))
@@ -130,7 +148,8 @@ def _compose_section(document, section, si, sources, combinations, records, vali
                 'layout': {'span': 12}, 'props': {'body': f"未生成「{block.get('title', block['id'])}」：{error.code}。"}})
     for key in used:
         document['dataSources'].update(referenced_definitions(sources, key))
-    pack_default_widths(target['components'], section['blocks'])
+    pack_default_widths(target['components'], section['blocks'], layout=document.get('layout', 'report'),
+                        adjustments=adjustments, section_path=f'/sections/{si}')
     document['sections'].append(target)
     return outcomes
 
@@ -163,7 +182,7 @@ def _compose_candidate(page_id, schema_version, request, records, *, page_schema
                 'layout': {'span': 12}, 'props': {'title': request['title']}}]}]}
     outcomes = []
     for si, section in enumerate(request['sections']):
-        outcomes.extend(_compose_section(document, section, si, sources, combinations, records, validation, compose_schema is not COMPOSE_SCHEMA))
+        outcomes.extend(_compose_section(document, section, si, sources, combinations, records, validation, compose_schema is not COMPOSE_SCHEMA, adjustments))
     for op in request.get('dateFilters', []):
         candidate, issues, _ = apply_page_operation(deepcopy(document), op)
         if candidate is None or validate_page_document(candidate, **validation):

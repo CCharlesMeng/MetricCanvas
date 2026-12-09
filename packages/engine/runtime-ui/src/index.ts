@@ -1,4 +1,8 @@
 export type {
+  DisplayDictionaries,
+  DisplayDictionary,
+} from '../../widgets/src/internal';
+export type {
   DataPeriodFact,
   DisplayInputsSnapshot,
   DisplayInputsSource,
@@ -33,9 +37,17 @@ export type {
   RuntimeConfigurationErrorCode,
   RuntimeNavigation,
   RuntimeNavigationTarget,
+  RuntimeReplaceSearchContext,
   RuntimeViewEvent,
 } from './types';
 export {
   configurationError,
   isDataGateway,
 } from './types';
+export { pageWatchedURLKeys, samePageURLInputs } from './url-search';
+export type {
+  HeaderSharedSlotValue,
+  HeaderSharedState,
+  HeaderSharedStateOptions,
+} from './header-shared-state';
+export { createHeaderSharedState } from './header-shared-state';

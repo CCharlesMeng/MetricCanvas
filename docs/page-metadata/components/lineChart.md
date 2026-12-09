@@ -1,8 +1,27 @@
 # 折线图 lineChart
 
-展示指标随时间或有序维度的变化趋势。适用于趋势、走势、按日/月变化、时间序列。数据形状：一个 date/datetime/dimension 横轴字段 + 一个或多个 metric 字段。
+展示指标随时间或有序维度的变化趋势。适用于趋势、走势、按日/月变化、时间序列，以及同时间轴、同单位、同量级的多指标或多对象趋势合并对比。数据形状：一个 date/datetime/dimension 横轴字段 + 一个或多个 metric 字段；或横轴 dimension + `seriesField` 分类 dimension + 一个 metric 字段（长表多线）。
 
-用于沿有序维度观察趋势；序列measure与横轴dimension显式绑定，不把随机类别顺序冒充时间趋势。
+用于沿有序维度观察趋势；序列 measure 与横轴 dimension 显式绑定，不把随机类别顺序冒充时间趋势。
+
+<a id="chart-series-field"></a>
+
+## 长表动态多系列 `seriesField`（6.149）
+
+单源长表按「时间维度 × 分类维度 → 度量」返回多行时，声明 `props.seriesField` 指向分类维度字段，引擎按 `xField` 首次出现顺序去重横轴、按 `seriesField` 首次出现顺序动态拆分为多条折线系列，某时间点缺少某系列时自动补 `null` 断线；同一 `(xField, seriesField)` 出现重复行时保留首个值并输出脱值控制台诊断告警。点击数据点仍精准回传 `(xField, seriesField)` 对应的原始行。
+
+```json
+{
+  "xField": "month",
+  "seriesField": "product",
+  "series": [{ "field": "amount" }]
+}
+```
+
+约束与护栏：
+- `seriesField` 必须为 `dimension` 字段，且不得与 `xField` 相同；声明时 `series` 必须恰好包含 `1` 个字段度量系列，不支持多系列、常量系列或 `dualAxis: true`。
+- **禁止在图表字段绑定上使用 `match`**（`match` 仅用于单值组件定位单行）；单源长表多线统一使用 `seriesField`（动态/静态分类均支持）或 `compute.pivot`（静态分类合并求和等场景）。
+- 同时间轴、同单位、极值量级差 `< 10` 倍且系列数 `≤ 6` 时优先合并为单张多线折线图，不拆成多张单折线图；超过 `6` 条系列或量级差 `≥ 10` 倍时改用 Top 5 多线 + 明细表或拆图。6.147 及更早版本不得声明 `seriesField`。示例入口：`/pages/chart-series-field`。
 
 ## 双轴刻度与网格线
 

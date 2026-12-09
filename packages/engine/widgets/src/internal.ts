@@ -28,6 +28,12 @@ export {
   tableRowColumn,
 } from './components/table/model/rows';
 export {
+  gateTableCellProgress,
+  gateTableProgressAction,
+  type TableActionGate,
+  type TableProgressContext,
+} from './components/table/model/progress-interaction';
+export {
   shouldApplyTableHeaderFilter,
   type TableHeaderFilterValue,
   type TablePaginationState,
@@ -69,4 +75,11 @@ export {
   semanticHtmlInstructions,
 } from './shared/semantic-html/semantic-html';
 export { tableValueColor } from './shared/formatting/value-color';
+export {
+  cloneDisplayDictionaries,
+  type DisplayDictionaries,
+  type DisplayDictionary,
+  freezeDisplayDictionaries,
+  lookupDisplayDictionary,
+} from './shared/formatting/display-dictionary';
 export { DEFAULT_NULL_TEXT, formatValue, hasDisplayValue } from './shared/formatting/value-format';

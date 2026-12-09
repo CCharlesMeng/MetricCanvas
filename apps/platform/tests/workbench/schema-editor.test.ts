@@ -2,16 +2,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pageSchema } from '@metriccanvas/page';
 import { describe, expect, it } from 'vitest';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
-import { editProperty } from '../../src/lib/workbench/property-edit';
-import { businessPropLabel } from '../../src/lib/workbench/schema-editor-labels';
+import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import { editProperty } from '../../src/lib/workbench/editing/property-edit';
+import { businessPropLabel } from '../../src/lib/workbench/editing/schema-editor-labels';
 import {
   applySchemaScalarEdit,
   editIocHeader,
   editTableColumn,
   inspectComponentSchema,
   moveTableColumn,
-} from '../../src/lib/workbench/schema-editor';
+} from '../../src/lib/workbench/editing/schema-editor';
 import { propertyFixture } from './property-fixture';
 
 const COMMERCIAL_OVERVIEW_PATH = resolve(

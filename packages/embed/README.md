@@ -10,7 +10,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `dist/metriccanvas-runtime.global.js` | 经典 `<script>` 加载入口，等待 `MetricCanvas.ready` 后使用全局 API |
+| `dist/metriccanvas-runtime.global.js` | 经典 `<script>` 加载入口，等待 `window.metric_canvas.ready` 后使用全局 API |
 | `dist/metriccanvas-runtime.es.js` | ES module |
 | `dist/chunks/*.js` | 两种入口共用的模块，带内容哈希，由浏览器自动加载 |
 | `dist/package.json` | ESM 类型声明，复制到项目中仍须保留 |
@@ -46,7 +46,7 @@ pnpm --filter @metriccanvas/embed build
 </script>
 ```
 
-`pageDocument` 为集成应用已取得的页面文档。在项目自身的 JS module 中也可以使用相对路径 import；浏览器或项目构建器会处理依赖，ES 接入无须等待 `ready`，`mount` 仍同步返回具有 `update` / `destroy` 的实例。
+`pageDocument` 为集成应用已取得的页面文档。在项目自身的 JS module 中也可以使用相对路径 import；浏览器或项目构建器会处理依赖，ES 接入无须等待 `MetricCanvas.ready`，`mount` 同步返回具有 `update()`、`downloadReportPdf()` 和 `destroy()` 的实例。
 
 复制到 Webpack 5 项目的 `src/` 下时，连同 `package.json` 一起复制；其中的 `"type": "module"` 只作用于该分发目录，使构建器按 ESM 处理内部模块。旧版目录缺少此文件时，可在 `metriccanvas-runtime.es.js` 同级新增 `package.json`，内容为 `{"type":"module"}`，再重新构建项目。无需修改项目根目录的模块类型。缺失时，Webpack 可能对 Rolldown 的 CommonJS 兼容辅助代码产生 `Critical dependency: require function is used...` 警告。
 
@@ -56,7 +56,7 @@ Webpack 5 二次打包支持 Terser `compress.pure_getters:true`。行内子表�
 
 升级时发布完整目录，入口不设永久缓存，带哈希的 chunks 可长期缓存；保留仍被旧页面引用的分块及旧版本资源，或采用版本目录发布。
 
-**global 加载时序变更：** 旧的同步 `<script>` 后立即调用 API 改为等待 `MetricCanvas.ready`。Promise 完成后所有既有公开 API 可用，失败时 Promise 拒绝；`mount`、`update`、`destroy` 本身的同步调用方式不变。重复加载同一个 global 入口复用已有对象与 ready。
+**global 接入**使用 `window.metric_canvas`。加载 `metriccanvas-runtime.global.js` 后，先等待 `window.metric_canvas.ready` 再调用 API。加载失败时 Promise 会拒绝。`window.MetricCanvas` 指向同一个对象，重复加载同一个 global 入口会复用命名空间和 `ready`。
 
 ## 挂载仅内联页面
 
@@ -162,9 +162,27 @@ interface RuntimeInput {
 |---|---|
 | `document` | 未校验的页面文档 |
 | `dataGateway` | 查询页面使用的数据网关 |
+| `locale` | 可选界面语种（如 `'zh-CN'`、`'en-US'`）；影响页面文档 `i18n`、内置 UI/组件文案、单位与数字缩放、Excel/PDF/PNG 导出及数据网关透传；`update({ locale })` 支持热切换且保持筛选值不丢失 |
 | `aiSummary` | Report AI 总结调用与会话配置：`generate` 及可选节流、并发、缓存容量与过期时间 |
 | `initialSearch` | 页面参数与筛选查询串；省略则自动读取当前 URL，显式空串禁用自动读取 |
 | `navigation` | 可选接管；`navigate(target)` 返回 `true` 时阻止默认跳转 |
+
+### 国际化（`locale` 与 DQE 语种透传）
+
+集成应用只需在 `mount` / `update` 传入 `locale: 'en-US'`（或 `'zh-CN'`）即可整体切换引擎 UI、基础控件、单位缩放、导出文件与 AI 总结输出语种。若后端数据服务按 HTTP 请求头返回多语种字段或候选值，可在 `createDqeGateway` 显式开启 `localeHeader`（缺省关闭，以免触发额外 CORS 预检）：
+
+```js
+const dataGateway = MetricCanvas.createDqeGateway({
+  endpoint: '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+  localeHeader: 'lang', // 或 (locale) => ({ 'Accept-Language': locale })
+});
+
+const runtime = MetricCanvas.mount('#dashboard', {
+  document: pageDocument,
+  dataGateway,
+  locale: 'en-US',
+});
+```
 
 IOC 页头声明 `props.back:true` 后，浏览器可后退时默认显示返回按钮并调用当前窗口的 `history.back()`（优先 navigation.canGoBack，不支持时回退 history.length>1）。无需配置路由或 `returnContext`；可选 `navigation.back` 覆盖默认动作，提供函数即可显示。`returnContext.label` 可设置无障碍标签。无浏览器环境或判断不可后退时默认隐藏，静态导出不包含按钮；未声明 back 的页头不接管返回。此行为使用原生历史，不额外记录来源或恢复完整页面视图。 `props.back:"auto"` 已废弃，存量声明兼容为 `true`，同样按浏览器可否后退展示并调用 `history.back()`，无需来源记录。6.111 起可显式写 `back:false` 隐藏，省略同样隐藏。自定义覆盖统一用 `navigation.back`；旧 `returnContext.back` 不参与页头返回，`returnContext.label` 仍可设置无障碍标签。刷新、同页参数变化、新标签页和独立进入均遵循当前窗口的浏览器历史，不保证跳回下钻来源。合成验收入口：`/pages/ioc-default-back-source` → `/pages/ioc-default-back-target`，`/pages/ioc-back-hidden` 验证显式关闭。
 
@@ -227,7 +245,9 @@ runtime.destroy();
 
 - 同一目标元素同时只能挂载一个活动实例；
 - 对同一 DOM 元素重复 `mount(target, options)` 会按 `update` 语义替换完整运行输入并返回原句柄，不创建第二个实例或抛出重复挂载错误；CSS 选择器和元素引用只要指向同一元素就共享实例；
-- 重复 `mount` 使用本次 `onEvent` 替换旧回调，省略时移除旧回调；普通 `runtime.update(input)` 保留当前回调。各次 `mount` 返回的句柄相同，任一个句柄的 `destroy` 都会结束该实例，因此同一容器应有一个生命周期所有者；
+- 重复 `mount` 使用本次 `onEvent` 替换旧回调，省略时移除旧回调；`runtime.update(input)` 显式传入 `onEvent` 时同步替换回调，省略 `onEvent` 时保留当前回调。各次 `mount` 返回的句柄相同，任一个句柄的 `destroy` 都会结束该实例，因此同一容器应有一个生命周期所有者；
+- 集成应用监听 URL 变化（如 `popstate` 或外层路由查询串变更）时，可使用导出的 `samePageURLInputs(document, prevSearch, nextSearch)` 与 `pageWatchedURLKeys(document)` 仅响应当前页面声明关注的参数、筛选与页签键；无关外部参数变化既可在集成应用源头跳过，也会在引擎 `update()` 内保持会话不刷新；
+- 跨页 IOC 页头状态共享默认由当前挂载实例在内存中按语义槽自动承接（仅记用户主动交互或合法显式 URL，零自动 `replaceSearch`，`destroy()`、鉴权失效或切换 `dataGateway` 时自动清理）；若集成应用需要在组件销毁重建（如 AI 页 ↔ 非 AI 页往返）间保留页头共享态，可调用 `createHeaderSharedState({ maxEntries, ttlMs })` 传入 `headerSharedState`，并在登出或切换身份时调用 `clear()` / `dispose()`；
 - `update` 替换页面文档和运行依赖；
 - 更新后，既有页面会话的异步结果不写入新页面；
 - `destroy` 清理 Shadow DOM 和运行时会话；
@@ -297,7 +317,34 @@ ESM 同名导出也可用。初始实际参数/筛选及逐源快照来自执行
 
 从页面协议6.28起，Report顶层页头声明`props.pdfExport: {label: "下载报告", filename: "经营分析报告.pdf"}`即可启用内置下载；两项可省略，默认按钮为“下载 PDF”，文件名取页头标题。按钮与filterIds共用工具带，无日期控件也可显示。HTML运行时分包已包含PDF依赖，集成应用无需自行安装html2canvas或jsPDF，也无需编写下载回调。更新使用包含本能力的新运行时产物。
 
-`withExportView`及其静态DOM类型已移除，不提供旧入口兼容。整页PDF只通过页面声明的内置按钮下载，没有取消按钮。图片与PDF编码在Dedicated Worker执行，主线程分批处理DOM；浏览器须支持Worker、ImageBitmap、OffscreenCanvas，集成应用CSP允许`worker-src blob:`。范围、固定限额、错误与生命周期见[接入说明](../../docs/report-export.md)。
+图片与 PDF 编码在 Dedicated Worker 执行，主线程分批处理 DOM。浏览器须支持 Worker、ImageBitmap、OffscreenCanvas，集成应用 CSP 须允许 `worker-src blob:`。范围、固定限额、错误与生命周期见[接入说明](../../docs/report-export.md)。
+
+### 由集成应用触发 Report PDF 下载
+
+页面发出 `ready` 后，调用 `await runtime.downloadReportPdf()`。Report 可以省略页头下载按钮配置，集成应用可在自己的点击处理函数里调用。
+
+```js
+const button = document.querySelector('#download-report-pdf');
+button.disabled = true;
+const runtime = mount('#report', {
+  document: pageDocument,
+  onEvent(event) {
+    if (event.type === 'ready') button.disabled = false;
+  },
+});
+
+button.addEventListener('click', async () => {
+  try {
+    await runtime.downloadReportPdf();
+  } catch (error) {
+    console.error('报告下载失败', error);
+  }
+});
+```
+
+global 接入在 `await window.metric_canvas.ready` 后使用 `window.metric_canvas.mount`。Promise 在生成文件并发起浏览器下载后完成。默认文件名依次取首个顶层 Report 页头标题、页面 `meta.title` 或“导出报告”。页面未就绪、实例销毁、当前页面为 Dashboard、已有整页导出运行中或导出失败时，Promise 会拒绝。
+
+报告实例就绪后，也可以直接从命名空间触发下载。页面只挂载一个 Embed 实例时，使用 `await window.metric_canvas.downloadReportPdf()`。有多个实例时传入挂载目标，例如 `await window.metric_canvas.downloadReportPdf('#report')`，也可以传入实际 DOM 元素。ES 模块接入可直接导入同名函数 `downloadReportPdf`。
 
 ### Report 导出按钮（6.31）
 
@@ -328,27 +375,28 @@ Schema 6.121 的 `regionFilter.props.officeNavigate` 可让代表处选择跨页
 
 运行 `pnpm build`、`MC_EMBED_EXAMPLE_PORT=4186 pnpm preview:examples`，打开 [带侧栏的小 div 挂载示例](http://127.0.0.1:4186/examples/detail-overlay.html)。它使用 `pages/capabilities/table/table-hierarchy-and-expansion.json` 的内联合成数据，覆盖高层级侧栏、transform 和 overflow 裁剪，不依赖 DQE。
 
-## 默认 URL 清理与 Angular 接入
+## 默认 URL 同步与 Angular 接入
 
-初始化通过后自动删除未声明的 URL 参数；页面参数、筛选器实际 URL 名称和 Tab 输入保留，值不被重写，非法已声明输入仍按原规则报错。清理只替换当前历史记录，不刷新、不增加记录、不重查、不发送筛选或 Tab 变更事件。详细行为见[URL 参数清理与地址同步](../../docs/page-metadata/actions-and-navigation.md#url-参数清理与地址同步)。
+初始化与页内筛选/Tab 同步默认**自动保留所有未声明的外部 URL 参数**（零配置适配门户自有参数，无需穷举白名单），同时仍清理 `urlParams: false` 显式禁用的旧筛选键；页面参数、筛选器实际 URL 名称和 Tab 输入保留，值不被重写，非法已声明输入仍按原规则报错。详细行为见[URL 参数清理与地址同步](../../docs/page-metadata/actions-and-navigation.md#url-参数清理与地址同步)。
 
-普通浏览器接入无需提供 `replaceSearch`。集成应用有自用参数时显式认领：
+普通浏览器接入无需提供 `replaceSearch` 或参数白名单；如个别独立场景确需严格删除未知参数，可显式关闭：
 
 ```ts
 mount(container, {
   document,
-  navigation: { preserveSearchParams: ['resource', 'tenant'] }
+  // 零配置默认保留所有门户参数；仅在需要严格清理未知键时传 false：
+  // navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['resource', 'tenant'] }
 });
 ```
 
-默认实现保留当前 `history.state`、路径、锚点，支持普通 query 与 `#/...?...` / `#!/...?...`；不访问父窗口、不派发伪造路由事件。`navigation.replaceSearch` 自定义实现优先，其他导航回调继续保留。地址回写支持同步或 `Promise<void>`，失败时输出诊断而不打断已初始化页面。需要自行管理地址时提供回调；完整 update 未再提供覆盖时恢复默认实现。多个实例共享同一集成应用 URL 时，由集成应用提供统一地址适配器协调。
+默认实现保留当前 `history.state`、路径、锚点，支持普通 query 与 `#/...?...` / `#!/...?...`，按参数语义判等避免仅因 `:` 与 `%3A` 编码差异重复改写地址，并自动保留挂载后由集成应用动态新增的未知 query 参数（向自定义 `replaceSearch(search, { managedKeys })` 传入本页管辖键集合）。`navigation.replaceSearch` 自定义实现优先，其他导航回调继续保留。地址回写支持同步或 `Promise<void>`，失败时输出诊断而不打断已初始化页面。需要自行管理地址时提供回调；完整 update 未再提供覆盖时恢复默认实现。多个实例共享同一集成应用 URL 时，由集成应用提供统一地址适配器协调。
 
 Operation Map 使用 Angular，建议采用[完整 Angular 适配示例](examples/angular-navigation.ts)：
 
 ```ts
 import { createAngularNavigation } from './angular-navigation';
 
-const navigation = createAngularNavigation(router, ngZone, ['resource', 'tenant']);
+const navigation = createAngularNavigation(router, ngZone);
 const runtime = mount(container, { document, navigation });
 ```
 

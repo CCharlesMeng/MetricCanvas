@@ -1,11 +1,13 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { ValueFormat } from '@metriccanvas/page/internal';
+  import { useUiMessages } from '../contexts/locale-context';
   import {
     parseSemanticHtml,
     semanticDataPresentation,
     type SemanticHtmlNode
   } from './semantic-html';
+  const readUi = useUiMessages();
 
   /**
    * `inline`:以行内流呈现(根与段落 display:inline,段落间以空格衔接)。
@@ -74,7 +76,7 @@
     >
   {/if}
 {:else}
-  <span class="semantic-html-error">内容格式不受支持</span>
+  <span class="semantic-html-error">{readUi().unsupportedContentFormat}</span>
 {/if}
 
 <style>

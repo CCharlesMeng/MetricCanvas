@@ -59,6 +59,14 @@ function visitTableProps(
   if (isRecord(props.expand) && isRecord(props.expand.table)) {
     visitTableColumns(props.expand.table.columns, `${overridePath}.expand`, `${jsonPath}/expand/table/columns`, cb);
   }
+  if (isRecord(props.rowExpansion) && isRecord(props.rowExpansion.table)) {
+    visitTableColumns(
+      props.rowExpansion.table.columns,
+      `${overridePath}.rowExpansion`,
+      `${jsonPath}/rowExpansion/table/columns`,
+      cb,
+    );
+  }
 }
 
 function visitTextProps(
@@ -257,6 +265,14 @@ function visitFilters(filters: unknown, cb: LocalizableVisitCallbacks): void {
         if (isRecord(preset)) {
           const pid = typeof preset.id === 'string' ? preset.id : String(pi);
           emitTextValue(preset, 'label', `${fOvr}.preset:${pid}`, `${fJson}/presets/${pi}/label`, cb);
+        }
+      });
+    }
+    if (Array.isArray(flt.hierarchy)) {
+      flt.hierarchy.forEach((level, hi) => {
+        if (isRecord(level)) {
+          const lid = typeof level.id === 'string' ? level.id : String(hi);
+          emitTextValue(level, 'label', `${fOvr}.hierarchy:${lid}.label`, `${fJson}/hierarchy/${hi}/label`, cb);
         }
       });
     }

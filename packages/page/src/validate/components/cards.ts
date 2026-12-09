@@ -1,7 +1,7 @@
 import { walkPageComponents } from '../../components/component-walk';
 import type { TypedError } from '../../errors';
 import { fieldSlot, staticFieldBinding, type FieldBinding, type FieldDefinition } from '../../fields/field';
-import { metricCardSelectTabErrors, metricCardShapeErrors } from '../../components/metric-card';
+import { metricCardChangeActionErrors, metricCardSelectTabErrors, metricCardShapeErrors } from '../../components/metric-card';
 import type { Component, ComponentData, Page } from '../../page';
 import {
   actionErrors,
@@ -42,9 +42,11 @@ function checkMetricRowGroup(
     ctx.errors.push(...metricCardSelectTabErrors(ctx.page, row, rowPath));
     checkBinding(ctx, row.valueField, `${rowPath}/valueField`, 'measure');
     (row.changes ?? []).forEach((change, changeIndex) => {
-      checkBinding(ctx, change.field, `${rowPath}/changes/${changeIndex}/field`, 'measure');
+      const changePath = `${rowPath}/changes/${changeIndex}`;
+      ctx.errors.push(...metricCardChangeActionErrors(ctx.page, change, changePath));
+      checkBinding(ctx, change.field, `${changePath}/field`, 'measure');
       if (change.colorRule) {
-        checkColorRule(ctx, change.field, `${rowPath}/changes/${changeIndex}`, change.tone !== undefined);
+        checkColorRule(ctx, change.field, changePath, change.tone !== undefined);
       }
     });
   });

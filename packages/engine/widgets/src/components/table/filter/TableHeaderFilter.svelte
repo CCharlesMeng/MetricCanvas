@@ -1,10 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { TableColumn } from '@metriccanvas/page/internal';
-  import { currentTimeValue } from '@metriccanvas/page/internal';
+  import { currentTimeValue, isEnglishLocale, localizeDisplayUnit, localizeEngineErrorMessage } from '@metriccanvas/page/internal';
   import { detailsPopover as tableFilterPopover } from '@metriccanvas/ui';
   import type { NamedDataSlots } from '../../../shared/component-data';
   import { resolveField } from '../../../shared/component-data';
+  import { useRuntimeLocale, useUiMessages } from '../../../shared/contexts/locale-context';
   import TextSkeleton from '../../../shared/TextSkeleton.svelte';
   import ColumnCandidateOptions from './ColumnCandidateOptions.svelte';
   import SelectAllOptions from './SelectAllOptions.svelte';
@@ -37,6 +38,11 @@
     oncandidateretry,
     onheaderfilter
   }: Props = $props();
+
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const locale = $derived(readLocale());
+  const ui = $derived(readUi());
 
   let enumSearch = $state('');
   let dateMaximum = $state(currentTimeValue('date'));
@@ -112,16 +118,25 @@
   /** 每次端点变更都上抛草稿,由壳回显并决定何时重查;两端清空即清除。 */
   function emitDateRange(from: string, to: string) {
     dateMaximum = currentTimeValue('date');
-    dateError = from > dateMaximum || to > dateMaximum ? `日期不得晚于 ${dateMaximum}` : '';
+    dateError =
+      from > dateMaximum || to > dateMaximum
+        ? localizeEngineErrorMessage(`日期不得晚于 ${dateMaximum}`, locale)
+        : '';
     if (dateError) return;
     onheaderfilter?.(field, from || to ? { mode: 'dateRange', from, to } : null);
   }
 
   function rangeUnit(): string {
     const definition = resolveField(column.field, data).definition;
-    if (definition?.type === 'money') return '元';
-    if (definition?.role === 'detail') return '数值';
-    return definition?.unit ?? '数值';
+    if (definition?.type === 'money') {
+      const currency = definition.currency === 'USD' ? 'USD' : 'CNY';
+      if (isEnglishLocale(locale)) return currency;
+      return currency === 'USD' ? '美元' : '元';
+    }
+    if (definition?.role === 'detail') return ui.numericFallbackUnit;
+    const rawUnit = definition?.unit;
+    if (!rawUnit) return ui.numericFallbackUnit;
+    return localizeDisplayUnit(rawUnit, locale) || ui.numericFallbackUnit;
   }
 
   function numberRange(): { from: string; to: string } {
@@ -133,15 +148,14 @@
     onheaderfilter?.(field, from || to ? { mode: 'numberRange', from, to } : null);
   }
 
-  const EMPTY_STATUS_MESSAGES: Record<string, string> = {
-    denied: '无权访问候选项',
-    unconfigured: '候选能力未配置',
-    unavailable: '候选值能力不可用',
-    error: '候选项加载失败'
-  };
-
   function emptyStatusMessage(optionStatus: TableFilterOptionStatus | undefined): string {
-    return (optionStatus && EMPTY_STATUS_MESSAGES[optionStatus]) || '没有候选项';
+    const map: Record<string, string> = {
+      denied: ui.candidatesDenied,
+      unconfigured: ui.candidatesUnconfigured,
+      unavailable: ui.candidatesUnavailable,
+      error: ui.candidatesLoadFailed,
+    };
+    return (optionStatus && map[optionStatus]) || ui.candidatesEmpty;
   }
 </script>
 
@@ -153,14 +167,14 @@
     if (filterMode === 'select' && !column.enumValues) oncandidateopen?.(field, event.currentTarget.open);
   }}
 >
-  <summary class:active title="表头筛选">
+  <summary class:active title={ui.tableHeaderFilterTitle}>
     {#if reportCompact}▼{:else}<TableControlIcon name="filter" />{/if}
   </summary>
   <div class="menu" class:select-menu={filterMode === 'select'} popover="auto">
     {#if filterMode === 'select'}
       {#if column.enumValues}
         {#if showSearch}
-          <input class="enum-search" type="search" aria-label="搜索筛选候选值" placeholder="搜索选项" bind:value={enumSearch} />
+          <input class="enum-search" type="search" aria-label={ui.searchFilterCandidatesAria} placeholder={ui.searchOptionsPlaceholder} bind:value={enumSearch} />
         {/if}
         {#if showSelectAll && !(showSearch && enumSearch.trim())}
           <SelectAllOptions
@@ -177,7 +191,7 @@
               <span>{option.label}</span>
             </label>
           {:else}
-            <span class="hint">没有候选项</span>
+            <span class="hint">{ui.candidatesEmpty}</span>
           {/each}
         </div>
       {:else if columnCandidates}
@@ -237,7 +251,7 @@
           value={range.from}
           onchange={(event) => emitDateRange(event.currentTarget.value, range.to)}
         />
-        <span class="sep">至</span>
+        <span class="sep">{ui.rangeToShort}</span>
         <input
           type="date"
           max={dateMaximum}
@@ -256,22 +270,22 @@
         <input
           type="text"
           inputmode="decimal"
-          aria-label="数值下限"
-          placeholder="下限"
+          aria-label={ui.minValueAria}
+          placeholder={ui.minPlaceholder}
           value={range.from}
           onchange={(event) => emitNumberRange(event.currentTarget.value, range.to)}
         />
-        <span class="sep">至</span>
+        <span class="sep">{ui.rangeToShort}</span>
         <input
           type="text"
           inputmode="decimal"
-          aria-label="数值上限"
-          placeholder="上限"
+          aria-label={ui.maxValueAria}
+          placeholder={ui.maxPlaceholder}
           value={range.to}
           onchange={(event) => emitNumberRange(range.from, event.currentTarget.value)}
         />
       </div>
-      <span class="hint">原始单位：{rangeUnit()}</span>
+      <span class="hint">{ui.originalUnitPrefix}{rangeUnit()}</span>
     {/if}
   </div>
 </details>

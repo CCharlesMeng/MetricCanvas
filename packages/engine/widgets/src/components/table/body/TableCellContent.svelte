@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { FieldValue, Row, TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
   import type { NamedDataSlots, ResolvedField, SemanticHtmlFieldPresentation } from '../../../shared/component-data';
+  import { useUiMessages } from '../../../shared/contexts/locale-context';
   import SemanticHtml from '../../../shared/semantic-html/SemanticHtml.svelte';
   import Skeleton from '../../../shared/Skeleton.svelte';
   import OverflowCellText from './OverflowCellText.svelte';
@@ -65,6 +66,9 @@
     onlink
   }: Props = $props();
 
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
+
   const styleAttrs = $derived({
     'data-variant': variant ?? 'default',
     'data-os-theme': osTheme ? '' : undefined,
@@ -89,7 +93,7 @@
 </script>
 
 {#snippet arrowGlyph()}
-  <span class="cell-trend-arrow" role="img" aria-label={trendArrow === '↑' ? '上箭头' : '下箭头'}>
+  <span class="cell-trend-arrow" role="img" aria-label={trendArrow === '↑' ? ui.trendUpAria : ui.trendDownAria}>
     <span class="cell-trend-arrow-text">{trendArrow}</span>
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M8 14V2M3 7l5-5 5 5" transform={trendArrow === '↓' ? 'rotate(180 8 8)' : undefined} />
@@ -254,6 +258,10 @@
     outline: 2px solid rgb(8 53 158 / 0.28);
     outline-offset: 1px;
     border-radius: 4px;
+  }
+  .selectable-cell:disabled,
+  .link-cell[aria-disabled='true'] {
+    cursor: default;
   }
   .cell-trend-value.with-trend-arrow {
     display: inline-flex;

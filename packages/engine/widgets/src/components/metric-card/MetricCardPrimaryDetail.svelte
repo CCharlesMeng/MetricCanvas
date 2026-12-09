@@ -1,8 +1,9 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { MetricCardProps, MetricCardRow, Row } from '@metriccanvas/page/internal';
+  import { formatUiMessage, type MetricCardProps, type MetricCardRow, type Row } from '@metriccanvas/page/internal';
   import type { MetricDataSlots } from '../../shared/component-data';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
   import Skeleton from '../../shared/Skeleton.svelte';
   import { DEFAULT_NULL_TEXT } from '../../shared/formatting/value-format';
   import MetricCardRows from './MetricCardRows.svelte';
@@ -36,6 +37,8 @@
     linkHref,
     onaction
   }: Props = $props();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
 </script>
 
 {#snippet heading(title: string | undefined, accessory?: Snippet<[string]>)}
@@ -97,7 +100,7 @@
           />
         </div>
       {:else}
-        <div class="metric-values placeholder-values" aria-label={`${props.secondaryTitle ?? '指标'}数据待补充`}>
+        <div class="metric-values placeholder-values" aria-label={formatUiMessage(ui.metricPendingAria, props.secondaryTitle ?? ui.metricLabel)}>
           <div class="metric-row">
             <span class="row-value">
               {#if loading}<Skeleton width="2.25em" inline {shimmer} />{:else}{DEFAULT_NULL_TEXT}{/if}

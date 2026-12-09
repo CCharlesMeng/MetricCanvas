@@ -148,4 +148,13 @@ describe('部分数据提示', () => {
     expect(partialDataNotices(paged, new Map([['sales', { status: 'ready', rows: [{ value: 1 }], totalCount: 30 }]]))).toEqual([]);
     expect(partialDataNotices(table, new Map([['sales', { status: 'ready', rows: [{ value: 1 }], totalCount: 30 }]]), true)).toEqual([]);
   });
+
+  it('英文语境下错误标题与部分数据提示不残留中文', () => {
+    const errorView = queryErrorView({ code: 'DQE_TIMEOUT', message: '查询超时，请重试' }, 'en-US');
+    expect(errorView.headline).toBe('Query is temporarily unavailable. Please try again.');
+    expect(errorView.message).toBe('Query timed out. Please try again.');
+    const rows = Array.from({ length: 20 }, () => ({ value: 1 }));
+    expect(partialDataNotices(table, new Map([['sales', { status: 'ready', rows, totalCount: 714 }]]), false, 'en-US'))
+      .toEqual(['Loaded 20 of 714 rows (partial data)']);
+  });
 });

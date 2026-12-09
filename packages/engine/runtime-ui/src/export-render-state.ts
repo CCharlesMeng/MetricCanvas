@@ -3,7 +3,7 @@ import { compilePresentation, projectPresentationRows } from '../../runtime/src/
 import type { Page, Component, DataSnapshot, Row } from '@metriccanvas/page/internal';
 import { resolveDataSourceFields } from '@metriccanvas/page/internal';
 import type { DisplaySnapshot, PageDataSnapshots, FilterValues } from '../../runtime/src';
-import type { NamedDataSlots, TableViewState, TableHeaderFilterValue } from '../../widgets/src/internal';
+import type { DisplayDictionaries, NamedDataSlots, TableViewState, TableHeaderFilterValue } from '../../widgets/src/internal';
 import { applyTableSearch } from './table/search';
 import { applySearchFilters } from './filters/inline-search';
 import { filterMapRows, isHierarchyDeclaration, resolveMapBasemap } from './region-map/map-hierarchy';
@@ -16,6 +16,7 @@ export type SummaryCapture = Map<string, () => AiSummarySnapshot>;
 export interface ExportRenderState {
   geography?: Page['mapOverrides'];
   displayNames?: import('./region-map').RegionMapDisplayNames;
+  displayDictionaries?: DisplayDictionaries;
   regionSelection?: Pick<import('./region-map').RegionMapViewportRequest,'level'|'value'>;
   viewports?: Map<string,import('./region-map').MapViewport|undefined>;
   page: Page;
@@ -61,7 +62,7 @@ export function exportComponentData(state:ExportRenderState,component:Component)
       const declaration=state.page.filters?.find(f=>f.id===component.props.hierarchyFilter);
       if(isHierarchyDeclaration(declaration))rows=filterMapRows(rows,component.props,declaration,state.filters.get(declaration.id));
     }
-    data[slot]={fields,sourceStatus:snapshot.status,snapshot:{status:'ready',rows,...snapshotCellFallbacks(rows)},diagnostics:{componentId:component.id,sourceId:id,snapshot}};
+    data[slot]={fields,sourceStatus:snapshot.status,snapshot:{status:'ready',rows,...snapshotCellFallbacks(rows)},displayDictionaries:state.displayDictionaries,diagnostics:{componentId:component.id,sourceId:id,snapshot}};
   }
   return data;
 }

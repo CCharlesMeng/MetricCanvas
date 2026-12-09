@@ -1,14 +1,16 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { onDestroy, tick, untrack } from 'svelte';
+  import { getContext, onDestroy, tick, untrack } from 'svelte';
   import { resolveDataSourceFields, type Row } from '@metriccanvas/page/internal';
   import type { RowTableInstance } from '../../../../runtime/src/internal';
+  import { DISPLAY_DICTIONARIES_CONTEXT, type DisplayDictionariesReader } from '../../display-dictionaries-context';
   import { createTableController } from '../controller';
   import { Table, type MainDataSlots } from '../../../../widgets/src';
   import { createRetainedScreenData } from '../../retained-screen-data';
   import TableDataDiagnostic from './TableDataDiagnostic.svelte';
   import { usableTableProgress } from '../screen-progress';
   const retainedData = createRetainedScreenData();
+  const readDisplayDictionaries = getContext<DisplayDictionariesReader | undefined>(DISPLAY_DICTIONARIES_CONTEXT);
   let content = $state<HTMLDivElement>();
   let pageRequested = false;
 
@@ -36,8 +38,10 @@
       : { pageSize: controller.view(table).pageSize, totalCount: controller.present(table, raw, true).totalCount };
   });
   const binding = $derived.by(() => { void localRevision; readRevision(); return controller.binding(table, { filterOptions: {}, paginationConfig: table.props.pagination, pagination, oncellselect() {} }); });
+  const displayDictionaries = $derived(readDisplayDictionaries?.());
   const screen = $derived(retainedData.read(table, { main: {
     fields: resolveDataSourceFields(instance.page.dataSources[table.data.main]!),
+    ...(displayDictionaries ? { displayDictionaries } : {}),
     sourceStatus: snapshot?.status ?? 'loading', snapshot: { status: 'ready', rows }, ...(progress ? {progress:{pendingFields:progress.pendingFields}} : {}),
     diagnostics: { snapshot: snapshot ?? { status: 'loading' } }
   } }, snapshot ?? { status: 'loading' }, binding));
@@ -60,7 +64,7 @@
     props={table.props} view={screen.table?.view ?? view} pagination={screen.table?.pagination ?? pagination}
     searchOption={binding.searchOption} onsearchoption={binding.onsearchoption}
     searchDraft={binding.searchDraft} onsearchdraft={binding.onsearchdraft} onsearch={binding.onsearch}
-    onemptyretry={snapshot?.status === 'error' && instance.stream && !progress ? onretry : undefined}
+    onemptyretry={snapshot?.status === 'error' && snapshot.error.code !== 'DQE_CANCELLED' && instance.stream && !progress ? onretry : undefined}
     onpage={changePage} onpagesize={changePageSize} onsort={binding.onsort} />
   </div>
 {/if}

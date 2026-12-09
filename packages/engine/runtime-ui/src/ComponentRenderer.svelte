@@ -25,7 +25,7 @@
     type NamedDataSlots,
     type TextBlockLink
   } from '../../widgets/src';
-  import { CHART_OPTION_PATHS } from '../../widgets/src/internal';
+  import { CHART_OPTION_PATHS, useRuntimeLocale } from '../../widgets/src/internal';
   import type { AiSummaryConfig, AiSummarySnapshot } from './ai-summary';
   import {
     nestedRenderEntry,
@@ -66,6 +66,7 @@
   const sourceFilters = getContext<SourceFilterReader | undefined>(SOURCE_FILTER_CONTEXT);
   const presentation = getContext<PresentationReader | undefined>(PRESENTATION_CONTEXT);
   const optionPaths = getContext<() => Map<string, string>>(CHART_OPTION_PATHS);
+  const readLocale = useRuntimeLocale();
 
   interface Props {
     component: Component;
@@ -147,7 +148,8 @@
       retainedScreenData,
       sourceFilters,
       presentation,
-      optionPaths
+      optionPaths,
+      locale: readLocale()
     };
   }
 </script>
@@ -183,7 +185,7 @@
 {/snippet}
 
 {#snippet renderButton(plan: ComponentDispatchPlanFor<'button'>)}
-  <div data-button-id={plan.buttonId}>
+  <div data-button-id={plan.buttonId} data-component-id={plan.buttonId}>
     <Button disabled={plan.disabled} onclick={plan.onclick}>{plan.label}</Button>
   </div>
 {/snippet}
@@ -271,6 +273,7 @@
   {:else}
     <WidgetHost
       snapshot={plan.host.snapshot}
+      componentId={entry.component.id}
       retained={plan.host.retained}
       notices={plan.host.notices}
     >

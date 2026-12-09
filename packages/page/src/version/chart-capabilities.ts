@@ -90,6 +90,18 @@ function chartConstantCapability(component: unknown): boolean {
 }
 
 export const chartCapabilities = {
+  'chart-series-field': {
+    minor: 149,
+    legacyReadable: false,
+    description: '折线图与柱状图按 seriesField 维度字段将长表动态拆分为多系列',
+    usedAt: (document) =>
+      componentPaths(
+        document,
+        (component) =>
+          (component.type === 'barChart' || component.type === 'lineChart') &&
+          has(props(component), 'seriesField')
+      ).map((path) => `${path}/props/seriesField`)
+  },
   'map-tooltip-rows': {
     minor: 141,
     legacyReadable: false,

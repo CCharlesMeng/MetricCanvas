@@ -1,4 +1,5 @@
 import {
+  restoreCellFallbacks,
   staticFieldBinding,
   resolveField, type ResolvedField,
   type DataSnapshot,
@@ -8,6 +9,8 @@ import {
   type ValueFormat,
   type FieldValue
 } from '@metriccanvas/page/internal';
+
+import type { DisplayDictionaries } from './formatting/display-dictionary';
 
 export type ReadyDataSnapshot = Extract<DataSnapshot, { status: 'ready' }>;
 
@@ -20,6 +23,8 @@ export interface ComponentDataSlot {
   diagnostics?: { componentId?: string; sourceId?: string; snapshot: DataSnapshot };
   snapshot: ReadyDataSnapshot;
   fields: Record<string, ResolvedFieldDefinition>;
+  /** Host-supplied named display dictionaries for `{ type: "dictionary", id }` formats. */
+  displayDictionaries?: DisplayDictionaries;
 }
 
 export type MainDataSlots = { main: ComponentDataSlot };
@@ -70,6 +75,13 @@ export function fieldValue(
     | undefined;
 }
 
+/** 返回数据槽行集并确保标量降级原文（cellFallbacks）已绑定到行对象。 */
+export function slotRows(slot: ComponentDataSlot | undefined): Row[] {
+  if (!slot) return [];
+  restoreCellFallbacks(slot.snapshot.rows, slot.snapshot.cellFallbacks);
+  return slot.snapshot.rows;
+}
+
 function resolvedRow(
   binding: FieldBinding,
   data: NamedDataSlots,
@@ -77,12 +89,12 @@ function resolvedRow(
 ): Row | undefined {
   binding=staticFieldBinding(binding);
   const resolved = resolveField(binding, data);
-  const rows = data[resolved.data]?.snapshot.rows;
+  const rows = slotRows(data[resolved.data]);
   const selectedIndex =
     typeof binding !== 'string' && binding.match !== undefined
-      ? (rows?.findIndex((row) => row[binding.match!.field] === binding.match!.equals) ?? -1)
+      ? rows.findIndex((row) => row[binding.match!.field] === binding.match!.equals)
       : rowIndex;
-  return selectedIndex < 0 ? undefined : rows?.[selectedIndex];
+  return selectedIndex < 0 ? undefined : rows[selectedIndex];
 }
 
 /** 返回字段绑定实际命中的数据行，供值级交互携带行上下文。 */

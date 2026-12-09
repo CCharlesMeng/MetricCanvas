@@ -9,6 +9,8 @@ AuthRequiredEvent
 DataGateway
 DataPeriodFact
 DimensionValuesGateway
+DisplayDictionaries
+DisplayDictionary
 DisplayInputsSnapshot
 DisplayInputsSource
 DqeGatewayConfig
@@ -18,6 +20,9 @@ ExecutionPort
 ExecutionRequest
 ExecutionTarget
 ExportViewError
+HeaderSharedSlotValue
+HeaderSharedState
+HeaderSharedStateOptions
 LastFilterContext
 LastFilterPort
 LastFilterRequest
@@ -41,12 +46,17 @@ RuntimeHandle
 RuntimeInput
 RuntimeNavigation
 RuntimeNavigationTarget
+RuntimeReplaceSearchContext
 TableExportHandler
 TypedError
 createDqeGateway
+createHeaderSharedState
 createLastFilterRecorder
+downloadReportPdf
 loadExecution
 mount
+pageWatchedURLKeys
 prepareExecution
 projectNavigationInputs
+samePageURLInputs
 withOperationMapRegion

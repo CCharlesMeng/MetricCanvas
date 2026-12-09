@@ -177,7 +177,26 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     activate: () => activateSessionDemand(ctx),
     refresh: (id: string) => {
       const targets = new Set([id, ...pinnedFollowSourceIds(ctx.page, id)]);
-      for (const target of targets) ctx.program.retryPreparation(target, ctx.values);
+      for (const target of targets) {
+        ctx.resumed.add(target);
+        ctx.program.retryPreparation(target, ctx.values);
+      }
+      refetchSources(ctx, targets);
+    },
+    refreshAll: () => {
+      const queryIds = [...demandedSourceIds(ctx)].filter(
+        (id) => ctx.page.dataSources[id]?.source.type !== 'inline',
+      );
+      if (!queryIds.length) return;
+      const targets = new Set<string>();
+      for (const id of queryIds) {
+        targets.add(id);
+        for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) targets.add(pinnedId);
+      }
+      for (const target of targets) {
+        ctx.resumed.add(target);
+        ctx.program.retryPreparation(target, ctx.values);
+      }
       refetchSources(ctx, targets);
     },
     syncLocalTableView: (id: string, view: TableQueryView) => syncLocalTableView(ctx, id, view),

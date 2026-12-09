@@ -1,8 +1,9 @@
 import { supportedVersions } from '@metriccanvas/page';
 import type { EffectiveQuery, FilterDeclaration, TableComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
-import type { DisplayInputs, DisplaySnapshot } from '../../runtime/src';
+import type { DisplayInputs, DisplaySnapshot, RuntimeDataGateway } from '../../runtime/src';
 import { compilePresentation } from '../../runtime/src/internal';
+import { resolveMetricScrollTarget } from '../src/metric-row-action';
 import { IocNavigationController } from '../src/surface/ioc-navigation-controller';
 import {
   collectPendingInitialFilters,
@@ -60,6 +61,7 @@ function createLifecycleHarness(
     onAuthRequired?: (e: AuthRequiredEvent) => void;
     navigation?: RuntimeNavigation;
     withPresentation?: boolean;
+    getLocale?: () => string;
   } = {},
 ) {
   const events: RuntimeViewEvent[] = [];
@@ -69,6 +71,7 @@ function createLifecycleHarness(
   const closeDetail = vi.fn();
   const resetExports = vi.fn();
   const clearSummaryCapture = vi.fn();
+  const scrollToTarget = vi.fn();
 
   const currentPresentation = () => {
     if (!options.withPresentation || lifecycleState.pageState.phase !== 'ready') return null;
@@ -124,10 +127,12 @@ function createLifecycleHarness(
     getOnAuthRequired: () => options.onAuthRequired,
     getOnEvent: () => (e) => events.push(e),
     getPresentation: currentPresentation,
+    getLocale: options.getLocale,
     urlSync,
     iocNav,
     closeDetail,
     resetExports,
+    scrollToTarget,
     cancelBlockedExports: () => {},
     clearSummaryCapture,
     onChange: (next) => {
@@ -142,6 +147,7 @@ function createLifecycleHarness(
     closeDetail,
     resetExports,
     clearSummaryCapture,
+    scrollToTarget,
     getState: () => lifecycleState,
     setDisplaySnapshot: (next: DisplaySnapshot | undefined) => {
       displaySnapshot = next;
@@ -951,6 +957,34 @@ describe('surface/page-lifecycle', () => {
     h.lifecycle.dispose();
   });
 
+  it('emits filter-change when filterRevision advances without value changes', async () => {
+    const replaceSearch = vi.fn();
+    const h = createLifecycleHarness({ navigation: { replaceSearch } });
+    const doc = {
+      ...validInlineDocument(),
+      filters: [{ id: 'region', type: 'dimension', dimension: 'office', label: '区域', default: ['A'] }],
+    };
+
+    await h.lifecycle.run(doc, undefined, 'region=A', { replaceSearch }, (e) => h.events.push(e), 'rev-sync', undefined);
+    await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+
+    const filterState = h.lifecycle.currentFilterState!;
+    filterState.preparing('region', true);
+    const replaceCalls = replaceSearch.mock.calls.length;
+    const closeCalls = h.closeDetail.mock.calls.length;
+    filterState.completePreparation(new Map([['region', { type: 'dimension', dimension: 'office', values: ['A'] }]]));
+
+    expect(h.getState().filterRevision).toBe(1);
+    expect(h.events.filter((e) => e.type === 'filter-change').at(-1)).toEqual({
+      type: 'filter-change',
+      search: 'region=A',
+      filterRevision: 1,
+    });
+    expect(replaceSearch).toHaveBeenCalledTimes(replaceCalls);
+    expect(h.closeDetail).toHaveBeenCalledTimes(closeCalls);
+    h.lifecycle.dispose();
+  });
+
   it('aborts cleanly when dispose() interrupts run() at any microtask boundary', async () => {
     for (const ticks of [0, 1, 2]) {
       const h = createLifecycleHarness();
@@ -971,5 +1005,670 @@ describe('surface/page-lifecycle', () => {
       expect(h.lifecycle.currentTableController).toBeUndefined();
       expect(h.events.some((event) => event.type === 'ready' || event.type === 'invalid')).toBe(false);
     }
+  });
+
+  it('dispatches metricCard scrollTo action without URL mutation and prioritizes component on ambiguous IDs', async () => {
+    const navigate = vi.fn();
+    const replaceSearch = vi.fn();
+    const h = createLifecycleHarness({ navigation: { navigate, replaceSearch } });
+    const doc = {
+      schemaVersion: supportedVersions().at(-1)!,
+      id: 'metric-scroll-runtime',
+      layout: 'dashboard',
+      meta: { title: 'Metric Scroll Runtime' },
+      dataSources: {
+        kpi: {
+          fields: { count: { type: 'number', role: 'measure' } },
+          source: { type: 'inline', rows: [{ count: 5 }] },
+        },
+        details: {
+          fields: { name: { type: 'string', role: 'dimension' } },
+          source: { type: 'inline', rows: [{ name: '项目甲' }] },
+        },
+      },
+      sections: [
+        {
+          id: 'top-section',
+          components: [
+            {
+              id: 'kpi-1',
+              type: 'metricCard',
+              layout: { span: 12 },
+              data: { main: 'kpi' },
+              props: {
+                rows: [{ label: '超期数', valueField: 'count', action: { on: 'click', scrollTo: 'shared-id' } }],
+              },
+            },
+          ],
+        },
+        {
+          id: 'shared-id',
+          components: [
+            {
+              id: 'shared-id',
+              type: 'tabContainer',
+              layout: { span: 12 },
+              props: {
+                defaultTab: 'overview',
+                tabs: [
+                  {
+                    id: 'overview',
+                    label: '概览',
+                    component: {
+                      id: 'overview-text',
+                      type: 'text',
+                      layout: { span: 12 },
+                      props: { body: '说明' },
+                    },
+                  },
+                  {
+                    id: 'list',
+                    label: '明细',
+                    component: {
+                      id: 'nested-table',
+                      type: 'table',
+                      layout: { span: 12 },
+                      data: { main: 'details' },
+                      props: { columns: [{ field: 'name', title: '名称' }] },
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+        {
+          id: 'footer-section',
+          components: [
+            {
+              id: 'footer-note',
+              type: 'text',
+              layout: { span: 12 },
+              props: { body: '底部' },
+            },
+          ],
+        },
+      ],
+    };
+
+    await h.lifecycle.run(doc, undefined, '', { navigate, replaceSearch }, (e) => h.events.push(e), 'rev-scroll', undefined);
+    await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+    const pageState = h.getState().pageState;
+    expect(pageState.phase).toBe('ready');
+    if (pageState.phase !== 'ready') return;
+
+    // 1. Ambiguous ID resolves to component first and marks ambiguous=true (no runtime error).
+    expect(resolveMetricScrollTarget(pageState.page, 'shared-id')).toEqual({
+      kind: 'component',
+      sectionId: 'shared-id',
+      hostComponentId: 'shared-id',
+      componentId: 'shared-id',
+      ambiguous: true,
+    });
+    // 2. Nested component inside tabContainer resolves to its host component and tabTarget in the section.
+    expect(resolveMetricScrollTarget(pageState.page, 'nested-table')).toEqual({
+      kind: 'component',
+      sectionId: 'shared-id',
+      hostComponentId: 'shared-id',
+      componentId: 'nested-table',
+      tabTarget: { componentId: 'shared-id', tabId: 'list' },
+      ambiguous: false,
+    });
+    // 3. Section-only ID resolves to section.
+    expect(resolveMetricScrollTarget(pageState.page, 'footer-section')).toEqual({
+      kind: 'section',
+      sectionId: 'footer-section',
+      ambiguous: false,
+    });
+
+    // 4. Pure scrollTo triggers scrollToTarget without navigation or URL rewrite.
+    h.lifecycle.runMetricRowAction('kpi-1', { on: 'click', scrollTo: 'footer-section' });
+    expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'footer-section', 'kpi-1');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(replaceSearch).not.toHaveBeenCalled();
+
+    // 5. Combined selectTab + scrollTo switches tab and scrolls to target.
+    h.lifecycle.runMetricRowAction('kpi-1', {
+      on: 'click',
+      selectTab: { componentId: 'shared-id', tabId: 'list' },
+      scrollTo: 'nested-table',
+    });
+    expect(h.getState().tabSelections['shared-id']).toBe('list');
+    expect(h.scrollToTarget).toHaveBeenLastCalledWith(pageState.page, 'nested-table', 'kpi-1');
+    h.lifecycle.dispose();
+  });
+
+  it('skips redundant replaceSearch and user-edit side effects when finalization completes an existing URL period, and resets filter gates on cross-page switch', async () => {
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+    const h = createLifecycleHarness({ navigation });
+    const finalizationDoc = {
+      schemaVersion: supportedVersions().at(-1)!,
+      id: 'finalization-no-loop',
+      layout: 'dashboard',
+      meta: { title: 'Finalization Page' },
+      filters: [
+        {
+          id: 'mtime',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: '统计期间',
+          required: true,
+          default: { mode: 'month', finalizationName: '行权规范' },
+        },
+      ],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', label: '金额', queryField: '金额' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['金额'],
+                    filter: { time: { period: 'month', is_aggregate: false }, dims: [], metrics: [] },
+                  },
+                ],
+              },
+              filterBindings: { mtime: { target: 'time' } },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'sec-1',
+          components: [
+            {
+              id: 'tbl-1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'sales' },
+              props: { title: '销售额', columns: [{ field: 'amount', title: '金额' }] },
+            },
+          ],
+        },
+      ],
+    };
+    const gateway = {
+      finalizationSource: {
+        nameField: '名称',
+        dateField: '截止日期',
+        body: {
+          dsl_list: [{ output_dims: ['名称', '截止日期'], output_metrics: [], filter: { dims: [], metrics: [] } }] as [
+            { output_dims: string[]; output_metrics: string[]; filter: { dims: never[]; metrics: never[] } },
+          ],
+        },
+      },
+      async fetchData(query: EffectiveQuery) {
+        const dims = query.body.dsl_list[0]?.output_dims;
+        if (Array.isArray(dims) && dims.includes('名称')) {
+          return { rows: [{ name: '行权规范', date: '2026-11-15' }], totalCount: 1 };
+        }
+        return { rows: [{ amount: 99 }], totalCount: 1 };
+      },
+    };
+
+    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    h.lifecycle.applySessionInput(
+      {
+        document: finalizationDoc,
+        dataGateway: gateway,
+        initialSearch: '?mtime=month:2026-10',
+        pageRevisionId: 'rev-fin',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'finalization-no-loop')).toBe(true);
+
+    // Finalization restored the exact same period already in the URL: no replaceSearch loop, no detail close, filter-change still syncs revision.
+    expect(replaceSearch).not.toHaveBeenCalled();
+    expect(h.closeDetail).toHaveBeenCalledTimes(1); // Only initial resetForNewSession, never triggered again by completePreparation.
+    expect(h.events.filter((e) => e.type === 'filter-change').at(-1)).toMatchObject({
+      filterRevision: 1,
+    });
+
+    // Cross-page switch immediately clears stale blocked/preparing filter gates from the previous page.
+    h.lifecycle.currentFilterState!.preparing('mtime', true);
+    expect(h.getState().blockedFilters).toContain('mtime');
+    h.lifecycle.applySessionInput(
+      {
+        document: validInlineDocument(),
+        dataGateway: undefined,
+        initialSearch: '',
+        pageRevisionId: 'rev-inline',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    expect(h.getState().blockedFilters).toEqual([]);
+    expect(h.getState().preparingFilters).toEqual([]);
+    expect(h.getState().confirmationFilters).toEqual([]);
+    await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+    h.lifecycle.dispose();
+  });
+
+  it('forwards active locale through dataGateway and refetches query pages on hot-switch without disturbing inline pages or filters', async () => {
+    let activeLocale = 'zh-CN';
+    const seenDataLocales: Array<string | undefined> = [];
+    const seenCandidateLocales: Array<string | undefined> = [];
+    const seenMetricLocales: Array<string | undefined> = [];
+    const gateway: RuntimeDataGateway = {
+      fetchData: vi.fn(async (_query, diagnostics) => {
+        seenDataLocales.push(diagnostics?.locale);
+        return { rows: [{ amount: activeLocale === 'en-US' ? 200 : 100 }], totalCount: 1 };
+      }),
+      fetchDimensionValues: vi.fn<NonNullable<RuntimeDataGateway['fetchDimensionValues']>>(async (_dimension, opts) => {
+        seenCandidateLocales.push(opts?.locale);
+        return { kind: 'values', candidates: [{ value: 'east', label: opts?.locale === 'en-US' ? 'East' : '华东' }] };
+      }),
+      fetchMetricDefinitions: vi.fn<NonNullable<RuntimeDataGateway['fetchMetricDefinitions']>>(async (codes, opts) => {
+        seenMetricLocales.push(opts?.locale);
+        return codes.map((code) => ({
+          code,
+          name: opts?.locale === 'en-US' ? 'Revenue' : '收入',
+          definition: 'def',
+          formula: 'f',
+          manager: 'owner',
+          latestUpdateTime: null,
+          url: null,
+        }));
+      }),
+    };
+
+    const h = createLifecycleHarness({ getLocale: () => activeLocale });
+    const queryDoc = {
+      ...validInlineDocument(),
+      id: 'locale-query-page',
+      filters: [{ id: 'region', type: 'dimension', dimension: 'region', label: '区域', default: ['east'] }],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', nullable: false, label: '金额', queryField: 'amount' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: { region: { target: 'dimension', queryField: 'region' } },
+              body: {
+                dsl_list: [
+                  { output_dims: [], output_metrics: ['amount'], filter: { dims: [], metrics: [] }, order: {} },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+
+    await h.lifecycle.run(queryDoc, gateway, '', undefined, (e) => h.events.push(e), 'rev-loc', undefined);
+    await expect.poll(() => seenDataLocales.length >= 1).toBe(true);
+    expect(seenDataLocales).toContain('zh-CN');
+    expect(seenCandidateLocales).toContain('zh-CN');
+
+    // Metric definitions port also automatically inherits activeLocale.
+    await h.getState().fetchMetricDefinitions?.(['M1']);
+    expect(seenMetricLocales).toEqual(['zh-CN']);
+
+    // Hot-switch to en-US: refetches query & candidates with en-US while keeping filter selection ['east'].
+    activeLocale = 'en-US';
+    h.lifecycle.notifyLocaleChange();
+    await expect.poll(() => seenDataLocales.includes('en-US')).toBe(true);
+    await expect.poll(() => seenCandidateLocales.includes('en-US')).toBe(true);
+    expect(h.getState().filterValues.get('region')).toEqual({ type: 'dimension', dimension: 'region', values: ['east'] });
+
+    // Inline page triggers zero gateway reads on notifyLocaleChange.
+    const callsBeforeInline = (gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length;
+    await h.lifecycle.run(validInlineDocument(), undefined, '', undefined, (e) => h.events.push(e), 'rev-in', undefined);
+    await expect.poll(() => h.getState().pageState.phase === 'ready').toBe(true);
+    activeLocale = 'zh-CN';
+    h.lifecycle.notifyLocaleChange();
+    expect((gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBeforeInline);
+    h.lifecycle.dispose();
+  });
+
+  it('does not write replaceSearch when async finalization defaults resolve on an empty URL, and still emits filter-change', async () => {
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+    const h = createLifecycleHarness({ navigation });
+    const docWithFilterGroup = {
+      schemaVersion: supportedVersions().at(-1)!,
+      id: 'finalization-empty-url',
+      layout: 'dashboard',
+      meta: { title: 'Finalization Empty URL' },
+      filters: [
+        {
+          id: 'mtime',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: '统计期间',
+          required: true,
+          default: { mode: 'month', finalizationName: '行权规范' },
+        },
+        {
+          id: 'site',
+          type: 'dimension',
+          dimension: 'site',
+          label: '站点',
+          default: ['国内'],
+        },
+      ],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', label: '金额', queryField: '金额' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['金额'],
+                    filter: { time: { period: 'month', is_aggregate: false }, dims: [], metrics: [] },
+                  },
+                ],
+              },
+              filterBindings: {
+                mtime: { target: 'time' },
+                site: { target: 'dimension', queryField: '站点' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'sec-1',
+          components: [
+            {
+              id: 'fg-1',
+              type: 'filterGroup',
+              layout: { span: 12 },
+              props: { filterId: 'site', options: [{ label: '国内', value: '国内' }, { label: '海外', value: '海外' }] },
+            },
+            {
+              id: 'tbl-1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'sales' },
+              props: { title: '销售额', columns: [{ field: 'amount', title: '金额' }] },
+            },
+          ],
+        },
+      ],
+    };
+    const gateway = {
+      finalizationSource: {
+        nameField: '名称',
+        dateField: '截止日期',
+        body: {
+          dsl_list: [{ output_dims: ['名称', '截止日期'], output_metrics: [], filter: { dims: [], metrics: [] } }] as [
+            { output_dims: string[]; output_metrics: string[]; filter: { dims: never[]; metrics: never[] } },
+          ],
+        },
+      },
+      async fetchData(query: EffectiveQuery) {
+        const dims = query.body.dsl_list[0]?.output_dims;
+        if (Array.isArray(dims) && dims.includes('名称')) {
+          return { rows: [{ name: '行权规范', date: '2026-11-15' }], totalCount: 1 };
+        }
+        return { rows: [{ amount: 99 }], totalCount: 1 };
+      },
+    };
+
+    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    h.lifecycle.applySessionInput(
+      {
+        document: docWithFilterGroup,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-empty-fin',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'finalization-empty-url')).toBe(true);
+
+    // Default finalization initialization must not write replaceSearch or dump untouched filterGroup defaults into URL.
+    expect(replaceSearch).not.toHaveBeenCalled();
+    const lastFilterEvent = h.events.filter((e) => e.type === 'filter-change').at(-1);
+    expect(lastFilterEvent).toMatchObject({ filterRevision: 1 });
+    expect(lastFilterEvent?.type === 'filter-change' && lastFilterEvent.search).toContain('mtime=month%3A2026-11');
+    expect(lastFilterEvent?.type === 'filter-change' && lastFilterEvent.search).not.toContain('site=');
+
+    // External host param arriving afterwards must not restart the session.
+    const activeSession = h.lifecycle.currentSession;
+    h.lifecycle.applySessionInput(
+      {
+        document: structuredClone(docWithFilterGroup),
+        dataGateway: gateway,
+        initialSearch: '?assistantOpen=1',
+        pageRevisionId: 'rev-empty-fin',
+        execution: undefined,
+      },
+      { replaceSearch: vi.fn() },
+      emit,
+    );
+    expect(h.lifecycle.currentSession).toBe(activeSession);
+    h.lifecycle.dispose();
+    expect(h.lifecycle.currentDeclarationPage).toBeUndefined();
+  });
+
+  it('shares user-selected IOC header filters across pages with zero replaceSearch, respects URL guardrails, and cleans up on auth/gateway/destroy', async () => {
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+    const h = createLifecycleHarness({ navigation });
+    const gateway1 = {
+      async fetchData() {
+        return { rows: [{ amount: 10 }], totalCount: 1 };
+      },
+    };
+    const gateway2 = {
+      async fetchData() {
+        return { rows: [{ amount: 20 }], totalCount: 1 };
+      },
+    };
+    const makeDoc = (
+      id: string,
+      opts: { standardControls?: boolean; periodId?: string; keyId?: string; custId: string; custOptions: string[] },
+    ) => ({
+      schemaVersion: '6.148',
+      id,
+      layout: 'dashboard',
+      meta: { title: id },
+      filters: [
+        ...(opts.standardControls
+          ? []
+          : [
+              {
+                id: opts.periodId ?? 'period',
+                type: 'timeRange',
+                display: 'period',
+                precision: 'date',
+                label: '统计期间',
+                required: true,
+                default: { mode: 'month' },
+              },
+              { id: opts.keyId ?? 'key-office', type: 'boolean', label: '重点国代', default: false },
+            ]),
+        {
+          id: opts.custId,
+          type: 'dimension',
+          dimension: 'customerCategory',
+          label: '客户分类',
+          options: opts.custOptions.map((v) => ({ value: v, label: v })),
+        },
+      ],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', label: '金额', queryField: '金额' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['金额'],
+                    filter: { time: { period: 'month', is_aggregate: false }, dims: [], metrics: [] },
+                  },
+                ],
+              },
+              filterBindings: {
+                [opts.standardControls ? 'mtime' : (opts.periodId ?? 'period')]: { target: 'time' },
+                [opts.custId]: { target: 'dimension', queryField: '客户类型' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: id },
+                components: opts.standardControls
+                  ? [
+                      { id: 'c-key', type: 'keyOfficeFilter' },
+                      { id: 'c-period', type: 'periodFilter', props: { precision: 'month' } },
+                      { id: 'c-cust', type: 'filterControl', props: { filterId: opts.custId } },
+                    ]
+                  : [
+                      { id: 'c-key', type: 'filterControl', props: { filterId: opts.keyId ?? 'key-office' } },
+                      { id: 'c-period', type: 'filterControl', props: { filterId: opts.periodId ?? 'period' } },
+                      { id: 'c-cust', type: 'filterControl', props: { filterId: opts.custId } },
+                    ],
+              },
+            },
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'sales' },
+              props: { title: id, columns: [{ field: 'amount', title: '金额' }] },
+            },
+          ],
+        },
+      ],
+    });
+
+    const pageA = makeDoc('shared-page-a', {
+      periodId: 'period',
+      keyId: 'key-office',
+      custId: 'customer-class',
+      custOptions: ['战略NA', '商业客户'],
+    });
+    const pageB = makeDoc('shared-page-b', {
+      standardControls: true,
+      custId: 'customer-category',
+      custOptions: ['战略NA', '卓越NA'],
+    });
+    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+
+    // 1. Mount Page A on empty URL: defaults must NOT populate shared slots.
+    h.lifecycle.applySessionInput(
+      { document: pageA, dataGateway: gateway1, initialSearch: '', pageRevisionId: 'r1', execution: undefined },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'shared-page-a')).toBe(true);
+    expect(h.lifecycle.currentHeaderSharedState.size).toBe(0);
+
+    // 2. User edits period, key-office, and customer-class on Page A.
+    h.lifecycle.currentFilterState!.write('key-office', { type: 'boolean', value: true });
+    h.lifecycle.writeTimeRange('period', {
+      from: '2026-09-01',
+      to: '2026-09-30',
+      selection: { mode: 'month', value: '2026-09' },
+    } as Parameters<typeof h.lifecycle.writeTimeRange>[1]);
+    const custDeclA = h.getState().declarations.find((d) => d.id === 'customer-class');
+    if (custDeclA?.type === 'dimension') {
+      h.lifecycle.writeDimension(custDeclA, ['战略NA', '商业客户']);
+    }
+    expect(h.lifecycle.currentHeaderSharedState.size).toBe(3);
+
+    // 3. Cross-page switch to Page B (6.148 standard periodFilter + keyOfficeFilter) on empty URL:
+    // inherits adapted period (month), keyOffice (key-national-only=true), and intersected customer-category (['战略NA']) with ZERO replaceSearch!
+    replaceSearch.mockClear();
+    h.lifecycle.applySessionInput(
+      { document: pageB, dataGateway: gateway1, initialSearch: '', pageRevisionId: 'r2', execution: undefined },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'shared-page-b')).toBe(true);
+    expect(replaceSearch).not.toHaveBeenCalled();
+    expect(h.getState().filterValues.get('key-national-only')).toEqual({ type: 'boolean', value: true });
+    expect(h.getState().filterValues.get('mtime')).toMatchObject({
+      type: 'timeRange',
+      from: '2026-09',
+      to: '2026-09',
+      selection: { mode: 'month', value: '2026-09' },
+    });
+    expect(h.getState().filterValues.get('customer-category')).toEqual({
+      type: 'dimension',
+      dimension: 'customerCategory',
+      values: ['战略NA'],
+    });
+
+    // 4. URL Guardrail 1: Explicit URL param on Page B overrides shared slot AND updates it for future navigation.
+    h.lifecycle.applySessionInput(
+      {
+        document: pageB,
+        dataGateway: gateway1,
+        initialSearch: '?mtime=month:2026-08&customer-category=%E5%8D%93%E8%B6%8ANA',
+        pageRevisionId: 'r2',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    await expect
+      .poll(() => h.getState().filterValues.get('customer-category'))
+      .toEqual({ type: 'dimension', dimension: 'customerCategory', values: ['卓越NA'] });
+    expect(h.lifecycle.currentHeaderSharedState.get('dim:customerCategory')).toEqual({
+      kind: 'dimension',
+      values: ['卓越NA'],
+    });
+
+    // 5. URL Guardrail 2: Same-page back to empty URL does NOT resurrect deleted params and clears removed slots.
+    h.lifecycle.applySessionInput(
+      { document: pageB, dataGateway: gateway1, initialSearch: '', pageRevisionId: 'r2', execution: undefined },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.getState().filterValues.get('customer-category')).toBeUndefined();
+    expect(h.lifecycle.currentHeaderSharedState.get('dim:customerCategory')).toBeUndefined();
+    expect(h.lifecycle.currentHeaderSharedState.get('ioc:period')).toBeUndefined();
+
+    // 6. Memory cleanup: switching dataGateway clears shared state; destroy() disposes owned store.
+    h.lifecycle.currentFilterState!.write('key-national-only', { type: 'boolean', value: true });
+    expect(h.lifecycle.currentHeaderSharedState.size).toBeGreaterThan(0);
+    h.lifecycle.applySessionInput(
+      { document: pageA, dataGateway: gateway2, initialSearch: '', pageRevisionId: 'r3', execution: undefined },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+    expect(h.lifecycle.currentHeaderSharedState.size).toBe(0);
+
+    const ownedStore = h.lifecycle.currentHeaderSharedState;
+    h.lifecycle.destroy();
+    expect(ownedStore.disposed).toBe(true);
+    expect(ownedStore.size).toBe(0);
   });
 });

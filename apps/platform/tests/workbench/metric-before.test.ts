@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { createCanvasAuthoringDraft, moveComponent, deleteComponent, editComponent } from '../../src/lib/workbench/document-edit';
-import { editProperty, propertyControls } from '../../src/lib/workbench/property-edit';
+import { createCanvasAuthoringDraft, moveComponent, deleteComponent, editComponent } from '../../src/lib/workbench/editing/document-edit';
+import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
 
 const locator={sectionId:'equation',componentId:'product-card'};
 function setup(){

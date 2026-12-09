@@ -4,15 +4,13 @@
 </script>
 
 <script lang="ts">
-  import TextSkeleton from '../../shared/TextSkeleton.svelte';
+  import ReportSummary from '../../shared/ReportSummary.svelte';
   import type { TextBlockLink } from './links';
   import type { TextProps } from '@metriccanvas/page/internal';
   import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
-  import aiSummaryIconUrl from '../../assets/ai-summary-icon.svg?inline';
   import riskWarningIconUrl from '../../assets/risk-warning.svg?inline';
   import sectionTitleLeftUrl from '../../assets/section-title-left.svg?inline';
   import sectionTitleRightUrl from '../../assets/section-title-right.svg?inline';
-  import { useUiMessages } from '../../shared/contexts/locale-context';
 
   /**
    * 文本组件(纯渲染):标题/说明静态文案 + 带参跳转链接。
@@ -26,8 +24,6 @@
   }
 
   let { props, links = [], loading = false }: Props = $props();
-  const readUi = useUiMessages();
-  const ui = $derived(readUi());
 </script>
 
 <div
@@ -44,18 +40,13 @@
       <img src={sectionTitleRightUrl} alt="" aria-hidden="true" data-decorative-icon="section-title-right" />
     </span>
   {:else if props.variant === 'reportInline'}
-    <div class="inline-prefix">
-      <img class="inline-icon" src={aiSummaryIconUrl} alt="" aria-hidden="true" />
-      <div class="inline-content">
-        <strong class="inline-label">{props.title ?? ui.aiSummaryTitle}{ui.colon}</strong>
-        {#if loading}<div class="body"><TextSkeleton /></div>
-        {:else if props.body && props.bodyFormat === 'semanticHtml'}
-          <div class="body semantic-body">
-            <SemanticHtml source={props.body} inline toneWeight="regular" />
-          </div>
-        {:else if props.body}<p class="body">{props.body}</p>{/if}
-      </div>
-    </div>
+    <ReportSummary
+      variant="inline"
+      {loading}
+      title={props.title}
+      body={props.body ?? ''}
+      format={props.bodyFormat === 'semanticHtml' ? 'semanticHtml' : 'text'}
+    />
   {:else if props.title && !props.body && links.length === 0}
     <span class="heading">{props.title}</span>
   {:else if props.title}<h3 class="heading">{props.title}</h3>{/if}
@@ -108,40 +99,8 @@
   }
   .text-block.report-inline {
     display: block;
-    box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    padding: 10px 14px;
-    color: #191919;
-    background: var(--mc-color-surface-subtle, #f1f4ff);
-    border: 1px solid var(--mc-color-report-content-frame, #d4d5ff);
-    border-radius: var(--mc-radius-report-content, 12px);
-    font-size: 18px;
-    font-weight: 400;
-    line-height: 26px;
-  }
-  .report-inline .inline-prefix {
-    display: grid;
-    align-items: start;
-    gap: 6px;
-    grid-template-columns: 20px minmax(0, 1fr);
-  }
-  .report-inline .inline-icon {
-    width: 20px;
-    height: 20px;
-    flex: none;
-    margin-top: 3px;
-    object-fit: contain;
-  }
-  .report-inline .inline-content {
-    min-width: 0;
-  }
-  .report-inline .inline-label {
-    flex: none;
-    color: inherit;
-    font: inherit;
-    font-weight: 600;
-    white-space: nowrap;
   }
   .text-block.risk-notice {
     box-sizing: border-box;
@@ -245,22 +204,6 @@
     --mc-semantic-description-color: #191919;
     --mc-semantic-font-size: 18px;
     --mc-semantic-line-height: 30px;
-  }
-  .report-inline .body {
-    display: inline;
-    padding: 0;
-    color: inherit;
-    background: transparent;
-    border-radius: 0;
-    font-size: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-  }
-  /* 行内呈现由 SemanticHtml 的 inline 展示属性声明,调用方不再穿透其内部 DOM。 */
-  .report-inline .semantic-body {
-    --mc-semantic-description-color: #191919;
-    --mc-semantic-font-size: 18px;
-    --mc-semantic-line-height: 26px;
   }
   .links {
     display: flex;

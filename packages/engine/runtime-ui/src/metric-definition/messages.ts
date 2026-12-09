@@ -1,13 +1,22 @@
-export const metricDefinitionMessages = {
-  trigger: (title: string) => `查看${title}的指标定义`,
-  loading: '正在加载指标的定义和解释，请稍等…',
-  error: '网络出小差了，暂时没办法获取到指标的定义，请点击刷新重新加载。',
-  name: '指标名称（指标编码）',
-  definition: '指标定义',
-  formula: '计算公式',
-  manager: '指标解释人',
-  updated: (date: string) => `注：此指标在 ${date} 进行了指标定义更新`,
-  more: '查看更多',
-  latest: '查看最新指标定义',
-  retry: '重新加载'
-};
+import { engineUiMessages, formatUiMessage, isEnglishLocale } from '@metriccanvas/page/internal';
+
+export function metricDefinitionMessagesFor(locale?: string) {
+  const ui = engineUiMessages(locale);
+  const en = isEnglishLocale(locale);
+  return {
+    trigger: (title: string) => formatUiMessage(ui.metricDefinitionTrigger, title),
+    loading: ui.metricDefinitionLoading,
+    error: ui.metricDefinitionError,
+    name: ui.metricDefinitionNameCode,
+    definition: ui.metricDefinitionTitle,
+    formula: ui.metricFormula,
+    manager: ui.metricManager,
+    updated: (date: string) => formatUiMessage(ui.metricDefinitionUpdatedNote, date),
+    more: ui.metricDefinitionMore,
+    latest: ui.metricDefinitionLatest,
+    retry: ui.metricDefinitionRetry,
+    nameWithCode: (name: string, code: string) => (en ? `${name} (${code})` : `${name}（${code}）`),
+  };
+}
+
+export const metricDefinitionMessages = metricDefinitionMessagesFor('zh-CN');

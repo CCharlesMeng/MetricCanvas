@@ -3,8 +3,8 @@
   import PrimaryAction from '../PrimaryAction.svelte';
   import ReadingHeader from '../ReadingHeader.svelte';
   import ToolAction from '../ToolAction.svelte';
-  import type { AuthoringSnapshot, DraftRef } from './authoring-coordinator';
-  import type { CanvasAuthoringDraft } from './document-edit';
+  import type { AuthoringSnapshot, DraftRef } from './session/authoring-coordinator';
+  import type { CanvasAuthoringDraft } from './editing/document-edit';
   import type { WorkbenchPageViewModel } from './transient-page';
   import { readMetaTitle } from './workbench-session';
 
@@ -34,6 +34,7 @@
     onReplaceBoundTitle,
     onTogglePreview,
     onUndo,
+    onRedo,
     onOpenMetadata,
     onOpenSettings,
     onSaveRevision,
@@ -63,6 +64,7 @@
     onReplaceBoundTitle: () => void;
     onTogglePreview: () => void;
     onUndo: () => void;
+    onRedo: () => void;
     onOpenMetadata: () => void;
     onOpenSettings: () => void;
     onSaveRevision: () => void;
@@ -141,8 +143,15 @@
           icon="undo"
           iconOnly
           ariaLabel="撤销上一步"
-          disabled={!authoring.sync?.canUndo || loading || savePending}
+          disabled={!authoring.sync?.canUndo || loading || savePending || previewOpen}
           onclick={onUndo}
+        />
+        <ToolAction
+          icon="redo"
+          iconOnly
+          ariaLabel="重做下一步"
+          disabled={!authoring.sync?.canRedo || loading || savePending || previewOpen}
+          onclick={onRedo}
         />
         <ToolAction
           icon="code"

@@ -227,7 +227,7 @@ describe('组合卡的卡内表面压平', () => {
     const tag = /\.project-detail \.tags span\s*\{([^}]*)\}/.exec(header)?.[1] ?? '';
 
     expect(header).toContain('<button');
-    expect(header).toContain('aria-label="返回上一页"');
+    expect(header).toContain('aria-label={ui.backToPrevious}');
     expect(header).toContain('onclick={onback}');
     expect(tags).toContain('display: flex;');
     expect(tags).toContain('gap: 12px;');
@@ -293,5 +293,48 @@ describe('组合卡的卡内表面压平', () => {
     expect(mapChartSource).toContain('{#if onback && !staticExport}');
     expect(mapChartSource).toContain('data-map-back');
     expect(mapChartSource).toContain('ui.back');
+  });
+
+  it('报表形态统一卡片与图表标题 token、图表标题底距及表格字体继承，且不改变看板覆写', () => {
+    const surface = source('../../../runtime-ui/src/surface/SurfacePageContent.svelte');
+    const reportBlock = /\.page-content\[data-page-layout-form='report'\]\s*\{([^}]*)\}/.exec(surface)?.[1] ?? '';
+    const dashboardBlock = /\.page-content\.layout-dashboard\s*\{([\s\S]*?)\n  \}/.exec(surface)?.[1] ?? '';
+
+    expect(reportBlock).toContain('--mc-card-title-font-size: 16px;');
+    expect(reportBlock).toContain('--mc-card-title-font-weight: 600;');
+    expect(reportBlock).toContain('--mc-card-title-line-height: 24px;');
+    expect(reportBlock).toContain('--mc-card-title-color: var(--mc-color-report-heading, #121e3b);');
+    expect(dashboardBlock).toContain('--mc-card-title-font-weight: 500;');
+    expect(dashboardBlock).toContain('--mc-card-title-color: #191919;');
+
+    for (const file of [
+      'ranking-card/RankingCard.svelte',
+      'ranking-detail-card/RankingDetailCard.svelte',
+      'metric-card/MetricCard.svelte',
+    ]) {
+      const css = source(file);
+      expect(css, file).toContain('var(--mc-card-title-font-size');
+      expect(css, file).toContain('var(--mc-card-title-font-weight');
+      expect(css, file).toContain('var(--mc-card-title-line-height');
+      expect(css, file).toContain('var(--mc-card-title-color');
+    }
+
+    for (const file of [
+      'bar-chart/BarChart.svelte',
+      'line-chart/LineChart.svelte',
+      'pie-chart/PieChart.svelte',
+      'map-chart/MapChart.svelte',
+    ]) {
+      expect(source(file), file).toContain('margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);');
+    }
+
+    for (const file of [
+      'table/Table.svelte',
+      'table/header/TableHeading.svelte',
+      'table/TableToolbar.svelte',
+      'table/TablePagination.svelte',
+    ]) {
+      expect(source(file), file).not.toContain('PingFangSC-Regular');
+    }
   });
 });

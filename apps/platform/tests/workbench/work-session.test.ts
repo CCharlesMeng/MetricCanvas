@@ -1,4 +1,4 @@
-import {describe,it,expect} from 'vitest';import {createWorkSession,type WorkSessionState} from '../../src/lib/workbench/work-session';import type {AuthoringStorage,StorageScope} from '../../src/lib/workbench/authoring-storage';
+import {describe,it,expect} from 'vitest';import {createWorkSession,type WorkSessionState} from '../../src/lib/workbench/session/work-session';import type {AuthoringStorage,StorageScope} from '../../src/lib/workbench/session/authoring-storage';
 const scope:StorageScope={actorId:'a',workspaceId:'w',pageId:'__session__',serviceTarget:'https://assets-a'};
 function storage(){const records=new Map<string,{version:number;value:WorkSessionState}>();const port:AuthoringStorage<WorkSessionState>={async read(key){return structuredClone(records.get(JSON.stringify(key))??null);},async write(key,version,value){const id=JSON.stringify(key);if((records.get(id)?.version??0)!==version)throw Error('conflict');records.set(id,{version:version+1,value:structuredClone(value)});return version+1;}};return port;}
 const url=(path:string)=>new URL(path,'https://portal.test');

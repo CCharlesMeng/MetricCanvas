@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "e8ce59f70b187f8a58ffc9fee4440a4516c63027",
+  "sourceCommit": "e4e91ad2e28c76a4d03fc4e6bddcdcdec24dcab3",
   "snapshot": "HEAD",
-  "inventorySha256": "87315e7ec93478b70122178ae297b7b455569c92e9fd4c25688378bfb1bc9d8f",
+  "inventorySha256": "29807d43815f315534b13cc7ca70dbcc58a176d408d3332d64e1cca993437b0c",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -30,55 +30,6 @@
       "qualifiedName": "<anonymous@22:11>/<anonymous@31:11>",
       "line": 31,
       "selfCC": 19
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-history.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "validateHistoryPage",
-      "line": 17,
-      "selfCC": 26
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/component-selection.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "hardGateReasons",
-      "line": 144,
-      "selfCC": 21
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/document-edit.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "authoringSectionsOf",
-      "line": 290,
-      "selfCC": 17
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/parameter-instance.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createParameterInstanceSession/open",
-      "line": 29,
-      "selfCC": 16
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/report-date-edit.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "editReportDate",
-      "line": 32,
-      "selfCC": 38
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/ReportDateProperties.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "load",
-      "line": 34,
-      "selfCC": 22
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/work-session.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createWorkSession/restore",
-      "line": 40,
-      "selfCC": 17
     },
     {
       "file": "metriccanvas-authoring/contracts/authored/authoring-turn-contract.ts",
@@ -111,16 +62,16 @@
     {
       "file": "metriccanvas-authoring/examples/adapter_template/firstparty/dqe_http.py",
       "language": "python",
-      "qualifiedName": "_violates_field",
-      "line": 299,
-      "selfCC": 16
+      "qualifiedName": "DqeHttpExecutionPort.execute",
+      "line": 63,
+      "selfCC": 17
     },
     {
       "file": "metriccanvas-authoring/examples/adapter_template/firstparty/dqe_http.py",
       "language": "python",
-      "qualifiedName": "DqeHttpExecutionPort.execute",
-      "line": 63,
-      "selfCC": 17
+      "qualifiedName": "_violates_field",
+      "line": 299,
+      "selfCC": 16
     },
     {
       "file": "metriccanvas-authoring/examples/adapter_template/firstparty/lifecycle_http.py",
@@ -216,13 +167,6 @@
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py",
       "language": "python",
-      "qualifiedName": "_execute_case",
-      "line": 230,
-      "selfCC": 44
-    },
-    {
-      "file": "metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py",
-      "language": "python",
       "qualifiedName": "_assess",
       "line": 326,
       "selfCC": 93
@@ -237,16 +181,9 @@
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py",
       "language": "python",
-      "qualifiedName": "run",
-      "line": 516,
-      "selfCC": 75
-    },
-    {
-      "file": "metriccanvas-authoring/test-harness/model-evals/scenario_flow_server.py",
-      "language": "python",
-      "qualifiedName": "dependencies",
-      "line": 187,
-      "selfCC": 16
+      "qualifiedName": "_execute_case",
+      "line": 434,
+      "selfCC": 34
     },
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/scenario_flow_server.py",
@@ -254,6 +191,13 @@
       "qualifiedName": "FlowExecution.execute",
       "line": 151,
       "selfCC": 28
+    },
+    {
+      "file": "metriccanvas-authoring/test-harness/model-evals/scenario_flow_server.py",
+      "language": "python",
+      "qualifiedName": "dependencies",
+      "line": 187,
+      "selfCC": 16
     },
     {
       "file": "metriccanvas-authoring/test-harness/model-evals/scenario_quality.py",
@@ -293,16 +237,16 @@
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/adapters/firstparty/dqe_http.py",
       "language": "python",
-      "qualifiedName": "_violates_field",
-      "line": 299,
-      "selfCC": 16
+      "qualifiedName": "DqeHttpExecutionPort.execute",
+      "line": 63,
+      "selfCC": 17
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/adapters/firstparty/dqe_http.py",
       "language": "python",
-      "qualifiedName": "DqeHttpExecutionPort.execute",
-      "line": 63,
-      "selfCC": 17
+      "qualifiedName": "_violates_field",
+      "line": 299,
+      "selfCC": 16
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/adapters/firstparty/lifecycle_http.py",
@@ -412,13 +356,6 @@
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/components/structure_presentation.py",
       "language": "python",
-      "qualifiedName": "apply_presentation",
-      "line": 28,
-      "selfCC": 31
-    },
-    {
-      "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/components/structure_presentation.py",
-      "language": "python",
       "qualifiedName": "preserve_unedited",
       "line": 61,
       "selfCC": 18
@@ -441,8 +378,8 @@
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/composition/page_structure.py",
       "language": "python",
       "qualifiedName": "validate_plan",
-      "line": 36,
-      "selfCC": 24
+      "line": 48,
+      "selfCC": 19
     },
     {
       "file": "metriccanvas-authoring/tool/metriccanvas_authoring/pages/composition/table_pagination.py",
@@ -555,27 +492,6 @@
       "qualifiedName": "filterPart",
       "line": 34,
       "selfCC": 17
-    },
-    {
-      "file": "packages/engine/runtime/tests/ioc-project-overview.test.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@35:37>/<anonymous@140:40>",
-      "line": 140,
-      "selfCC": 22
-    },
-    {
-      "file": "packages/engine/runtime/tests/ioc-project-overview.test.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@35:37>/<anonymous@399:59>",
-      "line": 399,
-      "selfCC": 17
-    },
-    {
-      "file": "packages/engine/widgets/src/components/bar-chart/options.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "barOption/<anonymous@74:31>",
-      "line": 74,
-      "selfCC": 22
     },
     {
       "file": "packages/engine/widgets/src/components/map-chart/options.ts",
@@ -806,15 +722,6 @@
       "nestedFunctions": 8
     },
     {
-      "file": "apps/platform/src/lib/integration/navigation.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createPlatformNavigation",
-      "line": 7,
-      "selfCC": 1,
-      "subtreeCC": 57,
-      "nestedFunctions": 32
-    },
-    {
       "file": "apps/platform/src/lib/page-assets/java-adapter.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createPageAssetsClient",
@@ -822,78 +729,6 @@
       "selfCC": 1,
       "subtreeCC": 76,
       "nestedFunctions": 28
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-coordinator.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringCoordinator",
-      "line": 56,
-      "selfCC": 1,
-      "subtreeCC": 338,
-      "nestedFunctions": 81
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-coordinator.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringCoordinator/beginPreparation",
-      "line": 265,
-      "selfCC": 4,
-      "subtreeCC": 47,
-      "nestedFunctions": 9
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-language-recovery.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringLanguageRecovery",
-      "line": 34,
-      "selfCC": 1,
-      "subtreeCC": 103,
-      "nestedFunctions": 32
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-language.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringLanguage",
-      "line": 56,
-      "selfCC": 1,
-      "subtreeCC": 110,
-      "nestedFunctions": 39
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-publication.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringPublication",
-      "line": 38,
-      "selfCC": 1,
-      "subtreeCC": 92,
-      "nestedFunctions": 32
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/authoring-sync.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAuthoringSync",
-      "line": 56,
-      "selfCC": 7,
-      "subtreeCC": 188,
-      "nestedFunctions": 49
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/inline-parameter-publication.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createInlineParameterPublication",
-      "line": 14,
-      "selfCC": 1,
-      "subtreeCC": 50,
-      "nestedFunctions": 18
-    },
-    {
-      "file": "apps/platform/src/lib/workbench/work-session.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createWorkSession",
-      "line": 6,
-      "selfCC": 2,
-      "subtreeCC": 54,
-      "nestedFunctions": 34
     },
     {
       "file": "metriccanvas-authoring/contracts/authored/publication-contract.ts",
@@ -908,10 +743,10 @@
       "file": "packages/data-execution/src/query-runner.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createQueryRunner",
-      "line": 41,
+      "line": 81,
       "selfCC": 1,
-      "subtreeCC": 52,
-      "nestedFunctions": 23
+      "subtreeCC": 46,
+      "nestedFunctions": 18
     },
     {
       "file": "packages/engine/runtime/src/table/expansion.ts",

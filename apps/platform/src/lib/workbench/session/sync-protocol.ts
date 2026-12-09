@@ -1,0 +1,243 @@
+import type { PageDocument } from '@metriccanvas/page';
+import type { PageRevision } from '../../page-assets/contract';
+import type { CanvasAuthoringDraft } from '../editing/document-edit';
+import type { DraftRef, OperationContext } from './authoring-coordinator';
+import type { StorageScope } from './authoring-storage';
+
+export interface DurableSaveCommand {
+  context: OperationContext;
+  base: DraftRef | null;
+  pageId: string;
+  document: PageDocument;
+  description: string;
+  retainDimensionValues: boolean;
+  intent?: 'saveDraft' | 'publish';
+}
+
+export interface StrongSaved {
+  status: 'saved';
+  operationId: string;
+  ref: DraftRef;
+  base: DraftRef | null;
+  contentHash: string;
+  canonicalization: string;
+  revisionNumber: number;
+  revision?: PageRevision;
+}
+
+export type StrongSaveOutcome =
+  | StrongSaved
+  | { status: 'pending' | 'unknown'; operationId: string; message?: string }
+  | { status: 'rejected'; operationId: string; code: string; message: string; retryable: boolean };
+
+export type OperationLookup = StrongSaveOutcome | { status: 'not-applied'; operationId: string; retrySafe: boolean };
+
+/** All methods are proposed service ports. No speculative production URL is installed. */
+export interface StableSavePort {
+  stableSave: boolean;
+  delivery?: 'single';
+  save(command: DurableSaveCommand): Promise<StrongSaveOutcome>;
+  lookup(context: OperationContext): Promise<OperationLookup>;
+  verifySaved(command: DurableSaveCommand, saved: StrongSaved): Promise<boolean>;
+}
+
+export const unavailableStableSave: StableSavePort = {
+  stableSave: false,
+  async save(command) {
+    return {
+      status: 'rejected',
+      operationId: command.context.operationId,
+      code: 'CAPABILITY_UNAVAILABLE',
+      message: '服务尚未确认稳定幂等保存，工作仅在浏览器保护。',
+      retryable: false,
+    };
+  },
+  async lookup(context) {
+    return { status: 'unknown', operationId: context.operationId };
+  },
+  async verifySaved() {
+    return false;
+  },
+};
+
+export interface QueuedOperation {
+  operationId: string;
+  document: PageDocument;
+  description: string;
+  retainDimensionValues: boolean;
+  intent?: 'saveDraft' | 'publish';
+  command?: DurableSaveCommand;
+  outcome?: StrongSaveOutcome;
+}
+
+export interface DurableAuthoringState {
+  format: 1 | 2 | 3;
+  localDirty?: boolean;
+  scope: StorageScope;
+  base: DraftRef | null;
+  draft: CanvasAuthoringDraft;
+  queue: QueuedOperation[];
+  undoDraft?: CanvasAuthoringDraft;
+  confirmed?: PageRevision;
+}
+
+export interface SyncSnapshot {
+  canUndo?: boolean;
+  canRedo?: boolean;
+  dirty?: boolean;
+  pending: number;
+  protection: 'pending' | 'protected' | 'failed';
+  phase: 'idle' | 'saving' | 'unavailable' | 'unknown' | 'rejected' | 'storage-failed' | 'identity-changed';
+  message: string;
+  base: DraftRef | null;
+  lastSaved: StrongSaved | null;
+}
+
+export function canonicalSyncValue(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalSyncValue).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, child]) => `${JSON.stringify(key)}:${canonicalSyncValue(child)}`);
+    return `{${entries.join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function sameSyncValue(a: unknown, b: unknown): boolean {
+  return canonicalSyncValue(a) === canonicalSyncValue(b);
+}
+
+export function syncErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function normalizeInitialDurableState(
+  initial: DurableAuthoringState,
+  manualSave: boolean | undefined,
+  delivery: StableSavePort['delivery'],
+  restoredVersion: number | undefined,
+): DurableAuthoringState {
+  const state = structuredClone(initial);
+  const blockedLegacyManual = !!manualSave && state.format !== 3 && state.queue.length > 0;
+  const blockedLegacySingle = delivery === 'single' && state.format === 1 && state.queue.length > 0;
+  if (blockedLegacyManual || blockedLegacySingle) {
+    throw Error('旧版未决工作已保留，不能自动重放，请先人工核实。');
+  }
+  if (manualSave) {
+    state.format = 3;
+    state.localDirty ??= false;
+  } else if (delivery === 'single') {
+    state.format = 2;
+  }
+  // A durable command may have crossed the network even when no outcome was stored.
+  if (restoredVersion && state.queue[0]?.command && !state.queue[0].outcome) {
+    state.queue[0].outcome = {
+      status: 'unknown',
+      operationId: state.queue[0].operationId,
+      message: '恢复的原操作等待核实。',
+    };
+  }
+  return state;
+}
+
+export function createInitialSyncStatus(state: DurableAuthoringState, durable: boolean): SyncSnapshot {
+  const restoredOutcome = state.queue[0]?.outcome;
+  return {
+    pending: state.queue.length,
+    protection: durable ? 'protected' : 'pending',
+    phase: restoredOutcome?.status === 'rejected' ? 'rejected' : 'idle',
+    message: restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
+    base: state.base,
+    lastSaved: null,
+  };
+}
+
+export function buildSaveCommand(state: DurableAuthoringState, operation: QueuedOperation): DurableSaveCommand {
+  return {
+    context: {
+      operationId: operation.operationId,
+      actorId: state.scope.actorId,
+      workspaceId: state.scope.workspaceId,
+      origin: { kind: 'manual' },
+    },
+    base: structuredClone(state.base),
+    pageId: state.scope.pageId,
+    document: operation.document,
+    description: operation.description,
+    retainDimensionValues: operation.retainDimensionValues,
+    ...(operation.intent ? { intent: operation.intent } : {}),
+  };
+}
+
+const VALID_OUTCOME_STATUSES = new Set(['saved', 'pending', 'unknown', 'rejected']);
+
+export function isValidOutcomeEnvelope(command: DurableSaveCommand, outcome: StrongSaveOutcome): boolean {
+  return (
+    !!outcome &&
+    typeof outcome === 'object' &&
+    VALID_OUTCOME_STATUSES.has(outcome.status) &&
+    outcome.operationId === command.context.operationId
+  );
+}
+
+function hasNonEmptyStrings(values: readonly unknown[]): boolean {
+  return values.every((value) => typeof value === 'string' && value.length > 0);
+}
+
+export function savedReceiptMatches(
+  command: DurableSaveCommand,
+  outcome: StrongSaved,
+  delivery: StableSavePort['delivery'],
+): boolean {
+  if (!outcome.ref || typeof outcome.ref !== 'object') return false;
+  if (!sameSyncValue(outcome.base, command.base) || outcome.ref.pageId !== command.pageId) return false;
+  if (!Number.isInteger(outcome.revisionNumber) || outcome.revisionNumber <= 0) return false;
+  const requiredFields =
+    delivery === 'single'
+      ? [outcome.ref.revisionId, outcome.ref.resourceId]
+      : [outcome.ref.revisionId, outcome.ref.resourceId, outcome.contentHash, outcome.canonicalization];
+  if (!hasNonEmptyStrings(requiredFields)) return false;
+  return (
+    !command.base ||
+    (outcome.ref.resourceId === command.base.resourceId && outcome.ref.revisionId !== command.base.revisionId)
+  );
+}
+
+/** Persist only the declared receipt fields, never arbitrary transport metadata. */
+export function projectDeclaredReceipt(command: DurableSaveCommand, outcome: StrongSaveOutcome): StrongSaveOutcome {
+  if (outcome.status === 'saved') {
+    return {
+      status: 'saved',
+      operationId: outcome.operationId,
+      ref: {
+        pageId: outcome.ref.pageId,
+        revisionId: outcome.ref.revisionId,
+        resourceId: outcome.ref.resourceId,
+      },
+      base: command.base,
+      contentHash: outcome.contentHash,
+      canonicalization: outcome.canonicalization,
+      revisionNumber: outcome.revisionNumber,
+      ...(outcome.revision ? { revision: outcome.revision } : {}),
+    };
+  }
+  if (outcome.status === 'rejected') {
+    return {
+      status: 'rejected',
+      operationId: outcome.operationId,
+      code: outcome.code,
+      message: outcome.message,
+      retryable: outcome.retryable === true,
+    };
+  }
+  return {
+    status: outcome.status,
+    operationId: outcome.operationId,
+    message: outcome.message,
+  };
+}
+
+export function matchesOperationLookup(result: OperationLookup, operationId: string): boolean {
+  return !!result && typeof result === 'object' && result.operationId === operationId;
+}

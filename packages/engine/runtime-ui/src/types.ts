@@ -16,6 +16,11 @@ export interface RuntimeNavigationTarget {
   sourceSearch?: string;
 }
 
+export interface RuntimeReplaceSearchContext {
+  /** Query keys owned or explicitly opted out (`urlParams: false`) by the active page. */
+  readonly managedKeys: readonly string[];
+}
+
 /** Canvas 等宿主在统一运行时导航接缝上的适配器。 */
 export type {NavigationInputContract} from '../../runtime/src';
 export interface RuntimeNavigation {
@@ -30,10 +35,12 @@ export interface RuntimeNavigation {
     /** @deprecated Ignored by the header; use navigation.back to override browser return. */
     back?(): void;
   };
-  /** Host-owned query keys retained alongside declared page inputs; never page Schema. */
+  /** Host-owned query keys retained alongside declared page inputs when `preserveUnknownSearchParams` is `false`. */
   preserveSearchParams?: readonly string[];
+  /** Retain all undeclared host query keys (defaults to `true`; set `false` to strip unknown keys). Keys opted out via `urlParams: false` are always removed. */
+  preserveUnknownSearchParams?: boolean;
   /** Replace the current entry without feeding the change back into mount/update. */
-  replaceSearch?(search: string): void | Promise<void>;
+  replaceSearch?(search: string, context?: RuntimeReplaceSearchContext): void | Promise<void>;
   /** 返回 true 表示宿主已接管；否则保留浏览器导航。 */
   navigate?(target: RuntimeNavigationTarget): boolean | void;
   /** Overrides the IOC header's default browser history.back(); does not require returnContext. */
@@ -115,6 +122,8 @@ export interface RuntimeViewProps {
   hostCanExport?: boolean;
   exportHandler?: import('./table/export/host').TableExportHandler;
   displayInputs?: DisplayInputs;
+  /** Host-supplied named display dictionaries for `{ type: "dictionary", id }` formats. */
+  displayDictionaries?: import('../../widgets/src/internal').DisplayDictionaries;
   document: unknown;
 
   execution?: import('../../runtime/src').ExecutionBootstrap;
@@ -129,4 +138,6 @@ export interface RuntimeViewProps {
   pageRevisionId?: string;
   /** 实例级语种（支持 zh-CN / en-US 及 zh_CN / en_US 归一化），支持运行中热更新。 */
   locale?: string;
+  /** 可选外部跨页页头共享状态槽；省略时由当前挂载实例独占并在销毁时自动清理。 */
+  headerSharedState?: import('./header-shared-state').HeaderSharedState;
 }

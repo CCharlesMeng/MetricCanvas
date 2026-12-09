@@ -67,7 +67,8 @@ test('automatic input reaches native DQE conditions and missing input blocks req
     window.runtime=MetricCanvas.mount('#dashboard',{document:raw,dataGateway:MetricCanvas.createDqeGateway({endpoint:'/url-params-dqe'})});
   },raw);
   await expect.poll(()=>requests.filter(q=>q.output_metrics.length>0).length).toBe(1);
-  expect(new URL(page.url()).searchParams.has('unused')).toBe(false);
+  // floor-allow: 默认改为自动保留未知外部 query 参数（经用户明确确认规格变更）
+  expect(new URL(page.url()).searchParams.get('unused')).toBe('remove');
   const bound=requests.filter(q=>q.output_metrics.length>0&&q.filter.dims.length>0);
   expect(bound).toHaveLength(1);
   for(const query of bound)expect(query.filter.dims).toContainEqual({dim_name:'region',dim_value_list:['EU','NA']});

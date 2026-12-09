@@ -3,15 +3,15 @@
   "baselineCommit": "1da03ad0b2781103e798cf26a6b71a130aa3befa",
   "currentSchemaVersion": "6.144",
   "summary": {
-    "totalPages": 51,
+    "totalPages": 52,
     "protectedPages": 28,
     "byTier": {
       "L3-business": 28,
-      "L2-capability-regression": 22,
+      "L2-capability-regression": 23,
       "L2-platform-regression": 1
     },
     "byLayout": {
-      "dashboard": 44,
+      "dashboard": 45,
       "report": 7
     },
     "withDeprecatedRootKeys": 0,
@@ -359,6 +359,17 @@
       "layout": "dashboard",
       "schemaVersion": "6.143",
       "bytes": 91856,
+      "tier": "L2-capability-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/chart/chart-series-field.json",
+      "id": "chart-series-field",
+      "layout": "dashboard",
+      "schemaVersion": "6.149",
+      "bytes": 4308,
       "tier": "L2-capability-regression",
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,

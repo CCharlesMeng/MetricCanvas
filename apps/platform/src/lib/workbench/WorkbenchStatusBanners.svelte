@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { Alert } from '../ui';
-  import type { AuthoringSnapshot, DraftRef } from './authoring-coordinator';
-  import type { createAuthoringLanguage, LanguageSnapshot } from './authoring-language';
-  import type { createAuthoringLanguageRecovery, LanguageRecoverySnapshot } from './authoring-language-recovery';
-  import type { WorkingAgentState } from './working-copy-agent';
+  import { Alert } from '@metriccanvas/ui';
+  import type { AuthoringSnapshot, DraftRef } from './session/authoring-coordinator';
+  import type { createAuthoringLanguage, LanguageSnapshot } from './ai-bridge/authoring-language';
+  import type { createAuthoringLanguageRecovery, LanguageRecoverySnapshot } from './ai-bridge/authoring-language-recovery';
+  import type { WorkingAgentState } from './ai-bridge/working-copy-agent';
 
   let {
     recoveryState,

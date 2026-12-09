@@ -1,7 +1,7 @@
 <script lang="ts">
  import {createReadingRuntimeNavigation} from '../integration/reading-navigation';
  import {createHref} from '../integration/routes';
- import ReadingHeader from '../ReadingHeader.svelte';import ToolAction from '../ToolAction.svelte';import {parseRuntimePage,pageListEntry} from '@metriccanvas/page/internal';import {onMount} from 'svelte';import {usePlatformServices} from '../integration/services';import type {PageRevision} from '../page-assets/contract';import RevisionPreview from '../RevisionPreview.svelte';
+ import ReadingHeader from '../ReadingHeader.svelte';import ToolAction from '../ToolAction.svelte';import {parseRuntimePage,pageListEntry} from '../page-bridge';import {onMount} from 'svelte';import {usePlatformServices} from '../integration/services';import type {PageRevision} from '../page-assets/contract';import RevisionPreview from '../RevisionPreview.svelte';
  const services=usePlatformServices();const {pageAssets}=services;const {navigate}=services.navigation;
  const runtimeNavigation=createReadingRuntimeNavigation(services);let inputSearch=$state('');
  let {pageId,resourceId,editable=true}:{pageId:string;resourceId:string|null;editable?:boolean}=$props();let revision=$state<PageRevision|null>(null);let loading=$state(true),error=$state('');const controller=new AbortController();
@@ -16,7 +16,7 @@
 <div class="reading-content">
 {#if error}<p role="alert">{error}</p>{/if}
 {#if loading}<p role="status">正在读取页面…</p>{:else if revision}
- {#key revision.revisionId+':'+inputSearch}<RevisionPreview initialSearch={inputSearch} navigation={runtimeNavigation} {pageId} revisionId={revision.revisionId} readRevision={async()=>revision!}/>{/key}
+ {#key revision.revisionId}<RevisionPreview initialSearch={inputSearch} navigation={runtimeNavigation} {pageId} revisionId={revision.revisionId} readRevision={async()=>revision!}/>{/key}
 {:else}<ToolAction onclick={load}>重试</ToolAction>{/if}
 </div></section>
 <style>

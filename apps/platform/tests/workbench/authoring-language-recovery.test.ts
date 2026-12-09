@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/authoring-coordinator';
-import { createAuthoringLanguageRecovery, type RecoverySummary, type TrustedLanguageRecoveryPort } from '../../src/lib/workbench/authoring-language-recovery';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/document-edit';
-import type { DurableAuthoringState, StableSavePort } from '../../src/lib/workbench/authoring-sync';
-import type { AuthoringStorage } from '../../src/lib/workbench/authoring-storage';
+import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/session/authoring-coordinator';
+import { createAuthoringLanguageRecovery, type RecoverySummary, type TrustedLanguageRecoveryPort } from '../../src/lib/workbench/ai-bridge/authoring-language-recovery';
+import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import type { DurableAuthoringState, StableSavePort } from '../../src/lib/workbench/session/authoring-sync';
+import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
 
 const document: PageRevision['document'] = { schemaVersion: '6.5', layout: 'report', id: 'p', dataSources: {}, sections: [{ id: 'main', components: [{ id: 'text', type: 'text', layout: { span: 12 }, props: { title: 'Saved title', body: 'body' } }] }] };

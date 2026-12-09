@@ -203,6 +203,7 @@
       ],
       "examples": [
         "grouped-fields-page",
+        "dictionary-format-page",
         "reference-branches-page",
         "query-numeric-tolerance",
         "stored-count-measures",
@@ -475,7 +476,7 @@
         "packages/page/src/validate.ts",
         "packages/page/src/schema/page.ts",
         "tools/scripts/page-conformance-vectors.ts",
-        "packages/page/tests/component-title.test.ts",
+        "packages/page/tests/components-cards-and-title.test.ts",
         "packages/engine/runtime-ui/src/RuntimeSection.svelte"
       ],
       "rules": [
@@ -562,6 +563,7 @@
         "componentAction",
         "detailTitle",
         "selectTabAction",
+        "scrollToAction",
         "metricRowAction"
       ],
       "keywords": [
@@ -575,6 +577,8 @@
         "tab-url-source",
         "metric-card-select-tab",
         "metric-card-filter-table",
+        "metric-card-change-action",
+        "metric-card-scroll-to",
         "time-modes-page",
         "navigation-source-page",
         "navigation-list-page",
@@ -598,6 +602,8 @@
         "metric-row-link-needs-navigate",
         "metric-card-select-tab",
         "metric-card-filter-table",
+        "metric-card-change-action",
+        "metric-card-scroll-to",
         "actions-live-only",
         "write-filter-target",
         "navigation-filter-source"
@@ -1310,7 +1316,7 @@
         "packages/engine/runtime-ui/tests/ai-summary-tasks.test.ts",
         "packages/engine/widgets/src/shared/ReportSummary.svelte",
         "packages/page/src/components/ai-summary-region.ts",
-        "packages/page/tests/ai-summary-regions.test.ts"
+        "packages/page/tests/report-and-ai-summary.test.ts"
       ],
       "rules": [
         "ai-summary-related-data",
@@ -1434,6 +1440,7 @@
         "ioc-component-availability-page",
         "ioc-component-ioc-header-page",
         "ioc-header-controls",
+        "ioc-header-standard-filters",
         "ioc-office-drill-overview",
         "ioc-office-drill-detail",
         "ioc-office-navigation-page-param",
@@ -1452,6 +1459,7 @@
       "rules": [
         "ioc-header-component",
         "ioc-header-controls",
+        "ioc-header-standard-filters",
         "ioc-region-office-navigation",
         "ioc-header-filter-rows"
       ]
@@ -1503,10 +1511,13 @@
     "#/definitions/selectTabAction/properties/selectTab": "指标值点击后选中当前页面的指定页签，使用当前筛选状态。",
     "#/definitions/selectTabAction/properties/selectTab/properties/componentId": "当前页面中目标 tabContainer 组件的 ID。",
     "#/definitions/selectTabAction/properties/selectTab/properties/tabId": "目标容器 props.tabs 中已声明的页签 ID。",
+    "#/definitions/selectTabAction/properties/scrollTo": "可选搭档动作：切页签后平滑滚动定位到当前页目标组件 ID 或分区 ID。",
+    "#/definitions/scrollToAction/properties/scrollTo": "当前页已声明的目标组件 ID 或分区 ID；点击后不改写 URL，直接滚动并聚焦目标。",
     "#/definitions/metricRowAction/anyOf/1/properties/filterTable/properties/componentId": "当前页面中目标表格组件的 ID。",
     "#/definitions/metricRowAction/anyOf/1/properties/selectTab": "可选搭档动作：先切换到目标页签，再同步目标表格表头筛选。",
     "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/componentId": "当前页面中目标 tabContainer 组件的 ID。",
     "#/definitions/metricRowAction/anyOf/1/properties/selectTab/properties/tabId": "目标容器 props.tabs 中已声明的页签 ID。",
+    "#/definitions/metricRowAction/anyOf/1/properties/scrollTo": "可选搭档动作：完成联动后平滑滚动定位到当前页目标组件 ID 或分区 ID。",
     "filterTable": "指标值点击后不跳转页面，同步设置目标表格指定列的 select 表头筛选值；可与 selectTab 搭配先切页签再联动表头。",
     "followFilters": "开启后置顶汇总行跟随主表表头筛选与表内搜索联动重查；缺省 false 保持独立汇总。",
     "byMember": "分页合并源（pagedUnion）表格按成员名映射到各自独立汇总数据槽，表头筛选来源列时自动裁剪激活成员。",
@@ -1548,6 +1559,7 @@
     "capturedAt": "内嵌行的有效RFC3339捕获时间。",
     "categories": "该透视目标列按顺序匹配的类别取值。",
     "categoryField": "类别维度字段绑定。",
+    "seriesField": "按维度取值将长表动态拆分为多个系列的分组维度字段绑定。",
     "categoryLabel": "类别列头；缺省取字段label，false显式隐藏列头。",
     "changeField": "变化量/变化率的字段绑定。",
     "changes": "变化项集合，具体形状由所属分支约束。",
@@ -1909,6 +1921,8 @@
     "#/properties/iocHeader/properties/note": "页头说明；可用于只读原因，纯文本。",
     "#/properties/iocHeader/properties/presentation/properties/layout": "6.41：stacked 身份与筛选上下排，inline 身份与筛选行内排布；按集成应用容器响应。",
     "#/definitions/timeRangeFilter/properties/periodModes": "6.41：自然期间可选模式，非空且不重复；默认和参数初始模式须在列表内；单模式隐藏切换栏。与 display=modes 的日/月/ISO周列表无关。",
+    "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/periodModes": "6.148：内置 periodFilter 允许切换的自然期间模式列表；省略时支持全部自然期间模式。",
+    "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes": "6.148：内置 periodFilter 允许切换的自然期间模式列表；省略时支持全部自然期间模式。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0/properties/fields": "main数据槽中的1至64个文本标量字段；不得重复，查询搜索要求有效queryField映射。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0/properties/placeholder": "搜索输入提示；省略时显示搜索表格，支持文本取值引用。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/1/properties/options": "页面内静态枚举；1至64项，value唯一，每项声明label、一个main槽文本field及可选placeholder；只做单字段精确匹配，与旧fields分支互斥。",
@@ -2033,6 +2047,7 @@
     "#/definitions/arrowRule/oneOf/0/properties/position": "箭头相对主数值的位置，省略为before；屏幕及Excel保持一致。",
     "#/definitions/arrowRule/oneOf/1/properties/position": "箭头相对主数值的位置，省略为before；屏幕及Excel保持一致。",
     "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/1/properties/pattern": "时间格式串；固定 UTC+8。",
+    "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2/properties/id": "6.145：集成应用注册的展示字典标识。",
     "finalizationName": "按名称查询默认日期；失败用当前日期，用户可改。",
     "#/definitions/tableComponent/properties/props/properties/defaultSort": "6.108：完整本地结果按最终静态 main 列字段声明初始排序；先计算、再排序和分页，不覆盖后续会话选择。",
     "#/definitions/barChartComponent/properties/props/properties/order/properties/direction": "类别次序，asc 升序，desc 降序，空值均排末尾。",
@@ -2059,6 +2074,9 @@
   },
   "enumNotes": {
     "100": "ratio输出乘100，匹配百分比原值展示。",
+    "#/properties/schemaVersion=\"6.149\"": "折线图与柱状图支持 props.seriesField 将单源长表按分类维度动态拆分为多系列，并全面禁止图表字段绑定使用 match。",
+    "#/properties/schemaVersion=\"6.148\"": "IOC 页头新增标准内置控件 periodFilter（自动拥有 mtime）与 keyOfficeFilter（自动拥有 key-national-only），并与存量 filterControl 完全兼容。",
+    "#/properties/schemaVersion=\"6.147\"": "指标卡行或子指标变化项点击支持页内锚点滚动定位 scrollTo，可单独或与 selectTab / filterTable 组合使用。",
     "#/properties/schemaVersion=\"6.124\"": "联动清空时，原本不限的可选平面维度或金额范围可在新范围校验后自动继续。",
     "#/properties/schemaVersion=\"6.123\"": "普通数值默认千分位，ungrouped 显式关闭。",
     "#/properties/schemaVersion=\"6.121\"": "IOC Region 选中代表处时可跨页下钻，直达时替换当前历史记录。",
@@ -2312,6 +2330,8 @@
     "#/properties/iocHeader/properties/presentation/properties/layout=\"stacked\"": "身份区与筛选区上下排布；缺省。",
     "#/properties/iocHeader/properties/presentation/properties/collapse=\"overflow\"": "按数量组织筛选；密集时前四项常驻，其余进入更多筛选，搜索放回内容区。compact 不收纳。",
     "#/definitions/timeRangeFilter/properties/periodModes/items=\"last12Months\"": "当前月之前十二个完整月份，显示只读范围。",
+    "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/periodModes/items=\"last12Months\"": "当前月之前十二个完整月份，显示只读范围。",
+    "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes/items=\"last12Months\"": "当前月之前十二个完整月份，显示只读范围。",
     "6.42": "表格静态搜索选项：每项单文本字段精确匹配、placeholder切换、切换即搜索。",
     "6.43": "维度下拉默认搜索、可关闭，普通树显式父子策略。",
     "#/definitions/dimensionFilter/properties/treeSelection=\"descendants\"": "普通树父节点选择自身及可选后代；保留旧路径树默认行为。",
@@ -2500,7 +2520,9 @@
     "#/properties/schemaVersion=\"6.141\"": "地图提示可在同一行绑定主指标与对比值，散点名称可带地图指标。",
     "#/properties/schemaVersion=\"6.142\"": "表格可显式指定屏幕外框总高度。",
     "#/properties/schemaVersion=\"6.143\"": "页面顶层可选 i18n 承载多语言译文，统一运行时支持实例级 locale 热切换与英文数值单位换算。",
-    "#/properties/schemaVersion=\"6.144\"": "指标卡行动作支持 filterTable 联动表格表头筛选；表格置顶汇总支持 followFilters 表头过滤联动与 pagedUnion 按成员 byMember 的 sum/ratio 汇总。"
+    "#/properties/schemaVersion=\"6.144\"": "指标卡行动作支持 filterTable 联动表格表头筛选；表格置顶汇总支持 followFilters 表头过滤联动与 pagedUnion 按成员 byMember 的 sum/ratio 汇总。",
+    "#/properties/schemaVersion=\"6.145\"": "字段 defaultFormat 与组件字段绑定 format 支持 { type: \"dictionary\", id } 引用集成应用全局注册的展示字典，统一用于表格、地图及导出。",
+    "#/properties/schemaVersion=\"6.146\"": "指标卡主、次指标行的 changes[] 子指标支持声明与主指标行同形的 action（selectTab / filterTable），非空数值点击即可切换页签或联动表格表头筛选。"
   },
   "branchExceptions": {
     "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0": {
@@ -2711,6 +2733,18 @@
       "case": "ioc-controls-root-region",
       "rule": "ioc-header-controls",
       "reason": "旧根级 iocHeader 仅兼容历史属性；新增子控件必须位于首 section 的页头组件中。",
+      "source": "packages/page/src/ioc/ioc-header-normalization.ts"
+    },
+    "#/properties/iocHeader/properties/components/items/oneOf/2": {
+      "case": "ioc-controls-root-period",
+      "rule": "ioc-header-standard-filters",
+      "reason": "旧根级 iocHeader 仅兼容历史属性；新增 periodFilter 子控件必须位于首 section 的页头组件中。",
+      "source": "packages/page/src/ioc/ioc-header-normalization.ts"
+    },
+    "#/properties/iocHeader/properties/components/items/oneOf/3": {
+      "case": "ioc-controls-root-key-office",
+      "rule": "ioc-header-standard-filters",
+      "reason": "旧根级 iocHeader 仅兼容历史属性；新增 keyOfficeFilter 子控件必须位于首 section 的页头组件中。",
       "source": "packages/page/src/ioc/ioc-header-normalization.ts"
     }
   },
@@ -3435,6 +3469,17 @@
       ],
       "dependencies": []
     },
+    "fields.dictionary": {
+      "module": "field-bindings-and-formats",
+      "title": "展示字典格式",
+      "roots": [
+        "#/definitions/staticFieldBinding/anyOf/1/properties/format/anyOf/2"
+      ],
+      "headings": [
+        "展示字典格式（6.145）"
+      ],
+      "dependencies": []
+    },
     "filters.finalization": {
       "module": "filters",
       "title": "定稿名称与页面默认日期",
@@ -3624,6 +3669,7 @@
     ],
     "field-bindings-and-formats.md": [
       "时间格式串与固定 UTC+8（6.102）",
+      "展示字典格式（6.145）",
       "显式数值格式与精度",
       "整数与缺失值的统一显示",
       "统一语义格式（6.93）",
@@ -3647,6 +3693,8 @@
       "当前内容工具边界",
       "指标值切换同页 Tab（6.126）",
       "指标值联动表格表头筛选（6.144）",
+      "子指标变化项点击联动（6.146）",
+      "指标卡页内锚点滚动定位（6.147）",
       "指标值条件导航",
       "链接传参与目标页签",
       "6.40 显式跨页传值",
@@ -3678,6 +3726,7 @@
       "查阅方式"
     ],
     "components/barChart.md": [
+      "长表动态分组与堆叠 `seriesField`（6.149）",
       "分类组合系列与页头筛选",
       "悬浮提示数字着色（6.134）",
       "折线圆点按数值正负着色（6.128）",
@@ -3693,6 +3742,7 @@
       "柱图按字段排序（6.132）"
     ],
     "components/lineChart.md": [
+      "长表动态多系列 `seriesField`（6.149）",
       "双轴刻度与网格线",
       "查阅方式",
       "常量取值（6.59）",
@@ -3812,6 +3862,7 @@
     ],
     "components/iocHeader.md": [
       "页头子控件（6.91）",
+      "内置期间与重点国代控件（6.148）",
       "标题跳转（6.115）",
       "页头筛选行（6.135）",
       "代表处跨页下钻（6.121）"

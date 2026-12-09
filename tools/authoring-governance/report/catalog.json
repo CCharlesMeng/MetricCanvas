@@ -4,53 +4,14 @@
   "decisionTree": [
     {
       "id": "R1",
-      "question": "本报告是否携带真实 DQE 动态查询定义与全局参数，以及侧重总览归因还是对比排名？",
+      "question": "本报告以总览趋势结构为主，还是以对比排名与计算进度为主？",
       "branches": [
-        {
-          "answer": "IOC 商务SDT行权效率与净商务折扣归因分析报告（真实 DQE 查询 + 全局地区部/客户分类 params + 页头期间筛选 + AI 诊断 + 进度指标卡 + 双轴趋势 + 区间环图色点配对 + 代表处复盘表，推荐首选克隆基线）",
-          "next": "golden-report-query-full-scene"
-        },
-        {
-          "answer": "静态快照经营总览 + AI 摘要 + 趋势/分布图 + 明细表",
-          "next": "golden-report-business-overview"
-        },
-        {
-          "answer": "达成率计算 + 键值进度 + 分类分布 + 排行榜点评",
-          "next": "golden-report-comparison-ranking"
-        }
+        { "answer": "经营总览 + AI 摘要 + 趋势/分布图 + 明细表", "next": "golden-report-business-overview" },
+        { "answer": "达成率计算 + 键值进度 + 分类分布 + 排行榜点评", "next": "golden-report-comparison-ranking" }
       ]
     }
   ],
   "examples": [
-    {
-      "id": "golden-report-query-full-scene",
-      "file": "examples/golden-report-query-full-scene.json",
-      "profile": "report",
-      "pattern": "patterns/page-assembly.md",
-      "whenToUse": [
-        "需要新建包含真实 DQE 查询定义、全局 params（地区部/客户分类）与页头日期筛选（reportHeader.filterIds）的 IOC 商务归因分析报告（Copy-and-Adapt 首选基线）",
-        "需要同时呈现 aiSummary 有据诊断、带进度条 metricCard、双轴趋势图、pieChart+categoryBreakdown 区间同源色点及 rankingDetailCard+table 代表处复盘"
-      ],
-      "whenNotToUse": ["需要 IOC 页头、区域地图或多源后端分页联表 -> 改用 dashboard 看板包"],
-      "askIfMissing": [
-        "请确认报告统计基准期范围（起止月份/日期），以及是否需要注入部门或业务口径等全局参数？"
-      ],
-      "covers": [
-        "layout:report",
-        "ds:query",
-        "query:filterBindings",
-        "query:paramBindings",
-        "comp:reportHeader",
-        "comp:aiSummary",
-        "comp:metricCard",
-        "comp:barChart",
-        "comp:pieChart",
-        "comp:categoryBreakdown",
-        "comp:rankingDetailCard",
-        "comp:table",
-        "comp:text"
-      ]
-    },
     {
       "id": "golden-report-business-overview",
       "file": "examples/golden-report-business-overview.json",
@@ -63,18 +24,10 @@
         "需要对比排行榜、键值面板或比率计算报告 -> 改选 golden-report-comparison-ranking",
         "需要 IOC 概览、多源后端分页复杂表格或跨页下钻 -> 改用 dashboard 报表包"
       ],
-      "askIfMissing": ["请确认报告基准期及是否需要包含 PDF/PNG 导出与 AI 分析摘要？"],
-      "covers": [
-        "layout:report",
-        "comp:reportHeader",
-        "comp:aiSummary",
-        "comp:metricCard",
-        "comp:barChart",
-        "comp:lineChart",
-        "comp:pieChart",
-        "comp:table",
-        "comp:text"
-      ]
+      "askIfMissing": [
+        "请确认报告基准期及是否需要包含 PDF/PNG 导出与 AI 分析摘要？"
+      ],
+      "covers": ["layout:report", "comp:reportHeader", "comp:aiSummary", "comp:metricCard", "comp:barChart", "comp:lineChart", "comp:pieChart", "comp:table", "comp:text"]
     },
     {
       "id": "golden-report-comparison-ranking",
@@ -84,19 +37,13 @@
       "whenToUse": [
         "需要展示达成率比率计算（compute.ratio）、达成仪表盘、键值进度面板、分类结构分布、团队排行榜与点评说明"
       ],
-      "whenNotToUse": ["需要经营总览与趋势明细报告 -> 改选 golden-report-business-overview"],
-      "askIfMissing": ["请确认排名依据的主指标以及是否需要派生计算达成率？"],
-      "covers": [
-        "layout:report",
-        "compute:ratio",
-        "comp:button",
-        "comp:fieldText",
-        "comp:keyValuePanel",
-        "comp:gauge",
-        "comp:categoryBreakdown",
-        "comp:rankingCard",
-        "comp:rankingDetailCard"
-      ]
+      "whenNotToUse": [
+        "需要经营总览与趋势明细报告 -> 改选 golden-report-business-overview"
+      ],
+      "askIfMissing": [
+        "请确认排名依据的主指标以及是否需要派生计算达成率？"
+      ],
+      "covers": ["layout:report", "compute:ratio", "comp:fieldText", "comp:keyValuePanel", "comp:gauge", "comp:categoryBreakdown", "comp:rankingCard", "comp:rankingDetailCard", "comp:button"]
     }
   ]
 }

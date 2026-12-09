@@ -7,10 +7,11 @@
   import sectionTitleRightUrl from '../assets/section-title-right.svg?inline';
   import { useUiMessages } from './contexts/locale-context';
 
-  let { title, body, format = 'text', actions, loading = false }: {
+  let { title, body, format = 'text', variant = 'layered', actions, loading = false }: {
     title?: string;
     body: string;
     format?: 'text' | 'semanticHtml';
+    variant?: 'layered' | 'inline';
     actions?: Snippet;
     loading?: boolean;
   } = $props();
@@ -18,24 +19,45 @@
   const effectiveTitle = $derived(title ?? readUi().reportSummaryTitle);
 </script>
 
-<section class="report-summary layered">
-  <div class="report-summary-title">
-    <img src={sectionTitleLeftUrl} alt="" data-decorative-icon="section-title-left" />
-    <span role="heading" aria-level="3">{effectiveTitle}</span>
-    <img src={sectionTitleRightUrl} alt="" data-decorative-icon="section-title-right" />
-  </div>
-  <div class="report-summary-frame">
-    {#if loading}<div class="report-summary-content"><TextSkeleton lines={4} /></div>
-    {:else if format === 'semanticHtml'}
-      <div class="report-summary-content">
-        <SemanticHtml source={body} />
-      </div>
-    {:else}
-      <p>{body}</p>
-    {/if}
-    {#if actions}{@render actions()}{/if}
-  </div>
-</section>
+{#snippet summaryBody(inlineTitle?: string)}
+  {#if loading}
+    <div class="report-summary-content">
+      {#if inlineTitle}<strong class="report-summary-inline-title">{inlineTitle}</strong>{/if}
+      <TextSkeleton lines={4} />
+    </div>
+  {:else if format === 'semanticHtml'}
+    <div class="report-summary-content">
+      {#if inlineTitle}<strong class="report-summary-inline-title">{inlineTitle}</strong>{/if}
+      <SemanticHtml source={body} />
+    </div>
+  {:else if inlineTitle}
+    <div class="report-summary-content">
+      <strong class="report-summary-inline-title">{inlineTitle}</strong>
+      <p class="report-summary-plain">{body}</p>
+    </div>
+  {:else}
+    <p class="report-summary-content report-summary-plain">{body}</p>
+  {/if}
+{/snippet}
+
+{#if variant === 'inline'}
+  <section class="report-summary inline">
+    {@render summaryBody(title)}
+    {#if actions}<div class="report-summary-actions">{@render actions()}</div>{/if}
+  </section>
+{:else}
+  <section class="report-summary layered">
+    <div class="report-summary-title">
+      <img src={sectionTitleLeftUrl} alt="" data-decorative-icon="section-title-left" />
+      <span role="heading" aria-level="3">{effectiveTitle}</span>
+      <img src={sectionTitleRightUrl} alt="" data-decorative-icon="section-title-right" />
+    </div>
+    <div class="report-summary-frame">
+      {@render summaryBody()}
+      {#if actions}<div class="report-summary-actions">{@render actions()}</div>{/if}
+    </div>
+  </section>
+{/if}
 <style>
   .report-summary {
     margin: 0;
@@ -73,7 +95,6 @@
     border: 0;
     border-radius: var(--mc-radius-section, 16px);
   }
-  .report-summary p,
   .report-summary-content {
     max-width: none;
     min-height: 0;
@@ -85,12 +106,24 @@
     border-radius: var(--mc-radius-report-content, 12px);
     font-size: 18px;
     line-height: 32px;
-  }
-  .report-summary > .report-summary-frame > p { white-space: pre-line; }
-  .report-summary-content {
     --mc-semantic-font-size: 18px;
     --mc-semantic-line-height: 32px;
     --mc-semantic-title-color: var(--mc-color-report-text, #191919);
     --mc-semantic-description-color: var(--mc-color-report-text, #191919);
+  }
+  .report-summary-inline-title {
+    display: block;
+    margin: 0 0 4px;
+    color: var(--mc-color-report-text, #191919);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+  .report-summary-plain {
+    margin: 0;
+    white-space: pre-line;
+  }
+  .report-summary-actions {
+    margin-top: 8px;
   }
 </style>

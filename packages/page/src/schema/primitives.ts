@@ -40,7 +40,12 @@ export const timeValueFormatZ = z.object({
   type: z.literal('time'),
   pattern: z.string().max(100).regex(/^(?=.*(?:YYYY|MM|DD|HH|mm|ss))(?:(?:YYYY|MM|DD|HH|mm|ss)|[-/: .T年月日时分秒])+$/)
 }).strict();
-const fieldValueFormatZ = z.union([valueFormatPresetZ, timeValueFormatZ]);
+export const dictionaryValueFormatZ = z.object({
+  type: z.literal('dictionary'),
+  id: idZ.meta({ description: '集成应用注册的展示字典标识' })
+}).strict();
+export const defaultFieldValueFormatZ = z.union([valueFormatPresetZ, dictionaryValueFormatZ]);
+const fieldValueFormatZ = z.union([valueFormatPresetZ, timeValueFormatZ, dictionaryValueFormatZ]);
 
 export const textValueReferenceZ = z
   .object({
@@ -180,7 +185,7 @@ const standardScalarFieldZ = z
     nullable: z.boolean().optional(),
     collapsible: collapsibleZ,
     metricCode: metricCodeZ.optional().describe('外部指标定义服务使用的顶层度量编码。'),
-    defaultFormat: valueFormatPresetZ.optional()
+    defaultFormat: defaultFieldValueFormatZ.optional()
   })
   .strict();
 
@@ -358,7 +363,7 @@ export const componentLayerZ = z.enum(['backdrop']).meta({
  *
  * 补 strict 是一次收紧，按 ADR-0051 的「零使用开放面可按次版本收紧」例外
  * 行使：`layout` 的未知键在全部存量页面文档与校验样例中零使用，该事实由
- * `tests/layout-strict-zero-usage.test.ts` 随本次收紧一并证明。
+ * `packages/page/tests/normalize-and-layout.test.ts` 随本次收紧一并证明。
  */
 export const componentLayoutZ = z
   .object({
