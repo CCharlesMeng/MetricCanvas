@@ -211,7 +211,12 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
   await expect(
     page.locator('[data-component="trend-and-share/growth-line"] [_echarts_instance_]'),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: '前往实时报表', exact: true })).toBeVisible();
+  await expect(page.locator('[data-component="trend-and-share/region-table"]')).toContainText(
+    '华东',
+  );
+  await expect(page.locator('[data-component="trend-and-share/closing-note"]')).toContainText(
+    '统计口径',
+  );
   expect(errors).toEqual([]);
 });
 
