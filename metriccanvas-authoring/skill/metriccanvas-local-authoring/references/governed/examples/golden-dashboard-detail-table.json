@@ -3,7 +3,7 @@
   "id": "golden-dashboard-detail-table",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 机会点清单宽表（DQE 查询 + 表头枚举筛选初值 + 趋势箭头 + 列条件显隐 + 固定高度）",
+    "title": "黄金示例：单源明细宽表 — IOC 机会点清单（DQE 查询 + 表头枚举筛选初值 + 趋势箭头 + 列条件显隐 + 固定高度）",
     "description": "基于 IOC 机会点清单场景演示纯 DQE 查询宽表：本地默认排序、列头枚举筛选（带搜索、全选与默认值）、趋势箭头、序号列、列级 visibleWhen 条件显隐、固定高度与整行展开。"
   },
   "filters": [

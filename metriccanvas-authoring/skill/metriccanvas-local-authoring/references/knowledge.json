@@ -120,7 +120,7 @@
     },
     {
       "file": "references/governed/components/iocHeader.md",
-      "sha256": "df2fe1631e9a43d2c160ff1718d043473a6444529f9065d0c0b94892f033bb23"
+      "sha256": "b5baed6c596b3dca416052337535e998eab4cef2b15947ddb9834763417de025"
     },
     {
       "file": "references/governed/components/keyValuePanel.md",
@@ -168,7 +168,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-detail-table.json",
-      "sha256": "07ca3cece68318109ac3990ffe111e5c83f17ddd303a71a43a72b020af34d767"
+      "sha256": "c37a1dfa14b272da6ad8937b6dbe9cea616f866b8506319b0bfd6011a9c32be3"
     },
     {
       "file": "references/governed/examples/golden-dashboard-ioc-overview.json",

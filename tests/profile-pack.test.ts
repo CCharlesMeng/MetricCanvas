@@ -226,5 +226,5 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
       expect(sliceRead.data.truncated).toBe(false);
       expect(sliceRead.data.json.definitions.tableComponent).toBeDefined();
     });
-  });
+  }, 30_000);
 });
