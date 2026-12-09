@@ -2,7 +2,7 @@ import {Ajv,type ValidateFunction} from 'ajv';
 import {pageSchema} from '../schema';
 import {walkDocumentComponents} from '../components/component-walk';
 
-const options={allErrors:true,strict:false};
+const options={allErrors:true,strict:false,verbose:true};
 // A cold CLI needs only its document's union, not two eager Schema compilations.
 let current:ValidateFunction|undefined;
 let legacy:ValidateFunction|undefined;

@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import { lintPageTables } from '../packages/page/src/lint/table-linter';
+import { parsePage } from '../packages/page/src/validate';
+import {
+  ALL_DASHBOARD_COMPONENTS,
+  DASHBOARD_FULL_BENCHMARK,
+} from '../tools/authoring-governance/relay-eval/benchmark-suite';
+import { RELAY_EVAL_CASES, selectEvalCases } from '../tools/authoring-governance/relay-eval/cases';
+import {
+  computeEfficiencyMetrics,
+  renderComparisonReport,
+  scoreCaseOutput,
+  summarizePackResults,
+} from '../tools/authoring-governance/relay-eval/score';
+
+describe('relay-eval cases & scorer', () => {
+  it('validates case-02 and bench-06 seed pages cleanly with zero errors and zero warnings', () => {
+    const editCase = RELAY_EVAL_CASES.find((c) => c.id === 'case-02-iterative-patch-filters');
+    expect(editCase?.seedPage).toBeDefined();
+    const res1 = parsePage(editCase!.seedPage);
+    expect(res1.ok).toBe(true);
+    expect(lintPageTables(editCase!.seedPage).warnings).toEqual([]);
+
+    const bench06 = DASHBOARD_FULL_BENCHMARK.find((c) => c.id === 'bench-06-incremental-board-edit');
+    expect(bench06?.seedPage).toBeDefined();
+    const res2 = parsePage(bench06!.seedPage);
+    expect(res2.ok).toBe(true);
+    expect(lintPageTables(bench06!.seedPage).warnings).toEqual([]);
+  });
+
+  it('covers 18/18 (100%) Dashboard components across the 6-case full benchmark suite', () => {
+    const covered = new Set(
+      DASHBOARD_FULL_BENCHMARK.flatMap((c) => c.requirements.requiredComponents ?? []),
+    );
+    expect([...covered].sort()).toEqual([...ALL_DASHBOARD_COMPONENTS].sort());
+  });
+
+  it('scores a valid linked dynamic-candidate page higher than an unlinked static page', () => {
+    const case01 = selectEvalCases(['case-01-ioc-overview-filters'])[0]!;
+    const eff = computeEfficiencyMetrics(
+      [
+        {
+          timestamp: '2026-12-03T00:00:00Z',
+          op: 'content.read',
+          durationMs: 20,
+          inputBytes: 30,
+          outputBytes: 1200,
+          status: 'ok',
+          exitCode: 0,
+          topic: 'specs',
+          key: 'filters-and-params',
+        },
+        {
+          timestamp: '2026-12-03T00:00:01Z',
+          op: 'dataSource.build',
+          durationMs: 15,
+          inputBytes: 200,
+          outputBytes: 400,
+          status: 'ok',
+          exitCode: 0,
+        },
+        {
+          timestamp: '2026-12-03T00:00:02Z',
+          op: 'page.validate',
+          durationMs: 30,
+          inputBytes: 2000,
+          outputBytes: 150,
+          status: 'ok',
+          exitCode: 0,
+          errorCount: 0,
+          warningCount: 0,
+        },
+      ],
+      18.4,
+    );
+    expect(eff.firstPassValidate).toBe(true);
+    expect(eff.usedDataSourceBuild).toBe(true);
+
+    const strongDoc = {
+      filters: [
+        {
+          id: 'region',
+          type: 'dimension',
+          dimension: 'region',
+          emptyLabel: '全部区域',
+          searchable: true,
+          selection: { mode: 'multiple' },
+          candidates: { dataSource: 'region-options', valueField: 'region', labelField: 'region' },
+        },
+        {
+          id: 'period',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          default: { mode: 'month' },
+        },
+        {
+          id: 'cloud-service',
+          type: 'dimension',
+          dimension: 'cloud_service',
+          emptyLabel: '全部云服务',
+          searchable: true,
+          selection: { mode: 'multiple' },
+          candidates: { dataSource: 'service-options', valueField: 'svc', labelField: 'svc' },
+        },
+      ],
+      dataSources: {
+        'region-options': { source: { type: 'query', query: { kind: 'dqe' } } },
+        'service-options': { source: { type: 'query', query: { kind: 'dqe' } } },
+        'kpi-overview': {
+          source: {
+            type: 'query',
+            query: {
+              kind: 'dqe',
+              filterBindings: {
+                region: { queryField: '区域' },
+                period: { target: 'time' },
+                'cloud-service': { queryField: '云服务类型' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'header',
+          container: 'plain',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              props: { filterIds: ['period', 'region', 'cloud-service'] },
+            },
+          ],
+        },
+        {
+          id: 'body',
+          components: [
+            { id: 'm1', type: 'metricCard' },
+            { id: 'm2', type: 'metricCard' },
+            { id: 'm3', type: 'metricCard' },
+            { id: 'c1', type: 'lineChart' },
+            { id: 'c2', type: 'barChart' },
+            { id: 't1', type: 'table' },
+          ],
+        },
+      ],
+    };
+
+    const strongResult = scoreCaseOutput({
+      caseDef: case01,
+      packLabel: '1.0.4',
+      pageDoc: strongDoc,
+      validation: { valid: true, errorCount: 0, warningCount: 0, errorCodes: [], warningCodes: [] },
+      efficiency: eff,
+    });
+    expect(strongResult.quality.qualityScore).toBe(100);
+    expect(strongResult.quality.headerLinkageRate).toBe(1);
+    expect(strongResult.quality.dynamicCandidateFilterCount).toBe(2);
+
+    const weakResult = scoreCaseOutput({
+      caseDef: case01,
+      packLabel: '1.0.3',
+      pageDoc: {
+        filters: [{ id: 'region', type: 'dimension', dimension: 'region' }],
+        dataSources: {
+          'kpi-overview': { source: { type: 'query', initial: [{ x: 1 }], query: { kind: 'dqe' } } },
+        },
+        sections: [{ id: 'header', components: [{ id: 'hdr', type: 'iocHeader', props: { filterIds: ['region'] } }] }],
+      },
+      validation: {
+        valid: true,
+        errorCount: 0,
+        warningCount: 2,
+        errorCodes: [],
+        warningCodes: ['IOC_HEADER_FILTER_NO_CONSUMER', 'IOC_HEADER_DIMENSION_NO_CANDIDATES'],
+      },
+      efficiency: eff,
+    });
+    expect(weakResult.quality.qualityScore).toBeLessThan(40);
+
+    const md = renderComparisonReport({
+      runId: 'test-run',
+      model: 'gemini-4-hydrogen-medium',
+      packs: [
+        summarizePackResults('1.0.3', '/tmp/1.0.3.tar.gz', [weakResult]),
+        summarizePackResults('1.0.4', '/tmp/1.0.4.tar.gz', [strongResult]),
+      ],
+    });
+    expect(md).toContain('1.0.3');
+    expect(md).toContain('1.0.4');
+    expect(md).toContain('gemini-4-hydrogen-medium');
+  });
+});

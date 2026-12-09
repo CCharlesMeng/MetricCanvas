@@ -8,12 +8,19 @@ import {
   type PageParamDeclaration,
 } from '../params/page-param';
 import { compositeCardChildTypes } from '../schema/component';
+import {
+  missingRequiredFieldDetails,
+  unionMismatchDetails,
+  unknownFieldDetails,
+} from './schema-diagnostic-context';
 
 export interface TypedErrorDetails {
   code?: string;
   expected?: string;
   allowedValues?: readonly (string | number | boolean)[];
   hint?: string;
+  relatedPaths?: readonly string[];
+  fixOptions?: readonly string[];
 }
 
 function withDetails(base: TypedError, details?: TypedErrorDetails): TypedError {
@@ -23,6 +30,8 @@ function withDetails(base: TypedError, details?: TypedErrorDetails): TypedError 
   if (details.expected !== undefined) result.expected = details.expected;
   if (details.allowedValues !== undefined) result.allowedValues = details.allowedValues;
   if (details.hint !== undefined) result.hint = details.hint;
+  if (details.relatedPaths !== undefined) result.relatedPaths = details.relatedPaths;
+  if (details.fixOptions !== undefined) result.fixOptions = details.fixOptions;
   return result;
 }
 
@@ -242,16 +251,6 @@ const KEYWORD_DETAIL_BUILDERS: Record<string, KeywordDetailBuilder> = {
     expected: 'array with unique items',
     hint: '数组中存在重复项，请去重',
   }),
-  oneOf: () => ({
-    code: 'UNION_MISMATCH',
-    expected: 'value matching one of the allowed schema branches',
-    hint: '当前对象不匹配任意合法分支，请核对类型判别字段与结构',
-  }),
-  anyOf: () => ({
-    code: 'UNION_MISMATCH',
-    expected: 'value matching one of the allowed schema branches',
-    hint: '当前对象不匹配任意合法分支，请核对类型判别字段与结构',
-  }),
   minProperties: (params) => propertyCountDetails('minProperties', params),
   maxProperties: (params) => propertyCountDetails('maxProperties', params),
   propertyNames: propertyNameDetails,
@@ -283,11 +282,7 @@ export function toTypedError(error: ErrorObject): TypedError {
     return schemaError(
       `${error.instancePath}/${escapePointer(missing)}`,
       `缺少必填字段 ${missing}`,
-      {
-        code: 'MISSING_REQUIRED_FIELD',
-        expected: `property "${missing}"`,
-        hint: `请补充必填字段 "${missing}"`,
-      },
+      missingRequiredFieldDetails(missing, error.parentSchema),
     );
   }
   if (error.keyword === 'additionalProperties') {
@@ -295,11 +290,7 @@ export function toTypedError(error: ErrorObject): TypedError {
     return schemaError(
       `${error.instancePath}/${escapePointer(extra)}`,
       `存在未定义字段 ${extra}(拼写错误?)`,
-      {
-        code: 'UNKNOWN_FIELD',
-        expected: 'only schema-defined properties',
-        hint: `请移除未定义字段 "${extra}"，或核对属性拼写是否与 Schema 一致`,
-      },
+      unknownFieldDetails(extra, error.parentSchema),
     );
   }
   if (error.keyword === 'enum') {
@@ -308,6 +299,13 @@ export function toTypedError(error: ErrorObject): TypedError {
       error.instancePath || '/',
       `取值不在允许范围:${JSON.stringify(params.allowedValues)}`,
       enumDetails(params),
+    );
+  }
+  if (error.keyword === 'oneOf' || error.keyword === 'anyOf') {
+    return schemaError(
+      error.instancePath || '/',
+      error.message ?? '结构不合法',
+      unionMismatchDetails(error),
     );
   }
   const builder = KEYWORD_DETAIL_BUILDERS[error.keyword];

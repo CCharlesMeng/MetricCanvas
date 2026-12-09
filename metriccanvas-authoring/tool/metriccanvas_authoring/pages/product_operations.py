@@ -193,10 +193,23 @@ def _diagnostics(result):
     return issues
 
 
+def _input_issue_entry(error):
+    path = '/' + '/'.join(str(p).replace('~', '~0').replace('/', '~1') for p in error.absolute_path) if error.absolute_path else ''
+    entry = {**issue_details('INPUT_INVALID', path), 'constraint': error.validator}
+    if error.validator == 'required' and isinstance(error.instance, dict):
+        entry['expected'] = [key for key in error.validator_value if key not in error.instance][:20]
+    elif error.validator == 'additionalProperties' and isinstance(error.instance, dict):
+        allowed = set(error.schema.get('properties', {}).keys()) if isinstance(error.schema, dict) else set()
+        entry['unexpected'] = sorted(key for key in error.instance if key not in allowed)[:20]
+        if allowed:
+            entry['allowed'] = sorted(allowed)[:20]
+    elif error.validator in {'type', 'enum', 'const', 'pattern'}:
+        entry['expected'] = error.validator_value
+    return entry
+
+
 def _input_issues(schema, value):
-    return [{**issue_details('INPUT_INVALID', '/' + '/'.join(str(p).replace('~', '~0').replace('/', '~1')
-            for p in error.absolute_path) if error.absolute_path else ''), 'constraint': error.validator}
-            for error in Draft202012Validator(schema).iter_errors(value)]
+    return [_input_issue_entry(error) for error in Draft202012Validator(schema).iter_errors(value)]
 
 
 def invoke(operation, value, *, page_schema=None, node_resources=None):

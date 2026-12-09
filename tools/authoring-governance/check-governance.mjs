@@ -4,12 +4,18 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   checkAuthoringSchema,
+  checkComponentCardTruthReconciliation,
+  checkComponentReferenceDrift,
   checkMarkdownBoundaries,
   runPilotChecks,
   runProductValidator,
 } from './check-pilot.mjs';
 
-export const REPORT_SPEC_ALLOWLIST = new Set(['data-sources.md', 'formats-and-conditions.md']);
+export const REPORT_SPEC_ALLOWLIST = new Set([
+  'data-sources.md',
+  'filters-and-params.md',
+  'formats-and-conditions.md',
+]);
 
 export const CAPABILITY_DOMAIN_FILES = [
   'table.json',
@@ -110,17 +116,61 @@ export function checkComponentCardBijection(repoRoot, governanceRoot, profile) {
     }
   }
   const actualFiles = existsSync(compDir)
-    ? readdirSync(compDir).filter((file) => file.endsWith('.md') && file !== 'index.md').sort()
+    ? readdirSync(compDir)
+        .filter((file) => file.endsWith('.md') && file !== 'index.md')
+        .sort()
     : [];
   const actualSet = new Set(actualFiles.map((file) => basename(file, '.md')));
   for (const type of expected) {
-    if (!actualSet.has(type)) violations.push(`COMPONENT_CARD_MISSING(${profile}): components/${type}.md`);
+    if (!actualSet.has(type))
+      violations.push(`COMPONENT_CARD_MISSING(${profile}): components/${type}.md`);
   }
   for (const file of actualFiles) {
     const type = basename(file, '.md');
-    if (!expectedSet.has(type)) violations.push(`COMPONENT_CARD_EXTRA(${profile}): components/${file}`);
+    if (!expectedSet.has(type))
+      violations.push(`COMPONENT_CARD_EXTRA(${profile}): components/${file}`);
   }
   return { violations, expectedCount: expected.length, actualCount: actualFiles.length };
+}
+
+function collectPropsSchemaKeys(node, out) {
+  if (!node || typeof node !== 'object') return;
+  if (node.properties && typeof node.properties === 'object') {
+    for (const [key, val] of Object.entries(node.properties)) {
+      if (val && typeof val === 'object' && 'not' in val && Object.keys(val).length === 1) continue;
+      out.add(key);
+    }
+  }
+  for (const branchKey of ['anyOf', 'oneOf', 'allOf']) {
+    if (Array.isArray(node[branchKey])) {
+      for (const item of node[branchKey]) collectPropsSchemaKeys(item, out);
+    }
+  }
+}
+
+export function checkComponentPropsCoverage(repoRoot, governanceRoot, profile) {
+  const schema = readJson(resolve(repoRoot, 'contracts/metriccanvas/page/schema.authoring.json'));
+  const excluded = parseExcludedDefs(repoRoot, profile);
+  const defs = schema.definitions ?? {};
+  const violations = [];
+  let totalProps = 0;
+  for (const [name, def] of Object.entries(defs)) {
+    if (!name.endsWith('Component') || excluded.has(name)) continue;
+    const compType = def?.properties?.type?.const;
+    if (typeof compType !== 'string') continue;
+    const propKeys = new Set();
+    collectPropsSchemaKeys(def?.properties?.props, propKeys);
+    totalProps += propKeys.size;
+    const cardPath = join(governanceRoot, profile, 'components', `${compType}.md`);
+    if (!existsSync(cardPath)) continue;
+    const cardText = readFileSync(cardPath, 'utf8');
+    for (const prop of [...propKeys].sort()) {
+      if (!cardText.includes(prop)) {
+        violations.push(`COMPONENT_PROP_UNDOCUMENTED(${profile}:${compType}): ${prop}`);
+      }
+    }
+  }
+  return { violations, totalProps };
 }
 
 export function checkComponentL1Coverage(repoRoot, governanceRoot, profile) {
@@ -128,7 +178,9 @@ export function checkComponentL1Coverage(repoRoot, governanceRoot, profile) {
   const expectedSet = new Set(expected);
   const examplesDir = join(governanceRoot, profile, 'examples');
   const used = new Set();
-  for (const file of readdirSync(examplesDir).filter((f) => f.endsWith('.json')).sort()) {
+  for (const file of readdirSync(examplesDir)
+    .filter((f) => f.endsWith('.json'))
+    .sort()) {
     const doc = readJson(join(examplesDir, file));
     for (const section of doc.sections ?? []) collectUsedComponentTypes(section, used);
   }
@@ -137,7 +189,8 @@ export function checkComponentL1Coverage(repoRoot, governanceRoot, profile) {
     if (!used.has(type)) violations.push(`COMPONENT_L1_UNCOVERED(${profile}): ${type}`);
   }
   for (const type of [...used].sort()) {
-    if (!expectedSet.has(type)) violations.push(`COMPONENT_DISALLOWED_IN_PROFILE(${profile}): ${type}`);
+    if (!expectedSet.has(type))
+      violations.push(`COMPONENT_DISALLOWED_IN_PROFILE(${profile}): ${type}`);
   }
   return { violations, expectedCount: expected.length, coveredCount: used.size };
 }
@@ -205,7 +258,7 @@ function runPageCapabilityScan(repoRoot, governanceRoot) {
   const raw = execFileSync(
     process.execPath,
     ['--import', 'tsx', scanScript, repoRoot, governanceRoot],
-    { cwd: repoRoot, encoding: 'utf8' }
+    { cwd: repoRoot, encoding: 'utf8' },
   );
   return JSON.parse(raw);
 }
@@ -262,7 +315,10 @@ function validateL1Coverage(entry, scan, violations) {
     violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): dashboard`);
   } else if (entry.disposition === 'L1-report' && reportHits.length === 0) {
     violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): report`);
-  } else if (entry.disposition === 'L1-shared' && (dashHits.length === 0 || reportHits.length === 0)) {
+  } else if (
+    entry.disposition === 'L1-shared' &&
+    (dashHits.length === 0 || reportHits.length === 0)
+  ) {
     violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): shared`);
   }
 }
@@ -400,6 +456,27 @@ export function checkReportProfile(repoRoot, governanceRoot, options = {}) {
   return { ok: violations.length === 0, violations };
 }
 
+function runDocSnippetChecks(repoRoot, governanceRoot) {
+  const scriptPath = resolve(fileURLToPath(import.meta.url), '..', 'check-doc-snippets.ts');
+  try {
+    execFileSync(process.execPath, ['--import', 'tsx', scriptPath, governanceRoot], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    });
+    return [];
+  } catch (error) {
+    const stderr =
+      error && typeof error === 'object' && 'stderr' in error
+        ? String(error.stderr ?? '').trim()
+        : String(error);
+    return stderr
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('DOC_SNIPPETS_CHECK_FAILED'));
+  }
+}
+
 export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) {
   const dashboard = runPilotChecks(repoRoot, governanceRoot, options);
   const report = checkReportProfile(repoRoot, governanceRoot, options);
@@ -410,6 +487,11 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
   const reportBijection = checkComponentCardBijection(repoRoot, governanceRoot, 'report');
   const dashCoverage = checkComponentL1Coverage(repoRoot, governanceRoot, 'dashboard');
   const reportCoverage = checkComponentL1Coverage(repoRoot, governanceRoot, 'report');
+  const dashProps = checkComponentPropsCoverage(repoRoot, governanceRoot, 'dashboard');
+  const reportProps = checkComponentPropsCoverage(repoRoot, governanceRoot, 'report');
+  const reportTruth = checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 'report');
+  const refDrift = checkComponentReferenceDrift(repoRoot, governanceRoot);
+  const docSnippets = runDocSnippetChecks(repoRoot, governanceRoot);
   const violations = [
     ...dashboard.violations,
     ...report.violations,
@@ -420,6 +502,11 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
     ...reportBijection.violations,
     ...dashCoverage.violations,
     ...reportCoverage.violations,
+    ...dashProps.violations,
+    ...reportProps.violations,
+    ...reportTruth,
+    ...refDrift,
+    ...docSnippets,
   ];
   return {
     ok: violations.length === 0,

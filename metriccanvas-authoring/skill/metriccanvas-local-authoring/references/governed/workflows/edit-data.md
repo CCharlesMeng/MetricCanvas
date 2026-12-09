@@ -11,6 +11,7 @@
 ## 2. 按需读取单一事实源
 
 - 需要确认数据源模型选型（单源 / 横向拼表 / 纵向合并 / 跨源计算）→ 读 `specs/data-sources.md`
+- 需要扩展页头筛选可选项（动态候选源、多行分组）或排查组件筛选联动漏绑 → 读 `specs/filters-and-params.md` 与 `components/iocHeader.md`
 - 需要装配多指标横向拼表 → 读 `patterns/multi-metric-table.md`
 - 需要装配多对象纵向合并表 → 读 `patterns/multi-object-table.md`
 - 需要装配独立置顶汇总行与选择器搜索表 → 读 `patterns/pinned-summary-table.md`

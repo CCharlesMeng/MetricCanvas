@@ -143,12 +143,15 @@ function stableModulePlugin(
         if (id.startsWith('source/../'))
           throw new Error('Local validator source escapes the product checkout');
         sourceFiles.set(id, physical);
-        return { path: id, namespace: 'local-skill' };
+        return { path: id, namespace: 'local-skill', sideEffects: resolved.sideEffects };
       });
       builder.onLoad({ filter: /.*/, namespace: 'local-skill' }, async (args) => {
         const physical = sourceFiles.get(args.path)!;
-        const contents = await readFile(physical, 'utf8');
-        inputDigests.set(physical, hash(contents));
+        const raw = await readFile(physical, 'utf8');
+        inputDigests.set(physical, hash(raw));
+        const contents = args.path.endsWith('/zod/v4/locales/index.js')
+          ? 'export { default as en } from "./en.js";\n'
+          : raw;
         return {
           contents,
           resolveDir: path.dirname(physical),

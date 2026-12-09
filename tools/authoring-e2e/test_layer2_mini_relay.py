@@ -10,9 +10,8 @@ import unittest
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(ROOT / "tools" / "relay-reference"))
 
-from build import build_profile
+from layer1_replay import build_profile
 from layer2_mini_relay import MiniRelaySession, run_ab_eval
 
 

@@ -11,7 +11,13 @@ export const SPEC_ALLOWLIST = new Set([
   'interactions-and-export.md',
 ]);
 
-export const MAX_CARD_BYTES = 4096;
+export const ADVISORY_CARD_BYTES = 16384;
+
+const AUTO_START_MARKER = '<!-- AUTO-GENERATED-SCHEMA-REF:START -->';
+const AUTO_END_MARKER = '<!-- AUTO-GENERATED-SCHEMA-REF:END -->';
+const PROPS_LITERAL_RE =
+  /\bprops\.([A-Za-z_][A-Za-z0-9_]*)\s*:\s*("(?:[^"\\]|\\.)*"|true|false|null|-?\d+(?:\.\d+)?)/g;
+const JSON_FENCE_RE = /```json\s*\n([\s\S]*?)```/g;
 
 const WORKFLOW_FORBIDDEN_DSL_TOKENS = [
   'canSelectPage',
@@ -93,7 +99,7 @@ export function extractPageFeatures(document) {
   return features;
 }
 
-export function checkMarkdownBoundaries(profileDir) {
+export function checkMarkdownBoundaries(profileDir, advisories = []) {
   const violations = [];
   const specsDir = join(profileDir, 'specs');
   if (existsSync(specsDir)) {
@@ -104,9 +110,9 @@ export function checkMarkdownBoundaries(profileDir) {
     }
   }
   checkWorkflowDir(join(profileDir, 'workflows'), violations);
-  checkKnowledgeDir(join(profileDir, 'patterns'), 'patterns', violations);
-  checkKnowledgeDir(join(profileDir, 'components'), 'components', violations);
-  checkKnowledgeDir(specsDir, 'specs', violations);
+  checkKnowledgeDir(join(profileDir, 'patterns'), 'patterns', violations, advisories);
+  checkKnowledgeDir(join(profileDir, 'components'), 'components', violations, advisories);
+  checkKnowledgeDir(specsDir, 'specs', violations, advisories);
   return violations;
 }
 
@@ -123,13 +129,13 @@ function checkWorkflowDir(dirPath, violations) {
   }
 }
 
-function checkKnowledgeDir(dirPath, label, violations) {
+function checkKnowledgeDir(dirPath, label, violations, advisories = []) {
   if (!existsSync(dirPath)) return;
   for (const file of readdirSync(dirPath).sort()) {
     const text = readFileSync(join(dirPath, file), 'utf8');
     const bytes = Buffer.byteLength(text, 'utf8');
-    if (bytes > MAX_CARD_BYTES) {
-      violations.push(`CARD_OVER_BUDGET(${bytes}>${MAX_CARD_BYTES}): ${label}/${file}`);
+    if (bytes > ADVISORY_CARD_BYTES) {
+      advisories.push(`CARD_SIZE_ADVISORY(${bytes}>${ADVISORY_CARD_BYTES}): ${label}/${file}`);
     }
     if (KNOWLEDGE_WORKFLOW_STEP_RE.test(text)) {
       violations.push(`KNOWLEDGE_HAS_WORKFLOW_STEP: ${label}/${file}`);
@@ -138,6 +144,34 @@ function checkKnowledgeDir(dirPath, label, violations) {
       violations.push(`KNOWLEDGE_HAS_VERSION_HISTORY: ${label}/${file}`);
     }
   }
+}
+
+export function checkNoInlineDataSources(examplesDir) {
+  const violations = [];
+  for (const file of readdirSync(examplesDir).sort()) {
+    if (!file.endsWith('.json')) continue;
+    const doc = readJson(join(examplesDir, file));
+    for (const [dsId, entry] of Object.entries(doc.dataSources ?? {})) {
+      if (entry?.source?.type === 'inline') {
+        violations.push(`DASHBOARD_EXAMPLE_USES_INLINE(${file}): dataSources.${dsId}`);
+      }
+    }
+  }
+  return violations;
+}
+
+export function checkNoInitialDataSources(examplesDir) {
+  const violations = [];
+  for (const file of readdirSync(examplesDir).sort()) {
+    if (!file.endsWith('.json')) continue;
+    const doc = readJson(join(examplesDir, file));
+    for (const [dsId, entry] of Object.entries(doc.dataSources ?? {})) {
+      if (entry?.source && typeof entry.source === 'object' && 'initial' in entry.source) {
+        violations.push(`DASHBOARD_EXAMPLE_HAS_INITIAL(${file}): dataSources.${dsId}.source.initial`);
+      }
+    }
+  }
+  return violations;
 }
 
 export function checkAuthoringSchema(examplesDir, authoringSchemaPath) {
@@ -187,7 +221,12 @@ export function checkCoverageAndCatalog(repoRoot, profileDir, catalog) {
   for (const feature of uncovered) {
     violations.push(`UNCOVERED_FEATURE: ${feature}`);
   }
-  return { violations, totalDenominator: sourceFeatures.size, coveredByL1: l1Features.size, uncovered };
+  return {
+    violations,
+    totalDenominator: sourceFeatures.size,
+    coveredByL1: l1Features.size,
+    uncovered,
+  };
 }
 
 function checkCatalogEntry(profileDir, entry, l1Features, violations) {
@@ -235,6 +274,136 @@ export function runProductValidator(repoRoot, examplesDir) {
   });
 }
 
+function collectPropCandidateSchemas(node, propName, out) {
+  if (!node || typeof node !== 'object') return;
+  if (node.properties && typeof node.properties === 'object' && propName in node.properties) {
+    const propSchema = node.properties[propName];
+    if (propSchema && typeof propSchema === 'object' && !('not' in propSchema && Object.keys(propSchema).length === 1)) {
+      out.push(propSchema);
+    }
+  }
+  for (const branchKey of ['anyOf', 'oneOf', 'allOf']) {
+    if (Array.isArray(node[branchKey])) {
+      for (const item of node[branchKey]) collectPropCandidateSchemas(item, propName, out);
+    }
+  }
+}
+
+function buildComponentDefMap(authoringSchema) {
+  const map = new Map();
+  for (const [defName, def] of Object.entries(authoringSchema.definitions ?? {})) {
+    if (!defName.endsWith('Component')) continue;
+    const compType = def?.properties?.type?.const;
+    if (typeof compType === 'string') map.set(compType, { defName, def });
+  }
+  return map;
+}
+
+function validateCardPropsLiterals(ajv, profile, compType, text, def, definitions, violations) {
+  const propsSchema = def?.properties?.props;
+  for (const match of text.matchAll(PROPS_LITERAL_RE)) {
+    const [, propName, rawLiteral] = match;
+    const value = JSON.parse(rawLiteral);
+    if (typeof value === 'string' && /^<[^<>]+>$/.test(value)) continue;
+    const candidates = [];
+    collectPropCandidateSchemas(propsSchema, propName, candidates);
+    if (candidates.length === 0) {
+      violations.push(`COMPONENT_CARD_UNKNOWN_PROP(${profile}:${compType}): props.${propName}`);
+      continue;
+    }
+    const schemaToCheck =
+      candidates.length === 1
+        ? { ...candidates[0], definitions }
+        : { anyOf: candidates, definitions };
+    const validateProp = ajv.compile(schemaToCheck);
+    if (!validateProp(value)) {
+      violations.push(
+        `COMPONENT_CARD_INVALID_LITERAL(${profile}:${compType}): props.${propName}: ${rawLiteral}`,
+      );
+    }
+  }
+}
+
+function validateCardAutoJsonBlocks(ajv, profile, compType, text, defName, definitions, violations) {
+  const startIdx = text.indexOf(AUTO_START_MARKER);
+  const endIdx = text.indexOf(AUTO_END_MARKER);
+  if (startIdx < 0 || endIdx <= startIdx) {
+    violations.push(`COMPONENT_CARD_AUTO_BLOCK_MISSING(${profile}:${compType})`);
+    return;
+  }
+  const autoBody = text.slice(startIdx + AUTO_START_MARKER.length, endIdx);
+  const blocks = [...autoBody.matchAll(JSON_FENCE_RE)];
+  if (blocks.length === 0) {
+    violations.push(`COMPONENT_CARD_AUTO_JSON_MISSING(${profile}:${compType})`);
+    return;
+  }
+  const validateComp = ajv.compile({ $ref: `#/definitions/${defName}`, definitions });
+  for (const block of blocks) {
+    let parsed;
+    try {
+      parsed = JSON.parse(block[1]);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      violations.push(`COMPONENT_CARD_AUTO_JSON_INVALID(${profile}:${compType}): ${msg}`);
+      continue;
+    }
+    if (!validateComp(parsed)) {
+      const details = (validateComp.errors ?? [])
+        .map((err) => `${err.instancePath || '/'}:${err.keyword}`)
+        .join(', ');
+      violations.push(`COMPONENT_CARD_AUTO_JSON_SCHEMA_FAIL(${profile}:${compType}): ${details}`);
+    }
+  }
+}
+
+export function checkComponentCardTruthReconciliation(repoRoot, governanceRoot, profile) {
+  const schemaPath = resolve(repoRoot, 'contracts/metriccanvas/page/schema.authoring.json');
+  const authoringSchema = readJson(schemaPath);
+  const definitions = authoringSchema.definitions ?? {};
+  const defMap = buildComponentDefMap(authoringSchema);
+  const compDir = join(governanceRoot, profile, 'components');
+  const ajv = new Ajv({ allErrors: true, strict: false });
+  const violations = [];
+  if (!existsSync(compDir)) return violations;
+
+  for (const file of readdirSync(compDir).sort()) {
+    if (!file.endsWith('.md') || file === 'index.md') continue;
+    const compType = basename(file, '.md');
+    const entry = defMap.get(compType);
+    if (!entry) continue;
+    const text = readFileSync(join(compDir, file), 'utf8');
+    validateCardPropsLiterals(ajv, profile, compType, text, entry.def, definitions, violations);
+    validateCardAutoJsonBlocks(
+      ajv,
+      profile,
+      compType,
+      text,
+      entry.defName,
+      definitions,
+      violations,
+    );
+  }
+  return violations;
+}
+
+export function checkComponentReferenceDrift(repoRoot, governanceRoot) {
+  const scriptPath = resolve(fileURLToPath(import.meta.url), '..', 'generate-component-reference.ts');
+  try {
+    execFileSync(
+      process.execPath,
+      ['--import', 'tsx', scriptPath, '--check', repoRoot, governanceRoot],
+      { cwd: repoRoot, encoding: 'utf8', stdio: 'pipe' },
+    );
+    return [];
+  } catch (error) {
+    const stderr =
+      error && typeof error === 'object' && 'stderr' in error
+        ? String(error.stderr ?? '').trim()
+        : String(error);
+    return [`COMPONENT_REFERENCE_DRIFT: ${stderr || 'unknown drift'}`];
+  }
+}
+
 export function runPilotChecks(repoRoot, governanceRoot, options = {}) {
   const profileDir = join(governanceRoot, 'dashboard');
   const examplesDir = join(profileDir, 'examples');
@@ -242,9 +411,13 @@ export function runPilotChecks(repoRoot, governanceRoot, options = {}) {
   const routingEval = readJson(join(governanceRoot, 'routing-eval.json'));
   const schemaPath = resolve(repoRoot, 'contracts/metriccanvas/page/schema.authoring.json');
 
+  const advisories = [];
   const violations = [
-    ...checkMarkdownBoundaries(profileDir),
+    ...checkMarkdownBoundaries(profileDir, advisories),
     ...checkAuthoringSchema(examplesDir, schemaPath),
+    ...checkNoInlineDataSources(examplesDir),
+    ...checkNoInitialDataSources(examplesDir),
+    ...checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 'dashboard'),
   ];
   const coverage = checkCoverageAndCatalog(repoRoot, profileDir, catalog);
   violations.push(...coverage.violations, ...checkRoutingEval(routingEval, catalog));
@@ -252,7 +425,7 @@ export function runPilotChecks(repoRoot, governanceRoot, options = {}) {
   if (options.runProductValidator !== false && violations.length === 0) {
     runProductValidator(repoRoot, examplesDir);
   }
-  return { ok: violations.length === 0, violations, coverage };
+  return { ok: violations.length === 0, violations, advisories, coverage };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

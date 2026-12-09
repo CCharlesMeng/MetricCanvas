@@ -27,11 +27,41 @@
   "dataSources": {
     "approval-records": {
       "fields": {
-        "record-id": { "type": "string", "role": "dimension", "label": "审批记录ID", "queryField": "审批记录编号", "nullable": false },
-        "biz-id": { "type": "string", "role": "dimension", "label": "商务ID", "queryField": "商务ID", "nullable": false },
-        "biz-code": { "type": "string", "role": "dimension", "label": "商务编码", "queryField": "商务编码", "nullable": false },
-        "approve-time": { "type": "string", "role": "dimension", "label": "审批时间", "queryField": "审批完成时间", "nullable": false },
-        "approval-result": { "type": "string", "role": "dimension", "label": "审批结果", "queryField": "审批结果", "nullable": false }
+        "record-id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "审批记录ID",
+          "queryField": "审批记录编号",
+          "nullable": false
+        },
+        "biz-id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务ID",
+          "queryField": "商务ID",
+          "nullable": false
+        },
+        "biz-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务编码",
+          "queryField": "商务编码",
+          "nullable": false
+        },
+        "approve-time": {
+          "type": "string",
+          "role": "dimension",
+          "label": "审批时间",
+          "queryField": "审批完成时间",
+          "nullable": false
+        },
+        "approval-result": {
+          "type": "string",
+          "role": "dimension",
+          "label": "审批结果",
+          "queryField": "审批结果",
+          "nullable": false
+        }
       },
       "source": {
         "type": "query",
@@ -60,9 +90,27 @@
     },
     "business-basic": {
       "fields": {
-        "biz-id": { "type": "string", "role": "dimension", "label": "商务ID", "queryField": "商务ID", "nullable": false },
-        "owner-name": { "type": "string", "role": "dimension", "label": "责任人", "queryField": "责任人名称", "nullable": true },
-        "life-status": { "type": "string", "role": "dimension", "label": "生命状态", "queryField": "生命状态", "nullable": true }
+        "biz-id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务ID",
+          "queryField": "商务ID",
+          "nullable": false
+        },
+        "owner-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "责任人",
+          "queryField": "责任人名称",
+          "nullable": true
+        },
+        "life-status": {
+          "type": "string",
+          "role": "dimension",
+          "label": "生命状态",
+          "queryField": "生命状态",
+          "nullable": true
+        }
       },
       "source": {
         "type": "query",
@@ -85,13 +133,43 @@
     },
     "approval-joined": {
       "fields": {
-        "record-id": { "type": "string", "role": "dimension", "label": "审批记录ID", "nullable": false },
+        "record-id": {
+          "type": "string",
+          "role": "dimension",
+          "label": "审批记录ID",
+          "nullable": false
+        },
         "biz-id": { "type": "string", "role": "dimension", "label": "商务ID", "nullable": false },
-        "biz-code": { "type": "string", "role": "dimension", "label": "商务编码", "nullable": false },
-        "approve-time": { "type": "string", "role": "dimension", "label": "审批时间", "nullable": false },
-        "approval-result": { "type": "string", "role": "dimension", "label": "审批结果", "nullable": false },
-        "owner-name": { "type": "string", "role": "dimension", "label": "责任人", "nullable": true },
-        "life-status": { "type": "string", "role": "dimension", "label": "生命状态", "nullable": true }
+        "biz-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "商务编码",
+          "nullable": false
+        },
+        "approve-time": {
+          "type": "string",
+          "role": "dimension",
+          "label": "审批时间",
+          "nullable": false
+        },
+        "approval-result": {
+          "type": "string",
+          "role": "dimension",
+          "label": "审批结果",
+          "nullable": false
+        },
+        "owner-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "责任人",
+          "nullable": true
+        },
+        "life-status": {
+          "type": "string",
+          "role": "dimension",
+          "label": "生命状态",
+          "nullable": true
+        }
       },
       "source": {
         "type": "pagedJoin",
@@ -158,8 +236,18 @@
               { "field": "biz-code", "title": "商务编码", "width": 140, "fixed": "left" },
               { "field": "owner-name", "title": "责任人", "width": 110 },
               { "field": "approve-time", "title": "审批时间", "width": 160, "sortable": true },
-              { "field": "life-status", "title": "生命状态", "width": 100, "filterable": { "mode": "select" } },
-              { "field": "approval-result", "title": "审批结果", "width": 100, "filterable": { "mode": "select" } }
+              {
+                "field": "life-status",
+                "title": "生命状态",
+                "width": 100,
+                "filterable": { "mode": "select" }
+              },
+              {
+                "field": "approval-result",
+                "title": "审批结果",
+                "width": 100,
+                "filterable": { "mode": "select" }
+              }
             ],
             "toolbar": {
               "search": { "fields": ["biz-code"], "placeholder": "输入商务编码搜索" },

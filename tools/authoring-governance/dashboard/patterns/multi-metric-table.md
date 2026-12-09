@@ -4,10 +4,10 @@
 
 ## 1. 先选子形态（二选一，不可混用）
 
-| 判断条件 | 选择形态 | L1 黄金示例 |
+| 判断条件 | 选择形态（及 `table.scaffold` 的 `kind`） | L1 黄金示例 |
 | :--- | :--- | :--- |
-| 关联键在主表唯一（一键一行），且所有成员支持同一套业务筛选 | 标准 `pagedJoin` | [golden-multi-metric-paged-join.json](../examples/golden-multi-metric-paged-join.json) |
-| 主表存在“一对多”记录（多条记录共享同一业务键），**或**补列源不支持主表的某项业务筛选（如账期） | `pagedJoin.records` | [golden-multi-metric-record-join.json](../examples/golden-multi-metric-record-join.json) |
+| 关联键在主表唯一（一键一行），且所有成员支持同一套业务筛选 | 标准 `pagedJoin`（`kind: "multi-metric-paged-join"`） | [golden-multi-metric-paged-join.json](../examples/golden-multi-metric-paged-join.json) |
+| 主表存在“一对多”记录（多条记录共享同一业务键），**或**补列源不支持主表的某项业务筛选（如账期） | `pagedJoin.records`（`kind: "multi-metric-record-join"`） | [golden-multi-metric-record-join.json](../examples/golden-multi-metric-record-join.json) |
 
 ## 2. 跨节点对齐清单（6 处必须一致）
 

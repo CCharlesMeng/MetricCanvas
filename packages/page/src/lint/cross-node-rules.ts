@@ -237,13 +237,34 @@ function lintCategoryBreakdown(
   }
 }
 
+const IOC_KEY_OFFICE_FILTER_IDS = new Set(['key-office', 'key-national-only', 'key-rep-only']);
+
+function collectQueryFilterBindings(query: JsonObject, out: Set<string>): void {
+  if (isRecord(query.filterBindings)) {
+    for (const id of Object.keys(query.filterBindings)) out.add(id);
+  }
+  if (isRecord(query.modes)) walkFilterRefs(query.modes, out);
+  for (const modeKey of ['queryModes', 'timeModes'] as const) {
+    const modeObj = query[modeKey];
+    if (!isRecord(modeObj)) continue;
+    if (typeof modeObj.filterId === 'string') out.add(modeObj.filterId);
+    if (!isRecord(modeObj.cases)) continue;
+    for (const caseDef of Object.values(modeObj.cases)) {
+      if (isRecord(caseDef) && isRecord(caseDef.filterBindings)) {
+        for (const id of Object.keys(caseDef.filterBindings)) out.add(id);
+      }
+    }
+  }
+}
+
 function isFilterConsumedByAnyQuery(filterId: string, dataSources: JsonObject): boolean {
+  const consumed = new Set<string>();
   for (const ds of Object.values(dataSources)) {
     if (!isRecord(ds) || !isRecord(ds.source)) continue;
     const query = isRecord(ds.source.query) ? ds.source.query : undefined;
     if (!query) continue;
-    if (isRecord(query.filterBindings) && filterId in query.filterBindings) return true;
-    if (isRecord(query.modes)) return true;
+    collectQueryFilterBindings(query, consumed);
+    if (consumed.has(filterId)) return true;
   }
   return false;
 }
@@ -280,27 +301,282 @@ function lintFilterGroup(
 }
 
 function collectIocHeaderFilterIds(props: JsonObject): string[] {
-  const ids: string[] = [];
-  if (Array.isArray(props.filterIds)) {
-    for (const id of props.filterIds) {
-      if (typeof id === 'string') ids.push(id);
-    }
-  }
+  const seen = new Set<string>();
+  const add = (id: unknown) => {
+    if (typeof id === 'string') seen.add(id);
+  };
+  if (Array.isArray(props.filterIds)) props.filterIds.forEach(add);
   if (Array.isArray(props.filterRows)) {
     for (const row of props.filterRows) {
-      if (isRecord(row) && Array.isArray(row.filterIds)) {
-        for (const id of row.filterIds) {
-          if (typeof id === 'string') ids.push(id);
-        }
+      if (isRecord(row) && Array.isArray(row.filterIds)) row.filterIds.forEach(add);
+    }
+  }
+  if (Array.isArray(props.components)) {
+    for (const ctrl of props.components) {
+      if (isRecord(ctrl) && ctrl.type === 'filterControl' && isRecord(ctrl.props)) {
+        add(ctrl.props.filterId);
       }
     }
   }
-  return ids;
+  return [...seen];
+}
+
+const STRING_FILTER_REF_KEYS = ['filter', 'hierarchyFilter', 'dependsOn', 'writeFilter'] as const;
+
+function addStringItems(items: unknown, out: Set<string>): void {
+  if (!Array.isArray(items)) return;
+  for (const id of items) {
+    if (typeof id === 'string') out.add(id);
+  }
+}
+
+function collectObjectFilterRefs(obj: JsonObject, out: Set<string>): void {
+  for (const key of STRING_FILTER_REF_KEYS) {
+    if (typeof obj[key] === 'string') out.add(obj[key] as string);
+  }
+  if (obj.source === 'filter' && typeof obj.id === 'string') out.add(obj.id);
+  addStringItems(obj.overridesFilters, out);
+  if (isRecord(obj.candidateContext)) addStringItems(obj.candidateContext.filterIds, out);
+}
+
+function walkFilterRefs(node: unknown, out: Set<string>): void {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const item of node) walkFilterRefs(item, out);
+    return;
+  }
+  const obj = node as JsonObject;
+  collectObjectFilterRefs(obj, out);
+  for (const [key, value] of Object.entries(obj)) {
+    if (key === 'filterIds' || key === 'filterRows') continue;
+    walkFilterRefs(value, out);
+  }
+}
+
+function collectConsumedFilterIds(document: JsonObject, dataSources: JsonObject): Set<string> {
+  const consumed = new Set<string>();
+  for (const ds of Object.values(dataSources)) {
+    if (!isRecord(ds) || !isRecord(ds.source)) continue;
+    const query = isRecord(ds.source.query) ? ds.source.query : undefined;
+    if (!query) continue;
+    collectQueryFilterBindings(query, consumed);
+  }
+  walkFilterRefs(document.sections, consumed);
+  walkFilterRefs(document.detailViews, consumed);
+  walkFilterRefs(document.sectionGroups, consumed);
+  walkFilterRefs(document.filters, consumed);
+  return consumed;
+}
+
+function isIocKeyOfficeHostConsumed(filterId: string, consumedFilters: ReadonlySet<string>): boolean {
+  return IOC_KEY_OFFICE_FILTER_IDS.has(filterId) && consumedFilters.has('region');
+}
+
+function lintIocHeaderFilterEntry(
+  headerPath: string,
+  filterId: string,
+  filterDef: JsonObject,
+  consumedFilters: ReadonlySet<string>,
+  warnings: TableLintFinding[],
+): void {
+  if (!consumedFilters.has(filterId) && !isIocKeyOfficeHostConsumed(filterId, consumedFilters)) {
+    warnings.push({
+      severity: 'warning',
+      code: 'IOC_HEADER_FILTER_NO_CONSUMER',
+      path: `${headerPath}/props/filterIds`,
+      relatedPaths: ['/dataSources', '/filters'],
+      message: `页头筛选器 "${filterId}" 未被任何数据源 filterBindings、visibleWhen 或联动动作消费，用户操作不会触发页面变化。`,
+      fixOptions: [
+        `在受控查询数据源的 source.query.filterBindings 中添加 "${filterId}" 绑定`,
+        `或在目标分区/组件上通过 visibleWhen 消费 "${filterId}"；若不需要请从页头移除`,
+      ],
+    });
+  }
+  const isFlatDimension =
+    asString(filterDef.type) === 'dimension' && !Array.isArray(filterDef.hierarchy);
+  if (isFlatDimension && !isRecord(filterDef.candidates) && !Array.isArray(filterDef.options)) {
+    warnings.push({
+      severity: 'warning',
+      code: 'IOC_HEADER_DIMENSION_NO_CANDIDATES',
+      path: '/filters',
+      relatedPaths: [`${headerPath}/props/filterIds`, '/dataSources'],
+      message: `页头维度筛选器 "${filterId}" 未声明 candidates（动态候选数据源）也未声明 options，可能导致筛选下拉可选项为空或不全。`,
+      fixOptions: [
+        `推荐为 "${filterId}" 配置 candidates: { dataSource, valueField, labelField } + searchable: true，从 DQE 查询动态拉取全量候选项`,
+        `若确为固定少量枚举，显式声明 options: [{ label, value }]`,
+      ],
+    });
+  }
+}
+
+const BARE_CHART_TYPES = new Set([
+  'lineChart',
+  'barChart',
+  'pieChart',
+  'gaugeChart',
+  'radarChart',
+  'scatterChart',
+]);
+
+function lintIocHeaderFilterRowsPrimary(
+  entry: IndexedComponent,
+  warnings: TableLintFinding[],
+): void {
+  const props = entry.props;
+  const declaredIds = Array.isArray(props.filterIds)
+    ? props.filterIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const rows = Array.isArray(props.filterRows) ? props.filterRows : [];
+  if (rows.length === 0 || declaredIds.length === 0) return;
+  const moved = new Set<string>();
+  for (const row of rows) {
+    if (isRecord(row) && Array.isArray(row.filterIds)) {
+      for (const id of row.filterIds) if (typeof id === 'string') moved.add(id);
+    }
+  }
+  if (!declaredIds.every((id) => moved.has(id))) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
+    path: `${entry.path}/props/filterRows`,
+    relatedPaths: [`${entry.path}/props/filterIds`],
+    message:
+      'iocHeader 的 filterRows 将全部筛选器移出了标题主行，导致筛选栏整体折到标题下方。请将核心主筛选（组织/区域维度 + 时间）留在 filterIds 主行紧跟标题，仅在筛选器过多时把额外次要筛选放入 filterRows。',
+    fixOptions: [
+      '常规 1–4 个筛选器直接移除 filterRows，全部放 filterIds 并配合 presentation.layout: "inline" 紧跟标题单行展示',
+      '若确需两行筛选，仅将次要补充筛选放入 filterRows，确保至少 2 个核心主筛选留在 filterIds 主行',
+    ],
+  });
+}
+
+function lintIocHeaderSelectLabels(
+  entry: IndexedComponent,
+  filterMap: Map<string, JsonObject>,
+  warnings: TableLintFinding[],
+): void {
+  const presentation = isRecord(entry.props.presentation) ? entry.props.presentation : undefined;
+  if (asString(presentation?.layout) === 'stacked') return;
+  const unlabeledSelects: string[] = [];
+  for (const id of collectIocHeaderFilterIds(entry.props)) {
+    const def = filterMap.get(id);
+    if (!def || asString(def.type) !== 'dimension') continue;
+    const display = asString(def.display) ?? 'select';
+    if ((display === 'select' || display === 'tree') && !asString(def.emptyLabel)) {
+      unlabeledSelects.push(id);
+    }
+  }
+  if (unlabeledSelects.length < 2) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+    path: `${entry.path}/props/filterIds`,
+    relatedPaths: ['/filters'],
+    message: `iocHeader 在 inline 模式下并排存在 ${unlabeledSelects.length} 个未声明 emptyLabel 的维度下拉筛选器（${unlabeledSelects.join(', ')}），未选时会全部显示「全部」难以区分。`,
+    fixOptions: [
+      '为每个维度下拉筛选器显式声明 emptyLabel（如 "全部区域"、"全部云服务"），让未选态一目了然',
+    ],
+  });
+}
+
+function isQueryScopeBoolean(filterId: string, def: JsonObject, dataSources: JsonObject): boolean {
+  if (asString(def.type) !== 'boolean') return false;
+  if (IOC_KEY_OFFICE_FILTER_IDS.has(filterId)) return true;
+  const label = asString(def.label) ?? '';
+  if (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(filterId)) return true;
+  return isFilterConsumedByAnyQuery(filterId, dataSources);
+}
+
+function headerSlotRank(filterId: string, def: JsonObject, dataSources: JsonObject): number {
+  if (isQueryScopeBoolean(filterId, def, dataSources)) return 0;
+  const t = asString(def.type);
+  if (t === 'timeRange' || t === 'timePoint') return 1;
+  return 2;
+}
+
+function lintIocHeaderFilterOrder(
+  entry: IndexedComponent,
+  filterMap: Map<string, JsonObject>,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  const declaredIds = Array.isArray(entry.props.filterIds)
+    ? entry.props.filterIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const rows = Array.isArray(entry.props.filterRows) ? entry.props.filterRows : [];
+  const moved = new Set<string>();
+  for (const row of rows) {
+    if (isRecord(row) && Array.isArray(row.filterIds)) {
+      for (const id of row.filterIds) if (typeof id === 'string') moved.add(id);
+    }
+  }
+  const primary = declaredIds.filter((id) => !moved.has(id));
+  let maxRank = -1;
+  let outOfOrder = false;
+  for (const id of primary) {
+    const def = filterMap.get(id);
+    if (!def) continue;
+    const rank = headerSlotRank(id, def, dataSources);
+    if (rank < maxRank) {
+      outOfOrder = true;
+      break;
+    }
+    maxRank = rank;
+  }
+  if (!outOfOrder) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'IOC_HEADER_FILTER_ORDER_MISMATCH',
+    path: `${entry.path}/props/filterIds`,
+    relatedPaths: ['/filters'],
+    message:
+      'iocHeader 页头筛选顺序不符合规范：有「仅看重点国代」等范围布尔开关时必须排第 1 格，时间筛选（timeRange/timePoint）紧随其后排第 2 格（无开关时排第 1 格），其余维度/区间筛选统一放后面。',
+    fixOptions: [
+      '调整 iocHeader.props.filterIds 顺序为：[重点国代开关（如有）, 时间筛选（如有）, 其余维度/区间筛选...]',
+    ],
+  });
+}
+
+function lintIocHeaderRowsAndLabels(
+  entry: IndexedComponent,
+  filterMap: Map<string, JsonObject>,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  lintIocHeaderFilterRowsPrimary(entry, warnings);
+  lintIocHeaderSelectLabels(entry, filterMap, warnings);
+  lintIocHeaderFilterOrder(entry, filterMap, dataSources, warnings);
+}
+
+function lintPlainSectionBareCharts(document: JsonObject, warnings: TableLintFinding[]): void {
+  if (asString(document.layout) !== 'dashboard') return;
+  const sections = Array.isArray(document.sections) ? document.sections : [];
+  for (let i = 0; i < sections.length; i++) {
+    const sec = sections[i];
+    if (!isRecord(sec) || asString(sec.container) !== 'plain') continue;
+    const comps = Array.isArray(sec.components) ? sec.components : [];
+    const bareCharts = comps
+      .filter((c) => isRecord(c) && BARE_CHART_TYPES.has(asString(c.type) ?? ''))
+      .map((c) => asString((c as JsonObject).type) ?? '');
+    if (bareCharts.length === 0) continue;
+    warnings.push({
+      severity: 'warning',
+      code: 'PLAIN_SECTION_BARE_CHART',
+      path: `/sections/${i}/container`,
+      relatedPaths: [`/sections/${i}/components`],
+      message: `看板分区 "${asString(sec.id) ?? i}" 使用了 container: "plain" 且直接放置了图表（${bareCharts.join(', ')}），图表会裸露在浅灰画布上没有白色底。`,
+      fixOptions: [
+        '若需每个图表各自拥有独立白色圆角卡片底（如双图并排 span:6+6），请删除该分区的 container: "plain"（省略即使用看板默认单元白卡）',
+        '若需整个分区共用一张白色大卡片，请改为 container: "card"',
+      ],
+    });
+  }
 }
 
 function lintIocHeader(
   entry: IndexedComponent,
   filterMap: Map<string, JsonObject>,
+  dataSources: JsonObject,
+  consumedFilters: ReadonlySet<string>,
   warnings: TableLintFinding[],
 ): void {
   if (entry.path !== '/sections/0/components/0') {
@@ -313,8 +589,10 @@ function lintIocHeader(
       fixOptions: ['将 iocHeader 移动到 /sections/0/components/0'],
     });
   }
+  lintIocHeaderRowsAndLabels(entry, filterMap, dataSources, warnings);
   for (const filterId of collectIocHeaderFilterIds(entry.props)) {
-    if (!filterMap.has(filterId)) {
+    const filterDef = filterMap.get(filterId);
+    if (!filterDef) {
       warnings.push({
         severity: 'warning',
         code: 'IOC_HEADER_FILTER_NOT_DECLARED',
@@ -323,6 +601,67 @@ function lintIocHeader(
         message: `iocHeader 绑定了未在顶层 filters[] 中声明的筛选器 "${filterId}"。`,
         fixOptions: [`在 /filters 中补充 "${filterId}" 定义，或从 iocHeader.props.filterIds 中移除`],
       });
+      continue;
+    }
+    lintIocHeaderFilterEntry(entry.path, filterId, filterDef, consumedFilters, warnings);
+  }
+}
+
+function checkBindingMapForHierarchy(
+  bindings: JsonObject,
+  basePath: string,
+  dsId: string,
+  filterMap: Map<string, JsonObject>,
+  warnings: TableLintFinding[],
+): void {
+  for (const [filterId, binding] of Object.entries(bindings)) {
+    const filterDef = filterMap.get(filterId);
+    const isHierarchy =
+      asString(filterDef?.type) === 'dimension' &&
+      Array.isArray(filterDef?.hierarchy) &&
+      filterDef.hierarchy.length >= 2;
+    if (!isHierarchy || !isRecord(binding) || asString(binding.target) !== 'dimension') continue;
+    if (!isRecord(binding.levelQueryFields)) {
+      warnings.push({
+        severity: 'warning',
+        code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+        path: `${basePath}/${filterId}`,
+        relatedPaths: ['/filters'],
+        message: `数据源 "${dsId}" 绑定了层级筛选器 "${filterId}"，但未声明 levelQueryFields，切层级时无法按层级切换 DQE 维度字段。`,
+        fixOptions: [
+          `在 filterBindings.${filterId} 中使用 levelQueryFields: { "<levelId>": "<DQE维度字段>" } 逐级映射`,
+        ],
+      });
+    }
+  }
+}
+
+function lintHierarchyFilterBindings(
+  filterMap: Map<string, JsonObject>,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  for (const [dsId, ds] of Object.entries(dataSources)) {
+    if (!isRecord(ds) || !isRecord(ds.source) || !isRecord(ds.source.query)) continue;
+    const query = ds.source.query;
+    const base = `/dataSources/${dsId}/source/query`;
+    if (isRecord(query.filterBindings)) {
+      checkBindingMapForHierarchy(query.filterBindings, `${base}/filterBindings`, dsId, filterMap, warnings);
+    }
+    for (const modeKey of ['queryModes', 'timeModes'] as const) {
+      const modeObj = query[modeKey];
+      if (!isRecord(modeObj) || !isRecord(modeObj.cases)) continue;
+      for (const [caseName, caseDef] of Object.entries(modeObj.cases)) {
+        if (isRecord(caseDef) && isRecord(caseDef.filterBindings)) {
+          checkBindingMapForHierarchy(
+            caseDef.filterBindings,
+            `${base}/${modeKey}/cases/${caseName}/filterBindings`,
+            dsId,
+            filterMap,
+            warnings,
+          );
+        }
+      }
     }
   }
 }
@@ -335,14 +674,21 @@ function lintMapChart(
   const hfId = asString(entry.props.hierarchyFilter);
   if (!hfId) return;
   const filterDef = filterMap.get(hfId);
-  if (!filterDef || asString(filterDef.type) !== 'hierarchy') {
+  const isHierarchy =
+    asString(filterDef?.type) === 'dimension' &&
+    Array.isArray(filterDef?.hierarchy) &&
+    filterDef.hierarchy.length >= 2;
+  if (!isHierarchy) {
     warnings.push({
       severity: 'warning',
       code: 'MAP_HIERARCHY_FILTER_MISMATCH',
       path: `${entry.path}/props/hierarchyFilter`,
       relatedPaths: ['/filters'],
-      message: `mapChart.props.hierarchyFilter "${hfId}" 必须指向顶层 type:"hierarchy" 的层级筛选器。`,
-      fixOptions: [`在 /filters 中声明 id:"${hfId}"、type:"hierarchy" 的层级筛选器`, '或移除 hierarchyFilter 配置'],
+      message: `mapChart.props.hierarchyFilter "${hfId}" 必须指向顶层声明了 hierarchy（至少 2 级）的 dimension 筛选器。`,
+      fixOptions: [
+        `在 /filters 中声明 id:"${hfId}"、type:"dimension" 且含 hierarchy:[...] 的层级筛选器`,
+        '或移除 hierarchyFilter 配置',
+      ],
     });
   }
 }
@@ -624,11 +970,14 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
   const filterMap = indexFilters(document);
   const sectionPaths = indexSectionPaths(document);
   const sectionIds = new Set(sectionPaths.keys());
+  const consumedFilters = collectConsumedFilterIds(document, dataSources);
   const allComponents: IndexedComponent[] = [];
   collectComponents(document.sections, '/sections', allComponents);
   const componentPaths = indexComponentPaths(allComponents);
 
   lintInitialRowScalarTypes(dataSources, warnings);
+  lintHierarchyFilterBindings(filterMap, dataSources, warnings);
+  lintPlainSectionBareCharts(document, warnings);
 
   for (const entry of allComponents) {
     lintComponentVisibility(entry, filterMap, warnings);
@@ -639,7 +988,7 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
     else if (entry.type === 'pieChart') lintPieChart(entry, dataSources, warnings);
     else if (entry.type === 'categoryBreakdown') lintCategoryBreakdown(entry, allComponents, warnings);
     else if (entry.type === 'filterGroup') lintFilterGroup(entry, filterMap, dataSources, warnings);
-    else if (entry.type === 'iocHeader') lintIocHeader(entry, filterMap, warnings);
+    else if (entry.type === 'iocHeader') lintIocHeader(entry, filterMap, dataSources, consumedFilters, warnings);
     else if (entry.type === 'mapChart') lintMapChart(entry, filterMap, warnings);
     else if (entry.type === 'tabContainer') lintTabContainer(entry, warnings);
     else if (entry.type === 'aiSummary') lintAiSummary(entry, dataSources, sectionIds, warnings);

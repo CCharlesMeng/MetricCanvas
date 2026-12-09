@@ -44,10 +44,35 @@ def execute_dsl_item(dsl_item: dict, captured_at: str = "2026-09-02T00:00:01.000
 
 
 def execute_prepared_queries(prepared_data: dict) -> list[dict]:
-    """Run all prepared queries from `query.prepare` output through Mock DQE."""
+    """Run all prepared queries from `query.prepare` output through Mock DQE (canonical form)."""
     executions = []
     for item in prepared_data.get("units", prepared_data.get("queries", [])):
         body = item.get("query", {}).get("body") or item.get("body") or {}
         dsl_list = body.get("dsl_list") or [{}]
         executions.append(execute_dsl_item(dsl_list[0]))
+    return executions
+
+
+def execute_dsl_item_raw_dqe(dsl_item: dict, captured_at: str = "2026-09-02T00:00:01.000Z") -> dict:
+    """Execute one DQE DSL request offline and return raw DQE single-item response shape."""
+    canonical = execute_dsl_item(dsl_item, captured_at=captured_at)
+    return {
+        "code": "SUCCESS",
+        "data": canonical["rows"],
+        "total_count": canonical["totalCount"],
+        "dqe": {
+            "output_dims": list(dsl_item.get("output_dims") or []),
+            "output_metrics": list(dsl_item.get("output_metrics") or []),
+            "captured_at": captured_at,
+        },
+    }
+
+
+def execute_prepared_queries_raw_dqe(prepared_data: dict) -> list[dict]:
+    """Run all prepared queries from `query.prepare` output into raw DQE response items."""
+    executions = []
+    for item in prepared_data.get("units", prepared_data.get("queries", [])):
+        body = item.get("query", {}).get("body") or item.get("body") or {}
+        dsl_list = body.get("dsl_list") or [{}]
+        executions.append(execute_dsl_item_raw_dqe(dsl_list[0]))
     return executions

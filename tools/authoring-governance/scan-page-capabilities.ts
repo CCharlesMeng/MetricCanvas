@@ -64,13 +64,11 @@ function loadDocsFromFiles(rootDir: string, files: string[]): ScannedPageDoc[] {
 
 function recordCapabilityHits(
   docs: ScannedPageDoc[],
-  registry: Record<string, CapabilitySpec>
+  registry: Record<string, CapabilitySpec>,
 ): Record<string, string[]> {
   const hits: Record<string, string[]> = {};
   for (const [capability, spec] of Object.entries(registry)) {
-    const matched = docs
-      .filter((doc) => spec.usedAt(doc.document).length > 0)
-      .map((doc) => doc.id);
+    const matched = docs.filter((doc) => spec.usedAt(doc.document).length > 0).map((doc) => doc.id);
     if (matched.length > 0) hits[capability] = matched;
   }
   return hits;
@@ -89,7 +87,7 @@ function collectPageSections(groups: ScannedPageDoc[][]): Record<string, string[
  */
 export async function scanPageCapabilities(
   repoRoot: string,
-  governanceRoot: string
+  governanceRoot: string,
 ): Promise<PageCapabilityScanResult> {
   const versionUrl = pathToFileURL(resolve(repoRoot, 'packages/page/src/version.ts')).href;
   const { pageCapabilities } = (await import(versionUrl)) as {

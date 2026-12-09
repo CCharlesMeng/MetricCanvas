@@ -72,7 +72,9 @@ describe('full authoring governance checks (Batch 1)', () => {
       unlinkSync(join(tempDir, 'dashboard/components/gauge.md'));
       writeFileSync(join(tempDir, 'dashboard/components/chart.md'), '# merged\n');
       const result = checkComponentCardBijection(repoRoot, tempDir, 'dashboard');
-      assert.ok(result.violations.includes('COMPONENT_CARD_MISSING(dashboard): components/gauge.md'));
+      assert.ok(
+        result.violations.includes('COMPONENT_CARD_MISSING(dashboard): components/gauge.md'),
+      );
       assert.ok(result.violations.includes('COMPONENT_CARD_EXTRA(dashboard): components/chart.md'));
     });
   });
@@ -137,7 +139,9 @@ describe('full authoring governance checks (Batch 1)', () => {
       assert.equal(result.implicitSchemaOnly, 1);
       assert.ok(!result.violations.some((v) => v.startsWith('CAPABILITY_UNCOVERED:')));
       assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_CARD(')));
-      assert.ok(result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_PLAYGROUND_TARGET(')));
+      assert.ok(
+        result.violations.some((v) => v.startsWith('CAPABILITY_MISSING_PLAYGROUND_TARGET(')),
+      );
     });
   });
 

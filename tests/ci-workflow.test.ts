@@ -229,43 +229,23 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(distribution.steps.at(-1).with.path).toBe('packages/embed/dist');
   });
 
-  it('builds and round-trips actual four artifacts independently from mc-content', () => {
+  it('builds and verifies pure-JS dual Relay handoff packs without Python', () => {
     const job = full.jobs['relay-release'];
     const commands = job.steps.flatMap((step: { run?: string }) => (step.run ? [step.run] : []));
-    expect(job.env.METRICCANVAS_PYTHON).toBe('python');
-    expect(commands).toContain('pnpm authoring:materialize');
-    expect(commands.some((command: string) => command.startsWith('pnpm relay:build '))).toBe(true);
-    expect(commands).toContain('pnpm relay:test');
-    expect(commands).toContain('pnpm relay:core:test');
-    expect(commands).toContain(
-      'python -B -m unittest discover -s tools/relay-reference -p test_adoption.py',
-    );
     expect(
-      job.steps.find(
-        (step: { env?: { METRICCANVAS_RELAY_CANDIDATE?: string } }) =>
-          step.env?.METRICCANVAS_RELAY_CANDIDATE,
-      ).env.METRICCANVAS_RELAY_CANDIDATE,
-    ).toBe('${{ runner.temp }}/relay-reference');
-    expect(commands.some((command: string) => command.startsWith('pnpm relay:pack '))).toBe(true);
-    expect(
-      commands.some(
-        (command: string) =>
-          command.startsWith('pnpm relay:verify ') && command.includes('--probe'),
-      ),
-    ).toBe(true);
+      job.steps.some((step: { uses?: string }) => step.uses === 'actions/setup-python@v5'),
+    ).toBe(false);
+    expect(commands.some((command: string) => command.startsWith('pnpm relay:handoff '))).toBe(true);
+    expect(commands).toContain('pnpm exec vitest run tests/profile-pack.test.ts');
     const upload = job.steps.find(
       (step: { uses?: string }) => step.uses === 'actions/upload-artifact@v4',
     );
-    expect(upload.with.name).toBe('relay-reference-${{ github.sha }}');
-    expect(upload.with.path).toContain('metriccanvas-relay-reference.zip.release.json');
-    const download = job.steps.find(
-      (step: { uses?: string }) => step.uses === 'actions/download-artifact@v4',
-    );
-    expect(download.with.name).toBe(upload.with.name);
+    expect(upload.with.name).toBe('relay-handoff-${{ github.sha }}');
+    expect(upload.with.path).toBe('${{ runner.temp }}/relay-handoff');
     expect(full.jobs['ci-full'].needs).toContain('relay-release');
   });
 
-  it('requires native minimum Node 22 consumers with only six initial dependencies', () => {
+  it('verifies pure-JS Relay handoff on native Node 22 consumers with zero Python', () => {
     const job = full.jobs['relay-distribution'];
     expect(job.needs).toBe('relay-release');
     expect(job.strategy.matrix.os).toEqual(['ubuntu-latest', 'windows-latest']);
@@ -276,35 +256,22 @@ describe('parallel CI keeps a complete required gate', () => {
       ],
     ).toBe(22);
     expect(
-      job.steps.find((step: { uses?: string }) => step.uses === 'actions/setup-python@v5').with[
-        'python-version'
-      ],
-    ).toBe('3.12');
+      job.steps.some((step: { uses?: string }) => step.uses === 'actions/setup-python@v5'),
+    ).toBe(false);
+    const download = job.steps.find(
+      (step: { uses?: string }) => step.uses === 'actions/download-artifact@v4',
+    );
+    expect(download.with.name).toBe('relay-handoff-${{ github.sha }}');
     const commands = job.steps.flatMap((step: { run?: string }) => (step.run ? [step.run] : []));
-    expect(commands).toContain(
-      'python -m pip install -r tools/relay-reference/runtime-requirements.txt',
-    );
-    expect(commands).toContain(
-      'python -B -m unittest discover -s tools/relay-reference -p test_adoption.py',
-    );
     expect(
       commands.some(
-        (command: string) =>
-          command.includes('package_cli.py extract') &&
-          command.includes('relay-native-current-test'),
+        (command: string) => command.includes('install.mjs') && command.includes('--dest'),
       ),
     ).toBe(true);
+    expect(commands.some((command: string) => command.includes('pythonRequired'))).toBe(true);
     expect(
       commands.some(
-        (command: string) =>
-          command.includes('package_cli.py verify') &&
-          command.includes('--probe') &&
-          command.includes('--expected-source'),
-      ),
-    ).toBe(true);
-    expect(
-      commands.some(
-        (command: string) => command.includes('pnpm') || command.includes('pip install -e'),
+        (command: string) => command.includes('pnpm') || command.includes('pip ') || command.includes('python '),
       ),
     ).toBe(false);
     expect(full.jobs['ci-full'].needs).toContain('relay-distribution');
@@ -465,7 +432,6 @@ function isTestFileCovered(filePath: string, vitestPatterns: RegExp[], ciCommand
     return filePath === 'packages/embed/tests/bundle-output.test.mjs' && ciCommands.includes('tests/bundle-output.test.mjs');
   }
   if (filePath.endsWith('.py')) {
-    if (filePath.startsWith('tools/relay-reference/')) return ciCommands.includes('pnpm relay:test');
     if (filePath.startsWith('tools/authoring-e2e/')) return ciCommands.includes('tools/authoring-e2e');
     return false;
   }

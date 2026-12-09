@@ -6,6 +6,49 @@ const definitions = (pageSchema as unknown as { definitions: Record<string, AnyS
 const schemas = sourceSchemas();
 const validators = new Map<string, ValidateFunction>();
 let ajv: Ajv | undefined;
+let flatQueryFieldsValidator: ValidateFunction | undefined;
+
+function getFlatQueryFieldsValidator(): ValidateFunction {
+  if (!flatQueryFieldsValidator) {
+    ajv ??= new Ajv({ allErrors: true, strict: false, verbose: true });
+    flatQueryFieldsValidator = ajv.compile({ ...definitions.queryFields, definitions });
+  }
+  return flatQueryFieldsValidator;
+}
+
+function looksLikeGroupedFields(fields: Record<string, unknown>): boolean {
+  const hasGroupKey = 'dimensions' in fields || 'measures' in fields;
+  if (!hasGroupKey) return false;
+  const dims = object(fields.dimensions);
+  const meas = object(fields.measures);
+  const dimsIsScalarDef = typeof dims?.type === 'string';
+  const measIsScalarDef = typeof meas?.type === 'string';
+  return !dimsIsScalarDef && !measIsScalarDef;
+}
+
+function narrowFlatQueryFieldsErrors(
+  value: unknown,
+  path: string,
+  errors: ErrorObject[],
+): ErrorObject[] {
+  const fields = object(object(value)?.fields);
+  if (!fields || looksLikeGroupedFields(fields)) return errors;
+  const fieldsPrefix = `${path}/fields`;
+  const hasFieldsErr = errors.some(
+    (e) => e.instancePath === fieldsPrefix || e.instancePath.startsWith(`${fieldsPrefix}/`),
+  );
+  if (!hasFieldsErr) return errors;
+  const validateFields = getFlatQueryFieldsValidator();
+  if (validateFields(fields)) return errors;
+  const narrowed = (validateFields.errors ?? [])
+    .filter((error) => !singleAlternative(error))
+    .map((error) => scopedError(error, fields, fieldsPrefix));
+  if (narrowed.length === 0) return errors;
+  const kept = errors.filter(
+    (e) => e.instancePath !== fieldsPrefix && !e.instancePath.startsWith(`${fieldsPrefix}/`),
+  );
+  return [...narrowed, ...kept];
+}
 
 function resolve(schema: AnySchemaObject): AnySchemaObject {
   return typeof schema.$ref === 'string'
@@ -30,7 +73,7 @@ function sourceValidator(type: string): ValidateFunction | undefined {
   if (!schema) return undefined;
   let validate = validators.get(type);
   if (!validate) {
-    ajv ??= new Ajv({ allErrors: true, strict: false });
+    ajv ??= new Ajv({ allErrors: true, strict: false, verbose: true });
     validate = ajv.compile({ ...schema, definitions });
     validators.set(type, validate);
   }
@@ -91,9 +134,10 @@ function sourceErrors(value: unknown, path: string): ErrorObject[] | undefined {
       },
     ];
   validate(value);
-  return (validate.errors ?? [])
+  const rawErrors = (validate.errors ?? [])
     .filter((error) => !singleAlternative(error))
     .map((error) => scopedError(error, value, path));
+  return type === 'query' ? narrowFlatQueryFieldsErrors(value, path, rawErrors) : rawErrors;
 }
 
 /** Replace only a known source's union noise, retaining all independent structural failures. */
