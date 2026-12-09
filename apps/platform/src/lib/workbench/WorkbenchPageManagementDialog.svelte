@@ -19,6 +19,7 @@
     onTogglePublication,
     onDirectPublish,
     hasAssetsPort,
+    hasHistoryCapability = false,
     onToggleHistory,
     authoring,
     pageModel,
@@ -45,6 +46,7 @@
     onTogglePublication: () => void;
     onDirectPublish: () => void;
     hasAssetsPort: boolean;
+    hasHistoryCapability?: boolean;
     onToggleHistory: () => void;
     authoring: AuthoringSnapshot;
     pageModel: WorkbenchPageViewModel | null;
@@ -85,7 +87,7 @@
         发布当前记录
       </ToolAction>
     {/if}
-    {#if !hasCloudAgent && !hasAssetsPort}
+    {#if !hasCloudAgent && !hasAssetsPort && hasHistoryCapability}
       <ToolAction disabled={!authoring.ref} onclick={onToggleHistory}>页面历史</ToolAction>
     {/if}
   </div>

@@ -25,6 +25,7 @@ import { editProperty, type PropertyEdit } from './editing/property-edit';
 import { editReportDate, type ReportDateEdit } from './editing/report-date-edit';
 import type { ParameterSourcePort } from './publishing/inline-parameter-publication';
 import type { createParameterInstanceSession, ParameterInstancePort } from './publishing/parameter-instance';
+import type { NoticeActionKind } from './workbench-notices';
 import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-session';
 import {
   isWorkbenchHistoryShortcutBlocked,
@@ -125,13 +126,17 @@ export function applyWorkbenchReportDateEdit(store: WorkbenchStore, edit: Report
   }
 }
 
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export async function undoWorkbenchEdit(store: WorkbenchStore) {
   try {
     await store.coordinator.undo();
     store.relocateSelection();
     store.editError = '';
   } catch (error) {
-    store.editError = String(error);
+    store.editError = errorText(error);
   }
 }
 
@@ -141,16 +146,17 @@ export async function redoWorkbenchEdit(store: WorkbenchStore) {
     store.relocateSelection();
     store.editError = '';
   } catch (error) {
-    store.editError = String(error);
+    store.editError = errorText(error);
   }
 }
 
 export async function directPublishWorkbench(store: WorkbenchStore) {
   if (!window.confirm('发布当前页面？后续保存编辑会将当前记录改为草稿。')) return;
+  store.saveError = '';
   try {
     await store.coordinator.publish();
   } catch (error) {
-    store.saveError = String(error);
+    store.saveError = errorText(error);
   }
 }
 
@@ -192,6 +198,44 @@ export async function executeWorkbenchSaveRevision(store: WorkbenchStore) {
   flushWorkbenchActiveInput(store);
   store.saveError = '';
   await store.coordinator.save();
+}
+
+export async function reloadWorkbenchPage(store: WorkbenchStore, fallbackPageId?: string | null) {
+  const snapshot = store.coordinator.snapshot();
+  const pageId =
+    snapshot.ref?.pageId ?? String(snapshot.draft?.pageDocument.id ?? fallbackPageId ?? '');
+  const mustHardReload =
+    !pageId ||
+    snapshot.sync?.protection === 'failed' ||
+    (snapshot.sync?.pending ?? 0) > 0 ||
+    snapshot.save?.status === 'unknown';
+  if (mustHardReload) {
+    window.location.reload();
+    return;
+  }
+  store.saveError = '';
+  store.editError = '';
+  await store.coordinator.load(pageId, { resourceId: snapshot.ref?.resourceId });
+}
+
+export async function handleWorkbenchNoticeAction(
+  store: WorkbenchStore,
+  kind: NoticeActionKind,
+  fallbackPageId?: string | null,
+) {
+  if (kind === 'save') {
+    await executeWorkbenchSaveRevision(store);
+  } else if (kind === 'retry-sync') {
+    await store.coordinator.retrySync();
+  } else if (kind === 'reload-latest') {
+    await reloadWorkbenchPage(store, fallbackPageId);
+  } else if (kind === 'refresh-window') {
+    window.location.reload();
+  } else if (kind === 'dismiss-edit') {
+    store.editError = '';
+  } else if (kind === 'dismiss-save') {
+    store.saveError = '';
+  }
 }
 
 /** 画布创作意图分发:选中进检查器,重排与标题/宽度编辑走本地文档改写。 */

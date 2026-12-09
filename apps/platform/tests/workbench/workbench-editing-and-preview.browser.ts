@@ -58,7 +58,7 @@ test('workbench selects components, edits properties, previews working vs saved 
   await titleInput.fill('临时工作标题');
   await titleInput.press('Enter');
 
-  await expect(page.getByText('已在此浏览器保护，尚未保存到服务端。')).toBeVisible();
+  await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
   await page.getByRole('button', { name: '预览当前页面', exact: true }).click();
   await expect(page.getByRole('button', { name: '继续编辑', exact: true })).toBeVisible();
 
