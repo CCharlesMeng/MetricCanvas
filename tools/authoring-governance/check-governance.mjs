@@ -82,6 +82,7 @@ function collectUsedComponentTypes(node, out) {
     for (const item of node) collectUsedComponentTypes(item, out);
     return;
   }
+  if (node.type === 'iocHeader') return;
   for (const key of ['components', 'tabs']) {
     const list = node[key] ?? node.props?.[key];
     if (!Array.isArray(list)) continue;

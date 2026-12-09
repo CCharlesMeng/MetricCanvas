@@ -135,6 +135,9 @@ DisplayInputsSnapshot
 DisplayInputsSource
 DrillReturnBrowser
 DrillReturnContext
+HeaderSharedSlotValue
+HeaderSharedState
+HeaderSharedStateOptions
 MapGeography
 MapViewport
 McExportRequest
@@ -156,6 +159,7 @@ aiSummaryInputKey
 configurationError
 createAiSummaryTaskSession
 createBrowserDrillReturn
+createHeaderSharedState
 isDataGateway
 pageWatchedURLKeys
 preserveNavigationEntry

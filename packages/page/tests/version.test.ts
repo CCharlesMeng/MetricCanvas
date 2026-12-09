@@ -21,6 +21,7 @@ import { parseRuntimePage } from '../src/internal';
 describe('version', () => {
 // 固定能力引入版本表，避免用高分支三元表达式维护同一份期望。
 const introducedAt: Record<string, number> = {
+  'ioc-header-standard-filters':148,
   'metric-card-scroll-to':147,
   'metric-card-change-action':146,
   'dictionary-value-format':145,

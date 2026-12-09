@@ -14,7 +14,16 @@ import type {
 } from './types';
 
 export { createDqeGateway };
-export { pageWatchedURLKeys, samePageURLInputs } from '@metriccanvas/engine/ui';
+export {
+  createHeaderSharedState,
+  pageWatchedURLKeys,
+  samePageURLInputs,
+} from '@metriccanvas/engine/ui';
+export type {
+  HeaderSharedSlotValue,
+  HeaderSharedState,
+  HeaderSharedStateOptions,
+} from '@metriccanvas/engine/ui';
 export {projectNavigationInputs} from '@metriccanvas/engine';
 export { prepareExecution, loadExecution, createLastFilterRecorder, ExecutionError } from '@metriccanvas/engine';
 export type { ExecutionBootstrap, ExecutionRequest, ExecutionTarget, ExecutionPort, LastFilterContext, LastFilterRequest, LastFilterPort, LastFilterStatus } from '@metriccanvas/engine';
@@ -275,6 +284,7 @@ function runtimeInput(input: RuntimeInput, navigation: RuntimeInput['navigation'
       ? { aiSummary: input.aiSummary }
       : {}),
     ...(input.locale !== undefined ? { locale: input.locale } : {}),
+    ...(input.headerSharedState !== undefined ? { headerSharedState: input.headerSharedState } : {}),
     initialSearch: resolveInitialSearch(input.initialSearch,window.location)
   };
 }

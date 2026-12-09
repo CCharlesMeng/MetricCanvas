@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 let copiedDist: string;
 const publicPath = '/copied-project/static/metriccanvas/';
 const runtimeExports = [
-  'ExecutionError', 'ExportViewError', 'createDqeGateway', 'createLastFilterRecorder',
+  'ExecutionError', 'ExportViewError', 'createDqeGateway', 'createHeaderSharedState', 'createLastFilterRecorder',
   'downloadReportPdf', 'loadExecution', 'mount', 'pageWatchedURLKeys',
   'prepareExecution', 'projectNavigationInputs', 'samePageURLInputs', 'withOperationMapRegion'
 ];

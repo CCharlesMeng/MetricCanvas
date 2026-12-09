@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.147",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.147"
+      "const": "6.148",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.148"
     },
     "id": {
       "type": "string",
@@ -999,6 +999,80 @@
           "required": [
             "row",
             "op"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "periodSelection": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "year",
+                "quarter",
+                "month"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "last12Months"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "year",
+                "quarter",
+                "month",
+                "last12Months"
+              ]
+            },
+            "finalizationName": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "mode",
+            "finalizationName"
           ],
           "additionalProperties": false
         }
@@ -6598,80 +6672,6 @@
         "includeCurrent"
       ],
       "additionalProperties": false
-    },
-    "periodSelection": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "mode": {
-              "type": "string",
-              "enum": [
-                "year",
-                "quarter",
-                "month"
-              ]
-            },
-            "value": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "mode"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "mode": {
-              "type": "string",
-              "const": "last12Months"
-            }
-          },
-          "required": [
-            "mode"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "mode": {
-              "type": "string",
-              "enum": [
-                "year",
-                "quarter",
-                "month",
-                "last12Months"
-              ]
-            },
-            "finalizationName": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                {
-                  "minItems": 1,
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "\\S"
-                  }
-                }
-              ]
-            }
-          },
-          "required": [
-            "mode",
-            "finalizationName"
-          ],
-          "additionalProperties": false
-        }
-      ]
     },
     "timePointFilter": {
       "type": "object",
@@ -14388,6 +14388,136 @@
                       "type"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "periodFilter"
+                      },
+                      "props": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "precision": {
+                            "type": "string",
+                            "enum": [
+                              "month",
+                              "date"
+                            ]
+                          },
+                          "periodModes": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "year",
+                                "quarter",
+                                "month",
+                                "last12Months"
+                              ]
+                            }
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "min": {
+                            "type": "string"
+                          },
+                          "max": {
+                            "type": "string"
+                          },
+                          "disableFuture": {
+                            "type": "boolean"
+                          },
+                          "availability": {
+                            "type": "object",
+                            "properties": {
+                              "fact": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              },
+                              "initial": {
+                                "type": "string",
+                                "enum": [
+                                  "latest",
+                                  "latestComplete"
+                                ]
+                              },
+                              "max": {
+                                "type": "string",
+                                "enum": [
+                                  "latest",
+                                  "latestComplete"
+                                ]
+                              },
+                              "blockMissing": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "fact",
+                              "max"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "default": {
+                            "allOf": [
+                              {
+                                "$ref": "#/definitions/periodSelection"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "keyOfficeFilter"
+                      },
+                      "props": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "default": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               }
@@ -14758,5 +14888,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.147"
+  "$id": "https://metriccanvas/page/authoring/v6.148"
 }

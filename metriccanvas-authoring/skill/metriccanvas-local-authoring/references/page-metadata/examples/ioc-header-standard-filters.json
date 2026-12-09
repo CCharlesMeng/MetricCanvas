@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "6.148",
+  "id": "ioc-header-standard-filters",
+  "layout": "dashboard",
+  "meta": {
+    "title": "IOC 页头内置标准筛选控件示例",
+    "description": "演示 iocHeader.props.components 中 periodFilter、keyOfficeFilter 与 regionFilter 标准内置控件的声明方式。"
+  },
+  "dataSources": {
+    "summary": {
+      "fields": {
+        "region-name": { "type": "string", "role": "dimension", "label": "区域" },
+        "amount": { "type": "number", "role": "measure", "label": "金额" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "region-name": "中国地区部", "amount": 120 }]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main-section",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "行权规范概览" },
+            "components": [
+              { "id": "header-key-office", "type": "keyOfficeFilter", "props": { "label": "重点国代" } },
+              {
+                "id": "header-period",
+                "type": "periodFilter",
+                "props": {
+                  "precision": "month",
+                  "periodModes": ["year", "quarter", "month", "last12Months"],
+                  "default": { "mode": "month" }
+                }
+              },
+              { "id": "header-region", "type": "regionFilter" }
+            ]
+          }
+        },
+        {
+          "id": "summary-table",
+          "type": "table",
+          "layout": { "span": 12 },
+          "data": { "main": "summary" },
+          "props": {
+            "title": "汇总",
+            "columns": [
+              { "field": "region-name", "title": "区域" },
+              { "field": "amount", "title": "金额" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

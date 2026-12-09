@@ -48,6 +48,10 @@ import {
   sourceFilterPagination,
 } from './filter-candidates';
 import {
+  createHeaderSharedState,
+  type HeaderSharedState,
+} from '../header-shared-state';
+import {
   writeBooleanFilter,
   writeDimensionFilter,
   writeNumberRangeFilter,
@@ -93,6 +97,7 @@ export interface PageLifecycleDeps {
   getDisplaySnapshot: () => DisplaySnapshot | undefined;
   getFilterEditingReadOnly: () => boolean | undefined;
   getAiSummary: () => AiSummaryConfig | undefined;
+  getHeaderSharedState?: () => HeaderSharedState | undefined;
   getOnAuthRequired: () => ((event: AuthRequiredEvent) => void) | undefined;
   getOnEvent: () => ((event: RuntimeViewEvent) => void) | undefined;
   getPresentation: () => PresentationResult | null;
@@ -132,6 +137,9 @@ export class PageLifecycleController {
   private authNotified = false;
   private authPageId = '';
   private refreshPeriodFactsHandler: ((snapshot: DisplaySnapshot | undefined) => void) | undefined;
+  private ownedSharedState: HeaderSharedState | undefined;
+  private lastPageId: string | undefined;
+  private sessionExplicitURLFilterIds = new Set<string>();
 
   constructor(private readonly deps: PageLifecycleDeps) {}
 
@@ -144,6 +152,13 @@ export class PageLifecycleController {
   get currentTableController(): ReturnType<typeof createTableController> | undefined { return this.tableController; }
   get currentAppliedInput(): SessionInput | undefined { return this.appliedInput; }
   get currentSession(): number { return this.session; }
+  get currentHeaderSharedState(): HeaderSharedState { return this.activeSharedState(); }
+
+  private activeSharedState(): HeaderSharedState {
+    const external = this.deps.getHeaderSharedState?.();
+    if (external) return external;
+    return (this.ownedSharedState ??= createHeaderSharedState());
+  }
 
   private publish(patch: Partial<SurfaceLifecycleSnapshot>): void {
     this.state = { ...this.state, ...patch };
@@ -155,6 +170,13 @@ export class PageLifecycleController {
       retainedScreenData: this.retainedScreenData,
       urlSync: this.deps.urlSync,
       iocNav: this.deps.iocNav,
+      getHeaderSharedState: () => this.activeSharedState(),
+      setSessionExplicitURLFilterIds: (ids) => {
+        this.sessionExplicitURLFilterIds = new Set(ids);
+      },
+      addSessionExplicitURLFilterIds: (ids) => {
+        for (const id of ids) this.sessionExplicitURLFilterIds.add(id);
+      },
       getState: () => this.state,
       publish: (patch) => this.publish(patch),
       addDisposer: (fn) => this.disposers.push(fn),
@@ -318,6 +340,11 @@ export class PageLifecycleController {
       this.applyHotPatch(hotPatch, next, adapter, emit);
       return;
     }
+    const previousPageId = this.declarationPage?.id ?? this.lastPageId;
+    const previousExplicitURLIds = new Set(this.sessionExplicitURLFilterIds);
+    if (this.appliedInput && next.dataGateway !== this.appliedInput.dataGateway) {
+      this.activeSharedState().clear();
+    }
     if (this.appliedInput) this.dispose();
     this.appliedInput = next;
     this.appliedDocumentSignature = undefined;
@@ -330,6 +357,8 @@ export class PageLifecycleController {
       emit,
       next.pageRevisionId,
       next.execution,
+      previousPageId,
+      previousExplicitURLIds,
     );
   }
 
@@ -407,6 +436,14 @@ export class PageLifecycleController {
     this.deps.urlSync.resetSessionSearch();
   }
 
+  destroy(): void {
+    this.dispose();
+    this.ownedSharedState?.dispose();
+    this.ownedSharedState = undefined;
+    this.lastPageId = undefined;
+    this.sessionExplicitURLFilterIds.clear();
+  }
+
   receiveAuthRequired = (event: AuthRequiredEvent): void => {
     if (this.authInvalidated) return;
     const callback = this.deps.getOnAuthRequired();
@@ -425,6 +462,9 @@ export class PageLifecycleController {
 
   private clearAuthData(): void {
     invalidateAiSummaryPage(this.deps.getAiSummary(), this.authPageId);
+    this.activeSharedState().clear();
+    this.lastPageId = undefined;
+    this.sessionExplicitURLFilterIds.clear();
     this.retainedScreenData.clear();
     this.deps.clearSummaryCapture();
     this.declarationPage = undefined;
@@ -606,6 +646,8 @@ export class PageLifecycleController {
     emit: ((event: RuntimeViewEvent) => void) | undefined,
     revisionId: string | undefined,
     bootstrap: ExecutionBootstrap | undefined,
+    previousPageId?: string,
+    previousExplicitURLIds?: ReadonlySet<string>,
   ): Promise<void> {
     if (this.authInvalidated) return;
     const mySession = this.resetForNewSession();
@@ -621,6 +663,7 @@ export class PageLifecycleController {
       return;
     }
     const { loaded, paramDeclarations, params, initialTabs, tabSelections, selectedGroup } = parsed;
+    this.lastPageId = loaded.id;
     this.publish({ pageParams: params.values, initialTabs, tabSelections, selectedGroup });
     this.deps.urlSync.bindSession(loaded, activeSearch, navigationAdapter, emit, () => this.state.tabSelections);
 
@@ -640,6 +683,8 @@ export class PageLifecycleController {
       revisionId,
       bootstrap,
       mySession,
+      previousPageId,
+      previousExplicitURLIds,
     };
     this.activeRunContext = ctx;
     const prepared = await prepareSessionFilters(host, ctx, paramDeclarations);

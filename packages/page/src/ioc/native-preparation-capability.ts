@@ -1,4 +1,5 @@
 import {iocHeaderDeclaration} from './header-binding';
+import {iocHeaderFilterIds} from './ioc-header-controls';
 import {finalizationName} from '../period/finalization-default';
 import {IOC_KEY_OFFICE_FILTER_IDS} from '../filters/filter-overrides';
 import type {Page} from '../page';
@@ -15,8 +16,9 @@ export function supportsNativePreparation(page:Pick<Page,'schemaVersion'>):boole
 export function nativeIocFilters(page:Page,hasMembershipCandidates:boolean):BooleanFilterDeclaration[] {
   if(!hasMembershipCandidates&&!supportsNativePreparation(page))return [];
   const header=iocHeaderDeclaration(page);
-  if(!Array.isArray(page.filters)||!Array.isArray(header?.filterIds))return [];
-  return page.filters.filter((filter):filter is BooleanFilterDeclaration=>filter?.type==='boolean'&&IOC_KEY_OFFICE_FILTER_IDS.includes(filter.id)&&header.filterIds!.includes(filter.id));
+  const headerIds=header?iocHeaderFilterIds(header):[];
+  if(!Array.isArray(page.filters)||headerIds.length===0)return [];
+  return page.filters.filter((filter):filter is BooleanFilterDeclaration=>filter?.type==='boolean'&&IOC_KEY_OFFICE_FILTER_IDS.includes(filter.id)&&headerIds.includes(filter.id));
 }
 export function nativePreparationPaths(document:unknown):string[] {
   const page=document as Page;

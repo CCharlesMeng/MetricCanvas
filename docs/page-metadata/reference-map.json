@@ -1440,6 +1440,7 @@
         "ioc-component-availability-page",
         "ioc-component-ioc-header-page",
         "ioc-header-controls",
+        "ioc-header-standard-filters",
         "ioc-office-drill-overview",
         "ioc-office-drill-detail",
         "ioc-office-navigation-page-param",
@@ -1458,6 +1459,7 @@
       "rules": [
         "ioc-header-component",
         "ioc-header-controls",
+        "ioc-header-standard-filters",
         "ioc-region-office-navigation",
         "ioc-header-filter-rows"
       ]
@@ -1918,6 +1920,8 @@
     "#/properties/iocHeader/properties/note": "页头说明；可用于只读原因，纯文本。",
     "#/properties/iocHeader/properties/presentation/properties/layout": "6.41：stacked 身份与筛选上下排，inline 身份与筛选行内排布；按集成应用容器响应。",
     "#/definitions/timeRangeFilter/properties/periodModes": "6.41：自然期间可选模式，非空且不重复；默认和参数初始模式须在列表内；单模式隐藏切换栏。与 display=modes 的日/月/ISO周列表无关。",
+    "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/periodModes": "6.148：内置 periodFilter 允许切换的自然期间模式列表；省略时支持全部自然期间模式。",
+    "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes": "6.148：内置 periodFilter 允许切换的自然期间模式列表；省略时支持全部自然期间模式。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0/properties/fields": "main数据槽中的1至64个文本标量字段；不得重复，查询搜索要求有效queryField映射。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0/properties/placeholder": "搜索输入提示；省略时显示搜索表格，支持文本取值引用。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/1/properties/options": "页面内静态枚举；1至64项，value唯一，每项声明label、一个main槽文本field及可选placeholder；只做单字段精确匹配，与旧fields分支互斥。",
@@ -2069,6 +2073,7 @@
   },
   "enumNotes": {
     "100": "ratio输出乘100，匹配百分比原值展示。",
+    "#/properties/schemaVersion=\"6.148\"": "IOC 页头新增标准内置控件 periodFilter（自动拥有 mtime）与 keyOfficeFilter（自动拥有 key-national-only），并与存量 filterControl 完全兼容。",
     "#/properties/schemaVersion=\"6.147\"": "指标卡行或子指标变化项点击支持页内锚点滚动定位 scrollTo，可单独或与 selectTab / filterTable 组合使用。",
     "#/properties/schemaVersion=\"6.124\"": "联动清空时，原本不限的可选平面维度或金额范围可在新范围校验后自动继续。",
     "#/properties/schemaVersion=\"6.123\"": "普通数值默认千分位，ungrouped 显式关闭。",
@@ -2323,6 +2328,8 @@
     "#/properties/iocHeader/properties/presentation/properties/layout=\"stacked\"": "身份区与筛选区上下排布；缺省。",
     "#/properties/iocHeader/properties/presentation/properties/collapse=\"overflow\"": "按数量组织筛选；密集时前四项常驻，其余进入更多筛选，搜索放回内容区。compact 不收纳。",
     "#/definitions/timeRangeFilter/properties/periodModes/items=\"last12Months\"": "当前月之前十二个完整月份，显示只读范围。",
+    "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/periodModes/items=\"last12Months\"": "当前月之前十二个完整月份，显示只读范围。",
+    "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes/items=\"last12Months\"": "当前月之前十二个完整月份，显示只读范围。",
     "6.42": "表格静态搜索选项：每项单文本字段精确匹配、placeholder切换、切换即搜索。",
     "6.43": "维度下拉默认搜索、可关闭，普通树显式父子策略。",
     "#/definitions/dimensionFilter/properties/treeSelection=\"descendants\"": "普通树父节点选择自身及可选后代；保留旧路径树默认行为。",
@@ -2724,6 +2731,18 @@
       "case": "ioc-controls-root-region",
       "rule": "ioc-header-controls",
       "reason": "旧根级 iocHeader 仅兼容历史属性；新增子控件必须位于首 section 的页头组件中。",
+      "source": "packages/page/src/ioc/ioc-header-normalization.ts"
+    },
+    "#/properties/iocHeader/properties/components/items/oneOf/2": {
+      "case": "ioc-controls-root-period",
+      "rule": "ioc-header-standard-filters",
+      "reason": "旧根级 iocHeader 仅兼容历史属性；新增 periodFilter 子控件必须位于首 section 的页头组件中。",
+      "source": "packages/page/src/ioc/ioc-header-normalization.ts"
+    },
+    "#/properties/iocHeader/properties/components/items/oneOf/3": {
+      "case": "ioc-controls-root-key-office",
+      "rule": "ioc-header-standard-filters",
+      "reason": "旧根级 iocHeader 仅兼容历史属性；新增 keyOfficeFilter 子控件必须位于首 section 的页头组件中。",
       "source": "packages/page/src/ioc/ioc-header-normalization.ts"
     }
   },
@@ -3839,6 +3858,7 @@
     ],
     "components/iocHeader.md": [
       "页头子控件（6.91）",
+      "内置期间与重点国代控件（6.148）",
       "标题跳转（6.115）",
       "页头筛选行（6.135）",
       "代表处跨页下钻（6.121）"

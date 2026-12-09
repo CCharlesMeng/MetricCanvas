@@ -45,3 +45,9 @@ export {
   isDataGateway,
 } from './types';
 export { pageWatchedURLKeys, samePageURLInputs } from './url-search';
+export type {
+  HeaderSharedSlotValue,
+  HeaderSharedState,
+  HeaderSharedStateOptions,
+} from './header-shared-state';
+export { createHeaderSharedState } from './header-shared-state';
