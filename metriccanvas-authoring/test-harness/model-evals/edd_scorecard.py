@@ -119,6 +119,8 @@ ISSUE_TO_FAILURE_TAG: dict[str, str] = {
     "COMPARISON_DETAIL_RELATION_MISSING": "component_mismatch",
     "COMPARISON_DETAIL_NOT_GROUPED": "component_mismatch",
     "TREND_RELATION_MISSING": "component_mismatch",
+    "SERIES_FIELD_LINE_CHART_MISSING": "component_mismatch",
+    "SERIES_FIELD_LINE_CHART_SPLIT": "component_mismatch",
     "OVERVIEW_METRICS_MISSING": "component_mismatch",
     "INCOMPLETE_PROPORTION_PRESENTED": "component_mismatch",
     "PARTIAL_PIE_INITIAL_PRESENTED": "component_mismatch",

@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.148",
-  "schemaSha256": "67c59177d0ed64d4156c7b69533f1f7a54f56cf206e6751791136f3809127c86",
+  "schemaVersion": "6.149",
+  "schemaSha256": "bb4eb9b2ebc2bd3e79450d2df9c2316bd1532a6f0d862948ef3c25121a4f5878",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -1450,7 +1450,8 @@
         "6.145",
         "6.146",
         "6.147",
-        "6.148"
+        "6.148",
+        "6.149"
       ]
     },
     {
@@ -13383,6 +13384,19 @@
       "ref": "#/definitions/fieldBinding"
     },
     {
+      "pointer": "#/definitions/barChartComponent/properties/props/properties/seriesField",
+      "path": "@barChartComponent.props.seriesField",
+      "required": "本分支可选",
+      "module": "components/barChart.md"
+    },
+    {
+      "pointer": "#/definitions/barChartComponent/properties/props/properties/seriesField/allOf/0",
+      "path": "@barChartComponent.props.seriesField · allOf[0]",
+      "required": "独立分支（不合并required）",
+      "module": "components/barChart.md",
+      "ref": "#/definitions/fieldBinding"
+    },
+    {
       "pointer": "#/definitions/barChartComponent/properties/props/properties/order",
       "path": "@barChartComponent.props.order",
       "required": "本分支可选",
@@ -13965,6 +13979,19 @@
       "pointer": "#/definitions/lineChartComponent/properties/props/properties/xField",
       "path": "@lineChartComponent.props.xField",
       "required": "本分支必填",
+      "module": "components/lineChart.md",
+      "ref": "#/definitions/fieldBinding"
+    },
+    {
+      "pointer": "#/definitions/lineChartComponent/properties/props/properties/seriesField",
+      "path": "@lineChartComponent.props.seriesField",
+      "required": "本分支可选",
+      "module": "components/lineChart.md"
+    },
+    {
+      "pointer": "#/definitions/lineChartComponent/properties/props/properties/seriesField/allOf/0",
+      "path": "@lineChartComponent.props.seriesField · allOf[0]",
+      "required": "独立分支（不合并required）",
       "module": "components/lineChart.md",
       "ref": "#/definitions/fieldBinding"
     },
@@ -25149,5 +25176,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "5bfe4607f31581653f18d06ac9996fe2bf4649cd85c8d14a5b7c1a50c005d2fb"
+  "semanticSourceDigest": "742c6294afb5996664ecc62d27e527827f1a2c072889db6080efb5c58817e06b"
 }

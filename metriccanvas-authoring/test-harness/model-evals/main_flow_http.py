@@ -145,6 +145,8 @@ def _handler(state: MainFlowState):
                          (state.fixture["supplementQuery"]["dsl_list"][0], state.fixture["supplementRows"])]
                 known.extend((query["dsl_list"][0], state.fixture["complexRows"][source_id])
                              for source_id, query in state.fixture.get("complexQueries", {}).items())
+                known.extend((query["dsl_list"][0], state.fixture["multilineTrendRows"])
+                             for query in state.fixture.get("multilineTrendQueries", []))
                 units = body.get("dsl_list") if isinstance(body, dict) and set(body) == {"dsl_list"} else None
                 if not isinstance(units, list) or not units:
                     units = [None]

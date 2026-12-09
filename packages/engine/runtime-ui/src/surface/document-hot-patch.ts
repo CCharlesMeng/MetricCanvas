@@ -141,6 +141,7 @@ function chartPropsSemanticSignature(
     conditional: true,
     axisField:
       component.type === 'barChart' ? component.props.categoryField : component.props.xField,
+    seriesField: component.props.seriesField ?? null,
     series: component.props.series.map((series) => ({
       visibleWhen: series.visibleWhen ?? null,
       field: 'field' in series ? series.field : null,

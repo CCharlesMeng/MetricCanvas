@@ -1,6 +1,14 @@
 # 柱状图 barChart
 
-比较离散类别之间的大小或展示分类分布。适用于区域/渠道/产品对比、分类分布、多指标类别比较。数据形状：一个 dimension 类别字段 + 一个或多个 metric 字段。
+比较离散类别之间的大小或展示分类分布。适用于区域/渠道/产品对比、分类分布、多指标类别比较，以及同类别维度的长表分组/堆叠对比。数据形状：一个 dimension 类别字段 + 一个或多个 metric 字段；或类别 dimension + `seriesField` 分类 dimension + 一个 metric 字段。
+
+<a id="bar-series-field"></a>
+
+## 长表动态分组与堆叠 `seriesField`（6.149）
+
+单源长表按「类别维度 × 分类维度 → 度量」返回多行时，声明 `props.seriesField` 指向分类维度字段，引擎按 `categoryField` 首次出现顺序去重类目、按 `seriesField` 首次出现顺序动态拆分为多个柱系列（支持 `horizontal`、`stacked`、`rounded`、`showStackTotalLabels` 及图例交互重算）；同一 `(categoryField, seriesField)` 重复行保留首个值并输出脱值诊断告警。
+
+声明 `seriesField` 时：`seriesField` 必须为 `dimension` 且不得与 `categoryField` 相同；`series` 必须恰好包含 `1` 个字段度量系列；不支持 `dualAxis: true`、`order`、`variant: "reportForecast"`、混合系列（`kind`/`axis`）、`role`、`stackOrder` 或 `aggregate: "avg"`。图表字段绑定同样禁止使用 `match`。类别 `> 10` 个或最长类目名 `> 6` 个汉字时优先声明 `horizontal: true`。示例入口：`/pages/chart-series-field`。
 
 ## 分类组合系列与页头筛选
 
@@ -174,7 +182,7 @@ Dashboard 正文通过独立 [filterGroup](filterGroup.md) 组件声明筛选按
 按堆叠总数排序时，让查询返回总数字段，或用 [`sumFields`](../compute.md) 在前端计算总数，图表的 `series` 继续声明各段字段。新数据到达后按指定字段重排，图例显隐时排序仍取同一字段。类别轴、系列、标签、点击动作及 PDF/PNG 使用同一行序。合成入口 `/pages/bar-category-order` 并排展示总数降序、维度升序和数据源行序。
 
 
-页面协议 6.148。结构真源为本册[schema.json](../schema.json)，SHA256 `67c59177d0ed64d4156c7b69533f1f7a54f56cf206e6751791136f3809127c86`。字段表自动生成；可选不等于有默认值。
+页面协议 6.149。结构真源为本册[schema.json](../schema.json)，SHA256 `bb4eb9b2ebc2bd3e79450d2df9c2316bd1532a6f0d862948ef3c25121a4f5878`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -340,6 +348,26 @@ Schema位置：`#/definitions/barChartComponent/properties/props/properties/cate
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | 引用 #/definitions/fieldBinding | 本分支必填 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 类别维度字段绑定。 |
+
+<a id="schema-232f646566696e6974696f6e732f6261724368617274436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f7365726965734669656c64"></a>
+
+### `@barChartComponent.props.seriesField`
+
+Schema位置：`#/definitions/barChartComponent/properties/props/properties/seriesField`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| allOf交集 | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 按维度取值将长表动态拆分为多个柱系列；声明时 series 仅允许 1 个字段度量且不支持双轴/混合/均值/预测/order |
+
+<a id="schema-232f646566696e6974696f6e732f6261724368617274436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f7365726965734669656c642f616c6c4f662f30"></a>
+
+### `@barChartComponent.props.seriesField · allOf[0]`
+
+Schema位置：`#/definitions/barChartComponent/properties/props/properties/seriesField/allOf/0`。目标：[#/definitions/fieldBinding](../field-bindings-and-formats.md#schema-232f646566696e6974696f6e732f6669656c6442696e64696e67)。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| 引用 #/definitions/fieldBinding | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
 <a id="schema-232f646566696e6974696f6e732f6261724368617274436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f6f72646572"></a>
 

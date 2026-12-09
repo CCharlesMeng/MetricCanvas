@@ -1,6 +1,14 @@
 # 柱状图 barChart
 
-比较离散类别之间的大小或展示分类分布。适用于区域/渠道/产品对比、分类分布、多指标类别比较。数据形状：一个 dimension 类别字段 + 一个或多个 metric 字段。
+比较离散类别之间的大小或展示分类分布。适用于区域/渠道/产品对比、分类分布、多指标类别比较，以及同类别维度的长表分组/堆叠对比。数据形状：一个 dimension 类别字段 + 一个或多个 metric 字段；或类别 dimension + `seriesField` 分类 dimension + 一个 metric 字段。
+
+<a id="bar-series-field"></a>
+
+## 长表动态分组与堆叠 `seriesField`（6.149）
+
+单源长表按「类别维度 × 分类维度 → 度量」返回多行时，声明 `props.seriesField` 指向分类维度字段，引擎按 `categoryField` 首次出现顺序去重类目、按 `seriesField` 首次出现顺序动态拆分为多个柱系列（支持 `horizontal`、`stacked`、`rounded`、`showStackTotalLabels` 及图例交互重算）；同一 `(categoryField, seriesField)` 重复行保留首个值并输出脱值诊断告警。
+
+声明 `seriesField` 时：`seriesField` 必须为 `dimension` 且不得与 `categoryField` 相同；`series` 必须恰好包含 `1` 个字段度量系列；不支持 `dualAxis: true`、`order`、`variant: "reportForecast"`、混合系列（`kind`/`axis`）、`role`、`stackOrder` 或 `aggregate: "avg"`。图表字段绑定同样禁止使用 `match`。类别 `> 10` 个或最长类目名 `> 6` 个汉字时优先声明 `horizontal: true`。示例入口：`/pages/chart-series-field`。
 
 ## 分类组合系列与页头筛选
 

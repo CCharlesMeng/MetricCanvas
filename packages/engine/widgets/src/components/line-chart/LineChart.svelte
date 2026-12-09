@@ -1,9 +1,10 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { LineChartProps, Row } from '@metriccanvas/page/internal';
-  import type { MainDataSlots } from '../../shared/component-data';
+  import { slotRows, type MainDataSlots } from '../../shared/component-data';
   import EChart from '../../shared/charts/EChart.svelte';
   import { type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
+  import { groupChartRows } from '../../shared/charts/chart-series-grouping';
   import { cartesianChartSource } from '../../shared/charts/chart-series-presentation';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
   import { useRuntimeLocale } from '../../shared/contexts/locale-context';
@@ -24,22 +25,33 @@
   let chartContainer = $state<HTMLDivElement>();
   const readLocale = useRuntimeLocale();
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY));
+  const resolvedDiagnostic = $derived(
+    diagnostic ?? { componentId: 'direct-line-chart', componentType: 'lineChart' as const, path: '/props/echartsOption' },
+  );
+  const grouped = $derived(
+    props.seriesField !== undefined
+      ? groupChartRows(slotRows(data.main), data, props.xField, props.seriesField, resolvedDiagnostic)
+      : undefined,
+  );
   const source = $derived.by(() => {
     void readLocale();
-    return cartesianChartSource(() => lineOption(data, props, palette), props, diagnostic ?? { componentId: 'direct-line-chart', componentType: 'lineChart', path: '/props/echartsOption' }, props.series.map((_, index) => index));
+    const seriesOrder = grouped ? grouped.series.map((_, index) => index) : props.series.map((_, index) => index);
+    return cartesianChartSource(() => lineOption(data, props, palette, grouped), props, resolvedDiagnostic, seriesOrder);
   });
+  function handleItemClick(dataIndex: number, _name?: string, seriesIndex = 0): void {
+    const row = grouped ? grouped.series[seriesIndex]?.rows[dataIndex] : data.main.snapshot.rows[dataIndex];
+    if (row) onpointclick?.({ row });
+  }
 </script>
 
 {#if props.title}<h3 class="mc-data-heading">{props.title}</h3>{/if}
 <EChart
-    loading={data.main.sourceStatus === 'loading'}
+  loading={data.main.sourceStatus === 'loading'}
   {source}
   cartesian
   expandForLabels={props.showValueLabels === true || props.categoryLabels?.mode === 'all'}
   bind:container={chartContainer}
-  onitemclick={onpointclick
-    ? (dataIndex) => onpointclick({ row: data.main.snapshot.rows[dataIndex] })
-    : undefined}
+  onitemclick={onpointclick ? handleItemClick : undefined}
 />
 
 <style>

@@ -53,20 +53,23 @@
     "aliases": [
       "条形图",
       "柱图",
+      "分组柱图",
+      "堆叠柱图",
       "柱线混合图"
     ],
     "purpose": "比较离散类别之间的大小或展示分类分布",
     "chooseWhen": [
       "区域/渠道/产品对比",
       "分类分布",
-      "多指标类别比较"
+      "多指标类别比较",
+      "同类别维度的长表分组/堆叠对比"
     ],
-    "dataShape": "一个 dimension 类别字段 + 一个或多个 metric 字段",
+    "dataShape": "一个 dimension 类别字段 + 一个或多个 metric 字段；或类别 dimension + seriesField 分类 dimension + 一个 metric 字段",
     "authoringShape": {
       "bindsData": true,
       "dimensions": {
         "min": 1,
-        "max": 1
+        "max": 2
       },
       "measures": {
         "min": 1
@@ -84,18 +87,21 @@
     "label": "折线图",
     "aliases": [
       "线图",
-      "趋势图"
+      "趋势图",
+      "多线折线图",
+      "多系列折线图"
     ],
     "purpose": "展示指标随时间或有序维度的变化趋势",
     "chooseWhen": [
-      "趋势、走势、按日/月变化、时间序列"
+      "趋势、走势、按日/月变化、时间序列",
+      "同时间轴、同单位、同量级的多指标或多对象合并趋势"
     ],
-    "dataShape": "一个 date/datetime/dimension 横轴字段 + 一个或多个 metric 字段",
+    "dataShape": "一个 date/datetime/dimension 横轴字段 + 一个或多个 metric 字段；或横轴 dimension + seriesField 分类 dimension + 一个 metric 字段",
     "authoringShape": {
       "bindsData": true,
       "dimensions": {
         "min": 1,
-        "max": 1
+        "max": 2
       },
       "measures": {
         "min": 1

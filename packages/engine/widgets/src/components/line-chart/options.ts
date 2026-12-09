@@ -22,14 +22,53 @@ import {
   valueLabelLayout,
 } from '../../shared/charts/chart-presentation';
 import { chartSeriesColor } from '../../shared/charts/chart-series-presentation';
+import { groupChartRows, type GroupedChartRows } from '../../shared/charts/chart-series-grouping';
 import { chartTooltip, seriesTooltipValue } from '../../shared/charts/chart-tooltip';
 import type { MainDataSlots } from '../../shared/component-data';
 import { fieldLabel, resolveField, slotRows } from '../../shared/component-data';
-import { resolveComponentValue } from '../../shared/component-value';
+import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
 import { chartLegendVisible, seriesDisplayName } from '../../shared/formatting/display-unit';
 import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
 import { finiteNumber } from '../../shared/formatting/value-format';
+
+interface LineSeriesEntry {
+  series: LineChartProps['series'][number];
+  field: ResolvedComponentValue;
+  values: Array<number | undefined>;
+}
+
+function buildLineEntries(
+  data: MainDataSlots,
+  props: LineChartProps,
+  rows: ReturnType<typeof slotRows>,
+  grouped: GroupedChartRows | undefined,
+): { categories: string[]; entries: LineSeriesEntry[]; showLegend: boolean } {
+  if (grouped) {
+    const template = props.series[0];
+    if (!template) return { categories: grouped.categories, entries: [], showLegend: false };
+    const field = resolveComponentValue(template, data, props.emptyBehavior);
+    const entries = grouped.series.map((item) => ({
+      series: { ...template, label: item.name },
+      field,
+      values: item.rows.map((row) => (row ? finiteNumber(field.read(row)) : undefined)),
+    }));
+    return { categories: grouped.categories, entries, showLegend: entries.length > 0 };
+  }
+  const x = resolveField(props.xField, data);
+  const categories = rows.map((row) =>
+    formatRowFieldValue(row, x, { displayDictionaries: data.main.displayDictionaries }),
+  );
+  const entries = props.series.map((series) => {
+    const field = resolveComponentValue(series, data, props.emptyBehavior);
+    return {
+      series,
+      field,
+      values: rows.map((row) => finiteNumber(field.read(row))),
+    };
+  });
+  return { categories, entries, showLegend: chartLegendVisible(chartDeclaration(props).series) };
+}
 
 /**
  * 已解析命名数据槽 + 折线图 props → ECharts option 的纯翻译。
@@ -41,41 +80,43 @@ export function lineOption(
   data: MainDataSlots,
   props: LineChartProps,
   palette?: ColorList,
+  preGrouped?: GroupedChartRows,
 ): EChartsOption {
   const rows = slotRows(data.main);
-  const x = resolveField(props.xField, data);
-  const entries = props.series.map((series) => ({
-    series,
-    field: resolveComponentValue(series, data, props.emptyBehavior),
-  }));
+  const grouped =
+    props.seriesField !== undefined
+      ? (preGrouped ?? groupChartRows(rows, data, props.xField, props.seriesField))
+      : undefined;
+  const { categories, entries, showLegend } = buildLineEntries(data, props, rows, grouped);
+  const axisEntries = grouped && entries.length > 0 ? [entries[0]!] : entries;
 
   return {
     ...(palette ? { color: [...palette] } : {}),
-    ...(props.categoryLabels?.mode === 'all' ? {} : categoryWindow(rows.length)),
+    ...(props.categoryLabels?.mode === 'all' ? {} : categoryWindow(categories.length)),
     grid: {
       ...GRID,
       ...(props.showPointLabels ? { top: 36, right: 30 } : {}),
-      ...(rows.length > 20 && props.categoryLabels?.mode !== 'all' ? { bottom: 36 } : {}),
+      ...(categories.length > 20 && props.categoryLabels?.mode !== 'all' ? { bottom: 36 } : {}),
     },
     tooltip: chartTooltip(entries, props.echartsOption?.tooltip, { hideDelay: 200 }),
-    ...(chartLegendVisible(chartDeclaration(props).series) ? { legend: { top: 0, left: 0 } } : {}),
+    ...(showLegend ? { legend: { top: 0, left: 0 } } : {}),
     xAxis: {
       type: 'category',
       name: fieldLabel(props.xField, data),
-      data: rows.map((row) => formatRowFieldValue(row, x, { displayDictionaries: data.main.displayDictionaries })),
+      data: categories,
       ...categoryLabelOption(props.categoryLabels, props.showValueLabels),
     },
     yAxis: dualOrSingleAxis(
-      props.dualAxis,
-      chartDeclaration(props).series.length,
+      grouped ? false : props.dualAxis,
+      grouped ? 1 : chartDeclaration(props).series.length,
       props.hideYAxis,
       chartAxisFormats(
         props,
-        entries.map(({ field, series }) => chartAxisField(field, rows, series.unit)),
+        axisEntries.map(({ field, series }) => chartAxisField(field, rows, series.unit)),
       ),
     ),
     series: entries.map((entry, i) => {
-      const { series, field } = entry;
+      const { series, field, values } = entry;
       const activeLocale = currentWidgetLocale();
       return {
         name: seriesDisplayName(series.label ?? field.label, series.unit),
@@ -84,18 +125,15 @@ export function lineOption(
         ...(props.showValueLabels
           ? {
               label: pointValueLabel(field.format, field.missingText, field.unit, series.unit),
-              labelLayout: valueLabelLayout(
-                rows.map((row) => finiteNumber(field.read(row))),
-                true,
-              ),
+              labelLayout: valueLabelLayout(values, true),
               showAllSymbol: true,
             }
           : {}),
         ...(props.stacked ? { stack: 'total' } : {}),
-        yAxisIndex: chartSeriesAxis(props, i),
-        itemStyle: { color: chartSeriesColor(props, i, palette) },
+        yAxisIndex: grouped ? 0 : chartSeriesAxis(props, i),
+        itemStyle: { color: grouped ? undefined : chartSeriesColor(props, i, palette) },
         ...(props.areaGradient
-          ? { areaStyle: gradientArea(chartSeriesIndex(props, i), palette) }
+          ? { areaStyle: gradientArea(grouped ? i : chartSeriesIndex(props, i), palette) }
           : {}),
         ...(props.showPointLabels
           ? {
@@ -119,11 +157,7 @@ export function lineOption(
         tooltip: {
           valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale),
         },
-        data: rows.map((row) =>
-          props.showValueLabels
-            ? (finiteNumber(field.read(row)) ?? null)
-            : finiteNumber(field.read(row)),
-        ),
+        data: values.map((value) => (props.showValueLabels || grouped ? (value ?? null) : value)),
       };
     }),
   };

@@ -1,9 +1,9 @@
 {
   "productContractVersion": "1.0.0-rc.4",
   "productManifest": "contract-snapshot/manifest.json",
-  "productManifestSha256": "be57fd0219f7a7d372b620cbf0a01381c7753044c79e29c82062ce19fb2b4b8c",
+  "productManifestSha256": "bffab6246f3a27e5c8d274482a4de855bce45297b50de2635d854f182560a20e",
   "authoringContractVersion": "0.3.1",
   "authoringManifest": "contracts/manifest.json",
-  "authoringManifestSha256": "28d25adaa5b517c54e740975928785769ece9c5f051c03e121a3e7d279f1400b",
-  "pageSchemaVersion": "6.148"
+  "authoringManifestSha256": "9b6cc37fb88dea2daa69cbabf9e95b11821be431c686717e1a8c9539aa050d39",
+  "pageSchemaVersion": "6.149"
 }

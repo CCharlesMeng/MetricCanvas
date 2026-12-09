@@ -1,36 +1,36 @@
 {
   "lockVersion": 1,
   "productContractVersion": "1.0.0-rc.4",
-  "pageSchemaVersion": "6.148",
+  "pageSchemaVersion": "6.149",
   "mirrors": {
     "contracts/metriccanvas/page/conformance": {
       "fileCount": 937,
-      "treeSha256": "2af76daffac2a4447824eda932436ba756d086b690bf3543f4b0a0645d3a8c12",
-      "pageSchemaVersion": "6.148",
+      "treeSha256": "37371d86b53b37f4d6ba809d67627c434a4df4320cf0615a933412843bd25cee",
+      "pageSchemaVersion": "6.149",
       "productContractVersion": "1.0.0-rc.4"
     },
     "contracts/metriccanvas/page/reference": {
       "fileCount": 964,
-      "treeSha256": "89dedb3a7a96a4f0b1fdbc30df683258e4fdd2936f0df271dfc81989aa35094d",
-      "pageSchemaVersion": "6.148",
+      "treeSha256": "944f42cd6dded17cc5f9e567b42e2f44986fce290a6b5642e2e03697dab74413",
+      "pageSchemaVersion": "6.149",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/contract-snapshot": {
       "fileCount": 1912,
-      "treeSha256": "14596d7616ad927192dbe8ac52fb7cefd8cc537b413be69e62383a4e8e7bc577",
-      "pageSchemaVersion": "6.148",
+      "treeSha256": "e88a197cb7e3c0dfaafb58c769f8d2b2a4b778f6401c7d3351f9b4f65e6353b3",
+      "pageSchemaVersion": "6.149",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/mc-content": {
-      "fileCount": 2790,
-      "treeSha256": "b7a92aab64de01185ee1ac8ca4ef3f88990db5dba1dd209b9fca5e235a7a7f9f",
-      "pageSchemaVersion": "6.148",
+      "fileCount": 2792,
+      "treeSha256": "e5bd0ae7d2b04c27180f5d28d6d9c682605d3c7d189a6f6b5094ea073ba3dcdf",
+      "pageSchemaVersion": "6.149",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata": {
       "fileCount": 964,
-      "treeSha256": "6dd23e6ddda5bdfd2c6bf5d1e815c12831b30f8c297f6015fd63f2240d281dab",
-      "pageSchemaVersion": "6.148",
+      "treeSha256": "50e61fdafabfb5a1d0dd9bbb36bb32755305ed402e962822dba6264292292de3",
+      "pageSchemaVersion": "6.149",
       "productContractVersion": "1.0.0-rc.4"
     }
   }

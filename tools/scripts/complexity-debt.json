@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "ebfebb280f7843999a5a6cdbe6be86688839ab3c",
+  "sourceCommit": "e4e91ad2e28c76a4d03fc4e6bddcdcdec24dcab3",
   "snapshot": "HEAD",
-  "inventorySha256": "a09a19f605fd291bbcb135cfb3d4c38d708fb65e24ab58cc60445349e8ea6974",
+  "inventorySha256": "29807d43815f315534b13cc7ca70dbcc58a176d408d3332d64e1cca993437b0c",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -492,13 +492,6 @@
       "qualifiedName": "filterPart",
       "line": 34,
       "selfCC": 17
-    },
-    {
-      "file": "packages/engine/widgets/src/components/bar-chart/options.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "barOption/<anonymous@74:31>",
-      "line": 74,
-      "selfCC": 22
     },
     {
       "file": "packages/engine/widgets/src/components/map-chart/options.ts",

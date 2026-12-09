@@ -83,6 +83,69 @@ function getDataSourceFields(dataSources: JsonObject, sourceId: string | undefin
   return isRecord(ds.fields) ? ds.fields : {};
 }
 
+function hasRowReshapingCompute(ds: JsonObject): boolean {
+  if (!Array.isArray(ds.compute)) return false;
+  return ds.compute.some(
+    (op) => isRecord(op) && (op.op === 'pivot' || op.op === 'unionKeys' || op.op === 'groupSubtotal' || op.op === 'grandTotal'),
+  );
+}
+
+function rawRowsForAxisLint(ds: JsonObject): { rows: unknown[]; isQuery: boolean } | undefined {
+  if (!isRecord(ds.source)) return undefined;
+  if (ds.source.type === 'inline' && Array.isArray(ds.source.rows)) {
+    return { rows: ds.source.rows, isQuery: false };
+  }
+  if (ds.source.type === 'query' && isRecord(ds.source.initial) && Array.isArray(ds.source.initial.rows)) {
+    return { rows: ds.source.initial.rows, isQuery: true };
+  }
+  return undefined;
+}
+
+function findDuplicateRowValue(rows: readonly unknown[], rowKey: string): string | undefined {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (!isRecord(row)) continue;
+    const value = row[rowKey];
+    if (value === undefined || value === null) continue;
+    const key = String(value);
+    if (seen.has(key)) return key;
+    seen.add(key);
+  }
+  return undefined;
+}
+
+function lintChartDuplicateAxis(
+  entry: IndexedComponent,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  if (entry.props.seriesField !== undefined) return;
+  const sourceId = asString(entry.data.main);
+  if (!sourceId || !isRecord(dataSources[sourceId])) return;
+  const ds = dataSources[sourceId] as JsonObject;
+  if (hasRowReshapingCompute(ds)) return;
+  const raw = rawRowsForAxisLint(ds);
+  if (!raw || raw.rows.length < 2) return;
+  const axisProp = entry.type === 'barChart' ? 'categoryField' : 'xField';
+  const axisField = bindingFieldName(entry.props[axisProp]);
+  if (!axisField) return;
+  const fieldDef = getDataSourceFields(dataSources, sourceId)[axisField];
+  const rowKey = raw.isQuery && isRecord(fieldDef) ? (asString(fieldDef.queryField) ?? axisField) : axisField;
+  const duplicate = findDuplicateRowValue(raw.rows, rowKey);
+  if (duplicate === undefined) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD',
+    path: `${entry.path}/props/${axisProp}`,
+    relatedPaths: [`/dataSources/${sourceId}`],
+    message: `图表横轴字段 "${axisField}" 在数据行中出现重复值（如 "${duplicate}"），未声明 seriesField 时 X 轴会出现重复刻度。`,
+    fixOptions: [
+      `若为长表多系列，在 ${entry.path}/props 添加 seriesField 指向分类维度字段`,
+      `或在 /dataSources/${sourceId}/compute 添加 pivot 算子转宽表`,
+    ],
+  });
+}
+
 function lintDualAxisChart(entry: IndexedComponent, dataSources: JsonObject, warnings: TableLintFinding[]): void {
   if (entry.props.dualAxis !== true) return;
   if (entry.type === 'barChart' && entry.props.order !== undefined) {
@@ -569,7 +632,10 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
 
   for (const entry of allComponents) {
     lintComponentVisibility(entry, filterMap, warnings);
-    if (entry.type === 'barChart' || entry.type === 'lineChart') lintDualAxisChart(entry, dataSources, warnings);
+    if (entry.type === 'barChart' || entry.type === 'lineChart') {
+      lintDualAxisChart(entry, dataSources, warnings);
+      lintChartDuplicateAxis(entry, dataSources, warnings);
+    }
     else if (entry.type === 'pieChart') lintPieChart(entry, dataSources, warnings);
     else if (entry.type === 'categoryBreakdown') lintCategoryBreakdown(entry, allComponents, warnings);
     else if (entry.type === 'filterGroup') lintFilterGroup(entry, filterMap, dataSources, warnings);

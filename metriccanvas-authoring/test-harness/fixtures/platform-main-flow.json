@@ -713,5 +713,121 @@
         }
       ]
     }
+  ],
+  "multilineTrendRequest": {
+    "dataSourceId": "region-trend",
+    "businessDomain": "运营分析",
+    "metrics": [
+      {
+        "kind": "metric",
+        "name": "Tokens请求量"
+      }
+    ],
+    "groupBy": [
+      "统计周期",
+      "区域"
+    ],
+    "filters": [],
+    "time": {
+      "granularity": "month",
+      "start": "2026-06",
+      "end": "2026-08",
+      "providedBy": "user"
+    }
+  },
+  "multilineTrendQueries": [
+    {
+      "dsl_list": [
+        {
+          "output_dims": [
+            "统计周期",
+            "区域"
+          ],
+          "output_metrics": [
+            "Tokens请求量"
+          ],
+          "filter": {
+            "time": {
+              "period": "month",
+              "start": "2026-06",
+              "end": "2026-08"
+            },
+            "dims": [],
+            "metrics": []
+          },
+          "order": {}
+        }
+      ]
+    },
+    {
+      "dsl_list": [
+        {
+          "output_dims": [
+            "区域",
+            "统计周期"
+          ],
+          "output_metrics": [
+            "Tokens请求量"
+          ],
+          "filter": {
+            "time": {
+              "period": "month",
+              "start": "2026-06",
+              "end": "2026-08"
+            },
+            "dims": [],
+            "metrics": []
+          },
+          "order": {}
+        }
+      ]
+    }
+  ],
+  "multilineTrendRows": [
+    {
+      "统计周期(month)": "2026-06",
+      "区域": "华东",
+      "Tokens请求量": 420
+    },
+    {
+      "统计周期(month)": "2026-06",
+      "区域": "华南",
+      "Tokens请求量": 300
+    },
+    {
+      "统计周期(month)": "2026-06",
+      "区域": "华北",
+      "Tokens请求量": 180
+    },
+    {
+      "统计周期(month)": "2026-07",
+      "区域": "华东",
+      "Tokens请求量": 480
+    },
+    {
+      "统计周期(month)": "2026-07",
+      "区域": "华南",
+      "Tokens请求量": 340
+    },
+    {
+      "统计周期(month)": "2026-07",
+      "区域": "华北",
+      "Tokens请求量": 230
+    },
+    {
+      "统计周期(month)": "2026-08",
+      "区域": "华东",
+      "Tokens请求量": 540
+    },
+    {
+      "统计周期(month)": "2026-08",
+      "区域": "华南",
+      "Tokens请求量": 390
+    },
+    {
+      "统计周期(month)": "2026-08",
+      "区域": "华北",
+      "Tokens请求量": 270
+    }
   ]
 }

@@ -10,6 +10,7 @@ from metriccanvas_authoring.pages.components.component_selection import (
     component_default_span,
     is_time_dimension,
     recommend_components,
+    should_use_horizontal_bar,
 )
 from metriccanvas_authoring.data.executable_units import (
     ExecutableUnit,
@@ -193,6 +194,7 @@ def build_data_component(
         row_count=row_count,
         intent=unit.intent,
         pinned=unit.pinned_component,
+        rows=execution.rows,
     )
     def select_component():
         if unit.pinned_component is not None:
@@ -255,11 +257,24 @@ def build_data_component(
 
             props = metric_card_props()
         elif selected.component_type == "barChart":
-            props = {
-                **({} if unit.title is None else {"title": unit.title}),
-                "categoryField": dimensions[0][0],
-                "series": series,
-            }
+            def bar_chart_props():
+                axis_dim = next(
+                    (field for field in dimensions if is_time_dimension(field[0], field[1])),
+                    dimensions[0],
+                )
+                props: dict[str, Any] = {
+                    **({} if unit.title is None else {"title": unit.title}),
+                    "categoryField": axis_dim[0],
+                    "series": series[:1] if len(dimensions) == 2 else series,
+                }
+                if len(dimensions) == 2:
+                    series_dim = next(field for field in dimensions if field[0] != axis_dim[0])
+                    props["seriesField"] = series_dim[0]
+                elif should_use_horizontal_bar(dimensions, execution.rows):
+                    props["horizontal"] = True
+                return props
+
+            props = bar_chart_props()
         elif selected.component_type == "lineChart":
             def line_chart_props():
                 time_dimension = next(
@@ -270,11 +285,14 @@ def build_data_component(
                     ),
                     dimensions[0],
                 )
-                props = {
+                props: dict[str, Any] = {
                     **({} if unit.title is None else {"title": unit.title}),
                     "xField": time_dimension[0],
-                    "series": series,
+                    "series": series[:1] if len(dimensions) == 2 else series,
                 }
+                if len(dimensions) == 2:
+                    series_dim = next(field for field in dimensions if field[0] != time_dimension[0])
+                    props["seriesField"] = series_dim[0]
                 return props
 
             props = line_chart_props()
