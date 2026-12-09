@@ -36,7 +36,13 @@
     transition: border-color 120ms ease, box-shadow 120ms ease;
   }
 
+  .metric-canvas :global(.authoring-cell [data-mc-view-control]) {
+    cursor: pointer;
+  }
+
   .metric-canvas :global(.authoring-cell:hover:not(.authoring-selected)) {
+    z-index: 20;
+    overflow: visible;
     border-color: #c4dcff;
   }
   .metric-canvas :global(.authoring-selected) {
@@ -153,14 +159,16 @@
 
   .metric-canvas :global(.authoring-cell:focus-visible) { outline: 2px solid var(--mc-authoring-accent); outline-offset: 3px; }
   .metric-canvas :global(.authoring-dragging) { opacity: .4; }
-  .metric-canvas :global(.authoring-toolbar) { position: absolute; top: 6px; right: 6px; z-index: 21; display: flex; gap: 2px; padding: 3px; background: var(--mc-color-surface); border: 1px solid #d8e6fa; border-radius: 5px; box-shadow: none; opacity: 0; pointer-events: none; }
+  .metric-canvas :global(.authoring-toolbar) { position: absolute; top: -14px; right: 6px; z-index: 21; display: flex; gap: 2px; padding: 3px; background: var(--mc-color-surface); border: 1px solid #d8e6fa; border-radius: 5px; box-shadow: 0 2px 8px rgb(35 93 178 / .06); opacity: 0; pointer-events: none; }
+  .metric-canvas :global(.authoring-toolbar::after) { position: absolute; top: 100%; right: 0; left: 0; height: 8px; content: ''; }
   .metric-canvas :global(.authoring-cell:hover > .authoring-toolbar),
   .metric-canvas :global(.authoring-selected > .authoring-toolbar),
   .metric-canvas :global(.authoring-cell:focus-within > .authoring-toolbar) { opacity: 1; pointer-events: auto; }
   .metric-canvas :global(.authoring-toolbar button) { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: transparent; border: 0; border-radius: 5px; color: #5b6474; cursor: pointer; }
   .metric-canvas :global(.authoring-toolbar button:hover) { background: #eff5ff; color: var(--mc-authoring-accent); }
   .metric-canvas :global(.authoring-toolbar button:focus-visible) { outline: 2px solid var(--mc-authoring-accent); }
-  .metric-canvas :global(.authoring-toolbar .authoring-drag-handle) { cursor: grab; touch-action: none; }
+  .metric-canvas :global(.authoring-toolbar .authoring-drag-handle),
+  .metric-canvas :global(.authoring-controls .authoring-drag-handle) { cursor: grab; touch-action: none; }
   .metric-canvas :global(.authoring-toolbar .authoring-delete:hover) { background: #fff1f0; color: #d43838; }
   .metric-canvas :global(.authoring-empty-drop-slot) { color: #6b7789; font-size: 12px; background: color-mix(in srgb, var(--mc-authoring-accent) 3%, transparent); }
 

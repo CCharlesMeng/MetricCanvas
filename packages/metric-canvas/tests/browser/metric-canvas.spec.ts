@@ -30,7 +30,7 @@ test('选中和控件切换保留渲染实例与查询状态，正式渲染无�
   await expect(page.locator('#runtime .authoring-selected')).toHaveCount(0);
 });
 
-test('筛选与查询分页语义一致，编辑点击拦截且切换模式不清空状态', async ({ page }) => {
+test('筛选与查询分页语义一致，编辑态放行视图控件并捎带选中且切换模式不清空状态', async ({ page }) => {
   const canvas = page.locator('#canvas');
   const runtime = page.locator('#runtime');
   await page.getByRole('button', { name: '切换编辑' }).click();
@@ -43,15 +43,21 @@ test('筛选与查询分页语义一致，编辑点击拦截且切换模式不�
   const before = await counts(page);
   expect(before.canvas).toBe(before.runtime);
   await page.getByRole('button', { name: '切换编辑' }).click();
-  // 创作选择应吞掉单元格内原本会翻页的点击。
+  // 编辑态点击分页控件应放行翻页，同时顺手选中所在表格组件。
   await canvas.getByRole('button', { name: '下一页' }).click();
   await expect(canvas.locator('[data-component="main/sales"]')).toHaveClass(/authoring-selected/);
-  await expect(canvas.getByRole('cell', { name: '华东-11', exact: true })).toBeVisible();
-  await expect(canvas.getByRole('tab', { name: '华东' })).toHaveAttribute('aria-selected', 'true');
-  expect(await counts(page)).toEqual(before);
-  await page.getByRole('button', { name: '切换编辑' }).click();
-  await canvas.getByRole('button', { name: '下一页' }).click();
   await expect(canvas.getByRole('cell', { name: '华东-21', exact: true })).toBeVisible();
+  await expect(canvas.getByRole('tab', { name: '华东' })).toHaveAttribute('aria-selected', 'true');
+  const afterPage = await counts(page);
+  expect(afterPage.canvas).toBe(before.canvas + 1);
+  // 点击非视图控件区域（标题）仍只切换选中，不触发重查。
+  await page.locator(cell).getByRole('heading', { name: '说明' }).click();
+  await expect(page.locator(cell)).toHaveClass(/authoring-selected/);
+  expect(await counts(page)).toEqual(afterPage);
+  // 退出编辑态仍保留既有筛选与第 3 页数据。
+  await page.getByRole('button', { name: '切换编辑' }).click();
+  await expect(canvas.getByRole('cell', { name: '华东-21', exact: true })).toBeVisible();
+  await expect(canvas.getByRole('tab', { name: '华东' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('标题和宽度编辑回传宿主，文档更新同时影响正式渲染', async ({ page }) => {
@@ -191,12 +197,14 @@ test('带内边距的分区按实际内容宽度识别整行，落点横线与�
 });
 
 
-test('C 选中条跟随组件、发送边界正确的意图，蓝色细框不拦截选择', async ({ page }) => {
+test('C 选中条跟随组件、外置拖拽手柄不遮挡内部且发送边界正确的意图', async ({ page }) => {
   await page.goto(`${url}?controls=contextual&delete=true`);
   const source = page.locator(cell);
   await source.getByRole('heading', { name: '说明' }).click();
+  await expect(page.locator('#canvas .authoring-toolbar')).toHaveCount(0);
   const actions = page.getByRole('group', { name: '组件操作 note', exact: true });
   await expect(actions).toBeVisible();
+  await expect(actions.getByRole('button', { name: '拖动组件 note', exact: true })).toHaveAttribute('draggable', 'true');
   await expect(actions.getByRole('button', { name: '上移组件', exact: true })).toBeDisabled();
   await expect(actions.getByRole('button', { name: '下移组件', exact: true })).toBeEnabled();
   await expect(source).toHaveCSS('border-top-left-radius', '6px');

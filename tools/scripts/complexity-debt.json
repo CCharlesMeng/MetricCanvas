@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "e4e91ad2e28c76a4d03fc4e6bddcdcdec24dcab3",
+  "sourceCommit": "3a2e4b4c29138c88619ab009a5cbb0c6956c8a56",
   "snapshot": "HEAD",
-  "inventorySha256": "29807d43815f315534b13cc7ca70dbcc58a176d408d3332d64e1cca993437b0c",
+  "inventorySha256": "962ddbfbdb0d537d8aa6f2ee2f015af42cd0e944c1d8946ec5b37832db9fa623",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -506,13 +506,6 @@
       "qualifiedName": "resolveAuthoringSections",
       "line": 35,
       "selfCC": 17
-    },
-    {
-      "file": "packages/metric-canvas/src/selection-actions.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "observeSelectionActions/update",
-      "line": 9,
-      "selfCC": 16
     },
     {
       "file": "packages/page/src/condition.ts",

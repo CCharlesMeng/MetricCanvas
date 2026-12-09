@@ -26,7 +26,7 @@
   const selectedLabels=$derived(source ? source.values.map(value=>selectedLabel(source,value)).join(ui.listSeparator) || source.declaration.emptyLabel || ui.all : control.options?.find(option=>option.value===value)?.label);
 </script>
 
-<div class="filter-group" class:right={control.align === 'right'} data-filter-group={control.filterId} role={exportMode ? undefined : 'group'} aria-label={exportMode ? undefined : label}>
+<div class="filter-group" class:right={control.align === 'right'} data-filter-group={control.filterId} data-mc-view-control role={exportMode ? undefined : 'group'} aria-label={exportMode ? undefined : label}>
   {#if exportMode}
     <span data-filter-group-selection>{selectedLabels}</span>
   {:else if source?.declaration.hierarchy}

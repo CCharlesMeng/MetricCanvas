@@ -26,6 +26,7 @@
     class="metric-definition-trigger"
     type="button"
     data-metric-definition-trigger
+    data-mc-view-control
     aria-label={text.trigger(title)}
     aria-haspopup="dialog"
     aria-controls={tips.expanded(anchor) ? tips.panelId : undefined}

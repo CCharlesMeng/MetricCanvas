@@ -173,7 +173,7 @@
   }
 </script>
 
-<div use:closeInactiveMenus inert={timeContext.initializing} class:read-only={readOnly} class="filter-bar">
+<div data-mc-view-control use:closeInactiveMenus inert={timeContext.initializing} class:read-only={readOnly} class="filter-bar">
   {#each visible as declaration (declaration.id)}
     {@const limits=timeControlLimits(declaration,timeContext)}
     {@const enumName = iocEnumName(declaration)}

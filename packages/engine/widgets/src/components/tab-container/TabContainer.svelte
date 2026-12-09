@@ -31,7 +31,7 @@
   class="tab-container"
 >
   {#if title}<h3>{title}</h3>{/if}
-  <div class="tab-list" role="tablist">
+  <div class="tab-list" role="tablist" data-mc-view-control>
     {#each tabs as tab (tab.id)}
       <button
         type="button"

@@ -49,7 +49,7 @@
   }
 </script>
 
-<div class="pager" data-os-theme={osTheme ? '' : undefined} inert={loading}>
+<div class="pager" data-mc-view-control data-os-theme={osTheme ? '' : undefined} inert={loading}>
   <span class="total">{ui.totalCountLabel}<span>{loading && !hasProgress ? DEFAULT_NULL_TEXT : pagination.totalCount}</span></span>
   <div class="pager-actions">
     <details class="page-size-select" use:tableFilterPopover>

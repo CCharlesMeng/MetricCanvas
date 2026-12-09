@@ -59,6 +59,13 @@ test('workbench selects components, edits properties, previews working vs saved 
   await titleInput.press('Enter');
 
   await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
+  await page.locator('.runtime-view').evaluate((el) => el.setAttribute('data-preview-session', 'same'));
+  await page.getByRole('button', { name: '预览当前页面', exact: true }).click();
+  await expect(page.getByRole('button', { name: '继续编辑', exact: true })).toBeVisible();
+  await expect(page.locator('.runtime-view')).toHaveAttribute('data-preview-session', 'same');
+  await page.getByRole('button', { name: '继续编辑', exact: true }).click();
+  await expect(page.locator('.runtime-view')).toHaveAttribute('data-preview-session', 'same');
+
   await page.getByRole('button', { name: '预览当前页面', exact: true }).click();
   await expect(page.getByRole('button', { name: '继续编辑', exact: true })).toBeVisible();
 
@@ -180,7 +187,23 @@ test('table column editor updates header label, width, alignment, fixed side and
   await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
 
   await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
-  await page.locator('[data-order-component="opp-table"]').click();
+  await expect(page.locator('.metric-canvas .authoring-toolbar')).toHaveCount(0);
+  const headerCell = page.locator('article[data-component-id="page-header"]');
+  const headerFilter = headerCell.getByRole('checkbox', { name: '显示环比变化列' });
+  await expect(headerFilter).toBeChecked();
+  await headerFilter.click();
+  await expect(headerFilter).not.toBeChecked();
+  await expect(headerCell).toHaveClass(/authoring-selected/);
+  await expect(page.getByRole('group', { name: '组件操作 page-header', exact: true }).getByRole('button', { name: /拖动组件/ })).toHaveCount(0);
+  await headerFilter.click();
+  await expect(headerFilter).toBeChecked();
+
+  const oppTableCell = page.locator('article[data-component-id="opp-table"]');
+  const sortToggle = oppTableCell.locator('button.sort-toggle').first();
+  await expect(sortToggle).toBeVisible();
+  await sortToggle.click();
+  await expect(oppTableCell).toHaveClass(/authoring-selected/);
+  await expect(oppTableCell.locator('.sort-state')).toBeVisible();
 
   const colCollapse = page.getByRole('button', { name: '列与样式', exact: true });
   if ((await colCollapse.getAttribute('aria-expanded')) !== 'true') await colCollapse.click();
