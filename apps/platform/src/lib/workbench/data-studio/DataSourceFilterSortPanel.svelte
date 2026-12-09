@@ -106,12 +106,27 @@
       <div class="readonly-cond">{item.summary}</div>
     {:else}
       <div class="filter-edit-row">
-        <Input
-          label={`过滤字段 ${item.index + 1}`}
-          value={item.fieldName}
-          disabled={busy}
-          oncommit={(v) => updateExistingFilter(item.index, { fieldName: v }, item)}
-        />
+        {#if filterFieldCandidates.length > 0}
+          <Select
+            label={`过滤字段 ${item.index + 1}`}
+            value={item.fieldName}
+            disabled={busy}
+            options={[
+              ...(filterFieldCandidates.includes(item.fieldName)
+                ? []
+                : [{ value: item.fieldName, label: displayLabel(item.fieldName) }]),
+              ...filterFieldCandidates.map((f) => ({ value: f, label: displayLabel(f) })),
+            ]}
+            onchange={(v) => updateExistingFilter(item.index, { fieldName: v }, item)}
+          />
+        {:else}
+          <Input
+            label={`过滤字段 ${item.index + 1}`}
+            value={item.fieldName}
+            disabled={busy}
+            oncommit={(v) => updateExistingFilter(item.index, { fieldName: v }, item)}
+          />
+        {/if}
         <Select
           label={`过滤关系 ${item.index + 1}`}
           value={item.operator === 'in' ? '=' : item.operator === 'not in' ? '!=' : item.operator}

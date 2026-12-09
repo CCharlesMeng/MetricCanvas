@@ -43,6 +43,9 @@
     onRemove: (queryField: string) => void;
     onSubmitManual: () => void;
   } = $props();
+
+  let manualOpen = $state(false);
+  const showManualRow = $derived(manualOpen || available.length === 0 || manualValue.trim().length > 0);
 </script>
 
 <div class="group-card">
@@ -83,21 +86,29 @@
       <span class="muted">{emptyText}</span>
     {/if}
   </div>
-  <div class="manual-row">
-    <Input
-      label={manualLabel}
-      value={manualValue}
-      placeholder={manualPlaceholder}
-      disabled={disabled || verifying}
-      oninput={(v) => (manualValue = v)}
-      oncommit={(v) => (manualValue = v)}
-    />
-    <Button
-      variant={primaryButton ? 'primary' : undefined}
-      disabled={disabled || verifying || !manualValue.trim()}
-      onclick={onSubmitManual}
-    >{verifying ? '验真中…' : '试跑验真并添加'}</Button>
-  </div>
+  {#if showManualRow}
+    <div class="manual-row">
+      <Input
+        label={manualLabel}
+        value={manualValue}
+        placeholder={manualPlaceholder}
+        disabled={disabled || verifying}
+        oninput={(v) => (manualValue = v)}
+        oncommit={(v) => (manualValue = v)}
+      />
+      <Button
+        variant={primaryButton && available.length === 0 ? 'primary' : undefined}
+        disabled={disabled || verifying || !manualValue.trim()}
+        onclick={onSubmitManual}
+      >{verifying ? '验真中…' : '试跑验真并添加'}</Button>
+    </div>
+  {:else}
+    <div class="manual-toggle-row">
+      <button type="button" class="manual-toggle" {disabled} onclick={() => (manualOpen = true)}>
+        + 手动添加目录外字段
+      </button>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -162,6 +173,22 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
+  }
+  .manual-toggle-row {
+    display: flex;
+    justify-content: flex-start;
+  }
+  .manual-toggle {
+    border: 0;
+    background: transparent;
+    padding: 2px 0;
+    color: var(--tv-color-text-weaken, #808080);
+    font: inherit;
+    font-size: var(--tv-font-size-sm, 12px);
+    cursor: pointer;
+  }
+  .manual-toggle:hover:not(:disabled) {
+    color: var(--tv-color-bg-active-control, #1476ff);
   }
   .muted {
     color: var(--tv-color-text-weaken, #808080);
