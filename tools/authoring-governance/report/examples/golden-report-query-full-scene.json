@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.144",
+  "schemaVersion": "6.149",
   "id": "golden-report-query-full-scene",
   "layout": "report",
   "meta": {
@@ -18,7 +18,11 @@
         {
           "id": "customer-category",
           "dim_name": "客户分类",
-          "dim_value_list": ["卓越NA", "战略NA", "核心NA"],
+          "dim_value_list": [
+            "卓越NA",
+            "战略NA",
+            "核心NA"
+          ],
           "required": false,
           "label": "客户分类口径"
         }
@@ -41,7 +45,10 @@
       "precision": "month",
       "label": "报告期间",
       "required": true,
-      "default": { "from": "2026-07", "to": "2026-09" }
+      "default": {
+        "from": "2026-07",
+        "to": "2026-09"
+      }
     }
   ],
   "dataSources": {
@@ -97,11 +104,19 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "report-period": { "target": "time" }
+            "report-period": {
+              "target": "time"
+            }
           },
           "paramBindings": {
-            "region-dept-code": { "target": "dimension", "queryField": "地区部编码" },
-            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+            "region-dept-code": {
+              "target": "dimension",
+              "queryField": "地区部编码"
+            },
+            "customer-category": {
+              "target": "dimension",
+              "queryField": "客户分类"
+            }
           },
           "body": {
             "dsl_list": [
@@ -116,7 +131,10 @@
                   "框架执行率"
                 ],
                 "filter": {
-                  "time": { "period": "month", "is_aggregate": 1 },
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": 1
+                  },
                   "dims": [],
                   "metrics": []
                 },
@@ -172,23 +190,42 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "report-period": { "target": "time" }
+            "report-period": {
+              "target": "time"
+            }
           },
           "paramBindings": {
-            "region-dept-code": { "target": "dimension", "queryField": "地区部编码" },
-            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+            "region-dept-code": {
+              "target": "dimension",
+              "queryField": "地区部编码"
+            },
+            "customer-category": {
+              "target": "dimension",
+              "queryField": "客户分类"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["账期(month)"],
-                "output_metrics": ["审批通过商务申请数量", "商审SDT平均决策时长"],
+                "output_dims": [
+                  "账期(month)"
+                ],
+                "output_metrics": [
+                  "审批通过商务申请数量",
+                  "商审SDT平均决策时长"
+                ],
                 "filter": {
-                  "time": { "period": "month", "is_aggregate": 0 },
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": 0
+                  },
                   "dims": [],
                   "metrics": []
                 },
-                "order": { "order_by_field": "账期(month)", "type": "asc" }
+                "order": {
+                  "order_by_field": "账期(month)",
+                  "type": "asc"
+                }
               }
             ]
           }
@@ -196,9 +233,21 @@
         "initial": {
           "capturedAt": "2026-10-01T02:00:00Z",
           "rows": [
-            { "账期(month)": "2026-07", "审批通过商务申请数量": 1820, "商审SDT平均决策时长": 1.9 },
-            { "账期(month)": "2026-08", "审批通过商务申请数量": 2050, "商审SDT平均决策时长": 1.7 },
-            { "账期(month)": "2026-09", "审批通过商务申请数量": 2310, "商审SDT平均决策时长": 1.4 }
+            {
+              "账期(month)": "2026-07",
+              "审批通过商务申请数量": 1820,
+              "商审SDT平均决策时长": 1.9
+            },
+            {
+              "账期(month)": "2026-08",
+              "审批通过商务申请数量": 2050,
+              "商审SDT平均决策时长": 1.7
+            },
+            {
+              "账期(month)": "2026-09",
+              "审批通过商务申请数量": 2310,
+              "商审SDT平均决策时长": 1.4
+            }
           ]
         }
       }
@@ -233,23 +282,42 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "report-period": { "target": "time" }
+            "report-period": {
+              "target": "time"
+            }
           },
           "paramBindings": {
-            "region-dept-code": { "target": "dimension", "queryField": "地区部编码" },
-            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+            "region-dept-code": {
+              "target": "dimension",
+              "queryField": "地区部编码"
+            },
+            "customer-category": {
+              "target": "dimension",
+              "queryField": "客户分类"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["执行率区间档位"],
-                "output_metrics": ["框架已达成金额", "区间金额占比"],
+                "output_dims": [
+                  "执行率区间档位"
+                ],
+                "output_metrics": [
+                  "框架已达成金额",
+                  "区间金额占比"
+                ],
                 "filter": {
-                  "time": { "period": "month", "is_aggregate": 1 },
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": 1
+                  },
                   "dims": [],
                   "metrics": []
                 },
-                "order": { "order_by_field": "框架已达成金额", "type": "desc" }
+                "order": {
+                  "order_by_field": "框架已达成金额",
+                  "type": "desc"
+                }
               }
             ]
           }
@@ -270,7 +338,7 @@
             {
               "执行率区间档位": "0 - 75%（待督办转化）",
               "框架已达成金额": 110000000,
-              "区间金额占比": 19.0
+              "区间金额占比": 19
             }
           ]
         }
@@ -320,19 +388,37 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "report-period": { "target": "time" }
+            "report-period": {
+              "target": "time"
+            }
           },
           "paramBindings": {
-            "region-dept-code": { "target": "dimension", "queryField": "地区部编码" },
-            "customer-category": { "target": "dimension", "queryField": "客户分类" }
+            "region-dept-code": {
+              "target": "dimension",
+              "queryField": "地区部编码"
+            },
+            "customer-category": {
+              "target": "dimension",
+              "queryField": "客户分类"
+            }
           },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["代表处编码", "代表处", "行权诊断说明"],
-                "output_metrics": ["商审SDT平均决策时长", "决策闭环任务总体闭环率(投标-商务-合同)"],
+                "output_dims": [
+                  "代表处编码",
+                  "代表处",
+                  "行权诊断说明"
+                ],
+                "output_metrics": [
+                  "商审SDT平均决策时长",
+                  "决策闭环任务总体闭环率(投标-商务-合同)"
+                ],
                 "filter": {
-                  "time": { "period": "month", "is_aggregate": 1 },
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": 1
+                  },
                   "dims": [],
                   "metrics": []
                 },
@@ -381,13 +467,28 @@
         {
           "id": "report-header",
           "type": "reportHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
             "title": "商务SDT行权效率与净商务折扣归因分析报告",
             "subtitle": "覆盖商审决策时效、投标-商务-合同闭环率、框架执行区间与代表处对标",
-            "filterIds": ["report-period"],
-            "tags": [{ "param": "scope-label" }],
-            "exportButtons": [{ "format": "png" }, { "format": "pdf" }]
+            "filterIds": [
+              "report-period"
+            ],
+            "tags": [
+              {
+                "param": "scope-label"
+              }
+            ],
+            "exportButtons": [
+              {
+                "format": "png"
+              },
+              {
+                "format": "pdf"
+              }
+            ]
           }
         }
       ]
@@ -399,11 +500,17 @@
         {
           "id": "exec-ai-summary",
           "type": "aiSummary",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
             "title": "核心经营与行权诊断",
             "variant": "reportInline",
-            "relatedDataSources": ["sdt-exec-kpi", "sdt-monthly-trend", "framework-band-mix"],
+            "relatedDataSources": [
+              "sdt-exec-kpi",
+              "sdt-monthly-trend",
+              "framework-band-mix"
+            ],
             "body": "<p><strong>• 商审提效显著：</strong>统计期内商审SDT平均决策时长收敛至 1.6 天（同比 <span class=\"tone-positive\">缩短 18.4%</span>），决策总体闭环率达 95.2%。</p><p><strong>• 折扣与框架结构向好：</strong>净商务折扣（原价）同比提升 <span class=\"tone-positive\">+1.7 个百分点</span>至 65.4%，75%以上健康与超额达成框架占比合计达 81.0%。</p>"
           }
         }
@@ -417,14 +524,27 @@
         {
           "id": "card-sdt",
           "type": "metricCard",
-          "layout": { "span": 4 },
-          "data": { "main": "sdt-exec-kpi" },
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "sdt-exec-kpi"
+          },
           "props": {
             "variant": "primaryDetail",
             "rows": [
-              { "label": "商审SDT平均决策时长", "valueField": "sdt-duration", "unit": "天" }
+              {
+                "label": "商审SDT平均决策时长",
+                "valueField": "sdt-duration",
+                "unit": "天"
+              }
             ],
-            "secondaryRows": [{ "label": "同比变化", "valueField": "sdt-yoy" }],
+            "secondaryRows": [
+              {
+                "label": "同比变化",
+                "valueField": "sdt-yoy"
+              }
+            ],
             "progress": {
               "valueField": "closure-rate",
               "label": "决策总体闭环率",
@@ -435,23 +555,46 @@
         {
           "id": "card-discount",
           "type": "metricCard",
-          "layout": { "span": 4 },
-          "data": { "main": "sdt-exec-kpi" },
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "sdt-exec-kpi"
+          },
           "props": {
             "variant": "primaryDetail",
             "showTrendArrows": true,
-            "rows": [{ "label": "净商务折扣（原价）", "valueField": "net-discount" }],
-            "secondaryRows": [{ "label": "同比改善", "valueField": "discount-diff" }]
+            "rows": [
+              {
+                "label": "净商务折扣（原价）",
+                "valueField": "net-discount"
+              }
+            ],
+            "secondaryRows": [
+              {
+                "label": "同比改善",
+                "valueField": "discount-diff"
+              }
+            ]
           }
         },
         {
           "id": "card-framework",
           "type": "metricCard",
-          "layout": { "span": 4 },
-          "data": { "main": "sdt-exec-kpi" },
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "sdt-exec-kpi"
+          },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "框架协议执行率", "valueField": "framework-rate" }]
+            "rows": [
+              {
+                "label": "框架协议执行率",
+                "valueField": "framework-rate"
+              }
+            ]
           }
         }
       ]
@@ -464,8 +607,12 @@
         {
           "id": "sdt-trend-bar",
           "type": "barChart",
-          "layout": { "span": 7 },
-          "data": { "main": "sdt-monthly-trend" },
+          "layout": {
+            "span": 7
+          },
+          "data": {
+            "main": "sdt-monthly-trend"
+          },
           "props": {
             "title": "月度商审通过量与SDT平均决策时长",
             "categoryField": "month",
@@ -491,8 +638,12 @@
         {
           "id": "framework-band-pie",
           "type": "pieChart",
-          "layout": { "span": 5 },
-          "data": { "main": "framework-band-mix" },
+          "layout": {
+            "span": 5
+          },
+          "data": {
+            "main": "framework-band-mix"
+          },
           "props": {
             "title": "框架协议达成金额区间占比",
             "categoryField": "band",
@@ -503,15 +654,28 @@
         {
           "id": "framework-band-list",
           "type": "categoryBreakdown",
-          "layout": { "span": 12 },
-          "data": { "main": "framework-band-mix" },
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "framework-band-mix"
+          },
           "props": {
             "title": "各执行率区间达成金额与占比明细",
             "categoryField": "band",
             "swatches": true,
             "columns": [
-              { "label": "已达成金额", "field": { "field": "amount", "format": "cny-adaptive" } },
-              { "label": "金额占比", "field": "share" }
+              {
+                "label": "已达成金额",
+                "field": {
+                  "field": "amount",
+                  "format": "cny-adaptive"
+                }
+              },
+              {
+                "label": "金额占比",
+                "field": "share"
+              }
             ]
           }
         }
@@ -525,8 +689,12 @@
         {
           "id": "office-sdt-ranking",
           "type": "rankingDetailCard",
-          "layout": { "span": 5 },
-          "data": { "main": "office-sdt-review" },
+          "layout": {
+            "span": 5
+          },
+          "data": {
+            "main": "office-sdt-review"
+          },
           "props": {
             "title": "代表处决策闭环率对标点评",
             "variant": "report",
@@ -538,15 +706,30 @@
         {
           "id": "office-sdt-table",
           "type": "table",
-          "layout": { "span": 7 },
-          "data": { "main": "office-sdt-review" },
+          "layout": {
+            "span": 7
+          },
+          "data": {
+            "main": "office-sdt-review"
+          },
           "props": {
             "title": "代表处SDT时长与闭环率核查表",
             "rowKey": "office-code",
-            "defaultSort": [{ "field": "closure-rate", "direction": "desc" }],
-            "pagination": { "mode": "local", "pageSize": 10 },
+            "defaultSort": [
+              {
+                "field": "closure-rate",
+                "direction": "desc"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
             "columns": [
-              { "field": "office-name", "title": "代表处" },
+              {
+                "field": "office-name",
+                "title": "代表处"
+              },
               {
                 "field": "sdt-duration",
                 "title": "SDT平均时长",
@@ -554,14 +737,21 @@
                 "align": "right",
                 "sortable": true
               },
-              { "field": "closure-rate", "title": "总体闭环率", "align": "right", "sortable": true }
+              {
+                "field": "closure-rate",
+                "title": "总体闭环率",
+                "align": "right",
+                "sortable": true
+              }
             ]
           }
         },
         {
           "id": "methodology-note",
           "type": "text",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
             "body": "口径说明：不含混合云（HCS）数据；支持通过地区部编码与客户分类全局参数批量重跑各代表处月报。"
           }

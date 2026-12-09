@@ -30,22 +30,31 @@ describe('机器可读结构化诊断字段 (TypedError)', () => {
         path: '/id',
         message: '缺少必填字段 id',
         code: 'MISSING_REQUIRED_FIELD',
-        expected: 'property "id"',
-        hint: '请补充必填字段 "id"',
+        expected: 'string matching /^[a-z0-9][a-z0-9-]*$/',
+        hint: '请补充必填字段 "id"，期望 string matching /^[a-z0-9][a-z0-9-]*$/',
       },
     ]);
 
     const extraDoc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
-    expect(parsePage(extraDoc).errors).toEqual([
-      {
-        type: 'SCHEMA_ERROR',
-        path: '/unknownRootKey',
-        message: '存在未定义字段 unknownRootKey(拼写错误?)',
-        code: 'UNKNOWN_FIELD',
-        expected: 'only schema-defined properties',
-        hint: '请移除未定义字段 "unknownRootKey"，或核对属性拼写是否与 Schema 一致',
-      },
-    ]);
+    const [extraError] = parsePage(extraDoc).errors;
+    expect(extraError).toEqual({
+      type: 'SCHEMA_ERROR',
+      path: '/unknownRootKey',
+      message: '存在未定义字段 unknownRootKey(拼写错误?)',
+      code: 'UNKNOWN_FIELD',
+      expected: 'only schema-defined properties',
+      allowedValues: expect.arrayContaining([
+        'dataSources',
+        'filters',
+        'id',
+        'layout',
+        'schemaVersion',
+        'sections',
+      ]),
+      hint: expect.stringContaining('当前对象允许的字段：'),
+    });
+    expect(extraError?.hint).toContain('unknownRootKey');
+    expect(extraError?.hint).toContain('schemaVersion');
 
     const badEnumDoc = { ...cloneDoc(inlineReport), layout: 'kiosk' };
     expect(parsePage(badEnumDoc).errors).toEqual([
@@ -108,10 +117,19 @@ describe('机器可读结构化诊断字段 (TypedError)', () => {
   });
 
   it('序列化 JSON 不包含 undefined 可选键', () => {
-    const doc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
-    const [error] = parsePage(doc).errors;
-    expect(Object.keys(error)).not.toContain('allowedValues');
-    expect(JSON.parse(JSON.stringify(error))).toEqual(error);
+    const typeDoc = cloneDoc(inlineReport);
+    (typeDoc.sections[0].components[1].layout as { span: unknown }).span = 'twelve';
+    const [typeError] = parsePage(typeDoc).errors;
+    expect(Object.keys(typeError)).not.toContain('allowedValues');
+    expect(Object.keys(typeError)).not.toContain('fixOptions');
+    expect(Object.keys(typeError)).not.toContain('relatedPaths');
+    expect(JSON.parse(JSON.stringify(typeError))).toEqual(typeError);
+
+    const unknownDoc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
+    const [unknownError] = parsePage(unknownDoc).errors;
+    expect(Object.keys(unknownError)).not.toContain('fixOptions');
+    expect(Object.keys(unknownError)).not.toContain('relatedPaths');
+    expect(JSON.parse(JSON.stringify(unknownError))).toEqual(unknownError);
   });
 });
 

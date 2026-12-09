@@ -46,7 +46,7 @@ function buildInstallerScript(): string {
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, normalize, resolve } from 'node:path';
+import { dirname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
@@ -78,7 +78,7 @@ function untarGz(gzBytes, destDir) {
     const flag = String.fromCharCode(hdr[156] || 48);
     if (flag === '0' || flag === '\\0') {
       const target = resolve(root, normalize(rel));
-      if (!target.startsWith(root + '/')) throw new Error('Unsafe path: ' + rel);
+      if (!target.startsWith(root + sep)) throw new Error('Unsafe path: ' + rel);
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, tar.subarray(off, off + size));
     }

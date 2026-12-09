@@ -35,7 +35,7 @@
 | `valueField` | 是 | FieldBinding (string \| { field, format?, ... }) |
 | `showDefinition` | 否 | boolean |
 | `link` | 否 | boolean |
-| `action` | 否 | object { on, selectTab } \| object { on, filterTable, selectTab } |
+| `action` | 否 | object { on, selectTab, scrollTo } \| object { on, filterTable, selectTab, scrollTo } \| object { on, scrollTo } |
 | `unit` | 否 | TextValue (string \| ref) |
 | `changes` | 否 | object { label, field, unit, tone, … }[] |
 | `colorRule` | 否 | object { mode, color } \| object { mode, positive, negative } |
@@ -49,7 +49,7 @@
 | `valueField` | 是 | FieldBinding (string \| { field, format?, ... }) |
 | `showDefinition` | 否 | boolean |
 | `link` | 否 | boolean |
-| `action` | 否 | object { on, selectTab } \| object { on, filterTable, selectTab } |
+| `action` | 否 | object { on, selectTab, scrollTo } \| object { on, filterTable, selectTab, scrollTo } \| object { on, scrollTo } |
 | `unit` | 否 | TextValue (string \| ref) |
 | `changes` | 否 | object { label, field, unit, tone, … }[] |
 

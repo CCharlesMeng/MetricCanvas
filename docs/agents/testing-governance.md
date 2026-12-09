@@ -20,7 +20,7 @@
 | **L1 纯逻辑（Vitest）** | `packages/page`、`data-execution`、`engine/*`、`application-runtime` | Schema 与版本下限、取数与算子、筛选/竞态状态机、错误分类与纯函数 |
 | **L2 原语与画布** | `packages/ui`、`packages/metric-canvas` | 无领域 UI 原语微交互、搭建画布选框/拖拽事件 |
 | **L3 浏览器业务与边界** | `apps/playground`（业务真源）、`packages/embed`（分发/Shadow DOM/1 MB）、`apps/platform`（工作台/微前端） | 仅验证 L1 无法证明的真实 DOM、布局、联动、导出与打包产物边界 |
-| **L4 创作与跨端分发** | `metriccanvas-authoring`、`tools/mc-content`、`tools/relay-reference`、`tools/package-build` | 契约物化、独立 Skill/MC/Relay 归档与仓外消费校验 |
+| **L4 创作与跨端分发** | `metriccanvas-authoring`、`tools/mc-content`、`tools/authoring-governance`、`tools/package-build` | 契约物化、独立 Skill/MC/纯 JS Relay 双包归档与仓外消费校验 |
 
 ## 3. 失败定性与自动化门禁
 

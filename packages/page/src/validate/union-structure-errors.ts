@@ -929,7 +929,7 @@ function narrowConditions(document: unknown, errors: ErrorObject[]): ErrorObject
   return replaceByPathPrefix(
     errors,
     replacements,
-    (error) => error.instancePath.match(CONDITION_PATH_RE)?.[1],
+    (error) => error.instancePath.match(CONDITION_PATH_RE)?.[1] ?? '',
   );
 }
 

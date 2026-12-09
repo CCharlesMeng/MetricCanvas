@@ -190,36 +190,41 @@ function collectFilterGroupTrustedIds(node: unknown, out: Set<string>): void {
   for (const val of Object.values(obj)) collectFilterGroupTrustedIds(val, out);
 }
 
+function collectQueryFilterDeps(q: JsonObj, deps: Set<string>): void {
+  if (isObj(q.filterBindings)) for (const id of Object.keys(q.filterBindings)) deps.add(id);
+  for (const modeKey of ['queryModes', 'timeModes'] as const) {
+    const m = q[modeKey];
+    if (!isObj(m)) continue;
+    if (typeof m.filterId === 'string') deps.add(m.filterId);
+    if (!isObj(m.cases)) continue;
+    for (const c of Object.values(m.cases)) {
+      if (isObj(c) && isObj(c.filterBindings)) {
+        for (const id of Object.keys(c.filterBindings)) deps.add(id);
+      }
+    }
+  }
+}
+
+function collectVisibilityFilterDeps(node: unknown, deps: Set<string>): void {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const item of node) collectVisibilityFilterDeps(item, deps);
+    return;
+  }
+  const obj = node as JsonObj;
+  if (typeof obj.filter === 'string') deps.add(obj.filter);
+  for (const val of Object.values(obj)) collectVisibilityFilterDeps(val, deps);
+}
+
 function collectFilterDependencyIds(document: JsonObj): Set<string> {
   const deps = new Set<string>();
   const dsMap = isObj(document.dataSources) ? document.dataSources : {};
   for (const ds of Object.values(dsMap)) {
-    if (!isObj(ds) || !isObj(ds.source) || !isObj(ds.source.query)) continue;
-    const q = ds.source.query;
-    if (isObj(q.filterBindings)) for (const id of Object.keys(q.filterBindings)) deps.add(id);
-    for (const modeKey of ['queryModes', 'timeModes'] as const) {
-      const m = q[modeKey];
-      if (!isObj(m)) continue;
-      if (typeof m.filterId === 'string') deps.add(m.filterId);
-      if (!isObj(m.cases)) continue;
-      for (const c of Object.values(m.cases)) {
-        if (isObj(c) && isObj(c.filterBindings)) {
-          for (const id of Object.keys(c.filterBindings)) deps.add(id);
-        }
-      }
+    if (isObj(ds) && isObj(ds.source) && isObj(ds.source.query)) {
+      collectQueryFilterDeps(ds.source.query, deps);
     }
   }
-  const walkVis = (node: unknown): void => {
-    if (!node || typeof node !== 'object') return;
-    if (Array.isArray(node)) {
-      for (const item of node) walkVis(item);
-      return;
-    }
-    const obj = node as JsonObj;
-    if (typeof obj.filter === 'string') deps.add(obj.filter);
-    for (const val of Object.values(obj)) walkVis(val);
-  };
-  walkVis(document.sections);
+  collectVisibilityFilterDeps(document.sections, deps);
   return deps;
 }
 

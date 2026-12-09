@@ -75,24 +75,6 @@
         }
       }
     },
-    "region-delivery-trend": {
-      "fields": {
-        "month": { "type": "string", "role": "dimension", "label": "月份", "nullable": false },
-        "region": { "type": "string", "role": "dimension", "label": "区域", "nullable": false },
-        "delivered": { "type": "number", "role": "measure", "unit": "单", "label": "交付单量", "defaultFormat": "number-grouped" }
-      },
-      "source": {
-        "type": "inline",
-        "rows": [
-          { "month": "2026-07", "region": "华东", "delivered": 620 },
-          { "month": "2026-07", "region": "华南", "delivered": 500 },
-          { "month": "2026-08", "region": "华东", "delivered": 710 },
-          { "month": "2026-08", "region": "华南", "delivered": 570 },
-          { "month": "2026-09", "region": "华东", "delivered": 790 },
-          { "month": "2026-09", "region": "华南", "delivered": 620 }
-        ]
-      }
-    },
     "delivery-summary": {
       "fields": {
         "completion": {
@@ -156,6 +138,61 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "region-delivery-trend": {
+      "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension",
+          "label": "月份",
+          "queryField": "月份"
+        },
+        "region": {
+          "type": "string",
+          "role": "dimension",
+          "label": "区域",
+          "queryField": "区域"
+        },
+        "delivered": {
+          "type": "number",
+          "role": "measure",
+          "label": "完成申请合同数",
+          "queryField": "完成申请合同数"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": {
+              "target": "time"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "月份",
+                  "区域"
+                ],
+                "output_metrics": [
+                  "完成申请合同数"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 0
                   },
                   "dims": [],
                   "metrics": []
@@ -254,14 +291,22 @@
         {
           "id": "delivery-region-multiline",
           "type": "lineChart",
-          "layout": { "span": 12 },
-          "data": { "main": "region-delivery-trend" },
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "region-delivery-trend"
+          },
           "props": {
-            "title": "各区域月度交付单量趋势（长表 seriesField 多线）",
+            "title": "各区域月度完成申请合同数趋势（长表 seriesField 多线）",
             "xField": "month",
             "seriesField": "region",
             "smooth": true,
-            "series": [{ "field": "delivered" }]
+            "series": [
+              {
+                "field": "delivered"
+              }
+            ]
           }
         },
         {

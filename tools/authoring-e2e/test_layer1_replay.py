@@ -9,10 +9,8 @@ import unittest
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(ROOT / "tools" / "relay-reference"))
 
-from build import build_profile
-from layer1_replay import run_dashboard_chain, run_report_chain
+from layer1_replay import build_profile, run_dashboard_chain, run_report_chain
 from mock_dqe import execute_prepared_queries_raw_dqe
 
 

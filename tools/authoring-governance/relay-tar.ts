@@ -3,7 +3,7 @@
  * Eliminates macOS `._*` AppleDouble pollution and OS `tar` behavioral differences.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, normalize, resolve } from 'node:path';
+import { dirname, join, normalize, resolve, sep } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 const BLOCK_SIZE = 512;
@@ -92,7 +92,7 @@ function safeTargetPath(destRoot: string, relPath: string): string {
   }
   const resolvedRoot = resolve(destRoot);
   const target = resolve(resolvedRoot, normalize(relPath));
-  if (!target.startsWith(`${resolvedRoot}/`)) {
+  if (!target.startsWith(`${resolvedRoot}${sep}`)) {
     throw new Error(`Archive path escapes destination: ${relPath}`);
   }
   return target;

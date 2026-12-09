@@ -1,6 +1,6 @@
 """Layer 1: 0-model second-level deterministic offline toolchain replay.
 
-Chains real `mc-tools/cli.py invoke <op>` across both converged `report` and
+Chains real pure-JS `mc-tools/cli.mjs invoke <op>` across both converged `report` and
 `dashboard` Relay 4-artifact packs using local `schema-metadata` + Mock DQE.
 """
 from __future__ import annotations
@@ -16,14 +16,32 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(ROOT / "tools" / "relay-reference"))
 
-from build import build_profile
 from mock_dqe import (
     execute_prepared_queries,
     execute_prepared_queries_raw_dqe,
     load_local_data_context,
 )
+
+
+def build_profile(output_dir: Path, profile: str, root: Path = ROOT) -> Path:
+    tsx_bin = root / "node_modules" / ".bin" / ("tsx.cmd" if sys.platform == "win32" else "tsx")
+    script = root / "tools" / "authoring-governance" / "build-profile-pack.ts"
+    cmd = (
+        [str(tsx_bin), str(script)]
+        if tsx_bin.is_file()
+        else ["pnpm", "exec", "tsx", str(script)]
+    )
+    proc = subprocess.run(
+        [*cmd, "--profile", profile, "--output", str(output_dir)],
+        cwd=str(root),
+        text=True,
+        capture_output=True,
+        timeout=120,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"build-profile-pack failed ({proc.returncode}): {proc.stderr or proc.stdout}")
+    return output_dir
 
 SCAFFOLD_KINDS = (
     "multi-metric-paged-join",
