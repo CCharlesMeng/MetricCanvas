@@ -70,6 +70,7 @@ export interface SourceProgramConfig {
   filterRevision?: () => number;
   now?: Date;
   clock?: () => Date;
+  getLocale?: () => string | undefined;
   candidateSession?: SourceCandidateSession;
 }
 

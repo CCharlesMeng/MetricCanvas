@@ -1,6 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { FilterGroupComponent } from '@metriccanvas/page/internal';
+  import { useUiMessages } from '../../../widgets/src/internal';
   import type { SourceFilterBinding } from './source-filter-context';
   import FilterConfirmation from '../filters/FilterConfirmation.svelte';
   import DimensionFilter from '../filters/DimensionFilter.svelte';
@@ -20,7 +21,9 @@
     disabled?: boolean;
     onchange: (value: string) => void;
   } = $props();
-  const selectedLabels=$derived(source ? source.values.map(value=>selectedLabel(source,value)).join('、') || source.declaration.emptyLabel || '全部' : control.options?.find(option=>option.value===value)?.label);
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
+  const selectedLabels=$derived(source ? source.values.map(value=>selectedLabel(source,value)).join(ui.listSeparator) || source.declaration.emptyLabel || ui.all : control.options?.find(option=>option.value===value)?.label);
 </script>
 
 <div class="filter-group" class:right={control.align === 'right'} data-filter-group={control.filterId} role={exportMode ? undefined : 'group'} aria-label={exportMode ? undefined : label}>

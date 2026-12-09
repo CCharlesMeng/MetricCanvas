@@ -39,6 +39,8 @@ jobs:
         run: pnpm floor:check
       - name: 检查公开 API 表面快照
         run: pnpm public-api:check
+      - name: 检查硬编码中文单向棘轮
+        run: pnpm i18n:literals:check
       - name: 运行覆盖率棘轮、同步工具与 SVG 优化器单元测试
         run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs tools/scripts/sync-workspace.test.mjs
       - name: 检查测试治理门禁与防测试篡改审计

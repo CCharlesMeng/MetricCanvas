@@ -6,6 +6,7 @@
 
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
+| 系统性国际化架构与存量清零（Wave 1–4） | 方案已确认，工作树实施中 | [系统性方案](2026-12-08-systematic-i18n-architecture-and-rollout.md)：打通 `@metriccanvas/ui` 独立 Locale Context、组合式单位解析引擎（补齐 `位` 等量词）、强类型分域词典与结构化错误映射、Excel/PDF/PNG 冻结导出上下文、数据网关 `locale` 透传与缓存隔离，以及 `pnpm i18n:literals:check` 硬编码中文棘轮与 Schema 遍历覆盖护栏 |
 | Data Agent 能力升级、Skill 流程与 EDD 评测体系 | MC 侧 `MC-1`–`MC-6` 本仓实现与本地验收完成；Relay 独立交接单已生成待排期联调 | [总规格](2026-12-08-data-agent-edd-and-authoring-workflow-spec.md)、[Relay 独立交接单](2026-12-08-relay-edd-and-workflow-handoff.md)：已落地火山引擎「三层 × 三维」EDD 评测引擎、Stage 6 确定性质检、Skill 7 阶段流程与参考索引、`work/` 分层工作态、白名单归因算子与 Diff 飞轮；后续基于 EDD 跑分持续优化并推进 Relay `RL-1`–`RL-6` 接入 |
 | Report 导出文字保真 | 第一阶段落地，问题设备待复验 | [实施方案](2026-12-07-report-export-text-fidelity.md)：统一排版与绘制的字体资源，按实际设备样本处理剩余问题 |
 | Platform 工作台整体重构（Batch 1–5） | Batch 1–4（PR #249/#250/#251/#252）已合入，Batch 5 已完成待合入 | [主计划](2026-12-04-platform-workbench-refactoring.md)：`workbench/` 子域分桶与热点拆瘦、Svelte 5 Store 消胶水、巨型状态机拆解、`@metriccanvas/ui` 原语归位、引擎纯展示热更新与试跑缓存复用（多步 Undo/Redo 落盘单列后续跟踪） |

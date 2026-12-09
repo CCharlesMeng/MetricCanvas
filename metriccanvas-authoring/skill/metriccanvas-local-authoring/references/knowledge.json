@@ -276,7 +276,7 @@
     },
     {
       "file": "references/i18n-glossary.json",
-      "sha256": "014fd95a5da9011ed71c16feef9592773b8b397461101b05f8951faec62ecdf7"
+      "sha256": "4ccc839e6d356b7ab5243910c6ee04d5cb62e4ee1f9463c538681bb8e405e376"
     },
     {
       "file": "references/map-regions.json",
@@ -4116,7 +4116,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "00d8dba1b5b2c3df3dc1cb998eef5b7f605fa0a2bc627c1ca8fdfa0a21867a5a"
+      "sha256": "a7e7f44310976076f04d8ac1255004c992c9360a9700558542ea6971932690d6"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -4188,27 +4188,27 @@
     },
     {
       "file": "scripts/analyze-data.mjs",
-      "sha256": "34c01e4e0cd9ca2c44d09615e23800011c45f5b045d594a76e2b252e62ca2320"
+      "sha256": "d3594291f7c0351643fc1bc2a19b0c064b45a390077c7b1c7f67b30b696603c5"
     },
     {
       "file": "scripts/associate-data.mjs",
-      "sha256": "0a2e0942cbbd010c4c44fef48684edc7401fd9127b5353733dd6b555d7496b0e"
+      "sha256": "48c794db8477033b8753a32d27da5595c928a8b808f679c0dcb88a17581902d1"
     },
     {
       "file": "scripts/configure-metric-tips.mjs",
-      "sha256": "039b1f508af1d00e62464d1f2b394c33ce8083df5c27eeb81bbdec42634267af"
+      "sha256": "751aadbf436699dd24e6672d2d17852adf6c424bbf6f5dde659a13e90e4ac53e"
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "df266e7e501352ec289f4bb70a1d23a772c7fb97185d28d84f9dbac3627f43ca"
+      "sha256": "51c2ff3b6b5fb8b71fc034398bf494e42e8c5aa8921192bfa58abef01366153b"
     },
     {
       "file": "scripts/read-knowledge.mjs",
-      "sha256": "b2cd4af5554febcea1ffd90f10cfbdb0a6926ba298315b423e5b3f09c9cb08b5"
+      "sha256": "85878f4602d897a8f33c40bc4e85301a9dcbf637deb8d41b843f621cded0d80f"
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "7ad47e5136ca8386319cebf1908430367d733b335e338d66b663616aafb4b544"
+      "sha256": "5460115589f16991bfbc84afae6af0818a13053885533cb1370bbc60bcc8a3d5"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4216,11 +4216,11 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "f894844e7a9149be5e6636b2fbafa07cd770349f795a168a185f9d1c5055b29b"
+      "sha256": "9f601a304d8bd4003c19abef00ab00179d24325de59a7252b899cd4cd48b758c"
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "3d56c792699eddac2dabfbfa076df6ae2491299d5d0dd60222e9ac6cf32582d1"
+      "sha256": "a981cf4703a512c1e6689c8cefd9a9fb4804df00b107e3d066b00094c6270859"
     }
   ]
 }

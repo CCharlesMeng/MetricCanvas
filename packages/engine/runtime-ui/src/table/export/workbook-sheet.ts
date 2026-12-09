@@ -1,4 +1,11 @@
-import type { FieldBinding, TableComponent, TableColumnNode } from '@metriccanvas/page/internal';
+import {
+  engineUiMessages,
+  isEnglishLocale,
+  localizeEngineErrorMessage,
+  type FieldBinding,
+  type TableColumnNode,
+  type TableComponent,
+} from '@metriccanvas/page/internal';
 import type { CellObject, SheetData } from 'write-excel-file/universal';
 import {
   buildTableColumnLayout,
@@ -12,7 +19,13 @@ import {
 import { tableWorkbookCell } from './workbook-cell';
 import { workbookColumnUnit } from './workbook-numeric-cell';
 
-export interface WorkbookTable { component: TableComponent; data: NamedDataSlots; name: string; children?: readonly WorkbookTable[] }
+export interface WorkbookTable {
+  component: TableComponent;
+  data: NamedDataSlots;
+  name: string;
+  children?: readonly WorkbookTable[];
+  locale?: string;
+}
 export interface WorkbookSheet {
   sheet: string;
   data: SheetData;
@@ -20,27 +33,40 @@ export interface WorkbookSheet {
   stickyRowsCount: number;
 }
 
-function columnTitle(binding: FieldBinding, data: NamedDataSlots, given?: string, explicitUnit?: string): string {
+function appendBracketed(text: string, suffix: string, locale?: string): string {
+  return isEnglishLocale(locale) ? `${text} (${suffix})` : `${text}（${suffix}）`;
+}
+
+function columnTitle(binding: FieldBinding, data: NamedDataSlots, given?: string, explicitUnit?: string, locale?: string): string {
   const resolved = resolveField(binding, data);
   const definition = resolved.definition;
   const text = given ?? definition?.label ?? resolved.field;
-  const { raw, unit } = workbookColumnUnit(resolved, explicitUnit);
-  if (raw && !unit) return `${text}（原值）`;
-  if (raw && !text.endsWith(`（${unit}）`)) return `${text}（${unit}）`;
-  return unit && !text.includes(unit) ? `${text}（${unit}）` : text;
+  const { raw, unit } = workbookColumnUnit(resolved, explicitUnit, locale);
+  const ui = engineUiMessages(locale);
+  if (raw && !unit) return appendBracketed(text, ui.rawValueSuffix, locale);
+  if (raw && unit) {
+    const suffix = isEnglishLocale(locale) ? ` (${unit})` : `（${unit}）`;
+    return text.endsWith(suffix) ? text : appendBracketed(text, unit, locale);
+  }
+  return unit && !text.includes(unit) ? appendBracketed(text, unit, locale) : text;
 }
 
-export function exportColumns(nodes: TableColumnNode[], data: NamedDataSlots, titleFor = columnTitle): TableColumnNode[] {
+export function exportColumns(
+  nodes: TableColumnNode[],
+  data: NamedDataSlots,
+  titleFor = columnTitle,
+  locale?: string,
+): TableColumnNode[] {
   let groupIndex = 0;
   return nodes.map(node => {
-    if (node.kind === 'group') return { ...node, children: exportColumns(node.children, data, titleFor) };
-    const title = titleFor(node.field, data, node.title, node.unit);
+    if (node.kind === 'group') return { ...node, children: exportColumns(node.children, data, titleFor, locale) };
+    const title = titleFor(node.field, data, node.title, node.unit, locale);
     const extras = (['secondaryField', 'badgeField'] as const)
       .flatMap(key => node[key] ? [{ field: node[key], pinned: node.pinnedTop?.[key] }] : []);
     if (!extras.length) return { ...node, title };
     return { kind: 'group', id: `export-${groupIndex++}`, title,
-      children: [{ ...node, title: titleFor(node.field, data, undefined, node.unit) }, ...extras.map(({ field, pinned }) => ({
-        field, title: titleFor(field, data), ...(pinned ? { pinnedTop: { field: pinned } } : {})
+      children: [{ ...node, title: titleFor(node.field, data, undefined, node.unit, locale) }, ...extras.map(({ field, pinned }) => ({
+        field, title: titleFor(field, data, undefined, undefined, locale), ...(pinned ? { pinnedTop: { field: pinned } } : {})
       }))] };
   });
 }
@@ -54,10 +80,12 @@ function placeHeader(rows: HeaderGrid, row: number, column: number, cell: CellOb
   rows[row]![column] = { ...cell, rowSpan: rowspan, columnSpan: colspan, fontWeight: 'bold', align: 'center', alignVertical: 'center', wrap: true };
 }
 
-export function headerRows(layout: TableColumnLayout, component: TableComponent): HeaderGrid {
+export function headerRows(layout: TableColumnLayout, component: TableComponent, locale?: string): HeaderGrid {
   const leading = component.props.rowNumber ? 1 : 0;
   const rows: HeaderGrid = Array.from({ length: layout.headerRows.length }, () => Array(layout.leaves.length + leading));
-  if (component.props.rowNumber) placeHeader(rows, 0, 0, { value: component.props.rowNumber.title ?? '序号' }, rows.length, 1);
+  if (component.props.rowNumber) {
+    placeHeader(rows, 0, 0, { value: component.props.rowNumber.title ?? engineUiMessages(locale).rowNumberTitle }, rows.length, 1);
+  }
   layout.headerRows.forEach((cells, row) => {
     let column = leading;
     for (const cell of cells) {
@@ -69,17 +97,18 @@ export function headerRows(layout: TableColumnLayout, component: TableComponent)
   return rows;
 }
 
-export function tableWorkbookSheet(table: WorkbookTable, signal: AbortSignal): WorkbookSheet {
+export function tableWorkbookSheet(table: WorkbookTable, signal: AbortSignal, locale?: string): WorkbookSheet {
   signal.throwIfAborted();
+  const activeLocale = table.locale ?? locale;
   const { component, data, name } = table;
-  if (!component.props.columns.length) throw new Error('当前条件下无可见列');
-  const layout = buildTableColumnLayout(exportColumns(component.props.columns, data));
-  const rows: SheetData = headerRows(layout, component);
+  if (!component.props.columns.length) throw new Error(engineUiMessages(activeLocale).noVisibleColumns);
+  const layout = buildTableColumnLayout(exportColumns(component.props.columns, data, columnTitle, activeLocale));
+  const rows: SheetData = headerRows(layout, component, activeLocale);
   const stickyRowsCount = rows.length;
   const missingText = tableDataWarnings(data).length ? DEFAULT_NULL_TEXT : null;
   projectTableRows(data, component.props).forEach((row, index) => {
     signal.throwIfAborted();
-    const cells = layout.leaves.map(column => tableWorkbookCell(column, row, data, missingText));
+    const cells = layout.leaves.map(column => tableWorkbookCell(column, row, data, missingText, activeLocale));
     if (component.props.rowNumber) cells.unshift(row.kind === 'pinnedTop' ? null : (row.bodyIndex ?? index) + 1);
     rows.push(cells);
   });
@@ -89,16 +118,30 @@ export function tableWorkbookSheet(table: WorkbookTable, signal: AbortSignal): W
     columns: widths.map(width => ({ width: Math.min(60, Math.max(14, width / 7)) })) };
 }
 
-export function warningWorkbookSheet(tables: readonly WorkbookTable[], sheets: readonly WorkbookSheet[]): WorkbookSheet | undefined {
+export function warningWorkbookSheet(
+  tables: readonly WorkbookTable[],
+  sheets: readonly WorkbookSheet[],
+  locale?: string,
+): WorkbookSheet | undefined {
+  const activeLocale = locale ?? tables.find(table => table.locale)?.locale;
+  const ui = engineUiMessages(activeLocale);
   const sources = tables.flatMap(table => [table, ...table.children ?? []]);
-  const warnings = sources.flatMap(table => tableDataWarnings(table.data).map(warning => [table.name, warning.sourceId, warning.message, warning.count]));
+  const warnings = sources.flatMap(table =>
+    tableDataWarnings(table.data).map(warning => [
+      table.name,
+      warning.sourceId,
+      localizeEngineErrorMessage(warning.message, activeLocale),
+      warning.count,
+    ]),
+  );
   if (!warnings.length) return undefined;
   const names = new Set(sheets.map(sheet => sheet.sheet));
-  let name = '数据异常说明', suffix = 1;
-  while (names.has(name)) name = `数据异常说明${suffix++}`;
+  let name = ui.exportAnomalySheetName, suffix = 1;
+  while (names.has(name)) name = `${ui.exportAnomalySheetName}${suffix++}`;
   return { sheet: name, stickyRowsCount: 2, columns: [24, 30, 68, 12].map(width => ({ width })), data: [
-    [{ value: '本文件包含经过容错整理的可用数据，可能存在缺项；空值显示为 --。', fontWeight: 'bold', textColor: '#8A5700' }],
-    ['数据表', '数据源', '异常及处理方式', '次数'].map(value => ({ value, fontWeight: 'bold' })),
+    [{ value: ui.exportAnomalyBanner, fontWeight: 'bold', textColor: '#8A5700' }],
+    [ui.exportAnomalyColTable, ui.exportAnomalyColSource, ui.exportAnomalyColIssue, ui.exportAnomalyColCount]
+      .map(value => ({ value, fontWeight: 'bold' })),
     ...warnings
   ] };
 }

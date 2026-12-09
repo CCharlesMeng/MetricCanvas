@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Component, PageSection } from '@metriccanvas/page/internal';
-  import { RuntimeSection, sectionGridColumnCount, type ComponentContent } from '@metriccanvas/engine/ui/composition';
+  import { formatUiMessage, type Component, type PageSection } from '@metriccanvas/page/internal';
+  import { RuntimeSection, sectionGridColumnCount, useUiMessages, type ComponentContent } from '@metriccanvas/engine/ui/composition';
   import CanvasSelectionActions from './CanvasSelectionActions.svelte';
   import type { Attachment } from 'svelte/attachments';
   import { authoringComponentDropIndex, authoringDropSlots, normalizeAuthoringDropTarget } from './authoring-layout';
@@ -13,6 +13,8 @@
     dragSource: AuthoringComponentLocator | null;
     onDragSourceChange: (source: AuthoringComponentLocator | null) => void;
   } = $props();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   let activeDropIndex = $state<number | null>(null);
   $effect(() => { if (!dragSource) activeDropIndex = null; });
   let selectionRegistration = 0;
@@ -36,7 +38,7 @@
       const observer = new ResizeObserver(measure);
       observer.observe(node);
       node.tabIndex = 0;
-      node.setAttribute('aria-label', `组件：${componentTitle(component) ?? component.id}`);
+      node.setAttribute('aria-label', formatUiMessage(readUi().authoringComponentAria, componentTitle(component) ?? component.id));
       const listeners = [
         ['click', (event: MouseEvent) => select(event, component.id), true],
         ['dragstart', (event: DragEvent) => { if (!(event.target instanceof Element) || !event.target.closest('.authoring-drag-handle')) event.preventDefault(); }, false],
@@ -251,17 +253,17 @@
         ondragover={(event) => dragOverSlot(event, dropSlots[0] ?? 0)}
         ondragleave={(event) => dragLeaveSlot(event, dropSlots[0] ?? 0)}
         ondrop={(event) => dropAt(event, dropSlots[0] ?? 0)}
-      >拖动组件到此分区</div>
+      >{ui.authoringDropHint}</div>
     {/if}
   {/snippet}
   {#snippet cellOverlay(component: Component, componentIndex: number)}
         {#if authoring}
           <div class="authoring-toolbar">
-            <button type="button" class="authoring-drag-handle" draggable="true" aria-label={`拖动组件 ${component.id}`} title="拖动调整位置" ondragstart={event => dragStart(event, component.id)}>
+            <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={event => dragStart(event, component.id)}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
             </button>
             {#if authoring.allowDelete && !contextualActions}
-              <button type="button" class="authoring-delete" aria-label={`删除组件 ${component.id}`} title="删除组件（可撤销）" onclick={() => remove(component)}>
+              <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={() => remove(component)}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>
               </button>
             {/if}
@@ -297,16 +299,16 @@
           <div class="authoring-controls">
 
             <label>
-              <span>画布内标题</span>
+              <span>{ui.authoringCanvasTitle}</span>
               <input
-                aria-label={`${component.id} 画布内标题`}
+                aria-label={formatUiMessage(ui.authoringCanvasTitleAria, component.id)}
                 value={componentTitle(component) ?? ''}
                 onchange={(event) => editTitle(event, component)}
               />
             </label>
             <span class="authoring-span">{component.layout.span}/{columnCount}</span>
-            <button type="button" aria-label="缩小组件" disabled={component.type==='iocHeader'} onclick={() => resize(component, -1)}>−</button>
-            <button type="button" aria-label="加宽组件" disabled={component.type==='iocHeader'} onclick={() => resize(component, 1)}>＋</button>
+            <button type="button" aria-label={ui.authoringShrink} disabled={component.type==='iocHeader'} onclick={() => resize(component, -1)}>−</button>
+            <button type="button" aria-label={ui.authoringWiden} disabled={component.type==='iocHeader'} onclick={() => resize(component, 1)}>＋</button>
           </div>
         {/if}
   {/snippet}

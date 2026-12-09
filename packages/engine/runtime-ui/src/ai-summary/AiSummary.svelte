@@ -1,8 +1,9 @@
 <script lang="ts">
   import { getContext, onDestroy, untrack } from 'svelte';
   import { SUMMARY_EXPORT_CAPTURE, type SummaryCapture } from '../export-render-state';
-  import { activePageComponents, hasAiSummaryBody, type AiSummaryProps } from '@metriccanvas/page/internal';
+  import { activePageComponents, engineUiMessages, hasAiSummaryBody, type AiSummaryProps } from '@metriccanvas/page/internal';
   import type { PageDataSnapshots } from '../../../runtime/src';
+  import { useRuntimeLocale } from '../../../widgets/src/internal';
   import AiSummaryView from './view/AiSummaryView.svelte';
   import { AI_SUMMARY_RUNTIME_CONTEXT, assembleGenerationInput, type AiSummaryRuntimeReader } from './runtime/input';
   import { aiSummaryTaskSession } from './runtime/session';
@@ -15,6 +16,7 @@
   } = $props();
   const runtime = getContext<AiSummaryRuntimeReader | undefined>(AI_SUMMARY_RUNTIME_CONTEXT);
   const capture = getContext<SummaryCapture | undefined>(SUMMARY_EXPORT_CAPTURE);
+  const readLocale = useRuntimeLocale();
   let data = $state<AiSummarySnapshot>({ status: 'loading' });
   let retry = $state(0);
   let lastRetry = 0;
@@ -52,7 +54,7 @@
     if (!activePageComponents(context.page, context.tabs).some(component => component.id === componentId)) return;
     stopWatching();
     if (!config) {
-      data = { status: 'error', error: { message: 'AI 总结未配置 generate(question, contextInfo)' } };
+      data = { status: 'error', error: { message: engineUiMessages(readLocale()).aiSummaryMissingGenerator } };
       return;
     }
     const options = config;

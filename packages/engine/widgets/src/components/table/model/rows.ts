@@ -286,20 +286,28 @@ export function alignedCellLoading(binding: FieldBinding, data: NamedDataSlots, 
   return slot.sourceStatus === 'loading';
 }
 
-export function alignedCellText(binding: FieldBinding, data: NamedDataSlots, row: AlignedTableRow, enumValues?:TableColumn['enumValues'], unit?: string, absoluteDisplayLimit?: number): string {
+export function alignedCellText(
+  binding: FieldBinding,
+  data: NamedDataSlots,
+  row: AlignedTableRow,
+  enumValues?: TableColumn['enumValues'],
+  unit?: string,
+  absoluteDisplayLimit?: number,
+  locale?: string,
+): string {
   const resolved = resolveField(binding, data);
   if (row.kind === 'pinnedTop' && resolved.data === '__unbound') return resolved.missingText ?? '';
   const fallback = alignedFallback(binding, data, row);
-  if (fallback) return isTimeValueFormat(resolved.format) ? formatTableCell(fallback.raw, resolved.format) : String(fallback.raw);
+  if (fallback) return isTimeValueFormat(resolved.format) ? formatTableCell(fallback.raw, resolved.format, undefined, { locale }) : String(fallback.raw);
   const value = alignedFieldValue(binding, data, row);
   if (value == null && (data[resolved.data]?.sourceStatus === 'loading' || data[resolved.data]?.sourceStatus === 'error' || data[resolved.data]?.progress?.pendingFields.includes(resolved.field))) return DEFAULT_NULL_TEXT;
   const enumLabel = tableEnumLabel(value, enumValues);
   if (enumLabel !== undefined) return enumLabel;
   const limited = absoluteDisplayText(value, absoluteDisplayLimit);
-  if (limited !== undefined) return appendDisplayUnit(limited, value, unit);
+  if (limited !== undefined) return appendDisplayUnit(limited, value, unit, undefined, locale);
   const text = formatTableCell(value, resolved.format, resolved.missingText,
-    { unit: resolvedUnit(resolved), displayUnit: unit, absoluteDisplayLimit, displayDictionaries: data[resolved.data]?.displayDictionaries });
-  return appendDisplayUnit(text, value, unit, resolved.format);
+    { unit: resolvedUnit(resolved), displayUnit: unit, absoluteDisplayLimit, locale, displayDictionaries: data[resolved.data]?.displayDictionaries });
+  return appendDisplayUnit(text, value, unit, resolved.format, locale);
 }
 
 /** Sign selects the authored mapping; fixed arrows include zero like fixed colors. */

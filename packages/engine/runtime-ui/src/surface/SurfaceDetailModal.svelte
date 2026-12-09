@@ -1,9 +1,16 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { localizeEngineErrorMessage } from '@metriccanvas/page/internal';
   import type { DisplaySnapshot } from '../../../runtime/src';
+  import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import DetailContent from '../DetailContent.svelte';
   import { detailHasTable, type DetailModalController } from './detail-modal-controller';
   import type { DetailModalSnapshot } from './types';
+
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const locale = $derived(readLocale());
+  const ui = $derived(readUi());
 
   let {
     detailState,
@@ -36,12 +43,12 @@
   >
     <header>
       <h2 data-detail-title>{openDetail.title}</h2>
-      <button type="button" data-detail-close aria-label="关闭" onclick={() => controller.closeDetail()}>
+      <button type="button" data-detail-close aria-label={ui.close} onclick={() => controller.closeDetail()}>
         ×
       </button>
     </header>
     {#if openDetail.error}
-      <p role="alert">{openDetail.error}</p>
+      <p role="alert">{localizeEngineErrorMessage(openDetail.error, locale)}</p>
     {:else if openDetail.view && openDetail.page}
       {#key detailState.detailGeneration}
         <DetailContent

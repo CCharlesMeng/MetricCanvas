@@ -2,7 +2,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { DatePicker } from '@metriccanvas/ui';
-  import { calendarEndpoint,currentTimeValue, timeFilterBoundaryError, validateCalendarTimeRange, type TimeRangePrecision, type TimeRangeValue } from '@metriccanvas/page/internal';
+  import { calendarEndpoint,currentTimeValue, formatUiMessage, localizeEngineErrorMessage, timeFilterBoundaryError, validateCalendarTimeRange, type TimeRangePrecision, type TimeRangeValue } from '@metriccanvas/page/internal';
+  import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   interface Props {
     label?: string;
     precision?: TimeRangePrecision;
@@ -23,10 +27,11 @@
   $effect(() => { from = value?.from ?? ''; to = value?.to ?? ''; error = ''; });
   function emit() {
     if (!from && !to && !required) { error = ''; onchange(null); return; }
-    if (!from || !to) { error = '请填写完整的起止期间'; return; }
+    if (!from || !to) { error = ui.completeTimeRangeError; return; }
     clock = new Date();
     const issues = validateCalendarTimeRange({ from, to }, precision);
-    error = issues[0]?.message ?? timeFilterBoundaryError({id:'range',type:'timeRange',precision,min,max,blockedRanges:blockedRanges?[...blockedRanges]:undefined,disableFuture}, {type:'timeRange',from,to}, clock) ?? '';
+    const rawError = issues[0]?.message ?? timeFilterBoundaryError({id:'range',type:'timeRange',precision,min,max,blockedRanges:blockedRanges?[...blockedRanges]:undefined,disableFuture}, {type:'timeRange',from,to}, clock) ?? '';
+    error = localizeEngineErrorMessage(rawError, readLocale());
     if (!error) onchange({ from, to });
   }
   function clear() { from = ''; to = ''; error = ''; onchange(null); }
@@ -43,25 +48,25 @@
     {min}
     max={maximum}
     onfocus={() => { clock = new Date(); }}
-    aria-label={`${label ?? "期间"}开始`}
+    aria-label={formatUiMessage(ui.periodStartSuffix, label ?? ui.periodLabel)}
     aria-invalid={!!error}
     value={from}
     onchange={(e) => { from = e.currentTarget.value; emit(); }}
   />
-  <span class="sep">至</span>
+  <span class="sep">{ui.rangeToShort}</span>
   <input
     type={inputType}
     disabled={readOnly}
     {min}
     max={maximum}
     onfocus={() => { clock = new Date(); }}
-    aria-label={`${label ?? "期间"}结束`}
+    aria-label={formatUiMessage(ui.periodEndSuffix, label ?? ui.periodLabel)}
     aria-invalid={!!error}
     value={to}
     onchange={(e) => { to = e.currentTarget.value; emit(); }}
   />
   {#if value && !required && !readOnly}
-    <button type="button" class="clear" title="清除时间范围" onclick={clear}>✕</button>
+    <button type="button" class="clear" title={ui.clearTimeRange} onclick={clear}>✕</button>
   {/if}
   {#if error}<span class="error" role="status">{error}</span>{/if}
 </div>

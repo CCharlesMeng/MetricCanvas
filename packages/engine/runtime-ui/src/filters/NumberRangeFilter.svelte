@@ -5,6 +5,7 @@
    */
   import {RangePicker} from '@metriccanvas/ui';
   import {rangeInBaseUnits,type NumberRangeFilterDeclaration} from '@metriccanvas/page/internal';
+  import { useUiMessages } from '../../../widgets/src/internal';
   interface Props {
     declaration?:NumberRangeFilterDeclaration;
     unit?:{currency:'CNY'|'USD';label:string;scale:number;presets?:NumberRangeFilterDeclaration['presets']};
@@ -15,6 +16,8 @@
   }
 
   let { declaration,unit,label, from, to, onchange }: Props = $props();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
 
   function emit(nextFrom: string, nextTo: string) {
     const parsedFrom = nextFrom === '' ? undefined : Number(nextFrom);
@@ -30,8 +33,8 @@
 </script>
 
 {#if declaration?.constraints||declaration?.units||declaration?.presets}
-<div class="filter">{#if label}<span class="label">{label}</span>{/if}<RangePicker label={label??'金额'} context={unit?.currency??''} unit={unit?.label} value={{...(from===undefined?{}:{from:from/(unit?.scale??1)}),...(to===undefined?{}:{to:to/(unit?.scale??1)})}} presets={unit?.presets??declaration.presets}
-validate={range=>{try{rangeInBaseUnits(declaration,range,unit?.scale??1);return undefined;}catch{return '请输入合法范围；双边下限须严格小于上限，金额不能为负';}}}
+<div class="filter">{#if label}<span class="label">{label}</span>{/if}<RangePicker label={label??ui.amountLabel} context={unit?.currency??''} unit={unit?.label} value={{...(from===undefined?{}:{from:from/(unit?.scale??1)}),...(to===undefined?{}:{to:to/(unit?.scale??1)})}} presets={unit?.presets??declaration.presets}
+validate={range=>{try{rangeInBaseUnits(declaration,range,unit?.scale??1);return undefined;}catch{return ui.amountRangeValidationError;}}}
 onchange={range=>{const value=rangeInBaseUnits(declaration,range,unit?.scale??1);onchange(value.from===undefined&&value.to===undefined?null:value);}}/></div>
 {:else}
 <div class="filter">
@@ -39,18 +42,18 @@ onchange={range=>{const value=rangeInBaseUnits(declaration,range,unit?.scale??1)
   <input
     type="number"
     value={from ?? ''}
-    placeholder="下限"
+    placeholder={ui.minPlaceholder}
     onchange={(e) => emit(e.currentTarget.value, to === undefined ? '' : String(to))}
   />
-  <span class="sep">至</span>
+  <span class="sep">{ui.rangeToShort}</span>
   <input
     type="number"
     value={to ?? ''}
-    placeholder="上限"
+    placeholder={ui.maxPlaceholder}
     onchange={(e) => emit(from === undefined ? '' : String(from), e.currentTarget.value)}
   />
   {#if from !== undefined || to !== undefined}
-    <button type="button" class="clear" title="清除数值区间" onclick={() => onchange(null)}>✕</button>
+    <button type="button" class="clear" title={ui.clearNumberRange} onclick={() => onchange(null)}>✕</button>
   {/if}
 </div>
 

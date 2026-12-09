@@ -95,6 +95,9 @@ export function orchestrate(
     refreshQuery(id) {
       if (active?.tables.has(id)) active.refresh(id);
     },
+    refreshAllQueries() {
+      active?.refreshAll();
+    },
     setQueryPage(id, value) {
       if (active?.pageSize(id)) active.tables.get(id)?.setPage(value);
     },

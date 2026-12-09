@@ -1,4 +1,4 @@
-import { aiSummaryRegion, aiSummaryRelatedData, aiSummarySourceReferences, hasAiSummaryBody, canonicalizeJson, isChineseLocale, resolveDataSourceFields,
+import { aiSummaryRegion, aiSummaryRelatedData, aiSummarySourceReferences, hasAiSummaryBody, canonicalizeJson, isChineseLocale, isEnglishLocale, resolveDataSourceFields,
   type AiSummaryProps, type DataSnapshot, type Page, type EffectiveQuery, type TabSelections } from '@metriccanvas/page/internal';
 import type { PageDataSnapshots, FilterValue, FilterValues } from '../../../../runtime/src';
 import type { AiSummaryContextInfo, AiSummaryDataSource } from '../types';
@@ -25,7 +25,12 @@ export interface AiSummaryGenerationInput {
   initialBody?: string;
 }
 
-const OUTPUT_INSTRUCTION = `只根据所给查询条件、字段含义与结果分析，不补造事实。注意各数据源结果范围与查询状态。返回完整纯文本或受控 semantic HTML。${semanticHtmlInstructions()}`;
+const OUTPUT_INSTRUCTION_ZH = `只根据所给查询条件、字段含义与结果分析，不补造事实。注意各数据源结果范围与查询状态。返回完整纯文本或受控 semantic HTML。${semanticHtmlInstructions()}`;
+const OUTPUT_INSTRUCTION_EN = `Analyze strictly based on the provided query filters, field semantics, and results without fabricating facts. Note each data source result scope and query status. Respond in English using complete plain text or controlled semantic HTML. ${semanticHtmlInstructions()}`;
+
+function outputInstruction(locale?: string): string {
+  return isEnglishLocale(locale) ? OUTPUT_INSTRUCTION_EN : OUTPUT_INSTRUCTION_ZH;
+}
 
 /** 后端可用相同确定性输入生成首屏正文的绑定标识；输入不含请求时间或随机 ID。 */
 export function aiSummaryInputKey(question: string, contextInfo: AiSummaryContextInfo): string {
@@ -41,7 +46,7 @@ export function assembleGenerationInput(
   if (props.scope && !region) return;
   const related = aiSummaryRelatedData(runtime.page, props, runtime.tabs, componentId);
   if (Object.values(related).some(value => !snapshots.get(value.source) || snapshots.get(value.source)?.status === 'loading')) return;
-  const question = `${props.promptTemplate ?? ''}\n\n${OUTPUT_INSTRUCTION}`;
+  const question = `${props.promptTemplate ?? ''}\n\n${outputInstruction(runtime.locale)}`;
   const contextInfo: AiSummaryContextInfo = {
     pageId: runtime.page.id, pageRevision: runtime.pageRevision ?? '', componentId,
     ...(runtime.locale && !isChineseLocale(runtime.locale) ? { locale: runtime.locale } : {}),

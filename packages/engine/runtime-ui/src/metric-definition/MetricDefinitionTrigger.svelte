@@ -1,7 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { metricDefinitionMessages as text } from './messages';
+  import { useRuntimeLocale } from '../../../widgets/src/internal';
+  import { metricDefinitionMessagesFor } from './messages';
   import type { MetricDefinitionTips } from './session';
+
+  const readLocale = useRuntimeLocale();
+  const text = $derived(metricDefinitionMessagesFor(readLocale()));
 
   let { title, code, tips }: { title: string; code: string; tips: MetricDefinitionTips } = $props();
   let anchor = $state<HTMLButtonElement>();

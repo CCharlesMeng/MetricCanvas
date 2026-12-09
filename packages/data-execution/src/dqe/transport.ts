@@ -57,6 +57,8 @@ export interface DqeGatewayConfig {
   encodeSearch?: SearchEncoder;
   endpoint?: string;
   headers?: Record<string, string>;
+  /** Opt-in HTTP header mapping for locale forwarding (disabled by default to preserve CORS preflight). */
+  localeHeader?: string | ((locale: string) => Record<string, string>);
   fetchImpl?: typeof fetch;
   /** 单次 HTTP 请求超时，默认且最少 180000ms；更短配置忽略，更长合法配置保留。 */
   timeoutMs?: number;
@@ -222,15 +224,30 @@ function settleFailure(
   call.reject(cause);
 }
 
+function resolveLocaleHeaders(
+  config: DqeGatewayConfig,
+  locale: string | undefined,
+): Record<string, string> {
+  if (!locale || !config.localeHeader) return {};
+  return typeof config.localeHeader === 'string'
+    ? { [config.localeHeader]: locale }
+    : config.localeHeader(locale);
+}
+
 function postDqeItems(
   ctx: DqeTransportContext,
   items: readonly JsonObject[],
   signal: AbortSignal,
+  locale?: string,
 ): Promise<Response> {
   const doFetch = ctx.fetchImpl;
   return doFetch(ctx.endpoint, {
     method: 'POST',
-    headers: { 'content-type': 'application/json;charset=utf-8', ...ctx.headers },
+    headers: {
+      'content-type': 'application/json;charset=utf-8',
+      ...ctx.headers,
+      ...resolveLocaleHeaders(ctx.config, locale),
+    },
     credentials: ctx.credentials,
     body: JSON.stringify({ dsl_list: items }),
     signal,
@@ -283,6 +300,7 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
       ctx,
       calls.map((call) => call.item),
       controller.signal,
+      calls[0]?.context?.locale,
     );
     requestId = response.headers.get('x-request-id') ?? undefined;
     if (!response.ok) {
@@ -415,6 +433,7 @@ export async function fetchDimensionValuesOnce(
   dimension: string,
   signal?: AbortSignal,
   constraints?: Readonly<Record<string, readonly string[]>>,
+  locale?: string,
 ): Promise<DimensionValuesResult> {
   if (signal?.aborted) {
     throw new DqeGatewayError('DQE_CANCELLED', '候选值请求已被取消');
@@ -438,6 +457,7 @@ export async function fetchDimensionValuesOnce(
       ctx,
       [dimensionValuesDqeItem(dimension, constraints)],
       controller.signal,
+      locale,
     );
     if (!response.ok) {
       reportQueryHttpError(signal, response.status);

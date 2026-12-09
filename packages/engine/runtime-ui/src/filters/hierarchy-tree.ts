@@ -1,5 +1,5 @@
 import { validFilterCandidates } from '@metriccanvas/data-execution/runtime';
-import { canonicalizeJson, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
+import { canonicalizeJson, engineUiMessages, formatUiMessage, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
 import type { UiTreeOption } from '@metriccanvas/ui';
 import type { DimensionValuesSnapshot, FilterCandidate } from '../../../runtime/src';
 
@@ -146,16 +146,17 @@ export function hierarchyTreeSelection(
   return { level: selected.level, values: [selected.value] };
 }
 
-export function hierarchyTreeStatus(snapshot: DimensionValuesSnapshot): string | undefined {
+export function hierarchyTreeStatus(snapshot: DimensionValuesSnapshot, locale?: string): string | undefined {
   if (snapshot.status === 'ready') return;
-  if (snapshot.status === 'error') return `候选项加载失败(${snapshot.error.code})`;
+  const ui = engineUiMessages(locale);
+  if (snapshot.status === 'error') return formatUiMessage(ui.candidatesLoadFailedWithCode, snapshot.error.code);
   const labels = {
     idle: undefined,
     loading: undefined,
-    empty: '无候选项',
-    unavailable: '候选项不可用',
-    denied: '无权访问候选项',
-    unconfigured: '候选能力未配置',
+    empty: ui.candidatesEmpty,
+    unavailable: ui.candidatesUnavailable,
+    denied: ui.candidatesDenied,
+    unconfigured: ui.candidatesUnconfigured,
   };
   return labels[snapshot.status];
 }

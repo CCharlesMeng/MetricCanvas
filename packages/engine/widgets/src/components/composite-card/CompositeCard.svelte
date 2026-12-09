@@ -1,8 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext } from 'svelte';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   import type { Snippet } from 'svelte';
   import { compositeCardFlow } from './flow';
   import opportunityIconUrl from '../../assets/ioc-card-title-opportunity.svg?inline';
@@ -60,7 +63,7 @@
         <span>{title}</span>
       </h3>{/if}
       {#if toolbar && contentOffset > 0}
-        <div class="filter-toolbar" role="group" aria-label="局部筛选工具栏">
+        <div class="filter-toolbar" role="group" aria-label={ui.localFilterToolbarAria}>
           {#if toolbar.left.length}<div class="toolbar-start">
             {#each toolbar.left as index}<div class="toolbar-item" data-component-id={itemIds?.[index]}>{@render children(index)}</div>{/each}
           </div>{/if}

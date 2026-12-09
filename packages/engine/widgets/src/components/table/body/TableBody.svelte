@@ -129,7 +129,7 @@
               class="row-expand-button"
               type="button"
               disabled={rowIncomplete}
-              aria-label={expansion!.expanded(row.main) ? '收起子表格' : '展开子表格'}
+              aria-label={expansion!.expanded(row.main) ? ui.collapseSubtable : ui.expandSubtable}
               aria-expanded={expansion!.expanded(row.main)}
               aria-controls={`${expansion!.id}-${encodeURIComponent(expansion!.key(row.main)!)}`}
               onclick={() => expansion!.toggle(row.main)}
@@ -246,7 +246,7 @@
           <div
             id={`${expansion!.id}-${encodeURIComponent(expansion!.key(row.main)!)}`}
             role="region"
-            aria-label="子表格"
+            aria-label={ui.subtableAria}
             class="row-expansion-content"
           >
             {@render expandedRow(row.main)}
@@ -271,7 +271,7 @@
         {#snippet emptyContent()}
           <span>{ui.emptyData}</span>
           {#if onemptyretry}
-            <button type="button" class="empty-retry" aria-label="重试" title="重试" onclick={onemptyretry}>
+            <button type="button" class="empty-retry" aria-label={ui.retry} title={ui.retry} onclick={onemptyretry}>
               <span aria-hidden="true">↻</span>
             </button>
           {/if}

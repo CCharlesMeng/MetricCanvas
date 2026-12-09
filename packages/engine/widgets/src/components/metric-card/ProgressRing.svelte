@@ -1,6 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { ValueFormat } from '@metriccanvas/page/internal';
+  import { useUiMessages } from '../../shared/contexts/locale-context';
   import { formatValue, hasDisplayValue } from '../../shared/formatting/value-format';
   import EChart from '../../shared/charts/EChart.svelte';
   import Skeleton from '../../shared/Skeleton.svelte';
@@ -16,14 +17,16 @@
     format?: ValueFormat;
   }
 
-  let { value, loading = false, shimmer, ringPercent, label = '完成率', missingText, format = 'percent-adaptive' }: Props = $props();
+  const readUi = useUiMessages();
+  let { value, loading = false, shimmer, ringPercent, label, missingText, format = 'percent-adaptive' }: Props = $props();
+  const effectiveLabel = $derived(label ?? readUi().completionRate);
   const formatted = $derived(formatValue(value, format, missingText, { displayUnit: '%' }));
   const display = $derived(formatted.endsWith('%') || !hasDisplayValue(value) ? formatted : `${formatted}%`);
   const percent = $derived(display.endsWith('%'));
   const option = $derived(progressRingOption(loading ? 0 : (value ?? 0), ringPercent));
 </script>
 
-<div class="progress-ring" aria-busy={loading} aria-label={loading ? label : `${label} ${display}`}>
+<div class="progress-ring" aria-busy={loading} aria-label={loading ? effectiveLabel : `${effectiveLabel} ${display}`}>
   <div class="ring-dial">
     <div class="chart" aria-hidden="true">
       <EChart {option} updateMode="merge" />
@@ -37,7 +40,7 @@
       {/if}
     </div>
   </div>
-  <span class="label">{label}</span>
+  <span class="label">{effectiveLabel}</span>
 </div>
 
 <style>

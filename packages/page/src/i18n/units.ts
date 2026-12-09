@@ -1,6 +1,6 @@
 import { isEnglishLocale } from './locale';
 
-/** 英文环境下应直接隐藏的中文量词闭集（ADR-0133）。 */
+/** 英文环境下应直接隐藏的中文纯计数/量词闭集（ADR-0133 及系统性国际化扩展）。 */
 export const ENGLISH_HIDDEN_QUANTIFIERS: ReadonlySet<string> = new Set([
   '个',
   '家',
@@ -8,16 +8,28 @@ export const ENGLISH_HIDDEN_QUANTIFIERS: ReadonlySet<string> = new Set([
   '条',
   '人',
   '次',
+  '位',
+  '台',
+  '名',
+  '笔',
+  '单',
+  '件',
+  '项',
+  '座',
+  '套',
 ]);
 
 /** 英文环境下的标准计量单位映射闭集（ADR-0133）。 */
 export const ENGLISH_UNIT_MAP: Readonly<Record<string, string>> = {
   天: 'd',
+  秒: 's',
   分钟: 'min',
   小时: 'h',
+  周: 'wk',
+  月: 'mo',
+  年: 'yr',
   核: 'cores',
   卡: 'cards',
-  台: '',
   元: 'CNY',
   美元: 'USD',
   P: 'p',
@@ -26,32 +38,38 @@ export const ENGLISH_UNIT_MAP: Readonly<Record<string, string>> = {
   '％': '%',
 };
 
-/** 固定中文缩放单位前缀的英文显示映射（用于表头/轴标题静态单位标注）。 */
-const SCALED_DISPLAY_UNIT_EN: Readonly<Record<string, string>> = {
-  千: 'K',
-  万: '10K',
-  百万: 'M',
-  亿: '100M',
-  十亿: 'B',
-  万元: '10K CNY',
-  亿元: '100M CNY',
-  万美元: '10K USD',
-  百万美元: 'M USD',
-  万个: '10K',
-  万家: '10K',
-  万人: '10K',
-  万户: '10K',
-  万条: '10K',
-  万次: '10K',
-  千分钟: 'K min',
-  万分钟: '10K min',
-  万核: '10K cores',
-  亿核: '100M cores',
-  万卡: '10K cards',
-  亿卡: '100M cards',
-  万台: '10K',
-  亿台: '100M',
-};
+/** 固定中文缩放前缀（按长度降序，确保「百万/十亿」优先于单字前缀匹配）。 */
+export const CHINESE_SCALE_PREFIX_EN: ReadonlyArray<readonly [prefix: string, english: string]> = [
+  ['百万', 'M'],
+  ['十亿', 'B'],
+  ['千', 'K'],
+  ['万', '10K'],
+  ['亿', '100M'],
+];
+
+const DATA_RATE_UNIT_PATTERN = /^(?:Bytes|bytes|B|[KMGTPEZY]B|bits|bit|[KMGTPEZY]?b)(?:\/s|ps)?$/;
+
+function splitChineseScalePrefix(unit: string): { scaleEn: string; rest: string } | undefined {
+  for (const [prefix, scaleEn] of CHINESE_SCALE_PREFIX_EN) {
+    if (unit.startsWith(prefix)) {
+      return { scaleEn, rest: unit.slice(prefix.length).trim() };
+    }
+  }
+  return undefined;
+}
+
+function resolveBaseUnitEn(
+  unit: string,
+  fallbackMessages?: Readonly<Record<string, string>>,
+): string | undefined {
+  if (ENGLISH_HIDDEN_QUANTIFIERS.has(unit)) return '';
+  if (Object.hasOwn(ENGLISH_UNIT_MAP, unit)) return ENGLISH_UNIT_MAP[unit]!;
+  if (DATA_RATE_UNIT_PATTERN.test(unit)) return unit;
+  if (fallbackMessages && Object.hasOwn(fallbackMessages, unit)) {
+    return fallbackMessages[unit]!;
+  }
+  return undefined;
+}
 
 export function isEnglishHiddenQuantifier(unit: string | undefined): boolean {
   if (!unit) return false;
@@ -59,23 +77,23 @@ export function isEnglishHiddenQuantifier(unit: string | undefined): boolean {
 }
 
 /**
- * 判断单位是否已由引擎内置规则完整覆盖，提取脚本据此决定无需重复写入页面 i18n。
+ * 判断单位是否已由引擎内置组合规则完整覆盖，提取脚本据此决定无需重复写入页面 i18n。
  */
 export function isEngineHandledUnit(unit: string | undefined): boolean {
   if (!unit) return true;
   const trimmed = unit.trim();
   if (!trimmed) return true;
-  if (ENGLISH_HIDDEN_QUANTIFIERS.has(trimmed)) return true;
-  if (Object.hasOwn(ENGLISH_UNIT_MAP, trimmed)) return true;
-  if (Object.hasOwn(SCALED_DISPLAY_UNIT_EN, trimmed)) return true;
-  return /^(?:Bytes|bytes|B|[KMGTPEZY]B|bits|bit|[KMGTPEZY]?b)(?:\/s|ps)?$/.test(trimmed);
+  if (resolveBaseUnitEn(trimmed) !== undefined) return true;
+  const scaled = splitChineseScalePrefix(trimmed);
+  if (!scaled) return false;
+  return scaled.rest === '' || resolveBaseUnitEn(scaled.rest) !== undefined;
 }
 
 /**
  * 将字段或组件展示单位按当前语种规范化：
  * - 中文保持原值；
- * - 英文隐藏中文量词（个/家/户/条/人/次），映射标准计量单位（天->d 等），
- *   并将中文缩放单位（万/亿/万元等）按 ADR-0133 换算表转换。
+ * - 英文优先匹配隐藏量词与标准计量单位，其次按「缩放前缀 × 基础单位」组合解析
+ *   （例如 万位 -> 10K、万核 -> 10K cores、亿元 -> 100M CNY），最后回退页面自定义译文。
  */
 export function localizeDisplayUnit(
   unit: string | undefined,
@@ -85,11 +103,15 @@ export function localizeDisplayUnit(
   if (!unit) return '';
   const trimmed = unit.trim();
   if (!trimmed || !isEnglishLocale(locale)) return unit;
-  if (ENGLISH_HIDDEN_QUANTIFIERS.has(trimmed)) return '';
-  if (Object.hasOwn(ENGLISH_UNIT_MAP, trimmed)) return ENGLISH_UNIT_MAP[trimmed]!;
-  if (Object.hasOwn(SCALED_DISPLAY_UNIT_EN, trimmed)) return SCALED_DISPLAY_UNIT_EN[trimmed]!;
-  if (fallbackMessages && Object.hasOwn(fallbackMessages, trimmed)) {
-    return fallbackMessages[trimmed]!;
+  const direct = resolveBaseUnitEn(trimmed, fallbackMessages);
+  if (direct !== undefined) return direct;
+  const scaled = splitChineseScalePrefix(trimmed);
+  if (scaled) {
+    if (scaled.rest === '') return scaled.scaleEn;
+    const baseEn = resolveBaseUnitEn(scaled.rest, fallbackMessages);
+    if (baseEn !== undefined) {
+      return baseEn ? `${scaled.scaleEn} ${baseEn}` : scaled.scaleEn;
+    }
   }
   return unit;
 }

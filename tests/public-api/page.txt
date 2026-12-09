@@ -39,6 +39,7 @@ BarForecastBoundaryIssue
 BarSeriesRole
 BooleanFilterDeclaration
 ButtonComponent
+CHINESE_SCALE_PREFIX_EN
 CagrOperator
 CalendarTimeRangeIssue
 CategoryBreakdownColumn
@@ -542,6 +543,7 @@ legacyTableCandidateSearch
 lintPageTables
 localCalendarDate
 localizeDisplayUnit
+localizeEngineErrorMessage
 localizeFilterTextUsages
 localizePageDocument
 looksLikeHtml

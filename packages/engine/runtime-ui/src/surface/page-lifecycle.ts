@@ -69,6 +69,7 @@ import {
   type SessionBindingHost,
   type SessionRunContext,
 } from './session-runtime-binding';
+import { withLocaleGateway } from './locale-gateway';
 import {
   inlineGateway,
   type PresentationResult,
@@ -95,6 +96,7 @@ export interface PageLifecycleDeps {
   getOnAuthRequired: () => ((event: AuthRequiredEvent) => void) | undefined;
   getOnEvent: () => ((event: RuntimeViewEvent) => void) | undefined;
   getPresentation: () => PresentationResult | null;
+  getLocale?: () => string | undefined;
   urlSync: UrlParamSyncController;
   iocNav: IocNavigationController;
   closeDetail: (restoreFocus?: boolean) => void;
@@ -162,6 +164,7 @@ export class PageLifecycleController {
       getDeclarationPage: () => this.declarationPage,
       getFilterEditingReadOnly: this.deps.getFilterEditingReadOnly,
       getActiveGateway: () => this.activeGateway,
+      getLocale: this.deps.getLocale,
       getCandidateSession: () => this.candidateSession,
       getStream: () => this.stream,
       setStream: (stream) => { this.stream = stream; },
@@ -706,14 +709,16 @@ export class PageLifecycleController {
     this.authPageId = loaded.id;
     const authGateway = createAuthRequiredGateway(gatewayOverride ?? inlineGateway, this.receiveAuthRequired);
     this.disposers.push(() => authGateway.dispose());
-    const nextCandidateSession = createSourceCandidateSession(loaded, authGateway.gateway, {
+    const localeAuthGateway = withLocaleGateway(authGateway.gateway, this.deps.getLocale);
+    const nextCandidateSession = createSourceCandidateSession(loaded, localeAuthGateway, {
       displayInputs: () => this.deps.getDisplaySnapshot(),
       filterRevision: () => this.state.filterRevision,
       clock: () => this.state.candidateClock,
     });
-    inheritFinalizationCache(nextCandidateSession.gateway, authGateway.gateway);
+    const sessionGateway = withLocaleGateway(nextCandidateSession.gateway, this.deps.getLocale);
+    inheritFinalizationCache(sessionGateway, authGateway.gateway);
     this.candidateSession = nextCandidateSession;
-    this.activeGateway = nextCandidateSession.gateway;
+    this.activeGateway = sessionGateway;
     this.disposers.push(() => {
       nextCandidateSession.dispose();
       if (this.candidateSession === nextCandidateSession) this.candidateSession = undefined;
@@ -766,6 +771,19 @@ export class PageLifecycleController {
       );
     }
   };
+
+  /** Hot-switch locale: refetch non-inline sources and reload locale-keyed candidates while preserving filter selections. */
+  notifyLocaleChange(): void {
+    if (this.state.pageState.phase !== 'ready' || this.authInvalidated) return;
+    this.stream?.refreshAllQueries?.();
+    if (!this.candidatesLoader) return;
+    const host = this.createBindingHost();
+    for (const declaration of this.state.declarations) {
+      if (declaration.type === 'dimension') {
+        loadOneDimensionCandidates(host, this.candidatesLoader, declaration, this.state.filterValues, false);
+      }
+    }
+  }
 
   choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
     if (this.state.resolvedFinalizationDates || !this.filterState) return;

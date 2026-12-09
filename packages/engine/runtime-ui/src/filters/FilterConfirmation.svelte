@@ -1,7 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
+  import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import { hierarchyTreeStatus } from './hierarchy-tree';
+
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
 
   let { required = false, disabled = false, preparing = false, candidates, onconfirm, onretry }: {
     required?: boolean;
@@ -12,23 +17,23 @@
     onretry?: () => void;
   } = $props();
 
-  const candidateMessage = $derived(candidates && hierarchyTreeStatus(candidates));
+  const candidateMessage = $derived(candidates && hierarchyTreeStatus(candidates, readLocale()));
 </script>
 
 <span class="confirmation" data-filter-confirmation>
   {#if preparing}
-    <span role="status">等待筛选条件准备</span>
+    <span role="status">{ui.filterConfirmPreparing}</span>
   {:else if candidates?.status === 'idle' || candidates?.status === 'loading'}
-    <span role="status">正在加载候选项</span>
+    <span role="status">{ui.filterConfirmLoading}</span>
   {:else if candidateMessage}
     <span role={candidates?.status === 'error' ? 'alert' : 'status'}>{candidateMessage}</span>
     {#if onretry && candidates?.status !== 'empty'}
-      <button type="button" {disabled} onclick={onretry}>重试</button>
+      <button type="button" {disabled} onclick={onretry}>{ui.retry}</button>
     {/if}
   {:else}
-    <span role="status">筛选范围已变更，请重新选择</span>
+    <span role="status">{ui.filterConfirmChanged}</span>
     {#if !required}
-      <button type="button" {disabled} onclick={onconfirm}>确认不限</button>
+      <button type="button" {disabled} onclick={onconfirm}>{ui.filterConfirmAll}</button>
     {/if}
   {/if}
 </span>

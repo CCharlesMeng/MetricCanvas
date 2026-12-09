@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliedAmountRange, checkPageI18n, collectFilterTextValueReferences, extractPageI18n, formatPageI18n, formatPeriod, formatPeriodFact, localizeDisplayUnit, localizeFilterTextUsages, localizePageDocument, mineGlossaryCandidates, normalizeLocale, parsePage, versionPolicy, validate as __m_validate_3 } from '../src/internal';
+import { appliedAmountRange, BUILTIN_GLOSSARY_EN_US, checkPageI18n, collectFilterTextValueReferences, extractPageI18n, formatPageI18n, formatPeriod, formatPeriodFact, isEngineHandledUnit, localizeDisplayUnit, localizeEngineErrorMessage, localizeFilterTextUsages, localizePageDocument, mineGlossaryCandidates, normalizeLocale, parsePage, versionPolicy, validate as __m_validate_3 } from '../src/internal';
 import { readFileSync } from 'node:fs';
 import { parsePage as __m_parsePage_2, validate as __m_validate_2, parsePage as __m_parsePage_3, parsePage as __m_parsePage_4 } from '../src/validate';
 import { projectFieldSelections } from '../src/fields/field-selection';
@@ -109,8 +109,274 @@ describe('page i18n schema 6.143 and core localization', () => {
     expect(localizeDisplayUnit('家', 'en-US')).toBe('');
     expect(localizeDisplayUnit('人', 'en-US')).toBe('');
     expect(localizeDisplayUnit('次', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('位', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('台', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('笔', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('万位', 'en-US')).toBe('10K');
     expect(localizeDisplayUnit('万家', 'en-US')).toBe('10K');
+    expect(localizeDisplayUnit('万核', 'en-US')).toBe('10K cores');
+    expect(localizeDisplayUnit('亿元', 'en-US')).toBe('100M CNY');
+    expect(localizeDisplayUnit('百万美元', 'en-US')).toBe('M USD');
+    expect(localizeDisplayUnit('秒', 'en-US')).toBe('s');
+    expect(localizeDisplayUnit('万个自定义', 'en-US', { 个自定义: 'items' })).toBe('10K items');
+    expect(isEngineHandledUnit('位')).toBe(true);
+    expect(isEngineHandledUnit('万位')).toBe(true);
+    expect(isEngineHandledUnit('万笔')).toBe(true);
+    expect(isEngineHandledUnit('定制单位')).toBe(false);
     expect(localizeDisplayUnit('天', 'zh-CN')).toBe('天');
+  });
+
+  it('localizes known runtime error messages cleanly', () => {
+    expect(localizeEngineErrorMessage('等待定稿日期', 'en-US')).toBe('Waiting for finalization date');
+    expect(localizeEngineErrorMessage('日期不得晚于 2026-09-30', 'en-US')).toBe('Date must not be later than 2026-09-30');
+    expect(localizeEngineErrorMessage('等待定稿日期', 'zh-CN')).toBe('等待定稿日期');
+    expect(localizeEngineErrorMessage('Custom backend error', 'en-US')).toBe('Custom backend error');
+  });
+
+  it('traverses filterRows titles, hierarchy labels, rowExpansion columns, pinnedTop text, and column openDetail', () => {
+    const doc = samplePage({
+      filters: [
+        {
+          id: 'org',
+          type: 'dimension',
+          dimension: 'region',
+          label: '组织',
+          hierarchy: [
+            { id: 'region', dimension: 'region', label: '地区部' },
+            { id: 'office', dimension: 'office', label: '代表处' },
+          ],
+        },
+      ],
+      sections: [
+        {
+          id: 'hdr',
+          components: [
+            {
+              id: 'ioc-h',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: '作战看板' },
+                filterRows: [{ title: '筛选行标题', filterIds: ['org'] }],
+              },
+            },
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'summary' },
+              props: {
+                columns: [
+                  {
+                    field: 'office',
+                    title: '代表处列',
+                    pinnedTop: { text: '合计行' },
+                    openDetail: { title: '行详情弹窗', fields: [{ field: 'office', label: '详情代表处' }] },
+                  },
+                ],
+                rowExpansion: {
+                  table: {
+                    columns: [{ field: 'duration', title: '子表时长', unit: '天' }],
+                  },
+                },
+              },
+            },
+          ],
+        },
+      ],
+      i18n: {
+        locales: {
+          'en-US': {
+            messages: {
+              组织: 'Organization',
+              地区部: 'Region Dept',
+              代表处: 'Rep Office',
+              作战看板: 'War Room',
+              筛选行标题: 'Filter Row Title',
+              代表处列: 'Office Column',
+              合计行: 'Total Row',
+              行详情弹窗: 'Row Detail Modal',
+              详情代表处: 'Detail Office',
+              子表时长: 'Child Duration',
+            },
+          },
+        },
+      },
+    });
+    const localized = localizePageDocument(doc, 'en-US') as Record<string, any>;
+    expect(localized.filters[0].hierarchy.map((h: { label: string }) => h.label)).toEqual(['Region Dept', 'Rep Office']);
+    expect(localized.sections[0].components[0].props.filterRows[0].title).toBe('Filter Row Title');
+    const col = localized.sections[0].components[1].props.columns[0];
+    expect(col.pinnedTop.text).toBe('Total Row');
+    expect(col.openDetail.title).toBe('Row Detail Modal');
+    expect(col.openDetail.fields[0].label).toBe('Detail Office');
+    expect(localized.sections[0].components[1].props.rowExpansion.table.columns[0]).toMatchObject({
+      title: 'Child Duration',
+      unit: 'd',
+    });
+  });
+
+  it('classifies every free-text string property in schema.authoring.json for traverse coverage', () => {
+    const schema = JSON.parse(readFileSync('contracts/metriccanvas/page/schema.authoring.json', 'utf8')) as {
+      definitions?: Record<string, unknown>;
+      properties?: Record<string, unknown>;
+    };
+    const defs = schema.definitions ?? {};
+    const discoveredProps = new Set<string>();
+    const isFreeStringSchema = (val: unknown): boolean => {
+      if (!val || typeof val !== 'object') return false;
+      const v = val as Record<string, unknown>;
+      if (v.enum || v.const) return false;
+      if (v.type === 'string') return true;
+      return Array.isArray(v.anyOf) && v.anyOf.some((x) => (x as Record<string, unknown>)?.type === 'string');
+    };
+    const walkRef = (ref: string, seen: Set<string>): void => {
+      const key = ref.replace(/^#\/definitions\//, '');
+      if (seen.has(key)) return;
+      walkSchema(defs[key], new Set([...seen, key]));
+    };
+    const walkProperties = (props: Record<string, unknown>, seen: Set<string>): void => {
+      for (const [key, val] of Object.entries(props)) {
+        if (isFreeStringSchema(val)) discoveredProps.add(key);
+        walkSchema(val, seen);
+      }
+    };
+    const walkSchema = (node: unknown, seen = new Set<string>()): void => {
+      if (!node || typeof node !== 'object') return;
+      const obj = node as Record<string, unknown>;
+      if (typeof obj.$ref === 'string') {
+        walkRef(obj.$ref, seen);
+        return;
+      }
+      for (const unionKey of ['anyOf', 'oneOf', 'allOf']) {
+        if (Array.isArray(obj[unionKey])) for (const sub of obj[unionKey]) walkSchema(sub, seen);
+      }
+      if (obj.properties && typeof obj.properties === 'object') {
+        walkProperties(obj.properties as Record<string, unknown>, seen);
+      }
+      if (obj.items) walkSchema(obj.items, seen);
+      if (obj.additionalProperties && typeof obj.additionalProperties === 'object') {
+        walkSchema(obj.additionalProperties, seen);
+      }
+    };
+    walkSchema(schema);
+
+    const traversedDisplayProps = new Set([
+      'body',
+      'description',
+      'emptyLabel',
+      'label',
+      'missingText',
+      'note',
+      'text',
+      'title',
+      'unit',
+      'subtitle',
+      'placeholder',
+      'filename',
+      'hint',
+      'context',
+      'secondaryTitle',
+      'categoryLabel',
+      'metricLabel',
+      'generatedBy',
+      'badge',
+    ]);
+    const nonLocalizableMachineProps = new Set([
+      'anchor',
+      'anchorFact',
+      'back',
+      'beginning',
+      'capturedAt',
+      'categoryField',
+      'childLevel',
+      'compare',
+      'data',
+      'dataSource',
+      'default',
+      'defaultFormat',
+      'defaultLevel',
+      'defaultMode',
+      'defaultSectionGroup',
+      'defaultTab',
+      'defaultValue',
+      'denominator',
+      'dependsOn',
+      'descriptionField',
+      'dim_name',
+      'dimension',
+      'domainMember',
+      'end',
+      'ending',
+      'fact',
+      'feature',
+      'field',
+      'filter',
+      'filterId',
+      'finalizationName',
+      'foreign',
+      'format',
+      'from',
+      'groupBy',
+      'hierarchyFilter',
+      'href',
+      'id',
+      'initialParam',
+      'initialTabUrlParam',
+      'labelField',
+      'labelSuffix',
+      'level',
+      'levelField',
+      'local',
+      'main',
+      'matchValue',
+      'max',
+      'member',
+      'mergeBy',
+      'metric',
+      'metricCode',
+      'min',
+      'minuend',
+      'numerator',
+      'ordinalField',
+      'output',
+      'param',
+      'parentField',
+      'parentLevel',
+      'pattern',
+      'periods',
+      'permission',
+      'promptTemplate',
+      'query',
+      'queryField',
+      'raw',
+      'ring',
+      'row',
+      'rowKey',
+      'rowKindField',
+      'scrollTo',
+      'sectionGroupParam',
+      'sectionId',
+      'source',
+      'sourceField',
+      'start',
+      'subtrahend',
+      'sum',
+      'tabId',
+      'target',
+      'timeField',
+      'tipCode',
+      'titleField',
+      'to',
+      'value',
+      'valueField',
+      'view',
+      'writeFilter',
+    ]);
+    const unclassified = [...discoveredProps].filter(
+      (key) => !traversedDisplayProps.has(key) && !nonLocalizableMachineProps.has(key),
+    );
+    expect(unclassified).toEqual([]);
   });
 
   it('accepts valid 6.143 i18n declaration and rejects capability violation in 6.142', () => {
@@ -305,6 +571,92 @@ describe('page i18n schema 6.143 and core localization', () => {
     expect(localized[0]?.composition?.value).toEqual({
       parts: ['Efficiency Overview (', { filter: 'period', format: 'period' }, ')'],
     });
+  });
+
+  it('auto-localizes high-frequency IOC terms via BUILTIN_GLOSSARY_EN_US without page i18n config', () => {
+    for (const [source, translation] of Object.entries(BUILTIN_GLOSSARY_EN_US)) {
+      expect(translation.trim().length, `empty translation for ${source}`).toBeGreaterThan(0);
+      expect(translation, `CJK residual in translation for ${source}`).not.toMatch(/[\u4e00-\u9fff]/);
+    }
+
+    const iocDoc = {
+      schemaVersion: versionPolicy.current,
+      id: 'ioc-glossary-auto',
+      layout: 'dashboard',
+      meta: { title: '伙伴健康度', description: '注：不含混合云（HCS）的数据' },
+      filters: [
+        { id: 'key-office', type: 'boolean', label: '仅看重点国代', default: false },
+        { id: 'domestic', type: 'boolean', label: '仅国内', default: false },
+        {
+          id: 'region',
+          type: 'dimension',
+          dimension: 'region',
+          label: '区域范围',
+          options: [
+            { value: 'CN', label: '中国区' },
+            { value: 'OVERSEAS', label: '海外' },
+          ],
+          hierarchy: [
+            { id: 'global', dimension: 'g', label: '全球' },
+            { id: 'department', dimension: 'd', label: '地区部' },
+            { id: 'office', dimension: 'o', label: '代表处' },
+          ],
+        },
+        {
+          id: 'customer',
+          type: 'dimension',
+          dimension: 'customer',
+          label: '客户分类',
+          options: [
+            { value: 'EXCELLENT', label: '卓越NA' },
+            { value: 'STRATEGIC', label: '战略NA' },
+            { value: 'CORE', label: '核心NA' },
+            { value: 'SMB', label: '商业客户（SMB）' },
+          ],
+        },
+      ],
+      dataSources: {
+        summary: {
+          fields: {
+            opportunities: { type: 'number', role: 'measure', label: '机会点数' },
+            win_rate: { type: 'number', role: 'measure', label: '赢单率' },
+          },
+          source: { type: 'inline', rows: [] },
+        },
+      },
+      sections: [],
+    };
+
+    const localized = localizePageDocument(iocDoc, 'en-US') as typeof iocDoc;
+    expect(localized.meta.title).toBe('Partner Health');
+    expect(localized.meta.description).toBe('Note: Excludes Hybrid Cloud (HCS) data');
+    expect(localized.filters[0].label).toBe('Key Rep Offices Only');
+    expect(localized.filters[1].label).toBe('Domestic Only');
+    expect(localized.filters[2].options?.map((o) => o.label)).toEqual(['China', 'Overseas']);
+    expect(localized.filters[2].hierarchy?.map((h) => h.label)).toEqual(['Global', 'Regional Office', 'Rep Office']);
+    expect(localized.filters[3].options?.map((o) => o.label)).toEqual([
+      'Premier NA',
+      'Strategic NA',
+      'Core NA',
+      'Commercial (SMB)',
+    ]);
+    expect(localized.dataSources.summary.fields.opportunities.label).toBe('Opportunities');
+    expect(localized.dataSources.summary.fields.win_rate.label).toBe('Win Rate');
+
+    const overridden = localizePageDocument(
+      {
+        ...iocDoc,
+        i18n: {
+          locales: {
+            'en-US': {
+              messages: { 仅看重点国代: 'Key Offices Only' },
+            },
+          },
+        },
+      },
+      'en-US',
+    ) as typeof iocDoc;
+    expect(overridden.filters[0].label).toBe('Key Offices Only');
   });
 });
 });
