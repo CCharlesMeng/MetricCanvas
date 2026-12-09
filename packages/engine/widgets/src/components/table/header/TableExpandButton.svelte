@@ -6,7 +6,7 @@
   const label = $derived(expanded ? readUi().restoreTable : readUi().expandTable);
 </script>
 
-<button type="button" aria-expanded={expanded} aria-label={label} title={label} {onclick}>
+<button type="button" data-mc-view-control aria-expanded={expanded} aria-label={label} title={label} {onclick}>
   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"
     stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
     <rect x="1.75" y="1.75" width="16.5" height="16.5" rx="2.75" />

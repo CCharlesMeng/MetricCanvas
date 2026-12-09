@@ -128,6 +128,7 @@
             <button
               class="row-expand-button"
               type="button"
+              data-mc-view-control
               disabled={rowIncomplete}
               aria-label={expansion!.expanded(row.main) ? ui.collapseSubtable : ui.expandSubtable}
               aria-expanded={expansion!.expanded(row.main)}

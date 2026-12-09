@@ -129,6 +129,7 @@
                 <button
                   type="button"
                   class="sort-toggle"
+                  data-mc-view-control
                   disabled={view.pausedFields?.includes(field)}
                   title={view.pausedFields?.includes(field) ? ui.sortPausedTip : ui.sortClickTip}
                   onclick={(event) => toggleSort(column, event)}

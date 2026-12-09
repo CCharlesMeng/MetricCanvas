@@ -40,7 +40,7 @@
 
 <div class="tools" data-table-toolbar>
   {#if toolbar?.search}
-    <div class="search-group" class:with-options={showOptionSelector}>
+    <div class="search-group" class:with-options={showOptionSelector} data-mc-view-control>
     {#if showOptionSelector}
       <div class="search-option"><Select disabled={!searchEnabled} label={ui.tableSearchFieldAria} value={selected?.value}
         options={searchOptions.map(item => ({ value: item.value, label: item.label }))}

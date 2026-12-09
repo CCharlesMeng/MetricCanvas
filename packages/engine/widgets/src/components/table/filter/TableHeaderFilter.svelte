@@ -161,6 +161,7 @@
 
 <details
   class="filter"
+  data-mc-view-control
   data-os-theme={osTheme ? '' : undefined}
   use:tableFilterPopover
   ontoggle={(event) => {

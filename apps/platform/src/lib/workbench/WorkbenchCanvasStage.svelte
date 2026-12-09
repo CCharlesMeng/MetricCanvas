@@ -72,15 +72,13 @@
     <InlineParameterReview publication={parameterReview} {dataGateway} {aiSummary} />
   {:else if publicationOpen && publication}
     <PublicationReview {publication} {aiSummary} />
-  {:else if previewOpen && !previewRef && currentDocument && active}
-    <RuntimeView {aiSummary} {displayInputs} document={currentDocument} {dataGateway} />
   {:else if previewOpen && previewRef && active}
     <RevisionPreview
       pageId={previewRef.pageId}
       revisionId={previewRef.revisionId}
       readRevision={readSavedPreview}
     />
-  {:else if active && (instanceState.document || instanceState.loading || instanceState.error)}
+  {:else if !previewOpen && active && (instanceState.document || instanceState.loading || instanceState.error)}
     <div aria-label="参数化页面临时运行">
       <p>
         临时运行，不修改或保存当前页面。
@@ -96,12 +94,13 @@
     </div>
   {:else if currentDocument && active}
     <MetricCanvas
+      aiSummary={previewOpen ? aiSummary : undefined}
       {displayInputs}
       document={currentDocument}
       {dataGateway}
-      enabled={!savePending}
+      enabled={!previewOpen && !savePending}
       selected={selectedComponent ?? undefined}
-      draftSections={currentDraft?.authoringSections}
+      draftSections={previewOpen ? undefined : currentDraft?.authoringSections}
       inlineControls={false}
       {allowDelete}
       onintent={onAuthoringIntent}
