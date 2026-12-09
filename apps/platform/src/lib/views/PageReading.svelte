@@ -16,7 +16,7 @@
 <div class="reading-content">
 {#if error}<p role="alert">{error}</p>{/if}
 {#if loading}<p role="status">正在读取页面…</p>{:else if revision}
- {#key revision.revisionId+':'+inputSearch}<RevisionPreview initialSearch={inputSearch} navigation={runtimeNavigation} {pageId} revisionId={revision.revisionId} readRevision={async()=>revision!}/>{/key}
+ {#key revision.revisionId}<RevisionPreview initialSearch={inputSearch} navigation={runtimeNavigation} {pageId} revisionId={revision.revisionId} readRevision={async()=>revision!}/>{/key}
 {:else}<ToolAction onclick={load}>重试</ToolAction>{/if}
 </div></section>
 <style>

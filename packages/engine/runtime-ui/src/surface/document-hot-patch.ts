@@ -15,7 +15,7 @@ import {
 } from '@metriccanvas/page/internal';
 import type { PageParamValues, PageSnapshotStream } from '../../../runtime/src';
 import type { RuntimeNavigation } from '../types';
-import { samePageURLInput, sameURLSearch } from '../url-search';
+import { sameNavigationShape, samePageURLInput, sameURLSearch } from '../url-search';
 import { parseAndValidateDocument } from './page-document-init';
 import type {
   PageCapabilities,
@@ -46,6 +46,7 @@ export interface DocumentHotPatchInput {
   stream: PageSnapshotStream | null;
   activeSemanticSignature: string | undefined;
   sessionSearch?: string;
+  hasSessionSearch?: boolean;
 }
 
 function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined) {
@@ -318,15 +319,15 @@ function isEquivalentHotPatchSearch(
   declarationPage: Page,
   prevSearch: string,
   nextSearch: string,
-  navigation: RuntimeNavigation | undefined,
   sessionSearch?: string,
+  hasSessionSearch?: boolean,
 ): boolean {
+  const hasSession = hasSessionSearch ?? Boolean(sessionSearch);
   if (sameURLSearch(nextSearch, prevSearch)) return true;
-  if (sessionSearch && sameURLSearch(nextSearch, sessionSearch)) return true;
-  if (navigation?.preserveUnknownSearchParams === false) return false;
+  if (hasSession && sameURLSearch(nextSearch, sessionSearch ?? '')) return true;
   return (
     samePageURLInput(declarationPage, nextSearch, prevSearch) ||
-    (Boolean(sessionSearch) && samePageURLInput(declarationPage, nextSearch, sessionSearch!))
+    (hasSession && samePageURLInput(declarationPage, nextSearch, sessionSearch ?? ''))
   );
 }
 
@@ -343,6 +344,7 @@ function isHotPatchEligible(input: DocumentHotPatchInput): boolean {
     stream,
     activeSemanticSignature,
     sessionSearch,
+    hasSessionSearch,
   } = input;
   return (
     state.pageState.phase === 'ready' &&
@@ -354,14 +356,14 @@ function isHotPatchEligible(input: DocumentHotPatchInput): boolean {
     stream !== null &&
     prevInput !== undefined &&
     activeSemanticSignature !== undefined &&
-    nextNavigation === prevNavigation &&
+    sameNavigationShape(nextNavigation, prevNavigation) &&
     nextInput.dataGateway === prevInput.dataGateway &&
     isEquivalentHotPatchSearch(
       declarationPage,
       prevInput.initialSearch,
       nextInput.initialSearch,
-      nextNavigation,
       sessionSearch,
+      hasSessionSearch,
     ) &&
     nextInput.pageRevisionId === prevInput.pageRevisionId &&
     nextInput.execution === prevInput.execution

@@ -37,9 +37,21 @@
     return runtimeView.downloadReportPdf();
   }
 
+  const INDEPENDENT_INPUT_KEYS = new Set([
+    'onAuthRequired',
+    'permissions',
+    'exportHandler',
+    'locale',
+    'displayDictionaries',
+    'regionMap',
+    'aiSummary',
+    'displayInputs',
+  ]);
+
   function sameRenderInput(next: RuntimeInput, previous: RuntimeInput): boolean {
-    return Object.keys({...previous,...next}).filter(key=>key!=='onAuthRequired' && key!=='permissions' && key!=='exportHandler' && key!=='locale' && key!=='displayDictionaries')
-      .every(key=>next[key as keyof RuntimeInput]===previous[key as keyof RuntimeInput]);
+    return Object.keys({ ...previous, ...next })
+      .filter((key) => !INDEPENDENT_INPUT_KEYS.has(key))
+      .every((key) => next[key as keyof RuntimeInput] === previous[key as keyof RuntimeInput]);
   }
 
   export function update(next: RuntimeInput) {
@@ -48,18 +60,21 @@
     exportHandler = next.exportHandler;
     locale = next.locale;
     dictionaries = next.displayDictionaries;
-    // Permissions, auth handlers, locale and displayDictionaries have independent reactive state. Updating only these
+    summaryConfig = next.aiSummary;
+    regionMap = next.regionMap;
+    facts = next.displayInputs;
+    // Host-side reactive inputs have independent state. Updating only these
     // must preserve the mounted session, open dialogs, filters and in-flight reads.
-    const hasHostUpdate = next.permissions !== undefined || previousInput.permissions !== undefined ||
+    const hasHostUpdate =
+      next.permissions !== undefined || previousInput.permissions !== undefined ||
       next.onAuthRequired !== previousInput.onAuthRequired || next.exportHandler !== previousInput.exportHandler ||
-      next.locale !== previousInput.locale || next.displayDictionaries !== previousInput.displayDictionaries;
+      next.locale !== previousInput.locale || next.displayDictionaries !== previousInput.displayDictionaries ||
+      next.regionMap !== previousInput.regionMap || next.aiSummary !== previousInput.aiSummary ||
+      next.displayInputs !== previousInput.displayInputs;
     const keepSession = hasHostUpdate && sameRenderInput(next, previousInput);
     previousInput = next;
     if (keepSession) return;
-    summaryConfig = next.aiSummary;
     gateway = next.dataGateway;
-    regionMap = next.regionMap;
-    facts = next.displayInputs;
     input = next;
   }
 </script>

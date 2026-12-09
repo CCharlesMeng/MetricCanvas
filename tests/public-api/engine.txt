@@ -157,7 +157,9 @@ configurationError
 createAiSummaryTaskSession
 createBrowserDrillReturn
 isDataGateway
+pageWatchedURLKeys
 preserveNavigationEntry
+samePageURLInputs
 
 ## ./ui/types
 AiSummaryConfig

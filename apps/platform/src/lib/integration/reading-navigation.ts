@@ -28,6 +28,15 @@ export function createReadingRuntimeNavigation(services:Pick<PlatformServices,'n
    return projection.pageId===found.pageId?projection:undefined;
   },
   navigate({href,replace}){if(!target(href))return false;void navigation.navigate(resolveHref(href),{replaceState:replace}).catch(error=>console.warn('[MetricCanvas][NAVIGATION_ERROR]',error));return true;},
-  replaceSearch(search){const next=new URLSearchParams(search),resource=navigation.current().searchParams.get('resource');if(resource)next.set('resource',resource);preserveNavigationEntry(()=>navigation.replaceSearch(next.toString()));}
+  replaceSearch(search,context){
+   const next=new URLSearchParams(search),current=navigation.current().searchParams;
+   const managed=new Set(context?.managedKeys??[]);
+   for(const key of new Set(current.keys())){
+    if(managed.has(key)||next.has(key))continue;
+    for(const value of current.getAll(key))next.append(key,value);
+   }
+   const resource=current.get('resource');if(resource)next.set('resource',resource);
+   preserveNavigationEntry(()=>navigation.replaceSearch(next.toString()));
+  }
  };
 }

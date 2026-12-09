@@ -35,7 +35,7 @@ import { warnRuntimeFallback } from '../runtime-errors';
 import { selectedSectionGroup, visibleSections } from '../section-navigation';
 import { createTableController } from '../table/controller';
 import type { AiSummaryConfig, RuntimeNavigation, RuntimeViewEvent } from '../types';
-import { samePageURLInput, sameURLSearch } from '../url-search';
+import { sameNavigationShape, samePageURLInput, sameURLSearch } from '../url-search';
 import {
   computeDataSemanticSignature,
   type DocumentHotPatchResult,
@@ -122,6 +122,7 @@ export class PageLifecycleController {
   private stream: PageSnapshotStream | null = null;
   private tableController: ReturnType<typeof createTableController> | undefined;
   private appliedInput: SessionInput | undefined;
+  private appliedDocumentSignature: string | undefined;
   private appliedNavigation: RuntimeNavigation | undefined;
   private activeSemanticSignature: string | undefined;
   private activeRunContext: SessionRunContext | undefined;
@@ -220,6 +221,28 @@ export class PageLifecycleController {
     return parsed.ok ? parsed.page : undefined;
   }
 
+  private isSameDocument(prevDoc: unknown, nextDoc: unknown): boolean {
+    if (nextDoc === prevDoc) return true;
+    try {
+      this.appliedDocumentSignature ??= canonicalizeJson(prevDoc);
+      return canonicalizeJson(nextDoc) === this.appliedDocumentSignature;
+    } catch {
+      return false;
+    }
+  }
+
+  private syncLiveNavigation(
+    adapter: RuntimeNavigation | undefined,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
+  ): void {
+    this.appliedNavigation = adapter;
+    if (this.activeRunContext) {
+      this.activeRunContext.navigationAdapter = adapter;
+      this.activeRunContext.emit = emit;
+    }
+    this.deps.urlSync.updateNavigation(adapter, emit);
+  }
+
   private isSameSessionTransport(
     prev: SessionInput,
     next: SessionInput,
@@ -227,37 +250,45 @@ export class PageLifecycleController {
   ): boolean {
     return (
       !this.authInvalidated &&
-      next.document === prev.document &&
+      this.isSameDocument(prev.document, next.document) &&
       next.dataGateway === prev.dataGateway &&
       next.pageRevisionId === prev.pageRevisionId &&
       next.execution === prev.execution &&
-      adapter === this.appliedNavigation
+      sameNavigationShape(adapter, this.appliedNavigation)
     );
   }
 
   private shouldKeepSessionForEquivalentSearch(
     next: SessionInput,
     adapter: RuntimeNavigation | undefined,
+    emit: ((event: RuntimeViewEvent) => void) | undefined,
   ): boolean {
     const prev = this.appliedInput;
     if (!prev || !this.isSameSessionTransport(prev, next, adapter)) return false;
+    const hasSession = this.deps.urlSync.hasSessionSearch();
     const sessionSearch = this.deps.urlSync.getSessionSearch();
+    const prevAdapter = this.appliedNavigation;
     if (
       sameURLSearch(next.initialSearch, prev.initialSearch) ||
-      (sessionSearch !== '' && sameURLSearch(next.initialSearch, sessionSearch))
+      (hasSession && sameURLSearch(next.initialSearch, sessionSearch))
     ) {
+      this.syncLiveNavigation(adapter, emit);
       this.appliedInput = next;
+      if (adapter !== prevAdapter && adapter?.preserveUnknownSearchParams === false) {
+        const page = this.resolveActivePageForSearch(next.document);
+        if (page) this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch, adapter);
+      }
       return true;
     }
-    if (adapter?.preserveUnknownSearchParams === false) return false;
     const page = this.resolveActivePageForSearch(next.document);
     if (!page) return false;
     const equivalent =
       samePageURLInput(page, next.initialSearch, prev.initialSearch) ||
-      (sessionSearch !== '' && samePageURLInput(page, next.initialSearch, sessionSearch));
+      (hasSession && samePageURLInput(page, next.initialSearch, sessionSearch));
     if (!equivalent) return false;
+    this.syncLiveNavigation(adapter, emit);
     this.appliedInput = next;
-    this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch);
+    this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch, adapter);
     return true;
   }
 
@@ -268,7 +299,7 @@ export class PageLifecycleController {
   ): void {
     // URL feedback can arrive before the destination document. Keep the source session live.
     if (this.deps.iocNav.shouldIgnoreSessionFeedback(this.appliedInput, next)) return;
-    if (this.shouldKeepSessionForEquivalentSearch(next, adapter)) return;
+    if (this.shouldKeepSessionForEquivalentSearch(next, adapter, emit)) return;
     const hotPatch = evaluateDocumentHotPatch({
       state: this.state,
       prevInput: this.appliedInput,
@@ -281,6 +312,7 @@ export class PageLifecycleController {
       stream: this.stream,
       activeSemanticSignature: this.activeSemanticSignature,
       sessionSearch: this.deps.urlSync.getSessionSearch(),
+      hasSessionSearch: this.deps.urlSync.hasSessionSearch(),
     });
     if (hotPatch) {
       this.applyHotPatch(hotPatch, next, adapter, emit);
@@ -288,6 +320,7 @@ export class PageLifecycleController {
     }
     if (this.appliedInput) this.dispose();
     this.appliedInput = next;
+    this.appliedDocumentSignature = undefined;
     this.appliedNavigation = adapter;
     void this.run(
       next.document,
@@ -310,6 +343,7 @@ export class PageLifecycleController {
     this.declarationPage = patch.loaded;
     this.textBindings = patch.textBindings;
     this.appliedInput = next;
+    this.appliedDocumentSignature = undefined;
     this.appliedNavigation = adapter;
     this.activeSemanticSignature = patch.semanticSignature;
     if (this.activeRunContext) {
@@ -327,6 +361,7 @@ export class PageLifecycleController {
       emit,
       () => this.state.tabSelections,
     );
+    this.deps.urlSync.syncPreservedHostSearch(patch.loaded, next.initialSearch, adapter);
     this.tableController?.updatePage(patch.loaded);
     const tabsChanged =
       canonicalizeJson(patch.tabSelections) !== canonicalizeJson(this.state.tabSelections);
@@ -357,6 +392,8 @@ export class PageLifecycleController {
     this.deps.resetExports();
     this.tableController?.dispose();
     this.tableController = undefined;
+    this.declarationPage = undefined;
+    this.appliedDocumentSignature = undefined;
     this.appliedNavigation = undefined;
     this.activeSemanticSignature = undefined;
     this.activeRunContext = undefined;

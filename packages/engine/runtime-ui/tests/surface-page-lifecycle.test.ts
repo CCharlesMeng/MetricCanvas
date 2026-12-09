@@ -1332,4 +1332,134 @@ describe('surface/page-lifecycle', () => {
     expect((gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBeforeInline);
     h.lifecycle.dispose();
   });
+
+  it('does not write replaceSearch when async finalization defaults resolve on an empty URL, and still emits filter-change', async () => {
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+    const h = createLifecycleHarness({ navigation });
+    const docWithFilterGroup = {
+      schemaVersion: supportedVersions().at(-1)!,
+      id: 'finalization-empty-url',
+      layout: 'dashboard',
+      meta: { title: 'Finalization Empty URL' },
+      filters: [
+        {
+          id: 'mtime',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: '统计期间',
+          required: true,
+          default: { mode: 'month', finalizationName: '行权规范' },
+        },
+        {
+          id: 'site',
+          type: 'dimension',
+          dimension: 'site',
+          label: '站点',
+          default: ['国内'],
+        },
+      ],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', label: '金额', queryField: '金额' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['金额'],
+                    filter: { time: { period: 'month', is_aggregate: false }, dims: [], metrics: [] },
+                  },
+                ],
+              },
+              filterBindings: {
+                mtime: { target: 'time' },
+                site: { target: 'dimension', queryField: '站点' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'sec-1',
+          components: [
+            {
+              id: 'fg-1',
+              type: 'filterGroup',
+              layout: { span: 12 },
+              props: { filterId: 'site', options: [{ label: '国内', value: '国内' }, { label: '海外', value: '海外' }] },
+            },
+            {
+              id: 'tbl-1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'sales' },
+              props: { title: '销售额', columns: [{ field: 'amount', title: '金额' }] },
+            },
+          ],
+        },
+      ],
+    };
+    const gateway = {
+      finalizationSource: {
+        nameField: '名称',
+        dateField: '截止日期',
+        body: {
+          dsl_list: [{ output_dims: ['名称', '截止日期'], output_metrics: [], filter: { dims: [], metrics: [] } }] as [
+            { output_dims: string[]; output_metrics: string[]; filter: { dims: never[]; metrics: never[] } },
+          ],
+        },
+      },
+      async fetchData(query: EffectiveQuery) {
+        const dims = query.body.dsl_list[0]?.output_dims;
+        if (Array.isArray(dims) && dims.includes('名称')) {
+          return { rows: [{ name: '行权规范', date: '2026-11-15' }], totalCount: 1 };
+        }
+        return { rows: [{ amount: 99 }], totalCount: 1 };
+      },
+    };
+
+    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    h.lifecycle.applySessionInput(
+      {
+        document: docWithFilterGroup,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-empty-fin',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'finalization-empty-url')).toBe(true);
+
+    // Default finalization initialization must not write replaceSearch or dump untouched filterGroup defaults into URL.
+    expect(replaceSearch).not.toHaveBeenCalled();
+    const lastFilterEvent = h.events.filter((e) => e.type === 'filter-change').at(-1);
+    expect(lastFilterEvent).toMatchObject({ filterRevision: 1 });
+    expect(lastFilterEvent?.type === 'filter-change' && lastFilterEvent.search).toContain('mtime=month%3A2026-11');
+    expect(lastFilterEvent?.type === 'filter-change' && lastFilterEvent.search).not.toContain('site=');
+
+    // External host param arriving afterwards must not restart the session.
+    const activeSession = h.lifecycle.currentSession;
+    h.lifecycle.applySessionInput(
+      {
+        document: structuredClone(docWithFilterGroup),
+        dataGateway: gateway,
+        initialSearch: '?assistantOpen=1',
+        pageRevisionId: 'rev-empty-fin',
+        execution: undefined,
+      },
+      { replaceSearch: vi.fn() },
+      emit,
+    );
+    expect(h.lifecycle.currentSession).toBe(activeSession);
+    h.lifecycle.dispose();
+    expect(h.lifecycle.currentDeclarationPage).toBeUndefined();
+  });
 });

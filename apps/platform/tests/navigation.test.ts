@@ -83,6 +83,16 @@ describe('navigation transactions',()=>{
     entries[0].state={portal:'previous-instance'};pop(-1);await flush();
     expect(navigation.current().pathname).toBe('/create');expect(entries[0].state).toEqual({portal:'previous-instance'});navigation.destroy();
   });
+  it('skips leave guards when popstate only changes unknown host query params on the same route',async()=>{
+    const {navigation,pop,entries}=browser('/create?page=p1&resource=r1&host=1');
+    entries.push({url:'https://portal.test/create?page=p1&resource=r1&host=2',state:null});
+    const guard=vi.fn(()=>false);
+    navigation.registerGuard(guard);
+    pop(1);await flush();
+    expect(guard).not.toHaveBeenCalled();
+    expect(navigation.current().searchParams.get('host')).toBe('2');
+    navigation.destroy();
+  });
 });
 it('reading filter URL replacement updates the current entry without a navigation or restoration entry',()=>{
  const b=browser('/manage/pages/P?resource=r');let notifications=0;const stop=b.navigation.subscribe(()=>notifications++);b.navigation.replaceSearch('resource=r&month=2026-08');expect(b.navigation.current().searchParams.get('month')).toBe('2026-08');expect(b.entries).toHaveLength(1);expect(notifications).toBe(1);stop();b.navigation.destroy();

@@ -640,6 +640,68 @@ describe('surface/document-hot-patch', () => {
     expect(h.lifecycle.currentSession).toBe(strictSession);
     expect(queries.length).toBe(strictQueryCount);
 
+    // 2d. Strict preserveUnknownSearchParams=false also keeps session on external host param change and cleans disallowed keys in-place.
+    const strictWithWhitelist = {
+      replaceSearch,
+      preserveUnknownSearchParams: false,
+      preserveSearchParams: ['tenant'],
+    };
+    h.lifecycle.applySessionInput(
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '?region=华东&tenant=t1',
+        pageRevisionId: 'rev-strict-wl',
+        execution: undefined,
+      },
+      strictWithWhitelist,
+      emit,
+    );
+    await expect
+      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .toBe(true);
+    const strictWlSession = h.lifecycle.currentSession;
+    const strictWlQueryCount = queries.length;
+    replaceSearch.mockClear();
+    h.lifecycle.applySessionInput(
+      {
+        document: structuredClone(baseDoc),
+        dataGateway: gateway,
+        initialSearch: '?region=华东&tenant=t2&external=drop',
+        pageRevisionId: 'rev-strict-wl',
+        execution: undefined,
+      },
+      {
+        replaceSearch: vi.fn(),
+        preserveUnknownSearchParams: false,
+        preserveSearchParams: ['tenant'],
+      },
+      emit,
+    );
+    expect(h.lifecycle.currentSession).toBe(strictWlSession);
+    expect(queries.length).toBe(strictWlQueryCount);
+    expect(h.urlSync.getSessionSearch()).toBe('region=%E5%8D%8E%E4%B8%9C&tenant=t2');
+
+    // 2e. After clearing a filter to an empty sessionSearch, external host param changes still keep the session alive.
+    h.urlSync.setSessionSearch('');
+    h.lifecycle.applySessionInput(
+      {
+        document: structuredClone(baseDoc),
+        dataGateway: gateway,
+        initialSearch: '?tenant=t3',
+        pageRevisionId: 'rev-strict-wl',
+        execution: undefined,
+      },
+      {
+        replaceSearch: vi.fn(),
+        preserveUnknownSearchParams: false,
+        preserveSearchParams: ['tenant'],
+      },
+      emit,
+    );
+    expect(h.lifecycle.currentSession).toBe(strictWlSession);
+    expect(queries.length).toBe(strictWlQueryCount);
+
     // 3. Changing an actual page-declared filter value still restarts the session.
     h.lifecycle.applySessionInput(
       {

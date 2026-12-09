@@ -14,6 +14,7 @@ import type {
 } from './types';
 
 export { createDqeGateway };
+export { pageWatchedURLKeys, samePageURLInputs } from '@metriccanvas/engine/ui';
 export {projectNavigationInputs} from '@metriccanvas/engine';
 export { prepareExecution, loadExecution, createLastFilterRecorder, ExecutionError } from '@metriccanvas/engine';
 export type { ExecutionBootstrap, ExecutionRequest, ExecutionTarget, ExecutionPort, LastFilterContext, LastFilterRequest, LastFilterPort, LastFilterStatus } from '@metriccanvas/engine';
@@ -174,6 +175,7 @@ function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHand
   return {
     update(input) {
       if (!attached) throw mountError('MetricCanvas 实例已销毁，不能再次更新。');
+      if ('onEvent' in input) attached.configuration.onEvent = input.onEvent;
       attached.root.update(readInput(input, attached.configuration));
     },
     async downloadReportPdf() {

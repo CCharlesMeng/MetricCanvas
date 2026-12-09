@@ -235,6 +235,7 @@ test('cross-page update into finalization + key-national-only page with inline n
     };
     host.__testUpdates = 0;
     host.__testDoc = pageB;
+    history.replaceState(history.state, '', `${location.pathname}?mtime=month:2026-11&region-dept=%E5%85%A8%E7%90%83`);
     window.runtime.update({
       document: pageB,
       dataGateway: host.__testGateway as Parameters<typeof window.runtime.update>[0]['dataGateway'],
@@ -248,4 +249,206 @@ test('cross-page update into finalization + key-national-only page with inline n
   expect(executeAborted).toBe(0);
   expect(executeStarted).toBe(executeSucceeded);
   expect(await page.evaluate(() => (window as unknown as { __testUpdates: number }).__testUpdates)).toBeLessThanOrEqual(2);
+});
+
+test('cross-page update avoids default replaceSearch dual-router ping-pong, refreshes onEvent, and ignores external host URL params', async ({ page }) => {
+  const pageA = JSON.parse(readFileSync(new URL('../../../../pages/business/dashboard/ioc/commercial/governance-compliance.json', import.meta.url), 'utf8'));
+  const pageB = JSON.parse(readFileSync(new URL('../../../../pages/business/dashboard/ioc/approval/region-authorization-norms.json', import.meta.url), 'utf8'));
+  const setFinalization = (doc: { filters?: Array<{ id: string; default?: Record<string, unknown> }> }, name: string) => {
+    const mtime = doc.filters?.find(filter => filter.id === 'mtime');
+    if (mtime?.default && typeof mtime.default === 'object') mtime.default.finalizationName = name;
+  };
+  setFinalization(pageA, '行权效率');
+  setFinalization(pageB, '行权规范');
+
+  let executeStarted = 0;
+  let executeSucceeded = 0;
+  let executeAborted = 0;
+  page.on('request', req => { if (req.url().includes('/dual-router-dsl')) executeStarted++; });
+  page.on('response', res => { if (res.url().includes('/dual-router-dsl') && res.status() === 200) executeSucceeded++; });
+  page.on('requestfailed', req => { if (req.url().includes('/dual-router-dsl')) executeAborted++; });
+
+  await page.route('**/dual-router-dsl', async route => {
+    const item = route.request().postDataJSON()?.dsl_list?.[0] as { output_dims?: string[]; output_metrics?: string[] } | undefined;
+    if (item?.output_dims?.includes('名称')) {
+      return route.fulfill({ json: { retCode: 'CBC.0000', results: [{ code: 'SUCCESS', total_count: 2, data: [
+        { 名称: '行权效率', 截止日期: '2026-11-15' },
+        { 名称: '行权规范', 截止日期: '2026-11-15' },
+      ] }] } });
+    }
+    const row: Record<string, string | number> = {};
+    for (const dim of item?.output_dims ?? []) row[dim] = '示例';
+    for (const metric of item?.output_metrics ?? []) row[metric] = 1;
+    await route.fulfill({ json: { retCode: 'CBC.0000', results: [{ code: 'SUCCESS', total_count: 1, data: [row] }] } });
+  });
+
+  await page.goto('/examples/inline.html');
+  await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
+  await page.evaluate(async ({ pageA }) => {
+    window.runtime.destroy();
+    const moduleURL = '/dist/metriccanvas-runtime.es.js';
+    const api: typeof import('../../src') = await import(moduleURL);
+    const regionNodes = [
+      { level: 'region-dept', value: '全球', label: '全球' },
+      { level: 'region-dept', value: '中国地区部', label: '中国地区部' },
+    ];
+    const regionHandler = async (request: { level?: string }, options: { signal: AbortSignal }) => {
+      options.signal.throwIfAborted();
+      return { kind: 'values' as const, candidates: request.level === 'geo' ? [] : regionNodes };
+    };
+    const base = api.createDqeGateway({
+      endpoint: '/dual-router-dsl',
+      headers: { 'X-Auth-Token': 't', 'X-Operator-Id': 'u', 'X-Workspace-Id': 'w' },
+      finalizationSource: {
+        nameField: '名称',
+        dateField: '截止日期',
+        body: { dsl_list: [{ output_dims: ['名称', '截止日期'], output_metrics: [], filter: { dims: [], metrics: [] } }] },
+      },
+    });
+    const gateway = api.withOperationMapRegion({
+      ...base,
+      fetchData: base.fetchData.bind(base),
+      fetchFilterCandidates: async (request, options) => {
+        if (request.filterId === 'region') return regionHandler(request, options);
+        if (['key-national-only', 'key-rep-only', 'key-office'].includes(request.filterId)) {
+          return { kind: 'values', candidates: [{ value: '上海代表处', label: '上海代表处' }] };
+        }
+        return { kind: 'unavailable' };
+      },
+      fetchDimensionValues: async () => ({ kind: 'values', candidates: [{ value: '卓越NA', label: '卓越NA' }] }),
+    }, { fetchRegionCandidates: regionHandler });
+
+    const state = {
+      api,
+      gateway,
+      activeDoc: pageA as unknown,
+      replaceCalls: 0,
+      dualRouterEchoes: 0,
+      page1Events: [] as string[],
+      page2Events: [] as string[],
+      makeNav: () => ({
+        replaceSearch(search: string) {
+          state.replaceCalls++;
+          const nextUrl = `${location.pathname}${search ? `?${search}` : ''}`;
+          history.replaceState(history.state, '', nextUrl);
+          // Simulate a single-spa host shell router asynchronously echoing this replaceState back as popstate -> update().
+          if (state.dualRouterEchoes < 20) {
+            state.dualRouterEchoes++;
+            setTimeout(() => {
+              history.replaceState(history.state, '', nextUrl);
+              window.runtime.update({
+                document: state.activeDoc,
+                dataGateway: state.gateway,
+                initialSearch: search,
+                navigation: state.makeNav(),
+              });
+            }, 10);
+          }
+        },
+      }),
+    };
+    (window as unknown as { __dualRouter: typeof state }).__dualRouter = state;
+
+    window.runtime = api.mount('#dashboard', {
+      document: pageA,
+      dataGateway: gateway,
+      initialSearch: '',
+      navigation: state.makeNav(),
+      onEvent(event: RuntimeEvent) {
+        if (event.type === 'ready' || event.type === 'filter-change') state.page1Events.push(`${event.type}:${event.type === 'ready' ? event.pageId : event.filterRevision}`);
+      },
+    });
+  }, { pageA });
+
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __dualRouter: { page1Events: string[] } }).__dualRouter.page1Events)).toContain('ready:governance-compliance');
+  await expect.poll(() => executeSucceeded).toBeGreaterThanOrEqual(7);
+
+  // Switch via menu to pageB on an empty URL + microtask geography regionMap update + fresh Page 2 onEvent.
+  executeStarted = 0;
+  executeSucceeded = 0;
+  executeAborted = 0;
+  await page.evaluate(({ pageB }) => {
+    const state = (window as unknown as {
+      __dualRouter: {
+        api: typeof import('../../src');
+        gateway: Parameters<typeof window.runtime.update>[0]['dataGateway'];
+        activeDoc: unknown;
+        replaceCalls: number;
+        dualRouterEchoes: number;
+        page2Events: string[];
+        makeNav: () => { replaceSearch: (search: string) => void };
+      };
+    }).__dualRouter;
+    state.replaceCalls = 0;
+    state.dualRouterEchoes = 0;
+    state.activeDoc = pageB;
+    history.pushState(null, '', location.pathname);
+    const input = {
+      document: pageB,
+      dataGateway: state.gateway,
+      initialSearch: '',
+      navigation: state.makeNav(),
+      regionMap: { geography: { world: {} }, resolveViewport: async () => undefined },
+      onEvent(event: RuntimeEvent) {
+        if (event.type === 'ready' || event.type === 'filter-change') state.page2Events.push(`${event.type}:${event.type === 'ready' ? event.pageId : event.filterRevision}`);
+      },
+    };
+    window.runtime.update(input);
+    Promise.resolve().then(() => {
+      window.runtime.update({
+        ...input,
+        regionMap: { geography: { world: {}, china: {} }, resolveViewport: async () => undefined },
+      });
+    });
+  }, { pageB });
+
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __dualRouter: { page2Events: string[] } }).__dualRouter.page2Events)).toContain('ready:region-authorization-norms');
+  await expect.poll(() => executeSucceeded).toBeGreaterThanOrEqual(5);
+
+  const afterSwitch = await page.evaluate(({ pageB }) => {
+    const state = (window as unknown as {
+      __dualRouter: {
+        api: typeof import('../../src');
+        replaceCalls: number;
+        dualRouterEchoes: number;
+        page2Events: string[];
+      };
+    }).__dualRouter;
+    return {
+      replaceCalls: state.replaceCalls,
+      dualRouterEchoes: state.dualRouterEchoes,
+      page2Events: state.page2Events,
+      watchedHasRegionDept: state.api.pageWatchedURLKeys(pageB).includes('region-dept'),
+      sameWithExternal: state.api.samePageURLInputs(pageB, '', '?hostDrawer=open&trace=42'),
+      diffWithFilter: state.api.samePageURLInputs(pageB, '', '?region-dept=%E6%AC%A7%E6%B4%B2%E5%9C%B0%E5%8C%BA%E9%83%A8'),
+    };
+  }, { pageB });
+  expect(afterSwitch.replaceCalls).toBe(0);
+  expect(afterSwitch.dualRouterEchoes).toBe(0);
+  expect(afterSwitch.watchedHasRegionDept).toBe(true);
+  expect(afterSwitch.sameWithExternal).toBe(true);
+  expect(afterSwitch.diffWithFilter).toBe(false);
+  // Empty URL initializes regionDefault once after finalization resolves (no storm or dual-router loop).
+  expect(executeStarted).toBeLessThanOrEqual(12);
+  expect(executeSucceeded).toBeGreaterThanOrEqual(5);
+  expect(executeAborted).toBeLessThanOrEqual(5);
+
+  // External host URL parameter change arriving via update() with cloned document + fresh navigation must not re-query.
+  const queriesBeforeExternal = executeStarted;
+  await page.evaluate(({ pageB }) => {
+    const state = (window as unknown as {
+      __dualRouter: {
+        gateway: Parameters<typeof window.runtime.update>[0]['dataGateway'];
+        makeNav: () => { replaceSearch: (search: string) => void };
+      };
+    }).__dualRouter;
+    window.runtime.update({
+      document: structuredClone(pageB),
+      dataGateway: state.gateway,
+      initialSearch: '?hostDrawer=open&trace=42',
+      navigation: state.makeNav(),
+    });
+  }, { pageB });
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-metriccanvas-runtime]').length)).toBe(1);
+  expect(executeStarted).toBe(queriesBeforeExternal);
 });
