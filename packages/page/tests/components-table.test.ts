@@ -524,6 +524,74 @@ describe('Table Capability Linter (Phase 2)', () => {
     );
   });
 
+  it('flags metricCard change visibleWhen missing filter, secondaryRows change misuse, and bare change cards while panorama stays clean', () => {
+    const panorama = readGolden('pages/capabilities/metric-card/metric-card-panorama.json');
+    expect(parsePage(panorama).ok).toBe(true);
+    expect(lintPageTables(panorama).warnings).toEqual([]);
+
+    const doc = {
+      filters: [{ id: 'period', type: 'timeRange', display: 'period', precision: 'month' }],
+      dataSources: {
+        kpi: {
+          fields: {
+            revenue: { type: 'money', role: 'measure', currency: 'CNY' },
+            yoy: { type: 'number', role: 'measure', defaultFormat: 'yoy-p-signed' },
+          },
+          source: { type: 'inline', rows: [{ revenue: 100, yoy: 5.2 }] },
+        },
+      },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'rev-card',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'kpi' },
+              props: {
+                variant: 'primaryDetail',
+                rows: [
+                  {
+                    label: '累计收入',
+                    valueField: 'revenue',
+                    changes: [
+                      {
+                        label: '同比',
+                        field: 'yoy',
+                        visibleWhen: { filter: 'ghost-period', part: 'mode', op: 'eq', value: 'month' },
+                      },
+                    ],
+                  },
+                ],
+                secondaryRows: [{ label: '同比变化', valueField: 'yoy' }],
+              },
+            },
+            {
+              id: 'bare-yoy-card',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'kpi' },
+              props: {
+                variant: 'primaryDetail',
+                rows: [{ label: '同比增速', valueField: 'yoy' }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const report = lintPageTables(doc);
+    expect(report.warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining([
+        'METRIC_CHANGE_CONDITIONAL_MISSING_FILTER',
+        'METRIC_SECONDARY_ROW_CHANGE_FIELD',
+        'METRIC_BARE_CHANGE_CARD',
+      ]),
+    );
+  });
+
   it('flags INITIAL_ROW_SCALAR_TYPE_MISMATCH when query initial.rows mismatch declared scalar field type (e.g. date receiving YYYY-MM)', () => {
     const doc = {
       dataSources: {

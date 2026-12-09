@@ -3,15 +3,15 @@
   "baselineCommit": "1da03ad0b2781103e798cf26a6b71a130aa3befa",
   "currentSchemaVersion": "6.144",
   "summary": {
-    "totalPages": 52,
+    "totalPages": 53,
     "protectedPages": 28,
     "byTier": {
       "L3-business": 28,
-      "L2-capability-regression": 23,
+      "L2-capability-regression": 24,
       "L2-platform-regression": 1
     },
     "byLayout": {
-      "dashboard": 45,
+      "dashboard": 46,
       "report": 7
     },
     "withDeprecatedRootKeys": 0,
@@ -492,6 +492,17 @@
       "schemaVersion": "6.143",
       "bytes": 5134,
       "tier": "L2-platform-regression",
+      "deprecatedRootKeys": [],
+      "approxCodeRefs": 0,
+      "exportToAiPack": false
+    },
+    {
+      "path": "pages/capabilities/metric-card/metric-card-panorama.json",
+      "id": "metric-card-panorama",
+      "layout": "dashboard",
+      "schemaVersion": "6.149",
+      "bytes": 27804,
+      "tier": "L2-capability-regression",
       "deprecatedRootKeys": [],
       "approxCodeRefs": 0,
       "exportToAiPack": false

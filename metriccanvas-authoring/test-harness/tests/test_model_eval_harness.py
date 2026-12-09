@@ -298,7 +298,7 @@ class EddScorecardTest(unittest.TestCase):
         smoke = json.loads((EVALS / 'edd-smoke.cases.json').read_text())
         self.assertEqual(smoke['tier'], 'smoke')
         ids = [case['id'] for case in smoke['cases']]
-        self.assertEqual(len(ids), 16)
+        self.assertEqual(len(ids), 17)
         for core_id in ('create-report', 'create-dashboard', 'create-complex-report', 'edit-report', 'edit-dashboard', 'edit-add-data'):
             self.assertIn(core_id, ids)
         for edd_id in (
@@ -312,6 +312,7 @@ class EddScorecardTest(unittest.TestCase):
             'create-dashboard-scale-split',
             'edit-dashboard-add-data',
             'create-multiline-series-report',
+            'create-kpi-overview-dashboard',
         ):
             self.assertIn(edd_id, ids)
         self.assertGreaterEqual(sum(case.get('layout') == 'report' for case in smoke['cases']), 6)

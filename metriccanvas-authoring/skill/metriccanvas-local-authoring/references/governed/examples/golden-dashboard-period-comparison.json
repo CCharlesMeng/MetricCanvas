@@ -3,8 +3,8 @@
   "id": "golden-dashboard-period-comparison",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 投标-商务-合同决策闭环率计算与同比百分点（DQE 查询 + compute.ratio）",
-    "description": "基于 IOC 合同商务决策闭环场景演示纯 DQE 查询源上的 dataSource.compute 比率派生计算、自适应金额格式、yoy-p-signed 同比百分点格式及不分组整数格式。"
+    "title": "黄金示例：闭环率与期间对比",
+    "description": "演示 compute.ratio、data.compare、visibleWhen、colorRule、showTrendArrows、progress 与 compactStack 等式排布。"
   },
   "filters": [
     {
@@ -12,7 +12,7 @@
       "type": "timeRange",
       "display": "period",
       "precision": "month",
-      "label": "统计期间",
+      "label": "期间",
       "required": true,
       "default": {
         "mode": "month"
@@ -20,47 +20,37 @@
     }
   ],
   "dataSources": {
-    "current-period": {
+    "curr": {
       "fields": {
-        "closed": {
+        "c": {
           "type": "number",
           "role": "measure",
-          "label": "已闭环任务数",
-          "queryField": "已闭环任务数(投标-商务-合同)"
+          "queryField": "已闭环"
         },
-        "total": {
+        "t": {
           "type": "number",
           "role": "measure",
-          "label": "决策闭环任务总数",
-          "queryField": "决策闭环任务总数(投标-商务-合同)"
+          "queryField": "总数"
         },
-        "rate": {
+        "r": {
           "type": "number",
           "role": "measure",
-          "label": "总体决策闭环率",
-          "defaultFormat": "percent-1"
+          "defaultFormat": "percent-1",
+          "metricCode": "KPI-CLOSURE-RATE"
         },
-        "amount": {
-          "type": "money",
-          "role": "measure",
-          "currency": "CNY",
-          "label": "框架已达成金额",
-          "queryField": "框架已达成金额"
-        },
-        "yoy-diff": {
+        "y": {
           "type": "number",
           "role": "measure",
-          "label": "闭环率同比变化",
           "defaultFormat": "yoy-p-signed",
-          "queryField": "决策闭环任务总体闭环率年变化"
+          "queryField": "同比"
         }
       },
       "compute": [
         {
           "op": "ratio",
-          "numerator": "closed",
-          "denominator": "total",
-          "output": "rate",
+          "numerator": "c",
+          "denominator": "t",
+          "output": "r",
           "scale": 100,
           "onZeroDenominator": "null"
         }
@@ -80,10 +70,56 @@
               {
                 "output_dims": [],
                 "output_metrics": [
-                  "已闭环任务数(投标-商务-合同)",
-                  "决策闭环任务总数(投标-商务-合同)",
-                  "框架已达成金额",
-                  "决策闭环任务总体闭环率年变化"
+                  "已闭环",
+                  "总数",
+                  "同比"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "prev": {
+      "fields": {
+        "m": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "points-1-signed",
+          "queryField": "环比"
+        },
+        "a": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "percent-1",
+          "queryField": "达成率"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": {
+              "target": "time"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "环比",
+                  "达成率"
                 ],
                 "filter": {
                   "time": {
@@ -103,16 +139,17 @@
   "sections": [
     {
       "id": "main",
+      "container": "plain",
       "components": [
         {
-          "id": "page-header",
+          "id": "hdr",
           "type": "iocHeader",
           "layout": {
             "span": 12
           },
           "props": {
             "identity": {
-              "title": "投标-商务-合同决策闭环与框架达成"
+              "title": "决策闭环"
             },
             "filterIds": [
               "mtime"
@@ -124,55 +161,123 @@
           }
         },
         {
-          "id": "closure-card",
+          "id": "kpi",
+          "type": "metricCard",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "curr",
+            "compare": "prev"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "闭环率",
+                "valueField": "r",
+                "showDefinition": true,
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "green",
+                  "negative": "red"
+                },
+                "changes": [
+                  {
+                    "label": "同比",
+                    "field": "y",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "year",
+                        "quarter"
+                      ]
+                    }
+                  },
+                  {
+                    "label": "环比",
+                    "field": {
+                      "data": "compare",
+                      "field": "m"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "eq",
+                      "value": "month"
+                    }
+                  }
+                ]
+              }
+            ],
+            "secondaryRows": [
+              {
+                "label": "总数",
+                "valueField": {
+                  "field": "t",
+                  "format": "number-ungrouped"
+                }
+              }
+            ],
+            "progress": {
+              "valueField": {
+                "data": "compare",
+                "field": "a"
+              },
+              "label": "达成率"
+            }
+          }
+        },
+        {
+          "id": "eq1",
           "type": "metricCard",
           "layout": {
             "span": 6
           },
           "data": {
-            "main": "current-period"
+            "main": "curr"
           },
           "props": {
-            "variant": "primaryDetail",
+            "variant": "compactStack",
             "rows": [
               {
-                "label": "决策闭环任务总体闭环率",
-                "valueField": "rate"
-              }
-            ],
-            "secondaryRows": [
-              {
-                "label": "同比变化",
-                "valueField": "yoy-diff"
+                "label": "总数",
+                "valueField": {
+                  "field": "t",
+                  "format": "number-ungrouped"
+                }
               }
             ]
           }
         },
         {
-          "id": "amount-card",
+          "id": "eq2",
           "type": "metricCard",
           "layout": {
-            "span": 6
+            "span": 6,
+            "before": {
+              "text": "=",
+              "gap": 8
+            }
           },
           "data": {
-            "main": "current-period"
+            "main": "curr"
           },
           "props": {
-            "variant": "primaryDetail",
+            "variant": "compactStack",
             "rows": [
               {
-                "label": "框架已达成金额",
+                "label": "已闭环",
                 "valueField": {
-                  "field": "amount",
-                  "format": "cny-adaptive"
-                }
-              }
-            ],
-            "secondaryRows": [
-              {
-                "label": "已闭环任务件数",
-                "valueField": {
-                  "field": "closed",
+                  "field": "c",
                   "format": "number-ungrouped"
                 }
               }

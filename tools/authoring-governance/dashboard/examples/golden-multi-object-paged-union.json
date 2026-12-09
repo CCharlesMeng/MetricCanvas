@@ -636,9 +636,11 @@
           },
           "props": {
             "title": "按业务类型与级别快速联动下方表头",
+            "variant": "compactStrip",
             "rows": [
               {
                 "label": "商务有效意见占比",
+                "context": "近60天",
                 "valueField": "biz-rate",
                 "changes": [
                   {

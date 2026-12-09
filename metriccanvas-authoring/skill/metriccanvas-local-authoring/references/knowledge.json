@@ -136,7 +136,7 @@
     },
     {
       "file": "references/governed/components/metricCard.md",
-      "sha256": "b0662efdf597806c9532d332dd85ccb492a5f7b37f090274e5534314229993d8"
+      "sha256": "71cbe68873191e3b03482e684661d3c05b404afa9b6969c274b7b4b961910c79"
     },
     {
       "file": "references/governed/components/pieChart.md",
@@ -172,7 +172,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-ioc-overview.json",
-      "sha256": "78008cc48d2b31ab92a8e7603a0d1e87ad44da981562db6af093488b8c37a1e6"
+      "sha256": "fce82b1081169a925293cd4eeaaa74d32eccbe87dd3c69b8771779226b9bd253"
     },
     {
       "file": "references/governed/examples/golden-dashboard-line-gauge-kv.json",
@@ -184,7 +184,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-period-comparison.json",
-      "sha256": "046a1ae645f6dbd74dc912a66cf11529815ecc9f5f873d97b1e8d4fdf374273c"
+      "sha256": "59dc4b9ed838c9eeb14ae35a13c37498568f12b6b4aea9737922de3f8a0bbf83"
     },
     {
       "file": "references/governed/examples/golden-ioc-contract-business-overview.json",
@@ -212,7 +212,7 @@
     },
     {
       "file": "references/governed/examples/golden-multi-object-paged-union.json",
-      "sha256": "e9841a9ef2704e9d276ee63d743a2e8af5d207a53777df75165c464588205375"
+      "sha256": "2e1cae029aea535b6493c40f4dddbf408c6cdff2df72e92a219a66bdcd183ee3"
     },
     {
       "file": "references/governed/examples/golden-multi-slot-pinned-table.json",
@@ -4260,7 +4260,7 @@
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "04ae19403e862059410b7484605c656e70bf3f4c1e8d8548b1b01c1489506814"
+      "sha256": "5cd9c8be9d2d7889992c42ffca15001aa7990564e868174e56aa57f5e1845255"
     },
     {
       "file": "scripts/read-knowledge.mjs",
@@ -4268,7 +4268,7 @@
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "9b0865fa8fb44af1a6f35afe821fd14aba942862c03d76c1ad6f77d57a5eb2fd"
+      "sha256": "13589c7e34c924188fa6ecf32db895d75110947284f4c29ac36e4821378781c7"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4280,7 +4280,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "c018adb730375f927f9c906e98adfecf44b850d49e63c452dd13d47665f36e52"
+      "sha256": "4dab4247de589cc3222e789ece9692dd2b3521a01bc16e1c6ac01cfd57d6220b"
     }
   ]
 }

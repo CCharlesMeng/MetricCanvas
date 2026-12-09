@@ -1,0 +1,709 @@
+{
+  "schemaVersion": "6.149",
+  "id": "metric-card-panorama",
+  "layout": "dashboard",
+  "meta": {
+    "title": "指标卡全景能力示范（metricCard 形态收敛、变化显隐、着色、等式与行级联动）",
+    "description": "集中演示 metricCard 的 6 大业务场景与历史兼容边界：primaryDetail 标准主次卡、多数据槽与期间显隐、compactStack 等式拆解、compactStrip 横排虚线与行级联动、进度环对照、以及 Report 专用 compactSummary/dualSummary。"
+  },
+  "filters": [
+    {
+      "id": "period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "default": { "mode": "month" }
+    }
+  ],
+  "dataSources": {
+    "summary-kpi": {
+      "fields": {
+        "revenue": { "type": "money", "role": "measure", "currency": "CNY", "label": "累计收入", "metricCode": "KPI-REV-TOTAL" },
+        "revYoy": { "type": "number", "role": "measure", "label": "收入同比", "defaultFormat": "percent-adaptive-signed" },
+        "revMom": { "type": "number", "role": "measure", "label": "收入环比", "defaultFormat": "percent-adaptive-signed" },
+        "collection": { "type": "money", "role": "measure", "currency": "CNY", "label": "回款金额", "metricCode": "KPI-CASH-IN" },
+        "grossMargin": { "type": "number", "role": "measure", "label": "综合毛利率", "defaultFormat": "percent-1", "metricCode": "KPI-GM-RATE" },
+        "marginYoy": { "type": "number", "role": "measure", "label": "毛利同比", "defaultFormat": "points-1-signed" },
+        "targetMargin": { "type": "number", "role": "measure", "label": "目标毛利率", "defaultFormat": "percent-1" },
+        "dealCount": { "type": "number", "role": "measure", "unit": "件", "label": "签约件数", "defaultFormat": "number-grouped" },
+        "customers": { "type": "number", "role": "measure", "unit": "家", "label": "活跃客户数", "defaultFormat": "number-grouped" },
+        "custYoy": { "type": "number", "role": "measure", "label": "客户同比", "defaultFormat": "percent-adaptive-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "revenue": 125000000,
+            "revYoy": 14.2,
+            "revMom": 6.8,
+            "collection": 108000000,
+            "grossMargin": 34.8,
+            "marginYoy": 2.1,
+            "targetMargin": 33.0,
+            "dealCount": 412,
+            "customers": 3280,
+            "custYoy": -3.4
+          }
+        ]
+      }
+    },
+    "current-period": {
+      "fields": {
+        "netDiscount": { "type": "number", "role": "measure", "label": "净商务折扣", "defaultFormat": "percent-1", "metricCode": "KPI-NET-DISC" },
+        "marginGap": { "type": "number", "role": "measure", "label": "利润率偏差", "defaultFormat": "points-1-signed" },
+        "cashIn": { "type": "money", "role": "measure", "currency": "CNY", "label": "回款额" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "netDiscount": 18.6, "marginGap": -2.4, "cashIn": 84200000 }]
+      }
+    },
+    "prev-period": {
+      "fields": {
+        "discountMom": { "type": "number", "role": "measure", "label": "折扣环比", "defaultFormat": "points-1-signed" },
+        "discountYoy": { "type": "number", "role": "measure", "label": "折扣同比", "defaultFormat": "points-1-signed" },
+        "gapAmount": { "type": "money", "role": "measure", "currency": "CNY", "label": "偏差金额" },
+        "cashInMom": { "type": "money", "role": "measure", "currency": "CNY", "label": "回款环比额" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "discountMom": 1.2, "discountYoy": -0.8, "gapAmount": -3600000, "cashInMom": 6400000 }]
+      }
+    },
+    "revenue-composition": {
+      "fields": {
+        "totalRev": { "type": "money", "role": "measure", "currency": "CNY", "label": "总签约收入" },
+        "totalYoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "productRev": { "type": "money", "role": "measure", "currency": "CNY", "label": "产品收入" },
+        "productYoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "serviceRev": { "type": "money", "role": "measure", "currency": "CNY", "label": "服务收入" },
+        "serviceYoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "otherRev": { "type": "money", "role": "measure", "currency": "CNY", "label": "其他收入" },
+        "otherYoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "totalRev": 12000000,
+            "totalYoy": 11.5,
+            "productRev": 6800000,
+            "productYoy": 15.2,
+            "serviceRev": 3600000,
+            "serviceYoy": 8.4,
+            "otherRev": 1600000,
+            "otherYoy": -2.1
+          }
+        ]
+      }
+    },
+    "approval-kpi": {
+      "fields": {
+        "avgDays": { "type": "number", "role": "measure", "unit": "天", "defaultFormat": "number-1" },
+        "avgDaysMom": { "type": "number", "role": "measure", "unit": "天", "defaultFormat": "number-1-signed" },
+        "overdueCount": { "type": "number", "role": "measure", "unit": "单", "defaultFormat": "number-grouped" },
+        "overdueMom": { "type": "number", "role": "measure", "unit": "单", "defaultFormat": "number-signed" },
+        "validRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "validNum": { "type": "number", "role": "measure", "unit": "条", "defaultFormat": "number-grouped" },
+        "totalNum": { "type": "number", "role": "measure", "unit": "次", "defaultFormat": "number-grouped" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "avgDays": 3.2,
+            "avgDaysMom": -0.4,
+            "overdueCount": 12,
+            "overdueMom": 3,
+            "validRate": 94.6,
+            "validNum": 124,
+            "totalNum": 131
+          }
+        ]
+      }
+    },
+    "approval-detail": {
+      "fields": {
+        "id": { "type": "string", "role": "dimension", "label": "单号", "nullable": false },
+        "category": { "type": "string", "role": "dimension", "label": "业务类型", "nullable": false },
+        "status": { "type": "string", "role": "dimension", "label": "状态", "nullable": false },
+        "days": { "type": "number", "role": "measure", "unit": "天", "label": "审批耗时", "defaultFormat": "number-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "id": "AP-001", "category": "商务", "status": "超期", "days": 5.8 },
+          { "id": "AP-002", "category": "商务", "status": "正常", "days": 2.1 },
+          { "id": "AP-003", "category": "合同", "status": "正常", "days": 2.9 }
+        ]
+      }
+    },
+    "target-progress": {
+      "fields": {
+        "signed": { "type": "money", "role": "measure", "currency": "CNY", "label": "Q3 签约额" },
+        "target": { "type": "money", "role": "measure", "currency": "CNY", "label": "年度目标" },
+        "yoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "achieveRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "eventsDone": { "type": "number", "role": "measure", "unit": "场", "defaultFormat": "number-0" },
+        "eventsMom": { "type": "number", "role": "measure", "unit": "场", "defaultFormat": "number-signed" },
+        "eventsRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "signed": 94500000,
+            "target": 84000000,
+            "yoy": 18.6,
+            "achieveRate": 112.5,
+            "eventsDone": 84,
+            "eventsMom": 12,
+            "eventsRate": 78.0
+          }
+        ]
+      }
+    },
+    "flow-kpis": {
+      "fields": {
+        "scope": { "type": "string", "role": "dimension", "label": "口径" },
+        "ytd": { "type": "money", "role": "measure", "currency": "CNY", "label": "年累计" },
+        "ytdYoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "mtd": { "type": "money", "role": "measure", "currency": "CNY", "label": "当月" },
+        "mtdMom": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "scope": "total", "ytd": 482000000, "ytdYoy": 16.4, "mtd": 61500000, "mtdMom": -2.3 },
+          { "scope": "public-region", "ytd": 295000000, "ytdYoy": 19.0, "mtd": 38200000, "mtdMom": 4.1 },
+          { "scope": "strategic", "ytd": 164000000, "ytdYoy": 22.0, "mtd": 21100000, "mtdMom": -1.5 }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "page-header-section",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "指标卡全景能力示范（metricCard）" },
+            "components": [
+              { "id": "header-period", "type": "filterControl", "props": { "filterId": "period" } }
+            ],
+            "presentation": { "layout": "inline", "collapse": "none" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "core-primary-detail",
+      "title": "场景 1：标准经营总览 KPI 排（primaryDetail 主力首选）",
+      "components": [
+        {
+          "id": "kpi-revenue",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "summary-kpi" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "累计收入",
+                "valueField": { "field": "revenue", "format": "cny-adaptive" },
+                "showDefinition": true,
+                "changes": [
+                  { "label": "同比", "field": "revYoy" },
+                  { "label": "环比", "field": "revMom" }
+                ]
+              }
+            ],
+            "secondaryRows": [
+              {
+                "label": "回款金额",
+                "valueField": { "field": "collection", "format": "cny-adaptive" },
+                "showDefinition": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-margin",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "summary-kpi" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "综合毛利率",
+                "valueField": "grossMargin",
+                "showDefinition": true,
+                "changes": [{ "label": "同比", "field": "marginYoy" }]
+              }
+            ],
+            "secondaryRows": [
+              { "label": "目标毛利率", "valueField": "targetMargin" },
+              { "label": "签约件数", "valueField": "dealCount" }
+            ]
+          }
+        },
+        {
+          "id": "kpi-customers",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "summary-kpi" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "活跃客户数",
+                "valueField": "customers",
+                "changes": [{ "label": "同比", "field": "custYoy" }]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "period-color-and-slots",
+      "title": "场景 2：期间条件显隐 + 多数据槽 + 主值/变化自定义着色",
+      "components": [
+        {
+          "id": "card-discount",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "current-period", "compare": "prev-period" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "净商务折扣",
+                "valueField": "netDiscount",
+                "showDefinition": true,
+                "changes": [
+                  {
+                    "label": "环比",
+                    "field": { "data": "compare", "field": "discountMom" },
+                    "colorRule": { "mode": "sign", "positive": "red", "negative": "green" },
+                    "visibleWhen": { "filter": "period", "part": "mode", "op": "eq", "value": "month" }
+                  },
+                  {
+                    "label": "同比",
+                    "field": { "data": "compare", "field": "discountYoy" },
+                    "colorRule": { "mode": "sign", "positive": "red", "negative": "green" },
+                    "visibleWhen": { "filter": "period", "part": "mode", "op": "in", "values": ["year", "quarter"] }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-margin-gap",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "current-period", "compare": "prev-period" },
+          "props": {
+            "variant": "primaryDetail",
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "利润率偏差（主值着色）",
+                "valueField": "marginGap",
+                "colorRule": { "mode": "sign", "positive": "green", "negative": "red" },
+                "changes": [
+                  {
+                    "label": "较目标额",
+                    "field": { "data": "compare", "field": "gapAmount", "format": "cny-adaptive" }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-cash-in",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "current-period", "compare": "prev-period" },
+          "props": {
+            "variant": "primaryDetail",
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "回款额（绝对变化带箭头）",
+                "valueField": { "field": "cashIn", "format": "cny-adaptive" },
+                "changes": [
+                  {
+                    "label": "较上月",
+                    "field": { "data": "compare", "field": "cashInMom", "format": "cny-adaptive" }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "equation-before",
+      "title": "场景 3：结构构成等式排布（compactStack + layout.before）",
+      "container": "card",
+      "components": [
+        {
+          "id": "eq-total",
+          "type": "metricCard",
+          "layout": { "span": 3 },
+          "data": { "main": "revenue-composition" },
+          "props": {
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "总签约收入",
+                "valueField": { "field": "totalRev", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "totalYoy" }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "eq-product",
+          "type": "metricCard",
+          "layout": { "span": 3, "before": { "text": "=", "gap": 8 } },
+          "data": { "main": "revenue-composition" },
+          "props": {
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "产品收入",
+                "valueField": { "field": "productRev", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "productYoy" }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "eq-service",
+          "type": "metricCard",
+          "layout": { "span": 3, "before": { "text": "+", "gap": 8 } },
+          "data": { "main": "revenue-composition" },
+          "props": {
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "服务收入",
+                "valueField": { "field": "serviceRev", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "serviceYoy" }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "eq-other",
+          "type": "metricCard",
+          "layout": { "span": 3, "before": { "text": "+", "gap": 8 } },
+          "data": { "main": "revenue-composition" },
+          "props": {
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "其他收入",
+                "valueField": { "field": "otherRev", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "otherYoy" }]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "strip-context-and-actions",
+      "title": "场景 4：双指标横排胶囊 + 短上下文 + 行级点击联动（compactStrip）",
+      "components": [
+        {
+          "id": "strip-approval",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "approval-kpi" },
+          "props": {
+            "variant": "compactStrip",
+            "rows": [
+              {
+                "label": "SDT 审批平均时长",
+                "context": "近60天",
+                "valueField": "avgDays",
+                "changes": [
+                  {
+                    "label": "环比",
+                    "field": "avgDaysMom",
+                    "colorRule": { "mode": "sign", "positive": "red", "negative": "green" }
+                  }
+                ],
+                "action": {
+                  "on": "click",
+                  "selectTab": { "componentId": "approval-tabs", "tabId": "tab-list" },
+                  "scrollTo": "approval-tabs"
+                }
+              },
+              {
+                "label": "超期审批单数",
+                "valueField": "overdueCount",
+                "changes": [
+                  {
+                    "label": "环比",
+                    "field": "overdueMom",
+                    "colorRule": { "mode": "sign", "positive": "red", "negative": "green" }
+                  }
+                ],
+                "action": {
+                  "on": "click",
+                  "selectTab": { "componentId": "approval-tabs", "tabId": "tab-list" },
+                  "filterTable": { "componentId": "approval-table", "field": "status", "values": ["超期"] },
+                  "scrollTo": "approval-table"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "strip-valid-link",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "approval-kpi" },
+          "props": {
+            "variant": "compactStrip",
+            "actions": [
+              {
+                "on": "click",
+                "navigate": { "href": "/pages/golden-dashboard-detail-table" }
+              }
+            ],
+            "rows": [
+              {
+                "label": "商务决策意见有效占比（row.link 跨页）",
+                "valueField": "validRate",
+                "link": true,
+                "changes": [
+                  {
+                    "label": "有效意见",
+                    "field": "validNum",
+                    "tone": "neutral",
+                    "action": {
+                      "on": "click",
+                      "filterTable": { "componentId": "approval-table", "field": "category", "values": ["商务"] },
+                      "scrollTo": "approval-table"
+                    }
+                  },
+                  {
+                    "label": "总次数",
+                    "field": "totalNum",
+                    "tone": "neutral"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "approval-tabs",
+          "type": "tabContainer",
+          "layout": { "span": 12 },
+          "props": {
+            "defaultTab": "tab-list",
+            "tabs": [
+              {
+                "id": "tab-list",
+                "label": "审批明细表（联动目标）",
+                "components": [
+                  {
+                    "id": "approval-table",
+                    "type": "table",
+                    "layout": { "span": 12 },
+                    "data": { "main": "approval-detail" },
+                    "props": {
+                      "rowKey": "id",
+                      "columns": [
+                        { "field": "id", "title": "单号" },
+                        {
+                          "field": "category",
+                          "title": "业务类型",
+                          "filterable": { "mode": "select" },
+                          "enumValues": [
+                            { "value": "商务", "label": "商务" },
+                            { "value": "合同", "label": "合同" }
+                          ]
+                        },
+                        {
+                          "field": "status",
+                          "title": "状态",
+                          "filterable": { "mode": "select" },
+                          "enumValues": [
+                            { "value": "超期", "label": "超期" },
+                            { "value": "正常", "label": "正常" }
+                          ]
+                        },
+                        { "field": "days", "title": "审批耗时", "align": "right" }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "progress-variants",
+      "title": "场景 5：目标达成与进度环（primaryDetail + progress vs activityProgress）",
+      "components": [
+        {
+          "id": "progress-primary",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "target-progress" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "Q3 签约达成（超百环图裁至 100%，文字保留 112.5%）",
+                "valueField": { "field": "signed", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "yoy" }]
+              }
+            ],
+            "secondaryRows": [
+              { "label": "年度目标", "valueField": { "field": "target", "format": "cny-adaptive" } }
+            ],
+            "progress": { "valueField": { "field": "achieveRate", "format": "percent-1" }, "label": "完成率" }
+          }
+        },
+        {
+          "id": "progress-activity",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "target-progress" },
+          "props": {
+            "title": "年度联合营销活动（activityProgress 报告风）",
+            "variant": "activityProgress",
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "已完成场次",
+                "valueField": "eventsDone",
+                "changes": [{ "label": "较上月", "field": "eventsMom" }]
+              }
+            ],
+            "progress": { "valueField": "eventsRate", "label": "年度进度" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "report-match-variants",
+      "title": "场景 6：单源多对象 match 对照（compactSummary & dualSummary · 报告专用）",
+      "components": [
+        {
+          "id": "flow-total",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "flow-kpis" },
+          "props": {
+            "title": "总流水（compactSummary）",
+            "variant": "compactSummary",
+            "rows": [
+              {
+                "label": "年累计",
+                "valueField": { "field": "ytd", "format": "cny-adaptive", "match": { "field": "scope", "equals": "total" } },
+                "changes": [{ "label": "同比", "field": { "field": "ytdYoy", "match": { "field": "scope", "equals": "total" } } }]
+              },
+              {
+                "label": "当月",
+                "valueField": { "field": "mtd", "format": "cny-adaptive", "match": { "field": "scope", "equals": "total" } },
+                "changes": [{ "label": "环比", "field": { "field": "mtdMom", "match": { "field": "scope", "equals": "total" } } }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "flow-dual",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "flow-kpis" },
+          "props": {
+            "title": "公网 Region（dualSummary 左）",
+            "secondaryTitle": "卓越客户（右）",
+            "variant": "dualSummary",
+            "panelLayout": "twoColumn",
+            "rows": [
+              {
+                "label": "年累计",
+                "valueField": { "field": "ytd", "format": "cny-adaptive", "match": { "field": "scope", "equals": "public-region" } },
+                "changes": [{ "label": "同比", "field": { "field": "ytdYoy", "match": { "field": "scope", "equals": "public-region" } } }]
+              },
+              {
+                "label": "当月",
+                "valueField": { "field": "mtd", "format": "cny-adaptive", "match": { "field": "scope", "equals": "public-region" } },
+                "changes": [{ "label": "环比", "field": { "field": "mtdMom", "match": { "field": "scope", "equals": "public-region" } } }]
+              }
+            ],
+            "secondaryRows": [
+              {
+                "label": "年累计",
+                "valueField": { "field": "ytd", "format": "cny-adaptive", "match": { "field": "scope", "equals": "strategic" } },
+                "changes": [{ "label": "同比", "field": { "field": "ytdYoy", "match": { "field": "scope", "equals": "strategic" } } }]
+              },
+              {
+                "label": "当月",
+                "valueField": { "field": "mtd", "format": "cny-adaptive", "match": { "field": "scope", "equals": "strategic" } },
+                "changes": [{ "label": "环比", "field": { "field": "mtdMom", "match": { "field": "scope", "equals": "strategic" } } }]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "legacy-compat",
+      "title": "历史兼容形态对照（summary & 旧 tipCode，新页面不作默认推荐）",
+      "components": [
+        {
+          "id": "legacy-summary",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "summary-kpi" },
+          "props": {
+            "title": "总体经营概况（variant: summary）",
+            "variant": "summary",
+            "tipCode": "ZB000001",
+            "rows": [
+              { "label": "累计收入", "valueField": { "field": "revenue", "format": "cny-adaptive" } },
+              { "label": "活跃客户", "valueField": "customers" }
+            ]
+          }
+        },
+        {
+          "id": "legacy-default",
+          "type": "metricCard",
+          "layout": { "span": 6 },
+          "data": { "main": "summary-kpi" },
+          "props": {
+            "title": "累计收入（省略 variant 兼容态）",
+            "rows": [
+              {
+                "label": "累计收入",
+                "valueField": { "field": "revenue", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "revYoy" }]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
