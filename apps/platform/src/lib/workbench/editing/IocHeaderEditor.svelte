@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Checkbox, Input } from '@metriccanvas/ui';
+  import { Checkbox } from '@metriccanvas/ui';
   import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from './document-edit';
   import { editIocHeader } from './schema-editor';
 
@@ -24,11 +24,6 @@
     const comps = Array.isArray(section?.components) ? section.components : [];
     const comp = comps.map(asObj).find((c) => c?.id === locator.componentId);
     return asObj(comp?.props);
-  });
-
-  const headerTitle = $derived.by(() => {
-    const identity = asObj(headerProps?.identity);
-    return typeof identity?.title === 'string' ? identity.title : '';
   });
 
   const activeFilterIds = $derived.by(() => {
@@ -56,18 +51,8 @@
   }
 </script>
 
-<div class="ioc-header-editor">
-  <div class="field">
-    <span>页头标题</span>
-    <Input
-      label="页头标题"
-      value={headerTitle}
-      disabled={busy}
-      oncommit={(title) => onApplyDraft(editIocHeader(draft, locator, { title }))}
-    />
-  </div>
-
-  {#if pageFilters.length > 0}
+{#if pageFilters.length > 0}
+  <div class="ioc-header-editor">
     <div class="field">
       <span>顶栏筛选项</span>
       <div class="filter-checks">
@@ -81,8 +66,8 @@
         {/each}
       </div>
     </div>
-  {/if}
-</div>
+  </div>
+{/if}
 
 <style>
   .ioc-header-editor {

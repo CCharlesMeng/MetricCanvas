@@ -52,7 +52,7 @@ test('workbench selects components, edits properties, previews working vs saved 
   await expect(orderItems.first()).toBeVisible();
   await orderItems.first().click();
 
-  await expect(page.getByRole('group', { name: '配置范围', exact: true }).getByRole('button', { name: '模块配置', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: '配置范围', exact: true }).getByRole('button', { name: '组件配置', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const titleInput = page.getByLabel('组件标题');
   const originalTitle = await titleInput.inputValue();
   await titleInput.fill('临时工作标题');

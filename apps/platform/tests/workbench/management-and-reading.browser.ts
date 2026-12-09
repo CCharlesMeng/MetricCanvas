@@ -65,9 +65,11 @@ test('management list filters draft/published assets, edits page info, reads and
   await page.getByRole('button', { name: '返回页面管理', exact: true }).click();
   await expect(page.getByRole('heading', { name: '页面管理', exact: true })).toBeVisible();
 
-  await page.getByRole('row').filter({ hasText: '已更新页面标题' }).getByRole('link', { name: '可视化编辑', exact: true }).click();
-  await expect(page.getByRole('button', { name: '页面管理', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '页面管理', exact: true }).click();
+  const updatedRow = page.getByRole('row').filter({ hasText: '已更新页面标题' });
+  await expect(updatedRow.getByRole('link', { name: '查看', exact: true })).toBeVisible();
+  await updatedRow.getByRole('link', { name: '编辑', exact: true }).click();
+  await expect(page.getByRole('button', { name: '更多', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '更多', exact: true }).click();
   await page.getByRole('button', { name: '删除当前记录', exact: true }).click();
   await page.getByRole('button', { name: '确认', exact: true }).click();
   await expect.poll(() => writes.some((entry) => entry.method === 'DELETE')).toBe(true);

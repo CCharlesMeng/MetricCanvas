@@ -30,8 +30,10 @@ import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-
 import {
   isWorkbenchHistoryShortcutBlocked,
   resolveWorkbenchHistoryShortcut,
+  resolveWorkbenchShortcut,
   type HistoryShortcutEventLike,
   type HistoryShortcutTargetLike,
+  type WorkbenchActionShortcut,
   type WorkbenchHistoryShortcut,
 } from './workbench-shortcuts';
 import type { WorkbenchStore } from './workbench-store.svelte';
@@ -39,8 +41,10 @@ import type { WorkbenchStore } from './workbench-store.svelte';
 export {
   isWorkbenchHistoryShortcutBlocked,
   resolveWorkbenchHistoryShortcut,
+  resolveWorkbenchShortcut,
   type HistoryShortcutEventLike,
   type HistoryShortcutTargetLike,
+  type WorkbenchActionShortcut,
   type WorkbenchHistoryShortcut,
 };
 

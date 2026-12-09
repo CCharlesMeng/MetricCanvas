@@ -178,6 +178,8 @@ export class WorkbenchStore {
   previewOpen = $state(false);
   historyOpen = $state(false);
   settingsOpen = $state(false);
+  chatCollapsed = $state(false);
+  inspectorCollapsed = $state(false);
 
   previewRef = $state.raw<DraftRef | null>(null);
   savedPreviewTitle = $state('');
@@ -281,6 +283,14 @@ export class WorkbenchStore {
   togglePreview() {
     this.previewRef = null;
     this.previewOpen = !this.previewOpen;
+  }
+
+  toggleChatPanel() {
+    this.chatCollapsed = !this.chatCollapsed;
+  }
+
+  toggleInspectorPanel() {
+    this.inspectorCollapsed = !this.inspectorCollapsed;
   }
 
   setPreviewSource(source: string) {
