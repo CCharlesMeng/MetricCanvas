@@ -149,6 +149,16 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
               ],
             };
           }
+          if (item.output_metrics?.includes('完成申请合同数')) {
+            return {
+              code: 'SUCCESS',
+              total_count: 2,
+              data: [
+                { 月份: '2026-08', 区域: '华东', 完成申请合同数: 620 },
+                { 月份: '2026-09', 区域: '华东', 完成申请合同数: 710 },
+              ],
+            };
+          }
           return {
             code: 'SUCCESS',
             total_count: 2,
@@ -195,8 +205,8 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
   await expect(page.locator('[data-component="main/delivery-kv"]')).toContainText('准时交付单');
 
   await loadInPreview(page, reportOverviewPage);
-  await expect(page.locator('[data-component="overview/overview-summary"]')).toContainText(
-    '整体表现稳健',
+  await expect(page.locator('[data-component="report-summary/overview-summary"]')).toContainText(
+    '累计收入实现 1.25 亿元',
   );
   await expect(
     page.locator('[data-component="trend-and-share/growth-line"] [_echarts_instance_]'),
