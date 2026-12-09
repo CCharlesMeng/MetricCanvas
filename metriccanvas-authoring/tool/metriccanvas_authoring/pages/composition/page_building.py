@@ -248,6 +248,7 @@ def build_data_component(
             def metric_card_props():
                 props = {
                     **({} if unit.title is None else {"title": unit.title}),
+                    "variant": "primaryDetail" if len(measures) == 1 else "compactStack",
                     "rows": [
                         {"label": field.get("label", field_id), "valueField": field_id}
                         for field_id, field in measures

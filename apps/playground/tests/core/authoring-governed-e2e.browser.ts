@@ -9,6 +9,7 @@ import detailTablePage from '../../../../tools/authoring-governance/dashboard/ex
 import lineGaugeKvPage from '../../../../tools/authoring-governance/dashboard/examples/golden-dashboard-line-gauge-kv.json' with { type: 'json' };
 import mapRankingPage from '../../../../tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json' with { type: 'json' };
 import reportOverviewPage from '../../../../tools/authoring-governance/report/examples/golden-report-business-overview.json' with { type: 'json' };
+import metricCardPanoramaPage from '../../../../pages/capabilities/metric-card/metric-card-panorama.json' with { type: 'json' };
 
 interface DslItem {
   output_fields?: string[];
@@ -115,9 +116,17 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
   await expect(page.locator('[data-component="main/delivery-kv"]')).toContainText('准时交付单');
 
   await loadInPreview(page, reportOverviewPage);
-  await expect(page.locator('[data-component="overview/overview-summary"]')).toContainText('整体表现稳健');
+  await expect(page.locator('[data-component="report-summary/overview-summary"]')).toContainText('累计收入实现 1.25 亿元');
+  await expect(page.locator('[data-component="overview/kpi-revenue"]')).toContainText('+14.2%');
+  await expect(page.locator('[data-component="overview/kpi-margin"]')).toContainText('34.8%');
   await expect(page.locator('[data-component="trend-and-share/growth-line"] [_echarts_instance_]')).toBeVisible();
-  await expect(page.getByRole('button', { name: '前往实时报表', exact: true })).toBeVisible();
+  await expect(page.locator('[data-component="trend-and-share/region-table"]')).toContainText('华东');
+
+  await loadInPreview(page, metricCardPanoramaPage);
+  await expect(page.locator('[data-component="core-primary-detail/kpi-revenue"]')).toContainText('1.25');
+  await expect(page.locator('[data-component="equation-before/eq-total"]')).toContainText('总签约收入');
+  await expect(page.locator('[data-component="strip-context-and-actions/strip-approval"]')).toContainText('近60天');
+  await expect(page.locator('[data-component="progress-variants/progress-primary"]')).toContainText('112.5');
   expect(errors).toEqual([]);
 });
 

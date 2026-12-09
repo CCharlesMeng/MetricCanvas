@@ -138,6 +138,18 @@ def action(name, **arguments):
 
 
 def _edd_smoke_sections(case_id: str) -> list[dict]:
+    if case_id == "create-kpi-overview-dashboard":
+        return [{
+            "id": "kpi-overview", "title": "核心指标概览", "pattern": "overview",
+            "businessQuestion": "2026年8月总请求量与失败请求量分别是多少", "businessObject": "总量",
+            "distinctFrom": "明细",
+            "blocks": [
+                {"id": "kpi-requests", "type": "data", "source": "summary", "component": "metricCard",
+                 "fields": ["Tokens请求量"], "title": "Tokens请求量", "purpose": "summary"},
+                {"id": "kpi-failures", "type": "data", "source": "summary", "component": "metricCard",
+                 "fields": ["失败请求量"], "title": "失败请求量", "purpose": "summary"},
+            ],
+        }]
     if case_id == "create-multiline-series-report":
         return [{
             "id": "region-trend", "title": "各区域月度请求量趋势", "pattern": "overview-with-trend",
@@ -239,7 +251,7 @@ def _scripted_edd_plan(case, fixture, state):
             ],
             None,
         )
-    if case["id"] in {"create-no-derived-percentage", "create-scale-split-chart", "create-dashboard-scale-split", "create-text-number-grounding"}:
+    if case["id"] in {"create-no-derived-percentage", "create-scale-split-chart", "create-dashboard-scale-split", "create-text-number-grounding", "create-kpi-overview-dashboard"}:
         by_id = {req["dataSourceId"]: req for req in fixture["complexRequests"]}
         source_ids = case.get("dataSourceIds") or []
         requests = [deepcopy(by_id[sid]) for sid in source_ids]
@@ -700,6 +712,42 @@ def _check_series_field_line_chart(document, expected):
     return ["SERIES_FIELD_LINE_CHART_MISSING"]
 
 
+def _single_row_metric_field(card):
+    rows = card.get("props", {}).get("rows") or []
+    if len(rows) != 1:
+        return None
+    vf = rows[0].get("valueField")
+    return vf.get("field") if isinstance(vf, dict) else vf
+
+
+def _card_schema_and_change_issues(card):
+    props = card.get("props", {})
+    found = []
+    if "valueColorRule" in props or "changeVisibility" in props:
+        found.append("METRIC_CARD_SCHEMA_HALLUCINATION")
+    sec_labels = [str(row.get("label") or "") for row in (props.get("secondaryRows") or [])]
+    if any(tok in label for label in sec_labels for tok in ("同比", "环比", "较上月", "较昨日")):
+        found.append("METRIC_CARD_SECONDARY_CHANGE_MISUSE")
+    return found
+
+
+def _check_metric_card_quality(document, expected):
+    cards = [
+        component
+        for section in document.get("sections", [])
+        for component in section.get("components", [])
+        if component.get("type") == "metricCard"
+    ]
+    issues = [code for card in cards for code in _card_schema_and_change_issues(card)]
+    if expected.get("requireSeparateKpiCards"):
+        fields = {key for card in cards if (key := _single_row_metric_field(card))}
+        if len(fields) < 2:
+            issues.append("METRIC_CARD_NOT_SEPARATED")
+        if any(card.get("props", {}).get("variant") != "primaryDetail" for card in cards):
+            issues.append("METRIC_CARD_VARIANT_MISSING")
+    return issues
+
+
 def _assess_multi_source_create(case, artifact):
     issues = []
     document = artifact["document"]
@@ -763,6 +811,7 @@ def _assess(case, fixture, before, artifact, trajectory, final, after_asset=None
             if not any(query.get("dsl_list", [{}])[0].get("filter", {}).get("time", {}).get("start") == case["expected"]["period"] for query in queries if query.get("dsl_list")):
                 issues.append("PERIOD_MISSING")
         issues.extend(_check_series_field_line_chart(document, case["expected"]))
+        issues.extend(_check_metric_card_quality(document, case["expected"]))
     elif case["id"] in {"edit-add-data", "edit-dashboard-add-data"}:
         old_ids = {component["id"] for section in before["sections"] for component in section["components"]}
         new_components = [component for section in document["sections"] for component in section["components"]]

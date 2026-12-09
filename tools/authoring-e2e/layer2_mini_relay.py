@@ -140,7 +140,9 @@ def _pick_golden_example(case: dict, pack_dir: Path) -> str:
         return "golden-dashboard-ioc-overview"
     if "pieChart" in case["expectedComponents"]:
         return "golden-dashboard-charts-and-filters"
-    if (examples_dir / "golden-dashboard-period-comparison.json").is_file() and "compute.ratio" in case["utterance"]:
+    if (examples_dir / "golden-dashboard-period-comparison.json").is_file() and (
+        "compute.ratio" in case["utterance"] or "layout.before" in case["utterance"]
+    ):
         return "golden-dashboard-period-comparison"
     return "golden-dashboard-detail-table"
 

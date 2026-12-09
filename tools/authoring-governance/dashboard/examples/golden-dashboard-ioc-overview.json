@@ -26,12 +26,14 @@
     "overview-kpi": {
       "fields": {
         "pipeline": { "type": "money", "role": "measure", "currency": "CNY", "label": "管道金额" },
-        "win-rate": { "type": "number", "role": "measure", "label": "赢单率", "defaultFormat": "percent-1" },
-        "win-rate-yoy": { "type": "number", "role": "measure", "label": "同比变化", "defaultFormat": "points-1-signed" }
+        "pipeline-yoy": { "type": "number", "role": "measure", "label": "管道同比", "defaultFormat": "percent-adaptive-signed" },
+        "win-rate": { "type": "number", "role": "measure", "label": "赢单率", "defaultFormat": "percent-1", "metricCode": "ZB000002" },
+        "win-rate-yoy": { "type": "number", "role": "measure", "label": "同比变化", "defaultFormat": "points-1-signed" },
+        "active-deals": { "type": "number", "role": "measure", "unit": "个", "label": "重点在跟项目", "defaultFormat": "number-grouped" }
       },
       "source": {
         "type": "inline",
-        "rows": [{ "pipeline": 480000000, "win-rate": 38.6, "win-rate-yoy": 2.4 }]
+        "rows": [{ "pipeline": 480000000, "pipeline-yoy": 12.8, "win-rate": 38.6, "win-rate-yoy": 2.4, "active-deals": 64 }]
       }
     },
     "office-list": {
@@ -112,7 +114,17 @@
                 "props": {
                   "variant": "primaryDetail",
                   "tipCode": "ZB000001",
-                  "rows": [{ "label": "管道金额", "valueField": { "field": "pipeline", "format": "cny-adaptive" } }]
+                  "rows": [
+                    {
+                      "label": "管道金额",
+                      "valueField": { "field": "pipeline", "format": "cny-adaptive" },
+                      "changes": [{ "label": "同比", "field": "pipeline-yoy" }],
+                      "action": {
+                        "on": "click",
+                        "selectTab": { "componentId": "detail-tabs", "tabId": "office-trend" }
+                      }
+                    }
+                  ]
                 }
               },
               {
@@ -122,8 +134,15 @@
                 "data": { "main": "overview-kpi" },
                 "props": {
                   "variant": "primaryDetail",
-                  "rows": [{ "label": "赢单率", "valueField": "win-rate" }],
-                  "secondaryRows": [{ "label": "同比变化", "valueField": "win-rate-yoy" }]
+                  "rows": [
+                    {
+                      "label": "赢单率",
+                      "valueField": "win-rate",
+                      "showDefinition": true,
+                      "changes": [{ "label": "同比", "field": "win-rate-yoy" }]
+                    }
+                  ],
+                  "secondaryRows": [{ "label": "重点在跟项目", "valueField": "active-deals" }]
                 }
               }
             ]

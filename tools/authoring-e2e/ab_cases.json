@@ -140,6 +140,13 @@
       "utterance": "生成一份月度经营分析报告，顶部放页面级静态核心结论，并在「区域分布」章节顶部单独增加一个模块级动态 AI 总结（使用 reportInline 行内紧凑样式与 container 容器作用域，不重复声明关联数据源）",
       "expectedLayout": "report",
       "expectedComponents": ["reportHeader", "aiSummary", "barChart", "table"]
+    },
+    {
+      "id": "ab-20",
+      "profile": "dashboard",
+      "utterance": "做一个签约与闭环率对比看板，主指标卡用 primaryDetail 显示同环比按期间显隐、主值正负 colorRule 着色与进度环，下方用 compactStack 配合 layout.before 等式连接拆解总签约额等于产品加服务加其他",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "metricCard"]
     }
   ]
 }

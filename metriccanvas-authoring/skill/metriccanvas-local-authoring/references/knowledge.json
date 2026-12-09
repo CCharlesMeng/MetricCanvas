@@ -136,7 +136,7 @@
     },
     {
       "file": "references/governed/components/metricCard.md",
-      "sha256": "0f337159e475b31cb57f9ab90b468a546d8769c9c651788d1cf806840ee1f30a"
+      "sha256": "319a2a53b46092a65105ce52f140eb851fb90773dc0fb9e538edf5da1c7f297e"
     },
     {
       "file": "references/governed/components/pieChart.md",
@@ -172,7 +172,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-ioc-overview.json",
-      "sha256": "93d7d40d69b189194f7cb5685d655d01ecb137fd29b83121fcba20c73566e35e"
+      "sha256": "7921253beb8c5ce4f9d31a36b8daac8388872c3781f38156b253666880f62ba6"
     },
     {
       "file": "references/governed/examples/golden-dashboard-line-gauge-kv.json",
@@ -184,7 +184,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-period-comparison.json",
-      "sha256": "fc61aeb3c45b01757484f9585ea0e32c3f13a087135d430f9c2cfaa30da6a553"
+      "sha256": "6b6eb266b310faecef2a2cedbc9e5e9784f63617dc8a47a5b03f414b1502a2cc"
     },
     {
       "file": "references/governed/examples/golden-multi-metric-paged-join.json",
@@ -196,7 +196,7 @@
     },
     {
       "file": "references/governed/examples/golden-multi-object-paged-union.json",
-      "sha256": "c4ec38e3516ba15cb752142fefa46cb13a6407ceacd23f02bc2f99615228aedb"
+      "sha256": "97d80faa71a9ca5d12d610eb17ace9707daf8529c47ac6a60e3dc9b2558daebf"
     },
     {
       "file": "references/governed/examples/golden-multi-slot-pinned-table.json",
@@ -4224,7 +4224,7 @@
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "9db3183dea5ca25fa3e92bc5a18c358448cf13e7f6f29b572789ccc879b2cd04"
+      "sha256": "82fde49bdd0f344e672370b33ea54514b8aeb616c71002c79004176dce3e0d80"
     },
     {
       "file": "scripts/read-knowledge.mjs",
@@ -4232,7 +4232,7 @@
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "e4877b56981c201e57321ed74c1611f3af8f441f5f8a2cd42606eed0f38fdf13"
+      "sha256": "b7badd989f15e18a8181eb5413ade5afcc67f1e6c1854600c104653b7eaf3e64"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4244,7 +4244,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "d8b783a209c7e66c85b2c4c053671d8fbd12ab4552d85f65c64d7f5b9223585a"
+      "sha256": "90d629b238b7352d0a8fd8e2076387eb1962bbc9c42306023ebb4c14b4d59d83"
     }
   ]
 }

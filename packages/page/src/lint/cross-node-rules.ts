@@ -514,8 +514,58 @@ function checkScrollToAmbiguity(
   });
 }
 
-function lintMetricCardScrollTo(
+const METRIC_CHANGE_LABEL_RE = /(同比|环比|较上月|较昨日|较上周|较去年|\byoy\b|\bmom\b|\bdod\b|\bwow\b)/i;
+
+function collectConditionFilterRefs(cond: unknown, out: string[]): void {
+  if (!isRecord(cond)) return;
+  const filterId = asString(cond.filter);
+  if (filterId) out.push(filterId);
+  for (const key of ['all', 'any'] as const) {
+    if (!Array.isArray(cond[key])) continue;
+    for (const child of cond[key]) collectConditionFilterRefs(child, out);
+  }
+  if (cond.not !== undefined) collectConditionFilterRefs(cond.not, out);
+}
+
+function isChangeLikeMetricRow(
+  row: JsonObject,
   entry: IndexedComponent,
+  dataSources: JsonObject,
+): boolean {
+  const label = asString(row.label);
+  if (label && METRIC_CHANGE_LABEL_RE.test(label)) return true;
+  const slot = isRecord(row.valueField) ? (asString(row.valueField.data) ?? 'main') : 'main';
+  const fieldId = bindingFieldName(row.valueField);
+  const sourceId = asString(entry.data[slot]);
+  if (!fieldId || !sourceId) return false;
+  const fieldDef = getDataSourceFields(dataSources, sourceId)[fieldId];
+  return isRecord(fieldDef) && asString(fieldDef.defaultFormat) === 'yoy-p-signed';
+}
+
+function checkChangeVisibleWhenFilters(
+  change: JsonObject,
+  changePath: string,
+  filterMap: Map<string, JsonObject>,
+  warnings: TableLintFinding[],
+): void {
+  const filterRefs: string[] = [];
+  collectConditionFilterRefs(change.visibleWhen, filterRefs);
+  for (const filterId of filterRefs) {
+    if (filterMap.has(filterId)) continue;
+    warnings.push({
+      severity: 'warning',
+      code: 'METRIC_CHANGE_CONDITIONAL_MISSING_FILTER',
+      path: `${changePath}/visibleWhen`,
+      relatedPaths: ['/filters'],
+      message: `metricCard 变化项 visibleWhen 引用了未在顶层 filters[] 声明的筛选器 "${filterId}"。`,
+      fixOptions: [`在顶层 /filters 声明 "${filterId}"，或修正变化项 visibleWhen.filter`],
+    });
+  }
+}
+
+function lintMetricCardRowActionsAndVisibility(
+  entry: IndexedComponent,
+  filterMap: Map<string, JsonObject>,
   sectionPaths: Map<string, string>,
   componentPaths: Map<string, string>,
   warnings: TableLintFinding[],
@@ -530,16 +580,71 @@ function lintMetricCardScrollTo(
       for (let j = 0; j < changes.length; j++) {
         const change = changes[j];
         if (!isRecord(change)) continue;
-        checkScrollToAmbiguity(
-          change.action,
-          `${entry.path}/props/${key}/${i}/changes/${j}/action`,
-          sectionPaths,
-          componentPaths,
-          warnings,
-        );
+        const changePath = `${entry.path}/props/${key}/${i}/changes/${j}`;
+        checkScrollToAmbiguity(change.action, `${changePath}/action`, sectionPaths, componentPaths, warnings);
+        checkChangeVisibleWhenFilters(change, changePath, filterMap, warnings);
       }
     }
   }
+}
+
+function lintPrimaryDetailSecondaryChanges(
+  entry: IndexedComponent,
+  secondaryRows: unknown[],
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  if (entry.props.variant !== 'primaryDetail') return;
+  for (let i = 0; i < secondaryRows.length; i++) {
+    const row = secondaryRows[i];
+    if (!isRecord(row) || (Array.isArray(row.changes) && row.changes.length > 0)) continue;
+    if (!isChangeLikeMetricRow(row, entry, dataSources)) continue;
+    warnings.push({
+      severity: 'warning',
+      code: 'METRIC_SECONDARY_ROW_CHANGE_FIELD',
+      path: `${entry.path}/props/secondaryRows/${i}`,
+      relatedPaths: [`${entry.path}/props/rows/0`],
+      message: `primaryDetail 的 secondaryRows[${i}]（"${asString(row.label) ?? ''}"）疑似同比/环比变化项，放于 secondaryRows 将失去自动正负着色与条件显隐能力。`,
+      fixOptions: [`将该项迁入 ${entry.path}/props/rows/0/changes[]，仅在 secondaryRows 保留同卡附属独立业务指标`],
+    });
+  }
+}
+
+function lintBareChangeCard(
+  entry: IndexedComponent,
+  rows: unknown[],
+  secondaryRows: unknown[],
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  if (rows.length !== 1 || secondaryRows.length > 0 || entry.props.progress) return;
+  const firstRow = rows[0];
+  if (!isRecord(firstRow)) return;
+  if (Array.isArray(firstRow.changes) && firstRow.changes.length > 0) return;
+  if (!isChangeLikeMetricRow(firstRow, entry, dataSources)) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'METRIC_BARE_CHANGE_CARD',
+    path: `${entry.path}/props/rows/0`,
+    relatedPaths: [entry.path],
+    message: `指标卡 "${asString(entry.component.id) ?? ''}" 仅展示单一同比/环比变化项（"${asString(firstRow.label) ?? ''}"），不宜单独拆成裸变化卡。`,
+    fixOptions: ['将该变化指标合入对应主指标卡的 props.rows[0].changes[]'],
+  });
+}
+
+function lintMetricCard(
+  entry: IndexedComponent,
+  dataSources: JsonObject,
+  filterMap: Map<string, JsonObject>,
+  sectionPaths: Map<string, string>,
+  componentPaths: Map<string, string>,
+  warnings: TableLintFinding[],
+): void {
+  const rows = Array.isArray(entry.props.rows) ? entry.props.rows : [];
+  const secondaryRows = Array.isArray(entry.props.secondaryRows) ? entry.props.secondaryRows : [];
+  lintMetricCardRowActionsAndVisibility(entry, filterMap, sectionPaths, componentPaths, warnings);
+  lintPrimaryDetailSecondaryChanges(entry, secondaryRows, dataSources, warnings);
+  lintBareChangeCard(entry, rows, secondaryRows, dataSources, warnings);
 }
 
 function expandFlatFields(rawFields: JsonObject): Record<string, QueryDataSourceFieldDefinition> {
@@ -644,6 +749,6 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
     else if (entry.type === 'tabContainer') lintTabContainer(entry, warnings);
     else if (entry.type === 'aiSummary') lintAiSummary(entry, dataSources, sectionIds, warnings);
     else if (entry.type === 'table') lintTableCrossNodeExtras(entry, dataSources, filterMap, warnings);
-    else if (entry.type === 'metricCard') lintMetricCardScrollTo(entry, sectionPaths, componentPaths, warnings);
+    else if (entry.type === 'metricCard') lintMetricCard(entry, dataSources, filterMap, sectionPaths, componentPaths, warnings);
   }
 }

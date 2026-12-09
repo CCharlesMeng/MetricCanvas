@@ -3,17 +3,28 @@
   "id": "golden-dashboard-period-comparison",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：比率计算、同比百分点与带符号金额格式",
-    "description": "演示 dataSource.compute 比率计算、自适应金额格式、yoy-p-signed 同比百分点格式及不分组数字格式。"
+    "title": "黄金示例：比率计算、期间对比着色、进度环与等式拆解指标卡",
+    "description": "演示 dataSource.compute 比率计算、data.compare 多数据槽、changes[].visibleWhen 期间显隐、主值/变化 colorRule、趋势箭头、进度环与 compactStack 等式连接排布。"
   },
+  "filters": [
+    {
+      "id": "period",
+      "type": "timeRange",
+      "display": "period",
+      "precision": "month",
+      "label": "统计期间",
+      "default": { "mode": "month" }
+    }
+  ],
   "dataSources": {
     "current-period": {
       "fields": {
         "closed": { "type": "number", "role": "measure", "label": "闭环数" },
         "total": { "type": "number", "role": "measure", "label": "总数" },
-        "rate": { "type": "number", "role": "measure", "label": "闭环率", "defaultFormat": "percent-1" },
+        "rate": { "type": "number", "role": "measure", "label": "闭环率", "defaultFormat": "percent-1", "metricCode": "KPI-CLOSURE-RATE" },
         "amount": { "type": "money", "role": "measure", "currency": "CNY", "label": "签约额" },
-        "yoy-diff": { "type": "number", "role": "measure", "label": "闭环率同比", "defaultFormat": "yoy-p-signed" }
+        "yoy-diff": { "type": "number", "role": "measure", "label": "闭环率同比", "defaultFormat": "yoy-p-signed" },
+        "margin-gap": { "type": "number", "role": "measure", "label": "利润率偏差", "defaultFormat": "points-1-signed" }
       },
       "compute": [
         {
@@ -27,7 +38,46 @@
       ],
       "source": {
         "type": "inline",
-        "rows": [{ "closed": 420, "total": 500, "amount": 96500000, "yoy-diff": 4.6 }]
+        "rows": [{ "closed": 420, "total": 500, "amount": 96500000, "yoy-diff": 4.6, "margin-gap": -2.4 }]
+      }
+    },
+    "prev-period": {
+      "fields": {
+        "mom-diff": { "type": "number", "role": "measure", "label": "闭环率环比", "defaultFormat": "points-1-signed" },
+        "amount-mom": { "type": "money", "role": "measure", "currency": "CNY", "label": "签约额较上月" },
+        "achieve-rate": { "type": "number", "role": "measure", "label": "目标达成率", "defaultFormat": "percent-1" },
+        "gap-amount": { "type": "money", "role": "measure", "currency": "CNY", "label": "利润偏差额" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "mom-diff": 1.8, "amount-mom": 6400000, "achieve-rate": 112.5, "gap-amount": -3600000 }]
+      }
+    },
+    "revenue-composition": {
+      "fields": {
+        "total-rev": { "type": "money", "role": "measure", "currency": "CNY", "label": "总签约额" },
+        "total-yoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "product-rev": { "type": "money", "role": "measure", "currency": "CNY", "label": "产品签约" },
+        "product-yoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "service-rev": { "type": "money", "role": "measure", "currency": "CNY", "label": "服务签约" },
+        "service-yoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "other-rev": { "type": "money", "role": "measure", "currency": "CNY", "label": "其他签约" },
+        "other-yoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "total-rev": 96500000,
+            "total-yoy": 11.5,
+            "product-rev": 54000000,
+            "product-yoy": 15.2,
+            "service-rev": 29500000,
+            "service-yoy": 8.4,
+            "other-rev": 13000000,
+            "other-yoy": -2.1
+          }
+        ]
       }
     }
   },
@@ -40,30 +90,163 @@
           "type": "iocHeader",
           "layout": { "span": 12 },
           "props": {
-            "identity": { "title": "计算指标与同比格式演示" },
+            "identity": { "title": "计算指标与期间对比演示" },
+            "components": [
+              { "id": "header-period", "type": "filterControl", "props": { "filterId": "period" } }
+            ],
             "presentation": { "layout": "inline", "collapse": "none" }
           }
         },
         {
           "id": "closure-card",
           "type": "metricCard",
-          "layout": { "span": 6 },
-          "data": { "main": "current-period" },
+          "layout": { "span": 4 },
+          "data": { "main": "current-period", "compare": "prev-period" },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "闭环率", "valueField": "rate" }],
-            "secondaryRows": [{ "label": "同比变化", "valueField": "yoy-diff" }]
+            "rows": [
+              {
+                "label": "闭环率",
+                "valueField": "rate",
+                "showDefinition": true,
+                "changes": [
+                  {
+                    "label": "同比",
+                    "field": "yoy-diff",
+                    "visibleWhen": { "filter": "period", "part": "mode", "op": "in", "values": ["year", "quarter"] }
+                  },
+                  {
+                    "label": "环比",
+                    "field": { "data": "compare", "field": "mom-diff" },
+                    "visibleWhen": { "filter": "period", "part": "mode", "op": "eq", "value": "month" }
+                  }
+                ]
+              }
+            ],
+            "secondaryRows": [
+              { "label": "总任务数", "valueField": { "field": "total", "format": "number-ungrouped" } }
+            ]
           }
         },
         {
           "id": "amount-card",
           "type": "metricCard",
-          "layout": { "span": 6 },
-          "data": { "main": "current-period" },
+          "layout": { "span": 4 },
+          "data": { "main": "current-period", "compare": "prev-period" },
           "props": {
             "variant": "primaryDetail",
-            "rows": [{ "label": "签约额", "valueField": { "field": "amount", "format": "cny-adaptive" } }],
-            "secondaryRows": [{ "label": "闭环件数", "valueField": { "field": "closed", "format": "number-ungrouped" } }]
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "签约额",
+                "valueField": { "field": "amount", "format": "cny-adaptive" },
+                "changes": [
+                  { "label": "较上月", "field": { "data": "compare", "field": "amount-mom", "format": "cny-adaptive" } }
+                ]
+              }
+            ],
+            "secondaryRows": [
+              { "label": "闭环件数", "valueField": { "field": "closed", "format": "number-ungrouped" } }
+            ],
+            "progress": {
+              "valueField": { "data": "compare", "field": "achieve-rate" },
+              "label": "达成率"
+            }
+          }
+        },
+        {
+          "id": "margin-gap-card",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "current-period", "compare": "prev-period" },
+          "props": {
+            "variant": "primaryDetail",
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "利润率偏差",
+                "valueField": "margin-gap",
+                "colorRule": { "mode": "sign", "positive": "green", "negative": "red" },
+                "changes": [
+                  {
+                    "label": "较目标额",
+                    "field": { "data": "compare", "field": "gap-amount", "format": "cny-adaptive" },
+                    "colorRule": { "mode": "sign", "positive": "green", "negative": "red" }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "composition-equation",
+      "title": "签约构成等式（compactStack + layout.before）",
+      "container": "card",
+      "components": [
+        {
+          "id": "eq-total",
+          "type": "metricCard",
+          "layout": { "span": 3 },
+          "data": { "main": "revenue-composition" },
+          "props": {
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "总签约额",
+                "valueField": { "field": "total-rev", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "total-yoy" }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "eq-product",
+          "type": "metricCard",
+          "layout": { "span": 3, "before": { "text": "=", "gap": 8 } },
+          "data": { "main": "revenue-composition" },
+          "props": {
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "产品签约",
+                "valueField": { "field": "product-rev", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "product-yoy" }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "eq-service",
+          "type": "metricCard",
+          "layout": { "span": 3, "before": { "text": "+", "gap": 8 } },
+          "data": { "main": "revenue-composition" },
+          "props": {
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "服务签约",
+                "valueField": { "field": "service-rev", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "service-yoy" }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "eq-other",
+          "type": "metricCard",
+          "layout": { "span": 3, "before": { "text": "+", "gap": 8 } },
+          "data": { "main": "revenue-composition" },
+          "props": {
+            "variant": "compactStack",
+            "rows": [
+              {
+                "label": "其他签约",
+                "valueField": { "field": "other-rev", "format": "cny-adaptive" },
+                "changes": [{ "label": "同比", "field": "other-yoy" }]
+              }
+            ]
           }
         }
       ]
