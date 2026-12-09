@@ -98,6 +98,17 @@
       "container": "panel",
       "components": [
         {
+          "id": "overview-section-summary",
+          "type": "aiSummary",
+          "layout": { "span": 12 },
+          "props": {
+            "title": "概览要点",
+            "variant": "reportInline",
+            "promptTemplate": "仅根据本区域核心指标数据概括本期累计收入、同比增速与活跃客户数表现。",
+            "scope": "container"
+          }
+        },
+        {
           "id": "kpi-revenue",
           "type": "metricCard",
           "layout": { "span": 4 },
