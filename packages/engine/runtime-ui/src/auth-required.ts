@@ -71,7 +71,7 @@ export function createAuthRequiredGateway(base: RuntimeDataGateway, observe: (ev
     ...(filters ? { fetchFilterCandidates: ((request, options) => execute(next => filters.call(base, request, { signal: next }), options.signal)) as NonNullable<RuntimeDataGateway['fetchFilterCandidates']> } : {}),
     ...(definitions ? { fetchMetricDefinitions: (codes, options) => {
       return withAbortSignals([options?.signal, lifetime.signal], signal =>
-        abortable(next => definitions.call(base, codes, { signal: next }), signal));
+        abortable(next => definitions.call(base, codes, { ...options, signal: next }), signal));
     } } : {}),
     ...(columns ? { fetchColumnCandidates: ((request, context, signal, onProgress) => execute(next => columns.call(base, request, context, next, onProgress), signal)) as NonNullable<RuntimeDataGateway['fetchColumnCandidates']> } : {})
   };

@@ -22,6 +22,8 @@ export interface RuntimeInput {
   navigation?: RuntimeNavigation;
   /** 实例级语种（支持 zh-CN / en-US 及 zh_CN / en_US 归一化），支持 update 热切换且不重置会话。 */
   locale?: string;
+  /** 可选跨页页头共享状态槽；省略时由当前挂载句柄独占并在 destroy() 时自动清理。 */
+  headerSharedState?: import('@metriccanvas/engine/ui').HeaderSharedState;
 }
 
 /**

@@ -1,6 +1,20 @@
 {
   "invariants": [
     {
+      "id": "ioc-header-standard-filters",
+      "description": "IOC 页头内置 periodFilter（mtime）与 keyOfficeFilter（key-national-only）标准控件及防重声明",
+      "valid": [
+        "ioc-header-standard-filters"
+      ],
+      "invalid": [
+        "ioc-controls-root-period",
+        "ioc-controls-root-key-office",
+        "ioc-standard-filters-version",
+        "ioc-standard-filters-duplicate-period",
+        "ioc-standard-filters-duplicate-key-office"
+      ]
+    },
+    {
       "id": "metric-card-scroll-to",
       "description": "指标卡行或子指标变化项点击执行页内锚点滚动定位，引用当前页组件 ID 或分区 ID，能力下限 6.147",
       "valid": [

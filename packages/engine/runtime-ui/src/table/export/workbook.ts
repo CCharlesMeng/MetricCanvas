@@ -1,17 +1,27 @@
-import type { TableComponent } from '@metriccanvas/page/internal';
+import { engineUiMessages, type TableComponent } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../../widgets/src/internal';
 import { tableWorkbookSheet, warningWorkbookSheet, type WorkbookTable } from './workbook-sheet';
 import { paginateWorkbookSheets } from './workbook-pages';
 import { hierarchyWorkbookSheet } from './workbook-hierarchy';
 import { applyWorkbookPrecision, limitWorkbookFormats } from './workbook-number-format';
 
-export function tableExportFilename(component: TableComponent): string {
-  const name = component.props.toolbar?.export?.filename || component.props.title || '表格数据';
-  return `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/\.xlsx$/i, '').slice(0, 120) || '表格数据'}.xlsx`;
+export function tableExportFilename(component: TableComponent, locale?: string): string {
+  const fallback = engineUiMessages(locale).defaultTableFilename;
+  const name = component.props.toolbar?.export?.filename || component.props.title || fallback;
+  return `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/\.xlsx$/i, '').slice(0, 120) || fallback}.xlsx`;
 }
 
-export async function encodeTableWorkbook(component: TableComponent, data: NamedDataSlots, signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
-  return encodeWorkbookTables([{ component, data, name: '表格数据' }], signal);
+export async function encodeTableWorkbook(
+  component: TableComponent,
+  data: NamedDataSlots,
+  signal: AbortSignal,
+  locale?: string,
+): Promise<Uint8Array<ArrayBuffer>> {
+  return encodeWorkbookTables(
+    [{ component, data, name: engineUiMessages(locale).defaultTableFilename, locale }],
+    signal,
+    locale,
+  );
 }
 
 function worksheetName(name: string): string {
@@ -21,7 +31,7 @@ function worksheetName(name: string): string {
   return name.slice(0, 31);
 }
 
-function workbookSheets(tables: readonly WorkbookTable[], signal: AbortSignal) {
+function workbookSheets(tables: readonly WorkbookTable[], signal: AbortSignal, locale?: string) {
   const names = new Set<string>();
   return tables.map(table => {
     const name = worksheetName(table.name);
@@ -29,15 +39,19 @@ function workbookSheets(tables: readonly WorkbookTable[], signal: AbortSignal) {
     if (names.has(key)) throw new Error(`Worksheet name already exists: ${name}`);
     names.add(key);
     const input = { ...table, name };
-    return table.children ? hierarchyWorkbookSheet(input, signal) : tableWorkbookSheet(input, signal);
+    return table.children ? hierarchyWorkbookSheet(input, signal, locale) : tableWorkbookSheet(input, signal, locale);
   });
 }
 
-export async function encodeWorkbookTables(tables: readonly WorkbookTable[], signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
+export async function encodeWorkbookTables(
+  tables: readonly WorkbookTable[],
+  signal: AbortSignal,
+  locale?: string,
+): Promise<Uint8Array<ArrayBuffer>> {
   signal.throwIfAborted();
   const { default: writeExcelFile } = await import('write-excel-file/universal');
-  const dataSheets = workbookSheets(tables, signal);
-  const warnings = warningWorkbookSheet(tables, dataSheets);
+  const dataSheets = workbookSheets(tables, signal, locale);
+  const warnings = warningWorkbookSheet(tables, dataSheets, locale);
   if (warnings) dataSheets.push(warnings);
   const sheets = paginateWorkbookSheets(dataSheets);
   const remainingFormats = limitWorkbookFormats(sheets, signal);
@@ -47,15 +61,25 @@ export async function encodeWorkbookTables(tables: readonly WorkbookTable[], sig
   return applyWorkbookPrecision(new Uint8Array(buffer), sheets, remainingFormats, signal);
 }
 
-export async function downloadTableWorkbook(component: TableComponent, data: NamedDataSlots, signal: AbortSignal): Promise<void> {
-  const bytes = await encodeTableWorkbook(component, data, signal);
-  await downloadWorkbookBytes(component,bytes,signal);
+export async function downloadTableWorkbook(
+  component: TableComponent,
+  data: NamedDataSlots,
+  signal: AbortSignal,
+  locale?: string,
+): Promise<void> {
+  const bytes = await encodeTableWorkbook(component, data, signal, locale);
+  await downloadWorkbookBytes(component, bytes, signal, locale);
 }
-export async function downloadWorkbookBytes(component:TableComponent,bytes:Uint8Array<ArrayBuffer>,signal:AbortSignal):Promise<void>{
+export async function downloadWorkbookBytes(
+  component: TableComponent,
+  bytes: Uint8Array<ArrayBuffer>,
+  signal: AbortSignal,
+  locale?: string,
+): Promise<void> {
   signal.throwIfAborted();
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const link = document.createElement('a');
-  link.href = url; link.download = tableExportFilename(component); link.hidden = true;
+  link.href = url; link.download = tableExportFilename(component, locale); link.hidden = true;
   document.body.appendChild(link);
   try { signal.throwIfAborted(); link.click(); }
   finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }

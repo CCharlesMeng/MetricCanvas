@@ -6,11 +6,11 @@
 
 | 规则项 | 已确认阈值 / 策略 | 适用场景 |
 | :--- | :--- | :--- |
-| **多线折线图合并上限** | 同时间轴 + 同单位 + 同量级 `2~6` 条曲线默认合并为单张多线 `lineChart`；`> 6` 条转 Top 5 多线 + 完整 `table`（或拆图） | 宽表多度量、长表 `seriesField`（6.148） |
+| **多线折线图合并上限** | 同时间轴 + 同单位 + 同量级 `2~6` 条曲线默认合并为单张多线 `lineChart`；`> 6` 条转 Top 5 多线 + 完整 `table`（或拆图） | 宽表多度量、长表 `seriesField`（6.149） |
 | **同单位量级差拆图红线** | 同一单位多系列极值相差 `≥ 10` 倍时，强制拆图或主图 + 明细表，避免小曲线贴近 0 轴 | `lineChart` / `barChart` |
 | **饼图基数与正负上限** | 仅 `2~8` 类 + **全部非负** + **全量完整（`returned === total`）** 允许 `pieChart`；`> 8` 类、含负值或截断自动降级为横向 `barChart` 或 `table` | `pieChart` |
 | **竖柱转横向条形阈值** | 离散类别 `> 10` 个，或最长类目名 `> 6` 个汉字（ASCII 字符按 0.5 计）时优先启用 `horizontal: true` | `barChart` |
-| **长表分组 `seriesField` 与重复键策略** | `lineChart` 与 `barChart` 同步支持 `props.seriesField`（6.148）；同一 `(xField/categoryField, seriesField)` 出现重复行时**保留首个值并输出脱值控制台告警** | 单源长表多线 / 分组柱 / 堆叠柱 |
+| **长表分组 `seriesField` 与重复键策略** | `lineChart` 与 `barChart` 同步支持 `props.seriesField`（6.149）；同一 `(xField/categoryField, seriesField)` 出现重复行时**保留首个值并输出脱值控制台告警** | 单源长表多线 / 分组柱 / 堆叠柱 |
 | **图表禁 `match` 护栏** | `lineChart` / `barChart` / `pieChart` 的字段绑定全面禁止 `fieldBinding.match`（`match` 仅用于单值组件定位单行）；长表多系列统一使用 `seriesField` 或 `compute.pivot` | 全量图表校验 |
 
 ## 2. 按数据特征的 8 类核心选型矩阵

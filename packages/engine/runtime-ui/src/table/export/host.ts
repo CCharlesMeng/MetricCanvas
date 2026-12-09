@@ -1,4 +1,4 @@
-import type { FieldBinding, TableColumn, TableComponent, ValueFormat } from '@metriccanvas/page/internal';
+import { engineUiMessages, type FieldBinding, type TableColumn, type TableComponent, type ValueFormat } from '@metriccanvas/page/internal';
 import {
   alignedCellArrow,
   alignedCellText,
@@ -53,15 +53,15 @@ function inlineText(nodes: SemanticHtmlNode[], format?: ValueFormat): string {
   }).join('');
 }
 
-function displayCell(bodyColumn: TableColumn, row: AlignedTableRow, data: NamedDataSlots): string {
+function displayCell(bodyColumn: TableColumn, row: AlignedTableRow, data: NamedDataSlots, locale?: string): string {
   const column = tableRowColumn(bodyColumn, row, data);
   const field = column.field;
   const semantic = semanticHtmlFieldPresentation(resolveField(field, data), alignedFieldValue(field, data, row));
   if (semantic) {
     const parsed = parseSemanticHtml(semantic.source);
-    return parsed.ok ? inlineText(parsed.document.nodes, semantic.format) : '内容格式不受支持';
+    return parsed.ok ? inlineText(parsed.document.nodes, semantic.format) : engineUiMessages(locale).unsupportedContentFormat;
   }
-  const text = alignedCellText(field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit);
+  const text = alignedCellText(field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit, locale);
   const arrow = alignedCellArrow(column, data, row);
   if (!arrow) return text;
   return column.arrowRule?.position === 'after' ? text + ' ' + arrow : arrow + ' ' + text;
@@ -73,30 +73,42 @@ function displayTitle(binding: FieldBinding, data: NamedDataSlots, given?: strin
   return given ?? field.definition?.label ?? field.field;
 }
 
-function singleDisplaySheet(component: TableComponent, data: NamedDataSlots, signal: AbortSignal): McExportSheet | undefined {
+function singleDisplaySheet(
+  component: TableComponent,
+  data: NamedDataSlots,
+  signal: AbortSignal,
+  locale?: string,
+): McExportSheet | undefined {
   if (tableDataWarnings(data).length) return;
-  const layout = buildTableColumnLayout(exportColumns(component.props.columns, data, displayTitle));
+  const layout = buildTableColumnLayout(exportColumns(component.props.columns, data, displayTitle, locale));
   const capacity = EXCEL_SHEET_ROWS - layout.headerRows.length;
   if ((data.main?.snapshot.rows.length ?? 0) > capacity) return;
   const projected = projectTableRows(data, component.props);
   if (projected.length > capacity) return; // Includes a possible pinned summary.
-  const header = headerRows(layout, component).map(row => row.map(cell =>
+  const header = headerRows(layout, component, locale).map(row => row.map(cell =>
     cell ? String(cell.value) : ''));
   const rows = projected.map((row, index) => {
     signal.throwIfAborted();
-    const cells: McExportSheet['rows'][number] = layout.leaves.map(column => displayCell(column, row, data));
+    const cells: McExportSheet['rows'][number] = layout.leaves.map(column => displayCell(column, row, data, locale));
     if (component.props.rowNumber) cells.unshift(row.kind === 'pinnedTop' ? null : (row.bodyIndex ?? index) + 1);
     return cells;
   });
-  return { name: '表格数据', header, rows };
+  return { name: engineUiMessages(locale).defaultTableFilename, header, rows };
 }
 
-export async function deliverTableExport(component: TableComponent, data: NamedDataSlots, signal: AbortSignal, pageId: string, handler?: TableExportHandler): Promise<void> {
+export async function deliverTableExport(
+  component: TableComponent,
+  data: NamedDataSlots,
+  signal: AbortSignal,
+  pageId: string,
+  handler?: TableExportHandler,
+  locale?: string,
+): Promise<void> {
   signal.throwIfAborted();
-  const sheet = handler && singleDisplaySheet(component, data, signal);
-  if (!handler || !sheet) return downloadTableWorkbook(component, data, signal);
+  const sheet = handler && singleDisplaySheet(component, data, signal, locale);
+  if (!handler || !sheet) return downloadTableWorkbook(component, data, signal, locale);
   const request: McExportRequest = {
-    fileName: tableExportFilename(component).slice(0, -5),
+    fileName: tableExportFilename(component, locale).slice(0, -5),
     format: 'xlsx', sheets: [sheet],
     meta: { pageId, componentId: component.id, rowCount: sheet.rows.length }, signal
   };

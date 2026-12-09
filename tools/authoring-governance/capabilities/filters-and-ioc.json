@@ -3,6 +3,13 @@
   "summary": "筛选器、IOC 页头、导航传参与全局控制能力",
   "entries": [
     {
+      "capability": "ioc-header-standard-filters",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards",
+      "governedDoc": "dashboard/components/iocHeader.md",
+      "docKeywords": ["periodFilter", "keyOfficeFilter"]
+    },
+    {
       "capability": "finalization-name-list",
       "disposition": "SCHEMA_ONLY",
       "verificationTarget": "L3_PLAYGROUND:filters-period-and-finalization#page-header-section"

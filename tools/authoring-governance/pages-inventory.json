@@ -368,7 +368,7 @@
       "path": "pages/capabilities/chart/chart-series-field.json",
       "id": "chart-series-field",
       "layout": "dashboard",
-      "schemaVersion": "6.148",
+      "schemaVersion": "6.149",
       "bytes": 4308,
       "tier": "L2-capability-regression",
       "deprecatedRootKeys": [],

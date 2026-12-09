@@ -45,37 +45,43 @@ function valueCell(value: unknown, type: FieldDefinition['type'] | undefined): C
   return { value: typeof value === 'string' ? value : JSON.stringify(value), type: String };
 }
 
-export function tableWorkbookCell(bodyColumn: TableColumn, row: AlignedTableRow, data: NamedDataSlots, missingText: string | null): Cell {
+export function tableWorkbookCell(
+  bodyColumn: TableColumn,
+  row: AlignedTableRow,
+  data: NamedDataSlots,
+  missingText: string | null,
+  locale?: string,
+): Cell {
   const column = tableRowColumn(bodyColumn, row, data);
   const resolved = resolveField(column.field, data);
   const value = alignedFieldValue(column.field, data, row);
   const fallback = alignedFallback(column.field, data, row);
-  if (fallback) return { value: isTimeValueFormat(resolved.format) ? formatTableCell(fallback.raw, resolved.format) : String(fallback.raw), type: String };
-  if (!hasDisplayValue(value)) return resolved.missingText === undefined ? missingText : formatValue(value, resolved.format, resolved.missingText);
+  if (fallback) return { value: isTimeValueFormat(resolved.format) ? formatTableCell(fallback.raw, resolved.format, undefined, { locale }) : String(fallback.raw), type: String };
+  if (!hasDisplayValue(value)) return resolved.missingText === undefined ? missingText : formatValue(value, resolved.format, resolved.missingText, { locale });
   const label = tableEnumLabel(value, column.enumValues);
   if (label !== undefined) return { value: label, type: String };
   if (isDictionaryValueFormat(resolved.format)) {
     const mapped = lookupDisplayDictionary(data[resolved.data]?.displayDictionaries, resolved.format.id, value);
     return { value: mapped ?? String(value), type: String };
   }
-  if (typeof value === 'number' && absoluteDisplayText(value, column.absoluteDisplayLimit) !== undefined) return limitedNumberCell(column, row, data, value);
-  if (isTimeValueFormat(resolved.format)) return timeCell(value, resolved.format, alignedCellArrow(column, data, row), column.arrowRule?.position === 'after');
+  if (typeof value === 'number' && absoluteDisplayText(value, column.absoluteDisplayLimit) !== undefined) return limitedNumberCell(column, row, data, value, locale);
+  if (isTimeValueFormat(resolved.format)) return timeCell(value, resolved.format, alignedCellArrow(column, data, row), column.arrowRule?.position === 'after', locale);
   if (resolved.format && !compatibleTableFormat(value, resolved.format)) {
-    return { value: formatTableCell(value, resolved.format), type: String };
+    return { value: formatTableCell(value, resolved.format, undefined, { locale }), type: String };
   }
-  if (typeof value === 'number') return numericWorkbookCell(value, resolved, column.unit, alignedCellArrow(column, data, row), column.arrowRule?.position === 'after', column.absoluteDisplayLimit);
+  if (typeof value === 'number') return numericWorkbookCell(value, resolved, column.unit, alignedCellArrow(column, data, row), column.arrowRule?.position === 'after', column.absoluteDisplayLimit, locale);
   return valueCell(value, resolved.definition?.type);
 }
 
 /** Time exports are text, so authored arrows join the same text instead of a numeric format. */
-function timeCell(value: FieldValue, format: TimeValueFormat, arrow: string, after: boolean): CellObject {
-  const text = formatTableCell(value, format);
+function timeCell(value: FieldValue, format: TimeValueFormat, arrow: string, after: boolean, locale?: string): CellObject {
+  const text = formatTableCell(value, format, undefined, { locale });
   return { value: !arrow ? text : after ? `${text} ${arrow}` : `${arrow} ${text}`, type: String };
 }
 
 /** Like adaptive formats, freeze the displayed text in a number format and retain the raw value. */
-function limitedNumberCell(column: TableColumn, row: AlignedTableRow, data: NamedDataSlots, value: number): CellObject {
-  const text = alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit);
+function limitedNumberCell(column: TableColumn, row: AlignedTableRow, data: NamedDataSlots, value: number, locale?: string): CellObject {
+  const text = alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit, locale);
   const arrow = alignedCellArrow(column, data, row);
   const display = !arrow ? text : column.arrowRule?.position === 'after' ? `${text} ${arrow}` : `${arrow} ${text}`;
   const color = tableValueColor(value, column);

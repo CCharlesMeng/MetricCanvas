@@ -162,9 +162,27 @@ interface RuntimeInput {
 |---|---|
 | `document` | 未校验的页面文档 |
 | `dataGateway` | 查询页面使用的数据网关 |
+| `locale` | 可选界面语种（如 `'zh-CN'`、`'en-US'`）；影响页面文档 `i18n`、内置 UI/组件文案、单位与数字缩放、Excel/PDF/PNG 导出及数据网关透传；`update({ locale })` 支持热切换且保持筛选值不丢失 |
 | `aiSummary` | Report AI 总结调用与会话配置：`generate` 及可选节流、并发、缓存容量与过期时间 |
 | `initialSearch` | 页面参数与筛选查询串；省略则自动读取当前 URL，显式空串禁用自动读取 |
 | `navigation` | 可选接管；`navigate(target)` 返回 `true` 时阻止默认跳转 |
+
+### 国际化（`locale` 与 DQE 语种透传）
+
+集成应用只需在 `mount` / `update` 传入 `locale: 'en-US'`（或 `'zh-CN'`）即可整体切换引擎 UI、基础控件、单位缩放、导出文件与 AI 总结输出语种。若后端数据服务按 HTTP 请求头返回多语种字段或候选值，可在 `createDqeGateway` 显式开启 `localeHeader`（缺省关闭，以免触发额外 CORS 预检）：
+
+```js
+const dataGateway = MetricCanvas.createDqeGateway({
+  endpoint: '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+  localeHeader: 'lang', // 或 (locale) => ({ 'Accept-Language': locale })
+});
+
+const runtime = MetricCanvas.mount('#dashboard', {
+  document: pageDocument,
+  dataGateway,
+  locale: 'en-US',
+});
+```
 
 IOC 页头声明 `props.back:true` 后，浏览器可后退时默认显示返回按钮并调用当前窗口的 `history.back()`（优先 navigation.canGoBack，不支持时回退 history.length>1）。无需配置路由或 `returnContext`；可选 `navigation.back` 覆盖默认动作，提供函数即可显示。`returnContext.label` 可设置无障碍标签。无浏览器环境或判断不可后退时默认隐藏，静态导出不包含按钮；未声明 back 的页头不接管返回。此行为使用原生历史，不额外记录来源或恢复完整页面视图。 `props.back:"auto"` 已废弃，存量声明兼容为 `true`，同样按浏览器可否后退展示并调用 `history.back()`，无需来源记录。6.111 起可显式写 `back:false` 隐藏，省略同样隐藏。自定义覆盖统一用 `navigation.back`；旧 `returnContext.back` 不参与页头返回，`returnContext.label` 仍可设置无障碍标签。刷新、同页参数变化、新标签页和独立进入均遵循当前窗口的浏览器历史，不保证跳回下钻来源。合成验收入口：`/pages/ioc-default-back-source` → `/pages/ioc-default-back-target`，`/pages/ioc-back-hidden` 验证显式关闭。
 
@@ -229,6 +247,7 @@ runtime.destroy();
 - 对同一 DOM 元素重复 `mount(target, options)` 会按 `update` 语义替换完整运行输入并返回原句柄，不创建第二个实例或抛出重复挂载错误；CSS 选择器和元素引用只要指向同一元素就共享实例；
 - 重复 `mount` 使用本次 `onEvent` 替换旧回调，省略时移除旧回调；`runtime.update(input)` 显式传入 `onEvent` 时同步替换回调，省略 `onEvent` 时保留当前回调。各次 `mount` 返回的句柄相同，任一个句柄的 `destroy` 都会结束该实例，因此同一容器应有一个生命周期所有者；
 - 集成应用监听 URL 变化（如 `popstate` 或外层路由查询串变更）时，可使用导出的 `samePageURLInputs(document, prevSearch, nextSearch)` 与 `pageWatchedURLKeys(document)` 仅响应当前页面声明关注的参数、筛选与页签键；无关外部参数变化既可在集成应用源头跳过，也会在引擎 `update()` 内保持会话不刷新；
+- 跨页 IOC 页头状态共享默认由当前挂载实例在内存中按语义槽自动承接（仅记用户主动交互或合法显式 URL，零自动 `replaceSearch`，`destroy()`、鉴权失效或切换 `dataGateway` 时自动清理）；若集成应用需要在组件销毁重建（如 AI 页 ↔ 非 AI 页往返）间保留页头共享态，可调用 `createHeaderSharedState({ maxEntries, ttlMs })` 传入 `headerSharedState`，并在登出或切换身份时调用 `clear()` / `dispose()`；
 - `update` 替换页面文档和运行依赖；
 - 更新后，既有页面会话的异步结果不写入新页面；
 - `destroy` 清理 Shadow DOM 和运行时会话；

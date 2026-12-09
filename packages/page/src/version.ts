@@ -40,6 +40,7 @@ type AllCapabilities = typeof allCapabilities;
  */
 const CANONICAL_CAPABILITY_ORDER: readonly (keyof AllCapabilities)[] = [
   'chart-series-field',
+  'ioc-header-standard-filters',
   'metric-card-scroll-to',
   'metric-card-change-action',
   'dictionary-value-format',

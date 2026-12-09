@@ -3,3 +3,4 @@ export { default as RuntimeSurface } from './RuntimeSurface.svelte';
 export { default as RuntimeSection } from './RuntimeSection.svelte';
 export type { ComponentContent, RuntimeSectionProps, RuntimeSurfaceProps } from './composition-types';
 export { sectionGridColumnCount } from './section-grid';
+export { useUiMessages } from '../../widgets/src/internal';

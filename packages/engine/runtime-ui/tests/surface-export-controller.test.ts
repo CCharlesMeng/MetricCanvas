@@ -29,6 +29,8 @@ function createHarness(options: {
   pageState?: PageState;
   blockedFilters?: string[];
   adapters?: SurfaceExportAdapters;
+  getLocale?: () => string;
+  onChange?: (snapshot: SurfaceExportSnapshot) => void;
 } = {}) {
   const page = makePage();
   let snapshot: SurfaceExportSnapshot = {
@@ -71,11 +73,13 @@ function createHarness(options: {
     getRegionMap: () => undefined,
     getLiveViewports: () => new Map(),
     getSummaryCapture: () => new Map(),
+    getLocale: options.getLocale,
     sourceFilterCandidates: () => ({ status: 'empty' }),
     currentRegionMapSelection: () => undefined,
     actionAllowed: () => true,
     onChange: (next) => {
       snapshot = next;
+      options.onChange?.(next);
     },
     adapters: options.adapters,
   });
@@ -242,5 +246,34 @@ describe('surface/export-controller', () => {
     });
     await expect(timeoutRun).rejects.toThrow('导出超时');
     expect(states['table-2']).toEqual({ busy: false, error: '导出超时' });
+  });
+
+  it('localizes report export progress messages and fallback filename under en-US', async () => {
+    const messages: string[] = [];
+    let capturedFilename = '';
+    const h = createHarness({
+      getLocale: () => 'en-US',
+      onChange: (snap) => {
+        if (snap.reportExportMessage) messages.push(snap.reportExportMessage);
+      },
+      adapters: {
+        withReportView: async (_ctx, consume) => {
+          const fakeTarget = { ownerDocument: {} } as unknown as HTMLElement;
+          return consume({ target: fakeTarget, signal: new AbortController().signal });
+        },
+        downloadReportPdf: async (_target, _signal, filename, onProgress) => {
+          capturedFilename = filename ?? '';
+          onProgress?.(1, 3);
+          return { pageCount: 3 };
+        },
+      },
+    });
+    await h.controller.downloadReport({ title: '' }, { format: 'pdf' });
+    expect(capturedFilename).toBe('Report.pdf');
+    expect(messages).toContain('Preparing report...');
+    expect(messages).toContain('Generating PDF (1/3 pages)...');
+    for (const msg of messages) {
+      expect(msg).not.toMatch(/[\u4e00-\u9fff]/);
+    }
   });
 });

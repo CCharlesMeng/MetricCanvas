@@ -73,10 +73,10 @@ export function createDqeGateway(
       );
     },
     fetchFilterCandidates: dimensionFilterCandidates((dimension, options) =>
-      fetchDimensionValuesOnce(ctx, dimension, options?.signal, options?.constraints),
+      fetchDimensionValuesOnce(ctx, dimension, options?.signal, options?.constraints, options?.locale),
     ),
     fetchDimensionValues(dimension, options) {
-      return fetchDimensionValuesOnce(ctx, dimension, options?.signal, options?.constraints);
+      return fetchDimensionValuesOnce(ctx, dimension, options?.signal, options?.constraints, options?.locale);
     },
   };
 

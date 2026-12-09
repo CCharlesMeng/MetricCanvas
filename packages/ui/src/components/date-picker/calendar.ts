@@ -1,3 +1,5 @@
+import { isEnglishUiLocale } from '../../shared/locale';
+import { formatUiTemplate, uiMessages } from '../../shared/messages';
 
 export type CalendarPrecision = 'month' | 'date' | 'year' | 'quarter';
 export interface CalendarView { year: number; month: number }
@@ -48,38 +50,51 @@ export function calendarMonths(year: number): CalendarCell[][] {
 export function calendarQuarters(year: number): CalendarCell[][] {
   return [[1,2],[3,4]].map(row => row.map(q => ({value:`${String(year).padStart(4,'0')}-Q${q}`,label:q,adjacent:null})));
 }
-export function calendarDisplayValue(value: string, precision: CalendarPrecision): string {
-  return !value ? '' : precision === 'year' ? `${value} 年` : precision === 'quarter' ? value.replace('-Q',' 年 Q') : value;
+export function calendarDisplayValue(value: string, precision: CalendarPrecision, locale?: string): string {
+  if (!value) return '';
+  if (isEnglishUiLocale(locale)) {
+    return precision === 'quarter' ? value.replace('-Q', ' Q') : value;
+  }
+  const suffix = uiMessages(locale).yearSuffix;
+  return precision === 'year' ? `${value}${suffix}` : precision === 'quarter' ? value.replace('-Q', `${suffix} Q`) : value;
 }
 export function calendarInputValue(value: string, precision: CalendarPrecision): string {
-  return precision === 'year' ? value.replace(/\s*年\s*$/, '').trim() : precision === 'quarter' ? value.replace(/\s*年\s*Q/, '-Q').trim() : value;
+  return precision === 'year'
+    ? value.replace(/\s*\u5e74\s*$/, '').trim()
+    : precision === 'quarter'
+      ? value.replace(/(?:\s*\u5e74\s*|\s+)Q/, '-Q').trim()
+      : value;
 }
 export function moveCalendarValue(value: string, precision: CalendarPrecision, amount: number): string {
   const view = calendarView(value);
   return calendarValue(localDate(view.year + (precision === 'year' ? amount : 0), view.month + (precision === 'quarter' ? amount*3 : precision === 'month' ? amount : 0), precision === 'date' ? Number(value.slice(8)) + amount : 1), precision);
 }
-export function calendarDraft(from: string, to: string, precision: CalendarPrecision, range: boolean, required: boolean, min?: string, max?: string):
+export function calendarDraft(from: string, to: string, precision: CalendarPrecision, range: boolean, required: boolean, min?: string, max?: string, locale?: string):
   { ok: true; value: { from: string; to: string } | null } | { ok: false; error: string } {
-  if (!from && (!range || !to)) return required ? { ok: false, error: '请选择日期' } : { ok: true, value: null };
-  if (range && (!from || !to)) return { ok: false, error: '请填写完整的起止期间' };
+  const ui = uiMessages(locale);
+  if (!from && (!range || !to)) return required ? { ok: false, error: ui.pleaseSelectDate } : { ok: true, value: null };
+  if (range && (!from || !to)) return { ok: false, error: ui.pleaseCompleteRange };
   const value = { from, to: range ? to : from };
-  const error = calendarValueError(from, precision, 'from') ?? calendarValueError(value.to, precision, 'to') ?? (from > value.to ? '时间范围 from 不得晚于 to' : undefined)
-    ?? (min !== undefined && from < min ? `日期不得早于 ${min}` : undefined)
-    ?? (max !== undefined && value.to > max ? `日期不得晚于 ${max}` : undefined);
+  const error = calendarValueError(from, precision, 'from', locale) ?? calendarValueError(value.to, precision, 'to', locale) ?? (from > value.to ? ui.rangeOrderInvalid : undefined)
+    ?? (min !== undefined && from < min ? formatUiTemplate(ui.dateNotBefore, min) : undefined)
+    ?? (max !== undefined && value.to > max ? formatUiTemplate(ui.dateNotAfter, max) : undefined);
   return error ? { ok: false, error } : { ok: true, value };
 }
 
 /** Strict neutral Gregorian date validation, independent of Page Metadata. */
-function calendarValueError(value: string, precision: CalendarPrecision, field: 'from' | 'to'): string | undefined {
+function calendarValueError(value: string, precision: CalendarPrecision, field: 'from' | 'to', locale?: string): string | undefined {
+  const ui = uiMessages(locale);
   if (precision === 'year' || precision === 'quarter') {
     const match = (precision === 'year' ? /^(\d{4})$/ : /^(\d{4})-Q([1-4])$/).exec(value);
-    return match && Number(match[1]) >= 1 && Number(match[1]) <= 9999 ? undefined : `时间范围 ${field} 须为 ${precision === 'year' ? 'YYYY' : 'YYYY-Q1…Q4'} 格式`;
+    return match && Number(match[1]) >= 1 && Number(match[1]) <= 9999
+      ? undefined
+      : formatUiTemplate(ui.invalidDateFormat, field, precision === 'year' ? 'YYYY' : 'YYYY-Q1…Q4');
   }
   const match = (precision === 'month' ? /^(\d{4})-(\d{2})$/ : /^(\d{4})-(\d{2})-(\d{2})$/).exec(value);
-  if (!match) return `时间范围 ${field} 须为 ${precision === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD'} 格式`;
+  if (!match) return formatUiTemplate(ui.invalidDateFormat, field, precision === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD');
   const year = Number(match[1]), month = Number(match[2]), day = precision === 'month' ? 1 : Number(match[3]);
   const days = month === 2 ? (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28) : [4, 6, 9, 11].includes(month) ? 30 : 31;
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > days) return `时间范围 ${field} 不是有效的公历日期`;
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > days) return formatUiTemplate(ui.invalidGregorianDate, field);
   return undefined;
 }
 

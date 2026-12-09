@@ -1,4 +1,4 @@
-import type { ReportHeaderProps } from '@metriccanvas/page/internal';
+import { engineUiMessages, type ReportHeaderProps } from '@metriccanvas/page/internal';
 
 export type ReportExportButton = NonNullable<ReportHeaderProps['exportButtons']>[number];
 export const REPORT_EXPORT_CONTEXT = Symbol('metriccanvas.reportExport');
@@ -11,18 +11,20 @@ export interface ReportExportContext {
 }
 
 /** Compatibility ends here: every declared export renders the same direct-download button. */
-export function reportExportButtons(props: ReportHeaderProps): ReportExportButton[] {
+export function reportExportButtons(props: ReportHeaderProps, locale?: string): ReportExportButton[] {
+  const ui = engineUiMessages(locale);
   return props.exportButtons ?? [
-    ...(props.pdfExport ? [{ format: 'pdf' as const, label: '下载 PDF', ...props.pdfExport }] : []),
+    ...(props.pdfExport ? [{ format: 'pdf' as const, label: ui.downloadPdf, ...props.pdfExport }] : []),
     ...(props.pngExport ? [{ format: 'png' as const, ...props.pngExport }] : [])
   ];
 }
 
-export function reportExportFilename(props: ReportHeaderProps, button: ReportExportButton): string {
-  const name = (button.filename || props.title || '导出报告')
+export function reportExportFilename(props: ReportHeaderProps, button: ReportExportButton, locale?: string): string {
+  const fallback = engineUiMessages(locale).defaultReportFilename;
+  const name = (button.filename || props.title || fallback)
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim()
     .replace(/(?:\.(?:png|jpe?g|webp|gif|zip|pdf))+$/i, '').slice(0, 120);
-  return `${name || '导出报告'}.${button.format}`;
+  return `${name || fallback}.${button.format}`;
 }
 
 export function downloadReportBlob(owner: Document, blob: Blob, filename: string): void {

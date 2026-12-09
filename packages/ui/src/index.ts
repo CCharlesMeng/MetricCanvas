@@ -1,4 +1,13 @@
 export type { DateRangeValue } from './types';
+export {
+  DEFAULT_UI_LOCALE,
+  isEnglishUiLocale,
+  normalizeUiLocale,
+  setUiLocale,
+  type UiLocaleReader,
+  useUiLocale,
+} from './shared/locale';
+export { formatUiTemplate, type UiMessages, uiMessages, useUiMessages } from './shared/messages';
 export { detailsPopover } from './shared/details-popover';
 export { observePopover, popoverPosition } from './shared/popover';
 export { createSearchInput } from './shared/search-input';

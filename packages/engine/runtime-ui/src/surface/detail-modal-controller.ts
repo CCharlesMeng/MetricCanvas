@@ -37,6 +37,7 @@ export interface DetailModalDeps {
   getActiveGateway: () => RuntimeDataGateway;
   getPresentation: () => PresentationResult | null;
   getSurfaceRoot: () => HTMLElement | undefined;
+  getLocale?: () => string | undefined;
   actionAllowed: (component: Component, action: PolicyNode, row?: Row) => boolean;
   visibleTableRows: (component: TableComponent) => Row[];
   onChange: (snapshot: DetailModalSnapshot) => void;
@@ -185,7 +186,7 @@ export class DetailModalController {
     const detail = action.openDetail;
     const baseDetail: OpenDetailState = {
       surface: detail.surface,
-      title: detailTitle(detail, row, componentTitle(component) ?? '详情'),
+      title: detailTitle(detail, row, componentTitle(component), this.deps.getLocale?.()),
       items:
         'fields' in detail
           ? detail.fields.map((item) => ({ label: item.label, value: detailValue(row, item.field) }))

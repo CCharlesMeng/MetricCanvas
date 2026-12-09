@@ -138,4 +138,6 @@ export interface RuntimeViewProps {
   pageRevisionId?: string;
   /** 实例级语种（支持 zh-CN / en-US 及 zh_CN / en_US 归一化），支持运行中热更新。 */
   locale?: string;
+  /** 可选外部跨页页头共享状态槽；省略时由当前挂载实例独占并在销毁时自动清理。 */
+  headerSharedState?: import('./header-shared-state').HeaderSharedState;
 }

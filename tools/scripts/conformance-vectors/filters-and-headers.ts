@@ -44,6 +44,13 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
       } }
     ]
   },
+  {id:'ioc-header-standard-filters',description:'IOC 页头内置 periodFilter（mtime）与 keyOfficeFilter（key-national-only）标准控件及防重声明',valid:['ioc-header-standard-filters'],cases:[
+    {case:'ioc-controls-root-period',base:'ioc-header-standard-filters',expect:/必须声明在首 section/,mutate:d=>{d.iocHeader={components:[firstComponent(d).props.components[1]]};d.sections[0].components.shift();}},
+    {case:'ioc-controls-root-key-office',base:'ioc-header-standard-filters',expect:/必须声明在首 section/,mutate:d=>{d.iocHeader={components:[firstComponent(d).props.components[0]]};d.sections[0].components.shift();}},
+    {case:'ioc-standard-filters-version',base:'ioc-header-standard-filters',expect:/由 6.148 引入/,mutate:d=>{d.schemaVersion='6.147';}},
+    {case:'ioc-standard-filters-duplicate-period',base:'ioc-header-standard-filters',expect:/不能再声明/,mutate:d=>{d.filters=[{id:'mtime',type:'timeRange',display:'period',default:{mode:'month'}}];}},
+    {case:'ioc-standard-filters-duplicate-key-office',base:'ioc-header-standard-filters',expect:/不能再声明/,mutate:d=>{d.filters=[{id:'key-national-only',type:'boolean',default:false}];}}
+  ]},
   {id:'ioc-header-controls',description:'页头显式组合控件，RegionFilter 唯一拥有标准 region，旧排列仍可读',valid:['ioc-header-controls'],cases:[
     {case:'ioc-controls-root-filter',base:'ioc-header-controls',expect:/必须声明在首 section/,mutate:d=>{d.iocHeader={components:[firstComponent(d).props.components[0]]};d.sections[0].components.shift();}},
     {case:'ioc-controls-root-region',base:'ioc-header-controls',expect:/必须声明在首 section/,mutate:d=>{d.iocHeader={components:[firstComponent(d).props.components[1]]};d.sections[0].components.shift();}},

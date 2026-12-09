@@ -4,7 +4,7 @@
   import { useUiMessages } from '../../../widgets/src/internal';
   import { Selection, type UiTreeOption, type TreeSelection } from '@metriccanvas/ui';
   import {structuralTree} from './structural-tree';
-  import type {DimensionSelectionExtension} from '@metriccanvas/page/internal';
+  import { formatUiMessage, type DimensionSelectionExtension } from '@metriccanvas/page/internal';
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
   import { buildFilterTree, type FilterTreeNode } from './tree';
   import { candidatePaging, type CandidatePageReader, type CandidatePages } from './candidate-paging';
@@ -14,7 +14,8 @@
      treeSelection?: TreeSelection; explicitParents?:boolean; structural?:boolean; treeLevel?:string; onretry?:()=>void; disabled?: boolean; onchange: (values:string[]) => void;
      pagination?:CandidatePageReader; showExclusions?:boolean} = $props();
   const readUi = useUiMessages();
-  const effectiveEmptyLabel = $derived(emptyLabel ?? readUi().all);
+  const ui = $derived(readUi());
+  const effectiveEmptyLabel = $derived(emptyLabel ?? ui.all);
   const loading = $derived(candidates.status === 'idle' || candidates.status === 'loading');
   let pages = $state<CandidatePages>({candidates:[], loading:false, error:false});
   const browser = candidatePaging(next => { pages = next; });
@@ -38,25 +39,25 @@
     try {return {options:structural ? structuralTree(options,treeLevel).map(toStructuralUi) : buildFilterTree(options,explicitParents).map(toUi), error:false};}
     catch {return {options:[], error:true};}
   });
-  const statusText = $derived(treeResult.error ? '候选层级无效' :
+  const statusText = $derived(treeResult.error ? ui.candidatesInvalidHierarchy :
     candidates.status === 'idle' || candidates.status === 'loading' ? undefined :
-    candidates.status === 'empty' ? '无候选项' : candidates.status === 'unavailable' ? '候选项不可用' :
-    candidates.status === 'denied' ? '无权访问候选项' : candidates.status === 'unconfigured' ? '候选能力未配置' : candidates.status === 'error' ? `候选项加载失败(${candidates.error.code})` : undefined);
+    candidates.status === 'empty' ? ui.candidatesEmpty : candidates.status === 'unavailable' ? ui.candidatesUnavailable :
+    candidates.status === 'denied' ? ui.candidatesDenied : candidates.status === 'unconfigured' ? ui.candidatesUnconfigured : candidates.status === 'error' ? formatUiMessage(ui.candidatesLoadFailedWithCode, candidates.error.code) : undefined);
 </script>
 <div class="filter">
   {#if label}<span class="label">{label}</span>{/if}
   {#if display === 'tabs'}
-    <div class="tabs" role="tablist" aria-label={label ?? '维度筛选'}>
+    <div class="tabs" role="tablist" aria-label={label ?? ui.dimensionFilterLabel}>
       {#if !selection?.required}<button type="button" role="tab" class="tab" class:active={!value.length} aria-selected={!value.length} {disabled} onclick={() => commit([])}>{effectiveEmptyLabel}</button>{/if}
       {#each options as option (option.value)}<button type="button" role="tab" class="tab" class:active={value.includes(option.value)} aria-selected={value.includes(option.value)} disabled={disabled||option.disabled} onclick={() => commit([option.value])}>{option.label}</button>{/each}
     </div>
     {#if loading}<TextSkeleton lines={1} />{:else if statusText}<span role={candidates.status === 'error' ? 'alert' : 'status'} data-candidates-status={candidates.status}>{statusText}</span>{/if}
   {:else}
     <div class="dropdown" data-candidates-status={candidates.status}>
-      <Selection loading={pagination ? pages.loading && !hasRows : loading} label={label ?? '维度筛选'} options={treeResult.options} {value}
+      <Selection loading={pagination ? pages.loading && !hasRows : loading} label={label ?? ui.dimensionFilterLabel} options={treeResult.options} {value}
         onretry={pagination ? browser.more : onretry} {paging} {showExclusions} tree={display === 'tree'} multiple={selection?.mode !== 'single'} {searchable}
         treeSelection={structural?'independent':treeSelection} {disabled} required={selection?.required} clearable={!selection?.required} placeholder={effectiveEmptyLabel} {allSelectedLabel}
-        statusText={pagination ? pages.error && !hasRows ? '候选项加载失败' : undefined : statusText}
+        statusText={pagination ? pages.error && !hasRows ? ui.candidatesLoadFailed : undefined : statusText}
         statusError={pagination ? pages.error : treeResult.error || candidates.status === 'error'} onchange={commit}/>
     </div>
   {/if}

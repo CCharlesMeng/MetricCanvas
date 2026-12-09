@@ -47,7 +47,7 @@
   let {
     document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sectionsContent, dataGateway,
     regionMap, aiSummary, initialSearch = '', navigation, filterEditing, onevent,
-    onAuthRequired, pageRevisionId, execution, locale,
+    onAuthRequired, pageRevisionId, execution, locale, headerSharedState,
   }: RuntimeSurfaceProps = $props();
 
   const activeLocale = $derived(normalizeLocale(locale));
@@ -102,6 +102,7 @@
     getActiveGateway: () => lifecycle.currentGateway,
     getPresentation: () => presentation,
     getSurfaceRoot: () => surfaceRoot,
+    getLocale: () => activeLocale,
     actionAllowed: (component, action, row) => bindings.actionAllowed(component, action, row),
     visibleTableRows: (component) => bindings.visibleTableRows(component),
     onChange: (next) => { detailState = next; },
@@ -147,9 +148,11 @@
     getDisplaySnapshot: () => displaySnapshot,
     getFilterEditingReadOnly: () => filterEditing?.readOnly,
     getAiSummary: () => untrack(() => aiSummary),
+    getHeaderSharedState: () => untrack(() => headerSharedState),
     getOnAuthRequired: () => untrack(() => onAuthRequired),
     getOnEvent: () => untrack(() => onevent),
     getPresentation: () => presentation,
+    getLocale: () => activeLocale,
     urlSync,
     iocNav,
     closeDetail: (restoreFocus) => untrack(() => detailModal.closeDetail(restoreFocus)),
@@ -305,10 +308,19 @@
     });
   });
 
+  let lastNotifiedLocale: string | undefined;
+  $effect(() => {
+    const currentLocale = activeLocale;
+    if (lastNotifiedLocale !== undefined && lastNotifiedLocale !== currentLocale) {
+      untrack(() => lifecycle.notifyLocaleChange());
+    }
+    lastNotifiedLocale = currentLocale;
+  });
+
   onDestroy(() => {
     scrollStabilizer.cancel();
     surfaceExport.dispose();
-    lifecycle.dispose();
+    lifecycle.destroy();
     detailModal.closeDetail(false);
   });
 

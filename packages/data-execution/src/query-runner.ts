@@ -37,6 +37,46 @@ function validateFinalProgress(progress: readonly ColumnCandidate[] | undefined,
   }
 }
 
+function normalizeFilterValues(values: EffectiveQuery['filterValues']) {
+  return values.map(value =>
+    value.target === 'dimension'
+      ? {
+          ...value,
+          values: [
+            ...new Map(
+              value.values.map(item => [JSON.stringify([typeof item, item]), item]),
+            ).entries(),
+          ]
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            .map(([, item]) => item),
+        }
+      : value,
+  );
+}
+
+function runnerCacheKey(
+  scope: string,
+  query: EffectiveQuery,
+  diagnostics: QueryDiagnosticContext,
+  candidates?: ColumnCandidatesQuery,
+): string {
+  const normalized = {
+    ...query,
+    filterValues: normalizeFilterValues(query.filterValues),
+    ...(query.bindingValues ? { bindingValues: normalizeFilterValues(query.bindingValues) } : {}),
+    ...(query.tableFilters ? { tableFilters: normalizeFilterValues(query.tableFilters) } : {}),
+  };
+  return (
+    scope +
+    ':' +
+    canonicalizeJson({
+      query: normalized,
+      ...(diagnostics.locale ? { locale: diagnostics.locale } : {}),
+      ...(candidates ? { candidates: { ...candidates, query: normalized } } : {}),
+    })
+  );
+}
+
 /** Ready foreground reads dispatch immediately by default; explicit limits and idle preloads remain supported. */
 export function createQueryRunner({ gateway, maxConcurrent = Infinity }: { gateway: DataGateway; maxConcurrent?: number }) {
   const pending = new Map<string, Request>(), cache = new Map<string, Result>(), queue: Request[] = [];
@@ -88,9 +128,7 @@ export function createQueryRunner({ gateway, maxConcurrent = Infinity }: { gatew
   }
   function run(query: EffectiveQuery, diagnostics: QueryDiagnosticContext, scope: string, signal?: AbortSignal, candidates?: ColumnCandidatesQuery, background = false, onProgress?: ColumnCandidateProgress): Promise<Result> {
     if (disposed || signal?.aborted) return Promise.resolve(cancelled());
-    const normalize = (values: EffectiveQuery['filterValues']) => values.map(value => value.target === 'dimension' ? { ...value, values: [...new Map(value.values.map(item => [JSON.stringify([typeof item, item]), item])).entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, item]) => item) } : value);
-    const normalized = { ...query, filterValues: normalize(query.filterValues), ...(query.bindingValues ? { bindingValues: normalize(query.bindingValues) } : {}), ...(query.tableFilters ? { tableFilters: normalize(query.tableFilters) } : {}) };
-    const key = scope + ':' + canonicalizeJson({ query: normalized, ...(candidates ? { candidates: { ...candidates, query: normalized } } : {}) });
+    const key = runnerCacheKey(scope, query, diagnostics, candidates);
     const hit = cache.get(key);
     if (hit) { cache.delete(key); cache.set(key, hit); return Promise.resolve(hit); }
     let request = pending.get(key);

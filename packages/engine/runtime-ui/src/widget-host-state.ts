@@ -1,4 +1,7 @@
 import {
+  engineUiMessages,
+  formatUiMessage,
+  localizeEngineErrorMessage,
   type Component,
   type DataSnapshot,
   type QueryError,
@@ -182,21 +185,24 @@ export interface QueryErrorView {
   message: string;
 }
 
-const QUERY_ERROR_HEADLINES: Record<QueryErrorDisposition, string> = {
-  retry: '查询暂时不可用，请稍后重试',
-  reauth: '登录状态已失效，请重新登录后重试',
-  fail: '查询失败',
-};
+function queryErrorHeadline(disposition: QueryErrorDisposition, locale?: string): string {
+  const ui = engineUiMessages(locale);
+  switch (disposition) {
+    case 'retry': return ui.queryUnavailableRetry;
+    case 'reauth': return ui.sessionExpiredRetry;
+    case 'fail': return ui.queryFailed;
+  }
+}
 
 /**
  * 错误态统一呈现的唯一投影(issue #51):标题由错误分类经处理语义
  * 决定,不按错误字符串分支;分类与脱值消息原样透出。
  */
-export function queryErrorView(error: QueryError): QueryErrorView {
+export function queryErrorView(error: QueryError, locale?: string): QueryErrorView {
   return {
-    headline: QUERY_ERROR_HEADLINES[queryErrorDisposition(error.code)],
+    headline: queryErrorHeadline(queryErrorDisposition(error.code), locale),
     code: error.code,
-    message: error.message,
+    message: localizeEngineErrorMessage(error.message, locale),
   };
 }
 
@@ -205,15 +211,17 @@ export function partialDataNotices(
   component: Component,
   snapshots: ReadonlyMap<string, DataSnapshot>,
   queryPaginated = false,
+  locale?: string,
 ): string[] {
   if (suppressesPartialNotices(component, queryPaginated)) return [];
+  const ui = engineUiMessages(locale);
   const notices: string[] = [];
   for (const id of new Set(Object.values(component.data ?? {}))) {
     const snapshot = snapshots.get(id);
     if (!snapshot || (snapshot.status !== 'ready' && snapshot.status !== 'empty')) continue;
     const count = snapshot.status === 'ready' ? snapshot.rows.length : 0;
     if (snapshot.totalCount === undefined || count >= snapshot.totalCount) continue;
-    notices.push(`当前载入 ${count} 条，共 ${snapshot.totalCount} 条（部分数据）`);
+    notices.push(formatUiMessage(ui.partialDataNotice, count, snapshot.totalCount));
   }
   return notices;
 }

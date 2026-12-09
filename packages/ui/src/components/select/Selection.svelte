@@ -3,18 +3,23 @@
   import LoadingPlaceholder from '../../shared/LoadingPlaceholder.svelte';
   import { tick } from 'svelte';
   import Theme from '../../shared/Theme.svelte';
+  import { formatUiTemplate, useUiMessages } from '../../shared/messages';
   import { observePopover, popoverPosition } from '../../shared/popover';
   import { createSearchInput } from '../../shared/search-input';
   import type { UiTreeOption } from '../../types';
   import Icon from './SelectionIcon.svelte';
   import { selectionNodes, flattenNodes, filterNodes, selectionState, toggleSelection, withSelectedOptions, type SelectionNode, type TreeSelection } from './selection';
 
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
+
   let {options, value = [], label, multiple = true, tree = false, searchable = true,
-    treeSelection = 'independent', clearable = false, disabled = false, loading = false, placeholder = '请选择', allSelectedLabel, statusText, statusError = false, required = false, showExclusions = false, onretry, onchange, paging}:
+    treeSelection = 'independent', clearable = false, disabled = false, loading = false, placeholder, allSelectedLabel, statusText, statusError = false, required = false, showExclusions = false, onretry, onchange, paging}:
     {options: UiTreeOption[]; value?: string[]; label: string; multiple?: boolean; tree?: boolean;
      loading?: boolean; searchable?: boolean; treeSelection?: TreeSelection; disabled?: boolean; placeholder?: string; allSelectedLabel?: string;
      statusText?: string; statusError?: boolean; clearable?: boolean; required?: boolean; showExclusions?: boolean; onretry?:()=>void; onchange?: (value: string[]) => void;
      paging?: {onopen:(open:boolean)=>void; onsearch:(term:string)=>void; onmore?:()=>void; complete:boolean; loadingMore:boolean; failed:boolean; waiting?:boolean}} = $props();
+  const effectivePlaceholder = $derived(placeholder ?? ui.selectPlaceholder);
 
   let trigger: HTMLButtonElement;
   let popup: HTMLDivElement;
@@ -150,71 +155,71 @@
         aria-label={label}
         aria-haspopup={tree ? 'tree' : 'listbox'} aria-expanded={open}
         onpointerdown={rememberTriggerState} onclick={toggleFromClick} onkeydown={event => {if (event.key === 'ArrowDown') {event.preventDefault(); show();}}}>
-        <span data-filter-display class:placeholder={!value.length}>{allSelectedText ?? (multiple && value.length ? '' : labels.get(value[0])?.label ?? value[0] ?? placeholder)}</span>
+        <span data-filter-display class:placeholder={!value.length}>{allSelectedText ?? (multiple && value.length ? '' : labels.get(value[0])?.label ?? value[0] ?? effectivePlaceholder)}</span>
       </button>
       <span class="mc-ui-input__suffix selection-arrow"><span class="mc-ui-input__suffix-inner"><Icon name="chevron-down"/></span></span>
     </div>
-    {#if canClear && !showExclusions}<button type="button" class="selection-clear" aria-label={`清空${label}`} {disabled} onclick={() => {if (!disabled) onchange?.([]);}}><Icon name="close"/></button>{/if}
+    {#if canClear && !showExclusions}<button type="button" class="selection-clear" aria-label={formatUiTemplate(ui.clearSelectionLabel, label)} {disabled} onclick={() => {if (!disabled) onchange?.([]);}}><Icon name="close"/></button>{/if}
     {#if multiple && value.length && !allSelectedText}
-      <div bind:this={tagStrip} class="selection-tags mc-ui-select__tags" role="group" aria-label={`${label}已选标签`}>
+      <div bind:this={tagStrip} class="selection-tags mc-ui-select__tags" role="group" aria-label={formatUiTemplate(ui.selectedTagsSuffix, label)}>
         <span class="tag-track">{#each value as candidate (candidate)}<span class="tag-item">
           <span class="mc-ui-tag mc-ui-tag--light" class:is-disabled={disabled} title={labels.get(candidate)?.path ?? candidate}>
-            <button type="button" class="mc-ui-tag__text tag-label" aria-label={`打开${label}：${labels.get(candidate)?.path ?? candidate}`} {disabled} onpointerdown={rememberTriggerState} onclick={toggleFromClick}>{labels.get(candidate)?.label ?? candidate}</button>
-            <button type="button" class="mc-ui-tag__close" aria-label={`移除${label}：${labels.get(candidate)?.path ?? candidate}`} disabled={disabled||required&&value.length<=1} onclick={() => remove(candidate)}><Icon name="close"/></button>
+            <button type="button" class="mc-ui-tag__text tag-label" aria-label={formatUiTemplate(ui.openPrefix, label, labels.get(candidate)?.path ?? candidate)} {disabled} onpointerdown={rememberTriggerState} onclick={toggleFromClick}>{labels.get(candidate)?.label ?? candidate}</button>
+            <button type="button" class="mc-ui-tag__close" aria-label={formatUiTemplate(ui.removePrefix, label, labels.get(candidate)?.path ?? candidate)} disabled={disabled||required&&value.length<=1} onclick={() => remove(candidate)}><Icon name="close"/></button>
           </span>
         </span>{/each}</span>
       </div>
     {/if}
   </div>
-  <div bind:this={popup} aria-busy={loading} popover="auto" class="mc-ui-select-dropdown selection-popup" role="dialog" aria-label={`${label}候选`} tabindex="-1"
+  <div bind:this={popup} aria-busy={loading} popover="auto" class="mc-ui-select-dropdown selection-popup" role="dialog" aria-label={formatUiTemplate(ui.candidatesSuffix, label)} tabindex="-1"
     style:left="{left}px" style:top="{top}px" style:--mc-selection-anchor-width="{width}px"
     style:--mc-selection-default-content-min-width="{searchable || tree || multiple ? 240 : 0}px"
     ontoggle={event => {open = event.currentTarget.matches(':popover-open');}} onkeydown={popupKeys} onfocusout={closeExclusionsOnBlur}>
     {#if searchable}<div class="mc-ui-input mc-ui-input-underline mc-ui-select-dropdown__search">
       <span class="mc-ui-input__prefix"><Icon name="search"/></span>
-      <input bind:this={searchInput} class="mc-ui-input__inner" type="text" aria-label={`搜索${label}`} placeholder={showExclusions ? '搜索' : '输入关键字搜索'} bind:value={keyword} use:search.attach={!!paging && !disabled}/>
+      <input bind:this={searchInput} class="mc-ui-input__inner" type="text" aria-label={formatUiTemplate(ui.searchPrefix, label)} placeholder={showExclusions ? ui.searchShort : ui.searchPlaceholder} bind:value={keyword} use:search.attach={!!paging && !disabled}/>
     </div>{/if}
     {#if showExclusions}
       <div class="selection-heading">
         <p class="selection-status">{label}</p>
         <div class="selection-actions">
           {#if onretry && (statusError || paging?.failed)}
-            <button type="button" class="clear-exclusions retry-exclusions" aria-label="重试" {disabled} onclick={onretry}><span aria-hidden="true">↻</span></button>
+            <button type="button" class="clear-exclusions retry-exclusions" aria-label={ui.retry} {disabled} onclick={onretry}><span aria-hidden="true">↻</span></button>
           {/if}
-          {#if canClear}<button type="button" class="clear-exclusions" aria-label={`清空${label}`} {disabled} onclick={clearExclusions}>清空</button>{/if}
+          {#if canClear}<button type="button" class="clear-exclusions" aria-label={formatUiTemplate(ui.clearSelectionLabel, label)} {disabled} onclick={clearExclusions}>{ui.clear}</button>{/if}
         </div>
       </div>
     {/if}
     {#if loading}
       {#if showExclusions}
-        <p class="selection-status selection-visually-hidden" role="status">{value.length ? '候选项加载中，已选项可先调整' : '候选项加载中…'}</p>
+        <p class="selection-status selection-visually-hidden" role="status">{value.length ? ui.loadingCandidatesWithSelected : ui.loadingCandidates}</p>
       {:else}
         <LoadingPlaceholder />
       {/if}
-    {:else if statusText}<p class="selection-status" class:selection-visually-hidden={showExclusions} role={statusError ? 'alert' : 'status'}>{statusText}</p>{#if !showExclusions && statusError && onretry}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" onclick={onretry}>重试</button>{/if}
+    {:else if statusText}<p class="selection-status" class:selection-visually-hidden={showExclusions} role={statusError ? 'alert' : 'status'}>{statusText}</p>{#if !showExclusions && statusError && onretry}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" onclick={onretry}>{ui.retry}</button>{/if}
     {:else if !paging?.waiting && (!paging || paging.complete || matching.length > 0) && (!visible.length || showExclusions && !matching.length)}
-      <p class="selection-status" class:selection-visually-hidden={showExclusions} role="status">{searchActive ? '无匹配候选项' : showExclusions ? '暂无可添加的候选项' : '无候选项'}</p>
+      <p class="selection-status" class:selection-visually-hidden={showExclusions} role="status">{searchActive ? ui.noMatchingOptions : showExclusions ? ui.noAddableOptions : ui.noOptions}</p>
     {/if}
     {#if visible.length && (candidatesReady || showExclusions)}
       {#if tree}
-        <div class="mc-ui-tree mc-ui-tree--show-line selection-tree" role="tree" aria-label={`${label}选项`} aria-multiselectable={multiple}>
+        <div class="mc-ui-tree mc-ui-tree--show-line selection-tree" role="tree" aria-label={formatUiTemplate(ui.optionsSuffix, label)} aria-multiselectable={multiple}>
           {#each visible as node (node.value)}{@render treeRow(node, 1)}{/each}
         </div>
       {:else}
-        <div role="listbox" class:paged={!!paging} aria-label={`${label}选项`} aria-multiselectable={multiple}>
+        <div role="listbox" class:paged={!!paging} aria-label={formatUiTemplate(ui.optionsSuffix, label)} aria-multiselectable={multiple}>
           {#if candidatesReady && matching.length && multiple && !required && !searchActive && (!paging || paging.complete)}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" role="option" aria-selected={allSelected} data-selection-choice onclick={() => onchange?.(allSelected ? value.filter(item => !selectable.some(node => node.value === item)) : [...new Set([...value, ...selectable.map(node => node.value)])])}>
-            {@render checkbox(allSelected, someSelected && !allSelected)}<span class:selection-visually-hidden={showExclusions}>全选</span>
+            {@render checkbox(allSelected, someSelected && !allSelected)}<span class:selection-visually-hidden={showExclusions}>{ui.selectAll}</span>
           </button>{/if}
           {#each visible as node (node.value)}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" class:selected={value.includes(node.value)} class:is-disabled={node.disabled}
             role="option" aria-selected={value.includes(node.value)} disabled={node.disabled} data-selection-choice data-value={node.value} title={node.value} onclick={() => choose(node)}>
             {#if multiple}{@render checkbox(value.includes(node.value), false)}{/if}<span title={node.label}>{node.label}</span>
           </button>{/each}
           {#if open && paging?.onmore}<div class="selection-more" aria-hidden="true" use:observeMore={paging.onmore}></div>{/if}
-          {#if paging?.loadingMore}<div class="selection-status" class:selection-visually-hidden={showExclusions} role="status">正在加载更多</div>{/if}
+          {#if paging?.loadingMore}<div class="selection-status" class:selection-visually-hidden={showExclusions} role="status">{ui.loadingMore}</div>{/if}
         </div>
       {/if}
     {/if}
-    {#if paging?.failed}<p class="selection-status" class:selection-visually-hidden={showExclusions} role="alert">后续候选项加载失败</p>{#if !showExclusions}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" onclick={onretry}>重试</button>{/if}{/if}
+    {#if paging?.failed}<p class="selection-status" class:selection-visually-hidden={showExclusions} role="alert">{ui.loadMoreFailed}</p>{#if !showExclusions}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" onclick={onretry}>{ui.retry}</button>{/if}{/if}
   </div>
 </Theme>
 
@@ -226,7 +231,7 @@
   {@const canChoose = !node.disabled && (multiple ? state.targets.length > 0 : node.selectable !== false && (policy !== 'leaf' || !node.children?.length))}
   <div class="mc-ui-tree-node" class:is-expanded={branchOpen(node)} role="treeitem" aria-level={depth} aria-selected={state.checked} aria-checked={multiple ? state.partial ? 'mixed' : state.checked : undefined} aria-expanded={node.children?.length ? branchOpen(node) : undefined}>
     <div class="mc-ui-tree-node__content">
-      <button type="button" class="mc-ui-tree-node__expand-icon expand" class:is-leaf={!node.children?.length} tabindex="-1" aria-label={`${branchOpen(node) ? '收起' : '展开'}${node.label}`} aria-hidden={!node.children?.length} disabled={!node.children?.length} onclick={() => expand(node)}><Icon name={branchOpen(node) ? 'expand' : 'put-away'}/></button>
+      <button type="button" class="mc-ui-tree-node__expand-icon expand" class:is-leaf={!node.children?.length} tabindex="-1" aria-label={formatUiTemplate(branchOpen(node) ? ui.collapseLabel : ui.expandLabel, node.label)} aria-hidden={!node.children?.length} disabled={!node.children?.length} onclick={() => expand(node)}><Icon name={branchOpen(node) ? 'expand' : 'put-away'}/></button>
       <button type="button" class="tree-choice choice" class:is-disabled={!canChoose} data-selection-choice data-value={node.value} disabled={node.disabled} aria-label={node.label} title={node.path} onclick={() => choose(node)}>
         {#if multiple}{@render checkbox(state.checked, state.partial)}{/if}<span class="mc-ui-tree-node__label" class:selected={state.checked}>{node.label}</span>
       </button>

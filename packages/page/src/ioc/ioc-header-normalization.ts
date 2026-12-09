@@ -7,10 +7,15 @@ import {
   mapIocHeader,
 } from './header-binding';
 import {
+  IOC_KEY_OFFICE_CANONICAL_ID,
+  IOC_PERIOD_FILTER_ID,
   iocHeaderFilterIds,
   iocOfficeNavigation,
+  standardIocKeyOfficeFilter,
+  standardIocPeriodFilter,
   standardIocRegionFilter,
 } from './ioc-header-controls';
+import type { IocHeaderControl } from '../schema/ioc-header';
 import type { Page } from '../page-types';
 
 type RecordValue = Record<string, unknown>;
@@ -40,22 +45,55 @@ function isOfficeNavigationProjection(input: unknown): input is Page {
   );
 }
 
-function regionControls(header: RecordValue): boolean {
-  return (
-    Array.isArray(header.components) &&
-    header.components.some((control) => record(control)?.type === 'regionFilter')
-  );
+function findHeaderControl(header: RecordValue, type: string): RecordValue | undefined {
+  if (!Array.isArray(header.components)) return undefined;
+  for (const item of header.components) {
+    const control = record(item);
+    if (control?.type === type) return control;
+  }
+  return undefined;
 }
 
-/** Expand only the runtime projection; retain the compact source and its version. */
+function standardControlFilterId(control: RecordValue): unknown {
+  if (control.type === 'regionFilter') return 'region';
+  if (control.type === 'periodFilter') return IOC_PERIOD_FILTER_ID;
+  if (control.type === 'keyOfficeFilter') return IOC_KEY_OFFICE_CANONICAL_ID;
+  return record(control.props)?.filterId;
+}
+
+/** Expand standard built-in IOC header controls (`regionFilter`, `periodFilter`, `keyOfficeFilter`) into runtime filter projections. */
 export function expandIocHeaderRegion(document: unknown): unknown {
   const page = record(document);
   const header = documentIocHeader(document);
-  if (!page || !header || !regionControls(header)) return document;
+  if (!page || !header || !Array.isArray(header.components)) return document;
   if (page.filters !== undefined && !Array.isArray(page.filters)) return document;
-  const filters = (page.filters ?? []) as unknown[];
-  if (filters.some((filter) => record(filter)?.id === 'region')) return document;
-  return { ...page, filters: [...filters, standardIocRegionFilter()] };
+  const existing = (page.filters ?? []) as unknown[];
+  const existingIds = new Set(existing.map((filter) => record(filter)?.id));
+  const injected: unknown[] = [];
+  if (findHeaderControl(header, 'regionFilter') && !existingIds.has('region')) {
+    injected.push(standardIocRegionFilter());
+  }
+  const periodControl = findHeaderControl(header, 'periodFilter');
+  if (periodControl && !existingIds.has(IOC_PERIOD_FILTER_ID)) {
+    injected.push(
+      standardIocPeriodFilter(
+        record(periodControl.props) as Extract<IocHeaderControl, { type: 'periodFilter' }>['props'],
+      ),
+    );
+  }
+  const keyOfficeControl = findHeaderControl(header, 'keyOfficeFilter');
+  if (keyOfficeControl && !existingIds.has(IOC_KEY_OFFICE_CANONICAL_ID)) {
+    injected.push(
+      standardIocKeyOfficeFilter(
+        record(keyOfficeControl.props) as Extract<
+          IocHeaderControl,
+          { type: 'keyOfficeFilter' }
+        >['props'],
+      ),
+    );
+  }
+  if (injected.length === 0) return document;
+  return { ...page, filters: [...existing, ...injected] };
 }
 
 /** Existing execution consumers receive the same canonical filter projection as before. */
@@ -70,10 +108,18 @@ export function canonicalIocHeaderControls(page: Page): Page {
   });
 }
 
-/** A parsed Page can be parsed again without treating its expanded Region as authored. */
+/** A parsed Page can be parsed again without treating its expanded standard header controls as authored. */
 export function sourceIocRegionDocument(input: unknown): unknown {
   if (!isOfficeNavigationProjection(input)) return input;
-  return { ...input, filters: input.filters?.filter((filter) => filter.id !== 'region') };
+  const header = iocHeaderDeclaration(input);
+  const injectedIds = new Set<string>(['region']);
+  if (header?.components?.some((control) => control.type === 'periodFilter')) {
+    injectedIds.add(IOC_PERIOD_FILTER_ID);
+  }
+  if (header?.components?.some((control) => control.type === 'keyOfficeFilter')) {
+    injectedIds.add(IOC_KEY_OFFICE_CANONICAL_ID);
+  }
+  return { ...input, filters: input.filters?.filter((filter) => !injectedIds.has(filter.id)) };
 }
 
 function controlIdentityErrors(controls: unknown[], base: string, ids: Set<unknown>): TypedError[] {
@@ -90,7 +136,7 @@ function controlIdentityErrors(controls: unknown[], base: string, ids: Set<unkno
         message: '页头子组件 id 不能与其他组件重复',
       });
     ids.add(control.id);
-    const filterId = control.type === 'regionFilter' ? 'region' : record(control.props)?.filterId;
+    const filterId = standardControlFilterId(control);
     if (filterId === undefined) return;
     if (filters.has(filterId))
       errors.push({ type: 'SCHEMA_ERROR', path, message: '页头筛选不能重复认领' });
@@ -98,6 +144,12 @@ function controlIdentityErrors(controls: unknown[], base: string, ids: Set<unkno
   });
   return errors;
 }
+
+const STANDARD_CONTROL_CONFLICTS = [
+  { type: 'regionFilter', filterId: 'region', label: 'RegionFilter' },
+  { type: 'periodFilter', filterId: IOC_PERIOD_FILTER_ID, label: 'PeriodFilter' },
+  { type: 'keyOfficeFilter', filterId: IOC_KEY_OFFICE_CANONICAL_ID, label: 'KeyOfficeFilter' },
+] as const;
 
 /** Source-only checks run before expansion, so authored duplicates remain observable. */
 export function iocHeaderControlErrors(document: unknown): TypedError[] {
@@ -121,16 +173,20 @@ export function iocHeaderControlErrors(document: unknown): TypedError[] {
       });
     if (!Array.isArray(props.components)) continue;
     errors.push(...controlIdentityErrors(props.components, path, ids));
-    if (
-      regionControls(props) &&
-      Array.isArray(filters) &&
-      filters.some((filter) => record(filter)?.id === 'region')
-    )
-      errors.push({
-        type: 'SCHEMA_ERROR',
-        path: '/filters',
-        message: 'RegionFilter 已拥有 region 筛选，不能再声明 filters.region',
-      });
+    if (Array.isArray(filters)) {
+      for (const spec of STANDARD_CONTROL_CONFLICTS) {
+        if (
+          findHeaderControl(props, spec.type) &&
+          filters.some((filter) => record(filter)?.id === spec.filterId)
+        ) {
+          errors.push({
+            type: 'SCHEMA_ERROR',
+            path: '/filters',
+            message: `${spec.label} 已拥有 ${spec.filterId} 筛选，不能再声明 filters.${spec.filterId}`,
+          });
+        }
+      }
+    }
   }
   return errors;
 }

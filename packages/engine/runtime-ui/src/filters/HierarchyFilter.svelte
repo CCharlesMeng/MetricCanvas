@@ -4,8 +4,9 @@
    * 层级维度筛选器：单选在树内直接选层级和值；显式切层器保留旧交互。
    * 层级是筛选值的一部分,地图等分层视图读它,不维护自己的层级状态。
    */
-  import type { DimensionSelectionExtension, FilterHierarchyLevel } from '@metriccanvas/page/internal';
+  import { formatUiMessage, type DimensionSelectionExtension, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
+  import { useUiMessages } from '../../../widgets/src/internal';
   import { hierarchyControlValues } from '../region-map/map-hierarchy';
   import DimensionFilter from './DimensionFilter.svelte';
   import HierarchyTreeFilter from './HierarchyTreeFilter.svelte';
@@ -41,6 +42,8 @@
     onretry
   }: Props = $props();
 
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   let draftLevel=$state('');
   $effect(()=>{draftLevel=level;});
   const activeLevel=$derived(selection?.required?draftLevel:level);
@@ -80,10 +83,10 @@
       <button
         type="button"
         class="back"
-        aria-label={`返回${firstLevel.label ?? firstLevel.id}`}
+        aria-label={formatUiMessage(ui.backToTarget, firstLevel.label ?? firstLevel.id)}
         onclick={() => chooseLevel(firstLevel.id)}
       >
-        返回
+        {ui.back}
       </button>
     {/if}
     <DimensionFilter {onretry} {selection} {structural} {searchable} {treeSelection} treeLevel={activeLevel}

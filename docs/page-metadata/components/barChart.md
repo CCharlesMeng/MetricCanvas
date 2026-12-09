@@ -4,7 +4,7 @@
 
 <a id="bar-series-field"></a>
 
-## 长表动态分组与堆叠 `seriesField`（6.148）
+## 长表动态分组与堆叠 `seriesField`（6.149）
 
 单源长表按「类别维度 × 分类维度 → 度量」返回多行时，声明 `props.seriesField` 指向分类维度字段，引擎按 `categoryField` 首次出现顺序去重类目、按 `seriesField` 首次出现顺序动态拆分为多个柱系列（支持 `horizontal`、`stacked`、`rounded`、`showStackTotalLabels` 及图例交互重算）；同一 `(categoryField, seriesField)` 重复行保留首个值并输出脱值诊断告警。
 

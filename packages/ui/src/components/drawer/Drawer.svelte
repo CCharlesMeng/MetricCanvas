@@ -23,6 +23,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import CloseIcon from '../../shared/CloseIcon.svelte';
+  import { useUiMessages } from '../../shared/messages';
+  const readUi = useUiMessages();
 
   let {
     open,
@@ -125,7 +127,7 @@
 >
   <header>
     <div class="title">{title}</div>
-    <button class="close" type="button" aria-label="关闭抽屉" onclick={() => onclose('close')}>
+    <button class="close" type="button" aria-label={readUi().closeDrawer} onclick={() => onclose('close')}>
       <CloseIcon />
     </button>
   </header>

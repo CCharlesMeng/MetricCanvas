@@ -6,7 +6,7 @@
   import {DISPLAY_DICTIONARIES_CONTEXT,type DisplayDictionariesReader} from './display-dictionaries-context';
   import {PRESENTATION_CONTEXT} from './presentation-context';
   import type {DisplaySnapshot,FilterValues} from '../../runtime/src';
-  import { TABLE_EXPORT_ALLOWED } from '../../widgets/src/internal';
+  import { TABLE_EXPORT_ALLOWED, useRuntimeLocale } from '../../widgets/src/internal';
   import {detailExportData} from './table/export/prepare';
   import {deliverTableExport, TABLE_EXPORT_HANDLER, type TableExportHandler} from './table/export/host';
   import {createTableController} from './table/controller';
@@ -31,6 +31,7 @@
   const readExportHandler = getContext<(() => TableExportHandler | undefined) | undefined>(TABLE_EXPORT_HANDLER);
   const readDisplayDictionaries = getContext<DisplayDictionariesReader | undefined>(DISPLAY_DICTIONARIES_CONTEXT);
   const hostAllowsExport = getContext<(() => boolean) | undefined>(TABLE_EXPORT_ALLOWED);
+  const readLocale = useRuntimeLocale();
   const exportController=createExportController(next=>exports=next);
   onDestroy(()=>{controller.dispose();exportController.reset();});
   function searchedRows(component:TableComponent,rows:Row[]){void revision;return controller.present(component,presentation.rows(component,rows),true).rows;}
@@ -48,7 +49,7 @@
         const data=detailExportData(page,frozen,snapshots,readDisplayDictionaries?.());
         const snapshot=data.main!.snapshot;
         data.main!.snapshot=structuredClone(projectSnapshotRows(snapshot,searchedRows(component,snapshot.rows)));
-        await deliverTableExport(frozen,data,task.signal,page.id,readExportHandler?.());
+        await deliverTableExport(frozen,data,task.signal,page.id,readExportHandler?.(),readLocale());
       });
     }catch{/* Export task feedback is projected by the common controller. */}
   }

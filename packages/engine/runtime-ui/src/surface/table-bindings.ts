@@ -15,6 +15,7 @@ import {
   type TableColumn,
   type TableComponent,
   tableColumnNavigation,
+  tablePinnedSlots,
 } from '@metriccanvas/page/internal';
 import type {
   DisplaySnapshot,
@@ -26,7 +27,9 @@ import type {
 import { resolvePresentationRow, singleExpandableParent } from '../../../runtime/src/internal';
 import {
   buildTableColumnLayout,
+  gateTableProgressAction,
   type TablePaginationState,
+  type TableProgressContext,
   type TableSelectedCell,
 } from '../../../widgets/src/internal';
 import type { TableRenderBinding } from '../component-render';
@@ -85,8 +88,42 @@ export function queryPageSize(
 export class SurfaceTableBindings {
   constructor(private readonly deps: TableBindingsDeps) {}
 
+  private screenProgress(component: TableComponent) {
+    return usableTableProgress(
+      component,
+      this.deps.getStream()?.getScreenProgress?.(component.data.main),
+      this.deps.getTableController()?.render(component),
+    );
+  }
+
+  private tableProgressContext(component: TableComponent): TableProgressContext {
+    const snapshots = this.deps.componentSnapshots(component);
+    const mainSnapshot = snapshots.get('main');
+    const progress = this.screenProgress(component);
+    if (progress) {
+      return {
+        incomplete: true,
+        loading: mainSnapshot?.status === 'loading',
+        pendingFields: progress.pendingFields,
+      };
+    }
+    const pinned = new Set(tablePinnedSlots(component.props));
+    let slotLoading = false;
+    let slotError = false;
+    for (const [slot, snapshot] of snapshots) {
+      if (slot === 'main' || pinned.has(slot)) continue;
+      if (snapshot.status === 'loading') slotLoading = true;
+      else if (snapshot.status === 'error') slotError = true;
+    }
+    return {
+      incomplete: slotLoading || slotError,
+      loading: slotLoading,
+    };
+  }
+
   visibleTableRows = (component: TableComponent): Row[] => {
-    const snapshot = this.deps.componentSnapshots(component).get('main');
+    const snapshot =
+      this.screenProgress(component)?.snapshot ?? this.deps.componentSnapshots(component).get('main');
     return snapshot?.status === 'ready' ? this.tableSnapshot(component, snapshot).rows : [];
   };
 
@@ -174,11 +211,7 @@ export class SurfaceTableBindings {
   ): TablePaginationState | undefined {
     const pagination = this.resolvedTablePagination(component, snapshotsBySlot.get('main'));
     if (!pagination || pagination.mode === 'none') return undefined;
-    const progress = usableTableProgress(
-      component,
-      this.deps.getStream()?.getScreenProgress?.(component.data.main),
-      this.deps.getTableController()?.render(component),
-    );
+    const progress = this.screenProgress(component);
     const snapshot = progress?.snapshot ?? snapshotsBySlot.get('main');
     if (!snapshot || snapshot.status === 'loading') return undefined;
     const lifecycle = this.deps.getLifecycleState();
@@ -206,23 +239,26 @@ export class SurfaceTableBindings {
     const target = tableColumnNavigation(column, row);
     if (column.navigateBySource && !target) return { eligible: false, enabled: false };
     const presentation = this.deps.getPresentation();
+    const progress = this.tableProgressContext(component);
     const node = column.selection ?? target ?? column.openDetail;
     if (node) {
-      return (
+      const gate =
         presentation?.gate(node, row, presentation.component(component.id)) ?? {
           eligible: true,
           enabled: true,
-        }
-      );
+        };
+      return gateTableProgressAction(gate, row, target, progress, [node]);
     }
     const actions = component.props.actions ?? [];
-    const gates = actions.map(
-      (action) =>
+    const gates = actions.map((action) => {
+      const gate =
         presentation?.gate(action, row, presentation.component(component.id)) ?? {
           eligible: true,
           enabled: true,
-        },
-    );
+        };
+      const actionTarget = 'navigate' in action ? action.navigate : undefined;
+      return gateTableProgressAction(gate, row, actionTarget, progress, [action, actionTarget]);
+    });
     return { eligible: gates.some((g) => g.eligible), enabled: gates.some((g) => g.enabled) };
   }
 
@@ -274,7 +310,13 @@ export class SurfaceTableBindings {
     const row = clickedRow
       ? resolvePresentationRow(component, currentRows, clickedRow)
       : currentRows[rowIndex];
-    if (!row || !this.deps.actionAllowed(component, column.selection, row)) return;
+    if (
+      !row ||
+      !this.deps.actionAllowed(component, column.selection, row) ||
+      !this.tableInteractionGate(component, row, column).enabled
+    ) {
+      return;
+    }
     const declarations = this.deps.getLifecycleState().declarations;
     const updates: Array<readonly [string, FilterValue | null]> = [];
     for (const [filterId, write] of Object.entries(column.selection.writes)) {

@@ -1,15 +1,21 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { DEFAULT_NULL_TEXT, useUiMessages } from '../../../widgets/src/internal';
+  import { DEFAULT_NULL_TEXT, useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import { untrack } from 'svelte';
   import type { PendingPeriodChoice } from './pending-period-mode';
   import { DatePicker } from '@metriccanvas/ui';
-  import { calendarEndpoint,timeAvailabilityIssue,resolvePeriodSelection, periodRangeLabel, type PeriodMode, type PeriodRange, type AppliedPeriodSelection } from '@metriccanvas/page/internal';
+  import { calendarEndpoint, isEnglishLocale, localizeEngineErrorMessage, timeAvailabilityIssue, resolvePeriodSelection, periodRangeLabel, type PeriodMode, type PeriodRange, type AppliedPeriodSelection } from '@metriccanvas/page/internal';
   let {label,precision='date',value,readOnly=false,rollingMonth,rollingPending=false,finalizationMonth,monthPending=false,initialMode,pendingMode,periodModes,min,max,blockedRanges=[],onchange,onpendingmode}:{label?:string;precision?:'month'|'date';value:PeriodRange|null;readOnly?:boolean;rollingMonth?:string;rollingPending?:boolean;finalizationMonth?:string;monthPending?:boolean;initialMode?:PeriodMode;pendingMode?:PeriodMode;periodModes?:PeriodMode[];min?:string;max?:string;blockedRanges?:readonly {from:string;to:string}[];onchange:(value:PeriodRange)=>void;onpendingmode?:(choice:PendingPeriodChoice)=>void}=$props();
+  const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
+  const locale = $derived(readLocale());
   const ui = $derived(readUi());
   let error=$state('');
-  function commit(range:PeriodRange){error=timeAvailabilityIssue({id:'period',type:'timeRange',min,max,blockedRanges:[...blockedRanges]},{type:'timeRange',...range})??'';if(!error)onchange(range);}
+  function commit(range:PeriodRange){
+    const raw = timeAvailabilityIssue({id:'period',type:'timeRange',min,max,blockedRanges:[...blockedRanges]},{type:'timeRange',...range})??'';
+    error = localizeEngineErrorMessage(raw, locale);
+    if(!error)onchange(range);
+  }
   const allModes=$derived([{id:'year',label:ui.periodYear},{id:'quarter',label:ui.periodQuarter},{id:'month',label:ui.periodMonth},{id:'last12Months',label:ui.periodLast12Months}] as const);
   const modes=$derived(periodModes ? periodModes.map(id=>allModes.find(item=>item.id===id)!) : allModes);
   const mode=$derived(pendingMode ?? value?.selection?.mode ?? initialMode ?? periodModes?.[0] ?? 'month');
@@ -69,7 +75,15 @@
   }
   const range = $derived(value?.selection?.mode === mode ? value : null);
   const selected = $derived(range?.selection?.mode === 'last12Months' ? undefined : range?.selection.value);
-  const text = $derived(mode === 'last12Months' ? range ? periodRangeLabel(range) : DEFAULT_NULL_TEXT : selected ? selected.replace('-Q',' 年 Q') + (mode === 'year' ? ' 年' : '') : DEFAULT_NULL_TEXT);
+  const text = $derived(
+    mode === 'last12Months'
+      ? range ? periodRangeLabel(range, locale) : DEFAULT_NULL_TEXT
+      : selected
+        ? isEnglishLocale(locale)
+          ? selected.replace('-Q', ' Q')
+          : selected.replace('-Q', ` ${ui.periodYear} Q`) + (mode === 'year' ? ` ${ui.periodYear}` : '')
+        : DEFAULT_NULL_TEXT
+  );
 </script>
 <div class="period-filter" data-period-filter>
   {#if label}<span class="label">{label}</span>{/if}
@@ -77,7 +91,7 @@
     <span data-filter-display>{text}{mode!=='last12Months' && range?` (${range.from}${ui.rangeTo}${range.to})`:''}</span>
   {:else}
     {#if modes.length>1}
-    <div class="segments" role="group" aria-label={label??'时间粒度'}>
+    <div class="segments" role="group" aria-label={label??ui.periodGranularityLabel}>
       {#each modes as item}<button type="button" aria-pressed={mode===item.id} disabled={!onpendingmode && modePending(item.id)} onclick={()=>select(item.id)}>{item.label}</button>{/each}
     </div>
     {/if}
@@ -85,7 +99,7 @@
       <span class="range" data-period-range>{text}</span>
     {:else}
       <div class="picker">
-        <DatePicker label={label??'统计期间'} precision={mode} {min} max={pickerMax} {blockedRanges} disabled={modePending(mode)} required value={selected?{from:selected,to:selected}:null}
+        <DatePicker label={label??ui.periodLabel} precision={mode} {min} max={pickerMax} {blockedRanges} disabled={modePending(mode)} required value={selected?{from:selected,to:selected}:null}
           onchange={next=>{if(next)commit(resolvePeriodSelection({mode,value:next.from},new Date(),precision));}} />
       </div>
     {/if}

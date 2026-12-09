@@ -1,6 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { isEnglishLocale, tableSearchOption, type TableProps } from '@metriccanvas/page/internal';
+  import { localizeEngineErrorMessage, tableSearchOption, type TableProps } from '@metriccanvas/page/internal';
   import { Button, Select, createSearchInput } from '@metriccanvas/ui';
   import { getContext } from 'svelte';
   import { TABLE_EXPORT_ALLOWED } from '../../shared/contexts/widget-contexts';
@@ -9,7 +9,7 @@
   const hostAllowsExport = getContext<(() => boolean) | undefined>(TABLE_EXPORT_ALLOWED);
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
-  const en = $derived(isEnglishLocale(readLocale()));
+  const locale = $derived(readLocale());
   const ui = $derived(readUi());
   let { toolbar, draft = '', option, busy = false, canExport = true, searchEnabled = true, error, ondraft, onsearch, onoption, onexport, oncancel }: {
     toolbar: TableProps['toolbar']; draft?: string; busy?: boolean; canExport?: boolean; searchEnabled?: boolean; error?: string;
@@ -20,7 +20,7 @@
   const selected = $derived(tableSearchOption(toolbar?.search, option));
   const searchOptions = $derived(toolbar?.search && 'options' in toolbar.search ? toolbar.search.options : []);
   const showOptionSelector = $derived(searchOptions.length > 1);
-  const placeholder = $derived(selected?.placeholder ?? (toolbar?.search && 'fields' in toolbar.search ? toolbar.search.placeholder : undefined) ?? (en ? 'Search table' : '搜索表格'));
+  const placeholder = $derived(selected?.placeholder ?? (toolbar?.search && 'fields' in toolbar.search ? toolbar.search.placeholder : undefined) ?? ui.tableSearchAria);
   let lastInputDraft = $state<string | undefined>(undefined);
   const search = createSearchInput(
     query => onsearch?.(query),
@@ -42,24 +42,24 @@
   {#if toolbar?.search}
     <div class="search-group" class:with-options={showOptionSelector}>
     {#if showOptionSelector}
-      <div class="search-option"><Select disabled={!searchEnabled} label={en ? 'Table search field' : '表格搜索字段'} value={selected?.value}
+      <div class="search-option"><Select disabled={!searchEnabled} label={ui.tableSearchFieldAria} value={selected?.value}
         options={searchOptions.map(item => ({ value: item.value, label: item.label }))}
         onchange={value => { search.cancel(); onoption?.(value); }} /></div>
     {/if}
     <div class="search">
-      <input disabled={!searchEnabled} type="search" aria-label={en ? 'Search table' : '表格搜索'} {placeholder}
+      <input disabled={!searchEnabled} type="search" aria-label={ui.tableSearchAria} {placeholder}
         value={draft} use:search.attach={searchEnabled} />
-      {#if draft}<button disabled={!searchEnabled} class="clear" type="button" aria-label={en ? 'Clear table search' : '清空表格搜索'} title={ui.clearSelection} onclick={() => search.set('')}><TableControlIcon name="clear" /></button>{/if}
+      {#if draft}<button disabled={!searchEnabled} class="clear" type="button" aria-label={ui.clearTableSearchAria} title={ui.clearSelection} onclick={() => search.set('')}><TableControlIcon name="clear" /></button>{/if}
       <span class="search-icon" aria-hidden="true"><TableControlIcon name="search" /></span>
     </div>
     </div>
   {/if}
   {#if toolbar?.export && hostAllowsExport?.() !== false}
-    <Button disabled={!canExport || !onexport} loading={busy} onclick={onexport}>{busy ? (en ? ui.exporting : '正在导出…') : (en ? 'Export' : '导出')}</Button>
-    {#if busy && oncancel}<Button onclick={oncancel}>{en ? 'Cancel Export' : '取消导出'}</Button>{/if}
+    <Button disabled={!canExport || !onexport} loading={busy} onclick={onexport}>{busy ? ui.exporting : ui.exportAction}</Button>
+    {#if busy && oncancel}<Button onclick={oncancel}>{ui.cancelExport}</Button>{/if}
   {/if}
 </div>
-{#if error}<div class="error" role="alert">{error}</div>{/if}
+{#if error}<div class="error" role="alert">{localizeEngineErrorMessage(error, locale)}</div>{/if}
 
 <style>
   .tools { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-left:auto; min-width:0; max-width:100%; font-family:inherit; }

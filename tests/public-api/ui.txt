@@ -9,6 +9,7 @@ Collapse
 CollapseItem
 CollapseItemName
 CollapseValue
+DEFAULT_UI_LOCALE
 DatePicker
 DateRangeValue
 Dialog
@@ -30,10 +31,19 @@ Tag
 Textarea
 TreeSelect
 TreeSelection
+UiLocaleReader
+UiMessages
 UiOption
 UiTreeNode
 UiTreeOption
 createSearchInput
 detailsPopover
+formatUiTemplate
+isEnglishUiLocale
+normalizeUiLocale
 observePopover
 popoverPosition
+setUiLocale
+uiMessages
+useUiLocale
+useUiMessages

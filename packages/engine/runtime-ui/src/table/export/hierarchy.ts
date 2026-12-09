@@ -1,5 +1,6 @@
 import { createSourceProgram, tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
 import {
+  engineUiMessages,
   expansionRowKey,
   mainColumnField,
   type Page,
@@ -24,7 +25,7 @@ import { abortable, prepareTableExport } from './prepare';
 import type { WorkbookTable } from './workbook-sheet';
 /** One frozen job owns timeout and cancellation across all parents. */
 export async function prepareHierarchyExport(
-  input: Parameters<typeof prepareTableExport>[0] & { params: HierarchyContext['params'] },
+  input: Parameters<typeof prepareTableExport>[0] & { params: HierarchyContext['params']; locale?: string },
 ): Promise<WorkbookTable[]> {
   const page = JSON.parse(JSON.stringify(input.page)) as Page;
   const table = JSON.parse(JSON.stringify(input.component)) as TableComponent;
@@ -83,9 +84,16 @@ export async function prepareHierarchyExport(
       selection,
       input.controller,
       state.displayDictionaries,
+      input.locale,
     );
     signal.throwIfAborted();
-    return [{ component: table, data: parent, name: '父子表格', children }];
+    return [{
+      component: table,
+      data: parent,
+      name: engineUiMessages(input.locale).defaultHierarchySheetName,
+      children,
+      locale: input.locale,
+    }];
   } finally {
     clearTimeout(timer);
   }
@@ -104,6 +112,7 @@ async function collectChildren(
   selection: Awaited<ReturnType<typeof resolveHierarchySelection>>,
   controller: AbortController,
   displayDictionaries?: import('../../../../widgets/src/internal').DisplayDictionaries,
+  locale?: string,
 ): Promise<WorkbookTable[]> {
   assertParentFieldsVisible(page, parent, context);
   if (!rows.length) return [];
@@ -160,7 +169,12 @@ async function collectChildren(
         });
         if (scope.table.props.rowKey !== undefined)
           assertKeys(data.main?.snapshot.rows ?? [], scope.table.props.rowKey);
-        return { component: next.component, data, name: '子表明细' };
+        return {
+          component: next.component,
+          data,
+          name: engineUiMessages(locale).defaultChildSheetName,
+          locale,
+        };
       } finally {
         program.dispose();
       }

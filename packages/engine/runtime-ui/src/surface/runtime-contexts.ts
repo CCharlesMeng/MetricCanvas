@@ -1,5 +1,6 @@
 import { canonicalizeJson } from '@metriccanvas/page';
 import { chartOptionPaths } from '@metriccanvas/page/internal';
+import { setUiLocale } from '@metriccanvas/ui';
 import { setContext } from 'svelte';
 import {
   CHART_OPTION_PATHS,
@@ -106,6 +107,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   setContext(DISPLAY_DICTIONARIES_CONTEXT, () => wiring.getDisplayDictionaries?.());
   setContext(TABLE_EXPORT_ALLOWED, () => wiring.getHostCanExport() !== false);
   setContext(RUNTIME_LOCALE_CONTEXT, wiring.getLocale);
+  setUiLocale(wiring.getLocale);
   setContext(PRESENTATION_CONTEXT, wiring.getPresentation);
 
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {

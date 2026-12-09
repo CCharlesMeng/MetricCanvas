@@ -37,6 +37,31 @@ RegionFilter 固定提供可搜索、可清空的单选组织树，层级为 `ge
 
 完整合成验收入口 `/pages/ioc-header-controls-and-map`，声明与操作见场景目录 `pages/capabilities/ioc-header/README.md`。真实 Operation Map 接口与 DQE 数据由集成环境另验。
 
+<a id="ioc-header-standard-filters"></a>
+
+## 内置期间与重点国代控件（6.148）
+
+`iocHeader.props.components` 新增两个与 `regionFilter` 对称的标准内置控件，减少跨页命名分裂，存量 `filterControl` 写法完全向后兼容：
+
+- `periodFilter`：自动注入标准统计期间筛选 `id: "mtime"`（`type: "timeRange"`、`display: "period"`、`required: true`、`precision: "month"`、`default: { mode: "month" }`），可按需覆写 `props.label`、`props.precision`（`"month" | "date"`）、`props.periodModes`、`props.default`（含 `finalizationName`）、`props.min`、`props.max`、`props.disableFuture`、`props.availability`、`props.required`。数据源照常绑定 `filterBindings.mtime`。
+- `keyOfficeFilter`：自动注入标准重点国代布尔筛选 `id: "key-national-only"`（`type: "boolean"`、`label: "仅看重点国代"`、`default: false`），可按需覆写 `props.label`、`props.default`。
+
+使用 `periodFilter` 或 `keyOfficeFilter` 时不得在顶层 `filters[]` 重复声明同名 `mtime` 或 `key-national-only`。跨页切换时，引擎默认按语义槽（区域、期间、重点国代及其他页头维度）在内存中无感承接用户主动操作过的页头筛选，并自动处理精度转换与候选回退，不额外触发 `replaceSearch`。
+
+```json
+{
+  "id": "header", "type": "iocHeader", "layout": { "span": 12 },
+  "props": {
+    "identity": { "title": "行权规范情况" },
+    "components": [
+      { "id": "header-key-office", "type": "keyOfficeFilter" },
+      { "id": "header-period", "type": "periodFilter", "props": { "precision": "month", "default": { "mode": "month", "finalizationName": "行权规范" } } },
+      { "id": "header-region", "type": "regionFilter" }
+    ]
+  }
+}
+```
+
 ## 标题跳转（6.115）
 
 `props.identity.titleNavigate` 是可选的普通导航目标，复用表格列 `navigate` 的 `href`、`query`、`validateTargetInputs`、`visibleWhen` 和 `enabledWhen`。必须同时声明 `identity.title`；不增加 `link` 开关，不改变标题的文本取值写法。

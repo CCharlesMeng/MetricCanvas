@@ -64,7 +64,7 @@ Report 页头时间筛选由 filterBindings 控制既有查询。无正文时，
 
 ## 呈现与导出
 
-默认完整复用 SDT“报告摘要”的 ReportSummary：渐变背景、白色内框、浅紫描边内容区三层结构；默认标题为“报告摘要”，可用 title 修改。显式 variant: reportInline 使用既有紧凑 TextBlock。
+默认完整复用 SDT“报告摘要”的 ReportSummary：渐变背景、白色内框、浅紫描边内容区三层结构；默认标题为“报告摘要”，可用 title 修改。显式 variant: reportInline 复用同一 ReportSummary 内容渲染逻辑（无图标，保留浅紫描边内容区、受控语义 HTML 段落/配色与换行，有 title 时展示独立标题行）。
 
 合规 HTML 按语义渲染；结构不合规时提取安全可读文字并保留换行，不执行脚本或加载资源。纯文本回退也可缓存和导出。无正文生成时，空响应或失败显示局部错误并支持重试。
 
@@ -81,7 +81,7 @@ Playground：`/pages/report-ai-summary`。直接正文、结构回退与双区�
 字段与联合分支以生成结构表为准。完整页面用于结构/语义校验，渲染行为结合浏览器证据。返回[模块索引](../README.md)。
 
 
-页面协议 6.148。结构真源为本册[schema.json](../schema.json)，SHA256 `ff9298fcddce8e6b64ae49144422336264fd78f8e7bc2a5987422c8e9e3a102c`。字段表自动生成；可选不等于有默认值。
+页面协议 6.149。结构真源为本册[schema.json](../schema.json)，SHA256 `bb4eb9b2ebc2bd3e79450d2df9c2316bd1532a6f0d862948ef3c25121a4f5878`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

@@ -1,7 +1,7 @@
 import { supportedVersions } from '@metriccanvas/page';
 import type { EffectiveQuery, FilterDeclaration, TableComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
-import type { DisplayInputs, DisplaySnapshot } from '../../runtime/src';
+import type { DisplayInputs, DisplaySnapshot, RuntimeDataGateway } from '../../runtime/src';
 import { compilePresentation } from '../../runtime/src/internal';
 import { resolveMetricScrollTarget } from '../src/metric-row-action';
 import { IocNavigationController } from '../src/surface/ioc-navigation-controller';
@@ -61,6 +61,7 @@ function createLifecycleHarness(
     onAuthRequired?: (e: AuthRequiredEvent) => void;
     navigation?: RuntimeNavigation;
     withPresentation?: boolean;
+    getLocale?: () => string;
   } = {},
 ) {
   const events: RuntimeViewEvent[] = [];
@@ -126,6 +127,7 @@ function createLifecycleHarness(
     getOnAuthRequired: () => options.onAuthRequired,
     getOnEvent: () => (e) => events.push(e),
     getPresentation: currentPresentation,
+    getLocale: options.getLocale,
     urlSync,
     iocNav,
     closeDetail,
@@ -1253,6 +1255,84 @@ describe('surface/page-lifecycle', () => {
     h.lifecycle.dispose();
   });
 
+  it('forwards active locale through dataGateway and refetches query pages on hot-switch without disturbing inline pages or filters', async () => {
+    let activeLocale = 'zh-CN';
+    const seenDataLocales: Array<string | undefined> = [];
+    const seenCandidateLocales: Array<string | undefined> = [];
+    const seenMetricLocales: Array<string | undefined> = [];
+    const gateway: RuntimeDataGateway = {
+      fetchData: vi.fn(async (_query, diagnostics) => {
+        seenDataLocales.push(diagnostics?.locale);
+        return { rows: [{ amount: activeLocale === 'en-US' ? 200 : 100 }], totalCount: 1 };
+      }),
+      fetchDimensionValues: vi.fn<NonNullable<RuntimeDataGateway['fetchDimensionValues']>>(async (_dimension, opts) => {
+        seenCandidateLocales.push(opts?.locale);
+        return { kind: 'values', candidates: [{ value: 'east', label: opts?.locale === 'en-US' ? 'East' : '华东' }] };
+      }),
+      fetchMetricDefinitions: vi.fn<NonNullable<RuntimeDataGateway['fetchMetricDefinitions']>>(async (codes, opts) => {
+        seenMetricLocales.push(opts?.locale);
+        return codes.map((code) => ({
+          code,
+          name: opts?.locale === 'en-US' ? 'Revenue' : '收入',
+          definition: 'def',
+          formula: 'f',
+          manager: 'owner',
+          latestUpdateTime: null,
+          url: null,
+        }));
+      }),
+    };
+
+    const h = createLifecycleHarness({ getLocale: () => activeLocale });
+    const queryDoc = {
+      ...validInlineDocument(),
+      id: 'locale-query-page',
+      filters: [{ id: 'region', type: 'dimension', dimension: 'region', label: '区域', default: ['east'] }],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', nullable: false, label: '金额', queryField: 'amount' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: { region: { target: 'dimension', queryField: 'region' } },
+              body: {
+                dsl_list: [
+                  { output_dims: [], output_metrics: ['amount'], filter: { dims: [], metrics: [] }, order: {} },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+
+    await h.lifecycle.run(queryDoc, gateway, '', undefined, (e) => h.events.push(e), 'rev-loc', undefined);
+    await expect.poll(() => seenDataLocales.length >= 1).toBe(true);
+    expect(seenDataLocales).toContain('zh-CN');
+    expect(seenCandidateLocales).toContain('zh-CN');
+
+    // Metric definitions port also automatically inherits activeLocale.
+    await h.getState().fetchMetricDefinitions?.(['M1']);
+    expect(seenMetricLocales).toEqual(['zh-CN']);
+
+    // Hot-switch to en-US: refetches query & candidates with en-US while keeping filter selection ['east'].
+    activeLocale = 'en-US';
+    h.lifecycle.notifyLocaleChange();
+    await expect.poll(() => seenDataLocales.includes('en-US')).toBe(true);
+    await expect.poll(() => seenCandidateLocales.includes('en-US')).toBe(true);
+    expect(h.getState().filterValues.get('region')).toEqual({ type: 'dimension', dimension: 'region', values: ['east'] });
+
+    // Inline page triggers zero gateway reads on notifyLocaleChange.
+    const callsBeforeInline = (gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length;
+    await h.lifecycle.run(validInlineDocument(), undefined, '', undefined, (e) => h.events.push(e), 'rev-in', undefined);
+    await expect.poll(() => h.getState().pageState.phase === 'ready').toBe(true);
+    activeLocale = 'zh-CN';
+    h.lifecycle.notifyLocaleChange();
+    expect((gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBeforeInline);
+    h.lifecycle.dispose();
+  });
+
   it('does not write replaceSearch when async finalization defaults resolve on an empty URL, and still emits filter-change', async () => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
@@ -1381,5 +1461,214 @@ describe('surface/page-lifecycle', () => {
     expect(h.lifecycle.currentSession).toBe(activeSession);
     h.lifecycle.dispose();
     expect(h.lifecycle.currentDeclarationPage).toBeUndefined();
+  });
+
+  it('shares user-selected IOC header filters across pages with zero replaceSearch, respects URL guardrails, and cleans up on auth/gateway/destroy', async () => {
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+    const h = createLifecycleHarness({ navigation });
+    const gateway1 = {
+      async fetchData() {
+        return { rows: [{ amount: 10 }], totalCount: 1 };
+      },
+    };
+    const gateway2 = {
+      async fetchData() {
+        return { rows: [{ amount: 20 }], totalCount: 1 };
+      },
+    };
+    const makeDoc = (
+      id: string,
+      opts: { standardControls?: boolean; periodId?: string; keyId?: string; custId: string; custOptions: string[] },
+    ) => ({
+      schemaVersion: '6.148',
+      id,
+      layout: 'dashboard',
+      meta: { title: id },
+      filters: [
+        ...(opts.standardControls
+          ? []
+          : [
+              {
+                id: opts.periodId ?? 'period',
+                type: 'timeRange',
+                display: 'period',
+                precision: 'date',
+                label: '统计期间',
+                required: true,
+                default: { mode: 'month' },
+              },
+              { id: opts.keyId ?? 'key-office', type: 'boolean', label: '重点国代', default: false },
+            ]),
+        {
+          id: opts.custId,
+          type: 'dimension',
+          dimension: 'customerCategory',
+          label: '客户分类',
+          options: opts.custOptions.map((v) => ({ value: v, label: v })),
+        },
+      ],
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', label: '金额', queryField: '金额' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['金额'],
+                    filter: { time: { period: 'month', is_aggregate: false }, dims: [], metrics: [] },
+                  },
+                ],
+              },
+              filterBindings: {
+                [opts.standardControls ? 'mtime' : (opts.periodId ?? 'period')]: { target: 'time' },
+                [opts.custId]: { target: 'dimension', queryField: '客户类型' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: id },
+                components: opts.standardControls
+                  ? [
+                      { id: 'c-key', type: 'keyOfficeFilter' },
+                      { id: 'c-period', type: 'periodFilter', props: { precision: 'month' } },
+                      { id: 'c-cust', type: 'filterControl', props: { filterId: opts.custId } },
+                    ]
+                  : [
+                      { id: 'c-key', type: 'filterControl', props: { filterId: opts.keyId ?? 'key-office' } },
+                      { id: 'c-period', type: 'filterControl', props: { filterId: opts.periodId ?? 'period' } },
+                      { id: 'c-cust', type: 'filterControl', props: { filterId: opts.custId } },
+                    ],
+              },
+            },
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'sales' },
+              props: { title: id, columns: [{ field: 'amount', title: '金额' }] },
+            },
+          ],
+        },
+      ],
+    });
+
+    const pageA = makeDoc('shared-page-a', {
+      periodId: 'period',
+      keyId: 'key-office',
+      custId: 'customer-class',
+      custOptions: ['战略NA', '商业客户'],
+    });
+    const pageB = makeDoc('shared-page-b', {
+      standardControls: true,
+      custId: 'customer-category',
+      custOptions: ['战略NA', '卓越NA'],
+    });
+    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+
+    // 1. Mount Page A on empty URL: defaults must NOT populate shared slots.
+    h.lifecycle.applySessionInput(
+      { document: pageA, dataGateway: gateway1, initialSearch: '', pageRevisionId: 'r1', execution: undefined },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'shared-page-a')).toBe(true);
+    expect(h.lifecycle.currentHeaderSharedState.size).toBe(0);
+
+    // 2. User edits period, key-office, and customer-class on Page A.
+    h.lifecycle.currentFilterState!.write('key-office', { type: 'boolean', value: true });
+    h.lifecycle.writeTimeRange('period', {
+      from: '2026-09-01',
+      to: '2026-09-30',
+      selection: { mode: 'month', value: '2026-09' },
+    } as Parameters<typeof h.lifecycle.writeTimeRange>[1]);
+    const custDeclA = h.getState().declarations.find((d) => d.id === 'customer-class');
+    if (custDeclA?.type === 'dimension') {
+      h.lifecycle.writeDimension(custDeclA, ['战略NA', '商业客户']);
+    }
+    expect(h.lifecycle.currentHeaderSharedState.size).toBe(3);
+
+    // 3. Cross-page switch to Page B (6.148 standard periodFilter + keyOfficeFilter) on empty URL:
+    // inherits adapted period (month), keyOffice (key-national-only=true), and intersected customer-category (['战略NA']) with ZERO replaceSearch!
+    replaceSearch.mockClear();
+    h.lifecycle.applySessionInput(
+      { document: pageB, dataGateway: gateway1, initialSearch: '', pageRevisionId: 'r2', execution: undefined },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'shared-page-b')).toBe(true);
+    expect(replaceSearch).not.toHaveBeenCalled();
+    expect(h.getState().filterValues.get('key-national-only')).toEqual({ type: 'boolean', value: true });
+    expect(h.getState().filterValues.get('mtime')).toMatchObject({
+      type: 'timeRange',
+      from: '2026-09',
+      to: '2026-09',
+      selection: { mode: 'month', value: '2026-09' },
+    });
+    expect(h.getState().filterValues.get('customer-category')).toEqual({
+      type: 'dimension',
+      dimension: 'customerCategory',
+      values: ['战略NA'],
+    });
+
+    // 4. URL Guardrail 1: Explicit URL param on Page B overrides shared slot AND updates it for future navigation.
+    h.lifecycle.applySessionInput(
+      {
+        document: pageB,
+        dataGateway: gateway1,
+        initialSearch: '?mtime=month:2026-08&customer-category=%E5%8D%93%E8%B6%8ANA',
+        pageRevisionId: 'r2',
+        execution: undefined,
+      },
+      navigation,
+      emit,
+    );
+    await expect
+      .poll(() => h.getState().filterValues.get('customer-category'))
+      .toEqual({ type: 'dimension', dimension: 'customerCategory', values: ['卓越NA'] });
+    expect(h.lifecycle.currentHeaderSharedState.get('dim:customerCategory')).toEqual({
+      kind: 'dimension',
+      values: ['卓越NA'],
+    });
+
+    // 5. URL Guardrail 2: Same-page back to empty URL does NOT resurrect deleted params and clears removed slots.
+    h.lifecycle.applySessionInput(
+      { document: pageB, dataGateway: gateway1, initialSearch: '', pageRevisionId: 'r2', execution: undefined },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.getState().filterValues.get('customer-category')).toBeUndefined();
+    expect(h.lifecycle.currentHeaderSharedState.get('dim:customerCategory')).toBeUndefined();
+    expect(h.lifecycle.currentHeaderSharedState.get('ioc:period')).toBeUndefined();
+
+    // 6. Memory cleanup: switching dataGateway clears shared state; destroy() disposes owned store.
+    h.lifecycle.currentFilterState!.write('key-national-only', { type: 'boolean', value: true });
+    expect(h.lifecycle.currentHeaderSharedState.size).toBeGreaterThan(0);
+    h.lifecycle.applySessionInput(
+      { document: pageA, dataGateway: gateway2, initialSearch: '', pageRevisionId: 'r3', execution: undefined },
+      navigation,
+      emit,
+    );
+    await expect.poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing).toBe(true);
+    expect(h.lifecycle.currentHeaderSharedState.size).toBe(0);
+
+    const ownedStore = h.lifecycle.currentHeaderSharedState;
+    h.lifecycle.destroy();
+    expect(ownedStore.disposed).toBe(true);
+    expect(ownedStore.size).toBe(0);
   });
 });

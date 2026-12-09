@@ -41,7 +41,7 @@ function makePage(component: Record<string, unknown>, schemaVersion = versionPol
 }
 
 describe('chart seriesField 协议校验与版本能力下限', () => {
-  it('6.148 支持 lineChart 与 barChart 声明 seriesField 拆分长表系列', () => {
+  it('6.149 支持 lineChart 与 barChart 声明 seriesField 拆分长表系列', () => {
     const lineDoc = makePage({
       id: 'multi-line',
       type: 'lineChart',
@@ -73,7 +73,7 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     expect(parsePage(barDoc).ok).toBe(true);
   });
 
-  it('6.147 及更早版本拒绝 seriesField', () => {
+  it('6.148 及更早版本拒绝 seriesField', () => {
     const doc = makePage(
       {
         id: 'old-line',
@@ -86,7 +86,7 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
           series: [{ field: 'amount' }],
         },
       },
-      '6.147',
+      '6.148',
     );
     const result = parsePage(doc);
     expect(result.ok).toBe(false);

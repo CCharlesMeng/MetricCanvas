@@ -6,7 +6,7 @@
 
 <a id="chart-series-field"></a>
 
-## 长表动态多系列 `seriesField`（6.148）
+## 长表动态多系列 `seriesField`（6.149）
 
 单源长表按「时间维度 × 分类维度 → 度量」返回多行时，声明 `props.seriesField` 指向分类维度字段，引擎按 `xField` 首次出现顺序去重横轴、按 `seriesField` 首次出现顺序动态拆分为多条折线系列，某时间点缺少某系列时自动补 `null` 断线；同一 `(xField, seriesField)` 出现重复行时保留首个值并输出脱值控制台诊断告警。点击数据点仍精准回传 `(xField, seriesField)` 对应的原始行。
 
@@ -58,7 +58,7 @@ Dashboard 正文通过独立 [filterGroup](filterGroup.md) 组件声明筛选按
 6.94 起系列可声明 `unit`，图例名称、数值标签与悬浮提示共用。声明、单位与缩放组合、缺失及导出规则见[展示单位](../field-bindings-and-formats.md#display-unit)。场景 `/pages/chart-table-unit`。
 
 
-页面协议 6.148。结构真源为本册[schema.json](../schema.json)，SHA256 `ff9298fcddce8e6b64ae49144422336264fd78f8e7bc2a5987422c8e9e3a102c`。字段表自动生成；可选不等于有默认值。
+页面协议 6.149。结构真源为本册[schema.json](../schema.json)，SHA256 `bb4eb9b2ebc2bd3e79450d2df9c2316bd1532a6f0d862948ef3c25121a4f5878`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

@@ -1,8 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { observePopover, popoverPosition } from '@metriccanvas/ui';
-  import { metricDefinitionMessages as messages } from './messages';
+  import { useRuntimeLocale } from '../../../widgets/src/internal';
+  import { metricDefinitionMessagesFor } from './messages';
   import { metricDefinitionHref, type MetricDefinitionTipState } from './session';
+
+  const readLocale = useRuntimeLocale();
+  const messages = $derived(metricDefinitionMessagesFor(readLocale()));
 
   interface Props {
     state: MetricDefinitionTipState;
@@ -100,7 +104,7 @@
     <footer><button type="button" onclick={retry}>{messages.retry}</button></footer>
   {:else if definition}
     <dl>
-      <div><dt>{messages.name}</dt><dd>{definition.name}（{definition.code}）</dd></div>
+      <div><dt>{messages.name}</dt><dd>{messages.nameWithCode(definition.name, definition.code)}</dd></div>
       <div><dt>{messages.definition}</dt><dd>{definition.definition}</dd></div>
       <div><dt>{messages.formula}</dt><dd>{definition.formula}</dd></div>
       <div><dt>{messages.manager}</dt><dd>{definition.manager}</dd></div>

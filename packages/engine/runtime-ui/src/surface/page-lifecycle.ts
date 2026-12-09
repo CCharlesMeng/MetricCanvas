@@ -48,6 +48,10 @@ import {
   sourceFilterPagination,
 } from './filter-candidates';
 import {
+  createHeaderSharedState,
+  type HeaderSharedState,
+} from '../header-shared-state';
+import {
   writeBooleanFilter,
   writeDimensionFilter,
   writeNumberRangeFilter,
@@ -69,6 +73,7 @@ import {
   type SessionBindingHost,
   type SessionRunContext,
 } from './session-runtime-binding';
+import { withLocaleGateway } from './locale-gateway';
 import {
   inlineGateway,
   type PresentationResult,
@@ -92,9 +97,11 @@ export interface PageLifecycleDeps {
   getDisplaySnapshot: () => DisplaySnapshot | undefined;
   getFilterEditingReadOnly: () => boolean | undefined;
   getAiSummary: () => AiSummaryConfig | undefined;
+  getHeaderSharedState?: () => HeaderSharedState | undefined;
   getOnAuthRequired: () => ((event: AuthRequiredEvent) => void) | undefined;
   getOnEvent: () => ((event: RuntimeViewEvent) => void) | undefined;
   getPresentation: () => PresentationResult | null;
+  getLocale?: () => string | undefined;
   urlSync: UrlParamSyncController;
   iocNav: IocNavigationController;
   closeDetail: (restoreFocus?: boolean) => void;
@@ -130,6 +137,9 @@ export class PageLifecycleController {
   private authNotified = false;
   private authPageId = '';
   private refreshPeriodFactsHandler: ((snapshot: DisplaySnapshot | undefined) => void) | undefined;
+  private ownedSharedState: HeaderSharedState | undefined;
+  private lastPageId: string | undefined;
+  private sessionExplicitURLFilterIds = new Set<string>();
 
   constructor(private readonly deps: PageLifecycleDeps) {}
 
@@ -142,6 +152,13 @@ export class PageLifecycleController {
   get currentTableController(): ReturnType<typeof createTableController> | undefined { return this.tableController; }
   get currentAppliedInput(): SessionInput | undefined { return this.appliedInput; }
   get currentSession(): number { return this.session; }
+  get currentHeaderSharedState(): HeaderSharedState { return this.activeSharedState(); }
+
+  private activeSharedState(): HeaderSharedState {
+    const external = this.deps.getHeaderSharedState?.();
+    if (external) return external;
+    return (this.ownedSharedState ??= createHeaderSharedState());
+  }
 
   private publish(patch: Partial<SurfaceLifecycleSnapshot>): void {
     this.state = { ...this.state, ...patch };
@@ -153,6 +170,13 @@ export class PageLifecycleController {
       retainedScreenData: this.retainedScreenData,
       urlSync: this.deps.urlSync,
       iocNav: this.deps.iocNav,
+      getHeaderSharedState: () => this.activeSharedState(),
+      setSessionExplicitURLFilterIds: (ids) => {
+        this.sessionExplicitURLFilterIds = new Set(ids);
+      },
+      addSessionExplicitURLFilterIds: (ids) => {
+        for (const id of ids) this.sessionExplicitURLFilterIds.add(id);
+      },
       getState: () => this.state,
       publish: (patch) => this.publish(patch),
       addDisposer: (fn) => this.disposers.push(fn),
@@ -162,6 +186,7 @@ export class PageLifecycleController {
       getDeclarationPage: () => this.declarationPage,
       getFilterEditingReadOnly: this.deps.getFilterEditingReadOnly,
       getActiveGateway: () => this.activeGateway,
+      getLocale: this.deps.getLocale,
       getCandidateSession: () => this.candidateSession,
       getStream: () => this.stream,
       setStream: (stream) => { this.stream = stream; },
@@ -315,6 +340,11 @@ export class PageLifecycleController {
       this.applyHotPatch(hotPatch, next, adapter, emit);
       return;
     }
+    const previousPageId = this.declarationPage?.id ?? this.lastPageId;
+    const previousExplicitURLIds = new Set(this.sessionExplicitURLFilterIds);
+    if (this.appliedInput && next.dataGateway !== this.appliedInput.dataGateway) {
+      this.activeSharedState().clear();
+    }
     if (this.appliedInput) this.dispose();
     this.appliedInput = next;
     this.appliedDocumentSignature = undefined;
@@ -327,6 +357,8 @@ export class PageLifecycleController {
       emit,
       next.pageRevisionId,
       next.execution,
+      previousPageId,
+      previousExplicitURLIds,
     );
   }
 
@@ -404,6 +436,14 @@ export class PageLifecycleController {
     this.deps.urlSync.resetSessionSearch();
   }
 
+  destroy(): void {
+    this.dispose();
+    this.ownedSharedState?.dispose();
+    this.ownedSharedState = undefined;
+    this.lastPageId = undefined;
+    this.sessionExplicitURLFilterIds.clear();
+  }
+
   receiveAuthRequired = (event: AuthRequiredEvent): void => {
     if (this.authInvalidated) return;
     const callback = this.deps.getOnAuthRequired();
@@ -422,6 +462,9 @@ export class PageLifecycleController {
 
   private clearAuthData(): void {
     invalidateAiSummaryPage(this.deps.getAiSummary(), this.authPageId);
+    this.activeSharedState().clear();
+    this.lastPageId = undefined;
+    this.sessionExplicitURLFilterIds.clear();
     this.retainedScreenData.clear();
     this.deps.clearSummaryCapture();
     this.declarationPage = undefined;
@@ -603,6 +646,8 @@ export class PageLifecycleController {
     emit: ((event: RuntimeViewEvent) => void) | undefined,
     revisionId: string | undefined,
     bootstrap: ExecutionBootstrap | undefined,
+    previousPageId?: string,
+    previousExplicitURLIds?: ReadonlySet<string>,
   ): Promise<void> {
     if (this.authInvalidated) return;
     const mySession = this.resetForNewSession();
@@ -618,6 +663,7 @@ export class PageLifecycleController {
       return;
     }
     const { loaded, paramDeclarations, params, initialTabs, tabSelections, selectedGroup } = parsed;
+    this.lastPageId = loaded.id;
     this.publish({ pageParams: params.values, initialTabs, tabSelections, selectedGroup });
     this.deps.urlSync.bindSession(loaded, activeSearch, navigationAdapter, emit, () => this.state.tabSelections);
 
@@ -637,6 +683,8 @@ export class PageLifecycleController {
       revisionId,
       bootstrap,
       mySession,
+      previousPageId,
+      previousExplicitURLIds,
     };
     this.activeRunContext = ctx;
     const prepared = await prepareSessionFilters(host, ctx, paramDeclarations);
@@ -706,14 +754,16 @@ export class PageLifecycleController {
     this.authPageId = loaded.id;
     const authGateway = createAuthRequiredGateway(gatewayOverride ?? inlineGateway, this.receiveAuthRequired);
     this.disposers.push(() => authGateway.dispose());
-    const nextCandidateSession = createSourceCandidateSession(loaded, authGateway.gateway, {
+    const localeAuthGateway = withLocaleGateway(authGateway.gateway, this.deps.getLocale);
+    const nextCandidateSession = createSourceCandidateSession(loaded, localeAuthGateway, {
       displayInputs: () => this.deps.getDisplaySnapshot(),
       filterRevision: () => this.state.filterRevision,
       clock: () => this.state.candidateClock,
     });
-    inheritFinalizationCache(nextCandidateSession.gateway, authGateway.gateway);
+    const sessionGateway = withLocaleGateway(nextCandidateSession.gateway, this.deps.getLocale);
+    inheritFinalizationCache(sessionGateway, authGateway.gateway);
     this.candidateSession = nextCandidateSession;
-    this.activeGateway = nextCandidateSession.gateway;
+    this.activeGateway = sessionGateway;
     this.disposers.push(() => {
       nextCandidateSession.dispose();
       if (this.candidateSession === nextCandidateSession) this.candidateSession = undefined;
@@ -766,6 +816,19 @@ export class PageLifecycleController {
       );
     }
   };
+
+  /** Hot-switch locale: refetch non-inline sources and reload locale-keyed candidates while preserving filter selections. */
+  notifyLocaleChange(): void {
+    if (this.state.pageState.phase !== 'ready' || this.authInvalidated) return;
+    this.stream?.refreshAllQueries?.();
+    if (!this.candidatesLoader) return;
+    const host = this.createBindingHost();
+    for (const declaration of this.state.declarations) {
+      if (declaration.type === 'dimension') {
+        loadOneDimensionCandidates(host, this.candidatesLoader, declaration, this.state.filterValues, false);
+      }
+    }
+  }
 
   choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
     if (this.state.resolvedFinalizationDates || !this.filterState) return;

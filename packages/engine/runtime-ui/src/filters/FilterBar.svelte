@@ -3,8 +3,13 @@
   import type { PeriodRange } from '@metriccanvas/page/internal';
 </script>
 <script lang="ts">
-  import {finalizationMonthLimit,monthFinalizationName,resolvedFinalizationDate,rollingFinalizationName} from '@metriccanvas/page/internal';
+  import {finalizationMonthLimit,formatUiMessage,localizeEngineErrorMessage,monthFinalizationName,resolvedFinalizationDate,rollingFinalizationName} from '@metriccanvas/page/internal';
   import {getContext} from 'svelte';
+  import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const locale = $derived(readLocale());
+  const ui = $derived(readUi());
   import {SOURCE_FILTER_CONTEXT,type SourceFilterReader} from '../dashboard/source-filter-context';
   const sourceFilters=getContext<SourceFilterReader|undefined>(SOURCE_FILTER_CONTEXT);
   import FilterConfirmation from './FilterConfirmation.svelte';
@@ -159,12 +164,12 @@
   function dimensionDisplay(declaration: DimensionDeclaration, emptyText?: string, allSelectedText?: string): string {
     const selected=dimensionValueOf(values,declaration.id).values;
     const source=sourceFilters?.(declaration.id),options=source?.candidates.status==='ready'?source.candidates.candidates:declaration.options;
-    if (!selected.length) return emptyText ?? declaration.label ?? '全部';
+    if (!selected.length) return emptyText ?? declaration.label ?? ui.all;
     if (allSelectedText && options) {
       const enabled = options.filter(option => !option.disabled);
       if (enabled.length && enabled.every(option => selected.includes(option.value))) return allSelectedText;
     }
-    return selected.map(value=>options?.find(option=>option.value===value)?.label??value).join('、');
+    return selected.map(value=>options?.find(option=>option.value===value)?.label??value).join(ui.listSeparator);
   }
 </script>
 
@@ -172,8 +177,8 @@
   {#each visible as declaration (declaration.id)}
     {@const limits=timeControlLimits(declaration,timeContext)}
     {@const enumName = iocEnumName(declaration)}
-    {@const emptyText = declaration.type === 'dimension' ? declaration.emptyLabel ?? (enumName ? `请选择${enumName}` : undefined) : undefined}
-    {@const allSelectedText = enumName ? `全部${enumName}` : undefined}
+    {@const emptyText = declaration.type === 'dimension' ? declaration.emptyLabel ?? (enumName ? formatUiMessage(ui.selectOf, enumName) : undefined) : undefined}
+    {@const allSelectedText = enumName ? formatUiMessage(ui.allOf, enumName) : undefined}
     <div data-filter-control data-filter-id={declaration.id} data-filter-pending={timeContext.pending?.includes(declaration.id)?'':undefined} aria-busy={timeContext.pending?.includes(declaration.id)||undefined} class="filter-control" role="group" aria-label={declaration.label} aria-describedby={typeof declaration.hint==='string'?`${hintPrefix}-${declaration.id}`:undefined}>
     {#if declaration.type === 'timeRange' && declaration.display === 'modes'}
       <ModeTimeRangeFilter {declaration} value={timeRangeValue(declaration.id)} readOnly={readOnly||!!limits.reason} max={limits.max} blockedRanges={limits.blockedRanges} snapshot={timeContext.snapshot} revision={timeContext.revision} onchange={next=>ontimerange(declaration.id,next)}/>
@@ -197,7 +202,7 @@
     {:else if readOnly && declaration.type === 'boolean'}
       <label class="readonly-boolean">
         <input type="checkbox" checked={booleanValue(declaration.id)} disabled />
-        <span data-filter-display>{declaration.label ?? '布尔筛选'}</span>
+        <span data-filter-display>{declaration.label ?? ui.booleanFilterLabel}</span>
       </label>
     {:else if readOnly && declaration.type === 'timePoint'}
       <TimePointFilter label={declaration.label} required={declaration.required} min={declaration.min} granularity={declaration.granularity}
@@ -212,7 +217,7 @@
       </button>
     {:else if readOnly}
       <button type="button" class="readonly-select" aria-label={declaration.label} disabled>
-        <span data-filter-display>{declaration.label ?? '筛选'}{#if declaration.type === 'numberRange' && (numberRangeValue(declaration.id).from !== undefined || numberRangeValue(declaration.id).to !== undefined)}：{declaration.units?appliedAmountRange(declaration,numberRangeValue(declaration.id),values):`${numberRangeValue(declaration.id)?.from??'不限'}～${numberRangeValue(declaration.id)?.to??'不限'}`}{:else if declaration.type === 'search' && searchValue(declaration.id)}：{searchValue(declaration.id)}{/if}</span>
+        <span data-filter-display>{declaration.label ?? ui.filterLabel}{#if declaration.type === 'numberRange' && (numberRangeValue(declaration.id).from !== undefined || numberRangeValue(declaration.id).to !== undefined)}{ui.colon}{declaration.units?appliedAmountRange(declaration,numberRangeValue(declaration.id),values,locale):`${numberRangeValue(declaration.id)?.from??ui.unlimited}${ui.rangeDash}${numberRangeValue(declaration.id)?.to??ui.unlimited}`}{:else if declaration.type === 'search' && searchValue(declaration.id)}{ui.colon}{searchValue(declaration.id)}{/if}</span>
       </button>
     {:else if declaration.type === 'dimension' && declaration.hierarchy}
       {@const current = dimensionValueOf(values, declaration.id)}
@@ -268,7 +273,7 @@
         onchange={(checked) => onboolean(declaration.id, checked)}
       />
     {:else if declaration.type === 'numberRange'&&declaration.units&&dimensionValueOf(values,declaration.units.filterId).values.length!==1}
-      <span>等待合法币种选择</span>
+      <span>{ui.waitingValidCurrency}</span>
     {:else if declaration.type === 'numberRange'}
       {@const range = numberRangeValue(declaration.id)}
       <NumberRangeFilter declaration={declaration} unit={declaration.units?selectedCase(declaration.units.cases,dimensionValueOf(values,declaration.units.filterId).values):undefined}
@@ -296,12 +301,12 @@
           onconfirm={() => onnumberrange(declaration.id,null)}/>
       {/if}
     {/if}
-    {#if limits.reason}<span role="status">{limits.reason}</span>{/if}
-    {#if declaration.type==='timeRange'&&declaration.presets&&!readOnly}<div class="time-presets" role="group" aria-label="时间快捷预设">{#each declaration.presets as item}<button type="button" disabled={!!limits.reason} onclick={()=>preset(declaration,item.range)}>{item.label}</button>{/each}</div>{/if}
+    {#if limits.reason}<span role="status">{localizeEngineErrorMessage(limits.reason, locale)}</span>{/if}
+    {#if declaration.type==='timeRange'&&declaration.presets&&!readOnly}<div class="time-presets" role="group" aria-label={ui.timePresetsLabel}>{#each declaration.presets as item}<button type="button" disabled={!!limits.reason} onclick={()=>preset(declaration,item.range)}>{item.label}</button>{/each}</div>{/if}
     {#if typeof declaration.hint==='string'}<span class="filter-hint" id={`${hintPrefix}-${declaration.id}`} data-filter-hint>{declaration.hint}</span>{/if}
     </div>
   {/each}
-  {#if presetError}<p role="status">{presetError}</p>{/if}
+  {#if presetError}<p role="status">{localizeEngineErrorMessage(presetError, locale)}</p>{/if}
   {#if note}<p class="filter-note">{note}</p>{/if}
 </div>
 

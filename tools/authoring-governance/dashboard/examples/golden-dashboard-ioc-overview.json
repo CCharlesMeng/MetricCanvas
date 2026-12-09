@@ -1,21 +1,12 @@
 {
-  "schemaVersion": "6.148",
+  "schemaVersion": "6.149",
   "id": "golden-dashboard-ioc-overview",
   "layout": "dashboard",
   "meta": {
     "title": "黄金示例：IOC 概览页（组件化 iocHeader + 组合卡 + 指标定义气泡 + Tab 混合内容 + 独立筛选组 + 下钻）",
-    "description": "演示 IOC 概览页的规范写法：首 section 组件化 iocHeader、compositeCard 组合卡、metricCard 定义气泡与正负色、filterGroup 独立筛选组、tabContainer 混合内容与行下钻导航。"
+    "description": "演示 IOC 概览页的规范写法：首 section 组件化 iocHeader（含 periodFilter / keyOfficeFilter 标准内置控件）、compositeCard 组合卡、metricCard 定义气泡与正负色、filterGroup 独立筛选组、tabContainer 混合内容与行下钻导航。"
   },
   "filters": [
-    {
-      "id": "period",
-      "type": "timeRange",
-      "display": "period",
-      "precision": "month",
-      "label": "统计期间",
-      "required": true,
-      "default": { "mode": "month" }
-    },
     {
       "id": "biz-line",
       "type": "dimension",
@@ -97,7 +88,11 @@
           "layout": { "span": 12 },
           "props": {
             "identity": { "title": "项目作战概览" },
-            "filterIds": ["period", "biz-line"],
+            "components": [
+              { "id": "header-period", "type": "periodFilter", "props": { "precision": "month", "default": { "mode": "month" } } },
+              { "id": "header-key-office", "type": "keyOfficeFilter" },
+              { "id": "header-biz-line", "type": "filterControl", "props": { "filterId": "biz-line" } }
+            ],
             "presentation": { "layout": "inline", "density": "normal", "collapse": "none" },
             "back": "auto"
           }

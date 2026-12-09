@@ -71,7 +71,7 @@
   {/snippet}
   {#if legacyHeader}<RuntimeSection section={legacyHeader} {componentContent}/>{/if}
   <div class="export-content" style:gap={gap}>
-  {#each state.page.filters??[] as filter}{#if filter.type==='timeRange' && filter.display==='period' && !header?.filterIds?.includes(filter.id)}{@const applied=state.filters.get(filter.id)}{#if applied?.type==='timeRange'}<p data-export-period>{filter.label??(state.locale?.toLowerCase().startsWith('en')?'Period':'统计期间')}{state.locale?.toLowerCase().startsWith('en')?': ':'：'}{applied.from}{ui.rangeTo}{applied.to}</p>{/if}{/if}{/each}
+  {#each state.page.filters??[] as filter}{#if filter.type==='timeRange' && filter.display==='period' && !header?.filterIds?.includes(filter.id)}{@const applied=state.filters.get(filter.id)}{#if applied?.type==='timeRange'}<p data-export-period>{filter.label??ui.periodLabel}{ui.colon}{applied.from}{ui.rangeTo}{applied.to}</p>{/if}{/if}{/each}
   {#each presentation.sections as section (section.id)}
     <RuntimeSection {section} {componentContent}/>
   {/each}

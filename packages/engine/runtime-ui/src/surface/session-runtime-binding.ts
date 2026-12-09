@@ -29,6 +29,16 @@ import {
 } from '../../../runtime/src';
 import { collectDataErrors } from '../data-error-events';
 import { filterTextPage, periodFactPage } from '../filter-text';
+import {
+  adaptSharedHeaderFilters,
+  reconcileSharedHeaderCandidates,
+  resolveRegionOfficeParentDept,
+} from '../header-shared-adapt';
+import {
+  clearRemovedSamePageHeaderSlots,
+  type HeaderSharedState,
+  recordHeaderFilterValues,
+} from '../header-shared-state';
 import { initialFilterInputIssue } from '../initial-filter-input';
 import { officeNavigationTarget } from '../ioc-header/office-navigation';
 import { pageFiltersReadOnly } from '../ioc-header/page-header';
@@ -76,6 +86,8 @@ export interface SessionRunContext {
   revisionId: string | undefined;
   bootstrap: ExecutionBootstrap | undefined;
   mySession: number;
+  previousPageId?: string;
+  previousExplicitURLIds?: ReadonlySet<string>;
 }
 
 export interface PreparedSessionFilters {
@@ -85,12 +97,16 @@ export interface PreparedSessionFilters {
   localOptions: ReadonlyMap<string, readonly string[]>;
   initialFilters: FilterValues;
   finalizationDates: ReadonlyMap<string, string> | undefined;
+  sharedSeededIds: Set<string>;
 }
 
 export interface SessionBindingHost {
   readonly retainedScreenData: RetainedScreenData;
   readonly urlSync: UrlParamSyncController;
   readonly iocNav: IocNavigationController;
+  getHeaderSharedState?: () => HeaderSharedState;
+  setSessionExplicitURLFilterIds?: (ids: ReadonlySet<string>) => void;
+  addSessionExplicitURLFilterIds?: (ids: ReadonlySet<string>) => void;
   getState: () => SurfaceLifecycleSnapshot;
   publish: (patch: Partial<SurfaceLifecycleSnapshot>) => void;
   addDisposer: (fn: () => void) => void;
@@ -100,6 +116,7 @@ export interface SessionBindingHost {
   getDeclarationPage: () => Page | undefined;
   getFilterEditingReadOnly: () => boolean | undefined;
   getActiveGateway: () => RuntimeDataGateway;
+  getLocale?: () => string | undefined;
   getCandidateSession: () => ReturnType<typeof createSourceCandidateSession> | undefined;
   getStream: () => PageSnapshotStream | null;
   setStream: (stream: PageSnapshotStream | null) => void;
@@ -147,6 +164,44 @@ function failTimeInitialization(
   );
 }
 
+function resolveSharedInitialFilters(
+  host: SessionBindingHost,
+  ctx: SessionRunContext,
+  fromURL: Map<string, FilterValue>,
+  rollingInputs: ReadonlySet<string>,
+  pendingRegion: ReturnType<typeof readInitialFilterURL>['pendingRegion'],
+  clock: Date,
+  localOptions: ReadonlyMap<string, readonly string[]>,
+): { values: Map<string, FilterValue>; seededIds: Set<string> } {
+  const { loaded, bootstrap } = ctx;
+  const explicitURLIds = new Set<string>([
+    ...fromURL.keys(),
+    ...(pendingRegion ? [IOC_REGION_FILTER_ID] : []),
+  ]);
+  host.setSessionExplicitURLFilterIds?.(explicitURLIds);
+  const sharedState = host.getHeaderSharedState?.();
+  if (!sharedState || bootstrap) {
+    return { values: new Map<string, FilterValue>(), seededIds: new Set<string>() };
+  }
+  if (ctx.previousPageId === loaded.id) {
+    if (ctx.previousExplicitURLIds) {
+      clearRemovedSamePageHeaderSlots(
+        sharedState,
+        loaded,
+        loaded.filters ?? [],
+        ctx.previousExplicitURLIds,
+        explicitURLIds,
+      );
+    }
+    return { values: new Map<string, FilterValue>(), seededIds: new Set<string>() };
+  }
+  const excluded = new Set<string>([...explicitURLIds, ...rollingInputs]);
+  return adaptSharedHeaderFilters(sharedState, loaded, loaded.filters ?? [], excluded, {
+    clock,
+    localOptions,
+  });
+}
+
 export async function prepareSessionFilters(
   host: SessionBindingHost,
   ctx: SessionRunContext,
@@ -176,7 +231,8 @@ export async function prepareSessionFilters(
     publishFilterError(host, emit, localIssue);
     return;
   }
-  const explicit = bootstrap?.filters ?? fromURL;
+  const shared = resolveSharedInitialFilters(host, ctx, fromURL, rollingInputs, pendingRegion, clock, localOptions);
+  const explicit = bootstrap?.filters ?? new Map([...shared.values, ...fromURL]);
   const displaySnapshot = host.getDisplaySnapshot();
   const preparation = createFinalizationPreparation(
     loaded, host.getActiveGateway(), explicit, clock, signal, displaySnapshot, rollingInputs,
@@ -184,7 +240,7 @@ export async function prepareSessionFilters(
   let fromDeclarations: Map<string, FilterValue>;
   try {
     const needsDefault = (filter: FilterDeclaration) =>
-      !fromURL.has(filter.id) && !preparation.unresolved.has(filter.id) &&
+      !fromURL.has(filter.id) && !shared.seededIds.has(filter.id) && !preparation.unresolved.has(filter.id) &&
       !(pendingRegion && filter.id === IOC_REGION_FILTER_ID);
     fromDeclarations = initialFilterValues(
       (loaded.filters ?? []).filter(needsDefault), clock, displaySnapshot, 0, undefined, explicit,
@@ -210,7 +266,7 @@ export async function prepareSessionFilters(
     host.publish({ pageState: { phase: 'ready', page: readyPage, capabilities } });
   }
   return resolveInitialNavigation(
-    host, ctx, officeRedirect, preparation, bootstrap ? new Map() : fromDeclarations, fromURL, pendingRegion, localOptions,
+    host, ctx, officeRedirect, preparation, bootstrap ? new Map() : fromDeclarations, fromURL, pendingRegion, localOptions, shared.seededIds,
   );
 }
 
@@ -223,6 +279,7 @@ async function resolveInitialNavigation(
   fromURL: Map<string, FilterValue>,
   pendingRegion: ReturnType<typeof readInitialFilterURL>['pendingRegion'],
   localOptions: ReadonlyMap<string, readonly string[]>,
+  sharedSeededIds: Set<string>,
 ): Promise<PreparedSessionFilters | undefined> {
   try {
     const finalizationDates = await (redirect && preparation.unresolved.size
@@ -239,7 +296,15 @@ async function resolveInitialNavigation(
       return;
     }
     host.publish({ resolvedFinalizationDates: finalizationDates });
-    return { fromURL, pendingRegion, preparation, localOptions, initialFilters, finalizationDates };
+    return {
+      fromURL,
+      pendingRegion,
+      preparation,
+      localOptions,
+      initialFilters,
+      finalizationDates,
+      sharedSeededIds,
+    };
   } catch (cause) {
     failTimeInitialization(host, ctx.mySession, ctx.signal, ctx.emit, cause);
     return;
@@ -273,6 +338,16 @@ export function activateSessionFilterState(
   state.configurePage(loaded);
   for (const id of prepared.preparation.pending) state.preparing(id, true);
   if (prepared.pendingRegion) state.preparing(IOC_REGION_FILTER_ID, true);
+  const sharedState = host.getHeaderSharedState?.();
+  if (sharedState && prepared.fromURL.size > 0) {
+    recordHeaderFilterValues(
+      sharedState,
+      loaded,
+      host.getState().declarations,
+      prepared.fromURL,
+      new Set(prepared.fromURL.keys()),
+    );
+  }
   host.setFilterState(state);
   host.publish({ initializing: false });
   return state;
@@ -357,10 +432,18 @@ export function attachOrchestratorAndLoaders(
       state,
     );
     systemSync.run(() => {
+      reconcileSharedHeaderCandidates(
+        current.declarations,
+        prepared.sharedSeededIds,
+        current.filterValues,
+        state,
+        host.getDisplaySnapshot(),
+        prepared.finalizationDates,
+      );
       regionSession.handleCandidates(
         next,
         state,
-        current.filterValues,
+        host.getState().filterValues,
         current.declarations,
         host.filterCandidateContext(),
         () => {
@@ -371,7 +454,7 @@ export function attachOrchestratorAndLoaders(
     });
   };
 
-  subscribeFilterState(host, ctx, state, regionSession, loadAll, receiveCandidates, systemSync);
+  subscribeFilterState(host, ctx, state, prepared, regionSession, loadAll, receiveCandidates, systemSync);
   const snapshot = host.getState();
   const initializedSearch = initialSearchWithFinalization(
     ctx.loaded,
@@ -405,6 +488,7 @@ function syncPostFilterChange(
   host: SessionBindingHost,
   ctx: SessionRunContext,
   state: RuntimeFilterState,
+  prepared: PreparedSessionFilters,
   previous: FilterValues,
   values: FilterValues,
   changed: ReadonlySet<string>,
@@ -413,11 +497,22 @@ function syncPostFilterChange(
 ): void {
   if (!ctx.capabilities.filters) return;
   if (changed.size > 0 && !isSystemSync) {
-    handleUserFilterChange(host, ctx, state, previous, values);
+    handleUserFilterChange(host, ctx, state, prepared, previous, values, changed);
     return;
   }
   if (changed.size > 0 || revisionChanged) {
     const current = host.getState();
+    const sharedState = host.getHeaderSharedState?.();
+    if (sharedState && prepared.pendingRegion && changed.has(IOC_REGION_FILTER_ID)) {
+      recordHeaderFilterValues(
+        sharedState,
+        ctx.loaded,
+        current.declarations,
+        values,
+        new Set([IOC_REGION_FILTER_ID]),
+        (office) => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
+      );
+    }
     host.urlSync.syncFilterSearch(
       ctx.loaded,
       current.declarations,
@@ -436,6 +531,7 @@ function subscribeFilterState(
   host: SessionBindingHost,
   ctx: SessionRunContext,
   state: RuntimeFilterState,
+  prepared: PreparedSessionFilters,
   regionSession: IocRegionSession,
   loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void,
   receiveCandidates: (next: DimensionValuesSnapshots) => void,
@@ -485,6 +581,7 @@ function subscribeFilterState(
           host,
           ctx,
           state,
+          prepared,
           previous,
           values,
           changed,
@@ -502,10 +599,25 @@ function handleUserFilterChange(
   host: SessionBindingHost,
   ctx: SessionRunContext,
   state: RuntimeFilterState,
+  prepared: PreparedSessionFilters,
   previous: FilterValues,
   values: FilterValues,
+  changed: ReadonlySet<string>,
 ): void {
   const current = host.getState();
+  for (const id of changed) prepared.sharedSeededIds.delete(id);
+  host.addSessionExplicitURLFilterIds?.(changed);
+  const sharedState = host.getHeaderSharedState?.();
+  if (sharedState) {
+    recordHeaderFilterValues(
+      sharedState,
+      ctx.loaded,
+      current.declarations,
+      values,
+      changed,
+      (office) => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
+    );
+  }
   host.urlSync.syncFilterSearch(
     ctx.loaded,
     current.declarations,
@@ -541,6 +653,7 @@ function attachPageStream(
       displayInputs: () => host.getDisplaySnapshot(),
       filterRevision: () => state.revision,
       clock: () => state.clock(),
+      getLocale: host.getLocale,
       candidateSession: ctx.nextCandidateSession,
     },
     host.getState().tabSelections,
@@ -656,7 +769,7 @@ function attachCandidatesLoader(
   receiveCandidates: (next: DimensionValuesSnapshots) => void,
   loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void,
 ): void {
-  const loader = createDimensionValuesLoader(host.getActiveGateway());
+  const loader = createDimensionValuesLoader(host.getActiveGateway(), host.getLocale);
   host.setCandidatesLoader(loader);
   host.addDisposer(() => {
     loader.dispose();

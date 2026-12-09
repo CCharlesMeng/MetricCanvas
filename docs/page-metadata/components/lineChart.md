@@ -6,7 +6,7 @@
 
 <a id="chart-series-field"></a>
 
-## 长表动态多系列 `seriesField`（6.148）
+## 长表动态多系列 `seriesField`（6.149）
 
 单源长表按「时间维度 × 分类维度 → 度量」返回多行时，声明 `props.seriesField` 指向分类维度字段，引擎按 `xField` 首次出现顺序去重横轴、按 `seriesField` 首次出现顺序动态拆分为多条折线系列，某时间点缺少某系列时自动补 `null` 断线；同一 `(xField, seriesField)` 出现重复行时保留首个值并输出脱值控制台诊断告警。点击数据点仍精准回传 `(xField, seriesField)` 对应的原始行。
 

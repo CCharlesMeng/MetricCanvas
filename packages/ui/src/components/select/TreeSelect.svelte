@@ -2,20 +2,24 @@
 <script lang="ts">
   import LoadingPlaceholder from '../../shared/LoadingPlaceholder.svelte';
   import { detailsPopover } from "../../shared/details-popover";
+  import { formatUiTemplate, useUiMessages } from '../../shared/messages';
   import type {UiTreeNode} from '../../types';
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   let {label,value,options,disabled=false,loading=false,error,required=false,onchange}: {label:string;value:string[];options:readonly UiTreeNode[];disabled?:boolean;loading?:boolean;error?:string;required?:boolean;onchange:(value:string[])=>void}=$props();
+  const selectedLabel = $derived(value.length ? formatUiTemplate(ui.selectedCount, value.length) : ui.all);
   let collapsed=$state<Record<string,boolean>>({});
   const selected=$derived(new Set(value));
   function toggle(node:UiTreeNode){if(disabled||loading||node.disabled||node.value===undefined||(required&&value.length===1&&selected.has(node.value)))return;onchange(selected.has(node.value)?value.filter(v=>v!==node.value):[...value,node.value]);}
 </script>
-<details use:detailsPopover class="tree-select" inert={disabled||undefined}><summary aria-label={label} aria-disabled={disabled||loading}>{value.length?`已选 ${value.length} 项`:'全部'}<span aria-hidden="true">▾</span></summary><div popover="auto" class="nodes" role="tree" aria-label={label}>
+<details use:detailsPopover class="tree-select" inert={disabled||undefined}><summary aria-label={label} aria-disabled={disabled||loading}>{selectedLabel}<span aria-hidden="true">▾</span></summary><div popover="auto" class="nodes" role="tree" aria-label={label}>
   {#if loading}<LoadingPlaceholder />{/if}{#if error}<span role="alert">{error}</span>{/if}
   {#each options as node(node.key)}{@render row(node,0)}{/each}
-  {#if !required}<button type="button" disabled={disabled||loading} onclick={()=>onchange([])}>清除筛选</button>{/if}
+  {#if !required}<button type="button" disabled={disabled||loading} onclick={()=>onchange([])}>{ui.clearFilter}</button>{/if}
 </div></details>
 {#snippet row(node:UiTreeNode,depth:number)}
   <div class="node" role="treeitem" aria-selected={node.value!==undefined?selected.has(node.value):undefined} aria-expanded={node.children?.length?!collapsed[node.key]:undefined} style:padding-left="{depth*16}px">
-    {#if node.children?.length}<button type="button" aria-label={`${collapsed[node.key]?'展开':'收起'}${node.label}`} onclick={()=>collapsed={...collapsed,[node.key]:!collapsed[node.key]}}>{collapsed[node.key]?'▸':'▾'}</button>{:else}<span class="spacer"></span>{/if}
+    {#if node.children?.length}<button type="button" aria-label={formatUiTemplate(collapsed[node.key]?ui.expandLabel:ui.collapseLabel, node.label)} onclick={()=>collapsed={...collapsed,[node.key]:!collapsed[node.key]}}>{collapsed[node.key]?'▸':'▾'}</button>{:else}<span class="spacer"></span>{/if}
     {#if node.value!==undefined}<label><input type="checkbox" checked={selected.has(node.value)} disabled={disabled||loading||node.disabled||(required&&value.length===1&&selected.has(node.value))} onchange={()=>toggle(node)}/>{node.label}</label>{:else}<span>{node.label}</span>{/if}
   </div>
   {#if !collapsed[node.key]}{#each node.children??[] as child(child.key)}{@render row(child,depth+1)}{/each}{/if}

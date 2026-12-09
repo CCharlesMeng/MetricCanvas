@@ -20,6 +20,9 @@ ExecutionPort
 ExecutionRequest
 ExecutionTarget
 ExportViewError
+HeaderSharedSlotValue
+HeaderSharedState
+HeaderSharedStateOptions
 LastFilterContext
 LastFilterPort
 LastFilterRequest
@@ -47,6 +50,7 @@ RuntimeReplaceSearchContext
 TableExportHandler
 TypedError
 createDqeGateway
+createHeaderSharedState
 createLastFilterRecorder
 downloadReportPdf
 loadExecution
