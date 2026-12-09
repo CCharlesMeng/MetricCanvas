@@ -15,6 +15,7 @@ export interface UiMessages {
   confirm: string;
   cancel: string;
   close: string;
+  closeDialog: string;
   closeAlert: string;
   closeDrawer: string;
   retry: string;
@@ -106,6 +107,7 @@ const ZH_CN_UI_MESSAGES: UiMessages = {
   confirm: '确定',
   cancel: '取消',
   close: '关闭',
+  closeDialog: '关闭对话框',
   closeAlert: '关闭告警',
   closeDrawer: '关闭抽屉',
   retry: '重试',
@@ -197,6 +199,7 @@ const EN_US_UI_MESSAGES: UiMessages = {
   confirm: 'Confirm',
   cancel: 'Cancel',
   close: 'Close',
+  closeDialog: 'Close dialog',
   closeAlert: 'Close alert',
   closeDrawer: 'Close drawer',
   retry: 'Retry',

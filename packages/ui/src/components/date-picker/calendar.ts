@@ -62,7 +62,7 @@ export function calendarInputValue(value: string, precision: CalendarPrecision):
   return precision === 'year'
     ? value.replace(/\s*\u5e74\s*$/, '').trim()
     : precision === 'quarter'
-      ? value.replace(/\s*(?:\u5e74\s*)?Q/, '-Q').trim()
+      ? value.replace(/(?:\s*\u5e74\s*|\s+)Q/, '-Q').trim()
       : value;
 }
 export function moveCalendarValue(value: string, precision: CalendarPrecision, amount: number): string {

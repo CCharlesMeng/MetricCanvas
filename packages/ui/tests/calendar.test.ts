@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDays, calendarDraft, calendarMonths, calendarValue, moveCalendarValue, shiftCalendar, validCalendarValue } from '../src/components/date-picker/calendar';
+import { calendarDays, calendarDraft, calendarInputValue, calendarMonths, calendarValue, moveCalendarValue, shiftCalendar, validCalendarValue } from '../src/components/date-picker/calendar';
 
 describe('日期选择器业务日期与提交边界', () => {
   it('闰年及月底严格校验，不把非法日期归一化', () => {
@@ -90,6 +90,11 @@ it('localizes calendar labels, validation messages, and UI message catalog to En
     error: 'Date must not be later than 2026-10'
   });
   const en = uiMessages('en-US');
+  expect(uiMessages('zh-CN').closeDialog).toBe('关闭对话框');
+  expect(en.closeDialog).toBe('Close dialog');
+  expect(calendarInputValue('2026-Q4', 'quarter')).toBe('2026-Q4');
+  expect(calendarInputValue('2026 Q4', 'quarter')).toBe('2026-Q4');
+  expect(calendarInputValue('2026 年 Q4', 'quarter')).toBe('2026-Q4');
   for (const value of Object.values(en)) {
     const sample = Array.isArray(value) ? value.join(' ') : String(value);
     expect(sample).not.toMatch(/[\u4e00-\u9fff]/);
