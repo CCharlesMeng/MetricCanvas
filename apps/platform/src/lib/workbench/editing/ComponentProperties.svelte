@@ -3,6 +3,7 @@
   import ConditionProperties from './ConditionProperties.svelte';
   import type { ConditionFilter } from './condition-editor';
   import type { PropertyControl, PropertyEdit } from './property-edit';
+  import { VALUE_FORMAT_LABELS } from './schema-editor-labels';
 
   let {
     controls,
@@ -21,16 +22,35 @@
   } = $props();
 
   const CHOICE_LABELS: Record<string, string> = {
+    ...VALUE_FORMAT_LABELS,
     content: '按内容自适应',
     container: '铺满容器宽度',
     left: '左侧',
     right: '右侧',
     field: '数据列',
     constant: '固定数值',
+    CNY: '人民币（CNY）',
+    USD: '美元（USD）',
   };
 
   const valueText = (value: unknown) =>
     typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+
+  const isSimpleNumericConstant = (control: PropertyControl) =>
+    control.kind === 'json' &&
+    control.target.kind === 'chart-value' &&
+    control.target.key === 'value' &&
+    (control.value === undefined || control.value === null || typeof control.value === 'number');
+
+  function jsonSummary(control: PropertyControl): string {
+    if (control.value === undefined || control.value === null) return '未配置';
+    if (control.target.kind === 'table-pinned') return '已配置置顶汇总行绑定';
+    if (control.target.kind === 'chart-value' && control.target.key === 'binding') {
+      const obj = control.value as Record<string, unknown>;
+      return typeof obj.field === 'string' ? `已绑定字段「${obj.field}」` : '已配置高级字段绑定';
+    }
+    return '已配置高级规则';
+  }
 
   const fields = $derived(
     controls.filter(
@@ -96,13 +116,26 @@
               ]}
               onchange={(value) => submit(control, value)}
             />
-          {:else if control.kind === 'json'}
-            <Textarea
+          {:else if isSimpleNumericConstant(control)}
+            <Input
               label={control.label}
+              type="number"
               disabled={busy}
-              value={control.value === undefined ? '' : JSON.stringify(control.value, null, 2)}
-              oncommit={(value) => submit(control, value)}
+              value={valueText(control.value)}
+              oncommit={(value) => onEdit({ ...control.target, value: value.trim() === '' ? undefined : Number(value) })}
             />
+          {:else if control.kind === 'json'}
+            <details class="advanced-json">
+              <summary>{jsonSummary(control)} · 高级配置</summary>
+              <div class="advanced-json-body">
+                <Textarea
+                  label={control.label}
+                  disabled={busy}
+                  value={control.value === undefined ? '' : JSON.stringify(control.value, null, 2)}
+                  oncommit={(value) => submit(control, value)}
+                />
+              </div>
+            </details>
           {:else if control.kind === 'tags'}
             <Textarea
               label={control.label}
@@ -160,5 +193,20 @@
     margin: 0;
     color: var(--tv-color-error-icon, #f23030);
     font-size: var(--tv-font-size-sm, 12px);
+  }
+  .advanced-json {
+    padding: 6px 8px;
+    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    border-radius: var(--tv-border-radius-sm, 4px);
+    background: var(--tv-color-bg, #f5f5f5);
+  }
+  .advanced-json summary {
+    cursor: pointer;
+    color: var(--tv-color-text-secondary, #595959);
+    font-size: var(--tv-font-size-sm, 12px);
+    user-select: none;
+  }
+  .advanced-json-body {
+    margin-top: 8px;
   }
 </style>

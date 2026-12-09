@@ -85,11 +85,44 @@
         }).catch((error) => { store.editError = error instanceof Error ? error.message : String(error); });
     }
   });
+  const publishDisabled = $derived(
+    store.cloudAgent
+      ? store.saveBlocked
+      : publicationPort.available
+        ? !store.authoring.ref || store.authoring.languageLocked
+        : !store.authoring.ref ||
+          store.authoring.dirty ||
+          store.saveBlocked ||
+          store.authoring.sync?.phase === 'saving',
+  );
+  const publishTooltip = $derived(
+    !store.authoring.ref && !store.cloudAgent
+      ? '请先保存草稿后再发布'
+      : store.authoring.dirty && !store.cloudAgent && !publicationPort.available
+        ? '请先保存草稿后再发布'
+        : '发布页面',
+  );
+  function triggerTopbarPublish() {
+    if (store.cloudAgent) {
+      void store.cloudAgent.start('请发布当前页面元数据。', 'publish');
+    } else if (publicationPort.available) {
+      store.publicationOpen = !store.publicationOpen;
+    } else {
+      void directPublishWorkbench(store);
+    }
+  }
 </script>
 
 <svelte:head><title>MetricCanvas 页面搭建工作台</title></svelte:head>
 
-<div bind:this={store.workbenchElement} class="workbench" class:reading={store.previewOpen} data-testid="workbench">
+<div
+  bind:this={store.workbenchElement}
+  class="workbench"
+  class:reading={store.previewOpen}
+  class:chat-collapsed={store.chatCollapsed}
+  class:inspector-collapsed={store.inspectorCollapsed}
+  data-testid="workbench"
+>
   <WorkbenchHeaderBar
     previewOpen={store.previewOpen} previewRef={store.previewRef}
     savedPreviewTitle={store.savedPreviewTitle} savedPreviewNumber={store.savedPreviewNumber}
@@ -98,23 +131,28 @@
     hasCurrentDocument={!!store.currentDocument} pageModel={store.pageModel}
     titleIsBound={store.titleIsBound} replaceBoundTitle={store.replaceBoundTitle}
     savePending={store.savePending} saveBlocked={store.saveBlocked} loading={store.loading}
-    baseRevisionId={store.baseRevisionId} settingsOpen={store.settingsOpen}
-    bind:metadataEntryEl={store.metadataEntryEl}
+    settingsOpen={store.settingsOpen}
+    chatCollapsed={store.chatCollapsed}
+    inspectorCollapsed={store.inspectorCollapsed}
+    {publishDisabled}
+    {publishTooltip}
     onExitPreview={() => store.exitPreview()}
     onChangePreviewSource={(v) => store.setPreviewSource(v)}
     onNavigateBack={() => services.navigation.navigate(services.workSession.snapshot().directory)}
     onSavePageTitle={(v) => commitWorkbenchPageTitle(store, v)}
     onReplaceBoundTitle={() => { store.replaceBoundTitle = true; }}
     onTogglePreview={() => store.togglePreview()}
+    onToggleChatPanel={() => store.toggleChatPanel()}
+    onToggleInspectorPanel={() => store.toggleInspectorPanel()}
     onUndo={() => undoWorkbenchEdit(store)}
     onRedo={() => redoWorkbenchEdit(store)}
-    onOpenMetadata={() => { store.metadataOpen = true; }}
     onOpenSettings={() => { store.settingsOpen = true; }}
     onSaveRevision={() => executeWorkbenchSaveRevision(store)}
+    onPublish={triggerTopbarPublish}
   />
 
   <aside class="chat" aria-label="分析会话" data-testid="workbench-track">
-    {#if active}<PanguDialogue adapter={dialogueAdapter} context={store.dialogueContext} />{/if}
+    {#if active}<PanguDialogue adapter={dialogueAdapter} context={store.dialogueContext} onCollapse={() => { store.chatCollapsed = true; }} />{/if}
   </aside>
 
   <main class="canvas" aria-label="页面画布" data-testid="workbench-track">
@@ -139,6 +177,8 @@
         onRetrySync={() => coordinator.retrySync()}
         savePending={store.savePending} saveBlocked={store.saveBlocked}
         loading={store.loading} historyOpen={store.historyOpen}
+        hasCurrentDocument={!!store.currentDocument}
+        onOpenMetadata={() => { store.settingsOpen = false; store.metadataOpen = true; }}
         onManagePageRecord={(action, version) => manageWorkbenchPageRecord({ store, services, recordManager }, action, version)}
         listHistory={coordinator.listHistory} restoreRevision={coordinator.restoreRevision}
       />
@@ -230,6 +270,11 @@
   .workbench.reading { grid-template-columns: minmax(0, 1fr); }
   .workbench.reading .chat, .workbench.reading .inspector-track { display: none; }
   .workbench.reading .canvas { grid-column: 1; }
+  .workbench.chat-collapsed:not(.reading) { grid-template-columns: 0px minmax(0, 1fr) var(--inspector-rail-w); }
+  .workbench.chat-collapsed:not(.reading) .chat { display: none; }
+  .workbench.inspector-collapsed:not(.reading) { grid-template-columns: var(--analysis-rail-w) minmax(0, 1fr) 0px; }
+  .workbench.inspector-collapsed:not(.reading) .inspector-track { display: none; }
+  .workbench.chat-collapsed.inspector-collapsed:not(.reading) { grid-template-columns: 0px minmax(0, 1fr) 0px; }
   .chat {
     grid-column: 1; grid-row: 2; display: flex; flex-direction: column;
     min-width: 0; min-height: 0; color: var(--text); background: var(--surface); border-right: 1px solid var(--line);

@@ -31,7 +31,7 @@ import { previewParameterPage } from './publishing/preview-parameter-page';
 import { createIndexedAuthoringStorage } from './session/authoring-storage';
 import {
   isWorkbenchHistoryShortcutBlocked,
-  resolveWorkbenchHistoryShortcut,
+  resolveWorkbenchShortcut,
 } from './workbench-shortcuts';
 import type { WorkbenchStore } from './workbench-store.svelte';
 
@@ -516,13 +516,41 @@ async function runHistoryShortcutAction(store: WorkbenchStore, action: 'undo' | 
   }
 }
 
+async function runSaveShortcutAction(store: WorkbenchStore): Promise<void> {
+  if (store.cloudAgent) {
+    await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
+    return;
+  }
+  if (!store.currentDocument || !store.pageModel || store.saveBlocked) return;
+  flushWorkbenchActiveInput(store);
+  if (!store.authoring.dirty || store.authoring.sync?.phase === 'saving') return;
+  store.saveError = '';
+  try {
+    await store.coordinator.save();
+  } catch (error) {
+    store.saveError = error instanceof Error ? error.message : String(error);
+  }
+}
+
 function registerHistoryShortcuts(ctx: WorkbenchMountContext): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
-    const action = resolveWorkbenchHistoryShortcut(
+    const action = resolveWorkbenchShortcut(
       event,
       isWorkbenchHistoryShortcutBlocked(ctx.store, ctx.getActive()),
     );
     if (!action) return;
+    if (action === 'save') {
+      event.preventDefault();
+      void runSaveShortcutAction(ctx.store);
+      return;
+    }
+    if (action === 'deselect') {
+      if (ctx.store.selectedComponent) {
+        event.preventDefault();
+        ctx.store.selectedComponent = null;
+      }
+      return;
+    }
     const sync = ctx.store.authoring.sync;
     if (action === 'undo' && !sync?.canUndo) return;
     if (action === 'redo' && !sync?.canRedo) return;

@@ -246,7 +246,7 @@ test('dialogue history lists saved revisions and restores an earlier revision as
   await page.getByRole('button', { name: 'draft-a', exact: true }).click();
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: '页面管理', exact: true }).click();
+  await page.getByRole('button', { name: '更多', exact: true }).click();
   await page.getByRole('button', { name: '页面历史', exact: true }).click();
 
   const historyRegion = page.getByRole('region', { name: '页面修订历史', exact: true });

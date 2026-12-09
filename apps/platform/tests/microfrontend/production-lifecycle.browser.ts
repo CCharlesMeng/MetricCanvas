@@ -231,6 +231,8 @@ async function verifyHistoryApplyPageModalAndTokenRotation(page: Page, state: As
   expect(state.writes).toBe(0);
 
   const portalOverflow = await page.locator('body').evaluate((el) => el.style.overflow);
+  await page.getByRole('button', { name: '更多', exact: true }).click();
+  await page.getByText('开发者选项', { exact: true }).click();
   await page.getByRole('button', { name: '查看元数据', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await page.locator('body').evaluate((el) => el.style.overflow)).toBe(portalOverflow);

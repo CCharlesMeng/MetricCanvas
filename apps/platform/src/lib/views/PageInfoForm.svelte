@@ -53,18 +53,17 @@
       rows={3}
     />
   </div>
-  <div class="field-item">
-    <p class="field-label">可访问路径</p>
-    <Input
-      label="可访问路径"
-      value={value.accessPath ?? ''}
-      disabled={disabled || value.accessPath === undefined}
-      oninput={(text) => field('accessPath', text)}
-    />
-    {#if value.accessPath === undefined}
-      <small>当前接口未提供访问路径维护能力。</small>
-    {/if}
-  </div>
+  {#if value.accessPath !== undefined}
+    <div class="field-item">
+      <p class="field-label">可访问路径</p>
+      <Input
+        label="可访问路径"
+        value={value.accessPath}
+        {disabled}
+        oninput={(text) => field('accessPath', text)}
+      />
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -79,11 +78,5 @@
   }
   .field-option {
     margin-top: 8px;
-  }
-  small {
-    display: block;
-    margin-top: 8px;
-    color: var(--tv-color-text-weaken, #808080);
-    font-size: var(--tv-font-size-sm, 12px);
   }
 </style>

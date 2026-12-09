@@ -123,6 +123,17 @@ describe('WorkbenchStore 响应式状态与派生投影', () => {
     expect(store.previewOpen).toBe(false);
     expect(store.previewRef).toBeNull();
 
+    expect(store.chatCollapsed).toBe(false);
+    expect(store.inspectorCollapsed).toBe(false);
+    store.toggleChatPanel();
+    store.toggleInspectorPanel();
+    expect(store.chatCollapsed).toBe(true);
+    expect(store.inspectorCollapsed).toBe(true);
+    store.toggleChatPanel();
+    store.toggleInspectorPanel();
+    expect(store.chatCollapsed).toBe(false);
+    expect(store.inspectorCollapsed).toBe(false);
+
     store.dataStudioSlot = {
       slot: 'main',
       slotLabel: '主数据源',

@@ -43,7 +43,8 @@
       >
         {#if item.href === '/create'}
           <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M4 4.75h12v8.5H9l-3.5 2.5v-2.5H4z" />
+            <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
+            <path d="M7 8.5h6M7 11.5h4" />
           </svg>
         {:else}
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -53,7 +54,7 @@
             <rect x="11" y="11" width="5" height="5" rx="1" />
           </svg>
         {/if}
-        <span class="sr-only">{item.label}</span>
+        <span class="nav-label">{item.label}</span>
       </a>
     {/each}
   </nav>
@@ -130,7 +131,7 @@
     --ok: #5cb300;
     --down: #f23030;
     --down-strong: #bf0a1c;
-    --shell-rail-w: 60px;
+    --shell-rail-w: 68px;
     --contextbar-h: 46px;
     --analysis-rail-w: 400px;
     --inspector-rail-w: 280px;
@@ -187,21 +188,30 @@
   nav {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 9px 8px;
+    gap: 6px;
+    padding: 9px 6px;
   }
   .nav-link {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 40px;
-    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 2px;
     color: var(--rail-muted);
     border-radius: var(--tv-border-radius-md, 6px);
     text-decoration: none;
     transition:
       color 0.15s ease,
       background 0.15s ease;
+  }
+  .nav-label {
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
   }
   .nav-link svg {
     width: 18px;
@@ -223,13 +233,6 @@
   .nav-link:focus-visible {
     outline: 2px solid var(--info);
     outline-offset: -2px;
-  }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
   }
   .shell-main {
     min-width: 0;
