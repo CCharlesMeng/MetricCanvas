@@ -27,6 +27,7 @@
       "title": "业务标题",
       "expectedProps": {
         "title": "业务标题",
+        "variant": "primaryDetail",
         "rows": [
           {
             "label": "金额",

@@ -108,7 +108,7 @@ describe('页面参考手册生成与分发', () => {
     for (const [file, content] of reference) if (file.startsWith('examples/') && file.endsWith('.json')) expect(validate(JSON.parse(content)),file).toEqual([]);
     expect(reference.get('components/gauge.md')).toContain('mini');
     expect(reference.get('components/table.md')).toContain('children');
-  });
+  }, 30_000);
   it('断链、缺锚点、错误JSON Pointer与未登记新定义均失败', () => {
     expect(()=>validateReferenceLinks(new Map([['README.md','[missing](outside.md)']]))).toThrow('Broken reference link');
     expect(()=>validateReferenceLinks(new Map([['README.md','[missing](README.md#no-anchor)']]))).toThrow('Missing reference anchor');

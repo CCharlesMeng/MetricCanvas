@@ -5,6 +5,10 @@ import {
   normalizeAuthoringDropTarget,
   resolveAuthoringSections
 } from '../src/authoring-layout';
+import {
+  classifyAuthoringClick,
+  isAuthoringMovableComponent
+} from '../src/interaction-routing';
 import type { PageSection } from '@metriccanvas/page/internal';
 
 describe('画布创作态插槽', () => {
@@ -104,5 +108,32 @@ describe('画布创作态插槽', () => {
         { id: 'main', componentIds: ['missing'] }
       ])
     ).toBe(pageSections);
+  });
+
+  it('编辑态点击按创作铬、导航拦截、页内视图控件与常规选中分流，且 IOC 页头不可移动', () => {
+    const fakeTarget = (matched: readonly string[]) =>
+      ({
+        closest(selector: string) {
+          return matched.some((token) => selector.includes(token)) ? {} : null;
+        }
+      }) as unknown as EventTarget;
+
+    expect(classifyAuthoringClick(null)).toBe('intercept_and_select');
+    expect(classifyAuthoringClick(fakeTarget(['.selection-actions']))).toBe('ignore');
+    expect(classifyAuthoringClick(fakeTarget(['.hover-drag-handle']))).toBe('ignore');
+    expect(classifyAuthoringClick(fakeTarget(['a[href]', '[data-mc-view-control]']))).toBe(
+      'intercept_and_select'
+    );
+    expect(classifyAuthoringClick(fakeTarget(['[data-dashboard-back]']))).toBe(
+      'intercept_and_select'
+    );
+    expect(classifyAuthoringClick(fakeTarget(['[data-mc-view-control]']))).toBe(
+      'passthrough_and_select'
+    );
+    expect(classifyAuthoringClick(fakeTarget([]))).toBe('intercept_and_select');
+
+    expect(isAuthoringMovableComponent({ type: 'iocHeader' })).toBe(false);
+    expect(isAuthoringMovableComponent({ type: 'table' })).toBe(true);
+    expect(isAuthoringMovableComponent({ type: 'metricCard' })).toBe(true);
   });
 });

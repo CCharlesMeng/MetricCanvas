@@ -67,8 +67,8 @@ describe('页面目录：文件与文档是唯一输入', () => {
     expect(() => indexPagePaths(['$pages/a/demo.json', '$pages/b/demo.json'])).toThrow(/重复页面 ID demo/);
     expect(relativePagePath('C:\\repo\\pages\\business\\report\\demo.json')).toBe('business/report/demo.json');
     expect(relativePagePath('$governed/dashboard/examples/golden-dashboard-detail-table.json')).toBe('golden/dashboard/golden-dashboard-detail-table.json');
-    expect(ids('golden/dashboard')).toHaveLength(10);
-    expect(ids('golden/report')).toHaveLength(2);
+    expect(ids('golden/dashboard')).toHaveLength(14);
+    expect(ids('golden/report')).toHaveLength(3);
     expect(indexPagePaths(['/repo/pages/business/report/demo.json']).get('demo')).toBe('/repo/pages/business/report/demo.json');
   });
 });

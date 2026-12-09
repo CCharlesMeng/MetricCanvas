@@ -4,7 +4,7 @@
 
 ## 1. 权威参考
 
-- L1 黄金示例：[golden-multi-slot-pinned-table.json](../examples/golden-multi-slot-pinned-table.json)
+- L1 黄金示例：[golden-multi-slot-pinned-table.json](../examples/golden-multi-slot-pinned-table.json)（脚手架 `table.scaffold` 传 `kind: "pinned-summary"`）
 
 ## 2. 跨节点对齐清单（4 处必须一致）
 

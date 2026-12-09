@@ -29,11 +29,11 @@
     },
     {
       "file": "page/conformance/grouped-params.json",
-      "sha256": "9b77e9fe4ad3fe2ecbf0970dea27e57ca196856f1e4d1ca862b09dc7b65e1afd"
+      "sha256": "ffccd2e3ab883dc54257bf87d26fc1afc36d86f41c763ec55ce0cb0d7f55b5eb"
     },
     {
       "file": "page/conformance/inline-params.json",
-      "sha256": "251e73b494f85649c295ad2800e36e32478f1c10f87b70915ee1c75ecf2fe836"
+      "sha256": "cf857102586c29de2707b94ad85a285055dbb052c8888db44f00d88a266b7e78"
     },
     {
       "file": "page/conformance/invalid/actual-after-captured-month.json",
@@ -165,7 +165,7 @@
     },
     {
       "file": "page/conformance/invalid/bar-average-category-removed.json",
-      "sha256": "a4491e898c876791cfaf4ee606bb9da056c4d3458a759d891b890095cd57e9ce"
+      "sha256": "4ace4e886c975140cc112c43823fc4825eeda501b5c0ac2e351af8f8f8345c6d"
     },
     {
       "file": "page/conformance/invalid/bar-average-line.json",
@@ -205,7 +205,7 @@
     },
     {
       "file": "page/conformance/invalid/bar-line-marker-color-unknown-color.json",
-      "sha256": "92b9c69e43e381b663dd752ccfdf13dd7dfc078151423c1c23b70dbe85648235"
+      "sha256": "01f07febcc8266994aa76723e09235d81807f62ad90d28c280a9c73d3bbc980c"
     },
     {
       "file": "page/conformance/invalid/boolean-override-candidate-conflict.json",
@@ -289,11 +289,11 @@
     },
     {
       "file": "page/conformance/invalid/chart-series-row-context.json",
-      "sha256": "a09ee4163801a591621942e0574a11303a5bf068be0d8c6436d6c94931815162"
+      "sha256": "9248ad3071a4ec2186425f3c93de7bf2bd8b1771e22804730e69df16db828253"
     },
     {
       "file": "page/conformance/invalid/chart-series-unknown-filter.json",
-      "sha256": "a47180109b26ddf56bdc048089b7b6d351467fabf3370c55255a05d0c08efc53"
+      "sha256": "56ea541c469f3d1623308e1bcfe540d1ad8ddfd679324011498947152782db54"
     },
     {
       "file": "page/conformance/invalid/chart-series-version.json",
@@ -305,11 +305,11 @@
     },
     {
       "file": "page/conformance/invalid/chart-tooltip-color-constant.json",
-      "sha256": "442e8b8273a0cf1d5448a3c0b34c11a6e2e1ddff29ff6080bc007508e3b3aea0"
+      "sha256": "41bc60ffb03cc6cdeed5b063e8df062c7f03e6ad74879f13a458ed4ef0fb2a14"
     },
     {
       "file": "page/conformance/invalid/chart-tooltip-color-invalid-color.json",
-      "sha256": "1a4afd51bd1d61d82b5e1f6979d926c4522c1116b33d80aad3ae689a8f228876"
+      "sha256": "1178ea3aa4915ec5bdb84cd507ac96396b7bfd5ed3e64da86f43c9f26549720f"
     },
     {
       "file": "page/conformance/invalid/chart-tooltip-color-nonnumeric.json",
@@ -317,11 +317,11 @@
     },
     {
       "file": "page/conformance/invalid/chart-value-conflict.json",
-      "sha256": "e030f329a14cf25568a6362a44865f4fce3cd39e4317b5c45b4bcc3681d191e1"
+      "sha256": "b5e3731c3048ef2bb985a01621fb0b855c01feec6a1c3b9e477f23c69bad35e5"
     },
     {
       "file": "page/conformance/invalid/chart-value-string.json",
-      "sha256": "fcea28b91b6e9887e424870e75aa1f582e80bf0f1398248e1f31281b757cca1d"
+      "sha256": "8df77e0d984a0eae81502788906dcf1f9cd89164cfb2d51ee572df8aa41ff41d"
     },
     {
       "file": "page/conformance/invalid/chart-value-unit.json",
@@ -413,7 +413,7 @@
     },
     {
       "file": "page/conformance/invalid/condition-filter-unknown.json",
-      "sha256": "d134408a8f5e6d33a571c74b1fa216cf2592ea176de7a4a6b01d8ed24bf93744"
+      "sha256": "9329413c9f39c29f98680439ddf26939b098c8506a305a628c1af8fdc734bfc2"
     },
     {
       "file": "page/conformance/invalid/condition-level-set-unknown.json",
@@ -433,7 +433,7 @@
     },
     {
       "file": "page/conformance/invalid/condition-row-outside-table.json",
-      "sha256": "2678a4bfdc51871592fcbad01e8085ef618e7f6b061bf25de810b0a2c2dc9a1e"
+      "sha256": "f69b6a25804ed1e62e739fdc1adbbdf4fb258b2cc74e0fb07c82275a832c6db2"
     },
     {
       "file": "page/conformance/invalid/conditional-default-driver.json",
@@ -581,7 +581,7 @@
     },
     {
       "file": "page/conformance/invalid/dimension-filter-url-opt-out-true.json",
-      "sha256": "fc90ad067b64d9662eddb8c49cb6c8113a537a953a035e6fae70aee1f6307439"
+      "sha256": "f3e5567156689e97ef6bab1f6494eb8fcf72efbd3a46477fe17a15365e6c6b94"
     },
     {
       "file": "page/conformance/invalid/dimension-filter-url-opt-out-version.json",
@@ -613,7 +613,7 @@
     },
     {
       "file": "page/conformance/invalid/dimension-operator-unknown.json",
-      "sha256": "6ebff3eb2292827c1eeae87273731aa1151aff302eafc371f21ea46a0da8f97e"
+      "sha256": "3a912a11ebf4c833d5a008c8584a79784292f38ed307e63fdecb8c188f5a6f5d"
     },
     {
       "file": "page/conformance/invalid/dimension-operator-version.json",
@@ -733,7 +733,7 @@
     },
     {
       "file": "page/conformance/invalid/finalization-name-list-empty.json",
-      "sha256": "e908037a859f3adb07a24bece68fe0bf19474c7e28b1f2d53d7486f8c0d8e1ad"
+      "sha256": "a0780f6dd5c890ee836a7a7511877cfb90b0291279471694b10aacc50f9a909f"
     },
     {
       "file": "page/conformance/invalid/finalization-name-list-version.json",
@@ -837,11 +837,11 @@
     },
     {
       "file": "page/conformance/invalid/inline-row-detail-item-not-object.json",
-      "sha256": "c27babdc53c85a28c2b77be65359bb2a11601368df45f0e5ebe3c0b0a328e807"
+      "sha256": "ac9f2f8ea0537f7215b086e09da59be9cd6a2050e67b8327bade8f432477e571"
     },
     {
       "file": "page/conformance/invalid/inline-row-detail-list-too-large.json",
-      "sha256": "79fe2577e66f93e2eb2478315f57ed59977f52fbf59a512564b2c90977d59f5b"
+      "sha256": "c8c3b83a7cd98eb85e768ab9d0e6cfcf3baa7d22d0868391c717ecbfc48c8b0e"
     },
     {
       "file": "page/conformance/invalid/inline-row-detail-missing-field.json",
@@ -885,7 +885,7 @@
     },
     {
       "file": "page/conformance/invalid/ioc-auto-back-unknown.json",
-      "sha256": "ff72303c6807010bb7794cd735e676178dadd425093a2d19023759f4f3014b2a"
+      "sha256": "bbed5e6afa5828c75d4f09748714a83ffaae0496cb5d501ce34823f61076e168"
     },
     {
       "file": "page/conformance/invalid/ioc-auto-back-version.json",
@@ -973,7 +973,7 @@
     },
     {
       "file": "page/conformance/invalid/ioc-filter-rows-legacy-root.json",
-      "sha256": "86ece38485ff6cd1b9a92f67b791414e4ed63e5224304af383dca2afd5469aa7"
+      "sha256": "7d3de4c18ff39b9335538a81071ffaa91993330675e6e11b92621259bd5a9079"
     },
     {
       "file": "page/conformance/invalid/ioc-filter-rows-unclaimed.json",
@@ -1041,7 +1041,7 @@
     },
     {
       "file": "page/conformance/invalid/ioc-region-url-no-custom-map.json",
-      "sha256": "c482a48abc4b6947a2b6b714e9ce024f65a7706d9e216f64ecb8c9dd8c24553f"
+      "sha256": "4012f502e7c68de329b1e0ab7a6c7178f49e4719fd2cb88f535f6fc073c7a2c4"
     },
     {
       "file": "page/conformance/invalid/ioc-region-url-reserved-key.json",
@@ -1153,7 +1153,7 @@
     },
     {
       "file": "page/conformance/invalid/map-point-label-unknown.json",
-      "sha256": "9845a162afa952ec493c2d2329d3b61ec45ca28fb8b65695d5ee0cc216558b28"
+      "sha256": "7c6bee47f80743875a03dee6889030cd861e284e23f44d0b3c051804fbe659e1"
     },
     {
       "file": "page/conformance/invalid/map-point-label-version.json",
@@ -1213,7 +1213,7 @@
     },
     {
       "file": "page/conformance/invalid/metric-card-value-color-secondary.json",
-      "sha256": "8c3a41a77326ab82a2622d0723cf628dcb9eddb9dc576a005fbdf384e07d1eee"
+      "sha256": "48bb6db097e5dc6bbe3f2a747bd95185d61e9ef5ee84c98427d6f0ea476c1ce5"
     },
     {
       "file": "page/conformance/invalid/metric-card-value-color-version.json",
@@ -1237,7 +1237,7 @@
     },
     {
       "file": "page/conformance/invalid/metric-change-visibility-filter.json",
-      "sha256": "979756e3040ce8813be6e04973df8d57039b728d54fdd948000f2207220ac540"
+      "sha256": "bae04deb607f9e0695109a6a3a43b5dcaf9039ebc863ae3a306341f4ab944d10"
     },
     {
       "file": "page/conformance/invalid/metric-change-visibility-period.json",
@@ -1245,7 +1245,7 @@
     },
     {
       "file": "page/conformance/invalid/metric-change-visibility-row.json",
-      "sha256": "bb66403445894a83dbaee69de063f75be2808c822351cc6812325f3d1730b87b"
+      "sha256": "3a52f40ef53c021c43e463eb62bc3328aea9226c7e667402c116be479e82bed9"
     },
     {
       "file": "page/conformance/invalid/metric-change-visibility-version.json",
@@ -1293,7 +1293,7 @@
     },
     {
       "file": "page/conformance/invalid/metric-row-definition-tip-invalid-code.json",
-      "sha256": "dc7d723b83708c5d8b2b4b1424492bf3ed91e75e16c73f5503d80aea90f75f05"
+      "sha256": "d60486a1ffdbeb8abdf672567a9411fc8e92fb7c034ed9aee709efe9e9aa87b0"
     },
     {
       "file": "page/conformance/invalid/metric-row-definition-tip-missing-code.json",
@@ -1329,7 +1329,7 @@
     },
     {
       "file": "page/conformance/invalid/metric-select-tab-card-level.json",
-      "sha256": "2495cf9a0b016ea829be12c39376d950a215ff9793fc69aefc682f5fcc543747"
+      "sha256": "52baa43492ad044212157eb27f3d8dcd1627565cf224e1c57db42f7341d43eb4"
     },
     {
       "file": "page/conformance/invalid/metric-select-tab-invalid-container-type.json",
@@ -1353,7 +1353,7 @@
     },
     {
       "file": "page/conformance/invalid/metric-select-tab-unsupported-row-action.json",
-      "sha256": "905a79a83329ac25d94b87e917cd233074f3f0acb0dfe65258c73fea6abc4395"
+      "sha256": "d0295b58c5aa04011f00cdc7b0e57adfd3693ba7459041d1a5d07186b33ef216"
     },
     {
       "file": "page/conformance/invalid/metric-select-tab-version-floor.json",
@@ -1365,7 +1365,7 @@
     },
     {
       "file": "page/conformance/invalid/missing-schema-version.json",
-      "sha256": "67c66b26dafa3372f658605e4719354df050fde6ca30df81c2c273f7aca686ba"
+      "sha256": "a0ebbd8c69490381333e4f2fe19a957b24f4da065b732c6f9834b8b45d8d21a4"
     },
     {
       "file": "page/conformance/invalid/navigation-clicked-slot-missing-field.json",
@@ -1397,7 +1397,7 @@
     },
     {
       "file": "page/conformance/invalid/navigation-legacy-target-rejected.json",
-      "sha256": "ea46cec9580bda649604ca946b5b7668a25f70128fd43ee274592a1279e4f7f2"
+      "sha256": "852e810a713c0313cb0c3352357c35e0ad89d6b6d515eea393104389943cc617"
     },
     {
       "file": "page/conformance/invalid/navigation-missing-row-field.json",
@@ -1657,7 +1657,7 @@
     },
     {
       "file": "page/conformance/invalid/pie-legend-color-invalid-color.json",
-      "sha256": "5e0c236dfbdfb2747a60f8d998f575fbf772b5b7e32c8b5fc5ce4faea7b5ed30"
+      "sha256": "f33ffe8acaee246a6dee907eb3b1078d1937f32d24de895d9230627db86a5302"
     },
     {
       "file": "page/conformance/invalid/pie-legend-color-nonnumeric.json",
@@ -1665,7 +1665,7 @@
     },
     {
       "file": "page/conformance/invalid/pie-legend-color-on-percentage.json",
-      "sha256": "452a1c29e3ea3f749481dda397e0530937935cd0046892752ff921cfcd6b6e38"
+      "sha256": "5b5e28ca7f5d1546178f28b29779ee3a303a5aaf4ecb0132b19e2bf0d9c6d36b"
     },
     {
       "file": "page/conformance/invalid/pie-table-before-version.json",
@@ -1677,7 +1677,7 @@
     },
     {
       "file": "page/conformance/invalid/pie-table-invalid-align.json",
-      "sha256": "eaf93a4ba12b348d42e2441243f768c0c77cc7922f2bf4866a3ac55b0fd72d53"
+      "sha256": "68582019b0e98a931946ca4cef54795b990d7d584d646a640f197c28f06b1809"
     },
     {
       "file": "page/conformance/invalid/pie-table-native-legend.json",
@@ -1853,7 +1853,7 @@
     },
     {
       "file": "page/conformance/invalid/report-export-other-format.json",
-      "sha256": "4be17a618da0e7d3832ea522b30478bd019d2f9a6c21042bdbc894a942506f1f"
+      "sha256": "9a02108819d677abf1882bb2042b21b943243087160d13677fae5fa0a5c9ef65"
     },
     {
       "file": "page/conformance/invalid/report-pdf-before-6.28.json",
@@ -1861,11 +1861,11 @@
     },
     {
       "file": "page/conformance/invalid/report-pdf-empty-filename.json",
-      "sha256": "5285d4317af90ecc304e9c293636b4262d2083154c61991000547e083589b134"
+      "sha256": "65e392b02283c55d85e82aa2a3b206ea87822cd2b3939b0a44948fe5baf7ffc3"
     },
     {
       "file": "page/conformance/invalid/report-pdf-empty-label.json",
-      "sha256": "295ecfea1b6dae935b5a0a551fe020a4605a147910c7621050f619ca8fcc78b1"
+      "sha256": "0e2b346a60d2462ba68ade9caf32981268b10337680e9c4ef2887d5497a4d09d"
     },
     {
       "file": "page/conformance/invalid/report-pdf-on-dashboard.json",
@@ -1873,7 +1873,7 @@
     },
     {
       "file": "page/conformance/invalid/report-pdf-unknown-option.json",
-      "sha256": "4c28d291e668644bede30a1e2adfffb10a8e24d6d78010ee97082e9fb17f18de"
+      "sha256": "76b19c65ded06b481e592be5899a5207541a29509fe5df7e2c355f6ae3f0193a"
     },
     {
       "file": "page/conformance/invalid/report-png-before-6.30.json",
@@ -1885,15 +1885,15 @@
     },
     {
       "file": "page/conformance/invalid/report-png-empty-filename.json",
-      "sha256": "31074931ae2de4d28956daedd588182b29c6edb9f387a349e8ea45568ca32b72"
+      "sha256": "c4525c422451d7eb63c5706535fd8e548534b556901da1cce8e876c3d2ccb736"
     },
     {
       "file": "page/conformance/invalid/report-png-fixed-label.json",
-      "sha256": "758cdcb7a8554850c4b4f0b48edf06c9314393116ef5a2a573c640947380af42"
+      "sha256": "5c0e483dc2c564c3613926bdbe67c1c612c72300bd33da66b91a5a518bd1584a"
     },
     {
       "file": "page/conformance/invalid/report-png-other-format.json",
-      "sha256": "34f83daeedcaba08c508bcc11666bea7a8d274a86502c4d66a33ca74fc7ab4b5"
+      "sha256": "c63d85ca113ee101c6f93bee53a4056ff9f21520ad51e8222ff20d57305b63d7"
     },
     {
       "file": "page/conformance/invalid/required-multiple-empty.json",
@@ -1905,7 +1905,7 @@
     },
     {
       "file": "page/conformance/invalid/required-title-references-optional-param.json",
-      "sha256": "d6d768e995ac0180ef457be55a92402c8f2264fc7e71523d33b1d1bcf12ee450"
+      "sha256": "a560e54b9df7655a6af6ae7c26114c278c127b63d67e4622f94d4710b4373bca"
     },
     {
       "file": "page/conformance/invalid/row-expansion-before-6.44.json",
@@ -1933,7 +1933,7 @@
     },
     {
       "file": "page/conformance/invalid/row-number-no-data-field.json",
-      "sha256": "9326bfc167e6412f17ce7a4226d16d7b1f9f668d6ddce8bbd806d438d5a63bb4"
+      "sha256": "0134106751bdb3b10c226e1528156d2d477ad9637bd807dfd8b394cd1569d3d1"
     },
     {
       "file": "page/conformance/invalid/scalar-join-sum.json",
@@ -2053,7 +2053,7 @@
     },
     {
       "file": "page/conformance/invalid/table-arrow-position.json",
-      "sha256": "650f05513cd5c3138b4258b9da32ee52ad775fbb8218e80dea08aa40d089f561"
+      "sha256": "4a04cca303f7e878777b90612bdaa18ea07d2d018e141bd1de80de5c31b7dbd0"
     },
     {
       "file": "page/conformance/invalid/table-arrow-text.json",
@@ -2061,7 +2061,7 @@
     },
     {
       "file": "page/conformance/invalid/table-arrow-type.json",
-      "sha256": "43fa5d2c54a8a92febe40e74c3488ff0097edb87163d1651f829f9a0016fca85"
+      "sha256": "f56a8a1a3386d59e4cd216402075f7fd3f0cf54fc7950fb3e7e320c66f1a1fdc"
     },
     {
       "file": "page/conformance/invalid/table-column-old-version.json",
@@ -2069,7 +2069,7 @@
     },
     {
       "file": "page/conformance/invalid/table-column-row-context.json",
-      "sha256": "63fb4a237ff814d82946e74de0049504cabf615b731821577ce513a93cd909bd"
+      "sha256": "734ea2c7596e96b1e7012e2382654e8b977882712c508e665ec8f38a305af322"
     },
     {
       "file": "page/conformance/invalid/table-column-unowned-search.json",
@@ -2105,15 +2105,15 @@
     },
     {
       "file": "page/conformance/invalid/table-filter-search-range-mode.json",
-      "sha256": "47ceff569c523e572b427974c4c861ec0155c8b92dc36ec540b6d117b9f3577b"
+      "sha256": "bb351f42f7dc651fc6c68ec643f54dfd15c6c48546dff93acc2ea42d5a5c0eac"
     },
     {
       "file": "page/conformance/invalid/table-filter-search-wrong-name.json",
-      "sha256": "86fb1ec41e8b681781c3321cc43ebf5b37cb27166599ea17b24cf143315bd06b"
+      "sha256": "b09e20bd26a8fb1489a29cab8d7b14faccaa0b1fd70d71161d0e2248868020a1"
     },
     {
       "file": "page/conformance/invalid/table-filter-search-wrong-type.json",
-      "sha256": "e2f802c6be559a0e4e48c010bfee0f8711a4087de076dbcf53f97ad74f1aa0bb"
+      "sha256": "36a6192ef13e94c9af7326e2e70d9809c9d7c0284f6cf037e4f4dd9ebc98456b"
     },
     {
       "file": "page/conformance/invalid/table-filterable-on-measure.json",
@@ -2189,11 +2189,11 @@
     },
     {
       "file": "page/conformance/invalid/table-limit-type.json",
-      "sha256": "34ed41cf8d64954ed245fa043b98f19d8b15dde74f0d7369b91a6a0043f9fbb6"
+      "sha256": "51c367ba67e021a8ae8bcd8073ad4e66a73b7073fee30963882a7c5f6e1bc4fe"
     },
     {
       "file": "page/conformance/invalid/table-limit-zero.json",
-      "sha256": "925a35e26b208ac24f16a5e0d825f2ed333060d191e66f235103138059bdef19"
+      "sha256": "929c491f2e9b48ccb48835e08cec8a2de07cb3d5284137459c0c1534db532b88"
     },
     {
       "file": "page/conformance/invalid/table-merge-by-not-column.json",
@@ -2233,7 +2233,7 @@
     },
     {
       "file": "page/conformance/invalid/table-search-duplicate-field.json",
-      "sha256": "e6524aeb412f72d83e891a26190652ac391fe88d0a2b19a94a8f5b8d19cd10d3"
+      "sha256": "424d840bbe2c570bf45a32fec6d0620077434da3b0396bb5b9bd75b02942b1f2"
     },
     {
       "file": "page/conformance/invalid/table-search-nontext-field.json",
@@ -2265,11 +2265,11 @@
     },
     {
       "file": "page/conformance/invalid/table-select-all-range-mode.json",
-      "sha256": "624d735c54a5a2f0c191e4a4497fb86a18783a288166fd55db6d7548f8025bf7"
+      "sha256": "b7881583e1c9761d6561859a78c95f7d6af9e83446f77fa7ba8285ffc7f23ad7"
     },
     {
       "file": "page/conformance/invalid/table-select-all-wrong-type.json",
-      "sha256": "23146f5032b701b43bac1b730c19f43707d0ab1d70a5266575428757bd4d1508"
+      "sha256": "6218bb569c4a23d6b36db4af4e252ba96e6bcf5680ed251559b62d5775def5d6"
     },
     {
       "file": "page/conformance/invalid/table-selection-writes-non-dimension.json",
@@ -2289,11 +2289,11 @@
     },
     {
       "file": "page/conformance/invalid/text-composition-empty-result.json",
-      "sha256": "f078cc3297d0ee45d98025fb31083f9ee08fc0a961e7f90473651565ffb3f5ef"
+      "sha256": "3e4433c563c688f9824ce4fec3cf7a7d4c101d52e172587ac8101d9a54422bb6"
     },
     {
       "file": "page/conformance/invalid/text-composition-empty.json",
-      "sha256": "6a15806942a44930f64fd0db88e24a91cee1858290672418b248eaf3d3168d36"
+      "sha256": "1a5fcec933e6775a2cca6b594d96a0ed51203328c71c5b6176232d8d4e089b08"
     },
     {
       "file": "page/conformance/invalid/text-composition-incompatible-format.json",
@@ -2301,11 +2301,11 @@
     },
     {
       "file": "page/conformance/invalid/text-composition-nested.json",
-      "sha256": "0ed97c54835ef774f920aea97abdacf368fbb5d4757b92c4996f1046049ac072"
+      "sha256": "1d87f9af96c80e87020678da101edb76854671c263a59a784383fabf7f023249"
     },
     {
       "file": "page/conformance/invalid/text-composition-optional-required-title.json",
-      "sha256": "81ecfa62a29df9ee21dcadd80b41568b38de787041467f1abd3fb770e350de3b"
+      "sha256": "8d3d00a830f1a7c561e09ce6742242286793a75772539e9c77e0e1e358546a97"
     },
     {
       "file": "page/conformance/invalid/text-composition-unknown-filter.json",
@@ -2469,7 +2469,7 @@
     },
     {
       "file": "page/conformance/invalid/union-composite-empty-fields.json",
-      "sha256": "e54b37c940261f6a8f0d3879b90df102d091fbc1b6f8a823b8b209ae298f82c7"
+      "sha256": "eca22e2ef3a05b643b78e455fa295d69bd573e1deaedf6175fc31da9efa04b3e"
     },
     {
       "file": "page/conformance/invalid/union-composite-measure-field.json",
@@ -2485,7 +2485,7 @@
     },
     {
       "file": "page/conformance/invalid/union-composite-scalar-conflict.json",
-      "sha256": "9eee6e8a650d63b85e86c7e64c3a9135c0c3b2a742d0bbd873a4704378f3cc42"
+      "sha256": "54f8fddfdbc19f5c39c0cf8ba60f612e904f54256838b6d1a1fae543009463c9"
     },
     {
       "file": "page/conformance/invalid/union-composite-unknown-field.json",
@@ -2537,7 +2537,7 @@
     },
     {
       "file": "page/conformance/invalid/union-uuid-conflict.json",
-      "sha256": "0081a35e854b5b28b6f8190e0cbabede5717ec6f46ec407249aca88ba96f1c39"
+      "sha256": "99e2918bc66f960090d47b03cbabd403ec3c7a58876ba6321ce14150229e17cf"
     },
     {
       "file": "page/conformance/invalid/union-uuid-old.json",
@@ -2553,7 +2553,7 @@
     },
     {
       "file": "page/conformance/invalid/unknown-top-level-field.json",
-      "sha256": "789838ce3beca6aeb0d26c2c568da2103788d595cf851b84579c25a3787811ca"
+      "sha256": "4ad25604a73f3e98b762befc1c43c2e995f1c2cc9d83f188f464ea6407ec29a1"
     },
     {
       "file": "page/conformance/invalid/unrestricted-filter-clear-version-ahead.json",
@@ -2605,7 +2605,7 @@
     },
     {
       "file": "page/conformance/time-param-bindings.json",
-      "sha256": "6f9a46d40ea33384e417370af490fd20e221fae9d37ac375b3413f4426e67fdc"
+      "sha256": "5ff5b00cd85b65aee0616a9ff39d049432cadcebdd0a03da90e73272d08f6752"
     },
     {
       "file": "page/conformance/valid/authoring-analysis-rebind.json",
@@ -4145,11 +4145,11 @@
     },
     {
       "file": "page/reference/errors/chart-series-row-context.json",
-      "sha256": "4f59c959f0adc8f4ad885814f2bf961728e83cb2f7dfa67b2a1274c2f38f1ec4"
+      "sha256": "561e7c0ce0dc18c516fd066c2cbef51128d6efbf9799f0bd2bdd0e44102e8874"
     },
     {
       "file": "page/reference/errors/chart-series-unknown-filter.json",
-      "sha256": "19e3ad9d14c6be86466c7099562951553cbff071e1902ed7d6b6ecf721828267"
+      "sha256": "364be662f954a6873ca63fcece4cf17e9e6e5ec6cbcbda268355f12b7fbdb702"
     },
     {
       "file": "page/reference/errors/chart-series-version.json",
@@ -4165,7 +4165,7 @@
     },
     {
       "file": "page/reference/errors/chart-tooltip-color-invalid-color.json",
-      "sha256": "8c8f6bac309796b534079899e0f741678c566fb606174a2f8a8d59aaad0c85e5"
+      "sha256": "884b286cefeefe18fcd1b32d928c6fcd409f2b1fa0142371c0b2d00e7f40f222"
     },
     {
       "file": "page/reference/errors/chart-tooltip-color-nonnumeric.json",
@@ -4269,7 +4269,7 @@
     },
     {
       "file": "page/reference/errors/condition-filter-unknown.json",
-      "sha256": "3195a7cd8bd5cf3caf3ab0ed9db0bcede2dcf29c442657fc4fdfdc390e06b17c"
+      "sha256": "8665d0ec34c3c66b6a1c4becf9f99aa771fbd311aa3c4a924606987db779a8fb"
     },
     {
       "file": "page/reference/errors/condition-level-set-unknown.json",
@@ -4289,7 +4289,7 @@
     },
     {
       "file": "page/reference/errors/condition-row-outside-table.json",
-      "sha256": "4d7aafdbd1bf427858caee2ce8f5d61462a0a50ed3a33108dcc8e32c67389f5c"
+      "sha256": "8ce34862faefde04627944e23088b10952d98378310519a8c60bc034e5a1e443"
     },
     {
       "file": "page/reference/errors/conditional-default-driver.json",
@@ -4437,7 +4437,7 @@
     },
     {
       "file": "page/reference/errors/dimension-filter-url-opt-out-true.json",
-      "sha256": "253e5f1eb739354c1eb749c91efd0810558319b51cccc149a40edd91189b5b33"
+      "sha256": "0c8a06a2ade64491d9705a5c7bee8ab53237f48a5bc6f6142a205d8cd3044c14"
     },
     {
       "file": "page/reference/errors/dimension-filter-url-opt-out-version.json",
@@ -4741,7 +4741,7 @@
     },
     {
       "file": "page/reference/errors/ioc-auto-back-unknown.json",
-      "sha256": "14c43a35891e3edaf5a0992d8f1fb7dc93dcb3ea36d43f9473aa068755fb8260"
+      "sha256": "20217e99630135c2cb8e049821408aba970de5d9ab9daf932f42581a1c649fc5"
     },
     {
       "file": "page/reference/errors/ioc-auto-back-version.json",
@@ -5093,7 +5093,7 @@
     },
     {
       "file": "page/reference/errors/metric-change-visibility-filter.json",
-      "sha256": "8cfc9a4309a14cca903734b927199f422ab8c1b2e0d02ff3f3fbfbf9da67b1d5"
+      "sha256": "9f9463099b39fe282074054e31242c52d0a7a4d6522c532a538223bded540eb8"
     },
     {
       "file": "page/reference/errors/metric-change-visibility-period.json",
@@ -5101,7 +5101,7 @@
     },
     {
       "file": "page/reference/errors/metric-change-visibility-row.json",
-      "sha256": "565ba7195584547eb6c0d9cb561fb0db15d6f4f63bafd876aa200af8ed0cc68e"
+      "sha256": "936b362d0db3fee6190362b606313dcd9f7f3560fefb6ca71f0eb8a3ca282bcc"
     },
     {
       "file": "page/reference/errors/metric-change-visibility-version.json",
@@ -5253,7 +5253,7 @@
     },
     {
       "file": "page/reference/errors/navigation-legacy-target-rejected.json",
-      "sha256": "587e0097457488339862e19fb187b30645770d28da02f798e729ff3cfc491b26"
+      "sha256": "5cdc0072ec97dd4fe3f2f5361d37d4df230f09118de731ddfbd0cbe24d669686"
     },
     {
       "file": "page/reference/errors/navigation-missing-row-field.json",
@@ -5513,7 +5513,7 @@
     },
     {
       "file": "page/reference/errors/pie-legend-color-invalid-color.json",
-      "sha256": "74bbb19ebd42f36cdc6e7e54327d3b4b5807a395a5acf0be73ee8676b6be61b7"
+      "sha256": "86144b4925de21927b7fa5d777aeeeb127725d2ca53b08e4a7b7fb0a168abbce"
     },
     {
       "file": "page/reference/errors/pie-legend-color-nonnumeric.json",
@@ -5909,7 +5909,7 @@
     },
     {
       "file": "page/reference/errors/table-arrow-position.json",
-      "sha256": "768c9615544e0c9e7d354b0329a3300c5493ccfed5c8e128047a7d10dc3e3010"
+      "sha256": "2613d1a6f0bd454f377392b7d482272c2105ad0e409f9c76b6e42d9cf7d3570d"
     },
     {
       "file": "page/reference/errors/table-arrow-text.json",
@@ -5917,7 +5917,7 @@
     },
     {
       "file": "page/reference/errors/table-arrow-type.json",
-      "sha256": "7eb07e6b693919352fd595ef5bbadd5eaecd24f6a0c25de314e518e3a819f430"
+      "sha256": "e6904c49aa285861a5389189be6a2e97720813e1d546ab59206ec1bcbfdbdb31"
     },
     {
       "file": "page/reference/errors/table-column-old-version.json",
@@ -5925,7 +5925,7 @@
     },
     {
       "file": "page/reference/errors/table-column-row-context.json",
-      "sha256": "d125c14f8b52886807968311058383e707c07ed9c7b645083e25724c79b97d3a"
+      "sha256": "92f01d5ea0d733fb80b05d5df7b51781c0acf9903e56908f33e8a8b17dd256c5"
     },
     {
       "file": "page/reference/errors/table-column-unowned-search.json",
@@ -5961,15 +5961,15 @@
     },
     {
       "file": "page/reference/errors/table-filter-search-range-mode.json",
-      "sha256": "b916da55b3cbeed8149eb65c1c393ca436e43e66bd05e851600543d12182e1d5"
+      "sha256": "9f0f6961630643ce9105a78a69c596eacd515151ec3997035f21573eddea7db4"
     },
     {
       "file": "page/reference/errors/table-filter-search-wrong-name.json",
-      "sha256": "b11dc07dab8fc02f9e17ad3fc1d3e712b572403fbff3d8f6ef0fdbfafc612ad4"
+      "sha256": "d6770a8c6078950c0c328612380bd69dedbb65a703b3927e617ad87fb440da58"
     },
     {
       "file": "page/reference/errors/table-filter-search-wrong-type.json",
-      "sha256": "a79c5ff044b1017e3c02617484b65f59fd7e58e596f8fe42345cc2979ceda6c5"
+      "sha256": "7e35a2f099420c66de6464189dc2b91bc5dc7790c59d924c427332f684af8ee1"
     },
     {
       "file": "page/reference/errors/table-filterable-on-measure.json",
@@ -6045,11 +6045,11 @@
     },
     {
       "file": "page/reference/errors/table-limit-type.json",
-      "sha256": "72315956b8cd746849eac8109fd339b436545242f1e561f823f0e2667143faa9"
+      "sha256": "31f8dd459602f42436a9c74791c86db2a0694cd2b150806822189ca41ddbaf49"
     },
     {
       "file": "page/reference/errors/table-limit-zero.json",
-      "sha256": "bd08135fe5698de6ebf926b513bc8845cfa7787cd702ee483f1bd362c0cbdc7b"
+      "sha256": "6f443d701e59f3e6a0bd2f34bb08248b6524a0c7fe43f5396496c3bf4e6ff45b"
     },
     {
       "file": "page/reference/errors/table-merge-by-not-column.json",
@@ -6121,11 +6121,11 @@
     },
     {
       "file": "page/reference/errors/table-select-all-range-mode.json",
-      "sha256": "7eb71272b4655973572db96a7c2def777975ae40d331d2076528ac20043b9777"
+      "sha256": "6b64e3c2725cafe993c3304320cc2034f6979b3cc0e823005d8841c47e73abb9"
     },
     {
       "file": "page/reference/errors/table-select-all-wrong-type.json",
-      "sha256": "64aed59e440a15e9f5a7877d73bbdf67ef46852ab901d291e80525e4e9e9b6c2"
+      "sha256": "31d867bfa1016a243ddefaec2f55034ca12b7e0528633e5e2e1be391b394bebb"
     },
     {
       "file": "page/reference/errors/table-selection-writes-non-dimension.json",
@@ -7597,7 +7597,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "60764268e8927225581eb5cf91b11a280ac99646b381112de979c3de94ded68c"
+      "sha256": "c5d2d927e792d7fbc04062d447fce378c689b40c484cdf7b90726715f8f4b1fb"
     },
     {
       "file": "page/reference/page.md",

@@ -19,6 +19,7 @@ async function listFiles(dir: string, prefix = ''): Promise<string[]> {
 function sanitizeMarkdown(content: string, rel: string): string {
   const cleaned = content
     .replace(/^> 绑定 Schema 真源：.*\n/gm, '')
+    .replace(/^```json\s+mc-(?:valid|invalid):[A-Za-z]+(?:\s+expect=\S+)?\s*$/gm, '```json')
     .trimEnd();
   if (REPO_PATH_RE.test(cleaned)) {
     throw new Error(`Governed local Skill doc retains a repository path: ${rel}`);

@@ -4,7 +4,7 @@
   "expected": [
     {
       "type": "SCHEMA_ERROR",
-      "message": "条件引用了不存在的来源、非法筛选部分或缺少行上下文",
+      "message": "当前位置缺少行上下文，不能使用 row 条件（仅表格行、列或行级动作支持 row）",
       "paths": [
         "/sections/1/components/0/props/secondaryRows/0/changes/0/visibleWhen"
       ]

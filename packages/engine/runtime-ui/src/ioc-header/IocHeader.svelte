@@ -80,7 +80,7 @@
         </div>
         {#if model.code}<div class="code" data-ioc-code><span>{model.code.label}{ui.colon}</span><span>{model.code.value}</span></div>{/if}
         {#if model.description}
-          {#if !staticView && model.description.presentation==='tooltip'}<details class="description"><summary aria-label={ui.viewPageDescription}>{ui.info}</summary><p>{model.description.text}</p></details>
+          {#if !staticView && model.description.presentation==='tooltip'}<details class="description" data-mc-view-control><summary aria-label={ui.viewPageDescription}>{ui.info}</summary><p>{model.description.text}</p></details>
           {:else}<p class="description">{model.description.text}</p>{/if}
         {/if}
         {#if model.facts.length}<dl>{#each model.facts as fact (fact.id)}<div data-ioc-fact={fact.id}><dt>{fact.label}{ui.colon}</dt><dd>{fact.value}</dd></div>{/each}</dl>{/if}
@@ -97,14 +97,14 @@
           {/each}
         </div>
         {#if !staticView && overflowIds.length}
-          <details data-dashboard-filter-overflow class="filter-overflow">
+          <details data-dashboard-filter-overflow data-mc-view-control class="filter-overflow">
             <summary><span>{ui.moreFilters}</span><span data-dashboard-filter-count class="filter-count">{overflowIds.length}</span><span class="overflow-arrow" aria-hidden="true">▾</span></summary>
             <div data-dashboard-overflow-panel class="overflow-panel">
               {#each overflowIds as id (id)}<div data-ioc-filter={id} class="filter">{@render controls(id,readOnly)}</div>{/each}
             </div>
           </details>
         {/if}
-        {#if !staticView && model.collapse==='firstRow' && overflowing}<button class="toggle" type="button" aria-expanded={expanded} aria-controls={uid} onclick={toggle}>{expanded?ui.collapseFilters:ui.expandFilters}</button>{/if}
+        {#if !staticView && model.collapse==='firstRow' && overflowing}<button class="toggle" type="button" data-mc-view-control aria-expanded={expanded} aria-controls={uid} onclick={toggle}>{expanded?ui.collapseFilters:ui.expandFilters}</button>{/if}
       </div>
     {/if}
   </div>

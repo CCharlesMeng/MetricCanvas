@@ -1,5 +1,5 @@
 import { headerDeclarations } from '../ioc/header-binding';
-import {declaredFilterSample} from '../filters/filter-condition-sample';
+import { allowedFilterParts, declaredFilterSample } from '../filters/filter-condition-sample';
 import {sourceFilterIds} from '../query/data-source-references';
 import {expandedColumnFilterIds} from '../table/condition-scope';
 import {visitTableColumns} from '../table/columns';
@@ -80,7 +80,63 @@ function filterSample(page:Page,leaf:Extract<Condition,{filter:string}>):Conditi
   const f=page.filters?.find(f=>f.id===leaf.filter);if(!f)return undefined;
   return declaredFilterSample(f,leaf.part);
 }
-type PolicyFailFn = (path: string, message: string) => void;
+type PolicyFailFn = (path: string, message: string, details?: Partial<TypedError>) => void;
+
+function failMissingPolicySample(
+  page: Page,
+  leaf: Exclude<ReturnType<typeof conditionLeaves>[number], { permission: string } | { fact: string }>,
+  site: PolicySite,
+  path: string,
+  fail: PolicyFailFn,
+): void {
+  if ('filter' in leaf) {
+    const f = page.filters?.find((candidate) => candidate.id === leaf.filter);
+    if (!f) {
+      const ids = (page.filters ?? []).map((candidate) => candidate.id);
+      fail(path, `条件引用了不存在的来源：筛选器 "${leaf.filter}" 未在页面 filters 中声明`, {
+        code: 'CONDITION_FILTER_NOT_FOUND',
+        ...(ids.length > 0 ? { allowedValues: ids } : {}),
+        hint: '请先在顶层 filters 中声明该筛选器，或改为已有筛选器 ID',
+      });
+      return;
+    }
+    const allowed = allowedFilterParts(f);
+    if (f.type === 'dimension' && leaf.part === 'value') {
+      fail(
+        path,
+        `维度筛选器 "${leaf.filter}" 不支持 part:"value"，请改用 part:"values" 并配合 containsAny/containsAll/isEmpty/isNotEmpty`,
+        {
+          code: 'CONDITION_INVALID_FILTER_PART',
+          allowedValues: allowed,
+          hint: `示例：{"filter":"${leaf.filter}","part":"values","op":"containsAny","values":["目标值"]}`,
+        },
+      );
+      return;
+    }
+    fail(path, `筛选器 "${leaf.filter}"（type="${f.type}"）不支持 part:"${leaf.part}"`, {
+      code: 'CONDITION_INVALID_FILTER_PART',
+      allowedValues: allowed,
+      hint: `该筛选器允许的 part：${allowed.join(' | ')}`,
+    });
+    return;
+  }
+  if (!site.fields) {
+    fail(path, '当前位置缺少行上下文，不能使用 row 条件（仅表格行、列或行级动作支持 row）', {
+      code: 'CONDITION_ROW_CONTEXT_MISSING',
+    });
+    return;
+  }
+  if (!site.fields[leaf.row]) {
+    fail(path, `行条件引用了不存在的字段 "${leaf.row}"（未在数据源 fields 中声明）`, {
+      code: 'CONDITION_ROW_FIELD_NOT_FOUND',
+      allowedValues: Object.keys(site.fields),
+    });
+    return;
+  }
+  fail(path, `行条件引用的字段 "${leaf.row}" 类型不支持条件比较（仅支持 string/date/number/money/boolean）`, {
+    code: 'CONDITION_ROW_FIELD_UNSUPPORTED',
+  });
+}
 
 function checkPolicyLeaf(
   page: Page,
@@ -96,7 +152,7 @@ function checkPolicyLeaf(
       ? sampleForField(site.fields[leaf.row]!)
       : undefined;
   if (sample === undefined) {
-    fail(path, '条件引用了不存在的来源、非法筛选部分或缺少行上下文');
+    failMissingPolicySample(page, leaf, site, path, fail);
     return;
   }
   policyLeafTypeErrors(leaf, sample, path, fail);
@@ -231,7 +287,8 @@ export function presentationPolicyErrors(page: Page): TypedError[] {
       ),
     ),
   ]);
-  const fail: PolicyFailFn = (path, message) => errors.push({ type: 'SCHEMA_ERROR', path, message });
+  const fail: PolicyFailFn = (path, message, details) =>
+    errors.push({ type: 'SCHEMA_ERROR', path, message, ...details });
   checkPolicyActions(page, policies, consumedFilters, errors);
   checkAllPolicyConditions(page, policies, fail);
   // Reuse the canonical component traversal, including snapshot/query details.

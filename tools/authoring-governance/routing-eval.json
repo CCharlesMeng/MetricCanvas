@@ -89,6 +89,30 @@
       "utterance": "做一个交付趋势看板，看月度交付单量和准时率双轴折线图，配一个季度达成率仪表盘、综述文案和核心键值面板",
       "expectedAction": "select",
       "expectedExampleId": "golden-dashboard-line-gauge-kv"
+    },
+    {
+      "id": "route-15",
+      "utterance": "做一个合同商务总览大盘，首屏6张核心指标卡按月度/年度自动显隐环比，带3级组织树筛选，下面左边中国区热力地图右边代表处下钻明细表",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-ioc-contract-business-overview"
+    },
+    {
+      "id": "route-16",
+      "utterance": "做一个商务SDT行权规范专题看板，页头支持重点国代开关和卓越NA/战略NA/核心NA客户分类筛选，带HCS口径横幅，趋势图卡片里能切中国区和海外并画一条2天红线",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-ioc-governance-efficiency-board"
+    },
+    {
+      "id": "route-17",
+      "utterance": "做一个代表处执行效率下钻详情页，承接上级传入的代表处参数并支持返回，点指标卡切底部页签分别看框架执行区间环图和高风险合同记录联查表",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-ioc-rep-office-drilldown"
+    },
+    {
+      "id": "route-18",
+      "utterance": "做一个单项目立项全景档案页，没有页头筛选，通过URL参数动态展示项目标题并查询立项基本信息键值卡、商务规范指标卡、Q4预测表和立项背景风险长文本",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-ioc-project-detail-profile"
     }
   ]
 }

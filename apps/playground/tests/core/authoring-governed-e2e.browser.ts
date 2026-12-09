@@ -3,23 +3,44 @@
  * `table.scaffold` output into the real Playground `/preview` rendering engine
  * + Mock DQE HTTP route, verifying rendering and live interactions in headless Chromium.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { scaffoldTablePage } from '../../../../metriccanvas-authoring/core/page/table-scaffold';
-import detailTablePage from '../../../../tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json' with { type: 'json' };
-import lineGaugeKvPage from '../../../../tools/authoring-governance/dashboard/examples/golden-dashboard-line-gauge-kv.json' with { type: 'json' };
-import mapRankingPage from '../../../../tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json' with { type: 'json' };
-import reportOverviewPage from '../../../../tools/authoring-governance/report/examples/golden-report-business-overview.json' with { type: 'json' };
-import metricCardPanoramaPage from '../../../../pages/capabilities/metric-card/metric-card-panorama.json' with { type: 'json' };
+import metricCardPanoramaPage from '../../../../pages/capabilities/metric-card/metric-card-panorama.json' with {
+  type: 'json',
+};
+import detailTablePage from '../../../../tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json' with {
+  type: 'json',
+};
+import lineGaugeKvPage from '../../../../tools/authoring-governance/dashboard/examples/golden-dashboard-line-gauge-kv.json' with {
+  type: 'json',
+};
+import mapRankingPage from '../../../../tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json' with {
+  type: 'json',
+};
+import reportOverviewPage from '../../../../tools/authoring-governance/report/examples/golden-report-business-overview.json' with {
+  type: 'json',
+};
 
 interface DslItem {
   output_fields?: string[];
   output_dims?: string[];
   output_metrics?: string[];
   filter?: {
-    fields?: Array<{ field_name?: string; value_list?: string[]; operator?: string; value?: string }>;
+    fields?: Array<{
+      field_name?: string;
+      value_list?: string[];
+      operator?: string;
+      value?: string;
+    }>;
     dims?: Array<{ dim_name?: string; dim_value_list?: string[] }>;
   };
-  order?: { order_by_field?: string; type?: string; sort?: string; limit?: number; offset?: number };
+  order?: {
+    order_by_field?: string;
+    type?: string;
+    sort?: string;
+    limit?: number;
+    offset?: number;
+  };
 }
 
 const SYNTHETIC_ITEMS = Array.from({ length: 12 }, (_, idx) => ({
@@ -53,7 +74,11 @@ function filterSyntheticRows(query: DslItem): typeof SYNTHETIC_ITEMS {
   });
 }
 
-function projectSyntheticQuery(query: DslItem): { code: string; total_count: number; data: Record<string, unknown>[] } {
+function projectSyntheticQuery(query: DslItem): {
+  code: string;
+  total_count: number;
+  data: Record<string, unknown>[];
+} {
   const matched = filterSyntheticRows(query);
   const sortField = query.order?.order_by_field;
   const rawDir = (query.order?.type ?? query.order?.sort ?? 'desc').toLowerCase();
@@ -77,7 +102,9 @@ function projectSyntheticQuery(query: DslItem): { code: string; total_count: num
   };
 }
 
-test('renders governed L1 map+ranking, line+gauge+kv, and report overview without page errors', async ({ page }) => {
+test('renders governed L1 map+ranking, line+gauge+kv, and report overview without page errors', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
@@ -91,36 +118,110 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
     await route.fulfill({
       json: {
         retCode: 'CBC.0000',
-        results: body.dsl_list.map(() => ({
-          code: 'SUCCESS',
-          total_count: 2,
-          data: [
-            { province_name: '北京市', signed_revenue: 92000000, yoy_growth: 18.2, region_tier: '头部', biz_comment: '云服务增量显著' },
-            { province_name: '上海市', signed_revenue: 68000000, yoy_growth: 9.5, region_tier: '头部', biz_comment: '核心客户稳定续费' },
-          ],
-        })),
+        results: body.dsl_list.map((item) => {
+          if (item.output_metrics?.includes('框架执行率')) {
+            return {
+              code: 'SUCCESS',
+              total_count: 1,
+              data: [
+                {
+                  框架执行率: 88.5,
+                  '已闭环任务数(投标-商务-合同)': 3620,
+                  超期任务数: 190,
+                  商审SDT平均决策时长: 1.8,
+                  履约诊断综述: '销售合同决策代表处闭环率连续爬升至 96.8%。',
+                },
+              ],
+            };
+          }
+          if (item.output_metrics?.includes('完成申请的销售合同数量')) {
+            return {
+              code: 'SUCCESS',
+              total_count: 2,
+              data: [
+                {
+                  '账期(month)': '2026-08',
+                  完成申请的销售合同数量: 1280,
+                  销售合同决策代表处闭环率: 95.1,
+                },
+                {
+                  '账期(month)': '2026-09',
+                  完成申请的销售合同数量: 1410,
+                  销售合同决策代表处闭环率: 96.8,
+                },
+              ],
+            };
+          }
+          if (item.output_metrics?.includes('完成申请合同数')) {
+            return {
+              code: 'SUCCESS',
+              total_count: 2,
+              data: [
+                { 月份: '2026-08', 区域: '华东', 完成申请合同数: 620 },
+                { 月份: '2026-09', 区域: '华东', 完成申请合同数: 710 },
+              ],
+            };
+          }
+          return {
+            code: 'SUCCESS',
+            total_count: 2,
+            data: [
+              {
+                province_name: '北京市',
+                signed_revenue: 92000000,
+                yoy_growth: 18.2,
+                region_tier: '头部',
+                biz_comment: '云服务增量显著',
+              },
+              {
+                province_name: '上海市',
+                signed_revenue: 68000000,
+                yoy_growth: 9.5,
+                region_tier: '头部',
+                biz_comment: '核心客户稳定续费',
+              },
+            ],
+          };
+        }),
       },
     });
   });
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await loadInPreview(page, mapRankingPage);
-  await expect(page.locator('[data-component="map-and-ranking-section/china-revenue-map"] [_echarts_instance_]')).toBeVisible();
-  await expect(page.locator('[data-component="map-and-ranking-section/province-ranking"]')).toContainText('北京市');
+  await expect(
+    page.locator(
+      '[data-component="map-and-ranking-section/china-revenue-map"] [_echarts_instance_]',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-component="map-and-ranking-section/province-ranking"]'),
+  ).toContainText('北京市');
   await page.getByRole('button', { name: '云服务', exact: true }).click();
   await expect.poll(() => dqeDimsSeen.some((vals) => vals.includes('cloud'))).toBe(true);
 
   await loadInPreview(page, lineGaugeKvPage);
-  await expect(page.locator('[data-component="main/delivery-line"] [_echarts_instance_]')).toBeVisible();
+  await expect(
+    page.locator('[data-component="main/delivery-line"] [_echarts_instance_]'),
+  ).toBeVisible();
   await expect(page.locator('[data-component="main/completion-gauge"]')).toContainText('88.5');
   await expect(page.locator('[data-component="main/delivery-kv"]')).toContainText('准时交付单');
 
   await loadInPreview(page, reportOverviewPage);
-  await expect(page.locator('[data-component="report-summary/overview-summary"]')).toContainText('累计收入实现 1.25 亿元');
+  await expect(page.locator('[data-component="report-summary/overview-summary"]')).toContainText(
+    '累计收入实现 1.25 亿元',
+  );
   await expect(page.locator('[data-component="overview/kpi-revenue"]')).toContainText('+14.2%');
   await expect(page.locator('[data-component="overview/kpi-margin"]')).toContainText('34.8%');
-  await expect(page.locator('[data-component="trend-and-share/growth-line"] [_echarts_instance_]')).toBeVisible();
-  await expect(page.locator('[data-component="trend-and-share/region-table"]')).toContainText('华东');
+  await expect(
+    page.locator('[data-component="trend-and-share/growth-line"] [_echarts_instance_]'),
+  ).toBeVisible();
+  await expect(page.locator('[data-component="trend-and-share/region-table"]')).toContainText(
+    '华东',
+  );
+  await expect(page.locator('[data-component="trend-and-share/closing-note"]')).toContainText(
+    '统计口径',
+  );
 
   await loadInPreview(page, metricCardPanoramaPage);
   await expect(page.locator('[data-component="core-primary-detail/kpi-revenue"]')).toContainText('1.25');
@@ -130,7 +231,9 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
   expect(errors).toEqual([]);
 });
 
-test('verifies detail table conditional column + search and scaffolded pagedJoin backend paging & sorting', async ({ page }) => {
+test('verifies detail table conditional column + search and scaffolded pagedJoin backend paging & sorting', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
@@ -163,11 +266,17 @@ test('verifies detail table conditional column + search and scaffolded pagedJoin
   await expect(joinTable).toContainText('责任人-12');
 
   await joinTable.getByRole('button', { name: '下一页', exact: true }).click();
-  await expect.poll(() => capturedRequests.some((q) => q.order?.offset === 5 && q.order?.limit === 5)).toBe(true);
+  await expect
+    .poll(() => capturedRequests.some((q) => q.order?.offset === 5 && q.order?.limit === 5))
+    .toBe(true);
   await expect(joinTable).toContainText('ITEM-07');
 
   await joinTable.locator('th[data-column-field="item-code"] button').first().click();
-  await expect.poll(() => capturedRequests.some((q) => (q.order?.type ?? q.order?.sort)?.toLowerCase() === 'asc')).toBe(true);
+  await expect
+    .poll(() =>
+      capturedRequests.some((q) => (q.order?.type ?? q.order?.sort)?.toLowerCase() === 'asc'),
+    )
+    .toBe(true);
 
   const searchInput = joinTable.locator('input[type="search"], input[placeholder*="搜索"]').first();
   await searchInput.fill('ITEM-01');

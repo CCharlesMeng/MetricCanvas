@@ -1,34 +1,50 @@
 {
   "format": "metriccanvas-authoring-governance-catalog/1",
   "profile": "dashboard",
-  "pilotScope": "dashboard canonical L1 library (10 golden examples, 18/18 components) + consolidated multi-source L2 regression baseline",
+  "pilotScope": "dashboard canonical L1 library (14 golden examples, 100% pure DQE query DSL, 18/18 components) + consolidated multi-source L2 regression baseline",
   "decisionTree": [
     {
       "id": "Q1",
-      "question": "当前报表以概览布局/图表筛选为主，还是以明细表格为主？",
+      "question": "当前看板属于 IOC 合同商务哪一层级场景，或以哪类专项图表/多源表格为主？",
       "branches": [
         {
-          "answer": "IOC 概览页（组合卡 + 指标卡 + Tab 混合内容 + 下钻）",
+          "answer": "IOC 合同商务 L1 总览大盘（6 卡并排指标矩阵 + 期间模式显隐同环比 + 组织层级树筛选 + 8:4 地图与下钻表）",
+          "next": "golden-ioc-contract-business-overview"
+        },
+        {
+          "answer": "IOC 行权规范与结果指标 L2 专题大盘（重点国代开关 + 客户分类筛选 + 口径说明条 + 卡内站点切换 + 红线双轴图）",
+          "next": "golden-ioc-governance-efficiency-board"
+        },
+        {
+          "answer": "IOC 代表处执行效率 L3 下钻多页签穿透页（URL 代表处参数 + 页头返回 + 指标卡行级切 Tab + 区间环图 + 风险记录联查）",
+          "next": "golden-ioc-rep-office-drilldown"
+        },
+        {
+          "answer": "IOC 单项目/机会点立项 L4 全景档案页（动态标题参数 + 立项键值档案 + 规范指标对比卡 + 预测表 + 多维定性叙述卡）",
+          "next": "golden-ioc-project-detail-profile"
+        },
+        {
+          "answer": "IOC 机会点与商务管线概览（组合卡 + 指标卡定义气泡 + Tab 混合内容 + 行内子明细展开）",
           "next": "golden-dashboard-ioc-overview"
         },
         {
-          "answer": "区域地图 + 独立筛选组 + 排行榜与分类明细",
+          "answer": "区域地图热力分布 + 独立筛选组 + 排行榜与经营点评",
           "next": "golden-dashboard-map-and-ranking"
         },
         {
-          "answer": "时间序列折线趋势 + 达成仪表盘 + 键值摘要 + 字段文本",
+          "answer": "合同履约与商审闭环双轴折线趋势 + 达成仪表盘 + 键值摘要 + 字段文本",
           "next": "golden-dashboard-line-gauge-kv"
         },
         {
-          "answer": "图表联动、布尔/区间筛选、条件显隐或 6.143 多语言（i18n）",
+          "answer": "重点国代商审图表联动、布尔/金额区间筛选、条件显隐或 6.143 多语言（i18n）",
           "next": "golden-dashboard-charts-and-filters"
         },
         {
-          "answer": "跨源比率计算、同比百分点与带符号/不分组格式",
+          "answer": "投标-商务-合同闭环率跨字段比率计算（compute.ratio）与同比百分点格式",
           "next": "golden-dashboard-period-comparison"
         },
         {
-          "answer": "单源完整结果宽表（本地默认排序 + 表头筛选默认值 + 趋势箭头 + 条件列 + 行内子表格）",
+          "answer": "IOC 机会点清单单源完整结果宽表（本地默认排序 + 表头筛选默认值 + 趋势箭头）",
           "next": "golden-dashboard-detail-table"
         },
         {
@@ -71,6 +87,110 @@
     }
   ],
   "examples": [
+    {
+      "id": "golden-ioc-contract-business-overview",
+      "file": "examples/golden-ioc-contract-business-overview.json",
+      "profile": "dashboard",
+      "pattern": "patterns/ioc-contract-overview.md",
+      "whenToUse": [
+        "构建 IOC 合同商务 L1 总览大盘（推荐作为集团/BG 级经营总览 Copy-and-Adapt 首选克隆基线）",
+        "需要首屏 6 张 span:2 指标卡并排展示（按 mtime 时间模式自动显隐同比/环比）、3 级组织层级树筛选（levelQueryFields）及 8:4 中国区热力地图配代表处下钻明细表"
+      ],
+      "whenNotToUse": [
+        "需要重点国代开关、客户分类筛选、口径横幅与双轴红线对比图 -> 改选 golden-ioc-governance-efficiency-board",
+        "承接上级页面下钻传入特定代表处/项目参数 -> 改选 golden-ioc-rep-office-drilldown 或 golden-ioc-project-detail-profile"
+      ],
+      "askIfMissing": [
+        "请确认总览页首屏核心 KPI 列表（是否需要按月度/年度模式切换显隐环比），以及组织树筛选包含哪几个层级字段？"
+      ],
+      "covers": [
+        "col:sortable",
+        "ds:query",
+        "query:filterBindings",
+        "table.pagination:local"
+      ]
+    },
+    {
+      "id": "golden-ioc-governance-efficiency-board",
+      "file": "examples/golden-ioc-governance-efficiency-board.json",
+      "profile": "dashboard",
+      "pattern": "patterns/ioc-governance-topic-board.md",
+      "whenToUse": [
+        "构建 IOC 行权规范与结果指标 L2 专题大盘（如商务SDT行权效率、授权规范与商审结果分析）",
+        "需要重点国代布尔开关（whenTrue）、客户分类多选（卓越NA/战略NA/核心NA）、HCS 统计口径说明横幅、代表处汇总宽表，以及 compositeCard 内嵌中国区/海外切换按钮与 2 天红线基准线双轴柱线图"
+      ],
+      "whenNotToUse": [
+        "需要全国地图区域分布总览 -> 改选 golden-ioc-contract-business-overview",
+        "多查询源后端分页横向补列或纵向合并大表 -> 优先调用 table.scaffold 或选多源表格示例"
+      ],
+      "askIfMissing": [
+        "请确认页头是否包含重点国代开关与客户分类筛选，以及双轴趋势图是否有固定红线/达标基准值（如 2 天）？"
+      ],
+      "covers": [
+        "col:fixed",
+        "col:sortable",
+        "ds:query",
+        "query:filterBindings",
+        "table.export",
+        "table.pagination:local",
+        "table.search:fields"
+      ]
+    },
+    {
+      "id": "golden-ioc-rep-office-drilldown",
+      "file": "examples/golden-ioc-rep-office-drilldown.json",
+      "profile": "dashboard",
+      "pattern": "patterns/ioc-rep-office-drilldown.md",
+      "whenToUse": [
+        "构建 IOC 代表处/地区部 L3 下钻多页签穿透页（承接总览或专题页传入的 rep-office-name 等 URL 查询参数并开启 back:\"auto\"）",
+        "需要指标卡行级点击直接联动切换底部 tabContainer 页签（selectTab），在页签内分别承载框架执行率区间环图（pieChart + categoryBreakdown 同源色点）与重大高风险合同记录级关联表（pagedJoin + records:true）"
+      ],
+      "whenNotToUse": [
+        "展示单个具体立项项目或单个机会点的档案卡片与定性长文本 -> 改选 golden-ioc-project-detail-profile"
+      ],
+      "askIfMissing": [
+        "请确认上级页面下钻传入的维度参数名（如代表处名称/编码），以及各页签分别需要展示结构分布图还是关联风险明细？"
+      ],
+      "covers": [
+        "col:fixed",
+        "col:sortable",
+        "ds.ordering",
+        "ds.pagination:query",
+        "ds:pagedJoin",
+        "ds:query",
+        "member:canSelectPage:false",
+        "member:canSelectPage:true",
+        "member:notApplicableFilters",
+        "pagedJoin:records",
+        "query:filterBindings",
+        "query:paramBindings",
+        "table.export",
+        "table.pagination:query",
+        "table.search:fields"
+      ]
+    },
+    {
+      "id": "golden-ioc-project-detail-profile",
+      "file": "examples/golden-ioc-project-detail-profile.json",
+      "profile": "dashboard",
+      "pattern": "patterns/ioc-project-detail-profile.md",
+      "whenToUse": [
+        "构建 IOC 单项目/单机会点立项 L4 全景档案详情页（无页头筛选器，纯靠 URL params.display 动态渲染项目标题/编码备注，靠 params.query.dimensions 锁定单项目查询）",
+        "需要同屏组合 keyValuePanel 立项基础档案、compositeCard 商务规范指标对比、季度预测明细表与多张 fieldText 定性叙述卡片（立项背景/主要风险/竞争策略）"
+      ],
+      "whenNotToUse": [
+        "面向多个代表处或全量合同的汇总筛选与横向对比 -> 改选 L1/L2/L3 IOC 看板基线"
+      ],
+      "askIfMissing": [
+        "请确认详情页接收的主键查询参数（如项目编码/机会点编码）及页头需要动态展示的名称参数？"
+      ],
+      "covers": [
+        "col:sortable",
+        "ds:query",
+        "query:paramBindings",
+        "table.pagination:local"
+      ]
+    },
     {
       "id": "golden-multi-metric-paged-join",
       "file": "examples/golden-multi-metric-paged-join.json",
@@ -202,7 +322,7 @@
       "profile": "dashboard",
       "pattern": "patterns/detail-table.md",
       "whenToUse": [
-        "单源完整结果宽表，需要本地默认排序、列头枚举搜索/全选/默认值、趋势箭头、固定高度与整行展开"
+        "IOC 机会点清单等单源完整结果宽表，需要本地默认排序、列头枚举搜索/全选/默认值、正负趋势箭头与导出"
       ],
       "whenNotToUse": [
         "多源后端分页联合查询 -> 改选 golden-multi-metric-paged-join / record-join / paged-union"
@@ -214,7 +334,8 @@
         "col:filterable",
         "col:fixed",
         "col:sortable",
-        "ds:inline",
+        "ds:query",
+        "query:filterBindings",
         "table.export",
         "table.pagination:local",
         "table.search:fields"
@@ -226,17 +347,18 @@
       "profile": "dashboard",
       "pattern": "patterns/overview-ioc.md",
       "whenToUse": [
-        "IOC 概览页，需要组件化 iocHeader、compositeCard 组合卡、metricCard 定义气泡、tabContainer 混合内容与行下钻导航"
+        "IOC 机会点与商务管线概览页，需要 iocHeader、compositeCard 组合卡、metricCard 定义气泡、tabContainer 混合内容与 recordList 行内子明细展开"
       ],
       "whenNotToUse": [
         "需要报告形态（reportHeader + aiSummary）-> 改用 report 报告包"
       ],
       "askIfMissing": [
-        "请确认页头需要承载哪些筛选器，以及 Tab 内分别展示表格还是图表？"
+        "请确认页头需要承载哪些筛选器，以及 Tab 内分别展示行内展开宽表还是排行图表？"
       ],
       "covers": [
         "col:sortable",
-        "ds:inline"
+        "ds:query",
+        "query:filterBindings"
       ]
     },
     {
@@ -245,7 +367,7 @@
       "profile": "dashboard",
       "pattern": "patterns/charts-and-filters.md",
       "whenToUse": [
-        "需要双轴柱线图、饼图表格图例、布尔/金额区间筛选、条件显隐 visibleWhen 或 6.143 页面多语言 i18n"
+        "重点国代商审通过量与SDT时长专项页，需要双轴柱线图、饼图表格图例、布尔/金额区间筛选、条件显隐 visibleWhen 或 6.143 页面多语言 i18n"
       ],
       "whenNotToUse": [
         "仅需复杂多源明细表 -> 改选多源表格 L1 示例"
@@ -254,7 +376,8 @@
         "请确认是否需要开启英文多语言词典，以及双轴图表各系列的展示单位？"
       ],
       "covers": [
-        "ds:inline"
+        "ds:query",
+        "query:filterBindings"
       ]
     },
     {
@@ -263,7 +386,7 @@
       "profile": "dashboard",
       "pattern": "patterns/period-comparison.md",
       "whenToUse": [
-        "需要在数据源层声明 compute.ratio 比率计算，并配合 yoy-p-signed、cny-adaptive、number-ungrouped 等规范格式"
+        "投标-商务-合同决策闭环率等比率计算页，需在查询数据源结果上声明 compute.ratio，并配合 yoy-p-signed、cny-adaptive、number-ungrouped 等规范格式"
       ],
       "whenNotToUse": [
         "需要后端分页多源拼表 -> 改选 golden-multi-metric-paged-join"
@@ -272,7 +395,8 @@
         "请确认计算口径的分子与分母字段及零分母处理策略？"
       ],
       "covers": [
-        "ds:inline"
+        "ds:query",
+        "query:filterBindings"
       ]
     },
     {
@@ -300,23 +424,28 @@
       "profile": "dashboard",
       "pattern": "patterns/line-gauge-summary.md",
       "whenToUse": [
-        "需要时间序列双轴折线图（lineChart）、目标达成仪表盘（gauge）、单行结构化键值面板（keyValuePanel）与数据源驱动字段文本（fieldText）"
+        "IOC 合同履约与商审闭环趋势页，需要时间序列双轴折线图（lineChart）、季度目标达成仪表盘（gauge）、结构化键值面板（keyValuePanel）与数据源驱动字段文本（fieldText）"
       ],
       "whenNotToUse": [
-        "需要柱线混合对比 -> 改选 golden-dashboard-charts-and-filters"
+        "需要柱线混合对比 -> 改选 golden-ioc-governance-efficiency-board 或 golden-dashboard-charts-and-filters"
       ],
       "askIfMissing": [
         "请确认折线图横轴时间维度及仪表盘目标量程（min/max）？"
       ],
       "covers": [
-        "ds:inline"
+        "ds:query",
+        "query:filterBindings"
       ]
     }
   ],
   "schemaOnly": [
     {
+      "feature": "ds:inline",
+      "reason": "看板黄金示例全面采用真实 DQE 查询定义取数（严禁 inline），静态内联数据源结构仅保留在 Schema 字典自明"
+    },
+    {
       "feature": "table.pagination:none",
-      "reason": "pagination.mode 的简单枚举值，由 schema.authoring.dashboard.json 自明，不单独占 L1 示例"
+      "reason": "pagination.mode 的简单枚举值，由 schemas/components/table 分片自明，不单独占 L1 示例"
     }
   ],
   "l2RegressionSources": [

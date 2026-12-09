@@ -1,6 +1,13 @@
 # Dashboard 组件目录（1:1 契约路由表，18 类）
 
-按业务呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schema.authoring.dashboard.json` 18 类组件枚举 1:1 对应）。
+按业务呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schemas/components/*` 分片 18 类组件枚举 1:1 对应）。
+
+## 通用容器与布局铁律（所有组件必守）
+
+- **分区必填 `id`**：每个 `sections[]` 对象必须声明唯一 `id`（字符串）。
+- **12 列栅格对象**：每个顶层与 `compositeCard` 子组件必须声明 `layout: { "span": 1..12 }`（**严禁写 `"full"` / `"half"` 等字符串**）。
+- **IOC 页头唯一落点**：`iocHeader` 必须位于首 `section` 首组件，业务配置全在 `props`（`presentation.layout` 仅接受 `"inline"` | `"stacked"`）。
+- **零 `inline` / 零 `initial`**：真实接数统一走 `source.type: "query"`（或 `pagedJoin`/`pagedUnion`/`compute`），**禁止写入 `source.initial`**。
 
 | 业务意图 | 组件类型 | 契约卡 |
 | :--- | :--- | :--- |

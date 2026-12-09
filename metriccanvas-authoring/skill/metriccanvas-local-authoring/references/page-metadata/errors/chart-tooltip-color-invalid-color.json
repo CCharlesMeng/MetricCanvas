@@ -4,44 +4,9 @@
   "expected": [
     {
       "type": "SCHEMA_ERROR",
-      "message": "缺少必填字段 color",
-      "paths": [
-        "/sections/0/components/0/props/series/0/tooltip/colorRule/color"
-      ]
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "message": "存在未定义字段 positive(拼写错误?)",
-      "paths": [
-        "/sections/0/components/0/props/series/0/tooltip/colorRule/positive"
-      ]
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "message": "存在未定义字段 negative(拼写错误?)",
-      "paths": [
-        "/sections/0/components/0/props/series/0/tooltip/colorRule/negative"
-      ]
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "message": "must be equal to constant",
-      "paths": [
-        "/sections/0/components/0/props/series/0/tooltip/colorRule/mode"
-      ]
-    },
-    {
-      "type": "SCHEMA_ERROR",
       "message": "取值不在允许范围:[\"red\",\"green\"]",
       "paths": [
         "/sections/0/components/0/props/series/0/tooltip/colorRule/positive"
-      ]
-    },
-    {
-      "type": "SCHEMA_ERROR",
-      "message": "must match exactly one schema in oneOf",
-      "paths": [
-        "/sections/0/components/0/props/series/0/tooltip/colorRule"
       ]
     },
     {

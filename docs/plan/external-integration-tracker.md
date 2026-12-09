@@ -25,7 +25,7 @@
 
 | 待跟进项 | 本仓已收口基线 | 外部待验 / 采用范围 | 现行入口 / 归档索引 |
 |---|---|---|---|
-| **四项交付物与 Relay 集成（产品 + 创作整合）** | Schema 6.83 首次基线及 6.143 `report`/`dashboard` 双包拆分已完成本地门禁与 `tools/relay-reference/` 校验 | Relay 仓采用四项独立分发产物、真实 MCP/鉴权/状态 CAS/保存与回退联调 | [双包拆分计划](2026-11-30-authoring-profile-split-and-example-governance.md)、[relay-reference](../../tools/relay-reference/README.md)、[归档方案](../archive/plan-cleanup-2026-11-30/2026-11-02-product-relay-evolution.md) |
+| **四项交付物与 Relay 集成（产品 + 创作整合）** | `report`/`dashboard` 纯 JS 零 Python 四项双包（`pnpm relay:handoff`）已完成本地门禁与 `tests/profile-pack.test.ts` 校验，旧 Python `tools/relay-reference/` 已清理退场 | Relay 仓采用纯 JS 四项独立分发产物、真实 MCP/鉴权/状态 CAS/保存与回退联调 | [双包拆分计划](2026-11-30-authoring-profile-split-and-example-governance.md)、[Relay 对接指南](../integrations/relay-dashboard-skill-integration-guide.md)、[归档方案](../archive/plan-cleanup-2026-11-30/2026-11-02-product-relay-evolution.md) |
 | **MC 内容包完整性与外部部署** | `tools/mc-content/` 生成与本地分发闭合 | 外部 Relay 通道权限、归档消费及部署实测 | [local-authoring 维护约定](../agents/local-authoring-skill-maintenance.md)、[归档交接](../archive/plan-cleanup-2026-11-30/2026-10-24-layout-standards/relay-delivery-handoff.md) |
 | **创作契约可靠性（A/D/E 证据）与创作基线内部接入（F01–F08）** | 本仓公共校验、查询诊断与安全模块身份完成 | 部署侧 A/D/E 实证、内部 Adapter 联调、F01–F08 授权/保存/预览及旧页盘点 | [创作基线归档](../archive/plan-cleanup-2026-11-30/authoring-current-status.md)、[可靠性归档](../archive/plan-cleanup-2026-11-30/2026-10-27-authoring-contract-reliability.md) |
 

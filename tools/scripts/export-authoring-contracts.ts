@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildAuthoringOutputs } from './authoring-contracts/authoring-outputs';
 import {
@@ -8,7 +8,6 @@ import {
 } from './authoring-contracts/locks-and-drift';
 import { buildInterfaceOutputs, buildProductOutputs } from './authoring-contracts/product-outputs';
 import { buildContractLock, repoRoot } from './authoring-contracts/shared';
-import { exportRelayReference } from './export-relay-reference';
 import { getLocalBuildCacheStats } from './local-authoring/local-authoring-build-cache';
 import { getKnowledgeCacheStats } from './local-authoring/local-authoring-generation-cache';
 import { getOutputSyncStats } from './local-authoring/local-authoring-output-sync';
@@ -35,30 +34,6 @@ async function writeGenerationReport(destination: string, generationStarted: num
       2,
     ) + '\n',
     'utf8',
-  );
-}
-
-async function writeRelayReference(output: string): Promise<void> {
-  const relayConfig = JSON.parse(
-    await readFile(path.join(repoRoot, 'tools/relay-reference/release-config.json'), 'utf8'),
-  ) as { releaseVersion: string; interfaceVersion: string; pythonOperations: string[] };
-  const releaseOption = process.argv.indexOf('--relay-release-version');
-  const releaseVersion =
-    releaseOption >= 0 ? process.argv[releaseOption + 1] : relayConfig.releaseVersion;
-  if (!releaseVersion) throw new Error('Missing --relay-release-version value');
-  const modules = process.argv.flatMap((value, index) =>
-    value === '--relay-python-operations' ? [process.argv[index + 1]!] : [],
-  );
-  const interfaceOption = process.argv.indexOf('--relay-interface-version');
-  const interfaceVersion =
-    interfaceOption >= 0 ? process.argv[interfaceOption + 1] : relayConfig.interfaceVersion;
-  if (!interfaceVersion) throw new Error('Missing --relay-interface-version value');
-  await exportRelayReference(
-    repoRoot,
-    output,
-    releaseVersion,
-    modules.length ? modules : relayConfig.pythonOperations,
-    interfaceVersion,
   );
 }
 
@@ -100,13 +75,4 @@ if (reportOption >= 0) {
     throw new Error('--generation-report requires a local file');
   }
   await writeGenerationReport(destination, generationStarted);
-}
-
-const relayOption = process.argv.indexOf('--relay-reference-output');
-if (relayOption >= 0) {
-  const output = process.argv[relayOption + 1];
-  if (!output || checkOnly) {
-    throw new Error('--relay-reference-output requires a new output directory and write mode');
-  }
-  await writeRelayReference(output);
 }

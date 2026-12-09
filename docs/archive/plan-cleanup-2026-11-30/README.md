@@ -17,7 +17,7 @@
 | 页面显隐与区域联动、IOC 公共页头与页内内容导航 | [条件显隐协议](../../page-metadata/conditions.md)、[IOC 页头协议](../../page-metadata/components/iocHeader.md) 与 [外部联调台账](../../plan/external-integration-tracker.md#3-真实-cloudioc-ioc-公共页头与权限显隐) |
 | 图表 ECharts 隐含透传与 Tab 混合内容 | [ADR-0110](../../adr/0110-hidden-echarts-presentation-options.md)、[ADR-0116](../../adr/0116-tab-mixed-content-and-activation.md) 与 [Tab 协议](../../page-metadata/components/tabContainer.md) |
 | Report AI 总结与内网盘古对话部署兼容 | [AI Summary 模块文档](../../../packages/engine/runtime-ui/src/ai-summary/README.md)、[盘古开发说明](../../pangu-development.md) 与 [外部联调台账](../../plan/external-integration-tracker.md#4-真实云宝-ai-总结与内网盘古对话部署) |
-| 创作整合（产品+Relay 四项交付）、MC 内容包完整性与创作可靠性 | [ADR-0129](../../adr/0129-four-artifact-product-tools-and-relay-execution.md)、[relay-reference](../../../tools/relay-reference/README.md)、[local-authoring 维护约定](../../agents/local-authoring-skill-maintenance.md) 与 [外部联调台账](../../plan/external-integration-tracker.md#2-真实-relay-与创作基线采用) |
+| 创作整合（产品+Relay 四项交付）、MC 内容包完整性与创作可靠性 | [ADR-0129](../../adr/0129-four-artifact-product-tools-and-relay-execution.md)、[Relay 对接指南](../../integrations/relay-dashboard-skill-integration-guide.md)、[local-authoring 维护约定](../../agents/local-authoring-skill-maintenance.md) 与 [外部联调台账](../../plan/external-integration-tracker.md#2-真实-relay-与创作基线采用) |
 | 圈复杂度分批优化计划与 Platform 交互审计先行五项 | 复杂度门禁已固化至 [code-complexity.md](../../agents/code-complexity.md) 与 [Wave 1–5 治理结论](../repo-architecture-governance-2026-11-30/README.md)；Platform 多步撤销/重做纳入 [Platform UI 管理计划](../../plan/2026-10-12-platform-ui-management-implementation.md) |
 | 目标门户微前端接入与 CodeCheck 发布复验 | [集成应用契约](../../host-contract.md) 与 [外部联调台账](../../plan/external-integration-tracker.md#5-目标门户微前端接入与外部发布复验) |
 

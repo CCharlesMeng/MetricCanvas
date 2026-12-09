@@ -72,7 +72,12 @@ class MiniRelaySession:
 
     def __init__(self, pack_dir: Path):
         self.pack_dir = pack_dir.resolve()
-        self.cli = self.pack_dir / "mc-tools" / "cli.py"
+        mjs_cli = self.pack_dir / "mc-tools" / "cli.mjs"
+        self.cli_cmd = (
+            ["node", str(mjs_cli)]
+            if mjs_cli.is_file()
+            else [sys.executable, str(self.pack_dir / "mc-tools" / "cli.py")]
+        )
         self.req_seq = 0
         self.tool_calls = 0
         self.read_bytes = 0
@@ -90,7 +95,7 @@ class MiniRelaySession:
             "input": payload,
         }
         proc = subprocess.run(
-            [sys.executable, str(self.cli), "invoke", operation],
+            [*self.cli_cmd, "invoke", operation],
             input=json.dumps(envelope, ensure_ascii=False),
             text=True,
             capture_output=True,

@@ -1,34 +1,81 @@
 /**
- * Builds a sealed, profile-scoped 4-artifact Relay/Skill delivery directory:
+ * Builds a sealed, 100% pure-JS profile-scoped 4-artifact Relay/Skill delivery directory:
  *   <output>/
- *     ├── mc-content/       (profile-pruned schema, workflows, patterns, components, specs, L1 examples, catalog, index)
+ *     ├── mc-content/       (lean workflows, patterns, 1:1 components, specs, L1 examples, catalog, index, version-policy)
  *     ├── mc-content.md     (profile entry router)
- *     ├── mc-tools/         (standalone Node 22+ cli.mjs, interface.json, release.json)
+ *     ├── mc-tools/         (standalone zero-dependency Node 22+ cli.mjs, interface.json, release.json, THIRD-PARTY-LICENSES.md)
  *     └── mc-tools.md       (profile tool guide)
  */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
-import { pageSchema } from '../../packages/page/src/schema';
-import { type AuthoringProfile, deriveProfileAuthoringSchema } from '../../packages/page/src/schema-profile';
-import { versionPolicy } from '../../packages/page/src/version';
+import { CONTENT_OPERATIONS } from '../../metriccanvas-authoring/core/content/read-operation';
+import { DATA_OPERATIONS } from '../../metriccanvas-authoring/core/data/operations';
+import { MULTISLOT_OPERATIONS } from '../../metriccanvas-authoring/core/multislot/operations';
+import { EXTENSION_OPERATIONS } from '../../metriccanvas-authoring/core/page/extension-contract';
+import { GOVERNANCE_OPERATIONS } from '../../metriccanvas-authoring/core/page/governance-operations';
+import { OPERATIONS as PAGE_OPERATIONS } from '../../metriccanvas-authoring/core/page/product-contract';
+import { PRESENTATION_OPERATIONS } from '../../metriccanvas-authoring/core/presentation/contract';
+import { canonicalizeJson } from '../../packages/page/src/canonical-json';
+import type { AuthoringProfile } from '../../packages/page/src/schema-profile';
+import { versionPolicy, supportedVersions } from '../../packages/page/src/version';
+import { stripDocSnippetAnnotations } from './check-doc-snippets';
+import { writeProfileSchemaSlices } from './schema-slicer';
 
-function canonicalJson(value: unknown): string {
-  return `${JSON.stringify(sortKeys(value), null, 2)}\n`;
-}
+export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly string[]>> = {
+  dashboard: [
+    'content.read',
+    'dataSource.build',
+    'query.prepare',
+    'results.normalize.v2',
+    'page.bind',
+    'page.normalize',
+    'page.project',
+    'page.scan',
+    'page.analyze',
+    'page.rebind',
+    'page.parameters',
+    'page.presentation',
+    'page.validate',
+    'page.upgrade',
+    'page.lint',
+    'table.scaffold',
+  ],
+  report: [
+    'content.read',
+    'query.prepare',
+    'results.normalize.v2',
+    'page.compose.v2',
+    'page.edit.v2',
+    'page.bind',
+    'page.normalize',
+    'page.project',
+    'page.scan',
+    'page.analyze',
+    'page.rebind',
+    'page.parameters',
+    'page.presentation',
+    'page.validate',
+    'page.upgrade',
+    'page.lint',
+  ],
+};
 
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortKeys);
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
-      out[key] = sortKeys((value as Record<string, unknown>)[key]);
-    }
-    return out;
-  }
-  return value;
+function canonicalLine(value: unknown): string {
+  return `${canonicalizeJson(value)}\n`;
 }
 
 function sha256(bytes: Buffer): string {
@@ -37,6 +84,7 @@ function sha256(bytes: Buffer): string {
 
 function collectRelativeFiles(dir: string, root: string, out: string[]): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '.DS_Store' || entry.name === '__pycache__') continue;
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) collectRelativeFiles(abs, root, out);
     else if (entry.isFile()) out.push(relative(root, abs).replaceAll('\\', '/'));
@@ -48,6 +96,7 @@ function buildContentIndex(contentDir: string): Record<string, Record<string, st
   const files: string[] = [];
   collectRelativeFiles(contentDir, contentDir, files);
   for (const rel of files.sort()) {
+    if (rel === 'index.json' || rel === 'mc-content.version.json') continue;
     const [topic, ...rest] = rel.split('/');
     if (!topic || rest.length === 0) {
       index.root ??= {};
@@ -61,85 +110,658 @@ function buildContentIndex(contentDir: string): Record<string, Record<string, st
   return index;
 }
 
-function buildInterface(profile: AuthoringProfile): Record<string, unknown> {
-  const operations: Record<string, unknown> = {
-    'page.validate': { sideEffects: 'none', cli: 'validate', description: '同源结构/语义校验与表格能力预检' },
-    'page.lint': { sideEffects: 'none', cli: 'lint', description: '复杂表格静态预警与外部 DQE/网关运行前置诊断' },
+function allOperationDescriptors(): Record<string, unknown> {
+  return {
+    ...CONTENT_OPERATIONS,
+    ...DATA_OPERATIONS,
+    ...MULTISLOT_OPERATIONS,
+    ...PAGE_OPERATIONS,
+    ...EXTENSION_OPERATIONS,
+    ...PRESENTATION_OPERATIONS,
+    ...GOVERNANCE_OPERATIONS,
   };
-  if (profile === 'dashboard') {
-    operations['table.scaffold'] = {
-      sideEffects: 'none',
-      cli: 'scaffold',
-      description: '确定性生成 6.143 规范态复杂表格骨架（pagedJoin / records / pagedUnion / pinnedTop）',
+}
+
+const SCALAR_SCHEMA_KEYS = [
+  'type',
+  'enum',
+  'const',
+  'minimum',
+  'maximum',
+  'minLength',
+  'maxLength',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+  'pattern',
+  'description',
+  '$comment',
+  'required',
+] as const;
+
+const ARRAY_BRANCH_KEYS = ['oneOf', 'anyOf', 'allOf'] as const;
+const SUBSCHEMA_KEYS = ['items', 'if', 'then', 'else'] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function preserveSchemaNode(raw: unknown): Record<string, unknown> {
+  if (!isRecord(raw)) return {};
+  if (typeof raw.$ref === 'string' && raw.$ref.startsWith('#/definitions/')) {
+    const defName = raw.$ref.slice('#/definitions/'.length);
+    return {
+      type: 'object',
+      $comment: `完整 ${defName} 定义见 content.read(topic='schemas', key='data-sources/query')`,
+    };
+  }
+  const out: Record<string, unknown> = {};
+  for (const key of SCALAR_SCHEMA_KEYS) {
+    if (raw[key] !== undefined) out[key] = structuredClone(raw[key]);
+  }
+  if (typeof raw.additionalProperties === 'boolean') {
+    out.additionalProperties = raw.additionalProperties;
+  } else if (isRecord(raw.additionalProperties)) {
+    out.additionalProperties = preserveSchemaNode(raw.additionalProperties);
+  }
+  if (isRecord(raw.properties)) {
+    out.properties = Object.fromEntries(
+      Object.entries(raw.properties).map(([k, v]) => [k, preserveSchemaNode(v)]),
+    );
+  }
+  for (const key of SUBSCHEMA_KEYS) {
+    if (isRecord(raw[key])) out[key] = preserveSchemaNode(raw[key]);
+  }
+  for (const key of ARRAY_BRANCH_KEYS) {
+    if (Array.isArray(raw[key])) {
+      out[key] = raw[key].map((item) => preserveSchemaNode(item));
+    }
+  }
+  return out;
+}
+
+function preserveInputSchema(raw: unknown): Record<string, unknown> {
+  if (!isRecord(raw)) return { type: 'object' };
+  const preserved = preserveSchemaNode(raw);
+  if (!preserved.type) preserved.type = 'object';
+  if (preserved.additionalProperties === undefined) preserved.additionalProperties = false;
+  if (isRecord(preserved.properties)) {
+    const props = preserved.properties;
+    if (isRecord(props.spec)) {
+      props.spec.$comment = "完整结构与枚举见 content.read(topic='schemas', key='spec')";
+    }
+    if (isRecord(props.executions)) {
+      props.executions.$comment =
+        "完整结构与双形态样例见 content.read(topic='schemas', key='executions')";
+    }
+  }
+  return preserved;
+}
+
+function buildInterface(
+  profile: AuthoringProfile,
+  interfaceVersion: string,
+): Record<string, unknown> {
+  const registry = allOperationDescriptors();
+  const operations: Record<string, unknown> = {};
+  for (const opName of PROFILE_OPERATION_NAMES[profile]) {
+    const desc = registry[opName] as Record<string, unknown> | undefined;
+    if (!desc) throw new Error(`Missing operation descriptor for ${opName}`);
+    operations[opName] = {
+      ...desc,
+      inputSchema: preserveInputSchema(desc.inputSchema),
     };
   }
   return {
-    format: 'metriccanvas-profile-tool-interface/1',
+    format: 'metriccanvas-mc-tool-interface/1',
+    version: interfaceVersion,
     profile,
     schemaVersion: versionPolicy.current,
     entrypoint: 'mc-tools/cli.mjs',
+    publicPaths: [
+      'mc-content/index.json',
+      'mc-content.md',
+      'mc-tools/cli.mjs',
+      'mc-tools/interface.json',
+      'mc-tools/release.json',
+      'mc-tools.md',
+    ],
     operations,
   };
 }
 
-function buildToolsGuide(profile: AuthoringProfile): string {
-  const isDash = profile === 'dashboard';
-  const lines = [
-    `# MC 产品工具（${isDash ? 'Dashboard 报表' : 'Report 报告'} Profile）`,
-    '',
-    '固定离线入口：`node mc-tools/cli.mjs <command> [input.json]`（零网络副作用，仅依赖 Node.js 22+）。',
-    '',
-    '| 命令 | 职责 |',
-    '| :--- | :--- |',
-    '| `describe` | 输出本 Profile 的工具契约 `interface.json` |',
-    '| `check-release` | 核对四项产物完整文件集与 SHA-256 摘要 |',
-    '| `validate <file.json>` | 执行同源 6.143 页面校验 + 表格能力预检 |',
-    '| `lint <file.json>` | 仅运行表格静态预警与外部 DQE/网关前置检查 |',
+interface OperatorGuideEntry {
+  purpose: string;
+  keyInputs: string;
+  keyOutputs: string;
+  commonErrors: string;
+}
+
+const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
+  'content.read': {
+    purpose: '按主题与键离线读取知识卡、黄金示例与 Schema 切片',
+    keyInputs: '`topic`（必填）、`key`（省略列键）',
+    keyOutputs: '`topics` / `keys` / `content`（`.md`） / `json`（`.json`）',
+    commonErrors: '`CONTENT_TOPIC_NOT_FOUND`、`CONTENT_KEY_NOT_FOUND`',
+  },
+  'query.prepare': {
+    purpose: '将页面构建规格（`PageBuildSpec`）编译为可执行 DQE 查询与结果字段契约',
+    keyInputs: '`spec`（必填，见 `schemas/spec`）、`dataContext`（必填）',
+    keyOutputs: '`units[].{ dataSourceId, query, fields }`',
+    commonErrors: '`INPUT_INVALID`、`METRIC_NOT_FOUND`、`TIME_RANGE_INVALID`',
+  },
+  'results.normalize.v2': {
+    purpose: '将真实 DQE 执行结果归一为可直接挂载到页面的 `query` 页面数据源',
+    keyInputs: '`spec`、`dataContext`、`executions[]`（规范或 DQE 原始单项，见 `schemas/executions`）',
+    keyOutputs: '`sources`、`coverage`、`evidence: "supplied"`',
+    commonErrors: '`INPUT_INVALID`、`EXECUTION_COUNT_MISMATCH`、`ROW_CONTRACT_MISMATCH`',
+  },
+  'page.compose.v2': {
+    purpose: '按页面结构计划与结果记录确定性装配完整报告页面文档',
+    keyInputs: '`pageId`、`request`、`resultRecords`',
+    keyOutputs: '`document`、`presentation`',
+    commonErrors: '`INPUT_INVALID`、`COMPOSE_SOURCE_MISSING`',
+  },
+  'page.edit.v2': {
+    purpose: '基于既有页面文档基线做受控增量编辑（如追加多槽表格或替换区块）',
+    keyInputs: '`baseline`、`request.operations[]`、`resultRecords`',
+    keyOutputs: '`document`、`presentation`',
+    commonErrors: '`INPUT_INVALID`、`EDIT_TARGET_MISSING`',
+  },
+  'table.scaffold': {
+    purpose: '生成零告警多源联表或置顶汇总表看板脚手架（仅 Dashboard 档位）',
+    keyInputs: '`kind`（4 种枚举）、`pageId`、`title`、可选 `joinKey`/`recordKey`',
+    keyOutputs: '`document`、`warnings`、`runtimePreconditions`',
+    commonErrors: '`INVALID_REQUEST`、`SCAFFOLD_VALIDATION_FAILED`',
+  },
+  'dataSource.build': {
+    purpose: '无需 DataContext，直接消费自由 DQE DSL 与可选样本行生成零 `initial` 合规数据源（仅 Dashboard 档位）',
+    keyInputs: '`dataSourceId`、`dsl`、可选 `sampleRows`/`filterBindings`/`paginationMode`/`pageSize`/`fieldHints`',
+    keyOutputs: '`dataSource`、`sources`（可直连 `page.bind`）、`fieldMap`、`tableHints`、`adjustments`',
+    commonErrors: '`INVALID_REQUEST`、`SCHEMA_ERROR`',
+  },
+  'page.project': {
+    purpose: '评估页面版本可读性、所需最低版本与字段使用投影',
+    keyInputs: '`document`（必填）、可选 `evaluation`',
+    keyOutputs: '`status`、`requiredVersion`、`fieldUses`、`dataCoverage`',
+    commonErrors: '`INVALID_REQUEST`、`EVALUATION_CONTEXT_REQUIRED`',
+  },
+  'page.scan': {
+    purpose: '扫描页面内组件字段引用、数据源与筛选器/参数依赖关系',
+    keyInputs: '`document`（必填）、可选 `componentIds[]`',
+    keyOutputs: '`uses`、`sources`、`filters`、`params`、`diagnostics`',
+    commonErrors: '`INVALID_REQUEST`、`INVALID_READING_SCOPE`',
+  },
+  'page.analyze': {
+    purpose: '对照业务需求与页面基线建立字段级取数缺口与影响分析报告',
+    keyInputs: '`documentJson`、`baseline`、可选 `requirements`/`dataRequests`/`resultRecords`',
+    keyOutputs: '`uses`、`results`、`gaps`、`diagnostics`',
+    commonErrors: '`ANALYSIS_DOCUMENT_INVALID`、`ANALYSIS_BASELINE_MISMATCH`',
+  },
+  'page.rebind': {
+    purpose: '将新取数结果安全重绑到已有页面数据源并校验下游消费字段',
+    keyInputs: '`documentJson`、`baseline`、`report`、`sourceId`、`resultRef`、`fieldMap`、`resultRecords`、`context`',
+    keyOutputs: '`document`、`impact`、`issues`',
+    commonErrors: '`REBIND_FIELD_MAP_INCOMPLETE`、`REBIND_SCOPE_MISMATCH`',
+  },
+  'page.parameters': {
+    purpose: '提取、准备或实例化页面模板的页面参数（`extract`/`prepare`/`resolve`）',
+    keyInputs: '`action`、`document`、`context`（`extract`/`prepare` 必填）、`suppliedValues`',
+    keyOutputs: '`candidates` / `document` / `resolvedPage`',
+    commonErrors: '`MISSING_INPUT`、`INVALID_VALUE`',
+  },
+  'page.presentation': {
+    purpose: '检查度量单位与展示格式冲突（如 Tokens 换算冲突、重复缩放、百分号重复）',
+    keyInputs: '`document`（必填）、可选 `baseline`/`presentationIntent`/`evaluation`',
+    keyOutputs: '`scope: "data-only"`、`findings[]`',
+    commonErrors: '`PRESENTATION_DOUBLE_SCALE`、`PRESENTATION_TOKENS_SCALE_CONFLICT`',
+  },
+  'page.validate': {
+    purpose: '执行产品级页面元数据 Schema 与语义校验（交付前必跑门禁）',
+    keyInputs: '`document`（必填）、可选 `expectedLayout`（`dashboard`|`report`）、`evaluation`',
+    keyOutputs: '`ok: true`、`schemaVersion`、`errors: []`',
+    commonErrors: '`EVALUATION_CONTEXT_REQUIRED`、`SCHEMA_INVALID`',
+  },
+  'page.upgrade': {
+    purpose: '将旧版本页面元数据无损迁移至当前目标 `schemaVersion`',
+    keyInputs: '`document`（必填）、可选 `target`、`evaluation`',
+    keyOutputs: '`changed`、`document`、`toVersion`、`changes[]`',
+    commonErrors: '`INVALID_REQUEST`、`UNSUPPORTED_VERSION`',
+  },
+  'page.lint': {
+    purpose: '执行表格能力与运行前提 Lint（分页/排序冲突、多源约束、搜索下推等）',
+    keyInputs: '`document`（必填）',
+    keyOutputs: '`ok`、`warnings[]`、`runtimePreconditions[]`',
+    commonErrors: '`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`、`INVALID_REQUEST`',
+  },
+  'page.normalize': {
+    purpose: '对创作期页面草稿执行零歧义确定性容错归一（清可选 null、补默认 layout、包装单对象 defaultSort、归一 back:"none"、迁移旧根级 iocHeader）并联动校验与 Lint',
+    keyInputs: '`document`（必填）',
+    keyOutputs: '`ok`、`document`、`adjustments[]`、`errors[]`、`warnings[]`',
+    commonErrors: '`INVALID_REQUEST`、归一化后残留的协议校验错误',
+  },
+  'page.bind': {
+    purpose: '将 `results.normalize.v2` 产出的 `data.sources` 确定性注入模板页面，保留兼容的筛选/参数/分页/排序绑定并逐条报告待对齐字段',
+    keyInputs: '`document`（必填）、`sources`（必填）、可选 `sourceMap`（`{ "<模板既有ID>": "<传入sources键>" }`）、`preserveBindings`',
+    keyOutputs: '`ok`、`document`、`boundSources[]`、`adjustments[]`、`errors[]`、`warnings[]`',
+    commonErrors: '`INVALID_REQUEST`、`BIND_ALIGNMENT_REQUIRED`',
+  },
+};
+
+function renderOperatorTable(ops: readonly string[]): string[] {
+  const header = [
+    '| 算子名 | 用途 | 关键入参 | 核心返回 | 常见错误码 |',
+    '| :--- | :--- | :--- | :--- | :--- |',
   ];
-  if (isDash) {
-    lines.push('| `scaffold <intent.json>` | 确定性生成多指标/多对象/置顶汇总表 6.143 规范骨架 |');
-  }
-  lines.push('');
+  const rows = ops.map((op) => {
+    const info = OPERATOR_GUIDE_MAP[op];
+    if (!info) return `| \`${op}\` | 产品注册算子 | 见 \`interface.json\` | 见 \`interface.json\` | 见 \`interface.json\` |`;
+    return `| \`${op}\` | ${info.purpose} | ${info.keyInputs} | ${info.keyOutputs} | ${info.commonErrors} |`;
+  });
+  return [...header, ...rows];
+}
+
+function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): string {
+  const isDash = profile === 'dashboard';
+  const ops = PROFILE_OPERATION_NAMES[profile];
+  const layoutName = isDash ? 'dashboard' : 'report';
+  const profileLabel = isDash ? 'Dashboard 看板/报表' : 'Report 分析报告';
+  const assemblyStep = isDash
+    ? [
+        '### 阶段 4：页面装配与确定性收敛（Dashboard）',
+        '',
+        '- 优先按 `mc-content.md` 克隆最接近的黄金示例（`content.read(topic="examples", key="...")`），或对多源联表调用 `table.scaffold` 生成零告警基线。',
+        '- **自由 DQE 零 `initial` 构造数据源（`dataSource.build`）**：若无标准 `DataContext`，直接把单条 DQE `dsl` 与可选 `sampleRows` 传给 `dataSource.build`，确定性产出不含 `source.initial` 的合规 `data.sources` 与分页提示 `tableHints`。',
+        '- **确定性接数（`page.bind`）**：将 `dataSource.build` 或 `results.normalize.v2` 返回的 `data.sources` 与模板文档直接传给 `page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`），确定性合并 `fields` 与 `query`（Dashboard 档位默认省略 `source.initial`，由运行时实时查数）并列出待对齐组件字段与候选键。',
+        '- **创作期容错归一（`page.normalize`）**：对编辑后的工作副本调用 `page.normalize`（`{ document }`），自动清理可选 `null`、补齐缺省 `layout: { span: 12 }`、包装单对象 `defaultSort` 并返回透明 `adjustments[]` 与联动校验结果。',
+      ]
+    : [
+        '### 阶段 4：页面装配与确定性收敛（Report）',
+        '',
+        '- 调用 `page.compose.v2`（首次装配）或 `page.edit.v2`（增量编辑），把阶段 3 产出的 `sources` 与执行结果整理为 `resultRecords` 传入，确定性产出带冻结采集快照的报告文档。',
+        '- 克隆黄金报告或局部手改草稿时，可直接用 `page.bind` 将 `results.normalize.v2` 产出的 `sources` 确定性绑定进页面数据源，再用 `page.normalize` 统一清洗可选 `null` 与默认结构并查看 `adjustments[]`。',
+      ];
+
+  const lines = [
+    `# MC 纯 JS 产品工具实战手册（${profileLabel} · Interface ${interfaceVersion} · Schema ${versionPolicy.current}）`,
+    '',
+    '固定离线入口：`node mc-tools/cli.mjs <command>`（100% 纯 Node.js 22+ 零外部依赖、零 Python、零网络副作用）。',
+    '',
+    '## 1. 进程命令、退出码与标准信封',
+    '',
+    '- `node mc-tools/cli.mjs check-release`：校验四项文件集合与全量 SHA-256（正常退出码 `0`）',
+    '- `node mc-tools/cli.mjs describe`：输出当前档位全部注册算子的完整契约 `mc-tools/interface.json`',
+    '- `node mc-tools/cli.mjs self-test`：运行内置全算子离线自检向量，验证打包产物可用',
+    '- `node mc-tools/cli.mjs invoke <operation>`：从 `stdin` 读取 `metriccanvas-mc-request/1`，向 `stdout` 输出 `metriccanvas-mc-result/1`',
+    '- **退出码约定**：`0` = `status: "ok"` 或 `"partial"`；`2` = 业务/校验失败（`status: "error"`，详情在 `diagnostics[]`）；`3` = CLI 参数或环境异常。',
+    '',
+    '标准请求与响应信封：',
+    '',
+    '```json',
+    '// stdin (metriccanvas-mc-request/1)',
+    '{ "format": "metriccanvas-mc-request/1", "requestId": "req-001", "input": { ... } }',
+    '',
+    '// stdout (metriccanvas-mc-result/1)',
+    '{ "format": "metriccanvas-mc-result/1", "requestId": "req-001", "status": "ok", "data": { ... }, "diagnostics": [] }',
+    '```',
+    '',
+    '## 2. `content.read` 四种返回形态对照表',
+    '',
+    '调用 `invoke content.read` 时，返回内容所在字段取决于入参形态与目标文件扩展名，**读取 `.json` 主题必须取 `data.json` 而非 `data.content`**：',
+    '',
+    '| 调用形态 | `input` 示例 | 返回承载字段 | 说明 |',
+    '| :--- | :--- | :--- | :--- |',
+    '| 列全量或单主题目录 | `{ "topic": "index" }` 或 `{ "topic": "index", "key": "schemas" }` | `data.topics` | 返回 `topic -> { key: relPath }` 映射 |',
+    '| 列某主题下全部键 | `{ "topic": "components" }`（省略 `key`） | `data.keys` | 返回该主题下排序后的全部可用 `key[]` |',
+    '| 读取 Markdown 知识卡 | `{ "topic": "components", "key": "table" }`（`workflows`/`patterns`/`components`/`specs`） | `data.content` | 返回完整 UTF-8 Markdown 文本（`truncated: false`） |',
+    '| 读取 JSON 协议/样例 | `{ "topic": "schemas", "key": "spec" }`（`schemas`/`examples`/`protocols`/`root`） | `data.json` | 返回已解析 JSON 对象（无 `data.content`） |',
+    '',
+    '常用工具入参真源查询：',
+    '- `PageBuildSpec` 完整结构与物化枚举：`content.read({ "topic": "schemas", "key": "spec" })` → `data.json`',
+    '- `results.normalize.v2` `executions[]` 双形态契约：`content.read({ "topic": "schemas", "key": "executions" })` → `data.json`',
+    '- 单组件完整 Schema 分片：`content.read({ "topic": "schemas", "key": "components/table" })` → `data.json`',
+    '',
+    '## 3. 端到端链路实战样例（取数 → 归一 → 装配 → 校验）',
+    '',
+    '### 阶段 1：`query.prepare`（页面构建规格 → DQE 查询定义）',
+    '',
+    '请求信封（含普通指标与 `formula` 临时指标）：',
+    '',
+    '```json',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-1-prepare",',
+    '  "input": {',
+    '    "spec": {',
+    '      "question": "2026年8月各区域 Tokens 请求量对比",',
+    '      "dataContextVersion": "2026.09.01",',
+    '      "units": [',
+    '        {',
+    '          "dataSourceId": "region-tokens",',
+    '          "businessDomain": "运营分析",',
+    '          "metrics": [',
+    '            { "kind": "metric", "name": "Tokens请求量" },',
+    '            { "kind": "formula", "expression": "Tokens请求量 / 请求次数", "label": "单次平均Tokens", "unit": "Tokens/次" }',
+    '          ],',
+    '          "groupBy": ["区域"],',
+    '          "filters": [{ "dimension": "区域", "values": ["华东", "华南"] }],',
+    '          "time": { "granularity": "month", "start": "2026-08", "end": "2026-08", "providedBy": "user" },',
+    '          "title": "各区域 Tokens 请求量",',
+    '          "intent": "comparison",',
+    '          "pinnedComponent": "barChart"',
+    '        }',
+    '      ]',
+    '    },',
+    '    "dataContext": { "version": "2026.09.01", "...": "完整数据上下文快照" }',
+    '  }',
+    '}',
+    '```',
+    '',
+    '成功响应（`data.units[i].query.body` 直接提交给数据网关 / DQE 执行）：',
+    '',
+    '```json',
+    '{',
+    '  "format": "metriccanvas-mc-result/1",',
+    '  "requestId": "step-1-prepare",',
+    '  "status": "ok",',
+    '  "data": {',
+    '    "execution": "not-run",',
+    '    "dataContextVersion": "2026.09.01",',
+    '    "units": [',
+    '      {',
+    '        "dataSourceId": "region-tokens",',
+    '        "query": { "language": "dqe", "body": { "dsl_list": [{ "output_dims": ["区域"], "output_metrics": ["Tokens请求量"] }] } },',
+    '        "fields": { "region": { "type": "string", "role": "dimension", "queryField": "区域" } }',
+    '      }',
+    '    ]',
+    '  },',
+    '  "diagnostics": []',
+    '}',
+    '```',
+    '',
+    '### 阶段 2：数据网关 / DQE 执行',
+    '',
+    '依次执行 `units[i].query.body`，保持结果数组 `executions` 与 `spec.units` 的位置 1:1 对应。',
+    '',
+    '### 阶段 3：`results.normalize.v2`（真实结果 → 页面数据源契约）',
+    '',
+    '`executions[]` 支持以下两种单项形态（详见 `content.read(topic="schemas", key="executions")`）：',
+    '',
+    '```json',
+    '// 形态 A：规范形态（canonical）',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-3-normalize-canonical",',
+    '  "input": {',
+    '    "spec": { "...": "与 query.prepare 完全一致的 spec" },',
+    '    "dataContext": { "...": "同一份 dataContext" },',
+    '    "executions": [',
+    '      {',
+    '        "rows": [',
+    '          { "区域": "华东", "Tokens请求量": 125000 },',
+    '          { "区域": "华南", "Tokens请求量": 98400 }',
+    '        ],',
+    '        "totalCount": 2,',
+    '        "capturedAt": "2026-09-02T00:00:01.000Z"',
+    '      }',
+    '    ]',
+    '  }',
+    '}',
+    '```',
+    '',
+    '```json',
+    '// 形态 B：DQE 原始单项响应直传（raw DQE）',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-3-normalize-raw-dqe",',
+    '  "input": {',
+    '    "spec": { "...": "与 query.prepare 完全一致的 spec" },',
+    '    "dataContext": { "...": "同一份 dataContext" },',
+    '    "executions": [',
+    '      {',
+    '        "code": "SUCCESS",',
+    '        "data": [',
+    '          { "区域": "华东", "Tokens请求量": 125000 },',
+    '          { "区域": "华南", "Tokens请求量": 98400 }',
+    '        ],',
+    '        "total_count": 2,',
+    '        "dqe": { "output_dims": ["区域"], "output_metrics": ["Tokens请求量"], "cost_ms": 42 }',
+    '      }',
+    '    ]',
+    '  }',
+    '}',
+    '```',
+    '',
+    '成功响应（`data.sources` 可直接写入页面文档的 `dataSources`）：',
+    '',
+    '```json',
+    '{',
+    '  "format": "metriccanvas-mc-result/1",',
+    '  "requestId": "step-3-normalize-canonical",',
+    '  "status": "ok",',
+    '  "data": {',
+    '    "execution": "not-run",',
+    '    "evidence": "supplied",',
+    '    "coverage": [{ "returnedCount": 2, "totalCount": 2, "complete": true, "truncated": false }],',
+    '    "sources": {',
+    '      "region-tokens": { "fields": { "...": "稳定页面字段契约" }, "source": { "type": "query", "query": { "...": "DQE" } } }',
+    '    }',
+    '  },',
+    '  "diagnostics": []',
+    '}',
+    '```',
+    '',
+    ...assemblyStep,
+    '',
+    '### 阶段 5：交付前双门禁（`page.validate` + `page.lint`）',
+    '',
+    '```json',
+    '// 1) page.validate（含相对时间或 disableFuture 时须同时传 evaluation）',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-5-validate",',
+    '  "input": {',
+    '    "document": { "schemaVersion": "' + versionPolicy.current + '", "id": "demo-page", "layout": "' + layoutName + '", "...": "..." },',
+    '    "expectedLayout": "' + layoutName + '",',
+    '    "evaluation": { "instant": "2026-09-02T00:00:00Z", "timeZone": "Asia/Shanghai" }',
+    '  }',
+    '}',
+    '',
+    '// 2) page.lint（检查表格分页/排序互斥、多源约束与网关前提）',
+    '{',
+    '  "format": "metriccanvas-mc-request/1",',
+    '  "requestId": "step-5-lint",',
+    '  "input": { "document": { "...": "同一份页面文档" } }',
+    '}',
+    '```',
+    '',
+    '预期通过结果：`page.validate` 返回 `status: "ok"` 且 `data.errors` 为空；`page.lint` 返回 `status: "ok"` 且 `data.warnings` 为空（`data.runtimePreconditions` 需按需向集成方确认）。',
+    '',
+    `## 4. 本包注册算子速查表（共 ${ops.length} 项）`,
+    '',
+    ...renderOperatorTable(ops),
+    '',
+    '## 5. 常见报错快速排查',
+    '',
+    '- **读取 `schemas/*` / `examples/*` / `catalog` 返回里找不到 `data.content`**：`.json` 主题统一返回 `data.json`，只有 `.md` 主题返回 `data.content`。',
+    '- **`INPUT_INVALID`（`query.prepare` / `results.normalize.v2`）**：优先读 `content.read(topic="schemas", key="spec")` 核对 `units[].intent`、`units[].pinnedComponent` 封闭枚举与 `time` 格式；`results.normalize.v2` 核对 `executions[]` 与 `spec.units[]` 数量一致且字段键匹配。',
+    '- **`DATA_CONTEXT_SCHEMA_ERROR`**：`dataContext` 须由上层平台发现阶段注入完整快照（含 `formatVersion: "1.1"`、`id`、`version`、`generatedAt`、`source` 与 `executionEnvironments[]`）。',
+    '- **`EVALUATION_CONTEXT_REQUIRED`（`page.validate` / `page.project`）**：页面含 `disableFuture` 或相对时间约束，调用时必须补充 `evaluation: { instant, timeZone }`（IANA 时区如 `Asia/Shanghai`）。',
+    '- **`FILTER_DIMS_INVALID` / `FILTER_METRICS_INVALID`（`dataSource.build` / `page.validate`）**：DQE `filter.dims[]` 必须用 `dim_name` + `dim_value_list`（数组，严禁 `name`/`values`）；`filter.metrics[]` 必须用 `metric_name` + `metric_value_list`（数组，严禁标量）。错误键名会被 DQE 静默忽略拉回未过滤全量，若已用错 DSL 调过 DQE 必须修正后重新取数。',
+    '- **`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`（`page.validate`）**：非层级可见维度筛选器既无 `options`/`candidates` 又未被带 `props.options` 的 `filterGroup` 认领时，运行时可信门禁会将其标为 `BLOCKED` 导致依赖查询 0 请求（永久灰骨架）。图表卡内切换应放 `compositeCard` 的 `filterGroup`（显式 `props.options`）并移出 `iocHeader.props.filterIds`。',
+    '- **`GROUPED_QUERY_FIELDS_FORBIDDEN`（`page.validate`）**：数据源 `fields` 必须使用平铺字典 `{ "<fieldId>": { type, role, label, queryField } }`，禁止写成 `{ dimensions, measures }` 分组结构。',
+    '- **`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`（`page.lint`）**：查询分页、`pagedJoin` 或 `pagedUnion` 表格禁止写 `table.props.defaultSort`，须把默认排序放到数据源 `ordering.default`。',
+    '- **`PRESENTATION_TOKENS_SCALE_CONFLICT`（`page.presentation`）**：字段单位 `unit` 与展示格式 `format` 冲突（例如非 Tokens 单位使用了 `compact-million-1` 等专用格式），核对 `specs/formats-and-conditions.md`。',
+    '',
+  ];
   return lines.join('\n');
+}
+
+function sanitizeExportedMarkdown(dir: string): void {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      sanitizeExportedMarkdown(abs);
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      const raw = readFileSync(abs, 'utf8');
+      const cleaned = stripDocSnippetAnnotations(raw)
+        .replace(/^<!-- AUTO-GENERATED-SCHEMA-REF:(?:START|END) -->\n?/gm, '')
+        .replace(/\n{3,}/g, '\n\n');
+      if (cleaned !== raw) writeFileSync(abs, cleaned);
+    }
+  }
+}
+
+function compactExportedJson(dir: string): void {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      compactExportedJson(abs);
+    } else if (entry.isFile() && entry.name.endsWith('.json')) {
+      const compact = `${JSON.stringify(JSON.parse(readFileSync(abs, 'utf8')))}\n`;
+      writeFileSync(abs, compact);
+    }
+  }
+}
+
+function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir: string): void {
+  const sourceDir = resolve(repoRoot, 'tools/authoring-governance', profile);
+  const contentDir = join(outputDir, 'mc-content');
+  mkdirSync(join(contentDir, 'protocols'), { recursive: true });
+  for (const sub of ['workflows', 'patterns', 'components', 'specs', 'examples']) {
+    const src = join(sourceDir, sub);
+    if (existsSync(src)) cpSync(src, join(contentDir, sub), { recursive: true });
+  }
+  sanitizeExportedMarkdown(contentDir);
+  cpSync(join(sourceDir, 'catalog.json'), join(contentDir, 'catalog.json'));
+  cpSync(join(sourceDir, 'mc-content.md'), join(outputDir, 'mc-content.md'));
+  writeFileSync(
+    join(contentDir, 'protocols/version-policy.json'),
+    canonicalLine({
+      current: versionPolicy.current,
+      readableVersions: supportedVersions(versionPolicy),
+    }),
+  );
+  writeProfileSchemaSlices(repoRoot, profile, contentDir);
+  compactExportedJson(contentDir);
+  writeFileSync(join(contentDir, 'index.json'), canonicalLine(buildContentIndex(contentDir)));
+
+  const contentFiles: string[] = [];
+  collectRelativeFiles(contentDir, contentDir, contentFiles);
+  const contentDigests: Record<string, string> = {};
+  for (const rel of contentFiles.sort()) {
+    contentDigests[rel] = sha256(readFileSync(join(contentDir, rel)));
+  }
+  writeFileSync(
+    join(contentDir, 'mc-content.version.json'),
+    canonicalLine({
+      format: 'metriccanvas-profile-content/1',
+      profile,
+      schemaVersion: versionPolicy.current,
+      files: contentDigests,
+    }),
+  );
+}
+
+function createSlimZodShim(repoRoot: string): { dir: string; entry: string } {
+  const pageReq = createRequire(resolve(repoRoot, 'packages/page/package.json'));
+  const zodRoot = dirname(pageReq.resolve('zod/package.json'));
+  const p = (rel: string) => JSON.stringify(join(zodRoot, rel));
+  const dir = mkdtempSync(join(tmpdir(), 'mc-zod-shim-'));
+  const ext = join(dir, 'external.mjs');
+  const entry = join(dir, 'index.mjs');
+  writeFileSync(
+    ext,
+    [
+      `export * from ${p('v4/classic/schemas.js')};`,
+      `export * from ${p('v4/classic/checks.js')};`,
+      `export * from ${p('v4/classic/errors.js')};`,
+      `export * from ${p('v4/classic/parse.js')};`,
+      `export * from ${p('v4/classic/compat.js')};`,
+      `import { config } from ${p('v4/core/core.js')};`,
+      `import en from ${p('v4/locales/en.js')};`,
+      'config(en());',
+      `export { config, $brand, NEVER } from ${p('v4/core/core.js')};`,
+      `export { globalRegistry, registry } from ${p('v4/core/registries.js')};`,
+      `export { treeifyError, prettifyError, formatError, flattenError } from ${p('v4/core/errors.js')};`,
+      `export { clone } from ${p('v4/core/util.js')};`,
+      `export * as util from ${p('v4/core/util.js')};`,
+      `export * as regexes from ${p('v4/core/regexes.js')};`,
+      `export { toJSONSchema } from ${p('v4/core/json-schema-processors.js')};`,
+      `export { ZodISODateTime, ZodISODate, ZodISOTime, ZodISODuration } from ${p('v4/classic/iso.js')};`,
+      `export * as iso from ${p('v4/classic/iso.js')};`,
+      `export * as coerce from ${p('v4/classic/coerce.js')};`,
+    ].join('\n'),
+  );
+  writeFileSync(
+    entry,
+    `import * as z from './external.mjs';\nexport * from './external.mjs';\nexport { z };\nexport default z;\n`,
+  );
+  return { dir, entry };
+}
+
+function bundleProfileCli(repoRoot: string, profile: AuthoringProfile, toolsDir: string): void {
+  const entryFile = profile === 'dashboard' ? 'profile-cli-dashboard.ts' : 'profile-cli-report.ts';
+  const zodShim = createSlimZodShim(repoRoot);
+  try {
+    buildSync({
+      absWorkingDir: repoRoot,
+      entryPoints: { cli: resolve(repoRoot, 'tools/authoring-governance', entryFile) },
+      outdir: toolsDir,
+      outExtension: { '.js': '.mjs' },
+      bundle: true,
+      splitting: true,
+      chunkNames: 'chunks/[name]-[hash]',
+      platform: 'node',
+      format: 'esm',
+      target: 'node22',
+      minify: true,
+      legalComments: 'none',
+      alias: { zod: zodShim.entry },
+      banner: {
+        js: 'import {createRequire as __mcCreateRequire} from "node:module"; const require = __mcCreateRequire(import.meta.url);',
+      },
+    });
+  } finally {
+    rmSync(zodShim.dir, { recursive: true, force: true });
+  }
+  const licenseSrc = resolve(
+    repoRoot,
+    'metriccanvas-authoring/skill/metriccanvas-local-authoring/scripts/THIRD-PARTY-LICENSES.md',
+  );
+  if (existsSync(licenseSrc)) {
+    cpSync(licenseSrc, join(toolsDir, 'THIRD-PARTY-LICENSES.md'));
+  }
+}
+
+export interface BuildProfilePackOptions {
+  releaseVersion?: string;
+  interfaceVersion?: string;
 }
 
 export function buildProfilePack(
   repoRoot: string,
   profile: AuthoringProfile,
   outputDir: string,
+  options: BuildProfilePackOptions = {},
 ): { releaseId: string; totalBytes: number; contentBytes: number; fileCount: number } {
   if (existsSync(outputDir)) {
     throw new Error(`Output directory already exists: ${outputDir}`);
   }
-  const sourceDir = resolve(repoRoot, 'tools/authoring-governance', profile);
-  const contentDir = join(outputDir, 'mc-content');
+  const releaseVersion = options.releaseVersion ?? '1.0.0';
+  const interfaceVersion = options.interfaceVersion ?? '3.0.0';
   const toolsDir = join(outputDir, 'mc-tools');
-  mkdirSync(contentDir, { recursive: true });
   mkdirSync(toolsDir, { recursive: true });
 
-  for (const sub of ['workflows', 'patterns', 'components', 'specs', 'examples']) {
-    const src = join(sourceDir, sub);
-    if (existsSync(src)) cpSync(src, join(contentDir, sub), { recursive: true });
-  }
-  cpSync(join(sourceDir, 'catalog.json'), join(contentDir, 'catalog.json'));
-  cpSync(join(sourceDir, 'mc-content.md'), join(outputDir, 'mc-content.md'));
-
-  const profileSchema = deriveProfileAuthoringSchema(pageSchema, versionPolicy.current, profile);
-  writeFileSync(join(contentDir, `schema.authoring.${profile}.json`), canonicalJson(profileSchema));
-  writeFileSync(join(contentDir, 'index.json'), canonicalJson(buildContentIndex(contentDir)));
-
-  buildSync({
-    entryPoints: [resolve(repoRoot, 'tools/authoring-governance/profile-tool-cli.ts')],
-    outfile: join(toolsDir, 'cli.mjs'),
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    target: 'node22',
-    minify: true,
-    legalComments: 'none',
-  });
-  writeFileSync(join(toolsDir, 'interface.json'), canonicalJson(buildInterface(profile)));
-  writeFileSync(join(outputDir, 'mc-tools.md'), buildToolsGuide(profile));
+  writeLeanContent(repoRoot, profile, outputDir);
+  bundleProfileCli(repoRoot, profile, toolsDir);
+  writeFileSync(
+    join(toolsDir, 'interface.json'),
+    canonicalLine(buildInterface(profile, interfaceVersion)),
+  );
+  writeFileSync(join(outputDir, 'mc-tools.md'), buildToolsGuide(profile, interfaceVersion));
 
   const files: string[] = [];
   collectRelativeFiles(outputDir, outputDir, files);
@@ -154,33 +776,51 @@ export function buildProfilePack(
   }
 
   const releaseBody = {
-    format: 'metriccanvas-profile-release/1',
+    format: 'metriccanvas-profile-release/2',
     profile,
+    releaseVersion,
+    interfaceVersion,
     schemaVersion: versionPolicy.current,
+    pageSchemaVersions: supportedVersions(versionPolicy),
+    defaultPageSchema: versionPolicy.current,
     runtime: { node: '>=22' },
     files: digests,
   };
-  const releaseId = sha256(Buffer.from(canonicalJson(releaseBody), 'utf8'));
-  writeFileSync(join(toolsDir, 'release.json'), canonicalJson({ ...releaseBody, releaseId }));
+  const releaseId = sha256(Buffer.from(canonicalLine(releaseBody), 'utf8'));
+  const manifestBytes = Buffer.from(canonicalLine({ ...releaseBody, releaseId }), 'utf8');
+  writeFileSync(join(toolsDir, 'release.json'), manifestBytes);
+  totalBytes += manifestBytes.length;
 
   return { releaseId, totalBytes, contentBytes, fileCount: files.length + 1 };
 }
 
-function parseCliArgs(argv: string[]): { profile: AuthoringProfile; output: string } {
-  const profileIdx = argv.indexOf('--profile');
-  const outputIdx = argv.indexOf('--output');
-  const profile = profileIdx >= 0 ? argv[profileIdx + 1] : undefined;
-  const output = outputIdx >= 0 ? argv[outputIdx + 1] : undefined;
+function readFlag(argv: string[], flag: string): string | undefined {
+  const idx = argv.indexOf(flag);
+  return idx >= 0 ? argv[idx + 1] : undefined;
+}
+
+function parseCliArgs(argv: string[]): {
+  profile: AuthoringProfile;
+  output: string;
+  releaseVersion: string;
+  interfaceVersion: string;
+} {
+  const profile = readFlag(argv, '--profile');
+  const output = readFlag(argv, '--output');
+  const releaseVersion = readFlag(argv, '--release-version') ?? '1.0.0';
+  const interfaceVersion = readFlag(argv, '--interface-version') ?? '3.0.0';
   if ((profile !== 'report' && profile !== 'dashboard') || !output) {
-    throw new Error('Usage: tsx build-profile-pack.ts --profile <report|dashboard> --output <new-dir>');
+    throw new Error(
+      'Usage: tsx build-profile-pack.ts --profile <report|dashboard> --output <new-dir> [--release-version 1.0.0] [--interface-version 3.0.0]',
+    );
   }
-  return { profile, output: resolve(output) };
+  return { profile, output: resolve(output), releaseVersion, interfaceVersion };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const { profile, output } = parseCliArgs(process.argv.slice(2));
+  const { profile, output, releaseVersion, interfaceVersion } = parseCliArgs(process.argv.slice(2));
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  const summary = buildProfilePack(repoRoot, profile, output);
-  console.log(JSON.stringify({ status: 'ok', profile, output, ...summary }));
+  const summary = buildProfilePack(repoRoot, profile, output, { releaseVersion, interfaceVersion });
+  process.stdout.write(canonicalLine({ status: 'ok', profile, output, ...summary }));
 }

@@ -1,9 +1,12 @@
 <script lang="ts">
   import { formatUiMessage, type Component, type PageSection } from '@metriccanvas/page/internal';
   import { RuntimeSection, sectionGridColumnCount, useUiMessages, type ComponentContent } from '@metriccanvas/engine/ui/composition';
+  import { onDestroy } from 'svelte';
+  import CanvasHoverDragHandle from './CanvasHoverDragHandle.svelte';
   import CanvasSelectionActions from './CanvasSelectionActions.svelte';
   import type { Attachment } from 'svelte/attachments';
   import { authoringComponentDropIndex, authoringDropSlots, normalizeAuthoringDropTarget } from './authoring-layout';
+  import { classifyAuthoringClick, isAuthoringMovableComponent } from './interaction-routing';
   import type { AuthoringComponentLocator, AuthoringOptions } from './types';
 
   let { section, authoring, componentContent, dragSource, onDragSourceChange }: {
@@ -16,14 +19,72 @@
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   let activeDropIndex = $state<number | null>(null);
-  $effect(() => { if (!dragSource) activeDropIndex = null; });
+  let hoverState = $state<{ cell: HTMLElement; component: Component } | null>(null);
+  let hoverCloseTimer: ReturnType<typeof setTimeout> | undefined;
+  let hadDragSource = false;
+  $effect(() => {
+    if (!dragSource) {
+      activeDropIndex = null;
+      if (hadDragSource) clearHover();
+    }
+    hadDragSource = dragSource !== null;
+  });
+  $effect(() => { if (!authoring || !contextualActions) clearHover(); });
+  onDestroy(() => cancelHoverClose());
   let selectionRegistration = 0;
   let selectionCell = $state<HTMLElement | null>(null);
   const selectedIndex = $derived(section.components.findIndex(component => selected(component.id)));
   const selectedComponent = $derived(section.components[selectedIndex]);
   const contextualActions = $derived(authoring !== undefined && authoring.inlineControls === false);
+  const showHoverDrag = $derived(
+    authoring !== undefined &&
+    contextualActions &&
+    hoverState !== null &&
+    hoverState.component.id !== selectedComponent?.id &&
+    isAuthoringMovableComponent(hoverState.component)
+  );
   const columnCount = $derived(sectionGridColumnCount(section.columnTracks));
   const dropSlots = $derived(authoringDropSlots(section.components.length));
+
+  function cancelHoverClose() {
+    if (hoverCloseTimer !== undefined) {
+      clearTimeout(hoverCloseTimer);
+      hoverCloseTimer = undefined;
+    }
+  }
+
+  function clearHover() {
+    cancelHoverClose();
+    hoverState = null;
+  }
+
+  function enterHover(cell: HTMLElement, component: Component) {
+    cancelHoverClose();
+    if (contextualActions && isAuthoringMovableComponent(component)) {
+      hoverState = { cell, component };
+    }
+  }
+
+  function scheduleHoverClose(cell: HTMLElement) {
+    cancelHoverClose();
+    if (dragSource?.sectionId === section.id && dragSource.componentId === hoverState?.component.id) return;
+    hoverCloseTimer = setTimeout(() => {
+      hoverCloseTimer = undefined;
+      if (hoverState?.cell === cell) hoverState = null;
+    }, 140);
+  }
+
+  function handleCellKeydown(event: KeyboardEvent, node: HTMLElement, component: Component) {
+    if (event.target !== node) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      authoring?.onintent({ type: 'select_component', locator: locator(component.id) });
+    }
+    if (event.key === 'Delete' && selected(component.id) && authoring?.allowDelete) {
+      event.preventDefault();
+      remove(component);
+    }
+  }
 
   function attachCell(component: Component, index: number): Attachment<HTMLElement> {
     return (node) => {
@@ -41,12 +102,10 @@
       node.setAttribute('aria-label', formatUiMessage(readUi().authoringComponentAria, componentTitle(component) ?? component.id));
       const listeners = [
         ['click', (event: MouseEvent) => select(event, component.id), true],
+        ['pointerenter', () => enterHover(node, component), false],
+        ['pointerleave', () => scheduleHoverClose(node), false],
         ['dragstart', (event: DragEvent) => { if (!(event.target instanceof Element) || !event.target.closest('.authoring-drag-handle')) event.preventDefault(); }, false],
-        ['keydown', (event: KeyboardEvent) => {
-          if (event.target !== node) return;
-          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); authoring?.onintent({ type: 'select_component', locator: locator(component.id) }); }
-          if (event.key === 'Delete' && selected(component.id) && authoring?.allowDelete) { event.preventDefault(); remove(component); }
-        }, false],
+        ['keydown', (event: KeyboardEvent) => handleCellKeydown(event, node, component), false],
         ['dragenter', (event: DragEvent) => dragOverComponent(event, index), false],
         ['dragover', (event: DragEvent) => dragOverComponent(event, index), false],
         ['dragleave', dragLeaveComponent, false],
@@ -56,6 +115,7 @@
       for (const [name, listener, capture] of listeners) node.addEventListener(name, listener as EventListener, capture);
       return () => {
         if (registration && registration === selectionRegistration && selectionCell === node) selectionCell = null;
+        if (hoverState?.cell === node) clearHover();
         for (const [name, listener, capture] of listeners) node.removeEventListener(name, listener as EventListener, capture);
         observer.disconnect();
         node.classList.remove('authoring-cell', 'authoring-selected', 'authoring-dragging', 'authoring-full-row');
@@ -86,7 +146,18 @@
   }
 
   function select(event: MouseEvent, componentId: string) {
-    if (!authoring || (event.target as HTMLElement).closest('.authoring-controls, .authoring-toolbar, .selection-actions')) return;
+    if (!authoring) return;
+    const action = classifyAuthoringClick(event.target);
+    if (action === 'ignore') return;
+    if (action === 'passthrough_and_select') {
+      if (!selected(componentId)) {
+        authoring.onintent({
+          type: 'select_component',
+          locator: locator(componentId)
+        });
+      }
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     authoring.onintent({
@@ -258,16 +329,20 @@
   {/snippet}
   {#snippet cellOverlay(component: Component, componentIndex: number)}
         {#if authoring}
-          <div class="authoring-toolbar">
-            <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={event => dragStart(event, component.id)}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
-            </button>
-            {#if authoring.allowDelete && !contextualActions}
-              <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={() => remove(component)}>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>
-              </button>
-            {/if}
-          </div>
+          {#if !contextualActions && !selected(component.id) && (isAuthoringMovableComponent(component) || authoring.allowDelete)}
+            <div class="authoring-toolbar">
+              {#if isAuthoringMovableComponent(component)}
+                <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={event => dragStart(event, component.id)}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
+                </button>
+              {/if}
+              {#if authoring.allowDelete}
+                <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={() => remove(component)}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>
+                </button>
+              {/if}
+            </div>
+          {/if}
           <div
             role="presentation"
             class:authoring-drop-active={activeDropIndex === componentIndex}
@@ -297,7 +372,11 @@
         {/if}
         {#if authoring && (authoring.inlineControls ?? true) && selected(component.id)}
           <div class="authoring-controls">
-
+            {#if isAuthoringMovableComponent(component)}
+              <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={event => dragStart(event, component.id)}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
+              </button>
+            {/if}
             <label>
               <span>{ui.authoringCanvasTitle}</span>
               <input
@@ -309,6 +388,11 @@
             <span class="authoring-span">{component.layout.span}/{columnCount}</span>
             <button type="button" aria-label={ui.authoringShrink} disabled={component.type==='iocHeader'} onclick={() => resize(component, -1)}>−</button>
             <button type="button" aria-label={ui.authoringWiden} disabled={component.type==='iocHeader'} onclick={() => resize(component, 1)}>＋</button>
+            {#if authoring.allowDelete}
+              <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={() => remove(component)}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>
+              </button>
+            {/if}
           </div>
         {/if}
   {/snippet}
@@ -318,5 +402,17 @@
   <CanvasSelectionActions target={selectionCell}
     title={componentTitle(selectedComponent) ?? selectedComponent.id}
     componentId={selectedComponent.id} index={selectedIndex} count={section.components.length}
-    allowDelete={authoring.allowDelete} onmove={moveSelected} ondelete={() => remove(selectedComponent)} />
+    movable={isAuthoringMovableComponent(selectedComponent)}
+    allowDelete={authoring.allowDelete} onmove={moveSelected} ondelete={() => remove(selectedComponent)}
+    ondragstart={event => dragStart(event, selectedComponent.id)} />
+{/if}
+
+{#if showHoverDrag && hoverState}
+  <CanvasHoverDragHandle
+    target={hoverState.cell}
+    componentId={hoverState.component.id}
+    ondragstart={event => dragStart(event, hoverState!.component.id)}
+    onpointerenter={cancelHoverClose}
+    onpointerleave={() => hoverState && scheduleHoverClose(hoverState.cell)}
+  />
 {/if}
