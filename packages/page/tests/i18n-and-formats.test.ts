@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliedAmountRange, BUILTIN_GLOSSARY_EN_US, checkPageI18n, collectFilterTextValueReferences, extractPageI18n, formatPageI18n, formatPeriod, formatPeriodFact, isEngineHandledUnit, localizeDisplayUnit, localizeEngineErrorMessage, localizeFilterTextUsages, localizePageDocument, mineGlossaryCandidates, normalizeLocale, parsePage, versionPolicy, validate as __m_validate_3 } from '../src/internal';
+import { appliedAmountRange, BUILTIN_GLOSSARY_EN_US, checkPageI18n, collectFilterTextValueReferences, extractPageI18n, formatPageI18n, formatPeriod, formatPeriodFact, isEngineHandledUnit, localizeDisplayUnit, localizeEngineErrorMessage, localizeFilterTextUsages, localizePageDocument, mineGlossaryCandidates, normalizeLocale, parsePage, versionPolicy, validate as __m_validate_3, walkLocalizableTexts } from '../src/internal';
 import { readFileSync } from 'node:fs';
 import { parsePage as __m_parsePage_2, validate as __m_validate_2, parsePage as __m_parsePage_3, parsePage as __m_parsePage_4 } from '../src/validate';
 import { projectFieldSelections } from '../src/fields/field-selection';
@@ -379,6 +379,488 @@ describe('page i18n schema 6.143 and core localization', () => {
       (key) => !traversedDisplayProps.has(key) && !nonLocalizableMachineProps.has(key),
     );
     expect(unclassified).toEqual([]);
+  });
+
+  it('visits every full display-text path declared in schema.authoring.json', () => {
+    const schema = JSON.parse(readFileSync('contracts/metriccanvas/page/schema.authoring.json', 'utf8')) as {
+      definitions?: Record<string, unknown>;
+      properties?: Record<string, unknown>;
+    };
+    const defs = schema.definitions ?? {};
+    const displayPropNames = new Set([
+      'body',
+      'description',
+      'emptyLabel',
+      'label',
+      'note',
+      'text',
+      'title',
+      'unit',
+      'subtitle',
+      'placeholder',
+      'filename',
+      'hint',
+      'context',
+      'secondaryTitle',
+      'categoryLabel',
+      'metricLabel',
+      'generatedBy',
+      'badge',
+    ]);
+    const schemaDisplayPaths = new Set<string>();
+    const isTextValueRef = (val: unknown): boolean => {
+      if (!val || typeof val !== 'object') return false;
+      const ref = (val as Record<string, unknown>).$ref;
+      return ref === '#/definitions/textValue' || ref === '#/definitions/nonEmptyTextValue';
+    };
+    const isFreeString = (val: unknown): boolean => {
+      if (!val || typeof val !== 'object') return false;
+      const v = val as Record<string, unknown>;
+      if (v.enum || v.const) return false;
+      if (isTextValueRef(v) || v.type === 'string') return true;
+      return Array.isArray(v.anyOf) && v.anyOf.some((x) => isFreeString(x));
+    };
+    const isNestedComponentContainer = (next: string): boolean =>
+      next === 'detailViews[].components' ||
+      next.endsWith('.tabs[].components') ||
+      next.endsWith('.tabs[].component') ||
+      next === 'sections[].components[].props.components';
+    const isRecursiveComponentRef = (path: string, key: string): boolean =>
+      path.startsWith('sections[].components[]') &&
+      (key === 'component' || key === 'pageComponent' || key === 'leafComponent' || key === 'detailComponent');
+    const walkSchemaRef = (ref: string, path: string, seen: Set<string>): void => {
+      const key = ref.replace(/^#\/definitions\//, '');
+      if (key === 'textValue' || key === 'nonEmptyTextValue') {
+        schemaDisplayPaths.add(path);
+        return;
+      }
+      if (seen.has(key) || isRecursiveComponentRef(path, key)) return;
+      walkSchemaPaths(defs[key], path, new Set([...seen, key]));
+    };
+    const walkSchemaProps = (props: Record<string, unknown>, path: string, seen: Set<string>): void => {
+      for (const [k, v] of Object.entries(props)) {
+        const next = path ? `${path}.${k}` : k;
+        if (isTextValueRef(v) || (displayPropNames.has(k) && isFreeString(v))) {
+          schemaDisplayPaths.add(next);
+        }
+        if (isTextValueRef(v) || isNestedComponentContainer(next)) continue;
+        walkSchemaPaths(v, next, seen);
+      }
+    };
+    const walkSchemaPaths = (node: unknown, path: string, seen: Set<string>): void => {
+      if (!node || typeof node !== 'object') return;
+      const obj = node as Record<string, unknown>;
+      if (typeof obj.$ref === 'string') {
+        walkSchemaRef(obj.$ref, path, seen);
+        return;
+      }
+      for (const u of ['anyOf', 'oneOf', 'allOf']) {
+        if (Array.isArray(obj[u])) {
+          for (const sub of obj[u] as unknown[]) walkSchemaPaths(sub, path, seen);
+        }
+      }
+      if (obj.properties && typeof obj.properties === 'object') {
+        walkSchemaProps(obj.properties as Record<string, unknown>, path, seen);
+      }
+      if (obj.items) {
+        const next = `${path}[]`;
+        if (next !== 'detailViews[].components[]') {
+          if (isTextValueRef(obj.items)) schemaDisplayPaths.add(next);
+          walkSchemaPaths(obj.items, next, seen);
+        }
+      }
+      if (obj.additionalProperties && typeof obj.additionalProperties === 'object') {
+        const next = `${path}.*`;
+        if (isTextValueRef(obj.additionalProperties)) schemaDisplayPaths.add(next);
+        walkSchemaPaths(obj.additionalProperties, next, seen);
+      }
+    };
+    walkSchemaPaths(schema, '', new Set());
+
+    // Synthetic documents exercising every schema display-text path (array params + grouped params + all components).
+    const probeComponent = (type: string, props: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+      id: `c-${type}`,
+      type,
+      ...extra,
+      props,
+    });
+    const probeDocs = [
+      {
+        meta: { title: '页标题', description: '页说明' },
+        params: [{ id: 'p1', label: '参数一' }],
+        sectionAnchors: [{ sectionId: 's1', label: '锚点' }],
+        sectionGroups: [{ id: 'g1', label: '分组' }],
+        dataSources: {
+          flat: {
+            fields: {
+              f1: {
+                label: '扁平字段',
+                unit: '家',
+                items: { fields: { sub: { label: '子字段', unit: '份' } } },
+              },
+            },
+          },
+          grouped: {
+            fields: {
+              dimensions: { d1: { label: '维度一', unit: '个' } },
+              measures: { m1: { label: '度量一', unit: '元' } },
+            },
+          },
+        },
+        filters: [
+          {
+            id: 'f1',
+            label: '筛选一',
+            emptyLabel: '空筛',
+            hint: '提示',
+            options: [{ value: 'a', label: '选项一' }],
+            presets: [{ id: 'pr1', label: '预设一' }],
+            hierarchy: [{ id: 'h1', label: '层级一' }],
+            units: { cases: { CNY: { label: '元', presets: [{ id: 'u1', label: '百万' }] } } },
+          },
+        ],
+        sections: [
+          {
+            id: 's1',
+            title: '分区一',
+            components: [
+              probeComponent('iocHeader', {
+                note: '注释',
+                identity: {
+                  title: '身份标题',
+                  code: { label: '编码', value: '编号甲' },
+                  description: { text: '简介' },
+                  tags: [{ id: 't1', text: '标签' }],
+                  facts: [{ id: 'fa1', label: '数据期', value: '十月' }],
+                },
+                filterRows: [{ title: '筛选行', filterIds: ['f1'] }],
+                components: [{ id: 'hc1', type: 'periodFilter', props: { label: '期间' } }],
+              }),
+              probeComponent('reportHeader', {
+                title: '报头',
+                subtitle: '副标题',
+                generatedBy: '生成方',
+                badge: '徽标',
+                asOf: { label: '截至', value: '十月' },
+                tags: ['报告标签'],
+                metadata: [{ label: '元信息' }],
+                exportButtons: [{ label: '导出按钮', filename: '导名' }],
+                pdfExport: { label: '导出PDF', filename: '报告' },
+                pngExport: { label: '导出PNG', filename: '图片' },
+              }),
+              probeComponent(
+                'metricCard',
+                {
+                  title: '指标卡',
+                  subtitle: '副题',
+                  secondaryTitle: '次标题',
+                  unit: '家',
+                  progress: { label: '完成率' },
+                  rows: [{ label: '主行', context: '说明', unit: '家', changes: [{ label: '同比', unit: 'P' }] }],
+                  secondaryRows: [{ label: '次行', context: '次说明', unit: '家', changes: [{ label: '环比', unit: 'P' }] }],
+                  action: { openDetail: { title: '详情标题', fields: [{ label: '详情字段' }] } },
+                  actions: [{ openDetail: { title: '详情标题二', fields: [{ label: '详情字段二' }] } }],
+                },
+                { layout: { span: 6, before: { text: '连接词' } } },
+              ),
+              probeComponent('table', {
+                title: '表格',
+                rowNumber: { title: '序号' },
+                toolbar: {
+                  search: {
+                    placeholder: '搜索',
+                    options: [{ value: 'k', label: '按编码', placeholder: '输入编码' }],
+                  },
+                  export: { filename: '表格导出' },
+                },
+                columns: [
+                  {
+                    id: 'c1',
+                    title: '列一',
+                    unit: '份',
+                    enumValues: [{ value: '1', label: '有效' }],
+                    pinnedTop: { text: '合计' },
+                    openDetail: { title: '列详情', fields: [{ label: '列详情项' }] },
+                  },
+                ],
+                rowExpansion: {
+                  table: {
+                    title: '子表',
+                    rowNumber: { title: '子序号' },
+                    toolbar: { search: { placeholder: '子表搜索' } },
+                    columns: [
+                      {
+                        id: 'sc1',
+                        title: '子列',
+                        unit: '份',
+                        enumValues: [{ value: '1', label: '子枚举' }],
+                        pinnedTop: { text: '子合计' },
+                        openDetail: { title: '子详情', fields: [{ label: '子详情项' }] },
+                      },
+                    ],
+                  },
+                },
+              }),
+              probeComponent('mapChart', {
+                title: '地图',
+                legend: { title: '图例', categoryLabel: '类别', bands: [{ label: '区间' }], columns: [{ label: '图例列', unit: '元' }] },
+                series: [{ label: '序列', unit: '家' }],
+                tooltipFields: [{ label: '浮层字段', unit: '份' }],
+                tooltipRows: [{ label: '主指标', comparison: { label: '环比' } }],
+                pinnedSummary: { fields: [{ label: '固定摘要', unit: '元' }] },
+              }),
+              probeComponent('text', { body: '正文', parts: [{ id: 'p1', text: '段落' }], links: [{ label: '链接' }] }),
+              probeComponent('filterGroup', { options: [{ value: 'a', label: '按钮组项' }] }),
+              probeComponent('keyValuePanel', { items: [{ label: '键值项', unit: '天' }] }),
+              probeComponent('categoryBreakdown', { categoryLabel: '分类', metricLabel: '指标', columns: [{ label: '分布列' }] }),
+              probeComponent('tabContainer', { tabs: [{ id: 't1', label: '页签', components: [] }] }),
+              probeComponent('button', { label: '按钮' }),
+            ],
+          },
+        ],
+      },
+      {
+        params: {
+          query: {
+            dimensions: [{ id: 'd', label: '维度参数' }],
+            times: [{ id: 't', label: '时间参数' }],
+          },
+          display: [{ id: 'disp', label: '展示参数' }],
+        },
+        dataSources: {},
+        sections: [],
+      },
+    ];
+
+    const visitedSchemaPaths = new Set<string>();
+    const normalizeVisitedPointer = (pointer: string): string => {
+      const segs = pointer.slice(1).split('/').map((s) => s.replaceAll('~1', '/').replaceAll('~0', '~'));
+      const out: string[] = [];
+      for (let i = 0; i < segs.length; i++) {
+        const seg = segs[i]!;
+        const prev = segs[i - 1];
+        if (/^\d+$/.test(seg)) {
+          if (out.length > 0) out[out.length - 1] = `${out[out.length - 1]}[]`;
+          continue;
+        }
+        if (prev === 'dataSources' || prev === 'cases' || prev === 'dimensions' || prev === 'measures') {
+          out.push('*');
+          continue;
+        }
+        if (prev === 'fields' && seg !== 'dimensions' && seg !== 'measures') {
+          out.push('*');
+          continue;
+        }
+        out.push(seg);
+      }
+      return out.join('.');
+    };
+
+    for (const doc of probeDocs) {
+      walkLocalizableTexts(doc, {
+        onText(entry) {
+          visitedSchemaPaths.add(normalizeVisitedPointer(entry.jsonPath));
+        },
+        onUnit(entry) {
+          visitedSchemaPaths.add(normalizeVisitedPointer(entry.jsonPath));
+        },
+      });
+    }
+
+    const uncovered = [...schemaDisplayPaths]
+      .filter((p) => !visitedSchemaPaths.has(p))
+      .sort();
+    expect(uncovered).toEqual([]);
+  });
+
+  it('localizes all nested table, mapChart, params, layout.before, and unit precedence paths', () => {
+    const doc = {
+      schemaVersion: versionPolicy.current,
+      id: 'i18n-gaps-regression',
+      params: {
+        query: { dimensions: [{ id: 'org', type: 'string', label: '组织' }] },
+        display: [{ id: 'note', type: 'string', label: '备注' }],
+      },
+      filters: [
+        { id: 'region', type: 'dimension', label: '区域', dimension: 'geo', hierarchy: [{ id: 'dept', label: '地区部', dimension: 'd' }] },
+      ],
+      dataSources: {
+        ds: {
+          type: 'inline',
+          fields: {
+            customers: { type: 'measure', label: '客户数', unit: '家' },
+            contracts: { type: 'measure', label: '合同数', unit: '份' },
+          },
+          data: [],
+        },
+      },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              props: {
+                identity: { title: '总览', code: { label: '编号', value: '编号甲' }, facts: [{ id: 'f1', kind: 'queryPeriod', label: '统计期', value: '十月' }] },
+                filterRows: [{ title: '筛选区', filterIds: ['region'] }],
+                components: [{ id: 'p', type: 'periodFilter', props: { label: '账期' } }],
+              },
+            },
+            {
+              id: 'kpi',
+              type: 'metricCard',
+              layout: { span: 6, before: { text: '其中' } },
+              props: { title: '客户指标', unit: '家', valueField: 'customers' },
+            },
+            {
+              id: 'tbl',
+              type: 'table',
+              props: {
+                title: '明细表',
+                toolbar: {
+                  search: {
+                    options: [{ value: 'code', label: '合同编码', field: 'code', placeholder: '请输入合同编码' }],
+                  },
+                },
+                columns: [
+                  {
+                    id: 'c1',
+                    title: '合同数',
+                    unit: '份',
+                    pinnedTop: { text: '总计' },
+                    openDetail: {
+                      surface: 'modal',
+                      title: { parts: ['合同详情：', { field: 'code' }] },
+                      fields: [{ label: '客户名称', field: 'name' }],
+                    },
+                  },
+                ],
+                rowExpansion: {
+                  table: {
+                    title: '子明细',
+                    rowNumber: { title: '子序号' },
+                    toolbar: { search: { fields: ['code'], placeholder: '搜子表' } },
+                    columns: [{ id: 'sc1', title: '子列名' }],
+                  },
+                },
+              },
+            },
+            {
+              id: 'map',
+              type: 'mapChart',
+              props: {
+                title: '业务地图',
+                tooltipFields: [{ label: '合同量', unit: '份', field: 'contracts' }],
+                tooltipRows: [{ label: '签单额', field: 'amt', comparison: { label: '环比', field: 'mom' } }],
+                pinnedSummary: { fields: [{ label: '全球合计', unit: '家', field: 'customers' }] },
+                legend: { type: 'table', categoryLabel: '区域分类', columns: [{ label: '占比', field: 'share' }] },
+              },
+            },
+          ],
+        },
+      ],
+      detailViews: [
+        { id: 'dv1', mode: 'snapshot', components: [{ id: 'dt', type: 'table', props: { rowNumber: { title: '详情序号' }, columns: [{ id: 'dc1', title: '详情列' }] } }] },
+      ],
+      i18n: {
+        defaultLocale: 'zh-CN',
+        locales: {
+          'en-US': {
+            messages: {
+              组织: 'Organization',
+              备注: 'Notes',
+              区域: 'Region',
+              地区部: 'Region Dept',
+              客户数: 'Customers',
+              合同数: 'Contracts',
+              家: 'customers',
+              份: 'contracts',
+              总览: 'Overview',
+              编号: 'Code',
+              编号甲: 'Code A',
+              统计期: 'Period',
+              十月: 'Oct',
+              筛选区: 'Filters',
+              账期: 'Billing Period',
+              其中: 'Including',
+              客户指标: 'Customer KPI',
+              明细表: 'Detail Table',
+              合同编码: 'Contract Code',
+              请输入合同编码: 'Enter contract code',
+              总计: 'Total',
+              '合同详情：{0}': 'Contract Detail: {0}',
+              客户名称: 'Customer Name',
+              子明细: 'Child Details',
+              子序号: 'Child #',
+              搜子表: 'Search child rows',
+              子列名: 'Child Column',
+              业务地图: 'Business Map',
+              合同量: 'Contract Volume',
+              签单额: 'Bookings',
+              环比: 'MoM',
+              全球合计: 'Global Total',
+              区域分类: 'Region Category',
+              占比: 'Share',
+              详情序号: 'Detail #',
+              详情列: 'Detail Column',
+            },
+            overrides: {
+              'section:main.component:kpi.unit': 'accounts',
+            },
+          },
+        },
+      },
+    };
+
+    const check = checkPageI18n(doc, { locale: 'en-US', verifyRender: true });
+    expect(check.issues).toEqual([]);
+    expect(check.ok).toBe(true);
+
+    // Formatting with prune must preserve explicit unit translations (e.g. 家 -> customers) and unit overrides.
+    const formatted = formatPageI18n(doc, { locale: 'en-US', prune: true });
+    const formattedI18n = formatted.document.i18n as {
+      locales: { 'en-US': { messages: Record<string, string>; overrides: Record<string, string> } };
+    };
+    expect(formattedI18n.locales['en-US'].messages['家']).toBe('customers');
+    expect(formattedI18n.locales['en-US'].overrides['section:main.component:kpi.unit']).toBe('accounts');
+
+    const localized = localizePageDocument(doc, 'en-US');
+    expect(localized.params.query.dimensions[0].label).toBe('Organization');
+    expect(localized.params.display[0].label).toBe('Notes');
+    expect(localized.dataSources.ds.fields.customers.unit).toBe('customers');
+    expect(localized.dataSources.ds.fields.contracts.unit).toBe('contracts');
+    const [hdr, kpi, tbl, map] = localized.sections[0].components;
+    expect(hdr.props.components?.[0].props.label).toBe('Billing Period');
+    expect(hdr.props.identity?.code.value).toBe('Code A');
+    expect(hdr.props.identity?.facts[0].value).toBe('Oct');
+    expect(kpi.layout?.before.text).toBe('Including');
+    expect(kpi.props.unit).toBe('accounts');
+    expect(tbl.props.toolbar?.search.options[0]).toMatchObject({
+      label: 'Contract Code',
+      placeholder: 'Enter contract code',
+    });
+    expect(tbl.props.columns?.[0].openDetail.title).toEqual({
+      parts: ['Contract Detail: ', { field: 'code' }],
+    });
+    expect(tbl.props.rowExpansion?.table).toMatchObject({
+      title: 'Child Details',
+      rowNumber: { title: 'Child #' },
+      toolbar: { search: { placeholder: 'Search child rows' } },
+    });
+    expect(map.props.tooltipFields?.[0].unit).toBe('contracts');
+    expect(map.props.tooltipRows?.[0].comparison.label).toBe('MoM');
+    expect(map.props.pinnedSummary?.fields[0]).toMatchObject({
+      label: 'Global Total',
+      unit: 'customers',
+    });
+    expect(map.props.legend?.categoryLabel).toBe('Region Category');
+    expect(localized.detailViews[0].components[0].props.rowNumber.title).toBe('Detail #');
+
+    // Explicit page unit message overrides built-in hidden quantifier, while default still hides it.
+    expect(localizeDisplayUnit('家', 'en-US')).toBe('');
+    expect(localizeDisplayUnit('家', 'en-US', { 家: 'customers' })).toBe('customers');
+    expect(localizeDisplayUnit('万家', 'en-US', { 家: 'customers' })).toBe('10K customers');
   });
 
   it('accepts valid 6.143 i18n declaration and rejects capability violation in 6.142', () => {

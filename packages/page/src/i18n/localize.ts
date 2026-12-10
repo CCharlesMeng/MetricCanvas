@@ -59,6 +59,11 @@ export function localizePageDocument<T>(page: T, locale?: string): T {
       }
     },
     onUnit(unitEntry) {
+      const override = bundle?.overrides?.[unitEntry.overridePath];
+      if (override !== undefined) {
+        unitEntry.replace(override);
+        return;
+      }
       const localized = localizeDisplayUnit(unitEntry.unit, targetLocale, bundle?.messages);
       if (localized !== unitEntry.unit) unitEntry.replace(localized);
     },
@@ -213,7 +218,11 @@ function shouldUpgradeVersion(current: unknown): boolean {
   return Boolean(match && Number(match[1]) === PAGE_SCHEMA_MAJOR && Number(match[2]) < CURRENT_MINOR);
 }
 
-function collectUsedEntries(document: unknown, locale: string) {
+function collectUsedEntries(
+  document: unknown,
+  locale: string,
+  explicitUnitSources?: ReadonlySet<string>,
+) {
   const sources = new Set<string>();
   const overridePaths = new Set<string>();
   walkLocalizableTexts(document, {
@@ -222,7 +231,9 @@ function collectUsedEntries(document: unknown, locale: string) {
       if (needsLocalization(entry.source, locale)) sources.add(entry.source);
     },
     onUnit(unitEntry) {
-      if (!isEngineHandledUnit(unitEntry.unit) && needsLocalization(unitEntry.unit, locale)) {
+      overridePaths.add(unitEntry.overridePath);
+      if (!needsLocalization(unitEntry.unit, locale)) return;
+      if (!isEngineHandledUnit(unitEntry.unit) || explicitUnitSources?.has(unitEntry.unit)) {
         sources.add(unitEntry.unit);
       }
     },
@@ -303,13 +314,17 @@ export function formatPageI18n(
 ): FormatPageI18nResult {
   const locale = normalizeLocale(options.locale ?? 'en-US');
   const cloned = cloneJson(document) as Record<string, unknown>;
-  const { sources, overridePaths } = collectUsedEntries(cloned, locale);
+  const existingI18n = (cloned.i18n as PageI18n | undefined) ?? { locales: {} };
+  const existingBundle = existingI18n.locales?.[locale] ?? {};
+  const explicitUnitSources = new Set<string>([
+    ...Object.keys(existingBundle.messages ?? {}),
+    ...Object.keys(options.translations ?? {}),
+  ]);
+  const { sources, overridePaths } = collectUsedEntries(cloned, locale, explicitUnitSources);
   const mergedGlossary: Record<string, string> = {
     ...(builtinGlossaryFor(locale) ?? {}),
     ...(options.glossary ?? {}),
   };
-  const existingI18n = (cloned.i18n as PageI18n | undefined) ?? { locales: {} };
-  const existingBundle = existingI18n.locales?.[locale] ?? {};
   const msgResult = mergeMessages(sources, existingBundle.messages ?? {}, mergedGlossary, options);
   const ovrResult = pruneOverrides(existingBundle.overrides, overridePaths, options.prune !== false);
 
@@ -417,11 +432,14 @@ export function checkPageI18n(
       }
     },
     onUnit(unitEntry) {
-      if (isEngineHandledUnit(unitEntry.unit) || !needsLocalization(unitEntry.unit, locale)) return;
+      seenOverrides.add(unitEntry.overridePath);
+      if (!needsLocalization(unitEntry.unit, locale)) return;
+      const hasOverride = Boolean(bundle?.overrides && Object.hasOwn(bundle.overrides, unitEntry.overridePath));
+      const hasMessage = Boolean(bundle?.messages && Object.hasOwn(bundle.messages, unitEntry.unit));
+      if (hasMessage) seenSources.add(unitEntry.unit);
+      if (isEngineHandledUnit(unitEntry.unit) || hasOverride || hasMessage) return;
       seenSources.add(unitEntry.unit);
-      if (!bundle?.messages?.[unitEntry.unit]) {
-        issues.push({ kind: 'missing', path: unitEntry.jsonPath, source: unitEntry.unit, message: `缺少自定义单位 ${locale} 译文: ${unitEntry.unit}` });
-      }
+      issues.push({ kind: 'missing', path: unitEntry.jsonPath, source: unitEntry.unit, message: `缺少自定义单位 ${locale} 译文: ${unitEntry.unit}` });
     },
   });
 

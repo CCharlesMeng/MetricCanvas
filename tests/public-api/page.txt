@@ -234,6 +234,7 @@ PagedUnionDataSource
 PagedUnionMember
 PagedUnionSource
 ParamResolutionIssue
+ParamTextProjection
 ParameterProgramRequest
 PartsTemplateInfo
 PendingI18nItem
@@ -295,6 +296,7 @@ ResolvedField
 ResolvedFieldDefinition
 ResolvedPeriodQuery
 ResolvedStaticFieldBinding
+ResolvedTextPath
 Row
 RowCellFallbacks
 RowContractIssue
@@ -379,6 +381,7 @@ appliedAmountRange
 applyFilterTextValues
 applyPartsTemplate
 applyPresentationOperation
+applyResolvedTextPaths
 assertNoQueryParamReferences
 attachInitialFallbacks
 availabilityInitial
@@ -646,6 +649,7 @@ resolveLocaleBundle
 resolvePageCompatibility
 resolvePageParams
 resolveParamTextValues
+resolveParamTextValuesWithPaths
 resolvePeriodComparison
 resolvePeriodQuery
 resolvePeriodSelection

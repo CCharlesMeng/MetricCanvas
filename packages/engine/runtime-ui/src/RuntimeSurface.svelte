@@ -4,8 +4,6 @@
   import {
     DEFAULT_LOCALE,
     findIocRegionFilter,
-    localizeFilterTextUsages,
-    localizePageDocument,
     normalizeLocale,
   } from '@metriccanvas/page/internal';
   import { onDestroy, tick, untrack } from 'svelte';
@@ -22,6 +20,7 @@
   import { DetailModalController } from './surface/detail-modal-controller';
   import { SurfaceExportController } from './surface/export-controller';
   import { IocNavigationController } from './surface/ioc-navigation-controller';
+  import { localizeRuntimeDeclaration } from './surface/page-document-init';
   import { PageLifecycleController } from './surface/page-lifecycle';
   import { createSurfaceStores, registerSurfaceContexts } from './surface/runtime-contexts';
   import { createScrollStabilizer, findScrollTargetElement } from './surface/scroll-stabilizer';
@@ -248,8 +247,13 @@
     const sourceLocale = normalizeLocale(ready.i18n?.defaultLocale ?? DEFAULT_LOCALE);
     if (activeLocale === sourceLocale) return ready;
     const base = lifecycle.currentDeclarationPage ?? ready;
-    const localized = localizePageDocument(base, activeLocale);
-    const usages = localizeFilterTextUsages(lifecycle.currentTextBindings, localized, activeLocale);
+    const { localized, usages } = localizeRuntimeDeclaration(
+      base,
+      lifecycle.currentRawDocument,
+      lifecycle.currentResolvedParams,
+      lifecycle.currentTextBindings,
+      activeLocale,
+    );
     return periodFactPage(
       filterTextPage(
         localized,

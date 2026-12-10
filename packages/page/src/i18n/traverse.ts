@@ -45,6 +45,20 @@ function visitMetricCardProps(
   }
 }
 
+function visitNestedTable(
+  table: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  emitTextValue(table, 'title', `${overridePath}.title`, `${jsonPath}/title`, cb);
+  if (isRecord(table.rowNumber)) {
+    emitTextValue(table.rowNumber, 'title', `${overridePath}.rowNumber.title`, `${jsonPath}/rowNumber/title`, cb);
+  }
+  visitTableToolbar(table.toolbar, overridePath, `${jsonPath}/toolbar`, cb);
+  visitTableColumns(table.columns, overridePath, `${jsonPath}/columns`, cb);
+}
+
 function visitTableProps(
   props: Record<string, unknown>,
   overridePath: string,
@@ -57,15 +71,10 @@ function visitTableProps(
     emitTextValue(props.rowNumber, 'title', `${overridePath}.rowNumber.title`, `${jsonPath}/rowNumber/title`, cb);
   }
   if (isRecord(props.expand) && isRecord(props.expand.table)) {
-    visitTableColumns(props.expand.table.columns, `${overridePath}.expand`, `${jsonPath}/expand/table/columns`, cb);
+    visitNestedTable(props.expand.table, `${overridePath}.expand`, `${jsonPath}/expand/table`, cb);
   }
   if (isRecord(props.rowExpansion) && isRecord(props.rowExpansion.table)) {
-    visitTableColumns(
-      props.rowExpansion.table.columns,
-      `${overridePath}.rowExpansion`,
-      `${jsonPath}/rowExpansion/table/columns`,
-      cb,
-    );
+    visitNestedTable(props.rowExpansion.table, `${overridePath}.rowExpansion`, `${jsonPath}/rowExpansion/table`, cb);
   }
 }
 
@@ -206,6 +215,9 @@ function visitComponent(
   const overridePath = `${parentOverride}.component:${cid}`;
   const propsJson = `${jsonPath}/props`;
   const props = node.props;
+  if (isRecord(node.layout) && isRecord(node.layout.before)) {
+    emitTextValue(node.layout.before, 'text', `${overridePath}.layout.before.text`, `${jsonPath}/layout/before/text`, cb);
+  }
   if (node.type !== 'reportHeader') {
     for (const key of ['title', 'subtitle', 'label', 'categoryLabel', 'metricLabel']) {
       emitTextValue(props, key, `${overridePath}.${key}`, `${propsJson}/${key}`, cb);
@@ -314,11 +326,38 @@ function visitDataSources(dataSources: unknown, cb: LocalizableVisitCallbacks): 
   }
 }
 
+function visitParamList(
+  list: unknown,
+  jsonPrefix: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (!Array.isArray(list)) return;
+  list.forEach((param, i) => {
+    if (!isRecord(param)) return;
+    const pid = typeof param.id === 'string' ? param.id : String(i);
+    emitTextValue(param, 'label', `param:${pid}.label`, `${jsonPrefix}/${i}/label`, cb);
+  });
+}
+
+function visitParams(params: unknown, cb: LocalizableVisitCallbacks): void {
+  if (Array.isArray(params)) {
+    visitParamList(params, '/params', cb);
+    return;
+  }
+  if (!isRecord(params)) return;
+  if (isRecord(params.query)) {
+    visitParamList(params.query.dimensions, '/params/query/dimensions', cb);
+    visitParamList(params.query.times, '/params/query/times', cb);
+  }
+  visitParamList(params.display, '/params/display', cb);
+}
+
 function visitRootExtras(root: Record<string, unknown>, cb: LocalizableVisitCallbacks): void {
   if (isRecord(root.meta)) {
     emitTextValue(root.meta, 'title', 'meta.title', '/meta/title', cb);
     emitTextValue(root.meta, 'description', 'meta.description', '/meta/description', cb);
   }
+  visitParams(root.params, cb);
   if (isRecord(root.dashboardToolbar)) {
     emitTextValue(root.dashboardToolbar, 'note', 'dashboardToolbar.note', '/dashboardToolbar/note', cb);
   }

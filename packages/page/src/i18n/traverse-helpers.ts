@@ -151,6 +151,7 @@ export function visitIocHeaderProps(
     emitTextValue(identity, 'title', `${overridePath}.identity.title`, `${jsonPath}/identity/title`, cb);
     if (isRecord(identity.code)) {
       emitTextValue(identity.code, 'label', `${overridePath}.identity.code.label`, `${jsonPath}/identity/code/label`, cb);
+      emitTextValue(identity.code, 'value', `${overridePath}.identity.code.value`, `${jsonPath}/identity/code/value`, cb);
     }
     if (isRecord(identity.description)) {
       emitTextValue(identity.description, 'text', `${overridePath}.identity.description`, `${jsonPath}/identity/description/text`, cb);
@@ -168,6 +169,7 @@ export function visitIocHeaderProps(
         if (isRecord(fact)) {
           const fid = typeof fact.id === 'string' ? fact.id : String(i);
           emitTextValue(fact, 'label', `${overridePath}.fact:${fid}.label`, `${jsonPath}/identity/facts/${i}/label`, cb);
+          emitTextValue(fact, 'value', `${overridePath}.fact:${fid}.value`, `${jsonPath}/identity/facts/${i}/value`, cb);
         }
       });
     }
@@ -183,6 +185,7 @@ export function visitIocHeaderProps(
     props.components.forEach((ctrl, i) => {
       if (isRecord(ctrl) && isRecord(ctrl.props)) {
         emitTextValue(ctrl.props, 'title', `${overridePath}.control:${i}.title`, `${jsonPath}/components/${i}/props/title`, cb);
+        emitTextValue(ctrl.props, 'label', `${overridePath}.control:${i}.label`, `${jsonPath}/components/${i}/props/label`, cb);
       }
     });
   }
@@ -246,6 +249,14 @@ export function visitTableToolbar(
         const fid = typeof f.field === 'string' ? f.field : String(i);
         emitTextValue(f, 'label', `${overridePath}.search.field:${fid}.label`, `${jsonPath}/search/fields/${i}/label`, cb);
         emitTextValue(f, 'placeholder', `${overridePath}.search.field:${fid}.placeholder`, `${jsonPath}/search/fields/${i}/placeholder`, cb);
+      });
+    }
+    if (Array.isArray(toolbar.search.options)) {
+      toolbar.search.options.forEach((opt, i) => {
+        if (!isRecord(opt)) return;
+        const oid = typeof opt.value === 'string' ? opt.value : String(i);
+        emitTextValue(opt, 'label', `${overridePath}.search.option:${oid}.label`, `${jsonPath}/search/options/${i}/label`, cb);
+        emitTextValue(opt, 'placeholder', `${overridePath}.search.option:${oid}.placeholder`, `${jsonPath}/search/options/${i}/placeholder`, cb);
       });
     }
   }
@@ -329,6 +340,41 @@ export function visitReportHeaderProps(
   }
 }
 
+function visitChartTooltips(
+  props: Record<string, unknown>,
+  overridePath: string,
+  jsonPath: string,
+  cb: LocalizableVisitCallbacks,
+): void {
+  if (Array.isArray(props.tooltipFields)) {
+    props.tooltipFields.forEach((tf, i) => {
+      if (!isRecord(tf)) return;
+      emitTextValue(tf, 'label', `${overridePath}.tooltipField:${i}.label`, `${jsonPath}/tooltipFields/${i}/label`, cb);
+      emitUnit(tf, 'unit', `${overridePath}.tooltipField:${i}.unit`, `${jsonPath}/tooltipFields/${i}/unit`, cb);
+      visitBinding(tf.field, `${overridePath}.tooltipField:${i}.field`, `${jsonPath}/tooltipFields/${i}/field`, cb);
+    });
+  }
+  if (Array.isArray(props.tooltipRows)) {
+    props.tooltipRows.forEach((tr, i) => {
+      if (!isRecord(tr)) return;
+      emitTextValue(tr, 'label', `${overridePath}.tooltipRow:${i}.label`, `${jsonPath}/tooltipRows/${i}/label`, cb);
+      visitBinding(tr.field, `${overridePath}.tooltipRow:${i}.field`, `${jsonPath}/tooltipRows/${i}/field`, cb);
+      if (isRecord(tr.comparison)) {
+        emitTextValue(tr.comparison, 'label', `${overridePath}.tooltipRow:${i}.comparison.label`, `${jsonPath}/tooltipRows/${i}/comparison/label`, cb);
+        visitBinding(tr.comparison.field, `${overridePath}.tooltipRow:${i}.comparison.field`, `${jsonPath}/tooltipRows/${i}/comparison/field`, cb);
+      }
+    });
+  }
+  if (isRecord(props.pinnedSummary) && Array.isArray(props.pinnedSummary.fields)) {
+    props.pinnedSummary.fields.forEach((pf, i) => {
+      if (!isRecord(pf)) return;
+      emitTextValue(pf, 'label', `${overridePath}.pinnedSummary.field:${i}.label`, `${jsonPath}/pinnedSummary/fields/${i}/label`, cb);
+      emitUnit(pf, 'unit', `${overridePath}.pinnedSummary.field:${i}.unit`, `${jsonPath}/pinnedSummary/fields/${i}/unit`, cb);
+      visitBinding(pf.field, `${overridePath}.pinnedSummary.field:${i}.field`, `${jsonPath}/pinnedSummary/fields/${i}/field`, cb);
+    });
+  }
+}
+
 export function visitChartSeriesAndLegend(
   props: Record<string, unknown>,
   overridePath: string,
@@ -351,18 +397,10 @@ export function visitChartSeriesAndLegend(
       visitBinding(col.field, `${overridePath}.legendCol:${i}.field`, `${jsonPath}/legendColumns/${i}/field`, cb);
     });
   }
-  if (Array.isArray(props.tooltipFields)) {
-    props.tooltipFields.forEach((tf, i) => {
-      if (isRecord(tf)) emitTextValue(tf, 'label', `${overridePath}.tooltipField:${i}.label`, `${jsonPath}/tooltipFields/${i}/label`, cb);
-    });
-  }
-  if (Array.isArray(props.tooltipRows)) {
-    props.tooltipRows.forEach((tr, i) => {
-      if (isRecord(tr)) emitTextValue(tr, 'label', `${overridePath}.tooltipRow:${i}.label`, `${jsonPath}/tooltipRows/${i}/label`, cb);
-    });
-  }
+  visitChartTooltips(props, overridePath, jsonPath, cb);
   if (isRecord(props.legend)) {
     emitTextValue(props.legend, 'title', `${overridePath}.legend.title`, `${jsonPath}/legend/title`, cb);
+    emitTextValue(props.legend, 'categoryLabel', `${overridePath}.legend.categoryLabel`, `${jsonPath}/legend/categoryLabel`, cb);
     if (Array.isArray(props.legend.columns)) {
       props.legend.columns.forEach((col, i) => {
         if (!isRecord(col)) return;

@@ -26,6 +26,7 @@ import type {
 
 export interface DocumentHotPatchResult {
   loaded: Page;
+  params: { values: PageParamValues; missing: string[] };
   capabilities: PageCapabilities;
   textBindings: readonly FilterTextValueUsage[];
   initialTabs: ReadonlyMap<string, string>;
@@ -401,6 +402,7 @@ export function evaluateDocumentHotPatch(
 
   return {
     loaded: parsed.loaded,
+    params: parsed.params,
     capabilities: derivePageCapabilities(parsed.loaded),
     textBindings,
     initialTabs: parsed.initialTabs,
