@@ -15,7 +15,17 @@ columns/children 定义字段列与递归列组；交互、查询与呈现约束
 
 默认值只初始化表格会话，同源表格各自独立；用户排序、清空、翻页、普通业务筛选及显式恢复的视图不会重复初始化。列头沿现有无排序→升序→降序→清空循环，清空后使用输入顺序。导出冻结当前已提交排序。省略字段保留既有行为。
 
-完整合成场景 `/pages/table-default-sort` 的 `descending` / `ascending` 两张表共享计算源 `scores`，分别默认降序和升序、每页 10 行；用于验证计算后排序、连续分页与实例隔离，不连接真实服务。业务页 `/pages/partner-health` 的两张健康度表默认总分降序。
+<a id="local-default-sort-order"></a>
+
+### 命名自定义顺序默认排序（6.150）
+
+Schema 6.150 起，`props.defaultSort` 条目支持声明命名排序表 `{"field":"region-dept-name","order":"region-dept","direction?":"asc"|"desc"}`（`direction` 省略默认为 `"asc"` 按序列正序，`"desc"` 为逆序），可与普通 `{field, direction}` 规则混排形成多级基线排序。
+
+- **顺序来源与解析优先级**：优先使用集成应用在 `mount` / `RuntimeView` 注入的 `sortOrders[order]`（支持有序值数组或纯排名函数 `(value) => number | undefined`）；集成应用未显式传入时，引擎对 `"region-dept"` 与 `"rep-office"` 自动桥接当前页 IOC `region` 候选树的对应层级顺序（排除 `"全球"`）。均不可用或候选失败时安全回退输入顺序，不报错、不阻断表格渲染。
+- **基线交互与空值语义**：含 `order` 的 `defaultSort` 作为表格默认基线行序，不在列头点亮 `↑/↓` 排序箭头；用户点击可排序列时按用户排序覆盖，清空全部列排序后自动恢复该基线行序。命中序列的行排在前，未命中的非空值排在命中项后并保持输入相对顺序，空值与 `--` 始终排最末尾。
+- **首屏防闪烁与导出一致**：依赖内置 `region` 候选树桥接且候选仍在加载时，表格保持骨架态等待候选就绪后再呈现；Excel、PDF 与 PNG 导出前冻结当前生效排序表，保证屏幕与导出行序一致。
+
+完整合成场景 `/pages/table-default-sort` 的 `descending` / `ascending` 两张表共享计算源 `scores`，分别默认降序和升序、每页 10 行；用于验证计算后排序、连续分页与实例隔离，不连接真实服务。业务页 `/pages/partner-health` 的两张健康度表默认总分降序；地区部无默认排序 IOC 表格（`authorization-norms`、`region-authorization-norms`、`business-result-metrics`）通过 `order: "region-dept"` 复用 OM 地区部顺序。
 
 ## 查询默认排序的首屏方向
 
@@ -626,7 +636,7 @@ sign 模式的零、负零及缺失不显示箭头；fixed 模式与固定颜色
 配置示例见 [table-expand](../examples/table-expand.json)，Playground 入口 `/pages/table-expand`。
 
 
-页面协议 6.149。结构真源为本册[schema.json](../schema.json)，SHA256 `bb4eb9b2ebc2bd3e79450d2df9c2316bd1532a6f0d862948ef3c25121a4f5878`。字段表自动生成；可选不等于有默认值。
+页面协议 6.150。结构真源为本册[schema.json](../schema.json)，SHA256 `701483ce663370c8b5e690c215b445d1177ad017b08f463294779844d5e2058d`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -722,7 +732,7 @@ Schema位置：`#/definitions/tableComponent/properties/props/properties/default
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.108：完整本地结果按最终静态 main 列字段声明初始排序；先计算、再排序和分页，不覆盖后续会话选择。 |
+| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.108：完整本地结果按最终静态 main 列字段声明默认排序（支持 6.150 命名 order 基线序）；先计算、再排序和分页。 |
 
 <a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d73"></a>
 
@@ -732,27 +742,82 @@ Schema位置：`#/definitions/tableComponent/properties/props/properties/default
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "object" | 每个数组项 | required=["field","direction"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+| anyOf联合 | 每个数组项 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
-<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f70726f706572746965732f6669656c64"></a>
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f616e794f662f30"></a>
 
-### `@tableComponent.props.defaultSort[].field`
+### `@tableComponent.props.defaultSort[] · anyOf[0]`
 
-Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/properties/field`。
+Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/0`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["field","direction"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f616e794f662f302f70726f706572746965732f6669656c64"></a>
+
+### `@tableComponent.props.defaultSort[] · anyOf[0].field`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/0/properties/field`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | "string" | 本分支必填 | pattern="^[A-Za-z_][A-Za-z0-9_-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 页面字段引用或字段绑定。 |
 
-<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f70726f706572746965732f646972656374696f6e"></a>
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f616e794f662f302f70726f706572746965732f646972656374696f6e"></a>
 
-### `@tableComponent.props.defaultSort[].direction`
+### `@tableComponent.props.defaultSort[] · anyOf[0].direction`
 
-Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/properties/direction`。
+Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/0/properties/direction`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | "string" | 本分支必填 | enum=["asc","desc"] | Schema未设默认；装配/运行时默认见语义说明 | 默认排序方向：asc 升序，desc 降序；null 均排末尾。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "asc" | 按原始可比较值升序，缺值仍排尾。 |
+| "desc" | 按原始可比较值降序，缺值仍排尾。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f616e794f662f31"></a>
+
+### `@tableComponent.props.defaultSort[] · anyOf[1]`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["field","order"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f616e794f662f312f70726f706572746965732f6669656c64"></a>
+
+### `@tableComponent.props.defaultSort[] · anyOf[1].field`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1/properties/field`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[A-Za-z_][A-Za-z0-9_-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 页面字段引用或字段绑定。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f616e794f662f312f70726f706572746965732f6f72646572"></a>
+
+### `@tableComponent.props.defaultSort[] · anyOf[1].order`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1/properties/order`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 6.150：命名排序表标识（如 region-dept / rep-office），优先匹配集成应用 sortOrders，未传入时自动桥接 IOC region 候选树顺序。 |
+
+<a id="schema-232f646566696e6974696f6e732f7461626c65436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74536f72742f6974656d732f616e794f662f312f70726f706572746965732f646972656374696f6e"></a>
+
+### `@tableComponent.props.defaultSort[] · anyOf[1].direction`
+
+Schema位置：`#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1/properties/direction`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | enum=["asc","desc"] | Schema未设默认；装配/运行时默认见语义说明 | 6.150：命名排序表方向，省略默认 asc 按序列正序，desc 为序列倒序；未命中项与 null 均排末尾。 |
 
 | 允许值 | 解释与适用条件 |
 |---|---|
@@ -4502,6 +4567,8 @@ Schema位置：`#/definitions/tableComponent/properties/props/properties/actions
 
 ## 联合分支见证（生成）
 
+- `#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/0`：[合法完整页面](../examples/table-default-sort.json)，JSON Pointer `#/sections/0/components/1/props/defaultSort/0`。
+- `#/definitions/tableComponent/properties/props/properties/defaultSort/items/anyOf/1`：[合法完整页面](../examples/business-result-metrics.json)，JSON Pointer `#/sections/2/components/0/props/defaultSort/0`。
 - `#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0`：[合法完整页面](../examples/tab-mixed-content.json)，JSON Pointer `#/sections/0/components/0/props/tabs/1/components/2/props/toolbar/search`。
 - `#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/1`：[合法完整页面](../examples/table-search-options-page.json)，JSON Pointer `#/sections/0/components/0/props/toolbar/search`。
 - `#/definitions/tableComponent/properties/props/properties/pinnedTop/anyOf/0`：[合法完整页面](../examples/business-result-metrics.json)，JSON Pointer `#/sections/2/components/0/props/pinnedTop`。

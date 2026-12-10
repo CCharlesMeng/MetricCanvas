@@ -182,7 +182,7 @@ Dashboard 正文通过独立 [filterGroup](filterGroup.md) 组件声明筛选按
 按堆叠总数排序时，让查询返回总数字段，或用 [`sumFields`](../compute.md) 在前端计算总数，图表的 `series` 继续声明各段字段。新数据到达后按指定字段重排，图例显隐时排序仍取同一字段。类别轴、系列、标签、点击动作及 PDF/PNG 使用同一行序。合成入口 `/pages/bar-category-order` 并排展示总数降序、维度升序和数据源行序。
 
 
-页面协议 6.149。结构真源为本册[schema.json](../schema.json)，SHA256 `bb4eb9b2ebc2bd3e79450d2df9c2316bd1532a6f0d862948ef3c25121a4f5878`。字段表自动生成；可选不等于有默认值。
+页面协议 6.150。结构真源为本册[schema.json](../schema.json)，SHA256 `701483ce663370c8b5e690c215b445d1177ad017b08f463294779844d5e2058d`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

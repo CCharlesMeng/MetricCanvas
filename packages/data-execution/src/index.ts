@@ -11,3 +11,4 @@ export {withOperationMapRegion,type OperationMapRegionAdapter} from './ioc/opera
 
 export type {FinalizationSourceDefinition} from './finalization/finalization';
 export type { MetricDefinition, MetricDefinitionsGateway } from './ports';
+export type { SortOrder, SortOrders } from './table/sort-orders';

@@ -15,7 +15,17 @@ columns/children 定义字段列与递归列组；交互、查询与呈现约束
 
 默认值只初始化表格会话，同源表格各自独立；用户排序、清空、翻页、普通业务筛选及显式恢复的视图不会重复初始化。列头沿现有无排序→升序→降序→清空循环，清空后使用输入顺序。导出冻结当前已提交排序。省略字段保留既有行为。
 
-完整合成场景 `/pages/table-default-sort` 的 `descending` / `ascending` 两张表共享计算源 `scores`，分别默认降序和升序、每页 10 行；用于验证计算后排序、连续分页与实例隔离，不连接真实服务。业务页 `/pages/partner-health` 的两张健康度表默认总分降序。
+<a id="local-default-sort-order"></a>
+
+### 命名自定义顺序默认排序（6.150）
+
+Schema 6.150 起，`props.defaultSort` 条目支持声明命名排序表 `{"field":"region-dept-name","order":"region-dept","direction?":"asc"|"desc"}`（`direction` 省略默认为 `"asc"` 按序列正序，`"desc"` 为逆序），可与普通 `{field, direction}` 规则混排形成多级基线排序。
+
+- **顺序来源与解析优先级**：优先使用集成应用在 `mount` / `RuntimeView` 注入的 `sortOrders[order]`（支持有序值数组或纯排名函数 `(value) => number | undefined`）；集成应用未显式传入时，引擎对 `"region-dept"` 与 `"rep-office"` 自动桥接当前页 IOC `region` 候选树的对应层级顺序（排除 `"全球"`）。均不可用或候选失败时安全回退输入顺序，不报错、不阻断表格渲染。
+- **基线交互与空值语义**：含 `order` 的 `defaultSort` 作为表格默认基线行序，不在列头点亮 `↑/↓` 排序箭头；用户点击可排序列时按用户排序覆盖，清空全部列排序后自动恢复该基线行序。命中序列的行排在前，未命中的非空值排在命中项后并保持输入相对顺序，空值与 `--` 始终排最末尾。
+- **首屏防闪烁与导出一致**：依赖内置 `region` 候选树桥接且候选仍在加载时，表格保持骨架态等待候选就绪后再呈现；Excel、PDF 与 PNG 导出前冻结当前生效排序表，保证屏幕与导出行序一致。
+
+完整合成场景 `/pages/table-default-sort` 的 `descending` / `ascending` 两张表共享计算源 `scores`，分别默认降序和升序、每页 10 行；用于验证计算后排序、连续分页与实例隔离，不连接真实服务。业务页 `/pages/partner-health` 的两张健康度表默认总分降序；地区部无默认排序 IOC 表格（`authorization-norms`、`region-authorization-norms`、`business-result-metrics`）通过 `order: "region-dept"` 复用 OM 地区部顺序。
 
 ## 查询默认排序的首屏方向
 

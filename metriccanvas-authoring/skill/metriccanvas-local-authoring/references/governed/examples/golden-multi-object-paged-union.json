@@ -1,9 +1,9 @@
 {
-  "schemaVersion": "6.149",
+  "schemaVersion": "6.150",
   "id": "golden-multi-object-paged-union",
   "meta": {
-    "title": "黄金示例：多对象纵向合并表（pagedUnion 三种行键策略 + 首行合计联动 + 指标卡表头联动）",
-    "description": "合同、商务、专项三个查询源纵向合并，同页演示单键 rowKey、组合键 rowKeyFields 与 uuid 生成键、统一排序、后端分页、搜索、按来源下钻、byMember 置顶汇总随表头过滤联动（sum/ratio），以及指标卡 filterTable 表头联动。"
+    "title": "黄金示例：多对象 pagedUnion 合并表",
+    "description": "演示 pagedUnion 三种行键、统一排序分页搜索、byMember 联动置顶与 filterTable。"
   },
   "layout": "dashboard",
   "dataSources": {

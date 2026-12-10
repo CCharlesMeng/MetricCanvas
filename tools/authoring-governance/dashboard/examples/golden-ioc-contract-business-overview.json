@@ -1,10 +1,10 @@
 {
-  "schemaVersion": "6.149",
+  "schemaVersion": "6.150",
   "id": "golden-ioc-contract-business-overview",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 合同商务总览大盘（6大核心指标卡 + 期间模式联动同比/环比 + 区域热力地图 + 地区部排名表）",
-    "description": "提炼自 IOC 合同商务总览真实页面：首分区 iocHeader（年/季/月/近12个月期间模式 + 全球/地区部/代表处三级组织树）、6 列核心指标卡（净商务折扣、框架执行率、结算价毛利率、决策闭环、重大高风险合同率、商审SDT平均决策时长）、8:4 区域地图与地区部下钻排名表。"
+    "title": "黄金示例：IOC 合同商务总览",
+    "description": "演示 iocHeader、6 列核心指标卡、区域地图与地区部排名表。"
   },
   "filters": [
     {

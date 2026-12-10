@@ -22,6 +22,7 @@
   let regionMap = $state.raw(untrack(() => initialInput.regionMap));
   let facts = $state.raw(untrack(() => initialInput.displayInputs));
   let dictionaries = $state.raw(untrack(() => initialInput.displayDictionaries));
+  let sortOrders = $state.raw(untrack(() => initialInput.sortOrders));
   let exportHandler = $state.raw(untrack(() => initialInput.exportHandler));
   let authHandler = $state.raw(untrack(() => initialInput.onAuthRequired));
   let headerSharedState = $state.raw(untrack(() => initialInput.headerSharedState));
@@ -44,6 +45,7 @@
     'exportHandler',
     'locale',
     'displayDictionaries',
+    'sortOrders',
     'regionMap',
     'aiSummary',
     'displayInputs',
@@ -62,6 +64,7 @@
     exportHandler = next.exportHandler;
     locale = next.locale;
     dictionaries = next.displayDictionaries;
+    sortOrders = next.sortOrders;
     summaryConfig = next.aiSummary;
     regionMap = next.regionMap;
     facts = next.displayInputs;
@@ -72,6 +75,7 @@
       next.permissions !== undefined || previousInput.permissions !== undefined ||
       next.onAuthRequired !== previousInput.onAuthRequired || next.exportHandler !== previousInput.exportHandler ||
       next.locale !== previousInput.locale || next.displayDictionaries !== previousInput.displayDictionaries ||
+      next.sortOrders !== previousInput.sortOrders ||
       next.regionMap !== previousInput.regionMap || next.aiSummary !== previousInput.aiSummary ||
       next.displayInputs !== previousInput.displayInputs || next.headerSharedState !== previousInput.headerSharedState;
     const keepSession = hasHostUpdate && sameRenderInput(next, previousInput);
@@ -90,6 +94,7 @@
   {headerSharedState}
   displayInputs={facts}
   displayDictionaries={dictionaries}
+  {sortOrders}
   document={input.document}
   execution={input.execution}
   dataGateway={gateway}

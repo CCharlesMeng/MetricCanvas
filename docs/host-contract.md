@@ -344,6 +344,22 @@ mount('#dashboard', { document, dataGateway, displayDictionaries });
 
 只有页面在字段 `defaultFormat` 或组件绑定 `format` 中显式声明 `{"type":"dictionary","id":"..."}` 时才会消费对应字典；未声明该格式的页面不受影响，集成应用无需按页面分支判断。字典仅用于展示与导出（Excel / PDF / PNG），不改写原始行值、行键、点击回写与 DQE 查询；未命中、异常或空白返回均安全回退原值。详见 [展示字典格式](page-metadata/field-bindings-and-formats.md#dictionary-format) 与 [OM 展示字典接入 Handoff](integrations/om-display-dictionaries-handoff.md)。
 
+## 通用命名排序表接入
+
+Schema 6.150 起，集成应用可在 `mount` / `handle.update`（或 `RuntimeView`）全局注入可选参数 `sortOrders`（`Readonly<Record<string, readonly (string | number)[] | ((value: string | number) => number | undefined)>>`），按命名排序 ID 注册有序数组或纯排名函数：
+
+```ts
+import { mount, type SortOrders } from '@metriccanvas/embed';
+
+const sortOrders: SortOrders = {
+  'region-dept': ['中国地区部', '亚太地区部', '欧洲地区部'],
+  'risk-level': ['高风险', '中风险', '低风险'],
+};
+mount('#dashboard', { document, dataGateway, sortOrders });
+```
+
+只有表格在 `props.defaultSort` 中显式声明 `{"field":"...","order":"..."}` 时才会消费对应排序表；未声明的表格不受影响。对于带标准 IOC `region` 筛选的页面，即使集成应用未显式传入 `sortOrders`，引擎也会为 `"region-dept"` 与 `"rep-office"` 自动桥接 `withOperationMapRegion` 返回的 `region` 候选树顺序；若集成应用同时传入同名 `sortOrders`，则以集成应用传入优先。`handle.update({ sortOrders })` 支持运行期热更新，不重置会话或重查 DQE；Excel / PDF / PNG 导出前自动冻结当前排序表以保证与屏幕一致。详见[命名自定义顺序默认排序](page-metadata/components/table.md#local-default-sort-order)。
+
 ## 定稿日期查询
 
 6.120 页面支持结构先呈现、相关查询等待异步时间条件；旧页面保持原初始化路径。Dashboard 期间筛选声明 `default.finalizationName` 时，明确输入的月份也要等待定稿日期校验。端口及字段映射沿用下述约定。

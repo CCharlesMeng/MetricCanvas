@@ -4,6 +4,7 @@
   import {onDestroy,untrack,setContext,getContext} from 'svelte';
   import {compilePresentation} from '../../runtime/src/internal';
   import {DISPLAY_DICTIONARIES_CONTEXT,type DisplayDictionariesReader} from './display-dictionaries-context';
+  import {SORT_ORDERS_CONTEXT,type SortOrdersReader} from './sort-orders-context';
   import {PRESENTATION_CONTEXT} from './presentation-context';
   import type {DisplaySnapshot,FilterValues} from '../../runtime/src';
   import { TABLE_EXPORT_ALLOWED, useRuntimeLocale } from '../../widgets/src/internal';
@@ -30,11 +31,12 @@
   $effect(()=>{void filters;void displaySnapshot;void filterRevision;untrack(()=>{for(const component of components)if(component.type==='table')controller.syncColumns(component);revision+=1;});});
   const readExportHandler = getContext<(() => TableExportHandler | undefined) | undefined>(TABLE_EXPORT_HANDLER);
   const readDisplayDictionaries = getContext<DisplayDictionariesReader | undefined>(DISPLAY_DICTIONARIES_CONTEXT);
+  const readSortOrders = getContext<SortOrdersReader | undefined>(SORT_ORDERS_CONTEXT);
   const hostAllowsExport = getContext<(() => boolean) | undefined>(TABLE_EXPORT_ALLOWED);
   const readLocale = useRuntimeLocale();
   const exportController=createExportController(next=>exports=next);
   onDestroy(()=>{controller.dispose();exportController.reset();});
-  function searchedRows(component:TableComponent,rows:Row[]){void revision;return controller.present(component,presentation.rows(component,rows),true).rows;}
+  function searchedRows(component:TableComponent,rows:Row[]){void revision;return controller.present(component,presentation.rows(component,rows),true,readSortOrders?.()).rows;}
   function toolbarEnabled(component:TableComponent,slot:'search'|'export'){
     return presentation.gate(component.props.toolbar?.[slot]??{},undefined,presentation.component(component.id)).enabled;
   }
@@ -61,7 +63,7 @@
       let ready=displayDataSnapshot(snapshot);
       if(component.type==='table'&&slot==='main'){
         ready=projectSnapshotRows(ready,ready.rows);
-        const rows=controller.present(component,presentation.rows(component,ready.rows),component.props.pagination?.mode!=='local').rows;
+        const rows=controller.present(component,presentation.rows(component,ready.rows),component.props.pagination?.mode!=='local',readSortOrders?.()).rows;
         ready=projectSnapshotRows(ready,rows);
       }
       const displayDictionaries=readDisplayDictionaries?.();

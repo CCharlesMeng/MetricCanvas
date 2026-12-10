@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.150",
   "id": "region-authorization-norms",
   "layout": "dashboard",
   "meta": {
@@ -824,6 +824,12 @@
             "title": "地区部行权规范情况",
             "subtitle": "— 代表本周期没有合同单/商务单",
             "fit": "content",
+            "defaultSort": [
+              {
+                "field": "region-dept-name",
+                "order": "region-dept"
+              }
+            ],
             "toolbar": {
               "export": {
                 "format": "xlsx",

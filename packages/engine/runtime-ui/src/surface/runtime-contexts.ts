@@ -1,3 +1,4 @@
+import type { SortOrders } from '@metriccanvas/data-execution/runtime';
 import { canonicalizeJson } from '@metriccanvas/page';
 import { chartOptionPaths } from '@metriccanvas/page/internal';
 import { setUiLocale } from '@metriccanvas/ui';
@@ -9,6 +10,7 @@ import {
   TABLE_EXPORT_ALLOWED,
 } from '../../../widgets/src/internal';
 import { DISPLAY_DICTIONARIES_CONTEXT } from '../display-dictionaries-context';
+import { SORT_ORDERS_CONTEXT } from '../sort-orders-context';
 import { AI_SUMMARY_RUNTIME_CONTEXT, type AiSummaryRuntimeReader } from '../ai-summary';
 import {
   SOURCE_FILTER_CONTEXT,
@@ -49,6 +51,7 @@ export interface SurfaceContextWiring {
   getPresentation: () => PresentationResult | null;
   getRegionMap: () => RegionMapAdapter | undefined;
   getDisplayDictionaries?: () => DisplayDictionaries | undefined;
+  getSortOrders?: () => SortOrders | undefined;
   getExportHandler: () => TableExportHandler | undefined;
   getHostCanExport: () => boolean | undefined;
   getDocument: () => unknown;
@@ -105,6 +108,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
 
   setContext(TABLE_EXPORT_HANDLER, wiring.getExportHandler);
   setContext(DISPLAY_DICTIONARIES_CONTEXT, () => wiring.getDisplayDictionaries?.());
+  setContext(SORT_ORDERS_CONTEXT, () => wiring.getSortOrders?.());
   setContext(TABLE_EXPORT_ALLOWED, () => wiring.getHostCanExport() !== false);
   setContext(RUNTIME_LOCALE_CONTEXT, wiring.getLocale);
   setUiLocale(wiring.getLocale);

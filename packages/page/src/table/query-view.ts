@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { fieldNameZ, idZ } from '../schema/primitives';
 export const tableSortZ = z.object({ field: fieldNameZ, direction: z.enum(['asc', 'desc']) }).strict();
+export const tableOrderedSortZ = z.object({
+    field: fieldNameZ,
+    order: idZ,
+    direction: z.enum(['asc', 'desc']).optional()
+}).strict();
+export const tableDefaultSortRuleZ = z.union([tableSortZ, tableOrderedSortZ]);
 export const tablePredicateZ = z.union([
     z.object({ field: fieldNameZ, op: z.literal('in'), values: z.array(z.union([z.string(), z.number()])).min(1) }).strict(),
     z.object({ field: fieldNameZ, op: z.enum(['gte', 'lte']), value: z.number() }).strict(),
@@ -14,6 +20,11 @@ export const tableQueryViewZ = z.object({
         .refine(search => search.match !== 'equals' || search.fields.length === 1, '等值搜索只允许一个字段').optional()
 }).strict();
 export type TableSortRule = z.infer<typeof tableSortZ>;
+export type TableOrderedSortRule = z.infer<typeof tableOrderedSortZ>;
+export type TableDefaultSortRule = z.infer<typeof tableDefaultSortRuleZ>;
+export function hasOrderedDefaultSort(rules: readonly TableDefaultSortRule[] | undefined): boolean {
+    return Boolean(rules?.some(rule => 'order' in rule));
+}
 export type TablePredicate = z.infer<typeof tablePredicateZ>;
 /** Slot routing is session state, never an additional page/initial-view declaration. */
 export const tableSessionQueryViewZ = tableQueryViewZ.extend({

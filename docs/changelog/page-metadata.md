@@ -3,7 +3,9 @@
 > 本文归集原 `PAGE-METADATA.md` 中的历次 6.x 次版本能力增量与运行时行为变更记录，便于按版本追溯演进脉络。
 > 当前作者协议版本、可读范围与各能力版本下限的唯一真源为 [`packages/page/src/version.ts`](../../packages/page/src/version.ts)；现行协议总览与模块导航请回到 [`PAGE-METADATA.md`](../../PAGE-METADATA.md)。
 
-## 近期演进与能力增量（逆序，含 6.32–6.149 及零字段引擎增强）
+## 近期演进与能力增量（逆序，含 6.32–6.150 及零字段引擎增强）
+
+Schema 6.150 扩展本地表格 `props.defaultSort[]` 支持命名自定义排序规则 `{"field":"...","order":"...","direction?":"asc"|"desc"}`（能力 `table-default-sort-order`），并在 `RuntimeView` / `@metriccanvas/embed` 提供可选通用入口 `sortOrders`（支持静态有序数组与纯排名函数，热更新不重查、导出前冻结）。集成应用未显式传入 `sortOrders` 时，引擎对 `"region-dept"` / `"rep-office"` 自动桥接当前页 IOC `region` 候选树顺序，并在候选加载期间保持骨架防闪烁；含 `order` 的 `defaultSort` 作为基线行序不点亮列头箭头，用户清空列排序后自动恢复。同步为地区部无默认排序 IOC 表格（`authorization-norms`、`region-authorization-norms`、`business-result-metrics`）接入 `order: "region-dept"`。见[命名自定义顺序默认排序](../page-metadata/components/table.md#local-default-sort-order)与[通用命名排序表接入](../host-contract.md#通用命名排序表接入)。
 
 Schema 6.149 为 `lineChart` 与 `barChart` 新增可选 `props.seriesField`，支持单源长表按 `(xField/categoryField, seriesField)` 动态去重横轴并拆分为多系列（支持分组、堆叠、横向条形与柱顶总高标签，重复分组键保留首个值并输出脱值控制台告警，点击回传精确原始行）；同步在语义校验中禁止 `lineChart` / `barChart` / `pieChart` 字段绑定使用 `match`，在 `lint` 中增加重复横轴预警，并同步更新组件选型引擎阈值与全景选型规范。见[折线图 seriesField](../page-metadata/components/lineChart.md#chart-series-field)、[柱状图 seriesField](../page-metadata/components/barChart.md#bar-series-field)、[组件选型全景规范](../chart-selection-panorama.md)与合成入口 `/pages/chart-series-field`。
 

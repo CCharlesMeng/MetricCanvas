@@ -118,7 +118,26 @@ function pinnedTopLinkedPaths(document: unknown): string[] {
   return paths;
 }
 
+function tableDefaultSortOrderPaths(document: unknown): string[] {
+  const paths: string[] = [];
+  walkDocumentComponents(document, (component, path) => {
+    if (component.type !== 'table') return;
+    const rules = props(component)?.defaultSort;
+    if (!Array.isArray(rules)) return;
+    rules.forEach((rule, index) => {
+      if (has(record(rule), 'order')) paths.push(`${path}/props/defaultSort/${index}/order`);
+    });
+  });
+  return paths;
+}
+
 export const tableCapabilities = {
+  'table-default-sort-order': {
+    minor: 150,
+    legacyReadable: false,
+    description: '表格本地默认排序支持按命名排序表（order）定义自定义业务行序',
+    usedAt: tableDefaultSortOrderPaths
+  },
   'table-pinned-top-linked': {
     minor: 144,
     legacyReadable: false,

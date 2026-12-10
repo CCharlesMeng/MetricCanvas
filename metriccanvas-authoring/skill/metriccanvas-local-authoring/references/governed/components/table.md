@@ -6,7 +6,7 @@
 | 能力 | 正确配置 | 常见禁忌 |
 | :--- | :--- | :--- |
 | 列定义与标题 | `columns:[{field:"<id>"\|{field,format},title?}]`；标题用 `title`/`subtitle` | 列头是 `title`（非 `label`）；格式放 `field` 内 |
-| 后端 vs 本地分页 | 后端 `mode:"query"`+`ordering`；本地 `mode:"local",pageSize`+`defaultSort:[{field,direction}]` | `defaultSort` 须数组且后端分页禁写；`sortable` 须在 `sortableFields` 且 `canSelectPage:true` |
+| 后端 vs 本地分页 | 后端 `mode:"query"`+`ordering`；本地 `mode:"local",pageSize`+`defaultSort:[{field,direction}]` 或 `[{field,order:"region-dept"}]`（`6.150` 命名序） | `defaultSort` 须数组且后端分页禁写；`sortable` 须在 `sortableFields` 且 `canSelectPage:true` |
 | 搜索与导出 | `toolbar.search.fields` 或 `options`+`defaultValue`；`toolbar.export:{format:"xlsx",filename}` | 仅填 `queryField` 字段；多字段 OR 依赖网关 `encodeSearch` |
 | 筛选与显隐 | `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}`；列 `visibleWhen`；行 `rowVisibleWhen` | 属性名是 `showSearch`（非 `searchable`） |
 | 置顶与展开 | 单槽 `pinnedTop:{data,followFilters?}`；`pagedUnion` 用 `byMember`+`sum`/`ratio`/`text`；`rowExpansion` 配 `rowKey` | 禁前端凑数求和；`byMember` 覆盖全成员；`rowExpansion` 与 `export` 互斥 |
@@ -36,7 +36,7 @@
 
 | 属性 | 必填 | 类型与合法枚举 |
 | :--- | :--- | :--- |
-| `defaultSort` | 否 | object { field, direction }[] |
+| `defaultSort` | 否 | (object { field, direction } \| object { field, order, direction })[] |
 | `rowVisibleWhen` | 否 | Condition |
 | `title` | 否 | TextValue (string \| ref) |
 | `subtitle` | 否 | TextValue (string \| ref) |
@@ -64,7 +64,8 @@
 | 属性 | 必填 | 类型与合法枚举 |
 | :--- | :--- | :--- |
 | `field` | 是 | string |
-| `direction` | 是 | "asc" \| "desc" |
+| `direction` | 条件 | "asc" \| "desc" |
+| `order` | 条件 | string |
 
 #### `props.toolbar`
 

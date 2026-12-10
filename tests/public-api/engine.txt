@@ -154,6 +154,8 @@ RuntimeNavigationTarget
 RuntimeReplaceSearchContext
 RuntimeView
 RuntimeViewEvent
+SortOrder
+SortOrders
 TableExportHandler
 aiSummaryInputKey
 configurationError

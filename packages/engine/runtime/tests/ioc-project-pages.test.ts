@@ -32,7 +32,7 @@ function instantiate(page: Page): Page {
 describe('ioc-project-overview 骨架', () => {
   it('统一页头按当前能力下限声明，保留唯一指标值入口', () => {
     const page = loadPage();
-    expect(page.schemaVersion).toBe('6.149');
+    expect(page.schemaVersion).toBe('6.150');
     expect(requiredMinorVersion(document)).toBe(120);
   });
 
@@ -504,7 +504,7 @@ describe('ioc-project-detail 骨架', () => {
   it('声明 5.3 看板形态并关闭统一工具栏，基本信息与项目规范性按冻结轨道并排', () => {
     const page = loadPage('');
     // 详情页保留6.12全空策略与6.144标准看板无顶部工具栏声明，由首节 reportHeader 承担页头。
-    expect(page.schemaVersion).toBe('6.149');
+    expect(page.schemaVersion).toBe('6.150');
     // 预测汇总显式使用6.12全空策略，旧版本不得静默忽略。
     expect(requiredMinorVersion(document)).toBe(12);
     expect(page.layout).toBe('dashboard');

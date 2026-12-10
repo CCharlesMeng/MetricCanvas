@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { FieldBinding, FieldReference } from '../../fields/field';
-import { tableSortZ } from '../../table/query-view';
+import { tableDefaultSortRuleZ } from '../../table/query-view';
 import { actionsZ, openDetailActionZ } from '../actions';
 import { conditionZ, interactionShape, visibilityShape } from '../condition';
 import { type NavigationTarget, navigationBindingZ, navigationTargetZ } from '../navigation';
@@ -331,7 +331,7 @@ export const tableComponentZ = z
     data: tableDataZ,
     props: z
       .object({
-        defaultSort: z.array(tableSortZ).min(1).optional(),
+        defaultSort: z.array(tableDefaultSortRuleZ).min(1).optional(),
         rowVisibleWhen: conditionZ.optional(),
         title: textValueZ.optional(),
         subtitle: textValueZ.optional(),

@@ -1,3 +1,4 @@
+import type { SortOrders } from '@metriccanvas/data-execution/runtime';
 import type {
   DataSnapshot,
   Page,
@@ -82,8 +83,8 @@ export function createTableController(
     candidateBinding: (table: TableComponent) => buildCandidateBinding(ctx, table),
     binding: (table: TableComponent, presentation: TableRenderPresentation) =>
       buildTableRenderBinding(ctx, table, presentation),
-    present: (table: TableComponent, rows: readonly Row[], complete = false) =>
-      presentTableRows(ctx, table, rows, complete),
+    present: (table: TableComponent, rows: readonly Row[], complete = false, sortOrders?: SortOrders) =>
+      presentTableRows(ctx, table, rows, complete, sortOrders),
     render: (table: TableComponent) => renderTableViewState(ctx, table),
     headers: (table: TableComponent) => readTableHeaders(ctx, table),
     searchDraft: (table: TableComponent) => readSearchDraft(ctx, table),

@@ -1,4 +1,8 @@
 export type {
+  SortOrder,
+  SortOrders,
+} from '@metriccanvas/data-execution';
+export type {
   DisplayDictionaries,
   DisplayDictionary,
 } from '../../widgets/src/internal';

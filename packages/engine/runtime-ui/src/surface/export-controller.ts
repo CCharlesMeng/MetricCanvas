@@ -1,4 +1,4 @@
-import { supportsMembershipCandidates } from '@metriccanvas/data-execution/runtime';
+import { cloneSortOrders, type SortOrders, supportsMembershipCandidates } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
   conditionSourceIds,
@@ -86,6 +86,7 @@ export interface SurfaceExportDeps {
   getTableController: () => ReturnType<typeof createTableController> | undefined;
   getRegionMap: () => RegionMapAdapter | undefined;
   getDisplayDictionaries?: () => DisplayDictionaries | undefined;
+  getSortOrders?: () => SortOrders | undefined;
   getLiveViewports: () => ReadonlyMap<string, () => MapViewport | undefined>;
   getSummaryCapture: () => SummaryCapture;
   getLocale?: () => string;
@@ -261,6 +262,7 @@ export class SurfaceExportController {
       state: {
         now: new Date(),
         displayDictionaries: cloneDisplayDictionaries(this.deps.getDisplayDictionaries?.()),
+        sortOrders: cloneSortOrders(this.deps.getSortOrders?.()),
         displaySnapshot: this.deps.getDisplaySnapshot(),
         filterRevision: this.deps.getFilterRevision(),
         currentYear: stream.captureComputeYear(),
@@ -307,6 +309,7 @@ export class SurfaceExportController {
       geography: structuredClone(regionMap?.geography),
       displayNames: structuredClone(regionMap?.displayNames),
       displayDictionaries: cloneDisplayDictionaries(this.deps.getDisplayDictionaries?.()),
+      sortOrders: cloneSortOrders(this.deps.getSortOrders?.()),
       viewports: new Map(
         Array.from(this.deps.getLiveViewports(), ([key, read]) => [key, read()] as const),
       ),

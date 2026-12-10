@@ -1,3 +1,4 @@
+import type { SortOrders } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
   type Component,
@@ -57,6 +58,7 @@ export interface TableBindingsDeps {
   getStream: () => PageSnapshotStream | null;
   getActiveGateway: () => RuntimeDataGateway;
   getTableController: () => ReturnType<typeof createTableController> | undefined;
+  getSortOrders?: () => SortOrders | undefined;
   writeManyFilters: (updates: Array<readonly [string, FilterValue | null]>) => void;
   componentSnapshots: (component: Component) => ComponentSnapshots;
   componentCapability: (component: Component) => ComponentCapabilities | undefined;
@@ -151,7 +153,12 @@ export class SurfaceTableBindings {
       source ? resolveDataSourceFields(source) : {},
     );
     const presented =
-      tableController?.present(component, rows, pagination?.mode !== 'local').rows ?? rows;
+      tableController?.present(
+        component,
+        rows,
+        pagination?.mode !== 'local',
+        this.deps.getSortOrders?.(),
+      ).rows ?? rows;
     return { status: 'ready', rows: presented, ...snapshotCellFallbacks(presented) };
   }
 
@@ -173,7 +180,7 @@ export class SurfaceTableBindings {
       lifecycle.filterValues,
       source ? resolveDataSourceFields(source) : {},
     );
-    return tableController?.present(component, rows, true).rows ?? rows;
+    return tableController?.present(component, rows, true, this.deps.getSortOrders?.()).rows ?? rows;
   }
 
   resolvedTablePagination(

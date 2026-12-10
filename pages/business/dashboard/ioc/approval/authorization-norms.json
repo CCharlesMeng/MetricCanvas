@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.150",
   "id": "authorization-norms",
   "layout": "dashboard",
   "meta": {
@@ -337,6 +337,12 @@
           "props": {
             "title": "地区部授权与规则情况",
             "rowKey": "region-dept",
+            "defaultSort": [
+              {
+                "field": "region-dept",
+                "order": "region-dept"
+              }
+            ],
             "rowNumber": {
               "title": "序号",
               "width": 60,

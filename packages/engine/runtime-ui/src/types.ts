@@ -124,6 +124,8 @@ export interface RuntimeViewProps {
   displayInputs?: DisplayInputs;
   /** Host-supplied named display dictionaries for `{ type: "dictionary", id }` formats. */
   displayDictionaries?: import('../../widgets/src/internal').DisplayDictionaries;
+  /** Host-supplied named sort orders for table `defaultSort[].order` rules. */
+  sortOrders?: import('@metriccanvas/data-execution').SortOrders;
   document: unknown;
 
   execution?: import('../../runtime/src').ExecutionBootstrap;

@@ -22,6 +22,8 @@ OperationMapRegionAdapter
 PageDataExecutor
 QueryDiagnosticContext
 RuntimeDataGateway
+SortOrder
+SortOrders
 createPageDataExecutor
 withOperationMapRegion
 
@@ -35,6 +37,7 @@ DEFAULT_EXPORT_BATCH_SIZE
 DimensionFilterValue
 EXPORT_MAX_ROWS
 EXPORT_PREPARATION_TIMEOUT_MS
+EvaluateTableViewOptions
 FilterValue
 FilterValues
 FinalizationSourceDefinition
@@ -42,6 +45,8 @@ NumberRangeFilterValue
 QueryHeaderFilters
 ScreenProgress
 SearchFilterValue
+SortOrder
+SortOrders
 SourceCandidateSession
 SourceProgram
 SourceRangeError
@@ -63,6 +68,7 @@ chartPresentation
 chartRoleIndex
 chartSeriesAxis
 chartSeriesIndex
+cloneSortOrders
 compileSources
 composeEffectiveQuery
 computedSnapshots
@@ -83,6 +89,7 @@ explicitChartAxes
 filterCandidatesRequest
 filterTableRows
 filterTableRowsByHeaders
+freezeSortOrders
 inheritFinalizationCache
 inheritMembershipCandidates
 initialFilterValues
@@ -92,6 +99,7 @@ intersectQueryFilters
 invalidateFinalizationCache
 joinAggregate
 localColumnCandidates
+lookupSortOrderRank
 metricCardPresentation
 observeQueryHttpError
 presentationQuerySources

@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.149",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.149"
+      "const": "6.150",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.150"
     },
     "id": {
       "type": "string",
@@ -10077,25 +10077,54 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "field": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "direction"
+                    ],
+                    "additionalProperties": false
                   },
-                  "direction": {
-                    "type": "string",
-                    "enum": [
-                      "asc",
-                      "desc"
-                    ]
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                      },
+                      "order": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "order"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "field",
-                  "direction"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "rowVisibleWhen": {
@@ -14904,5 +14933,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.149"
+  "$id": "https://metriccanvas/page/authoring/v6.150"
 }

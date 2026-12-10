@@ -1,3 +1,4 @@
+import { cloneSortOrders, freezeSortOrders } from '@metriccanvas/data-execution/runtime';
 import { hierarchyRows, prepareExportSnapshots, type HierarchySelection } from '../../../../runtime/src/internal';
 import {
   flattenPageComponents,
@@ -21,7 +22,7 @@ import { exportComponentData, type ExportRenderState } from '../../export-render
 /** Freeze upstream inputs before any await. Fetch only this table's transitive dependency closure. */
 export async function prepareTableExport(input: {
   page: Page; component: TableComponent; queries: ReadonlyMap<string, EffectiveQuery>;
-  gateway: RuntimeDataGateway; state: Pick<ExportRenderState, 'filters' | 'tables' | 'headerFilters' | 'currentYear' | 'displaySnapshot' | 'filterRevision' | 'now' | 'displayDictionaries'>;
+  gateway: RuntimeDataGateway; state: Pick<ExportRenderState, 'filters' | 'tables' | 'headerFilters' | 'currentYear' | 'displaySnapshot' | 'filterRevision' | 'now' | 'displayDictionaries' | 'sortOrders'>;
   controller: AbortController; hierarchy?:HierarchySelection; views?: ReadonlyMap<string, import('@metriccanvas/page/internal').TableQueryView>; program?: import('@metriccanvas/data-execution/runtime').SourceProgram;
 }): Promise<NamedDataSlots> {
   const page = JSON.parse(JSON.stringify(input.page)) as Page;
@@ -33,7 +34,7 @@ export async function prepareTableExport(input: {
     ) ?? component;
   page.sections = [{ id: 'table-export', components: [declaration] }];
   const queries = structuredClone(new Map(input.queries));
-  const state = { ...input.state, displayDictionaries: cloneDisplayDictionaries(input.state.displayDictionaries), filters: structuredClone(new Map(input.state.filters)), tables: JSON.parse(JSON.stringify(input.state.tables)), headerFilters: JSON.parse(JSON.stringify(input.state.headerFilters)) };
+  const state = { ...input.state, displayDictionaries: cloneDisplayDictionaries(input.state.displayDictionaries), sortOrders: cloneSortOrders(input.state.sortOrders), filters: structuredClone(new Map(input.state.filters)), tables: JSON.parse(JSON.stringify(input.state.tables)), headerFilters: JSON.parse(JSON.stringify(input.state.headerFilters)) };
   const { signal } = input.controller;
   const timer = setTimeout(() => input.controller.abort(new ExportViewError('EXPORT_TIMEOUT', `导出准备超过 ${EXPORT_PREPARATION_TIMEOUT_MS / 60_000} 分钟`)), EXPORT_PREPARATION_TIMEOUT_MS);
   try {
@@ -46,7 +47,8 @@ export async function prepareTableExport(input: {
       if(snapshot?.status==='ready')snapshots.set(component.data.main,projectSnapshotRows(snapshot,hierarchyRows(component,snapshot.rows,input.hierarchy)));
     }
     const displayDictionaries = freezeDisplayDictionaries(state.displayDictionaries, snapshots);
-    return exportComponentData({ ...state, displayDictionaries, page, snapshots, summaries: {} }, component);
+    const sortOrders = freezeSortOrders(state.sortOrders, snapshots);
+    return exportComponentData({ ...state, displayDictionaries, sortOrders, page, snapshots, summaries: {} }, component);
   } finally { clearTimeout(timer); }
 }
 
