@@ -137,6 +137,7 @@
     padding: var(--mc-metric-panel-padding, 20px);
     border: var(--mc-metric-panel-border-width, 1px) solid var(--mc-metric-panel-border-color, rgb(0 0 0 / 0.1));
     border-radius: var(--mc-metric-panel-radius, 16px);
+    container-type: inline-size;
   }
   h3 {
     margin: 0 0 0.25rem;
@@ -146,6 +147,7 @@
   }
   .metric-content {
     display: flex;
+    flex-wrap: wrap;
     min-width: 0;
     align-items: center;
     justify-content: space-between;
@@ -154,7 +156,8 @@
   .metric-values {
     display: flex;
     min-width: 0;
-    flex: 1;
+    max-width: 100%;
+    flex: 1 1 160px;
     flex-direction: column;
     gap: 8px;
   }
@@ -165,6 +168,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+    width: 100%;
   }
   .primary-detail > .metric-content :global(.row-value) {
     color: #000;
@@ -176,12 +180,16 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
+    width: 100%;
     margin-top: 4px;
   }
   .primary-detail > .metric-content :global(.change) {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px;
+    row-gap: 2px;
+    column-gap: 8px;
+    max-width: 100%;
     font-family: "PingFang SC", sans-serif;
     font-size: 14px;
     font-weight: 400;

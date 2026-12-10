@@ -339,14 +339,27 @@
     gap: 0;
   }
   .metric-panel :global(.metric-row) {
-    display: grid;
+    display: flex;
+    flex-direction: var(--mc-compact-summary-row-direction, row);
+    flex-wrap: wrap;
     min-height: 40px;
-    grid-template-columns: var(
-      --mc-compact-summary-row-columns,
-      auto minmax(0, 1fr) auto
-    );
     align-items: baseline;
-    gap: 6px;
+    row-gap: 4px;
+    column-gap: 6px;
+  }
+  .compact-summary .metric-panel :global(.row-label),
+  .dual-summary .metric-panel :global(.row-label) {
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+  .compact-summary .metric-panel :global(.value-line),
+  .dual-summary .metric-panel :global(.value-line) {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+  .compact-summary .metric-panel :global(.changes),
+  .dual-summary .metric-panel :global(.changes) {
+    flex: 0 1 auto;
   }
   .compact-strip :global(.metric-row),
   .compact-stack :global(.metric-row) {
@@ -390,6 +403,12 @@
     font-size: 14px;
     line-height: 20px;
   }
+  .compact-stack .metric-panel :global(.row-label),
+  .compact-strip .metric-panel :global(.metric-row:only-child .row-label) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
   .compact-strip .metric-panel :global(.value-line),
   .compact-stack .metric-panel :global(.value-line) {
     margin-top: 4px;
@@ -408,6 +427,8 @@
   }
   .compact-strip .metric-panel :global(.changes) {
     margin-top: 12px;
+    row-gap: 0;
+    column-gap: 8px;
   }
   .compact-strip .metric-panel :global(.row-context) {
     margin-right: 4px;
@@ -422,7 +443,9 @@
   .compact-stack :global(.change) {
     display: inline-flex;
     align-items: baseline;
-    gap: 8px;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    column-gap: 8px;
     font-size: 14px;
     font-weight: 400;
     line-height: 22px;
@@ -448,8 +471,10 @@
   }
   .metric-panel :global(.value-line) {
     min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
     gap: 0;
-    white-space: nowrap;
+    white-space: normal;
   }
   .metric-panel :global(.row-value) {
     color: var(--mc-metric-value-color, var(--mc-color-text-strong, #0f1a4d));
@@ -464,16 +489,26 @@
     line-height: var(--mc-metric-unit-line-height, 40px);
   }
   .metric-panel :global(.changes) {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: 4px;
+    column-gap: 12px;
     min-width: 0;
+    max-width: 100%;
   }
   .metric-panel :global(.change) {
     display: inline-flex;
-    gap: 4px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: 2px;
+    column-gap: 4px;
+    min-width: 0;
+    max-width: 100%;
     font-size: 18px;
     font-weight: 500;
     line-height: 22px;
-    white-space: nowrap;
+    white-space: normal;
   }
   .metric-panel :global(.change-label) {
     color: #505a84;
@@ -483,12 +518,15 @@
   .compact-strip :global(.change) {
     align-items: center;
     flex-direction: row;
-    gap: 2px;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    column-gap: 2px;
     font-size: 12px;
     line-height: 22px;
-    white-space: nowrap;
+    white-space: normal;
   }
   .compact-strip :global(.change-label) {
+    margin-right: 0;
     color: #595959;
     font-size: 12px;
     line-height: 22px;
@@ -496,7 +534,9 @@
   .compact-strip :global(.change-value) {
     display: inline-flex;
     min-width: 48px;
-    height: 22px;
+    min-height: 22px;
+    height: auto;
+    max-width: 100%;
     box-sizing: border-box;
     align-items: center;
     justify-content: center;
@@ -517,8 +557,7 @@
   /* responsive-contract: metric-panel-local-compact */
   @container (max-width: 230px) {
     .metric-panel {
-      padding-right: 7px;
-      padding-left: 7px;
+      padding: var(--mc-metric-panel-padding, 10px 7px);
     }
     .metric-panel :global(.metric-row) {
       gap: 2px;

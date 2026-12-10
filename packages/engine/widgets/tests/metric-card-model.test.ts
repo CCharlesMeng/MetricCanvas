@@ -277,4 +277,19 @@ describe('MetricCard SSR variants and CSS injection', () => {
     expect(staticExport.body).not.toContain('data-metric-change-action');
     expect(staticExport.body).not.toContain('<button');
   });
+
+  it('guards metric card panels against glued changes, fixed-height clipping, and rigid nowrap overflow', () => {
+    const metricCardCss = readFileSync(new URL('../src/components/metric-card/MetricCard.svelte', import.meta.url), 'utf8');
+    const summaryCss = readFileSync(new URL('../src/components/metric-card/MetricCardSummary.svelte', import.meta.url), 'utf8');
+    const primaryDetailCss = readFileSync(
+      new URL('../src/components/metric-card/MetricCardPrimaryDetail.svelte', import.meta.url),
+      'utf8'
+    );
+
+    expect(metricCardCss).toMatch(/\.metric-panel :global\(\.changes\)\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/s);
+    expect(metricCardCss).toMatch(/\.metric-panel :global\(\.change\)\s*\{[^}]*flex-wrap:\s*wrap;/s);
+    expect(metricCardCss).toContain('padding: var(--mc-metric-panel-padding, 10px 7px);');
+    expect(summaryCss).toMatch(/\.summary :global\(\.metric-row\)\s*\{[^}]*min-height:\s*100px;[^}]*height:\s*auto;/s);
+    expect(primaryDetailCss).toMatch(/\.primary-detail > \.metric-content :global\(\.change\)\s*\{[^}]*flex-wrap:\s*wrap;/s);
+  });
 });

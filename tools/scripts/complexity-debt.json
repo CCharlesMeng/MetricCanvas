@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "343315dadbea8d772b79747af9e2e8218ca9b7be",
+  "sourceCommit": "e35d1d86f963c0624381c560c61a44cc56fd16e8",
   "snapshot": "HEAD",
-  "inventorySha256": "f42c9e96b1918d2fee96a221658021cad0ef072340ff3c0cb6069e20c3b9bb9c",
+  "inventorySha256": "69c19f3e0c77faf6fcb2f3894da393bbac51cc296ad89b69801b4d09632f3488",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -711,9 +711,9 @@
       "file": "apps/platform/src/lib/page-assets/java-adapter.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createPageAssetsClient",
-      "line": 55,
+      "line": 56,
       "selfCC": 1,
-      "subtreeCC": 76,
+      "subtreeCC": 70,
       "nestedFunctions": 28
     },
     {
