@@ -71,7 +71,8 @@ export function detailExportData(page: Page, component: TableComponent, snapshot
     const source = page.dataSources[id];
     if (source?.source.type === 'query' && snapshot.totalCount === undefined && source.source.resultScope !== 'complete') throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '详情表格缺少完整性证明');
     const filtered = filterDataSourceSnapshot(source, snapshot, frozenSets);
-    return [slot, { fields: resolveDataSourceFields(source), snapshot: detailSnapshot(filtered), ...(frozen ? { displayDictionaries: frozen } : {}) }];
+    const ready = filtered.status === 'ready' || filtered.status === 'empty' ? filtered : { status: 'empty' as const };
+    return [slot, { fields: resolveDataSourceFields(source), snapshot: detailSnapshot(ready), ...(frozen ? { displayDictionaries: frozen } : {}) }];
   }));
 }
 

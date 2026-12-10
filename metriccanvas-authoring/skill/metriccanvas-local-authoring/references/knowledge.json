@@ -280,7 +280,7 @@
     },
     {
       "file": "references/governed/specs/data-sources.md",
-      "sha256": "593d34c023ea4da842ef5ca25269dadebed51a327ccac7fbe5c90df1bbe6fb64"
+      "sha256": "1ded0b949fc3ed2f03ae6efaf0dcdebc35cb456a5903b7b1dc9dd490ba53ddcb"
     },
     {
       "file": "references/governed/specs/filters-and-params.md",
@@ -4268,7 +4268,7 @@
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "4c16ea1710d1d8043a8f7930c81b4ad3c729c7acb645ee7ad6b9fb39be3cd62c"
+      "sha256": "532fe3774eda750e9522629a395eb0c15de05437d6f3c830be7725201dce2f79"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4280,7 +4280,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "efa9585d6487c4263514d0048c57a23a9e4740885e166a8cfd5a19f821b3e3c8"
+      "sha256": "14f90f5552d9efae220f7a6bac09cfe98decaf0b139bc7af49faeddb84440226"
     }
   ]
 }

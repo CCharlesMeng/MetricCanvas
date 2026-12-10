@@ -1303,7 +1303,6 @@ function lintDataSourceRowFilters(
 
 function lintTableDefaultSortOrders(
   entry: IndexedComponent,
-  hasIocRegion: boolean,
   warnings: TableLintFinding[],
 ): void {
   const rules = Array.isArray(entry.props.defaultSort) ? entry.props.defaultSort : [];
@@ -1311,14 +1310,16 @@ function lintTableDefaultSortOrders(
     if (!isRecord(rule)) return;
     const orderId = asString(rule.order);
     if (!orderId) return;
-    lintNamedSetRef(
-      orderId,
-      `${entry.path}/props/defaultSort/${index}/order`,
-      entry.path,
-      'defaultSort',
-      hasIocRegion,
-      warnings,
-    );
+    const suggestion = suggestBuiltinNamedSetId(orderId);
+    if (!suggestion) return;
+    warnings.push({
+      severity: 'warning',
+      code: 'TABLE_DEFAULT_SORT_TYPO_SET_ID',
+      path: `${entry.path}/props/defaultSort/${index}/order`,
+      relatedPaths: [entry.path],
+      message: `defaultSort 引用的标识 "${orderId}" 疑似拼写错误或非标准组织集合名，请改用标准内建标识 "${suggestion}"。`,
+      fixOptions: [`将 ${entry.path}/props/defaultSort/${index}/order 修正为 "${suggestion}"`],
+    });
   });
 }
 
@@ -1359,7 +1360,7 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
     else if (entry.type === 'aiSummary') lintAiSummary(entry, dataSources, sectionIds, warnings);
     else if (entry.type === 'table') {
       lintTableCrossNodeExtras(document, entry, dataSources, filterMap, allComponents, warnings);
-      lintTableDefaultSortOrders(entry, hasIocRegion, warnings);
+      lintTableDefaultSortOrders(entry, warnings);
     }
     else if (entry.type === 'metricCard') lintMetricCard(entry, dataSources, filterMap, sectionPaths, componentPaths, warnings);
   }

@@ -10,6 +10,7 @@ import {
   parsePage,
   type DataSnapshot,
   type MapChartComponent,
+  type Row,
   type TableComponent,
 } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
@@ -161,7 +162,9 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     expect(merged?.['rep-office']).toEqual(['北京代表处']);
 
     // Failed or empty candidates omit derived sets so runtime falls back to keeping source rows.
-    expect(deriveRegionValueSets({ status: 'error', message: 'timeout' })).toBeUndefined();
+    expect(
+      deriveRegionValueSets({ status: 'error', error: { code: 'DQE_TIMEOUT', message: 'timeout' } }),
+    ).toBeUndefined();
     expect(deriveRegionValueSets({ status: 'ready', candidates: [] })).toBeUndefined();
   });
 
@@ -175,7 +178,12 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     expect(dataSourceValueSetsPending(parsed.page, kpiSource, undefined, { status: 'loading' })).toBe(false);
     expect(dataSourceValueSetsPending(parsed.page, regionSource, undefined, undefined)).toBe(true);
     expect(dataSourceValueSetsPending(parsed.page, regionSource, undefined, { status: 'loading' })).toBe(true);
-    expect(dataSourceValueSetsPending(parsed.page, regionSource, undefined, { status: 'error', message: 'fail' })).toBe(false);
+    expect(
+      dataSourceValueSetsPending(parsed.page, regionSource, undefined, {
+        status: 'error',
+        error: { code: 'DQE_TIMEOUT', message: 'fail' },
+      }),
+    ).toBe(false);
     expect(dataSourceValueSetsPending(parsed.page, regionSource, undefined, { status: 'unavailable' })).toBe(false);
     expect(
       dataSourceValueSetsPending(parsed.page, regionSource, { 'region-dept': ['中国地区部'] }, { status: 'loading' }),
@@ -187,7 +195,7 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     const regionSource = parsed.page.dataSources.regions;
-    const rows = [
+    const rows: Row[] = [
       { 'org-key': '历史已撤并地区部', discount: 51.0 },
       { 'org-key': '欧洲地区部', discount: 38.5 },
       { 'org-key': '中国地区部', discount: 31.2 },

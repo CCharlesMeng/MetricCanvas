@@ -8,7 +8,7 @@ import {
   type DataSource,
   type Page,
 } from '@metriccanvas/page/internal';
-import type { DimensionValuesSnapshot } from '../../../runtime/src';
+import type { DimensionValuesSnapshot } from '../../runtime/src';
 
 function collectEnabledLevelValues(
   candidates: Extract<DimensionValuesSnapshot, { status: 'ready' }>['candidates'],
