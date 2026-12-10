@@ -20,14 +20,29 @@ INTENT_KEYWORDS: Mapping[str, tuple[str, ...]] = {
     "ranking": ("排行",),
     "detail": ("明细",),
     "summary": ("核心指标", "KPI"),
+    "profile": ("基本信息", "键值面板"),
 }
 
+# Ordered dual-factor intent routing tokens: analytical action verbs take priority
+# over ambiguous business metric nouns (e.g. "月度流水走势" -> trend, NOT detail).
+_INTENT_PHRASE_PRIORITY: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("trend", ("趋势", "走势", "波动", "演变", "曲线", "逐日", "逐月", "逐季", "周期", "拐点", "trend")),
+    ("proportion", ("占比", "构成", "结构", "份额", "比例", "贡献度", "proportion", "composition", "share")),
+    ("ranking", ("排行", "排名", "榜单", "top", "头部", "尾部", "领先", "落后", "增长榜", "下降榜", "异动榜", "归因榜", "ranking")),
+    ("comparison", ("对比", "比较", "差异", "横向对比", "分区域", "分渠道", "分产品", "分品类", "comparison")),
+    ("summary", ("核心指标", "kpi", "总览", "概览", "汇总", "合计", "总流水", "总额", "达成", "完成率", "进度", "达标", "summary", "single_value")),
+    ("profile", ("基本信息", "档案", "画像", "详情属性", "属性清单", "profile")),
+    ("detail", ("明细", "清单", "台账", "列表", "逐笔", "核对", "账单", "记录表", "预测矩阵", "导出", "交易流水", "订单流水", "审批流水", "资金流水", "detail", "ledger")),
+)
 
 PIE_MAX_CATEGORIES = 8
 LINE_MAX_SERIES = 6
 BAR_HORIZONTAL_MAX_CATEGORIES = 10
 BAR_HORIZONTAL_MAX_LABEL_WEIGHT = 6.0
 SCALE_RATIO_SPLIT_LIMIT = 10.0
+TABLE_LOW_ROW_LIMIT = 3
+TABLE_NARROW_FIELD_LIMIT = 4
+LINE_MIN_TIME_POINTS = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -411,6 +426,36 @@ def _check_count(
         )
 
 
+def _is_short_single_dim_time_series(shape: ResultShape) -> bool:
+    if shape.dimension_count != 1 or not shape.has_time_dimension:
+        return False
+    points = shape.category_count if shape.category_count is not None else shape.row_count
+    return points is not None and 2 <= points < LINE_MIN_TIME_POINTS
+
+
+def _table_restraint_adjustment(
+    component_type: str,
+    shape: ResultShape,
+    visualization_intent: str | None,
+) -> int:
+    total_fields = shape.dimension_count + shape.measure_count
+    if shape.row_count == 1:
+        if component_type == "table":
+            return -12
+        if component_type == "keyValuePanel" and shape.dimension_count >= 1:
+            return 8
+        return 0
+    if (
+        component_type == "table"
+        and shape.row_count is not None
+        and 2 <= shape.row_count <= TABLE_LOW_ROW_LIMIT
+        and total_fields <= TABLE_NARROW_FIELD_LIMIT
+        and visualization_intent != "detail"
+    ):
+        return -6
+    return 0
+
+
 def _candidate_score(
     entry: Mapping[str, Any],
     candidate: ComponentCandidate,
@@ -418,8 +463,9 @@ def _candidate_score(
     intent: str | None,
 ) -> int:
     score = 100 if candidate.pinned else 0
-    if intent is not None:
-        visualization_intent = _visualization_intent(intent)
+    component_type = candidate.component_type
+    visualization_intent = resolve_visualization_intent(intent)
+    if visualization_intent is not None:
         catalog_text = "；".join(
             [str(entry["purpose"]), *[str(value) for value in entry["chooseWhen"]]]
         )
@@ -430,6 +476,12 @@ def _candidate_score(
             score += 10
     if shape.has_time_dimension and "date" in str(entry["dataShape"]).lower():
         score += 1
+    if visualization_intent == "trend" and _is_short_single_dim_time_series(shape):
+        if component_type == "barChart":
+            score += 14
+        elif component_type == "lineChart":
+            score -= 2
+    score += _table_restraint_adjustment(component_type, shape, visualization_intent)
     return score
 
 
@@ -440,8 +492,27 @@ def _analysis_intent_mapping() -> Mapping[str, str]:
     return {str(key): str(value) for key, value in mapping.items()}
 
 
+def resolve_visualization_intent(analysis_intent: str | None) -> str | None:
+    """Resolve canonical analysis intents and free-text analytical phrases with action-first priority."""
+    if not analysis_intent:
+        return None
+    normalized = analysis_intent.strip()
+    if not normalized:
+        return None
+    mapped = _analysis_intent_mapping().get(normalized)
+    if mapped is not None:
+        return mapped
+    lowered = normalized.lower()
+    if lowered in INTENT_KEYWORDS:
+        return lowered
+    for target, tokens in _INTENT_PHRASE_PRIORITY:
+        if any(token in lowered for token in tokens):
+            return target
+    return normalized
+
+
 def _visualization_intent(analysis_intent: str) -> str:
-    return _analysis_intent_mapping().get(analysis_intent, analysis_intent)
+    return resolve_visualization_intent(analysis_intent) or analysis_intent
 
 
 def _mapping(value: object) -> Mapping[str, Any]:

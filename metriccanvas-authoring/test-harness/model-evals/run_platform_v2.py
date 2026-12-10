@@ -138,6 +138,29 @@ def action(name, **arguments):
 
 
 def _edd_smoke_sections(case_id: str) -> list[dict]:
+    if case_id == "create-table-restraint-report":
+        return [
+            {
+                "id": "overview", "title": "核心规模概览", "pattern": "overview",
+                "businessQuestion": "2026年8月总请求量与失败请求量分别是多少", "businessObject": "总量",
+                "distinctFrom": "区域对比",
+                "blocks": [
+                    {"id": "kpi-requests", "type": "data", "source": "summary", "component": "metricCard",
+                     "fields": ["Tokens请求量"], "title": "Tokens请求量", "purpose": "summary"},
+                    {"id": "kpi-failures", "type": "data", "source": "summary", "component": "metricCard",
+                     "fields": ["失败请求量"], "title": "失败请求量", "purpose": "summary"},
+                ],
+            },
+            {
+                "id": "regional-compare", "title": "三区请求量对比", "pattern": "comparison",
+                "businessQuestion": "华东、华南、华北三个区域 Tokens 请求量对比如何", "businessObject": "区域",
+                "distinctFrom": "核心规模概览",
+                "blocks": [
+                    {"id": "region-bar", "type": "data", "source": "region", "component": "barChart",
+                     "fields": ["区域", "Tokens请求量"], "title": "各区域Tokens请求量对比", "purpose": "comparison"},
+                ],
+            },
+        ]
     if case_id == "create-kpi-overview-dashboard":
         return [{
             "id": "kpi-overview", "title": "核心指标概览", "pattern": "overview",
@@ -251,7 +274,7 @@ def _scripted_edd_plan(case, fixture, state):
             ],
             None,
         )
-    if case["id"] in {"create-no-derived-percentage", "create-scale-split-chart", "create-dashboard-scale-split", "create-text-number-grounding", "create-kpi-overview-dashboard"}:
+    if case["id"] in {"create-no-derived-percentage", "create-scale-split-chart", "create-dashboard-scale-split", "create-text-number-grounding", "create-kpi-overview-dashboard", "create-table-restraint-report"}:
         by_id = {req["dataSourceId"]: req for req in fixture["complexRequests"]}
         source_ids = case.get("dataSourceIds") or []
         requests = [deepcopy(by_id[sid]) for sid in source_ids]
@@ -748,6 +771,41 @@ def _check_metric_card_quality(document, expected):
     return issues
 
 
+def _table_row_overuse_issue(table, preview_sources):
+    source_id = table.get("data", {}).get("main")
+    if not isinstance(source_id, str):
+        return None
+    rows = preview_sources.get(source_id, {}).get("source", {}).get("initial", {}).get("rows")
+    if not isinstance(rows, list):
+        return None
+    if len(rows) == 1:
+        return "TABLE_OVERUSE_SINGLE_ROW"
+    col_count = len(table.get("props", {}).get("columns") or [])
+    if 2 <= len(rows) <= 3 and col_count <= 4:
+        return "TABLE_OVERUSE_LOW_ROW_NARROW"
+    return None
+
+
+def _check_table_restraint_quality(document, expected, preview_sources):
+    components = [
+        component
+        for section in document.get("sections", [])
+        for component in section.get("components", [])
+    ]
+    tables = [component for component in components if component.get("type") == "table"]
+    issues = []
+    forbidden = set(expected.get("forbiddenComponents") or [])
+    if "table" in forbidden and tables:
+        issues.append("FORBIDDEN_TABLE_PRESENT")
+    if not expected.get("forbidLowRowTable") or document.get("layout") != "report":
+        return issues
+    for table in tables:
+        issue = _table_row_overuse_issue(table, preview_sources)
+        if issue:
+            issues.append(issue)
+    return issues
+
+
 def _assess_multi_source_create(case, artifact):
     issues = []
     document = artifact["document"]
@@ -812,6 +870,8 @@ def _assess(case, fixture, before, artifact, trajectory, final, after_asset=None
                 issues.append("PERIOD_MISSING")
         issues.extend(_check_series_field_line_chart(document, case["expected"]))
         issues.extend(_check_metric_card_quality(document, case["expected"]))
+        preview_sources = artifact.get("previewJson", {}).get("dataSources", {})
+        issues.extend(_check_table_restraint_quality(document, case["expected"], preview_sources))
     elif case["id"] in {"edit-add-data", "edit-dashboard-add-data"}:
         old_ids = {component["id"] for section in before["sections"] for component in section["components"]}
         new_components = [component for section in document["sections"] for component in section["components"]]

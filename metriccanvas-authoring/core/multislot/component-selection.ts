@@ -67,13 +67,27 @@ const INTENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   ranking: ['排行'],
   detail: ['明细'],
   summary: ['核心指标', 'KPI'],
+  profile: ['基本信息', '键值面板'],
 };
+
+const INTENT_PHRASE_PRIORITY: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['trend', ['趋势', '走势', '波动', '演变', '曲线', '逐日', '逐月', '逐季', '周期', '拐点', 'trend']],
+  ['proportion', ['占比', '构成', '结构', '份额', '比例', '贡献度', 'proportion', 'composition', 'share']],
+  ['ranking', ['排行', '排名', '榜单', 'top', '头部', '尾部', '领先', '落后', '增长榜', '下降榜', '异动榜', '归因榜', 'ranking']],
+  ['comparison', ['对比', '比较', '差异', '横向对比', '分区域', '分渠道', '分产品', '分品类', 'comparison']],
+  ['summary', ['核心指标', 'kpi', '总览', '概览', '汇总', '合计', '总流水', '总额', '达成', '完成率', '进度', '达标', 'summary', 'single_value']],
+  ['profile', ['基本信息', '档案', '画像', '详情属性', '属性清单', 'profile']],
+  ['detail', ['明细', '清单', '台账', '列表', '逐笔', '核对', '账单', '记录表', '预测矩阵', '导出', '交易流水', '订单流水', '审批流水', '资金流水', 'detail', 'ledger']],
+];
 
 const PIE_MAX_CATEGORIES = 8;
 const LINE_MAX_SERIES = 6;
 const BAR_HORIZONTAL_MAX_CATEGORIES = 10;
 const BAR_HORIZONTAL_MAX_LABEL_WEIGHT = 6;
 const SCALE_RATIO_SPLIT_LIMIT = 10;
+const TABLE_LOW_ROW_LIMIT = 3;
+const TABLE_NARROW_FIELD_LIMIT = 4;
+const LINE_MIN_TIME_POINTS = 4;
 const TIME_DIMENSION_HINT = /date|time|month|week|day|quarter|year|period|日期|时间|月份|周期|季度|年份|账期/i;
 
 interface ResultShape {
@@ -288,6 +302,50 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
   return reasons;
 }
 
+export function resolveVisualizationIntent(intent: string | null): string | null {
+  if (!intent) return null;
+  const normalized = intent.trim();
+  if (!normalized) return null;
+  const mapped = ANALYSIS_INTENT_MAP[normalized];
+  if (mapped) return mapped;
+  const lowered = normalized.toLowerCase();
+  if (lowered in INTENT_KEYWORDS) return lowered;
+  for (const [target, tokens] of INTENT_PHRASE_PRIORITY) {
+    if (tokens.some((token) => lowered.includes(token))) return target;
+  }
+  return normalized;
+}
+
+function isShortSingleDimTimeSeries(shape: ResultShape): boolean {
+  if (shape.dimensionCount !== 1 || !shape.hasTimeDimension) return false;
+  const points = shape.categoryCount ?? shape.rowCount;
+  return points !== null && points >= 2 && points < LINE_MIN_TIME_POINTS;
+}
+
+function tableRestraintAdjustment(
+  componentType: string,
+  shape: ResultShape,
+  vizIntent: string | null,
+): number {
+  const totalFields = shape.dimensionCount + shape.measureCount;
+  if (shape.rowCount === 1) {
+    if (componentType === 'table') return -12;
+    if (componentType === 'keyValuePanel' && shape.dimensionCount >= 1) return 8;
+    return 0;
+  }
+  if (
+    componentType === 'table' &&
+    shape.rowCount !== null &&
+    shape.rowCount >= 2 &&
+    shape.rowCount <= TABLE_LOW_ROW_LIMIT &&
+    totalFields <= TABLE_NARROW_FIELD_LIMIT &&
+    vizIntent !== 'detail'
+  ) {
+    return -6;
+  }
+  return 0;
+}
+
 function candidateScore(
   entry: ComponentCatalogEntry,
   pinned: boolean,
@@ -295,8 +353,8 @@ function candidateScore(
   intent: string | null,
 ): number {
   let score = pinned ? 100 : 0;
-  if (intent !== null) {
-    const vizIntent = ANALYSIS_INTENT_MAP[intent] ?? intent;
+  const vizIntent = resolveVisualizationIntent(intent);
+  if (vizIntent !== null) {
     const catalogText = [entry.purpose, ...entry.chooseWhen].join('；');
     if ((INTENT_KEYWORDS[vizIntent] ?? []).some((keyword) => catalogText.includes(keyword))) {
       score += 10;
@@ -305,6 +363,11 @@ function candidateScore(
   if (shape.hasTimeDimension && entry.dataShape.toLowerCase().includes('date')) {
     score += 1;
   }
+  if (vizIntent === 'trend' && isShortSingleDimTimeSeries(shape)) {
+    if (entry.type === 'barChart') score += 14;
+    else if (entry.type === 'lineChart') score -= 2;
+  }
+  score += tableRestraintAdjustment(entry.type, shape, vizIntent);
   return score;
 }
 
