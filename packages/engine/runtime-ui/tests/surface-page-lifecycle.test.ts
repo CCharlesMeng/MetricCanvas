@@ -1,4 +1,4 @@
-import { supportedVersions } from '@metriccanvas/page';
+import { supportedVersions, versionPolicy } from '@metriccanvas/page';
 import type { EffectiveQuery, FilterDeclaration, TableComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import type { DisplayInputs, DisplaySnapshot, RuntimeDataGateway } from '../../runtime/src';
@@ -24,6 +24,7 @@ import {
 } from '../src/surface/types';
 import { UrlParamSyncController } from '../src/surface/url-param-sync';
 import type { AuthRequiredEvent, RuntimeNavigation, RuntimeViewEvent } from '../src/types';
+import { pageWatchedURLKeys, samePageURLInputs } from '../src/url-search';
 
 function validInlineDocument() {
   return {
@@ -179,6 +180,43 @@ describe('surface/page-lifecycle', () => {
       phase: 'configuration-error',
       error: { code: 'DATA_GATEWAY_INVALID' },
     });
+
+    const aheadMinor = `${versionPolicy.major}.${versionPolicy.minor + 1}`;
+    const aheadMajor = `${versionPolicy.major + 1}.0`;
+    for (const schemaVersion of [aheadMinor, aheadMajor, '4.0', '6.10']) {
+      const compatible = parseAndValidateDocument(
+        { ...validInlineDocument(), schemaVersion },
+        '',
+        undefined,
+        undefined,
+      );
+      expect(compatible).toMatchObject({ ok: true, loaded: { id: 'lifecycle-demo' } });
+
+      const unsupportedDoc = {
+        ...validInlineDocument(),
+        schemaVersion,
+        futureUnsupportedRoot: true,
+      };
+      expect(parseAndValidateDocument(unsupportedDoc, '', undefined, undefined)).toMatchObject({
+        ok: false,
+        phase: 'version-error',
+        error: {
+          type: 'version-error',
+          requiredSchemaVersion: schemaVersion,
+          currentSchemaVersion: versionPolicy.current,
+        },
+      });
+    }
+
+    const withParam = {
+      ...validInlineDocument(),
+      schemaVersion: aheadMinor,
+      meta: { title: { parts: ['Lifecycle ', { param: 'region' }] } },
+      params: [{ id: 'region', type: 'string', required: false, default: 'CN' }],
+    };
+    expect(pageWatchedURLKeys(withParam)).toEqual(['region']);
+    expect(samePageURLInputs(withParam, 'region=CN&utm=1', 'region=CN&utm=2')).toBe(true);
+    expect(samePageURLInputs(withParam, 'region=CN', 'region=US')).toBe(false);
   });
 
   it('enforces localFilterInitializationIssue in strict mode and drops invalid values in lenient mode', () => {

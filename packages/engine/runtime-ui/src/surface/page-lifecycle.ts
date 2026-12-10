@@ -2,13 +2,14 @@ import {
   createSourceCandidateSession,
   inheritFinalizationCache,
 } from '@metriccanvas/data-execution/runtime';
-import { canonicalizeJson, parsePage, type Page } from '@metriccanvas/page';
+import { canonicalizeJson, type Page } from '@metriccanvas/page';
 import {
   collectFilterTextValueReferences,
   type DimensionFilterDeclaration,
   derivePageCapabilities,
   type FilterTextValueUsage,
   type NumberRangeValue,
+  parseRuntimePage,
   resolveParamTextValues,
   type TimeRangeValue,
 } from '@metriccanvas/page/internal';
@@ -239,7 +240,7 @@ export class PageLifecycleController {
 
   private resolveActivePageForSearch(document: unknown): Page | undefined {
     if (this.declarationPage) return this.declarationPage;
-    const parsed = parsePage(document);
+    const parsed = parseRuntimePage(document);
     return parsed.ok ? parsed.page : undefined;
   }
 

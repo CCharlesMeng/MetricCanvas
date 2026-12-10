@@ -31,7 +31,11 @@ for (const mode of ['classic', 'esm'] as const) {
       const esmUrl = '/dist/metriccanvas-runtime.es.js';
       const mount = mode === 'classic' ? MetricCanvas.mount : (await import(esmUrl)).mount;
       const options: MountOptions = {
-        document: { ...window.queryPageDocument, schemaVersion: futureMajor },
+        document: {
+          ...window.queryPageDocument,
+          schemaVersion: futureMajor,
+          futureUnsupportedFeature: true
+        },
         dataGateway: {
           async fetchData() {
             window.queryCalls.push({});
@@ -50,11 +54,21 @@ for (const mode of ['classic', 'esm'] as const) {
       });
     await expect(host.getByRole('table')).toHaveCount(0);
 
-    // Recover the example's declared version, every compatible 5.x input, and
-    // the current protocol. 5.x is normalized by the shared runtime before
-    // it renders; do not use this as a way to author newer capabilities.
+    // Recover the example's declared version, every compatible 5.x input,
+    // the current protocol, and mismatched versions whose actual properties are all supported.
     const originalVersion = await page.evaluate(() => window.queryPageDocument.schemaVersion);
-    for (const schemaVersion of new Set([originalVersion, '5.0', '5.1', '5.2', '5.3', '5.4', versionPolicy.current])) {
+    for (const schemaVersion of new Set([
+      originalVersion,
+      '5.0',
+      '5.1',
+      '5.2',
+      '5.3',
+      '5.4',
+      versionPolicy.current,
+      futureMinor,
+      futureMajor,
+      `${major - 2}.4`
+    ])) {
       await page.evaluate((schemaVersion) => {
         window.queryEvents = [];
         window.queryCalls = [];
@@ -74,7 +88,11 @@ for (const mode of ['classic', 'esm'] as const) {
         window.queryEvents = [];
         window.queryCalls = [];
         window.missingRuntime.update({
-          document: { ...window.queryPageDocument, schemaVersion },
+          document: {
+            ...window.queryPageDocument,
+            schemaVersion,
+            futureUnsupportedFeature: true
+          },
           dataGateway: { async fetchData() { window.queryCalls.push({}); return { rows: [] }; } }
         });
       }, schemaVersion);
