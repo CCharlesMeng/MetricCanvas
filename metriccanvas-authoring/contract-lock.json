@@ -1,7 +1,7 @@
 {
   "productContractVersion": "1.0.0-rc.4",
   "productManifest": "contract-snapshot/manifest.json",
-  "productManifestSha256": "d038c3d94e9ddb2d5731e9486db06f5533d575d609b34081e27a060c366cf28e",
+  "productManifestSha256": "a40423326b1b5bec22589528b6eab0f5e77c03299a18e8c4303888210b933df6",
   "authoringContractVersion": "0.3.1",
   "authoringManifest": "contracts/manifest.json",
   "authoringManifestSha256": "788af2a3a967e591645b4fa3bca0591faad0c0739135631af7ac4da7ab8adff3",

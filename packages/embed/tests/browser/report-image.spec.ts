@@ -276,3 +276,158 @@ test('window.metric_canvas.downloadReport 与实例句柄默认下载 3 倍 PNG�
   expect(handleDownload.suggestedFilename()).toBe('第二份图片报告.png');
   expect([...(await readFile((await handleDownload.path())!)).subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
 });
+
+test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 PNG/PDF 导出均可解析并校验唯一性', async ({ page }) => {
+  type ShadowTestWindow = Window & {
+    __makeReportDoc: (id: string, title: string) => unknown;
+    __closedSlots: WeakMap<HTMLElement, HTMLDivElement>;
+    __closedSlot?: HTMLDivElement;
+  };
+  await page.goto('/examples/report-image-download.html');
+  await expect(page.locator('[data-report-image-download]').first()).toBeVisible();
+  await page.evaluate(() => {
+    const win = window as unknown as ShadowTestWindow;
+    window.runtime.destroy();
+    const makeDoc = (id: string, title: string) => ({
+      schemaVersion: '6.11', layout: 'report', id, dataSources: {},
+      sections: [{ id: 'main', components: [{
+        id: 'title', type: 'reportHeader', layout: { span: 12 }, props: { title },
+      }] }],
+    });
+    const closedSlots = new WeakMap<HTMLElement, HTMLDivElement>();
+    class InnerSlot extends HTMLElement {
+      connectedCallback() {
+        if (this.shadowRoot) return;
+        const root = this.attachShadow({ mode: 'open' });
+        const slot = document.createElement('div');
+        slot.id = this.getAttribute('slot-id')!;
+        root.append(slot);
+      }
+    }
+    class OuterShell extends HTMLElement {
+      connectedCallback() {
+        if (this.shadowRoot) return;
+        const root = this.attachShadow({ mode: 'open' });
+        const inner = document.createElement('mc-inner-slot');
+        inner.setAttribute('slot-id', this.getAttribute('slot-id')!);
+        root.append(inner);
+      }
+    }
+    class ClosedShell extends HTMLElement {
+      connectedCallback() {
+        if (closedSlots.has(this)) return;
+        const root = this.attachShadow({ mode: 'closed' });
+        const slot = document.createElement('div');
+        slot.id = this.getAttribute('slot-id')!;
+        root.append(slot);
+        closedSlots.set(this, slot);
+      }
+    }
+    customElements.define('mc-inner-slot', InnerSlot);
+    customElements.define('mc-outer-shell', OuterShell);
+    customElements.define('mc-closed-shell', ClosedShell);
+    win.__makeReportDoc = makeDoc;
+    win.__closedSlots = closedSlots;
+
+    const openShell = document.createElement('mc-outer-shell');
+    openShell.setAttribute('slot-id', 'wc-open-report');
+    document.body.append(openShell);
+
+    const closedShell = document.createElement('mc-closed-shell');
+    closedShell.setAttribute('slot-id', 'wc-closed-report');
+    document.body.append(closedShell);
+    win.__closedSlot = closedSlots.get(closedShell);
+  });
+
+  // 1. Nested open Shadow DOM: mount by selector works, and MetricCanvas's own ShadowRoot is not matched.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const win = window as unknown as ShadowTestWindow;
+    window.metric_canvas.mount('#wc-open-report', {
+      document: win.__makeReportDoc('wc-open', '开放组件报告'),
+      onEvent: (event) => { if (event.type === 'ready') resolve(); },
+    });
+  }));
+  await expect(page.evaluate(() => {
+    const win = window as unknown as ShadowTestWindow;
+    return window.metric_canvas.mount('h1', {
+      document: win.__makeReportDoc('no-internal', '不应命中内部'),
+    });
+  })).rejects.toThrow('找不到挂载目标:h1');
+
+  const [openPng] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReport('#wc-open-report')),
+  ]);
+  expect(openPng.suggestedFilename()).toBe('开放组件报告.png');
+  expect([...(await readFile((await openPng.path())!)).subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  const [openPdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReportPdf('#wc-open-report')),
+  ]);
+  expect(openPdf.suggestedFilename()).toBe('开放组件报告.pdf');
+  expect((await readFile((await openPdf.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+
+  // 2. Closed Shadow DOM: mounted via HTMLElement, then resolved by selector for downloadReport / downloadReportPdf / update mount.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const win = window as unknown as ShadowTestWindow;
+    window.metric_canvas.mount(win.__closedSlot!, {
+      document: win.__makeReportDoc('wc-closed', '封闭组件报告'),
+      onEvent: (event) => { if (event.type === 'ready') resolve(); },
+    });
+  }));
+  const [closedPng] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReport('#wc-closed-report')),
+  ]);
+  expect(closedPng.suggestedFilename()).toBe('封闭组件报告.png');
+  expect([...(await readFile((await closedPng.path())!)).subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  const [closedPdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReportPdf('#wc-closed-report')),
+  ]);
+  expect(closedPdf.suggestedFilename()).toBe('封闭组件报告.pdf');
+  expect((await readFile((await closedPdf.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+
+  // Re-mounting by selector updates the existing closed Shadow DOM instance without duplicating roots.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const win = window as unknown as ShadowTestWindow;
+    window.metric_canvas.mount('#wc-closed-report', {
+      document: win.__makeReportDoc('wc-closed-v2', '封闭组件更新报告'),
+      onEvent: (event) => { if (event.type === 'ready') resolve(); },
+    });
+  }));
+  const [updatedClosedPng] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReport('#wc-closed-report')),
+  ]);
+  expect(updatedClosedPng.suggestedFilename()).toBe('封闭组件更新报告.png');
+
+  // 3. Duplicate selectors across Web Components are rejected cleanly.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const win = window as unknown as ShadowTestWindow;
+    const dupA = document.createElement('mc-outer-shell');
+    dupA.setAttribute('slot-id', 'wc-dup');
+    const dupB = document.createElement('mc-closed-shell');
+    dupB.setAttribute('slot-id', 'wc-dup');
+    document.body.append(dupA, dupB);
+    let ready = 0;
+    const done = () => { if (++ready === 2) resolve(); };
+    window.metric_canvas.mount(dupA.shadowRoot!.querySelector('mc-inner-slot')!.shadowRoot!.querySelector<HTMLElement>('#wc-dup')!, {
+      document: win.__makeReportDoc('dup-a', '重复 A'),
+      onEvent: (event) => { if (event.type === 'ready') done(); },
+    });
+    window.metric_canvas.mount(win.__closedSlots.get(dupB)!, {
+      document: win.__makeReportDoc('dup-b', '重复 B'),
+      onEvent: (event) => { if (event.type === 'ready') done(); },
+    });
+  }));
+  await expect(page.evaluate(() => window.metric_canvas.downloadReport('#wc-dup'))).rejects.toThrow('挂载目标必须唯一');
+  await expect(page.evaluate(() => {
+    const win = window as unknown as ShadowTestWindow;
+    return window.metric_canvas.mount('#wc-dup', {
+      document: win.__makeReportDoc('dup-c', '重复 C'),
+    });
+  })).rejects.toThrow('挂载目标必须唯一');
+});
