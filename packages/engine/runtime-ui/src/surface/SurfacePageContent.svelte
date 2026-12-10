@@ -359,6 +359,9 @@
     --mc-card-title-font-weight: 600;
     --mc-card-title-line-height: 24px;
     --mc-card-title-color: var(--mc-color-report-heading, #121e3b);
+    --mc-card-title-margin-bottom: 14px;
+    --mc-chart-title-margin-bottom: 16px;
+    --mc-table-heading-min-height: 24px;
     --mc-white-card-border: 1px solid var(--mc-color-report-content-frame, #d4d5ff);
     --mc-white-card-padding: 16px 18px;
     --mc-white-card-radius: var(--mc-radius-report-content, 12px);

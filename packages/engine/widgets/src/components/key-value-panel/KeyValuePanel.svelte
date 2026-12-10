@@ -111,7 +111,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    margin: 0 0 12px;
+    margin: 0 0 var(--mc-card-title-margin-bottom, 12px);
     color: var(--mc-card-title-color, #121e3b);
     font-size: var(--mc-card-title-font-size, 20px);
     font-weight: var(--mc-card-title-font-weight, 600);

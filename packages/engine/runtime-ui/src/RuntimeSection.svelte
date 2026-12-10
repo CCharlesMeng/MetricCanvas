@@ -622,6 +622,14 @@
     --mc-table-padding-top: 0px;
     --mc-table-padding-inline: 0px;
   }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='keyValuePanel'],
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='fieldText'] {
+    padding: 0;
+    overflow: hidden;
+  }
+  :global([data-page-layout-form='report']) .container-panel > .section-grid > .cell[data-component-type='gauge'] {
+    --mc-gauge-padding: 0;
+  }
   :global([data-page-layout-form='report']) .container-panel > .section-grid > .ranking-detail-cell {
     --mc-ranking-report-frame-border: 0;
     --mc-ranking-report-frame-padding: 0;
@@ -736,6 +744,17 @@
   }
   @container mc-component-box (max-width: 760px) {
     .content-only > .section-grid > .cell { grid-column: 1 / -1 !important; }
+  }
+  /* 报表形态 3-4 列窄卡（span ≤ 4，内容宽 ≤ 380px）自动微降标题字号与底距；
+     1 列与 2 列（含 7+5，span 5 内容宽 ~399px）保持 16px，看板形态完全不命中。 */
+  @container mc-component-box (max-width: 380px) {
+    :global([data-page-layout-form='report']) .cell > :global(*) {
+      --mc-card-title-font-size: 14px;
+      --mc-card-title-line-height: 22px;
+      --mc-card-title-margin-bottom: 10px;
+      --mc-chart-title-margin-bottom: 12px;
+      --mc-table-heading-min-height: 22px;
+    }
   }
   .page-section.static-export { break-inside:auto; }
   .static-export .section-grid, .static-export .cell { height:auto!important; max-height:none!important; overflow:visible!important; }

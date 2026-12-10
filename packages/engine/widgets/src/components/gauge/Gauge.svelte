@@ -86,12 +86,11 @@
     border-radius: var(--mc-gauge-radius, 0);
   }
   h3 {
-    margin: 0;
+    margin: 0 0 calc(var(--mc-card-title-margin-bottom, 8px) - 8px);
     color: var(--mc-card-title-color, #121e3b);
-    font-size: var(--mc-card-title-font-size, 13px);
+    font-size: var(--mc-card-title-font-size, 16px);
     font-weight: var(--mc-card-title-font-weight, 600);
-    /* 缺省 inherit 而不是 normal:原来这里没有声明,行高走的是继承值。 */
-    line-height: var(--mc-card-title-line-height, inherit);
+    line-height: var(--mc-card-title-line-height, 24px);
   }
   .dial {
     position: relative;

@@ -57,10 +57,12 @@
 <style>
   h3 {
     margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);
-    color: var(--mc-card-title-color, #18181b);
-    font-size: var(--mc-card-title-font-size, 13px);
-    font-weight: var(--mc-card-title-font-weight, 500);
-    /* 缺省 inherit 而不是 normal:原来这里没有声明,行高走的是继承值。 */
-    line-height: var(--mc-card-title-line-height, inherit);
+    color: var(--mc-card-title-color, var(--mc-color-report-heading, #121e3b));
+    font-family: inherit;
+    font-size: var(--mc-card-title-font-size, 16px);
+    font-weight: var(--mc-card-title-font-weight, 600);
+    line-height: var(--mc-card-title-line-height, 24px);
+    letter-spacing: 0;
+    text-align: left;
   }
 </style>
