@@ -117,6 +117,7 @@
   }
   .activity-progress .metric-content {
     display: flex;
+    flex-wrap: wrap;
     min-width: 0;
     width: 100%;
     align-items: flex-start;
@@ -165,16 +166,18 @@
     line-height: 43px;
   }
   .activity-progress :global(.changes) {
-    gap: 0;
+    row-gap: 4px;
+    column-gap: 10px;
     line-height: 22px;
   }
   .activity-progress :global(.change) {
     font-size: 18px;
     line-height: 22px;
-    white-space: nowrap;
+    column-gap: 4px;
+    white-space: normal;
   }
   .activity-progress :global(.change-label) {
-    margin-right: 4px;
+    margin-right: 0;
     color: #0f1a4d;
   }
   /* responsive-contract: metric-activity-progress-local-tight */
