@@ -3,8 +3,8 @@
   "id": "golden-ioc-rep-office-drilldown",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 业务结果与行权规范-代表处穿透页（URL代表处参数 + 4大指标卡联动切Tab + 框架执行区间环图色点对 + 高风险合同pagedJoin明细表）",
-    "description": "提炼自 IOC 业务结果指标-代表处与行权效率-代表处真实页面：承接上级 URL 传入的代表处查询参数 rep-office-name、iocHeader 返回页头、4张核心指标卡（点击主指标 selectTab 切换对应明细页签）、pieChart+categoryBreakdown 框架执行区间分布及高风险合同条款 pagedJoin 关联表。"
+    "title": "黄金示例：IOC 代表处穿透页",
+    "description": "演示代表处 URL 参数、iocHeader 返回、指标卡 selectTab、环图色点对与 pagedJoin 明细表。"
   },
   "params": {
     "query": {

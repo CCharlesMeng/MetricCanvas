@@ -70,6 +70,14 @@
     if (componentId && componentId !== previousSelection) tab = 'component';
     previousSelection = componentId;
   });
+  function gcd(a: number, b: number): number {
+    return b === 0 ? a : gcd(b, a % b);
+  }
+  function formatWidthPresetLabel(span: number, total: number): string {
+    if (span >= total) return '整行';
+    const d = gcd(span, total);
+    return `${span / d}/${total / d}`;
+  }
   const widthPresets = $derived([...new Set([Math.max(1, Math.round(selectedColumnCount / 4)), Math.max(1, Math.round(selectedColumnCount / 3)), Math.max(1, Math.round(selectedColumnCount / 2)), selectedColumnCount])]);
   const filters=$derived((dateDraft?.pageDocument.filters??[]) as ConditionFilter[]);
   const availableCandidates=$derived(candidates.filter(candidate=>candidate.ok));
@@ -85,8 +93,12 @@
     return comp?.props && typeof comp.props === 'object' && !Array.isArray(comp.props) ? (comp.props as Record<string, unknown>) : null;
   });
   const schemaInspection = $derived(selectedView ? inspectComponentSchema(selectedView.componentType, selectedRawProps) : null);
-  const existingPropIds = $derived(new Set(properties.map((p) => p.id)));
-  const extraSchemaScalars = $derived((schemaInspection?.scalars ?? []).filter((item) => !existingPropIds.has(item.key)));
+  const coveredSchemaKeys = $derived.by(() => {
+    const keys = new Set(properties.map((p) => p.id));
+    if (keys.has('chart-empty')) keys.add('emptyBehavior');
+    return keys;
+  });
+  const extraSchemaScalars = $derived((schemaInspection?.scalars ?? []).filter((item) => !coveredSchemaKeys.has(item.key)));
   const conditionControls = $derived(properties.filter((p) => p.target.kind === 'presentation'));
   let draggingId = $state<string | null>(null);
   let dropTarget = $state<{componentId: string; after: boolean} | null>(null);
@@ -152,12 +164,12 @@
 
 <aside class="inspector">
   <header>
-    <div class="inspector-heading"><b>页面配置</b><span>{pageModel?.components.length ?? 0} 个模块</span></div>
+    <div class="inspector-heading"><b>页面配置</b><span>{pageModel?.components.length ?? 0} 个组件</span></div>
     <div class="panel-tabs" role="group" aria-label="配置范围">
-      <button type="button" class:active={tab === 'component'} aria-pressed={tab === 'component'} onclick={() => tab = 'component'}>模块配置</button>
+      <button type="button" class:active={tab === 'component'} aria-pressed={tab === 'component'} onclick={() => tab = 'component'}>组件配置</button>
       <button type="button" class:active={tab === 'page'} aria-pressed={tab === 'page'} onclick={() => tab = 'page'}>页面属性</button>
     </div>
-    {#if selected && pageModel}
+    {#if tab === 'component' && selected && pageModel}
       <div class="component-switch">
         <Select label="切换组件" value={selected.componentId} disabled={busy} options={pageModel.components.map(component=>({value:component.componentId,label:component.title??component.componentLabel}))} onchange={onSelectComponent}/>
       </div>
@@ -176,12 +188,12 @@
     </div>
   {:else if !pageModel}
     <div class="panel">
-      <p class="hint">页面就绪后可配置模块。</p>
+      <p class="hint">页面就绪后可配置组件。</p>
     </div>
   {:else if selected && selectedView}
     <div class="panel selected-panel">
       <div class="selection-header">
-        <button type="button" class="back-link" disabled={busy} onclick={onClearSelection}>‹ 全部模块</button>
+        <button type="button" class="back-link" disabled={busy} onclick={onClearSelection}>‹ 全部组件</button>
         <span class="selection-type">{selectedView.componentLabel}</span>
       </div>
 
@@ -201,18 +213,18 @@
             {/if}
 
             <label class="field">
-              <span>模块标题</span>
+              <span>组件标题</span>
               <Input label="组件标题" value={selectedView.title??''} placeholder="留空使用默认标题" disabled={busy} oncommit={value=>onEdit({title:value})}/>
             </label>
 
             {#if selectedSpan !== null}
               <div class="width-presets" role="group" aria-label="常用组件宽度">
                 {#each widthPresets as span}
-                  <button type="button" class:active={selectedSpan === span} aria-pressed={selectedSpan === span} disabled={busy} onclick={() => onEdit({span})}>{span === selectedColumnCount ? '整行' : `${span}/${selectedColumnCount}`}</button>
+                  <button type="button" class:active={selectedSpan === span} aria-pressed={selectedSpan === span} disabled={busy} onclick={() => onEdit({span})}>{formatWidthPresetLabel(span, selectedColumnCount)}</button>
                 {/each}
               </div>
               <div class="span-row">
-                <span>微调宽度</span>
+                <span>微调列宽</span>
                 <ToolAction icon="minus" iconOnly ariaLabel="缩小组件" disabled={busy||selectedSpan<=1} onclick={()=>onEdit({span:selectedSpan!-1})}/>
                 <b>{selectedSpan}/{selectedColumnCount}</b>
                 <ToolAction icon="plus" iconOnly ariaLabel="加宽组件" disabled={busy||selectedSpan>=selectedColumnCount} onclick={()=>onEdit({span:selectedSpan!+1})}/>
@@ -228,19 +240,18 @@
                 {#each dataSlots as slot (slot.slot + ':' + slot.dataSourceId)}
                   <div class="data-slot-card">
                     <div class="data-slot-head">
-                      <span class="data-slot-label">{slot.slotLabel}</span>
+                      <span class="data-slot-label" title={`数据源：${slot.dataSourceId}`}>{slot.slotLabel}</span>
                       {#if slot.sharedWith.length > 0}
                         <span class="shared-pill">共用（{slot.sharedWith.length + 1}）</span>
                       {/if}
                     </div>
-                    <code class="slot-id">{slot.dataSourceId}</code>
                     {#if onOpenDataStudio}
                       <Button variant="primary" disabled={busy} onclick={() => onOpenDataStudio?.(slot)}>配置数据</Button>
                     {/if}
                   </div>
                 {/each}
               {:else if selectedView.dataSourceId}
-                <code class="slot-id">{selectedView.dataSourceId}</code>
+                <span class="hint" title={selectedView.dataSourceId}>已关联页面数据源</span>
               {/if}
 
               {#if fieldRows.length > 0}
@@ -326,7 +337,7 @@
   {:else}
     <div class="panel">
       <section>
-        <div class="list-heading"><h5>页面模块</h5><span>{pageModel.components.length}</span></div>
+        <div class="list-heading"><h5>页面组件</h5><span>{pageModel.components.length}</span></div>
         <ul class="mlist" bind:this={orderList}>
           {#each pageModel.components as component (component.componentId)}
             <li>
@@ -343,11 +354,7 @@
                 onclick={event => selectListItem(event, component.componentId)}>
                 <span class="entry-icon" aria-hidden="true">▤</span>
                 <span class="entry-copy"><b>{component.title ?? component.componentLabel}</b>
-                <small>
-                  {component.componentLabel}{component.dataSourceId
-                    ? ` · ${component.dataSourceId}`
-                    : ''}
-                </small></span><span class="entry-arrow" aria-hidden="true">›</span>
+                <small>{component.componentLabel}</small></span><span class="entry-arrow" aria-hidden="true">›</span>
               </button>
             </li>
           {/each}
@@ -395,7 +402,6 @@
   .data-slot-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .data-slot-label { font-size:var(--tv-font-size-sm,12px); font-weight:600; color:var(--tv-color-text,#191919); }
   .shared-pill { padding:1px 6px; border-radius:var(--tv-border-radius-sm,4px); background:var(--tv-color-warn-bg-light,#fff7e6); color:var(--tv-color-warn-text,#d46b08); font-size:11px; }
-  .slot-id { padding:3px 6px; border-radius:var(--tv-border-radius-sm,4px); background:var(--surface,#ffffff); font-size:12px; color:var(--tv-color-text-secondary,#595959); overflow-wrap:anywhere; }
   .field-chips { display:flex; flex-wrap:wrap; gap:6px; }
   .field-chip { padding:2px 7px; border-radius:var(--tv-border-radius-sm,4px); background:var(--tv-color-bg,#f5f5f5); font-size:12px; color:var(--tv-color-text-secondary,#595959); }
   .field-chip.measure { background:var(--tv-color-bg-active-emphasize-light,#f0f7ff); color:var(--tv-color-bg-active-control,#1476ff); }

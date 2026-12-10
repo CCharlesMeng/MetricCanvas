@@ -15,6 +15,7 @@ import {
 import {
   isWorkbenchHistoryShortcutBlocked,
   resolveWorkbenchHistoryShortcut,
+  resolveWorkbenchShortcut,
 } from '../../src/lib/workbench/workbench-actions';
 import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
 const scope = { actorId: 'alice', workspaceId: 'w', pageId: 'p' };
@@ -506,6 +507,35 @@ it('resolveWorkbenchHistoryShortcut matches platform keys and never hijacks edit
     resolveWorkbenchHistoryShortcut(
       { key: 'z', metaKey: true, ctrlKey: false, shiftKey: false, altKey: false, target: canvasTarget },
       true,
+      true,
+    ),
+  ).toBeNull();
+
+  expect(
+    resolveWorkbenchShortcut(
+      { key: 's', metaKey: true, ctrlKey: false, shiftKey: false, altKey: false, target: inputTarget },
+      false,
+      true,
+    ),
+  ).toBe('save');
+  expect(
+    resolveWorkbenchShortcut(
+      { key: 's', metaKey: false, ctrlKey: true, shiftKey: false, altKey: false, target: textareaTarget },
+      false,
+      false,
+    ),
+  ).toBe('save');
+  expect(
+    resolveWorkbenchShortcut(
+      { key: 'Escape', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, target: canvasTarget },
+      false,
+      true,
+    ),
+  ).toBe('deselect');
+  expect(
+    resolveWorkbenchShortcut(
+      { key: 'Escape', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, target: inputTarget },
+      false,
       true,
     ),
   ).toBeNull();

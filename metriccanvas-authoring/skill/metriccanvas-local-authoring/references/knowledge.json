@@ -136,7 +136,7 @@
     },
     {
       "file": "references/governed/components/metricCard.md",
-      "sha256": "b0662efdf597806c9532d332dd85ccb492a5f7b37f090274e5534314229993d8"
+      "sha256": "71cbe68873191e3b03482e684661d3c05b404afa9b6969c274b7b4b961910c79"
     },
     {
       "file": "references/governed/components/pieChart.md",
@@ -172,7 +172,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-ioc-overview.json",
-      "sha256": "468b02be62bff5139ccb037c69f72b6e1e8678203880357fb758ebd0b2c8a911"
+      "sha256": "f2396f044274d3a7ed35ed094e3f2786fbf6cddab199b86d941b1014673fc2cc"
     },
     {
       "file": "references/governed/examples/golden-dashboard-line-gauge-kv.json",
@@ -184,11 +184,11 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-period-comparison.json",
-      "sha256": "d8f4b1d2478705330a7889e71ee756dc081f92f6463cc0ac4ce152777e237ab1"
+      "sha256": "99631b6b7f8a9db098099e06fecb032b1b9057f9f88d0c15605653644f5394e4"
     },
     {
       "file": "references/governed/examples/golden-ioc-contract-business-overview.json",
-      "sha256": "cdea79f2972ecd61b5434f2a44f31f15c27a9826c3d079e62eb7b31b978224c4"
+      "sha256": "9f65f1848f3797d671cd51a9125b28297ee1ab25de61993545ba0f5ba5a6eb26"
     },
     {
       "file": "references/governed/examples/golden-ioc-governance-efficiency-board.json",
@@ -200,7 +200,7 @@
     },
     {
       "file": "references/governed/examples/golden-ioc-rep-office-drilldown.json",
-      "sha256": "e2cf6ac2fdfd7ca315b64f933272e6f519bf4490146daf83d896c37ee574259e"
+      "sha256": "a7d83fd15a1daeb85da0cb6fa2de3798b6fc3e5d027883ff9d265f6b3abda51e"
     },
     {
       "file": "references/governed/examples/golden-multi-metric-paged-join.json",
@@ -212,7 +212,7 @@
     },
     {
       "file": "references/governed/examples/golden-multi-object-paged-union.json",
-      "sha256": "8279429cc1dce65cdb9ff53a842a4482ba2d61d521e2f49080ae067b11e3bd03"
+      "sha256": "c09cc322110d9980f3ccabd9fb573769f14603351503f71136484d7f6fc571cc"
     },
     {
       "file": "references/governed/examples/golden-multi-slot-pinned-table.json",
@@ -4268,7 +4268,7 @@
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "477882afee88a55d0a9b13779f258cbc3d99d4c6b3c05beec3af93987283662a"
+      "sha256": "edde97a7de6f3b839534305fdb1f3a7c6ee771b5d5d86b21e330a4e18cc6e7d4"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4280,7 +4280,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "d789594d50fd78776c6a45d8c00638a2b58cdeb0d37813d036ec5437806536fe"
+      "sha256": "b6254e08023ac0dfb2872c99fa9bc4d892fc1b6f65dd2897e0642b0d38131a6b"
     }
   ]
 }

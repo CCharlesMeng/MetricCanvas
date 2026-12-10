@@ -118,6 +118,7 @@ function buildComponentProps(
     case 'metricCard':
       return {
         ...titleProp,
+        variant: measures.length === 1 ? 'primaryDetail' : 'compactStack',
         rows: measures.map(([id, field]) => ({ label: field.label ?? id, valueField: id })),
       };
     case 'barChart':

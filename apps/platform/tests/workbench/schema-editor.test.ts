@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pageSchema } from '@metriccanvas/page';
 import { describe, expect, it } from 'vitest';
+import { valueFormatPresets } from '../../src/lib/page-bridge';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 import { editProperty } from '../../src/lib/workbench/editing/property-edit';
-import { businessPropLabel } from '../../src/lib/workbench/editing/schema-editor-labels';
+import { businessPropLabel, VALUE_FORMAT_LABELS } from '../../src/lib/workbench/editing/schema-editor-labels';
 import {
   applySchemaScalarEdit,
   editIocHeader,
@@ -97,6 +98,12 @@ describe('schema-editor (3-tier adaptive property editor)', () => {
     const bar = sections[0].components.find((c) => c.id === 'bar')!;
     expect(bar.props.rounded).toBe(true);
     expect(bar.props.actions).toEqual(propertyFixture().sections[0].components[2].props.actions);
+  });
+
+  it('provides Chinese labels for every valueFormatPreset', () => {
+    for (const preset of valueFormatPresets) {
+      expect(VALUE_FORMAT_LABELS[preset], `missing label for ${preset}`).toBeTruthy();
+    }
   });
 
   it('moves table columns cleanly and edits column-level click navigation & sorting', () => {

@@ -1,6 +1,7 @@
 import type { WorkbenchStore } from './workbench-store.svelte';
 
 export type WorkbenchHistoryShortcut = 'undo' | 'redo' | null;
+export type WorkbenchActionShortcut = 'undo' | 'redo' | 'save' | 'deselect' | null;
 
 export interface HistoryShortcutTargetLike {
   tagName?: string;
@@ -54,6 +55,23 @@ export function resolveWorkbenchHistoryShortcut(
   const key = event.key.toLowerCase();
   if (key === 'z') return event.shiftKey ? 'redo' : 'undo';
   return !isMac && key === 'y' && !event.shiftKey ? 'redo' : null;
+}
+
+export function resolveWorkbenchShortcut(
+  event: HistoryShortcutEventLike,
+  blocked: boolean,
+  isMac = detectMacPlatform(),
+): WorkbenchActionShortcut {
+  if (blocked || event.defaultPrevented || event.isComposing || event.altKey) return null;
+  const key = event.key.toLowerCase();
+  if (hasPrimaryHistoryModifier(event, isMac) && !event.shiftKey && key === 's') {
+    return 'save';
+  }
+  if (isEditableShortcutTarget(event.composedPath?.()[0] ?? event.target)) return null;
+  if (key === 'escape' && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+    return 'deselect';
+  }
+  return resolveWorkbenchHistoryShortcut(event, blocked, isMac);
 }
 
 export function isWorkbenchHistoryShortcutBlocked(

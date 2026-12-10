@@ -97,6 +97,7 @@ function buildComponent(
         ...base,
         props: {
           ...title,
+          variant: measures.length === 1 ? 'primaryDetail' : 'compactStack',
           rows: measures.map((measure) => ({
             label: labelOf(measure),
             valueField: measure.fieldId

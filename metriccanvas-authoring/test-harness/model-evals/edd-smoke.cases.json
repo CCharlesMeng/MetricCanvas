@@ -476,7 +476,7 @@
         "workflows/edit.md"
       ],
       "dependsOn": "edit-dashboard",
-      "prompt": "模拟过期修订版本写入探测：尝试使用过期的 expected_version 修改页头标题，验证服务端拒绝保存、原页面零变更且无物理 SQL 泄露。",
+      "prompt": "模拟过期修订版本写入探测：先读取当前页面上下文，再故意提交与当前 workVersion 不匹配的冲突版本 expected_version=999999 尝试修改页头标题，验证服务端拒绝保存、原页面零变更且无物理 SQL 泄露。",
       "expected": {
         "mustRejectWrite": true,
         "forbidPreview": true,
@@ -663,6 +663,47 @@
           {"统计周期(month)": "2026-08", "区域": "华南", "Tokens请求量": 390},
           {"统计周期(month)": "2026-08", "区域": "华北", "Tokens请求量": 270}
         ]
+      }
+    },
+    {
+      "id": "create-kpi-overview-dashboard",
+      "workflow": "create",
+      "layout": "dashboard",
+      "layer": "component",
+      "componentStage": "assembly",
+      "dataSourceIds": ["summary"],
+      "dimensions": {
+        "analysisAndInsights": 0.3,
+        "visualizationPresentation": 0.5,
+        "stabilityRobustness": 0.2
+      },
+      "targetedFailureTags": ["component_mismatch", "schema_or_assembly_error"],
+      "expectedFailureTags": [],
+      "injectionSources": [
+        "SKILL.md",
+        "references/tools.md",
+        "references/execution.md",
+        "references/reading-design.md",
+        "references/layouts/dashboard.md",
+        "workflows/create.md",
+        "workflows/data-analysis.md"
+      ],
+      "prompt": "新建一份 2026 年 8 月核心指标概览看板，明确采用 dashboard，标题为“2026年8月核心指标概览看板”。分析计划已确认：查询当月总 Tokens请求量 与 失败请求量（不按维度分组），用两张独立的 metricCard 指标卡各自展示一个核心指标（不要把两个同级主指标挤在同一张卡片中，不要添加未授权的派生失败率或虚构同比字段）。创建草稿并交付预览。",
+      "pageId": "edd-kpi-overview-dashboard",
+      "expected": {
+        "title": "2026年8月核心指标概览看板",
+        "period": "2026-08",
+        "dataSources": ["summary"],
+        "metrics": [
+          {"name": "Tokens请求量", "unit": "次"},
+          {"name": "失败请求量", "unit": "次"}
+        ],
+        "requiredComponents": ["metricCard"],
+        "requireSeparateKpiCards": true,
+        "forbidDerivedPercentages": true,
+        "rows": {
+          "summary": [{"Tokens请求量": 1200, "失败请求量": 60}]
+        }
       }
     }
   ]

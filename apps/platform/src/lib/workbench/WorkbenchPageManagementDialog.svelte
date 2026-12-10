@@ -31,6 +31,8 @@
     saveBlocked,
     loading,
     historyOpen,
+    hasCurrentDocument = false,
+    onOpenMetadata,
     onManagePageRecord,
     listHistory,
     restoreRevision,
@@ -58,13 +60,15 @@
     saveBlocked: boolean;
     loading: boolean;
     historyOpen: boolean;
+    hasCurrentDocument?: boolean;
+    onOpenMetadata?: () => void;
     onManagePageRecord: (action: 'remove' | 'restore', version?: number) => Promise<void>;
     listHistory: Parameters<typeof AuthoringHistory>[1]['list'];
     restoreRevision: Parameters<typeof AuthoringHistory>[1]['restore'];
   } = $props();
 </script>
 
-<Dialog {open} title="页面管理" onclose={onClose}>
+<Dialog {open} title="页面设置与更多" onclose={onClose}>
   <h2 class="settings-heading">创作与发布</h2>
   <div class="settings-actions">
     <ToolAction onclick={onNewPage}>新建页面</ToolAction>
@@ -84,7 +88,7 @@
         disabled={!authoring.ref || authoring.dirty || saveBlocked || authoring.sync?.phase === 'saving'}
         onclick={onDirectPublish}
       >
-        发布当前记录
+        发布页面
       </ToolAction>
     {/if}
     {#if !hasCloudAgent && !hasAssetsPort && hasHistoryCapability}
@@ -126,6 +130,22 @@
       <AuthoringHistory list={listHistory} restore={restoreRevision} />
     {/key}
   {/if}
+  {#if onOpenMetadata}
+    <details class="dev-details">
+      <summary>开发者选项</summary>
+      <div class="dev-actions">
+        <ToolAction
+          icon="code"
+          testId="metadata-json-entry"
+          ariaLabel="查看元数据"
+          disabled={!hasCurrentDocument}
+          onclick={onOpenMetadata}
+        >
+          查看页面元数据（JSON）
+        </ToolAction>
+      </div>
+    </details>
+  {/if}
   {#snippet footer()}
     <ToolAction onclick={onClose}>关闭</ToolAction>
   {/snippet}
@@ -152,5 +172,21 @@
   .stat {
     color: #71717a;
     font-size: 12px;
+  }
+  .dev-details {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #f0f0f0;
+    font-size: 13px;
+    color: #595959;
+  }
+  .dev-details summary {
+    cursor: pointer;
+    color: #808080;
+    font-size: 12px;
+    user-select: none;
+  }
+  .dev-actions {
+    margin-top: 8px;
   }
 </style>

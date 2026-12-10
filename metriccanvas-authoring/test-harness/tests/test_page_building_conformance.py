@@ -458,6 +458,7 @@ class PageBuildingConformanceTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.ok, result.issues)
         component = first_bound_component(result.artifact.document)
         self.assertEqual(component["type"], "metricCard")
+        self.assertEqual(component["props"]["variant"], "primaryDetail")
         self.assertEqual(
             component["props"]["rows"],
             [{"label": "Tokens请求量", "valueField": "field-1"}],

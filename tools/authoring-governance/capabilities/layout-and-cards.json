@@ -5,51 +5,58 @@
     {
       "capability": "metric-card-scroll-to",
       "disposition": "L1-dashboard",
-      "verificationTarget": "L2_COMPONENT",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#strip-context-and-actions",
       "governedDoc": "dashboard/components/metricCard.md",
       "docKeywords": ["scrollTo"]
     },
     {
       "capability": "metric-card-change-action",
       "disposition": "L1-dashboard",
-      "verificationTarget": "L2_COMPONENT",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#strip-context-and-actions",
       "governedDoc": "dashboard/components/metricCard.md",
       "docKeywords": ["changes[].action"]
     },
     {
       "capability": "metric-card-filter-table",
       "disposition": "L1-dashboard",
-      "verificationTarget": "L3_PLAYGROUND:table-presentation-and-columns#union-pinned-metric-filter"
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#strip-context-and-actions",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["filterTable"]
     },
     {
       "capability": "metric-card-value-color-rule",
-      "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L2_COMPONENT"
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#period-color-and-slots",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["rows[].colorRule"]
     },
     {
       "capability": "metric-card-change-visibility",
-      "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L2_COMPONENT"
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#period-color-and-slots",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["rows[].changes[].visibleWhen"]
     },
     {
       "capability": "metric-card-row-definition-tip",
-      "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#operating-metrics",
-      "componentCard": "dashboard/components/metricCard.md",
-      "reason": "卡级与行级 tipCode 命名规范已沉淀至 metricCard 1:1 组件卡"
+      "disposition": "L1-shared",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#core-primary-detail",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["showDefinition: true", "metricCode"]
     },
     {
       "capability": "metric-card-definition-tip",
       "disposition": "L1-dashboard",
-      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["tipCode"]
     },
     {
       "capability": "metric-card-select-tab",
-      "disposition": "LINTER_AND_CARD",
-      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#orders",
-      "componentCard": "dashboard/components/metricCard.md",
-      "linterCode": "TAB_DEFAULT_NOT_FOUND",
-      "reason": "指标卡联动页签约束已下沉至静态 Linter 与 metricCard 组件卡"
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#strip-context-and-actions",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["selectTab"]
     },
     {
       "capability": "detail-title",
@@ -59,7 +66,9 @@
     {
       "capability": "metric-primary-details",
       "disposition": "L1-shared",
-      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards"
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#core-primary-detail",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["primaryDetail", "secondaryRows"]
     },
     {
       "capability": "tab-content-layout",
@@ -71,8 +80,10 @@
     },
     {
       "capability": "metric-card-before",
-      "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#equation"
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#equation-before",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["layout.before"]
     },
     {
       "capability": "tab-url-initial-state",
@@ -170,8 +181,10 @@
     },
     {
       "capability": "metric-row-context",
-      "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L2_COMPONENT"
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#strip-context-and-actions",
+      "governedDoc": "dashboard/components/metricCard.md",
+      "docKeywords": ["rows[].context"]
     },
     {
       "capability": "composite-card-compact",
@@ -195,8 +208,11 @@
     },
     {
       "capability": "metric-row-link",
-      "disposition": "SCHEMA_ONLY",
-      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#edge-cases"
+      "disposition": "LINTER_AND_CARD",
+      "verificationTarget": "L3_PLAYGROUND:metric-card-panorama#strip-context-and-actions",
+      "componentCard": "dashboard/components/metricCard.md",
+      "docKeywords": ["rows[].link: true"],
+      "reason": "行级 link 与同行 action 互斥约定及跨页导航示范已沉淀至 metricCard 组件卡与全景能力页"
     },
     {
       "capability": "tab-container-multi-table",

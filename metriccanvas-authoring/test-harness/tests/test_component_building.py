@@ -8,6 +8,7 @@ from pathlib import Path
 BUNDLE_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BUNDLE_ROOT / "tool"))
 from metriccanvas_authoring.build_issues import PageBuildingIssue  # noqa: E402
+from metriccanvas_authoring.bundle_info import load_bundle_info
 from metriccanvas_authoring.data.executable_units import ExecutableUnit, UnitScope  # noqa: E402
 from metriccanvas_authoring.pages.composition.page_building import (  # noqa: E402
     build_data_component,
@@ -38,7 +39,7 @@ class ComponentBuildingConformanceTest(unittest.TestCase):
                         self.assertEqual(built["props"], case["expectedProps"])
                         for layout in ("report", "dashboard"):
                             page = {
-                                "schemaVersion": "6.5", "layout": layout,
+                                "schemaVersion": str(load_bundle_info()["pageSchemaVersion"]), "layout": layout,
                                 "id": "component-building",
                                 "dataSources": {"result": {
                                     "fields": {

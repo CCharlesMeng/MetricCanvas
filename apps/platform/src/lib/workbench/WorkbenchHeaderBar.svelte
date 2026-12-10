@@ -24,20 +24,24 @@
     savePending,
     saveBlocked,
     loading,
-    baseRevisionId,
     settingsOpen,
-    metadataEntryEl = $bindable(null),
+    chatCollapsed = false,
+    inspectorCollapsed = false,
+    publishDisabled = true,
+    publishTooltip = '发布页面',
     onExitPreview,
     onChangePreviewSource,
     onNavigateBack,
     onSavePageTitle,
     onReplaceBoundTitle,
     onTogglePreview,
+    onToggleChatPanel,
+    onToggleInspectorPanel,
     onUndo,
     onRedo,
-    onOpenMetadata,
     onOpenSettings,
     onSaveRevision,
+    onPublish,
   }: {
     previewOpen: boolean;
     previewRef: DraftRef | null;
@@ -54,20 +58,24 @@
     savePending: boolean;
     saveBlocked: boolean;
     loading: boolean;
-    baseRevisionId: string | null;
     settingsOpen: boolean;
-    metadataEntryEl?: HTMLButtonElement | null;
+    chatCollapsed?: boolean;
+    inspectorCollapsed?: boolean;
+    publishDisabled?: boolean;
+    publishTooltip?: string;
     onExitPreview: () => void;
     onChangePreviewSource: (value: string) => void;
     onNavigateBack: () => void;
     onSavePageTitle: (value: string) => void;
     onReplaceBoundTitle: () => void;
     onTogglePreview: () => void;
+    onToggleChatPanel?: () => void;
+    onToggleInspectorPanel?: () => void;
     onUndo: () => void;
     onRedo: () => void;
-    onOpenMetadata: () => void;
     onOpenSettings: () => void;
     onSaveRevision: () => void;
+    onPublish?: () => void;
   } = $props();
 </script>
 
@@ -81,7 +89,7 @@
       backLabel="继续编辑"
       onback={onExitPreview}
     >
-      {#if authoring.ref}
+      {#if authoring.ref && (authoring.dirty || previewRef)}
         <Select
           label="预览内容"
           value={previewRef ? 'saved' : 'working'}
@@ -123,7 +131,7 @@
         {#if pageModel.adHocFormulas.length > 0}
           <!-- 临时指标与已定义指标视觉可区分(ADR-0036、#67):文档含现场
                生成的 formula 口径时,结果区常驻警示徽标。 -->
-          <span title={pageModel.adHocFormulas.join(';')}>
+          <span title={pageModel.adHocFormulas.join('；')}>
             <Tag type="warning">临时指标 ×{pageModel.adHocFormulas.length}</Tag>
           </span>
         {/if}
@@ -132,52 +140,75 @@
       {/if}
     </div>
     <div class="r" data-testid="document-actions">
+      {#if onToggleChatPanel}
+        <ToolAction
+          icon="panel-left"
+          iconOnly
+          active={!chatCollapsed}
+          pressed={!chatCollapsed}
+          ariaLabel={chatCollapsed ? '展开对话栏' : '收起对话栏'}
+          onclick={onToggleChatPanel}
+        />
+      {/if}
+      {#if onToggleInspectorPanel}
+        <ToolAction
+          icon="panel-right"
+          iconOnly
+          active={!inspectorCollapsed}
+          pressed={!inspectorCollapsed}
+          ariaLabel={inspectorCollapsed ? '展开配置栏' : '收起配置栏'}
+          onclick={onToggleInspectorPanel}
+        />
+      {/if}
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <ToolAction
+        icon="undo"
+        iconOnly
+        ariaLabel="撤销上一步"
+        disabled={!authoring.sync?.canUndo || loading || savePending || previewOpen}
+        onclick={onUndo}
+      />
+      <ToolAction
+        icon="redo"
+        iconOnly
+        ariaLabel="重做下一步"
+        disabled={!authoring.sync?.canRedo || loading || savePending || previewOpen}
+        onclick={onRedo}
+      />
       <ToolAction
         icon="eye"
         disabled={!hasCurrentDocument}
-        ariaLabel={previewOpen ? '继续编辑' : '预览当前页面'}
+        ariaLabel="预览当前页面"
         onclick={onTogglePreview}
       >
-        {previewOpen ? '继续编辑' : '预览'}
+        预览
       </ToolAction>
-      {#if !previewOpen}
-        <ToolAction
-          icon="undo"
-          iconOnly
-          ariaLabel="撤销上一步"
-          disabled={!authoring.sync?.canUndo || loading || savePending || previewOpen}
-          onclick={onUndo}
-        />
-        <ToolAction
-          icon="redo"
-          iconOnly
-          ariaLabel="重做下一步"
-          disabled={!authoring.sync?.canRedo || loading || savePending || previewOpen}
-          onclick={onRedo}
-        />
-        <ToolAction
-          icon="code"
-          iconOnly
-          bind:element={metadataEntryEl}
-          testId="metadata-json-entry"
-          ariaLabel="查看元数据"
-          disabled={!hasCurrentDocument}
-          onclick={onOpenMetadata}
-        />
-        <ToolAction icon="settings" expanded={settingsOpen} onclick={onOpenSettings}>页面管理</ToolAction>
-        {#if pageModel}
-          <PrimaryAction
-            disabled={saveBlocked || !authoring.dirty || authoring.sync?.phase === 'saving'}
-            onclick={onSaveRevision}
+      <ToolAction
+        icon="more"
+        expanded={settingsOpen}
+        ariaLabel="更多"
+        title="页面设置与更多"
+        onclick={onOpenSettings}
+      >
+        更多
+      </ToolAction>
+      {#if pageModel}
+        <PrimaryAction
+          disabled={saveBlocked || !authoring.dirty || authoring.sync?.phase === 'saving'}
+          onclick={onSaveRevision}
+        >
+          {(authoring.sync ? authoring.sync.phase === 'saving' : savePending) ? '保存中…' : '保存草稿'}
+        </PrimaryAction>
+        {#if onPublish}
+          <ToolAction
+            icon="upload"
+            disabled={publishDisabled}
+            title={publishTooltip}
+            ariaLabel="发布"
+            onclick={onPublish}
           >
-            {(authoring.sync ? authoring.sync.phase === 'saving' : savePending)
-              ? '保存中…'
-              : authoring.sync
-                ? '保存草稿'
-                : baseRevisionId
-                  ? '保存新修订'
-                  : '保存首个修订'}
-          </PrimaryAction>
+            发布
+          </ToolAction>
         {/if}
       {/if}
     </div>
@@ -233,5 +264,11 @@
     color: var(--text);
     font-size: 14px;
     font-weight: 500;
+  }
+  .toolbar-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    flex: none;
   }
 </style>

@@ -263,7 +263,7 @@
               if (mode === 'filter') {
                 patchColumn({ clickMode: 'filter', filterId: activeCol.filterId || pageFilters[0]?.value });
               } else if (mode === 'navigate') {
-                patchColumn({ clickMode: 'navigate', targetPageId: activeCol.targetPageId || targetPages[0]?.value || 'demo' });
+                patchColumn({ clickMode: 'navigate', targetPageId: activeCol.targetPageId || targetPages[0]?.value || '' });
               } else {
                 patchColumn({ clickMode: 'none' });
               }

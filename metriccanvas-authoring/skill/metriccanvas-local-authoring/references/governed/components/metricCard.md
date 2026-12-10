@@ -1,10 +1,10 @@
 # 组件：指标卡（`metricCard`）
 
-- **默认形态**：`variant: "primaryDetail"`，`rows` 放单主指标，次级同比/环比放 `secondaryRows`；同级多个主指标默认各自成卡。
-- **行级变化与配色**：需要变化值跟随各自主指标时使用行内 `changes`；条件色用 `valueColorRule` / `changeVisibility`；趋势箭头用 `showTrendArrows`。
-- **指标定义气泡**：卡级或行级统一使用 `tipCode`（不是 `definitionTip`）。
-- **多槽与联动**：支持 `data.compare` / `data.target` 多数据槽，支持 `actions`（`navigate` 下钻）以及主指标行 `rows[].action` / 子指标 `changes[].action`（`selectTab` 切页签、`filterTable: { componentId, field, values }` 不跳转同步目标表格表头筛选、`scrollTo: "<id>"` 页内锚点滚动定位到组件或分区 ID，三者可单独或组合使用，非空数值可点击；创作期应避免组件 ID 与分区 ID 同名）。
-- **数值格式**：统一在结果字段 `defaultFormat` 或 `valueField: { field, format }` 声明，参考 `specs/formats-and-conditions.md`。
+- **形态（显式写 `variant`）**：主力 `primaryDetail`（首选：单行 `rows`+`changes`+可选 `secondaryRows`/`progress`）、`compactStack`（多主指标或配 `layout.before` 等式）、`compactStrip`（双指标+`rows[].context`）。专用 `compactSummary`/`dualSummary`（配 `panelLayout`，`match` 限 `2~4`；`> 4` 改图表/表格）、`activityProgress`；`summary`/省略仅兼容存量。
+- **`changes` vs `secondaryRows`**：同比/环比放 `rows[].changes[]`（禁拆裸变化卡）；附属指标放 `secondaryRows[]`（不用即省，禁空数组）。
+- **着色、箭头与显隐**：主值 `rows[].colorRule`，变化项 `changes[].colorRule`/`tone`，条件显隐 `rows[].changes[].visibleWhen`；`showTrendArrows: true` 仅作用于绝对变化。
+- **定义气泡**：优先 `metricCode`+`showDefinition: true`；旧 `tipCode` 需非空 `title` 或单行主指标，与 `showDefinition: true` 互斥（非 `definitionTip`）。
+- **多槽、进度环与联动**：支持 `data.compare`/`data.target`、`progress`（环裁 0–100%，字留真实值）、`actions`+`rows[].link: true`（与同行 `action` 互斥）及 `rows[].action`/`changes[].action`（`selectTab`/`filterTable`/`scrollTo`，组件与分区 ID 勿同名）；格式走 `defaultFormat` 或 `valueField.format`。
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
 ## Schema 真源速查（`metricCard`）

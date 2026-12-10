@@ -205,6 +205,9 @@ function changeComponentType(page: JsonRecord, op: JsonRecord): unknown[] {
     .sort();
   component.type = built.type;
   component.props = built.props;
+  if (built.type === 'metricCard' && 'variant' in built.props) {
+    page.schemaVersion = versionPolicy.current;
+  }
   return dropped.map((name) => `props.${name}`);
 }
 
@@ -379,6 +382,9 @@ function buildContainerChildren(page: JsonRecord, recipes: JsonRecord[], allowed
     child.id = recipe.componentId;
     child.layout = { span: recipe.span ?? 12 };
     if ('title' in recipe) child.props.title = recipe.title;
+    if (child.type === 'metricCard' && 'variant' in child.props) {
+      page.schemaVersion = versionPolicy.current;
+    }
     children.push(child);
   }
   return children;
@@ -428,7 +434,12 @@ export function addAiSummary(page: JsonRecord, op: JsonRecord, summaryEnabled = 
   }
   const props: JsonRecord = { promptTemplate: op.promptTemplate, relatedData: clone(op.relatedData) };
   if ('variant' in op) props.variant = op.variant;
-  section.components.push(newComponentNode(op, 'aiSummary', props));
+  const node = newComponentNode(op, 'aiSummary', props);
+  const insertAt = (section.components as JsonRecord[]).findIndex(
+    (comp) => comp.type !== 'reportHeader' && comp.type !== 'aiSummary',
+  );
+  if (insertAt < 0) section.components.push(node);
+  else section.components.splice(insertAt, 0, node);
   return [];
 }
 

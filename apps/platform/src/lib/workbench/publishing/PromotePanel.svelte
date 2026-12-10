@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { activateApplicationModal } from '../application-modal';
-  import {usePlatformServices} from '../../integration/services';
-  const {pageAssets} = usePlatformServices();
+  import { Alert, Button, Checkbox, Dialog, Input } from '@metriccanvas/ui';
+  import PrimaryAction from '../../PrimaryAction.svelte';
+  import { usePlatformServices } from '../../integration/services';
+  const { pageAssets } = usePlatformServices();
   import {
     DATA_APP_ROLLING_TIME_LIMITATION,
-    pageIdConfirmationPayload
+    pageIdConfirmationPayload,
   } from './promote';
   import type { FormulaTrace } from './promote';
   import {
@@ -14,7 +14,7 @@
     formalPageIdError,
     promotionSaveBody,
     type PromoteDirection,
-    type PromotedOutcome
+    type PromotedOutcome,
   } from './promote-flow';
 
   /**
@@ -30,7 +30,7 @@
     document,
     formulaTraces,
     onclose,
-    onpromoted
+    onpromoted,
   }: {
     /** 当前临时页面态(已通过页面校验的完整文档)。 */
     document: Record<string, unknown>;
@@ -40,15 +40,23 @@
     onpromoted: (outcome: PromotedOutcome) => void;
   } = $props();
 
-
-  let overlayEl: HTMLDivElement | null = $state(null);
-  onMount(() => overlayEl ? activateApplicationModal(overlayEl, onclose) : undefined);
-
   let direction = $state<PromoteDirection>('dataApp');
   let pageIdText = $state('');
   let adHocAccepted = $state(false);
   let saving = $state(false);
   let saveError = $state('');
+
+  function suggestPageId() {
+    const meta = document.meta && typeof document.meta === 'object' ? (document.meta as { title?: unknown }) : null;
+    const raw = typeof meta?.title === 'string' ? meta.title : '';
+    const ascii = raw
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32);
+    const suffix = crypto.randomUUID().slice(0, 6);
+    pageIdText = ascii ? `${ascii}-${suffix}` : `page-${suffix}`;
+  }
 
   const pageId = $derived(pageIdText.trim());
   const inputError = $derived(pageId === '' ? null : formalPageIdError(pageId));
@@ -101,391 +109,140 @@
   }
 </script>
 
-<div class="overlay" role="presentation" bind:this={overlayEl}>
-  <div class="panel" role="dialog" aria-modal="true" aria-label="沉淀为长期资产">
-    <header>
-      <div>
-        <p class="eyebrow">沉淀</p>
-        <h2>把临时页面态转为长期资产</h2>
-      </div>
-      <button type="button" class="close" aria-label="关闭" onclick={onclose}>×</button>
-    </header>
-
+<Dialog open title="沉淀为长期资产" {onclose}>
+  <div class="promote-body">
     <fieldset class="directions">
-      <legend>沉淀方向(时间语义相反)</legend>
+      <legend>选择沉淀形态</legend>
       <label class="direction" class:active={direction === 'dataApp'}>
         <input type="radio" value="dataApp" bind:group={direction} />
-        <span class="direction-name">Data App</span>
+        <span class="direction-name">Data App（长期运行）</span>
         <span class="direction-desc">
-          保存为页面修订,进入修订历史与发布治理;长期运行,时间应随周期滚动。
+          保存为长期页面资产，进入修订历史与发布治理；时间范围随周期滚动更新。
         </span>
       </label>
       <label class="direction" class:active={direction === 'report'}>
         <input type="radio" value="report" bind:group={direction} />
-        <span class="direction-name">报告</span>
+        <span class="direction-name">报告（冻结结论）</span>
         <span class="direction-desc">
-          一次性分析结论:保留查询定义与采集时点的内嵌初始行、去掉筛选绑定,
-          默认状态不重新查询,内容冻结在采集时点,同时保住口径溯源。
+          一次性分析结论：冻结采集时点数据且默认不再重新查询，同时保留口径溯源。
         </span>
       </label>
     </fieldset>
 
     {#if direction === 'dataApp'}
-      <p class="limitation" role="note">
-        <strong>已知限制</strong>
-        {DATA_APP_ROLLING_TIME_LIMITATION}
-      </p>
+      <Alert type="warning" compact role="note">
+        <strong>提示：</strong>{DATA_APP_ROLLING_TIME_LIMITATION}
+      </Alert>
       {#if needsAcceptance}
-        <div class="adhoc" role="alert">
-          <p class="adhoc-title">本页面含 {adHocDefinitions.length} 个临时指标,无人负责其长期正确性:</p>
-          <ul>
-            {#each adHocDefinitions as usage (usage.dataSourceId + usage.expression)}
-              <li>
-                <code>{usage.expression}</code>
-                {#if usage.alias}<span class="muted">输出字段 {usage.alias}</span>{/if}
-                {#if usage.question}<span class="muted">来自问题「{usage.question}」</span>{/if}
-              </li>
-            {/each}
-          </ul>
-          <label class="accept">
-            <input type="checkbox" bind:checked={adHocAccepted} />
-            我已知晓并接受:沉淀为 Data App 后这些临时指标无人负责
-          </label>
-        </div>
+        <Alert type="warning" compact role="alert">
+          <div class="adhoc-block">
+            <p class="adhoc-title">本页面含 {adHocDefinitions.length} 个临时指标，沉淀为长期页面后需自行关注口径维护：</p>
+            <ul>
+              {#each adHocDefinitions as usage (usage.dataSourceId + usage.expression)}
+                <li>
+                  <span>{usage.alias || usage.expression}</span>
+                  {#if usage.question}<span class="muted">（来自「{usage.question}」）</span>{/if}
+                </li>
+              {/each}
+            </ul>
+            <Checkbox
+              value={adHocAccepted}
+              label="我已知晓并接受：沉淀为 Data App 后这些临时指标无人负责"
+              onchange={(checked) => (adHocAccepted = checked)}
+            />
+          </div>
+        </Alert>
       {/if}
     {/if}
 
-    <label class="page-id-row">
-      <span>正式页面 id(保存后不可变更)</span>
-      <input
-        type="text"
-        bind:value={pageIdText}
+    <div class="page-id-field">
+      <div class="field-head">
+        <span>正式页面标识（保存后不可变更）</span>
+        <Button onclick={suggestPageId}>自动生成</Button>
+      </div>
+      <Input
+        label="正式页面标识"
+        value={pageIdText}
         placeholder="例如 region-gmv-overview"
-        spellcheck="false"
+        oninput={(value) => (pageIdText = value)}
       />
-    </label>
+    </div>
+
     {#if inputError}
-      <p class="issue">{inputError}</p>
+      <Alert type="error" compact>{inputError}</Alert>
     {/if}
     {#each issues as issue (issue.code + (issue.dataSourceId ?? ''))}
-      <p class="issue">
+      <Alert type="error" compact>
         {issue.message}
         {#if issue.errors}
           {#each issue.errors.slice(0, 3) as error, errorIndex (errorIndex)}
-            <span class="issue-detail">{error.path}:{error.message}</span>
+            <span class="issue-detail">{error.message}</span>
           {/each}
         {/if}
-      </p>
+      </Alert>
     {/each}
 
     {#if confirmation && preview?.ok}
       <div class="confirm">
-        <p class="confirm-title">确认页面 id</p>
+        <p class="confirm-title">确认页面信息</p>
         <dl>
-          <div><dt>页面 id</dt><dd><code>{confirmation.pageId}</code></dd></div>
-          <div><dt>稳定路径</dt><dd><code>{confirmation.stablePath}</code></dd></div>
+          <div><dt>页面标识</dt><dd><code>{confirmation.pageId}</code></dd></div>
+          <div><dt>访问路径</dt><dd><code>{confirmation.stablePath}</code></dd></div>
           {#if preview.frozenAt.length > 0}
             <div>
-              <dt>采集时点</dt>
+              <dt>冻结时点</dt>
               <dd>
                 {#each preview.frozenAt as frozen (frozen.dataSourceId)}
-                  <span class="frozen">{frozen.dataSourceId} · {frozen.capturedAt}</span>
+                  <span class="frozen">{frozen.capturedAt}</span>
                 {/each}
               </dd>
             </div>
           {/if}
         </dl>
-        <p class="note">页面 id 保存后不可变更;首个修订保存到该 id 名下。</p>
+        <p class="note">页面标识保存后不可变更，首个修订将保存到该标识名下。</p>
       </div>
     {/if}
 
     {#if saveError}
-      <p class="issue" role="alert">{saveError}</p>
+      <Alert type="error" compact role="alert">{saveError}</Alert>
     {/if}
-
-    <footer>
-      <button type="button" class="ghost" onclick={onclose}>取消</button>
-      <button type="button" class="primary" disabled={!ready || saving} onclick={promote}>
-        {saving
-          ? '保存中…'
-          : direction === 'dataApp'
-            ? '确认沉淀为 Data App'
-            : '确认沉淀为报告'}
-      </button>
-    </footer>
   </div>
-</div>
+
+  {#snippet footer()}
+    <Button onclick={onclose}>取消</Button>
+    <PrimaryAction disabled={!ready || saving} onclick={promote}>
+      {saving
+        ? '保存中…'
+        : direction === 'dataApp'
+          ? '确认沉淀为 Data App'
+          : '确认沉淀为报告'}
+    </PrimaryAction>
+  {/snippet}
+</Dialog>
 
 <style>
-  .overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 30;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    background: rgba(0, 0, 0, 0.2);
-  }
-  .panel {
-    display: grid;
-    gap: 16px;
-    width: min(560px, 100%);
-    max-height: 100%;
-    padding: 24px;
-    overflow-y: auto;
-    background: var(--tv-color-bg-3, #ffffff);
-    color: var(--tv-color-text, #191919);
-    border-radius: var(--tv-border-radius-lg, 8px);
-    box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.16);
-  }
-  header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-  .eyebrow {
-    margin: 0;
-    color: var(--tv-color-bg-active-control, #1476ff);
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 600;
-  }
-  h2 {
-    margin: 4px 0 0;
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--tv-color-text, #191919);
-  }
-  .close {
-    padding: 0 6px;
-    color: var(--tv-color-icon, #808080);
-    background: none;
-    border: 0;
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-  }
-  .close:hover {
-    color: var(--tv-color-icon-hover, #191919);
-  }
-  .directions {
-    display: grid;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  legend {
-    margin-bottom: 8px;
-    padding: 0;
-    color: var(--tv-color-text-secondary, #595959);
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 600;
-  }
-  .direction {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 8px;
-    padding: 12px;
-    border: 1px solid var(--tv-color-border-disabled, #dbdbdb);
-    border-radius: var(--tv-border-radius-md, 6px);
-    cursor: pointer;
-    transition:
-      border-color 0.15s ease,
-      background 0.15s ease;
-  }
-  .direction.active {
-    background: var(--tv-color-bg-active-emphasize-light, #f0f7ff);
-    border-color: var(--tv-color-bg-active-control, #1476ff);
-  }
-  .direction input {
-    grid-row: span 2;
-    align-self: start;
-    margin-top: 2px;
-    accent-color: var(--tv-color-bg-active-control, #1476ff);
-  }
-  .direction-name {
-    font-size: var(--tv-font-size-default, 14px);
-    font-weight: 600;
-    color: var(--tv-color-text, #191919);
-  }
-  .direction-desc {
-    grid-column: 2;
-    color: var(--tv-color-text-secondary, #595959);
-    font-size: var(--tv-font-size-sm, 12px);
-    line-height: 1.5;
-  }
-  .limitation {
-    margin: 0;
-    padding: 10px 12px;
-    color: var(--warn-text, #a64d00);
-    background: var(--tv-color-warn-bg-light, #ffebd1);
-    border-radius: var(--tv-border-radius-md, 6px);
-    font-size: var(--tv-font-size-sm, 12px);
-    line-height: 1.6;
-  }
-  .limitation strong {
-    display: block;
-    margin-bottom: 2px;
-    font-size: var(--tv-font-size-sm, 12px);
-  }
-  .adhoc {
-    padding: 10px 12px;
-    background: var(--tv-color-warn-bg-light, #ffebd1);
-    border-radius: var(--tv-border-radius-md, 6px);
-  }
-  .adhoc-title {
-    margin: 0 0 6px;
-    color: var(--warn-text, #a64d00);
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 600;
-  }
-  .adhoc ul {
-    display: grid;
-    gap: 4px;
-    margin: 0 0 8px;
-    padding-left: 18px;
-    font-size: var(--tv-font-size-sm, 12px);
-  }
-  .adhoc code {
-    color: var(--warn-text, #a64d00);
-  }
-  .muted {
-    margin-left: 6px;
-    color: var(--tv-color-text-secondary, #595959);
-    font-size: var(--tv-font-size-sm, 12px);
-  }
-  .accept {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    color: var(--tv-color-text, #191919);
-    font-size: var(--tv-font-size-sm, 12px);
-    line-height: 1.5;
-    cursor: pointer;
-  }
-  .accept input {
-    margin-top: 2px;
-    accent-color: var(--tv-color-bg-active-control, #1476ff);
-  }
-  .page-id-row {
-    display: grid;
-    gap: 6px;
-  }
-  .page-id-row span {
-    color: var(--tv-color-text-secondary, #595959);
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 600;
-  }
-  .page-id-row input {
-    height: 32px;
-    padding: 0 12px;
-    border: 1px solid var(--tv-color-border, #c2c2c2);
-    border-radius: var(--tv-border-radius-md, 6px);
-    font: inherit;
-    font-size: var(--tv-font-size-default, 14px);
-    color: var(--tv-color-text, #191919);
-  }
-  .page-id-row input:focus {
-    outline: none;
-    border-color: var(--tv-color-border-active, #191919);
-  }
-  .issue {
-    margin: 0;
-    padding: 9px 12px;
-    color: var(--tv-color-error-icon, #f23030);
-    background: var(--tv-color-error-bg-light, #fce3e1);
-    border-radius: var(--tv-border-radius-md, 6px);
-    font-size: var(--tv-font-size-sm, 12px);
-    line-height: 1.6;
-  }
-  .issue-detail {
-    display: block;
-    color: var(--down-strong, #bf0a1c);
-    font-size: var(--tv-font-size-sm, 12px);
-  }
-  .confirm {
-    padding: 10px 12px;
-    background: var(--tv-color-bg-active-emphasize-light, #f0f7ff);
-    border: 1px solid var(--tv-color-info-bg-light, #deecff);
-    border-radius: var(--tv-border-radius-md, 6px);
-  }
-  .confirm-title {
-    margin: 0 0 6px;
-    color: var(--tv-color-text, #191919);
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 600;
-  }
-  .confirm dl {
-    display: grid;
-    gap: 4px;
-    margin: 0;
-  }
-  .confirm dl > div {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .confirm dt {
-    color: var(--tv-color-text-secondary, #595959);
-    font-size: var(--tv-font-size-sm, 12px);
-  }
-  .confirm dd {
-    margin: 0;
-    font-size: var(--tv-font-size-sm, 12px);
-    color: var(--tv-color-text, #191919);
-  }
-  .confirm code {
-    color: var(--tv-color-bg-active-control, #1476ff);
-  }
-  .frozen {
-    display: inline-block;
-    margin: 0 6px 2px 0;
-    padding: 1px 8px;
-    background: var(--tv-color-info-bg-light, #deecff);
-    border-radius: var(--tv-border-radius-sm, 4px);
-    font-size: var(--tv-font-size-sm, 12px);
-  }
-  .note {
-    margin: 6px 0 0;
-    color: var(--tv-color-text-weaken, #808080);
-    font-size: var(--tv-font-size-sm, 12px);
-  }
-  footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .ghost,
-  .primary {
-    height: 32px;
-    min-width: 96px;
-    padding: 0 24px;
-    border-radius: var(--tv-border-radius-md, 6px);
-    font-size: var(--tv-font-size-default, 14px);
-    font-weight: 400;
-    cursor: pointer;
-  }
-  .ghost {
-    color: var(--tv-color-text, #191919);
-    background: var(--tv-color-bg-3, #ffffff);
-    border: 1px solid var(--tv-color-text-secondary, #595959);
-  }
-  .ghost:hover {
-    border-color: var(--tv-color-border, #c2c2c2);
-  }
-  .primary {
-    color: var(--tv-color-text-inverse, #ffffff);
-    background: var(--tv-color-text, #191919);
-    border: 1px solid var(--tv-color-text, #191919);
-  }
-  .primary:hover:not(:disabled) {
-    background: var(--tv-color-text-secondary, #595959);
-    border-color: var(--tv-color-text-secondary, #595959);
-  }
-  .primary:disabled {
-    color: var(--tv-color-text-disabled, #c2c2c2);
-    background: var(--tv-color-bg-disabled, #f0f0f0);
-    border-color: var(--tv-color-border-disabled, #dbdbdb);
-    cursor: not-allowed;
-  }
+  .promote-body { display: grid; gap: 14px; }
+  .directions { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+  legend { margin-bottom: 8px; padding: 0; color: var(--tv-color-text-secondary, #595959); font-size: var(--tv-font-size-sm, 12px); font-weight: 600; }
+  .direction { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; padding: 12px; border: 1px solid var(--tv-color-border-disabled, #dbdbdb); border-radius: var(--tv-border-radius-md, 6px); cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+  .direction.active { background: var(--tv-color-bg-active-emphasize-light, #f0f7ff); border-color: var(--tv-color-bg-active-control, #1476ff); }
+  .direction input { grid-row: span 2; align-self: start; margin-top: 2px; accent-color: var(--tv-color-bg-active-control, #1476ff); }
+  .direction-name { font-size: var(--tv-font-size-default, 14px); font-weight: 600; color: var(--tv-color-text, #191919); }
+  .direction-desc { grid-column: 2; color: var(--tv-color-text-secondary, #595959); font-size: var(--tv-font-size-sm, 12px); line-height: 1.5; }
+  .adhoc-block { display: grid; gap: 8px; }
+  .adhoc-title { margin: 0; font-weight: 600; }
+  .adhoc-block ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+  .muted { color: var(--tv-color-text-secondary, #595959); font-size: var(--tv-font-size-sm, 12px); }
+  .page-id-field { display: grid; gap: 6px; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--tv-font-size-sm, 12px); font-weight: 600; color: var(--tv-color-text-secondary, #595959); }
+  .issue-detail { display: block; font-size: var(--tv-font-size-sm, 12px); }
+  .confirm { padding: 10px 12px; background: var(--tv-color-bg-active-emphasize-light, #f0f7ff); border: 1px solid var(--tv-color-info-bg-light, #deecff); border-radius: var(--tv-border-radius-md, 6px); }
+  .confirm-title { margin: 0 0 6px; color: var(--tv-color-text, #191919); font-size: var(--tv-font-size-sm, 12px); font-weight: 600; }
+  .confirm dl { display: grid; gap: 4px; margin: 0; }
+  .confirm dl > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+  .confirm dt { color: var(--tv-color-text-secondary, #595959); font-size: var(--tv-font-size-sm, 12px); }
+  .confirm dd { margin: 0; font-size: var(--tv-font-size-sm, 12px); color: var(--tv-color-text, #191919); }
+  .confirm code { color: var(--tv-color-bg-active-control, #1476ff); }
+  .frozen { display: inline-block; margin: 0 6px 2px 0; padding: 1px 8px; background: var(--tv-color-info-bg-light, #deecff); border-radius: var(--tv-border-radius-sm, 4px); font-size: var(--tv-font-size-sm, 12px); }
+  .note { margin: 6px 0 0; color: var(--tv-color-text-weaken, #808080); font-size: var(--tv-font-size-sm, 12px); }
 </style>

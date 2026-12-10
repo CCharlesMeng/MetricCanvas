@@ -19,13 +19,18 @@
   "dataSources": {
     "summary-kpi": {
       "fields": {
-        "revenue": { "type": "money", "role": "measure", "currency": "CNY", "label": "累计收入" },
-        "yoy": { "type": "number", "role": "measure", "label": "同比增速", "defaultFormat": "percent-adaptive-signed" },
-        "customers": { "type": "number", "role": "measure", "label": "活跃客户数", "defaultFormat": "number-grouped" }
+        "revenue": { "type": "money", "role": "measure", "currency": "CNY", "label": "累计收入", "metricCode": "KPI-REV-TOTAL" },
+        "yoy": { "type": "number", "role": "measure", "label": "收入同比", "defaultFormat": "percent-adaptive-signed" },
+        "collection": { "type": "money", "role": "measure", "currency": "CNY", "label": "回款金额", "metricCode": "KPI-CASH-IN" },
+        "grossMargin": { "type": "number", "role": "measure", "label": "综合毛利率", "defaultFormat": "percent-1", "metricCode": "KPI-GM-RATE" },
+        "marginYoy": { "type": "number", "role": "measure", "label": "毛利同比", "defaultFormat": "points-1-signed" },
+        "dealCount": { "type": "number", "role": "measure", "unit": "件", "label": "签约件数", "defaultFormat": "number-grouped" },
+        "customers": { "type": "number", "role": "measure", "unit": "家", "label": "活跃客户数", "defaultFormat": "number-grouped" },
+        "custYoy": { "type": "number", "role": "measure", "label": "客户同比", "defaultFormat": "percent-adaptive-signed" }
       },
       "source": {
         "type": "inline",
-        "rows": [{ "revenue": 125000000, "yoy": 14.2, "customers": 3280 }]
+        "rows": [{ "revenue": 125000000, "yoy": 14.2, "collection": 108000000, "grossMargin": 34.8, "marginYoy": 2.1, "dealCount": 412, "customers": 3280, "custYoy": -3.4 }]
       }
     },
     "monthly-trend": {
@@ -116,22 +121,39 @@
           "props": {
             "variant": "primaryDetail",
             "rows": [
-              { "label": "累计收入", "valueField": { "field": "revenue", "format": "cny-adaptive" } }
+              {
+                "label": "累计收入",
+                "valueField": { "field": "revenue", "format": "cny-adaptive" },
+                "showDefinition": true,
+                "changes": [{ "label": "同比", "field": "yoy" }]
+              }
             ],
             "secondaryRows": [
-              { "label": "同比增速", "valueField": "yoy" }
+              {
+                "label": "回款金额",
+                "valueField": { "field": "collection", "format": "cny-adaptive" },
+                "showDefinition": true
+              }
             ]
           }
         },
         {
-          "id": "kpi-yoy",
+          "id": "kpi-margin",
           "type": "metricCard",
           "layout": { "span": 4 },
           "data": { "main": "summary-kpi" },
           "props": {
             "variant": "primaryDetail",
             "rows": [
-              { "label": "同比增速", "valueField": "yoy" }
+              {
+                "label": "综合毛利率",
+                "valueField": "grossMargin",
+                "showDefinition": true,
+                "changes": [{ "label": "同比", "field": "marginYoy" }]
+              }
+            ],
+            "secondaryRows": [
+              { "label": "签约件数", "valueField": "dealCount" }
             ]
           }
         },
@@ -143,7 +165,11 @@
           "props": {
             "variant": "primaryDetail",
             "rows": [
-              { "label": "活跃客户数", "valueField": "customers" }
+              {
+                "label": "活跃客户数",
+                "valueField": "customers",
+                "changes": [{ "label": "同比", "field": "custYoy" }]
+              }
             ]
           }
         }
