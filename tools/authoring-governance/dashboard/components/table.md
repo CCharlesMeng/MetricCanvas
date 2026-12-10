@@ -1,15 +1,15 @@
 # 组件：表格（`table`）
 
-> 职责边界：说明 `table` 选型克制、四态与自身 `props`；嵌套字典查 `schemas/components/table`。
-> **克制与四态**：单行 KPI/属性改 `metricCard`/`gauge`/`keyValuePanel`；固定 2~3 类对比/占比/排行优先 `barChart`/`pieChart`/`rankingCard`/`categoryBreakdown`（动态台账偶然命中 1~3 行可留 `table`）；「流水走势/对比/总流水」选图/卡，仅逐笔流水/台账/宽核对用 `table`；主表省 `variant`，内嵌用 `embedded`，预测矩阵用 `forecastMatrix`。
+> 职责边界：说明 `table` 选型克制、四态与 `props`；嵌套字典查 `schemas/components/table`。
+> **克制与四态**：1 行改 `metricCard`/`gauge`/`keyValuePanel`；2~3 类对比/占比/排行优先图/卡（动态台账偶然 1~3 行可留 `table`）；「流水走势/对比/总流水」选图/卡，仅逐笔流水/台账用 `table`；主表省 `variant`，内嵌 `embedded`，预测矩阵 `forecastMatrix`。
 
 | 能力 | 正确配置 | 常见禁忌 |
 | :--- | :--- | :--- |
-| 列定义与标题 | `columns: [{ field: "<id>" \| { field, format }, title?: "列头" }]`；表标题/副标题用 `title`、`subtitle` | 列头是 `title`（非 `label`）；格式写在 `field` 对象内 |
-| 后端 vs 本地分页 | 后端：`pagination:{mode:"query"}` + `ordering`；本地：`pagination:{mode:"local",pageSize}` + `defaultSort:[{field,direction}]` | `defaultSort` 须为数组；后端分页禁 `defaultSort`；`sortable` 须在 `ordering.sortableFields` 且 `canSelectPage:true` |
-| 全表搜索与导出 | 搜索：`toolbar.search.fields` 或 `options` + `defaultValue`；导出：`toolbar.export:{format:"xlsx",filename}` | 仅填含 `queryField` 字段；多字段 OR 依赖网关 `encodeSearch` |
-| 筛选与条件显隐 | 列头 `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}`；列 `visibleWhen`；行 `rowVisibleWhen` | 属性名是 `showSearch`（非 `searchable`） |
-| 置顶与行展开 | 单槽 `pinnedTop:{data,followFilters?}`；`pagedUnion` 用 `byMember` + 列 `sum`/`ratio`/`text`；`rowExpansion` 须配 `rowKey` | 禁前端求和冒充独立汇总源；`byMember` 须覆盖全成员；`rowExpansion` 与 `toolbar.export` 互斥 |
+| 列定义与标题 | `columns:[{field:"<id>"\|{field,format},title?}]`；标题用 `title`/`subtitle` | 列头是 `title`（非 `label`）；格式放 `field` 内 |
+| 后端 vs 本地分页 | 后端 `mode:"query"`+`ordering`；本地 `mode:"local",pageSize`+`defaultSort:[{field,direction}]` | `defaultSort` 须数组且后端分页禁写；`sortable` 须在 `sortableFields` 且 `canSelectPage:true` |
+| 搜索与导出 | `toolbar.search.fields` 或 `options`+`defaultValue`；`toolbar.export:{format:"xlsx",filename}` | 仅填 `queryField` 字段；多字段 OR 依赖网关 `encodeSearch` |
+| 筛选与显隐 | `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}`；列 `visibleWhen`；行 `rowVisibleWhen` | 属性名是 `showSearch`（非 `searchable`） |
+| 置顶与展开 | 单槽 `pinnedTop:{data,followFilters?}`；`pagedUnion` 用 `byMember`+`sum`/`ratio`/`text`；`rowExpansion` 配 `rowKey` | 禁前端凑数求和；`byMember` 覆盖全成员；`rowExpansion` 与 `export` 互斥 |
 
 - **反例（查询分页 `pagination.mode:"query"` 下误写 `pageSize`，触发 `UNKNOWN_FIELD`）**：
 
