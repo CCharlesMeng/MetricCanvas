@@ -1,5 +1,11 @@
 import type { RuntimeDataGateway } from '@metriccanvas/engine';
-import type { AiSummaryConfig, RuntimeNavigation, RuntimeViewEvent } from '@metriccanvas/engine/ui';
+import type {
+  AiSummaryConfig,
+  ReportDownloadFormat,
+  ReportDownloadOptions,
+  RuntimeNavigation,
+  RuntimeViewEvent,
+} from '@metriccanvas/engine/ui';
 
 export interface RuntimeInput {
   onAuthRequired?: (event: import('@metriccanvas/engine/ui').AuthRequiredEvent) => void;
@@ -41,10 +47,14 @@ export interface MountOptions extends RuntimeInput {
 
 export interface RuntimeHandle {
   update(input: MountOptions): void;
-  /** Generates and starts a browser download for the current Report after its ready event. */
+  /** Generates and starts a browser download for the current Report after its ready event (defaults to PNG). */
+  downloadReport(options?: ReportDownloadOptions): Promise<void>;
+  /** Generates and starts a browser PDF download for the current Report after its ready event. */
   downloadReportPdf(): Promise<void>;
   destroy(): void;
 }
+
+export type { ReportDownloadFormat, ReportDownloadOptions };
 
 export type {
   DataPeriodFact,

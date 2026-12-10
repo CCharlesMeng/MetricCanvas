@@ -3,6 +3,7 @@
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import { untrack } from 'svelte';
   import type {
+    ReportDownloadOptions,
     RuntimeInput,
     RuntimeEvent
   } from './types';
@@ -34,9 +35,13 @@
   let previousInput = untrack(() => initialInput);
   let runtimeView: ReturnType<typeof RuntimeView> | undefined;
 
-  export async function downloadReportPdf(): Promise<void> {
+  export async function downloadReport(options?: ReportDownloadOptions): Promise<void> {
     if (!runtimeView) throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
-    return runtimeView.downloadReportPdf();
+    return runtimeView.downloadReport(options);
+  }
+
+  export async function downloadReportPdf(): Promise<void> {
+    return downloadReport({ format: 'pdf' });
   }
 
   const INDEPENDENT_INPUT_KEYS = new Set([

@@ -43,6 +43,7 @@
   } from './surface/types';
   import { targetInputKeyForPage, UrlParamSyncController } from './surface/url-param-sync';
   import { mergeTableSortOrders } from './table/sort-orders';
+  import type { ReportDownloadOptions } from './types';
 
   const rowScopeInstanceId = $props.id();
 
@@ -153,6 +154,10 @@
     adapters: { withReportView },
     onChange: (next) => { exportState = next; },
   });
+
+  export function downloadReport(options?: ReportDownloadOptions): Promise<void> {
+    return surfaceExport.downloadProgrammaticReport(options);
+  }
 
   export function downloadReportPdf(): Promise<void> {
     return surfaceExport.downloadReportPdf();

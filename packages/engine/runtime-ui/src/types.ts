@@ -115,6 +115,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export type ReportDownloadFormat = 'png' | 'pdf';
+
+export interface ReportDownloadOptions {
+  /** 导出格式；省略时默认导出单张 PNG。 */
+  format?: ReportDownloadFormat;
+  /** 可选清晰度倍率：PNG 默认 3（支持 3 / 4），PDF 默认 2（支持 2 / 3 / 4）；无效值回退默认倍率。 */
+  scale?: 2 | 3 | 4;
+  /** 可选下载文件名（不含扩展名亦可）；省略时依次取顶层报告页头标题、页面 meta.title 或默认名称。 */
+  filename?: string;
+}
+
 /** 正式渲染输入；创作行为不属于该 Interface。 */
 export interface RuntimeViewProps {
   /** Opt in to terminating this page on DQE HTTP 401/403/419, then hand login to the application. */

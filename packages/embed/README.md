@@ -46,7 +46,7 @@ pnpm --filter @metriccanvas/embed build
 </script>
 ```
 
-`pageDocument` 为集成应用已取得的页面文档。在项目自身的 JS module 中也可以使用相对路径 import；浏览器或项目构建器会处理依赖，ES 接入无须等待 `MetricCanvas.ready`，`mount` 同步返回具有 `update()`、`downloadReportPdf()` 和 `destroy()` 的实例。
+`pageDocument` 为集成应用已取得的页面文档。在项目自身的 JS module 中也可以使用相对路径 import；浏览器或项目构建器会处理依赖，ES 接入无须等待 `MetricCanvas.ready`，`mount` 同步返回具有 `update()`、`downloadReport()`、`downloadReportPdf()` 和 `destroy()` 的实例。
 
 复制到 Webpack 5 项目的 `src/` 下时，连同 `package.json` 一起复制；其中的 `"type": "module"` 只作用于该分发目录，使构建器按 ESM 处理内部模块。旧版目录缺少此文件时，可在 `metriccanvas-runtime.es.js` 同级新增 `package.json`，内容为 `{"type":"module"}`，再重新构建项目。无需修改项目根目录的模块类型。缺失时，Webpack 可能对 Rolldown 的 CommonJS 兼容辅助代码产生 `Critical dependency: require function is used...` 警告。
 
@@ -319,12 +319,12 @@ ESM 同名导出也可用。初始实际参数/筛选及逐源快照来自执行
 
 图片与 PDF 编码在 Dedicated Worker 执行，主线程分批处理 DOM。浏览器须支持 Worker、ImageBitmap、OffscreenCanvas，集成应用 CSP 须允许 `worker-src blob:`。范围、固定限额、错误与生命周期见[接入说明](../../docs/report-export.md)。
 
-### 由集成应用触发 Report PDF 下载
+### 由集成应用触发 Report 下载
 
-页面发出 `ready` 后，调用 `await runtime.downloadReportPdf()`。Report 可以省略页头下载按钮配置，集成应用可在自己的点击处理函数里调用。
+页面发出 `ready` 后，调用 `await runtime.downloadReport()`（默认以 3 倍清晰度导出单张 PNG；可传 `{ format: 'png' | 'pdf', scale?, filename? }` 切换格式、清晰度或文件名）。既有 `await runtime.downloadReportPdf()` 保留兼容，等价于 `downloadReport({ format: 'pdf' })`。Report 可以省略页头下载按钮配置，集成应用可在自己的点击处理函数里调用。
 
 ```js
-const button = document.querySelector('#download-report-pdf');
+const button = document.querySelector('#download-report');
 button.disabled = true;
 const runtime = mount('#report', {
   document: pageDocument,
@@ -335,7 +335,7 @@ const runtime = mount('#report', {
 
 button.addEventListener('click', async () => {
   try {
-    await runtime.downloadReportPdf();
+    await runtime.downloadReport(); // 默认 3 倍 PNG；传 { format: 'pdf' } 可导出 PDF
   } catch (error) {
     console.error('报告下载失败', error);
   }
@@ -344,7 +344,7 @@ button.addEventListener('click', async () => {
 
 global 接入在 `await window.metric_canvas.ready` 后使用 `window.metric_canvas.mount`。Promise 在生成文件并发起浏览器下载后完成。默认文件名依次取首个顶层 Report 页头标题、页面 `meta.title` 或“导出报告”。页面未就绪、实例销毁、当前页面为 Dashboard、已有整页导出运行中或导出失败时，Promise 会拒绝。
 
-报告实例就绪后，也可以直接从命名空间触发下载。页面只挂载一个 Embed 实例时，使用 `await window.metric_canvas.downloadReportPdf()`。有多个实例时传入挂载目标，例如 `await window.metric_canvas.downloadReportPdf('#report')`，也可以传入实际 DOM 元素。ES 模块接入可直接导入同名函数 `downloadReportPdf`。
+报告实例就绪后，也可以直接从命名空间触发下载。页面只挂载一个 Embed 实例时，使用 `await window.metric_canvas.downloadReport()`（或 `await window.metric_canvas.downloadReport({ format: 'pdf' })`）。有多个实例时传入挂载目标，例如 `await window.metric_canvas.downloadReport('#report')` 或 `await window.metric_canvas.downloadReport('#report', { format: 'pdf' })`，也可以传入实际 DOM 元素。ES 模块接入可直接导入同名函数 `downloadReport`（`downloadReportPdf` 保留兼容）。
 
 ### Report 导出按钮（6.31）
 

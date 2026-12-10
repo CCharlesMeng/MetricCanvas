@@ -16,7 +16,7 @@
 
 1. 页面文档未通过 `@metriccanvas/page` 校验或参数解析失败前不启动取数编排；旧会话销毁时取消全部在途请求。
 2. 所有控件写操作经由统一 `FilterState` 提交，组件与分区之间不直接连线。
-3. Embed 实例和报告页头共用当前 Surface 的整页导出任务。程序化 PDF 入口读取已应用的报告状态并通过 Promise 返回结果，页头继续用自己的状态显示进度和失败。
+3. Embed 实例和报告页头共用当前 Surface 的整页导出任务。程序化导出入口（`downloadReport` 默认 3 倍 PNG，可选 `format: 'pdf'`，保留 `downloadReportPdf` 兼容）读取已应用的报告状态并通过 Promise 返回结果，页头继续用自己的状态显示进度和失败。
 
 ## 验证与页面试验场样例
 
