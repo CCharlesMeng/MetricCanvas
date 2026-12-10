@@ -1,19 +1,15 @@
 # 组件：表格（`table`）
 
-> 职责边界：说明 `table` 组件选型克制、形态收敛、自身 `props` 与列定义要点；完整嵌套字典（含 `rowExpansion`）统一查 `schemas/components/table`。
-
-- **选型克制与关键词消歧**：
-  - 本质为单行 KPI 汇总或单对象属性时改用 `metricCard` / `gauge` / `keyValuePanel`（禁用 1 行表）；本质仅 2~3 类对比/占比/排名时优先 `barChart` / `pieChart` / `rankingCard` / `categoryBreakdown`（动态台账查询在当前筛选下偶然命中 1~3 行可保留 `table`）。
-  - 区分分析动作词与业务度量名：「流水走势/对比/总流水」选 `lineChart` / `barChart` / `metricCard`，仅「交易/合同/审批流水明细、台账、清单、多源核对」选 `table`；多阶段用 `kind: "group"` 多级表头单表，不拆重复小表。
-  - **四态收敛**：主明细/台账用默认 `table`（省略 `variant`）；详情或 Tab 内辅助明细用 `variant: "embedded"`；时间横向滚动预测矩阵用 `variant: "forecastMatrix"`。
+> 职责边界：说明 `table` 选型克制、四态与自身 `props`；嵌套字典查 `schemas/components/table`。
+> **克制与四态**：单行 KPI/属性改 `metricCard`/`gauge`/`keyValuePanel`；固定 2~3 类对比/占比/排行优先 `barChart`/`pieChart`/`rankingCard`/`categoryBreakdown`（动态台账偶然命中 1~3 行可留 `table`）；「流水走势/对比/总流水」选图/卡，仅逐笔流水/台账/宽核对用 `table`；主表省 `variant`，内嵌用 `embedded`，预测矩阵用 `forecastMatrix`。
 
 | 能力 | 正确配置 | 常见禁忌 |
 | :--- | :--- | :--- |
-| 列定义与标题 | `columns: [{ field: "<id>" \| { field, format }, title?: "列头" }]`；表标题/副标题用 `title`、`subtitle` | 列头属性名是 `title`（**不是 `label`**）；格式化写在 `field: { field, format }` 对象内 |
-| 后端分页 vs 本地分页 | 后端：`pagination:{mode:"query"}` + 数据源 `ordering`；本地：`pagination:{mode:"local",pageSize}` + 数组 `defaultSort:[{field,direction}]` | `defaultSort` 必须是**数组**；后端分页禁止写 `props.defaultSort`；`sortable` 列须在 `ordering.sortableFields` 且 `canSelectPage:true` |
-| 全表搜索与导出 | 搜索：`toolbar.search.fields` 或切换器 `toolbar.search.options` + `defaultValue`；导出：`toolbar.export:{format:"xlsx",filename}` | 搜索仅填含真实 `queryField` 的字段；多字段 OR 依赖网关 `encodeSearch` |
-| 列/行条件显隐与筛选 | 列头筛选 `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}`；列显隐 `visibleWhen`；行显隐 `rowVisibleWhen` | 属性名是 `showSearch`（非 `searchable`） |
-| 置顶汇总与行展开 | 单槽置顶：`props.pinnedTop:{data:"<slot>",followFilters?}` + 列 `pinnedTop.field`/`text`；`pagedUnion` 置顶：`props.pinnedTop:{byMember:{"<m>":"<slot>"},followFilters?}` + 列 `sum`/`ratio`/`text`；行展开：`rowExpansion`（须配 `rowKey`） | 禁止前端求和冒充独立汇总源；`byMember` 须完整覆盖合并成员；`rowExpansion` 与 `toolbar.export` 互斥 |
+| 列定义与标题 | `columns: [{ field: "<id>" \| { field, format }, title?: "列头" }]`；表标题/副标题用 `title`、`subtitle` | 列头是 `title`（非 `label`）；格式写在 `field` 对象内 |
+| 后端 vs 本地分页 | 后端：`pagination:{mode:"query"}` + `ordering`；本地：`pagination:{mode:"local",pageSize}` + `defaultSort:[{field,direction}]` | `defaultSort` 须为数组；后端分页禁 `defaultSort`；`sortable` 须在 `ordering.sortableFields` 且 `canSelectPage:true` |
+| 全表搜索与导出 | 搜索：`toolbar.search.fields` 或 `options` + `defaultValue`；导出：`toolbar.export:{format:"xlsx",filename}` | 仅填含 `queryField` 字段；多字段 OR 依赖网关 `encodeSearch` |
+| 筛选与条件显隐 | 列头 `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}`；列 `visibleWhen`；行 `rowVisibleWhen` | 属性名是 `showSearch`（非 `searchable`） |
+| 置顶与行展开 | 单槽 `pinnedTop:{data,followFilters?}`；`pagedUnion` 用 `byMember` + 列 `sum`/`ratio`/`text`；`rowExpansion` 须配 `rowKey` | 禁前端求和冒充独立汇总源；`byMember` 须覆盖全成员；`rowExpansion` 与 `toolbar.export` 互斥 |
 
 - **反例（查询分页 `pagination.mode:"query"` 下误写 `pageSize`，触发 `UNKNOWN_FIELD`）**：
 
