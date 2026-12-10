@@ -34,7 +34,7 @@ function target(value: unknown): string {
   return file;
 }
 function execute(args: string[]) {
-  return spawnSync(process.execPath, [path.join(skill, 'scripts/read-knowledge.mjs'), ...args], {
+  return spawnSync(process.execPath, [path.join(skill, 'scripts/cli.mjs'), 'knowledge', ...args], {
     cwd: root, encoding: 'utf8', timeout: 15_000, env: { PATH: process.env.PATH }
   });
 }
@@ -215,13 +215,14 @@ describe('仓外安装的目标文档知识查询', () => {
 describe('local-authoring-continuation-cli', () => {
 const root = mkdtempSync(path.join(tmpdir(), 'authoring-continuation-'));
 const install = path.join(root, 'skill');
-const script = path.join(install, 'scripts/read-knowledge.mjs');
+const script = path.join(install, 'scripts/cli.mjs');
 const baselineScript = path.join(install, 'scripts/baseline-read-knowledge.mjs');
 const target = path.join(root, 'input page.json');
 const at = '/sections/10/components/3/props/columns/1/field';
 const base = ['resolve', '--document', target, '--at', at, '--aspect', 'numeric-format', '--limit', '1'];
 function execute(args: string[], entry = script) {
-  return spawnSync(process.execPath, [entry, ...args], { cwd: root, encoding: 'utf8', timeout: 15_000 });
+  const fullArgs = entry === script ? ['knowledge', ...args] : args;
+  return spawnSync(process.execPath, [entry, ...fullArgs], { cwd: root, encoding: 'utf8', timeout: 15_000 });
 }
 function read(args: string[]) {
   const result = execute(args);
@@ -234,9 +235,8 @@ function resetPage() {
 }
 beforeAll(async () => {
   cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', install, { recursive: true });
-  cpSync(script, baselineScript);
   // Exercise this source revision without modifying any distributed bundle.
-  await build({ entryPoints: ['tools/scripts/local-authoring/local-authoring-knowledge-reader.ts'], outfile: script,
+  await build({ entryPoints: ['tools/scripts/local-authoring/local-authoring-knowledge-reader.ts'], outfile: baselineScript,
     bundle: true, platform: 'node', format: 'esm', target: 'node22', logLevel: 'silent' });
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -245,9 +245,9 @@ describe('知识CLI的命令帮助与续读兼容', () => {
   it.each(['resolve', 'find', 'show', 'list'])('%s --help无需页面参数或知识包即可读取', command => {
     const emptyInstall = path.join(root, 'without-knowledge');
     mkdirSync(path.join(emptyInstall, 'scripts'), { recursive: true });
-    const entry = path.join(emptyInstall, 'scripts/read-knowledge.mjs');
-    cpSync(script, entry);
-    const result = execute([command, '--help'], entry);
+    cpSync(path.join(install, 'scripts'), path.join(emptyInstall, 'scripts'), { recursive: true });
+    const entry = path.join(emptyInstall, 'scripts/cli.mjs');
+    const result = execute(['knowledge', command, '--help'], entry);
     expect(result.status, result.stderr).toBe(0);
     const help = JSON.parse(result.stdout);
     expect(help.commands.length).toBeGreaterThan(0);
@@ -323,7 +323,7 @@ const bridge = path.join(root, 'mc');
 const target = path.join(root, 'page.json');
 const at = '/sections/10/components/3/props/columns/1/field';
 function execute(args: string[]) {
-  return spawnSync(process.execPath, [path.join(skill, 'scripts/read-knowledge.mjs'), ...args], {
+  return spawnSync(process.execPath, [path.join(skill, 'scripts/cli.mjs'), 'knowledge', ...args], {
     cwd: root, encoding: 'utf8', timeout: 15_000, env: {PATH: process.env.PATH}
   });
 }
@@ -417,7 +417,7 @@ describe('仓外安装的目标关联契约', () => {
 describe('local-authoring-query-cli', () => {
 const install = mkdtempSync(path.join(tmpdir(), 'authoring-query-cli-'));
 const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
-const execute = (args: string[]) => spawnSync(process.execPath, [path.join(install, 'scripts/read-knowledge.mjs'), ...args],
+const execute = (args: string[]) => spawnSync(process.execPath, [path.join(install, 'scripts/cli.mjs'), 'knowledge', ...args],
   {cwd: tmpdir(), encoding: 'utf8', timeout: 15_000, env: {PATH: process.env.PATH}});
 function read(args: string[]) {
   const result = execute(args);

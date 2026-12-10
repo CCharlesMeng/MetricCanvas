@@ -120,7 +120,7 @@
       ],
       "whenNotToUse": [
         "需要全国地图区域分布总览 -> 改选 golden-ioc-contract-business-overview",
-        "多查询源后端分页横向补列或纵向合并大表 -> 优先调用 table.scaffold 或选多源表格示例"
+        "多查询源后端分页横向补列或纵向合并大表 -> 优先调用 scripts/cli.mjs scaffold 或选多源表格示例"
       ],
       "askIfMissing": [
         "请确认页头是否包含重点国代开关与客户分类筛选，以及双轴趋势图是否有固定红线/达标基准值（如 2 天）？"

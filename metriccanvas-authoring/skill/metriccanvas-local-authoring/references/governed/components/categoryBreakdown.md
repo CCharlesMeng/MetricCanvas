@@ -7,7 +7,7 @@
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
 ## Schema 真源速查（`categoryBreakdown`）
 
-> 由 `deriveProfileAuthoringSchema`（`dashboard` 档位）自动派生；完整嵌套定义见 `content.read(topic="schemas", key="components/categoryBreakdown")`。
+> 由 `deriveProfileAuthoringSchema`（`dashboard` 档位）自动派生；完整嵌套定义见 `schemas/components/categoryBreakdown.json`。
 
 ### `props` 属性与枚举
 

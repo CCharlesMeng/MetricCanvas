@@ -30,7 +30,7 @@ describe('product authoring scan/scope preserve the frozen CLI behavior', () => 
     const input = path.join(isolated, 'page.json');
     writeFileSync(input, JSON.stringify(page));
     const args = vector.components.flatMap(id => ['--component', id]);
-    const cli = spawnSync(process.execPath, [path.join(isolated, 'skill/scripts/analyze-data.mjs'), 'scan', '--page', input, ...args],
+    const cli = spawnSync(process.execPath, [path.join(isolated, 'skill/scripts/cli.mjs'), 'scan', '--page', input, ...args],
       { cwd: isolated, encoding: 'utf8', timeout: 10_000, env: { PATH: process.env.PATH } });
     expect(cli.status, cli.stderr).toBe(0);
     const { pageSha256, ...cliScan } = JSON.parse(cli.stdout);

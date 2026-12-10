@@ -7,7 +7,7 @@
 实际添加/改变列或系列单位时使用入口的 display-unit 关联契约；只改小数精度不触发本节。目标尚未登记时再读取专题：
 
 ```sh
-node "<skill-dir>/scripts/read-knowledge.mjs" show --topic fields.display-unit
+node "<skill-dir>/scripts/cli.mjs" knowledge show --topic fields.display-unit
 ```
 
 按专题中的组件局部声明修改目标列或系列；列组继续定位到实际字段叶子列。数据源字段契约的单位描述原值刻度，和组件展示单位分别核对；仅调整展示时保留字段契约、查询、原值及其他共享消费者。需要缩放时再选择对应 format。
@@ -21,13 +21,13 @@ node "<skill-dir>/scripts/read-knowledge.mjs" show --topic fields.display-unit
 先读取实际涉及的字段与绑定，核对可信单位、百分刻度、完整性和原值。Tokens 基础刻度与完整结果证据满足条件时选择百万；已缩放值、未知刻度和部分样本保留事实，不推断全量。新建/改绑涉及 Tokens、全量分布或来源刻度冲突时补充专题；已有绑定只调整显式格式不需要该专题：
 
 ```sh
-node "<skill-dir>/scripts/read-knowledge.mjs" show --topic authoring.presentation
+node "<skill-dir>/scripts/cli.mjs" knowledge show --topic authoring.presentation
 ```
 
 使用独立工具检查有效绑定，输入文件至少为 `{}`：
 
 ```sh
-node "<skill-dir>/scripts/associate-data.mjs" page.presentation --page page.json --input presentation-input.json
+node "<skill-dir>/scripts/cli.mjs" associate page.presentation --page page.json --input presentation-input.json
 ```
 
 需要局部差异检查时在输入提供 `baseline`，值为修改前完整页面对象；时间敏感页同时提供本轮明确的 `evaluation`。退出码 0 表示操作完成，仍须检查 JSON 的 status/findings；2 为产品拒绝，3 为调用或文件错误。脚本只输出回执，不覆盖页面。

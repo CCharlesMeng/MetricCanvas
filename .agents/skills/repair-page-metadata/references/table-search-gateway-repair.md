@@ -1,6 +1,6 @@
 # 全表文本搜索报错：源码修改指南
 
-定位步骤见 local-authoring 的[全表文本搜索定位与修复](../../../../metriccanvas-authoring/skill/metriccanvas-local-authoring/references/table-search-gateway-repair.md)。下面列出产品仓库中的实现和回归入口。
+先核对实际加载的页面修订、表格 `toolbar.search.fields/options`、对应数据源字段 `queryField` 与部署数据网关。确认需检查或修改产品源码时，对照下表定位实现与回归入口：
 
 | 修改／检查目的 | 仓库位置与符号 |
 |---|---|

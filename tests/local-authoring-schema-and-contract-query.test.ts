@@ -403,7 +403,7 @@ describe('precise product rule associations', () => {
     expect(findRules(model,{owner:'box',query:'unique'}).items).toHaveLength(1);
     expect(showRule(model,{id:'rule:binding-unique'})).toMatchObject({complete:true,owners:['box','value']});
     expect(showRule(model,{id:'rule:binding-unique',select:'counterexample'}).items).toEqual([
-      {file:'references/page-metadata/errors/box-duplicate.json',purpose:'invalid contract witness; not a reusable page'}
+      {id:'box-duplicate',purpose:'invalid contract witness; not distributed in local Skill, validate with scripts/cli.mjs validate'}
     ]);
   });
 

@@ -577,14 +577,14 @@ Schema位置：`#/definitions/reportHeaderComponent/properties/props/properties/
 
 ## 语义规则与反例（生成）
 
-- `schema-structure`：Page Schema 结构校验（ajv allErrors 文案与顺序）。反例：[missing-schema-version](../errors/missing-schema-version.json)、[unknown-top-level-field](../errors/unknown-top-level-field.json)、[layout-span-out-of-range](../errors/layout-span-out-of-range.json)、[field-id-pattern](../errors/field-id-pattern.json)、[sections-empty](../errors/sections-empty.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `data-slot-known-source`：组件数据槽只能引用已声明的页面数据源。反例：[data-slot-unknown-source](../errors/data-slot-unknown-source.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `field-binding-resolves`：字段绑定引用组件已声明的数据槽与数据源中存在的字段。反例：[field-binding-undeclared-slot](../errors/field-binding-undeclared-slot.json)、[unknown-component-field](../errors/unknown-component-field.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `field-binding-role`：字段绑定的角色符合组件属性要求。反例：[field-binding-role-mismatch](../errors/field-binding-role-mismatch.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `field-binding-match`：行匹配字段必须是 dimension，匹配值符合其类型。反例：[match-field-unknown](../errors/match-field-unknown.json)、[match-field-not-dimension](../errors/match-field-not-dimension.json)、[match-value-type-mismatch](../errors/match-value-type-mismatch.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `report-header-pdf-export`：Report PDF下载由6.28引入，仅允许Report顶层页头，按钮文字和文件名为非空文本取值。反例：[report-pdf-before-6.28](../errors/report-pdf-before-6.28.json)、[report-pdf-on-dashboard](../errors/report-pdf-on-dashboard.json)、[report-pdf-empty-label](../errors/report-pdf-empty-label.json)、[report-pdf-empty-filename](../errors/report-pdf-empty-filename.json)、[report-pdf-unknown-option](../errors/report-pdf-unknown-option.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `report-header-png-export`：6.30 Report导出图片，只输出一张PNG，固定名称与3/4倍倍率。反例：[report-png-before-6.30](../errors/report-png-before-6.30.json)、[report-png-dashboard](../errors/report-png-dashboard.json)、[report-png-empty-filename](../errors/report-png-empty-filename.json)、[report-png-fixed-label](../errors/report-png-fixed-label.json)、[report-png-other-format](../errors/report-png-other-format.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `report-header-export-buttons`：6.31 同一种导出按钮按格式配置名称、文件名和清晰度，直接下载。反例：[report-export-before-6.31](../errors/report-export-before-6.31.json)、[report-export-dashboard](../errors/report-export-dashboard.json)、[report-export-other-format](../errors/report-export-other-format.json)、[report-export-duplicate-format](../errors/report-export-duplicate-format.json)、[report-export-mixed-legacy](../errors/report-export-mixed-legacy.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `schema-structure`：Page Schema 结构校验（ajv allErrors 文案与顺序）。反例：`missing-schema-version`、`unknown-top-level-field`、`layout-span-out-of-range`、`field-id-pattern`、`sections-empty`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `data-slot-known-source`：组件数据槽只能引用已声明的页面数据源。反例：`data-slot-unknown-source`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `field-binding-resolves`：字段绑定引用组件已声明的数据槽与数据源中存在的字段。反例：`field-binding-undeclared-slot`、`unknown-component-field`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `field-binding-role`：字段绑定的角色符合组件属性要求。反例：`field-binding-role-mismatch`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `field-binding-match`：行匹配字段必须是 dimension，匹配值符合其类型。反例：`match-field-unknown`、`match-field-not-dimension`、`match-value-type-mismatch`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `report-header-pdf-export`：Report PDF下载由6.28引入，仅允许Report顶层页头，按钮文字和文件名为非空文本取值。反例：`report-pdf-before-6.28`、`report-pdf-on-dashboard`、`report-pdf-empty-label`、`report-pdf-empty-filename`、`report-pdf-unknown-option`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `report-header-png-export`：6.30 Report导出图片，只输出一张PNG，固定名称与3/4倍倍率。反例：`report-png-before-6.30`、`report-png-dashboard`、`report-png-empty-filename`、`report-png-fixed-label`、`report-png-other-format`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `report-header-export-buttons`：6.31 同一种导出按钮按格式配置名称、文件名和清晰度，直接下载。反例：`report-export-before-6.31`、`report-export-dashboard`、`report-export-other-format`、`report-export-duplicate-format`、`report-export-mixed-legacy`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
 ## 示例与溯源（生成）
 

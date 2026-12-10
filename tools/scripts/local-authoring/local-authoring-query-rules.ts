@@ -29,7 +29,7 @@ export function showRule(model: QueryKnowledge, options: KnowledgeQuery): QueryR
   const base = {id:options.id,kind:'rule',description:rule.description,owners:rule.owners};
   if (!options.select || options.select === 'card') return {...base,complete:true,available:['example','counterexample']};
   if (options.select === 'example') return {...base,items:rule.valid.filter(id => (model.examples ?? []).some(entry => entry.id === `example:${id}`)).map(id => ({id:`example:${id}`}))};
-  if (options.select === 'counterexample') return {...base,items:rule.invalid.map(id => ({file:`references/page-metadata/errors/${id}.json`,purpose:'invalid contract witness; not a reusable page'}))};
+  if (options.select === 'counterexample') return {...base,items:rule.invalid.map(id => ({id,purpose:'invalid contract witness; not distributed in local Skill, validate with scripts/cli.mjs validate'}))};
   throw new TypeError(`Unknown rule selection: ${options.select}`);
 }
 

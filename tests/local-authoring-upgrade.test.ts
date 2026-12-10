@@ -165,7 +165,7 @@ describe('仓外安装升级工具', () => {
     await cp('metriccanvas-authoring/skill/metriccanvas-local-authoring', path.join(folder, 'skill'), { recursive: true });
   });
   afterAll(async () => { await rm(folder, { recursive: true, force: true }); });
-  const run = (args: string[]) => spawnSync(process.execPath, [path.join(folder, 'skill/scripts/upgrade-page.mjs'), ...args], { cwd: folder, encoding: 'utf8', env: { PATH: process.env.PATH }, timeout: 10000 });
+  const run = (args: string[]) => spawnSync(process.execPath, [path.join(folder, 'skill/scripts/cli.mjs'), 'upgrade', ...args], { cwd: folder, encoding: 'utf8', env: { PATH: process.env.PATH }, timeout: 10000 });
 
   it('检查不写文件；写出保留精确原始字节、哈希、报告，校验后可继续开发', async () => {
     const source = path.join(folder, 'schema-upgrade-demo.json');
@@ -186,7 +186,7 @@ describe('仓外安装升级工具', () => {
     const document = JSON.parse(await readFile(report.output, 'utf8'));
     document.meta.title = '继续开发成功';
     await writeFile(report.output, JSON.stringify(document));
-    const validation = spawnSync(process.execPath, [path.join(folder, 'skill/scripts/validate-page.mjs'), report.output], { cwd: folder, encoding: 'utf8' });
+    const validation = spawnSync(process.execPath, [path.join(folder, 'skill/scripts/cli.mjs'), 'validate', report.output], { cwd: folder, encoding: 'utf8' });
     expect(validation.status, validation.stderr).toBe(0);
     expect(await readFile(path.join(output, 'original/schema-upgrade-demo.json'))).toEqual(bytes);
   });
@@ -228,7 +228,7 @@ describe('仓外安装升级工具', () => {
     expect(upgraded.schemaVersion).toBe(versionPolicy.current);
     apply(upgraded);
     await writeFile(source, JSON.stringify(upgraded));
-    const validation = spawnSync(process.execPath, [path.join(folder, 'skill/scripts/validate-page.mjs'), source], { cwd: folder, encoding: 'utf8' });
+    const validation = spawnSync(process.execPath, [path.join(folder, 'skill/scripts/cli.mjs'), 'validate', source], { cwd: folder, encoding: 'utf8' });
     expect(validation.status, validation.stdout + validation.stderr).toBe(0);
     expect(upgraded.dataSources).toEqual(original.dataSources);
     expect(upgraded.sections[0].components[1].props.columns).toEqual(premature.sections[0].components[1].props.columns);

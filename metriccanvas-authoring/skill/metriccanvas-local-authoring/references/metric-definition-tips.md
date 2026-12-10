@@ -30,8 +30,8 @@
 ## 试跑和候选
 
 ```sh
-node "<skill-dir>/scripts/configure-metric-tips.mjs" --pages-dir "<pages-dir>" --catalog "<metrics.json>"
-node "<skill-dir>/scripts/configure-metric-tips.mjs" --pages-dir "<pages-dir>" --catalog "<metrics.json>" --out-dir "<new-dir>"
+node "<skill-dir>/scripts/cli.mjs" metric-tips --pages-dir "<pages-dir>" --catalog "<metrics.json>"
+node "<skill-dir>/scripts/cli.mjs" metric-tips --pages-dir "<pages-dir>" --catalog "<metrics.json>" --out-dir "<new-dir>"
 ```
 
 目录模式递归读取 JSON 文件。用可重复的 `--page "<page.json>"` 可精确限定输入页。不提供 `--catalog` 时执行只读扫描，返回请求的指标名、数据源、字段及固定维度，便于补齐资料。批量范围与原件摘要写在输出中。

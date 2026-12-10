@@ -7,7 +7,7 @@
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
 ## Schema 真源速查（`gauge`）
 
-> 由 `deriveProfileAuthoringSchema`（`dashboard` 档位）自动派生；完整嵌套定义见 `content.read(topic="schemas", key="components/gauge")`。
+> 由 `deriveProfileAuthoringSchema`（`dashboard` 档位）自动派生；完整嵌套定义见 `schemas/components/gauge.json`。
 
 ### `props` 属性与枚举
 

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalizeJson, validate } from '../../packages/page/src/index';
@@ -102,7 +102,8 @@ function loadMergedGlossary(
 ): Record<string, string> {
   const merged: Record<string, string> = {};
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-  const skillBuiltIn = path.resolve(scriptDir, '../references/i18n-glossary.json');
+  const skillRoot = path.basename(scriptDir) === 'lib' ? path.resolve(scriptDir, '../..') : path.resolve(scriptDir, '..');
+  const skillBuiltIn = path.resolve(skillRoot, 'references/i18n-glossary.json');
   if (existsSync(skillBuiltIn)) Object.assign(merged, readGlossaryFile(skillBuiltIn, locale));
   if (targetFiles[0]) {
     const discovered = discoverProjectGlossary(targetFiles[0]);
@@ -275,18 +276,28 @@ function runCheck(args: ParsedArgs): number {
   return allOk ? 0 : 1;
 }
 
-const parsed = parseCliArgs(process.argv.slice(2));
-const handlers: Readonly<Record<string, (args: ParsedArgs) => number>> = {
-  mine: runMine,
-  extract: runExtract,
-  format: runFormat,
-  check: runCheck,
-};
-const handler = handlers[parsed.command];
-if (!handler) {
-  process.stderr.write(
-    '用法: i18n-page <mine|extract|format|check> --page <file|dir> [--locale en-US] [--glossary <file>] [--translations <file>] [--sync-glossary] [--dry-run] [--verify-render]\n',
-  );
-  process.exit(parsed.command === 'help' ? 0 : 2);
+export function runI18nCli(argv: readonly string[]): number {
+  const parsed = parseCliArgs(argv);
+  const handlers: Readonly<Record<string, (args: ParsedArgs) => number>> = {
+    mine: runMine,
+    extract: runExtract,
+    format: runFormat,
+    check: runCheck,
+  };
+  const handler = handlers[parsed.command];
+  if (!handler) {
+    process.stderr.write(
+      '用法: i18n-page <mine|extract|format|check> --page <file|dir> [--locale en-US] [--glossary <file>] [--translations <file>] [--sync-glossary] [--dry-run] [--verify-render]\n',
+    );
+    return parsed.command === 'help' ? 0 : 2;
+  }
+  return handler(parsed);
 }
-process.exit(handler(parsed));
+
+if (
+  !/^cli\.mjs$|^local-authoring-cli-core/.test(path.basename(fileURLToPath(import.meta.url))) &&
+  process.argv[1] &&
+  realpathSync(path.resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  process.exit(runI18nCli(process.argv.slice(2)));
+}

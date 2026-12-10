@@ -9,7 +9,7 @@
 | **L1 集团/全球总览大盘** | `plain` 页头 → `plain` 6 张独立白卡 `metricCard`（`2×6`，期间模式切换显隐同环比）+ `8:4` 区域地图配地区部/代表处排名表 | `golden-ioc-contract-business-overview` |
 | **L2 专题治理大盘（行权效率/业务结果）** | `plain` 页头（重点国代+期间+组织树+客户分类）→ `plain` 无框口径小字 → `card` 满宽汇总表/代表处下钻表 → `card` 满宽**按各代表处 `-45°` 横向对比**双轴柱线图（`filterLayout:"toolbar"` 切中国区/海外 + `2天基线` 红线） | `golden-ioc-governance-efficiency-board` |
 | **L3 代表处下钻多页签穿透页** | `plain` 返回页头（URL 传入 `rep-office-name`）→ `plain` 口径小字 → `plain` 4 张独立白卡 `metricCard`（点击 `selectTab` 切页签）→ `card` `tabContainer` 承载多维明细表与分布图 | `golden-ioc-rep-office-drilldown` |
-| **L4 明细宽表与单项目立项档案** | 多指标账号拼表（`pagedJoin`）、商审驳回一对多补列（`pagedJoin.records`）、商审+合同合并表（`pagedUnion`），或 `plain` 左立项键值档案 + 右运作规范卡 + `card` 预测表 + `plain` 定性纪要卡 | `table.scaffold` 或 `golden-ioc-project-detail-profile` |
+| **L4 明细宽表与单项目立项档案** | 多指标账号拼表（`pagedJoin`）、商审驳回一对多补列（`pagedJoin.records`）、商审+合同合并表（`pagedUnion`），或 `plain` 左立项键值档案 + 右运作规范卡 + `card` 预测表 + `plain` 定性纪要卡 | ``scripts/cli.mjs scaffold`` 或 `golden-ioc-project-detail-profile` |
 
 ## 2. 分区容器（`section.container`）与白底卡片铁律
 
@@ -22,7 +22,7 @@
   - 用于承载**单张满宽 `table(span:12)`**（标题直接写在 `table.props.title`，不写分区 `title`）、**单张满宽 `tabContainer(span:12)`**、**单张满宽专题图表 `compositeCard(span:12, variant:"metricGrid", filterLayout:"toolbar")`**，或需要共底的一组图表。
 - **`"container": "plain"`（无外框透明画布 — 严禁直接放裸图表！）**：
   - **仅用于**：① 首分区独占 `iocHeader(span:12)`；② 顶部无框口径说明 `text(span:12, variant:"plain")`；③ 自带白卡外壳的独立组件并排（如 `metricCard` 矩阵、`mapChart(8) + table(4)`、`keyValuePanel(7) + compositeCard(5)`）。
-  - **严禁把 `lineChart` / `barChart` / `pieChart` / `gaugeChart` / `radarChart` / `scatterChart` 直接放进 `container: "plain"`**——它们自身不画白底，`plain` 下会裸露在浅灰背景上（`page.lint` 会报 `PLAIN_SECTION_BARE_CHART`）！
+  - **严禁把 `lineChart` / `barChart` / `pieChart` / `gaugeChart` / `radarChart` / `scatterChart` 直接放进 `container: "plain"`**——它们自身不画白底，`plain` 下会裸露在浅灰背景上（`scripts/cli.mjs lint` 会报 `PLAIN_SECTION_BARE_CHART`）！
 - **看板严禁使用 `"container": "panel"`**（`panel` 居中图标渐变章节框专属于 `layout: "report"` 分析报告）。
 
 ## 3. 页头排布、全局参数与合法嵌套

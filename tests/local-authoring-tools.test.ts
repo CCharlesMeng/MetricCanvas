@@ -17,7 +17,7 @@ const page=JSON.parse(readFileSync('tools/fixtures/local-authoring-data/frozen-p
 const md=readFileSync('tools/fixtures/local-authoring-data/metrics.md','utf8');
 const pageText=JSON.stringify(page);
 const isolated=mkdtempSync(path.join(tmpdir(),'local-authoring-tools-'));
-const run=(script:string,args:string[])=>spawnSync(process.execPath,[path.join(isolated,'skill/scripts',script+'.mjs'),...args],{cwd:tmpdir(),encoding:'utf8',timeout:10_000,env:{PATH:process.env.PATH}});
+const run=(script:string,args:string[])=>{const cmd=script==='analyze-data'?'analyze':script==='read-knowledge'?'knowledge':script;return spawnSync(process.execPath,[path.join(isolated,'skill/scripts/cli.mjs'),cmd,...args],{cwd:tmpdir(),encoding:'utf8',timeout:10_000,env:{PATH:process.env.PATH}});};
 beforeAll(()=>cpSync(source,path.join(isolated,'skill'),{recursive:true}));
 afterAll(()=>rmSync(isolated,{recursive:true,force:true}));
 
@@ -344,7 +344,7 @@ function runPrepare(page: MutableCustomerPage,definition: ReturnType<typeof quer
   writeFileSync(reportFile,JSON.stringify(matchedReport(page)));
   writeFileSync(proposalsFile,JSON.stringify({customers:definition}));
   expect(parsePage({...page,dataSources:{customers:definition}}).ok).toBe(true);
-  const result=spawnSync(process.execPath,[path.join(isolated,'skill/scripts/analyze-data.mjs'),'prepare','--page',pageFile,'--md',mdFile,'--report',reportFile,'--proposals',proposalsFile],{cwd:directory,encoding:'utf8',timeout:10_000,env:{PATH:process.env.PATH}});
+  const result=spawnSync(process.execPath,[path.join(isolated,'skill/scripts/cli.mjs'),'analyze','prepare','--page',pageFile,'--md',mdFile,'--report',reportFile,'--proposals',proposalsFile],{cwd:directory,encoding:'utf8',timeout:10_000,env:{PATH:process.env.PATH}});
   expect(result.error,result.stderr).toBeUndefined();
   expect(readFileSync(pageFile,'utf8')).toBe(content);
   return {status:result.status,receipt:JSON.parse(result.stdout)};

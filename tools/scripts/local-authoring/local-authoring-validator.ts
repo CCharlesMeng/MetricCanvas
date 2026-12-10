@@ -38,15 +38,15 @@ function validationFiles(target: string): string[] {
 function parseValidatorArgs(rawArgs: string[]): {
   expectedLayout?: ExpectedLayout;
   lint: boolean;
+  strictDqe: boolean;
   targetArg?: string;
   invalid: boolean;
 } {
   let args = [...rawArgs];
-  let lint = false;
-  if (args.includes('--lint')) {
-    lint = true;
-    args = args.filter((item) => item !== '--lint');
-  }
+  const lint = args.includes('--lint');
+  if (lint) args = args.filter((item) => item !== '--lint');
+  const strictDqe = args.includes('--strict-dqe');
+  if (strictDqe) args = args.filter((item) => item !== '--strict-dqe');
   let expectedLayout: ExpectedLayout | undefined;
   const option = args.indexOf('--expected-layout');
   const value = args[option + 1];
@@ -55,24 +55,28 @@ function parseValidatorArgs(rawArgs: string[]): {
     args = args.filter((_, index) => index !== option && index !== option + 1);
   }
   const invalid = args.length !== 1 || (option >= 0 && !expectedLayout);
-  return { expectedLayout, lint, targetArg: args[0], invalid };
+  return { expectedLayout, lint, strictDqe, targetArg: args[0], invalid };
 }
 
-function buildReceipt(
+export function validatePageFile(
   file: string,
-  expectedLayout: ExpectedLayout | undefined,
-  lint: boolean,
+  options: {
+    expectedLayout?: ExpectedLayout;
+    lint?: boolean;
+    extraErrors?: (document: unknown) => TypedError[];
+  } = {},
 ): { failed: boolean; receipt: Record<string, unknown> } {
   let document: unknown;
   let errors: TypedError[];
   try {
     document = JSON.parse(readFileSync(file, 'utf8'));
-    errors = inspectPageDocument(basename(file), document, expectedLayout);
+    errors = inspectPageDocument(basename(file), document, options.expectedLayout);
+    if (options.extraErrors) errors = [...errors, ...options.extraErrors(document)];
   } catch (cause) {
     errors = [{ type: 'SCHEMA_ERROR', path: '/', message: String(cause) }];
   }
   const receipt: Record<string, unknown> = { file, ok: errors.length === 0, errors };
-  if (lint && document !== undefined) {
+  if (options.lint && document !== undefined) {
     const lintReport = lintPageTables(document);
     receipt.warnings = lintReport.warnings;
     receipt.runtimePreconditions = lintReport.runtimePreconditions;
@@ -80,8 +84,27 @@ function buildReceipt(
   return { failed: errors.length > 0, receipt };
 }
 
+export function runLintCli(args: string[]): number {
+  if (args.length !== 1 || args[0] === '--help') {
+    console.log('Usage: node cli.mjs lint <page.json>');
+    return args.length === 1 && args[0] === '--help' ? 0 : 2;
+  }
+  try {
+    const doc = JSON.parse(readFileSync(resolve(args[0]!), 'utf8'));
+    const report = lintPageTables(doc);
+    console.log(JSON.stringify(report));
+    return report.ok ? 0 : 1;
+  } catch (cause) {
+    console.error(String(cause));
+    return 2;
+  }
+}
+
 /** Distribution entrypoint: bundled with the product validator, never imports the author's checkout. */
-function main(args: string[]): number {
+export function runValidateCli(
+  args: string[],
+  strictDqeCollector?: (document: unknown) => TypedError[],
+): number {
   if (args.length === 1 && args[0] === '--version') {
     console.log(
       JSON.stringify({ schemaVersion: versionPolicy.current, validation: 'page-and-file-name' }),
@@ -91,7 +114,7 @@ function main(args: string[]): number {
   const parsed = parseValidatorArgs(args);
   if (parsed.invalid || !parsed.targetArg) {
     console.error(
-      'Usage: node validate-page.mjs [--expected-layout dashboard|report] [--lint] <page.json|directory> | --version',
+      'Usage: node cli.mjs validate [--expected-layout dashboard|report] [--lint] [--strict-dqe] <page.json|directory> | --version',
     );
     return 2;
   }
@@ -104,7 +127,11 @@ function main(args: string[]): number {
   }
   let failed = 0;
   for (const file of files) {
-    const outcome = buildReceipt(file, parsed.expectedLayout, parsed.lint);
+    const outcome = validatePageFile(file, {
+      expectedLayout: parsed.expectedLayout,
+      lint: parsed.lint,
+      extraErrors: parsed.strictDqe ? strictDqeCollector : undefined,
+    });
     if (outcome.failed) failed++;
     console.log(JSON.stringify(outcome.receipt));
   }
@@ -112,8 +139,9 @@ function main(args: string[]): number {
 }
 
 if (
+  !/^cli\.mjs$|^local-authoring-cli-core/.test(basename(fileURLToPath(import.meta.url))) &&
   process.argv[1] &&
   realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
 ) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = runValidateCli(process.argv.slice(2));
 }

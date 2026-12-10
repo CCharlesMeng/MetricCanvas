@@ -333,7 +333,7 @@ describe('原始页面的安全组件目录', () => {
     expect(JSON.stringify(result)).not.toMatch(/PRIVATE_ROWS|RAW_QUERY|HIDDEN_PROPS|columns|createdAt/u);
     expect(JSON.stringify(raw)).toBe(before);
     expect(Object.keys(result)).toEqual(['kind', 'documentAt', 'items', 'read']);
-    expect(result.read).toEqual({ script: 'analyze-data.mjs', command: 'scan', positionFlag: '--at',
+    expect(result.read).toEqual({ script: 'cli.mjs', command: 'scan', positionFlag: '--at',
       facets: ['config', 'bindings', 'fields', 'consumers', 'samples'] });
   });
 

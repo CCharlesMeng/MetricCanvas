@@ -19,7 +19,7 @@ describe('local-authoring-skill', () => {
 const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
 const isolated = mkdtempSync(path.join(tmpdir(), 'metriccanvas-local-skill-'));
 const folder = path.join(isolated, 'skill');
-const script = path.join(folder, 'scripts/validate-page.mjs');
+const script = path.join(folder, 'scripts/cli.mjs');
 const files = new Map<string,string>();
 const snapshotFolders = new Set<string>();
 beforeAll(async () => {
@@ -33,8 +33,8 @@ afterAll(async () => {
   await rm(isolated, {recursive: true, force: true});
   await Promise.all([...snapshotFolders].map(directory => rm(directory, {recursive: true, force: true})));
 });
-const run = (args: string[]) => spawnSync(process.execPath, [script, ...args], {cwd: isolated, encoding: 'utf8', timeout: 10_000, env: {PATH: process.env.PATH}});
-const snapshot = (args: string[]) => spawnSync(process.execPath, [path.join(folder, 'scripts/snapshot-attempt.mjs'), ...args], {cwd: isolated, encoding: 'utf8', timeout: 10_000});
+const run = (args: string[]) => spawnSync(process.execPath, [script, 'validate', ...args], {cwd: isolated, encoding: 'utf8', timeout: 10_000, env: {PATH: process.env.PATH}});
+const snapshot = (args: string[]) => spawnSync(process.execPath, [script, 'snapshot', ...args], {cwd: isolated, encoding: 'utf8', timeout: 10_000});
 function captureSnapshot(args: string[]) {
   const result = snapshot(args);
   expect(result.status, result.stderr).toBe(0);
@@ -290,8 +290,8 @@ describe('独立本地创作 Skill', () => {
     }
   });
 
-  it('概览完整样例与短片段均可通过产品校验，地名清单无仓外依赖', async () => {
-    const page = JSON.parse(files.get('assets/layouts/overview-map-led.json')!);
+  it('治理黄金样例与短片段均可通过产品校验，地名清单无仓外依赖', async () => {
+    const page = JSON.parse(files.get('references/governed/examples/golden-dashboard-ioc-overview.json')!);
     expect(parsePage(page).ok).toBe(true);
     const names = JSON.parse(files.get('references/map-regions.json')!);
     expect(names.maps.world.regions).toContain('China');
@@ -408,7 +408,7 @@ describe('独立本地创作 Skill', () => {
     const data = path.join(isolated, 'vectors.json');
     await writeFile(data, JSON.stringify(vectors));
     const runner = path.join(isolated, 'verify.mjs');
-    await writeFile(runner, `import {readFileSync} from 'node:fs';\nimport {inspectPageDocument} from './skill/scripts/validate-page.mjs';\nconst cases=JSON.parse(readFileSync(new URL('./vectors.json',import.meta.url),'utf8'));\nconsole.log(JSON.stringify(cases.map(c=>({name:c.name,errors:inspectPageDocument(c.fileName,c.document)}))));\n`);
+    await writeFile(runner, `import {readFileSync} from 'node:fs';\nimport {inspectPageDocument} from './skill/scripts/cli.mjs';\nconst cases=JSON.parse(readFileSync(new URL('./vectors.json',import.meta.url),'utf8'));\nconst out=[];for(const c of cases) out.push({name:c.name,errors:await inspectPageDocument(c.fileName,c.document)});\nconsole.log(JSON.stringify(out));\n`);
     const result = spawnSync(process.execPath, [runner], {
       cwd: isolated,
       encoding: 'utf8',
@@ -440,6 +440,16 @@ describe('独立本地创作 Skill', () => {
         key !== 'references/governed/components/index.md',
     );
     expect(componentCards.length).toBe(18);
+    expect(files.has('references/governed/schemas/page-root.json')).toBe(true);
+    expect(files.has('references/governed/schemas/components/table.json')).toBe(true);
+    expect(files.has('references/governed/schemas/spec.json')).toBe(false);
+    expect(files.has('references/governed/report/components/reportHeader.md')).toBe(true);
+    expect(files.has('references/governed/report/schemas/components/reportHeader.json')).toBe(true);
+    for (const [rel, text] of files) {
+      if (rel.startsWith('references/governed/') && rel.endsWith('.md')) {
+        expect(text, rel).not.toMatch(/\b(?:content\.read|results\.normalize\.v2|PageBuildSpec|dataSource\.build|page\.bind)\b/);
+      }
+    }
     for (const example of catalog.examples) {
       expect(files.has(`references/governed/${example.file}`), example.file).toBe(true);
       expect(files.has(`references/governed/${example.pattern}`), example.pattern).toBe(true);
@@ -450,7 +460,8 @@ describe('独立本地创作 Skill', () => {
     const scaffoldResult = spawnSync(
       process.execPath,
       [
-        path.join(folder, 'scripts/scaffold-table.mjs'),
+        path.join(folder, 'scripts/cli.mjs'),
+        'scaffold',
         '--kind',
         'multi-metric-paged-join',
         '--page-id',
@@ -531,7 +542,7 @@ const telemetry = new Map<string, { calls: number; bytes: number; max: number }>
 let model: Json;
 
 function execute(name: string, args: string[]) {
-  const result = spawnSync(process.execPath, [path.join(skill, 'scripts/read-knowledge.mjs'), ...args], {
+  const result = spawnSync(process.execPath, [path.join(skill, 'scripts/cli.mjs'), 'knowledge', ...args], {
     cwd: install, encoding: 'utf8', timeout: 15_000, env: { PATH: process.env.PATH }
   });
   const bytes = Buffer.byteLength(result.stdout) + Buffer.byteLength(result.stderr);

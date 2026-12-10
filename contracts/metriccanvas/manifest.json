@@ -3785,11 +3785,11 @@
     },
     {
       "file": "page/reference/authoring-analysis-rebind.md",
-      "sha256": "c844691da24b3444fde396b292be401b9a3c04109cc2fec37ae548c61f8ddd1d"
+      "sha256": "5d5bab7d1e4b90f10c2790cf317a6187bcc380f0f5838a6298e799d9977335a6"
     },
     {
       "file": "page/reference/authoring-presentation.md",
-      "sha256": "dc674e5eef9281f8405ae66dd989ef3be7239b179e20ac7b9a3dc17156dbc56d"
+      "sha256": "100e94c101564d05db80dc0f64b76b421c8dc40515165fdaf7a1bb12852c8881"
     },
     {
       "file": "page/reference/chart-option.md",
@@ -7601,7 +7601,7 @@
     },
     {
       "file": "page/reference/page.md",
-      "sha256": "cd7f19c1333b5052ea2f40aee85d936d34b91ab9521e06f4407d5fe3d2f6dd0a"
+      "sha256": "44ff5f539243dfd19673f0f05479f6713144dd8ef032d43c71c61e19c61bd665"
     },
     {
       "file": "page/reference/params-and-text-values.md",
@@ -7613,7 +7613,7 @@
     },
     {
       "file": "page/reference/README.md",
-      "sha256": "dd2bc17c6357c0633ca78a5e140fbb9446fd3c629e0c876ef1bf88203c03897a"
+      "sha256": "3545406a0bdeb685c5c6e25659a79368ef45e42a95039ce1526504ca361a4fb4"
     },
     {
       "file": "page/reference/rules.json",

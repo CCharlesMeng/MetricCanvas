@@ -410,8 +410,8 @@ Schema位置：`#/definitions/rankingDetailCardComponent/properties/props/proper
 
 ## 语义规则与反例（生成）
 
-- `ranking-detail-semantic-description`：语义 HTML 说明必须绑定 semanticHtml 类型的 detail 字段。反例：[ranking-semantic-description-not-detail](../errors/ranking-semantic-description-not-detail.json)、[ranking-semantic-description-record-list](../errors/ranking-semantic-description-record-list.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `ranking-detail-records`：结构化明细必须绑定 recordList 字段，项字段存在且角色相容。反例：[ranking-details-not-record-list](../errors/ranking-details-not-record-list.json)、[ranking-details-item-field-unknown](../errors/ranking-details-item-field-unknown.json)、[ranking-details-item-role-mismatch](../errors/ranking-details-item-role-mismatch.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `ranking-detail-semantic-description`：语义 HTML 说明必须绑定 semanticHtml 类型的 detail 字段。反例：`ranking-semantic-description-not-detail`、`ranking-semantic-description-record-list`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `ranking-detail-records`：结构化明细必须绑定 recordList 字段，项字段存在且角色相容。反例：`ranking-details-not-record-list`、`ranking-details-item-field-unknown`、`ranking-details-item-role-mismatch`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
 ## 示例与溯源（生成）
 

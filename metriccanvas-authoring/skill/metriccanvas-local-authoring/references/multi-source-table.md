@@ -9,7 +9,7 @@
 5. 核对搜索、筛选、候选值、默认表头方向、任意页与完整导出。读取[完整示例](page-metadata/examples/paged-union-page.json)按业务替换，不在 Table 列里放查询或猜测相同列名会自动映射。
 6. 按主流程冻结尝试并运行独立校验器。真实接入另核实各来源稳定排序、null 位置、字符串比较、总数、搜索编码和候选接口；模拟数据通过与真实取数分别报告。首次深页可能更慢，受扫描/耗时限制；超限提示缩小范围，不截断后宣称完整。
 
-协议细节以 `read-knowledge.mjs show --topic data.pagedUnion --topic table.source-navigation` 的生成知识为准。
+协议细节以 `cli.mjs knowledge show --topic data.pagedUnion --topic table.source-navigation` 的生成知识为准。
 
 ## 同比环比按页补查
 

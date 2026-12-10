@@ -1,6 +1,6 @@
 # 机制：页面数据源选型与边界（封闭集 1/4）
 
-> 职责边界：描述 5 种 `dataSource.type` 选型判据、`query` 最小合法结构、分页排序耦合边界，以及 `dataSource.build` / `results.normalize.v2` 接数路径；完整字段字典查 `schemas/data-sources/*`。
+> 职责边界：描述 5 种 `dataSource.type` 选型判据、`query` 最小合法结构、分页排序耦合边界，以及自由 DQE 与数据上下文接数约束；完整字段字典查 `schemas/data-sources/*`。
 
 ## 1. 五种数据源唯一选型矩阵
 
@@ -8,15 +8,15 @@
 | :--- | :--- | :--- |
 | 静态演示/常量配置 | `inline` | Dashboard 真实接数场景禁止用 `inline` 冒充真实查询 |
 | 单一查询源（指标汇总 / 单对象明细） | `query` | 大结果明细走 `pagination.mode:"query"`；本地排序/全量计算才声明 `resultScope:"complete"`；**Dashboard 创作态已裁剪 `source.initial`，禁止固化静态初始行** |
-| 同行对象按业务键**横向补列**（多指标表） | `pagedJoin` | 优先用 `table.scaffold` 生成；一对多主记录或补列源不支持部分筛选时必须开 `records` + `notApplicableFilters` |
-| 多来源记录**纵向合并**并全局排序（多对象表） | `pagedUnion` | 优先用 `table.scaffold` 生成；每成员独立声明 `rowKey` / `rowKeyFields` / `rowKeyGeneration`，统一 `ordering` |
+| 同行对象按业务键**横向补列**（多指标表） | `pagedJoin` | 优先用 ``scripts/cli.mjs scaffold`` 生成；一对多主记录或补列源不支持部分筛选时必须开 `records` + `notApplicableFilters` |
+| 多来源记录**纵向合并**并全局排序（多对象表） | `pagedUnion` | 优先用 ``scripts/cli.mjs scaffold`` 生成；每成员独立声明 `rowKey` / `rowKeyFields` / `rowKeyGeneration`，统一 `ordering` |
 | 对**已完整读取**的源做派生计算（比率/聚合） | `compute` | 禁止拿当前分页切片当完整输入；需要后端分页按页计算时走 `pagedJoin` 行计算 |
 
 ## 2. 最小合法 `query` 数据源正例（平铺 `fields`、零 `initial`）
 
-优先调用 `dataSource.build` + `page.bind` 确定性生成；手工编排须遵守：
-- **`fields` 唯一合法形态为平铺字典** `{ "<fieldId>": { type, role, label, queryField } }`——创作态已裁剪 `{ dimensions, measures }` 分组变体，误写将被 `page.validate` 报 `GROUPED_QUERY_FIELDS_FORBIDDEN` 拦截。
-- **DQE `filter.dims` / `filter.metrics` 静默失效硬拦截**：错键名或标量会被 DQE 静默忽略并拉回未过滤全量数据，`dataSource.build` 与 `page.validate` 均硬拦（若已用错 DSL 查过 DQE，必须修正后重新取数）：
+编写查询数据源须遵守：
+- **`fields` 唯一合法形态为平铺字典** `{ "<fieldId>": { type, role, label, queryField } }`——创作态已裁剪 `{ dimensions, measures }` 分组变体，误写将被 `scripts/cli.mjs validate` 报 `GROUPED_QUERY_FIELDS_FORBIDDEN` 拦截。
+- **DQE `filter.dims` / `filter.metrics` 静默失效硬拦截**：错键名或标量会被 DQE 静默忽略并拉回未过滤全量数据，本地校验器均硬拦（若已用错 DSL 查过 DQE，必须修正后重新取数）：
   - `filter.dims[]` 必须用 `{"dim_name": "<维度中文名>", "dim_value_list": ["<值1>"]}`（数组或 `{ param }`），**严禁** `name`/`values`/`value`（报 `FILTER_DIMS_INVALID`）。
   - `filter.metrics[]` 必须用 `{"metric_name": "<指标名>", "operator": ">", "metric_value_list": [0.25]}`（**非空数组，严禁数字/字符串标量**，报 `FILTER_METRICS_INVALID`）。
 - **命名集合行过滤（`6.151` `rowFilter`）**：完整源（`inline` / `resultScope:"complete"`）按需声明 `rowFilter:[{field,in:"region-dept"|"rep-office"|"<valueSetId>"}]`，同源表/图/导出一致；`valueSets` 优先，缺省自动桥接 IOC 页头候选树，失败保留源数据。
@@ -98,5 +98,5 @@
 
 ## 5. 接数路径
 
-1. **自由 DQE（推荐）**：`dataSource.build` 产出零 `initial` 的 `data.sources` 与 `tableHints`，交 `page.bind` 合并。
-2. **标准 `DataContext`**：构造 `PageBuildSpec` 走 `query.prepare` → 查数 → `results.normalize.v2` → `page.bind`。
+1. **自由 DQE**：按实际查询结果编写平铺 `fields`（含 `queryField`）与 `source.query`，写回后运行本地校验器。
+2. **已有指标说明或数据上下文**：按 `references/data-analysis.md` 扫描核对映射与绑定后写回页面。

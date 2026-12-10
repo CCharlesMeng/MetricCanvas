@@ -65,6 +65,6 @@ export async function main(args: string[]): Promise<number> {
   catch (cause) { console.log(json({ ok: false, status: 'error', message: String(cause) })); return 2; }
 }
 
-if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+if (!/^cli\.mjs$|^local-authoring-cli-core/.test(basename(fileURLToPath(import.meta.url))) && process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
   process.exitCode = await main(process.argv.slice(2));
 }

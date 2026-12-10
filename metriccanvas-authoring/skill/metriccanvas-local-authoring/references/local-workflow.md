@@ -54,11 +54,11 @@
 
 ## 尝试快照
 
-每次完整 JSON 生成后、校验前运行[快照脚本](../scripts/snapshot-attempt.mjs)。省略目标目录时自动创建独立的系统临时目录；用回执中的 file 校验，保留校验回执与修复原因：
+每次完整 JSON 生成后、校验前运行[统一脚本](../scripts/cli.mjs)（`snapshot`）。省略目标目录时自动创建独立的系统临时目录；用回执中的 file 校验，保留校验回执与修复原因：
 
 ```sh
-node "<skill-dir>/scripts/snapshot-attempt.mjs" "<page-file>"
-node "<skill-dir>/scripts/validate-page.mjs" "<snapshot-file>"
+node "<skill-dir>/scripts/cli.mjs" snapshot "<page-file>"
+node "<skill-dir>/scripts/cli.mjs" validate "<snapshot-file>"
 ```
 
 用户明确要求持久保存时可传第二参数指定新目录，父目录须已存在，目标放页面扫描范围外；重复目录会失败。快照保留未经解析的原始字节（含错误 JSON）、SHA256 清单并设只读。修复只改工作文件，每次完整输出新建候选快照，处理中保留失败样本，不能覆盖或由最终产物重建；它与每轮仅一次的升级原件备份用途不同。`--check <snapshot-folder>` 核对当前字节与捕获时哈希；只读权限不等于操作系统级隔离。交付已通过校验的工作文件，临时快照按下节处理。

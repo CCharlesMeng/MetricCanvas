@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkAnalysis, draftAnalysis, findBlocks, hashBytes, markdownBlocks } from './local-authoring-data-analysis';
@@ -50,7 +50,8 @@ function readMarkdown(command:string,opt:Record<string,string[]>):unknown {
 }
 
 function readSchema():Record<string,any> {
-  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+  const scriptDir=path.dirname(fileURLToPath(import.meta.url));
+  const root=path.basename(scriptDir)==='lib'?path.resolve(scriptDir,'../..'):path.resolve(scriptDir,'..');
   const schemaText=readFileSync(path.join(root,'references/page-metadata/schema.json'),'utf8');
   const manifest=JSON.parse(readFileSync(path.join(root,'references/knowledge.json'),'utf8'));
   if(manifest.schemaVersion!==versionPolicy.current) throw new Error('Validator version mismatch; replace the complete Skill');
@@ -107,5 +108,26 @@ function candidateFieldErrors(id:string,fields:Record<string,any>,entries:any[],
   }
   return errors;
 }
-try {console.log(JSON.stringify(run(process.argv.slice(2))));}
-catch(error) {console.error(JSON.stringify({error:error instanceof Error?error.message:String(error)}));process.exitCode=2;}
+export function runAnalyzeDataCli(args: string[]): number {
+  let exitCode = 0;
+  const previousExitCode = process.exitCode;
+  process.exitCode = 0;
+  try {
+    console.log(JSON.stringify(run(args)));
+    exitCode = Number(process.exitCode ?? 0);
+  } catch (error) {
+    console.error(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+    exitCode = 2;
+  } finally {
+    process.exitCode = previousExitCode;
+  }
+  return exitCode;
+}
+
+if (
+  !/^cli\.mjs$|^local-authoring-cli-core/.test(path.basename(fileURLToPath(import.meta.url))) &&
+  process.argv[1] &&
+  realpathSync(path.resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  process.exitCode = runAnalyzeDataCli(process.argv.slice(2));
+}

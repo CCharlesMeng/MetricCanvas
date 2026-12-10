@@ -20,13 +20,13 @@ description: 定位、修复并回归验证 MetricCanvas 页面元数据。用�
 
 ## 2. 复现并分层
 
-当前没有匹配的静态回执时，对单文件或目录运行：
+当前没有匹配的静态回执时，对单文件或目录运行（原生支持单文件与目录）：
 
 ```bash
-pnpm exec tsx .agents/skills/repair-page-metadata/scripts/inspect-page-metadata.ts <file-or-directory>
+pnpm validate --json <file-or-directory>
 ```
 
-静态通过且错误是 IOC Region 直链相关的候选拒绝时，先跑[候选拒绝短诊断](references/region-candidate-diagnosis.md)，按回执选取源码或浏览器证据。
+需要兼容 JSON 包装回执时也可运行 `pnpm exec tsx .agents/skills/repair-page-metadata/scripts/inspect-page-metadata.ts <file-or-directory>`。
 
 其他失败按[验证边界](references/validation-surfaces.md)补必要证据。区分：
 

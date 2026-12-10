@@ -169,7 +169,7 @@ Schema位置：`#/definitions/chartOption/propertyNames`。
 
 ## 语义规则与反例（生成）
 
-- `chart-echarts-option`：6.32 三图高级呈现 JSON、保护数据结构、系列和轴补丁边界。反例：[chart-option-before-6.32](errors/chart-option-before-6.32.json)、[chart-option-legacy-version](errors/chart-option-legacy-version.json)、[chart-option-html-template](errors/chart-option-html-template.json)、[chart-option-css-fragment](errors/chart-option-css-fragment.json)、[chart-option-data-protected](errors/chart-option-data-protected.json)、[chart-option-series-overflow](errors/chart-option-series-overflow.json)、[chart-option-wrapper-forbidden](errors/chart-option-wrapper-forbidden.json)、[chart-option-other-component](errors/chart-option-other-component.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `chart-echarts-option`：6.32 三图高级呈现 JSON、保护数据结构、系列和轴补丁边界。反例：`chart-option-before-6.32`、`chart-option-legacy-version`、`chart-option-html-template`、`chart-option-css-fragment`、`chart-option-data-protected`、`chart-option-series-overflow`、`chart-option-wrapper-forbidden`、`chart-option-other-component`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
 ## 示例与溯源（生成）
 

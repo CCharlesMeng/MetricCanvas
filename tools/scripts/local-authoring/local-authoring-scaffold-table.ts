@@ -33,7 +33,7 @@ function parseIntent(args: string[]): TableScaffoldIntent | undefined {
   return { kind, pageId, title };
 }
 
-function main(args: string[]): number {
+export function runScaffoldTableCli(args: string[]): number {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
       'Usage: node scaffold-table.mjs (--intent <intent.json> | --kind <multi-metric-paged-join|multi-metric-record-join|multi-object-paged-union|pinned-summary> --page-id <id> --title <title>) [--output <file.json>] [--force]',
@@ -81,8 +81,9 @@ function main(args: string[]): number {
 }
 
 if (
+  !/(?:^|\/)(?:cli\.mjs|local-authoring-cli-core[^/]*)$/.test(fileURLToPath(import.meta.url)) &&
   process.argv[1] &&
   realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
 ) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = runScaffoldTableCli(process.argv.slice(2));
 }

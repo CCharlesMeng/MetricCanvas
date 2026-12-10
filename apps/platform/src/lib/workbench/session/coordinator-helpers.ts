@@ -1,6 +1,7 @@
 import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import type { ReadSavedDraft, SavedDraft } from '../../dialogue/port';
 import { PageAssetsError, type PageAssets, type PageRevision, type SavePageRevision } from '../../page-assets/contract';
+import { serializePlatformError } from '../../page-assets/error-guidance';
 import { pageParamDeclarations } from '../../page-bridge';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import type { ListRevisions } from './authoring-history';
@@ -280,7 +281,7 @@ export function classifyFailedSaveOutcome(cause: unknown, context: OperationCont
   if (isAssetReject || isDqeReject) {
     return { status: 'rejected', context, code: error.code ?? 'REJECTED', message: error.message ?? String(cause) };
   }
-  return { status: 'unknown', context, message: error.message ?? String(cause) };
+  return { status: 'unknown', context, message: serializePlatformError(cause) };
 }
 
 export function parsePreviewDraftInput(previewJson: unknown): CanvasAuthoringDraft {

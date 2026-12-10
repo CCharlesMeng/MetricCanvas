@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "6.151",
+  "id": "golden-report-comparison-ranking",
+  "layout": "report",
+  "meta": {
+    "title": "黄金示例：对比排名与计算指标报告（compute + ranking + breakdown + keyValuePanel + fieldText）",
+    "description": "演示 report 场景的比率计算、排名卡、明细排名卡、分类分布、键值面板与字段文本组件。"
+  },
+  "dataSources": {
+    "totals": {
+      "fields": {
+        "completed": { "type": "number", "role": "measure", "label": "完成数" },
+        "target": { "type": "number", "role": "measure", "label": "目标数" },
+        "rate": { "type": "number", "role": "measure", "label": "总体达成率", "defaultFormat": "percent-1" },
+        "summaryText": { "type": "string", "role": "dimension", "label": "阶段评语" }
+      },
+      "compute": [
+        {
+          "op": "ratio",
+          "numerator": "completed",
+          "denominator": "target",
+          "output": "rate",
+          "scale": 100,
+          "onZeroDenominator": "null"
+        }
+      ],
+      "source": {
+        "type": "inline",
+        "rows": [{ "completed": 82, "target": 100, "summaryText": "当前总体达成率 82.0%，头部区域表现突出。" }]
+      }
+    },
+    "team-ranking": {
+      "fields": {
+        "team": { "type": "string", "role": "dimension", "label": "团队" },
+        "score": { "type": "number", "role": "measure", "label": "得分", "defaultFormat": "number-1" },
+        "change": { "type": "number", "role": "measure", "label": "环比变化", "defaultFormat": "points-1-signed" },
+        "note": { "type": "string", "role": "dimension", "label": "说明" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          { "team": "华东一组", "score": 92.5, "change": 3.2, "note": "闭环率连续两月提升" },
+          { "team": "华南二组", "score": 87.0, "change": 1.5, "note": "大客户续签稳定" },
+          { "team": "华北三组", "score": 78.4, "change": -1.8, "note": "需重点关注长尾项目" }
+        ]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "header",
+      "container": "plain",
+      "components": [
+        {
+          "id": "report-header",
+          "type": "reportHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "title": "团队达成对比与排名报告",
+            "subtitle": "演示比率计算、排名卡片与分类结构组件"
+          }
+        }
+      ]
+    },
+    {
+      "id": "report-summary",
+      "title": "报告摘要",
+      "container": "plain",
+      "components": [
+        {
+          "id": "ranking-summary",
+          "type": "text",
+          "layout": { "span": 12 },
+          "props": {
+            "variant": "reportInline",
+            "bodyFormat": "semanticHtml",
+            "body": "<p><strong>• 总体达成：</strong>当前总体达成率 82.0%，华东一组得分 92.5（环比 <span class=\"tone-positive\">+3.2P</span>）居首，华南二组稳健增长（环比 <span class=\"tone-positive\">+1.5P</span>）。</p><p><strong>• 重点关注：</strong>华北三组环比 <span class=\"tone-negative\">-1.8P</span>，需重点排查长尾项目闭环进展。</p>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "summary-and-ranking",
+      "title": "达成与排名",
+      "container": "panel",
+      "components": [
+        {
+          "id": "summary-field-text",
+          "type": "fieldText",
+          "layout": { "span": 9 },
+          "data": { "main": "totals" },
+          "props": { "title": "总体评语", "field": "summaryText" }
+        },
+        {
+          "id": "open-dashboard-btn",
+          "type": "button",
+          "layout": { "span": 3 },
+          "props": {
+            "label": "前往实时报表",
+            "action": {
+              "on": "click",
+              "navigate": {
+                "href": "/pages/golden-dashboard-ioc-overview"
+              }
+            }
+          }
+        },
+        {
+          "id": "kv-summary",
+          "type": "keyValuePanel",
+          "layout": { "span": 4 },
+          "data": { "main": "totals" },
+          "props": {
+            "title": "核心进度",
+            "items": [
+              { "label": "已完成", "field": "completed" },
+              { "label": "目标值", "field": "target" },
+              { "label": "总体达成率", "field": "rate" }
+            ]
+          }
+        },
+        {
+          "id": "rate-gauge",
+          "type": "gauge",
+          "layout": { "span": 4 },
+          "data": { "main": "totals" },
+          "props": {
+            "title": "总体达成仪表盘",
+            "valueField": "rate",
+            "min": 0,
+            "max": 100,
+            "unit": "%",
+            "label": "达成率"
+          }
+        },
+        {
+          "id": "team-breakdown",
+          "type": "categoryBreakdown",
+          "layout": { "span": 4 },
+          "data": { "main": "team-ranking" },
+          "props": {
+            "title": "团队得分结构",
+            "categoryField": "team",
+            "columns": [
+              { "field": "score", "label": "得分" },
+              { "field": "change", "label": "环比" }
+            ]
+          }
+        },
+        {
+          "id": "team-rank-card",
+          "type": "rankingCard",
+          "layout": { "span": 6 },
+          "data": { "main": "team-ranking" },
+          "props": {
+            "title": "团队排行榜",
+            "nameField": "team",
+            "valueField": "score",
+            "changeField": "change"
+          }
+        },
+        {
+          "id": "team-rank-detail",
+          "type": "rankingDetailCard",
+          "layout": { "span": 6 },
+          "data": { "main": "team-ranking" },
+          "props": {
+            "title": "重点团队点评",
+            "variant": "report",
+            "tone": "neutral",
+            "nameField": "team",
+            "valueField": "score",
+            "changeField": "change",
+            "descriptionField": "note"
+          }
+        }
+      ]
+    }
+  ]
+}

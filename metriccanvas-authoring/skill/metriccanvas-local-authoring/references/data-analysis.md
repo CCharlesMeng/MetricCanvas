@@ -41,7 +41,7 @@ queryField 必须对应真实输出字段，中文映射须有可信输出契约
 命令只读输入、输出 JSON。局部任务可重复指定组件 id：
 
 ```sh
-node "<skill-dir>/scripts/analyze-data.mjs" scan --page page.json --component table-a --component table-b
+node "<skill-dir>/scripts/cli.mjs" analyze scan --page page.json --component table-a --component table-b
 ```
 
 局部 scan 返回所选组件摘要、相关用数位置与页面数据源，不打印 inline/initial 行；按返回的 path 从原页提取待改对象。范围包含子组件及父级用数、共享源消费者和页面数据源依赖闭包；全局 filters、params 与诊断仍保留。省略 --component 扫描全页。该选项仅属于 scan，draft/check/prepare 仍按完整页面覆盖。
@@ -49,8 +49,8 @@ node "<skill-dir>/scripts/analyze-data.mjs" scan --page page.json --component ta
 短 MD 可直接读原文；长文先按字段标签、id、queryField 和组件上下文检索，未命中再查别名或相关章节。需要章节定位时用 index：
 
 ```sh
-node "<skill-dir>/scripts/analyze-data.mjs" find --md metrics.md --search 闭环率 --search close_rate --limit 5
-node "<skill-dir>/scripts/analyze-data.mjs" index --md metrics.md
+node "<skill-dir>/scripts/cli.mjs" analyze find --md metrics.md --search 闭环率 --search close_rate --limit 5
+node "<skill-dir>/scripts/cli.mjs" analyze index --md metrics.md
 ```
 
 find 返回字面命中的原文块、行号和未展示命中数。名称检索不是语义匹配；只查过部分不能宣称全文没有指标。需要全页匹配时直接运行 draft，它已包含页面扫描与 MD 分块，无需先重复 scan/index。
@@ -62,8 +62,8 @@ find 返回字面命中的原文块、行号和未展示命中数。名称检索
 全页接数、批量指标匹配或需机器检查证据覆盖时，使用完整报告：
 
 ```sh
-node "<skill-dir>/scripts/analyze-data.mjs" draft --page page.json --md metrics.md
-node "<skill-dir>/scripts/analyze-data.mjs" check --page page.json --md metrics.md --report page-data-analysis.json
+node "<skill-dir>/scripts/cli.mjs" analyze draft --page page.json --md metrics.md
+node "<skill-dir>/scripts/cli.mjs" analyze check --page page.json --md metrics.md --report page-data-analysis.json
 ```
 
 以 draft 输出编辑分析 JSON，保留 use 与输入身份。matching 为 unresolved/matched/ambiguous/not-found/conflict；execution 保持 not-run。matched 提供 metricName、reason 与 evidence：`{from:起始行,to:结束行,quote:"原文片段"}`。未解决条目引用 gaps 中的问题 id，问题 paths 覆盖所有影响位置。Markdown 摘要仅在用户审阅或解释缺口时另写。
@@ -85,8 +85,8 @@ check 核对输入哈希、全页位置覆盖、状态、原文证据和问题�
 可信 DQE 映射与取数条件充分时，按所涉协议主题形成候选。已有完整报告且需替换原有页面数据源时，可用 prepare：
 
 ```sh
-node "<skill-dir>/scripts/read-knowledge.mjs" show --topic data.query --topic query.core --topic fields.core
-node "<skill-dir>/scripts/analyze-data.mjs" prepare --page page.json --md metrics.md --report page-data-analysis.json --proposals proposals.json
+node "<skill-dir>/scripts/cli.mjs" knowledge show --topic data.query --topic query.core --topic fields.core
+node "<skill-dir>/scripts/cli.mjs" analyze prepare --page page.json --md metrics.md --report page-data-analysis.json --proposals proposals.json
 ```
 
 proposals 的键为原有页面数据源 id，值为完整声明；该源所有用数条目须 matched 且 missing 为空。prepare 只接受 query 候选，每个 queryField 须出现在该字段引用的 MD 证据内。它在内存替换拟改源并运行产品页面校验，不写页面，execution 仍为 not-run；新增源/组件走普通页面创作流程。

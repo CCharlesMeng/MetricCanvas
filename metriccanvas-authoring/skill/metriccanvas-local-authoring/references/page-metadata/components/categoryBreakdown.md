@@ -239,7 +239,7 @@ Schema位置：`#/definitions/categoryBreakdownComponent/properties/props/proper
 
 ## 语义规则与反例（生成）
 
-- `category-swatches-need-pie`：分类明细开启色点要求同页有饼图绑定同一类别字段。反例：[category-swatches-without-pie](../errors/category-swatches-without-pie.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `category-swatches-need-pie`：分类明细开启色点要求同页有饼图绑定同一类别字段。反例：`category-swatches-without-pie`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
 ## 示例与溯源（生成）
 

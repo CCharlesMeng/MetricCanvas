@@ -2,13 +2,11 @@ import { mkdir, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import {
   BUILTIN_GLOSSARY_EN_US,
-  validate,
   versionPolicy,
 } from '../../../packages/page/src/internal.ts';
 import { localGovernedDashboardOutputs } from '../local-authoring/local-authoring-governed.ts';
 import { localAuthoringKnowledge } from '../local-authoring/local-authoring-knowledge.ts';
 import { syncGeneratedTree, writeChangedFile } from '../local-authoring/local-authoring-output-sync';
-import { overviewMapLedExample } from '../local-authoring/local-authoring-overview-example.ts';
 import { localPagePatternOutputs } from '../local-authoring/local-authoring-patterns.ts';
 import {
   localKnowledgeManifest,
@@ -39,36 +37,17 @@ export const generatedSkillTrees = [
   'references/authoring-knowledge',
   'references/example-guides',
   'references/governed',
+  'scripts',
 ] as const;
 
 export const diagnosticHandoff = 'references/page-diagnostic-handoff.md';
 
 const generatedLocalSkillSingles = [
   diagnosticHandoff,
-  'scripts/read-knowledge.mjs',
-  'scripts/analyze-data.mjs',
-  'scripts/upgrade-page.mjs',
-  'scripts/associate-data.mjs',
-  'scripts/configure-metric-tips.mjs',
-  'scripts/i18n-page.mjs',
-  'scripts/scaffold-table.mjs',
-  'scripts/validate-page.mjs',
-  'scripts/THIRD-PARTY-LICENSES.md',
   'references/knowledge.json',
   'references/map-regions.json',
   'references/i18n-glossary.json',
-  'assets/layouts/overview-map-led.json',
 ];
-
-const localSkillScripts = [
-  ['local-authoring/local-authoring-knowledge-reader', 'read-knowledge'],
-  ['local-authoring/local-authoring-data-cli', 'analyze-data'],
-  ['local-authoring/local-authoring-upgrade', 'upgrade-page'],
-  ['local-authoring/local-authoring-association', 'associate-data'],
-  ['local-authoring/local-authoring-metric-tips-cli', 'configure-metric-tips'],
-  ['i18n-page', 'i18n-page'],
-  ['local-authoring/local-authoring-scaffold-table', 'scaffold-table'],
-] as const;
 
 export async function writeSkillGenerated(root: string, outputs: OutputMap): Promise<void> {
   for (const tree of generatedSkillTrees) {
@@ -173,7 +152,6 @@ function projectedMapRegions(productOutputs: OutputMap): string {
 }
 
 async function localSkillArtifacts(projected: OutputMap, productOutputs: OutputMap): Promise<OutputMap> {
-  projected.set('schema.authoring.json', requiredOutput(productOutputs, 'page/schema.authoring.json'));
   const generated = await localValidatorOutputs(repoRoot);
   generated.set(
     diagnosticHandoff,
@@ -183,15 +161,6 @@ async function localSkillArtifacts(projected: OutputMap, productOutputs: OutputM
     if (file.startsWith('references/page-metadata/')) {
       projected.set(file.slice('references/page-metadata/'.length), content);
     } else generated.set(file, content);
-  }
-  for (const [entry, output] of localSkillScripts) {
-    for (const [file, content] of await localValidatorOutputs(
-      repoRoot,
-      `tools/scripts/${entry}.ts`,
-      `scripts/${output}.mjs`,
-    )) {
-      if (file.endsWith('.mjs')) generated.set(file, content);
-    }
   }
   for (const [file, content] of await localGovernedDashboardOutputs(repoRoot)) generated.set(file, content);
   for (const [file, content] of await localPagePatternOutputs(repoRoot)) generated.set(file, content);
@@ -204,10 +173,6 @@ async function localSkillArtifacts(projected: OutputMap, productOutputs: OutputM
       locales: { 'en-US': BUILTIN_GLOSSARY_EN_US },
     }),
   );
-  const overview = overviewMapLedExample(versionPolicy.current);
-  const errors = validate(overview);
-  if (errors.length) throw new Error(`Overview layout example invalid: ${JSON.stringify(errors)}`);
-  generated.set('assets/layouts/overview-map-led.json', json(overview));
   generated.set(
     'references/knowledge.json',
     localKnowledgeManifest(
@@ -267,7 +232,8 @@ export async function buildSkillProjections(productOutputs: OutputMap): Promise<
     const mode = skillProjectionMode(entry);
     const documents = await authoredSkillDocuments(directory, mode);
     const outputs = mode === 'none' ? new Map<string, string>() : referenceProjection(productOutputs);
-    const projected = mode === 'local-page-metadata' ? localPageReference(outputs) : outputs;
+    const projected =
+      mode === 'local-page-metadata' ? localPageReference(outputs, { includeErrors: false }) : outputs;
     const generated =
       mode === 'local-page-metadata' ? await localSkillArtifacts(projected, productOutputs) : undefined;
     if (generated) {

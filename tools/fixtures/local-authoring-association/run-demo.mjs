@@ -16,7 +16,7 @@ function options(args) {
 function invoke(config,operation,input,name) {
   const inputFile=join(config['--out-dir'],name+'-input.json');
   writeFileSync(inputFile,JSON.stringify(input,null,2)+'\n',{flag:'wx'});
-  const result=spawnSync(process.execPath,[join(config['--tools'],'associate-data.mjs'),operation,'--page',config['--page'],'--input',inputFile],{cwd:config['--out-dir'],encoding:'utf8',timeout:20_000});
+  const result=spawnSync(process.execPath,[join(config['--tools'],'cli.mjs'),'associate',operation,'--page',config['--page'],'--input',inputFile],{cwd:config['--out-dir'],encoding:'utf8',timeout:20_000});
   if(![0,2].includes(result.status))throw Error(result.stderr || 'Product program failed');
   const receipt=JSON.parse(result.stdout);
   writeFileSync(join(config['--out-dir'],name+'-result.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
