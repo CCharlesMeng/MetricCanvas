@@ -111,6 +111,17 @@
       void directPublishWorkbench(store);
     }
   }
+  function isNarrowViewport(): boolean {
+    return (store.workbenchElement?.clientWidth ?? 1200) <= 760;
+  }
+  function handleToggleChatPanel() {
+    if (isNarrowViewport()) store.toggleMobilePanel('chat');
+    else store.toggleChatPanel();
+  }
+  function handleToggleInspectorPanel() {
+    if (isNarrowViewport()) store.toggleMobilePanel('inspector');
+    else store.toggleInspectorPanel();
+  }
 </script>
 
 <svelte:head><title>MetricCanvas 页面搭建工作台</title></svelte:head>
@@ -121,6 +132,8 @@
   class:reading={store.previewOpen}
   class:chat-collapsed={store.chatCollapsed}
   class:inspector-collapsed={store.inspectorCollapsed}
+  class:mobile-chat={store.mobilePanel === 'chat'}
+  class:mobile-inspector={store.mobilePanel === 'inspector'}
   data-testid="workbench"
 >
   <WorkbenchHeaderBar
@@ -142,8 +155,8 @@
     onSavePageTitle={(v) => commitWorkbenchPageTitle(store, v)}
     onReplaceBoundTitle={() => { store.replaceBoundTitle = true; }}
     onTogglePreview={() => store.togglePreview()}
-    onToggleChatPanel={() => store.toggleChatPanel()}
-    onToggleInspectorPanel={() => store.toggleInspectorPanel()}
+    onToggleChatPanel={handleToggleChatPanel}
+    onToggleInspectorPanel={handleToggleInspectorPanel}
     onUndo={() => undoWorkbenchEdit(store)}
     onRedo={() => redoWorkbenchEdit(store)}
     onOpenSettings={() => { store.settingsOpen = true; }}
@@ -151,8 +164,17 @@
     onPublish={triggerTopbarPublish}
   />
 
+  {#if store.mobilePanel && !store.previewOpen}
+    <button
+      type="button"
+      class="mobile-drawer-backdrop"
+      aria-label="关闭侧边面板"
+      onclick={() => store.closeMobilePanel()}
+    ></button>
+  {/if}
+
   <aside class="chat" aria-label="分析会话" data-testid="workbench-track">
-    {#if active}<PanguDialogue adapter={dialogueAdapter} context={store.dialogueContext} onCollapse={() => { store.chatCollapsed = true; }} />{/if}
+    {#if active}<PanguDialogue adapter={dialogueAdapter} context={store.dialogueContext} onCollapse={() => { store.chatCollapsed = true; store.closeMobilePanel(); }} />{/if}
   </aside>
 
   <main class="canvas" aria-label="页面画布" data-testid="workbench-track">
@@ -258,6 +280,7 @@
 
 <style>
   .workbench {
+    position: relative;
     display: grid;
     grid-template-columns: var(--analysis-rail-w) minmax(0, 1fr) var(--inspector-rail-w);
     grid-template-rows: auto minmax(0, 1fr);
@@ -288,9 +311,38 @@
     background: var(--surface); border-left: 1px solid var(--line);
   }
   .inspector-track :global(.inspector) { width: 100%; height: 100%; }
+  .mobile-drawer-backdrop {
+    display: none;
+  }
   @container platform (max-width: 760px) {
     .workbench { grid-template-columns: minmax(0, 1fr); }
     .chat, .inspector-track { display: none; }
     .canvas { grid-column: 1; }
+    .mobile-drawer-backdrop {
+      display: block;
+      position: absolute;
+      inset: var(--contextbar-h) 0 0 0;
+      z-index: 24;
+      border: 0;
+      padding: 0;
+      background: rgba(0, 0, 0, 0.24);
+      cursor: pointer;
+    }
+    .workbench.mobile-chat:not(.reading) .chat {
+      display: flex;
+      position: absolute;
+      inset: var(--contextbar-h) auto 0 0;
+      z-index: 25;
+      width: min(360px, 90%);
+      box-shadow: 4px 0 20px rgba(0, 0, 0, 0.14);
+    }
+    .workbench.mobile-inspector:not(.reading) .inspector-track {
+      display: block;
+      position: absolute;
+      inset: var(--contextbar-h) 0 0 auto;
+      z-index: 25;
+      width: min(320px, 90%);
+      box-shadow: -4px 0 20px rgba(0, 0, 0, 0.14);
+    }
   }
 </style>

@@ -545,7 +545,10 @@ function registerHistoryShortcuts(ctx: WorkbenchMountContext): () => void {
       return;
     }
     if (action === 'deselect') {
-      if (ctx.store.selectedComponent) {
+      if (ctx.store.mobilePanel) {
+        event.preventDefault();
+        ctx.store.closeMobilePanel();
+      } else if (ctx.store.selectedComponent) {
         event.preventDefault();
         ctx.store.selectedComponent = null;
       }
