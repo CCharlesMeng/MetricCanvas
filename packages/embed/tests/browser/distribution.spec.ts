@@ -7,7 +7,7 @@ let copiedDist: string;
 const publicPath = '/copied-project/static/metriccanvas/';
 const runtimeExports = [
   'ExecutionError', 'ExportViewError', 'createDqeGateway', 'createHeaderSharedState', 'createLastFilterRecorder',
-  'downloadReportPdf', 'loadExecution', 'mount', 'pageWatchedURLKeys',
+  'downloadReport', 'downloadReportPdf', 'loadExecution', 'mount', 'pageWatchedURLKeys',
   'prepareExecution', 'projectNavigationInputs', 'samePageURLInputs', 'withOperationMapRegion'
 ];
 
@@ -65,7 +65,11 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
   expect(await page.evaluate(async (url) => {
     await MetricCanvas.ready;
     const esm = await import(url);
-    return MetricCanvas.mount === esm.mount && window.metric_canvas.downloadReportPdf === esm.downloadReportPdf;
+    return (
+      MetricCanvas.mount === esm.mount &&
+      window.metric_canvas.downloadReport === esm.downloadReport &&
+      window.metric_canvas.downloadReportPdf === esm.downloadReportPdf
+    );
   }, `${publicPath}metriccanvas-runtime.es.js`)).toBe(true);
   expect(requests.filter((path) => path.includes('/chunks/') && !path.includes('/global-bridge-'))).toEqual(chunkRequests);
   await page.evaluate(() => { window.runtime.destroy(); window.runtime.destroy(); });

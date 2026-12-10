@@ -147,6 +147,8 @@ NavigationInputContract
 RegionMapAdapter
 RegionMapDisplayNames
 RegionMapViewportRequest
+ReportDownloadFormat
+ReportDownloadOptions
 RuntimeConfigurationError
 RuntimeConfigurationErrorCode
 RuntimeNavigation
@@ -175,6 +177,8 @@ AiSummaryGenerate
 AuthRequiredEvent
 DataErrorEvent
 NavigationInputContract
+ReportDownloadFormat
+ReportDownloadOptions
 RuntimeConfigurationError
 RuntimeConfigurationErrorCode
 RuntimeNavigation

@@ -40,6 +40,8 @@ OperationMapRegionAdapter
 RegionMapAdapter
 RegionMapDisplayNames
 RegionMapViewportRequest
+ReportDownloadFormat
+ReportDownloadOptions
 RuntimeDataGateway
 RuntimeEvent
 RuntimeHandle
@@ -54,6 +56,7 @@ TypedError
 createDqeGateway
 createHeaderSharedState
 createLastFilterRecorder
+downloadReport
 downloadReportPdf
 loadExecution
 mount

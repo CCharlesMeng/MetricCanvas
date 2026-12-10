@@ -47,6 +47,7 @@ import type { withReportView } from '../report-export/report-view';
 import type { createTableController } from '../table/controller';
 import type { TableExportHandler } from '../table/export/host';
 import { exportVisibleTable } from '../table/export/task';
+import type { ReportDownloadOptions } from '../types';
 import type { sourceFilterCandidates } from './filter-candidates';
 import type {
   PageState,
@@ -345,19 +346,34 @@ export class SurfaceExportController {
     return this.runReportDownload(props, button).catch(() => undefined);
   }
 
-  async downloadReportPdf(): Promise<void> {
+  async downloadProgrammaticReport(options?: ReportDownloadOptions): Promise<void> {
+    const format = options?.format ?? 'png';
+    if (format !== 'png' && format !== 'pdf') {
+      throw new Error(`Unsupported report export format: ${String(format)}`);
+    }
     const current = this.deps.getPageState();
     if (current.phase !== 'ready' || this.deps.getInitializing()) {
       throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
     }
     if (current.page.layout === 'dashboard') {
-      throw new Error('仅 Report 页面支持下载整页 PDF');
+      throw new Error(format === 'pdf' ? '仅 Report 页面支持下载整页 PDF' : '仅 Report 页面支持下载整页报告');
     }
     const page = this.deps.getLocalizedPage?.() ?? current.page;
     const header = page.sections.flatMap((section) => section.components)
       .find((component) => component.type === 'reportHeader');
     const title = header?.props.title || page.meta?.title || '';
-    await this.runReportDownload({ title }, { format: 'pdf' });
+    await this.runReportDownload(
+      { title },
+      {
+        format,
+        ...(options?.filename !== undefined ? { filename: options.filename } : {}),
+        ...(options?.scale !== undefined ? { scale: options.scale } : {}),
+      },
+    );
+  }
+
+  async downloadReportPdf(): Promise<void> {
+    return this.downloadProgrammaticReport({ format: 'pdf' });
   }
 
   private async runReportDownload(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {

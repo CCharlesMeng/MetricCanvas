@@ -8,6 +8,8 @@ import {resolveInitialSearch} from './initial-search';
 import {browserNavigation} from './browser-navigation';
 import type {
   MountOptions,
+  ReportDownloadFormat,
+  ReportDownloadOptions,
   RuntimeEvent,
   RuntimeHandle,
   RuntimeInput
@@ -31,6 +33,8 @@ export type { DqeGatewayConfig } from '@metriccanvas/engine/dqe';
 export type {
   DataPeriodFact,DisplayInputsSource,DisplayInputsSnapshot,
   MountOptions,
+  ReportDownloadFormat,
+  ReportDownloadOptions,
   RuntimeEvent,
   RuntimeHandle,
   RuntimeInput
@@ -48,6 +52,7 @@ export type { DisplayDictionaries, DisplayDictionary, MapGeography, MapViewport,
 
 interface EmbedRootExports {
   update(input: RuntimeInput): void;
+  downloadReport(options?: ReportDownloadOptions): Promise<void>;
   downloadReportPdf(): Promise<void>;
 }
 
@@ -73,16 +78,42 @@ interface AttachedRuntime {
 const instances = new WeakMap<HTMLElement, MountedInstance>();
 const mountedContainers = new Set<WeakRef<HTMLElement>>();
 
-/** Download the mounted Report PDF, inferring the target only when one instance exists. */
-export async function downloadReportPdf(target?: string | HTMLElement): Promise<void> {
-  const instance = target === undefined
-    ? singleMountedInstance()
-    : instances.get(resolveTarget(target));
-  if (!instance) throw mountError('找不到可下载 PDF 的 MetricCanvas 实例。');
-  return instance.handle.downloadReportPdf();
+function isReportDownloadOptions(value: unknown): value is ReportDownloadOptions {
+  if (!value || typeof value !== 'object' || (typeof Node !== 'undefined' && value instanceof Node)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
-function singleMountedInstance(): MountedInstance | undefined {
+function resolveReportInstance(target: string | HTMLElement | undefined, label: string): MountedInstance {
+  const instance = target === undefined ? singleMountedInstance(label) : instances.get(resolveTarget(target));
+  if (!instance) throw mountError(`找不到可下载${label}的 MetricCanvas 实例。`);
+  return instance;
+}
+
+/** Download the mounted Report (defaults to PNG), inferring the target only when one instance exists. */
+export function downloadReport(options?: ReportDownloadOptions): Promise<void>;
+export function downloadReport(
+  target: string | HTMLElement,
+  options?: ReportDownloadOptions,
+): Promise<void>;
+export async function downloadReport(
+  targetOrOptions?: string | HTMLElement | ReportDownloadOptions,
+  maybeOptions?: ReportDownloadOptions,
+): Promise<void> {
+  const omitTarget =
+    targetOrOptions === undefined ||
+    (maybeOptions === undefined && isReportDownloadOptions(targetOrOptions));
+  const target = omitTarget ? undefined : (targetOrOptions as string | HTMLElement);
+  const options = omitTarget ? (targetOrOptions as ReportDownloadOptions | undefined) ?? maybeOptions : maybeOptions;
+  return resolveReportInstance(target, '报告').handle.downloadReport(options);
+}
+
+/** Download the mounted Report PDF, inferring the target only when one instance exists. */
+export async function downloadReportPdf(target?: string | HTMLElement): Promise<void> {
+  return resolveReportInstance(target, ' PDF ').handle.downloadReportPdf();
+}
+
+function singleMountedInstance(label: string): MountedInstance | undefined {
   let match: MountedInstance | undefined;
   for (const reference of mountedContainers) {
     const container = reference.deref();
@@ -92,7 +123,7 @@ function singleMountedInstance(): MountedInstance | undefined {
     }
     const instance = instances.get(container);
     if (!instance) continue;
-    if (match) throw mountError('当前有多个 MetricCanvas 实例，请指定要下载 PDF 的挂载目标。');
+    if (match) throw mountError(`当前有多个 MetricCanvas 实例，请指定要下载${label}的挂载目标。`);
     match = instance;
   }
   return match;
@@ -186,6 +217,10 @@ function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHand
       if (!attached) throw mountError('MetricCanvas 实例已销毁，不能再次更新。');
       if ('onEvent' in input) attached.configuration.onEvent = input.onEvent;
       attached.root.update(readInput(input, attached.configuration));
+    },
+    async downloadReport(options) {
+      if (!attached) throw mountError('MetricCanvas 实例已销毁，无法下载报告。');
+      return attached.root.downloadReport(options);
     },
     async downloadReportPdf() {
       if (!attached) throw mountError('MetricCanvas 实例已销毁，无法下载 PDF。');

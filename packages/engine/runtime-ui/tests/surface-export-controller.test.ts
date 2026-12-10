@@ -113,6 +113,40 @@ describe('surface/export-controller', () => {
     const page: Page = { ...makePage(), layout: 'dashboard' };
     const dashboard = createHarness({ pageState: { phase: 'ready', page, capabilities: derivePageCapabilities(page) } });
     await expect(dashboard.controller.downloadReportPdf()).rejects.toThrow('仅 Report 页面支持下载整页 PDF');
+    await expect(dashboard.controller.downloadProgrammaticReport()).rejects.toThrow('仅 Report 页面支持下载整页报告');
+    await expect(
+      dashboard.controller.downloadProgrammaticReport({ format: 'webp' as 'png' }),
+    ).rejects.toThrow('Unsupported report export format');
+  });
+
+  it('defaults programmatic downloadReport to 3x PNG and supports format, scale, and filename options', async () => {
+    const target = {} as HTMLElement;
+    const blob = new Blob(['png']);
+    const downloadBlob = vi.fn();
+    const generateReportPng = vi.fn(async () => ({ blob, width: 300, height: 600, parts: 1 }));
+    const downloadReportPdf = vi.fn(async () => ({ pageCount: 1 }));
+    const h = createHarness({
+      adapters: {
+        withReportView: (_input, consume) =>
+          consume({ target, signal: new AbortController().signal }),
+        generateReportPng,
+        downloadReportBlob: downloadBlob,
+        downloadReportPdf,
+      },
+    });
+
+    await h.controller.downloadProgrammaticReport();
+    expect(generateReportPng).toHaveBeenCalledWith(target, expect.any(AbortSignal), 3, expect.any(Function));
+    expect(downloadBlob).toHaveBeenCalledWith(h.fakeRoot.ownerDocument, blob, '月度经营报告.png');
+
+    await h.controller.downloadProgrammaticReport({ scale: 4, filename: '自定义长图' });
+    expect(generateReportPng).toHaveBeenLastCalledWith(target, expect.any(AbortSignal), 4, expect.any(Function));
+    expect(downloadBlob).toHaveBeenLastCalledWith(h.fakeRoot.ownerDocument, blob, '自定义长图.png');
+
+    await h.controller.downloadProgrammaticReport({ format: 'pdf', scale: 3, filename: '自定义报告.pdf' });
+    expect(downloadReportPdf).toHaveBeenCalledExactlyOnceWith(
+      target, expect.any(AbortSignal), '自定义报告.pdf', expect.any(Function), 3,
+    );
   });
 
   it('orchestrates PDF export with progress messages and clears message when done', async () => {

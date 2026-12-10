@@ -219,3 +219,60 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
   const facts=await page.evaluate(()=>({width:(window as any).fallbackView.width,bitmapWidth:(window as any).fallbackPdfWidth}));
   expect(facts.bitmapWidth).toBe(Math.floor(facts.width*2));
 });
+
+test('window.metric_canvas.downloadReport 与实例句柄默认下载 3 倍 PNG，支持目标参数与 PDF 切换', async ({ page }) => {
+  await page.goto('/examples/report-image-download.html');
+  await expect(page.locator('[data-report-image-download]').first()).toBeVisible();
+  await page.evaluate(() => window.runtime.destroy());
+  await expect(page.evaluate(() => window.metric_canvas.downloadReport())).rejects.toThrow('找不到可下载报告');
+
+  const mountReport = (id: string, title: string) => page.evaluate(({ id, title }) => {
+    const host = document.createElement('div');
+    host.id = id;
+    document.body.append(host);
+    return new Promise<void>((resolve) => {
+      window.runtime = window.metric_canvas.mount(host, {
+        document: {
+          schemaVersion: '6.11', layout: 'report', id, dataSources: {},
+          sections: [{ id: 'main', components: [{
+            id: 'title', type: 'reportHeader', layout: { span: 12 }, props: { title },
+          }] }],
+        },
+        onEvent: (event) => { if (event.type === 'ready') resolve(); },
+      });
+    });
+  }, { id, title });
+
+  await mountReport('primary-png-report', '默认图片报告');
+  await expect(page.locator('[data-report-image-download]')).toHaveCount(0);
+  const [pngDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReport()),
+  ]);
+  expect(pngDownload.suggestedFilename()).toBe('默认图片报告.png');
+  const pngBytes = await readFile((await pngDownload.path())!);
+  expect([...pngBytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  const [pdfDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReport({ format: 'pdf' })),
+  ]);
+  expect(pdfDownload.suggestedFilename()).toBe('默认图片报告.pdf');
+  expect((await readFile((await pdfDownload.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+
+  await mountReport('second-png-report', '第二份图片报告');
+  await expect(page.evaluate(() => window.metric_canvas.downloadReport())).rejects.toThrow('请指定');
+  const [secondDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReport('#second-png-report')),
+  ]);
+  expect(secondDownload.suggestedFilename()).toBe('第二份图片报告.png');
+  expect([...(await readFile((await secondDownload.path())!)).subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  const [handleDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.runtime.downloadReport()),
+  ]);
+  expect(handleDownload.suggestedFilename()).toBe('第二份图片报告.png');
+  expect([...(await readFile((await handleDownload.path())!)).subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+});

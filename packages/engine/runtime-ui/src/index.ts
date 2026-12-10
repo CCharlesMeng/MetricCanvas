@@ -37,6 +37,8 @@ export type {
   AiSummaryConfig,
   AuthRequiredEvent,
   NavigationInputContract,
+  ReportDownloadFormat,
+  ReportDownloadOptions,
   RuntimeConfigurationError,
   RuntimeConfigurationErrorCode,
   RuntimeNavigation,
