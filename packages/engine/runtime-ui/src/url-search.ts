@@ -1,6 +1,6 @@
 import { debugWarn } from '@metriccanvas/data-execution/runtime';
-import { parsePage, type Page } from '@metriccanvas/page';
-import { filterURLKeys, usesIocRegion, walkPageComponents } from '@metriccanvas/page/internal';
+import type { Page } from '@metriccanvas/page';
+import { filterURLKeys, parseRuntimePage, usesIocRegion, walkPageComponents } from '@metriccanvas/page/internal';
 import type { RuntimeNavigation } from './types';
 
 export type SearchPreservation =
@@ -41,14 +41,14 @@ export function pageManagedURLKeys(page: Page): readonly string[] {
 
 /** Return the URL query keys actively watched by a raw or parsed page document (excludes `urlParams: false`). */
 export function pageWatchedURLKeys(document: unknown): readonly string[] {
-  const parsed = parsePage(document);
+  const parsed = parseRuntimePage(document);
   if (!parsed.ok) return [];
   return [...collectPageURLKeys(parsed.page).owned];
 }
 
 /** Compare two query strings using only the URL keys watched by a raw or parsed page document. */
 export function samePageURLInputs(document: unknown, left: string, right: string): boolean {
-  const parsed = parsePage(document);
+  const parsed = parseRuntimePage(document);
   if (!parsed.ok) return sameURLSearch(left, right);
   return samePageURLInput(parsed.page, left, right);
 }

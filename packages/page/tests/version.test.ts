@@ -452,7 +452,44 @@ it('still rejects an unusable result-field reference at its actual path', () => 
   expect(report).not.toHaveBeenCalled();
 });
 
-it.each(['5.4', '6.6', `6.${versionPolicy.minor + 1}`, '7.0'])(
+it.each(['4.0', '6.6', `6.${versionPolicy.minor + 1}`, '7.0'])(
+  'prechecks unsupported declared version %s and renders when all properties are supported',
+  schemaVersion => {
+    const document = { ...structuredClone(example), schemaVersion };
+    const original = structuredClone(document);
+    const report = vi.fn();
+    const strict = parsePage(document);
+    expect(strict).toMatchObject({
+      ok: false,
+      errors: [expect.objectContaining({ path: '/schemaVersion' })]
+    });
+    expect(normalizePageDocument(document)).toMatchObject(strict);
+    expect(parseRuntimePage(document, {}, report)).toMatchObject({
+      ok: true, page: { schemaVersion: versionPolicy.current }, errors: []
+    });
+    expect(report).toHaveBeenCalledExactlyOnceWith(strict.errors);
+    expect(document).toEqual(original);
+  }
+);
+
+it.each(['4.0', '6.6', `6.${versionPolicy.minor + 1}`, '7.0'])(
+  'rejects unsupported declared version %s when precheck finds an unsupported property',
+  schemaVersion => {
+    const document = { ...structuredClone(example), schemaVersion };
+    Object.assign(document.sections[0].components[0]!.props, { futureFeature: true });
+    const report = vi.fn();
+    expect(parseRuntimePage(document, {}, report)).toMatchObject({
+      ok: false,
+      errors: expect.arrayContaining([
+        expect.objectContaining({ path: '/schemaVersion' }),
+        expect.objectContaining({ path: '/sections/0/components/0/props/futureFeature' })
+      ])
+    });
+    expect(report).not.toHaveBeenCalled();
+  }
+);
+
+it.each(['5.4', '06.00'])(
   'keeps the existing compatibility restrictions for %s',
   schemaVersion => {
     const document = { ...example, schemaVersion };

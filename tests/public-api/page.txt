@@ -534,6 +534,7 @@ isQueryErrorCode
 isQueryInputDeclaration
 isQueryLanguage
 isRelativeTimeExpression
+isRuntimePrecheckVersion
 isTextValueComposition
 isTextValueReference
 isTimeRangeValue

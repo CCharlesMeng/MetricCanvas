@@ -184,6 +184,19 @@ export function versionErrors(
   ];
 }
 
+/**
+ * 判断文档是否声明了规范 `MAJOR.MINOR` 形式但不在当前运行时支持列表内的版本。
+ * 供运行时读取路径先按当前引擎能力预检文档；若无不支持属性则继续渲染。
+ */
+export function isRuntimePrecheckVersion(
+  document: unknown,
+  policy: VersionPolicy = versionPolicy
+): boolean {
+  const version = schemaVersionOf(document);
+  if (version === undefined || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) return false;
+  return !supportedVersions(policy).includes(version);
+}
+
 /** 文档实际结构所需的最低次版本;0 表示只用到该主版本首个次版本的能力。 */
 export function requiredMinorVersion(document: unknown): number {
   let required = 0;

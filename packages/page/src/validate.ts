@@ -56,7 +56,13 @@ import {
 } from './validate/helpers';
 import { invariantErrors } from './validate/invariants';
 import { unionStructureErrors } from './validate/union-structure-errors';
-import { capabilityFloorErrors, PAGE_SCHEMA_MAJOR, versionErrors } from './version';
+import {
+  capabilityFloorErrors,
+  isRuntimePrecheckVersion,
+  PAGE_SCHEMA_MAJOR,
+  versionErrors,
+  versionPolicy,
+} from './version';
 
 export type PageParseResult =
   | { ok: true; page: Page; errors: [] }
@@ -97,6 +103,30 @@ function structuralErrors(
   );
 }
 
+function prepareRuntimePrecheckDocument(
+  document: unknown,
+  runtimeRead: boolean,
+): { validationDocument: unknown; versionDiagnostics: TypedError[] } {
+  if (!runtimeRead || !isRuntimePrecheckVersion(document)) {
+    return { validationDocument: document, versionDiagnostics: [] };
+  }
+  return {
+    validationDocument: {
+      ...(document as Record<string, unknown>),
+      schemaVersion: versionPolicy.current,
+    },
+    versionDiagnostics: versionErrors(document),
+  };
+}
+
+function withVersionDiagnostics(
+  result: PageParseResult,
+  versionDiagnostics: TypedError[],
+): PageParseResult {
+  if (result.ok || versionDiagnostics.length === 0) return result;
+  return { ok: false, errors: [...versionDiagnostics, ...result.errors] };
+}
+
 function parsePageDocument(
   input: unknown,
   options: PageParseOptions,
@@ -121,13 +151,17 @@ function parsePageDocument(
   const compatibleDocument = expandIocHeaderRegion(
     normalizeReportExportScales(adaptLegacyPageDocument(document)),
   );
-  const validateStructure = pageStructureValidator(compatibleDocument);
-  if (!validateStructure(compatibleDocument)) {
-    const structural = structuralErrors(compatibleDocument, validateStructure.errors);
+  const { validationDocument, versionDiagnostics } = prepareRuntimePrecheckDocument(
+    compatibleDocument,
+    reportCapabilityDiagnostics !== undefined,
+  );
+  const validateStructure = pageStructureValidator(validationDocument);
+  if (!validateStructure(validationDocument)) {
+    const structural = structuralErrors(validationDocument, validateStructure.errors);
     const guided = [
       ...versionErrors(compatibleDocument),
-      ...compositeCardStructureErrors(compatibleDocument),
-      ...tabContainerStructureErrors(compatibleDocument),
+      ...compositeCardStructureErrors(validationDocument),
+      ...tabContainerStructureErrors(validationDocument),
     ];
     if (guided.length > 0) {
       return { ok: false, errors: [...guided, ...withoutGuidedPaths(structural, guided)] };
@@ -135,13 +169,19 @@ function parsePageDocument(
     return { ok: false, errors: structural };
   }
 
-  const timeContractErrors = timeExtensionErrors(compatibleDocument as Page);
-  if (timeContractErrors.length) return { ok: false, errors: timeContractErrors };
-  return materializeValidatedPage(
-    compatibleDocument as PageDocument,
-    validateStructure,
-    options,
-    reportCapabilityDiagnostics,
+  const timeContractErrors = timeExtensionErrors(validationDocument as Page);
+  if (timeContractErrors.length) {
+    return withVersionDiagnostics({ ok: false, errors: timeContractErrors }, versionDiagnostics);
+  }
+  return withVersionDiagnostics(
+    materializeValidatedPage(
+      validationDocument as PageDocument,
+      validateStructure,
+      options,
+      reportCapabilityDiagnostics,
+      versionDiagnostics,
+    ),
+    versionDiagnostics,
   );
 }
 
@@ -150,6 +190,7 @@ function materializeValidatedPage(
   validateStructure: ReturnType<typeof pageStructureValidator>,
   options: PageParseOptions,
   reportCapabilityDiagnostics?: CapabilityDiagnosticReporter,
+  versionDiagnostics: TypedError[] = [],
 ): PageParseResult {
   // 能力下限与页面参数判定都必须跑在文本取值替换之前:替换会把引用消解掉,
   // 拿解析产物去判会漏掉「声明 5.0 却引用了页面参数」这类文档。
@@ -186,8 +227,9 @@ function materializeValidatedPage(
   const page = nativeIocRuntimePage(canonicalLayoutDocument(materialized.document as Page), false);
   if (page.params) page.params = JSON.parse(JSON.stringify(declarations)) as PageParamDeclaration[];
   const result = validateMaterializedPage(page, materialized, options);
-  if (result.ok && runtimeRead && capabilityIssues.length) {
-    reportCapabilityDiagnostics(capabilityIssues);
+  const diagnostics = [...versionDiagnostics, ...capabilityIssues];
+  if (result.ok && runtimeRead && diagnostics.length) {
+    reportCapabilityDiagnostics(diagnostics);
   }
   return result;
 }

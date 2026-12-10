@@ -98,6 +98,25 @@ export function localFilterInitializationIssue(
   }
 }
 
+function parseFailureOutcome(
+  errors: TypedError[],
+  versionIssue: Extract<RuntimeViewEvent, { type: 'version-error' }> | undefined,
+): Extract<ParseDocumentOutcome, { ok: false }> {
+  if (versionIssue) {
+    debugWarn(
+      '[MetricCanvas][PAGE_SCHEMA_VERSION_UNSUPPORTED] Declared schemaVersion is outside supportedVersions and failed precheck',
+      errors,
+    );
+    return { ok: false, phase: 'version-error', error: versionIssue };
+  }
+  return {
+    ok: false,
+    phase: 'invalid',
+    visibleErrors: visibleValidationErrors(errors),
+    rawErrors: errors,
+  };
+}
+
 export function parseAndValidateDocument(
   raw: unknown,
   search: string,
@@ -111,22 +130,15 @@ export function parseAndValidateDocument(
     return { ok: false, phase: 'invalid', visibleErrors: errors, rawErrors: errors };
   }
   const versionIssue = runtimeVersionError(raw);
-  if (versionIssue) return { ok: false, phase: 'version-error', error: versionIssue };
-
   const declared = parseRuntimePage(raw, undefined, (diagnostics) =>
     debugWarn(
-      '[MetricCanvas][PAGE_SCHEMA_CAPABILITY_FLOOR] 页面声明版本低于使用能力的引入版本',
+      versionIssue
+        ? '[MetricCanvas][PAGE_SCHEMA_VERSION_COMPAT] Declared schemaVersion is outside supportedVersions; precheck passed, continuing render'
+        : '[MetricCanvas][PAGE_SCHEMA_CAPABILITY_FLOOR] 页面声明版本低于使用能力的引入版本',
       diagnostics,
     ),
   );
-  if (!declared.ok) {
-    return {
-      ok: false,
-      phase: 'invalid',
-      visibleErrors: visibleValidationErrors(declared.errors),
-      rawErrors: declared.errors,
-    };
-  }
+  if (!declared.ok) return parseFailureOutcome(declared.errors, versionIssue);
   const paramDeclarations = declared.page.params ?? [];
   const initialTabs = initialTabsFromSearch(declared.page, search);
   const params = bootstrap
@@ -149,14 +161,7 @@ export function parseAndValidateDocument(
                   : formatValue(value, format),
           },
         });
-  if (!parsed.ok) {
-    return {
-      ok: false,
-      phase: 'invalid',
-      visibleErrors: visibleValidationErrors(parsed.errors),
-      rawErrors: parsed.errors,
-    };
-  }
+  if (!parsed.ok) return parseFailureOutcome(parsed.errors, versionIssue);
   let loaded: Page;
   let selectedGroup: string | undefined;
   try {
