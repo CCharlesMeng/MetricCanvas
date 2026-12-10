@@ -41,7 +41,50 @@
 
 - **定义气泡与着色规范**：行级气泡统一使用结果字段 `metricCode` + `rows[].showDefinition: true`（与旧卡级 `tipCode` 互斥）；主值着色用 `rows[].colorRule`，负向指标红绿反转用 `changes[].colorRule`，按期间切换同比/环比显隐用 `changes[].visibleWhen`。
 
-## 4. 多组件组合与容器边界
+## 4. 表格（`table`）克制红线与四态收敛规范
+
+`table` 仅用于**多行精确核对、多维宽表、检索分页或行级交互**，严禁作为 1~3 行摘要或单意图可视化（趋势/对比/占比/排行）的万能兜底。
+
+### 4.1 表格克制红线（何时禁止/退避 `table`）
+
+| 误用数据特征 | 典型反模式 | 正确替代组件（按优先级） |
+| :--- | :--- | :--- |
+| **1 行 × 1~4 纯数值度量**（0 维或仅 1 个汇总标签） | Report 总览只返回 1 行「合计」却画表 | `metricCard`（`primaryDetail` / `compactSummary` / `dualSummary`）；单一 0–100% 达成率用 `gauge` |
+| **1 行 × 4~12 异构字段**（文本/日期/状态/数值混排） | 单项目/单客户档案铺成 1 行超宽表 | `keyValuePanel`（`columns: 2~6`）；单字段长文本用 `fieldText` |
+| **2~3 行 × 1 维 + 1~3 同单位度量**（无分页/检索需求） | 2~3 个大区/渠道小表独立通栏呈现 | ① 对比 → `barChart`；② 非负全量看构成 → `pieChart`；③ 2~4 已知对象看 KPI+同环比 → 多张 `metricCard(match)`；④ 环图旁/卡内紧贴 2~3 个伴随度量 → `categoryBreakdown` |
+| **1 时间维（≥ 4 点）+ 1~6 同单位同量级度量** | 「近 6 个月趋势」仅放一张按月表 | `lineChart`（宽表多线 / 长表 `seriesField`）；仅 2~3 点改竖柱 `barChart`；需精确核对时做「主图 + 同源辅表」 |
+| **1 分类维（2~8 类）+ 1 非负全量度量** | 仅「类别 + 金额 + 占比」3 列表格 | `pieChart(ring)` + 原生表格图例，或 `compositeCard` 内 `pieChart + categoryBreakdown(swatches)` |
+| **已排序 Top N（≤ 10 行）名称 + 1~2 度量 + 可选徽标/短原因** | Top 5 增长/下降客户直接画普通表 | 简洁榜 `rankingCard`；带变化/徽标/短归因双榜 `rankingDetailCard`（仅列 ≥ 5 或原因很长退回 `table`） |
+| **同一主题多阶段/多期拆成多张 2~3 行迷你表** | 按阶段拆 3 张重复表头小表 | 合并为带 `kind: "group"` 多级表头的单张 `table` 或分组/堆叠 `barChart` |
+
+- **Report 冻结快照 vs Dashboard 动态查询边界**：Report 冻结快照 / `inline` 创作期行数已知，`rowCount === 1` **硬禁止** `table`，`rowCount ∈ [2, 3]` 且叶子列 `≤ 4` 且无同源主图时**默认禁止** `table`（仅 `≥ 5` 列宽核对或显式锁定例外）；Dashboard 动态查询若数据源本质是实体台账（仅当前筛选恰好命中 1~3 行），允许保留 `table`。
+
+### 4.2 表格四态与轻量兄弟选型矩阵
+
+| 形态 / 组件 | 典型数据特征与适用场景 | 推荐配套能力与边界 |
+| :--- | :--- | :--- |
+| **`categoryBreakdown`**（轻量非 `table`） | 2~3 行 × 1 类别维 + 2~3 同类度量；环图旁或卡内紧凑清单 | 可配 `swatches: true`；行数 > 5 或需排序/筛选/分页时升格为 `table` |
+| **`table(variant: "reportCompact")`** | **Report 主力**：4~15 行、4~8 列冻结统计对照表 / 分层摘要表（常作「图—表互证」辅表） | `defaultSort` + `pagination: { mode: "local", pageSize: 10 }` + `rowNumber` / `arrowRule` / `mergeBy`；不做重型后端分页 |
+| **`table`（默认，省略 `variant`）** | **Dashboard 主力 & 宽核对表**：≥ 4 行且 ≥ 4~5 列多量纲核对、海量流水台账、多源拼表、强交互下钻 | `pagination: { mode: "query" }`、`pagedJoin`/`pagedUnion`、`pinnedTop`（独立汇总源）、`toolbar.search/export`、`filterable`、`rowExpansion`、`selection`/`link`、`kind: "group"` 多级表头 |
+| **`table(variant: "forecastMatrix")`** | **专用预测矩阵**：时间横向展开的实际+预测滚动矩阵 / 预算分月矩阵 | `kind: "group"` + `rowKindField`（明细/小计/合计）+ `pinnedTop`；非预测矩阵禁用 |
+| **`table(variant: "embedded")`** | 详情区、Tab 或辅助容器内的附属明细表（12 行内滚动、长文本换行） | 不作独立通栏主表使用 |
+
+## 5. 分析领域高频关键词 × 数据特征双因子裁决表
+
+选型时**先剥离业务度量名词、按分析动作词路由，再以真实数据特征校验**，按四步顺序裁决（① 数据形状硬门禁 → ② 语义意图优先匹配 → ③ 超限降级走「图—表互证」→ ④ 确认用表后收敛四态）：
+
+| 分析意图族 | 高频用户提示关键词 | 第一默认组件（克制表格） | 数据特征校验与冲突裁决 |
+| :--- | :--- | :--- | :--- |
+| **时间趋势** (`trend`) | 趋势、走势、波动、演变、曲线、逐日/逐月/逐季、周期、拐点、同比走势 | `lineChart` | 时间维 ≥ 4 点用 `lineChart`（2~6 同量级合并多线 / `seriesField`）；仅 2~3 点改竖柱 `barChart`；双单位用柱线双轴；> 6 系列或 ≥ 10 倍量级差转 Top 5 主图 + 辅表 |
+| **类别对比** (`comparison`) | 对比、比较、差异、横向对比、分区域/分渠道/分产品/分品类 | `barChart` | ≤ 10 类短名竖柱，> 10 类或名 > 6 汉字转 `horizontal: true`；2~4 固定对象重 KPI+同环比可选 `metricCard(match)`；仅度量 ≥ 4 且跨多量纲核对改 `table` |
+| **占比构成** (`composition`) | 占比、构成、结构、份额、比例、贡献度 | `pieChart(ring)` | 仅 `2~8` 类 + 非负 + 全量完整允许 `pieChart`；超限/含负/截断降级横向 `barChart`；多时间点结构变化用堆叠 `barChart(stacked: true)` |
+| **排名与异动** (`ranking`) | 排行、排名、榜单、Top N、头部/尾部、领先/落后、增长榜/下降榜、异动榜 | `rankingCard` / `rankingDetailCard` | 名称 + 1 度量用 `rankingCard` 或有序横向 `barChart`；含变化/徽标/短归因用 `rankingDetailCard`；列 ≥ 5 或 > 15 行或归因很长退回 `table` |
+| **总览与达成** (`summary`) | 总览、概览、核心指标、KPI、汇总、合计、达成、完成率、进度、达标率 | `metricCard` / `gauge` | 0 维单行严禁 `table`；单一 0–100% 达成率用 `gauge`；仅「总计 + ≥ 4 行分项」组合核对用 `table(pinnedTop / rowKindField)` |
+| **档案与归因** (`profile / narrative`) | 基本信息、档案、画像、属性清单、背景/风险说明、结论、点评 | `keyValuePanel` / `fieldText` / `text` / `aiSummary` | 单行 4~12 异构字段用 `keyValuePanel`；单字段长文本用 `fieldText`；严禁 1 行多列铺宽表 |
+| **地域分布** (`geography`) | 地域、地区分布、省份、国家、地图、全国/全球分布 | `mapChart` | 可映射标准行政区/国家且单度量用 `mapChart`；内部大区/代表处改横向 `barChart` 或 `rankingCard` |
+| **流水与台账** (`detail / ledger`) | **真明细词**：明细、清单、台账、列表、逐笔、核对、账单、导出、检索、预测矩阵<br>**歧义词「流水」**：按修饰词消歧 | 真明细 → `table`<br>度量名「流水」→ 按动作词走图/卡 | **交易/订单/审批/资金流水明细**（逐笔多行 ≥ 4 列）命中 `table`；**「流水走势/趋势」「各渠道流水对比」「本月总流水」** 中「流水」是业务度量名，分别匹配 `lineChart` / `barChart` / `metricCard`，**禁止见「流水」就画表** |
+
+## 6. 多组件组合与容器边界
 
 - **总—分趋势**：上排 3~4 张 `metricCard`（`span: 3/4`）+ 下排通栏多线 `lineChart`（`span: 12`），紧贴短结论 `text(plain)` 或 `aiSummary`。
 - **图—表互证**：`lineChart` / `barChart` 与同源 `table` 并排（`plain` 分区内 `compositeCard(6~7)` + 普通 `table(5~6)`）或上下通栏展开。

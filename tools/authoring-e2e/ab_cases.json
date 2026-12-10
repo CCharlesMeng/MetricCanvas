@@ -147,6 +147,21 @@
       "utterance": "做一个签约与闭环率对比看板，主指标卡用 primaryDetail 显示同环比按期间显隐、主值正负 colorRule 着色与进度环，下方用 compactStack 配合 layout.before 等式连接拆解总签约额等于产品加服务加其他",
       "expectedLayout": "dashboard",
       "expectedComponents": ["iocHeader", "metricCard"]
+    },
+    {
+      "id": "ab-21",
+      "profile": "report",
+      "utterance": "生成一份 2026 年 8 月业务简报：全国总体营收与订单量只有 1 行汇总数据，华东/华南/华北 3 个大区仅有 3 行营收对比，请克制表格使用——总览用指标卡，三区对比用柱状图，再配一条分析结论，不要用表格展示 1~3 行摘要",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "metricCard", "barChart", "text"],
+      "forbiddenComponents": ["table"]
+    },
+    {
+      "id": "ab-22",
+      "profile": "report",
+      "utterance": "生成一份月度流水走势与交易流水明细报告：近 6 个月总流水走势用折线图展示（不要把流水走势画成纯表），另外逐笔合同流水台账（含单号、客户、状态、金额、日期多列多行）用报告紧凑表展示",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "lineChart", "table"]
     }
   ]
 }

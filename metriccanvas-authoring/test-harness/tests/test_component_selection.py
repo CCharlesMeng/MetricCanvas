@@ -264,6 +264,56 @@ class ComponentSelectionParityTest(unittest.TestCase):
             ).ok
         )
 
+    def test_table_restraint_and_dual_factor_keyword_disambiguation(self) -> None:
+        # 1-row heterogeneous entity profile should prefer keyValuePanel over table
+        profile_fields = fields_of(dimensions=4, measures=2)
+        profile_top = recommend_components(profile_fields, row_count=1, intent=None, pinned=None)[0]
+        self.assertEqual(profile_top.component_type, "keyValuePanel")
+
+        # Ambiguous "流水" disambiguation: analytical action words beat business noun
+        time_fields = fields_of(dimensions=1, measures=1, has_time=True)
+        six_months = [{"dimension-1": f"2026-0{i}", "measure-1": 100 * i} for i in range(1, 7)]
+        self.assertEqual(
+            recommend_components(time_fields, row_count=6, intent="近6个月流水走势", pinned=None, rows=six_months)[0].component_type,
+            "lineChart",
+        )
+        cat_fields = fields_of(dimensions=1, measures=1)
+        three_channels = [{"dimension-1": c, "measure-1": v} for c, v in (("直客", 500), ("代理", 320), ("生态", 180))]
+        self.assertEqual(
+            recommend_components(cat_fields, row_count=3, intent="各渠道流水对比", pinned=None, rows=three_channels)[0].component_type,
+            "barChart",
+        )
+        self.assertEqual(
+            recommend_components(fields_of(dimensions=0, measures=1), row_count=1, intent="本月总流水", pinned=None)[0].component_type,
+            "metricCard",
+        )
+        ledger_fields = fields_of(dimensions=3, measures=2)
+        self.assertEqual(
+            recommend_components(ledger_fields, row_count=10, intent="交易流水明细", pinned=None)[0].component_type,
+            "table",
+        )
+
+        # Free-text analytical keywords route to charts/ranking cards instead of table
+        four_cats = [{"dimension-1": f"类{i}", "measure-1": 100 * i} for i in range(1, 5)]
+        self.assertEqual(
+            recommend_components(cat_fields, row_count=4, intent="各品类收入结构", pinned=None, rows=four_cats)[0].component_type,
+            "pieChart",
+        )
+        self.assertEqual(
+            recommend_components(cat_fields, row_count=5, intent="Top 5 增长榜", pinned=None)[0].component_type,
+            "rankingCard",
+        )
+        self.assertEqual(
+            recommend_components(ledger_fields, row_count=5, intent="异动归因榜单", pinned=None)[0].component_type,
+            "rankingDetailCard",
+        )
+
+        # Only 2~3 single-dim time points should prefer vertical barChart over lineChart
+        two_months = [{"dimension-1": "2026-07", "measure-1": 420}, {"dimension-1": "2026-08", "measure-1": 540}]
+        self.assertEqual(
+            recommend_components(time_fields, row_count=2, intent="近两月趋势", pinned=None, rows=two_months)[0].component_type,
+            "barChart",
+        )
 
 
 if __name__ == "__main__":
