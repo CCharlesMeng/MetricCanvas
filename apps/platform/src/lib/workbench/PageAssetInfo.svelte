@@ -5,15 +5,16 @@
   import ToolAction from '../ToolAction.svelte';
   import {usePlatformServices} from '../integration/services';
   import type {AssetRef,DraftHistoryEntry,PageRevision} from '../page-assets/contract';
+  import {formatAssetViewError} from '../page-assets/error-guidance';
   let {asset,disabled=false,allowMutation=true,onaction}:{asset:AssetRef;disabled?:boolean;allowMutation?:boolean;onaction:(action:'remove'|'restore',version?:number)=>Promise<void>}=$props();
   const {pageAssets}=usePlatformServices();
   const controller=new AbortController();
   let revision=$state<PageRevision|null>(null),history=$state<DraftHistoryEntry[]>([]);
   let error=$state(''),historyError=$state(''),loading=$state(true),historyLoading=$state(false),historyLoaded=$state(false),busy=$state(false);
   let confirmation=$state<'remove'|'restore'|null>(null),restoreVersion=$state(0);
-  async function read(){loading=true;error='';try{const value=await pageAssets.read(asset,controller.signal);if(!controller.signal.aborted)revision=value;}catch(cause){if(!controller.signal.aborted)error=String(cause);}finally{if(!controller.signal.aborted)loading=false;}}
-  async function readHistory(){if(historyLoaded||historyLoading)return;historyLoading=true;historyError='';try{const value=await pageAssets.history(asset,controller.signal);if(!controller.signal.aborted){history=value;historyLoaded=true;}}catch(cause){if(!controller.signal.aborted)historyError=String(cause);}finally{if(!controller.signal.aborted)historyLoading=false;}}
-  async function confirm(){if(disabled||busy||!confirmation)return;busy=true;error='';try{await onaction(confirmation,restoreVersion);confirmation=null;if(!controller.signal.aborted){historyLoaded=false;await read();}}catch(cause){if(!controller.signal.aborted)error=String(cause);}finally{busy=false;}}
+  async function read(){loading=true;error='';try{const value=await pageAssets.read(asset,controller.signal);if(!controller.signal.aborted)revision=value;}catch(cause){if(!controller.signal.aborted)error=formatAssetViewError(cause,'info-read');}finally{if(!controller.signal.aborted)loading=false;}}
+  async function readHistory(){if(historyLoaded||historyLoading)return;historyLoading=true;historyError='';try{const value=await pageAssets.history(asset,controller.signal);if(!controller.signal.aborted){history=value;historyLoaded=true;}}catch(cause){if(!controller.signal.aborted)historyError=formatAssetViewError(cause,'info-read');}finally{if(!controller.signal.aborted)historyLoading=false;}}
+  async function confirm(){if(disabled||busy||!confirmation)return;busy=true;error='';try{await onaction(confirmation,restoreVersion);confirmation=null;if(!controller.signal.aborted){historyLoaded=false;await read();}}catch(cause){if(!controller.signal.aborted)error=formatAssetViewError(cause,'info-save');}finally{busy=false;}}
   onMount(()=>{void read();return()=>controller.abort();});
 </script>
 <section class="asset-info" aria-label="页面信息">

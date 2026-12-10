@@ -1,5 +1,6 @@
 import { normalizePageDocument } from '@metriccanvas/page';
 import type { PageRevision } from '../../page-assets/contract';
+import { serializePlatformError } from '../../page-assets/error-guidance';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import { validateHistoryPage } from './authoring-history';
 import { validateAuthoringRecord } from './authoring-recovery';
@@ -215,15 +216,17 @@ async function readStoredWorkForLoad(
   signal: AbortSignal,
   expected: string,
 ): Promise<LocalWorkRecord | null | 'stale'> {
+  const identity = host.options.identity();
+  if (!identity.actorId || !identity.workspaceId) return null;
   const storageScope = buildLoadStorageScope({
-    identity: host.options.identity(),
+    identity,
     targetScope: buildTargetScope(host.options.storageTarget, host.options.localTaskId),
     pageId,
     resourceId,
     localTaskId: host.options.localTaskId,
   });
   if (resourceId && !host.options.storageTarget) {
-    const legacy = await host.syncConfig!.storage.read({ ...host.options.identity(), pageId });
+    const legacy = await host.syncConfig!.storage.read({ ...identity, pageId });
     assertLegacyWorkResolved(legacy);
   }
   const raw = await host.syncConfig!.storage.read(storageScope);
@@ -284,7 +287,9 @@ export async function runCoordinatorLoad(
   try {
     await executeLoadBody(host, pageId, optionsForLoad, signal, expected);
   } catch (cause) {
-    if (!outdatedLoad(host, signal, expected)) host.patchState({ error: String(cause) });
+    if (!outdatedLoad(host, signal, expected)) {
+      host.patchState({ error: serializePlatformError(cause) });
+    }
   } finally {
     if (!host.disposed && host.activeReadSignal === signal) {
       host.patchState({ loading: false });

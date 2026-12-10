@@ -1,5 +1,6 @@
 import { canonicalizeJson, validate, type PageDocument } from '@metriccanvas/page';
 import { PageAssetsError, type PageRevision, type PageListItem, type SavePageRevision, type AssetRef, type PageAssets, type MutationOutcome } from './contract';
+import { serializePlatformError } from './error-guidance';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import {
   MISSING_RUNTIME_CONFIG_MESSAGE,
@@ -233,15 +234,7 @@ export function createPageAssetsClient({
   };
   async function mutate<T>(action: () => Promise<T>): Promise<MutationOutcome<T>> {
     try { return { status: 'confirmed', value: await action() }; }
-    catch (error) {
-      if (error instanceof PageAssetsError && [400, 401, 403, 404, 409].includes(error.status)) {
-        return { status: 'rejected', code: ({400:'INVALID_REQUEST',401:'UNAUTHENTICATED',403:'FORBIDDEN',404:'REVISION_NOT_FOUND',409:'REVISION_CONFLICT'} as Record<number,string>)[error.status], message: error.message };
-      }
-      if (error instanceof DqeGatewayError && ['DQE_CONFIG_ERROR', 'DQE_AUTH_REQUIRED'].includes(error.code)) {
-        return { status: 'rejected', code: error.code === 'DQE_AUTH_REQUIRED' ? 'UNAUTHENTICATED' : 'CONFIG_UNAVAILABLE', message: error.message };
-      }
-      return { status: 'unknown', message: error instanceof Error ? error.message : '写入结果未确认，请保留工作并核实。' };
-    }
+    catch (error) { return classifyAssetMutationError(error); }
   }
   const assets: PageAssets = {
     async list(input, signal) {
@@ -383,4 +376,33 @@ function providerError(payload: Record<string, unknown> | null, status: number):
       : `页面资产请求失败:HTTP ${status}`;
   const details = payload?.details as { errors?: unknown } | undefined;
   return new PageAssetsError(code, message, status, Array.isArray(details?.errors) ? details.errors : []);
+}
+
+const REJECTED_HTTP_CODE_MAP: Record<number, string> = {
+  400: 'INVALID_REQUEST',
+  401: 'UNAUTHENTICATED',
+  403: 'FORBIDDEN',
+  404: 'REVISION_NOT_FOUND',
+  409: 'REVISION_CONFLICT',
+};
+
+function classifyAssetMutationError(error: unknown): MutationOutcome<never> {
+  if (error instanceof PageAssetsError && error.status in REJECTED_HTTP_CODE_MAP) {
+    const code =
+      error.status === 409 && error.code === 'AMBIGUOUS_RESOURCE'
+        ? 'AMBIGUOUS_RESOURCE'
+        : REJECTED_HTTP_CODE_MAP[error.status];
+    return { status: 'rejected', code, message: error.message };
+  }
+  if (error instanceof DqeGatewayError && ['DQE_CONFIG_ERROR', 'DQE_AUTH_REQUIRED'].includes(error.code)) {
+    return {
+      status: 'rejected',
+      code: error.code === 'DQE_AUTH_REQUIRED' ? 'UNAUTHENTICATED' : 'CONFIG_UNAVAILABLE',
+      message: error.message,
+    };
+  }
+  return {
+    status: 'unknown',
+    message: error instanceof Error ? serializePlatformError(error) : '写入结果未确认，请保留工作并核实。',
+  };
 }

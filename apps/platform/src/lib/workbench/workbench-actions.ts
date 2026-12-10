@@ -226,6 +226,7 @@ export async function handleWorkbenchNoticeAction(
   store: WorkbenchStore,
   kind: NoticeActionKind,
   fallbackPageId?: string | null,
+  navigateToManage?: () => unknown,
 ) {
   if (kind === 'save') {
     await executeWorkbenchSaveRevision(store);
@@ -235,6 +236,8 @@ export async function handleWorkbenchNoticeAction(
     await reloadWorkbenchPage(store, fallbackPageId);
   } else if (kind === 'refresh-window') {
     window.location.reload();
+  } else if (kind === 'go-manage') {
+    await navigateToManage?.();
   } else if (kind === 'dismiss-edit') {
     store.editError = '';
   } else if (kind === 'dismiss-save') {

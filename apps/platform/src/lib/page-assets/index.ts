@@ -85,3 +85,4 @@ export function createPageAssetServices(options: Parameters<typeof createPageAss
 
 export { createPageAssetsClient } from './java-adapter';
 export * from './contract';
+export * from './error-guidance';

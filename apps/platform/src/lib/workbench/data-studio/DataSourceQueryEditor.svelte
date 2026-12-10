@@ -155,7 +155,7 @@
       );
       if (!verified.ok) {
         feedbackError = verified.message;
-        showFormulaHint = kind === 'metric';
+        showFormulaHint = kind === 'metric' && verified.suggestFormula !== false;
         return;
       }
       onApplyDraft(candidateResult);

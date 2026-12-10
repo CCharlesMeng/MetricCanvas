@@ -12,7 +12,7 @@
     renameDataSourceFieldLabel,
     toggleDataSourceFilterBinding,
   } from './data-source-studio';
-  import { executeDataSourcePreview } from './data-source-verify';
+  import { executeDataSourcePreview, formatDataPreviewError } from './data-source-verify';
   import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from '../editing/document-edit';
 
   let {
@@ -117,7 +117,7 @@
       previewRows = result.rows;
       previewRan = true;
     } catch (cause) {
-      previewError = cause instanceof Error ? cause.message : String(cause);
+      previewError = formatDataPreviewError(cause);
     } finally {
       previewLoading = false;
     }

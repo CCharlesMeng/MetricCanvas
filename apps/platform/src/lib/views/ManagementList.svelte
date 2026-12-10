@@ -8,6 +8,7 @@
   import { usePlatformServices } from '../integration/services';
   import { onMount, tick } from 'svelte';
   import type { AssetSummary } from '../page-assets/contract';
+  import { formatAssetViewError } from '../page-assets/error-guidance';
 
   const services = usePlatformServices();
   const { pageAssets } = services;
@@ -85,7 +86,7 @@
           );
           return true;
         } catch (cause) {
-          error = String(cause);
+          error = formatAssetViewError(cause, 'directory');
           return false;
         }
       },
@@ -134,7 +135,7 @@
         await loadInfo(result.items, id);
       }
     } catch (cause) {
-      if (id === request) error = String(cause);
+      if (id === request) error = formatAssetViewError(cause, 'directory');
     } finally {
       if (id === request) loading = false;
     }
