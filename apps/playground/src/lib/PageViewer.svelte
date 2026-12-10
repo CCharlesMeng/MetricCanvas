@@ -19,7 +19,7 @@
   import { createQueryComparisonPreview } from '../../fixtures/query-comparison-gateway';
   import { createFullQueryCandidatesPreview, createHttpCandidatePreview } from '../../fixtures/full-query-candidates';
   import { createTableRecoveryPreview } from '../../fixtures/table-recovery';
-  import { withIocRegionCandidates } from '$lib/ioc-region-preview';
+  import { createDeferredRegionDisplayInputs, withIocRegionCandidates } from '$lib/ioc-region-preview';
   import { createKeyOfficeGateway, createKeyOfficePriorityGateway } from '../../fixtures/key-office-filter/gateway';
   import { sharedKeyOfficeFilters } from '$lib/key-office-shared';
   import { prepareKeyOfficePreview } from '$lib/key-office-priority-preview';
@@ -45,7 +45,7 @@
   import { documentLayoutForm, documentUsesRuntimeBackToolbar, normalizeLocale } from '@metriccanvas/page/internal';
   import { projectNavigationInputs, withOperationMapRegion, type DataGateway, type PageRepository } from '@metriccanvas/engine';
   import { createRegionMapFixture } from '../../../../packages/embed/examples/ioc-region-map-fixture.mjs';
-  import { RuntimeView, type RuntimeNavigation, type RuntimeViewEvent } from '@metriccanvas/engine/ui';
+  import { RuntimeView, type DisplayInputsSource, type RuntimeNavigation, type RuntimeViewEvent } from '@metriccanvas/engine/ui';
   import { preserveNavigationEntry } from '@metriccanvas/engine/ui/navigation';
   import { createPlaygroundPageReturn } from '$lib/page-return';
   import { aiSummary, dataGateway, pageRepository } from '$lib/services';
@@ -71,6 +71,7 @@
   const activeDisplayInputs = $derived.by(() => {
     switch (pageExternalInputs(pageId)) {
       case 'contract-region-map':
+        return deferredRegionFacts?.source ?? regionMapPreview.displayInputs;
       case 'region-map-viewport':
       case 'l2-header-map': return regionMapPreview.displayInputs;
       case 'query-comparison': return queryComparisonPreview.displayInputs;
@@ -125,6 +126,12 @@
   const regionMapPreview = $derived(createRegionMapFixture(withOperationMapRegion, {
     initialSearch, baseGateway: pageExternalInputs(pageId) === 'contract-region-map' ? dataGateway : undefined
   }));
+  const deferredRegionFacts = $derived(
+    pageExternalInputs(pageId) === 'contract-region-map' &&
+      page.url.searchParams.get('state') === 'fact-pending'
+      ? createDeferredRegionDisplayInputs(regionMapPreview.displayInputs as DisplayInputsSource)
+      : undefined,
+  );
   const hasRegionMap = $derived(['region-map-viewport', 'contract-region-map', 'l2-header-map'].includes(pageExternalInputs(pageId) ?? ''));
   const layoutForm = $derived(pageState.phase === 'ready' ? documentLayoutForm(pageState.document) : 'report');
   const compactRuntimeToolbar = $derived(pageState.phase === 'ready' && documentUsesRuntimeBackToolbar(pageState.document));
@@ -192,7 +199,13 @@
   }
 
   function releaseCandidateBatch(event: KeyboardEvent) {
-    if (!manualCandidatePreview || !event.altKey || event.key !== 'Enter') return;
+    if (!event.altKey || event.key !== 'Enter') return;
+    if (deferredRegionFacts) {
+      event.preventDefault();
+      deferredRegionFacts.release();
+      return;
+    }
+    if (!manualCandidatePreview) return;
     event.preventDefault();
     void httpCandidatePreview?.release().catch(() => {});
   }
