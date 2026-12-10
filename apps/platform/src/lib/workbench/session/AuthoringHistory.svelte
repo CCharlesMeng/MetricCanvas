@@ -32,22 +32,34 @@
   onMount(() => { void load(); return () => controller.abort(); });
 </script>
 <section aria-label="页面修订历史" class="history">
-  <strong>页面历史</strong>
-  <p>恢复会创建新的修订，不改写历史或已发布版本。</p>
+  <div class="history-head">
+    <strong>页面历史</strong>
+    <span class="hint">恢复会生成新的草稿版本，保留原有历史与已发布版本。</span>
+  </div>
   {#if error}<p role="alert">{error}</p>{/if}
-  {#if notice}<p role="status">{notice}</p>{/if}
+  {#if notice}<p class="notice" role="status">{notice}</p>{/if}
   {#each entries as entry (entry.ref.revisionId)}
     <div class="entry">
-      <span>{entry.revisionNumber ? `R${entry.revisionNumber}` : entry.ref.revisionId} · {entry.description ?? '说明未提供'} · {entry.origin ?? '来源未提供'} · {entry.createdAt ?? '时间未提供'}</span>
-      <ToolAction disabled={busy} onclick={() => choose(entry.ref)}>恢复 {entry.ref.revisionId}</ToolAction>
+      <div class="entry-copy">
+        <span class="entry-title">{entry.revisionNumber ? `R${entry.revisionNumber}` : entry.ref.revisionId} · {entry.description || '无备注'}</span>
+        {#if entry.createdAt || entry.origin}
+          <small class="entry-meta">{[entry.origin, entry.createdAt].filter(Boolean).join(' · ')}</small>
+        {/if}
+      </div>
+      <ToolAction disabled={busy} ariaLabel={`恢复 ${entry.ref.revisionId}`} onclick={() => choose(entry.ref)}>恢复此版本</ToolAction>
     </div>
   {/each}
-  {#if busy}<p role="status">正在读取或核实…</p>{/if}
+  {#if busy}<p class="hint" role="status">正在读取历史版本…</p>{/if}
   {#if next}<ToolAction disabled={busy || !!error} onclick={load}>加载更多历史</ToolAction>{/if}
 </section>
 <style>
-  .history { padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface, white); }
-  p { margin: 6px 0; font-size: 12px; }
-  .entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; }
-  [role='alert'] { color: var(--down-strong); }
+  .history { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line, #f0f0f0); margin-top: 12px; }
+  .history-head { display: flex; flex-direction: column; gap: 2px; }
+  .hint { margin: 0; font-size: 12px; color: var(--tv-color-text-weaken, #808080); }
+  .notice { margin: 0; font-size: 12px; color: var(--tv-color-success-icon, #5cb300); }
+  .entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; background: var(--tv-color-bg, #fafafa); font-size: 13px; }
+  .entry-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .entry-title { color: var(--tv-color-text, #191919); font-weight: 500; }
+  .entry-meta { color: var(--tv-color-text-weaken, #808080); font-size: 12px; }
+  [role='alert'] { margin: 0; font-size: 12px; color: var(--down-strong, #bf0a1c); }
 </style>
