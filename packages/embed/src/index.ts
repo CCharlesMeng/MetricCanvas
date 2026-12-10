@@ -85,7 +85,16 @@ function isReportDownloadOptions(value: unknown): value is ReportDownloadOptions
 }
 
 function resolveReportInstance(target: string | HTMLElement | undefined, label: string): MountedInstance {
-  const instance = target === undefined ? singleMountedInstance(label) : instances.get(resolveTarget(target));
+  let instance: MountedInstance | undefined;
+  if (target === undefined) {
+    instance = singleMountedInstance(label);
+  } else if (typeof target === 'string') {
+    const matched = liveMountedContainers().filter((container) => container.matches(target));
+    if (matched.length > 1) throw uniqueTargetError(target, matched.length);
+    instance = matched.length === 1 ? instances.get(matched[0]) : instances.get(resolveTarget(target));
+  } else {
+    instance = instances.get(resolveTarget(target));
+  }
   if (!instance) throw mountError(`找不到可下载${label}的 MetricCanvas 实例。`);
   return instance;
 }
@@ -113,20 +122,23 @@ export async function downloadReportPdf(target?: string | HTMLElement): Promise<
   return resolveReportInstance(target, ' PDF ').handle.downloadReportPdf();
 }
 
-function singleMountedInstance(label: string): MountedInstance | undefined {
-  let match: MountedInstance | undefined;
+function liveMountedContainers(): HTMLElement[] {
+  const containers: HTMLElement[] = [];
   for (const reference of mountedContainers) {
     const container = reference.deref();
     if (!container) {
       mountedContainers.delete(reference);
       continue;
     }
-    const instance = instances.get(container);
-    if (!instance) continue;
-    if (match) throw mountError(`当前有多个 MetricCanvas 实例，请指定要下载${label}的挂载目标。`);
-    match = instance;
+    if (instances.has(container)) containers.push(container);
   }
-  return match;
+  return containers;
+}
+
+function singleMountedInstance(label: string): MountedInstance | undefined {
+  const live = liveMountedContainers();
+  if (live.length > 1) throw mountError(`当前有多个 MetricCanvas 实例，请指定要下载${label}的挂载目标。`);
+  return live[0] ? instances.get(live[0]) : undefined;
 }
 
 function sameStringList(
@@ -138,17 +150,15 @@ function sameStringList(
   return left.every((value, index) => value === right[index]);
 }
 
+const NAV_CALLBACK_KEYS = ['resolveHref', 'resolveTargetInputs', 'replaceSearch', 'navigate', 'back'] as const;
+
 function sameNavigationShape(
   left: RuntimeInput['navigation'],
   right: RuntimeInput['navigation'],
 ): boolean {
   if (left === right) return true;
   return (
-    Boolean(left?.resolveHref) === Boolean(right?.resolveHref) &&
-    Boolean(left?.resolveTargetInputs) === Boolean(right?.resolveTargetInputs) &&
-    Boolean(left?.replaceSearch) === Boolean(right?.replaceSearch) &&
-    Boolean(left?.navigate) === Boolean(right?.navigate) &&
-    Boolean(left?.back) === Boolean(right?.back) &&
+    NAV_CALLBACK_KEYS.every((key) => Boolean(left?.[key]) === Boolean(right?.[key])) &&
     left?.preserveUnknownSearchParams === right?.preserveUnknownSearchParams &&
     sameStringList(left?.preserveSearchParams, right?.preserveSearchParams) &&
     left?.returnContext?.entryId === right?.returnContext?.entryId &&
@@ -178,26 +188,15 @@ function createForwardedNavigation(
           },
         }
       : {}),
-    ...(current?.resolveHref
-      ? { resolveHref: (href: string) => configuration.navigationInput?.resolveHref?.(href) ?? href }
-      : {}),
-    ...(current?.resolveTargetInputs
-      ? {
-          resolveTargetInputs: (href: string, options: { signal: AbortSignal }) =>
-            configuration.navigationInput?.resolveTargetInputs?.(href, options),
-        }
-      : {}),
-    ...(current?.replaceSearch
-      ? {
-          replaceSearch: (search, context) =>
-            configuration.navigationInput?.replaceSearch?.(search, context),
-        }
-      : {}),
-    ...(current?.navigate
-      ? { navigate: (target) => configuration.navigationInput?.navigate?.(target) }
-      : {}),
-    ...(current?.back ? { back: () => configuration.navigationInput?.back?.() } : {}),
   };
+  for (const key of NAV_CALLBACK_KEYS) {
+    if (!current?.[key]) continue;
+    (forwarded as Record<string, unknown>)[key] =
+      key === 'resolveHref'
+        ? (href: string) => configuration.navigationInput?.resolveHref?.(href) ?? href
+        : (...args: unknown[]) =>
+            (configuration.navigationInput?.[key] as ((...a: unknown[]) => unknown) | undefined)?.(...args);
+  }
   return browserNavigation(forwarded, browser);
 }
 
@@ -262,7 +261,7 @@ export function mount(
     navigation: undefined,
   };
   configuration.navigation = createForwardedNavigation(configuration, window);
-  const host = document.createElement('div');
+  const host = container.ownerDocument.createElement('div');
   host.dataset.metriccanvasRuntime = '';
   host.style.display = 'block';
   host.style.width = '100%';
@@ -300,32 +299,46 @@ export function mount(
   return handle;
 }
 
+const OPTIONAL_INPUT_KEYS = [
+  'displayInputs', 'displayDictionaries', 'sortOrders', 'valueSets', 'regionMap',
+  'execution', 'filterEditing', 'dataGateway', 'aiSummary', 'locale', 'headerSharedState',
+] as const;
+
 function runtimeInput(input: RuntimeInput, navigation: RuntimeInput['navigation']): RuntimeInput {
-  return {
+  const next: RuntimeInput = {
     document: input.document,
     permissions: input.permissions,
     onAuthRequired: input.onAuthRequired,
     exportHandler: input.exportHandler,
-    ...(input.displayInputs!==undefined?{displayInputs:input.displayInputs}:{}),
-    ...(input.displayDictionaries!==undefined?{displayDictionaries:input.displayDictionaries}:{}),
-    ...(input.sortOrders!==undefined?{sortOrders:input.sortOrders}:{}),
-    ...(input.valueSets!==undefined?{valueSets:input.valueSets}:{}),
-    ...(input.regionMap !== undefined ? { regionMap: input.regionMap } : {}),
-    ...(input.execution !== undefined ? {execution:input.execution} : {}),
-    ...(input.filterEditing !== undefined ? { filterEditing: input.filterEditing } : {}),
     navigation,
-    ...(input.dataGateway !== undefined
-      ? { dataGateway: input.dataGateway }
-      : {}),
-    ...(input.aiSummary !== undefined
-      ? { aiSummary: input.aiSummary }
-      : {}),
-    ...(input.locale !== undefined ? { locale: input.locale } : {}),
-    ...(input.headerSharedState !== undefined ? { headerSharedState: input.headerSharedState } : {}),
-    initialSearch: resolveInitialSearch(input.initialSearch,window.location)
+    initialSearch: resolveInitialSearch(input.initialSearch, window.location),
   };
+  for (const key of OPTIONAL_INPUT_KEYS) {
+    if (input[key] !== undefined) (next as unknown as Record<string, unknown>)[key] = input[key];
+  }
+  return next;
 }
 
+
+function queryShadowMatches(selector: string, root: ParentNode, matches: Set<Element>): void {
+  for (const element of root.querySelectorAll('*')) {
+    const shadow = element.shadowRoot;
+    if (!shadow || (element instanceof HTMLElement && 'metriccanvasRuntime' in element.dataset)) continue;
+    for (const hit of shadow.querySelectorAll(selector)) matches.add(hit);
+    queryShadowMatches(selector, shadow, matches);
+  }
+}
+
+function queryTargetMatches(selector: string): Element[] {
+  const light = document.querySelectorAll(selector);
+  if (light.length > 0) return Array.from(light);
+  const matches = new Set<Element>();
+  queryShadowMatches(selector, document, matches);
+  for (const container of liveMountedContainers()) {
+    if (container.isConnected && container.matches(selector)) matches.add(container);
+  }
+  return Array.from(matches);
+}
 
 function resolveTarget(target: string | HTMLElement): HTMLElement {
   if (typeof document === 'undefined') {
@@ -338,18 +351,22 @@ function resolveTarget(target: string | HTMLElement): HTMLElement {
     return target;
   }
 
-  const matches = document.querySelectorAll(target);
+  const matches = queryTargetMatches(target);
   if (matches.length === 0) {
     throw mountError(`找不到挂载目标:${target}`);
   }
   if (matches.length > 1) {
-    throw mountError(`挂载目标必须唯一，选择器匹配了 ${matches.length} 个元素:${target}`);
+    throw uniqueTargetError(target, matches.length);
   }
   const element = matches[0];
   if (!(element instanceof HTMLElement)) {
     throw mountError(`挂载目标不是 HTMLElement:${target}`);
   }
   return element;
+}
+
+function uniqueTargetError(target: string, count: number): Error {
+  return mountError(`挂载目标必须唯一，选择器匹配了 ${count} 个元素:${target}`);
 }
 
 function mountError(message: string): Error {
