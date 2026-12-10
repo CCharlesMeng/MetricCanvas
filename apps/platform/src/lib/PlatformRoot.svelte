@@ -3,6 +3,7 @@
   import PrimaryAction from './PrimaryAction.svelte';
   import {createHref,platformRouteKey,resolvePlatformRoute} from './integration/routes';
   import ToolAction from './ToolAction.svelte';
+  import {formatAssetViewError} from './page-assets/error-guidance';
   import {PLATFORM_CONTEXT,type PlatformServices} from './integration/services';
   import PlatformFrame from './PlatformFrame.svelte';
   import ManagementList from './views/ManagementList.svelte';
@@ -23,7 +24,7 @@
   const createRouteKey = $derived(route.kind==='create'?key:null);
   onMount(() => {
     const stopWork=services.workSession.subscribe(value=>{work=value;});
-    void services.workSession.restore().then(()=>{restored=true;}).catch(error=>{workError=String(error);});
+    void services.workSession.restore().then(()=>{restored=true;}).catch(error=>{workError=formatAssetViewError(error,'session-open');});
     const stopRoute=services.navigation.subscribe(value=>{url=value;});
     const stopSession=services.session.onInvalidate(()=>{active=false;});
     return ()=>{stopRoute();stopSession();stopWork();};
@@ -46,7 +47,7 @@
       const target=await services.workSession.open(next,controller.signal);
       const destination=new URL(target,next);destination.hash=next.hash;
       if(!controller.signal.aborted&&destination.href!==from.href)await services.navigation.navigate(destination,{replaceState:true,signal:controller.signal,from});
-    })().catch(error=>{if(!controller.signal.aborted)workError=String(error);}).finally(()=>{if(!controller.signal.aborted)opening=false;});
+    })().catch(error=>{if(!controller.signal.aborted)workError=formatAssetViewError(error,'session-open');}).finally(()=>{if(!controller.signal.aborted)opening=false;});
     return()=>{controller.abort();opening=false;};
   });
   $effect(() => {

@@ -22717,12 +22717,7 @@
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/identity/properties/titleNavigate/properties/query/additionalProperties/oneOf/0",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-title-root-row-source.json",
-        "reason": "IOC 页头标题没有行上下文；共享导航的 row 分支由导航语义拒绝。",
-        "rule": "url-navigation-source-contract"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/identity/properties/titleNavigate/properties/query/additionalProperties/oneOf/1",
@@ -22762,57 +22757,27 @@
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/0",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-controls-root-filter.json",
-        "reason": "旧根级 iocHeader 仅兼容历史属性；新增子控件必须位于首 section 的页头组件中。",
-        "rule": "ioc-header-controls"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/1",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-controls-root-region.json",
-        "reason": "旧根级 iocHeader 仅兼容历史属性；新增子控件必须位于首 section 的页头组件中。",
-        "rule": "ioc-header-controls"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-office-navigation-legacy-root.json",
-        "reason": "代表处下钻只允许配置在首分区的 IOC 页头子控件内。",
-        "rule": "ioc-region-office-navigation"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/1",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-office-navigation-legacy-root.json",
-        "reason": "代表处下钻只允许配置在首分区的 IOC 页头子控件内。",
-        "rule": "ioc-region-office-navigation"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/2",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-office-navigation-legacy-root.json",
-        "reason": "代表处下钻只允许配置在首分区的 IOC 页头子控件内。",
-        "rule": "ioc-region-office-navigation"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/2",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-controls-root-period.json",
-        "reason": "旧根级 iocHeader 仅兼容历史属性；新增 periodFilter 子控件必须位于首 section 的页头组件中。",
-        "rule": "ioc-header-standard-filters"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/definitions/periodSelection/anyOf/0",
@@ -22846,12 +22811,7 @@
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/3",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-controls-root-key-office.json",
-        "reason": "旧根级 iocHeader 仅兼容历史属性；新增 keyOfficeFilter 子控件必须位于首 section 的页头组件中。",
-        "rule": "ioc-header-standard-filters"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/params/anyOf/0",
@@ -23545,57 +23505,27 @@
     },
     {
       "schemaPointer": "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/0",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/paged-join-initial-predicate-in.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-join"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/0/properties/values/items/anyOf/0",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/paged-join-initial-predicate-in.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-join"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/0/properties/values/items/anyOf/1",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/paged-join-initial-predicate-in.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-join"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/1",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/paged-join-initial-predicate-numeric.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-join"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/2",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/paged-join-initial-predicate-date.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-join"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedJoinSource/properties/initial/properties/view/properties/predicates/items/anyOf/3",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/paged-join-initial-predicate-null.json",
-        "reason": "显式为空属于已提交运行视图，持久化initial仅允许默认无条件视图。",
-        "rule": "paged-join"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedJoinDataSource/properties/compute/items/oneOf/0",
@@ -23743,57 +23673,27 @@
     },
     {
       "schemaPointer": "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/0",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/union-initial-predicate-in.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-union"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/0/properties/values/items/anyOf/0",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/union-initial-predicate-in.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-union"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/0/properties/values/items/anyOf/1",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/union-initial-predicate-in.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-union"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/1",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/union-initial-predicate-numeric.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-union"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/2",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/union-initial-predicate-date.json",
-        "reason": "视图类型复用已提交条件，但文档 initial 仅允许默认无条件视图。",
-        "rule": "paged-union"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/definitions/pagedUnionSource/properties/initial/properties/view/properties/predicates/items/anyOf/3",
-      "module": "data-sources.md",
-      "negativeWitness": {
-        "file": "errors/union-initial-predicate-null.json",
-        "reason": "显式为空属于已提交运行视图，持久化initial仅允许默认无条件视图。",
-        "rule": "paged-union"
-      }
+      "module": "data-sources.md"
     },
     {
       "schemaPointer": "#/properties/filters/items/oneOf/0",
@@ -23941,12 +23841,7 @@
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/0",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-reportheader.json",
-        "reason": "详情的展示闭集拒绝 reportHeader；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/definitions/reportHeaderComponent/properties/props/properties/exportButtons/items/oneOf/0",
@@ -23962,12 +23857,7 @@
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/1",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-metriccard.json",
-        "reason": "详情的展示闭集拒绝 metricCard；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/definitions/fieldBinding/anyOf/0",
@@ -24613,12 +24503,7 @@
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/6",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-mapchart.json",
-        "reason": "详情的展示闭集拒绝 mapChart；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/definitions/mapChartComponent/properties/props/anyOf/0",
@@ -24700,12 +24585,7 @@
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/8",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-tabcontainer.json",
-        "reason": "详情的展示闭集拒绝 tabContainer；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/definitions/tabItem/anyOf/0",
@@ -24907,12 +24787,7 @@
     },
     {
       "schemaPointer": "#/definitions/textComponent/properties/props/properties/links/items/properties/query/additionalProperties/oneOf/0",
-      "module": "components/text.md",
-      "negativeWitness": {
-        "file": "errors/navigation-text-row-source.json",
-        "reason": "text不绑定行数据；结构共享的row来源分支被页面导航语义明确拒绝，只有反例，没有合法页面见证。",
-        "rule": "url-navigation-source-contract"
-      }
+      "module": "components/text.md"
     },
     {
       "schemaPointer": "#/definitions/textComponent/properties/props/properties/links/items/properties/query/additionalProperties/oneOf/1",
@@ -24946,57 +24821,27 @@
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/9",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-compositecard.json",
-        "reason": "详情的展示闭集拒绝 compositeCard；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/10",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-rankingcard.json",
-        "reason": "详情的展示闭集拒绝 rankingCard；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/11",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-rankingdetailcard.json",
-        "reason": "详情的展示闭集拒绝 rankingDetailCard；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/12",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-keyvaluepanel.json",
-        "reason": "详情的展示闭集拒绝 keyValuePanel；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/13",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-categorybreakdown.json",
-        "reason": "详情的展示闭集拒绝 categoryBreakdown；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/14",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-fieldtext.json",
-        "reason": "详情的展示闭集拒绝 fieldText；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/15",
@@ -25006,48 +24851,23 @@
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/16",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-aisummary.json",
-        "reason": "详情的展示闭集拒绝 aiSummary；共享组件 Schema 分支只存在语义反例。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/17",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/detail-component-reject-button.json",
-        "reason": "详情展示闭集不开放独立按钮和递归动作，只有语义拒绝见证。",
-        "rule": "detail-view-component-types"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/18",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/filter-group-detail.json",
-        "reason": "独立固定筛选按钮组首批仅用于Dashboard正文或组合卡；共享组件Schema的详情分支由语义校验拒绝。",
-        "rule": "filter-group"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/properties/detailViews/items/properties/components/items/oneOf/19",
-      "module": "page.md",
-      "negativeWitness": {
-        "file": "errors/ioc-component-detail.json",
-        "reason": "IOC页头仅首分区首组件，详情中不允许。",
-        "rule": "ioc-header-component"
-      }
+      "module": "page.md"
     },
     {
       "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/identity/properties/titleNavigate/properties/query/additionalProperties/oneOf/0",
-      "module": "components/iocHeader.md",
-      "negativeWitness": {
-        "file": "errors/ioc-title-row-source.json",
-        "reason": "IOC 页头标题没有行上下文；共享导航的 row 分支由导航语义拒绝。",
-        "rule": "url-navigation-source-contract"
-      }
+      "module": "components/iocHeader.md"
     },
     {
       "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/identity/properties/titleNavigate/properties/query/additionalProperties/oneOf/1",
@@ -25099,12 +24919,7 @@
     },
     {
       "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0",
-      "module": "components/iocHeader.md",
-      "negativeWitness": {
-        "file": "errors/ioc-office-navigation-no-row.json",
-        "reason": "Region 控件没有行上下文，row 分支由导航语义拒绝。",
-        "rule": "ioc-region-office-navigation"
-      }
+      "module": "components/iocHeader.md"
     },
     {
       "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/1",

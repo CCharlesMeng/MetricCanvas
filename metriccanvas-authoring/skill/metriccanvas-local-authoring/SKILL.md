@@ -2,7 +2,7 @@
 name: metriccanvas-local-authoring
 description: 解答 MetricCanvas 看板、报表和 IOC 的功能与配置问题，在本地新建、接数、调试或调整页面，包括按指标说明批量补配指标定义气泡。附协议知识、数据分析、升级与校验工具。
 metadata:
-  version: "1.107.0"
+  version: "2.0.0"
 ---
 
 # 本地页面创作
@@ -13,13 +13,13 @@ metadata:
 
 | 任务 | 入口与交付 |
 |---|---|
-| 报表新建与清晰知识入口（推荐优先） | 先读[报表治理总入口](references/governed/mc-content.md)与[业务决策索引](references/governed/catalog.json)（按 `workflows` 选流程、`patterns` 选拓扑、`components/index.md` 路由 18 张 1:1 组件卡、封闭 4 张 `specs` 查横切机制，并复用 10 份 6.144 纯净 L1 黄金示例，覆盖全部 18/18 报表组件）。 |
-| 多指标 / 多对象 / 置顶复杂表格搭建 | 先用 `scripts/scaffold-table.mjs` 按表型生成对齐骨架，再运行 `scripts/validate-page.mjs --lint` 同时检查协议错误、表格静态预警与外部 DQE/网关运行前置。 |
+| 报表新建与清晰知识入口（推荐优先） | 先读[报表治理总入口](references/governed/mc-content.md)与[业务决策索引](references/governed/catalog.json)（或用 `node "<skill-dir>/scripts/cli.mjs" read <key>` 直读 18 张 1:1 组件卡、4 张 `specs/`、`schemas/*.json` 精确切片、Report 专项卡 `report/*` 与 L1 黄金示例）。 |
+| 多指标 / 多对象 / 置顶复杂表格搭建 | 先用 `scripts/cli.mjs scaffold` 按表型生成对齐骨架，再运行 `scripts/cli.mjs validate --lint`（如需与 Relay 相同的零 `source.initial` 硬拦截可加 `--strict-dqe`）同时检查协议错误、表格静态预警与外部 DQE/网关运行前置。 |
 | 功能咨询（能否配置、怎么配置） | 按[知识与示例渐进读取](references/knowledge-consumption.md)的「配置能力答复」核对产品支持范围和入口，先给结论，再给配置方法或限制。仅咨询时可直接答复，明确要求修改时再进入页面调整。 |
 | 新页面开发 | 按下方“新建与结构调整”从需求和真实输入装配完整页面；核对需求涉及的字段、组件及交互，再执行完整校验。数据未接通时明确区分演示页面与待执行候选。 |
 | 数据对接 | 读[数据识别与接数](references/data-analysis.md)，核对查询依据、结果契约与绑定；有执行入口则验真，无入口按该文交候选和缺口。换源核对共享消费者；保持页面意图的关联按需读[受控换源](references/data-association.md)。 |
 | 批量补配指标定义气泡 | 读[按指标说明补配气泡](references/metric-definition-tips.md)，从指标说明整理查询标识与 ZB 编码，用脚本试跑，再逐页写出并核对候选。 |
-| 存量页面国际化改造 | 读[页面多语言与改造](references/page-i18n.md)，用 `scripts/i18n-page.mjs` 提取增量、复用同源词表无损格式化回写，并用 `check --verify-render` 与 `finish-edit.mjs`（仅放行 `/schemaVersion`、`/i18n`）闭环验证。 |
+| 存量页面国际化改造 | 读[页面多语言与改造](references/page-i18n.md)，用 `scripts/cli.mjs i18n` 提取增量、复用同源词表无损格式化回写，并用 `check --verify-render` 与 `cli.mjs finish-edit`（仅放行 `/schemaVersion`、`/i18n`）闭环验证。 |
 | bug调试 | 先按[页面排障交接](references/page-diagnostic-handoff.md)确定输入并复用静态回执，再按[页面调试](references/page-debugging.md)补失败层证据。 |
 | 整页替换 | 按[页面排障交接](references/page-diagnostic-handoff.md)先校验来稿，再核对页头及替换范围。 |
 | 页面调整 | 走下方局部修改；结构调整、删除依赖、页头迁移和升级按[专项路由](references/task-routing.md)选择对应分支。 |
@@ -33,9 +33,9 @@ metadata:
 局部修改沿用原形态、数据和查询。定位目标后，读取当前配置和所涉字段契约；配置中的绑定、format及missingText用于确定最小差异，字段类型/defaultFormat及刻度用于判断适用性：
 
 ```sh
-node "<skill-dir>/scripts/read-knowledge.mjs" find --kind component --document "<target.json>" --query "<标题或id>"
-node "<skill-dir>/scripts/analyze-data.mjs" scan --page "<target.json>" --at "<返回documentAt或其内属性>" --select config
-node "<skill-dir>/scripts/analyze-data.mjs" scan --page "<target.json>" --at "<返回documentAt>" --select fields --field "<field-id>" [--field "<另一目标field-id>"]
+node "<skill-dir>/scripts/cli.mjs" knowledge find --kind component --document "<target.json>" --query "<标题或id>"
+node "<skill-dir>/scripts/cli.mjs" analyze scan --page "<target.json>" --at "<返回documentAt或其内属性>" --select config
+node "<skill-dir>/scripts/cli.mjs" analyze scan --page "<target.json>" --at "<返回documentAt>" --select fields --field "<field-id>" [--field "<另一目标field-id>"]
 ```
 
 同组件多个字段可重复--field合并读取，仍分别核对契约。位置已知就跳过发现。回执page含版本/形态；只有槽与来源对应关系不清时才补bindings。改变共享字段契约或来源时读取consumers；仅修改组件局部绑定时，以差异检查确认共享声明与其他组件保持，无需枚举消费者。大对象按回执收窄/续查，重复id用准确路径。需要样本或读取受限时看[局部读取](references/target-reading.md)。默认不读数据行/查询体；自由投影用明确字段白名单，编辑只输出路径、哈希和差异断言。
@@ -50,16 +50,16 @@ node "<skill-dir>/scripts/analyze-data.mjs" scan --page "<target.json>" --at "<�
 
 新建/跨页复用找匹配合法示例并保留结构；只查实际差异。形态不明或冲突时读[形态识别](references/page-form.md)，重新组织内容才选[看板](references/dashboard-patterns.md)或[报表](references/report-patterns.md)范式。新页面显式layout；省略默认report，局部任务保留原形态。
 
-目标文件尚不存在时，从 `read-knowledge.mjs find --kind example --owner <组件类型> --query <能力词>` 发现示例；component目录定位的是已有目标页中的组件，待页面存在后才使用。先取示例outline，用返回的对象path读取snippet，不猜根路径或示例内部位置。按[渐进读取](references/knowledge-consumption.md)补齐实际移植依赖。
+目标文件尚不存在时，从 `cli.mjs knowledge find --kind example --owner <组件类型> --query <能力词>` 发现示例；component目录定位的是已有目标页中的组件，待页面存在后才使用。先取示例outline，用返回的对象path读取snippet，不猜根路径或示例内部位置。按[渐进读取](references/knowledge-consumption.md)补齐实际移植依赖。
 
-页面外壳复用包内完整合法页面，或用 `read-knowledge.mjs show --topic page.core` 核对根结构；新增字段只沿实际Schema上下文确认。新建或重命名页面、数据源、组件等标识时分别核对所属契约，不能把某一命名空间的规则套到其他位置。页面标题和组件页头分别使用各自声明位置；保留示例已合法的结构，不凭通用JSON习惯增加根属性。
+页面外壳复用包内完整合法页面，或用 `cli.mjs knowledge show --topic page.core` 核对根结构；新增字段只沿实际Schema上下文确认。新建或重命名页面、数据源、组件等标识时分别核对所属契约，不能把某一命名空间的规则套到其他位置。页面标题和组件页头分别使用各自声明位置；保留示例已合法的结构，不凭通用JSON习惯增加根属性。
 
 ## 知识与停止条件
 
 当前事实用scan。修改字段绑定的数字精度/百分比、带符号数值、UTC+8时间或列/系列单位时，用实际绑定位置直接读取关联契约：
 
 ```sh
-node "<skill-dir>/scripts/read-knowledge.mjs" resolve --document "<target.json>" --at "<字段绑定的documentAt>" --aspect numeric-format
+node "<skill-dir>/scripts/cli.mjs" knowledge resolve --document "<target.json>" --at "<字段绑定的documentAt>" --aspect numeric-format
 ```
 
 按本次变化选择一个方面：普通精度/百分比用 `numeric-format`；带正负号用 `signed-number`（已含普通数值基础规则）；时间用 `time-format`；添加单位用 `display-unit`。只改精度不读取单位专题。单位方面使用绑定所属列/系列位置，其他方面使用field/valueField等实际绑定位置。
@@ -74,23 +74,23 @@ node "<skill-dir>/scripts/read-knowledge.mjs" resolve --document "<target.json>"
 
 ## 修改与验证
 
-新页面用 `node "<skill-dir>/scripts/validate-page.mjs" --version` 取当前版本。已有页局部核对原schemaVersion；能力下限不足或含可迁移旧形状时，按[旧页升级](references/page-upgrade.md)运行upgrade-page，不因增加现行已支持属性而例行升级。
+新页面用 `node "<skill-dir>/scripts/cli.mjs" validate --version` 取当前版本。已有页局部核对原schemaVersion；能力下限不足或含可迁移旧形状时，按[旧页升级](references/page-upgrade.md)运行upgrade-page，不因增加现行已支持属性而例行升级。
 
 已有页局部修改：在编辑前用 `snapshot-attempt` 冻结原件，保留回执file和sha256；根据需求确定允许修改的准确JSON Pointer（例如目标列的field，不扩大到整个组件或页面）。
 
 ```sh
-node "<skill-dir>/scripts/snapshot-attempt.mjs" "<page-file>"
+node "<skill-dir>/scripts/cli.mjs" snapshot "<page-file>"
 ```
 
 编辑完成后只需一次局部验收，允许范围可重复--allow；形态已确认时带--expected-layout：
 
 ```sh
-node "<skill-dir>/scripts/finish-edit.mjs" --page "<page-file>" --baseline "<原件快照file>" --baseline-sha256 "<原件sha256>" --allow "<目标绑定pointer>" --expected-layout dashboard
+node "<skill-dir>/scripts/cli.mjs" finish-edit --page "<page-file>" --baseline "<原件快照file>" --baseline-sha256 "<原件sha256>" --allow "<目标绑定pointer>" --expected-layout dashboard
 ```
 
 回执包含候选快照、实际变更路径、范围外不变检查和完整页面校验。非目标内容按JSON值比较；对象键顺序与125000.0/125000的数字写法不影响结果，数组顺序和类型仍严格检查。static-verified后，复用回执完成静态报告，无需再次scan、diff、cmp或重复快照/校验；业务意图与屏幕/导出仍按需求分别验收。退出0/1/2分别为静态通过/候选被拒绝/调用错误；拒绝时保留快照与错误，只修复实际缺口再运行，原件基线保持。
 
-新建、升级另存或尚无准确变更范围的任务，沿用 `snapshot-attempt.mjs <page-file>` 后对回执file运行 `validate-page.mjs <snapshot-file>`；不要为使用局部验收而放宽允许范围。快照细节仅按需读[尝试快照](references/local-workflow.md#尝试快照)。
+新建、升级另存或尚无准确变更范围的任务，沿用 `cli.mjs snapshot <page-file>` 后对回执file运行 `cli.mjs validate <snapshot-file>`；不要为使用局部验收而放宽允许范围。快照细节仅按需读[尝试快照](references/local-workflow.md#尝试快照)。
 
 保留原始数据、查询、筛选、权限、分页、导航和非目标内容。局部读取不缩小完整校验范围。新建/重组核对需求覆盖，实际新差异再读[本地验收](references/local-workflow.md)对应章节，Report核对卡面归属。明确要求运行时SSE才用aiSummary。
 

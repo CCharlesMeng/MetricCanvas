@@ -27,14 +27,14 @@ const scenarios:Array<[string,string[],string[]]>=[
 const cases=scenarios.map(([task,topics,modules])=>{
   const files=task==='未确认形态'?['SKILL.md','references/page-form.md']:[...new Set([...mandatory,...modules.map(id=>`references/page-metadata/${id}.md`)])];
   const before=files.reduce((sum,file)=>sum+baseline(file).byteLength,0);
-  const result=topics.length?execFileSync(process.execPath,[root+'scripts/read-knowledge.mjs','show',...topics.flatMap(id=>['--topic',id])]):current('references/page-form.md');
+  const result=topics.length?execFileSync(process.execPath,[root+'scripts/cli.mjs','knowledge','show',...topics.flatMap(id=>['--topic',id])]):current('references/page-form.md');
   const after=current('SKILL.md').byteLength+result.byteLength;
   return {task,baselineFiles:files,topics,baselineBytes:before,proposedRouteBytes:after,reduction:1-after/before};
 });
 console.log(JSON.stringify({measurement:'deterministic reference retrieval only; not observed Agent requests',
   baselineCommit:base,currentCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   skillEntrySha256:createHash('sha256').update(current('SKILL.md')).digest('hex'),
-  readerSha256:createHash('sha256').update(current('scripts/read-knowledge.mjs')).digest('hex'),
+  readerSha256:createHash('sha256').update(current('scripts/cli.mjs')).digest('hex'),
   knowledgeSha256:createHash('sha256').update(current('references/authoring-knowledge/model.json')).digest('hex'),
   fixturePageSha256:createHash('sha256').update(readFileSync('tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json')).digest('hex'),
   fixtureMdSha256:createHash('sha256').update(readFileSync('tools/fixtures/local-authoring-data/metrics.md')).digest('hex'),

@@ -7,7 +7,7 @@
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
 ## Schema 真源速查（`rankingDetailCard`）
 
-> 由 `deriveProfileAuthoringSchema`（`dashboard` 档位）自动派生；完整嵌套定义见 `content.read(topic="schemas", key="components/rankingDetailCard")`。
+> 由 `deriveProfileAuthoringSchema`（`dashboard` 档位）自动派生；完整嵌套定义见 `schemas/components/rankingDetailCard.json`。
 
 ### `props` 属性与枚举
 

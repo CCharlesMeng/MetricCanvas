@@ -26,11 +26,11 @@ Relay 负责真实结果查找及可信 `queryRef`、权限、当前工作副本
 
 ## 本地入口与合成验收
 
-独立 Skill 分发脚本为 `scripts/associate-data.mjs`，仅需 Node 22 或更高版本：
+独立 Skill 分发脚本为 `scripts/cli.mjs associate`，仅需 Node 22 或更高版本：
 
 ```sh
-node scripts/associate-data.mjs page.analyze --page page.json --input association.json
-node scripts/associate-data.mjs page.rebind --page page.json --input rebind.json
+node scripts/cli.mjs associate page.analyze --page page.json --input association.json
+node scripts/cli.mjs associate page.rebind --page page.json --input rebind.json
 ```
 
 本地包装器直接读取完整原文件并计算原始字节摘要，结果写入 stdout，不覆盖页面。产品拒绝退出码为 2，包装器参数或文件错误为 3。`page.presentation` 也复用此文件入口，输入仍按该独立操作的契约处理。

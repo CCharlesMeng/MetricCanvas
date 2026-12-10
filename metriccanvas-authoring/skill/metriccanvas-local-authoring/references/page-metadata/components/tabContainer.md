@@ -540,9 +540,9 @@ Schema位置：`#/definitions/tabItem/anyOf/1/properties/components/items`。目
 
 ## 语义规则与反例（生成）
 
-- `tab-container`：Tab id 唯一且 defaultTab 已声明。反例：[tab-id-duplicate](../errors/tab-id-duplicate.json)、[tab-default-unknown](../errors/tab-default-unknown.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `tab-url-initialization`：6.33 Tab 显式 URL 初值与页面输入名称互斥。反例：[tab-url-before-6.33](../errors/tab-url-before-6.33.json)、[tab-url-empty-key](../errors/tab-url-empty-key.json)、[tab-url-duplicate-key](../errors/tab-url-duplicate-key.json)、[tab-url-filter-conflict](../errors/tab-url-filter-conflict.json)、[tab-url-param-conflict](../errors/tab-url-param-conflict.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `tab-content-boundary`：Tab混合内容禁止页头、嵌套Tab及子内容铺底，能力下限6.49。反例：[tab-content-header](../errors/tab-content-header.json)、[tab-content-nested-tab](../errors/tab-content-nested-tab.json)、[tab-content-backdrop](../errors/tab-content-backdrop.json)、[tab-content-version-floor](../errors/tab-content-version-floor.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `tab-container`：Tab id 唯一且 defaultTab 已声明。反例：`tab-id-duplicate`、`tab-default-unknown`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `tab-url-initialization`：6.33 Tab 显式 URL 初值与页面输入名称互斥。反例：`tab-url-before-6.33`、`tab-url-empty-key`、`tab-url-duplicate-key`、`tab-url-filter-conflict`、`tab-url-param-conflict`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `tab-content-boundary`：Tab混合内容禁止页头、嵌套Tab及子内容铺底，能力下限6.49。反例：`tab-content-header`、`tab-content-nested-tab`、`tab-content-backdrop`、`tab-content-version-floor`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
 ## 示例与溯源（生成）
 

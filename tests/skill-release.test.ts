@@ -64,7 +64,7 @@ describe('standalone Skill release archive', () => {
   it('rejects stale generated files, external symlinks, and overwrite attempts', () => {
     const copy = join(directory, 'source');
     cpSync(source, copy, { recursive: true });
-    const example = join(copy, 'assets/layouts/overview-map-led.json');
+    const example = join(copy, 'references/governed/examples/golden-dashboard-ioc-overview.json');
     const bytes = readFileSync(example);
     writeFileSync(example, '{}');
     const output = join(directory, 'rejected.tar.gz');

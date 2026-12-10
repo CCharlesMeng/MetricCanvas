@@ -22,55 +22,76 @@ import { validateReferenceLinks } from '../page-reference';
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 
-/** Preserve product semantics, remove online-only routing and non-distributed provenance. */
-export function localPageReference(reference: Map<string, string>): Map<string, string> {
-  const outputs = new Map(reference);
-  const index = JSON.parse(outputs.get('index.json')!);
+function projectReferenceIndex(raw: string, includeErrors: boolean): string {
+  const index = JSON.parse(raw);
   index.semanticSourceDigest = hash(json(index.semanticSources));
   delete index.semanticSources;
   for (const module of Object.values(index.modules) as Array<{ sources?: string[] }>)
     delete module.sources;
   for (const example of index.exampleCoverage) delete example.source;
-  for (const branch of index.branchCoverage)
-    if (branch.negativeWitness) delete branch.negativeWitness.source;
-  outputs.set('index.json', json(index));
-  for (const [file, content] of outputs) {
+  for (const branch of index.branchCoverage) {
+    if (!includeErrors) delete branch.negativeWitness;
+    else if (branch.negativeWitness) delete branch.negativeWitness.source;
+  }
+  return json(index);
+}
+
+function projectReferenceMarkdown(file: string, content: string, includeErrors: boolean): string {
+  let text = content.replace(/^- 源码\/验证定位：.*\n/gm, '');
+  if (!includeErrors) {
+    text = text.replace(/\[[^\]]+\]\((?:\.\.\/)?errors\/([a-zA-Z0-9_.-]+)\.json\)/g, '`$1`');
+  }
+  if (file === 'README.md') {
+    text = text.replace(
+      /^仓库中的协议总入口.*$/m,
+      '本册包含页面字段语义、生成结构表与完整示例。按下表或模块索引读取，不需要其他目录的文档。',
+    );
+  }
+  if (file === 'params-and-text-values.md') {
+    text = text.replace(
+      '，使用流程由 `docs/page-parameters.md` 维护',
+      '；按参数类型、查询绑定和文本取值的生成结构表配置，完整示例见本节',
+    );
+  }
+  if (file === 'components/README.md')
+    text = text.split('\n## Schema、确定性装配和运行证据')[0] + '\n';
+  if (file === 'actions-and-navigation.md') text = text.replace(/^`t11-evidence\.md`.*\n/m, '');
+  if (file === 'page.md') {
+    text = text.replace(
+      /^作者版本与可读范围.*?(?=5\.x在读取边界)/m,
+      '作者版本以本册 [index.json](index.json) 的 schemaVersion 为准，可读版本以 [schema.json](schema.json) 的 schemaVersion 分支为准。能力下限由独立校验脚本检查。历史页面先校验，再按明确需求修改；不得只改版本号假装完成迁移。',
+    );
+  }
+  if (
+    /(?:packages\/|tools\/|docs\/|metriccanvas-authoring\/|PAGE-(?:METADATA|PARAMETERS)\.md)/.test(
+      text,
+    )
+  ) {
+    throw new Error(`Local Skill reference retains a repository path: ${file}`);
+  }
+  return text.trimEnd() + '\n';
+}
+
+/** Preserve product semantics, remove online-only routing and non-distributed provenance. */
+export function localPageReference(
+  reference: Map<string, string>,
+  options: { includeErrors?: boolean } = {},
+): Map<string, string> {
+  const includeErrors = options.includeErrors ?? true;
+  const outputs = new Map(reference);
+  outputs.set('index.json', projectReferenceIndex(outputs.get('index.json')!, includeErrors));
+  for (const [file, content] of [...outputs]) {
     if (file.startsWith('errors/') && file.endsWith('.json')) {
-      const excerpt = JSON.parse(content);
-      delete excerpt.fullInput;
-      excerpt.note = '仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。';
-      outputs.set(file, json(excerpt));
+      if (!includeErrors) {
+        outputs.delete(file);
+      } else {
+        const excerpt = JSON.parse(content);
+        delete excerpt.fullInput;
+        excerpt.note = '仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。';
+        outputs.set(file, json(excerpt));
+      }
     } else if (file.endsWith('.md')) {
-      let text = content.replace(/^- 源码\/验证定位：.*\n/gm, '');
-      if (file === 'README.md') {
-        text = text.replace(
-          /^仓库中的协议总入口.*$/m,
-          '本册包含页面字段语义、生成结构表与完整示例。按下表或模块索引读取，不需要其他目录的文档。',
-        );
-      }
-      if (file === 'params-and-text-values.md') {
-        text = text.replace(
-          '，使用流程由 `docs/page-parameters.md` 维护',
-          '；按参数类型、查询绑定和文本取值的生成结构表配置，完整示例见本节',
-        );
-      }
-      if (file === 'components/README.md')
-        text = text.split('\n## Schema、确定性装配和运行证据')[0] + '\n';
-      if (file === 'actions-and-navigation.md') text = text.replace(/^`t11-evidence\.md`.*\n/m, '');
-      if (file === 'page.md') {
-        text = text.replace(
-          /^作者版本与可读范围.*?(?=5\.x在读取边界)/m,
-          '作者版本以本册 [index.json](index.json) 的 schemaVersion 为准，可读版本以 [schema.json](schema.json) 的 schemaVersion 分支为准。能力下限由独立校验脚本检查。历史页面先校验，再按明确需求修改；不得只改版本号假装完成迁移。',
-        );
-      }
-      if (
-        /(?:packages\/|tools\/|docs\/|metriccanvas-authoring\/|PAGE-(?:METADATA|PARAMETERS)\.md)/.test(
-          text,
-        )
-      ) {
-        throw new Error(`Local Skill reference retains a repository path: ${file}`);
-      }
-      outputs.set(file, text.trimEnd() + '\n');
+      outputs.set(file, projectReferenceMarkdown(file, content, includeErrors));
     }
   }
   validateReferenceLinks(outputs);
@@ -80,8 +101,8 @@ export function localPageReference(reference: Map<string, string>): Map<string, 
 /** One self-contained ESM executable, built from the same validator as the product. */
 export async function localValidatorOutputs(
   root: string,
-  entryPoint = 'tools/scripts/local-authoring/local-authoring-validator.ts',
-  outfile = 'scripts/validate-page.mjs',
+  entryPoint = 'tools/scripts/local-authoring/local-authoring-cli.ts',
+  outfile = 'scripts/cli.mjs',
   options: LocalBuildCacheOptions = {},
 ): Promise<Map<string, string>> {
   const buildRoot = await realpath(root);
@@ -230,16 +251,30 @@ async function buildLocalValidator(
   const sourceFiles = new Map<string, string>();
   const directories = new Set<string>();
   const inputDigests = new Map<string, string>();
+  const useSplitting = outfile === 'scripts/cli.mjs';
+  const entryName = path.basename(outfile, '.mjs');
   const result = await build({
     absWorkingDir: buildRoot,
-    entryPoints: [entryPoint],
-    outfile,
+    ...(useSplitting
+      ? {
+          entryPoints: { [entryName]: entryPoint },
+          outdir: path.dirname(outfile),
+          splitting: true,
+          chunkNames: '[name]-[hash]',
+          outExtension: { '.js': '.mjs' },
+        }
+      : { entryPoints: [entryPoint], outfile }),
     ...validatorBuildParameters,
     plugins: [stableModulePlugin(buildRoot, sourceFiles, directories, inputDigests)],
   });
   const builtins = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
   for (const output of Object.values(result.metafile!.outputs)) {
-    if (output.imports.some((item) => !item.external || !builtins.has(item.path))) {
+    const badExternal = output.imports.some(
+      (item) =>
+        item.external && !builtins.has(item.path) ||
+        (!item.external && !useSplitting && !builtins.has(item.path)),
+    );
+    if (badExternal) {
       throw new Error('Local validator has an external runtime dependency');
     }
   }

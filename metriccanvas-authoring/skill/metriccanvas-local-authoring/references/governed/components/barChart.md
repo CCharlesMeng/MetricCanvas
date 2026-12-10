@@ -11,7 +11,7 @@
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
 ## Schema 真源速查（`barChart`）
 
-> 由 `deriveProfileAuthoringSchema`（`dashboard` 档位）自动派生；完整嵌套定义见 `content.read(topic="schemas", key="components/barChart")`。
+> 由 `deriveProfileAuthoringSchema`（`dashboard` 档位）自动派生；完整嵌套定义见 `schemas/components/barChart.json`。
 
 ### `props` 属性与枚举
 

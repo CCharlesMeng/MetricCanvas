@@ -6,7 +6,7 @@
 
 ## 新增特性的版本闭环
 
-1. 运行 `node "<skill-dir>/scripts/validate-page.mjs" --version`，以返回的 schemaVersion 作为本轮目标，不从记忆、旧示例或特性的最低版本猜测。新建页面使用这个版本。
+1. 运行 `node "<skill-dir>/scripts/cli.mjs" validate --version`，以返回的 schemaVersion 作为本轮目标，不从记忆、旧示例或特性的最低版本猜测。新建页面使用这个版本。
 2. 原件版本等于目标且无已知迁移形状时直接编辑，完整校验放在编辑后。需要升版时，在原件尚未加入新特性前执行下方升级检查；ready 时在项目外的本轮临时目录写出一次备份与迁移结果，再接回工作文件。同轮复用该备份，不为每项特性重复升级。核对目标版本后再加入新声明，用户无需自行修改版本号或管理备份。
 3. 若已在旧版本文档中加入新声明而遇到能力下限错误，保留失败尝试，回到本轮原件先迁移，再重放本次局部修改。原件已有的旧语义缺口按下文处理，不用只改版本号掩盖错误，也不删除用户要求的新能力来通过校验。
 
@@ -18,8 +18,8 @@
 ## 检查与写出
 
 ```sh
-node "<skill-dir>/scripts/upgrade-page.mjs" "<page-file>"
-node "<skill-dir>/scripts/upgrade-page.mjs" "<page-file>" --out-dir "<task-temp-directory>/upgrade"
+node "<skill-dir>/scripts/cli.mjs" upgrade "<page-file>"
+node "<skill-dir>/scripts/cli.mjs" upgrade "<page-file>" --out-dir "<task-temp-directory>/upgrade"
 ```
 
 第一条只检查，不写文件。`status:unchanged` 表示已是当前写出形状，可继续原任务；`ready` 表示有可执行的迁移。第二条由 Skill 在系统临时位置为本轮新建独立父目录，将 task-temp-directory 替换为该路径，upgrade 子目录须尚不存在；不在项目或页面目录里堆放备份。工具在其中写出：
@@ -34,7 +34,7 @@ node "<skill-dir>/scripts/upgrade-page.mjs" "<page-file>" --out-dir "<task-temp-
 
 当前规则覆盖已知版本的布局规范化、5.x导航兼容转换及旧图表筛选向独立filterGroup的转换。图表筛选保持图表id、外层跨度、筛选器、默认值、选项和查询绑定；组合卡内旧图表筛选需在原卡内显式拆分，避免创建嵌套组合卡。5.x导航转换后的部署URL需预览核对。
 
-用户要求旧 header 换成新版时，升级后继续按[页头迁移](ioc-header-migration.md)处理。`upgrade-page.mjs` 会将旧根级IOC页头转为首section中的组件；普通旧工具栏因Region、返回及导出语义差异返回blocked。正文 `reportHeader` 的业务迁移仍需单独处理；`unchanged` 也不表示页头迁移已完成。
+用户要求旧 header 换成新版时，升级后继续按[页头迁移](ioc-header-migration.md)处理。`cli.mjs upgrade` 会将旧根级IOC页头转为首section中的组件；普通旧工具栏因Region、返回及导出语义差异返回blocked。正文 `reportHeader` 的业务迁移仍需单独处理；`unchanged` 也不表示页头迁移已完成。
 
 `blocked` 返回退出码1，errors保留type/path/message，不写出页面。先用validate-page校验原件：原页仍有效，且本次需求只用到该版本已支持的能力时，保留原schemaVersion和历史语义继续局部修改，再校验；报告“保留原版本完成开发，整页升级未执行”及升级缺口。不要为改标题、文案等局部需求强制用户先处理整页迁移。
 

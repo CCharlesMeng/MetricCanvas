@@ -104,6 +104,6 @@ export function findDocumentComponents(document: unknown, options: DocumentCompo
       const labels = ancestorLabels(entry.documentAt, tabs);
       return matches(entry, labels, options) ? [card(entry, labels)] : [];
     });
-  return { kind: 'component', documentAt: at, items, read: { script: 'analyze-data.mjs', command: 'scan',
+  return { kind: 'component', documentAt: at, items, read: { script: 'cli.mjs', command: 'scan',
     positionFlag: '--at', facets: ['config', 'bindings', 'fields', 'consumers', 'samples'] } };
 }

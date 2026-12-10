@@ -12,7 +12,7 @@
 | `numberRange` | 合同金额/阈值区间 | 支持 `presets` 快捷区间、`constraints`、`units`（按币种筛选器切换单位与预设） |
 | `search` | 全局关键词搜索 | 查询绑定下推 `contains`，条件显隐用 `part: "value"` |
 
-> 注意：`dimension` 属性名须为英文标识（`^[A-Za-z_][A-Za-z0-9_-]*$`），实际 DQE 中文字段写在 `filterBindings.<id>.queryField`；**非层级可见 `dimension` 筛选器若既无 `options`/`candidates` 又未被带 `props.options` 的 `filterGroup` 认领，运行时可信门禁会将其标为 `BLOCKED` 导致依赖查询 0 请求（`page.validate` 报 `UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）**；CloudIOC 标准三级区域树固定为 `geo(geo-pc-code)` → `region-dept(region-dept-name)` → `office(rep-office-name)`，查询 `levelQueryFields` 固定为 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`，且重点国代开关（`key-national-only`/`key-rep-only`/`key-office`）由 IOC 宿主桥自动注入绑定 `region` 的查询（禁止伪造 `是否重点国代`）；页头 `filterIds` **固定顺序为 `[仅看重点国代等范围开关（如有）, 时间（如有）, 其余维度/区间筛选...]`**，1–4 个筛选器直接放 `filterIds` 紧跟标题单行展示。
+> 注意：`dimension` 属性名须为英文标识（`^[A-Za-z_][A-Za-z0-9_-]*$`），实际 DQE 中文字段写在 `filterBindings.<id>.queryField`；**非层级可见 `dimension` 筛选器若既无 `options`/`candidates` 又未被带 `props.options` 的 `filterGroup` 认领，运行时可信门禁会将其标为 `BLOCKED` 导致依赖查询 0 请求（`scripts/cli.mjs validate` 报 `UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）**；CloudIOC 标准三级区域树固定为 `geo(geo-pc-code)` → `region-dept(region-dept-name)` → `office(rep-office-name)`，查询 `levelQueryFields` 固定为 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`，且重点国代开关（`key-national-only`/`key-rep-only`/`key-office`）由 IOC 宿主桥自动注入绑定 `region` 的查询（禁止伪造 `是否重点国代`）；页头 `filterIds` **固定顺序为 `[仅看重点国代等范围开关（如有）, 时间（如有）, 其余维度/区间筛选...]`**，1–4 个筛选器直接放 `filterIds` 紧跟标题单行展示。
 
 ## 2. 头部高频筛选器最小合法片段
 
@@ -60,7 +60,7 @@
 
 ## 3. 全链路联动：5 类 `source.query.filterBindings` 标准写法
 
-页头筛选器必须在每个受控查询数据源的 `source.query.filterBindings` 中显式绑定，否则用户操作不会刷新对应图表/表格（`page.lint` 会报 `IOC_HEADER_FILTER_NO_CONSUMER` / `HIERARCHY_FILTER_MISSING_LEVEL_BINDING`）：
+页头筛选器必须在每个受控查询数据源的 `source.query.filterBindings` 中显式绑定，否则用户操作不会刷新对应图表/表格（`scripts/cli.mjs lint` 会报 `IOC_HEADER_FILTER_NO_CONSUMER` / `HIERARCHY_FILTER_MISSING_LEVEL_BINDING`）：
 
 - **指标型 DQE 全套绑定正例（`timeRange` + `dimension` + `hierarchy` `levelQueryFields` + `boolean` + `numberRange`）**：
 

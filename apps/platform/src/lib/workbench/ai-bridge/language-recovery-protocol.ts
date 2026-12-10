@@ -56,11 +56,20 @@ export function isTerminalRecovery(value: RecoverySummary): boolean {
 }
 
 export function formatRecoveryError(error: unknown): string {
-  const detail = error instanceof Error ? error.message : '';
-  if (detail.startsWith('RESPONSE_MISMATCH')) return 'RESPONSE_MISMATCH：恢复结果未通过核验，保持当前页面锁定。';
-  if (/本地|工作副本|同步|当前轮次/.test(detail)) return '本地工作尚未完成同步，已保留内容与恢复锁。';
-  if (detail.includes('身份')) return '身份已变化，请重新打开页面。';
-  return '恢复请求未完成，请重试；当前页面保持锁定。';
+  const detail = error instanceof Error ? error.message : String(error ?? '');
+  if (detail.startsWith('RESPONSE_MISMATCH') || /(?:页面|修订)身份不匹配/.test(detail)) {
+    return 'RESPONSE_MISMATCH：恢复结果与当前页面标识不一致，已保持当前页面锁定。请刷新页面或返回页面管理重新核对。';
+  }
+  if (/存在冲突|队列与已保存修订不同/.test(detail)) {
+    return '本地未保存内容与待恢复版本存在冲突，已保留本地内容与恢复锁。请先核对或取消未完成操作。';
+  }
+  if (/尚未完成同步|当前轮次|未保存修改/.test(detail)) {
+    return '本地工作尚未完成同步，已保留内容与恢复锁。请先完成当前同步后再重试恢复。';
+  }
+  if (/(?:登录|账号|用户|会话|当前|^)身份(?:已变化|失效|不可用)|IDENTITY_CHANGED|UNAUTHENTICATED/.test(detail)) {
+    return '检测到当前登录账号或工作空间已变化，请刷新页面重新打开后再处理恢复操作。';
+  }
+  return '恢复请求未能完成，当前页面保持锁定以防数据覆盖。请点击「再次检查恢复」或「查询原操作」重试。';
 }
 
 function matchesRecoveryIdentity(

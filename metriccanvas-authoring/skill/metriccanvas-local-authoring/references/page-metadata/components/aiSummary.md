@@ -454,9 +454,9 @@ Schema位置：`#/definitions/aiSummaryComponent/properties/props/properties/rel
 
 ## 语义规则与反例（生成）
 
-- `ai-summary-related-data`：AI 总结关联数据引用已声明数据源中的非明细字段，不重复且术语一致。反例：[ai-summary-unknown-source](../errors/ai-summary-unknown-source.json)、[ai-summary-unknown-field](../errors/ai-summary-unknown-field.json)、[ai-summary-detail-field](../errors/ai-summary-detail-field.json)、[ai-summary-duplicate-field](../errors/ai-summary-duplicate-field.json)、[ai-summary-term-conflict](../errors/ai-summary-term-conflict.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `report-ai-summary`：AI 总结仅用于 Report，非空 body 直接展示，否则需要生成提示词与范围。反例：[ai-summary-dashboard](../errors/ai-summary-dashboard.json)、[ai-summary-unknown-section](../errors/ai-summary-unknown-section.json)、[ai-summary-blank-body-without-input](../errors/ai-summary-blank-body-without-input.json)、[ai-summary-body-routing-version](../errors/ai-summary-body-routing-version.json)、[ai-summary-scope-required](../errors/ai-summary-scope-required.json)、[ai-summary-version-floor](../errors/ai-summary-version-floor.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `ai-summary-regions`：AI 总结可进入组合卡，显式总结所属区域且位于区域或页面正文顶部。反例：[ai-summary-region-version](../errors/ai-summary-region-version.json)、[ai-summary-region-mixed-scope](../errors/ai-summary-region-mixed-scope.json)、[ai-summary-region-not-top](../errors/ai-summary-region-not-top.json)、[ai-summary-page-not-top](../errors/ai-summary-page-not-top.json)、[ai-summary-region-not-full-width](../errors/ai-summary-region-not-full-width.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `ai-summary-related-data`：AI 总结关联数据引用已声明数据源中的非明细字段，不重复且术语一致。反例：`ai-summary-unknown-source`、`ai-summary-unknown-field`、`ai-summary-detail-field`、`ai-summary-duplicate-field`、`ai-summary-term-conflict`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `report-ai-summary`：AI 总结仅用于 Report，非空 body 直接展示，否则需要生成提示词与范围。反例：`ai-summary-dashboard`、`ai-summary-unknown-section`、`ai-summary-blank-body-without-input`、`ai-summary-body-routing-version`、`ai-summary-scope-required`、`ai-summary-version-floor`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `ai-summary-regions`：AI 总结可进入组合卡，显式总结所属区域且位于区域或页面正文顶部。反例：`ai-summary-region-version`、`ai-summary-region-mixed-scope`、`ai-summary-region-not-top`、`ai-summary-page-not-top`、`ai-summary-region-not-full-width`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
 ## 示例与溯源（生成）
 

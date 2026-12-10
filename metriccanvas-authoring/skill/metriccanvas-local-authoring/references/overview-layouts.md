@@ -36,7 +36,7 @@
 - dashboard 默认工具栏显示 meta.title。不要再加重复标题的 reportHeader。确有独立内容页头时核对是否应隐藏统一工具栏；dashboard 的 reportHeader 不允许 report 专用 filterIds 工具带。
 - 多筛选、长说明与窄屏优先使用`dashboardToolbar: "visible"` 或省略字段的默认工具栏，说明作为独立 text。compact 是单行呈现，不适合作为多控件窄屏默认；readOnly=true 会禁用控件，不能用它绕过业务要求。
 
-可直接校验的[通用地图主导完整示例](../assets/layouts/overview-map-led.json)只演示组合、布局与国家地名，不含 IOC 指标口径或真实查询。其三个市场是演示国家，不代表业务宏观地区。按需看[常用合法写法](component-recipes.md)和[地图核对](map-bindings.md)。
+可直接校验的[地图与排行黄金示例](governed/examples/golden-dashboard-map-and-ranking.json)与[IOC 概览黄金示例](governed/examples/golden-dashboard-ioc-overview.json)演示组合、布局与地图绑定。按需看[常用合法写法](component-recipes.md)和[地图核对](map-bindings.md)。
 
 ## 验收
 

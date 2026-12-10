@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import {
   confirmedPageAssetCapabilities,
   createAuthoringCoordinator,
   type AuthoringPort,
   type AuthoringSnapshot,
 } from '../../src/lib/workbench/session/authoring-coordinator';
-import type { PageRevision } from '../../src/lib/page-assets/contract';
+import { PageAssetsError, type PageRevision } from '../../src/lib/page-assets/contract';
+import { formatAssetViewError } from '../../src/lib/page-assets/error-guidance';
+import { formatRecoveryError } from '../../src/lib/workbench/ai-bridge/language-recovery-protocol';
 import {
   buildWorkbenchNotices,
   humanizeWorkbenchMessage,
@@ -272,5 +275,147 @@ describe('workbench-notices product rules', () => {
     expect(afterSave).toHaveLength(1);
     expect(afterSave[0].action).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
     coordinator.dispose();
+  });
+
+  it('never misclassifies HTTP 500 or incidental 401 digits as login failure, and provides reload action on load errors', async () => {
+    const port: AuthoringPort = {
+      capabilities: confirmedPageAssetCapabilities,
+      getLatest: vi.fn(async () => {
+        throw new PageAssetsError(
+          'CBC.500401',
+          '数据库连接异常 (requestId: 8a401b, upstream: 401)',
+          500,
+        );
+      }),
+      getRevision: vi.fn(async () => {
+        throw new Error('unused');
+      }),
+      saveRevision: vi.fn(async () => {
+        throw new Error('unused');
+      }),
+    };
+    const coordinator = createAuthoringCoordinator({
+      port,
+      manualSave: true,
+      identity: () => ({ actorId: 'op-1', workspaceId: 'ws-1' }),
+    });
+    await coordinator.load('p1', { resourceId: 'r1' });
+
+    const notices = buildWorkbenchNotices({
+      authoring: coordinator.snapshot(),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(notices).toHaveLength(1);
+    expect(notices[0].message).toContain('HTTP 500');
+    expect(notices[0].message).toContain('数据库连接异常');
+    expect(notices[0].message).not.toContain('登录状态已失效');
+    expect(notices[0].message).not.toContain('当前修改尚未保存');
+    expect(notices[0].action).toMatchObject({ label: '重新加载', kind: 'reload-latest' });
+    coordinator.dispose();
+
+    // Incidental "401" in business numbers, line numbers, or error codes never triggers auth notice.
+    for (const sample of [
+      '校验未通过：行号:401 字段缺失',
+      '业务编码 CBC.0401 请求参数不合法',
+      'traceId=9f401a9b 指标阈值 4018 异常',
+    ]) {
+      expect(humanizeWorkbenchMessage(sample, 'fallback')).not.toContain('登录状态已失效');
+    }
+  });
+
+  it('distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives', async () => {
+    // Missing host runtime config with empty identity surfaces real config guidance instead of fake auth error.
+    const configMissingPort: AuthoringPort = {
+      capabilities: confirmedPageAssetCapabilities,
+      getLatest: vi.fn(async () => {
+        throw new DqeGatewayError('DQE_CONFIG_ERROR', '集成应用未注入运行配置');
+      }),
+      getRevision: vi.fn(),
+      saveRevision: vi.fn(),
+    };
+    const missingConfigCoordinator = createAuthoringCoordinator({
+      port: configMissingPort,
+      manualSave: true,
+      identity: () => ({ actorId: '', workspaceId: '' }),
+    });
+    missingConfigCoordinator.enableAutoSync({
+      storage: { async read() { return null; }, async write() { return 1; } },
+      port: {
+        stableSave: false,
+        async save() { throw Error('unused'); },
+        async lookup() { throw Error('unused'); },
+        async verifySaved() { return false; },
+      },
+    });
+    await missingConfigCoordinator.load('p1', { resourceId: 'r1' });
+    const configNotices = buildWorkbenchNotices({
+      authoring: missingConfigCoordinator.snapshot(),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(configNotices).toHaveLength(1);
+    expect(configNotices[0].message).toContain('readConfig');
+    expect(configNotices[0].message).not.toContain('登录状态已失效');
+    expect(configNotices[0].action).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
+    missingConfigCoordinator.dispose();
+
+    // Load-time 401 with clean draft does not falsely claim unsaved edits exist.
+    const load401 = buildWorkbenchNotices({
+      authoring: baseSnapshot({
+        dirty: false,
+        error: 'DqeGatewayError[DQE_AUTH_REQUIRED]: 需要登录后才能访问页面资产(401)',
+      }),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(load401[0].message).toContain('401');
+    expect(load401[0].message).not.toContain('当前修改尚未保存');
+    expect(load401[0].action).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
+
+    // HTTP 409 AMBIGUOUS_RESOURCE directs user to directory instead of misreporting revision conflict.
+    const ambiguous = buildWorkbenchNotices({
+      authoring: baseSnapshot({
+        error: 'PageAssetsError[409:AMBIGUOUS_RESOURCE]: 同一页面有多个资源，请从目录选择具体记录。',
+      }),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(ambiguous[0].message).toContain('多条记录');
+    expect(ambiguous[0].message).not.toContain('他人');
+    expect(ambiguous[0].action).toMatchObject({ label: '返回页面管理', kind: 'go-manage' });
+
+    // Page not found (404) offers direct navigation back to page management.
+    const notFound = buildWorkbenchNotices({
+      authoring: baseSnapshot({
+        error: 'PageAssetsError[404:PAGE_NOT_FOUND]: 页面不存在:missing-id',
+      }),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(notFound[0].action).toMatchObject({ label: '返回页面管理', kind: 'go-manage' });
+
+    // Edit error mentioning "加载" does not attach a destructive reload-latest button.
+    const editWithLoadWord = buildWorkbenchNotices({
+      authoring: baseSnapshot({ dirty: true }),
+      saveNotice: '',
+      saveError: '',
+      editError: '该组件模板暂不支持在此分区加载，请更换其他组件类型。',
+    });
+    expect(editWithLoadWord[0].action).toMatchObject({ label: '知道了', kind: 'dismiss-edit' });
+
+    // Page/revision identity mismatch is never misclassified as user account change.
+    expect(formatRecoveryError(new Error('页面修订身份不匹配。'))).toContain('RESPONSE_MISMATCH');
+    expect(
+      formatAssetViewError(
+        new PageAssetsError('CBC.9999', 'traceId=401999 后端查询异常', 500),
+        'directory',
+      ),
+    ).toContain('HTTP 500');
   });
 });

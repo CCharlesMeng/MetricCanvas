@@ -13,7 +13,7 @@
 | PC Report章节组合参考 | `tools/mc-content/layouts/report-composition.md` | MC的`layout/report-composition`、Platform兼容参考、本地Skill的`references/page-patterns/report-composition.md` | 单一作者正文，生成到三个消费入口；本地范式卡和平台创建流程按需读取，当前协议／自动装配能力另行核对，建议不变成保存准入 |
 | 精确创作知识 | 产品 Schema/参考语义、reference-map 的 authoringTopics、local-authoring-knowledge 与 knowledge-core | 本地 Skill references/authoring-knowledge/、scripts/read-knowledge.mjs | 同一导出器生成；语义保留原文段落位置，示例目录从完整合法页面派生，find/show按方面与分支小读，标出未展开引用与续查；目标组件目录承接analyze-data局部scan，core/page/data-read复用产品扫描提供配置/字段/共享影响及显式样本；旧主题接口兼容，不手写第二份规则 |
 | 用数扫描和数据分析 | local-authoring-data-analysis.ts、local-authoring-data-cli.ts、产品组件树遍历/校验 | 本地 Skill scripts/analyze-data.mjs | 打包为独立脚本，清单锁定；用户 MD/报告只在用户工作目录，不进入分发 |
-| 概览布局样例与地图地名 | `tools/scripts/local-authoring/local-authoring-overview-example.ts`；产品 `page/map-regions.json` | 本地 Skill `assets/layouts/overview-map-led.json`、`references/map-regions.json` | 导出时验证布局样例，地名保留底图哈希而移除仓库路径；均纳入知识清单 |
+| 地图地名与治理知识分片 | 产品 `page/map-regions.json`；`tools/authoring-governance/{dashboard,report}` 与 `schema-slicer.ts` | 本地 Skill `references/map-regions.json`、`references/governed/` | 地名保留底图哈希而移除仓库路径；治理知识与 Schema 分片去除 Relay 专有 MCP 指令后纳入知识清单 |
 | Bundle 版本、入口与分发规则 | `bundle.json` | `bundle.lock.json`、运行时 bundle-info、安装包 | 修改声明后导出；不手改 hash |
 | 产品快照来源锁 | 根仓产品契约 manifest | `contract-lock.json` 与 `contract-snapshot/manifest.json` | 同一导出器生成 |
 | MC 内容与布局能力 | `tools/mc-content/`、活动 `pages/compose_contract.py`、MCP 定义及产品版本/校验/升级实现 | `mc-content/` 完整目录 | `pnpm authoring:contracts` 自动导出契约、签名、能力与原子索引，打包产品旧页检查/升级；整包摘要、仓外运行和行为回归分别验收 |

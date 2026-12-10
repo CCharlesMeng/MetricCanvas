@@ -264,7 +264,8 @@ function target(value: Json): string {
   return file;
 }
 function execute(script: string, args: string[]) {
-  return spawnSync(process.execPath, [path.join(skill, 'scripts', script + '.mjs'), ...args], {
+  const command = script === 'analyze-data' ? 'analyze' : script === 'read-knowledge' ? 'knowledge' : script;
+  return spawnSync(process.execPath, [path.join(skill, 'scripts/cli.mjs'), command, ...args], {
     cwd: install, encoding: 'utf8', timeout: 15_000, env: { PATH: process.env.PATH }
   });
 }
@@ -308,7 +309,7 @@ describe('独立安装的目标事实局部读取', () => {
     const found = execute('read-knowledge', ['find', '--kind', 'component', '--document', file, '--query', 'shared-id']);
     expect(found.status, found.stderr).toBe(0);
     const directory = JSON.parse(found.stdout);
-    expect(directory.read).toMatchObject({ script: 'analyze-data.mjs', command: 'scan', positionFlag: '--at' });
+    expect(directory.read).toMatchObject({ script: 'cli.mjs', command: 'scan', positionFlag: '--at' });
     expect(directory.read.facets).toContain('fields');
     const second = directory.items.find((item: Json) => item.documentAt === secondAt);
     expect(second).toBeDefined();

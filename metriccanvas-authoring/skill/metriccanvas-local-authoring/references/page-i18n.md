@@ -12,16 +12,16 @@
 
 1. **冻结原件基线**：
    ```sh
-   node "<skill-dir>/scripts/snapshot-attempt.mjs" "<page-file>"
+   node "<skill-dir>/scripts/cli.mjs" snapshot "<page-file>"
    ```
 2. **（多页批量改造时可选）跨页高频术语挖掘**：
    ```sh
-   node "<skill-dir>/scripts/i18n-page.mjs" mine --dir "<pages-dir>" --locale en-US --min-pages 2
+   node "<skill-dir>/scripts/cli.mjs" i18n mine --dir "<pages-dir>" --locale en-US --min-pages 2
    ```
    将跨页复用的业务术语统一审定后写入项目根目录 `i18n-glossary.json`（格式：`{ "locales": { "en-US": { "中文": "English" } } }`）。
 3. **提取待译增量清单**（自动剔除机器键、内置词表、项目术语表与已有译文）：
    ```sh
-   node "<skill-dir>/scripts/i18n-page.mjs" extract --page "<page-file>" --locale en-US --out "<pending.json>"
+   node "<skill-dir>/scripts/cli.mjs" i18n extract --page "<page-file>" --locale en-US --out "<pending.json>"
    ```
 4. **仅翻译 `pending` 清单**：
    - 将增量译文写入 `{"原中文": "English"}` 临时翻译表（`translations.json`）。
@@ -30,21 +30,21 @@
    - 引擎自动处理的单位（`个/家/户/条/人/次` 隐藏，`天→d`、`分钟→min`、`小时→h`、`核→cores`、`卡→cards`、百分点→`p`）无需加入译文。
 5. **无损格式化回写**（自动升级 `schemaVersion` 到 `6.143`、写入顶层 `i18n`、清除过期键，并对非 `i18n` 业务区执行规范化哈希不变断言）：
    ```sh
-   node "<skill-dir>/scripts/i18n-page.mjs" format --page "<page-file>" --locale en-US --translations "<translations.json>" --sync-glossary --prune-stale --write
+   node "<skill-dir>/scripts/cli.mjs" i18n format --page "<page-file>" --locale en-US --translations "<translations.json>" --sync-glossary --prune-stale --write
    ```
    > 仅同步最新术语表变更（无新增待译项）时，直接运行 `--sync-glossary --prune-stale --write` 即可批量刷新整批页面。
 6. **国际化专项校验与渲染物化验证**：
    ```sh
-   node "<skill-dir>/scripts/i18n-page.mjs" check --page "<page-file>" --locale en-US --verify-render
+   node "<skill-dir>/scripts/cli.mjs" i18n check --page "<page-file>" --locale en-US --verify-render
    ```
 7. **范围不变与完整页面验收**（锁死仅允许变更 `/schemaVersion` 与 `/i18n`）：
    ```sh
-   node "<skill-dir>/scripts/finish-edit.mjs" --page "<page-file>" --baseline "<原件快照file>" --baseline-sha256 "<原件sha256>" --allow "/schemaVersion" --allow "/i18n"
+   node "<skill-dir>/scripts/cli.mjs" finish-edit --page "<page-file>" --baseline "<原件快照file>" --baseline-sha256 "<原件sha256>" --allow "/schemaVersion" --allow "/i18n"
    ```
 
 ## 二、新页面创作与迭代
 
-新建或修改页面完成业务结构、查询和样式定稿后，按上述第 3–6 步执行 `extract` → 补译增量 → `format --sync-glossary --prune-stale --write` → `check --verify-render`，最后运行 `validate-page.mjs`。
+新建或修改页面完成业务结构、查询和样式定稿后，按上述第 3–6 步执行 `extract` → 补译增量 → `format --sync-glossary --prune-stale --write` → `check --verify-render`，最后运行 `cli.mjs validate`。
 
 ## 三、约束与边界
 

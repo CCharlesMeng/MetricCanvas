@@ -214,7 +214,7 @@
       editError={store.editError} manageHref={resolve('/manage')}
       onCheckRecovery={() => store.languageRecovery?.check((taskUrl ?? services.navigation.current()).searchParams.get('page'))}
       onPreviewRecovery={(ref) => store.openRecoveryPreview(ref)}
-      onNoticeAction={(kind) => void handleWorkbenchNoticeAction(store, kind, (taskUrl ?? services.navigation.current()).searchParams.get('page'))}
+      onNoticeAction={(kind) => void handleWorkbenchNoticeAction(store, kind, (taskUrl ?? services.navigation.current()).searchParams.get('page'), () => services.navigation.navigate(services.workSession.snapshot().directory))}
     />
 
     <WorkbenchCanvasStage

@@ -4,12 +4,13 @@ import os from 'node:os';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { getLocalBuildCacheStats, withLocalBuildCache } from '../tools/scripts/local-authoring/local-authoring-build-cache';
+import { runFinishEditCli } from '../tools/scripts/local-authoring/local-authoring-edit-guard';
 import { localValidatorOutputs, referenceProjection } from '../tools/scripts/local-authoring/local-authoring-projection';
 import { validate } from '../packages/page/src/validate';
 import { requiredMinorVersion, versionPolicy } from '../packages/page/src/version';
 import { KnowledgePartCache } from '../tools/scripts/local-authoring/local-authoring-generation-cache';
 import { syncGeneratedTree } from '../tools/scripts/local-authoring/local-authoring-output-sync';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 describe('local-authoring-build-cache', () => {
@@ -409,11 +410,13 @@ it('reuses a real heavy validator across an isolated shared-install checkout and
   const cacheDir = path.join(temporary, 'real-validator-cache');
   await copyRealValidatorTree(root);
   const beforePrime = getLocalBuildCacheStats();
-  const original = await localValidatorOutputs(process.cwd(), undefined, undefined, {cacheDir});
+  const entry = 'tools/scripts/local-authoring/local-authoring-validator.ts';
+  const out = 'scripts/validate-page.mjs';
+  const original = await localValidatorOutputs(process.cwd(), entry, out, {cacheDir});
   const priming = delta(beforePrime);
   const records = await readdir(cacheDir).catch(() => []);
   let before = getLocalBuildCacheStats();
-  const isolated = await localValidatorOutputs(root, undefined, undefined, {cacheDir});
+  const isolated = await localValidatorOutputs(root, entry, out, {cacheDir});
   expect(delta(before), `Shared-install lookup after priming: ${JSON.stringify(priming)}, ${records.length} records`)
     .toEqual({hits: 1, misses: 0, disabled: 0});
   expect([...isolated]).toEqual([...original]);
@@ -421,7 +424,7 @@ it('reuses a real heavy validator across an isolated shared-install checkout and
   // priming only from the source root hides physical/virtual pnpm scope drift.
   await rm(cacheDir, {recursive: true, force: true});
   before = getLocalBuildCacheStats();
-  const isolatedCold = await localValidatorOutputs(root, undefined, undefined, {cacheDir});
+  const isolatedCold = await localValidatorOutputs(root, entry, out, {cacheDir});
   expect(delta(before).misses).toBe(1);
   expect([...isolatedCold]).toEqual([...original]);
   // Export regenerates output directories and descriptions outside this graph.
@@ -429,13 +432,13 @@ it('reuses a real heavy validator across an isolated shared-install checkout and
   await writeFile(path.join(root, 'contracts/generated/README.md'), 'Generated output, not a build input.');
   await writeFile(path.join(root, 'README.md'), 'Changed authoring guidance.');
   before = getLocalBuildCacheStats();
-  const repeated = await localValidatorOutputs(root, undefined, undefined, {cacheDir});
+  const repeated = await localValidatorOutputs(root, entry, out, {cacheDir});
   expect(delta(before).hits).toBe(1);
-  const uncached = await localValidatorOutputs(root, undefined, undefined, {cacheDir, cache: false});
+  const uncached = await localValidatorOutputs(root, entry, out, {cacheDir, cache: false});
   expect([...uncached]).toEqual([...repeated]);
   expect([...uncached.values()].join('\n')).not.toContain(root);
   before = getLocalBuildCacheStats();
-  await localValidatorOutputs(root, undefined, undefined, {cacheDir});
+  await localValidatorOutputs(root, entry, out, {cacheDir});
   expect(delta(before).hits).toBe(1);
 }, 30_000);
 
@@ -524,15 +527,15 @@ const skill = path.join(root, 'skill');
 const target = path.join(root, 'data-formats-and-compute.json');
 const snapshots: string[] = [];
 const fieldAt = '/sections/10/components/2/props/columns/1/field';
-function cli(name: string, args: string[]) {
-  const result = spawnSync(process.execPath, [path.join(skill, 'scripts', name), ...args], {cwd: root, encoding: 'utf8'});
+function cli(command: string, args: string[]) {
+  const result = spawnSync(process.execPath, [path.join(skill, 'scripts/cli.mjs'), command, ...args], {cwd: root, encoding: 'utf8'});
   const receipt = JSON.parse(result.stdout || result.stderr);
   if (receipt.snapshot) snapshots.push(receipt.snapshot.folder);
   return {code: result.status, receipt};
 }
 function baseline() {
   cpSync('pages/capabilities/data/data-formats-and-compute.json', target);
-  const result = cli('snapshot-attempt.mjs', [target]).receipt;
+  const result = cli('snapshot', [target]).receipt;
   snapshots.push(result.folder);
   return result;
 }
@@ -543,7 +546,7 @@ function edit() {
   return page;
 }
 function finish(base: { file: string; sha256: string }, more: string[] = []) {
-  return cli('finish-edit.mjs', ['--page', target, '--baseline', base.file, '--baseline-sha256', base.sha256,
+  return cli('finish-edit', ['--page', target, '--baseline', base.file, '--baseline-sha256', base.sha256,
     '--allow', fieldAt, '--expected-layout', 'dashboard', ...more]);
 }
 beforeAll(() => cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, {recursive: true}));
@@ -584,19 +587,31 @@ it('类型和数组顺序变化不会被数值/文本等价掩盖', () => {
   const base = baseline(); const page = edit(); page.sections[10].components[2].props.columns.reverse(); writeFileSync(target, JSON.stringify(page));
   const result = finish(base); expect(result.code).toBe(1); expect(result.receipt.scope.unexpectedCount).toBeGreaterThan(0);
 });
-it.each(['target', 'snapshot'])('校验期间%s变化时不返回成功回执', mode => {
+it.each(['target', 'snapshot'])('校验期间%s变化时不返回成功回执', async mode => {
   const base = baseline(); edit();
-  const validator = path.join(skill, 'scripts/validate-page.mjs'); const original = readFileSync(validator);
-  const victim = mode === 'target' ? JSON.stringify(target) : 'process.argv.at(-1)';
-  writeFileSync(validator, `import fs from 'node:fs';const file=${victim};fs.chmodSync(file,0o644);fs.appendFileSync(file,'\\n');console.log(JSON.stringify({ok:true,errors:[]}));`);
+  let captured = '';
+  const origLog = console.log;
+  console.log = (msg: string) => { captured = String(msg); };
   try {
-    const result = finish(base); expect(result.code).toBe(1);
-    expect(result.receipt[mode === 'target' ? 'currentMatchesSnapshot' : 'snapshotIntact']).toBe(false);
-  } finally { writeFileSync(validator, original); }
+    const code = await runFinishEditCli(
+      ['--page', target, '--baseline', base.file, '--baseline-sha256', base.sha256, '--allow', fieldAt, '--expected-layout', 'dashboard'],
+      {
+        afterSnapshot: (snapshotFile) => {
+          const victim = mode === 'target' ? target : snapshotFile;
+          chmodSync(victim, 0o644);
+          appendFileSync(victim, '\n');
+        },
+      },
+    );
+    const receipt = JSON.parse(captured);
+    if (receipt.snapshot) snapshots.push(receipt.snapshot.folder);
+    expect(code).toBe(1);
+    expect(receipt[mode === 'target' ? 'currentMatchesSnapshot' : 'snapshotIntact']).toBe(false);
+  } finally { console.log = origLog; }
 });
 it('布尔true不与数值1视为相同的范围外数据', () => {
   baseline(); const original = JSON.parse(readFileSync(target, 'utf8')); original.dataSources['numv-sample'].source.rows[0].amount = 1;
-  writeFileSync(target, JSON.stringify(original)); const base = cli('snapshot-attempt.mjs', [target]).receipt; snapshots.push(base.folder);
+  writeFileSync(target, JSON.stringify(original)); const base = cli('snapshot', [target]).receipt; snapshots.push(base.folder);
   const page = edit(); page.dataSources['numv-sample'].source.rows[0].amount = true; writeFileSync(target, JSON.stringify(page));
   const result = finish(base); expect(result.code).toBe(1);
   expect(result.receipt.scope.unexpectedPaths).toContain('/dataSources/numv-sample/source/rows/0/amount');

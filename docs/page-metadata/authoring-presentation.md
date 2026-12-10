@@ -23,7 +23,7 @@
 安装目录仅需 Node 22+，读取完整实际页面；输入文件可提供 evaluation、baseline 和 presentationIntent：
 
 ```sh
-node scripts/associate-data.mjs page.presentation --page page.json --input presentation-input.json
+node scripts/cli.mjs associate page.presentation --page page.json --input presentation-input.json
 ```
 
 空对象输入检查全页；提供 baseline 时比较受影响语义。产品拒绝退出 2，调用或文件错误退出 3，结果只写 stdout。它不查询、不保存、不重写页面。合成 Dashboard 入口为 `/pages/relay-multislot-presentation`，用于观察 Tokens 百万显示、乱序对齐、缺匹配留空及原值对照。

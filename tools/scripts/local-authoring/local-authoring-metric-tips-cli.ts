@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parsePage } from '../../../packages/page/src/validate';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
@@ -109,9 +110,20 @@ function run(args: string[]) {
   };
 }
 
-try {
-  process.stdout.write(JSON.stringify(run(process.argv.slice(2)), null, 2) + '\n');
-} catch (error) {
-  process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
-  process.exitCode = 2;
+export function runMetricTipsCli(args: string[]): number {
+  try {
+    process.stdout.write(JSON.stringify(run(args), null, 2) + '\n');
+    return 0;
+  } catch (error) {
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+    return 2;
+  }
+}
+
+if (
+  !/(?:^|\/)(?:cli\.mjs|local-authoring-cli-core[^/]*)$/.test(fileURLToPath(import.meta.url)) &&
+  process.argv[1] &&
+  realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  process.exitCode = runMetricTipsCli(process.argv.slice(2));
 }

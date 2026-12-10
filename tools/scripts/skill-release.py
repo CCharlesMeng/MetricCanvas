@@ -54,7 +54,7 @@ def check_tree(folder):
 
 
 def run_validator(folder, args, expected, cwd):
-    result = subprocess.run(['node', str(folder / 'scripts/validate-page.mjs'), *args],
+    result = subprocess.run(['node', str(folder / 'scripts/cli.mjs'), 'validate', *args],
         cwd=cwd, encoding='utf-8', capture_output=True, timeout=30, check=False)
     if result.returncode != expected:
         raise ValueError('Standalone validation failed: ' + result.stderr[:1000])
@@ -66,15 +66,15 @@ def probe(folder, schema):
         version = run_validator(folder, ['--version'], 0, directory)
         if version['schemaVersion'] != schema:
             raise ValueError('Validator and knowledge Schema versions differ')
-        example = run_validator(folder, [str(folder / 'assets/layouts/overview-map-led.json')], 0, directory)
+        example = run_validator(folder, [str(folder / 'references/governed/examples/golden-dashboard-ioc-overview.json')], 0, directory)
         invalid = Path(directory) / 'invalid.json'
         invalid.write_text('{}', encoding='utf-8')
         rejected = run_validator(folder, [str(invalid)], 1, directory)
         if not example['ok'] or rejected['ok'] or not rejected['errors']:
             raise ValueError('Unexpected standalone validation receipt')
-    return [{'command': 'node scripts/validate-page.mjs --version', 'exitCode': 0},
-        {'command': 'node scripts/validate-page.mjs assets/layouts/overview-map-led.json', 'exitCode': 0},
-        {'command': 'node scripts/validate-page.mjs <invalid-document>', 'exitCode': 1}]
+    return [{'command': 'node scripts/cli.mjs validate --version', 'exitCode': 0},
+        {'command': 'node scripts/cli.mjs validate references/governed/examples/golden-dashboard-ioc-overview.json', 'exitCode': 0},
+        {'command': 'node scripts/cli.mjs validate <invalid-document>', 'exitCode': 1}]
 
 
 def extract(archive, destination):

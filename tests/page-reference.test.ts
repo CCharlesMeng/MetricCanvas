@@ -140,7 +140,7 @@ describe('页面参考手册生成与分发', () => {
           expect([...standalone.values()].reduce((total, content) => total + content.split('\n').length, 0)).toBeLessThanOrEqual(10000);
         } else {
           expect(standalone.has('references/knowledge.json')).toBe(true);
-          expect(standalone.has('scripts/validate-page.mjs')).toBe(true);
+          expect(standalone.has('scripts/cli.mjs')).toBe(true);
         }
       }
       for(const prefix of prefixes) {

@@ -12,7 +12,7 @@
 
 ## 定位与取片段
 
-准确位置已知时直接 `find --document <target.json> --at <pointer>`；否则先用 `find --kind component --document <target.json> --query <标题或id>` 取安全目录。`resolved` 的id/owner直接续读，`needs-context/ambiguous`补实际判别条件；`not-found`先查返回父对象，不换全局同名key猜位置。目标可以尚未通过整页校验。目录read指向已有`analyze-data.mjs scan`的局部读取；当前配置用config，字段/槽关系用bindings，真实元数据用fields，实际共享影响用consumers。它们不是Schema定义，不需要MD或新增查询。精确at与--select配合，只读尚未知的方面；重复id用准确路径。大对象按返回位置继续收窄，样本须显式source/field/limit，见[目标事实局部读取](target-reading.md)。不要用打印整份dataSources的脚本替代这些读取。
+准确位置已知时直接 `find --document <target.json> --at <pointer>`；否则先用 `find --kind component --document <target.json> --query <标题或id>` 取安全目录。`resolved` 的id/owner直接续读，`needs-context/ambiguous`补实际判别条件；`not-found`先查返回父对象，不换全局同名key猜位置。目标可以尚未通过整页校验。目录read指向已有`cli.mjs analyze scan`的局部读取；当前配置用config，字段/槽关系用bindings，真实元数据用fields，实际共享影响用consumers。它们不是Schema定义，不需要MD或新增查询。精确at与--select配合，只读尚未知的方面；重复id用准确路径。大对象按返回位置继续收窄，样本须显式source/field/limit，见[目标事实局部读取](target-reading.md)。不要用打印整份dataSources的脚本替代这些读取。
 
 复用用 `find --kind example --owner <组件类型> --query <能力词>` 选一个匹配例子；已知id就跳过find。`show --id <example-id> --select outline` 的对象path直接传 `--at`，用 `--select snippet` 取所需对象。card/outline已明确的形态、版本、sourceTypes不再逐层查Schema。
 

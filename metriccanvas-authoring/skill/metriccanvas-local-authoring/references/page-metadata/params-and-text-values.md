@@ -1421,17 +1421,17 @@ Schema位置：`#/definitions/textValue/anyOf/3`。目标：[#/definitions/textV
 
 ## 语义规则与反例（生成）
 
-- `page-param-id-unique`：页面参数 id 唯一。反例：[duplicate-page-param-id](errors/duplicate-page-param-id.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `page-param-not-filter-name`：页面参数不得与筛选器同名。反例：[page-param-named-like-filter](errors/page-param-named-like-filter.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `page-param-default-type`：页面参数默认值符合声明类型。反例：[page-param-default-type-mismatch](errors/page-param-default-type-mismatch.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `text-value-param-declared`：文本取值只能引用已声明的页面参数。反例：[text-value-unknown-param](errors/text-value-unknown-param.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `text-value-format-compatible`：文本取值引用的展示格式与参数类型相容。反例：[text-value-format-mismatch](errors/text-value-format-mismatch.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `page-param-consumed`：每个页面参数至少被一处文本取值消费。反例：[page-param-unconsumed](errors/page-param-unconsumed.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `optional-param-not-in-required-text`：必填文本属性只能引用必需参数。反例：[required-title-references-optional-param](errors/required-title-references-optional-param.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `filter-text-declared`：筛选文本必须引用已声明筛选器。反例：[filter-text-unknown](errors/filter-text-unknown.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `filter-text-format-compatible`：period 只接受时间输入，禁止数值日期格式混用。反例：[filter-text-format-mismatch](errors/filter-text-format-mismatch.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `filter-text-capability`：筛选文本引用与 period 格式需要 6.15。反例：[filter-text-before-6.15](errors/filter-text-before-6.15.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `text-value-composition`：6.23 文本片段组合；引用先校验，物化后只传递字符串。反例：[text-composition-before-6.23](errors/text-composition-before-6.23.json)、[text-composition-unknown-filter](errors/text-composition-unknown-filter.json)、[text-composition-unknown-param](errors/text-composition-unknown-param.json)、[text-composition-incompatible-format](errors/text-composition-incompatible-format.json)、[text-composition-empty-result](errors/text-composition-empty-result.json)、[text-composition-optional-required-title](errors/text-composition-optional-required-title.json)、[text-composition-empty](errors/text-composition-empty.json)、[text-composition-nested](errors/text-composition-nested.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `page-param-id-unique`：页面参数 id 唯一。反例：`duplicate-page-param-id`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `page-param-not-filter-name`：页面参数不得与筛选器同名。反例：`page-param-named-like-filter`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `page-param-default-type`：页面参数默认值符合声明类型。反例：`page-param-default-type-mismatch`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `text-value-param-declared`：文本取值只能引用已声明的页面参数。反例：`text-value-unknown-param`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `text-value-format-compatible`：文本取值引用的展示格式与参数类型相容。反例：`text-value-format-mismatch`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `page-param-consumed`：每个页面参数至少被一处文本取值消费。反例：`page-param-unconsumed`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `optional-param-not-in-required-text`：必填文本属性只能引用必需参数。反例：`required-title-references-optional-param`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `filter-text-declared`：筛选文本必须引用已声明筛选器。反例：`filter-text-unknown`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `filter-text-format-compatible`：period 只接受时间输入，禁止数值日期格式混用。反例：`filter-text-format-mismatch`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `filter-text-capability`：筛选文本引用与 period 格式需要 6.15。反例：`filter-text-before-6.15`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `text-value-composition`：6.23 文本片段组合；引用先校验，物化后只传递字符串。反例：`text-composition-before-6.23`、`text-composition-unknown-filter`、`text-composition-unknown-param`、`text-composition-incompatible-format`、`text-composition-empty-result`、`text-composition-optional-required-title`、`text-composition-empty`、`text-composition-nested`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
 ## 示例与溯源（生成）
 

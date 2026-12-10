@@ -3,8 +3,8 @@
 先用组件目录取documentAt，或沿用已知准确位置。scan回执含page的id/schemaVersion/layout，bindings的source项说明inline/query等类型；不再读/schemaVersion或/dataSources根对象。以下方面独立选择，不逐项执行：
 
 ```sh
-node "<skill-dir>/scripts/analyze-data.mjs" scan --page page.json --at <documentAt> --select config
-node "<skill-dir>/scripts/analyze-data.mjs" scan --page page.json --at <documentAt> --select fields --field amount --field rate
+node "<skill-dir>/scripts/cli.mjs" analyze scan --page page.json --at <documentAt> --select config
+node "<skill-dir>/scripts/cli.mjs" analyze scan --page page.json --at <documentAt> --select fields --field amount --field rate
 ```
 
 `config`返回当前组件或其内准确属性；大对象按目录继续收窄。`bindings`返回实际绑定与来源，`fields`保留真实字段契约，改变共享字段或来源时才查`consumers`：它按来源依赖闭包列消费者身份与位置，不按字段过滤；仅改局部绑定以非目标差异检查确认隔离。都有2KB预算及明确续查，按next保留相同参数续读；目标文件或参数变化不能复用cursor。字段、属性或引用不明确时保留缺口，不猜第一项，不回退整页打印。`--component <唯一id>`仍支持，重复id须用at。

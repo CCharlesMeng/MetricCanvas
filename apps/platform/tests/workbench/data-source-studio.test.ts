@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { DataGateway } from '@metriccanvas/engine';
+import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import { validate } from '@metriccanvas/page';
 import { describe, expect, it } from 'vitest';
 import {
@@ -360,6 +361,26 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     if (!failRes.ok) {
       expect(failRes.message).toContain('未写入页面');
       expect(failRes.message).toContain('公式列');
+      expect(failRes.suggestFormula).toBe(true);
+    }
+
+    const authFailGateway: DataGateway = {
+      fetchData: async () => {
+        throw new DqeGatewayError('DQE_AUTH_REQUIRED', '需要登录后才能执行查询(401)');
+      },
+    };
+    const authRes = await verifyCandidateDraftWithGateway(
+      candidate.draft,
+      'discount-card-summary',
+      '自定义验真指标',
+      authFailGateway,
+      new AbortController().signal,
+    );
+    expect(authRes.ok).toBe(false);
+    if (!authRes.ok) {
+      expect(authRes.message).toContain('401');
+      expect(authRes.message).not.toContain('公式列');
+      expect(authRes.suggestFormula).toBe(false);
     }
   });
 });

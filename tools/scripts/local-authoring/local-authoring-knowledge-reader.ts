@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeKnowledge, digest, knowledgeSelection } from './local-authoring-knowledge-core';
@@ -99,7 +99,8 @@ function commandHelp(command: string): typeof HELP {
 function run(args: string[]): unknown {
   if (args.length === 1 && args[0] === '--help') return HELP;
   if (args.length === 2 && args[1] === '--help') return commandHelp(args[0]!);
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+  const root = path.basename(scriptDir) === 'lib' ? path.resolve(scriptDir, '../..') : path.resolve(scriptDir, '..');
   const {model, manifest} = readModel(root);
   if (args.length === 1 && args[0] === '--version') return {schemaVersion:model.schemaVersion, knowledgeFormatVersion:model.formatVersion ?? 1};
   const [command, ...rest] = args;
@@ -120,8 +121,16 @@ function targetDocument(file:string):unknown {
   catch {throw new TypeError('Cannot read target document JSON');}
 }
 
-try { console.log(JSON.stringify(run(process.argv.slice(2)))); }
-catch (error) {
-  console.error(JSON.stringify({error: error instanceof Error ? error.message : String(error)}));
-  process.exitCode = error instanceof TypeError || /Unknown (topic|schema pointer)/.test(String(error)) ? 1 : 2;
+export function runKnowledgeCli(args: string[]): number {
+  try {
+    console.log(JSON.stringify(run(args)));
+    return 0;
+  } catch (error) {
+    console.error(JSON.stringify({error: error instanceof Error ? error.message : String(error)}));
+    return error instanceof TypeError || /Unknown (topic|schema pointer)/.test(String(error)) ? 1 : 2;
+  }
+}
+
+if (!/^cli\.mjs$|^local-authoring-cli-core/.test(path.basename(fileURLToPath(import.meta.url))) && process.argv[1] && realpathSync(path.resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+  process.exitCode = runKnowledgeCli(process.argv.slice(2));
 }

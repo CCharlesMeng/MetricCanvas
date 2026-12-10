@@ -310,11 +310,9 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
     'references/page-metadata/schema.json',
     'references/knowledge.json',
     'references/page-patterns/dashboard-detail.json',
-    'scripts/validate-page.mjs',
+    'scripts/cli.mjs',
     'references/authoring-knowledge/model.json',
-    'scripts/read-knowledge.mjs',
-    'scripts/analyze-data.mjs',
-    'scripts/upgrade-page.mjs',
+    'references/governed/mc-content.md',
   ])(
     '拒绝独立本地 Skill 生成内容漂移：%s',
     (file) => {

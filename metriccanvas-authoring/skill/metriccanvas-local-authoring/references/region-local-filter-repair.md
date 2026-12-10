@@ -6,7 +6,7 @@
 
 保留用户提供的完整 URL 参数，从目标页的 Region 声明和授权候选核对实际 `values`、`level` 与 `dimension`。`region-dept=全球` 会恢复为地区部层级、选中值 `全球`；不能仅因 `level !== "geo"` 就认定用户选中了具体地区部，也不能把所有全球输入都当成 `values` 为空。IOC 的规范值 `全球` 表示不限制 Region 查询，与节点所在层级分开判断；其他中文标签或业务编码不自动等价于全球。
 
-相关协议只读本册[Region URL 输入](page-metadata/filters.md#region-level-url)、[IOC 业务筛选](page-metadata/filters.md#business-filters)与[条件绑定](page-metadata/queries-and-bindings.md#filter-binding-when)，或运行 `node "<skill-dir>/scripts/read-knowledge.mjs" show --topic query.bindingWhen`。这些协议已有表达能力时修页面配置，不新增 Schema 字段或修改引擎来补偿页面条件。
+相关协议只读本册[Region URL 输入](page-metadata/filters.md#region-level-url)、[IOC 业务筛选](page-metadata/filters.md#business-filters)与[条件绑定](page-metadata/queries-and-bindings.md#filter-binding-when)，或运行 `node "<skill-dir>/scripts/cli.mjs" knowledge show --topic query.bindingWhen`。这些协议已有表达能力时修页面配置，不新增 Schema 字段或修改引擎来补偿页面条件。
 
 ## 同时核对显示与执行
 

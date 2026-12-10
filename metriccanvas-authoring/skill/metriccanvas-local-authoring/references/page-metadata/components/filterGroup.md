@@ -230,8 +230,8 @@ Schema位置：`#/definitions/filterGroupComponent/properties/props/properties/o
 
 ## 语义规则与反例（生成）
 
-- `filter-group`：6.45 Dashboard 独立固定单选筛选按钮组、多查询与统一显隐。反例：[filter-group-version](../errors/filter-group-version.json)、[filter-group-report](../errors/filter-group-report.json)、[filter-group-detail](../errors/filter-group-detail.json)、[filter-group-invalid-default](../errors/filter-group-invalid-default.json)、[filter-group-duplicate-options](../errors/filter-group-duplicate-options.json)、[filter-group-duplicate-control](../errors/filter-group-duplicate-control.json)、[filter-group-no-binding](../errors/filter-group-no-binding.json)、[filter-group-removed-chart-filter](../errors/filter-group-removed-chart-filter.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
-- `filter-group-presentation`：6.47固定单选下拉和左右对齐。反例：[filter-select-version](../errors/filter-select-version.json)、[filter-select-default](../errors/filter-select-default.json)。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `filter-group`：6.45 Dashboard 独立固定单选筛选按钮组、多查询与统一显隐。反例：`filter-group-version`、`filter-group-report`、`filter-group-detail`、`filter-group-invalid-default`、`filter-group-duplicate-options`、`filter-group-duplicate-control`、`filter-group-no-binding`、`filter-group-removed-chart-filter`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `filter-group-presentation`：6.47固定单选下拉和左右对齐。反例：`filter-select-version`、`filter-select-default`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
 ## 示例与溯源（生成）
 
