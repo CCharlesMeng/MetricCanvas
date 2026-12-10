@@ -402,8 +402,12 @@
   <CanvasSelectionActions target={selectionCell}
     title={componentTitle(selectedComponent) ?? selectedComponent.id}
     componentId={selectedComponent.id} index={selectedIndex} count={section.components.length}
+    span={selectedComponent.layout.span} {columnCount}
     movable={isAuthoringMovableComponent(selectedComponent)}
-    allowDelete={authoring.allowDelete} onmove={moveSelected} ondelete={() => remove(selectedComponent)}
+    resizable={selectedComponent.type !== 'iocHeader'}
+    allowDelete={authoring.allowDelete} onmove={moveSelected}
+    onresize={delta => resize(selectedComponent, delta)}
+    ondelete={() => remove(selectedComponent)}
     ondragstart={event => dragStart(event, selectedComponent.id)} />
 {/if}
 

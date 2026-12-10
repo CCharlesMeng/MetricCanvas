@@ -134,6 +134,14 @@ describe('WorkbenchStore 响应式状态与派生投影', () => {
     expect(store.chatCollapsed).toBe(false);
     expect(store.inspectorCollapsed).toBe(false);
 
+    expect(store.mobilePanel).toBeNull();
+    store.toggleMobilePanel('chat');
+    expect(store.mobilePanel).toBe('chat');
+    store.toggleMobilePanel('inspector');
+    expect(store.mobilePanel).toBe('inspector');
+    store.closeMobilePanel();
+    expect(store.mobilePanel).toBeNull();
+
     store.dataStudioSlot = {
       slot: 'main',
       slotLabel: '主数据源',
