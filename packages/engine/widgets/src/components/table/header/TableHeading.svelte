@@ -25,11 +25,11 @@
   .table-heading {
     display: flex;
     flex-wrap: wrap;
-    min-height: 30px;
+    min-height: var(--mc-table-heading-min-height, 30px);
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 12px;
+    margin-bottom: var(--mc-card-title-margin-bottom, 12px);
   }
   .heading-copy {
     display: flex;

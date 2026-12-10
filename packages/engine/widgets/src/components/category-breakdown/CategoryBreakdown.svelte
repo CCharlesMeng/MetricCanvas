@@ -106,7 +106,7 @@
     overflow-x: auto;
   }
   h3 {
-    margin: 0;
+    margin: 0 0 calc(var(--mc-card-title-margin-bottom, 8px) - 8px);
     color: var(--mc-card-title-color, #191919);
     font-size: var(--mc-card-title-font-size, 16px);
     font-weight: var(--mc-card-title-font-weight, 500);

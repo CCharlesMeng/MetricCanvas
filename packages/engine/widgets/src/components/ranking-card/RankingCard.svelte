@@ -76,7 +76,7 @@
 
 <style>
   h3 {
-    margin: 0 0 6px;
+    margin: 0 0 var(--mc-card-title-margin-bottom, 6px);
     color: var(--mc-card-title-color, #18181b);
     font-size: var(--mc-card-title-font-size, 13px);
     font-weight: var(--mc-card-title-font-weight, 500);

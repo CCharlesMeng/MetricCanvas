@@ -73,7 +73,7 @@
     border-radius: 0 12px 12px 0;
   }
   h3 {
-    margin: 0 0 8px;
+    margin: 0 0 var(--mc-card-title-margin-bottom, 8px);
     color: var(--mc-card-title-color, #121e3b);
     font-size: var(--mc-card-title-font-size, 16px);
     font-weight: var(--mc-card-title-font-weight, 600);

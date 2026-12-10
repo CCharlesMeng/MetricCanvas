@@ -297,6 +297,7 @@ describe('组合卡的卡内表面压平', () => {
 
   it('报表形态统一卡片与图表标题 token、图表标题底距及表格字体继承，且不改变看板覆写', () => {
     const surface = source('../../../runtime-ui/src/surface/SurfacePageContent.svelte');
+    const section = source('../../../runtime-ui/src/RuntimeSection.svelte');
     const reportBlock = /\.page-content\[data-page-layout-form='report'\]\s*\{([^}]*)\}/.exec(surface)?.[1] ?? '';
     const dashboardBlock = /\.page-content\.layout-dashboard\s*\{([\s\S]*?)\n  \}/.exec(surface)?.[1] ?? '';
 
@@ -304,8 +305,24 @@ describe('组合卡的卡内表面压平', () => {
     expect(reportBlock).toContain('--mc-card-title-font-weight: 600;');
     expect(reportBlock).toContain('--mc-card-title-line-height: 24px;');
     expect(reportBlock).toContain('--mc-card-title-color: var(--mc-color-report-heading, #121e3b);');
+    expect(reportBlock).toContain('--mc-card-title-margin-bottom: 14px;');
+    expect(reportBlock).toContain('--mc-chart-title-margin-bottom: 16px;');
+    expect(reportBlock).toContain('--mc-table-heading-min-height: 24px;');
     expect(dashboardBlock).toContain('--mc-card-title-font-weight: 500;');
     expect(dashboardBlock).toContain('--mc-card-title-color: #191919;');
+    expect(dashboardBlock).not.toContain('--mc-chart-title-margin-bottom');
+    expect(dashboardBlock).not.toContain('--mc-table-heading-min-height');
+
+    // 仅报表形态窄卡（3-4 列，内容宽 ≤ 380px）自动微降标题字号与间距；panel 内去重 padding
+    expect(section).toMatch(
+      /@container mc-component-box \(max-width: 380px\)\s*\{\s*:global\(\[data-page-layout-form='report'\]\) \.cell > :global\(\*\)\s*\{[^}]*--mc-card-title-font-size:\s*14px;[^}]*--mc-card-title-line-height:\s*22px;[^}]*--mc-chart-title-margin-bottom:\s*12px;/s
+    );
+    expect(section).toMatch(
+      /:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='keyValuePanel'\],\s*:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='fieldText'\]\s*\{[^}]*padding:\s*0;/s
+    );
+    expect(section).toMatch(
+      /:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='gauge'\]\s*\{[^}]*--mc-gauge-padding:\s*0;/s
+    );
 
     for (const file of [
       'ranking-card/RankingCard.svelte',
@@ -325,8 +342,17 @@ describe('组合卡的卡内表面压平', () => {
       'pie-chart/PieChart.svelte',
       'map-chart/MapChart.svelte',
     ]) {
-      expect(source(file), file).toContain('margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);');
+      const css = source(file);
+      expect(css, file).toContain('margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);');
+      expect(css, file).toContain('font-size: var(--mc-card-title-font-size, 16px);');
+      expect(css, file).toContain('font-weight: var(--mc-card-title-font-weight, 600);');
+      expect(css, file).toContain('line-height: var(--mc-card-title-line-height, 24px);');
+      expect(css, file).toContain('text-align: left;');
     }
+
+    const tableHeading = source('table/header/TableHeading.svelte');
+    expect(tableHeading).toContain('min-height: var(--mc-table-heading-min-height, 30px);');
+    expect(tableHeading).toContain('margin-bottom: var(--mc-card-title-margin-bottom, 12px);');
 
     for (const file of [
       'table/Table.svelte',

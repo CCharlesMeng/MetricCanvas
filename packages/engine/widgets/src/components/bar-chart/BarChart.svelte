@@ -118,9 +118,12 @@
   h3 {
     margin: 0 0 var(--mc-chart-title-margin-bottom, 10px);
     color: var(--mc-card-title-color, var(--mc-color-report-heading, #121e3b));
-    font-size: var(--mc-card-title-font-size, 18px);
+    font-family: inherit;
+    font-size: var(--mc-card-title-font-size, 16px);
     font-weight: var(--mc-card-title-font-weight, 600);
-    line-height: var(--mc-card-title-line-height, 28px);
+    line-height: var(--mc-card-title-line-height, 24px);
+    letter-spacing: 0;
+    text-align: left;
   }
   .forecast {
     min-height: 292px;
