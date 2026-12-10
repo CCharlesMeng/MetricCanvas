@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.150",
+  "schemaVersion": "6.151",
   "id": "golden-multi-metric-paged-join",
   "meta": {
     "title": "黄金示例：多指标横向拼表（pagedJoin 一键一行）",

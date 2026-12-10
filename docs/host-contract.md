@@ -360,6 +360,22 @@ mount('#dashboard', { document, dataGateway, sortOrders });
 
 只有表格在 `props.defaultSort` 中显式声明 `{"field":"...","order":"..."}` 时才会消费对应排序表；未声明的表格不受影响。对于带标准 IOC `region` 筛选的页面，即使集成应用未显式传入 `sortOrders`，引擎也会为 `"region-dept"` 与 `"rep-office"` 自动桥接 `withOperationMapRegion` 返回的 `region` 候选树顺序；若集成应用同时传入同名 `sortOrders`，则以集成应用传入优先。`handle.update({ sortOrders })` 支持运行期热更新，不重置会话或重查 DQE；Excel / PDF / PNG 导出前自动冻结当前排序表以保证与屏幕一致。详见[命名自定义顺序默认排序](page-metadata/components/table.md#local-default-sort-order)。
 
+## 通用命名集合行过滤接入
+
+Schema 6.151 起，集成应用可在 `mount` / `handle.update`（或 `RuntimeView`）全局注入可选参数 `valueSets`（`Readonly<Record<string, readonly (string | number)[] | ((value: string | number) => boolean)>>`），按命名集合 ID 注册白名单数组或纯成员判断函数：
+
+```ts
+import { mount, type ValueSets } from '@metriccanvas/embed';
+
+const valueSets: ValueSets = {
+  'region-dept': ['中国地区部', '亚太地区部', '欧洲地区部'],
+  'active-product-lines': (value) => value !== '已下线产品线',
+};
+mount('#dashboard', { document, dataGateway, valueSets });
+```
+
+只有完整本地结果数据源显式声明 `rowFilter: [{"field":"...","in":"..."}]` 时才会消费对应集合；未声明的数据源与页面不受影响（非默认行为）。对于带标准 IOC `region` 页头的页面，即使集成应用未显式传入 `valueSets`，引擎也会为 `"region-dept"`（排除 `"全球"` 与禁用项）与 `"rep-office"`（排除禁用项）自动桥接 `withOperationMapRegion` 返回的 `region` 候选树，同时作用于共享该数据源的表格、地图（`mapChart`）与导出；集成应用显式传入同名 `valueSets` 时优先。页头候选加载期间保持骨架防闪烁；若候选接口失败、为空或自定义 ID 未注册，引擎安全降级保留全部源数据。`handle.update({ valueSets })` 支持运行期热更新，不重置会话或重查 DQE；Excel / PDF / PNG 导出前自动冻结当前集合。详见[数据源命名集合行过滤](page-metadata/data-sources.md#data-source-row-filter)。
+
 ## 定稿日期查询
 
 6.120 页面支持结构先呈现、相关查询等待异步时间条件；旧页面保持原初始化路径。Dashboard 期间筛选声明 `default.finalizationName` 时，明确输入的月份也要等待定稿日期校验。端口及字段映射沿用下述约定。

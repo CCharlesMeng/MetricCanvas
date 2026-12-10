@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.150",
+  "schemaVersion": "6.151",
   "id": "golden-multi-object-paged-union",
   "meta": {
     "title": "黄金示例：多对象 pagedUnion 合并表",

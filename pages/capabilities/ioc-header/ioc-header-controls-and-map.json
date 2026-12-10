@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.151",
   "id": "ioc-header-controls-and-map",
   "layout": "dashboard",
   "meta": {
@@ -651,6 +651,122 @@
           }
         }
       }
+    },
+    "row-filter-raw-regions": {
+      "fields": {
+        "org-key": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "discount": {
+          "type": "number",
+          "role": "measure",
+          "label": "净商务折扣",
+          "defaultFormat": "percent-1",
+          "queryField": "净商务折扣"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "净商务折扣"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
+          }
+        }
+      }
+    },
+    "row-filter-aligned-regions": {
+      "fields": {
+        "org-key": {
+          "type": "string",
+          "role": "dimension",
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "discount": {
+          "type": "number",
+          "role": "measure",
+          "label": "净商务折扣",
+          "defaultFormat": "percent-1",
+          "queryField": "净商务折扣"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "净商务折扣"
+                ],
+                "filter": {
+                  "time": {
+                    "period": "month",
+                    "is_aggregate": true
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
+          }
+        }
+      },
+      "rowFilter": [
+        {
+          "field": "org-key",
+          "in": "region-dept"
+        }
+      ]
     }
   },
   "sections": [
@@ -1248,6 +1364,105 @@
                 }
               }
             }
+          }
+        }
+      ]
+    },
+    {
+      "id": "region-row-filter",
+      "title": "数据源命名集合行过滤（对齐 IOC 页头地区部）",
+      "components": [
+        {
+          "id": "row-filter-raw-table",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "row-filter-raw-regions"
+          },
+          "props": {
+            "title": "未配置 rowFilter（原始返回 5 个地区部，含 2 个头部不存在项）",
+            "rowKey": "org-key",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "org-key",
+                "title": "地区部"
+              },
+              {
+                "field": "discount",
+                "title": "净商务折扣",
+                "align": "right"
+              }
+            ]
+          }
+        },
+        {
+          "id": "row-filter-aligned-table",
+          "type": "table",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "row-filter-aligned-regions"
+          },
+          "props": {
+            "title": "已配置 rowFilter: region-dept（自动隐藏头部不存在的地区部）",
+            "rowKey": "org-key",
+            "defaultSort": [
+              {
+                "field": "org-key",
+                "order": "region-dept"
+              }
+            ],
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "field": "org-key",
+                "title": "地区部"
+              },
+              {
+                "field": "discount",
+                "title": "净商务折扣",
+                "align": "right"
+              }
+            ]
+          }
+        },
+        {
+          "id": "row-filter-aligned-map",
+          "type": "mapChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "row-filter-aligned-regions"
+          },
+          "props": {
+            "title": "同源地图（共用 row-filter-aligned-regions，自动隐藏头部外地区部）",
+            "map": "world",
+            "scatter": "point",
+            "variant": "regionalOverview",
+            "nameField": "org-key",
+            "valueField": {
+              "data": "main",
+              "field": "discount",
+              "format": "percent-1"
+            },
+            "pointLabel": "nameAndValue",
+            "actions": [
+              {
+                "on": "click",
+                "writeFilter": "region",
+                "field": "org-key",
+                "level": "region-dept"
+              }
+            ]
           }
         }
       ]

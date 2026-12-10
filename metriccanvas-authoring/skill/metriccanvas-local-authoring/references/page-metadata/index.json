@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.150",
-  "schemaSha256": "701483ce663370c8b5e690c215b445d1177ad017b08f463294779844d5e2058d",
+  "schemaVersion": "6.151",
+  "schemaSha256": "df5cb028ca95522d3c431c2e28c3e83015235eeb5e4403b60449649592382031",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -101,6 +101,7 @@
       "title": "页面数据源与初始行",
       "definitions": [
         "dataSource",
+        "dataSourceRowFilterRule",
         "inlineDataSource",
         "queryDataSource",
         "inlineSource",
@@ -1452,7 +1453,8 @@
         "6.147",
         "6.148",
         "6.149",
-        "6.150"
+        "6.150",
+        "6.151"
       ]
     },
     {
@@ -4867,6 +4869,37 @@
       "module": "compute.md"
     },
     {
+      "pointer": "#/definitions/inlineDataSource/properties/rowFilter",
+      "path": "@inlineDataSource.rowFilter",
+      "required": "本分支可选",
+      "module": "data-sources.md"
+    },
+    {
+      "pointer": "#/definitions/inlineDataSource/properties/rowFilter/items",
+      "path": "@inlineDataSource.rowFilter[]",
+      "required": "每个数组项",
+      "module": "data-sources.md",
+      "ref": "#/definitions/dataSourceRowFilterRule"
+    },
+    {
+      "pointer": "#/definitions/dataSourceRowFilterRule",
+      "path": "@dataSourceRowFilterRule",
+      "required": "类型/分支",
+      "module": "data-sources.md"
+    },
+    {
+      "pointer": "#/definitions/dataSourceRowFilterRule/properties/field",
+      "path": "@dataSourceRowFilterRule.field",
+      "required": "本分支必填",
+      "module": "data-sources.md"
+    },
+    {
+      "pointer": "#/definitions/dataSourceRowFilterRule/properties/in",
+      "path": "@dataSourceRowFilterRule.in",
+      "required": "本分支必填",
+      "module": "data-sources.md"
+    },
+    {
       "pointer": "#/definitions/inlineDataSource/properties/source",
       "path": "@inlineDataSource.source",
       "required": "本分支必填",
@@ -5971,6 +6004,19 @@
       "required": "独立分支（不合并required）",
       "module": "data-sources.md",
       "ref": "#/definitions/compute"
+    },
+    {
+      "pointer": "#/definitions/queryDataSource/properties/rowFilter",
+      "path": "@queryDataSource.rowFilter",
+      "required": "本分支可选",
+      "module": "data-sources.md"
+    },
+    {
+      "pointer": "#/definitions/queryDataSource/properties/rowFilter/items",
+      "path": "@queryDataSource.rowFilter[]",
+      "required": "每个数组项",
+      "module": "data-sources.md",
+      "ref": "#/definitions/dataSourceRowFilterRule"
     },
     {
       "pointer": "#/definitions/queryDataSource/properties/source",
@@ -25223,5 +25269,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "340b3263b62600886c56d3b5627d62ac793f6dff9c14695859f236c4af6f9ab7"
+  "semanticSourceDigest": "e7a365ea90ac890c072cc19dd43f849dd694c82eff061c8ca1305ad338b30409"
 }

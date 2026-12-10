@@ -127,7 +127,7 @@ Playground `/pages/sum-fields-missing-values` 使用 inline 合成数据验证�
 缺记录策略声明在 `source.projection` 的具体字段：`{"member":"previous","field":"sales","onMissing":"zero"}`；省略或null取空，仅数值度量允许zero。仅成功查询没有该键记录时补零；存在记录中的null/降级标量不补零，查询失败、截断或重复键整轮失败。比较组合的initial不在缺少可信事实证明时复用或采集。完整声明、合成操作和边界见 `/pages/period-comparison-query-page`。
 
 
-页面协议 6.150。结构真源为本册[schema.json](schema.json)，SHA256 `701483ce663370c8b5e690c215b445d1177ad017b08f463294779844d5e2058d`。字段表自动生成；可选不等于有默认值。
+页面协议 6.151。结构真源为本册[schema.json](schema.json)，SHA256 `df5cb028ca95522d3c431c2e28c3e83015235eeb5e4403b60449649592382031`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

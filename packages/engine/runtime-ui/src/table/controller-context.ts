@@ -4,6 +4,7 @@ import {
   defaultTableView,
   tableColumnPresentation,
   tableDefaultInputsPending,
+  type ValueSets,
 } from '@metriccanvas/data-execution/runtime';
 import {
   type ConditionContext,
@@ -57,6 +58,7 @@ export interface TableControllerContext {
   conditions: () => FilterValues;
   candidateContext: TableCandidateContextGetter;
   hierarchyContext?: TableHierarchyContextGetter;
+  valueSets?: () => ValueSets | undefined;
   hierarchies: Map<string, ReturnType<typeof createHierarchySelectionSession>>;
   sessions: Map<string, TableSession>;
   sortTouched: Set<string>;
@@ -75,6 +77,7 @@ export function createTableControllerContext(
   conditions: () => FilterValues,
   candidateContext: TableCandidateContextGetter,
   hierarchyContext?: TableHierarchyContextGetter,
+  valueSets?: () => ValueSets | undefined,
 ): TableControllerContext {
   const declarations = new Map(
     flattenPageComponents(page)
@@ -90,6 +93,7 @@ export function createTableControllerContext(
     conditions,
     candidateContext,
     hierarchyContext,
+    valueSets,
     hierarchies: new Map(),
     sessions: new Map(),
     sortTouched: new Set(),

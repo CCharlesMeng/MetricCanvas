@@ -327,8 +327,32 @@ export const querySourceZ = z
   })
   .meta({ id: 'querySource' });
 
+export const dataSourceRowFilterRuleZ = z
+  .object({
+    field: fieldNameZ,
+    in: idZ.meta({
+      description:
+        '命名白名单集合标识（如内建 region-dept / rep-office，或集成应用注入的 valueSets 键）',
+    }),
+  })
+  .strict()
+  .meta({ id: 'dataSourceRowFilterRule' });
+
+const dataSourceRowFilterZ = z
+  .array(dataSourceRowFilterRuleZ)
+  .min(1)
+  .meta({
+    description:
+      '完整本地结果数据源的命名集合行过滤；集成应用注入 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时降级保留源数据',
+  });
+
 export const inlineDataSourceZ = z
-  .object({ fields: fieldsZ, compute: computeZ.optional(), source: inlineSourceZ })
+  .object({
+    fields: fieldsZ,
+    compute: computeZ.optional(),
+    rowFilter: dataSourceRowFilterZ.optional(),
+    source: inlineSourceZ,
+  })
   .meta({ id: 'inlineDataSource' });
 
 const groupedStandardQueryFieldZ = z.object({
@@ -380,6 +404,7 @@ export const queryDataSourceDocumentZ = z
   .object({
     fields: z.union([queryFieldsZ, groupedQueryFieldsZ]),
     compute: computeZ.optional(),
+    rowFilter: dataSourceRowFilterZ.optional(),
     source: querySourceZ,
   })
   .meta({ id: 'queryDataSource' });

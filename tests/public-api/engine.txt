@@ -159,6 +159,8 @@ RuntimeViewEvent
 SortOrder
 SortOrders
 TableExportHandler
+ValueSet
+ValueSets
 aiSummaryInputKey
 configurationError
 createAiSummaryTaskSession

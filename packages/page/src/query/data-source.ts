@@ -34,16 +34,25 @@ export interface QuerySource {
   query: PageQuery;
 }
 
+export interface DataSourceRowFilterRule {
+  field: string;
+  in: string;
+}
+
 export interface InlineDataSource {
   fields: Record<string, FieldDefinition>;
   /** 受控计算阶段（ADR-0046）；inline 与 query 都在同一位置声明。 */
   compute?: ComputeOperator[];
+  /** 完整结果数据源的命名白名单行过滤（6.151）；与宿主 valueSets 或 IOC region 候选树对齐。 */
+  rowFilter?: DataSourceRowFilterRule[];
   source: InlineSource;
 }
 
 export interface QueryDataSource {
   fields: Record<string, QueryDataSourceFieldDefinition>;
   compute?: ComputeOperator[];
+  /** 完整结果数据源的命名白名单行过滤（6.151）；与宿主 valueSets 或 IOC region 候选树对齐。 */
+  rowFilter?: DataSourceRowFilterRule[];
   source: QuerySource;
 }
 
@@ -69,6 +78,19 @@ export function isQueryDataSource(
   dataSource: DataSource
 ): dataSource is QueryDataSource {
   return dataSource.source.type === 'query';
+}
+
+export function dataSourceRowFilter(
+  dataSource: DataSource | undefined
+): readonly DataSourceRowFilterRule[] | undefined {
+  if (!dataSource || (!isInlineDataSource(dataSource) && !isQueryDataSource(dataSource))) {
+    return undefined;
+  }
+  return dataSource.rowFilter?.length ? dataSource.rowFilter : undefined;
+}
+
+export function hasRowFilter(dataSource: DataSource | undefined): boolean {
+  return Boolean(dataSourceRowFilter(dataSource));
 }
 
 export function resolveDataSourceFields(

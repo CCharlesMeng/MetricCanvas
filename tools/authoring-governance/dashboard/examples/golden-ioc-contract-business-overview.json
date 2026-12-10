@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.150",
+  "schemaVersion": "6.151",
   "id": "golden-ioc-contract-business-overview",
   "layout": "dashboard",
   "meta": {
@@ -249,7 +249,13 @@
             ]
           }
         }
-      }
+      },
+      "rowFilter": [
+        {
+          "field": "province",
+          "in": "region-dept"
+        }
+      ]
     }
   },
   "sections": [

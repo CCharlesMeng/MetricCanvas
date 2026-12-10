@@ -1,4 +1,8 @@
-import type { SortOrders } from '@metriccanvas/data-execution/runtime';
+import {
+  filterDataSourceSnapshot,
+  type SortOrders,
+  type ValueSets,
+} from '@metriccanvas/data-execution/runtime';
 import { tablePinnedSlots, restoreCellFallbacks, snapshotCellFallbacks, pinnedSnapshotError } from '@metriccanvas/page/internal';
 import { compilePresentation, projectPresentationRows } from '../../runtime/src/internal';
 import type { Page, Component, DataSnapshot, Row } from '@metriccanvas/page/internal';
@@ -20,6 +24,7 @@ export interface ExportRenderState {
   displayNames?: import('./region-map').RegionMapDisplayNames;
   displayDictionaries?: DisplayDictionaries;
   sortOrders?: SortOrders;
+  valueSets?: ValueSets;
   regionSelection?: Pick<import('./region-map').RegionMapViewportRequest,'level'|'value'>;
   viewports?: Map<string,import('./region-map').MapViewport|undefined>;
   page: Page;
@@ -36,7 +41,16 @@ export interface ExportRenderState {
   summaries: Record<string, AiSummarySnapshot>;
 }
 export function exportComponentSlots(state: ExportRenderState, component: Component): Map<string, DataSnapshot> {
-  return new Map(Object.entries(component.data ?? {}).map(([slot,id])=>[slot,state.snapshots.get(id)??{status:'loading'}]));
+  return new Map(
+    Object.entries(component.data ?? {}).map(([slot, id]) => [
+      slot,
+      filterDataSourceSnapshot(
+        state.page.dataSources[id],
+        state.snapshots.get(id) ?? { status: 'loading' },
+        state.valueSets,
+      ),
+    ]),
+  );
 }
 export function exportComponentSnapshot(state: ExportRenderState, component: Component): DataSnapshot {
   const slots=exportComponentSlots(state,component);
@@ -71,7 +85,7 @@ export function exportComponentData(state:ExportRenderState,component:Component)
   const data:NamedDataSlots={};
   for(const [slot,id] of Object.entries(component.data??{})) {
     const source=state.page.dataSources[id];
-    const snapshot=exportSlotSnapshot(component,slot,state.snapshots.get(id));
+    const snapshot=exportSlotSnapshot(component,slot,filterDataSourceSnapshot(source,state.snapshots.get(id)??{status:'loading'},state.valueSets));
     if(!source||!snapshot) continue;
     const fields=resolveDataSourceFields(source);
     const ready=renderableDataSnapshot(snapshot); if(!ready)continue;

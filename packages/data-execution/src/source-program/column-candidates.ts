@@ -16,6 +16,7 @@ import { candidateView, localColumnCandidates } from '../candidates/column-candi
 import { composeEffectiveQuery, bindQueryResultValues } from '../query/effective-query';
 import { resolveQueryResultInputs } from '../query/query-result-inputs';
 import { mainTableSearch, type TableSlotSearchReader } from './slot-search';
+import { cloneValueSets, filterDataSourceRows, type ValueSets } from '../value-sets';
 
 function appliedInputSources(page:Page,source:QueryDataSource,conditions:FilterValues) {
   const sources=new Map(Object.entries(page.dataSources));
@@ -31,6 +32,7 @@ export interface ColumnCandidatesRead {
   preload?: boolean;
   onProgress?: ColumnCandidateProgress;
   displayInputs?: DisplayInputsSnapshot; filterRevision?: number; now?: Date;
+  valueSets?: ValueSets;
   sourceId: string; field: string; conditions: FilterValues; view: TableQueryView;
   views?: ReadonlyMap<string, TableQueryView>; seeds?: ReadonlyMap<string, DataSnapshot>;
   candidateSearch?: string; offset?: number; pageSize?: number; currentYear?: number; signal?: AbortSignal;
@@ -39,8 +41,9 @@ type Read = (request: SourceRead) => AsyncGenerator<SourceUpdate>;
 type CandidateContext={gateway:RuntimeDataGateway;slotSearch?:TableSlotSearchReader;displayInputs?:()=>DisplayInputsSnapshot|undefined;filterRevision?:()=>number;now?:Date;clock?:()=>Date};
 
 function freezeCandidateRequest(input:ColumnCandidatesRead,context:CandidateContext):ColumnCandidatesRead{
-  return structuredClone({...input,signal:undefined,onProgress:undefined,now:input.now??context.now??context.clock?.()??new Date(),
+  const cloned = structuredClone({...input,signal:undefined,onProgress:undefined,valueSets:undefined,now:input.now??context.now??context.clock?.()??new Date(),
     displayInputs:input.displayInputs??context.displayInputs?.(),filterRevision:input.filterRevision??context.filterRevision?.()});
+  return { ...cloned, ...(input.valueSets ? { valueSets: cloneValueSets(input.valueSets) } : {}) };
 }
 function candidateSource(page:Page,request:ColumnCandidatesRead){
   const offset=request.offset??0,limit=request.pageSize??50;
@@ -130,7 +133,7 @@ async function localCandidates(page:Page,request:ColumnCandidatesRead,view:Table
     signal?.throwIfAborted();
     if (!final || final.status === 'loading') return { kind: 'unavailable' };
     if (final.status === 'error') throw Object.assign(new Error(final.error.message), { code: final.error.code });
-    const rows = final.status === 'ready' ? final.rows : [];
+    const rows = final.status === 'ready' ? filterDataSourceRows(source, final.rows, request.valueSets) : [];
     const rawRows = evidence?.status === 'ready' ? evidence.rows.length : 0;
     if (evidence && 'totalCount' in evidence && evidence.totalCount !== undefined && evidence.totalCount !== rawRows) return { kind: 'unavailable' };
     return localColumnCandidates(pageSearchRows(rows, request.conditions, source.fields), request.field, view, request.candidateSearch ?? '', offset, limit);

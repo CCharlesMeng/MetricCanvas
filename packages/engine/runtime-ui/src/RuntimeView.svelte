@@ -5,7 +5,7 @@
   import type { ReportDownloadOptions, RuntimeViewProps } from './types';
 
   let {
-    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sortOrders, dataGateway, regionMap, aiSummary, initialSearch, navigation, onevent, onAuthRequired, pageRevisionId, execution, filterEditing, locale, headerSharedState
+    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sortOrders, valueSets, dataGateway, regionMap, aiSummary, initialSearch, navigation, onevent, onAuthRequired, pageRevisionId, execution, filterEditing, locale, headerSharedState
   }: RuntimeViewProps = $props();
 
   let surface: ReturnType<typeof RuntimeSurface> | undefined;
@@ -23,5 +23,5 @@
 
 <RuntimeSurface
   bind:this={surface}
-  {document} {hostCanExport} {exportHandler} {displayInputs} {displayDictionaries} {sortOrders} {dataGateway} {regionMap} {aiSummary} {initialSearch} {navigation} {onevent} {onAuthRequired} {pageRevisionId} {execution} {filterEditing} {locale} {headerSharedState}
+  {document} {hostCanExport} {exportHandler} {displayInputs} {displayDictionaries} {sortOrders} {valueSets} {dataGateway} {regionMap} {aiSummary} {initialSearch} {navigation} {onevent} {onAuthRequired} {pageRevisionId} {execution} {filterEditing} {locale} {headerSharedState}
 />

@@ -40,6 +40,12 @@ export * from './fields/field';
 export * from './fields/field-resolution';
 export * from './fields/field-selection';
 export { fileNameErrors } from './validate/file-name';
+export {
+  BUILTIN_IOC_NAMED_SET_IDS,
+  type BuiltinIocNamedSetId,
+  isBuiltinIocNamedSetId,
+  suggestBuiltinNamedSetId,
+} from './validate/row-filter-validation';
 export * from './filters/filter';
 export {
   candidateDependencies,

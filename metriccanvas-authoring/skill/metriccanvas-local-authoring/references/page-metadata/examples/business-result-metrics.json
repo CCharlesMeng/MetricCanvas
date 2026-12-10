@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.150",
+  "schemaVersion": "6.151",
   "id": "business-result-metrics",
   "layout": "dashboard",
   "meta": {
@@ -463,6 +463,12 @@
         "type": "inline",
         "rows": []
       },
+      "rowFilter": [
+        {
+          "field": "region-dept-name",
+          "in": "region-dept"
+        }
+      ],
       "compute": [
         {
           "op": "unionKeys",

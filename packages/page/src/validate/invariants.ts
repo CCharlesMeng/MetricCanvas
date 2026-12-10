@@ -9,6 +9,7 @@ import { filterOverrideErrors } from '../filters/filter-overrides';
 import { iocHeaderErrors } from '../ioc/ioc-header';
 import type { Page } from '../page';
 import { periodComparisonErrors } from './period-comparison-validation';
+import { rowFilterErrors } from './row-filter-validation';
 import { reportDateFilterErrors } from '../filters/report-date-filters';
 import { rowExpansionErrors } from '../table/validate-expansion';
 import type { TemporalEvaluation } from '../period/temporal-evaluation';
@@ -51,7 +52,8 @@ export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): Ty
     ...periodComparisonErrors(page),
     ...queryResultBindingErrors(page),
     ...pagedJoinErrors(page),
-    ...pagedUnionErrors(page)
+    ...pagedUnionErrors(page),
+    ...rowFilterErrors(page)
   );
 
   checkDataSources(page, filtersById, errors);

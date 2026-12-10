@@ -70,7 +70,7 @@ Dashboard 正文中的独立固定单选筛选组件，也可放入组合卡。�
 `/pages/chart-include-exclude` 将同一代表处字段的“包含范围”和“排除范围”两个多选下拉放在图表右上角。各自使用数据源候选和独立筛选器 id，通过 `filterBindings` 的 `=` 与 `!=` 共同约束同一次查询；图表和明细共享该查询结果。集合合成及清空规则见[维度绑定包含与排除](../queries-and-bindings.md#dimension-binding-operator)。
 
 
-页面协议 6.150。结构真源为本册[schema.json](../schema.json)，SHA256 `701483ce663370c8b5e690c215b445d1177ad017b08f463294779844d5e2058d`。字段表自动生成；可选不等于有默认值。
+页面协议 6.151。结构真源为本册[schema.json](../schema.json)，SHA256 `df5cb028ca95522d3c431c2e28c3e83015235eeb5e4403b60449649592382031`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

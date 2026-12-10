@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.150",
+  "schemaVersion": "6.151",
   "id": "region-authorization-norms",
   "layout": "dashboard",
   "meta": {
@@ -237,7 +237,13 @@
             }
           }
         }
-      }
+      },
+      "rowFilter": [
+        {
+          "field": "region-dept-name",
+          "in": "region-dept"
+        }
+      ]
     },
     "rep-office-norms": {
       "fields": {

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.150",
+  "schemaVersion": "6.151",
   "id": "authorization-norms",
   "layout": "dashboard",
   "meta": {
@@ -114,7 +114,13 @@
             }
           }
         }
-      }
+      },
+      "rowFilter": [
+        {
+          "field": "region-dept",
+          "in": "region-dept"
+        }
+      ]
     },
     "rep-office-auth-norms": {
       "fields": {

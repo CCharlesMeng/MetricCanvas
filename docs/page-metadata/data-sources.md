@@ -46,6 +46,18 @@ query.initial保存捕获时间和匹配该查询的初始行，只能在当前�
 
 可选compute作用于已归一化行集。inline行使用页面字段id；query结果经queryField映射。静态JSON通过校验不证明真实DQE成功。
 
+<a id="data-source-row-filter"></a>
+
+### 数据源命名集合行过滤（6.151）
+
+Schema 6.151 起，完整本地结果数据源（`inline` 及其 `unionKeys` 合成源，或声明 `resultScope: "complete"` 的 `query` 源）支持按需声明可选 `rowFilter: [{"field":"<字段ID>","in":"<集合ID>"}]`，按命名白名单集合过滤结果行（默认不启用，未声明数据源不受影响）：
+
+- **一处声明同步覆盖多组件与导出**：过滤发生在 `compute` 产出结果之后、进入组件呈现与导出之前，共享同一数据源的 `mapChart`（地图）、`table`（列表与明细表，含表头本地候选与本地分页）以及 XLSX / PDF / PNG 导出均消费同一份过滤后行集，不影响其他未声明该规则的数据源（如顶部“全球”汇总指标卡）；`groupSubtotal` / `grandTotal` 折叠汇总行自动保留。
+- **集合来源与优先级**：优先匹配集成应用在 `mount` / `RuntimeView` 注入的 `valueSets[in]`（支持值数组或纯成员判断函数 `(value) => boolean`）；集成应用未显式传入时，引擎对标准内建 ID `"region-dept"`（排除 `"全球"` 与禁用节点）和 `"rep-office"`（排除禁用节点）自动桥接当前页 IOC `region` 页头候选树。
+- **并发等待与失败兜底**：依赖 IOC 候选树时，业务查询与页头候选并行拉取，候选 `loading` 期间短暂保持组件骨架防闪烁；候选失败、目标层级为空或集合 ID 未注册时安全降级**保留全部源数据**，不报错、不阻断页面、不二次重查。
+- **校验与拼写防呆**：静态校验拒绝非完整结果源、与 `pagination.mode: "query"` 表格混用、未声明或非标量字段、重复规则，以及常见组织集合拼写错误/非标准别名（如 `region-depts`、`office`、`department` 等），直接提示改用 `"region-dept"` 或 `"rep-office"`；`lint` 额外对自定义集合 ID 与缺少 IOC `region` 页头给出提醒。
+- **验证入口**：合成对比入口 `/pages/ioc-header-controls-and-map#region-row-filter`（含 `?state=region-candidates-error` 失败兜底验证）；业务页 `contract-business-overview`、`business-result-metrics`、`authorization-norms`、`region-authorization-norms` 已为地区部数据源接入 `"in": "region-dept"`。
+
 查询数值度量在进入快照和 compute 前归一化为有限数字或 `null`，单个异常值不再拒绝整份查询；首屏 initial、动态响应和一层嵌套明细使用同一规则，详见[结果字段契约](fields.md#查询数值度量的容错)。`nullable: false` 的数值度量缺失只告警，普通 query 的缺字段和结构错误仍会失败；组合源可在有界整理阶段兼容，见下文。`query-numeric-tolerance` 是对应完整合成验收示例。
 
 ## 查询异常与结果总数

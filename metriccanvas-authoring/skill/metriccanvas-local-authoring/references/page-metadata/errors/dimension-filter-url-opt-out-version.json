@@ -4,6 +4,13 @@
   "expected": [
     {
       "type": "SCHEMA_ERROR",
+      "message": "完整本地结果数据源支持按命名集合（rowFilter）过滤行，支持集成应用 valueSets 与 IOC region 候选树桥接 由 6.151 引入，文档声明的是 6.130",
+      "paths": [
+        "/dataSources/region-dept-metrics/rowFilter"
+      ]
+    },
+    {
+      "type": "SCHEMA_ERROR",
       "message": "表格本地默认排序支持按命名排序表（order）定义自定义业务行序 由 6.150 引入，文档声明的是 6.130",
       "paths": [
         "/sections/2/components/0/props/defaultSort/0/order"
@@ -34,6 +41,16 @@
     }
   ],
   "inputExcerpt": {
+    "dataSources": {
+      "region-dept-metrics": {
+        "rowFilter": [
+          {
+            "field": "region-dept-name",
+            "in": "region-dept"
+          }
+        ]
+      }
+    },
     "sections": [
       {
         "components": [

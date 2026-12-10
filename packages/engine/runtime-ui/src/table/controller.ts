@@ -1,4 +1,4 @@
-import type { SortOrders } from '@metriccanvas/data-execution/runtime';
+import type { SortOrders, ValueSets } from '@metriccanvas/data-execution/runtime';
 import type {
   DataSnapshot,
   Page,
@@ -57,6 +57,7 @@ export function createTableController(
   conditions: () => FilterValues = () => new Map(),
   candidateContext: TableCandidateContextGetter = () => ({}),
   hierarchyContext?: TableHierarchyContextGetter,
+  valueSets?: () => ValueSets | undefined,
 ) {
   const ctx = createTableControllerContext(
     page,
@@ -65,6 +66,7 @@ export function createTableController(
     conditions,
     candidateContext,
     hierarchyContext,
+    valueSets,
   );
 
   return {

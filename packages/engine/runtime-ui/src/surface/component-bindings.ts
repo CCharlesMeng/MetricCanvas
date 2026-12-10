@@ -1,9 +1,15 @@
-import { debugWarn, type SortOrders } from '@metriccanvas/data-execution/runtime';
+import {
+  debugWarn,
+  filterDataSourceSnapshot,
+  type SortOrders,
+  type ValueSets,
+} from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
   type Component,
   type ComponentCapabilities,
   type DataSnapshot,
+  dataSourceRowFilter,
   type DimensionFilterDeclaration,
   fieldName,
   isChartComponent,
@@ -36,6 +42,7 @@ import { usableMapProgress } from '../region-map/map-screen-progress';
 import type { createTableController } from '../table/controller';
 import { usableTableProgress } from '../table/screen-progress';
 import { mergeTableSortOrders, tableSortOrdersPending } from '../table/sort-orders';
+import { dataSourceValueSetsPending, mergeValueSets } from '../value-sets';
 import { displayDataSnapshot, hostRenderSnapshot } from '../widget-host-state';
 import type { DetailModalController } from './detail-modal-controller';
 import type { SurfaceExportController } from './export-controller';
@@ -60,6 +67,7 @@ export interface ComponentBindingsDeps {
   getTableController: () => ReturnType<typeof createTableController> | undefined;
   getDisplayDictionaries?: () => DisplayDictionaries | undefined;
   getSortOrders?: () => SortOrders | undefined;
+  getValueSets?: () => ValueSets | undefined;
   getRegionCandidates?: () => DimensionValuesSnapshot | undefined;
   writeFilter: (filterId: string, value: FilterValue | null) => void;
   writeManyFilters: (updates: Array<readonly [string, FilterValue | null]>) => void;
@@ -139,6 +147,22 @@ export class SurfaceComponentBindings {
     );
   }
 
+  private resolveSourceSnapshot(
+    lifecycle: SurfaceLifecycleSnapshot,
+    sourceId: string,
+    raw: DataSnapshot,
+  ): DataSnapshot {
+    if (lifecycle.pageState.phase !== 'ready') return raw;
+    const page = lifecycle.pageState.page;
+    const source = page.dataSources[sourceId];
+    const hostValueSets = this.deps.getValueSets?.();
+    const regionCandidates = this.deps.getRegionCandidates?.();
+    if (dataSourceValueSetsPending(page, source, hostValueSets, regionCandidates)) {
+      return { status: 'loading' };
+    }
+    return filterDataSourceSnapshot(source, raw, mergeValueSets(hostValueSets, regionCandidates));
+  }
+
   private tableMainSnapshot(
     component: TableComponent,
     lifecycle: SurfaceLifecycleSnapshot,
@@ -155,11 +179,14 @@ export class SurfaceComponentBindings {
     ) {
       return { status: 'loading' };
     }
+    const base = this.resolveSourceSnapshot(
+      lifecycle,
+      sourceId,
+      lifecycle.snapshots.get(sourceId) ?? { status: 'loading' },
+    );
+    if (base.status === 'loading') return base;
     return (
-      this.deps.getTableController()?.hierarchySnapshot(
-        component,
-        lifecycle.snapshots.get(sourceId) ?? { status: 'loading' },
-      ) ?? { status: 'loading' }
+      this.deps.getTableController()?.hierarchySnapshot(component, base) ?? { status: 'loading' }
     );
   }
 
@@ -171,7 +198,11 @@ export class SurfaceComponentBindings {
         slot,
         component.type === 'table' && slot === 'main'
           ? this.tableMainSnapshot(component, lifecycle, sourceId)
-          : (lifecycle.snapshots.get(sourceId) ?? ({ status: 'loading' } as DataSnapshot)),
+          : this.resolveSourceSnapshot(
+              lifecycle,
+              sourceId,
+              lifecycle.snapshots.get(sourceId) ?? ({ status: 'loading' } as DataSnapshot),
+            ),
       ]),
     );
   };
@@ -229,13 +260,24 @@ export class SurfaceComponentBindings {
   }
 
   private componentScreenProgress(component: Component, sourceId: string, snapshot: DataSnapshot) {
-    const progress = this.deps.getStream()?.getScreenProgress?.(sourceId);
-    if (component.type === 'table') {
-      return usableTableProgress(component, progress, this.deps.getTableController()?.render(component));
-    }
-    if (component.type === 'mapChart' && snapshot.status === 'loading') {
-      return usableMapProgress(component.props, progress);
-    }
+    const rawProgress = this.deps.getStream()?.getScreenProgress?.(sourceId);
+    const usable =
+      component.type === 'table'
+        ? usableTableProgress(component, rawProgress, this.deps.getTableController()?.render(component))
+        : component.type === 'mapChart' && snapshot.status === 'loading'
+          ? usableMapProgress(component.props, rawProgress)
+          : undefined;
+    if (!usable) return;
+    const lifecycle = this.deps.getLifecycleState();
+    if (lifecycle.pageState.phase !== 'ready') return usable;
+    const source = lifecycle.pageState.page.dataSources[sourceId];
+    const rules = dataSourceRowFilter(source);
+    if (!rules) return usable;
+    const pending = new Set(usable.pendingFields);
+    if (rules.some((rule) => pending.has(rule.field))) return;
+    const filtered = this.resolveSourceSnapshot(lifecycle, sourceId, usable.snapshot);
+    if (filtered.status !== 'ready') return;
+    return { ...usable, snapshot: filtered };
   }
 
   private prepareSlotSnapshot(

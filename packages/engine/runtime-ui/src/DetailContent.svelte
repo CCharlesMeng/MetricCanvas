@@ -1,10 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { filterDataSourceSnapshot } from '@metriccanvas/data-execution/runtime';
   import { projectSnapshotRows } from '@metriccanvas/page/internal';
   import {onDestroy,untrack,setContext,getContext} from 'svelte';
   import {compilePresentation} from '../../runtime/src/internal';
   import {DISPLAY_DICTIONARIES_CONTEXT,type DisplayDictionariesReader} from './display-dictionaries-context';
   import {SORT_ORDERS_CONTEXT,type SortOrdersReader} from './sort-orders-context';
+  import {VALUE_SETS_CONTEXT,type ValueSetsReader} from './value-sets-context';
   import {PRESENTATION_CONTEXT} from './presentation-context';
   import type {DisplaySnapshot,FilterValues} from '../../runtime/src';
   import { TABLE_EXPORT_ALLOWED, useRuntimeLocale } from '../../widgets/src/internal';
@@ -32,6 +34,7 @@
   const readExportHandler = getContext<(() => TableExportHandler | undefined) | undefined>(TABLE_EXPORT_HANDLER);
   const readDisplayDictionaries = getContext<DisplayDictionariesReader | undefined>(DISPLAY_DICTIONARIES_CONTEXT);
   const readSortOrders = getContext<SortOrdersReader | undefined>(SORT_ORDERS_CONTEXT);
+  const readValueSets = getContext<ValueSetsReader | undefined>(VALUE_SETS_CONTEXT);
   const hostAllowsExport = getContext<(() => boolean) | undefined>(TABLE_EXPORT_ALLOWED);
   const readLocale = useRuntimeLocale();
   const exportController=createExportController(next=>exports=next);
@@ -48,18 +51,19 @@
     const frozen=JSON.parse(JSON.stringify(projected)) as TableComponent;
     try{
       await exportController.run(component.id,async task=>{
-        const data=detailExportData(page,frozen,snapshots,readDisplayDictionaries?.());
+        const data=detailExportData(page,frozen,snapshots,readDisplayDictionaries?.(),readValueSets?.());
         const snapshot=data.main!.snapshot;
         data.main!.snapshot=structuredClone(projectSnapshotRows(snapshot,searchedRows(component,snapshot.rows)));
         await deliverTableExport(frozen,data,task.signal,page.id,readExportHandler?.(),readLocale());
       });
     }catch{/* Export task feedback is projected by the common controller. */}
   }
-  function slots(component:Component):Map<string,DataSnapshot>{return new Map(Object.entries(component.data??{}).map(([slot,id])=>[slot,snapshots.get(id)??{status:'loading'}]));}
+  function resolvedSnapshot(id:string):DataSnapshot{return filterDataSourceSnapshot(page.dataSources[id],snapshots.get(id)??{status:'loading'},readValueSets?.());}
+  function slots(component:Component):Map<string,DataSnapshot>{return new Map(Object.entries(component.data??{}).map(([slot,id])=>[slot,resolvedSnapshot(id)]));}
   function data(component:Component):NamedDataSlots{
     void revision;const result:NamedDataSlots={};
     for(const [slot,id] of Object.entries(component.data??{})){
-      const snapshot=snapshots.get(id)??{status:'loading'};
+      const snapshot=resolvedSnapshot(id);
       let ready=displayDataSnapshot(snapshot);
       if(component.type==='table'&&slot==='main'){
         ready=projectSnapshotRows(ready,ready.rows);
@@ -72,7 +76,7 @@
   }
   function table(component:Component):TableRenderBinding|undefined{
     if(component.type!=='table')return;void revision;
-    const source=snapshots.get(component.data.main),pagination=component.props.pagination;
+    const source=resolvedSnapshot(component.data.main),pagination=component.props.pagination;
     return controller.binding(component,{filterOptions:{},paginationConfig:pagination,
       toolbarEnabled:{search:toolbarEnabled(component,'search'),export:toolbarEnabled(component,'export')},
       onexport:()=>{void exportTable(component);},oncancelexport:()=>exportController.cancel(component.id),

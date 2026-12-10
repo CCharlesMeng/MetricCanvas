@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.145",
+  "schemaVersion": "6.151",
   "id": "contract-business-overview",
   "layout": "dashboard",
   "meta": {
@@ -691,6 +691,12 @@
           }
         }
       },
+      "rowFilter": [
+        {
+          "field": "org-key",
+          "in": "region-dept"
+        }
+      ],
       "compute": [
         {
           "op": "joinAggregate",

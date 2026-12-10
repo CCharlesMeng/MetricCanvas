@@ -96,6 +96,7 @@ export {
 
 export interface PageLifecycleDeps {
   getDisplaySnapshot: () => DisplaySnapshot | undefined;
+  getValueSets?: () => import('@metriccanvas/data-execution/runtime').ValueSets | undefined;
   getFilterEditingReadOnly: () => boolean | undefined;
   getAiSummary: () => AiSummaryConfig | undefined;
   getHeaderSharedState?: () => HeaderSharedState | undefined;
@@ -802,6 +803,7 @@ export class PageLifecycleController {
         displaySnapshot: this.deps.getDisplaySnapshot(),
         filterRevision: this.state.filterRevision,
       }),
+      () => this.deps.getValueSets?.(),
     );
   }
 

@@ -20,6 +20,7 @@
 - **DQE `filter.dims` / `filter.metrics` 静默失效硬拦截**：错键名或标量会被 DQE 静默忽略并拉回未过滤全量数据，`dataSource.build` 与 `page.validate` 均硬拦（若已用错 DSL 查过 DQE，必须修正后重新取数）：
   - `filter.dims[]` 必须用 `{"dim_name": "<维度中文名>", "dim_value_list": ["<值1>"]}`（数组或 `{ param }`），**严禁** `name`/`values`/`value`（报 `FILTER_DIMS_INVALID`）。
   - `filter.metrics[]` 必须用 `{"metric_name": "<指标名>", "operator": ">", "metric_value_list": [0.25]}`（**非空数组，严禁数字/字符串标量**，报 `FILTER_METRICS_INVALID`）。
+- **完整结果命名集合行过滤（`6.151` `rowFilter`）**：对 `inline` 或 `resultScope:"complete"` 的数据源按需声明 `rowFilter: [{ field, in: "region-dept" | "rep-office" | "<valueSetId>" }]`，同时作用于共享该源的表格、地图与导出；集成应用 `valueSets` 优先，未传入时 `"region-dept"` / `"rep-office"` 自动桥接 IOC 页头候选树，候选不可用时保留源数据。
 - **单数据源切换口径（`source.query.queryModes`）**：图表内需要切换商务/合同等不同指标口径时，用 `queryModes: { filterId: "<modeFilterId>", cases: { "商务": { body, filterBindings, fieldMappings }, "合同": { ... } } }` 复用同一数据源与同一 `barChart`，避免拆成 6 个数据源。
 
 ```json mc-valid:dataSource
