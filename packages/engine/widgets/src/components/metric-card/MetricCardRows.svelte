@@ -174,6 +174,7 @@
     flex-wrap: wrap;
     gap: 0.4rem;
     min-width: 0;
+    max-width: 100%;
   }
   .change-unit {
     margin-left: 2px;
@@ -182,7 +183,10 @@
   .value-line {
     display: inline-flex;
     align-items: baseline;
+    flex-wrap: wrap;
     gap: 4px;
+    min-width: 0;
+    max-width: 100%;
   }
   .value-link {
     width: fit-content;
@@ -227,6 +231,9 @@
     font-weight: 400;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .unit {
     color: #0f1a4d;
@@ -237,20 +244,35 @@
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    row-gap: 4px;
+    column-gap: 0.75rem;
+    min-width: 0;
+    max-width: 100%;
   }
   .change {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    min-width: 0;
+    max-width: 100%;
     color: #71717a;
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
   .change-label {
     margin-right: 0.2rem;
+    flex-shrink: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
   .change-value {
     display: inline-flex;
     align-items: baseline;
     gap: 2px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .trend-arrow {
     font-size: 0.9em;

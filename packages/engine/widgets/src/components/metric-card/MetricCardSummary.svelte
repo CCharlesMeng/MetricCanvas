@@ -144,9 +144,10 @@
     flex-direction: column;
     flex-wrap: nowrap;
     gap: 0;
-    height: 100px;
+    min-height: 100px;
+    height: auto;
     margin-right: 12px;
-    padding: 14px 0 9px 13px;
+    padding: 14px 10px 9px 13px;
     background: var(--mc-color-surface-subtle, #f1f4ff);
     border-radius: 8px;
   }
@@ -171,8 +172,10 @@
   .summary :global(.value-line) {
     align-items: baseline;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 0;
-    white-space: nowrap;
+    max-width: 100%;
+    white-space: normal;
   }
   .summary :global(.row-value) {
     font-size: 26px;

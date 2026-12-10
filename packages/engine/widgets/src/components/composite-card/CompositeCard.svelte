@@ -230,6 +230,7 @@
        容器查询退回纵排。量只在组合卡作用域下发，不影响报表顶层指标卡。 */
     --mc-compact-summary-flow: column;
     --mc-compact-summary-row-columns: minmax(0, 1fr);
+    --mc-compact-summary-row-direction: column;
     --mc-metric-panel-min-height: 60px;
     --mc-gauge-dial-size: 64px;
 
