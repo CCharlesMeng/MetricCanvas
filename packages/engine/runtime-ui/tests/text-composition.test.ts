@@ -4,6 +4,7 @@ import { parsePage } from '@metriccanvas/page';
 import { collectFilterTextValueReferences, resolveParamTextValues } from '@metriccanvas/page/internal';
 import { createFilterState, initialFilterValues, initializePageParams, resolvePageParams } from '../../runtime/src';
 import { filterTextPage } from '../src/filter-text';
+import { localizeRuntimeDeclaration, parseAndValidateDocument } from '../src/surface/page-document-init';
 
 describe('composed report title state and export', () => {
   it('updates multiple references in whole text slots, preserves parameter text and freezes an export capture', () => {
@@ -35,5 +36,91 @@ describe('composed report title state and export', () => {
     expect(params.values.get('report-name')).toBe('经营分析报告');
     expect((titleSection(fixture as any).components[0].props as any).title.parts).toHaveLength(3);
     stop();
+  });
+
+  it('localizes param-only, mixed param+filter, and filter-only parts compositions before param flattening', () => {
+    const raw = {
+      schemaVersion: '6.150',
+      id: 'i18n-parts-runtime',
+      layout: 'report',
+      params: {
+        query: {
+          dimensions: [{ id: 'regions', dim_name: 'region', dim_value_list: ['APAC', 'EU'] }],
+          times: [{ id: 'window', granularity: 'month', start: '2026-01', end: '2026-06' }],
+        },
+        display: [{ id: 'rep-office', type: 'string', value: 'Germany' }],
+      },
+      filters: [
+        { id: 'mtime', type: 'timePoint', label: '月份', granularity: 'month', default: '2026-10' },
+      ],
+      dataSources: {},
+      sections: [
+        {
+          id: 'main',
+          title: { parts: ['本月合同：', { filter: 'mtime' }] },
+          components: [
+            {
+              id: 'hdr',
+              type: 'reportHeader',
+              layout: { span: 12 },
+              props: {
+                title: { parts: ['代表处：', { param: 'rep-office' }] },
+                subtitle: { parts: [{ param: 'rep-office' }, '合同（', { filter: 'mtime' }, '）'] },
+                asOf: { label: '范围', value: { param: 'window' } },
+                badge: { param: 'regions' },
+              },
+            },
+            {
+              id: 'note',
+              type: 'text',
+              layout: { span: 12 },
+              props: {
+                body: '说明正文',
+              },
+            },
+          ],
+        },
+      ],
+      i18n: {
+        defaultLocale: 'zh-CN',
+        locales: {
+          'en-US': {
+            messages: {
+              月份: 'Month',
+              范围: 'Window',
+              说明正文: 'Summary note',
+              '代表处：{0}': 'Rep Office: {0}',
+              '{0}合同（{1}）': '{1} Contracts for {0}',
+              '本月合同：{0}': 'Monthly Contracts: {0}',
+            },
+            overrides: {
+              'section:main.title': 'Active Contracts ({0})',
+            },
+          },
+        },
+      },
+    };
+
+    const parsed = parseAndValidateDocument(raw, '', undefined, undefined);
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed));
+
+    const { localized, usages } = localizeRuntimeDeclaration(
+      parsed.loaded,
+      raw,
+      parsed.params,
+      collectFilterTextValueReferences(resolveParamTextValues(raw, { values: parsed.params.values })),
+      'en-US',
+    );
+    const values = initialFilterValues(localized.filters ?? []);
+    const shown = filterTextPage(localized, usages, values, new Set(), 'en-US');
+
+    const hdr = shown.sections[0]!.components[0]!;
+    expect(hdr.type).toBe('reportHeader');
+    if (hdr.type !== 'reportHeader') return;
+    expect(hdr.props.title).toBe('Rep Office: Germany');
+    expect(hdr.props.subtitle).toBe('2026-10 Contracts for Germany');
+    expect(hdr.props.asOf?.value).toBe('2026-01 to 2026-06');
+    expect(hdr.props.badge).toBe('APAC, EU');
+    expect(shown.sections[0]!.title).toBe('Active Contracts (2026-10)');
   });
 });

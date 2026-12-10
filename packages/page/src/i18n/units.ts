@@ -60,14 +60,14 @@ function splitChineseScalePrefix(unit: string): { scaleEn: string; rest: string 
 
 function resolveBaseUnitEn(
   unit: string,
-  fallbackMessages?: Readonly<Record<string, string>>,
+  pageMessages?: Readonly<Record<string, string>>,
 ): string | undefined {
+  if (pageMessages && Object.hasOwn(pageMessages, unit)) {
+    return pageMessages[unit]!;
+  }
   if (ENGLISH_HIDDEN_QUANTIFIERS.has(unit)) return '';
   if (Object.hasOwn(ENGLISH_UNIT_MAP, unit)) return ENGLISH_UNIT_MAP[unit]!;
   if (DATA_RATE_UNIT_PATTERN.test(unit)) return unit;
-  if (fallbackMessages && Object.hasOwn(fallbackMessages, unit)) {
-    return fallbackMessages[unit]!;
-  }
   return undefined;
 }
 
@@ -92,23 +92,24 @@ export function isEngineHandledUnit(unit: string | undefined): boolean {
 /**
  * 将字段或组件展示单位按当前语种规范化：
  * - 中文保持原值；
- * - 英文优先匹配隐藏量词与标准计量单位，其次按「缩放前缀 × 基础单位」组合解析
- *   （例如 万位 -> 10K、万核 -> 10K cores、亿元 -> 100M CNY），最后回退页面自定义译文。
+ * - 英文优先采用页面显式声明的 `pageMessages`（允许页面显式覆盖「家 -> customers」等），
+ *   其次匹配内置隐藏量词与标准计量单位，再按「缩放前缀 × 基础单位」组合解析
+ *   （例如 万位 -> 10K、万核 -> 10K cores、亿元 -> 100M CNY）。
  */
 export function localizeDisplayUnit(
   unit: string | undefined,
   locale?: string,
-  fallbackMessages?: Readonly<Record<string, string>>,
+  pageMessages?: Readonly<Record<string, string>>,
 ): string {
   if (!unit) return '';
   const trimmed = unit.trim();
   if (!trimmed || !isEnglishLocale(locale)) return unit;
-  const direct = resolveBaseUnitEn(trimmed, fallbackMessages);
+  const direct = resolveBaseUnitEn(trimmed, pageMessages);
   if (direct !== undefined) return direct;
   const scaled = splitChineseScalePrefix(trimmed);
   if (scaled) {
     if (scaled.rest === '') return scaled.scaleEn;
-    const baseEn = resolveBaseUnitEn(scaled.rest, fallbackMessages);
+    const baseEn = resolveBaseUnitEn(scaled.rest, pageMessages);
     if (baseEn !== undefined) {
       return baseEn ? `${scaled.scaleEn} ${baseEn}` : scaled.scaleEn;
     }

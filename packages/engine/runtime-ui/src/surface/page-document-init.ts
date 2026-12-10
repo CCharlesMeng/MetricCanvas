@@ -1,13 +1,22 @@
 import { debugWarn, supportsMembershipCandidates } from '@metriccanvas/data-execution/runtime';
 import { canonicalizeJson, type Page, type TypedError } from '@metriccanvas/page';
 import {
+  applyResolvedTextPaths,
+  collectFilterTextValueReferences,
   dataSourceMode,
+  engineUiMessages,
   type FilterDeclaration,
+  type FilterTextValueUsage,
   formatPeriod,
   initialTabSelections,
   isChartOptionError,
+  localizeFilterTextUsages,
+  localizePageDocument,
   nativeIocRuntimePage,
+  type PageParamValue,
   parseRuntimePage,
+  resolveParamTextValuesWithPaths,
+  type ValueFormatPreset,
 } from '@metriccanvas/page/internal';
 import {
   type DisplaySnapshot,
@@ -117,6 +126,43 @@ function parseFailureOutcome(
   };
 }
 
+export function formatParamTextValue(
+  value: PageParamValue,
+  format: ValueFormatPreset | undefined,
+  locale?: string,
+): string {
+  if (Array.isArray(value)) return value.join(engineUiMessages(locale).listSeparator);
+  if (typeof value === 'object') return formatPeriod(value, locale);
+  return formatValue(value, format, undefined, { locale });
+}
+
+export function localizeRuntimeDeclaration(
+  base: Page,
+  raw: unknown,
+  params: { values: PageParamValues; missing: readonly string[] } | undefined,
+  fallbackTextBindings: readonly FilterTextValueUsage[],
+  locale: string,
+): { localized: Page; usages: FilterTextValueUsage[] } {
+  let localized = localizePageDocument(base, locale);
+  if (!raw || !params) {
+    return { localized, usages: localizeFilterTextUsages(fallbackTextBindings, localized, locale) };
+  }
+  const localizedRaw = localizePageDocument(raw, locale);
+  const projection = resolveParamTextValuesWithPaths(localizedRaw, {
+    values: params.values,
+    missingParams: new Set(params.missing),
+    locale,
+    format: (value, format) => formatParamTextValue(value, format, locale),
+  });
+  if (projection.resolvedTexts.length > 0) {
+    localized = applyResolvedTextPaths(localized, projection.resolvedTexts);
+  }
+  return {
+    localized,
+    usages: collectFilterTextValueReferences(projection.document),
+  };
+}
+
 export function parseAndValidateDocument(
   raw: unknown,
   search: string,
@@ -146,6 +192,7 @@ export function parseAndValidateDocument(
     : resolvePageParams(search, paramDeclarations, {
         strict: declared.page.strictURLInputs === true,
       });
+  const sourceLocale = declared.page.i18n?.defaultLocale;
   const parsed =
     paramDeclarations.length === 0
       ? declared
@@ -153,12 +200,8 @@ export function parseAndValidateDocument(
           textValues: {
             values: params.values,
             missingParams: new Set(params.missing),
-            format: (value, format) =>
-              Array.isArray(value)
-                ? value.join('、')
-                : typeof value === 'object'
-                  ? formatPeriod(value)
-                  : formatValue(value, format),
+            locale: sourceLocale,
+            format: (value, format) => formatParamTextValue(value, format, sourceLocale),
           },
         });
   if (!parsed.ok) return parseFailureOutcome(parsed.errors, versionIssue);

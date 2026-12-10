@@ -42,6 +42,16 @@ export interface TextValueResolution {
 /** 属性视为未声明的内部标记。 */
 const ABSENT = Symbol('absent-text-value');
 
+export interface ResolvedTextPath {
+  path: string;
+  value: string;
+}
+
+export interface ParamTextProjection {
+  document: unknown;
+  resolvedTexts: readonly ResolvedTextPath[];
+}
+
 /**
  * 只替换 `textValueScope` 圈定的声明部分;`dataSources` 原样带回。
  */
@@ -57,47 +67,135 @@ export function resolveParamTextValues(document: unknown, resolution: TextValueR
   return resolveTexts(document, resolution, true);
 }
 
-function resolveTexts(document: unknown, resolution: TextValueResolution, preserveFilters: boolean): unknown {
+/** 解析参数并同时记录仅含参数（无筛选引用）的已物化文本路径，供多语种渲染在本地化后重放。 */
+export function resolveParamTextValuesWithPaths(
+  document: unknown,
+  resolution: TextValueResolution,
+): ParamTextProjection {
+  const resolvedTexts: ResolvedTextPath[] = [];
+  const next = resolveTexts(document, resolution, true, resolvedTexts);
+  return { document: next, resolvedTexts };
+}
+
+function replaceAtPointer(node: unknown, segments: readonly string[], index: number, value: string): unknown {
+  if (index >= segments.length) return value;
+  const key = segments[index]!;
+  if (Array.isArray(node)) {
+    const pos = Number(key);
+    if (!Number.isInteger(pos) || pos < 0 || pos >= node.length) return node;
+    const copy = [...node];
+    copy[pos] = replaceAtPointer(node[pos], segments, index + 1, value);
+    return copy;
+  }
+  if (!node || typeof node !== 'object') return node;
+  const record = node as Record<string, unknown>;
+  if (!Object.hasOwn(record, key)) return node;
+  return { ...record, [key]: replaceAtPointer(record[key], segments, index + 1, value) };
+}
+
+/** 按 JSON Pointer 将已本地化的参数解析文本写回目标页面副本；路径不存在时安全跳过。 */
+export function applyResolvedTextPaths<T>(
+  page: T,
+  entries: readonly ResolvedTextPath[],
+): T {
+  let projected: unknown = page;
+  for (const entry of entries) {
+    if (!entry.path.startsWith('/')) continue;
+    const segments = entry.path
+      .slice(1)
+      .split('/')
+      .map((seg) => seg.replaceAll('~1', '/').replaceAll('~0', '~'));
+    projected = replaceAtPointer(projected, segments, 0, entry.value);
+  }
+  return projected as T;
+}
+
+function recordResolvedText(
+  resolvedTexts: ResolvedTextPath[] | undefined,
+  path: string,
+  value: string,
+): void {
+  if (resolvedTexts && path) resolvedTexts.push({ path, value });
+}
+
+function resolveParamReference(
+  ref: { param: string; format?: ValueFormatPreset },
+  resolution: TextValueResolution,
+  format: TextValueFormatter,
+  path: string,
+  resolvedTexts?: ResolvedTextPath[],
+): string | typeof ABSENT {
+  const resolvedValue = resolution.values.get(ref.param);
+  if (resolvedValue !== undefined) {
+    const text = format(resolvedValue, ref.format);
+    recordResolvedText(resolvedTexts, path, text);
+    return text;
+  }
+  if (resolution.missingParams?.has(ref.param)) {
+    recordResolvedText(resolvedTexts, path, '—');
+    return '—';
+  }
+  return ABSENT;
+}
+
+function resolveTexts(
+  document: unknown,
+  resolution: TextValueResolution,
+  preserveFilters: boolean,
+  resolvedTexts?: ResolvedTextPath[],
+): unknown {
   const format = resolution.format ?? ((value: PageParamValue) => defaultFormatter(value, resolution.locale));
   if (typeof document !== 'object' || document === null || Array.isArray(document)) {
     return document;
   }
   const opaque = chartOptionScopes(document);
   const source = document as Record<string, unknown>;
-  const resolved = visit(textValueScope(source)) as Record<string, unknown>;
+  const resolved = visit(textValueScope(source), '') as Record<string, unknown>;
   normalizeHeaderIdentities(source, resolved, resolution.locale);
 
   return Object.hasOwn(source, 'dataSources')
     ? { ...resolved, dataSources: source.dataSources }
     : resolved;
 
-  function visit(value: unknown): unknown | typeof ABSENT {
-    if (value && typeof value === 'object' && opaque.has(value)) return value;
-    if (Array.isArray(value)) {
-      return value.map(visit).filter((item) => item !== ABSENT);
+  function visitArray(items: readonly unknown[], path: string): unknown[] {
+    const next: unknown[] = [];
+    for (const item of items) {
+      const child = visit(item, `${path}/${next.length}`);
+      if (child !== ABSENT) next.push(child);
     }
-    if (typeof value !== 'object' || value === null) return value;
-    if (isTextValueReference(value)) {
-      const resolvedValue = resolution.values.get(value.param);
-      if (resolvedValue !== undefined) return format(resolvedValue, value.format);
-      return resolution.missingParams?.has(value.param) ? '—' : ABSENT;
-    }
-    if (isFilterTextValueReference(value)) {
-      return preserveFilters ? value : resolveFilterTextValue(value, resolution);
-    }
-    if (isTextValueComposition(value)) {
-      return composition(value.parts);
-    }
+    return next;
+  }
+
+  function visitObject(obj: Record<string, unknown>, path: string): Record<string, unknown> {
     const next: Record<string, unknown> = {};
-    for (const [key, child] of Object.entries(value)) {
-      const item = visit(child);
+    for (const [key, child] of Object.entries(obj)) {
+      const escaped = key.replaceAll('~', '~0').replaceAll('/', '~1');
+      const item = visit(child, `${path}/${escaped}`);
       if (item !== ABSENT) next[key] = item;
     }
     return next;
   }
 
+  function visit(value: unknown, path: string): unknown | typeof ABSENT {
+    if (value && typeof value === 'object' && opaque.has(value)) return value;
+    if (Array.isArray(value)) return visitArray(value, path);
+    if (typeof value !== 'object' || value === null) return value;
+    if (isTextValueReference(value)) {
+      return resolveParamReference(value, resolution, format, path, resolvedTexts);
+    }
+    if (isFilterTextValueReference(value)) {
+      return preserveFilters ? value : resolveFilterTextValue(value, resolution);
+    }
+    if (isTextValueComposition(value)) {
+      const result = composition(value.parts);
+      if (typeof result === 'string') recordResolvedText(resolvedTexts, path, result);
+      return result;
+    }
+    return visitObject(value as Record<string, unknown>, path);
+  }
+
   function composition(input: readonly unknown[]): unknown | typeof ABSENT {
-    const parts = input.map(visit);
+    const parts = input.map((part) => visit(part, ''));
     // 可选参数继续使整个属性缺席；缺失必需输入只在呈现投影中使用占位。
     if (parts.includes(ABSENT)) return ABSENT;
     if (preserveFilters && parts.some(isFilterTextValueReference)) return { parts };

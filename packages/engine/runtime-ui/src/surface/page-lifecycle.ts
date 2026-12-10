@@ -121,6 +121,8 @@ export class PageLifecycleController {
   readonly retainedScreenData = createRetainedScreenData();
   private state: SurfaceLifecycleSnapshot = initialLifecycleSnapshot();
   private declarationPage: Page | undefined;
+  private rawDocument: unknown;
+  private resolvedParams: { values: PageParamValues; missing: string[] } | undefined;
   private textBindings: readonly FilterTextValueUsage[] = [];
   private activeGateway: RuntimeDataGateway = inlineGateway;
   private candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined;
@@ -147,6 +149,8 @@ export class PageLifecycleController {
 
   get snapshot(): SurfaceLifecycleSnapshot { return this.state; }
   get currentDeclarationPage(): Page | undefined { return this.declarationPage; }
+  get currentRawDocument(): unknown { return this.rawDocument; }
+  get currentResolvedParams(): { values: PageParamValues; missing: string[] } | undefined { return this.resolvedParams; }
   get currentTextBindings(): readonly FilterTextValueUsage[] { return this.textBindings; }
   get currentGateway(): RuntimeDataGateway { return this.activeGateway; }
   get currentFilterState(): RuntimeFilterState | null { return this.filterState; }
@@ -372,6 +376,8 @@ export class PageLifecycleController {
   ): void {
     this.deps.closeDetail(false);
     this.declarationPage = patch.loaded;
+    this.rawDocument = next.document;
+    this.resolvedParams = patch.params;
     this.textBindings = patch.textBindings;
     this.appliedInput = next;
     this.appliedDocumentSignature = undefined;
@@ -424,6 +430,8 @@ export class PageLifecycleController {
     this.tableController?.dispose();
     this.tableController = undefined;
     this.declarationPage = undefined;
+    this.rawDocument = undefined;
+    this.resolvedParams = undefined;
     this.appliedDocumentSignature = undefined;
     this.appliedNavigation = undefined;
     this.activeSemanticSignature = undefined;
@@ -470,6 +478,8 @@ export class PageLifecycleController {
     this.retainedScreenData.clear();
     this.deps.clearSummaryCapture();
     this.declarationPage = undefined;
+    this.rawDocument = undefined;
+    this.resolvedParams = undefined;
     this.activeGateway = inlineGateway;
     this.deps.urlSync.clearTargetInputs();
     this.publish({
@@ -774,6 +784,8 @@ export class PageLifecycleController {
     this.disposers.push(() => finalizationController.abort());
     this.retainedScreenData.select(loaded, gatewayOverride, revisionId);
     this.declarationPage = loaded;
+    this.rawDocument = raw;
+    this.resolvedParams = params;
     const capabilities = derivePageCapabilities(loaded);
     const textBindings = collectFilterTextValueReferences(
       resolveParamTextValues(raw, { values: params.values, missingParams: new Set(params.missing) }),
