@@ -10,6 +10,7 @@ export { requestsRollingFinalization } from './filter-state';
 export { filterInputIssue } from './navigation-inputs';
 export {
   compilePresentation,
+  type PendingSectionSlot,
   type Presentation,
   projectPresentationRows,
   resolvePresentationRow,

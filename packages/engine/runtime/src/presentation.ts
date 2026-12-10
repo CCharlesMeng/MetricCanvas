@@ -17,6 +17,9 @@ import {
   type TableComponent,
   tabChildren,
 } from '@metriccanvas/page/internal';
+import { type PendingSectionSlot, resolvePendingSectionSlots } from './pending-section-slots';
+
+export type { PendingSectionSlot };
 export interface PresentationGate {
   eligible: boolean;
   enabled: boolean;
@@ -55,9 +58,8 @@ function table(
   node: TableComponent,
   context: ConditionContext,
   gate: PresentationGate,
-  periodModes: ConditionContext['periodModes'],
 ): TableComponent {
-  const projected = tableColumnPresentation(page, node, { ...context, periodModes }).component;
+  const projected = tableColumnPresentation(page, node, context).component;
   const toolbar = projected.props.toolbar;
   if (!toolbar) return projected;
   return {
@@ -82,9 +84,14 @@ export function compilePresentation(page: Page) {
       input: Omit<ConditionContext, 'declarations' | 'periodModes'>,
       periodModes?: ConditionContext['periodModes'],
     ) {
-      const context: ConditionContext = { ...input, declarations: page.filters ?? [] };
+      const context: ConditionContext = {
+        ...input,
+        declarations: page.filters ?? [],
+        ...(periodModes ? { periodModes } : {}),
+      };
       const components = new Map<string, PresentationGate>();
       const sections = new Map<string, PresentationGate>();
+      const pendingSlots = new Map<string, readonly PendingSectionSlot[]>();
       const groups = new Map(
         (page.sectionGroups ?? []).map((group) => [group.id, policyGate(group, context)]),
       );
@@ -129,7 +136,7 @@ export function compilePresentation(page: Page) {
               ) as typeof node.props.components,
             },
           };
-        if (node.type === 'table') return table(page, node, context, gate, periodModes);
+        if (node.type === 'table') return table(page, node, context, gate);
         if (node.type === 'text' && node.props.parts)
           return {
             ...node,
@@ -148,9 +155,17 @@ export function compilePresentation(page: Page) {
         const gate = policyGate(section, context, group ? groups.get(group.id) : allowed);
         sections.set(section.id, gate);
         if (!gate.eligible) return [];
+        const eligibleIds = new Set<string>();
+        const pendingIds = new Set<string>();
         const children = section.components.flatMap((child, index) => {
           const projected = component(child, gate);
-          if (!projected) return [];
+          if (!projected) {
+            if (components.get(child.id)?.reason === 'CONDITION_INPUT_PENDING') {
+              pendingIds.add(child.id);
+            }
+            return [];
+          }
+          eligibleIds.add(child.id);
           // A connection belongs to the original adjacent pair; hiding an endpoint breaks it.
           if (
             projected.type === 'metricCard' &&
@@ -163,6 +178,13 @@ export function compilePresentation(page: Page) {
           }
           return [projected];
         });
+        const sectionPending = resolvePendingSectionSlots(
+          section,
+          eligibleIds,
+          pendingIds,
+          context,
+        );
+        if (sectionPending.length > 0) pendingSlots.set(section.id, sectionPending);
         return [{ ...section, components: children }];
       });
       const filters = (page.filters ?? []).filter(
@@ -170,6 +192,7 @@ export function compilePresentation(page: Page) {
       );
       return {
         sections: renderSections,
+        pendingSlots,
         filters,
         groups,
         components,

@@ -36,11 +36,21 @@
    */
   /* IOC 参考视口的 [29,29,22] 三轨在通用 gap 下产出 580px / 580px / 440px；
      数字是验收事实，运行时仍只消费页面声明的权重。 */
-  let { section, contentOnly = false, hidden = false, componentContent, cellAttachment, cellOverlay, emptyContent, onbeforeselect }: RuntimeSectionProps = $props();
+  let { section, pendingSlots, contentOnly = false, hidden = false, componentContent, cellAttachment, cellOverlay, emptyContent, onbeforeselect }: RuntimeSectionProps = $props();
   let sectionGrid = $state<HTMLElement | null>(null);
   let expandedTable = $state.raw<ExpandedTableRow>();
   const container = $derived(contentOnly ? 'plain' : section.container);
   const layoutItems = $derived(metricConnectionItems(section.components));
+  const pendingByBeforeId = $derived.by(() => {
+    const grouped = new Map<string, NonNullable<RuntimeSectionProps['pendingSlots']>[number][]>();
+    for (const slot of pendingSlots ?? []) {
+      const key = slot.beforeComponentId ?? '';
+      const bucket = grouped.get(key);
+      if (bucket) bucket.push(slot);
+      else grouped.set(key, [slot]);
+    }
+    return grouped;
+  });
   const expandableTableCells = $derived.by(() => {
     const columns = sectionGridColumnCount(section.columnTracks);
     return new Set(section.components.filter(component =>
@@ -80,8 +90,9 @@
   $effect(() => {
     const grid = sectionGrid;
     const currentExpandable = expandableTableCells;
-    // 依赖可见组件列表顺序，确保同行对端组件（如地图随区域/期间切换）替换时重算隐藏集合。
+    // 依赖可见组件列表顺序与待定占位槽，确保同行对端组件（如地图随区域/期间切换或就绪）替换时重算隐藏集合。
     void layoutItems;
+    void pendingSlots;
     const prevExpandable = previousExpandableKeys;
     previousExpandableKeys = currentExpandable;
 
@@ -161,6 +172,7 @@
     const grid = sectionGrid;
     // section 进入依赖:组件数量或跨列数变化时重新量测(它们会改浮层的落位)
     void section.components.length;
+    void pendingSlots?.length;
     void backdropId;
     if (!grid || backdropId === undefined) {
       safeArea = null;
@@ -270,15 +282,35 @@
     class="section-grid"
     style={gridStyle}
   >
-    {#if section.components.length === 0}
+    {#if section.components.length === 0 && !pendingSlots?.length}
       {@render emptyContent?.()}
     {/if}
     {#each layoutItems as item (item.id)}
+      {#each pendingByBeforeId.get(item.members[0].component.id) ?? [] as slot (slot.id)}
+        <div
+          class="cell pending-slot-cell"
+          class:chart-cell={slot.chart}
+          data-pending-slot={slot.id}
+          aria-busy="true"
+          aria-hidden="true"
+          style={`grid-column: span ${slot.span};`}
+        ></div>
+      {/each}
       {#if item.members.length > 1}
         <MetricConnectionRow {item} {cell} contained={container === 'card'} {onbeforeselect} />
       {:else}
         {@render cell(item.members[0].component, item.members[0].index)}
       {/if}
+    {/each}
+    {#each pendingByBeforeId.get('') ?? [] as slot (slot.id)}
+      <div
+        class="cell pending-slot-cell"
+        class:chart-cell={slot.chart}
+        data-pending-slot={slot.id}
+        aria-busy="true"
+        aria-hidden="true"
+        style={`grid-column: span ${slot.span};`}
+      ></div>
     {/each}
   </div>
 </section>

@@ -261,6 +261,7 @@
       {#each projectedSections.filter((section) => section.id === leadingId) as section (section.id)}
         <RuntimeSection
           {section}
+          pendingSlots={presentation?.pendingSlots.get(section.id)}
           {componentContent}
           hidden={!activeSections.some((item) => item.id === section.id)}
         />
@@ -299,6 +300,7 @@
       {#each projectedSections.filter((section) => section.id !== leadingId) as section (section.id)}
         <RuntimeSection
           {section}
+          pendingSlots={presentation?.pendingSlots.get(section.id)}
           {componentContent}
           hidden={!activeSections.some((item) => item.id === section.id)}
         />
