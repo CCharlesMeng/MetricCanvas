@@ -2,6 +2,8 @@
 
 按报告章节呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schemas/components/*` 分片 15 类组件枚举 1:1 对应）。
 
+> **表格克制铁律**：Report 快照仅 1 行严禁用 `table`（改 `metricCard`/`gauge`/`keyValuePanel`/`fieldText`）；2~3 行且 ≤ 4 列默认用 `barChart`/`pieChart`/`metricCard(match)`/`categoryBreakdown`；趋势/对比/占比/排行优先图表与卡片，「流水走势/对比/总流水」按动作词选图/卡，仅逐笔明细、宽核对或「图—表互证」使用 `table`。
+
 | 业务意图 | 组件类型 | 契约卡 |
 | :--- | :--- | :--- |
 | 报告页头、基准期筛选与 PNG/PDF 导出 | `reportHeader` | `components/reportHeader.md` |

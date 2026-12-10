@@ -34,6 +34,10 @@
 - **测试红线**：严守 [`docs/agents/testing-governance.md`](docs/agents/testing-governance.md) T1–T7（正交单点、按域归并、零 `skip`/`only`/`fixme`、禁新增 `waitForTimeout` 与 `*-browser.mjs`）。**未经用户明确确认规格变更，严禁放宽或删除既有断言使 CI 变绿**；确经确认的豁免统一使用 `floor-allow: <原因>`。
 - **两级验收与一键同步**：按 [`docs/agents/feature-acceptance.md`](docs/agents/feature-acceptance.md) 分级验收——常规功能与小幅协议演进仅需「代码 + 单测 + 基础协议文档 + `pnpm sync`」；涉及 UI/交互或渲染缺陷时按需运行 [`verify-metriccanvas`](.agents/skills/verify-metriccanvas/SKILL.md)。新增 `pages/` 示例默认显式使用 `layout: "dashboard"`（[`docs/agents/playground-example-maintenance.md`](docs/agents/playground-example-maintenance.md)）。
 
+#### Skill 与 Relay 四件套评测基线前置（必选）
+
+凡改动任意构建 Skill（`metriccanvas-authoring/skill/**`、`.agents/skills/**`）或涉及影响 Relay 四件套发布（`tools/authoring-governance/**`、`pnpm relay:handoff` 产物及关联选型/契约逻辑）的变更，**必须先补齐目标评测集并建立改动前基线报告，再实施修改**；改动后与基线做回归对照并留存对比记录（流程见 [`docs/agents/skill-ds-model-acceptance.md`](docs/agents/skill-ds-model-acceptance.md#0-评测基线前置必选)）。
+
 #### Skill 验收范围
 
 默认仅验收 `metriccanvas-local-authoring`（随 `pnpm sync` / CI 闭环）；其他 Skill、历史 authoring Bundle 行为测试与真实 DS 模型验收（[`docs/agents/skill-ds-model-acceptance.md`](docs/agents/skill-ds-model-acceptance.md)）仅在用户明确要求时追加。

@@ -4,6 +4,23 @@
 
 “对接 DS 模型通过”只表示真实模型在受控测试组合中完成了已声明用例。生产身份、生产数据、保存/发布、Relay 及其他外部服务需要各自的真实联调证据。
 
+## 0. 评测基线前置（必选）
+
+凡涉及以下任一范围的变更，**一律先补评测集并采集改动前基线，再修改目标代码或提示词**，以便保留可追溯的回归记录：
+
+- **构建 Skill 改动**：`metriccanvas-authoring/skill/**`、`.agents/skills/**` 及其关联脚手架/选型/知识引导；
+- **Relay 四件套发布影响面**：`tools/authoring-governance/**`、`pnpm relay:handoff` 产出的 `report` / `dashboard` 四项封包，以及直接改变四件套行为的选型引擎、静态 lint 与契约规则。
+
+执行顺序（三步闭环）：
+
+1. **先建评测集（改前）**：先把本次改动要覆盖的正向场景与禁止退化负例写入对应评测清单——EDD 链路写入 `metriccanvas-authoring/test-harness/model-evals/edd-smoke.cases.json`（或 `platform-authoring.cases.json`），Relay 四件套 A/B 链路写入 `tools/authoring-e2e/ab_cases.json`。
+2. **先立基线（改前）**：在未修改目标 Skill / 四件套之前跑一次评测，把基线产物冻结在本地 `.scratch/`：
+   - EDD 基线：`pnpm edd:eval -- --update-baseline`（按需追加 `pnpm edd:eval:real -- --update-baseline`），固化 `.scratch/edd-evals/baseline-*.json`；
+   - Relay 四件套基线：`pnpm relay:handoff --output .scratch/relay-baseline` 并用 `tools/authoring-e2e/layer1_replay.py` / `layer2_mini_relay.py` 记录改前指标。
+3. **改后回归对照**：完成改动并执行 `pnpm sync`（及按需 `pnpm relay:handoff --output .scratch/relay-candidate`）后，对同一评测集重跑并自动执行 `--compare`（或 `--pack-a .scratch/relay-baseline --pack-b .scratch/relay-candidate`），留存改前/改后通过率、`pass^k`、三维分差与失败标签变化。
+
+**完成判据：** 交付说明必须同时提供「新增/覆盖用例清单、改动前基线结果、改动后回归对比差值」三项事实（过程报告留存 `.scratch/`，不提交仓库）；未先立基线直接改 Skill 或四件套视为未达交付门槛。
+
 ## 1. 冻结验收面
 
 改代码前写出用例矩阵。每个用例必须声明用户指令、创作轮次模式、创作基线、所需数据上下文快照、允许工具、预期业务结果和禁止变化。同步列出排除流程，报告通过率时不把排除项计入分母。

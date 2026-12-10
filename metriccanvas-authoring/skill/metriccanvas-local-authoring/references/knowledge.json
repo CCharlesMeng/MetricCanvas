@@ -156,7 +156,7 @@
     },
     {
       "file": "references/governed/components/table.md",
-      "sha256": "905169fb635e7c19aa8eb793caa04003fc6187d09b2ad5c55654ccddf923fe2e"
+      "sha256": "ab259cce50b9d5bceb2bad42b4d08e77b2767c849eb0b371085ab94fbf93c3a0"
     },
     {
       "file": "references/governed/components/text.md",
@@ -4260,7 +4260,7 @@
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "a7e92ac9f61f90570f5d7e77e77527b1806c5c869c2fe72580489c7f65042c18"
+      "sha256": "fa9fbf3c03e2558f1fa338003313520544ed999095a5e7cfc32701f94daf6f4b"
     },
     {
       "file": "scripts/read-knowledge.mjs",
@@ -4268,7 +4268,7 @@
     },
     {
       "file": "scripts/scaffold-table.mjs",
-      "sha256": "13589c7e34c924188fa6ecf32db895d75110947284f4c29ac36e4821378781c7"
+      "sha256": "10fcaf872fe8f8b252ca93bac770856a2fd859e9682930fb38c05bc8f0279636"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
@@ -4280,7 +4280,7 @@
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "7d17bebbde9ff922989a1478c490ddc4cb43104b6d53b9682a43b32017c0cd61"
+      "sha256": "ebaa63324c5a9721403672d4493a50576803df59f0d45dd5f7a8bdd7f6752cb9"
     }
   ]
 }

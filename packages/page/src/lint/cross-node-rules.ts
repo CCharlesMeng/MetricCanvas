@@ -806,14 +806,160 @@ function lintTableConditionalColumns(
   }
 }
 
+const TIME_FIELD_SUFFIXES = ['(day)', '(week)', '(month)', '(m)', '(quarter)', '(year)'];
+const TIME_FIELD_TOKENS = ['日期', '月份', '月度', '季度', '年度', '年份', '周期', '账期', '时间', '统计月', '统计日', 'month', 'date', 'quarter', 'year', 'week', 'period'];
+const TABLE_COMPANION_VISUAL_TYPES = new Set(['barChart', 'lineChart', 'pieChart', 'rankingCard', 'rankingDetailCard', 'mapChart']);
+const TREND_COMPANION_CHART_TYPES = new Set(['lineChart', 'barChart']);
+
+function countLeafColumns(columns: unknown): number {
+  if (!Array.isArray(columns)) return 0;
+  let total = 0;
+  for (const col of columns) {
+    if (!isRecord(col)) continue;
+    total += col.kind === 'group' ? countLeafColumns(col.children) : 1;
+  }
+  return total;
+}
+
+function hasCompanionVisualOnSameSource(
+  sourceId: string,
+  allComponents: IndexedComponent[],
+  allowedTypes: ReadonlySet<string>,
+): boolean {
+  return allComponents.some(
+    (other) => allowedTypes.has(other.type) && asString(other.data.main) === sourceId,
+  );
+}
+
+function isTimeDimensionField(fieldId: string, fieldDef: JsonObject): boolean {
+  if (asString(fieldDef.role) !== 'dimension') return false;
+  const fieldType = asString(fieldDef.type);
+  if (fieldType === 'date' || fieldType === 'datetime') return true;
+  const queryField = (asString(fieldDef.queryField) ?? '').toLowerCase();
+  if (TIME_FIELD_SUFFIXES.some((suffix) => queryField.endsWith(suffix))) return true;
+  const combined = `${fieldId} ${asString(fieldDef.label) ?? ''} ${queryField}`.toLowerCase();
+  return TIME_FIELD_TOKENS.some((token) => combined.includes(token));
+}
+
+function pushSingleRowTableWarning(
+  entry: IndexedComponent,
+  sourceId: string,
+  warnings: TableLintFinding[],
+): void {
+  warnings.push({
+    severity: 'warning',
+    code: 'TABLE_SINGLE_ROW_SNAPSHOT',
+    path: entry.path,
+    relatedPaths: [`/dataSources/${sourceId}`],
+    message: `报告（report）表格 "${asString(entry.component.id) ?? ''}" 绑定数据源 "${sourceId}" 仅有 1 行快照数据，不宜使用表格呈现。`,
+    fixOptions: [
+      '若为纯指标汇总（1~4 个核心指标），改用 metricCard（primaryDetail / compactSummary）或 gauge',
+      '若为单条记录异构属性清单（4~12 个字段），改用 keyValuePanel',
+    ],
+  });
+}
+
+function pushTinyNarrowTableWarning(
+  entry: IndexedComponent,
+  sourceId: string,
+  rowCount: number,
+  leafCols: number,
+  warnings: TableLintFinding[],
+): void {
+  warnings.push({
+    severity: 'warning',
+    code: 'TABLE_TINY_NARROW_SNAPSHOT',
+    path: entry.path,
+    relatedPaths: [`/dataSources/${sourceId}`],
+    message: `报告（report）表格 "${asString(entry.component.id) ?? ''}" 仅含 ${rowCount} 行 × ${leafCols} 列且同页无对应主图，信息密度偏低，不宜单独用表格呈现。`,
+    fixOptions: [
+      '分类对比改用 barChart，非负全量构成改用 pieChart，环图旁/卡内紧贴伴随度量改用 categoryBreakdown',
+      '若确需以表格核对，请补充同源主图形成「图—表互证」，或补齐至 ≥ 5 列多维宽核对字段',
+    ],
+  });
+}
+
+function lintReportTimeSeriesTableWithoutChart(
+  entry: IndexedComponent,
+  sourceId: string,
+  ds: JsonObject,
+  rowCount: number,
+  leafCols: number,
+  allComponents: IndexedComponent[],
+  warnings: TableLintFinding[],
+): void {
+  if (rowCount < 4 || leafCols > 5) return;
+  if (asString(entry.props.variant) === 'forecastMatrix') return;
+  if (hasCompanionVisualOnSameSource(sourceId, allComponents, TREND_COMPANION_CHART_TYPES)) return;
+  const fields = Object.entries(expandQueryFieldsForLint(ds.fields));
+  const dims = fields.filter(([, def]) => isRecord(def) && def.role === 'dimension');
+  const measures = fields.filter(([, def]) => isRecord(def) && def.role === 'measure');
+  if (dims.length !== 1 || measures.length < 1 || measures.length > 4) return;
+  if (!isTimeDimensionField(dims[0][0], dims[0][1] as unknown as JsonObject)) return;
+  warnings.push({
+    severity: 'warning',
+    code: 'TABLE_TIME_SERIES_WITHOUT_CHART',
+    path: entry.path,
+    relatedPaths: [`/dataSources/${sourceId}`],
+    message: `报告（report）表格 "${asString(entry.component.id) ?? ''}" 绑定单时间维度序列 "${sourceId}"（${rowCount} 行）且同页无趋势图，不宜仅用纯表格呈现时间趋势。`,
+    fixOptions: [
+      '改用 lineChart 呈现时间趋势（同单位同量级 1~6 系列合并多线），或补充同源 lineChart 形成「图—表互证」',
+    ],
+  });
+}
+
+function hasSpecialTableStructure(entry: IndexedComponent): boolean {
+  const variant = asString(entry.props.variant);
+  return (
+    variant === 'forecastMatrix' ||
+    variant === 'embedded' ||
+    entry.props.pinnedTop !== undefined ||
+    entry.props.rowKindField !== undefined
+  );
+}
+
+function lintReportTableRestraint(
+  document: JsonObject,
+  entry: IndexedComponent,
+  dataSources: JsonObject,
+  allComponents: IndexedComponent[],
+  warnings: TableLintFinding[],
+): void {
+  if (asString(document.layout) !== 'report' || entry.props.rowExpansion !== undefined) return;
+  const sourceId = asString(entry.data.main);
+  const ds = sourceId && isRecord(dataSources[sourceId]) ? (dataSources[sourceId] as JsonObject) : undefined;
+  if (!sourceId || !ds || hasRowReshapingCompute(ds)) return;
+  const raw = rawRowsForAxisLint(ds);
+  if (!raw || raw.rows.length === 0) return;
+  const rowCount = raw.rows.length;
+  const leafCols = countLeafColumns(entry.props.columns);
+  if (rowCount === 1) {
+    pushSingleRowTableWarning(entry, sourceId, warnings);
+    return;
+  }
+  if (
+    rowCount <= 3 &&
+    leafCols <= 4 &&
+    !hasSpecialTableStructure(entry) &&
+    !hasCompanionVisualOnSameSource(sourceId, allComponents, TABLE_COMPANION_VISUAL_TYPES)
+  ) {
+    pushTinyNarrowTableWarning(entry, sourceId, rowCount, leafCols, warnings);
+    return;
+  }
+  lintReportTimeSeriesTableWithoutChart(entry, sourceId, ds, rowCount, leafCols, allComponents, warnings);
+}
+
 function lintTableCrossNodeExtras(
+  document: JsonObject,
   entry: IndexedComponent,
   dataSources: JsonObject,
   filterMap: Map<string, JsonObject>,
+  allComponents: IndexedComponent[],
   warnings: TableLintFinding[],
 ): void {
   lintTableRowExpansion(entry, dataSources, warnings);
   lintTableConditionalColumns(entry, filterMap, warnings);
+  lintReportTableRestraint(document, entry, dataSources, allComponents, warnings);
 }
 
 function lintComponentVisibility(
@@ -1097,7 +1243,7 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
     else if (entry.type === 'mapChart') lintMapChart(entry, filterMap, warnings);
     else if (entry.type === 'tabContainer') lintTabContainer(entry, warnings);
     else if (entry.type === 'aiSummary') lintAiSummary(entry, dataSources, sectionIds, warnings);
-    else if (entry.type === 'table') lintTableCrossNodeExtras(entry, dataSources, filterMap, warnings);
+    else if (entry.type === 'table') lintTableCrossNodeExtras(document, entry, dataSources, filterMap, allComponents, warnings);
     else if (entry.type === 'metricCard') lintMetricCard(entry, dataSources, filterMap, sectionPaths, componentPaths, warnings);
   }
 }
