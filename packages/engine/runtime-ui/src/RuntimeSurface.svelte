@@ -43,12 +43,13 @@
   } from './surface/types';
   import { targetInputKeyForPage, UrlParamSyncController } from './surface/url-param-sync';
   import { mergeTableSortOrders } from './table/sort-orders';
+  import { mergeValueSets } from './value-sets';
   import type { ReportDownloadOptions } from './types';
 
   const rowScopeInstanceId = $props.id();
 
   let {
-    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sortOrders, sectionsContent, dataGateway,
+    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sortOrders, valueSets, sectionsContent, dataGateway,
     regionMap, aiSummary, initialSearch = '', navigation, filterEditing, onevent,
     onAuthRequired, pageRevisionId, execution, locale, headerSharedState,
   }: RuntimeSurfaceProps = $props();
@@ -62,6 +63,10 @@
 
   function readResolvedSortOrders() {
     return mergeTableSortOrders(sortOrders, readRegionCandidates());
+  }
+
+  function readResolvedValueSets() {
+    return mergeValueSets(valueSets, readRegionCandidates());
   }
 
   const activeLocale = $derived(normalizeLocale(locale));
@@ -144,6 +149,7 @@
     getRegionMap: () => regionMap,
     getDisplayDictionaries: () => displayDictionaries,
     getSortOrders: () => readResolvedSortOrders(),
+    getValueSets: () => readResolvedValueSets(),
     getLiveViewports: () => liveViewports,
     getSummaryCapture: () => summaryCapture,
     getLocale: () => activeLocale,
@@ -165,6 +171,7 @@
 
   const lifecycle: PageLifecycleController = new PageLifecycleController({
     getDisplaySnapshot: () => displaySnapshot,
+    getValueSets: () => readResolvedValueSets(),
     getFilterEditingReadOnly: () => filterEditing?.readOnly,
     getAiSummary: () => untrack(() => aiSummary),
     getHeaderSharedState: () => untrack(() => headerSharedState),
@@ -202,6 +209,7 @@
     getTableController: () => lifecycle.currentTableController,
     getDisplayDictionaries: () => displayDictionaries,
     getSortOrders: () => sortOrders,
+    getValueSets: () => valueSets,
     getRegionCandidates: () => readRegionCandidates(),
     writeFilter: (filterId, value) => lifecycle.currentFilterState?.write(filterId, value),
     writeManyFilters: (updates) => lifecycle.currentFilterState?.writeMany(updates),
@@ -286,6 +294,7 @@
     getRegionMap: () => regionMap,
     getDisplayDictionaries: () => displayDictionaries,
     getSortOrders: () => readResolvedSortOrders(),
+    getValueSets: () => readResolvedValueSets(),
     getExportHandler: () => exportHandler,
     getHostCanExport: () => hostCanExport,
     getDocument: () => document,

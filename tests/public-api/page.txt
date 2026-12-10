@@ -32,12 +32,14 @@ AiSummaryRelatedField
 AppliedPeriodSelection
 AuthoringProfile
 BUILTIN_GLOSSARY_EN_US
+BUILTIN_IOC_NAMED_SET_IDS
 BarChartComponent
 BarChartProps
 BarChartSeries
 BarForecastBoundaryIssue
 BarSeriesRole
 BooleanFilterDeclaration
+BuiltinIocNamedSetId
 ButtonComponent
 CHINESE_SCALE_PREFIX_EN
 CagrOperator
@@ -80,6 +82,7 @@ DataRow
 DataSnapshot
 DataSource
 DataSourceMode
+DataSourceRowFilterRule
 DataSources
 DataWarning
 DeltaOperator
@@ -421,6 +424,7 @@ copyFieldFallback
 copyRowFallbacks
 currentTimeValue
 dataSourceMode
+dataSourceRowFilter
 daysInGregorianMonth
 declaredNavigationTargets
 declaredPaginationLimit
@@ -484,6 +488,7 @@ hasPeriodQueryDefault
 hasQueryFieldMapping
 hasQueryParamReferences
 hasQuerySelection
+hasRowFilter
 hasTimeConstraints
 headerDeclarations
 headerDefaultValues
@@ -497,6 +502,7 @@ iocHeaderDeclaration
 iocHeaderFilterIds
 iocOfficeNavigation
 isBoundedResultSource
+isBuiltinIocNamedSetId
 isChartComponent
 isChartOptionError
 isChineseLocale
@@ -674,6 +680,7 @@ sourceFilterIds
 stableRowQuery
 standardIocRegionFilter
 staticFieldBinding
+suggestBuiltinNamedSetId
 supportedVersions
 supportsIndependentExclusionCandidates
 supportsNativePreparation

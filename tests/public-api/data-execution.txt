@@ -24,6 +24,8 @@ QueryDiagnosticContext
 RuntimeDataGateway
 SortOrder
 SortOrders
+ValueSet
+ValueSets
 createPageDataExecutor
 withOperationMapRegion
 
@@ -55,6 +57,8 @@ SourceUpdate
 TableColumnPresentation
 TimePointFilterValue
 TimeRangeFilterValue
+ValueSet
+ValueSets
 activeSourceIds
 applyComputation
 automaticQueryPageSize
@@ -69,6 +73,7 @@ chartRoleIndex
 chartSeriesAxis
 chartSeriesIndex
 cloneSortOrders
+cloneValueSets
 compileSources
 composeEffectiveQuery
 computedSnapshots
@@ -87,9 +92,12 @@ executeQuery
 executionSourceIds
 explicitChartAxes
 filterCandidatesRequest
+filterDataSourceRows
+filterDataSourceSnapshot
 filterTableRows
 filterTableRowsByHeaders
 freezeSortOrders
+freezeValueSets
 inheritFinalizationCache
 inheritMembershipCandidates
 initialFilterValues
@@ -100,6 +108,7 @@ invalidateFinalizationCache
 joinAggregate
 localColumnCandidates
 lookupSortOrderRank
+lookupValueSetMembership
 metricCardPresentation
 observeQueryHttpError
 presentationQuerySources

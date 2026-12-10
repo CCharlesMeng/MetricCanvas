@@ -41,7 +41,7 @@ PDF/PNG导出捕获当前条件和筛选，展开所有允许的分区/Tab，不
 可观察规则与条件显隐能力见 `pages/capabilities/filters/filters-controls-exclusions-and-visibility.json`；在 Playground 观察已有规则及页面内容，在工作台验证摘要、新增、取消、非法输入和保存流程，入口与说明见 `pages/README.md`。
 
 
-页面协议 6.150。结构真源为本册[schema.json](schema.json)，SHA256 `701483ce663370c8b5e690c215b445d1177ad017b08f463294779844d5e2058d`。字段表自动生成；可选不等于有默认值。
+页面协议 6.151。结构真源为本册[schema.json](schema.json)，SHA256 `df5cb028ca95522d3c431c2e28c3e83015235eeb5e4403b60449649592382031`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

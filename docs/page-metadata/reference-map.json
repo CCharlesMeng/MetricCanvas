@@ -125,6 +125,7 @@
       "title": "页面数据源与初始行",
       "definitions": [
         "dataSource",
+        "dataSourceRowFilterRule",
         "inlineDataSource",
         "queryDataSource",
         "inlineSource",
@@ -2073,10 +2074,15 @@
     "#/definitions/pageI18n/properties/defaultLocale": "页面源文本所属 BCP-47 语种编码，省略默认 zh-CN。",
     "#/definitions/pageI18n/properties/locales": "目标语种编码到译文集合的映射，至少声明一个目标语种。",
     "#/definitions/pageLocaleBundle/properties/messages": "按源文本精确映射的目标语种译文，含动态 parts 的 {0} 槽位模板。",
+    "#/definitions/inlineDataSource/properties/rowFilter": "6.151：完整本地结果数据源的命名白名单行过滤；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。",
+    "#/definitions/queryDataSource/properties/rowFilter": "6.151：完整本地结果数据源（resultScope: complete）的命名白名单行过滤；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。",
+    "#/definitions/dataSourceRowFilterRule/properties/field": "6.151：参与成员匹配的标量字段名（须声明在当前数据源 fields 中）。",
+    "#/definitions/dataSourceRowFilterRule/properties/in": "6.151：命名白名单集合标识（内建 region-dept / rep-office 或集成应用注入 valueSets 键）。",
     "#/definitions/pageLocaleBundle/properties/overrides": "仅用于同名异义场景的稳定业务路径局部覆盖，优先于 messages 生效。"
   },
   "enumNotes": {
     "100": "ratio输出乘100，匹配百分比原值展示。",
+    "#/properties/schemaVersion=\"6.151\"": "完整本地结果数据源支持 rowFilter 命名白名单行过滤（集成应用 valueSets 注入或自动桥接 IOC region 候选树，同时作用于表格、地图与导出，候选失败时安全保留源数据）。",
     "#/properties/schemaVersion=\"6.150\"": "本地表格 props.defaultSort[] 支持命名自定义排序表 order（集成应用 sortOrders 注入或自动桥接 IOC region 候选树顺序），作为基线行序不点亮列头箭头并在清空列排序后恢复。",
     "#/properties/schemaVersion=\"6.149\"": "折线图与柱状图支持 props.seriesField 将单源长表按分类维度动态拆分为多系列，并全面禁止图表字段绑定使用 match。",
     "#/properties/schemaVersion=\"6.148\"": "IOC 页头新增标准内置控件 periodFilter（自动拥有 mtime）与 keyOfficeFilter（自动拥有 key-national-only），并与存量 filterControl 完全兼容。",

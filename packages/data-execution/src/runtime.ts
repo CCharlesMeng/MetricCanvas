@@ -15,6 +15,7 @@ export { initializePageParams } from './page-params';
 export { rawSnapshot } from './snapshots';
 
 export * from './table/sort-orders';
+export * from './value-sets';
 export * from './table/table-view';
 export * from './presentation/table-presentation';
 export * from './presentation/chart-series-presentation';

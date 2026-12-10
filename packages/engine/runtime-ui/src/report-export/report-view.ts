@@ -1,4 +1,4 @@
-import { debugWarn, freezeSortOrders } from '@metriccanvas/data-execution/runtime';
+import { debugWarn, freezeSortOrders, freezeValueSets } from '@metriccanvas/data-execution/runtime';
 import { mount, unmount, tick } from 'svelte';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { ExportViewError, type RuntimeDataGateway } from '../../../runtime/src';
@@ -42,6 +42,7 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
     state.snapshots=prepared;
     state.displayDictionaries=freezeDisplayDictionaries(state.displayDictionaries,prepared);
     state.sortOrders=freezeSortOrders(state.sortOrders,prepared);
+    state.valueSets=freezeValueSets(state.valueSets,prepared);
     signal.throwIfAborted();
     document=await createReportDocument(sourceRoot,runtimeWidth,signal);
     const holder=document.holder;

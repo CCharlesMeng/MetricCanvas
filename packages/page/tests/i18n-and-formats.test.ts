@@ -321,6 +321,7 @@ describe('page i18n schema 6.143 and core localization', () => {
       'hierarchyFilter',
       'href',
       'id',
+      'in',
       'initialParam',
       'initialTabUrlParam',
       'labelField',

@@ -117,6 +117,15 @@ function hasEmptyBooleanMembership(query: Json | undefined): boolean {
 }
 
 export const queryAndComputeCapabilities = {
+  'data-source-row-filter': {
+    minor: 151,
+    legacyReadable: false,
+    description: '完整本地结果数据源支持按命名集合（rowFilter）过滤行，支持集成应用 valueSets 与 IOC region 候选树桥接',
+    usedAt: (document) =>
+      dataSourcePaths(document, (data) => nonEmptyArray(data.rowFilter)).map(
+        (path) => `${path}/rowFilter`,
+      ),
+  },
   'paged-join-auto-pagination': {
     minor: 118,
     legacyReadable: false,

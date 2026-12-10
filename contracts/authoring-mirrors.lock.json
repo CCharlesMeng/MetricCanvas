@@ -1,36 +1,36 @@
 {
   "lockVersion": 1,
   "productContractVersion": "1.0.0-rc.4",
-  "pageSchemaVersion": "6.150",
+  "pageSchemaVersion": "6.151",
   "mirrors": {
     "contracts/metriccanvas/page/conformance": {
       "fileCount": 937,
-      "treeSha256": "197055d09d2a745abe5077d41c21809b954a6c299a176472a9cba328b7c5898d",
-      "pageSchemaVersion": "6.150",
+      "treeSha256": "53ef0ff602b40f734181b80ead7a9eab2aa9d0c215e502c7c106c7770e500398",
+      "pageSchemaVersion": "6.151",
       "productContractVersion": "1.0.0-rc.4"
     },
     "contracts/metriccanvas/page/reference": {
       "fileCount": 964,
-      "treeSha256": "34b28bc97c48dce15122b21467e108e0615d03d15114eaf8551875230c7f0ae9",
-      "pageSchemaVersion": "6.150",
+      "treeSha256": "5beaf258425fd1e1950286eb78665cdafea20e47861974eff4695a7214e3ed95",
+      "pageSchemaVersion": "6.151",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/contract-snapshot": {
       "fileCount": 1912,
-      "treeSha256": "7ab603f1fdb1a329eb5c885741c4a1aed3ea2a99f67e228ac05043befa0bd9f0",
-      "pageSchemaVersion": "6.150",
+      "treeSha256": "ebed6f71475827c485628ce11162ab4b34a9a19a6d09d613d1ce6ef951692535",
+      "pageSchemaVersion": "6.151",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/mc-content": {
       "fileCount": 2792,
-      "treeSha256": "fea25fb51d1bcc11ca595d12ef76d8de32456b2bad94d55322e28df7a231ee83",
-      "pageSchemaVersion": "6.150",
+      "treeSha256": "d5d6bba17b6f7bb0337ff1bdb949d3fc571db209dec44279077ae458cef4cf8c",
+      "pageSchemaVersion": "6.151",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata": {
       "fileCount": 964,
-      "treeSha256": "fb3ccc15475c8edf8a57d2f3f6addcd7e3a06505910c2318e033e7feadf10068",
-      "pageSchemaVersion": "6.150",
+      "treeSha256": "f4c1102a9aaea17b684a2c8f6b9682c3ba147931f7d77431ea80bddbb75e581a",
+      "pageSchemaVersion": "6.151",
       "productContractVersion": "1.0.0-rc.4"
     }
   }

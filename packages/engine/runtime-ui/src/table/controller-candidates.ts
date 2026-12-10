@@ -7,6 +7,7 @@ import {
   canonicalizeJson,
   conditionSourceIds,
   type DataSnapshot,
+  dataSourceRowFilter,
   hasHeaderDefaults,
   type Row,
   sourceFilterIds,
@@ -28,6 +29,18 @@ import {
   tableConditionContext,
   type TableControllerContext,
 } from './controller-context';
+
+function valueSetsCacheKey(ctx: TableControllerContext, sourceId: string): unknown {
+  const rules = dataSourceRowFilter(ctx.page.dataSources[sourceId]);
+  if (!rules) return null;
+  const sets = ctx.valueSets?.();
+  if (!sets) return null;
+  return rules.map((rule) => {
+    const entry = Object.hasOwn(sets, rule.in) ? sets[rule.in] : undefined;
+    if (entry === undefined) return [rule.in, null];
+    return [rule.in, typeof entry === 'function' ? 'fn' : entry];
+  });
+}
 
 export function buildColumnCandidateKey(
   ctx: TableControllerContext,
@@ -62,6 +75,7 @@ export function buildColumnCandidateKey(
     dependencies: [...ids]
       .filter((id) => id !== table.data.main)
       .map((id) => [id, raw?.get(id) ?? null]),
+    valueSets: valueSetsCacheKey(ctx, table.data.main),
   });
 }
 
@@ -81,6 +95,7 @@ async function readColumnCandidates(
   if (!current || !program) return { kind: 'unavailable' as const };
   return program.readColumnCandidates({
     ...ctx.candidateContext(),
+    valueSets: ctx.valueSets?.(),
     sourceId: table.data.main,
     field,
     conditions: ctx.conditions(),

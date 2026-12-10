@@ -3,7 +3,9 @@
 > 本文归集原 `PAGE-METADATA.md` 中的历次 6.x 次版本能力增量与运行时行为变更记录，便于按版本追溯演进脉络。
 > 当前作者协议版本、可读范围与各能力版本下限的唯一真源为 [`packages/page/src/version.ts`](../../packages/page/src/version.ts)；现行协议总览与模块导航请回到 [`PAGE-METADATA.md`](../../PAGE-METADATA.md)。
 
-## 近期演进与能力增量（逆序，含 6.32–6.150 及零字段引擎增强）
+## 近期演进与能力增量（逆序，含 6.32–6.151 及零字段引擎增强）
+
+Schema 6.151 为完整本地结果数据源（`inline` 与 `resultScope: "complete"` 的 `query`）新增可选 `rowFilter: [{"field":"...","in":"..."}]`（能力 `data-source-row-filter`），并在 `RuntimeView` / `@metriccanvas/embed` 提供可选通用入口 `valueSets`（支持值数组与纯成员判断函数，热更新不重查、导出前冻结）。集成应用未显式传入同名 `valueSets` 时，引擎对 `"region-dept"`（排除 `"全球"` 与禁用项）和 `"rep-office"`（排除禁用项）自动桥接当前页 IOC `region` 页头候选树，同步作用于同源表格、地图（`mapChart`）、表头本地候选与 XLSX/PDF/PNG 导出；候选加载期防闪烁，失败或为空时安全降级保留源数据。同步在静态校验器与 linter 中加入内建组织标识拼写/别名拦截（同时覆盖 `rowFilter[].in` 与 `defaultSort[].order`），并为 `contract-business-overview`、`business-result-metrics`、`authorization-norms`、`region-authorization-norms` 的地区部数据源接入 `"in": "region-dept"`。见[数据源命名集合行过滤](../page-metadata/data-sources.md#data-source-row-filter)与[通用命名集合行过滤接入](../host-contract.md#通用命名集合行过滤接入)。
 
 Schema 6.150 扩展本地表格 `props.defaultSort[]` 支持命名自定义排序规则 `{"field":"...","order":"...","direction?":"asc"|"desc"}`（能力 `table-default-sort-order`），并在 `RuntimeView` / `@metriccanvas/embed` 提供可选通用入口 `sortOrders`（支持静态有序数组与纯排名函数，热更新不重查、导出前冻结）。集成应用未显式传入 `sortOrders` 时，引擎对 `"region-dept"` / `"rep-office"` 自动桥接当前页 IOC `region` 候选树顺序，并在候选加载期间保持骨架防闪烁；含 `order` 的 `defaultSort` 作为基线行序不点亮列头箭头，用户清空列排序后自动恢复。同步为地区部无默认排序 IOC 表格（`authorization-norms`、`region-authorization-norms`、`business-result-metrics`）接入 `order: "region-dept"`。见[命名自定义顺序默认排序](../page-metadata/components/table.md#local-default-sort-order)与[通用命名排序表接入](../host-contract.md#通用命名排序表接入)。
 

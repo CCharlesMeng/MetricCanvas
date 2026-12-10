@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.150",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.150"
+      "const": "6.151",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.151"
     },
     "id": {
       "type": "string",
@@ -1457,6 +1457,14 @@
             }
           ]
         },
+        "rowFilter": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/dataSourceRowFilterRule"
+          },
+          "description": "完整本地结果数据源的命名集合行过滤；集成应用注入 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时降级保留源数据"
+        },
         "source": {
           "$ref": "#/definitions/inlineSource"
         }
@@ -2408,6 +2416,25 @@
       "additionalProperties": false,
       "description": "折叠行写入的行类别字段与取值；表格按同一闭集识别呈现档位"
     },
+    "dataSourceRowFilterRule": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+        },
+        "in": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "命名白名单集合标识（如内建 region-dept / rep-office，或集成应用注入的 valueSets 键）"
+        }
+      },
+      "required": [
+        "field",
+        "in"
+      ],
+      "additionalProperties": false
+    },
     "inlineSource": {
       "type": "object",
       "properties": {
@@ -2495,6 +2522,14 @@
               "$ref": "#/definitions/compute"
             }
           ]
+        },
+        "rowFilter": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/dataSourceRowFilterRule"
+          },
+          "description": "完整本地结果数据源的命名集合行过滤；集成应用注入 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时降级保留源数据"
         },
         "source": {
           "$ref": "#/definitions/querySource"
@@ -14933,5 +14968,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.150"
+  "$id": "https://metriccanvas/page/authoring/v6.151"
 }

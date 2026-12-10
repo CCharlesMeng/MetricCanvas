@@ -53,6 +53,8 @@ SortOrder
 SortOrders
 TableExportHandler
 TypedError
+ValueSet
+ValueSets
 createDqeGateway
 createHeaderSharedState
 createLastFilterRecorder

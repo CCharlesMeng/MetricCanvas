@@ -19,7 +19,8 @@
 - **DQE `filter.dims` / `filter.metrics` 静默失效硬拦截**：错键名或标量会被 DQE 静默忽略并拉回未过滤全量数据，`dataSource.build` 与 `page.validate` 均硬拦（若已用错 DSL 查过 DQE，必须修正后重新取数）：
   - `filter.dims[]` 必须用 `{"dim_name": "<维度中文名>", "dim_value_list": ["<值1>"]}`（数组或 `{ param }`），**严禁** `name`/`values`/`value`（报 `FILTER_DIMS_INVALID`）。
   - `filter.metrics[]` 必须用 `{"metric_name": "<指标名>", "operator": ">", "metric_value_list": [0.25]}`（**非空数组，严禁数字/字符串标量**，报 `FILTER_METRICS_INVALID`）。
-- **单数据源切换口径（`source.query.queryModes`）**：图表内需要切换商务/合同等不同指标口径时，用 `queryModes: { filterId: "<modeFilterId>", cases: { "商务": { body, filterBindings, fieldMappings }, "合同": { ... } } }` 复用同一数据源与同一 `barChart`，避免拆成 6 个数据源。
+- **命名集合行过滤（`6.151` `rowFilter`）**：完整源（`inline` / `resultScope:"complete"`）按需声明 `rowFilter:[{field,in:"region-dept"|"rep-office"|"<valueSetId>"}]`，同源表/图/导出一致；`valueSets` 优先，缺省自动桥接 IOC 页头候选树，失败保留源数据。
+- **单源切口径（`queryModes`）**：用 `queryModes:{filterId,cases:{"商务":{body,filterBindings,fieldMappings},"合同":{...}}}` 复用同源同图。
 
 ```json
 {
@@ -93,9 +94,9 @@
 }
 ```
 
-- **其他常见错误**：① `dsl_list` 塞入多条查询（每数据源仅允许 1 条）；② 用 `source.body` 代替 `source.query` 或加 `fieldMappings`；③ 绑定 `target:"time"` 却在 `dsl.filter.time` 里写死 `start/end`（应只留 `is_aggregate`）。
+- **其他禁忌**：① `dsl_list` 仅限 1 条；② 禁 `source.body` 或多余 `fieldMappings`；③ `target:"time"` 时 `dsl.filter.time` 禁写死 `start/end`。
 
-## 5. 两条确定性接数路径
+## 5. 接数路径
 
-1. **自由 DQE 路径（Dashboard 推荐，免 `DataContext`）**：直接调 `dataSource.build`（传入 `dataSourceId`、`dsl`、可选 `sampleRows`、`filterBindings`、`paginationMode`），产出零 `initial` 的标准 `data.sources` 与 `tableHints`，再交 `page.bind` 合并进页面。
-2. **标准 `DataContext` 路径**：若宿主已注入完整 `DataContext` 快照，按 `schemas/spec` 构造 `PageBuildSpec` 走 `query.prepare` → 网关查数 → `results.normalize.v2`（支持规范 `rows/totalCount` 与原始 DQE `data/total_count` 双形态，见 `schemas/executions`）→ `page.bind`。
+1. **自由 DQE（推荐）**：`dataSource.build` 产出零 `initial` 的 `data.sources` 与 `tableHints`，交 `page.bind` 合并。
+2. **标准 `DataContext`**：构造 `PageBuildSpec` 走 `query.prepare` → 查数 → `results.normalize.v2` → `page.bind`。

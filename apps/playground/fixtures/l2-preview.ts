@@ -231,13 +231,35 @@ function buildRegionUrlGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   ]);
 }
 
+const ROW_FILTER_DEMO_ROWS = [
+  { 'org-key': '历史已撤并地区部', discount: 51.0 },
+  { 'org-key': '欧洲地区部', discount: 38.5 },
+  { 'org-key': '总部虚拟汇总区', discount: 26.8 },
+  { 'org-key': '中国地区部', discount: 31.2 },
+  { 'org-key': '拉美地区部', discount: 44.1 },
+];
+
+function createRowFilterDemoGateway(): RuntimeDataGateway {
+  return {
+    async fetchData(query) {
+      const region = query.filterValues.find((filter) => filter.target === 'dimension');
+      const rows = ROW_FILTER_DEMO_ROWS.filter((row) =>
+        !region || region.values.includes(row['org-key']),
+      );
+      return { rows, totalCount: rows.length };
+    },
+  };
+}
+
 function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   const regionMap = opts.regionMapGateway ?? opts.baseGateway;
   const controls = createIocHeaderControlsPreview().dataGateway;
   const customerSeries = createCustomerSeriesPreview(opts.state).dataGateway;
   const hierarchy = createHierarchyGateway();
+  const rowFilterDemo = createRowFilterDemoGateway();
   return composeGateway(opts.baseGateway, [
     { match: ids => anyId(ids, new Set(['regions', 'offices'])), gateway: regionMap },
+    { match: ids => anyId(ids, new Set(['row-filter-raw-regions', 'row-filter-aligned-regions'])), gateway: rowFilterDemo },
     { match: ids => ids.includes('scope'), gateway: controls },
     { match: ids => ids.includes('customer-sales'), gateway: customerSeries },
     { match: ids => anyId(ids, new Set(['region-summary', 'office-region-lookup', 'office-detail'])), gateway: hierarchy }
@@ -245,6 +267,9 @@ function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     {
       match: req => req.filterId === 'region',
       async handle(req, o) {
+        if (opts.state === 'region-candidates-error') {
+          throw Object.assign(new Error('模拟页头组织候选接口不可用'), { code: 'DQE_QUERY_FAILED' });
+        }
         const [first, second, third] = await Promise.all([
           regionMap.fetchFilterCandidates?.(req, o),
           controls.fetchFilterCandidates?.(req, o),

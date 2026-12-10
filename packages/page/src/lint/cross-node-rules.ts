@@ -5,6 +5,7 @@
  */
 import type { QueryDataSourceFieldDefinition } from '../fields/field';
 import { normalizeQueryRows } from '../query/query-rows';
+import { isBuiltinIocNamedSetId, suggestBuiltinNamedSetId } from '../validate/row-filter-validation';
 import type { TableLintFinding } from './table-linter';
 
 type JsonObject = Record<string, unknown>;
@@ -1210,6 +1211,118 @@ function lintSingleQuerySourceInitialRows(
   }
 }
 
+function hasIocRegionHeaderControl(
+  filterMap: Map<string, JsonObject>,
+  allComponents: IndexedComponent[],
+): boolean {
+  const regionFilter = filterMap.get('region');
+  if (isRecord(regionFilter) && Array.isArray(regionFilter.hierarchy) && regionFilter.hierarchy.length >= 2) {
+    return true;
+  }
+  return allComponents.some(
+    (entry) =>
+      entry.type === 'iocHeader' &&
+      Array.isArray(entry.props.components) &&
+      entry.props.components.some((ctrl) => isRecord(ctrl) && ctrl.type === 'regionFilter'),
+  );
+}
+
+function lintNamedSetRef(
+  refId: string,
+  refPath: string,
+  relatedPath: string,
+  kind: 'rowFilter' | 'defaultSort',
+  hasIocRegion: boolean,
+  warnings: TableLintFinding[],
+): void {
+  const suggestion = suggestBuiltinNamedSetId(refId);
+  const hostProp = kind === 'rowFilter' ? 'valueSets' : 'sortOrders';
+  const codePrefix = kind === 'rowFilter' ? 'DATASOURCE_ROW_FILTER' : 'TABLE_DEFAULT_SORT';
+  if (suggestion) {
+    warnings.push({
+      severity: 'warning',
+      code: `${codePrefix}_TYPO_SET_ID`,
+      path: refPath,
+      relatedPaths: [relatedPath],
+      message: `${kind} 引用的标识 "${refId}" 疑似拼写错误或非标准组织集合名，请改用标准内建标识 "${suggestion}"。`,
+      fixOptions: [`将 ${refPath} 修正为 "${suggestion}"`],
+    });
+    return;
+  }
+  if (!isBuiltinIocNamedSetId(refId)) {
+    warnings.push({
+      severity: 'warning',
+      code: `${codePrefix}_CUSTOM_NAMED_SET`,
+      path: refPath,
+      relatedPaths: [relatedPath],
+      message: `${kind} 引用了自定义命名标识 "${refId}"；请确认集成应用已在 mount/update 中注入同名 ${hostProp}，若意在对齐 IOC 页头组织树请使用 "region-dept" 或 "rep-office"。`,
+      fixOptions: [
+        `若需自动桥接 IOC 页头组织树，将 ${refPath} 改为 "region-dept" 或 "rep-office"`,
+        `若为业务自定义集合，确认集成应用已注入 ${hostProp}["${refId}"]`,
+      ],
+    });
+    return;
+  }
+  if (!hasIocRegion) {
+    warnings.push({
+      severity: 'warning',
+      code: `${codePrefix}_MISSING_IOC_REGION`,
+      path: refPath,
+      relatedPaths: ['/filters', relatedPath],
+      message: `${kind} 引用了内建组织标识 "${refId}"，但当前页面未声明 IOC region 页头筛选；引擎无法自动桥接页头候选树，运行时仅在集成应用显式注入 ${hostProp}["${refId}"] 时生效。`,
+      fixOptions: [
+        '在首分区 iocHeader 中接入 regionFilter（或声明层级 filters.region）以启用自动桥接',
+        `或确认集成应用在 mount/update 中显式传入 ${hostProp}["${refId}"]`,
+      ],
+    });
+  }
+}
+
+function lintDataSourceRowFilters(
+  dataSources: JsonObject,
+  hasIocRegion: boolean,
+  warnings: TableLintFinding[],
+): void {
+  for (const [sourceId, ds] of Object.entries(dataSources)) {
+    if (!isRecord(ds) || !Array.isArray(ds.rowFilter)) continue;
+    ds.rowFilter.forEach((rule, index) => {
+      if (!isRecord(rule)) return;
+      const setId = asString(rule.in);
+      if (!setId) return;
+      lintNamedSetRef(
+        setId,
+        `/dataSources/${sourceId}/rowFilter/${index}/in`,
+        `/dataSources/${sourceId}`,
+        'rowFilter',
+        hasIocRegion,
+        warnings,
+      );
+    });
+  }
+}
+
+function lintTableDefaultSortOrders(
+  entry: IndexedComponent,
+  warnings: TableLintFinding[],
+): void {
+  const rules = Array.isArray(entry.props.defaultSort) ? entry.props.defaultSort : [];
+  rules.forEach((rule, index) => {
+    if (!isRecord(rule)) return;
+    const orderId = asString(rule.order);
+    if (!orderId) return;
+    const suggestion = suggestBuiltinNamedSetId(orderId);
+    if (!suggestion) return;
+    warnings.push({
+      severity: 'warning',
+      code: 'TABLE_DEFAULT_SORT_TYPO_SET_ID',
+      path: `${entry.path}/props/defaultSort/${index}/order`,
+      relatedPaths: [entry.path],
+      message: `defaultSort 引用的标识 "${orderId}" 疑似拼写错误或非标准组织集合名，请改用标准内建标识 "${suggestion}"。`,
+      fixOptions: [`将 ${entry.path}/props/defaultSort/${index}/order 修正为 "${suggestion}"`],
+    });
+  });
+}
+
 function lintInitialRowScalarTypes(dataSources: JsonObject, warnings: TableLintFinding[]): void {
   for (const [sourceId, ds] of Object.entries(dataSources)) {
     lintSingleQuerySourceInitialRows(sourceId, ds, warnings);
@@ -1225,8 +1338,10 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
   const allComponents: IndexedComponent[] = [];
   collectComponents(document.sections, '/sections', allComponents);
   const componentPaths = indexComponentPaths(allComponents);
+  const hasIocRegion = hasIocRegionHeaderControl(filterMap, allComponents);
 
   lintInitialRowScalarTypes(dataSources, warnings);
+  lintDataSourceRowFilters(dataSources, hasIocRegion, warnings);
   lintHierarchyFilterBindings(filterMap, dataSources, warnings);
   lintPlainSectionBareCharts(document, warnings);
 
@@ -1243,7 +1358,10 @@ export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFind
     else if (entry.type === 'mapChart') lintMapChart(entry, filterMap, warnings);
     else if (entry.type === 'tabContainer') lintTabContainer(entry, warnings);
     else if (entry.type === 'aiSummary') lintAiSummary(entry, dataSources, sectionIds, warnings);
-    else if (entry.type === 'table') lintTableCrossNodeExtras(document, entry, dataSources, filterMap, allComponents, warnings);
+    else if (entry.type === 'table') {
+      lintTableCrossNodeExtras(document, entry, dataSources, filterMap, allComponents, warnings);
+      lintTableDefaultSortOrders(entry, warnings);
+    }
     else if (entry.type === 'metricCard') lintMetricCard(entry, dataSources, filterMap, sectionPaths, componentPaths, warnings);
   }
 }

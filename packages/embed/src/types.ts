@@ -15,6 +15,8 @@ export interface RuntimeInput {
   displayDictionaries?: import('@metriccanvas/engine/ui').DisplayDictionaries;
   /** Host-supplied named sort orders for table `defaultSort[].order` rules. */
   sortOrders?: import('@metriccanvas/engine/ui').SortOrders;
+  /** Host-supplied named allow-list sets for dataSource `rowFilter[].in` rules. */
+  valueSets?: import('@metriccanvas/engine/ui').ValueSets;
   /** Host-owned Excel permission for the current route. Only literal true grants export. */
   permissions?: { canExport?: boolean; funcAuthority?: readonly unknown[] };
   document: unknown;

@@ -46,6 +46,18 @@ query.initial保存捕获时间和匹配该查询的初始行，只能在当前�
 
 可选compute作用于已归一化行集。inline行使用页面字段id；query结果经queryField映射。静态JSON通过校验不证明真实DQE成功。
 
+<a id="data-source-row-filter"></a>
+
+### 数据源命名集合行过滤（6.151）
+
+Schema 6.151 起，完整本地结果数据源（`inline` 及其 `unionKeys` 合成源，或声明 `resultScope: "complete"` 的 `query` 源）支持按需声明可选 `rowFilter: [{"field":"<字段ID>","in":"<集合ID>"}]`，按命名白名单集合过滤结果行（默认不启用，未声明数据源不受影响）：
+
+- **一处声明同步覆盖多组件与导出**：过滤发生在 `compute` 产出结果之后、进入组件呈现与导出之前，共享同一数据源的 `mapChart`（地图）、`table`（列表与明细表，含表头本地候选与本地分页）以及 XLSX / PDF / PNG 导出均消费同一份过滤后行集，不影响其他未声明该规则的数据源（如顶部“全球”汇总指标卡）；`groupSubtotal` / `grandTotal` 折叠汇总行自动保留。
+- **集合来源与优先级**：优先匹配集成应用在 `mount` / `RuntimeView` 注入的 `valueSets[in]`（支持值数组或纯成员判断函数 `(value) => boolean`）；集成应用未显式传入时，引擎对标准内建 ID `"region-dept"`（排除 `"全球"` 与禁用节点）和 `"rep-office"`（排除禁用节点）自动桥接当前页 IOC `region` 页头候选树。
+- **并发等待与失败兜底**：依赖 IOC 候选树时，业务查询与页头候选并行拉取，候选 `loading` 期间短暂保持组件骨架防闪烁；候选失败、目标层级为空或集合 ID 未注册时安全降级**保留全部源数据**，不报错、不阻断页面、不二次重查。
+- **校验与拼写防呆**：静态校验拒绝非完整结果源、与 `pagination.mode: "query"` 表格混用、未声明或非标量字段、重复规则，以及常见组织集合拼写错误/非标准别名（如 `region-depts`、`office`、`department` 等），直接提示改用 `"region-dept"` 或 `"rep-office"`；`lint` 额外对自定义集合 ID 与缺少 IOC `region` 页头给出提醒。
+- **验证入口**：合成对比入口 `/pages/ioc-header-controls-and-map#region-row-filter`（含 `?state=region-candidates-error` 失败兜底验证）；业务页 `contract-business-overview`、`business-result-metrics`、`authorization-norms`、`region-authorization-norms` 已为地区部数据源接入 `"in": "region-dept"`。
+
 查询数值度量在进入快照和 compute 前归一化为有限数字或 `null`，单个异常值不再拒绝整份查询；首屏 initial、动态响应和一层嵌套明细使用同一规则，详见[结果字段契约](fields.md#查询数值度量的容错)。`nullable: false` 的数值度量缺失只告警，普通 query 的缺字段和结构错误仍会失败；组合源可在有界整理阶段兼容，见下文。`query-numeric-tolerance` 是对应完整合成验收示例。
 
 ## 查询异常与结果总数
@@ -281,7 +293,7 @@ Excel 允许缺项，数据工作表导出整理后的全部匹配行，而非�
 合成入口 `/pages/table-joins-union-and-recovery` 同时展示缺字段、对象值、不规则行、重复来源 key 与重复补充记录；`?recoveryState=ready` 演示数据准备好后恢复无告警。页面位于 `pages/capabilities/table/table-joins-union-and-recovery.json`，模拟数据与故障注入由页面试验场适配器提供，无需 DQE Sim。真实 DQE/Relay 行为须另验。
 
 
-页面协议 6.150。结构真源为本册[schema.json](schema.json)，SHA256 `701483ce663370c8b5e690c215b445d1177ad017b08f463294779844d5e2058d`。字段表自动生成；可选不等于有默认值。
+页面协议 6.151。结构真源为本册[schema.json](schema.json)，SHA256 `df5cb028ca95522d3c431c2e28c3e83015235eeb5e4403b60449649592382031`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -344,6 +356,56 @@ Schema位置：`#/definitions/inlineDataSource/properties/compute/allOf/0`。目
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | 引用 #/definitions/compute | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f696e6c696e6544617461536f757263652f70726f706572746965732f726f7746696c746572"></a>
+
+### `@inlineDataSource.rowFilter`
+
+Schema位置：`#/definitions/inlineDataSource/properties/rowFilter`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.151：完整本地结果数据源的命名白名单行过滤；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。 |
+
+<a id="schema-232f646566696e6974696f6e732f696e6c696e6544617461536f757263652f70726f706572746965732f726f7746696c7465722f6974656d73"></a>
+
+### `@inlineDataSource.rowFilter[]`
+
+Schema位置：`#/definitions/inlineDataSource/properties/rowFilter/items`。目标：[#/definitions/dataSourceRowFilterRule](data-sources.md#schema-232f646566696e6974696f6e732f64617461536f75726365526f7746696c74657252756c65)。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| 引用 #/definitions/dataSourceRowFilterRule | 每个数组项 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f64617461536f75726365526f7746696c74657252756c65"></a>
+
+### `@dataSourceRowFilterRule`
+
+Schema位置：`#/definitions/dataSourceRowFilterRule`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 类型/分支 | required=["field","in"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f64617461536f75726365526f7746696c74657252756c652f70726f706572746965732f6669656c64"></a>
+
+### `@dataSourceRowFilterRule.field`
+
+Schema位置：`#/definitions/dataSourceRowFilterRule/properties/field`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[A-Za-z_][A-Za-z0-9_-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 6.151：参与成员匹配的标量字段名（须声明在当前数据源 fields 中）。 |
+
+<a id="schema-232f646566696e6974696f6e732f64617461536f75726365526f7746696c74657252756c652f70726f706572746965732f696e"></a>
+
+### `@dataSourceRowFilterRule.in`
+
+Schema位置：`#/definitions/dataSourceRowFilterRule/properties/in`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 6.151：命名白名单集合标识（内建 region-dept / rep-office 或集成应用注入 valueSets 键）。 |
 
 <a id="schema-232f646566696e6974696f6e732f696e6c696e6544617461536f757263652f70726f706572746965732f736f75726365"></a>
 
@@ -488,6 +550,26 @@ Schema位置：`#/definitions/queryDataSource/properties/compute/allOf/0`。目�
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
 | 引用 #/definitions/compute | 独立分支（不合并required） | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f717565727944617461536f757263652f70726f706572746965732f726f7746696c746572"></a>
+
+### `@queryDataSource.rowFilter`
+
+Schema位置：`#/definitions/queryDataSource/properties/rowFilter`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.151：完整本地结果数据源（resultScope: complete）的命名白名单行过滤；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。 |
+
+<a id="schema-232f646566696e6974696f6e732f717565727944617461536f757263652f70726f706572746965732f726f7746696c7465722f6974656d73"></a>
+
+### `@queryDataSource.rowFilter[]`
+
+Schema位置：`#/definitions/queryDataSource/properties/rowFilter/items`。目标：[#/definitions/dataSourceRowFilterRule](data-sources.md#schema-232f646566696e6974696f6e732f64617461536f75726365526f7746696c74657252756c65)。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| 引用 #/definitions/dataSourceRowFilterRule | 每个数组项 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
 <a id="schema-232f646566696e6974696f6e732f717565727944617461536f757263652f70726f706572746965732f736f75726365"></a>
 

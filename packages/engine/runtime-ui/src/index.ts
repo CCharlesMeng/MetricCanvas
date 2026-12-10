@@ -1,6 +1,8 @@
 export type {
   SortOrder,
   SortOrders,
+  ValueSet,
+  ValueSets,
 } from '@metriccanvas/data-execution';
 export type {
   DisplayDictionaries,
