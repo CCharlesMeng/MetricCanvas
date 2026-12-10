@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Page } from '@metriccanvas/page';
   import { type Component, formatUiMessage, resolvePageCompatibility } from '@metriccanvas/page/internal';
+  import { setContext } from 'svelte';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import ComponentRenderer from '../ComponentRenderer.svelte';
   import type { RuntimeSurfaceProps } from '../composition-types';
@@ -9,6 +10,7 @@
   import { hasVisibleFilters } from '../filters/filter-bar';
   import { resolvePageHeader } from '../ioc-header/page-header';
   import { compatibilityHeaderSection, leadingHeaderSectionId } from '../ioc-header/render-plan';
+  import { PENDING_SECTION_SLOTS, type PendingSectionSlotsReader } from '../pending-slots-context';
   import { headerPeriod } from '../report-date-header';
   import RuntimeSection from '../RuntimeSection.svelte';
   import { selectedSectionGroup } from '../section-navigation';
@@ -58,6 +60,9 @@
 
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
+  setContext<PendingSectionSlotsReader>(PENDING_SECTION_SLOTS, (sectionId) =>
+    presentation?.pendingSlots.get(sectionId),
+  );
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
   const compat = $derived(resolvePageCompatibility(readyPage));
@@ -261,7 +266,6 @@
       {#each projectedSections.filter((section) => section.id === leadingId) as section (section.id)}
         <RuntimeSection
           {section}
-          pendingSlots={presentation?.pendingSlots.get(section.id)}
           {componentContent}
           hidden={!activeSections.some((item) => item.id === section.id)}
         />
@@ -300,7 +304,6 @@
       {#each projectedSections.filter((section) => section.id !== leadingId) as section (section.id)}
         <RuntimeSection
           {section}
-          pendingSlots={presentation?.pendingSlots.get(section.id)}
           {componentContent}
           hidden={!activeSections.some((item) => item.id === section.id)}
         />

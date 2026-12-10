@@ -26,6 +26,7 @@
   } from './table-expand-layout';
   import MetricConnectionRow from './MetricConnectionRow.svelte';
   import { metricConnectionItems } from './metric-connections';
+  import { PENDING_SECTION_SLOTS, type PendingSectionSlotsReader } from './pending-slots-context';
 
   /**
    * 内容分区 Module:Page Metadata 仍是 Section → Component 直接包含；这里为每个
@@ -36,13 +37,17 @@
    */
   /* IOC 参考视口的 [29,29,22] 三轨在通用 gap 下产出 580px / 580px / 440px；
      数字是验收事实，运行时仍只消费页面声明的权重。 */
-  let { section, pendingSlots, contentOnly = false, hidden = false, componentContent, cellAttachment, cellOverlay, emptyContent, onbeforeselect }: RuntimeSectionProps = $props();
+  let { section, contentOnly = false, hidden = false, componentContent, cellAttachment, cellOverlay, emptyContent, onbeforeselect }: RuntimeSectionProps = $props();
+  const readPendingSlots = getContext<PendingSectionSlotsReader | undefined>(PENDING_SECTION_SLOTS);
   let sectionGrid = $state<HTMLElement | null>(null);
   let expandedTable = $state.raw<ExpandedTableRow>();
   const container = $derived(contentOnly ? 'plain' : section.container);
   const layoutItems = $derived(metricConnectionItems(section.components));
+  const pendingSlots = $derived(
+    contentOnly || staticExport || cellAttachment ? undefined : readPendingSlots?.(section.id)
+  );
   const pendingByBeforeId = $derived.by(() => {
-    const grouped = new Map<string, NonNullable<RuntimeSectionProps['pendingSlots']>[number][]>();
+    const grouped = new Map<string, NonNullable<typeof pendingSlots>[number][]>();
     for (const slot of pendingSlots ?? []) {
       const key = slot.beforeComponentId ?? '';
       const bucket = grouped.get(key);

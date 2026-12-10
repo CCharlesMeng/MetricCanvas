@@ -21,13 +21,6 @@ export interface RuntimeSectionProps {
   /** Internal content grid: no extra section shell or page anchor identity. */
   contentOnly?: boolean;
   section: PageSection;
-  /** Reserved grid tracks for pending mutually-exclusive component partitions. */
-  pendingSlots?: ReadonlyArray<{
-    readonly id: string;
-    readonly beforeComponentId?: string;
-    readonly span: number;
-    readonly chart: boolean;
-  }>;
   hidden?: boolean;
   componentContent: ComponentContent;
   cellAttachment?: (component: Component, index: number) => Attachment<HTMLElement>;
