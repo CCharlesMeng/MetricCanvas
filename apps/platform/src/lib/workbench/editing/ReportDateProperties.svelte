@@ -24,6 +24,15 @@
   const previewNow=new Date();
   let windowChanged=$state(false);let formatChanged=$state(false);
   let selected=$state<string[]>([]);let valueFormat=$state<'iso'|'compact'>('iso');
+  let dirty=$state(false);
+  const pageParams=$derived.by(()=>{
+    const raw=(draft.pageDocument as Record<string,unknown>).params;
+    if(!raw||typeof raw!=='object'||Array.isArray(raw))return [] as Array<{value:string;label:string}>;
+    return Object.entries(raw as Record<string,Record<string,unknown>>).map(([id,def])=>({
+      value:id,
+      label:typeof def?.label==='string'&&def.label?`${def.label}（${id}）`:id
+    }));
+  });
   const granularity=$derived(form==='period'?periodPrecision:form.startsWith('month')?'month' as const:'date' as const);
   const range=$derived(form==='period'||form.endsWith('Range'));
   const window=$derived(windowKind==='period'?{kind:'period' as const,unit:granularity==='month'?'month' as const:'day' as const}:windowKind==='lastN'?{kind:'lastN' as const,unit:granularity==='month'?'month' as const:'day' as const,n}:{kind:'yearToDate' as const});
@@ -49,7 +58,7 @@
     initialParam=String(f.initialParam ?? '');
   }
   function load(id:string) {
-    windowChanged=false;formatChanged=false;loadedBindings={};selected=[];policies={};supported={};policyChanged={};
+    windowChanged=false;formatChanged=false;dirty=false;loadedBindings={};selected=[];policies={};supported={};policyChanged={};
     filterId=id||(dashboard?'statistics-period':'report-period-filter');
     const f=filters.find(item=>item.id===id);
     if(!f){label=dashboard?'统计期间':'报告期间';form=dashboard?'period':'monthRange';from='';to='';initialParam='';return;}
@@ -82,41 +91,118 @@
       const binding=original?.target===c.binding.target&&!(original.target==='time'&&range&&original.window)?original:c.binding;
       return {dataSourceId:c.dataSourceId,binding:binding.target==='timePoint'?{...binding,...(formatChanged?{valueFormat}:{})}:windowChanged?c.binding:binding};
     });
+    dirty=false;
     onEdit({filterId,declaration,bindings});
   }
 </script>
 <section class="date-properties" aria-label={dashboard?'Dashboard 日期筛选配置':'报告日期筛选配置'}>
-  <h5>{dashboard?'Dashboard 日期筛选':'报告日期筛选'}</h5>
-  <div class="field"><span>编辑已有筛选</span><Select label="编辑已有筛选" disabled={busy} value={filters.some(f=>f.id===filterId)?filterId:''} options={[{value:'',label:'新增日期筛选'},...filters.filter(f=>['timePoint','timeRange'].includes(String(f.type))).map(f=>({value:String(f.id),label:String(f.label??f.id)}))]} onchange={load}/></div>
-  <Input label="筛选器 ID" value={filterId} oninput={value=>filterId=value} disabled={busy}/>
-  <Input label="标签" value={label} oninput={value=>label=value} disabled={busy}/>
-  <div class="field"><span>选择形态</span><Select label="选择形态" value={form} options={[{value:'month',label:'单个月份'},{value:'monthRange',label:'月份范围'},{value:'date',label:'单个日期'},{value:'dateRange',label:'日期范围'},...(dashboard?[{value:'period',label:'年／季／月／近一年'}]:[])]} onchange={value=>{if((form==='period')!==(value==='period')){from='';to='';initialParam='';}form=value;windowChanged=true;}} disabled={busy}/></div>
-  {#if form==='period'}<Select label="初始模式" value={periodMode} options={[{value:'year',label:'年'},{value:'quarter',label:'季'},{value:'month',label:'月'},{value:'last12Months',label:'近一年'}]} onchange={value=>{periodMode=value as typeof periodMode;from='';initialParam='';}} disabled={busy}/>{#if Object.values(policies).includes('legacy')}<Select label="旧协议范围格式" value={periodPrecision} options={[{value:'date',label:'日期'},{value:'month',label:'月份'}]} onchange={value=>periodPrecision=value as typeof periodPrecision} disabled={busy}/>{/if}{/if}
-  {#if form!=='period'||periodMode!=='last12Months'}<Input label="参数初值 ID（可选）" placeholder="参数初值 ID（可选）" value={initialParam} oninput={value=>initialParam=value} disabled={busy}/>{/if}
-  {#if form==='period' && periodMode==='last12Months'}<p class="hint">自动取当前月之前 12 个完整月份。</p>{:else if !initialParam}<DatePicker label="筛选初值" precision={form==='period'&&periodMode!=='last12Months'?periodMode:granularity} range={form==='period'?false:range} value={from?{from,to:range?to:from}:null} onchange={value=>{from=value?.from??'';to=value?.to??'';}} disabled={busy}/>{/if}
-  {#if !range}<p class="hint">已有查询保留各自的时间窗口；修改下面选项会应用到所选查询。</p><Select label="查询时间窗口" value={windowKind} options={[{value:'period',label:'当期'},{value:'yearToDate',label:'年初至当前'},{value:'lastN',label:'最近 N 期'}]} onchange={value=>{windowKind=value as typeof windowKind;windowChanged=true;}} disabled={busy}/>{#if windowKind==='lastN'}<Input label="期数" type="number" value={String(n)} oncommit={value=>{n=Number(value);windowChanged=true;}} disabled={busy}/>{/if}<Select label="分区值格式" value={valueFormat} options={[{value:'iso',label:'YYYY-MM / YYYY-MM-DD'},{value:'compact',label:'YYYYMM / YYYYMMDD'}]} onchange={value=>{valueFormat=value as typeof valueFormat;formatChanged=true;}} disabled={busy}/>{/if}
-  <fieldset disabled={busy}><legend>关联查询目标</legend>{#each choices as choice}
-    <div class="field"><label class="binding"><input type="checkbox" bind:group={selected} value={choice.id}/>{choice.label}</label>
+  <div class="section-head">
+    <h5>{dashboard?'看板日期筛选':'报告日期筛选'}</h5>
+    {#if dirty}<span class="pending-badge">未应用</span>{/if}
+  </div>
+  <div class="field">
+    <span>选择配置项</span>
+    <Select label="编辑已有筛选" disabled={busy} value={filters.some(f=>f.id===filterId)?filterId:''} options={[{value:'',label:'新增日期筛选'},...filters.filter(f=>['timePoint','timeRange'].includes(String(f.type))).map(f=>({value:String(f.id),label:String(f.label??f.id)}))]} onchange={load}/>
+  </div>
+  <div class="field">
+    <span>显示名称</span>
+    <Input label="标签" value={label} oninput={value=>{label=value;dirty=true;}} disabled={busy}/>
+  </div>
+  <div class="field">
+    <span>选择形态</span>
+    <Select label="选择形态" value={form} options={[{value:'month',label:'单个月份'},{value:'monthRange',label:'月份范围'},{value:'date',label:'单个日期'},{value:'dateRange',label:'日期范围'},...(dashboard?[{value:'period',label:'年／季／月／近一年'}]:[])]} onchange={value=>{if((form==='period')!==(value==='period')){from='';to='';initialParam='';}form=value;windowChanged=true;dirty=true;}} disabled={busy}/>
+  </div>
+  {#if form==='period'}
+    <div class="field">
+      <span>默认模式</span>
+      <Select label="初始模式" value={periodMode} options={[{value:'year',label:'年'},{value:'quarter',label:'季'},{value:'month',label:'月'},{value:'last12Months',label:'近一年'}]} onchange={value=>{periodMode=value as typeof periodMode;from='';initialParam='';dirty=true;}} disabled={busy}/>
+    </div>
+  {/if}
+  {#if form==='period' && periodMode==='last12Months'}
+    <p class="hint">自动取当前月之前 12 个完整月份。</p>
+  {:else if !initialParam}
+    <div class="field">
+      <span>默认时间</span>
+      <DatePicker label="筛选初值" precision={form==='period'&&periodMode!=='last12Months'?periodMode:granularity} range={form==='period'?false:range} value={from?{from,to:range?to:from}:null} onchange={value=>{from=value?.from??'';to=value?.to??'';dirty=true;}} disabled={busy}/>
+    </div>
+  {:else}
+    <p class="hint">初值已绑定页面参数「{initialParam}」，可在高级设置中调整。</p>
+  {/if}
+  <fieldset disabled={busy}><legend>关联数据查询</legend>{#each choices as choice}
+    <div class="field"><label class="binding"><input type="checkbox" bind:group={selected} value={choice.id} onchange={()=>{dirty=true;}}/>{choice.label}</label>
     {#if form==='period'&&selected.includes(choice.id)}
       {@const current=policies[choice.id]??periodPolicyChoice(choice.binding,false)}
-      <Select label={`${choice.dataSourceId} 查询期间策略`} value={current} options={periodPolicyOptions.filter(option=>option.value==='legacy'?periodPolicyChoice(loadedBindings[choice.id],!!loadedBindings[choice.id])==='legacy':option.value!=='preserve'||!!loadedBindings[choice.id])} onchange={value=>{policies[choice.id]=value as PeriodPolicyChoice;policyChanged[choice.id]=true;supported[choice.id]??=[];}}/>
+      <Select label={`${choice.dataSourceId} 查询期间策略`} value={current} options={periodPolicyOptions.filter(option=>option.value==='legacy'?periodPolicyChoice(loadedBindings[choice.id],!!loadedBindings[choice.id])==='legacy':option.value!=='preserve'||!!loadedBindings[choice.id])} onchange={value=>{policies[choice.id]=value as PeriodPolicyChoice;policyChanged[choice.id]=true;supported[choice.id]??=[];dirty=true;}}/>
       {#if current==='selection'}
-        <span>此查询已确认支持的粒度</span>
-        {#each ['month','quarter','year'] as period}<label class="binding"><input type="checkbox" value={period} bind:group={supported[choice.id]} onchange={()=>policyChanged[choice.id]=true}/>{period==='month'?'月':period==='quarter'?'季':'年'}</label>{/each}
+        <span class="sub-label">此查询支持的粒度</span>
+        <div class="granularity-row">
+          {#each ['month','quarter','year'] as period}<label class="binding"><input type="checkbox" value={period} bind:group={supported[choice.id]} onchange={()=>{policyChanged[choice.id]=true;dirty=true;}}/>{period==='month'?'月':period==='quarter'?'季':'年'}</label>{/each}
+        </div>
       {/if}
       <p class="hint">{current==='preserve'?'各分支保留各自配置；选择新策略后统一转换。':periodPolicyPreview(periodMode,from,policyFromChoice(current,supported[choice.id]??[]),previewNow)}</p>
-      {#if current==='legacy'}<p class="hint">需要固定粒度时显式选择；应用后转换此查询的全部分支。</p>{/if}
     {/if}</div>
   {/each}</fieldset>
-  <PrimaryAction disabled={busy||!filterId||!selected.length||incompletePeriod} onclick={save}>应用日期配置</PrimaryAction>
-  {#if filters.some(f=>f.id===filterId)}<ToolAction danger disabled={busy} onclick={()=>onEdit({filterId,remove:true})}>删除此日期筛选</ToolAction>{/if}
+  <details class="advanced-date">
+    <summary>高级设置（标识、参数与窗口）</summary>
+    <div class="advanced-body">
+      <div class="field">
+        <span>筛选器 ID</span>
+        <Input label="筛选器 ID" value={filterId} oninput={value=>{filterId=value;dirty=true;}} disabled={busy}/>
+      </div>
+      {#if form==='period' && Object.values(policies).includes('legacy')}
+        <div class="field">
+          <span>范围精度格式</span>
+          <Select label="旧协议范围格式" value={periodPrecision} options={[{value:'date',label:'日期'},{value:'month',label:'月份'}]} onchange={value=>{periodPrecision=value as typeof periodPrecision;dirty=true;}} disabled={busy}/>
+        </div>
+      {/if}
+      {#if form!=='period'||periodMode!=='last12Months'}
+        <div class="field">
+          <span>绑定页面参数（可选）</span>
+          {#if pageParams.length > 0}
+            <Select label="参数初值 ID（可选）" value={initialParam} options={[{value:'',label:'不绑定（使用固定默认时间）'},...pageParams]} onchange={value=>{initialParam=value;dirty=true;}} disabled={busy}/>
+          {:else}
+            <Input label="参数初值 ID（可选）" placeholder="留空使用默认时间" value={initialParam} oninput={value=>{initialParam=value;dirty=true;}} disabled={busy}/>
+          {/if}
+        </div>
+      {/if}
+      {#if !range}
+        <p class="hint">已有查询保留各自时间窗口；修改下方选项会统一应用到所选查询。</p>
+        <div class="field">
+          <span>查询时间窗口</span>
+          <Select label="查询时间窗口" value={windowKind} options={[{value:'period',label:'当期'},{value:'yearToDate',label:'年初至当前'},{value:'lastN',label:'最近 N 期'}]} onchange={value=>{windowKind=value as typeof windowKind;windowChanged=true;dirty=true;}} disabled={busy}/>
+        </div>
+        {#if windowKind==='lastN'}
+          <div class="field">
+            <span>期数</span>
+            <Input label="期数" type="number" value={String(n)} oncommit={value=>{n=Number(value);windowChanged=true;dirty=true;}} disabled={busy}/>
+          </div>
+        {/if}
+        <div class="field">
+          <span>分区值格式</span>
+          <Select label="分区值格式" value={valueFormat} options={[{value:'iso',label:'YYYY-MM / YYYY-MM-DD'},{value:'compact',label:'YYYYMM / YYYYMMDD'}]} onchange={value=>{valueFormat=value as typeof valueFormat;formatChanged=true;dirty=true;}} disabled={busy}/>
+        </div>
+      {/if}
+    </div>
+  </details>
+  <div class="date-actions">
+    <PrimaryAction disabled={busy||!filterId||!selected.length||incompletePeriod} onclick={save}>应用日期配置</PrimaryAction>
+    {#if filters.some(f=>f.id===filterId)}<ToolAction danger disabled={busy} onclick={()=>{dirty=false;onEdit({filterId,remove:true});}}>删除此日期筛选</ToolAction>{/if}
+  </div>
 </section>
 <style>
-  .date-properties { display:grid; gap:16px; margin-top:16px; }
-  .hint { margin:0; font-size:12px; color:#808080; }
-  h5 { margin:0; font-size:14px; }
-  label { display:grid; gap:4px; font-size:14px; }
-  .field{display:grid;gap:8px;font-size:14px}
-  .binding { display:flex; align-items:center; gap:6px; }
-  fieldset { display:grid; gap:6px; border:1px solid #f0f0f0; }
+  .date-properties { display:grid; gap:12px; margin-top:12px; }
+  .section-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .pending-badge { padding:1px 6px; border-radius:4px; background:var(--tv-color-warn-bg-light,#ffebd1); color:var(--warn-text,#a64d00); font-size:11px; font-weight:500; }
+  .hint { margin:0; font-size:12px; color:#808080; line-height:1.5; }
+  h5 { margin:0; font-size:13px; font-weight:600; color:#191919; }
+  .field { display:grid; gap:6px; font-size:12px; color:#595959; }
+  .sub-label { font-size:12px; color:#595959; }
+  .binding { display:flex; align-items:center; gap:6px; font-size:13px; color:#191919; cursor:pointer; }
+  .granularity-row { display:flex; gap:12px; flex-wrap:wrap; }
+  fieldset { display:grid; gap:8px; margin:0; padding:10px; border:1px solid #f0f0f0; border-radius:6px; }
+  legend { padding:0 4px; font-size:12px; font-weight:600; color:#595959; }
+  .advanced-date { padding:8px 10px; border:1px solid #f0f0f0; border-radius:6px; background:#fafafa; }
+  .advanced-date summary { cursor:pointer; font-size:12px; color:#595959; user-select:none; }
+  .advanced-body { display:grid; gap:10px; margin-top:10px; }
+  .date-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 </style>

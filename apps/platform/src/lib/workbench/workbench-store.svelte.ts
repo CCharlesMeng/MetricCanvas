@@ -180,6 +180,7 @@ export class WorkbenchStore {
   settingsOpen = $state(false);
   chatCollapsed = $state(false);
   inspectorCollapsed = $state(false);
+  mobilePanel = $state<'chat' | 'inspector' | null>(null);
 
   previewRef = $state.raw<DraftRef | null>(null);
   savedPreviewTitle = $state('');
@@ -291,6 +292,14 @@ export class WorkbenchStore {
 
   toggleInspectorPanel() {
     this.inspectorCollapsed = !this.inspectorCollapsed;
+  }
+
+  toggleMobilePanel(panel: 'chat' | 'inspector') {
+    this.mobilePanel = this.mobilePanel === panel ? null : panel;
+  }
+
+  closeMobilePanel() {
+    this.mobilePanel = null;
   }
 
   setPreviewSource(source: string) {

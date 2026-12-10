@@ -20,16 +20,22 @@
   <div class="heading"><h3>页面信息</h3><ToolAction icon="refresh" iconOnly ariaLabel="刷新页面信息" disabled={loading||busy} onclick={read}/></div>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if loading}<p role="status">正在读取页面信息…</p>{:else if revision}
-    <dl><dt>页面 ID</dt><dd>{asset.pageId}</dd><dt>资源 ID</dt><dd>{asset.resourceId}</dd><dt>当前修订</dt><dd>R{revision.revisionNumber}</dd><dt>服务端状态</dt><dd><Tag type={revision.isDraft===false?'success':'info'}>{revision.isDraft===false?'已发布':revision.isDraft===true?'草稿':'状态待核实'}</Tag></dd></dl>
+    <dl>
+      <dt>当前版本</dt><dd>R{revision.revisionNumber}</dd>
+      <dt>发布状态</dt><dd><Tag type={revision.isDraft===false?'success':'info'}>{revision.isDraft===false?'已发布':revision.isDraft===true?'草稿':'状态待核实'}</Tag></dd>
+    </dl>
+    <details class="tech-ids"><summary>技术标识</summary>
+      <dl><dt>页面 ID</dt><dd><code>{asset.pageId}</code></dd><dt>资源 ID</dt><dd><code>{asset.resourceId}</code></dd></dl>
+    </details>
     <details ontoggle={event=>{if(event.currentTarget.open)void readHistory();}}><summary>页面历史</summary>
       {#if historyLoading}<p role="status">正在读取历史…</p>{:else if historyError}<p role="alert">{historyError}</p><ToolAction onclick={readHistory}>重试</ToolAction>
       {:else if historyLoaded&&!history.length}<p>暂无草稿历史。</p>{:else}{#each history as item(item.historyId)}<div class="history-row"><span>R{item.draftVersion} · {item.comment||item.description||'无备注'}</span>{#if allowMutation}<ToolAction disabled={disabled||busy} onclick={()=>{restoreVersion=item.draftVersion;confirmation='restore';}}>回退草稿</ToolAction>{/if}</div>{/each}{/if}
-      <p class="hint">当前展示草稿历史摘要；回退会修改当前草稿。</p>
+      <p class="hint">回退会将该历史版本载入为当前草稿。</p>
     </details>
-    {#if allowMutation}<div class="remove"><ToolAction danger disabled={disabled||busy} onclick={()=>confirmation='remove'}>删除当前记录</ToolAction>{#if disabled}<span class="hint">请先处理未保存或未决工作。</span>{/if}</div>{/if}
+    {#if allowMutation}<div class="remove"><ToolAction danger disabled={disabled||busy} onclick={()=>confirmation='remove'}>删除当前记录</ToolAction>{#if disabled}<span class="hint">请先保存或处理未完成的修改。</span>{/if}</div>{/if}
   {/if}
   <Dialog open={confirmation!==null} title={confirmation==='remove'?'删除当前记录':'回退草稿'} onclose={()=>{if(!busy)confirmation=null;}}>
-    <p>{confirmation==='remove'?'删除当前资源记录？此操作尚无整页所有修订永久删除保证，请确认没有其他窗口正在修改此页面。':`将当前草稿回退到版本 ${restoreVersion}。当前服务未保证追加新修订，请确认没有其他窗口正在修改此页面。`}</p>
+    <p>{confirmation==='remove'?'确认删除当前页面记录？删除后将从页面目录移除，请确认没有其他窗口正在编辑此页面。':`确认将当前草稿回退到版本 R${restoreVersion}？未保存的画布修改将被替换，请确认没有其他窗口正在编辑此页面。`}</p>
     {#snippet footer()}<ToolAction disabled={busy} onclick={()=>confirmation=null}>取消</ToolAction><PrimaryAction variant={confirmation==='remove'?'danger':'primary'} disabled={disabled||busy} onclick={confirm}>{busy?'处理中…':'确认'}</PrimaryAction>{/snippet}
   </Dialog>
 </section>

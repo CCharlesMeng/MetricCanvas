@@ -4248,23 +4248,23 @@
     },
     {
       "file": "scripts/analyze-data.mjs",
-      "sha256": "6008f0d9c0ef5238adf27d97bec5f1520614510695d1dd3318ae9f7c0531837b"
+      "sha256": "10ec675637e3f71a4ea8d7c76ceb11e8ca3a68e08d02334c6152c177b668f27e"
     },
     {
       "file": "scripts/associate-data.mjs",
-      "sha256": "72c0d02658a54361bf9cd51ff21704f5c7144c93ca24032f633e5110e290c989"
+      "sha256": "943d013d17f5c47f29d071caec9bb8d5ecb1192dcfb5e88607b7c7d11193b156"
     },
     {
       "file": "scripts/configure-metric-tips.mjs",
-      "sha256": "fbf7296a4a66d5edf4db39b6a01e0220d249d833332f49a378bf84f9118fad7b"
+      "sha256": "5d750134b40b22919a7d0bd7894981a641d1ddb3f8d60c22c1e35da1ddc1eb74"
     },
     {
       "file": "scripts/i18n-page.mjs",
-      "sha256": "01dbefb92e239b29a1c9712b81a3ae86ddd005b4b270211050158b6f48e224a5"
+      "sha256": "fa9fbf3c03e2558f1fa338003313520544ed999095a5e7cfc32701f94daf6f4b"
     },
     {
       "file": "scripts/read-knowledge.mjs",
-      "sha256": "73533cdbdc00abaf7a0864728b8eeb0046610fbac81421cb619fc123ea0ebe6b"
+      "sha256": "f7fae297d45c8544bcde5d2d2788e70f4f17175435f72305e49c332fe6502c1f"
     },
     {
       "file": "scripts/scaffold-table.mjs",
@@ -4276,11 +4276,11 @@
     },
     {
       "file": "scripts/upgrade-page.mjs",
-      "sha256": "f0d96b62c3b99385a9fd76cab58117b358fad42a06ff925827e9274eed10688d"
+      "sha256": "6b408230f13cd56f3a20afac6b8527af22723d107a62615d9416fb2df2009efb"
     },
     {
       "file": "scripts/validate-page.mjs",
-      "sha256": "35c8a75fc802b8fc245cb178fa7f7a11355493d87b865bc44274cdffb15a87fb"
+      "sha256": "ebaa63324c5a9721403672d4493a50576803df59f0d45dd5f7a8bdd7f6752cb9"
     }
   ]
 }

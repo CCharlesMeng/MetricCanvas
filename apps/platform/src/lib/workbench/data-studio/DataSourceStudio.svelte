@@ -148,7 +148,9 @@
         {#if summary.objectType}
           <span class="obj-type">所属对象：{summary.objectType}</span>
         {/if}
-        <span class="time-follow">时间粒度跟随整页筛选</span>
+        {#if summary.kind !== 'inline'}
+          <span class="time-follow">时间粒度跟随整页筛选</span>
+        {/if}
       </div>
 
       {#if !drilledSourceId && otherConsumers.length > 0}
