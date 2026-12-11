@@ -162,6 +162,13 @@
       "utterance": "生成一份月度流水走势与交易流水明细报告：近 6 个月总流水走势用折线图展示（不要把流水走势画成纯表），另外逐笔合同流水台账（含单号、客户、状态、金额、日期多列多行）用报告紧凑表展示",
       "expectedLayout": "report",
       "expectedComponents": ["reportHeader", "lineChart", "table"]
+    },
+    {
+      "id": "ab-23",
+      "profile": "dashboard",
+      "utterance": "把合同商务总览页地区部明细表与全球地图改成只显示 IOC 页头注入的启用地区部，在完整结果数据源上配置 rowFilter 命名集合 region-dept 过滤行（不要误用表格 rowVisibleWhen）",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "mapChart", "table"]
     }
   ]
 }

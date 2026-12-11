@@ -7,7 +7,7 @@
   "files": [
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "5234d63c3d9a06a499dee7f5195bf9779786285d05acbb2c780ba505e371240a"
+      "sha256": "a082005f4f91240120a8e02458499d5677028d46a2069b059c83667600648c88"
     },
     {
       "file": "references/example-guides/charts-presentation-and-series/bar-category-order.md",
@@ -115,7 +115,7 @@
     },
     {
       "file": "references/governed/components/iocHeader.md",
-      "sha256": "3d550fe89ff823f1e76893f046275abe04372222145f99436ed37c5c8d5a7fca"
+      "sha256": "b8c7f284d39a2bf8c5bbae79cb80732c768250301d511c11f00b96fa5ecbc93b"
     },
     {
       "file": "references/governed/components/keyValuePanel.md",
@@ -151,7 +151,7 @@
     },
     {
       "file": "references/governed/components/table.md",
-      "sha256": "b6b48bc89b48cdcb45f7344600d5fcbdcdc25d6937e66288636547e4b857c207"
+      "sha256": "013693c61bdf4f5f557ce86384994ca43f86024825b82ac8040ed0aefcd162ff"
     },
     {
       "file": "references/governed/components/text.md",
@@ -227,11 +227,11 @@
     },
     {
       "file": "references/governed/patterns/ioc-contract-overview.md",
-      "sha256": "fae193d6c182bad4f5467584ac368298a2a060d3556329535fbe7391b68458aa"
+      "sha256": "87324e41dd3ae8f6221a466018814439e680ae5abcd609312923f55b09c4f99d"
     },
     {
       "file": "references/governed/patterns/ioc-governance-topic-board.md",
-      "sha256": "103d456c94fccc602e64fa1796510e79ad534e087c22c684299d56711e521897"
+      "sha256": "8802758e2fdabd90f78259ce969b5a3366c19c15a66de3e9dcecaf719f86c526"
     },
     {
       "file": "references/governed/patterns/ioc-project-detail-profile.md",
@@ -419,7 +419,7 @@
     },
     {
       "file": "references/governed/specs/filters-and-params.md",
-      "sha256": "22601edf55fe427ae6288547ab62a6412f85afe388d18e0154310f19682630cc"
+      "sha256": "5b2e78ace907b0bb79926ba12e39504f634044f9a801ee9206baa1aebea83409"
     },
     {
       "file": "references/governed/specs/formats-and-conditions.md",
@@ -507,7 +507,7 @@
     },
     {
       "file": "references/page-metadata/components/iocHeader.md",
-      "sha256": "998779cfeabbafecde50c841c66802a8d108c322c5a80385c8452772f6d743dd"
+      "sha256": "218ce0b0b8cffc56fdbf6e33257c64afbdb8e3d5aff7b54102ccf19d913d6c72"
     },
     {
       "file": "references/page-metadata/components/keyValuePanel.md",
@@ -567,7 +567,7 @@
     },
     {
       "file": "references/page-metadata/data-sources.md",
-      "sha256": "a00ef3768c547d3d2b883d3652dccf73bcbf0471869ef04f3d71bfa87121d28e"
+      "sha256": "3ea75ccc5d2b41733368a051dc51f5810562dfdece7d31781cc0c0694e6bb84f"
     },
     {
       "file": "references/page-metadata/examples/authoring-analysis-rebind.json",
@@ -912,6 +912,10 @@
     {
       "file": "references/page-metadata/examples/dashboard-title-styles.json",
       "sha256": "71b01ef4e363049d1769d50e96ca37a0333e1b33d0f99df280e6f920bb9d7f3a"
+    },
+    {
+      "file": "references/page-metadata/examples/data-source-row-filter.json",
+      "sha256": "af84c36b7f6d58ae41791c1c4c5c65d42d1af341b2d8291934b7d5ed3f22d951"
     },
     {
       "file": "references/page-metadata/examples/detail-views.json",
@@ -1759,7 +1763,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "6b5188ec9e4bb66f3044543318f2ebd500200954accb4a968133a8cb93f07dd1"
+      "sha256": "4fdcbe0ec7700eddc75ac7e10310c76ba875cb820bf901e76b3b79f2b1a4ac4c"
     },
     {
       "file": "references/page-metadata/page.md",

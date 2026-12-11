@@ -157,7 +157,8 @@
         "record-join-query-page",
         "period-comparison-query-page",
         "record-join-timeout-180-page",
-        "record-join-auto-page"
+        "record-join-auto-page",
+        "data-source-row-filter"
       ],
       "sources": [
         "packages/page/src/validate.ts",
@@ -2074,10 +2075,10 @@
     "#/definitions/pageI18n/properties/defaultLocale": "页面源文本所属 BCP-47 语种编码，省略默认 zh-CN。",
     "#/definitions/pageI18n/properties/locales": "目标语种编码到译文集合的映射，至少声明一个目标语种。",
     "#/definitions/pageLocaleBundle/properties/messages": "按源文本精确映射的目标语种译文，含动态 parts 的 {0} 槽位模板。",
-    "#/definitions/inlineDataSource/properties/rowFilter": "6.151：完整本地结果数据源的命名白名单行过滤；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。",
-    "#/definitions/queryDataSource/properties/rowFilter": "6.151：完整本地结果数据源（resultScope: complete）的命名白名单行过滤；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。",
+    "#/definitions/inlineDataSource/properties/rowFilter": "6.151：完整本地结果数据源的命名白名单行过滤（如表格/地图仅展示地区部、代表处）；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。",
+    "#/definitions/queryDataSource/properties/rowFilter": "6.151：完整本地结果数据源（resultScope: complete）的命名白名单行过滤（如表格/地图仅展示地区部、代表处）；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。",
     "#/definitions/dataSourceRowFilterRule/properties/field": "6.151：参与成员匹配的标量字段名（须声明在当前数据源 fields 中）。",
-    "#/definitions/dataSourceRowFilterRule/properties/in": "6.151：命名白名单集合标识（内建 region-dept / rep-office 或集成应用注入 valueSets 键）。",
+    "#/definitions/dataSourceRowFilterRule/properties/in": "6.151：命名白名单集合标识（内建 region-dept 地区部 / rep-office 代表处，自动桥接 IOC 页头候选，或集成应用注入 valueSets 键）。",
     "#/definitions/pageLocaleBundle/properties/overrides": "仅用于同名异义场景的稳定业务路径局部覆盖，优先于 messages 生效。"
   },
   "enumNotes": {
@@ -2798,6 +2799,19 @@
       ],
       "headings": [
         "加载时保留组件结构"
+      ],
+      "dependencies": []
+    },
+    "data.rowFilter": {
+      "module": "data-sources",
+      "title": "数据源命名集合行过滤（地区部/代表处白名单）",
+      "roots": [
+        "#/definitions/dataSourceRowFilterRule",
+        "#/definitions/inlineDataSource/properties/rowFilter",
+        "#/definitions/queryDataSource/properties/rowFilter"
+      ],
+      "headings": [
+        "数据源命名集合行过滤（6.151）"
       ],
       "dependencies": []
     },
@@ -3594,6 +3608,7 @@
     ],
     "data-sources.md": [
       "加载时保留组件结构",
+      "数据源命名集合行过滤（6.151）",
       "查询异常与结果总数",
       "查阅方式",
       "多查询组合源 pagedJoin（6.22）",

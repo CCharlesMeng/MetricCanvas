@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "6.151",
+  "id": "data-source-row-filter",
+  "layout": "dashboard",
+  "meta": {
+    "title": "数据源命名集合行过滤（rowFilter 桥接 IOC 页头地区部/代表处白名单）",
+    "description": "完整结果数据源声明 rowFilter:[{field,in:\"region-dept\"}]，使表格与地图仅展示页头注入的启用地区部。"
+  },
+  "dataSources": {
+    "regions": {
+      "fields": {
+        "org-key": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "地区部"
+        },
+        "framework-rate": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "queryField": "框架执行率",
+          "defaultFormat": "percent-1"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": ["地区部"],
+                "output_metrics": ["框架执行率"],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
+          }
+        }
+      },
+      "rowFilter": [
+        {
+          "field": "org-key",
+          "in": "region-dept"
+        }
+      ]
+    }
+  },
+  "sections": [
+    {
+      "id": "header",
+      "components": [
+        {
+          "id": "ioc-header",
+          "type": "iocHeader",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "identity": {
+              "title": "地区部白名单行过滤示例"
+            },
+            "components": [
+              {
+                "id": "region-control",
+                "type": "regionFilter"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "components": [
+        {
+          "id": "region-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "regions"
+          },
+          "props": {
+            "title": "地区部指标明细",
+            "rowKey": "org-key",
+            "pagination": {
+              "mode": "none"
+            },
+            "columns": [
+              {
+                "title": "区域",
+                "field": {
+                  "data": "main",
+                  "field": "org-key",
+                  "missingText": "--"
+                }
+              },
+              {
+                "title": "框架执行率",
+                "field": {
+                  "data": "main",
+                  "field": "framework-rate",
+                  "format": "percent-1",
+                  "missingText": "--"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

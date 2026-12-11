@@ -48,9 +48,9 @@ query.initial保存捕获时间和匹配该查询的初始行，只能在当前�
 
 <a id="data-source-row-filter"></a>
 
-### 数据源命名集合行过滤（6.151）
+## 数据源命名集合行过滤（6.151）
 
-Schema 6.151 起，完整本地结果数据源（`inline` 及其 `unionKeys` 合成源，或声明 `resultScope: "complete"` 的 `query` 源）支持按需声明可选 `rowFilter: [{"field":"<字段ID>","in":"<集合ID>"}]`，按命名白名单集合过滤结果行（默认不启用，未声明数据源不受影响）：
+Schema 6.151 起，完整本地结果数据源（`inline` 及其 `unionKeys` 合成源，或声明 `resultScope: "complete"` 的 `query` 源）支持按需声明可选 `rowFilter: [{"field":"<字段ID>","in":"<集合ID>"}]`，按命名白名单集合过滤结果行（如表格或地图仅展示页头注入的地区部 `"region-dept"` 或代表处 `"rep-office"`，默认不启用，未声明数据源不受影响）：
 
 - **一处声明同步覆盖多组件与导出**：过滤发生在 `compute` 产出结果之后、进入组件呈现与导出之前，共享同一数据源的 `mapChart`（地图）、`table`（列表与明细表，含表头本地候选与本地分页）以及 XLSX / PDF / PNG 导出均消费同一份过滤后行集，不影响其他未声明该规则的数据源（如顶部“全球”汇总指标卡）；`groupSubtotal` / `grandTotal` 折叠汇总行自动保留。
 - **集合来源与优先级**：优先匹配集成应用在 `mount` / `RuntimeView` 注入的 `valueSets[in]`（支持值数组或纯成员判断函数 `(value) => boolean`）；集成应用未显式传入时，引擎对标准内建 ID `"region-dept"`（排除 `"全球"` 与禁用节点）和 `"rep-office"`（排除禁用节点）自动桥接当前页 IOC `region` 页头候选树。
@@ -365,7 +365,7 @@ Schema位置：`#/definitions/inlineDataSource/properties/rowFilter`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.151：完整本地结果数据源的命名白名单行过滤；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。 |
+| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.151：完整本地结果数据源的命名白名单行过滤（如表格/地图仅展示地区部、代表处）；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。 |
 
 <a id="schema-232f646566696e6974696f6e732f696e6c696e6544617461536f757263652f70726f706572746965732f726f7746696c7465722f6974656d73"></a>
 
@@ -405,7 +405,7 @@ Schema位置：`#/definitions/dataSourceRowFilterRule/properties/in`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 6.151：命名白名单集合标识（内建 region-dept / rep-office 或集成应用注入 valueSets 键）。 |
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 6.151：命名白名单集合标识（内建 region-dept 地区部 / rep-office 代表处，自动桥接 IOC 页头候选，或集成应用注入 valueSets 键）。 |
 
 <a id="schema-232f646566696e6974696f6e732f696e6c696e6544617461536f757263652f70726f706572746965732f736f75726365"></a>
 
@@ -559,7 +559,7 @@ Schema位置：`#/definitions/queryDataSource/properties/rowFilter`。
 
 | 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
 |---|---|---|---|---|
-| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.151：完整本地结果数据源（resultScope: complete）的命名白名单行过滤；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。 |
+| "array" | 本分支可选 | minItems=1 | Schema未设默认；装配/运行时默认见语义说明 | 6.151：完整本地结果数据源（resultScope: complete）的命名白名单行过滤（如表格/地图仅展示地区部、代表处）；集成应用 valueSets 优先，未传入时对 region-dept / rep-office 自动桥接 IOC 页头候选树，候选不可用时保留源数据。 |
 
 <a id="schema-232f646566696e6974696f6e732f717565727944617461536f757263652f70726f706572746965732f726f7746696c7465722f6974656d73"></a>
 
@@ -3051,6 +3051,7 @@ Schema位置：`#/definitions/pagedUnionSource/properties/initial/properties/vie
 - [period-comparison-query-page](examples/period-comparison-query-page.json)：完整合法页面；查询仅为静态契约证据。
 - [record-join-timeout-180-page](examples/record-join-timeout-180-page.json)：完整合法页面；查询仅为静态契约证据。
 - [record-join-auto-page](examples/record-join-auto-page.json)：完整合法页面；查询仅为静态契约证据。
+- [data-source-row-filter](examples/data-source-row-filter.json)：完整合法页面；查询仅为静态契约证据。
 
 ## 联合分支见证（生成）
 
