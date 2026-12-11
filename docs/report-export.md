@@ -1,8 +1,8 @@
 # 报告导出、单张 PNG 与浏览器 PDF 下载
 
-页面通过 `reportHeader.props.exportButtons`（6.31）声明 PDF/PNG 整页下载，旧 `pdfExport`（6.28）与 `pngExport`（6.30）兼容读取。集成应用也可以在 Embed 实例、ES 模块或 `window.metric_canvas` 上调用 `downloadReport(options?)`（默认导出 3 倍 PNG，可选 `format: 'png' | 'pdf'`）或兼容入口 `downloadReportPdf()`，由自己的交互触发整页 Report 下载。统一运行时负责两种入口的渲染和编码，原公共 `withExportView` 入口已移除。
+页面通过 `reportHeader.props.exportButtons`（6.31）声明 PDF/PNG 整页下载，旧 `pdfExport`（6.28）与 `pngExport`（6.30）兼容读取。集成应用也可以在 Embed 实例、ES 模块或 `window.metric_canvas` 上调用 `downloadReport(options?)`（默认以 2 倍清晰度导出单张 PNG 且直接复用当前页面数据不重查后端，可传 `format: 'png' | 'pdf'`、`scale: 2 | 3 | 4`、`filename` 或 `completeData: true` 显式开启全量补查）或兼容入口 `downloadReportPdf()`，由自己的交互触发整页 Report 下载。统一运行时负责两种入口的渲染和编码，原公共 `withExportView` 入口已移除。
 
-页面发出 `ready` 后可调用 `await runtime.downloadReport()`（默认 3 倍 PNG；传 `{ format: 'pdf' }` 或调用 `downloadReportPdf()` 以 2 倍清晰度生成 PDF），此时页面可以省略下载按钮配置。调用使用当时已应用的筛选，默认文件名依次取首个顶层 Report 页头标题、页面 `meta.title` 或“导出报告”。Promise 完成表示已发起浏览器下载，失败或取消会拒绝。用法见 [Embed 接入](../packages/embed/README.md#由集成应用触发-report-下载)。
+页面发出 `ready` 后可调用 `await runtime.downloadReport()`（默认 2 倍 PNG、直接复用当前页面快照；传 `completeData: true` 时重新查询补全分页与未展开 Tab；传 `{ format: 'pdf' }` 或调用 `downloadReportPdf()` 以 2 倍清晰度生成 PDF），此时页面可以省略下载按钮配置。调用使用当时已应用的筛选，默认文件名依次取首个顶层 Report 页头标题、页面 `meta.title` 或“导出报告”。Promise 完成表示已发起浏览器下载，失败或取消会拒绝。用法见 [Embed 接入](../packages/embed/README.md#由集成应用触发-report-下载)。
 
 ## 配置与操作
 
@@ -72,7 +72,7 @@ A4默认竖向，宽内容整份横向。采用零额外外边距，保留页面
 
 页面通过 `reportHeader.props.exportButtons` 数组配置PDF与PNG，每项复用 `format`、`label?`、`filename?`、`scale?`。一项一个按钮，按声明顺序显示；点击后直接按有效配置清晰度生成并下载；不支持的scale视为未配置，PDF回退2倍、PNG回退3倍，无菜单、清晰度弹窗或二次保存。旧字段继续读取；完整配置由[报告页头](page-metadata/components/reportHeader.md#导出按钮631)维护。
 
-PNG始终输出一张 `image/png` 文件。超长内容内部按块处理，使用锁定fflate 0.8.3的持续Zlib流及RGB8/Sub行过滤，输出一个IHDR、连续IDAT与IEND；不将多个PNG拼文件，不分段下载，不引入其他图片格式。
+PNG始终输出一张 `image/png` 文件。单块预算内的常规报告在 Worker 内直接使用原生 `OffscreenCanvas.convertToBlob('image/png')` 编码；超长内容内部按块双缓冲流水线处理，使用锁定fflate 0.8.3的持续Zlib流及RGB8/Sub行过滤，输出一个IHDR、连续IDAT与IEND；不将多个PNG拼文件，不分段下载，不引入其他图片格式。
 
 PDF与PNG使用同一实例状态捕获、数据准备和独立文档。正式Svelte组件显式使用`css="injected"`，样式进入实际挂载根，包括新iframe和ShadowRoot；因此外部消费者提取应用CSS时也不会丢失导出样式，不复制父文档的style/link规则。主题属性名称从引擎/ui源码生成白名单，拒绝URL类背景值；字体资源由FontFaceSet传递。主页面不临时去除水印，正常父层浮层/背景/伪元素隔离；主动跨文档注入仍需真实门户接线验收。
 
