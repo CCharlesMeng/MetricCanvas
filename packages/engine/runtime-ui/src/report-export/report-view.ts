@@ -9,10 +9,9 @@ import type { ExportRenderState } from '../export-render-state';
 
 import { createReportDocument } from './report-document';
 import { abortable } from './report-capture-view';
-import { reportScheduler } from './report-scheduler';
 interface ReportView {target:HTMLElement;signal:AbortSignal}
 
-export async function withReportView<T>(input:{state:ExportRenderState;queries:ReadonlyMap<string,EffectiveQuery>;gateway:RuntimeDataGateway;sourceRoot:HTMLElement;controller:AbortController;scale?:number;program?:import('@metriccanvas/data-execution/runtime').SourceProgram}, consume:(view:ReportView)=>Promise<T>):Promise<T> {
+export async function withReportView<T>(input:{state:ExportRenderState;queries:ReadonlyMap<string,EffectiveQuery>;gateway:RuntimeDataGateway;sourceRoot:HTMLElement;controller:AbortController;scale?:number;completeData?:boolean;program?:import('@metriccanvas/data-execution/runtime').SourceProgram}, consume:(view:ReportView)=>Promise<T>):Promise<T> {
   const {state,controller,sourceRoot}=input;
   const signal=controller.signal;
   const timer=setTimeout(()=>controller.abort(new ExportViewError('EXPORT_TIMEOUT','导出准备超过 60 秒')),60_000);
@@ -28,21 +27,23 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
   const objectUrls:string[]=[];
   let instance:ReturnType<typeof mount>|undefined;
   try {
-    const prepared=await abortable(prepareExportSnapshots(state.page,input.gateway,input.queries,state.filters,signal,undefined,state.currentYear,[],state.sourceViews,input.program,{allowPartial:true,displayInputs:state.displaySnapshot,filterRevision:state.filterRevision,now:state.now}),signal);
-    for(const [id,snapshot] of prepared) {
-      const captured=state.snapshots.get(id);
-      if(snapshot.status==='error' && (captured?.status==='ready'||captured?.status==='empty')) {
-        prepared.set(id,captured);
-        debugWarn('[MetricCanvas][EXPORT_PARTIAL_DATA] 导出重新取数失败；保留点击下载时已取得的数据，完整性未确认', {
-          code:'EXPORT_PARTIAL_DATA',pageId:state.page.id,dataSourceId:id,
-          accumulatedRowCount:captured.status==='ready'?captured.rows.length:0,completeness:'unverified'
-        });
+    if (input.completeData !== false) {
+      const prepared = await abortable(prepareExportSnapshots(state.page,input.gateway,input.queries,state.filters,signal,undefined,state.currentYear,[],state.sourceViews,input.program,{allowPartial:true,displayInputs:state.displaySnapshot,filterRevision:state.filterRevision,now:state.now}),signal);
+      for(const [id,snapshot] of prepared) {
+        const captured=state.snapshots.get(id);
+        if(snapshot.status==='error' && (captured?.status==='ready'||captured?.status==='empty')) {
+          prepared.set(id,captured);
+          debugWarn('[MetricCanvas][EXPORT_PARTIAL_DATA] 导出重新取数失败；保留点击下载时已取得的数据，完整性未确认', {
+            code:'EXPORT_PARTIAL_DATA',pageId:state.page.id,dataSourceId:id,
+            accumulatedRowCount:captured.status==='ready'?captured.rows.length:0,completeness:'unverified'
+          });
+        }
       }
+      state.snapshots=prepared;
     }
-    state.snapshots=prepared;
-    state.displayDictionaries=freezeDisplayDictionaries(state.displayDictionaries,prepared);
-    state.sortOrders=freezeSortOrders(state.sortOrders,prepared);
-    state.valueSets=freezeValueSets(state.valueSets,prepared);
+    state.displayDictionaries=freezeDisplayDictionaries(state.displayDictionaries,state.snapshots);
+    state.sortOrders=freezeSortOrders(state.sortOrders,state.snapshots);
+    state.valueSets=freezeValueSets(state.valueSets,state.snapshots);
     signal.throwIfAborted();
     document=await createReportDocument(sourceRoot,runtimeWidth,signal);
     const holder=document.holder;
@@ -93,22 +94,31 @@ async function prepareDom(target:HTMLElement,signal:AbortSignal,objectUrls:strin
     await frame(signal);
   }
   assertChartExportReady(target);
-  const pause=reportScheduler(signal);
-  for(const chart of target.querySelectorAll<HTMLElement>('[data-export-chart]')) {
-    const images:HTMLImageElement[]=[];
-    for(const canvas of chart.querySelectorAll<HTMLCanvasElement>('canvas')) {
-      const pending=pause();if(pending)await pending;
-      const image=target.ownerDocument.createElement('img');
+  const charts = Array.from(target.querySelectorAll<HTMLElement>('[data-export-chart]'));
+  const frozenCharts = await Promise.all(charts.map(async (chart) => {
+    const canvases = Array.from(chart.querySelectorAll<HTMLCanvasElement>('canvas'));
+    const images = await Promise.all(canvases.map(async (canvas) => {
+      signal.throwIfAborted();
+      const rect = canvas.getBoundingClientRect();
+      const image = target.ownerDocument.createElement('img');
       try {
-        const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('图表图片编码失败')),'image/png'));
-        image.src=URL.createObjectURL(blob);objectUrls.push(image.src);
+        const blob = await new Promise<Blob>((resolve, reject) =>
+          canvas.toBlob((value) => (value ? resolve(value) : reject(Error('图表图片编码失败'))), 'image/png'),
+        );
+        image.src = URL.createObjectURL(blob);
+        objectUrls.push(image.src);
+      } catch {
+        throw new ExportViewError('EXPORT_RENDER_FAILED', '图表画布无法生成静态导出图像');
       }
-      catch {throw new ExportViewError('EXPORT_RENDER_FAILED','图表画布无法生成静态导出图像');}
-      image.style.cssText=canvas.style.cssText;
-      image.style.width=`${canvas.getBoundingClientRect().width}px`;
-      image.style.height=`${canvas.getBoundingClientRect().height}px`;
-      image.alt='图表';images.push(image);
-    }
+      image.style.cssText = canvas.style.cssText;
+      image.style.width = `${rect.width}px`;
+      image.style.height = `${rect.height}px`;
+      image.alt = '图表';
+      return image;
+    }));
+    return { chart, images };
+  }));
+  for (const { chart, images } of frozenCharts) {
     chart.dispatchEvent(new Event('metriccanvas:freeze-export-chart'));
     chart.replaceChildren(...images);
   }

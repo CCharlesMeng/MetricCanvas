@@ -119,16 +119,19 @@ describe('surface/export-controller', () => {
     ).rejects.toThrow('Unsupported report export format');
   });
 
-  it('defaults programmatic downloadReport to 3x PNG and supports format, scale, and filename options', async () => {
+  it('defaults programmatic downloadReport to 2x PNG without re-querying, and supports completeData/format/scale/filename', async () => {
     const target = {} as HTMLElement;
     const blob = new Blob(['png']);
     const downloadBlob = vi.fn();
     const generateReportPng = vi.fn(async () => ({ blob, width: 300, height: 600, parts: 1 }));
     const downloadReportPdf = vi.fn(async () => ({ pageCount: 1 }));
+    const viewCalls: Array<{ scale?: number; completeData?: boolean }> = [];
     const h = createHarness({
       adapters: {
-        withReportView: (_input, consume) =>
-          consume({ target, signal: new AbortController().signal }),
+        withReportView: (input, consume) => {
+          viewCalls.push({ scale: input.scale, completeData: input.completeData });
+          return consume({ target, signal: new AbortController().signal });
+        },
         generateReportPng,
         downloadReportBlob: downloadBlob,
         downloadReportPdf,
@@ -136,17 +139,25 @@ describe('surface/export-controller', () => {
     });
 
     await h.controller.downloadProgrammaticReport();
-    expect(generateReportPng).toHaveBeenCalledWith(target, expect.any(AbortSignal), 3, expect.any(Function));
+    expect(generateReportPng).toHaveBeenCalledWith(target, expect.any(AbortSignal), 2, expect.any(Function));
     expect(downloadBlob).toHaveBeenCalledWith(h.fakeRoot.ownerDocument, blob, '月度经营报告.png');
+    expect(viewCalls.at(-1)).toEqual({ scale: 2, completeData: false });
 
-    await h.controller.downloadProgrammaticReport({ scale: 4, filename: '自定义长图' });
+    await h.controller.downloadProgrammaticReport({ scale: 4, filename: '自定义长图', completeData: true });
     expect(generateReportPng).toHaveBeenLastCalledWith(target, expect.any(AbortSignal), 4, expect.any(Function));
     expect(downloadBlob).toHaveBeenLastCalledWith(h.fakeRoot.ownerDocument, blob, '自定义长图.png');
+    expect(viewCalls.at(-1)).toEqual({ scale: 4, completeData: true });
 
     await h.controller.downloadProgrammaticReport({ format: 'pdf', scale: 3, filename: '自定义报告.pdf' });
     expect(downloadReportPdf).toHaveBeenCalledExactlyOnceWith(
       target, expect.any(AbortSignal), '自定义报告.pdf', expect.any(Function), 3,
     );
+    expect(viewCalls.at(-1)).toEqual({ scale: 3, completeData: false });
+
+    // Page header export buttons preserve existing schema defaults (3x PNG + completeData: true).
+    await h.controller.downloadReport({ title: '页头报告' }, { format: 'png' });
+    expect(generateReportPng).toHaveBeenLastCalledWith(target, expect.any(AbortSignal), 3, expect.any(Function));
+    expect(viewCalls.at(-1)).toEqual({ scale: 3, completeData: true });
   });
 
   it('orchestrates PDF export with progress messages and clears message when done', async () => {
