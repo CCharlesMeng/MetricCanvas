@@ -2724,6 +2724,10 @@
       "sha256": "71b01ef4e363049d1769d50e96ca37a0333e1b33d0f99df280e6f920bb9d7f3a"
     },
     {
+      "file": "page/conformance/valid/data-source-row-filter.json",
+      "sha256": "af84c36b7f6d58ae41791c1c4c5c65d42d1af341b2d8291934b7d5ed3f22d951"
+    },
+    {
       "file": "page/conformance/valid/detail-views.json",
       "sha256": "7cdb3c9449b3bcb27db58cad64f12fb83175459eef3d40d123e966f98408016c"
     },
@@ -3829,7 +3833,7 @@
     },
     {
       "file": "page/reference/components/iocHeader.md",
-      "sha256": "e00b0efa048b8770b0cd0de4e9ec8cdcb71fd22265ebde17a1a95a7c5733606d"
+      "sha256": "7152326c63a5af7bc2c6d5120cdcb528780f49be868883bbb6179c42ae9e29b3"
     },
     {
       "file": "page/reference/components/keyValuePanel.md",
@@ -3889,7 +3893,7 @@
     },
     {
       "file": "page/reference/data-sources.md",
-      "sha256": "8451b00399cbd8cc13b2308e965568a28c7608a540d129c4c32266a222038f84"
+      "sha256": "326eea2774641feba04ff0eb033396c8c3f93699969c1787bdbec5d85bb0fadb"
     },
     {
       "file": "page/reference/errors/actual-after-captured-month.json",
@@ -6784,6 +6788,10 @@
       "sha256": "71b01ef4e363049d1769d50e96ca37a0333e1b33d0f99df280e6f920bb9d7f3a"
     },
     {
+      "file": "page/reference/examples/data-source-row-filter.json",
+      "sha256": "af84c36b7f6d58ae41791c1c4c5c65d42d1af341b2d8291934b7d5ed3f22d951"
+    },
+    {
       "file": "page/reference/examples/detail-views.json",
       "sha256": "7cdb3c9449b3bcb27db58cad64f12fb83175459eef3d40d123e966f98408016c"
     },
@@ -7597,7 +7605,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "5ff17eb94bf1515accafde08e1877cee80412eff1fdfc42c636c2ae2cd5289ce"
+      "sha256": "acb7d51e12cbd8a041d43b77d7f89974071aa8bccb0835643eb3e207056093b0"
     },
     {
       "file": "page/reference/page.md",

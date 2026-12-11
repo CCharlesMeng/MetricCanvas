@@ -48,9 +48,9 @@ query.initial保存捕获时间和匹配该查询的初始行，只能在当前�
 
 <a id="data-source-row-filter"></a>
 
-### 数据源命名集合行过滤（6.151）
+## 数据源命名集合行过滤（6.151）
 
-Schema 6.151 起，完整本地结果数据源（`inline` 及其 `unionKeys` 合成源，或声明 `resultScope: "complete"` 的 `query` 源）支持按需声明可选 `rowFilter: [{"field":"<字段ID>","in":"<集合ID>"}]`，按命名白名单集合过滤结果行（默认不启用，未声明数据源不受影响）：
+Schema 6.151 起，完整本地结果数据源（`inline` 及其 `unionKeys` 合成源，或声明 `resultScope: "complete"` 的 `query` 源）支持按需声明可选 `rowFilter: [{"field":"<字段ID>","in":"<集合ID>"}]`，按命名白名单集合过滤结果行（如表格或地图仅展示页头注入的地区部 `"region-dept"` 或代表处 `"rep-office"`，默认不启用，未声明数据源不受影响）：
 
 - **一处声明同步覆盖多组件与导出**：过滤发生在 `compute` 产出结果之后、进入组件呈现与导出之前，共享同一数据源的 `mapChart`（地图）、`table`（列表与明细表，含表头本地候选与本地分页）以及 XLSX / PDF / PNG 导出均消费同一份过滤后行集，不影响其他未声明该规则的数据源（如顶部“全球”汇总指标卡）；`groupSubtotal` / `grandTotal` 折叠汇总行自动保留。
 - **集合来源与优先级**：优先匹配集成应用在 `mount` / `RuntimeView` 注入的 `valueSets[in]`（支持值数组或纯成员判断函数 `(value) => boolean`）；集成应用未显式传入时，引擎对标准内建 ID `"region-dept"`（排除 `"全球"` 与禁用节点）和 `"rep-office"`（排除禁用节点）自动桥接当前页 IOC `region` 页头候选树。

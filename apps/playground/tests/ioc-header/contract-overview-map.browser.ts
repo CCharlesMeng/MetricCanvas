@@ -320,25 +320,24 @@ test('合同商务总览放大表格后切换页头区域，保持表格覆盖�
   await expect(worldMap).toBeHidden();
   expect((await globalTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
 
-  // 1) 全球 -> 中国地区部（表格与地图均切换）
+  // 1) 全球 -> 中国地区部（表格切换为代表处明细表且保持展开，地图切换为中国地区部）
   await regionTrigger.click();
   await page.getByRole('button', { name: '中国地区部', exact: true }).click();
-  const chinaTable = page.locator('[data-component="overview-content/china-overview-table"]');
+  const officeTable = page.locator('[data-component="overview-content/office-overview-table"]');
   const chinaDeptMap = page.locator('[data-component="overview-content/china-department-map"]');
-  await expect(chinaTable).toBeVisible();
-  await expect(chinaTable.getByRole('button', { name: '还原表格' })).toHaveAttribute(
+  await expect(officeTable).toBeVisible();
+  await expect(officeTable.getByRole('button', { name: '还原表格' })).toHaveAttribute(
     'aria-expanded',
     'true',
   );
   await expect(chinaDeptMap).toBeHidden();
-  expect((await chinaTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+  expect((await officeTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
 
-  // 2) 中国地区部 -> 上海代表处（表格切换，代表处地图按地区部事实挂载）
+  // 2) 中国地区部 -> 上海代表处（表格保持代表处明细表并维持展开，代表处地图按地区部事实挂载）
   await regionTrigger.click();
   const expandChina = page.getByRole('button', { name: '展开中国地区部' });
   if (await expandChina.isVisible()) await expandChina.click();
   await page.getByRole('button', { name: '上海代表处', exact: true }).click();
-  const officeTable = page.locator('[data-component="overview-content/office-overview-table"]');
   const chinaOfficeMap = page.locator('[data-component="overview-content/china-map"]');
   await expect(officeTable).toBeVisible();
   await expect(officeTable.getByRole('button', { name: '还原表格' })).toHaveAttribute(

@@ -133,7 +133,8 @@
         "record-join-query-page",
         "period-comparison-query-page",
         "record-join-timeout-180-page",
-        "record-join-auto-page"
+        "record-join-auto-page",
+        "data-source-row-filter"
       ],
       "rules": [
         "query-initial-rows-normalize",
@@ -24914,8 +24915,8 @@
     {
       "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1",
       "module": "components/iocHeader.md",
-      "file": "examples/business-result-metrics.json",
-      "pointer": "#/sections/0/components/0/props/components/2"
+      "file": "examples/data-source-row-filter.json",
+      "pointer": "#/sections/0/components/0/props/components/0"
     },
     {
       "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/0",
