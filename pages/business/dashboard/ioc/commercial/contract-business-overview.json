@@ -14,7 +14,13 @@
       "precision": "date",
       "required": true,
       "default": {
-        "mode": "month"
+        "mode": "month",
+        "finalizationName": [
+          "行权规范",
+          "行权效率",
+          "授权规范",
+          "业务结果指标"
+        ]
       },
       "periodModes": [
         "year",
@@ -383,7 +389,17 @@
                     "period": "month",
                     "is_aggregate": true
                   },
-                  "dims": [],
+                  "dims": [
+                    {
+                      "dim_name": "决策业务类型",
+                      "dim_value_list": [
+                        "商务",
+                        "合同"
+                      ],
+                      "operator": "=",
+                      "is_exclude": false
+                    }
+                  ],
                   "metrics": []
                 },
                 "order": {}
@@ -4776,336 +4792,6 @@
           }
         },
         {
-          "id": "china-overview-table",
-          "type": "table",
-          "layout": {
-            "span": 4
-          },
-          "data": {
-            "main": "offices"
-          },
-          "props": {
-            "rowKey": "org-key",
-            "defaultSort": [
-              {
-                "field": "framework-rate",
-                "direction": "desc"
-              }
-            ],
-            "pagination": {
-              "mode": "none"
-            },
-            "columns": [
-              {
-                "title": "区域",
-                "field": {
-                  "data": "main",
-                  "field": "org-key",
-                  "missingText": "--"
-                },
-                "width": 118,
-                "sortable": false,
-                "fixed": "left"
-              },
-              {
-                "title": "净商务折扣（公网region）",
-                "field": {
-                  "data": "main",
-                  "field": "discount",
-                  "format": "percent-1",
-                  "missingText": "--"
-                },
-                "width": 108,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "测算销毛与核算销毛偏差",
-                "field": {
-                  "data": "main",
-                  "field": "margin-gap",
-                  "format": "points-1-signed",
-                  "missingText": "--"
-                },
-                "colorRule": {
-                  "mode": "sign",
-                  "positive": "green",
-                  "negative": "red"
-                },
-                "width": 150,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "框架执行率",
-                "field": {
-                  "data": "main",
-                  "field": "framework-rate",
-                  "format": "percent-1",
-                  "missingText": "--"
-                },
-                "width": 88,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "决策意见闭环率",
-                "field": {
-                  "data": "main",
-                  "field": "closed-rate",
-                  "format": "percent-1",
-                  "missingText": "--"
-                },
-                "width": 95,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "重大／高风险合同率",
-                "field": {
-                  "data": "main",
-                  "field": "high-risk-rate",
-                  "format": "percent-1",
-                  "missingText": "--"
-                },
-                "width": 104,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "代表处SDT决策时长",
-                "field": {
-                  "data": "main",
-                  "field": "sdt-duration",
-                  "format": "number-1",
-                  "missingText": "--"
-                },
-                "unit": "天",
-                "width": 104,
-                "sortable": true,
-                "align": "right"
-              }
-            ],
-            "subtitle": "",
-            "title": "代表处指标明细",
-            "expand": true,
-            "height": 576
-          },
-          "visibleWhen": {
-            "all": [
-              {
-                "all": [
-                  {
-                    "filter": "region",
-                    "part": "level",
-                    "op": "eq",
-                    "value": "region-dept"
-                  },
-                  {
-                    "not": {
-                      "any": [
-                        {
-                          "filter": "region",
-                          "part": "level",
-                          "op": "eq",
-                          "value": "geo"
-                        },
-                        {
-                          "filter": "region",
-                          "part": "values",
-                          "op": "isEmpty"
-                        },
-                        {
-                          "filter": "region",
-                          "part": "values",
-                          "op": "containsAny",
-                          "values": [
-                            "全球"
-                          ]
-                        }
-                      ]
-                    }
-                  }
-                ]
-              },
-              {
-                "filter": "region",
-                "part": "values",
-                "op": "containsAny",
-                "values": [
-                  "中国地区部"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "regional-overview-table",
-          "type": "table",
-          "layout": {
-            "span": 4
-          },
-          "data": {
-            "main": "offices"
-          },
-          "props": {
-            "rowKey": "org-key",
-            "defaultSort": [
-              {
-                "field": "framework-rate",
-                "direction": "desc"
-              }
-            ],
-            "pagination": {
-              "mode": "none"
-            },
-            "columns": [
-              {
-                "title": "区域",
-                "field": {
-                  "data": "main",
-                  "field": "org-key",
-                  "missingText": "--"
-                },
-                "width": 118,
-                "sortable": false,
-                "fixed": "left"
-              },
-              {
-                "title": "净商务折扣（公网region）",
-                "field": {
-                  "data": "main",
-                  "field": "discount",
-                  "format": "percent-1",
-                  "missingText": "--"
-                },
-                "width": 108,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "测算销毛与核算销毛偏差",
-                "field": {
-                  "data": "main",
-                  "field": "margin-gap",
-                  "format": "points-1-signed",
-                  "missingText": "--"
-                },
-                "colorRule": {
-                  "mode": "sign",
-                  "positive": "green",
-                  "negative": "red"
-                },
-                "width": 150,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "框架执行率",
-                "field": {
-                  "data": "main",
-                  "field": "framework-rate",
-                  "format": "percent-1",
-                  "missingText": "--"
-                },
-                "width": 88,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "决策意见闭环率",
-                "field": {
-                  "data": "main",
-                  "field": "closed-rate",
-                  "format": "percent-1",
-                  "missingText": "--"
-                },
-                "width": 95,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "重大／高风险合同率",
-                "field": {
-                  "data": "main",
-                  "field": "high-risk-rate",
-                  "format": "percent-1",
-                  "missingText": "--"
-                },
-                "width": 104,
-                "sortable": true,
-                "align": "right"
-              },
-              {
-                "title": "代表处SDT决策时长",
-                "field": {
-                  "data": "main",
-                  "field": "sdt-duration",
-                  "format": "number-1",
-                  "missingText": "--"
-                },
-                "unit": "天",
-                "width": 104,
-                "sortable": true,
-                "align": "right"
-              }
-            ],
-            "subtitle": "",
-            "title": "代表处指标明细",
-            "expand": true,
-            "height": 576
-          },
-          "visibleWhen": {
-            "all": [
-              {
-                "all": [
-                  {
-                    "filter": "region",
-                    "part": "level",
-                    "op": "eq",
-                    "value": "region-dept"
-                  },
-                  {
-                    "not": {
-                      "any": [
-                        {
-                          "filter": "region",
-                          "part": "level",
-                          "op": "eq",
-                          "value": "geo"
-                        },
-                        {
-                          "filter": "region",
-                          "part": "values",
-                          "op": "isEmpty"
-                        },
-                        {
-                          "filter": "region",
-                          "part": "values",
-                          "op": "containsAny",
-                          "values": [
-                            "全球"
-                          ]
-                        }
-                      ]
-                    }
-                  }
-                ]
-              },
-              {
-                "not": {
-                  "filter": "region",
-                  "part": "values",
-                  "op": "containsAny",
-                  "values": [
-                    "中国地区部"
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
           "id": "office-overview-table",
           "type": "table",
           "layout": {
@@ -5226,8 +4912,11 @@
               {
                 "filter": "region",
                 "part": "level",
-                "op": "eq",
-                "value": "office"
+                "op": "in",
+                "values": [
+                  "region-dept",
+                  "office"
+                ]
               },
               {
                 "not": {
