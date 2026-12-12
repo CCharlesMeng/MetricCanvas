@@ -3,8 +3,11 @@ import {
   type AppliedPeriodSelection,
   type DimensionFilterDeclaration,
   type FilterDeclaration,
+  IOC_REGION_FILTER_ID,
   iocHeaderDeclaration,
   iocOfficeNavigation,
+  isIocGlobalRegionValue,
+  isIocRegionFilterId,
   type NumberRangeFilterDeclaration,
   type PeriodMode,
   resolvePeriodSelection,
@@ -14,6 +17,7 @@ import {
 } from '@metriccanvas/page/internal';
 import {
   type createFilterState,
+  type DimensionValuesSnapshot,
   type DimensionValuesSnapshots,
   type DisplaySnapshot,
   type FilterValue,
@@ -407,6 +411,7 @@ export function resolveRegionOfficeParentDept(
     if (snapshot.status !== 'ready') continue;
     for (const candidate of snapshot.candidates) {
       if (
+        !candidate.disabled &&
         candidate.level === 'office' &&
         candidate.value === officeValue &&
         candidate.parent?.value
@@ -418,41 +423,175 @@ export function resolveRegionOfficeParentDept(
   return undefined;
 }
 
+/** Backfill parentDept on a URL-entered office slot once authorized region candidates arrive. */
+export function enrichSharedRegionParentDept(
+  store: HeaderSharedState | undefined,
+  currentValues: FilterValues,
+  snapshots: DimensionValuesSnapshots,
+): void {
+  if (!store || store.disposed) return;
+  const slot = store.get('ioc:region');
+  if (slot?.kind !== 'region' || slot.level !== 'office' || slot.parentDept) return;
+  const current = currentValues.get(IOC_REGION_FILTER_ID);
+  if (
+    current?.type !== 'dimension' ||
+    current.level !== 'office' ||
+    current.values[0] !== slot.value
+  ) {
+    return;
+  }
+  const parentDept = resolveRegionOfficeParentDept(snapshots, slot.value);
+  if (parentDept) store.set('ioc:region', { ...slot, parentDept });
+}
+
+export interface ReconcileSharedCandidatesInput {
+  declarations: readonly FilterDeclaration[];
+  seededIds: Set<string>;
+  currentValues: FilterValues;
+  localOptions?: ReadonlyMap<string, readonly string[]>;
+  resolveCandidates: (declaration: DimensionFilterDeclaration) => DimensionValuesSnapshot;
+  state: ReturnType<typeof createFilterState>;
+  sharedState?: HeaderSharedState;
+  displaySnapshot: DisplaySnapshot | undefined;
+  finalizationDates: ReadonlyMap<string, string> | undefined;
+}
+
+function defaultFallbackForDeclaration(
+  declaration: FilterDeclaration,
+  state: ReturnType<typeof createFilterState>,
+  displaySnapshot: DisplaySnapshot | undefined,
+  finalizationDates: ReadonlyMap<string, string> | undefined,
+): FilterValue | undefined {
+  try {
+    return initialFilterValues(
+      [declaration],
+      state.clock(),
+      displaySnapshot,
+      state.revision,
+      finalizationDates,
+    ).get(declaration.id);
+  } catch {
+    return undefined;
+  }
+}
+
+function resolveRegionCandidateFallback(
+  declaration: DimensionFilterDeclaration,
+  snapshot: DimensionValuesSnapshot,
+  sharedState: HeaderSharedState | undefined,
+): FilterValue | undefined {
+  if (snapshot.status !== 'ready' || !declaration.hierarchy?.length) return undefined;
+  const available = snapshot.candidates.filter((candidate) => !candidate.disabled);
+  if (available.length === 0) return undefined;
+  const slot = sharedState?.get('ioc:region');
+  if (slot?.kind === 'region' && slot.parentDept) {
+    const deptNode = available.find(
+      (candidate) =>
+        (candidate.level === 'region-dept' || candidate.level === 'department') &&
+        candidate.value === slot.parentDept,
+    );
+    const deptLevel = declaration.hierarchy.find((level) => level.id === deptNode?.level);
+    if (deptNode && deptLevel) {
+      return {
+        type: 'dimension',
+        dimension: deptLevel.dimension,
+        level: deptLevel.id,
+        values: [deptNode.value],
+      };
+    }
+  }
+  const node =
+    available.find((candidate) => isIocGlobalRegionValue(candidate.value)) ?? available[0];
+  const level = declaration.hierarchy.find((item) => item.id === node?.level);
+  if (!node || !level) return undefined;
+  return {
+    type: 'dimension',
+    dimension: level.dimension,
+    level: level.id,
+    values: [node.value],
+  };
+}
+
+function resolveDimensionCandidateFallback(
+  declaration: DimensionFilterDeclaration,
+  selected: FilterValue | undefined,
+  snapshot: DimensionValuesSnapshot,
+  input: ReconcileSharedCandidatesInput,
+): FilterValue | undefined {
+  if (isIocRegionFilterId(declaration.id) && declaration.hierarchy?.length) {
+    return resolveRegionCandidateFallback(declaration, snapshot, input.sharedState);
+  }
+  if (snapshot.status === 'ready' && selected?.type === 'dimension') {
+    const allowed = new Set(
+      snapshot.candidates
+        .filter(
+          (candidate) =>
+            !candidate.disabled && (!declaration.hierarchy || candidate.level === selected.level),
+        )
+        .map((candidate) => candidate.value),
+    );
+    const kept = selected.values.filter((value) => allowed.has(value));
+    const single = (declaration.selection?.mode ?? 'multiple') === 'single';
+    if (kept.length > 0 && (!single || kept.length === 1)) {
+      return { ...selected, values: kept };
+    }
+  }
+  return defaultFallbackForDeclaration(
+    declaration,
+    input.state,
+    input.displaySnapshot,
+    input.finalizationDates,
+  );
+}
+
 /**
  * Safely fall back shared-seeded filters that are rejected by target page remote candidates
  * so cross-page sharing never blocks or deadlocks the destination page.
  */
-export function reconcileSharedHeaderCandidates(
-  declarations: readonly FilterDeclaration[],
-  seededIds: Set<string>,
-  currentValues: FilterValues,
-  state: ReturnType<typeof createFilterState>,
-  displaySnapshot: DisplaySnapshot | undefined,
-  finalizationDates: ReadonlyMap<string, string> | undefined,
-): void {
+export function reconcileSharedHeaderCandidates(input: ReconcileSharedCandidatesInput): void {
+  const { declarations, seededIds, currentValues, localOptions, state } = input;
   if (seededIds.size === 0) return;
   const confirmation = state.confirmation();
-  const rejected = [...seededIds].filter((id) => confirmation.has(id));
-  if (rejected.length === 0) return;
+  const blocked = state.blocked();
   const nextValues = new Map(currentValues);
-  for (const id of rejected) {
-    seededIds.delete(id);
-    nextValues.delete(id);
+  let changed = false;
+
+  for (const id of [...seededIds]) {
     const declaration = declarations.find((item) => item.id === id);
-    if (!declaration) continue;
-    try {
-      const defaults = initialFilterValues(
-        [declaration],
-        state.clock(),
-        displaySnapshot,
-        state.revision,
-        finalizationDates,
-      );
-      const fallback = defaults.get(id);
-      if (fallback) nextValues.set(id, fallback);
-    } catch {
-      // Fall back to cleared value when declaration default is unavailable.
+    if (!declaration) {
+      seededIds.delete(id);
+      continue;
     }
+    const isRemoteDimension =
+      declaration.type === 'dimension' && !declaration.options && !localOptions?.has(id);
+    if (!isRemoteDimension) {
+      if (!confirmation.has(id)) continue;
+      seededIds.delete(id);
+      const fallback = defaultFallbackForDeclaration(
+        declaration,
+        state,
+        input.displaySnapshot,
+        input.finalizationDates,
+      );
+      if (fallback) nextValues.set(id, fallback);
+      else nextValues.delete(id);
+      changed = true;
+      continue;
+    }
+    const snapshot = input.resolveCandidates(declaration);
+    if (snapshot.status !== 'ready' && snapshot.status !== 'empty') continue;
+    seededIds.delete(id);
+    if (!confirmation.has(id) && !blocked.has(id)) continue;
+    const fallback = resolveDimensionCandidateFallback(
+      declaration,
+      currentValues.get(id),
+      snapshot,
+      input,
+    );
+    if (fallback) nextValues.set(id, fallback);
+    else nextValues.delete(id);
+    changed = true;
   }
-  state.commit({ type: 'initialize', values: nextValues });
+
+  if (changed) state.commit({ type: 'initialize', values: nextValues });
 }

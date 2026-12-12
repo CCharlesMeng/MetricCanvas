@@ -31,9 +31,9 @@ test('selecting an office drills with the applied period and returns to the prio
   const query = new URL(page.url()).searchParams;
   expect(query.get('rep-office')).toBe('SAME');
   expect(query.get('period')).toBe('quarter:2026-Q2');
-  // @test-governance-allow-assertion-change: navigation-target-capabilities sets strictURLInputs and appendPeriodURL omits period-from/period-to for quarter mode
-  expect(query.get('period-from')).toBeNull();
-  expect(query.get('period-to')).toBeNull();
+  // @test-governance-allow-assertion-change: 370a37a59 stops automatic mount-time replaceSearch, so officeNavigate preserves explicit period-from/period-to query params
+  expect(query.get('period-from')).toMatch(/^2026-04/);
+  expect(query.get('period-to')).toMatch(/^2026-06/);
   await expect(page.locator('[data-filter-id="stat-period"]').getByRole('combobox', { name: '统计期间' })).toHaveValue('2026 年 Q2');
   expect(await page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).toBe(before);
 
@@ -47,6 +47,7 @@ test('selecting an office drills with the applied period and returns to the prio
 test('opening an office in the overview replaces history before running overview queries', async ({ page }) => {
   await page.goto(previous);
   await expect(region(page)).toContainText('全球');
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).not.toBeNull();
   await page.evaluate(() => sessionStorage.removeItem('office-drill-queries'));
   await page.goto(`${overview}?rep-office=SAME&period=last12Months&period-from=2025-10&period-to=2026-09`);
   await expect(page).toHaveURL(new RegExp(`${detail}\\?`));
@@ -76,4 +77,34 @@ test('a value-only office link resolves the authorized level before drilling', a
   expect(new URL(page.url()).searchParams.get('rep-office')).toBe('上海代表处');
   expect(new URL(page.url()).searchParams.get('period')).toBe('quarter:2026-Q2');
   expect(await page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).toBeNull();
+});
+
+test('shares selected office across Playground SPA pages and converges to parent department on officeNavigate overview', async ({ page }) => {
+  await page.goto(previous);
+  await expect(region(page)).toContainText('全球');
+  await chooseTree(region(page), '上海代表处');
+  await closeSelection(region(page));
+  await expect(region(page)).toContainText('上海代表处');
+
+  // Navigate via Playground SPA directory to another non-officeNavigate page with an empty URL.
+  await page.getByRole('link', { name: '← 页面目录' }).click();
+  await page.getByRole('link', { name: '全部文件' }).click();
+  await page.locator(`a[href="${detail}"]`).first().click();
+  await expect(page).toHaveURL(new RegExp(`${detail}$`));
+  await expect(region(page)).toContainText('上海代表处');
+  expect(new URL(page.url()).searchParams.get('rep-office')).toBeNull();
+
+  // Navigate via Playground SPA directory to an officeNavigate overview page: converges to parent region-dept without bouncing.
+  await page.getByRole('link', { name: '← 页面目录' }).click();
+  await page.locator(`a[href="${overview}"]`).first().click();
+  await expect(page).toHaveURL(new RegExp(`${overview}$`));
+  await expect(region(page)).toContainText('华东地区部');
+
+  // Fresh URL entry (?rep-office=上海代表处) backfills parentDept and also converges cleanly to 华东地区部 on overview.
+  await page.goto(`${detail}?rep-office=${encodeURIComponent('上海代表处')}`);
+  await expect(region(page)).toContainText('上海代表处');
+  await page.getByRole('link', { name: '← 页面目录' }).click();
+  await page.locator(`a[href="${overview}"]`).first().click();
+  await expect(page).toHaveURL(new RegExp(`${overview}$`));
+  await expect(region(page)).toContainText('华东地区部');
 });

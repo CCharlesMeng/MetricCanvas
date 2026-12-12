@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import type { FilterValue } from '../../runtime/src';
+import { createFilterState, type DimensionValuesSnapshots, type FilterValue } from '../../runtime/src';
 import {
   clearRemovedSamePageHeaderSlots,
   createHeaderSharedState,
   headerSlotKey,
   recordHeaderFilterValues,
 } from '../src/header-shared-state';
-import { adaptSharedHeaderFilters, adaptSharedSlotToFilter } from '../src/header-shared-adapt';
+import {
+  adaptSharedHeaderFilters,
+  adaptSharedSlotToFilter,
+  enrichSharedRegionParentDept,
+  reconcileSharedHeaderCandidates,
+} from '../src/header-shared-adapt';
 
 function makeIocPage(id: string, filters: unknown[], components: unknown[], version = '6.148') {
   const parsed = parsePage({
@@ -237,5 +242,106 @@ describe('header-shared-state', () => {
     };
     expect(adaptSharedSlotToFilter(slot, bounded, { clock: new Date(2026, 11, 20) })).toBeUndefined();
     expect(headerSlotKey(datePoint)).toBe('ioc:period');
+  });
+
+  it('enriches URL-entered office parentDept and reconciles blocked remote candidates without deadlocking', () => {
+    const store = createHeaderSharedState();
+    store.set('ioc:region', { kind: 'region', value: '德国代表处', level: 'office' });
+    const currentValues = new Map<string, FilterValue>([
+      ['region', { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['德国代表处'] }],
+    ]);
+    const candidates: DimensionValuesSnapshots = new Map([
+      [
+        'office',
+        {
+          status: 'ready',
+          candidates: [
+            {
+              value: '德国代表处',
+              label: '德国代表处',
+              level: 'office',
+              parent: { level: 'region-dept', value: '欧洲地区部' },
+            },
+          ],
+        },
+      ],
+    ]);
+    enrichSharedRegionParentDept(store, currentValues, candidates);
+    expect(store.get('ioc:region')).toEqual({
+      kind: 'region',
+      value: '德国代表处',
+      level: 'office',
+      parentDept: '欧洲地区部',
+    });
+
+    const page = makeIocPage(
+      'reconcile-page',
+      [{ id: 'product', type: 'dimension', dimension: 'product', label: '产品' }],
+      [
+        { id: 'c-region', type: 'regionFilter' },
+        { id: 'c-product', type: 'filterControl', props: { filterId: 'product' } },
+      ],
+    );
+    const declarations = page.filters ?? [];
+    const initial = new Map<string, FilterValue>([
+      ['region', { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['德国代表处'] }],
+      ['product', { type: 'dimension', dimension: 'product', values: ['A', 'B'] }],
+    ]);
+    const state = createFilterState(initial, declarations, new Map(), { candidates: true, iocRegion: true });
+    let latest: ReadonlyMap<string, FilterValue> = initial;
+    state.subscribe((v) => {
+      latest = v;
+    });
+    const seededIds = new Set(['region', 'product']);
+
+    // While loading or denied, seeded filters stay untouched (no premature eviction / fabricated fallback).
+    reconcileSharedHeaderCandidates({
+      declarations,
+      seededIds,
+      currentValues: latest,
+      resolveCandidates: (d) => (d.id === 'region' ? { status: 'loading' } : { status: 'denied' }),
+      state,
+      sharedState: store,
+      displaySnapshot: undefined,
+      finalizationDates: undefined,
+    });
+    expect(seededIds.has('region')).toBe(true);
+    expect(seededIds.has('product')).toBe(true);
+
+    // Once settled: unauthorized office falls back to authorized parentDept; multi-select narrows to intersection.
+    state.candidate('region', 'ready', ['法国代表处']);
+    state.candidate('product', 'ready', ['B', 'C']);
+    reconcileSharedHeaderCandidates({
+      declarations,
+      seededIds,
+      currentValues: latest,
+      resolveCandidates: (d) =>
+        d.id === 'region'
+          ? {
+              status: 'ready',
+              candidates: [
+                { value: '全球', label: '全球', level: 'geo' },
+                { value: '欧洲地区部', label: '欧洲地区部', level: 'region-dept', parent: { level: 'geo', value: '全球' } },
+                { value: '法国代表处', label: '法国代表处', level: 'office', parent: { level: 'region-dept', value: '欧洲地区部' } },
+              ],
+            }
+          : { status: 'ready', candidates: [{ value: 'B', label: 'B' }, { value: 'C', label: 'C' }] },
+      state,
+      sharedState: store,
+      displaySnapshot: undefined,
+      finalizationDates: undefined,
+    });
+    expect(latest.get('region')).toEqual({
+      type: 'dimension',
+      dimension: 'region-dept-code',
+      level: 'region-dept',
+      values: ['欧洲地区部'],
+    });
+    expect(latest.get('product')).toEqual({
+      type: 'dimension',
+      dimension: 'product',
+      values: ['B'],
+    });
+    expect(seededIds.size).toBe(0);
   });
 });

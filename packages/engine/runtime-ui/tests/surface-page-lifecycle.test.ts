@@ -1,8 +1,10 @@
+import { withOperationMapRegion } from '@metriccanvas/data-execution';
 import { supportedVersions, versionPolicy } from '@metriccanvas/page';
 import type { EffectiveQuery, FilterDeclaration, TableComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import type { DisplayInputs, DisplaySnapshot, RuntimeDataGateway } from '../../runtime/src';
 import { compilePresentation } from '../../runtime/src/internal';
+import { createHeaderSharedState, type HeaderSharedState } from '../src/header-shared-state';
 import { resolveMetricScrollTarget } from '../src/metric-row-action';
 import { IocNavigationController } from '../src/surface/ioc-navigation-controller';
 import {
@@ -63,6 +65,7 @@ function createLifecycleHarness(
     navigation?: RuntimeNavigation;
     withPresentation?: boolean;
     getLocale?: () => string;
+    headerSharedState?: HeaderSharedState;
   } = {},
 ) {
   const events: RuntimeViewEvent[] = [];
@@ -125,6 +128,7 @@ function createLifecycleHarness(
     getDisplaySnapshot: () => displaySnapshot ?? lifecycleState.sourceSnapshot,
     getFilterEditingReadOnly: () => false,
     getAiSummary: () => undefined,
+    getHeaderSharedState: () => options.headerSharedState,
     getOnAuthRequired: () => options.onAuthRequired,
     getOnEvent: () => (e) => events.push(e),
     getPresentation: currentPresentation,
@@ -1708,5 +1712,145 @@ describe('surface/page-lifecycle', () => {
     h.lifecycle.destroy();
     expect(ownedStore.disposed).toBe(true);
     expect(ownedStore.size).toBe(0);
+  });
+
+  it('syncs IOC representative office across pages, backfills URL parentDept for officeNavigate overview, and safely unblocks unauthorized offices', async () => {
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+    const makeRegionDoc = (id: string, officeNavigateHref?: string) => ({
+      schemaVersion: supportedVersions().at(-1)!,
+      id,
+      layout: 'dashboard',
+      meta: { title: id },
+      dataSources: {
+        sales: {
+          fields: { amount: { type: 'number', role: 'measure', label: '金额', queryField: '金额' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: { dsl_list: [{ output_dims: [], output_metrics: ['金额'], filter: { dims: [], metrics: [] } }] },
+              filterBindings: {
+                region: {
+                  target: 'dimension',
+                  levelQueryFields: { geo: '地理区域', 'region-dept': '地区部', office: '代表处' },
+                },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: id },
+                components: [
+                  {
+                    id: 'region-control',
+                    type: 'regionFilter',
+                    ...(officeNavigateHref ? { props: { officeNavigate: { href: officeNavigateHref } } } : {}),
+                  },
+                ],
+              },
+            },
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'sales' },
+              props: { title: id, columns: [{ field: 'amount', title: '金额' }] },
+            },
+          ],
+        },
+      ],
+    });
+    const makeRegionGateway = (offices: Array<{ dept: string; office: string }>) => {
+      const queries: Array<EffectiveQuery['filterValues']> = [];
+      const depts = [...new Set(offices.map((o) => o.dept))];
+      const allCandidates = [
+        { value: '全球', label: '全球', level: 'geo' as const },
+        ...depts.map((dept) => ({ value: dept, label: dept, level: 'region-dept' as const, parent: { level: 'geo' as const, value: '全球' } })),
+        ...offices.map(({ dept, office }) => ({ value: office, label: office, level: 'office' as const, parent: { level: 'region-dept' as const, value: dept } })),
+      ];
+      const gateway = withOperationMapRegion(
+        {
+          async fetchData(query: EffectiveQuery) {
+            queries.push(query.filterValues);
+            return { rows: [{ amount: 100 }], totalCount: 1 };
+          },
+        },
+        { async fetchRegionCandidates() { return { kind: 'values', candidates: allCandidates }; } },
+      );
+      return { gateway, queries };
+    };
+
+    const full = makeRegionGateway([
+      { dept: '欧洲地区部', office: '德国代表处' },
+      { dept: '中国地区部', office: '北京代表处' },
+    ]);
+    const chinaOnly = makeRegionGateway([{ dept: '中国地区部', office: '北京代表处' }]);
+    const shared = createHeaderSharedState();
+    const h1 = createLifecycleHarness({ navigation, headerSharedState: shared });
+    const emit1 = (e: RuntimeViewEvent) => h1.events.push(e);
+
+    // 1. Detail page entered via ?rep-office=德国代表处 backfills parentDept once candidates arrive.
+    h1.lifecycle.applySessionInput(
+      { document: makeRegionDoc('detail-office'), dataGateway: full.gateway, initialSearch: '?rep-office=%E5%BE%B7%E5%9B%BD%E4%BB%A3%E8%A1%A8%E5%A4%84', pageRevisionId: 'r1', execution: undefined },
+      navigation,
+      emit1,
+    );
+    await expect.poll(() => h1.getState().snapshots.get('sales')?.status === 'ready').toBe(true);
+    expect(shared.get('ioc:region')).toEqual({ kind: 'region', value: '德国代表处', level: 'office', parentDept: '欧洲地区部' });
+
+    // 2. Switching to a normal IOC page inherits 德国代表处 and queries with 代表处=['德国代表处'] with 0 replaceSearch.
+    full.queries.length = 0;
+    replaceSearch.mockClear();
+    h1.lifecycle.applySessionInput(
+      { document: makeRegionDoc('normal-target'), dataGateway: full.gateway, initialSearch: '', pageRevisionId: 'r2', execution: undefined },
+      navigation,
+      emit1,
+    );
+    await expect.poll(() => {
+      const s = h1.getState();
+      return s.pageState.phase === 'ready' && s.pageState.page.id === 'normal-target' && s.snapshots.get('sales')?.status === 'ready';
+    }).toBe(true);
+    expect(replaceSearch).not.toHaveBeenCalled();
+    expect(h1.getState().filterValues.get('region')).toEqual({ type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['德国代表处'] });
+    expect(full.queries.at(-1)).toContainEqual({ target: 'dimension', queryField: '代表处', values: ['德国代表处'] });
+
+    // 3. Switching to an officeNavigate overview page converges to parentDept (欧洲地区部) instead of dropping to 全球.
+    full.queries.length = 0;
+    h1.lifecycle.applySessionInput(
+      { document: makeRegionDoc('overview-target', '/pages/office-detail'), dataGateway: full.gateway, initialSearch: '', pageRevisionId: 'r3', execution: undefined },
+      navigation,
+      emit1,
+    );
+    await expect.poll(() => {
+      const s = h1.getState();
+      return s.pageState.phase === 'ready' && s.pageState.page.id === 'overview-target' && s.snapshots.get('sales')?.status === 'ready';
+    }).toBe(true);
+    expect(h1.getState().filterValues.get('region')).toEqual({ type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['欧洲地区部'] });
+    expect(full.queries.at(-1)).toContainEqual({ target: 'dimension', queryField: '地区部', values: ['欧洲地区部'] });
+    h1.lifecycle.destroy();
+
+    // 4. Fresh mount on a destination page where 德国代表处 is unauthorized falls back to 全球 and unblocks queries.
+    const h2 = createLifecycleHarness({ navigation, headerSharedState: shared });
+    h2.lifecycle.applySessionInput(
+      { document: makeRegionDoc('china-only-target'), dataGateway: chinaOnly.gateway, initialSearch: '', pageRevisionId: 'r4', execution: undefined },
+      navigation,
+      (e) => h2.events.push(e),
+    );
+    await expect.poll(() => h2.getState().snapshots.get('sales')?.status === 'ready').toBe(true);
+    expect(h2.getState().blockedFilters).toEqual([]);
+    expect(h2.getState().filterValues.get('region')).toEqual({ type: 'dimension', dimension: 'geo-pc-code', level: 'geo', values: ['全球'] });
+    expect(chinaOnly.queries).toHaveLength(1);
+    h2.lifecycle.destroy();
+    shared.dispose();
   });
 });

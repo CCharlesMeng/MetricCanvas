@@ -31,6 +31,7 @@ import { collectDataErrors } from '../data-error-events';
 import { filterTextPage, periodFactPage } from '../filter-text';
 import {
   adaptSharedHeaderFilters,
+  enrichSharedRegionParentDept,
   reconcileSharedHeaderCandidates,
   resolveRegionOfficeParentDept,
 } from '../header-shared-adapt';
@@ -53,6 +54,7 @@ import {
   loadDimensionCandidates,
   loadSessionCandidates,
   publishCandidateReceipts,
+  sourceFilterCandidates,
 } from './filter-candidates';
 import type { IocNavigationController, IocRegionSession } from './ioc-navigation-controller';
 import {
@@ -423,23 +425,36 @@ export function attachOrchestratorAndLoaders(
   };
   const receiveCandidates = (next: DimensionValuesSnapshots) => {
     const current = host.getState();
+    const candidateContext = host.filterCandidateContext();
     publishCandidateReceipts(
       current.declarations,
       prepared.localOptions,
       current.filterValues,
       next,
-      host.filterCandidateContext(),
+      candidateContext,
       state,
     );
+    const sharedState = host.getHeaderSharedState?.();
+    enrichSharedRegionParentDept(sharedState, current.filterValues, next);
     systemSync.run(() => {
-      reconcileSharedHeaderCandidates(
-        current.declarations,
-        prepared.sharedSeededIds,
-        current.filterValues,
+      reconcileSharedHeaderCandidates({
+        declarations: current.declarations,
+        seededIds: prepared.sharedSeededIds,
+        currentValues: current.filterValues,
+        localOptions: prepared.localOptions,
+        resolveCandidates: (declaration) =>
+          sourceFilterCandidates(
+            declaration,
+            current.declarations,
+            current.filterValues,
+            next,
+            candidateContext,
+          ),
         state,
-        host.getDisplaySnapshot(),
-        prepared.finalizationDates,
-      );
+        sharedState,
+        displaySnapshot: host.getDisplaySnapshot(),
+        finalizationDates: prepared.finalizationDates,
+      });
       regionSession.handleCandidates(
         next,
         state,
