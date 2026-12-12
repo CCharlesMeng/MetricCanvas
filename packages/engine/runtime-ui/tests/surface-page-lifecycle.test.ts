@@ -154,6 +154,7 @@ function createLifecycleHarness(
     clearSummaryCapture,
     scrollToTarget,
     getState: () => lifecycleState,
+    getPresentation: currentPresentation,
     setDisplaySnapshot: (next: DisplaySnapshot | undefined) => {
       displaySnapshot = next;
     },
@@ -1852,5 +1853,247 @@ describe('surface/page-lifecycle', () => {
     expect(chinaOnly.queries).toHaveLength(1);
     h2.lifecycle.destroy();
     shared.dispose();
+  });
+
+  it('keeps rep-office in filter-change events across shared-state init and async finalization without writing replaceSearch', async () => {
+    const replaceSearch = vi.fn();
+    const navigation = { replaceSearch };
+    const doc = {
+      schemaVersion: supportedVersions().at(-1)!,
+      id: 'contract-office-map-sync',
+      layout: 'dashboard',
+      meta: { title: 'Contract Office Map Sync' },
+      filters: [
+        {
+          id: 'mtime',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'date',
+          label: '统计期间',
+          required: true,
+          default: { mode: 'month', finalizationName: '行权规范' },
+        },
+      ],
+      dataSources: {
+        offices: {
+          fields: {
+            org: { type: 'string', role: 'dimension', label: '代表处', queryField: '代表处' },
+            amount: { type: 'number', role: 'measure', label: '金额', queryField: '金额' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: ['代表处'],
+                    output_metrics: ['金额'],
+                    filter: { time: { period: 'month', is_aggregate: true }, dims: [], metrics: [] },
+                  },
+                ],
+              },
+              filterBindings: {
+                region: {
+                  target: 'dimension',
+                  levelQueryFields: { geo: '地理区域', 'region-dept': '地区部', office: '代表处' },
+                },
+                mtime: { target: 'time' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: '总览' },
+                components: [
+                  { id: 'c-period', type: 'filterControl', props: { filterId: 'mtime' } },
+                  { id: 'c-region', type: 'regionFilter' },
+                ],
+              },
+            },
+            {
+              id: 'china-map',
+              type: 'table',
+              layout: { span: 8 },
+              data: { main: 'offices' },
+              props: { title: '中国代表处视图', columns: [{ field: 'amount', title: '金额' }] },
+              visibleWhen: {
+                all: [
+                  { filter: 'region', part: 'level', op: 'eq', value: 'office' },
+                  { fact: 'regionDepartment', op: 'isNotNull' },
+                  { fact: 'regionDepartment', op: 'eq', value: '中国地区部' },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const makeFacts = (initialSearch: string) => {
+      const listeners = new Set<(snapshot: DisplaySnapshot) => void>();
+      const resolve = (search: string, revision: number | undefined): DisplaySnapshot => {
+        const office = new URLSearchParams(search).get('rep-office');
+        return {
+          permissionRevision: 'perm-1',
+          permissions: {},
+          values: {
+            regionDepartment: {
+              status: 'ready',
+              value: office === '上海代表处' ? '中国地区部' : null,
+              filterRevision: revision,
+            },
+          },
+        };
+      };
+      let snapshot = resolve(initialSearch, undefined);
+      return {
+        displayInputs: {
+          getSnapshot: () => snapshot,
+          subscribe: (run: (next: DisplaySnapshot) => void) => {
+            listeners.add(run);
+            return () => listeners.delete(run);
+          },
+        },
+        setSelection: (search: string, revision: number | undefined) => {
+          snapshot = resolve(search, revision);
+          for (const run of listeners) run(snapshot);
+        },
+      };
+    };
+
+    const makeGateway = (
+      candidates: Array<{
+        level: 'geo' | 'region-dept' | 'office';
+        value: string;
+        label: string;
+        disabled?: boolean;
+        parent?: { level: 'region-dept'; value: string };
+      }>,
+      delayFinalization?: Promise<void>,
+    ) =>
+      withOperationMapRegion(
+        {
+          finalizationSource: {
+            nameField: '名称',
+            dateField: '截止日期',
+            body: {
+              dsl_list: [{ output_dims: ['名称', '截止日期'], output_metrics: [], filter: { dims: [], metrics: [] } }],
+            },
+          },
+          async fetchData(query: EffectiveQuery) {
+            const dims = query.body.dsl_list[0]?.output_dims;
+            if (Array.isArray(dims) && dims.includes('名称')) {
+              if (delayFinalization) await delayFinalization;
+              return { rows: [{ name: '行权规范', date: '2026-11-15' }], totalCount: 1 };
+            }
+            return { rows: [{ org: '上海代表处', amount: 100 }], totalCount: 1 };
+          },
+        },
+        {
+          async fetchRegionCandidates(request) {
+            return { kind: 'values', candidates: request.level === 'geo' ? [] : candidates };
+          },
+        },
+      );
+
+    // 1. Returning to overview with shared office on empty URL: init + finalization both carry rep-office, zero replaceSearch.
+    const shared = createHeaderSharedState();
+    shared.set('ioc:region', { kind: 'region', level: 'office', value: '上海代表处', parentDept: '中国地区部' });
+    const facts1 = makeFacts('');
+    const h1 = createLifecycleHarness({ navigation, headerSharedState: shared, withPresentation: true });
+    const unsub1 = h1.lifecycle.subscribeDisplayInputs(facts1.displayInputs);
+    const emit1 = (e: RuntimeViewEvent) => {
+      h1.events.push(e);
+      if (e.type === 'filter-change') facts1.setSelection(e.search, e.filterRevision);
+    };
+    h1.lifecycle.applySessionInput(
+      {
+        document: doc,
+        dataGateway: makeGateway([
+          { level: 'region-dept', value: '全球', label: '全球' },
+          { level: 'region-dept', value: '中国地区部', label: '中国地区部' },
+          { level: 'office', value: '上海代表处', label: '上海代表处', parent: { level: 'region-dept', value: '中国地区部' } },
+        ]),
+        initialSearch: '',
+        pageRevisionId: 'r-shared-office',
+        execution: undefined,
+      },
+      navigation,
+      emit1,
+    );
+    await expect.poll(() => h1.events.some((e) => e.type === 'ready' && e.pageId === doc.id)).toBe(true);
+    expect(replaceSearch).not.toHaveBeenCalled();
+    expect(h1.getState().sourceSnapshot?.values?.regionDepartment).toEqual({
+      status: 'ready',
+      value: '中国地区部',
+      filterRevision: h1.getState().filterRevision,
+    });
+    expect(h1.getPresentation()?.component('china-map').eligible).toBe(true);
+    expect(
+      h1.events
+        .filter((e): e is Extract<RuntimeViewEvent, { type: 'filter-change' }> => e.type === 'filter-change')
+        .every((e) => new URLSearchParams(e.search).get('rep-office') === '上海代表处'),
+    ).toBe(true);
+    unsub1();
+    h1.lifecycle.destroy();
+    shared.dispose();
+
+    // 2. Single-office authorized user: regionDefault resolves BEFORE mtime finalization; finalization keeps rep-office in event.search.
+    replaceSearch.mockClear();
+    let releaseFinalization!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      releaseFinalization = resolve;
+    });
+    const facts2 = makeFacts('');
+    const h2 = createLifecycleHarness({ navigation, withPresentation: true });
+    const unsub2 = h2.lifecycle.subscribeDisplayInputs(facts2.displayInputs);
+    const emit2 = (e: RuntimeViewEvent) => {
+      h2.events.push(e);
+      if (e.type === 'filter-change') facts2.setSelection(e.search, e.filterRevision);
+    };
+    h2.lifecycle.applySessionInput(
+      {
+        document: doc,
+        dataGateway: makeGateway(
+          [
+            { level: 'region-dept', value: '中国地区部', label: '中国地区部', disabled: true },
+            { level: 'office', value: '上海代表处', label: '上海代表处', parent: { level: 'region-dept', value: '中国地区部' } },
+          ],
+          gate,
+        ),
+        initialSearch: '',
+        pageRevisionId: 'r-single-office',
+        execution: undefined,
+      },
+      navigation,
+      emit2,
+    );
+    await expect
+      .poll(() => {
+        const region = h2.getState().filterValues.get('region');
+        return region?.type === 'dimension' ? region.values : undefined;
+      })
+      .toEqual(['上海代表处']);
+    releaseFinalization();
+    await expect.poll(() => h2.events.some((e) => e.type === 'ready' && e.pageId === doc.id)).toBe(true);
+    expect(replaceSearch).not.toHaveBeenCalled();
+    expect(h2.getState().sourceSnapshot?.values?.regionDepartment).toEqual({
+      status: 'ready',
+      value: '中国地区部',
+      filterRevision: h2.getState().filterRevision,
+    });
+    expect(h2.getPresentation()?.component('china-map').eligible).toBe(true);
+    unsub2();
+    h2.lifecycle.destroy();
   });
 });

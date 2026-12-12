@@ -402,6 +402,7 @@ export function attachOrchestratorAndLoaders(
   prepared: PreparedSessionFilters,
 ): void {
   const systemSync = createSystemSyncScope();
+  const systemAppliedIds = new Set<string>(prepared.sharedSeededIds);
   const regionSession = host.iocNav.createRegionSession(
     ctx.loaded,
     ctx.search,
@@ -469,7 +470,17 @@ export function attachOrchestratorAndLoaders(
     });
   };
 
-  subscribeFilterState(host, ctx, state, prepared, regionSession, loadAll, receiveCandidates, systemSync);
+  subscribeFilterState(
+    host,
+    ctx,
+    state,
+    prepared,
+    regionSession,
+    loadAll,
+    receiveCandidates,
+    systemSync,
+    systemAppliedIds,
+  );
   const snapshot = host.getState();
   const initializedSearch = initialSearchWithFinalization(
     ctx.loaded,
@@ -482,6 +493,20 @@ export function attachOrchestratorAndLoaders(
   );
   host.urlSync.setSessionSearch(initializedSearch);
   host.syncTableState(ctx.loaded);
+  if (ctx.capabilities.filters && systemAppliedIds.size > 0) {
+    host.urlSync.syncFilterSearch(
+      ctx.loaded,
+      snapshot.declarations,
+      snapshot.preparingFilters,
+      state,
+      ctx.navigationAdapter,
+      ctx.emit,
+      false,
+      new Set(),
+      true,
+      systemAppliedIds,
+    );
+  }
   host.publish({
     pageState: {
       phase: 'ready',
@@ -509,13 +534,18 @@ function syncPostFilterChange(
   changed: ReadonlySet<string>,
   revisionChanged: boolean,
   isSystemSync: boolean,
+  systemAppliedIds: Set<string>,
 ): void {
   if (!ctx.capabilities.filters) return;
   if (changed.size > 0 && !isSystemSync) {
+    systemAppliedIds.clear();
     handleUserFilterChange(host, ctx, state, prepared, previous, values, changed);
     return;
   }
   if (changed.size > 0 || revisionChanged) {
+    if (isSystemSync) {
+      for (const id of changed) systemAppliedIds.add(id);
+    }
     const current = host.getState();
     const sharedState = host.getHeaderSharedState?.();
     if (sharedState && prepared.pendingRegion && changed.has(IOC_REGION_FILTER_ID)) {
@@ -538,6 +568,7 @@ function syncPostFilterChange(
       false,
       changed,
       isSystemSync,
+      systemAppliedIds,
     );
   }
 }
@@ -551,6 +582,7 @@ function subscribeFilterState(
   loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void,
   receiveCandidates: (next: DimensionValuesSnapshots) => void,
   systemSync: SystemSyncScope,
+  systemAppliedIds: Set<string>,
 ): void {
   let primed = false;
   host.addDisposer(
@@ -602,6 +634,7 @@ function subscribeFilterState(
           changed,
           revisionChanged,
           systemSync.active(),
+          systemAppliedIds,
         );
       }
       primed = true;
