@@ -59,6 +59,8 @@
 | `pagination: { mode: "local", pageSize: 20 }` | `query` 源必须显式声明 `resultScope: "complete"` 且 `order` 无 `offset`/`limit` 分页窗口 | 允许写 `table.props.defaultSort: [{ field, direction }]`（必须是数组） |
 | `pagedJoin` / `pagedUnion` | 统一走数据源 `ordering` + `pagination`；默认排序与远程表头默认筛选必须落在 `canSelectPage: true` 成员 | 禁止写 `table.props.defaultSort`；补列源不支持某筛选时走 `records` + `notApplicableFilters` |
 | 全表搜索 | 仅绑定含真实 `queryField` 的字段；多字段 OR 依赖数据网关 `encodeSearch` | 切换器/跨槽单字段搜索用 `toolbar.search.options` |
+| 完整源去重（6.152） | 完整结果数据源（`inline` 或 `resultScope: "complete"`）可在 `compute` 声明 `{"op":"distinct","keys":["<主键字段>"]}` | 仅合并同键且其余字段完全一致的重复行；冲突或空键直接报错，禁用于服务端分页源 |
+| 对象日期范围期间策略（6.152） | 对象查询 `filterBindings.<period>` 可同时声明 `queryField` + `valueFormat`（如 `compact`）与 `periodPolicy` | 按年/季/月动态覆写 `周期类型`（`yearly`/`quarterly`/`monthly`）并下推对应日历闭区间 `>= / <=`，不改变存量短码账期或普通日期绑定 |
 
 ## 4. 高频反例（必踩坑对照）
 

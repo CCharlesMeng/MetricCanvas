@@ -87,6 +87,18 @@ function usesObjectPeriodBinding(value: unknown): boolean {
   });
 }
 
+function usesObjectPeriodRangeBinding(value: unknown): boolean {
+  const query = dqeRecord(value);
+  const selection = dqeRecord(query.queryModes);
+  if (selection.cases) return Object.values(dqeRecord(selection.cases)).some(usesObjectPeriodRangeBinding);
+  const items = dqeRecord(query.body).dsl_list;
+  if (!Array.isArray(items) || !isObjectDqeItem(items[0])) return false;
+  return Object.values(dqeRecord(query.filterBindings)).some((entry) => {
+    const binding = dqeRecord(entry);
+    return binding.target === 'time' && !!binding.queryField && !!binding.valueFormat && !!binding.periodPolicy;
+  });
+}
+
 function usesMetricFieldTime(source: unknown): boolean {
   const query = record(record(source)?.query);
   if (!query) return false;
@@ -117,6 +129,25 @@ function hasEmptyBooleanMembership(query: Json | undefined): boolean {
 }
 
 export const queryAndComputeCapabilities = {
+  'object-period-range-binding': {
+    minor: 152,
+    legacyReadable: false,
+    description: '对象查询显式日期字段绑定（queryField + valueFormat）支持组合 periodPolicy，按所选年/季/月动态覆写周期类型并下推对应日历闭区间',
+    usedAt: (document) =>
+      dataSourcePaths(document, (data) => usesObjectPeriodRangeBinding(record(data.source)?.query)).map(
+        (path) => `${path}/source/query`,
+      ),
+  },
+  'data-source-distinct': {
+    minor: 152,
+    legacyReadable: false,
+    description: '完整数据源 compute 阶段支持按声明键严格去重（distinct），同键多行其他字段值不一致时直接报错',
+    usedAt: (document) =>
+      dataSourcePaths(
+        document,
+        (data) => Array.isArray(data.compute) && data.compute.some((op) => record(op)?.op === 'distinct'),
+      ).map((path) => `${path}/compute`),
+  },
   'data-source-row-filter': {
     minor: 151,
     legacyReadable: false,

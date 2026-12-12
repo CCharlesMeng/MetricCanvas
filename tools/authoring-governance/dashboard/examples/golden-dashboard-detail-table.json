@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.151",
+  "schemaVersion": "6.152",
   "id": "golden-dashboard-detail-table",
   "layout": "dashboard",
   "meta": {
@@ -101,7 +101,15 @@
             ]
           }
         }
-      }
+      },
+      "compute": [
+        {
+          "op": "distinct",
+          "keys": [
+            "opp-id"
+          ]
+        }
+      ]
     }
   },
   "sections": [

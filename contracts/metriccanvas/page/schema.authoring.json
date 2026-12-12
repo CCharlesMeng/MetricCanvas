@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.151",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.151"
+      "const": "6.152",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.152"
     },
     "id": {
       "type": "string",
@@ -2388,6 +2388,30 @@
           "required": [
             "op",
             "sources",
+            "keys"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "distinct"
+            },
+            "keys": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+              },
+              "uniqueItems": true,
+              "description": "用于严格去重的标量字段引用列表；同键多行其他字段值必须完全一致"
+            }
+          },
+          "required": [
+            "op",
             "keys"
           ],
           "additionalProperties": false
@@ -14968,5 +14992,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.151"
+  "$id": "https://metriccanvas/page/authoring/v6.152"
 }

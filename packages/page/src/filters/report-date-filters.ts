@@ -1,7 +1,7 @@
 import {isFinalizationDefault} from '../period/finalization-default';
 import { iocHeaderDeclaration } from '../ioc/header-binding';
 import {withPeriodQueryDefaults} from '../period/period-query-defaults';
-import { isObjectDqeItem, isObjectPeriodBinding } from '../query/dqe-object';
+import { isObjectDqeItem, isObjectPeriodBinding, isObjectPeriodRangeBinding } from '../query/dqe-object';
 import {ordinaryQuery} from '../period/time-mode';
 import { isPeriodSelection, resolvePeriodSelection } from '../period/period-filter';
 import type { Component, Page } from '../page';
@@ -148,7 +148,7 @@ function periodModeErrors(filter: RangeFilter, path: string, error: ErrorReporte
 }
 
 function objectDateFilterErrors(binding: TimeBinding, declaration: FilterDeclaration | undefined, path: string, error: ErrorReporter): void {
-  if(isObjectPeriodBinding(binding)) {
+  if(isObjectPeriodBinding(binding) || isObjectPeriodRangeBinding(binding)) {
     objectPeriodErrors(binding,declaration,path,error);
     return;
   }

@@ -94,6 +94,7 @@ DimensionSelectionExtension
 DisplayInputsSnapshot
 DisplayInputsSource
 DisplaySnapshot
+DistinctOperator
 DqeBooleanFilterBinding
 DqeDimensionFilterBinding
 DqeEffectiveQuery
@@ -534,6 +535,7 @@ isLevelDimensionBinding
 isNavigationHref
 isObjectDqeItem
 isObjectPeriodBinding
+isObjectPeriodRangeBinding
 isPagedJoinDataSource
 isPagedJoinQuery
 isPartsObject
@@ -676,6 +678,7 @@ selectionAssignments
 semanticValueFormat
 setObjectFieldValues
 setObjectPeriod
+setObjectPeriodType
 setObjectTimeRange
 setRowCellFallbacks
 snapshotCellFallbacks

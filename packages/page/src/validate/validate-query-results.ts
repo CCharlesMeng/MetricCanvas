@@ -1,4 +1,4 @@
-import { dqeDimensionConditions, isObjectDqeItem, isObjectPeriodBinding } from '../query/dqe-object';
+import { dqeDimensionConditions, isObjectDqeItem, isObjectPeriodBinding, isObjectPeriodRangeBinding } from '../query/dqe-object';
 import {ordinaryQuery} from '../period/time-mode';
 import { queryResultWhereErrors } from '../query/query-result-where';
 import type { Page } from '../page';
@@ -41,7 +41,7 @@ export function queryResultBindingErrors(page: Page): TypedError[] {
       fail(path, '结果输入要求完整查询、显式有限选择或声明正整数limit的查询分页窗口；分页窗口不能声明complete');
     }
     if ((window || isBoundedResultSource(page.dataSources, binding.source)) && (upstream.compute ?? []).some(op =>
-      ['grandTotal', 'groupSubtotal', 'timeFill'].includes(op.op))) fail(path, '有限选择源不能作为全量统计输入');
+      ['grandTotal', 'groupSubtotal', 'timeFill', 'distinct'].includes(op.op))) fail(path, '有限选择源不能作为全量统计输入');
   }
   function invalidInputRange(source: QuerySource, window: boolean, id: string): boolean {
     const order = ordinaryQuery(source.query).body.dsl_list[0].order;
@@ -77,7 +77,7 @@ function occupiedDimensionTargets(query: PageQuery): Set<string> {
   const item=ordinaryQuery(query).body.dsl_list[0], staticDims = dqeDimensionConditions(item);
   return new Set([
     ...Object.values(query.filterBindings ?? {}).flatMap(bindingQueryFields),
-    ...(isObjectDqeItem(item)&&Object.values(query.filterBindings??{}).some(isObjectPeriodBinding)?['周期类型','账期']:[]),
+    ...(isObjectDqeItem(item)&&Object.values(query.filterBindings??{}).some(b=>isObjectPeriodBinding(b)||isObjectPeriodRangeBinding(b))?['周期类型','账期']:[]),
     ...Object.values(query.paramBindings ?? {}).flatMap(binding => binding.target === 'dimension' ? [binding.queryField] : []),
     ...(Array.isArray(staticDims) ? staticDims.flatMap(dim => dim && typeof dim === 'object' && !Array.isArray(dim) && typeof dim.dim_name === 'string' ? [dim.dim_name] : []) : [])
   ]);

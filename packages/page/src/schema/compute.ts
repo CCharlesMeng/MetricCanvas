@@ -132,6 +132,14 @@ const selectFieldOperatorZ = z.object({
   defaultMode: z.string().min(1), output: fieldNameZ
 }).strict();
 
+const distinctOperatorZ = z.object({
+  op: z.literal('distinct'),
+  keys: z.array(fieldNameZ).min(1).meta({
+    uniqueItems: true,
+    description: '用于严格去重的标量字段引用列表；同键多行其他字段值必须完全一致'
+  })
+}).strict();
+
 export const computeOperatorZ = z
   .discriminatedUnion('op', [
     joinAggregateOperatorZ,
@@ -144,7 +152,8 @@ export const computeOperatorZ = z
     groupSubtotalOperatorZ,
     grandTotalOperatorZ,
     pivotOperatorZ,
-    unionKeysOperatorZ
+    unionKeysOperatorZ,
+    distinctOperatorZ
   ])
   .meta({ id: 'computeOperator' });
 

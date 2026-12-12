@@ -14,6 +14,7 @@ async function mockAuthorization(page: Page, count = 1) {
       const rows = Array.from({length: child ? 1 : count}, (_, index) => ({
         '地区部': count === 1 ? '华东地区部' : `地区部${index + 1}`,
         '代表处': '江苏代表处', '地总是否向代表处授权': '是',
+        '地区部是否销售管理规定': '是', '地区部是否转授权': '是', '地区部是否有任命': '是',
         '是否销售管理规定': '是', '是否转授权': '是', '是否有任命': '是'
       }));
       return {code: 'SUCCESS', total_count: rows.length, data: rows.map(row =>

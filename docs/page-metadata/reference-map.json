@@ -316,7 +316,8 @@
         "period-comparison-query-page",
         "missing-organization-key",
         "chart-global-benchmark",
-        "conditional-compute-demand"
+        "conditional-compute-demand",
+        "data-source-distinct"
       ],
       "sources": [
         "packages/page/src/validate.ts",
@@ -2082,6 +2083,7 @@
   },
   "enumNotes": {
     "100": "ratio输出乘100，匹配百分比原值展示。",
+    "#/properties/schemaVersion=\"6.152\"": "完整数据源 compute 支持按声明键严格去重（distinct）；对象查询显式日期范围绑定（queryField + valueFormat）支持组合 periodPolicy 同步覆写周期类型并下推日历闭区间。",
     "#/properties/schemaVersion=\"6.151\"": "完整本地结果数据源支持 rowFilter 命名白名单行过滤（集成应用 valueSets 注入或自动桥接 IOC region 候选树，同时作用于表格、地图与导出，候选失败时安全保留源数据）。",
     "#/properties/schemaVersion=\"6.150\"": "本地表格 props.defaultSort[] 支持命名自定义排序表 order（集成应用 sortOrders 注入或自动桥接 IOC region 候选树顺序），作为基线行序不点亮列头箭头并在清空列排序后恢复。",
     "#/properties/schemaVersion=\"6.149\"": "折线图与柱状图支持 props.seriesField 将单源长表按分类维度动态拆分为多系列，并全面禁止图表字段绑定使用 match。",
@@ -3640,7 +3642,8 @@
       "多度量透视与有限主集合左关联 6.14",
       "字段求和与缺项归零（6.71）",
       "比较期缺记录策略（6.77）",
-      "查询分页组合结果逐行计算（6.78）"
+      "查询分页组合结果逐行计算（6.78）",
+      "按声明键严格去重（6.152）"
     ],
     "filters.md": [
       "期间选择与查询消费",

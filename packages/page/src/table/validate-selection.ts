@@ -14,9 +14,10 @@ function rawString(page:Page,sourceId:string,field:string):boolean {
   const source=page.dataSources[sourceId], definition=source?.fields[field];
   return !!definition && definition.type==='string' && definition.role==='dimension' && 'queryField' in definition;
 }
-function completeQuery(page:Page,id:string):boolean {
+function completeQuery(page:Page,id:string,allowDistinct=false):boolean {
   const source=page.dataSources[id];
-  if(source?.source.type!=='query'||source.source.resultScope!=='complete'||source.compute?.length||queryResultDependencies(source).length)return false;
+  const hasUnsupportedCompute=source?.compute?.some(op=>!allowDistinct||op.op!=='distinct');
+  if(source?.source.type!=='query'||source.source.resultScope!=='complete'||hasUnsupportedCompute||queryResultDependencies(source).length)return false;
   return queryLeaves(source.source.query).every(q=>{const order=q.body.dsl_list[0].order;return !order||typeof order==='object'&&!Array.isArray(order)&&!('limit' in order)&&!('offset' in order);});
 }
 function lookupInputs(page:Page,table:TableComponent,path:string,owners:Map<string,string>,inputs:Map<string,string>):TypedError[] {
@@ -70,7 +71,7 @@ function selectionDeclarationErrors(page:Page,table:TableComponent,path:string):
   const f=page.filters?.find(f=>f.id===s.filter);
   if(!validHierarchyLevels(page,f,s.parentLevel,s.childLevel))errors.push(issue(path+'/selection/filter','层级联动要求显式单选的两层结构树，或 IOC 标准三层 Region 的地区部与代表处'));
   if(expansion.data.type!=='query')errors.push(issue(path+'/selection','层级联动仅用于 query 子表格'));
-  if(!completeQuery(page,table.data.main)||table.props.pagination?.mode==='query'||!rawString(page,table.data.main,s.parentField))errors.push(issue(path+'/selection/parentField','父表要求完整普通查询、本地视图与原始 string 父级维度'));
+  if(!completeQuery(page,table.data.main,true)||table.props.pagination?.mode==='query'||!rawString(page,table.data.main,s.parentField))errors.push(issue(path+'/selection/parentField','父表要求完整普通查询、本地视图与原始 string 父级维度'));
   const forbidden=[s.filter,...s.parentLookup.filters,...(expansion.data.type==='query'?expansion.data.filters:[])];
   if(sourceFilterIds(page.dataSources[table.data.main]).some(id=>forbidden.includes(id)))errors.push(issue(path+'/selection','完整父汇总不能绑定层级筛选或私有输入'));
   return errors;
