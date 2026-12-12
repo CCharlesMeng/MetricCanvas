@@ -48,7 +48,7 @@
   import { RuntimeView, type DisplayInputsSource, type RuntimeNavigation, type RuntimeViewEvent } from '@metriccanvas/engine/ui';
   import { preserveNavigationEntry } from '@metriccanvas/engine/ui/navigation';
   import { createPlaygroundPageReturn } from '$lib/page-return';
-  import { aiSummary, dataGateway, pageRepository } from '$lib/services';
+  import { aiSummary, dataGateway, headerSharedState, pageRepository } from '$lib/services';
 
   interface Props {
     pageId: string;
@@ -361,6 +361,7 @@
         dataGateway={pageState.dataGateway}
         regionMap={hasRegionMap ? regionMapPreview.regionMap : undefined}
         {aiSummary}
+        {headerSharedState}
         onevent={recordSharedFilters}
         {initialSearch}
         {navigation}
