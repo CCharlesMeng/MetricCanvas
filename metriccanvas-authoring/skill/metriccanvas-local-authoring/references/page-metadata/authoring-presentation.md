@@ -29,7 +29,7 @@ node scripts/cli.mjs associate page.presentation --page page.json --input presen
 空对象输入检查全页；提供 baseline 时比较受影响语义。产品拒绝退出 2，调用或文件错误退出 3，结果只写 stdout。它不查询、不保存、不重写页面。合成 Dashboard 入口为 `/pages/relay-multislot-presentation`，用于观察 Tokens 百万显示、乱序对齐、缺匹配留空及原值对照。
 
 
-页面协议 6.152。结构真源为本册[schema.json](schema.json)，SHA256 `c0cb09407783dbee4b40068faf36bdee4acb7267b6657f57b27478908e01cc6a`。字段表自动生成；可选不等于有默认值。
+页面协议 6.152。结构真源为本册[schema.json](schema.json)，SHA256 `78c71784871f09ac7dfa1b469dc5231e31bd10a188191677a24cd16263319044`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

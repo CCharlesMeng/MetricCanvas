@@ -13,7 +13,7 @@
 `variant: heading` 的标题按页面layout分别呈现：Dashboard为黑色16px、500字重、左对齐、无装饰图标；Report为32px居中图标标题。两种形态不通过plain容器回退到共用标题。完整对照页为dashboard-title-styles与report-title-styles。
 
 
-页面协议 6.152。结构真源为本册[schema.json](../schema.json)，SHA256 `c0cb09407783dbee4b40068faf36bdee4acb7267b6657f57b27478908e01cc6a`。字段表自动生成；可选不等于有默认值。
+页面协议 6.152。结构真源为本册[schema.json](../schema.json)，SHA256 `78c71784871f09ac7dfa1b469dc5231e31bd10a188191677a24cd16263319044`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

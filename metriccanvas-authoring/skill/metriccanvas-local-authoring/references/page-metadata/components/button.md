@@ -5,7 +5,7 @@
 完整规则和限制见[条件显隐](../conditions.md)，演示见page-visibility-region-linkage。
 
 
-页面协议 6.152。结构真源为本册[schema.json](../schema.json)，SHA256 `c0cb09407783dbee4b40068faf36bdee4acb7267b6657f57b27478908e01cc6a`。字段表自动生成；可选不等于有默认值。
+页面协议 6.152。结构真源为本册[schema.json](../schema.json)，SHA256 `78c71784871f09ac7dfa1b469dc5231e31bd10a188191677a24cd16263319044`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

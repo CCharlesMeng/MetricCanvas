@@ -101,8 +101,9 @@ function queryDateFilterErrors(query: DqeQueryDefinition, path: string, filters:
   for (const [filterId, binding] of times) {
     if (binding.target !== 'time') continue;
     const declaration=filters.get(filterId);
-    if(binding.queryField && !isObjectDqeItem(ordinaryQuery(query).body.dsl_list[0]) && declaration?.type==='timeRange' && declaration.precision==='datetime') error(`${path}/${filterId}`, '字段时间绑定仅支持日或月精度筛选');
-    if(binding.queryField || isObjectDqeItem(ordinaryQuery(query).body.dsl_list[0])) objectDateFilterErrors(binding,filters.get(filterId),`${path}/${filterId}`,error);
+    const isObject = isObjectDqeItem(ordinaryQuery(query).body.dsl_list[0]);
+    if(binding.queryField && !isObject && declaration?.type==='timeRange' && declaration.precision==='datetime') error(`${path}/${filterId}`, '字段时间绑定仅支持日或月精度筛选');
+    if(binding.queryField || isObject) objectDateFilterErrors(binding,filters.get(filterId),`${path}/${filterId}`,error,isObject);
     else boundDateFilterErrors(binding, filters.get(filterId), queryTimeConfig(query), `${path}/${filterId}`, error);
   }
 }
@@ -147,8 +148,8 @@ function periodModeErrors(filter: RangeFilter, path: string, error: ErrorReporte
   }
 }
 
-function objectDateFilterErrors(binding: TimeBinding, declaration: FilterDeclaration | undefined, path: string, error: ErrorReporter): void {
-  if(isObjectPeriodBinding(binding) || isObjectPeriodRangeBinding(binding)) {
+function objectDateFilterErrors(binding: TimeBinding, declaration: FilterDeclaration | undefined, path: string, error: ErrorReporter, isObject: boolean): void {
+  if(isObjectPeriodBinding(binding) || (isObject && isObjectPeriodRangeBinding(binding))) {
     objectPeriodErrors(binding,declaration,path,error);
     return;
   }

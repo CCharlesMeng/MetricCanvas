@@ -132,7 +132,7 @@ export const queryAndComputeCapabilities = {
   'object-period-range-binding': {
     minor: 152,
     legacyReadable: false,
-    description: '对象查询显式日期字段绑定（queryField + valueFormat）支持组合 periodPolicy，按所选年/季/月动态覆写周期类型并下推对应日历闭区间',
+    description: '对象日期范围绑定组合 periodPolicy 同步覆写周期类型并下推闭区间',
     usedAt: (document) =>
       dataSourcePaths(document, (data) => usesObjectPeriodRangeBinding(record(data.source)?.query)).map(
         (path) => `${path}/source/query`,
@@ -141,7 +141,7 @@ export const queryAndComputeCapabilities = {
   'data-source-distinct': {
     minor: 152,
     legacyReadable: false,
-    description: '完整数据源 compute 阶段支持按声明键严格去重（distinct），同键多行其他字段值不一致时直接报错',
+    description: '完整数据源 compute 支持按声明键严格去重（distinct）',
     usedAt: (document) =>
       dataSourcePaths(
         document,

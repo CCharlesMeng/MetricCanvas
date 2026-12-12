@@ -102,14 +102,7 @@
           }
         }
       },
-      "compute": [
-        {
-          "op": "distinct",
-          "keys": [
-            "opp-id"
-          ]
-        }
-      ]
+      "compute": [{"op": "distinct", "keys": ["opp-id"]}]
     }
   },
   "sections": [

@@ -17,7 +17,9 @@ export function isObjectPeriodBinding(binding: DqeFilterBinding): boolean {
 }
 
 /** Explicit object date range paired with periodPolicy: writes both 周期类型 and queryField bounds. */
-export function isObjectPeriodRangeBinding(binding: DqeFilterBinding): boolean {
+export function isObjectPeriodRangeBinding(
+  binding: DqeFilterBinding
+): binding is Extract<DqeFilterBinding, { target: 'time' }> & { queryField: string; valueFormat: ObjectTimeFormat } {
   return binding.target === 'time' && !!binding.queryField && !!binding.valueFormat && !!binding.periodPolicy && !binding.window && !binding.periodComparison;
 }
 

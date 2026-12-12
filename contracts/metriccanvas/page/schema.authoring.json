@@ -2407,7 +2407,7 @@
                 "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
               },
               "uniqueItems": true,
-              "description": "用于严格去重的标量字段引用列表；同键多行其他字段值必须完全一致"
+              "description": "严格去重标量键"
             }
           },
           "required": [

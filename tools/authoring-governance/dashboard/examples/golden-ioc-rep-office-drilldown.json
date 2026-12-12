@@ -247,14 +247,7 @@
               "target": "time",
               "queryField": "签约日期",
               "valueFormat": "iso",
-              "periodPolicy": {
-                "kind": "selection",
-                "supportedPeriods": [
-                  "year",
-                  "quarter",
-                  "month"
-                ]
-              }
+              "periodPolicy": {"kind": "selection", "supportedPeriods": ["year", "quarter", "month"]}
             },
             "customer-category": {
               "target": "dimension",

@@ -1,7 +1,7 @@
 # 机制：页面数据源选型与边界（封闭集 1/4）
 
 > 绑定 Schema 真源：`packages/page/src/schema/{data-source,paged-join,paged-union,compute}.ts`
-> 职责边界：描述 5 种 `dataSource.type` 选型判据、`query` 最小合法结构、分页排序耦合边界，以及 `dataSource.build` / `results.normalize.v2` 接数路径；完整字段字典查 `schemas/data-sources/*`。
+> 字段字典查 `schemas/data-sources/*`。
 
 ## 1. 五种数据源唯一选型矩阵
 
@@ -24,80 +24,35 @@
 - **单源切口径（`queryModes`）**：用 `queryModes:{filterId,cases:{"商务":{body,filterBindings,fieldMappings},"合同":{...}}}` 复用同源同图。
 
 ```json mc-valid:dataSource
-{
-  "fields": {
-    "region": { "type": "string", "role": "dimension", "label": "地区部", "queryField": "地区部", "nullable": false },
-    "norm-rate": { "type": "number", "role": "measure", "label": "商务申请规范率", "defaultFormat": "percent-1", "queryField": "商务申请规范率" }
-  },
-  "source": {
-    "type": "query",
-    "query": {
-      "language": "dqe",
-      "filterBindings": {
-        "period": { "target": "time" },
-        "biz-caliber": { "target": "dimension", "queryField": "口径" }
-      },
-      "body": {
-        "dsl_list": [
-          {
-            "output_dims": ["地区部"],
-            "output_metrics": ["商务申请规范率"],
-            "filter": { "dims": [], "metrics": [], "time": { "is_aggregate": 0 } },
-            "order": { "order_by_field": "商务申请规范率", "type": "desc", "offset": 0, "limit": 20 }
-          }
-        ]
-      }
-    }
-  }
-}
+{"fields":{"region":{"type":"string","role":"dimension","label":"地区部","queryField":"地区部","nullable":false},"norm-rate":{"type":"number","role":"measure","label":"商务申请规范率","defaultFormat":"percent-1","queryField":"商务申请规范率"}},"source":{"type":"query","query":{"language":"dqe","filterBindings":{"period":{"target":"time"},"biz-caliber":{"target":"dimension","queryField":"口径"}},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["商务申请规范率"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":0}},"order":{"order_by_field":"商务申请规范率","type":"desc","offset":0,"limit":20}}]}}}}
 ```
 
 ## 3. 分页 / 排序 / 搜索耦合铁律
 
 | 表格分页模式 | 数据源必备配置 | 表格组件约束与禁忌 |
 | :--- | :--- | :--- |
-| `pagination: { mode: "query" }` | `dsl_list[0].order` 必含 `offset: 0` 与正整数 `limit`；不得声明 `resultScope: "complete"` | **禁止写 `pagination.pageSize`**（页大小由 `order.limit` 决定）；**禁止写 `table.props.defaultSort`**（排序归数据源 `order` / `ordering`） |
-| `pagination: { mode: "local", pageSize: 20 }` | `query` 源必须显式声明 `resultScope: "complete"` 且 `order` 无 `offset`/`limit` 分页窗口 | 允许写 `table.props.defaultSort: [{ field, direction }]`（必须是数组） |
+| `pagination: { mode: "query" }` | `dsl_list[0].order` 必含 `offset: 0` 与正整数 `limit`；禁 `resultScope: "complete"` | 禁 `pagination.pageSize`（由 `order.limit` 决定）；禁 `table.props.defaultSort`（归 `order`/`ordering`） |
+| `pagination: { mode: "local", pageSize: 20 }` | `query` 必声明 `resultScope: "complete"` 且 `order` 无 `offset`/`limit` | 允许 `table.props.defaultSort: [{ field, direction }]`（数组） |
 | `pagedJoin` / `pagedUnion` | 统一走数据源 `ordering` + `pagination`；默认排序与远程表头默认筛选必须落在 `canSelectPage: true` 成员 | 禁止写 `table.props.defaultSort`；补列源不支持某筛选时走 `records` + `notApplicableFilters` |
 | 全表搜索 | 仅绑定含真实 `queryField` 的字段；多字段 OR 依赖数据网关 `encodeSearch` | 切换器/跨槽单字段搜索用 `toolbar.search.options` |
-| 完整源去重（6.152） | 完整结果数据源（`inline` 或 `resultScope: "complete"`）可在 `compute` 声明 `{"op":"distinct","keys":["<主键字段>"]}` | 仅合并同键且其余字段完全一致的重复行；冲突或空键直接报错，禁用于服务端分页源 |
-| 对象日期范围期间策略（6.152） | 对象查询 `filterBindings.<period>` 可同时声明 `queryField` + `valueFormat`（如 `compact`）与 `periodPolicy` | 按年/季/月动态覆写 `周期类型`（`yearly`/`quarterly`/`monthly`）并下推对应日历闭区间 `>= / <=`，不改变存量短码账期或普通日期绑定 |
+| 完整源去重（6.152） | `compute` 写 `{"op":"distinct","keys":["<键>"]}` | 仅完整源；同值合并，冲突报错 |
+| 对象期间范围（6.152） | `queryField`+`valueFormat`（`compact`）+`periodPolicy` | 覆写 `周期类型` + 闭区间 `>=/<=` |
 
 ## 4. 高频反例（必踩坑对照）
 
-- **反例 A（把 DSL 直接平铺在 `source.query` 下，缺少 `language:"dqe"` 与 `body.dsl_list`）**：
+- **反例 A（平铺 DSL 缺 `language:"dqe"` 与 `body.dsl_list`）**：
 
 ```json mc-invalid:dataSource expect=language
-{
-  "fields": { "region": { "type": "string", "role": "dimension", "queryField": "地区部" } },
-  "source": {
-    "type": "query",
-    "query": {
-      "output_dims": ["地区部"],
-      "output_metrics": ["商务申请规范率"],
-      "filter": { "dims": [], "metrics": [] }
-    }
-  }
-}
+{"fields":{"region":{"type":"string","role":"dimension","queryField":"地区部"}},"source":{"type":"query","query":{"output_dims":["地区部"],"output_metrics":["商务申请规范率"],"filter":{"dims":[],"metrics":[]}}}}
 ```
 
-- **反例 B（在 Dashboard 创作态固化 `source.initial` 静态数据，已被 Profile Schema 裁剪拒绝）**：
+- **反例 B（固化 `source.initial`，已被 Profile Schema 裁剪拒绝）**：
 
 ```json mc-invalid:dataSource expect=initial
-{
-  "fields": { "region": { "type": "string", "role": "dimension", "queryField": "地区部" } },
-  "source": {
-    "type": "query",
-    "query": {
-      "language": "dqe",
-      "body": { "dsl_list": [{ "output_dims": ["地区部"], "output_metrics": [], "filter": { "dims": [], "metrics": [] }, "order": {} }] }
-    },
-    "initial": { "capturedAt": "2026-10-01T00:00:00Z", "rows": [{ "地区部": "华东" }] }
-  }
-}
+{"fields":{"region":{"type":"string","role":"dimension","queryField":"地区部"}},"source":{"type":"query","query":{"language":"dqe","body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":[],"filter":{"dims":[],"metrics":[]},"order":{}}]}},"initial":{"capturedAt":"2026-10-01T00:00:00Z","rows":[{"地区部":"华东"}]}}}
 ```
 
-- **其他禁忌**：① `dsl_list` 仅限 1 条；② 禁 `source.body` 或多余 `fieldMappings`；③ `target:"time"` 时 `dsl.filter.time` 禁写死 `start/end`。
+- **其他禁忌**：① `dsl_list` 仅 1 条；② 禁 `source.body` / 多余 `fieldMappings`；③ `target:"time"` 禁写死 `start/end`。
 
 ## 5. 接数路径
 

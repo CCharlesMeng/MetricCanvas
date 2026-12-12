@@ -134,10 +134,7 @@ const selectFieldOperatorZ = z.object({
 
 const distinctOperatorZ = z.object({
   op: z.literal('distinct'),
-  keys: z.array(fieldNameZ).min(1).meta({
-    uniqueItems: true,
-    description: '用于严格去重的标量字段引用列表；同键多行其他字段值必须完全一致'
-  })
+  keys: z.array(fieldNameZ).min(1).meta({ uniqueItems: true, description: '严格去重标量键' })
 }).strict();
 
 export const computeOperatorZ = z

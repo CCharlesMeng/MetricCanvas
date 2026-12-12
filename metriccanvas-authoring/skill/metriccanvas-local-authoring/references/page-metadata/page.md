@@ -150,7 +150,7 @@ IOC Header 使用普通组件外壳 `id/type/layout/props`，限定在 `sections
 - 完整内联可观察场景见 `/pages/page-i18n-demo`；存量业务改造对照见 `/pages/flow-analysis-report` 与 `/pages/rep-office-execution-efficiency`。英文数值缩放与单位换算规则见[英文数值单位换算与量词隐藏](field-bindings-and-formats.md#english-unit-localization)。
 
 
-页面协议 6.152。结构真源为本册[schema.json](schema.json)，SHA256 `c0cb09407783dbee4b40068faf36bdee4acb7267b6657f57b27478908e01cc6a`。字段表自动生成；可选不等于有默认值。
+页面协议 6.152。结构真源为本册[schema.json](schema.json)，SHA256 `78c71784871f09ac7dfa1b469dc5231e31bd10a188191677a24cd16263319044`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
