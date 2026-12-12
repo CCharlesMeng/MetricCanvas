@@ -245,7 +245,9 @@ const introducedAt: Record<string, number> = {
   "conditional-presentation": 35,
   "page-i18n": 143,
   "metric-card-filter-table": 144,
-  "table-pinned-top-linked": 144
+  "table-pinned-top-linked": 144,
+  "data-source-distinct": 152,
+  "object-period-range-binding": 152
 };
 describe('5.x 的兼容读取与 6.x 版本边界', () => {
   it('当前主版本全部原有能力从 0 起算', () => {

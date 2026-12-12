@@ -146,7 +146,14 @@ export interface SelectFieldOperator {
   output: string;
 }
 
+/** 按声明键对完整结果行集严格去重；同键多行其他字段值必须完全一致，否则报错。 */
+export interface DistinctOperator {
+  op: 'distinct';
+  keys: string[];
+}
+
 export type ComputeOperator =
+  | DistinctOperator
   | UnionKeysOperator
   | TimeFillOperator
   | SelectFieldOperator

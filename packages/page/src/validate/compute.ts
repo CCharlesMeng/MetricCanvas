@@ -103,6 +103,18 @@ function fieldCurrency(field: FieldDefinition): unknown {
 const computeOperatorValidators: {
   [Op in ComputeOperator['op']]: ComputeOperatorValidator<Op>;
 } = {
+  distinct(ctx, operator, path) {
+    const seen = new Set<string>();
+    operator.keys.forEach((key, index) => {
+      const keyPath = `${path}/keys/${index}`;
+      if (seen.has(key)) ctx.errors.push(schemaError(keyPath, `去重键字段重复:${key}`));
+      seen.add(key);
+      const field = checkDeclared(ctx, key, keyPath);
+      if (field && (field.role === 'detail' || !['string', 'number', 'boolean', 'date', 'datetime'].includes(field.type))) {
+        ctx.errors.push(schemaError(keyPath, `去重键必须引用非 detail 的标量字段:${key}`));
+      }
+    });
+  },
   unionKeys(ctx, operator, path) {
     operator.keys.forEach((key, index) => checkOutput(ctx, key, `${path}/keys/${index}`, 'dimension'));
   },

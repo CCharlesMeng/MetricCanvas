@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "6.152",
+  "id": "data-source-distinct",
+  "layout": "dashboard",
+  "meta": {
+    "title": "完整数据源严格去重（distinct）",
+    "description": "完整结果数据源通过 compute.distinct 按声明键严格去重，同键多行其他字段值完全一致时合并，冲突时报错。"
+  },
+  "dataSources": {
+    "region-dept-rules": {
+      "fields": {
+        "region-dept": {
+          "type": "string",
+          "role": "dimension",
+          "label": "区域",
+          "queryField": "地区部"
+        },
+        "has-sales-mgmt-rule": {
+          "type": "string",
+          "role": "dimension",
+          "label": "是否有销售管理规定",
+          "queryField": "地区部是否销售管理规定"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "query_type": "object",
+                "object_type": "Business-Manual_Auth_Standard_Info",
+                "output_fields": ["地区部", "地区部是否销售管理规定"],
+                "filter": {
+                  "fields": [
+                    {
+                      "field_name": "维度组合",
+                      "value_list": ["地区部"],
+                      "operator": "="
+                    }
+                  ]
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      },
+      "compute": [
+        {
+          "op": "distinct",
+          "keys": ["region-dept"]
+        }
+      ]
+    }
+  },
+  "sections": [
+    {
+      "id": "content",
+      "components": [
+        {
+          "id": "rules-table",
+          "type": "table",
+          "layout": { "span": 12 },
+          "data": { "main": "region-dept-rules" },
+          "props": {
+            "title": "地区部规则情况",
+            "rowKey": "region-dept",
+            "columns": [
+              { "field": "region-dept", "title": "区域" },
+              { "field": "has-sales-mgmt-rule", "title": "是否有销售管理规定" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

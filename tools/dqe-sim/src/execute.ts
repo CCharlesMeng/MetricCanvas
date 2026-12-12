@@ -1,6 +1,7 @@
 import {iocNameFilterItem} from '../fixtures/ioc-name-filters.mjs';
 import { sortDqeRows } from './sort';
 import { executeTableEnhancements } from './table-enhancements';
+import { executeAuthorizationNorms } from './authorization-norms';
 import { executeObjectQuery } from './object-query';
 import { executeBusinessDecisionDetails } from './business-decision-details';
 import { executeRecordQueryParams } from './record-query-params';
@@ -163,7 +164,7 @@ const customerActivityDetailDimensions = [
 
 /** Exact demo handlers retain their previous precedence. */
 function executeLocalDemo(item:unknown):DqeSimItemResult|undefined {
-  for(const execute of [executeBusinessResultMetrics,executeLoadingStructure,executeHierarchySelection,executeTableEnhancements,executeRejectionDetails,executeBusinessDecisionDetails,executeRecordQueryParams,executeObjectQuery,iocHeaderFixture,executeTableSearchOptions,executeRowExpansion,executeQueryModes,executeStoredCountMeasures,executeChartLocalFilter,executeNumericTolerance,executeMultiQueryTable,executeQueryResultWhere]){
+  for(const execute of [executeBusinessResultMetrics,executeLoadingStructure,executeHierarchySelection,executeTableEnhancements,executeRejectionDetails,executeBusinessDecisionDetails,executeRecordQueryParams,executeAuthorizationNorms,executeObjectQuery,iocHeaderFixture,executeTableSearchOptions,executeRowExpansion,executeQueryModes,executeStoredCountMeasures,executeChartLocalFilter,executeNumericTolerance,executeMultiQueryTable,executeQueryResultWhere]){
     const result=execute(item);if(result)return result;
   }
 }

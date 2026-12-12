@@ -118,6 +118,14 @@ Playground `/pages/sum-fields-missing-values` 使用 inline 合成数据验证�
 
 显式 `pagedJoin.source.pagination.mode:query`、无 records 的组合数据源，可在与 fields/source 同层声明 compute；仅允许 delta、ratio。算子按声明顺序消费已投影字段及前序计算产出，output 就地声明为允许空的数值度量且不得声明 queryField；不能覆盖投影、行键、序号和前序产出。零分母、负基期、刻度和百分点继续使用原算子规则，不新增表达式或公式语言。
 
+## 按声明键严格去重（6.152）
+
+Schema 6.152 起，完整结果数据源（`inline` 或声明 `resultScope: "complete"` 且无查询分页窗口的 `query` 源）可在 `compute` 中声明 `{"op":"distinct","keys":["<字段ID>"]}`：
+
+- `keys` 必须非空、无重复，且全部引用当前数据源已声明的非 `detail` 标量字段。
+- 运行时按 `keys` 保留首次出现顺序合并完全一致的重复行，并同步更新快照 `totalCount`；若去重键为空/非法，或同键多行除键外的任意字段值不一致，直接报错拦截，不静默吞错。
+- 禁止用于服务端分页源或有限选择源；6.151 及以下版本拒绝声明该算子。
+
 ```json
 {"compute":[{"op":"delta","minuend":"current-sales","subtrahend":"previous-sales","output":"previous-sales-delta"},{"op":"ratio","numerator":"previous-sales-delta","denominator":"previous-sales","output":"previous-growth","scale":100,"onZeroDenominator":"null"}]}
 ```
@@ -127,7 +135,7 @@ Playground `/pages/sum-fields-missing-values` 使用 inline 合成数据验证�
 缺记录策略声明在 `source.projection` 的具体字段：`{"member":"previous","field":"sales","onMissing":"zero"}`；省略或null取空，仅数值度量允许zero。仅成功查询没有该键记录时补零；存在记录中的null/降级标量不补零，查询失败、截断或重复键整轮失败。比较组合的initial不在缺少可信事实证明时复用或采集。完整声明、合成操作和边界见 `/pages/period-comparison-query-page`。
 
 
-页面协议 6.151。结构真源为本册[schema.json](schema.json)，SHA256 `df5cb028ca95522d3c431c2e28c3e83015235eeb5e4403b60449649592382031`。字段表自动生成；可选不等于有默认值。
+页面协议 6.152。结构真源为本册[schema.json](schema.json)，SHA256 `78c71784871f09ac7dfa1b469dc5231e31bd10a188191677a24cd16263319044`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -1283,6 +1291,50 @@ Schema位置：`#/definitions/computeOperator/oneOf/10/properties/keys/items`。
 |---|---|---|---|---|
 | "string" | 每个数组项 | pattern="^[A-Za-z_][A-Za-z0-9_-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
 
+<a id="schema-232f646566696e6974696f6e732f636f6d707574654f70657261746f722f6f6e654f662f3131"></a>
+
+### `@computeOperator · oneOf[11]`
+
+Schema位置：`#/definitions/computeOperator/oneOf/11`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["op","keys"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f636f6d707574654f70657261746f722f6f6e654f662f31312f70726f706572746965732f6f70"></a>
+
+### `@computeOperator · oneOf[11].op`
+
+Schema位置：`#/definitions/computeOperator/oneOf/11/properties/op`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="distinct" | Schema未设默认；装配/运行时默认见语义说明 | 选择具名算子，不接受表达式。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "distinct" | 用于选择@computeOperator · oneOf[11].op分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f636f6d707574654f70657261746f722f6f6e654f662f31312f70726f706572746965732f6b657973"></a>
+
+### `@computeOperator · oneOf[11].keys`
+
+Schema位置：`#/definitions/computeOperator/oneOf/11/properties/keys`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "array" | 本分支必填 | minItems=1; uniqueItems=true | Schema未设默认；装配/运行时默认见语义说明 | 严格去重标量键 |
+
+<a id="schema-232f646566696e6974696f6e732f636f6d707574654f70657261746f722f6f6e654f662f31312f70726f706572746965732f6b6579732f6974656d73"></a>
+
+### `@computeOperator · oneOf[11].keys[]`
+
+Schema位置：`#/definitions/computeOperator/oneOf/11/properties/keys/items`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 每个数组项 | pattern="^[A-Za-z_][A-Za-z0-9_-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
 ## 语义规则与反例（生成）
 
 - `compute-operator-inputs`：算子引用的字段已声明、角色相容、数值算子输入为数值类型。反例：`compute-undeclared-field`、`compute-role-mismatch`、`compute-non-numeric-input`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
@@ -1303,6 +1355,7 @@ Schema位置：`#/definitions/computeOperator/oneOf/10/properties/keys/items`。
 - [missing-organization-key](examples/missing-organization-key.json)：完整合法页面；查询仅为静态契约证据。
 - [chart-global-benchmark](examples/chart-global-benchmark.json)：完整合法页面；查询仅为静态契约证据。
 - [conditional-compute-demand](examples/conditional-compute-demand.json)：完整合法页面；查询仅为静态契约证据。
+- [data-source-distinct](examples/data-source-distinct.json)：完整合法页面；查询仅为静态契约证据。
 
 ## 联合分支见证（生成）
 
@@ -1320,3 +1373,4 @@ Schema位置：`#/definitions/computeOperator/oneOf/10/properties/keys/items`。
 - `#/definitions/computeOperator/oneOf/8`：[合法完整页面](examples/compute-page.json)，JSON Pointer `#/dataSources/targets/compute/3`。
 - `#/definitions/computeOperator/oneOf/9`：[合法完整页面](examples/query-cascade-page.json)，JSON Pointer `#/dataSources/project-efficiency-bottom5-stages/compute/0`。
 - `#/definitions/computeOperator/oneOf/10`：[合法完整页面](examples/period-comparison-demo.json)，JSON Pointer `#/dataSources/comparison/compute/0`。
+- `#/definitions/computeOperator/oneOf/11`：[合法完整页面](examples/data-source-distinct.json)，JSON Pointer `#/dataSources/region-dept-rules/compute/0`。

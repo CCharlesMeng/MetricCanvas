@@ -207,3 +207,66 @@ describe('表格键并集渐进显示与期间裁剪', () => {
     });
   });
 });
+
+describe('严格去重算子 distinct', () => {
+  it('按声明键保留首次出现顺序合并完全一致的重复行，且不修改原输入', () => {
+    const rows: DataRow[] = [
+      { region: '华东', rule: '是', delegate: '否' },
+      { region: '华南', rule: '否', delegate: '是' },
+      { region: '华东', rule: '是', delegate: '否' }
+    ];
+    const before = structuredClone(rows);
+    expect(applyComputation([{ op: 'distinct', keys: ['region'] }], rows)).toEqual([
+      { region: '华东', rule: '是', delegate: '否' },
+      { region: '华南', rule: '否', delegate: '是' }
+    ]);
+    expect(rows).toEqual(before);
+  });
+
+  it('同键多行其他字段值不一致时直接报错，拒绝静默吞错', () => {
+    const rows: DataRow[] = [
+      { region: '华东', rule: '是' },
+      { region: '华东', rule: '否' }
+    ];
+    expect(() => applyComputation([{ op: 'distinct', keys: ['region'] }], rows)).toThrow('字段值不一致');
+  });
+
+  it.each([null, undefined, '', '   '])('去重键为空值 %s 时直接报错', (value) => {
+    expect(() => applyComputation([{ op: 'distinct', keys: ['region'] }], [{ region: value, rule: '是' } as DataRow])).toThrow('不能为空');
+  });
+
+  it('快照去重后同步更新 totalCount，且复合键不碰撞', () => {
+    const source: DataSource = {
+      fields: {
+        region: { type: 'string', role: 'dimension', queryField: '地区部' },
+        rule: { type: 'string', role: 'dimension', queryField: '地区部是否销售管理规定' }
+      },
+      source: {
+        type: 'query',
+        resultScope: 'complete',
+        query: {
+          language: 'dqe',
+          body: { dsl_list: [{ query_type: 'object', object_type: 'Obj', output_fields: ['地区部', '地区部是否销售管理规定'], filter: { fields: [] }, order: {} }] }
+        }
+      },
+      compute: [{ op: 'distinct', keys: ['region'] }]
+    };
+    const result = computedSnapshots(
+      new Map([['dept', source]]),
+      new Map<string, DataSnapshot>([['dept', {
+        status: 'ready',
+        totalCount: 3,
+        rows: [
+          { region: '华东', rule: '是' },
+          { region: '华东', rule: '是' },
+          { region: '华南', rule: '否' }
+        ]
+      }]])
+    );
+    expect(result.get('dept')).toMatchObject({
+      status: 'ready',
+      totalCount: 2,
+      rows: [{ region: '华东', rule: '是' }, { region: '华南', rule: '否' }]
+    });
+  });
+});

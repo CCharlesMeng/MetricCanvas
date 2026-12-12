@@ -87,6 +87,18 @@ function usesObjectPeriodBinding(value: unknown): boolean {
   });
 }
 
+function usesObjectPeriodRangeBinding(value: unknown): boolean {
+  const query = dqeRecord(value);
+  const selection = dqeRecord(query.queryModes);
+  if (selection.cases) return Object.values(dqeRecord(selection.cases)).some(usesObjectPeriodRangeBinding);
+  const items = dqeRecord(query.body).dsl_list;
+  if (!Array.isArray(items) || !isObjectDqeItem(items[0])) return false;
+  return Object.values(dqeRecord(query.filterBindings)).some((entry) => {
+    const binding = dqeRecord(entry);
+    return binding.target === 'time' && !!binding.queryField && !!binding.valueFormat && !!binding.periodPolicy;
+  });
+}
+
 function usesMetricFieldTime(source: unknown): boolean {
   const query = record(record(source)?.query);
   if (!query) return false;
@@ -117,6 +129,25 @@ function hasEmptyBooleanMembership(query: Json | undefined): boolean {
 }
 
 export const queryAndComputeCapabilities = {
+  'object-period-range-binding': {
+    minor: 152,
+    legacyReadable: false,
+    description: '对象日期范围绑定组合 periodPolicy 同步覆写周期类型并下推闭区间',
+    usedAt: (document) =>
+      dataSourcePaths(document, (data) => usesObjectPeriodRangeBinding(record(data.source)?.query)).map(
+        (path) => `${path}/source/query`,
+      ),
+  },
+  'data-source-distinct': {
+    minor: 152,
+    legacyReadable: false,
+    description: '完整数据源 compute 支持按声明键严格去重（distinct）',
+    usedAt: (document) =>
+      dataSourcePaths(
+        document,
+        (data) => Array.isArray(data.compute) && data.compute.some((op) => record(op)?.op === 'distinct'),
+      ).map((path) => `${path}/compute`),
+  },
   'data-source-row-filter': {
     minor: 151,
     legacyReadable: false,
