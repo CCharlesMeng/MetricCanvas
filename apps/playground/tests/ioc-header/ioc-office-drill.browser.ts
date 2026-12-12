@@ -31,9 +31,9 @@ test('selecting an office drills with the applied period and returns to the prio
   const query = new URL(page.url()).searchParams;
   expect(query.get('rep-office')).toBe('SAME');
   expect(query.get('period')).toBe('quarter:2026-Q2');
-  // @test-governance-allow-assertion-change: navigation-target-capabilities sets strictURLInputs and appendPeriodURL omits period-from/period-to for quarter mode
-  expect(query.get('period-from')).toBeNull();
-  expect(query.get('period-to')).toBeNull();
+  // @test-governance-allow-assertion-change: 370a37a59 stops automatic mount-time replaceSearch, so officeNavigate preserves explicit period-from/period-to query params
+  expect(query.get('period-from')).toMatch(/^2026-04/);
+  expect(query.get('period-to')).toMatch(/^2026-06/);
   await expect(page.locator('[data-filter-id="stat-period"]').getByRole('combobox', { name: '统计期间' })).toHaveValue('2026 年 Q2');
   expect(await page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).toBe(before);
 
