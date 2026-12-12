@@ -47,6 +47,7 @@ test('selecting an office drills with the applied period and returns to the prio
 test('opening an office in the overview replaces history before running overview queries', async ({ page }) => {
   await page.goto(previous);
   await expect(region(page)).toContainText('全球');
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).not.toBeNull();
   await page.evaluate(() => sessionStorage.removeItem('office-drill-queries'));
   await page.goto(`${overview}?rep-office=SAME&period=last12Months&period-from=2025-10&period-to=2026-09`);
   await expect(page).toHaveURL(new RegExp(`${detail}\\?`));
