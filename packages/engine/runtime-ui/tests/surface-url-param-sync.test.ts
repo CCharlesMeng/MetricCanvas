@@ -188,6 +188,30 @@ describe('surface/url-param-sync', () => {
     );
     expect(replaceSearch).toHaveBeenCalledTimes(callsBefore);
     expect(h.events.at(-1)).toMatchObject({ type: 'filter-change', filterRevision: h.filterState.revision });
+
+    // System sync with eventFilterIds emits the extra filter in filter-change without writing it to the URL or sessionSearch.
+    replaceSearch.mockClear();
+    h.controller.setSessionSearch('');
+    const eventSearch = h.controller.syncFilterSearch(
+      h.page,
+      h.declarations,
+      [],
+      h.filterState,
+      { replaceSearch },
+      (e) => h.events.push(e),
+      false,
+      new Set(),
+      true,
+      new Set(['region']),
+    );
+    expect(replaceSearch).not.toHaveBeenCalled();
+    expect(h.controller.getSessionSearch()).toBe('');
+    expect(eventSearch).toContain('region=US');
+    expect(h.events.at(-1)).toMatchObject({
+      type: 'filter-change',
+      search: eventSearch,
+      filterRevision: h.filterState.revision,
+    });
   });
 
   it('blocks navigation when validateTargetInputs references a blocked filter', () => {

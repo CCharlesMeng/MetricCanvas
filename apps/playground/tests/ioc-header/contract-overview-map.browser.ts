@@ -411,3 +411,49 @@ test('代表处冷启动等待所属地区部事实时预留左侧地图槽位�
   const afterTableBox = (await officeTable.boundingBox())!;
   expect(Math.abs(afterTableBox.x - beforeTableBox.x)).toBeLessThanOrEqual(1);
 });
+
+test('已选中代表处后切走再回到合同商务总览，地图保持展示不消失', async ({ page }) => {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', (route) => {
+    const items: DqeItem[] = route.request().postDataJSON().dsl_list;
+    return route.fulfill({
+      json: {
+        retCode: 'CBC.0000',
+        results: items.map((item) => syntheticResult(item, '中国地区部', '上海代表处')),
+      },
+    });
+  });
+
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await page.goto('/pages/contract-business-overview');
+
+  const regionTrigger = page
+    .locator('[data-filter-id="region"]')
+    .getByRole('button', { name: '区域', exact: true });
+  await expect(page.locator('[data-component="overview-content/world-map"]')).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // Select 上海代表处 to populate cross-page headerSharedState.
+  await regionTrigger.click();
+  const expandChina = page.getByRole('button', { name: '展开中国地区部' });
+  if (await expandChina.isVisible()) await expandChina.click();
+  await page.getByRole('button', { name: '上海代表处', exact: true }).click();
+  await expect(regionTrigger).toHaveText('上海代表处');
+  await expect(page.locator('[data-component="overview-content/china-map"]')).toBeVisible();
+
+  // Navigate away to the Playground directory and return to contract-business-overview with an empty URL.
+  await page.getByRole('link', { name: '← 页面目录' }).click();
+  await page.getByRole('link', { name: '全部文件' }).click();
+  await page.locator('a[href="/pages/contract-business-overview"]').first().click();
+  await expect(page).toHaveURL(/\/pages\/contract-business-overview$/);
+
+  await expect(regionTrigger).toHaveText('上海代表处', { timeout: 15_000 });
+  const chinaMap = page.locator(
+    '[data-component="overview-content/china-map"] [_echarts_instance_]',
+  );
+  const officeTable = page.locator('[data-component="overview-content/office-overview-table"]');
+  await expect(chinaMap).toBeVisible({ timeout: 15_000 });
+  await expect(officeTable).toBeVisible();
+  await expect.poll(() => mapPoint(chinaMap, '上海代表处')).toMatchObject({ value: 36.4 });
+  expect(new URL(page.url()).searchParams.get('rep-office')).toBeNull();
+});
