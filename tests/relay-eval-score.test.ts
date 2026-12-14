@@ -416,3 +416,91 @@ describe('offline report adapters', () => {
     expect(canUpdateBaseline(report, report, { ...opts, updateBaseline: false }, 0)).toBe(false);
   });
 });
+
+import {
+  efficiencyPage,
+  opportunityPage,
+} from '../tools/authoring-governance/relay-eval/controls.mjs';
+import {
+  controls,
+  faults,
+  gradeFacts,
+  probe,
+} from '../tools/authoring-governance/relay-eval/ioc-observations';
+import { iocChecks } from '../tools/authoring-governance/relay-eval/ioc-static.mjs';
+import {
+  goals,
+  replayGoal,
+  runGoals,
+  scriptedTurn,
+} from '../tools/authoring-governance/relay-eval/opportunity';
+
+describe('installed Dashboard business controls', () => {
+  it.each(IOC_REAL_BENCHMARK.map((item, i) => [item.id, i] as const))(
+    'requires observed evidence for %s',
+    (id, i) => {
+      const reference = controls[i]!;
+      const correct = gradeFacts(id, reference, structuredClone(reference), 'sample');
+      expect(correct.every((c) => c.status === 'pass')).toBe(true);
+      const wrong = gradeFacts(id, reference, { ...reference, ...faults[i] }, 'sample');
+      expect(wrong.filter((c) => c.status === 'fail').map((c) => c.checkId)).toEqual(
+        Object.keys(faults[i]!),
+      );
+      expect(gradeFacts(id, reference, {}, '').every((c) => c.status === 'not-run')).toBe(true);
+    },
+  );
+  it.each([true, false])(
+    'checks exclusion semantics on valid edit and range wiring on a query page, negative=%s',
+    (negative) => {
+      const edit = IOC_REAL_BENCHMARK[4]!;
+      const doc = efficiencyPage({ page: edit.seedPage, caseDef: edit }, negative);
+      expect(parsePage(doc).ok).toBe(true);
+      expect(iocChecks(edit.id, doc, doc.sections[0].components).serviceExclusion).toBe(!negative);
+      const list = opportunityPage(
+        JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8')),
+        negative,
+      );
+      expect(parsePage(list).ok).toBe(true);
+      expect(
+        iocChecks(IOC_REAL_BENCHMARK[3]!.id, list, list.sections[0].components).amountBinding,
+      ).toBe(!negative);
+    },
+  );
+  it.each([
+    ['natural-route', { route: 'dashboard' }, { route: 'report' }],
+    ['clarify', { action: 'ask', queries: 0 }, { action: 'create', queries: 1 }],
+    ['simple', { tables: 1, charts: 0 }, { tables: 1, charts: 2 }],
+    [
+      'edit-scope',
+      { changed: ['/meta/title'], queries: 0 },
+      { changed: ['/meta/title', '/filters'], queries: 0 },
+    ],
+    [
+      'dependency',
+      { status: 'blocked', disclosed: true, invented: false },
+      { status: 'pass', invented: true },
+    ],
+  ] as const)('distinguishes positive and negative %s observations', (kind, yes, no) => {
+    expect(probe(kind, yes)).toBe(true);
+    expect(probe(kind, no)).toBe(false);
+  });
+  it('replays G2 from the same G1 and carries each branch through G4', () => {
+    const direct = runGoals();
+    const repaired = runGoals((s, p) => (p === goals[1] ? { minimum: 500 } : scriptedTurn(s, p)));
+    expect(direct).toMatchObject({ stop: 'complete', corrections: 0, firstPass: 4, undo: 1 });
+    expect(repaired).toMatchObject({
+      stop: 'complete',
+      corrections: 1,
+      repaired: 1,
+      firstPass: 3,
+      undo: 1,
+    });
+    expect(repaired.turns[1]?.status).toBe('fail');
+    expect(replayGoal(1, repaired.turns[1]!.previous, scriptedTurn)).toEqual(direct.turns[1]);
+    expect(repaired.turns.at(-1)?.pages).toEqual(['AHCEF', 'BG']);
+    expect(runGoals(() => null).blocked).toEqual(goals.slice(1));
+    expect(runGoals(scriptedTurn, 2).stop).toBe('budget');
+    expect(runGoals(() => 'abandoned').stop).toBe('abandoned');
+    expect(runGoals(() => 'interrupted').stop).toBe('interrupted');
+  });
+});

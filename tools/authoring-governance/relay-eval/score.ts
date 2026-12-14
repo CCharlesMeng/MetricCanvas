@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import type { RelayEvalCase } from './cases';
 import { type Evaluation, evaluate, type Observation, type Plan, relayRun } from './evidence';
+import { iocChecks } from './ioc-static.mjs';
 
 export interface TraceEvent {
   timestamp: string;
@@ -516,7 +517,7 @@ function evaluateCaseChecks(
   efficiency: EfficiencyMetrics,
 ): Record<string, boolean> {
   const req = caseDef.requirements;
-  const checks: Record<string, boolean> = {};
+  const checks: Record<string, boolean> = iocChecks(caseDef.id, doc, components);
   checks.minDynamicCandidates = filterFeat.dynamicCount >= req.minDynamicCandidateFilters;
   if (req.requireInlineHeaderDimTime || req.requireStrictHeaderOrder) {
     checks.strictHeaderOrder = checkStrictHeaderOrder(doc, components, dsInfo.consumedInBindings);
