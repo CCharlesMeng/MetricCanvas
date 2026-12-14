@@ -73,6 +73,7 @@ export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
     caseId: sample.caseId,
     trial,
     checks,
+    ratings: sample.ratings,
     seconds: sample.efficiency.wallClockSec,
     calls: sample.efficiency.totalToolCalls,
     reason: q.errorCodes.join(','),
@@ -214,6 +215,8 @@ export function evaluate(plan: Plan, input: Attempt[]) {
     (c) => c.checkId === 'schema' && ['pass', 'fail'].includes(c.status),
   );
   const passAll3 = passThree(plan, runs);
+  if (gaps.some((g) => g.startsWith('not-independent:') || g.endsWith(':independent-session')))
+    passAll3.rate = null;
   const passAt1 = ratio(passed, started);
   return {
     plan,
@@ -280,6 +283,8 @@ function maturity(
     standard &&
     (passAll3.rate ?? 0) >= 0.85 &&
     (plan.probeRate ?? 0) >= 0.95 &&
+    plan.softRequired?.includes('analysis') &&
+    plan.softRequired.includes('visual') &&
     dimensions.every(
       (d) =>
         d.hard.rate === 1 &&

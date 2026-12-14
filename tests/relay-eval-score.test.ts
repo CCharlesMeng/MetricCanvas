@@ -668,3 +668,56 @@ describe('offline feedback and first observable deviation', () => {
     }
   });
 });
+
+describe('frozen Dashboard outputs', () => {
+  it('regrades the same attempts without inferring independent sessions from turn numbers', () => {
+    const caseDef = IOC_REAL_BENCHMARK[3]!;
+    const pageDoc = opportunityPage(
+      JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8')),
+    );
+    const raw = {
+      caseDef,
+      pageDoc,
+      packLabel: 'control',
+      validation: {
+        valid: parsePage(pageDoc).ok,
+        errorCount: 0,
+        warningCount: 0,
+        errorCodes: [],
+        warningCodes: [],
+      },
+      efficiency: computeEfficiencyMetrics([], 0),
+    };
+    const plan = {
+      batchId: 'frozen',
+      caseIds: [caseDef.id],
+      model: 'script',
+      source: 'synthetic',
+      releaseId: 'control',
+      repeats: 3,
+    };
+    const attempts = [1, 2, 3].map((trial) => ({
+      trial,
+      raw,
+      runtime: { status: 'pass' as const, evidence: 'simulated' },
+    }));
+    const input = { format: 'dashboard-outputs/1' as const, plan, attempts };
+    const [partial] = replay(input, 'frozen');
+    expect(partial?.passAll3.rate).toBeNull();
+    expect(partial?.exitCode).toBe(2);
+    const complete = {
+      ...input,
+      attempts: attempts.map((item) => ({
+        ...item,
+        raw: { ...raw, conversationId: 's' + item.trial },
+      })),
+    };
+    const [full] = replay(complete, 'frozen');
+    expect(full?.passAll3.rate).toBe(1);
+    expect(full?.started).toBe(3);
+    expect(replay(complete, 'frozen')[0]).toEqual(full);
+    expect(
+      replay({ ...complete, plan: { ...plan, softRequired: ['analysis'] } }, 'frozen')[0]?.exitCode,
+    ).toBe(2);
+  });
+});

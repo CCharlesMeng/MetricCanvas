@@ -21,6 +21,7 @@ export function opportunityPage(seed, negative = false) {
   doc.filters = doc.filters.map((f) => (f.id === 'region' ? region : f));
   for (const f of doc.filters) {
     delete f.dependsOn;
+    if (f.type === 'dimension') f.emptyLabel = '全部' + f.label;
     if (f.type === 'dimension' && !f.options) f.options = [{ value: 'sample', label: '示例' }];
     if (f.id === 'bidding-amount') f.label = '预签金额（万元）';
   }

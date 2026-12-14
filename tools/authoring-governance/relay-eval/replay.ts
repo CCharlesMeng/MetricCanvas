@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Attempt, check, evaluate, type Plan, type Status } from './evidence';
-import { type PackEvalSummary, summarizePackResults } from './score';
+import { type PackEvalSummary, scoreCaseOutput, summarizePackResults } from './score';
 import type { ScriptedPackReport } from './scripted-runner';
 
 interface PlatformRun {
@@ -102,7 +102,33 @@ function miniArm(arm: Arm, driver: string, batchId: string) {
   );
 }
 
-export function replay(input: Platform | Mini | Relay | ScriptedPackReport[], batchId: string) {
+interface RawTrial {
+  raw: Parameters<typeof scoreCaseOutput>[0];
+  trial: number;
+  runtime?: import('./evidence').Observation;
+  ratings?: import('./evidence').Rating[];
+}
+interface FrozenOutputs {
+  format: 'dashboard-outputs/1';
+  plan: Plan;
+  attempts: RawTrial[];
+}
+
+export function replay(
+  input: Platform | Mini | Relay | ScriptedPackReport[] | FrozenOutputs,
+  batchId: string,
+) {
+  if ('attempts' in input) {
+    if (input.format !== 'dashboard-outputs/1') throw new Error('Unsupported replay format');
+    const samples = input.attempts.map(({ raw, trial, runtime, ratings }) => ({
+      ...scoreCaseOutput(raw),
+      trial,
+      runtime,
+      ratings,
+    }));
+    const { plan } = input;
+    return [summarizePackResults(plan.batchId, batchId, samples, plan.releaseId, plan).evaluation!];
+  }
   if (Array.isArray(input)) {
     return input.map((p) =>
       evaluate(

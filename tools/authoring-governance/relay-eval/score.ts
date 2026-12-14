@@ -70,6 +70,7 @@ export interface QualityMetrics {
 
 export interface CaseEvalResult {
   runtime?: Observation;
+  ratings?: import('./evidence').Rating[];
   trial?: number;
   caseId: string;
   caseTitle: string;
@@ -683,7 +684,18 @@ export function summarizePackResults(
       caseIds: cases.map((c) => c.caseId),
       repeats: 1,
     },
-    cases.map((c) => relayRun(c, c.trial ?? 1)),
+    cases.map((c) => {
+      const run = relayRun(c, c.trial ?? 1);
+      if (plan && plan.repeats > 1 && !c.conversationId)
+        run.checks.push({
+          checkId: 'independent-session',
+          dimension: 'stability',
+          status: 'blocked',
+          evidence: '',
+          required: true,
+        });
+      return run;
+    }),
   );
   const n = Math.max(1, cases.length);
   const avgQualityScore =

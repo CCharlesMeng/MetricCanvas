@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { efficiencyPage, opportunityPage } from './controls.mjs';
-import { compareEvaluations, evaluate, relayRun } from './evidence.ts';
+import { check, compareEvaluations, evaluate, relayRun } from './evidence.ts';
 import { auditPack, digest, installed } from './installed.mjs';
 import { controls, faults, gradeFacts } from './ioc-observations.ts';
 import { IOC_REAL_BENCHMARK, IOC_REAL_SOURCE_PAGES } from './ioc-real-suite.ts';
@@ -88,7 +88,12 @@ function arm(pack, items, label, negative, output) {
     const unverified = gradeFacts(item.caseDef.id, reference, {}, '');
     return {
       ...run,
-      checks: [...run.checks, ...unverified],
+      checks: [
+        ...run.checks,
+        check('packLint', 'visual', result.quality.warningCount === 0, 'quality.warningCodes'),
+        ...unverified,
+      ],
+      consumer: pack.identity.profiles.dashboard.executable,
       calibration,
       quality: result.quality,
       path,
@@ -126,7 +131,7 @@ export async function candidate(before, after, output, baseline) {
     naturalPrompts: items
       .slice(0, 4)
       .map((i) => i.caseDef.userPrompt.replace(/^高码页面创建，?/, '')),
-    model: await runPackModel(after, items[0].caseDef),
+    model: await Promise.all(items.map((i) => runPackModel(after, i.caseDef))),
     browser: 'external evidence required',
     relay: 'not-run',
     goals: {
@@ -145,10 +150,16 @@ export async function candidate(before, after, output, baseline) {
   }
   const [a, b] = result.arms;
   result.difference = compareEvaluations(a.control, b.control);
+  result.negativeCaught =
+    b.negative.runs.length === items.length &&
+    b.negative.runs.every((r) => r.failed.some((id) => id !== 'packLint'));
   result.next = b.audit.ok
     ? 'Review fixture failures and collect independent model and interaction evidence'
     : 'Review entry failures';
-  result.recommendation = b.audit.ok && !b.control.failed ? 'collect-evidence' : 'repair';
+  result.recommendation =
+    b.audit.ok && a.audit.ok && !b.control.failed && result.negativeCaught
+      ? 'collect-evidence'
+      : 'repair';
   writeFileSync(join(output, 'candidate.json'), JSON.stringify(result, null, 2), { flag: 'wx' });
   return result;
 }
