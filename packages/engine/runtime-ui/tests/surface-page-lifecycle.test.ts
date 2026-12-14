@@ -2307,6 +2307,35 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
     h.lifecycle.dispose();
   });
 
+  // 连续直接调用 run()（未显式 dispose()）：第二次 run() 应立即清理并中止前一次会话的在途请求与订阅。
+  it('aborts in-flight signals and flushes disposers when run() is invoked consecutively without dispose()', async () => {
+    const h = createLifecycleHarness();
+    const data = deferred<GatewayResult>();
+    const candidates = deferred<{ kind: 'values'; candidates: { value: string; label: string }[] }>();
+    const signals: { data?: AbortSignal; candidates?: AbortSignal } = {};
+    const gateway: RuntimeDataGateway = {
+      fetchData: (_query, _diagnostics, signal) => {
+        signals.data = signal;
+        return data.promise;
+      },
+      fetchDimensionValues: (_dimension, options) => {
+        signals.candidates = options?.signal;
+        return candidates.promise;
+      },
+    };
+    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    await h.lifecycle.run(regionQueryDocument('first-run-page', true), gateway, '', undefined, emit, 'rev-1', undefined);
+    await expect.poll(() => signals.data !== undefined && signals.candidates !== undefined).toBe(true);
+    expect(signals.data?.aborted).toBe(false);
+    expect(signals.candidates?.aborted).toBe(false);
+
+    await h.lifecycle.run(validInlineDocument(), undefined, '', undefined, emit, 'rev-2', undefined);
+    expect(signals.data?.aborted).toBe(true);
+    expect(signals.candidates?.aborted).toBe(true);
+    await expect.poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'lifecycle-demo')).toBe(true);
+    h.lifecycle.dispose();
+  });
+
   // 定稿回执失败（含 DQE_CANCELLED）在数据执行层即被吸收为空定稿日期：不报 invalid，待定期间按当前日期回退并照常 ready。
   // 因此绑定层 attachFinalizationCompletion / failTimeInitialization 的 DQE_CANCELLED 静默分支无法经数据网关触达（现状冻结）。
   it.each(['DQE_CANCELLED', 'DQE_QUERY_REJECTED'])(
