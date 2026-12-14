@@ -61,6 +61,7 @@
     "docs:check": "node --test tools/scripts/check-docs-consistency.test.mjs && node tools/scripts/check-docs-consistency.mjs",
     "hygiene:check": "node --test tools/scripts/check-repo-hygiene.test.mjs && node tools/scripts/check-repo-hygiene.mjs",
     "floor:check": "node --test tools/scripts/check-diff-floor.test.mjs && node tools/scripts/check-diff-floor.mjs",
+    "coding-standard:check": "node --test tools/scripts/check-coding-standard.test.mjs && node tools/scripts/check-coding-standard.mjs --base origin/main --merge-base",
     "lint": "biome lint",
     "lint:fix": "biome lint --write",
     "format:check": "biome format --changed --no-errors-on-unmatched",
