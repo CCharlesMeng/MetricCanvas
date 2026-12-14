@@ -1,0 +1,518 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
+import { createPlatformNavigation, type PlatformNavigation } from '../../src/lib/integration/navigation';
+import type { PlatformServices } from '../../src/lib/integration/services';
+import type { PageRevision } from '../../src/lib/page-assets/contract';
+import { editPageTitle } from '../../src/lib/workbench/editing/document-edit';
+import { unavailableHumanConfirmation, unavailablePublicationPort } from '../../src/lib/workbench/publishing/authoring-publication';
+import {
+  type AuthoringPort,
+  confirmedPageAssetCapabilities,
+  createAuthoringCoordinator,
+} from '../../src/lib/workbench/session/authoring-coordinator';
+import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
+import {
+  CLOUD_NAVIGATION_NOTICE,
+  flushWorkbenchActiveInput,
+  mountWorkbenchSession,
+  scrollComponentIntoView,
+  type WorkbenchMountContext,
+} from '../../src/lib/workbench/workbench-session';
+import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
+import documentFixture from './fixtures/document-edit.json';
+
+function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRevision {
+  const doc = structuredClone(documentFixture) as unknown as PageRevision['document'];
+  return {
+    pageId: String(doc.id),
+    resourceId: 'res-session-1',
+    revisionId: id,
+    revisionNumber,
+    isDraft,
+    document: doc,
+    baseRevisionId: null,
+    contentHash: '',
+    dataContextVersion: null,
+    createdBy: 'tester',
+    createdAt: '2026-12-14T00:00:00Z',
+  };
+}
+
+function stubMemoryIndexedDB() {
+  const store = new Map<string, unknown>();
+  const factory = {
+    open: () => {
+      const req: Record<string, unknown> = {};
+      queueMicrotask(() => {
+        const db = {
+          close: () => {},
+          createObjectStore: () => ({}),
+          transaction: () => {
+            const tx: Record<string, unknown> = {};
+            const objectStore = {
+              get: (key: string) => {
+                const getReq: Record<string, unknown> = { result: store.get(key) };
+                queueMicrotask(() => {
+                  (getReq.onsuccess as (() => void) | undefined)?.();
+                  (tx.oncomplete as (() => void) | undefined)?.();
+                });
+                return getReq;
+              },
+              put: (val: unknown, key: string) => {
+                store.set(key, structuredClone(val));
+              },
+            };
+            return Object.assign(tx, { objectStore: () => objectStore, abort: () => (tx.onabort as (() => void) | undefined)?.() });
+          },
+        };
+        req.result = db;
+        (req.onsuccess as (() => void) | undefined)?.();
+      });
+      return req;
+    },
+  };
+  vi.stubGlobal('indexedDB', factory);
+  return store;
+}
+
+function createWindowStub() {
+  stubMemoryIndexedDB();
+  const target = new EventTarget();
+  const confirm = vi.fn(() => true);
+  const stub = Object.assign(target, { confirm });
+  vi.stubGlobal('window', stub);
+  vi.stubGlobal('document', { activeElement: null });
+  vi.stubGlobal('navigator', { onLine: true, platform: 'MacIntel', userAgent: 'Mac' });
+  return { windowStub: stub, confirm };
+}
+
+function createBrowserEnv(mode: 'browser' | 'memory', path = '/create?task=t-1') {
+  stubMemoryIndexedDB();
+  const origin = 'https://portal.test';
+  const location = { href: new URL(path, origin).href, origin };
+  const windowTarget = new EventTarget();
+  const confirm = vi.fn(() => true);
+  const windowStub = Object.assign(windowTarget, { confirm });
+  const container = new EventTarget();
+  const entries: Array<{ url: string; state: unknown }> = [{ url: location.href, state: null }];
+  let position = 0;
+  const history = {
+    get state() {
+      return entries[position]?.state ?? null;
+    },
+    replaceState(state: unknown, _unused: string, target: string | URL) {
+      location.href = new URL(target, location.href).href;
+      entries[position] = { state: structuredClone(state), url: location.href };
+    },
+    pushState(state: unknown, _unused: string, target: string | URL) {
+      location.href = new URL(target, location.href).href;
+      entries.splice(position + 1);
+      entries.push({ state: structuredClone(state), url: location.href });
+      position += 1;
+    },
+    go: vi.fn(),
+  };
+  vi.stubGlobal('location', location);
+  vi.stubGlobal('history', history);
+  vi.stubGlobal('window', windowStub);
+  vi.stubGlobal('document', { activeElement: null });
+  vi.stubGlobal('navigator', { onLine: true, platform: 'MacIntel', userAgent: 'Mac' });
+  const navigation = createPlatformNavigation(container as HTMLElement, '/', {
+    mode,
+    initialPath: mode === 'memory' ? path : undefined,
+  });
+  return { navigation, windowStub, confirm };
+}
+
+function createMountFixture(options?: {
+  navigation?: PlatformNavigation;
+  taskUrl?: URL;
+  active?: boolean;
+  saveRevision?: AuthoringPort['saveRevision'];
+}) {
+  const revision = fixtureRevision();
+  let saveCount = 0;
+  const port: AuthoringPort = {
+    capabilities: confirmedPageAssetCapabilities,
+    getLatest: vi.fn(async () => revision),
+    getRevision: vi.fn(async () => revision),
+    saveRevision:
+      options?.saveRevision ??
+      vi.fn(async () => {
+        saveCount += 1;
+        return fixtureRevision(`r${saveCount + 1}`, saveCount + 1, true);
+      }),
+  };
+  const coordinator = createAuthoringCoordinator({
+    manualSave: true,
+    port,
+    identity: () => ({ actorId: 'tester', workspaceId: 'ws-1' }),
+    operationId: () => `op-${saveCount + 1}`,
+  });
+  const store = new WorkbenchStore(coordinator);
+  const guards: Array<{
+    guard: (destination?: URL) => boolean | Promise<boolean>;
+    urgent?: () => boolean;
+  }> = [];
+  const invalidationListeners = new Set<() => void>();
+  const workSessionUnregister = vi.fn();
+
+  const navigation: PlatformNavigation = options?.navigation ?? {
+    base: '',
+    replaceSearch: () => {},
+    resolve: (path) => path,
+    navigate: async () => true,
+    canLeave: () => true,
+    current: () => options?.taskUrl ?? new URL('https://portal.test/create?task=t-1'),
+    checkpoint: () => ({ href: 'https://portal.test/create?task=t-1', revision: 0 }),
+    subscribe: () => () => {},
+    registerGuard: (guard, urgent) => {
+      const entry = { guard, urgent };
+      guards.push(entry);
+      return () => {
+        const index = guards.indexOf(entry);
+        if (index >= 0) guards.splice(index, 1);
+      };
+    },
+    destroy: () => {},
+  };
+
+  const services = {
+    embedded: false,
+    navigation,
+    session: {
+      readConfig: () => ({
+        pageMetadataBaseUrl: 'https://portal.test/pages',
+        dqeEndpoint: 'https://portal.test/dqe',
+        authToken: 'token',
+        operatorId: 'tester',
+        workspaceId: 'ws-1',
+      }),
+      onInvalidate: (listener: () => void) => {
+        invalidationListeners.add(listener);
+        return () => invalidationListeners.delete(listener);
+      },
+    },
+    workSession: {
+      register: vi.fn(() => workSessionUnregister),
+    },
+    workbenchGateway: undefined,
+  } as unknown as PlatformServices;
+
+  let active = options?.active ?? true;
+  const ctx: WorkbenchMountContext = {
+    store,
+    taskUrl: options?.taskUrl ?? new URL('https://portal.test/create?task=t-1'),
+    services,
+    authoringPort: port,
+    stableSavePort: unavailableStableSave,
+    dialogueAdapter: { mount: () => () => {} } as unknown as WorkbenchMountContext['dialogueAdapter'],
+    publicationPort: unavailablePublicationPort,
+    humanConfirmation: unavailableHumanConfirmation,
+    getActive: () => active,
+  };
+
+  return {
+    ctx,
+    store,
+    coordinator,
+    port,
+    revision,
+    guards,
+    workSessionUnregister,
+    setActive: (next: boolean) => {
+      active = next;
+    },
+    triggerInvalidate: () => {
+      for (const listener of invalidationListeners) listener();
+    },
+  };
+}
+
+async function loadAndWaitForSync(fixture: ReturnType<typeof createMountFixture>) {
+  await fixture.coordinator.load(fixture.revision.pageId);
+  await vi.waitFor(() => {
+    expect(fixture.coordinator.snapshot().sync).not.toBeNull();
+  });
+}
+
+function makeDirtyDraft(store: WorkbenchStore) {
+  const edited = editPageTitle(store.currentDraft!, '已修改标题');
+  if (!edited.ok) throw new Error(edited.message);
+  store.coordinator.replaceDraft(edited.draft);
+}
+
+function dispatchKeydown(
+  target: EventTarget,
+  init: { key: string; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean },
+) {
+  const event = new Event('keydown', { cancelable: true }) as KeyboardEvent & {
+    key: string;
+    metaKey: boolean;
+    ctrlKey: boolean;
+    shiftKey: boolean;
+    altKey: boolean;
+    isComposing: boolean;
+  };
+  Object.assign(event, {
+    key: init.key,
+    metaKey: Boolean(init.metaKey),
+    ctrlKey: Boolean(init.ctrlKey),
+    shiftKey: Boolean(init.shiftKey),
+    altKey: false,
+    isComposing: false,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('workbench-session 挂载、离开保护与对称清理', () => {
+  it('未保存修改离开保护保留原生 confirm：无目标与保护失败时遵循确认/取消，保护成功时不弹窗', async () => {
+    const { confirm } = createWindowStub();
+    const fixture = createMountFixture();
+    const cleanup = mountWorkbenchSession(fixture.ctx);
+    await loadAndWaitForSync(fixture);
+
+    const guard = fixture.guards[0]!.guard;
+    expect(await guard(undefined)).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+
+    makeDirtyDraft(fixture.store);
+    confirm.mockReturnValueOnce(false);
+    expect(await guard(undefined)).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(
+      '当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？',
+    );
+
+    confirm.mockReturnValueOnce(true);
+    expect(await guard(undefined)).toBe(true);
+
+    const protectSpy = vi.spyOn(fixture.coordinator, 'protect');
+    protectSpy.mockResolvedValueOnce(true);
+    expect(await guard(new URL('https://portal.test/manage'))).toBe(true);
+    expect(protectSpy).toHaveBeenCalledTimes(1);
+    expect(confirm).toHaveBeenCalledTimes(2);
+
+    protectSpy.mockResolvedValueOnce(false);
+    confirm.mockReturnValueOnce(false);
+    expect(await guard(new URL('https://portal.test/manage'))).toBe(false);
+    expect(protectSpy).toHaveBeenCalledTimes(2);
+    expect(confirm).toHaveBeenCalledTimes(3);
+
+    protectSpy.mockResolvedValueOnce(false);
+    confirm.mockReturnValueOnce(true);
+    expect(await guard(new URL('https://portal.test/manage'))).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(4);
+
+    cleanup();
+  });
+
+  it('SDK 内存路由与独立平台浏览器路由下，离开保护行为一致', async () => {
+    for (const mode of ['memory', 'browser'] as const) {
+      const env = createBrowserEnv(mode, '/create?task=t-1');
+      const fixture = createMountFixture({ navigation: env.navigation });
+      const cleanup = mountWorkbenchSession(fixture.ctx);
+      await loadAndWaitForSync(fixture);
+
+      expect(await env.navigation.canLeave()).toBe(true);
+
+      makeDirtyDraft(fixture.store);
+      vi.spyOn(fixture.coordinator, 'protect').mockResolvedValue(false);
+      env.confirm.mockReturnValueOnce(false).mockReturnValueOnce(false);
+      expect(await env.navigation.canLeave()).toBe(false);
+      expect(await env.navigation.navigate('/manage')).toBe(false);
+      expect(env.navigation.current().pathname).toBe('/create');
+
+      env.confirm.mockReturnValueOnce(true);
+      expect(await env.navigation.navigate('/manage')).toBe(true);
+      expect(env.navigation.current().pathname).toBe('/manage');
+
+      cleanup();
+      env.navigation.destroy();
+    }
+  });
+
+  it('云端代理锁定期间阻止跳离其他页面并提示，允许同一会话页地址同步', async () => {
+    createWindowStub();
+    const fixture = createMountFixture({
+      taskUrl: new URL('https://portal.test/create?sessionId=s-1'),
+    });
+    const cleanup = mountWorkbenchSession(fixture.ctx);
+    await fixture.coordinator.load(fixture.revision.pageId);
+
+    fixture.store.cloudAgent = {
+      start: vi.fn(),
+      applyPreview: vi.fn(),
+      applyPage: vi.fn(),
+      subscribe: () => () => {},
+      dispose: vi.fn(),
+    } as unknown as WorkbenchStore['cloudAgent'];
+    const snapshot = fixture.coordinator.snapshot();
+    vi.spyOn(fixture.coordinator, 'snapshot').mockReturnValue({
+      ...snapshot,
+      languageLocked: true,
+    });
+
+    const guard = fixture.guards[0]!.guard;
+    expect(await guard(new URL('https://portal.test/manage'))).toBe(false);
+    expect(fixture.store.editError).toBe(CLOUD_NAVIGATION_NOTICE);
+
+    fixture.store.editError = '';
+    expect(
+      await guard(
+        new URL(`https://portal.test/create?sessionId=s-1&page=${fixture.revision.pageId}`),
+      ),
+    ).toBe(true);
+    expect(fixture.store.editError).toBe('');
+
+    cleanup();
+  });
+
+  it('重挂后按 Cmd+S 只保存一次，且卸载后所有监听与异步回调不再写入状态', async () => {
+    const { windowStub } = createWindowStub();
+    let resolveLateSave: (() => void) | undefined;
+    const firstFixture = createMountFixture();
+    const firstSaveSpy = vi.spyOn(firstFixture.coordinator, 'save').mockImplementation(
+      () =>
+        new Promise<null>((resolve) => {
+          resolveLateSave = () => resolve(null);
+        }),
+    );
+    const cleanupFirst = mountWorkbenchSession(firstFixture.ctx);
+    await firstFixture.coordinator.load(firstFixture.revision.pageId);
+    makeDirtyDraft(firstFixture.store);
+
+    // 触发一次未完成的异步保存后立即卸载
+    dispatchKeydown(windowStub, { key: 's', metaKey: true });
+    cleanupFirst();
+    cleanupFirst(); // 幂等清理不报错
+
+    // 晚到异步保存完成后不再写回已卸载 store
+    resolveLateSave?.();
+    await Promise.resolve();
+    expect(firstFixture.store.saveError).toBe('');
+    expect(firstFixture.workSessionUnregister).toHaveBeenCalledTimes(1);
+
+    // 卸载后再派发键盘与网络事件不再触发第一次会话
+    dispatchKeydown(windowStub, { key: 's', metaKey: true });
+    windowStub.dispatchEvent(new Event('offline'));
+    expect(firstSaveSpy).toHaveBeenCalledTimes(1);
+
+    // 重挂新会话后按 Cmd+S 只保存一次
+    const secondFixture = createMountFixture();
+    const secondSaveSpy = vi.spyOn(secondFixture.coordinator, 'save').mockResolvedValue(null);
+    const cleanupSecond = mountWorkbenchSession(secondFixture.ctx);
+    await secondFixture.coordinator.load(secondFixture.revision.pageId);
+    makeDirtyDraft(secondFixture.store);
+
+    dispatchKeydown(windowStub, { key: 's', metaKey: true });
+    await vi.waitFor(() => {
+      expect(secondSaveSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(firstSaveSpy).toHaveBeenCalledTimes(1);
+
+    cleanupSecond();
+  });
+
+  it('快捷键支持撤销、重做与 Escape 关闭面板/清除选区，且卸载后不响应', async () => {
+    const { windowStub } = createWindowStub();
+    const fixture = createMountFixture();
+    const cleanup = mountWorkbenchSession(fixture.ctx);
+    await fixture.coordinator.load(fixture.revision.pageId);
+
+    const firstComp = fixture.store.pageModel!.components[0]!;
+    fixture.store.selectedComponent = { sectionId: 'main', componentId: firstComp.componentId };
+    fixture.store.mobilePanel = 'inspector';
+
+    const escPanel = dispatchKeydown(windowStub, { key: 'Escape' });
+    expect(escPanel.defaultPrevented).toBe(true);
+    expect(fixture.store.mobilePanel).toBeNull();
+    expect(fixture.store.selectedComponent?.componentId).toBe(firstComp.componentId);
+
+    const escSelect = dispatchKeydown(windowStub, { key: 'Escape' });
+    expect(escSelect.defaultPrevented).toBe(true);
+    expect(fixture.store.selectedComponent).toBeNull();
+
+    const undoSpy = vi.spyOn(fixture.coordinator, 'undo').mockResolvedValue(undefined);
+    const redoSpy = vi.spyOn(fixture.coordinator, 'redo').mockResolvedValue(undefined);
+    fixture.store.authoring = {
+      ...fixture.store.authoring,
+      sync: {
+        phase: 'idle',
+        pending: 0,
+        protection: 'protected',
+        message: '',
+        base: fixture.store.authoring.ref,
+        lastSaved: null,
+        canUndo: true,
+        canRedo: true,
+        dirty: true,
+      },
+    };
+
+    const undoEvent = dispatchKeydown(windowStub, { key: 'z', metaKey: true });
+    expect(undoEvent.defaultPrevented).toBe(true);
+    expect(undoSpy).toHaveBeenCalledTimes(1);
+
+    const redoEvent = dispatchKeydown(windowStub, { key: 'z', metaKey: true, shiftKey: true });
+    expect(redoEvent.defaultPrevented).toBe(true);
+    expect(redoSpy).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    dispatchKeydown(windowStub, { key: 'z', metaKey: true });
+    expect(undoSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('DOM 焦点刷新与组件滚动辅助仅作用于当前工作台容器内的有效节点', async () => {
+    class FakeInput extends EventTarget {
+      blur = vi.fn();
+    }
+    vi.stubGlobal('HTMLInputElement', FakeInput);
+    vi.stubGlobal('HTMLTextAreaElement', class FakeTextArea extends EventTarget {});
+
+    const insideInput = new FakeInput();
+    const changeSpy = vi.fn();
+    insideInput.addEventListener('change', changeSpy);
+
+    const scrollIntoView = vi.fn();
+    const cell = {
+      getAttribute: (name: string) => (name === 'data-component' ? 'main/c1' : null),
+      scrollIntoView,
+    };
+    const workbenchElement = {
+      contains: (node: unknown) => node === insideInput,
+      querySelectorAll: () => [cell],
+    } as unknown as HTMLDivElement;
+
+    vi.stubGlobal('document', { activeElement: insideInput });
+    const storeLike = {
+      workbenchElement,
+      flushingInput: false,
+      selectedComponent: { sectionId: 'main', componentId: 'c1' },
+    };
+
+    flushWorkbenchActiveInput(storeLike, { trackFlushing: true, blur: true });
+    expect(changeSpy).toHaveBeenCalledTimes(1);
+    expect(insideInput.blur).toHaveBeenCalledTimes(1);
+    expect(storeLike.flushingInput).toBe(false);
+
+    scrollComponentIntoView(storeLike, 'c1');
+    await tick();
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: 'center',
+      inline: 'nearest',
+      behavior: 'instant',
+    });
+
+    // 选区切换后跳过旧目标滚动
+    scrollIntoView.mockClear();
+    scrollComponentIntoView(storeLike, 'c2');
+    await tick();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+});

@@ -26,7 +26,7 @@ import { editReportDate, type ReportDateEdit } from './editing/report-date-edit'
 import type { ParameterSourcePort } from './publishing/inline-parameter-publication';
 import type { createParameterInstanceSession, ParameterInstancePort } from './publishing/parameter-instance';
 import type { NoticeActionKind } from './workbench-notices';
-import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-session';
+import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-dom';
 import {
   isWorkbenchHistoryShortcutBlocked,
   resolveWorkbenchHistoryShortcut,
@@ -164,6 +164,14 @@ export async function directPublishWorkbench(store: WorkbenchStore) {
   }
 }
 
+function formatSavedPreviewStatus(
+  isDraft: boolean | null | undefined,
+): '草稿' | '已发布' | '状态待核实' {
+  if (isDraft === false) return '已发布';
+  if (isDraft === true) return '草稿';
+  return '状态待核实';
+}
+
 export async function readWorkbenchSavedPreview(
   store: WorkbenchStore,
   pageId: string,
@@ -180,8 +188,7 @@ export async function readWorkbenchSavedPreview(
     store.setSavedPreview({
       title: parsed.ok ? pageListEntry(parsed.page).title : pageId,
       revisionNumber: revision.revisionNumber,
-      status:
-        revision.isDraft === false ? '已发布' : revision.isDraft === true ? '草稿' : '状态待核实',
+      status: formatSavedPreviewStatus(revision.isDraft),
     });
   }
   return revision;
