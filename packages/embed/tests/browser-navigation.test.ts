@@ -15,7 +15,7 @@ describe('default Embed address replacement', () => {
     expect(browserSearchURL(url.href, 'tenant=T&account=inner&dept=a&dept=b').href).toBe(url.href);
   });
 
-  it('places new keys in a hash route without an existing query and removes empty question marks', () => {
+  it('NAV-URL-09 places new keys in a hash route without an existing query and removes empty question marks', () => {
     expect(browserSearchURL('https://example.test/#/detail', 'account=A').hash).toBe('#/detail?account=A');
     expect(browserSearchURL('https://example.test/?extra=x#/detail?extra=y#section', '').href)
       .toBe('https://example.test/#/detail#section');
@@ -40,7 +40,7 @@ describe('default Embed address replacement', () => {
     expect(browser.history.replaceState).toHaveBeenCalledTimes(1);
   });
 
-  it('skips replaceState by default when only key order or percent-encoding differs (such as : vs %3A)', () => {
+  it('NAV-URL-08 skips replaceState by default when only key order or percent-encoding differs (such as : vs %3A)', () => {
     const browser = windowFixture('https://example.test/page?mtime=month:2026-12&region-dept=%E5%85%A8%E7%90%83&assistantOpen=true');
     const navigation = browserNavigation(undefined, browser);
     expect(

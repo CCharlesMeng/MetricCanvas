@@ -180,13 +180,20 @@ Playground 入口 `/pages/metric-card-select-tab`。切换订单区域为中国�
 
 ## URL 参数清理与地址同步
 
-页面声明、页面参数和筛选初始化通过后，统一运行时默认**自动保留所有未声明的外部 query 键**（如集成门户的 `assistantOpen` 等自有状态），仅清理本页显式声明 `urlParams: false` 禁用的筛选键（若其他声明认领了同名键则保留）。不按参数内容猜类型，不改写保留值、重复值及相对顺序，不把默认值补入地址。已声明的非法值仍按原初始化规则诊断；阻止初始化时不清理地址。此行为不增加页面字段或 Schema 能力下限。
+页面声明、页面参数和筛选初始化通过后，统一运行时遵守以下地址与参数行为规则（不增加页面字段或 Schema 能力下限）：
 
-仅实际删除键时，初始化调用一次 `RuntimeNavigation.replaceSearch(search, { managedKeys })`，传入不带 `?` 的保留查询串与本页管辖键集合；该清理不发送 `filter-change` / `tab-change`，不触发重查。后续筛选、Tab 和来源页回跳上下文沿用同一规则，外部键自动保留且不因仅外部键或 `:`/`%3A` 编码差异触发同页 `update` 重置会话。表头的 `initialParam` 仍是本次会话的初值，不因地址替换重新读取。
+- `NAV-URL-01`：陌生或集成应用自有 query 参数始终保留（如集成门户的 `assistantOpen` 等自有状态），不提供删除未知键的模式；不按参数内容猜类型，不改写保留值、重复值及相对顺序，也不将默认值补入地址。
+- `NAV-URL-02`：页面显式声明 `urlParams: false` 禁用的筛选键在初始化及后续同步时始终清理；若其他声明认领了同名键则保留。
+- `NAV-URL-03`：已声明的非法值仍按原初始化规则诊断；阻止初始化时不清理、不改写原地址。
+- `NAV-URL-04`：仅当初始化实际删除键时才调用一次 `RuntimeNavigation.replaceSearch(search, { managedKeys })`，传入不带 `?` 的保留查询串与本页管辖键集合；初始化清理 URL 不发送 `filter-change` / `tab-change`，不触发重查。
+- `NAV-URL-05`：页面加载后集成应用仅改动自有或陌生 URL 参数时，不发送 `filter-change`、不重查、不重置会话，但该参数保留在会话地址中并在后续筛选写回地址时继续保留。
+- `NAV-URL-06`：页面加载后集成应用改动页面自有 URL 参数时，重新初始化会话并按新值查询。
+- `NAV-URL-07`：跨页同名筛选参数通过内存共享页头状态同步，不因继承共享值写回 URL；同页 `update` 不重新采纳共享值。
+- `NAV-URL-08`：Embed 默认浏览器地址替换用 `history.replaceState(history.state, '', url)` 按解码后的参数语义判等（避免仅因键序或 `:` 与 `%3A` 编码差异重复改写），仅替换本页 `managedKeys` 并自动保留挂载后由集成应用动态新增的外部 query 键；保持路径、普通锚点及历史状态，不刷新页面、不新增记录、不模拟 `popstate` / `hashchange`，不访问父窗口。
+- `NAV-URL-09`：识别 `#/...` / `#!/...` hash 路由时按归属保留外层与 hash 查询，新筛选或 Tab 键写入 hash 路由查询。
+- `NAV-URL-10`：集成应用 `replaceSearch` 同步抛错或异步拒绝只报告诊断，不中断页面初始化与查询。
 
-`RuntimeView` 不直接操作浏览器地址，由集成应用提供可选的 `replaceSearch`；Embed 自动补齐缺省实现，集成应用自定义回调优先。默认实现在当前 window 用 `history.replaceState(history.state, '', url)` 替换当前历史记录；按解码后的参数语义判等（避免仅因 `:` 与 `%3A` 编码差异重复改写），仅替换本页 `managedKeys` 并自动保留挂载后由集成应用动态新增的外部 query 键；保持路径、普通锚点及历史状态，不刷新页面、不新增记录、不模拟 `popstate` / `hashchange`，不访问父窗口。识别 `#/...` / `#!/...` 时按归属保留外层与 hash 查询，新筛选或 Tab 键写入 hash 路由查询。回写异常只报告诊断，不中断页面查询。
-
-集成应用接入零配置即可保留全部门户参数，无需穷举白名单；陌生或集成应用自有参数始终保留，不提供删除未知键的模式。自定义回调可直接使用第二参数 `context.managedKeys` 仅更新本页键而不触碰门户其他参数。显式 `initialSearch` 仍决定本次输入；空串没有可清理的初始化键，因此不会因初始化改写地址。之后的筛选或 Tab 操作仍经地址适配器同步；需要完全自行管理地址时提供自己的回调。
+表头的 `initialParam` 仍是本次会话的初值，不因地址替换重新读取。`RuntimeView` 不直接操作浏览器地址，由集成应用提供可选的 `replaceSearch`；Embed 自动补齐缺省实现，集成应用自定义回调优先。集成应用接入零配置即可保留全部门户参数，无需穷举白名单；自定义回调可直接使用第二参数 `context.managedKeys` 仅更新本页键而不触碰门户其他参数。显式 `initialSearch` 仍决定本次输入；空串没有可清理的初始化键，因此不会因初始化改写地址。之后的筛选或 Tab 操作仍经地址适配器同步；需要完全自行管理地址时提供自己的回调。
 
 Angular 等路由框架应覆盖 `replaceSearch`，经自身 Router 更新 query 并替换当前记录；仅改浏览器 history 不能保证 Router 的内部状态同步。集成应用的 Angular 适配器使用 `Router.parseUrl` / `navigateByUrl(...,{replaceUrl:true})` 并保留重复键、路径和 fragment。路由订阅只在页面身份变化时调用 mount/update；清理或页内筛选导致的 query 变化不回灌完整 update。Router 的导航事件、守卫、取消与实际 Operation Map 生命周期由集成应用验证，核心引擎不依赖 Angular。
 

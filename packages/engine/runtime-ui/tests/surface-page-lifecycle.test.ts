@@ -1506,7 +1506,7 @@ describe('surface/page-lifecycle', () => {
     expect(h.lifecycle.currentDeclarationPage).toBeUndefined();
   });
 
-  it('shares user-selected IOC header filters across pages with zero replaceSearch, respects URL guardrails, and cleans up on auth/gateway/destroy', async () => {
+  it('NAV-URL-07 shares user-selected IOC header filters across pages with zero replaceSearch, respects URL guardrails, and cleans up on auth/gateway/destroy', async () => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
@@ -2392,7 +2392,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
   // 外部 URL：页面加载后宿主仅改动陌生参数时不发 filter-change、不重查、不重置会话；宿主参数始终保留在会话地址里，
   // 用户随后提交筛选时写回的地址仍带宿主参数（关键不变量）。
   // floor-allow: 用户确认移除严格模式（2026-12-14）
-  it('keeps the session and host params when only host URL keys change', async () => {
+  it('NAV-URL-05 keeps the session and host params when only host URL keys change', async () => {
     const replaceSearch = vi.fn();
     const navigation: RuntimeNavigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });

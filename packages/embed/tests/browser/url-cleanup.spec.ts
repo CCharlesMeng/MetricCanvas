@@ -36,7 +36,7 @@ async function open(page: Page, mode: string, url: string, adapter = 'default') 
 }
 
 for (const mode of ['esm', 'classic']) {
-  test(`${mode}: default initialization preserves unknown host keys without extra history or events`, async ({ page }) => {
+  test(`${mode}: NAV-URL-04 default initialization preserves unknown host keys without extra history or events`, async ({ page }) => {
     const input = '/examples/inline.html?account=A%2BB&active=true&view=detail&tenant=t&assistantOpen=true#section';
     await open(page, mode, input);
     await expect(page.getByText('A+B', { exact: true })).toBeVisible();
@@ -84,7 +84,7 @@ test('custom host adapter owns writing; a full update without it restores the br
   expect(await page.evaluate(() => window.cleanupProbe.replacements)).toBe(1);
 });
 
-test('invalid declared input blocks initialization and leaves the original URL available for diagnosis', async ({ page }) => {
+test('NAV-URL-03 invalid declared input blocks initialization and leaves the original URL available for diagnosis', async ({ page }) => {
   await open(page, 'esm', '/examples/inline.html?account=A&active=invalid&extra=x');
   await expect(page.getByRole('heading', { name: '页面输入不完整或无效', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('extra')).toBe('x');

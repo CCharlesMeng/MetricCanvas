@@ -7,7 +7,7 @@
   "files": [
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "aba9e7e4b24a2aba0ae865c76d44d73bd6272f516cb62277d7a95f3718a09346"
+      "sha256": "6086a4428fc19ad4bd9c8e0917ec02e2d8fee4795fb0d199e3ea421c1cfd11fa"
     },
     {
       "file": "references/example-guides/charts-presentation-and-series/bar-category-order.md",
@@ -459,7 +459,7 @@
     },
     {
       "file": "references/page-metadata/actions-and-navigation.md",
-      "sha256": "33a8802bb26db168e55489e1dcd29db09e2e0666c5bfdb3f40bb0a39fe0270d4"
+      "sha256": "cb37ad471fada3dbfaf6efe7bfccaec1bb161111bf6a606d52fdf822ac222d9e"
     },
     {
       "file": "references/page-metadata/authoring-analysis-rebind.md",

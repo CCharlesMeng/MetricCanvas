@@ -23,7 +23,7 @@ function parsed(document: unknown): Page {
 const page = parsed(fixture);
 
 describe('page URL input cleanup', () => {
-  it('automatically preserves declared inputs and arbitrary unknown host keys by default in original order', () => {
+  it('NAV-URL-01 automatically preserves declared inputs and arbitrary unknown host keys by default in original order', () => {
     const before = structuredClone(page);
     expect(
       pageURLSearch(page, '?assistantOpen=true&account=A%2BB&active=true&view=detail&tab.views=overview&tenant=a&tenant=b'),
@@ -61,7 +61,7 @@ describe('page URL input cleanup', () => {
     ).toBe('region-dept=A&rep-office=B&account=A');
   });
 
-  it('always removes opted-out urlParams:false keys while preserving other declarations and unknown host keys', () => {
+  it('NAV-URL-02 always removes opted-out urlParams:false keys while preserving other declarations and unknown host keys', () => {
     const region = structuredClone(parsed(regionFixture));
     const organization = region.filters?.find(filter => filter.id === 'region');
     if (organization?.type !== 'dimension') throw Error('Missing fixture region');
@@ -79,7 +79,7 @@ describe('page URL input cleanup', () => {
     ).toBe('account=&account=B&active=invalid&view=missing&extra=x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
   });
 
-  it('does not rewrite URL on initialization for unknown host keys by default and passes managedKeys on replace', () => {
+  it('NAV-URL-04 does not rewrite URL on initialization for unknown host keys by default and passes managedKeys on replace', () => {
     const replaceSearch = vi.fn();
     expect(initializeURLSearch(page, '?account=A&assistantOpen=true&drawer=1', { replaceSearch }))
       .toBe('account=A&assistantOpen=true&drawer=1');
@@ -98,7 +98,7 @@ describe('page URL input cleanup', () => {
     expect(hostReplace).not.toHaveBeenCalled();
   });
 
-  it('contains synchronous throws and asynchronous rejections from the host', async () => {
+  it('NAV-URL-10 contains synchronous throws and asynchronous rejections from the host', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       replaceRuntimeSearch({ replaceSearch() { throw Error('sync'); } }, 'account=A');

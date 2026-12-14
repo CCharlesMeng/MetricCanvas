@@ -535,7 +535,7 @@ describe('surface/document-hot-patch', () => {
     h.lifecycle.dispose();
   });
 
-  it('keeps the active session without refetching by default when only URL encoding or unknown host query params change', async () => {
+  it('NAV-URL-06 keeps the active session without refetching by default when only URL encoding or unknown host query params change and restarts on page-owned param change', async () => {
     const h = createHarness();
     const { gateway, queries } = createCountingGateway();
     const baseDoc = createQueryDocument();

@@ -36,6 +36,10 @@ const CURRENT_VERSION_CUE_RE =
   /(?:当前(?:页面)?(?:协议|作者|Schema|schema)?版本|当前\s*`?schemaVersion`?)/;
 const HISTORICAL_VERSION_GUARD_RE =
   /(?:交付当时|曾为|历史|兼容|旧版本|示例保留|最低|至少|目标版本|自\s*\d+\.\d+\s*起)/;
+const NAV_URL_RULE_ID_RE = /\bNAV-URL-\d+\b/g;
+const TEST_FILE_NAME_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const TEST_TITLE_RE =
+  /\b(?:it|test)(?:\.(?:each|concurrent|sequential)\s*\([^)]*\)\s*)?\(\s*(['"`])((?:\\.|(?!\1)[^\\\r\n])*)\1/g;
 
 export function normalizeDocPath(filePath) {
   return filePath.replaceAll('\\', '/').replace(/^\.\//, '');
@@ -308,6 +312,80 @@ export function findVersionDriftViolations(filePath, content, versionBounds) {
   return violations;
 }
 
+function listNavUrlTestFiles(root, relativeDir) {
+  const absoluteDir = resolve(root, relativeDir);
+  if (!existsSync(absoluteDir)) return [];
+  const results = [];
+  for (const entry of readdirSync(absoluteDir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.svelte-kit') {
+      continue;
+    }
+    const childRel = normalizeDocPath(join(relativeDir, entry.name));
+    if (entry.isDirectory()) {
+      results.push(...listNavUrlTestFiles(root, childRel));
+    } else if (entry.isFile() && TEST_FILE_NAME_RE.test(entry.name)) {
+      results.push({ path: childRel, content: readFileSync(resolve(root, childRel), 'utf8') });
+    }
+  }
+  return results;
+}
+
+function collectDocNavUrlRules(docs) {
+  const rules = new Map();
+  for (const doc of docs) {
+    if (isExcludedDocPath(doc.path)) continue;
+    let fenceMarker = null;
+    const lines = doc.content.split(/\r?\n/);
+    for (let idx = 0; idx < lines.length; idx++) {
+      const fence = nextFenceState(fenceMarker, lines[idx]);
+      fenceMarker = fence.marker;
+      if (fence.toggled || fence.inFence) continue;
+      for (const match of lines[idx].matchAll(NAV_URL_RULE_ID_RE)) {
+        if (!rules.has(match[0])) {
+          rules.set(match[0], { path: normalizeDocPath(doc.path), line: idx + 1 });
+        }
+      }
+    }
+  }
+  return rules;
+}
+
+function collectTestNavUrlRefs(testFiles) {
+  const refs = new Map();
+  for (const file of testFiles) {
+    const lines = file.content.split(/\r?\n/);
+    for (let idx = 0; idx < lines.length; idx++) {
+      for (const titleMatch of lines[idx].matchAll(TEST_TITLE_RE)) {
+        for (const idMatch of titleMatch[2].matchAll(NAV_URL_RULE_ID_RE)) {
+          const id = idMatch[0];
+          const list = refs.get(id) ?? [];
+          list.push({ path: normalizeDocPath(file.path), line: idx + 1 });
+          refs.set(id, list);
+        }
+      }
+    }
+  }
+  return refs;
+}
+
+export function findNavUrlRuleViolations(docs, testFiles) {
+  const docRules = collectDocNavUrlRules(docs);
+  const testRefs = collectTestNavUrlRefs(testFiles);
+  const violations = [];
+  for (const [id, loc] of docRules) {
+    if (!testRefs.has(id)) {
+      violations.push({ rule: 'nav-url-rule-untested', path: loc.path, line: loc.line, id });
+    }
+  }
+  for (const [id, locs] of testRefs) {
+    if (docRules.has(id)) continue;
+    for (const loc of locs) {
+      violations.push({ rule: 'nav-url-rule-undefined', path: loc.path, line: loc.line, id });
+    }
+  }
+  return violations;
+}
+
 function compareViolations(a, b) {
   if (a.rule !== b.rule) return a.rule.localeCompare(b.rule);
   if (a.path !== b.path) return a.path.localeCompare(b.path);
@@ -331,6 +409,10 @@ export function evaluateDocsConsistency(docs, options) {
     if (validScripts) {
       violations.push(...findUnknownCommandViolations(doc.path, doc.content, validScripts));
     }
+  }
+
+  if (options.testFiles) {
+    violations.push(...findNavUrlRuleViolations(docs, options.testFiles));
   }
 
   violations.sort(compareViolations);
@@ -362,7 +444,18 @@ export function checkDocsConsistency(options = {}) {
     path: normalizeDocPath(relPath),
     content: readFileSync(resolve(root, relPath), 'utf8'),
   }));
-  return evaluateDocsConsistency(docs, { prohibitedTerms, versionBounds, root, validScripts });
+  const testFiles =
+    options.testFiles ?? [
+      ...listNavUrlTestFiles(root, 'packages'),
+      ...listNavUrlTestFiles(root, 'apps'),
+    ];
+  return evaluateDocsConsistency(docs, {
+    prohibitedTerms,
+    versionBounds,
+    root,
+    validScripts,
+    testFiles,
+  });
 }
 
 export function formatViolation(violation) {
@@ -379,6 +472,12 @@ export function formatViolation(violation) {
   }
   if (violation.rule === 'unknown-pnpm-script') {
     return `[unknown-pnpm-script] ${violation.path}:${violation.line}: "pnpm ${violation.target}" is not defined in root package.json -> ${violation.excerpt}`;
+  }
+  if (violation.rule === 'nav-url-rule-untested') {
+    return `[nav-url-rule-untested] ${violation.path}:${violation.line}: rule "${violation.id}" is not referenced by any test title`;
+  }
+  if (violation.rule === 'nav-url-rule-undefined') {
+    return `[nav-url-rule-undefined] ${violation.path}:${violation.line}: test title references undefined rule "${violation.id}"`;
   }
   return `[schema-version-drift] ${violation.path}:${violation.line}: found "${violation.found}", expected current schemaVersion "${violation.expected}" -> ${violation.excerpt}`;
 }
