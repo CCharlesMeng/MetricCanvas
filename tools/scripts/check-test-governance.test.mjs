@@ -180,7 +180,12 @@ describe('check-test-governance git base handling', () => {
     spawnSync(process.execPath, [scriptPath, ...args], {
       cwd,
       encoding: 'utf8',
-      env: { ...process.env, METRICCANVAS_TEST_BASE: '', ...env },
+      env: {
+        ...process.env,
+        METRICCANVAS_TEST_BASE: '',
+        METRICCANVAS_REQUIRE_TEST_BASE: '',
+        ...env,
+      },
     });
   const withRepo = (fn) => {
     const dir = makeRepo();
