@@ -6,7 +6,28 @@
   import { popoverPosition } from '../../shared/popover';
   import type { DateRangeValue } from '../../types';
   import DatePickerIcon from './DatePickerIcon.svelte';
-  import { calendarBound,calendarSpan,calendarExclusion, calendarDays, calendarMonths, calendarQuarters, calendarDisplayValue, calendarInputValue, calendarView, calendarValue, shiftCalendar, moveCalendarValue, calendarDraft, type CalendarPrecision, type CalendarCell } from './calendar';
+  import {
+    type CalendarCell,
+    type CalendarPrecision,
+    calendarBound,
+    calendarDays,
+    calendarDisplayValue,
+    calendarDraft,
+    calendarExclusion,
+    calendarInputValue,
+    calendarMonths,
+    calendarQuarters,
+    calendarSpan,
+    calendarValue,
+    calendarView,
+    shiftCalendar,
+  } from './calendar';
+  import {
+    canNavigateCalendarView,
+    isCalendarCellDisabled,
+    resolveCalendarFocusTarget,
+    resolveCalendarKeyTarget,
+  } from './keyboard-navigation';
 
   const readLocale = useUiLocale();
   const readUi = useUiMessages();
@@ -43,13 +64,28 @@
   let left = $state(0);
   let top = $state(0);
   let clock = $state(new Date());
+  function resolveMaxBound(capValue: string | undefined, todayValue: string, limitFuture: boolean): string | undefined {
+    if (capValue && (!limitFuture || capValue < todayValue)) return capValue;
+    return limitFuture ? todayValue : undefined;
+  }
+  function resolveSelectedEdge(
+    startValue: string,
+    hoverValue: string,
+    fallback: string,
+    edge: 'from' | 'to',
+  ): string {
+    if (!startValue) return fallback;
+    if (!hoverValue) return startValue;
+    if (edge === 'from') return hoverValue < startValue ? hoverValue : startValue;
+    return hoverValue > startValue ? hoverValue : startValue;
+  }
   const today = $derived(calendarValue(clock, precision));
-  const cap=$derived(maximum?calendarBound(maximum,precision,true):undefined);
-  const floor=$derived(min?calendarBound(min,precision):undefined);
-  const max = $derived(cap&&(!disableFuture||cap<today)?cap:disableFuture?today:undefined);
+  const cap = $derived(maximum ? calendarBound(maximum, precision, true) : undefined);
+  const floor = $derived(min ? calendarBound(min, precision) : undefined);
+  const max = $derived(resolveMaxBound(cap, today, disableFuture));
   const boards = $derived(range ? [view, precision === 'month' ? { year: view.year + 1, month: 1 } : shiftCalendar(view, 1)] : [view]);
-  const selectedFrom = $derived(start ? (hover && hover < start ? hover : start) : value?.from ?? '');
-  const selectedTo = $derived(start ? (hover && hover > start ? hover : start) : value?.to ?? '');
+  const selectedFrom = $derived(resolveSelectedEdge(start, hover, value?.from ?? '', 'from'));
+  const selectedTo = $derived(resolveSelectedEdge(start, hover, value?.to ?? '', 'to'));
 
   function resetDraft() { from = value?.from ?? ''; to = value?.to ?? ''; start = ''; hover = ''; error = ''; }
   $effect(() => { value; precision; range; min; maximum; blockedRanges; disableFuture; untrack(() => { resetDraft(); open = false; }); });
@@ -107,13 +143,27 @@
     view = calendarView(active); open = true;
   }
   function close(focus = false) { open = false; start = ''; hover = ''; if (focus) firstInput?.focus(); }
+  function resolveSubmitError(result: ReturnType<typeof calendarDraft>): string {
+    if (!result.ok) return result.error;
+    if (!result.value) return '';
+    if (min && calendarSpan(result.value.from, precision).from < calendarBound(min, 'date')) {
+      return ui.periodBeforeMin;
+    }
+    if (maximum && calendarSpan(result.value.to, precision).to > calendarBound(maximum, 'date', true)) {
+      return ui.periodAfterMax;
+    }
+    if (calendarExclusion(result.value, precision, blockedRanges)) {
+      return ui.periodBlocked;
+    }
+    return '';
+  }
   function submit(event?: Event) {
     if (disabled) return;
     if (range && (precision === 'year' || precision === 'quarter')) { error = ui.yearQuarterSingleOnly; return; }
     clock = new Date();
-    const result = calendarDraft(calendarInputValue(from,precision).trim(), calendarInputValue(to,precision).trim(), precision, range, required, floor, max, locale);
-    error = result.ok&&result.value&&min&&calendarSpan(result.value.from,precision).from<calendarBound(min,'date')?ui.periodBeforeMin:result.ok&&result.value&&maximum&&calendarSpan(result.value.to,precision).to>calendarBound(maximum,'date',true)?ui.periodAfterMax:result.ok ? result.value&&calendarExclusion(result.value,precision,blockedRanges)?ui.periodBlocked:'' : result.error;
-    if (result.ok&&!error) {
+    const result = calendarDraft(calendarInputValue(from, precision).trim(), calendarInputValue(to, precision).trim(), precision, range, required, floor, max, locale);
+    error = resolveSubmitError(result);
+    if (result.ok && !error) {
       // Enter commits without blurring. A later native change event for the
       // same applied value must not close a newly opened calendar.
       if (event?.type === 'change' && result.value?.from === value?.from && result.value?.to === value?.to) return;
@@ -121,29 +171,15 @@
     }
   }
   function clear() { if (required || disabled) return; onchange(null); resetDraft(); close(true); }
+  function boundsOptions() {
+    return { level, precision, range, min, maximum, floor, max, blockedRanges };
+  }
   function canNavigate(months: number) {
-    const next = shiftCalendar(view, months);
-    if (next.year < 1 || next.year > 9998) return false;
-    if (max) {
-      if (level === 'year' && Math.floor(next.year / 10) * 10 > Number(max.slice(0, 4))) return false;
-      if ((level === 'month' || level === 'quarter') && next.year > Number(max.slice(0, 4))) return false;
-      if (level === 'date' && `${String(next.year).padStart(4, '0')}-${String(next.month).padStart(2, '0')}` > max.slice(0, 7)) return false;
-    }
-    if (!floor) return true;
-    if (level === 'year') return Math.floor(next.year / 10) * 10 + 9 >= Number(floor!.slice(0, 4));
-    if (level === 'month' || level === 'quarter') return next.year + (range ? 1 : 0) >= Number(floor!.slice(0, 4));
-    const last = range ? shiftCalendar(next, 1) : next;
-    return `${String(last.year).padStart(4, '0')}-${String(last.month).padStart(2, '0')}` >= floor!.slice(0, 7);
+    return canNavigateCalendarView(view, months, { level, floor, max, range });
   }
   function navigate(months: number) { if (canNavigate(months)) view = shiftCalendar(view, months); }
   function cellDisabled(cell: CalendarCell) {
-    if(level===precision&&min&&calendarSpan(cell.value,precision).from<calendarBound(min,'date'))return true;
-    if(level===precision&&maximum&&calendarSpan(cell.value,precision).to>calendarBound(maximum,'date',true))return true;
-    if(level===precision&&calendarExclusion({from:cell.value,to:cell.value},precision,blockedRanges))return true;
-    if (max && (level === 'year' ? cell.label > Number(max.slice(0, 4)) : cell.value > max.slice(0, level === 'month' ? 7 : 10))) return true;
-    if (!floor) return false;
-    if (level === 'year') return cell.label < Number(floor!.slice(0, 4));
-    return cell.value < floor!.slice(0, level === 'month' ? 7 : 10);
+    return isCalendarCellDisabled(cell, boundsOptions());
   }
   function years() {
     const first = Math.floor(view.year / 10) * 10;
@@ -172,10 +208,19 @@
       inRange ? 'in-range' : '', picking && range && cell.value === selectedFrom ? 'start-date' : '',
       picking && range && cell.value === selectedTo ? 'end-date' : ''].filter(Boolean).join(' ');
   }
-  async function focusCell(value: string) {
+  async function focusCell(targetValue: string, fallbackValue?: string) {
     await tick();
     if (!panel) return;
-    const button = [...panel.querySelectorAll<HTMLButtonElement>('[data-calendar-value]')].find(b => b.dataset.calendarValue === value && !b.disabled);
+    const enabledButtons = [...panel.querySelectorAll<HTMLButtonElement>('[data-calendar-value]')].filter(
+      (button) => !button.disabled && button.dataset.calendarValue,
+    );
+    const resolvedValue = resolveCalendarFocusTarget(
+      targetValue,
+      enabledButtons.map((button) => button.dataset.calendarValue ?? ''),
+      fallbackValue,
+    );
+    if (!resolvedValue) return;
+    const button = enabledButtons.find((item) => item.dataset.calendarValue === resolvedValue);
     button?.focus();
     button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -185,32 +230,27 @@
     else if (event.key === 'Escape') { resetDraft(); close(); }
   }
   async function cellKey(event: KeyboardEvent, cell: CalendarCell) {
-    const columns = level === 'date' ? 7 : level === 'quarter' ? 2 : 4;
-    const amount = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
-    if (amount !== undefined) {
-      event.preventDefault();
-      if (level === 'year') { const year = cell.label + amount; if (year < 1 || year > 9998 || (floor && year < Number(floor!.slice(0, 4))) || (max && year > Number(max.slice(0, 4)))) return; active = String(year).padStart(4,'0'); view = { ...view, year }; }
-      else {
-        const next = moveCalendarValue(cell.value, level, amount);
-        if (floor && next < floor!.slice(0, level === 'month' ? 7 : 10)) return;
-        if (max && next > max.slice(0, level === 'month' ? 7 : 10)) return;
-        active = next; view = calendarView(active);
-      }
-      if (start) hover = active;
-      await focusCell(active);
-    } else if (event.key === 'PageUp' || event.key === 'PageDown') {
-      event.preventDefault();
-      navigate((event.key === 'PageUp' ? -1 : 1) * (level === 'year' ? 120 : level === 'month' || level === 'quarter' || event.shiftKey ? 12 : 1));
-      active = level === 'quarter' ? `${view.year}-Q${Math.ceil(view.month/3)}` : level === 'year' ? String(view.year).padStart(4,'0') : `${String(view.year).padStart(4, '0')}-${String(view.month).padStart(2, '0')}${level === 'date' ? '-01' : ''}`;
-      if (floor && level !== 'year' && active < floor!.slice(0, level === 'month' ? 7 : 10)) active = floor!.slice(0, level === 'month' ? 7 : 10);
-      if (max && level !== 'year' && active > max.slice(0, level === 'month' ? 7 : 10)) active = max.slice(0, level === 'month' ? 7 : 10);
-      await focusCell(active);
-    } else if (event.key === 'Home' || event.key === 'End') {
-      event.preventDefault();
-      const table = event.currentTarget instanceof HTMLElement ? event.currentTarget.closest('tr') : null;
-      const cells = table?.querySelectorAll<HTMLButtonElement>('[data-calendar-value]:not(:disabled)');
-      (event.key === 'Home' ? cells?.[0] : cells?.[cells.length - 1])?.focus();
+    const result = resolveCalendarKeyTarget({
+      ...boundsOptions(),
+      key: event.key,
+      shiftKey: event.shiftKey,
+      cell,
+      view,
+    });
+    if (result.kind === 'noop') return;
+    event.preventDefault();
+    if (result.kind === 'blocked') return;
+    if (result.kind === 'row-edge') {
+      const row = event.currentTarget instanceof HTMLElement ? event.currentTarget.closest('tr') : null;
+      const cells = row?.querySelectorAll<HTMLButtonElement>('[data-calendar-value]:not(:disabled)');
+      const target = result.edge === 'first' ? cells?.[0] : cells?.[cells.length - 1];
+      target?.focus();
+      return;
     }
+    active = result.active;
+    view = result.view;
+    if (result.updateHover && start) hover = active;
+    await focusCell(active, cell.value);
   }
 </script>
 
