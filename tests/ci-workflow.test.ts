@@ -219,13 +219,12 @@ describe('parallel CI keeps a complete required gate', () => {
           'pnpm --filter @metriccanvas/embed exec playwright install --with-deps chrome',
       ),
     ).toBe(true);
-    expect(
-      distribution.steps.some(
-        (step: { run?: string }) =>
-          step.run ===
-          'pnpm --filter @metriccanvas/embed exec playwright test --workers=1',
-      ),
-    ).toBe(true);
+    const runs = distribution.steps.map((step: { run?: string }) => step.run);
+    const playwrightRun = runs.indexOf('pnpm --filter @metriccanvas/embed exec playwright test --workers=1');
+    expect(playwrightRun).toBeGreaterThan(-1);
+    expect(runs.indexOf('pnpm authoring:page-reference')).toBeGreaterThan(-1);
+    expect(runs.indexOf('pnpm authoring:page-reference')).toBeLessThan(playwrightRun);
+    expect(runs.join('\n')).not.toMatch(/python|authoring:materialize/);
     expect(distribution.steps.at(-1).with.path).toBe('packages/embed/dist');
   });
 

@@ -26,6 +26,7 @@
     "adr:index:check": "python3 tools/scripts/adr-index.py --check",
     "authoring:contracts": "tsx tools/scripts/export-authoring-contracts.ts",
     "authoring:materialize": "tsx tools/scripts/export-authoring-contracts.ts",
+    "authoring:page-reference": "tsx tools/scripts/export-page-reference.ts",
     "authoring:contracts:check": "tsx tools/scripts/export-authoring-contracts.ts --check --no-cache",
     "authoring:governance:check": "node tools/authoring-governance/check-governance.mjs",
     "authoring:verify": "tsx tools/scripts/export-authoring-contracts.ts --verify-all --no-cache",
