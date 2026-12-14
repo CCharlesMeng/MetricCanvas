@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lintPageTables } from '../packages/page/src/lint/table-linter';
 import { parsePage } from '../packages/page/src/validate';
@@ -6,13 +7,23 @@ import {
   DASHBOARD_FULL_BENCHMARK,
 } from '../tools/authoring-governance/relay-eval/benchmark-suite';
 import { RELAY_EVAL_CASES, selectEvalCases } from '../tools/authoring-governance/relay-eval/cases';
-import { IOC_REAL_BENCHMARK } from '../tools/authoring-governance/relay-eval/ioc-real-suite';
+import {
+  compareEvaluations,
+  evaluate,
+  relayRun,
+} from '../tools/authoring-governance/relay-eval/evidence';
+import {
+  IOC_REAL_BENCHMARK,
+  IOC_REAL_SOURCE_PAGES,
+} from '../tools/authoring-governance/relay-eval/ioc-real-suite';
+import { replay } from '../tools/authoring-governance/relay-eval/replay';
 import {
   computeEfficiencyMetrics,
   renderComparisonReport,
   scoreCaseOutput,
   summarizePackResults,
 } from '../tools/authoring-governance/relay-eval/score';
+import { canUpdateBaseline } from '../tools/scripts/run-edd-eval.mjs';
 
 describe('relay-eval cases & scorer', () => {
   it('validates case-02 and bench-06 seed pages cleanly with zero errors and zero warnings', () => {
@@ -22,7 +33,9 @@ describe('relay-eval cases & scorer', () => {
     expect(res1.ok).toBe(true);
     expect(lintPageTables(editCase!.seedPage).warnings).toEqual([]);
 
-    const bench06 = DASHBOARD_FULL_BENCHMARK.find((c) => c.id === 'bench-06-incremental-board-edit');
+    const bench06 = DASHBOARD_FULL_BENCHMARK.find(
+      (c) => c.id === 'bench-06-incremental-board-edit',
+    );
     expect(bench06?.seedPage).toBeDefined();
     const res2 = parsePage(bench06!.seedPage);
     expect(res2.ok).toBe(true);
@@ -165,9 +178,16 @@ describe('relay-eval cases & scorer', () => {
       pageDoc: {
         filters: [{ id: 'region', type: 'dimension', dimension: 'region' }],
         dataSources: {
-          'kpi-overview': { source: { type: 'query', initial: [{ x: 1 }], query: { kind: 'dqe' } } },
+          'kpi-overview': {
+            source: { type: 'query', initial: [{ x: 1 }], query: { kind: 'dqe' } },
+          },
         },
-        sections: [{ id: 'header', components: [{ id: 'hdr', type: 'iocHeader', props: { filterIds: ['region'] } }] }],
+        sections: [
+          {
+            id: 'header',
+            components: [{ id: 'hdr', type: 'iocHeader', props: { filterIds: ['region'] } }],
+          },
+        ],
       },
       validation: {
         valid: true,
@@ -204,7 +224,13 @@ describe('relay-eval cases & scorer', () => {
 
     const case01 = IOC_REAL_BENCHMARK[0]!;
     const eff = computeEfficiencyMetrics([], 10);
-    const validValidation = { valid: true, errorCount: 0, warningCount: 0, errorCodes: [], warningCodes: [] };
+    const validValidation = {
+      valid: true,
+      errorCount: 0,
+      warningCount: 0,
+      errorCodes: [],
+      warningCodes: [],
+    };
     const matched = scoreCaseOutput({
       caseDef: case01,
       packLabel: 'test',
@@ -224,7 +250,12 @@ describe('relay-eval cases & scorer', () => {
           },
         },
         sections: [
-          { id: 's1', components: [{ id: 'n1', type: 'text', props: { content: '注：不含混合云（HCS）数据' } }] },
+          {
+            id: 's1',
+            components: [
+              { id: 'n1', type: 'text', props: { content: '注：不含混合云（HCS）数据' } },
+            ],
+          },
         ],
       },
       validation: validValidation,
@@ -242,5 +273,146 @@ describe('relay-eval cases & scorer', () => {
     });
     expect(missing.quality.caseChecks.requiredQueryFields).toBe(false);
     expect(missing.quality.caseChecks.noticeKeywords).toBe(false);
+  });
+});
+
+describe('Dashboard EDD evidence and repeat accounting', () => {
+  const caseDef = IOC_REAL_BENCHMARK[3]!;
+  const plan = {
+    batchId: 'sample',
+    source: 'synthetic',
+    releaseId: 'fixture',
+    model: 'script',
+    caseIds: [caseDef.id],
+    repeats: 1,
+  };
+  const interaction = { status: 'pass' as const, evidence: 'synthetic/interaction' };
+  function control(range = true) {
+    const doc = JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8'));
+    const ids: string[] = doc.sections[0].components[0].props.filterIds;
+    ids.splice(0, 2, 'key-office', 'mtime');
+    if (!range) {
+      doc.filters = doc.filters.filter((filter: { id: string }) => filter.id !== 'bidding-amount');
+      ids.splice(ids.indexOf('bidding-amount'), 1);
+    }
+    for (const id of Object.keys(doc.dataSources)) {
+      const source = doc.dataSources[id].source;
+      delete source.initial;
+      if (!range) delete source.query.filterBindings['bidding-amount'];
+    }
+    expect(parsePage(doc).ok).toBe(true);
+    return scoreCaseOutput({
+      caseDef,
+      pageDoc: doc,
+      packLabel: 'fixture',
+      validation: { valid: true, errorCount: 0, warningCount: 0, errorCodes: [], warningCodes: [] },
+      efficiency: computeEfficiencyMetrics([], 0),
+    });
+  }
+  it.each([
+    [false, undefined, 'fail', 1],
+    [true, interaction, 'pass', 0],
+    [true, undefined, 'not-run', 2],
+  ] as const)(
+    'keeps schema independent from range=%s and runtime=%j',
+    (range, runtime, status, exitCode) => {
+      const sample = { ...control(range), runtime };
+      expect(sample.quality.caseChecks).toMatchObject({
+        numberRange: range,
+        queryPagination: true,
+      });
+      const summary = summarizePackResults('fixture', 'local', [sample], plan.releaseId);
+      expect(summary.passRate).toBe(100);
+      expect(summary.evaluation?.runs[0]?.status).toBe(status);
+      expect(summary.evaluation?.exitCode).toBe(exitCode);
+      const md = renderComparisonReport({ runId: 'test', model: 'script', packs: [summary] });
+      expect(md).toContain(status);
+      if (!range) expect(md).toContain('numberRange');
+    },
+  );
+  it('keeps unobserved documents out of schema coverage', () => {
+    const sample = scoreCaseOutput({
+      caseDef,
+      pageDoc: null,
+      packLabel: 'fixture',
+      validation: {
+        valid: false,
+        errorCount: 1,
+        warningCount: 0,
+        errorCodes: ['TIMEOUT'],
+        warningCodes: [],
+      },
+      efficiency: computeEfficiencyMetrics([], 0),
+    });
+    const report = evaluate(plan, [relayRun(sample, 1)]);
+    expect(report.schema.rate).toBeNull();
+    expect(report.delivery.rate).toBe(0);
+    expect(report.runs[0]?.reason).toContain('TIMEOUT');
+    expect(report.exitCode).not.toBe(0);
+  });
+  it('requires independent attempts, complete evidence and a known version', () => {
+    const sample = { ...control(), runtime: interaction };
+    const two = [1, 2].map((i) => relayRun(sample, i));
+    const three = { ...plan, repeats: 3 };
+    const partial = evaluate(three, [...two, two[0]!]);
+    expect(partial.started).toBe(2);
+    expect(partial.missing).toBe(1);
+    expect(partial.passAll3.rate).toBeNull();
+    expect(partial.exitCode).toBe(2);
+    const full = evaluate(three, [...two, relayRun(sample, 3)]);
+    expect(full.passAll3.rate).toBe(1);
+    expect(full.soft.rate).toBeNull();
+    expect(full.industrial).toBe('blocked');
+    expect(evaluate({ ...plan, caseIds: [] }, []).exitCode).toBe(2);
+    expect(evaluate({ ...plan, releaseId: '' }, two.slice(0, 1)).exitCode).toBe(2);
+    expect(compareEvaluations(full, { ...full, graderVersion: 'old' })).toEqual(['incomparable']);
+    expect(compareEvaluations(full, full)).toEqual(['duplicate']);
+  });
+});
+
+describe('offline report adapters', () => {
+  it('keeps template validation and aggregate scorecards out of business passes', () => {
+    const arm = {
+      arm: 'sample',
+      details: [
+        {
+          caseId: 'template',
+          finalPassed: true,
+          elapsedMs: 1,
+          toolCalls: 1,
+          totalTokens: null,
+          repairRounds: 0,
+        },
+      ],
+    };
+    const [mini] = replay({ driver: 'script', armA: arm, armB: arm }, 'mini');
+    expect(mini?.task.rate).toBeNull();
+    const [platform] = replay(
+      {
+        evidenceKind: 'script',
+        repeats: 3,
+        model: 'fake',
+        eddScorecard: {},
+        cases: [{ id: 'one', status: 'pass', runs: [{ id: 'one', repeat: 1, status: 'pass' }] }],
+      },
+      'fixture',
+    );
+    expect(platform?.missing).toBe(2);
+    expect(platform?.exitCode).toBe(2);
+  });
+  it('protects existing baselines from failed, partial or incompatible runs', () => {
+    const report = {
+      tier: 'smoke',
+      model: 'script',
+      cases: [{ id: 'one', passed: true }],
+      repeats: 2,
+      passed: true,
+    };
+    const opts = { cases: [], tier: 'smoke', updateBaseline: true };
+    expect(canUpdateBaseline(report, report, opts, 0)).toBe(true);
+    expect(canUpdateBaseline(report, report, opts, 1)).toBe(false);
+    expect(canUpdateBaseline(report, report, { ...opts, cases: ['one'] }, 0)).toBe(false);
+    expect(canUpdateBaseline(report, { ...report, model: 'other' }, opts, 0)).toBe(false);
+    expect(canUpdateBaseline(report, report, { ...opts, updateBaseline: false }, 0)).toBe(false);
   });
 });

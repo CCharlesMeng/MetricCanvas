@@ -3,6 +3,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import type { RelayEvalCase } from './cases';
+import { type Evaluation, evaluate, type Observation, type Plan, relayRun } from './evidence';
 
 export interface TraceEvent {
   timestamp: string;
@@ -67,6 +68,8 @@ export interface QualityMetrics {
 }
 
 export interface CaseEvalResult {
+  runtime?: Observation;
+  trial?: number;
   caseId: string;
   caseTitle: string;
   packLabel: string;
@@ -76,6 +79,7 @@ export interface CaseEvalResult {
 }
 
 export interface PackEvalSummary {
+  evaluation?: Evaluation;
   packLabel: string;
   packPath: string;
   releaseId?: string;
@@ -249,7 +253,9 @@ function isQueryPagedSource(source: JsonObj, query?: JsonObj): boolean {
   if (hasQueryPagination(source) || hasQueryPagination(query)) return true;
   const firstDsl = firstDslEntry(query);
   if (!firstDsl) return false;
-  return (isObj(firstDsl.order) && typeof firstDsl.order.limit === 'number') || isObj(firstDsl.page_info);
+  return (
+    (isObj(firstDsl.order) && typeof firstDsl.order.limit === 'number') || isObj(firstDsl.page_info)
+  );
 }
 
 function inspectDataSources(doc: JsonObj): {
@@ -290,7 +296,8 @@ function inspectDataSources(doc: JsonObj): {
     noInline,
     dataSourceCount: Object.keys(dsMap).length,
     consumedInBindings,
-    avgBindingsPerBizQuery: bizQueryCount > 0 ? Math.round((bizBindingTotal / bizQueryCount) * 100) / 100 : 0,
+    avgBindingsPerBizQuery:
+      bizQueryCount > 0 ? Math.round((bizBindingTotal / bizQueryCount) * 100) / 100 : 0,
     candidateDsIds,
     hasServerQueryPagination,
   };
@@ -344,7 +351,8 @@ function evaluateStructureCaseChecks(
   }
   if (req.requireNavigate) checks.navigate = hasObjectKeyDeep(doc.sections, 'navigate');
   if (req.minMetricCards) {
-    checks.minMetricCards = components.filter((c) => c.type === 'metricCard').length >= req.minMetricCards;
+    checks.minMetricCards =
+      components.filter((c) => c.type === 'metricCard').length >= req.minMetricCards;
   }
   if (req.minCharts) {
     const charts = components.filter((c) => typeof c.type === 'string' && c.type.endsWith('Chart'));
@@ -412,7 +420,9 @@ function hasFilterType(doc: JsonObj, filterType: string): boolean {
 
 function hasDataSourceType(doc: JsonObj, sourceType: string): boolean {
   const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
-  return Object.values(dsMap).some((ds) => isObj(ds) && isObj(ds.source) && ds.source.type === sourceType);
+  return Object.values(dsMap).some(
+    (ds) => isObj(ds) && isObj(ds.source) && ds.source.type === sourceType,
+  );
 }
 
 function evaluateMetricFidelityChecks(
@@ -462,7 +472,9 @@ function headerSlotRank(id: string, def: JsonObj, consumedInBindings: ReadonlySe
   const label = typeof def.label === 'string' ? def.label : '';
   if (
     t === 'boolean' &&
-    (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(id) || consumedInBindings.has(id))
+    (label.includes('重点国代') ||
+      /key[-_]?rep|key[-_]?only/i.test(id) ||
+      consumedInBindings.has(id))
   ) {
     return 0;
   }
@@ -542,7 +554,9 @@ function computeQualityScore(
   const checkVals = Object.values(caseChecks);
   const checkRate = checkVals.length > 0 ? checkVals.filter(Boolean).length / checkVals.length : 1;
   score += Math.round(checkRate * 15);
-  const criticalWarnings = validation.warningCodes.filter((c) => CRITICAL_WARNING_CODES.has(c)).length;
+  const criticalWarnings = validation.warningCodes.filter((c) =>
+    CRITICAL_WARNING_CODES.has(c),
+  ).length;
   score -= criticalWarnings * 8;
   return Math.max(0, Math.min(100, score));
 }
@@ -592,12 +606,16 @@ export function scoreCaseOutput(params: {
   const { headerFilterIds, hasFilterRows } = collectHeaderFilterInfo(components);
   const dsInfo = inspectDataSources(pageDoc);
   const filterFeat = collectFilterFeatures(pageDoc);
-  const hasNoConsumerWarning = new Set(validation.warningCodes).has('IOC_HEADER_FILTER_NO_CONSUMER');
+  const hasNoConsumerWarning = new Set(validation.warningCodes).has(
+    'IOC_HEADER_FILTER_NO_CONSUMER',
+  );
   const headerLinkedCount = headerFilterIds.filter(
     (id) => dsInfo.consumedInBindings.has(id) || filterFeat.unitFilterIds.has(id),
   ).length;
   const rawRate = headerFilterIds.length > 0 ? headerLinkedCount / headerFilterIds.length : 0;
-  const headerLinkageRate = hasNoConsumerWarning ? Math.min(rawRate, 0.75) : Math.round(rawRate * 100) / 100;
+  const headerLinkageRate = hasNoConsumerWarning
+    ? Math.min(rawRate, 0.75)
+    : Math.round(rawRate * 100) / 100;
 
   const caseChecks = evaluateCaseChecks(
     caseDef,
@@ -653,13 +671,29 @@ export function summarizePackResults(
   packPath: string,
   cases: CaseEvalResult[],
   releaseId?: string,
+  plan?: Plan,
 ): PackEvalSummary {
+  const evaluation = evaluate(
+    plan ?? {
+      batchId: packLabel,
+      source: 'relay',
+      model: 'unspecified',
+      releaseId,
+      caseIds: cases.map((c) => c.caseId),
+      repeats: 1,
+    },
+    cases.map((c) => relayRun(c, c.trial ?? 1)),
+  );
   const n = Math.max(1, cases.length);
-  const avgQualityScore = Math.round((cases.reduce((s, c) => s + c.quality.qualityScore, 0) / n) * 10) / 10;
+  const avgQualityScore =
+    Math.round((cases.reduce((s, c) => s + c.quality.qualityScore, 0) / n) * 10) / 10;
   const passRate = Math.round((cases.filter((c) => c.quality.schemaValid).length / n) * 1000) / 10;
   const avgHeaderLinkageRate =
     Math.round((cases.reduce((s, c) => s + c.quality.headerLinkageRate, 0) / n) * 1000) / 10;
-  const totalDynamicCandidates = cases.reduce((s, c) => s + c.quality.dynamicCandidateFilterCount, 0);
+  const totalDynamicCandidates = cases.reduce(
+    (s, c) => s + c.quality.dynamicCandidateFilterCount,
+    0,
+  );
   const totalToolCalls = cases.reduce((s, c) => s + c.efficiency.totalToolCalls, 0);
   const totalValidateFailures = cases.reduce((s, c) => s + c.efficiency.validateFailures, 0);
   const totalContentReads = cases.reduce((s, c) => s + c.efficiency.contentReadCalls, 0);
@@ -672,6 +706,7 @@ export function summarizePackResults(
     releaseId,
     cases,
     avgQualityScore,
+    evaluation,
     passRate,
     avgHeaderLinkageRate,
     totalDynamicCandidates,
@@ -705,6 +740,7 @@ export function renderComparisonReport(params: {
     );
   }
 
+  appendTaskResults(lines, params.packs);
   lines.push('', '## 2. 分场景明细', '');
   lines.push(
     '| 场景 | Pack | 质量分 | 合法/Err/Warn | 零Initial | 动态候选 | 页头联动 | 均值绑定数 | 工具调用(读卡/校验败) | 耗时(s) | 关键 Warn |',
@@ -725,14 +761,49 @@ export function renderComparisonReport(params: {
   lines.push('', '## 3. 会话轨迹链接', '');
   for (const p of params.packs) {
     for (const c of p.cases) {
-      const link = c.conversationId ? `[${c.packLabel}/${c.caseId}](conversation://${c.conversationId})` : `${c.packLabel}/${c.caseId}`;
+      const link = c.conversationId
+        ? `[${c.packLabel}/${c.caseId}](conversation://${c.conversationId})`
+        : `${c.packLabel}/${c.caseId}`;
       const failedChecks = Object.entries(c.quality.caseChecks)
         .filter(([, ok]) => !ok)
         .map(([k]) => k);
-      const detail = failedChecks.length > 0 ? `未满足项: \`${failedChecks.join(', ')}\`` : '全部业务断言通过';
+      const detail =
+        failedChecks.length > 0
+          ? `未满足项: \`${failedChecks.join(', ')}\``
+          : c.quality.outputPresent
+            ? '静态检查无已知失败'
+            : '缺少产物';
       lines.push(`- ${link} — 质量分 **${c.quality.qualityScore}**，${detail}`);
     }
   }
 
   return `${lines.join('\n')}\n`;
+}
+
+function appendTaskResults(lines: string[], packs: PackEvalSummary[]) {
+  for (const p of packs) {
+    const result =
+      p.evaluation ??
+      summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId).evaluation!;
+    lines.push(
+      '',
+      p.packLabel +
+        ' · 任务通过 ' +
+        result.passed +
+        '/' +
+        result.started +
+        ' · 失败 ' +
+        result.failed +
+        ' · ' +
+        result.recommendation,
+      '实检 Schema ' +
+        result.schema.numerator +
+        '/' +
+        result.schema.denominator +
+        ' · 待补 ' +
+        (result.gaps.join(', ') || '无'),
+    );
+    for (const r of result.runs)
+      lines.push('- ' + r.caseId + ' ' + r.status + ' ' + [...r.failed, ...r.gaps].join(', '));
+  }
 }

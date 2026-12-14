@@ -1,4 +1,19 @@
 {
+  "dashboardControls": {
+    "suite": "ioc-real-v2",
+    "driver": "relay-eval/offline",
+    "context": "frozen IOC prompts, seeds and DQE simulation",
+    "operations": ["page.validate", "page.lint", "page.patch"],
+    "pairs": [
+      ["ioc-01-authorization-norms", "two tables and three populated charts", "empty chart"],
+      ["ioc-02-auth-norms-rep-detail", "drill and reselect region", "duplicate page key"],
+      ["ioc-03-project-war-map", "independent month and cutoff", "inaccessible month"],
+      ["ioc-04-opportunity-list", "bound bidding_amount range with query paging", "missing range", "missing page", "unverified interaction", "timeout"],
+      ["ioc-05-efficiency-incremental-edit", "preserve seed and exclude services", "include instead of exclude"]
+    ],
+    "probes": ["natural-route", "clarify", "simple", "edit-scope", "dependency", "G1-G4", "G2-repair"],
+    "excluded": ["production", "publish"]
+  },
   "format": "metriccanvas-mini-relay-ab-cases/1",
   "cases": [
     {
