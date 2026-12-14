@@ -511,5 +511,32 @@ describe('small incremental knowledge responses', () => {
     expect(() => showSemantic(model, {id: 'semantic:missing:0'})).toThrow('Unknown semantic');
     expect(() => showSemantic(model, {id: 'semantic:missing:0', at:'/ignored'})).toThrow('accepts');
   });
+
+  it('discovers 6.151 dataSource.rowFilter via semantic, schema, example, and governed cards', () => {
+    const skillRoot = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
+    const live = decodeKnowledge(readFileSync(`${skillRoot}/references/authoring-knowledge/model.json`, 'utf8')) as QueryKnowledge;
+
+    const semRowFilter = findSemantic(live, { query: '行过滤' }).items as Array<{ owner: string; title: string }>;
+    expect(semRowFilter.some((item) => item.owner === 'data-sources' && item.title.includes('行过滤'))).toBe(true);
+    const semRegionWhitelist = findSemantic(live, { query: '地区部 白名单' }).items as Array<{ owner: string }>;
+    expect(semRegionWhitelist.some((item) => item.owner === 'data-sources')).toBe(true);
+
+    const schemaMatches = findSchema(live, { query: '地区部 白名单' }).items as Array<{ id: string }>;
+    expect(schemaMatches.slice(0, 2).some((item) => item.id.includes('/properties/rowFilter'))).toBe(true);
+
+    const exampleMatches = queryKnowledge(live, 'find', { kind: 'example', query: 'rowFilter' }, () => ({})).items as Array<{ id: string }>;
+    expect(exampleMatches.some((item) => item.id === 'example:data-source-row-filter')).toBe(true);
+    const exampleRegionMatches = queryKnowledge(live, 'find', { kind: 'example', query: '地区部 行过滤' }, () => ({})).items as Array<{ id: string }>;
+    expect(exampleRegionMatches.some((item) => item.id === 'example:data-source-row-filter')).toBe(true);
+
+    for (const rel of [
+      'references/governed/components/table.md',
+      'references/governed/components/iocHeader.md',
+      'references/governed/patterns/ioc-contract-overview.md',
+      'references/governed/patterns/ioc-governance-topic-board.md',
+    ]) {
+      expect(readFileSync(`${skillRoot}/${rel}`, 'utf8')).toContain('rowFilter');
+    }
+  });
 });
 });

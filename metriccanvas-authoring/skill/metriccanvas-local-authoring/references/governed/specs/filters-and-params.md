@@ -12,11 +12,11 @@
 | `numberRange` | 合同金额/阈值区间 | 支持 `presets` 快捷区间、`constraints`、`units`（按币种筛选器切换单位与预设） |
 | `search` | 全局关键词搜索 | 查询绑定下推 `contains`，条件显隐用 `part: "value"` |
 
-> 注意：`dimension` 属性名须为英文标识（`^[A-Za-z_][A-Za-z0-9_-]*$`），实际 DQE 中文字段写在 `filterBindings.<id>.queryField`；**非层级可见 `dimension` 筛选器若既无 `options`/`candidates` 又未被带 `props.options` 的 `filterGroup` 认领，运行时可信门禁会将其标为 `BLOCKED` 导致依赖查询 0 请求（`scripts/cli.mjs validate` 报 `UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）**；CloudIOC 标准三级区域树固定为 `geo(geo-pc-code)` → `region-dept(region-dept-name)` → `office(rep-office-name)`，查询 `levelQueryFields` 固定为 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`，且重点国代开关（`key-national-only`/`key-rep-only`/`key-office`）由 IOC 宿主桥自动注入绑定 `region` 的查询（禁止伪造 `是否重点国代`）；页头 `filterIds` **固定顺序为 `[仅看重点国代等范围开关（如有）, 时间（如有）, 其余维度/区间筛选...]`**，1–4 个筛选器直接放 `filterIds` 紧跟标题单行展示。
+> 注意：`dimension` 键须为英文（`^[A-Za-z_][A-Za-z0-9_-]*$`），DQE 中文字段写 `filterBindings.<id>.queryField`；**非层级可见 `dimension` 若无 `options`/`candidates` 且未被带 `props.options` 的 `filterGroup` 认领，运行时标为 `BLOCKED` 致 0 请求（`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）**；CloudIOC 三级区域树固定 `geo(geo-pc-code)`→`region-dept(region-dept-name)`→`office(rep-office-name)`，`levelQueryFields` 固定 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`，重点国代开关（`key-national-only`/`key-rep-only`/`key-office`）由宿主桥自动注入绑定 `region` 的查询（禁伪造 `是否重点国代`）；`filterIds` 序为 `[范围开关, 时间, 其余筛选...]`，1–4 项单行展示。
 
 ## 2. 头部高频筛选器最小合法片段
 
-- **动态 DQE 候选源多选+搜索（推荐，解决可选项太少/不全；候选查询源推荐独立不带 `filterBindings`，若候选源自身消费上游筛选器则须在 `candidateContext.filterIds` 显式声明）**：
+- **动态 DQE 候选源多选+搜索（推荐；候选源宜独立无 `filterBindings`，消费上游筛选时须声明 `candidateContext.filterIds`）**：
 
 ```json
 {
@@ -123,8 +123,8 @@
 
 ## 4. `filters` vs `filterGroup` vs `params` vs `sectionGroups` 分工
 
-- **页头全局筛选（`filters` + `iocHeader.props.filterIds` / `filterRows`）**：跨分区全局生效；同一个筛选器若挂入 `iocHeader`，**禁止**再由 `filterGroup` 重复声明。
-- **局部筛选按钮组（`filterGroup`）**：放在正文或 `compositeCard` 内切换局部维度；**同一个 `filterId` 整页只能声明一个 `filterGroup`**。
-- **页面参数（`params`）**：承接 URL 或上级下钻输入，不自动渲染筛选栏。`params.query.dimensions` 默认值字段为 `dim_value_list`（经 `paramBindings` 落查询）；`params.display` 初始值字段为 `value`；严格校验开关为根级 `strictURLInputs`。
-- **整组分区切换**：根级声明 `sectionGroups` + `defaultSectionGroup` + `sectionGroupParam`；同页按口径显隐分区也可用 `section.visibleWhen`。
-- **多源豁免纪律**：`pagedJoin` 补列源不支持某筛选时必须走 `records` + `notApplicableFilters`，禁止硬塞虚假绑定。
+- **页头全局筛选（`filters` + `iocHeader.props.filterIds` / `filterRows`）**：跨分区生效；已挂 `iocHeader` 的筛选器**禁**再建 `filterGroup`。
+- **局部筛选组（`filterGroup`）**：正文或 `compositeCard` 内切局部维度；**同 `filterId` 整页限一个**。
+- **页面参数（`params`）**：承接 URL/下钻输入，不渲染筛选栏。`params.query.dimensions` 默认值写 `dim_value_list`（经 `paramBindings` 落查询）；`params.display` 写 `value`；严格校验用根级 `strictURLInputs`。
+- **整组分区切换**：根级 `sectionGroups` + `defaultSectionGroup` + `sectionGroupParam`；按口径显隐可用 `section.visibleWhen`。
+- **多源豁免**：`pagedJoin` 补列源不支持某筛选时走 `records` + `notApplicableFilters`，禁塞假绑定。

@@ -113,6 +113,12 @@
       "utterance": "做一个单项目立项全景档案页，没有页头筛选，通过URL参数动态展示项目标题并查询立项基本信息键值卡、商务规范指标卡、Q4预测表和立项背景风险长文本",
       "expectedAction": "select",
       "expectedExampleId": "golden-ioc-project-detail-profile"
+    },
+    {
+      "id": "route-19",
+      "utterance": "把合同商务总览页的地区部明细表改成只显示 IOC 页头注入的地区部候选，地图和表格保持一致过滤",
+      "expectedAction": "select",
+      "expectedExampleId": "golden-ioc-contract-business-overview"
     }
   ]
 }
