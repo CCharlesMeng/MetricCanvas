@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "e35d1d86f963c0624381c560c61a44cc56fd16e8",
+  "sourceCommit": "0f3020d0e0cdadd6a99db30bac5c31e8d8769dec",
   "snapshot": "HEAD",
-  "inventorySha256": "69c19f3e0c77faf6fcb2f3894da393bbac51cc296ad89b69801b4d09632f3488",
+  "inventorySha256": "7ea2305d74e385cf1ba0206857d6ec8c61747c7380030fd028099c5f3f9eaf02",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -539,29 +539,8 @@
       "file": "packages/ui/src/components/date-picker/calendar.ts",
       "language": "typescript-javascript",
       "qualifiedName": "calendarValueError",
-      "line": 73,
-      "selfCC": 22
-    },
-    {
-      "file": "packages/ui/src/components/date-picker/DatePicker.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "submit",
-      "line": 103,
-      "selfCC": 21
-    },
-    {
-      "file": "packages/ui/src/components/date-picker/DatePicker.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "canNavigate",
-      "line": 117,
+      "line": 109,
       "selfCC": 17
-    },
-    {
-      "file": "packages/ui/src/components/date-picker/DatePicker.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "cellDisabled",
-      "line": 132,
-      "selfCC": 16
     },
     {
       "file": "packages/ui/src/components/date-picker/DatePicker.svelte",
@@ -569,13 +548,6 @@
       "qualifiedName": "cellClass",
       "line": 159,
       "selfCC": 20
-    },
-    {
-      "file": "packages/ui/src/components/date-picker/DatePicker.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "cellKey",
-      "line": 180,
-      "selfCC": 42
     },
     {
       "file": "packages/ui/src/components/select/Selection.svelte",
