@@ -53,13 +53,15 @@ test('同树改选清理旧键与未声明参数，刷新恢复同一查询', as
   await closeSelection(region);
   await expect(tableRows(page)).toHaveCount(1);
   await expect(tableRows(page)).toContainText('法国代表处');
+  // floor-allow: 用户确认陌生 URL 参数始终保留（2026-12-14）
   // @test-governance-allow-assertion-change: consolidated L2 page carries default period query param alongside region params
-  expect(nonPeriodSearchParams(page.url())).toEqual([['region-dept', '欧洲地区部']]);
+  expect(nonPeriodSearchParams(page.url())).toEqual([['keep', '保留'], ['region-dept', '欧洲地区部']]);
   await chooseTree(region, '上海代表处');
   await closeSelection(region);
   await expect(tableRows(page)).toContainText('上海代表处');
+  // floor-allow: 用户确认陌生 URL 参数始终保留（2026-12-14）
   // @test-governance-allow-assertion-change: consolidated L2 page carries default period query param alongside region params
-  expect(nonPeriodSearchParams(page.url())).toEqual([['rep-office', '上海代表处']]);
+  expect(nonPeriodSearchParams(page.url())).toEqual([['keep', '保留'], ['rep-office', '上海代表处']]);
   await page.reload();
   await expect(tableRows(page)).toContainText('上海代表处');
   await page.screenshot({ path: info.outputPath('region-url-chinese.png'), fullPage: true });
@@ -67,8 +69,9 @@ test('同树改选清理旧键与未声明参数，刷新恢复同一查询', as
   await region.getByRole('button', { name: '清空Region', exact: true }).click();
   await closeSelection(region);
   await expect(tableRows(page)).toHaveCount(3);
+  // floor-allow: 用户确认陌生 URL 参数始终保留（2026-12-14）
   // @test-governance-allow-assertion-change: consolidated L2 page carries default period query param alongside region params
-  expect(nonPeriodSearchParams(page.url())).toEqual([['region.level', 'office']]);
+  expect(nonPeriodSearchParams(page.url())).toEqual([['keep', '保留'], ['region.level', 'office']]);
   await page.reload();
   await expect(tableRows(page)).toHaveCount(3);
   expect(failures).toEqual([]);
