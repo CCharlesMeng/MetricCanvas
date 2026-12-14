@@ -76,6 +76,10 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(testGovernance.env.METRICCANVAS_TEST_BASE).toBe(
       '${{ github.event.pull_request.base.sha || github.event.before }}',
     );
+    // PRs must audit the diff; first pushes of a branch (all-zero before) fall back to static checks.
+    expect(testGovernance.env.METRICCANVAS_REQUIRE_TEST_BASE).toBe(
+      "${{ github.event_name == 'pull_request' && '1' || '' }}",
+    );
     expect(testGovernance.run).toBe('pnpm test:governance:check');
     // Source checks execute independently, rather than serially behind other jobs.
     for (const job of Object.values(checks)) expect(job).not.toHaveProperty('needs');

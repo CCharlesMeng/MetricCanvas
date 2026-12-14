@@ -42,10 +42,11 @@ jobs:
       - name: 检查硬编码中文单向棘轮
         run: pnpm i18n:literals:check
       - name: 运行覆盖率棘轮、同步工具与 SVG 优化器单元测试
-        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs tools/scripts/sync-workspace.test.mjs
+        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs tools/scripts/sync-workspace.test.mjs tools/scripts/check-coding-standard.test.mjs
       - name: 检查测试治理门禁与防测试篡改审计
         env:
           METRICCANVAS_TEST_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          METRICCANVAS_REQUIRE_TEST_BASE: ${{ github.event_name == 'pull_request' && '1' || '' }}
         run: pnpm test:governance:check
 
   authoring:

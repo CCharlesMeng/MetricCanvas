@@ -61,10 +61,6 @@ export function aggregatePackageCoverage(summaryJson, cwd = process.cwd()) {
 }
 
 // 无逻辑的纯转出包：分支总数为 0 属预期，须在此或台账 zeroBranchReason 显式解释，否则按零分母失败。
-export const ZERO_BRANCH_EXPLANATIONS = {
-  'packages/engine/data-gateway': '纯转出包，仅 re-export，无逻辑分支',
-};
-
 function hasExplanation(text) {
   return typeof text === 'string' && text.trim().length > 0;
 }
@@ -82,7 +78,7 @@ function checkPackage(pkg, metrics, entry) {
   if (!Number.isFinite(allowed)) {
     return { violation: { pkg, rule: 'unregistered-package', actual: metrics.uncoveredBranches, allowed: null } };
   }
-  if (metrics.totalBranches === 0 && !hasExplanation(entry.zeroBranchReason ?? ZERO_BRANCH_EXPLANATIONS[pkg])) {
+  if (metrics.totalBranches === 0 && !hasExplanation(entry.zeroBranchReason)) {
     return { violation: { pkg, rule: 'zero-denominator', actual: 0, allowed } };
   }
   if (metrics.uncoveredBranches > allowed) {
