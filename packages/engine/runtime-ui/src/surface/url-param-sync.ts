@@ -36,6 +36,12 @@ import {
   replaceRuntimeSearch,
   sameURLSearch,
 } from '../url-search';
+import {
+  decideFilterSearch,
+  type FilterSearchDecision,
+  type FilterSearchTrigger,
+  urlHasDeclaredFilterKeys,
+} from './filter-search-policy';
 import type { PageState, UrlSyncSnapshot } from './types';
 
 export interface InitialFilterURLResult {
@@ -103,23 +109,6 @@ export function mergedSearch(
   return params.toString();
 }
 
-function urlHasAnyChangedFilterKey(
-  page: Page,
-  declarations: readonly FilterDeclaration[],
-  search: string,
-  changedIds: ReadonlySet<string>,
-): boolean {
-  if (!changedIds.size) return false;
-  const params = new URLSearchParams(search);
-  const iocRegion = usesIocRegion(page);
-  for (const declaration of declarations) {
-    if (!changedIds.has(declaration.id)) continue;
-    const keys = filterURLKeys(declaration, iocRegion);
-    if (Object.values(keys).some((key) => params.has(key))) return true;
-  }
-  return false;
-}
-
 export function initialSearchWithFinalization(
   page: Page,
   declarations: readonly FilterDeclaration[],
@@ -130,16 +119,23 @@ export function initialSearchWithFinalization(
   navigationAdapter?: RuntimeNavigation,
 ): string {
   const initial = initializeURLSearch(page, search, navigationAdapter);
-  if (!preparation.deferred.size || preparation.pending.size) return initial;
+  const decision = decideFilterSearch({
+    kind: 'initialize',
+    deferredIds: new Set(preparation.deferred.keys()),
+    hasPendingPreparation: preparation.pending.size > 0,
+  });
+  if (!decision.writeURL) return initial;
   const next = mergedSearch(
     page,
     declarations,
     preparingFilters,
     state,
     initial,
-    new Set(preparation.deferred.keys()),
+    decision.urlFilterIds,
   );
-  if (!sameURLSearch(next, initial)) replaceRuntimeSearch(navigationAdapter, next, page);
+  if (decision.replaceWhenUnchanged || !sameURLSearch(next, initial)) {
+    replaceRuntimeSearch(navigationAdapter, next, page);
+  }
   return next;
 }
 
@@ -162,6 +158,15 @@ export type NavigationTargetResolution =
       code: 'NAVIGATION_INPUT_INVALID' | 'NAVIGATION_INPUT_UNAVAILABLE';
       message: string;
     };
+
+export interface FilterSearchExecutionContext {
+  page: Page;
+  declarations: readonly FilterDeclaration[];
+  preparingFilters: readonly string[];
+  state: FilterState;
+  navigationAdapter?: RuntimeNavigation;
+  emit?: (event: RuntimeViewEvent) => void;
+}
 
 export interface UrlParamSyncDeps {
   getPageState: () => PageState;
@@ -294,21 +299,45 @@ export class UrlParamSyncController {
     this.sessionEmit?.({ type: 'tab-change', search: nextSearch });
   }
 
-  private mergeEventSearch(
-    page: Page,
-    declarations: readonly FilterDeclaration[],
-    preparingFilters: readonly string[],
-    state: FilterState,
-    baseSearch: string,
-    onlyFilterIds: ReadonlySet<string> | undefined,
-    eventFilterIds: ReadonlySet<string> | undefined,
-    fallbackSearch: string,
+  applyFilterSearch(
+    decision: FilterSearchDecision,
+    context: FilterSearchExecutionContext,
   ): string {
-    if (!eventFilterIds?.size) return fallbackSearch;
-    const ids = onlyFilterIds ? new Set([...onlyFilterIds, ...eventFilterIds]) : eventFilterIds;
-    return this.syncedTabSearch(
-      mergedSearch(page, declarations, preparingFilters, state, baseSearch, ids),
+    const { page, declarations, preparingFilters, state, navigationAdapter, emit } = context;
+    const merged = mergedSearch(
+      page,
+      declarations,
+      preparingFilters,
+      state,
+      this.sessionSearch,
+      decision.urlFilterIds,
     );
+    const nextSearch = this.syncedTabSearch(merged);
+    if (decision.writeURL) {
+      const searchChanged = !sameURLSearch(nextSearch, this.sessionSearch);
+      this.sessionSearch = nextSearch;
+      this.sessionSearchBound = true;
+      if (decision.replaceWhenUnchanged || searchChanged) {
+        replaceRuntimeSearch(navigationAdapter, nextSearch, page);
+      }
+    }
+    const baseSearch = decision.writeURL ? nextSearch : this.sessionSearch;
+    const eventSearch = decision.eventFilterIds?.size
+      ? this.syncedTabSearch(
+          mergedSearch(
+            page,
+            declarations,
+            preparingFilters,
+            state,
+            baseSearch,
+            decision.eventFilterIds,
+          ),
+        )
+      : nextSearch;
+    if (decision.emitEvent) {
+      emit?.({ type: 'filter-change', search: eventSearch, filterRevision: state.revision });
+    }
+    return eventSearch;
   }
 
   syncFilterSearch(
@@ -323,38 +352,43 @@ export class UrlParamSyncController {
     syncURLOnlyIfPresent = false,
     eventFilterIds?: ReadonlySet<string>,
   ): string {
-    const merged = mergedSearch(
-      page,
-      declarations,
-      preparingFilters,
-      state,
-      this.sessionSearch,
-      onlyFilterIds,
-    );
-    const nextSearch = this.syncedTabSearch(merged);
-    const shouldWriteURL =
-      !syncURLOnlyIfPresent ||
-      urlHasAnyChangedFilterKey(page, declarations, this.sessionSearch, onlyFilterIds ?? new Set());
-    if (shouldWriteURL) {
-      const searchChanged = !sameURLSearch(nextSearch, this.sessionSearch);
-      this.sessionSearch = nextSearch;
-      this.sessionSearchBound = true;
-      if (replaceWhenUnchanged || searchChanged) {
-        replaceRuntimeSearch(navigationAdapter, nextSearch, page);
-      }
+    const emptyIds: ReadonlySet<string> = new Set();
+    let trigger: FilterSearchTrigger;
+    if (syncURLOnlyIfPresent) {
+      const changedIds = onlyFilterIds ?? emptyIds;
+      trigger = {
+        kind: 'system-sync',
+        changedIds,
+        systemAppliedIds: eventFilterIds ?? emptyIds,
+        urlHasChangedKeys: urlHasDeclaredFilterKeys(page, declarations, this.sessionSearch, changedIds),
+      };
+    } else if (onlyFilterIds) {
+      trigger = {
+        kind: 'revision-sync',
+        systemAppliedIds: eventFilterIds ?? emptyIds,
+      };
+    } else {
+      trigger = { kind: 'user-commit', replaceWhenUnchanged };
     }
-    const eventSearch = this.mergeEventSearch(
+    const decision = decideFilterSearch(trigger);
+    const effectiveDecision: FilterSearchDecision =
+      !syncURLOnlyIfPresent && onlyFilterIds?.size
+        ? {
+            ...decision,
+            urlFilterIds: onlyFilterIds,
+            eventFilterIds: eventFilterIds?.size
+              ? new Set([...onlyFilterIds, ...eventFilterIds])
+              : undefined,
+          }
+        : decision;
+    return this.applyFilterSearch(effectiveDecision, {
       page,
       declarations,
       preparingFilters,
       state,
-      shouldWriteURL ? nextSearch : this.sessionSearch,
-      onlyFilterIds,
-      eventFilterIds,
-      nextSearch,
-    );
-    emit?.({ type: 'filter-change', search: eventSearch, filterRevision: state.revision });
-    return eventSearch;
+      navigationAdapter,
+      emit,
+    });
   }
 
   loadTargetInputs(

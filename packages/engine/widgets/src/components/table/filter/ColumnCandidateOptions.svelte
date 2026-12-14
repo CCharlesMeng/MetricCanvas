@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script lang="ts">
   import { localizeEngineErrorMessage } from '@metriccanvas/page/internal';
   import { createSearchInput } from '@metriccanvas/ui';

@@ -11,7 +11,8 @@ import { standardIocRegionFilter } from '../ioc/ioc-header-controls';
 const issue = (path:string,message:string):TypedError => ({type:'SCHEMA_ERROR',path,message});
 
 function rawString(page:Page,sourceId:string,field:string):boolean {
-  const source=page.dataSources[sourceId], definition=source?.fields[field];
+  const source=page.dataSources[sourceId];
+  const definition=source?.fields[field];
   return !!definition && definition.type==='string' && definition.role==='dimension' && 'queryField' in definition;
 }
 function completeQuery(page:Page,id:string,allowDistinct=false):boolean {
@@ -21,8 +22,10 @@ function completeQuery(page:Page,id:string,allowDistinct=false):boolean {
   return queryLeaves(source.source.query).every(q=>{const order=q.body.dsl_list[0].order;return !order||typeof order==='object'&&!Array.isArray(order)&&!('limit' in order)&&!('offset' in order);});
 }
 function lookupInputs(page:Page,table:TableComponent,path:string,owners:Map<string,string>,inputs:Map<string,string>):TypedError[] {
-  const selection=table.props.rowExpansion!.selection!, lookup=selection.parentLookup;
-  const errors:TypedError[]=[], source=page.dataSources[lookup.source];
+  const selection=table.props.rowExpansion!.selection!;
+  const lookup=selection.parentLookup;
+  const errors:TypedError[]=[];
+  const source=page.dataSources[lookup.source];
   if(owners.has(lookup.source))errors.push(issue(path+'/source','父级定位查询必须专属当前模板'));
   owners.set(lookup.source,path);
   if(!completeQuery(page,lookup.source)||!rawString(page,lookup.source,lookup.field))errors.push(issue(path+'/source','父级定位必须是无 compute/结果绑定/窗口的 complete 普通查询，输出原始 string 维度'));
@@ -33,7 +36,9 @@ function lookupInputs(page:Page,table:TableComponent,path:string,owners:Map<stri
   return errors;
 }
 function lookupInputErrors(page:Page,lookup:NonNullable<NonNullable<TableComponent['props']['rowExpansion']>['selection']>['parentLookup'],id:string,path:string,inputs:Map<string,string>,source:Page['dataSources'][string]):TypedError[]{
-  const errors:TypedError[]=[],f=page.filters?.find(f=>f.id===id),b=lookup.bindings[id];
+  const errors:TypedError[]=[];
+  const f=page.filters?.find(f=>f.id===id);
+  const b=lookup.bindings[id];
   if(inputs.has(id))errors.push(issue(path+'/filters','定位输入必须专属当前模板'));
   inputs.set(id,lookup.source);
   if(!f||f.type!=='dimension'||f.hierarchy||f.visible!==false)errors.push(issue(path+'/filters','定位私有输入必须是隐藏非层级 dimension'));
@@ -48,7 +53,8 @@ function lookupBindingExists(page:Page,b:NavigationBinding,privateIds:string[]):
 }
 /** New invariants are confined to explicitly enabled hierarchy selection. */
 export function hierarchySelectionErrors(page:Page,table:TableComponent,path:string,owners:Map<string,string>,inputs:Map<string,string>):TypedError[]{
-  const expansion=table.props.rowExpansion!, s=expansion.selection;
+  const expansion=table.props.rowExpansion!;
+  const s=expansion.selection;
   const errors:TypedError[]=[];
   if(expansion.data.type==='query'&&!s&&Object.values(expansion.data.bindings).some(b=>b.source==='selection'))errors.push(issue(path+'/data/bindings','私有 selection 输入要求显式层级联动'));
   if(!s)return errors;
@@ -58,7 +64,8 @@ export function hierarchySelectionErrors(page:Page,table:TableComponent,path:str
 }
 function standardRegionHierarchy(page:Page,filter:NonNullable<Page['filters']>[number]):boolean {
   if(filter.type!=='dimension'||filter.id!=='region'||!usesIocRegion(page))return false;
-  const levels=filter.hierarchy??[],standard=standardIocRegionFilter().hierarchy!;
+  const levels=filter.hierarchy??[];
+  const standard=standardIocRegionFilter().hierarchy!;
   return levels.length===standard.length&&standard.every((level,index)=>level.id===levels[index]!.id&&level.dimension===levels[index]!.dimension);
 }
 function validHierarchyLevels(page:Page,filter:NonNullable<Page['filters']>[number]|undefined,parent:string,child:string):boolean{
@@ -67,7 +74,9 @@ function validHierarchyLevels(page:Page,filter:NonNullable<Page['filters']>[numb
   return filter.selection?.mode==='single'&&filter.treeSelection==='level'&&levels?.length===2&&levels[0]!.id===parent&&levels[1]!.id===child;
 }
 function selectionDeclarationErrors(page:Page,table:TableComponent,path:string):TypedError[]{
-  const expansion=table.props.rowExpansion!,s=expansion.selection!,errors:TypedError[]=[];
+  const expansion=table.props.rowExpansion!;
+  const s=expansion.selection!;
+  const errors:TypedError[]=[];
   const f=page.filters?.find(f=>f.id===s.filter);
   if(!validHierarchyLevels(page,f,s.parentLevel,s.childLevel))errors.push(issue(path+'/selection/filter','层级联动要求显式单选的两层结构树，或 IOC 标准三层 Region 的地区部与代表处'));
   if(expansion.data.type!=='query')errors.push(issue(path+'/selection','层级联动仅用于 query 子表格'));
@@ -77,9 +86,12 @@ function selectionDeclarationErrors(page:Page,table:TableComponent,path:string):
   return errors;
 }
 function childSelectionErrors(page:Page,table:TableComponent,path:string):TypedError[]{
-  const expansion=table.props.rowExpansion!,s=expansion.selection!,errors:TypedError[]=[];
+  const expansion=table.props.rowExpansion!;
+  const s=expansion.selection!;
+  const errors:TypedError[]=[];
   if(expansion.data.type==='query'){
-    const input=expansion.data, bindings=Object.values(input.bindings);
+    const input=expansion.data;
+    const bindings=Object.values(input.bindings);
     if(bindings.filter(b=>b.source==='selection').length!==1||!bindings.some(b=>b.source==='row'&&b.field===s.parentField))errors.push(issue(path+'/data/bindings','子表必须绑定父级匹配字段与恰好一个私有 selection 输入'));
     if(sourceFilterIds(page.dataSources[input.source]).includes(s.filter))errors.push(issue(path+'/data/source','子查询不能同时直接绑定层级筛选'));
     for(const id of input.filters)if(input.bindings[id]?.source==='selection'){

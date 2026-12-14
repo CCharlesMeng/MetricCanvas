@@ -97,10 +97,11 @@
   }
 
   function setFilterValues(values: (string | number)[], all = false) {
-    onheaderfilter?.(
-      field,
-      all ? { mode: 'select', values, all: true } : values.length > 0 ? { mode: 'select', values } : null
-    );
+    if (all) {
+      onheaderfilter?.(field, { mode: 'select', values, all: true });
+      return;
+    }
+    onheaderfilter?.(field, values.length > 0 ? { mode: 'select', values } : null);
   }
 
   function toggleFilterValue(option: string | number) {

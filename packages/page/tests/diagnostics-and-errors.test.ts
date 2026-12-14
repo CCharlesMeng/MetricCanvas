@@ -9,6 +9,7 @@ import { parsePage } from '../src/validate';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
 import { validate } from '../src';
 import { ERROR_TYPES } from '../src/errors';
+import { lintPageTables } from '../src/lint/table-linter';
 
 describe('structured-diagnostics', () => {
 function cloneDoc<T>(doc: T): T {
@@ -763,4 +764,305 @@ describe('页面数据源结构诊断', () => {
     );
   });
 });
+});
+
+describe('page lint behavior freeze', () => {
+  it('returns ok:true with empty findings for non-object inputs and keeps ok:true when only runtimePreconditions exist', () => {
+    expect(lintPageTables(null)).toEqual({ ok: true, warnings: [], runtimePreconditions: [] });
+    expect(lintPageTables('invalid')).toEqual({ ok: true, warnings: [], runtimePreconditions: [] });
+
+    const preconditionsOnlyDoc = {
+      layout: 'dashboard',
+      dataSources: {
+        base: {
+          fields: {
+            id: { type: 'string', role: 'dimension', queryField: 'id' },
+            name: { type: 'string', role: 'dimension', queryField: 'name' },
+          },
+          source: { type: 'query', query: { language: 'dqe', body: {} } },
+        },
+        joined: {
+          fields: {
+            id: { type: 'string', role: 'dimension' },
+            name: { type: 'string', role: 'dimension' },
+          },
+          source: {
+            type: 'pagedJoin',
+            rowKey: 'id',
+            records: { baseMember: 'base' },
+            members: { base: { source: 'base', canSelectPage: true } },
+            projection: {
+              id: { member: 'base', field: 'id' },
+              name: { member: 'base', field: 'name' },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's0',
+          components: [
+            {
+              id: 't1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'joined' },
+              props: {
+                columns: [{ field: 'id' }, { field: 'name' }],
+                toolbar: { search: { fields: ['id', 'name'] } },
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const report = lintPageTables(preconditionsOnlyDoc);
+    expect(report.ok).toBe(true);
+    expect(report.warnings).toEqual([]);
+    expect(report.runtimePreconditions.map((item) => ({ code: item.code, path: item.path }))).toEqual([
+      {
+        code: 'GATEWAY_MULTI_FIELD_OR_SEARCH_REQUIRED',
+        path: '/sections/0/components/0/props/toolbar/search/fields',
+      },
+      {
+        code: 'RECORD_JOIN_UNIQUE_KEY_VERIFICATION_REQUIRED',
+        path: '/dataSources/joined/source/rowKey',
+      },
+      {
+        code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
+        path: '/sections/0/components/0/props/pagination',
+      },
+    ]);
+  });
+
+  it('freezes exact diagnostic order, codes, paths, relatedPaths, and fixOptions across all lint domains', () => {
+    const compositeDoc = {
+      layout: 'dashboard',
+      filters: [
+        { id: 'region', type: 'dimension', hierarchy: [{ id: 'l1' }, { id: 'l2' }] },
+        { id: 'biz', type: 'dimension' },
+        { id: 'cloud', type: 'dimension' },
+        { id: 'period', type: 'timeRange' },
+        { id: 'key-rep-only', type: 'boolean', label: '仅看重点国代' },
+      ],
+      dataSources: {
+        q1: {
+          fields: {
+            month: { type: 'date', role: 'dimension', queryField: 'month' },
+            val: { type: 'number', role: 'measure', queryField: 'val' },
+            computed: { type: 'number', role: 'measure' },
+          },
+          rowFilter: [{ field: 'month', in: 'regin-dept' }],
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {},
+              filterBindings: {
+                region: { target: 'dimension', queryField: 'region_name' },
+              },
+            },
+            initial: {
+              capturedAt: '2026-04-30T00:00:00Z',
+              rows: [
+                { month: '2026-03', val: 10 },
+                { month: '2026-03', val: 20 },
+              ],
+            },
+          },
+        },
+        q2: {
+          fields: {
+            cat: { type: 'string', role: 'dimension', queryField: 'cat' },
+            val: { type: 'number', role: 'measure', queryField: 'val' },
+          },
+          source: {
+            type: 'query',
+            query: { language: 'dqe', body: {} },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's0',
+          container: 'plain',
+          components: [
+            {
+              id: 'pie1',
+              type: 'pieChart',
+              layout: { span: 6 },
+              visibleWhen: { filter: 'ghost-vis' },
+              data: { main: 'q2' },
+              props: {
+                categoryField: 'cat',
+                valueField: 'val',
+                legend: { type: 'table', columns: [{ field: 'missing-col' }] },
+              },
+            },
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'],
+                filterRows: [{ filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'] }],
+              },
+            },
+            {
+              id: 'fg',
+              type: 'filterGroup',
+              layout: { span: 6 },
+              props: { filterId: 'undeclared-fg' },
+            },
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'q1' },
+              props: {
+                pagination: { mode: 'query' },
+                defaultSort: [{ field: 'month', order: 'regin-dept' }],
+                toolbar: { search: { fields: ['computed'] } },
+                columns: [{ field: 'month' }, { field: 'val' }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const report = lintPageTables(compositeDoc);
+    expect(report.ok).toBe(false);
+    expect(report.warnings.map((item) => ({ code: item.code, path: item.path }))).toEqual([
+      {
+        code: 'TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION',
+        path: '/sections/0/components/3/props/defaultSort',
+      },
+      {
+        code: 'TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD',
+        path: '/sections/0/components/3/props/toolbar/search/fields',
+      },
+      {
+        code: 'INITIAL_ROW_SCALAR_TYPE_MISMATCH',
+        path: '/dataSources/q1/source/initial/rows',
+      },
+      {
+        code: 'DATASOURCE_ROW_FILTER_TYPO_SET_ID',
+        path: '/dataSources/q1/rowFilter/0/in',
+      },
+      {
+        code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+        path: '/dataSources/q1/source/query/filterBindings/region',
+      },
+      {
+        code: 'PLAIN_SECTION_BARE_CHART',
+        path: '/sections/0/container',
+      },
+      {
+        code: 'CONDITION_MISSING_FILTER_REF',
+        path: '/sections/0/components/0/visibleWhen/filter',
+      },
+      {
+        code: 'PIE_LEGEND_TABLE_MISSING_FIELD',
+        path: '/sections/0/components/0/props/legend/columns/0/field',
+      },
+      {
+        code: 'IOC_HEADER_POSITION_NOT_FIRST',
+        path: '/sections/0/components/1',
+      },
+      {
+        code: 'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
+        path: '/sections/0/components/1/props/filterRows',
+      },
+      {
+        code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+        path: '/sections/0/components/1/props/filterIds',
+      },
+      {
+        code: 'IOC_HEADER_FILTER_NO_CONSUMER',
+        path: '/sections/0/components/1/props/filterIds',
+      },
+      {
+        code: 'IOC_HEADER_DIMENSION_NO_CANDIDATES',
+        path: '/filters',
+      },
+      {
+        code: 'IOC_HEADER_FILTER_NO_CONSUMER',
+        path: '/sections/0/components/1/props/filterIds',
+      },
+      {
+        code: 'IOC_HEADER_DIMENSION_NO_CANDIDATES',
+        path: '/filters',
+      },
+      {
+        code: 'IOC_HEADER_FILTER_NO_CONSUMER',
+        path: '/sections/0/components/1/props/filterIds',
+      },
+      {
+        code: 'IOC_HEADER_FILTER_NOT_DECLARED',
+        path: '/sections/0/components/1/props/filterIds',
+      },
+      {
+        code: 'FILTER_GROUP_UNDECLARED_FILTER',
+        path: '/sections/0/components/2/props/filterId',
+      },
+      {
+        code: 'TABLE_DEFAULT_SORT_TYPO_SET_ID',
+        path: '/sections/0/components/3/props/defaultSort/0/order',
+      },
+    ]);
+
+    for (const warning of report.warnings) {
+      expect(warning.severity).toBe('warning');
+      expect(warning.fixOptions?.length).toBeGreaterThan(0);
+    }
+    expect(report.warnings[1]?.relatedPaths).toEqual(['/dataSources/q1/fields/computed']);
+    expect(report.warnings[4]?.relatedPaths).toEqual(['/filters']);
+    expect(report.warnings[7]?.relatedPaths).toEqual(['/dataSources/q2/fields']);
+  });
+
+  it('flags IOC_HEADER_FILTER_ORDER_MISMATCH when primary header filters violate scope-boolean -> time -> dimension order', () => {
+    const doc = {
+      layout: 'dashboard',
+      filters: [
+        { id: 'biz', type: 'dimension', emptyLabel: '全部业务', options: [{ label: 'A', value: 'a' }] },
+        { id: 'period', type: 'timeRange' },
+      ],
+      dataSources: {
+        q1: {
+          fields: { val: { type: 'number', role: 'measure', queryField: 'val' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {},
+              filterBindings: { biz: { target: 'dimension' }, period: { target: 'time' } },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's0',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: { filterIds: ['biz', 'period'] },
+            },
+          ],
+        },
+      ],
+    };
+
+    const report = lintPageTables(doc);
+    expect(report.warnings.map((item) => ({ code: item.code, path: item.path }))).toEqual([
+      {
+        code: 'IOC_HEADER_FILTER_ORDER_MISMATCH',
+        path: '/sections/0/components/0/props/filterIds',
+      },
+    ]);
+  });
 });

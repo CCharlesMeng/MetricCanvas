@@ -1,7 +1,6 @@
 import {
   createFinalizationPreparation,
   type createSourceCandidateSession,
-  preservedQueryError,
 } from '@metriccanvas/data-execution/runtime';
 import type { Page, TypedError } from '@metriccanvas/page';
 import {
@@ -47,7 +46,7 @@ import { discardPreparingData } from '../preparation-blocked';
 import type { RetainedScreenData } from '../retained-screen-data';
 import { classifyRuntimeError, warnRuntimeFallback } from '../runtime-errors';
 import type { createTableController } from '../table/controller';
-import { changedFilters } from '../table/state';
+import { changedFilters } from '../filter-state';
 import type { RuntimeNavigation, RuntimeViewEvent } from '../types';
 import {
   type FilterCandidateContext,
@@ -56,6 +55,11 @@ import {
   publishCandidateReceipts,
   sourceFilterCandidates,
 } from './filter-candidates';
+import {
+  decideFilterSearch,
+  type FilterSearchTrigger,
+  urlHasDeclaredFilterKeys,
+} from './filter-search-policy';
 import type { IocNavigationController, IocRegionSession } from './ioc-navigation-controller';
 import {
   applyPendingPeriodsToFilterState,
@@ -152,13 +156,7 @@ function failTimeInitialization(
   emit: ((event: RuntimeViewEvent) => void) | undefined,
   cause?: unknown,
 ): void {
-  if (
-    !host.isSessionCurrent(mySession) ||
-    signal.aborted ||
-    preservedQueryError(cause).code === 'DQE_CANCELLED'
-  ) {
-    return;
-  }
+  if (!host.isSessionCurrent(mySession) || signal.aborted) return;
   publishFilterError(
     host,
     emit,
@@ -169,13 +167,11 @@ function failTimeInitialization(
 function resolveSharedInitialFilters(
   host: SessionBindingHost,
   ctx: SessionRunContext,
-  fromURL: Map<string, FilterValue>,
-  rollingInputs: ReadonlySet<string>,
-  pendingRegion: ReturnType<typeof readInitialFilterURL>['pendingRegion'],
-  clock: Date,
+  urlResult: ReturnType<typeof readInitialFilterURL>,
   localOptions: ReadonlyMap<string, readonly string[]>,
 ): { values: Map<string, FilterValue>; seededIds: Set<string> } {
   const { loaded, bootstrap } = ctx;
+  const { fromURL, rollingInputs, pendingRegion } = urlResult;
   const explicitURLIds = new Set<string>([
     ...fromURL.keys(),
     ...(pendingRegion ? [IOC_REGION_FILTER_ID] : []),
@@ -199,7 +195,7 @@ function resolveSharedInitialFilters(
   }
   const excluded = new Set<string>([...explicitURLIds, ...rollingInputs]);
   return adaptSharedHeaderFilters(sharedState, loaded, loaded.filters ?? [], excluded, {
-    clock,
+    clock: host.getState().candidateClock,
     localOptions,
   });
 }
@@ -233,7 +229,7 @@ export async function prepareSessionFilters(
     publishFilterError(host, emit, localIssue);
     return;
   }
-  const shared = resolveSharedInitialFilters(host, ctx, fromURL, rollingInputs, pendingRegion, clock, localOptions);
+  const shared = resolveSharedInitialFilters(host, ctx, urlResult, localOptions);
   const explicit = bootstrap?.filters ?? new Map([...shared.values, ...fromURL]);
   const displaySnapshot = host.getDisplaySnapshot();
   const preparation = createFinalizationPreparation(
@@ -267,9 +263,19 @@ export async function prepareSessionFilters(
     );
     host.publish({ pageState: { phase: 'ready', page: readyPage, capabilities } });
   }
-  return resolveInitialNavigation(
-    host, ctx, officeRedirect, preparation, bootstrap ? new Map() : fromDeclarations, fromURL, pendingRegion, localOptions, shared.seededIds,
-  );
+  return resolveInitialNavigation(host, ctx, officeRedirect, preparation, {
+    defaults: bootstrap ? new Map() : fromDeclarations,
+    urlResult,
+    localOptions,
+    sharedSeededIds: shared.seededIds,
+  });
+}
+
+interface InitialNavigationSeed {
+  defaults: Map<string, FilterValue>;
+  urlResult: ReturnType<typeof readInitialFilterURL>;
+  localOptions: ReadonlyMap<string, readonly string[]>;
+  sharedSeededIds: Set<string>;
 }
 
 async function resolveInitialNavigation(
@@ -277,11 +283,7 @@ async function resolveInitialNavigation(
   ctx: SessionRunContext,
   redirect: NavigationTarget | undefined,
   preparation: ReturnType<typeof createFinalizationPreparation>,
-  defaults: Map<string, FilterValue>,
-  fromURL: Map<string, FilterValue>,
-  pendingRegion: ReturnType<typeof readInitialFilterURL>['pendingRegion'],
-  localOptions: ReadonlyMap<string, readonly string[]>,
-  sharedSeededIds: Set<string>,
+  seed: InitialNavigationSeed,
 ): Promise<PreparedSessionFilters | undefined> {
   try {
     const finalizationDates = await (redirect && preparation.unresolved.size
@@ -289,7 +291,7 @@ async function resolveInitialNavigation(
       : preparation.initialDates());
     if (!host.isSessionCurrent(ctx.mySession) || host.isAuthInvalidated()) return;
     const restored = finalizationDates ? preparation.values(finalizationDates) : [];
-    const initialFilters = new Map([...defaults, ...restored, ...preparation.immediate]);
+    const initialFilters = new Map([...seed.defaults, ...restored, ...preparation.immediate]);
     if (redirect) {
       host.iocNav.navigateOffice(redirect, initialFilters, {
         replace: true,
@@ -299,13 +301,13 @@ async function resolveInitialNavigation(
     }
     host.publish({ resolvedFinalizationDates: finalizationDates });
     return {
-      fromURL,
-      pendingRegion,
+      fromURL: seed.urlResult.fromURL,
+      pendingRegion: seed.urlResult.pendingRegion,
       preparation,
-      localOptions,
+      localOptions: seed.localOptions,
       initialFilters,
       finalizationDates,
-      sharedSeededIds,
+      sharedSeededIds: seed.sharedSeededIds,
     };
   } catch (cause) {
     failTimeInitialization(host, ctx.mySession, ctx.signal, ctx.emit, cause);
@@ -395,14 +397,43 @@ function createSystemSyncScope(): SystemSyncScope {
   };
 }
 
+const EMPTY_FILTER_IDS: ReadonlySet<string> = new Set();
+
+interface FilterSyncSession {
+  readonly host: SessionBindingHost;
+  readonly ctx: SessionRunContext;
+  readonly state: RuntimeFilterState;
+  readonly prepared: PreparedSessionFilters;
+  readonly systemSync: SystemSyncScope;
+  readonly systemAppliedIds: Set<string>;
+}
+
+function executeFilterSearch(binding: FilterSyncSession, trigger: FilterSearchTrigger): void {
+  const current = binding.host.getState();
+  binding.host.urlSync.applyFilterSearch(decideFilterSearch(trigger), {
+    page: binding.ctx.loaded,
+    declarations: current.declarations,
+    preparingFilters: current.preparingFilters,
+    state: binding.state,
+    navigationAdapter: binding.ctx.navigationAdapter,
+    emit: binding.ctx.emit,
+  });
+}
+
 export function attachOrchestratorAndLoaders(
   host: SessionBindingHost,
   ctx: SessionRunContext,
   state: RuntimeFilterState,
   prepared: PreparedSessionFilters,
 ): void {
-  const systemSync = createSystemSyncScope();
-  const systemAppliedIds = new Set<string>(prepared.sharedSeededIds);
+  const binding: FilterSyncSession = {
+    host,
+    ctx,
+    state,
+    prepared,
+    systemSync: createSystemSyncScope(),
+    systemAppliedIds: new Set<string>(prepared.sharedSeededIds),
+  };
   const regionSession = host.iocNav.createRegionSession(
     ctx.loaded,
     ctx.search,
@@ -437,7 +468,7 @@ export function attachOrchestratorAndLoaders(
     );
     const sharedState = host.getHeaderSharedState?.();
     enrichSharedRegionParentDept(sharedState, current.filterValues, next);
-    systemSync.run(() => {
+    binding.systemSync.run(() => {
       reconcileSharedHeaderCandidates({
         declarations: current.declarations,
         seededIds: prepared.sharedSeededIds,
@@ -470,17 +501,7 @@ export function attachOrchestratorAndLoaders(
     });
   };
 
-  subscribeFilterState(
-    host,
-    ctx,
-    state,
-    prepared,
-    regionSession,
-    loadAll,
-    receiveCandidates,
-    systemSync,
-    systemAppliedIds,
-  );
+  subscribeFilterState(binding, regionSession, loadAll, receiveCandidates);
   const snapshot = host.getState();
   const initializedSearch = initialSearchWithFinalization(
     ctx.loaded,
@@ -493,19 +514,13 @@ export function attachOrchestratorAndLoaders(
   );
   host.urlSync.setSessionSearch(initializedSearch);
   host.syncTableState(ctx.loaded);
-  if (ctx.capabilities.filters && systemAppliedIds.size > 0) {
-    host.urlSync.syncFilterSearch(
-      ctx.loaded,
-      snapshot.declarations,
-      snapshot.preparingFilters,
-      state,
-      ctx.navigationAdapter,
-      ctx.emit,
-      false,
-      new Set(),
-      true,
-      systemAppliedIds,
-    );
+  if (ctx.capabilities.filters && binding.systemAppliedIds.size > 0) {
+    executeFilterSearch(binding, {
+      kind: 'system-sync',
+      changedIds: EMPTY_FILTER_IDS,
+      systemAppliedIds: binding.systemAppliedIds,
+      urlHasChangedKeys: false,
+    });
   }
   host.publish({
     pageState: {
@@ -519,71 +534,73 @@ export function attachOrchestratorAndLoaders(
     },
   });
   attachPageStream(host, ctx, state);
-  attachFinalizationCompletion(host, ctx, state, prepared, systemSync);
-  attachPeriodFactsRefresher(host, state, prepared, ctx.mySession, systemSync);
+  attachFinalizationCompletion(host, ctx, state, prepared, binding.systemSync);
+  attachPeriodFactsRefresher(host, state, prepared, ctx.mySession, binding.systemSync);
   if (ctx.capabilities.filters) attachCandidatesLoader(host, ctx.mySession, receiveCandidates, loadAll);
 }
 
-function syncPostFilterChange(
-  host: SessionBindingHost,
-  ctx: SessionRunContext,
-  state: RuntimeFilterState,
-  prepared: PreparedSessionFilters,
-  previous: FilterValues,
+interface FilterStateChange {
+  previous: FilterValues;
+  values: FilterValues;
+  changed: ReadonlySet<string>;
+  revisionChanged: boolean;
+}
+
+function recordPendingRegionHeader(
+  binding: FilterSyncSession,
   values: FilterValues,
   changed: ReadonlySet<string>,
-  revisionChanged: boolean,
-  isSystemSync: boolean,
-  systemAppliedIds: Set<string>,
 ): void {
+  const sharedState = binding.host.getHeaderSharedState?.();
+  if (!sharedState || !binding.prepared.pendingRegion || !changed.has(IOC_REGION_FILTER_ID)) return;
+  const current = binding.host.getState();
+  recordHeaderFilterValues(
+    sharedState,
+    binding.ctx.loaded,
+    current.declarations,
+    values,
+    new Set([IOC_REGION_FILTER_ID]),
+    (office) => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
+  );
+}
+
+function syncPostFilterChange(binding: FilterSyncSession, change: FilterStateChange): void {
+  const { host, ctx, systemSync, systemAppliedIds } = binding;
   if (!ctx.capabilities.filters) return;
-  if (changed.size > 0 && !isSystemSync) {
+  const isSystemSync = systemSync.active();
+  if (change.changed.size > 0 && !isSystemSync) {
     systemAppliedIds.clear();
-    handleUserFilterChange(host, ctx, state, prepared, previous, values, changed);
+    handleUserFilterChange(binding, change.previous, change.values, change.changed);
     return;
   }
-  if (changed.size > 0 || revisionChanged) {
-    if (isSystemSync) {
-      for (const id of changed) systemAppliedIds.add(id);
-    }
+  if (change.changed.size === 0 && !change.revisionChanged) return;
+  if (isSystemSync) {
+    for (const id of change.changed) systemAppliedIds.add(id);
+    recordPendingRegionHeader(binding, change.values, change.changed);
     const current = host.getState();
-    const sharedState = host.getHeaderSharedState?.();
-    if (sharedState && prepared.pendingRegion && changed.has(IOC_REGION_FILTER_ID)) {
-      recordHeaderFilterValues(
-        sharedState,
+    executeFilterSearch(binding, {
+      kind: 'system-sync',
+      changedIds: change.changed,
+      systemAppliedIds,
+      urlHasChangedKeys: urlHasDeclaredFilterKeys(
         ctx.loaded,
         current.declarations,
-        values,
-        new Set([IOC_REGION_FILTER_ID]),
-        (office) => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
-      );
-    }
-    host.urlSync.syncFilterSearch(
-      ctx.loaded,
-      current.declarations,
-      current.preparingFilters,
-      state,
-      ctx.navigationAdapter,
-      ctx.emit,
-      false,
-      changed,
-      isSystemSync,
-      systemAppliedIds,
-    );
+        host.urlSync.getSessionSearch(),
+        change.changed,
+      ),
+    });
+    return;
   }
+  executeFilterSearch(binding, { kind: 'revision-sync', systemAppliedIds });
 }
 
 function subscribeFilterState(
-  host: SessionBindingHost,
-  ctx: SessionRunContext,
-  state: RuntimeFilterState,
-  prepared: PreparedSessionFilters,
+  binding: FilterSyncSession,
   regionSession: IocRegionSession,
   loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void,
   receiveCandidates: (next: DimensionValuesSnapshots) => void,
-  systemSync: SystemSyncScope,
-  systemAppliedIds: Set<string>,
 ): void {
+  const { host, ctx, state } = binding;
   let primed = false;
   host.addDisposer(
     state.subscribe((values) => {
@@ -624,18 +641,7 @@ function subscribeFilterState(
         pageState: { phase: 'ready', page: presentationPage, capabilities: ctx.capabilities },
       });
       if (primed) {
-        syncPostFilterChange(
-          host,
-          ctx,
-          state,
-          prepared,
-          previous,
-          values,
-          changed,
-          revisionChanged,
-          systemSync.active(),
-          systemAppliedIds,
-        );
+        syncPostFilterChange(binding, { previous, values, changed, revisionChanged });
       }
       primed = true;
       host.syncTableState(ctx.loaded);
@@ -644,14 +650,12 @@ function subscribeFilterState(
 }
 
 function handleUserFilterChange(
-  host: SessionBindingHost,
-  ctx: SessionRunContext,
-  state: RuntimeFilterState,
-  prepared: PreparedSessionFilters,
+  binding: FilterSyncSession,
   previous: FilterValues,
   values: FilterValues,
   changed: ReadonlySet<string>,
 ): void {
+  const { host, ctx, prepared } = binding;
   const current = host.getState();
   for (const id of changed) prepared.sharedSeededIds.delete(id);
   host.addSessionExplicitURLFilterIds?.(changed);
@@ -666,14 +670,7 @@ function handleUserFilterChange(
       (office) => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
     );
   }
-  host.urlSync.syncFilterSearch(
-    ctx.loaded,
-    current.declarations,
-    current.preparingFilters,
-    state,
-    ctx.navigationAdapter,
-    ctx.emit,
-  );
+  executeFilterSearch(binding, { kind: 'user-commit' });
   try {
     ctx.bootstrap?.recordFilters?.(values);
   } catch (cause) {
@@ -746,13 +743,7 @@ function attachFinalizationCompletion(
       ctx.emit?.({ type: 'ready', pageId: ctx.loaded.id });
     })
     .catch((cause) => {
-      if (
-        !host.isSessionCurrent(ctx.mySession) ||
-        ctx.signal.aborted ||
-        preservedQueryError(cause).code === 'DQE_CANCELLED'
-      ) {
-        return;
-      }
+      if (!host.isSessionCurrent(ctx.mySession) || ctx.signal.aborted) return;
       const errors: TypedError[] = [
         classifyRuntimeError(cause, '/filters', '定稿日期无法生成合法的时间默认值'),
       ];

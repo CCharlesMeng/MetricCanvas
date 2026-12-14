@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script lang="ts">
   import { useUiMessages } from '../../../shared/contexts/locale-context';
   const readUi = useUiMessages();
