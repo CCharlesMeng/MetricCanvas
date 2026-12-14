@@ -80,6 +80,36 @@ export interface DataContextPort {
     signal?: AbortSignal,
   ): Promise<DataContextSnapshot> | DataContextSnapshot;
 }
+export type PlatformRoutingMode = 'browser' | 'memory';
+
+/**
+ * Host-supplied rendering bindings aligned with `@metriccanvas/embed` `RuntimeInput`
+ * (excluding per-page `document`, `execution`, `initialSearch`, `navigation`).
+ * Portable across standalone, qiankun microfrontend, and remote workbench SDK entries.
+ */
+export interface PlatformRuntimeBindings {
+  /** Host-owned DataGateway (e.g. OM gateway with appId/orgId headers, region tree, key-office list, finalization, metric definitions). */
+  dataGateway?: unknown;
+  /** Host-owned DisplayInputs (`{ getSnapshot, subscribe }`). */
+  displayInputs?: unknown;
+  /** Host-supplied named display dictionaries for `{ type: "dictionary", id }` formats. */
+  displayDictionaries?: Readonly<Record<string, Readonly<Record<string, string>> | ((value: string | number) => string | undefined)>>;
+  /** Host-owned RegionMapAdapter (`{ geography?, resolveViewport?, displayNames? }`). */
+  regionMap?: unknown;
+  /** Host-owned Excel export permission; only literal `true` grants export when `permissions` is provided. */
+  permissions?: { canExport?: boolean; funcAuthority?: readonly unknown[] };
+  /** Host-owned single-sheet table export handler. */
+  exportHandler?: unknown;
+  /** Host-owned AI summary config (`{ generate, ... }`). */
+  aiSummary?: unknown;
+  /** Opt in to host login recovery on DQE HTTP 401/403/419. */
+  onAuthRequired?: (event: { type: 'auth-required'; status: number }) => void;
+  /** Instance locale (`zh-CN` / `en-US`, etc.), hot-updatable. */
+  locale?: string;
+  /** Optional read-only filter editing override. */
+  filterEditing?: { readOnly: boolean; reason?: string };
+}
+
 export interface PlatformPortalProps<TrustedAuthoring = never> {
   routeBase: string;
   readConfig: () => Partial<PlatformRuntimeConfig> | null | undefined;
@@ -101,6 +131,36 @@ export interface PlatformPortalProps<TrustedAuthoring = never> {
   filterCandidates?: unknown;
   /** Optional read-only data context catalog port; local preview falls back to page & local snapshot. */
   dataContext?: DataContextPort;
+  /** Optional host rendering bindings matching `@metriccanvas/embed` (dataGateway, regionMap, displayDictionaries, permissions, etc.). */
+  runtime?: PlatformRuntimeBindings;
+  /** Routing strategy: `'browser'` owns prefix URLs; `'memory'` keeps navigation internal without touching `window.history`. */
+  routingMode?: PlatformRoutingMode;
+  /** Initial virtual route in `'memory'` routing mode (default `'/create'`). */
+  initialPath?: string;
+}
+
+/** Remote-loadable embeddable workbench SDK mount options (no nested micro-frontend). */
+export interface WorkbenchEmbedOptions<TrustedAuthoring = never>
+  extends Omit<PlatformPortalProps<TrustedAuthoring>, 'routeBase'> {
+  /** Path prefix used only when `routingMode` is `'browser'`; defaults to `'/'` in `'memory'` mode. */
+  routeBase?: string;
+  /** Defaults to `'memory'` so the embedded workbench never mutates the host router or `window.history`. */
+  routingMode?: PlatformRoutingMode;
+  /** Initial virtual route in `'memory'` mode (default `'/create'`). */
+  initialPath?: string;
+  /** Optional stylesheet URL override; omitted auto-loads sibling CSS relative to the module URL; `false` disables auto-loading. */
+  stylesheetUrl?: string | false;
+}
+
+export interface WorkbenchEmbedHandle {
+  /** Hot-updates host rendering bindings (e.g. OM appId/orgId gateway, permissions, locale) without unmounting the workbench. */
+  updateRuntime(next: PlatformRuntimeBindings): void;
+  /** Navigates inside the mounted workbench (e.g. `'/create?page=foo&resource=bar'` or `'/manage'`). */
+  navigate(target: string, options?: { replaceState?: boolean }): Promise<boolean>;
+  /** Evaluates unsaved-work leave guards; integrate with host router guards such as Angular `CanDeactivate`. */
+  canLeave(): boolean | Promise<boolean>;
+  /** Idempotent teardown releasing DOM, listeners, timers and active sessions. */
+  destroy(): Promise<void>;
 }
 
 /** Versioned deployment seam. Implementations live outside the platform repository. */

@@ -11,10 +11,12 @@
     publication,
     dataGateway,
     aiSummary,
+    runtime,
   }: {
     publication: ReturnType<typeof createInlineParameterPublication>;
     dataGateway?: DataGateway;
     aiSummary?: PlatformServices['aiSummary'];
+    runtime?: PlatformServices['runtime'];
   } = $props();
 
   let view = $state(untrack(() => publication.snapshot()));
@@ -220,7 +222,19 @@
     {#if view.previewDocument}
       <div class="step-card preview-card">
         <h3>模板预览效果</h3>
-        <RuntimeView {aiSummary} document={view.previewDocument} {dataGateway} />
+        <RuntimeView
+          {aiSummary}
+          displayInputs={runtime?.displayInputs}
+          displayDictionaries={runtime?.displayDictionaries}
+          regionMap={runtime?.regionMap}
+          hostCanExport={runtime?.hostCanExport}
+          exportHandler={runtime?.exportHandler}
+          onAuthRequired={runtime?.onAuthRequired}
+          locale={runtime?.locale}
+          filterEditing={runtime?.filterEditing}
+          document={view.previewDocument}
+          dataGateway={runtime?.dataGateway ?? dataGateway}
+        />
       </div>
     {/if}
 

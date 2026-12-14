@@ -31,6 +31,7 @@
     allowDelete = true,
     instanceState,
     dataGateway,
+    runtime,
     aiSummary,
     displayInputs,
     readSavedPreview,
@@ -53,6 +54,7 @@
     allowDelete?: boolean;
     instanceState: ParameterInstanceViewState;
     dataGateway: PlatformServices['workbenchGateway'];
+    runtime?: PlatformServices['runtime'];
     aiSummary: PlatformServices['aiSummary'];
     displayInputs: PlatformServices['displayInputs'];
     readSavedPreview: (pageId: string, revisionId: string, signal?: AbortSignal) => Promise<PageRevision>;
@@ -60,6 +62,7 @@
     onAuthoringIntent: (intent: AuthoringIntent) => void;
   } = $props();
 
+  const isDashboardPreview = $derived(previewOpen && currentDocument?.layout === 'dashboard');
   let pageScrollEl = $state<HTMLElement | null>(null);
   $effect(() => {
     if (!pageScrollEl) return;
@@ -67,11 +70,11 @@
   });
 </script>
 
-<div bind:this={pageScrollEl} class="page-scroll" class:reading={previewOpen}>
+<div bind:this={pageScrollEl} class="page-scroll" class:reading={previewOpen} class:dashboard-layout={isDashboardPreview}>
   {#if parameterReviewOpen && parameterReview}
-    <InlineParameterReview publication={parameterReview} {dataGateway} {aiSummary} />
+    <InlineParameterReview publication={parameterReview} {dataGateway} {aiSummary} {runtime} />
   {:else if publicationOpen && publication}
-    <PublicationReview {publication} {aiSummary} />
+    <PublicationReview {publication} {aiSummary} {runtime} />
   {:else if previewOpen && previewRef && active}
     <RevisionPreview
       pageId={previewRef.pageId}
@@ -89,13 +92,32 @@
       {:else if instanceState.loading}
         <p role="status">正在读取运行产物…</p>
       {:else if instanceState.document}
-        <RuntimeView {aiSummary} {displayInputs} document={instanceState.document} {dataGateway} />
+        <RuntimeView
+          {aiSummary}
+          {displayInputs}
+          displayDictionaries={runtime?.displayDictionaries}
+          regionMap={runtime?.regionMap}
+          hostCanExport={runtime?.hostCanExport}
+          exportHandler={runtime?.exportHandler}
+          onAuthRequired={runtime?.onAuthRequired}
+          locale={runtime?.locale}
+          filterEditing={runtime?.filterEditing}
+          document={instanceState.document}
+          {dataGateway}
+        />
       {/if}
     </div>
   {:else if currentDocument && active}
     <MetricCanvas
       aiSummary={previewOpen ? aiSummary : undefined}
       {displayInputs}
+      displayDictionaries={runtime?.displayDictionaries}
+      regionMap={runtime?.regionMap}
+      hostCanExport={runtime?.hostCanExport}
+      exportHandler={runtime?.exportHandler}
+      onAuthRequired={runtime?.onAuthRequired}
+      locale={runtime?.locale}
+      filterEditing={runtime?.filterEditing}
       document={currentDocument}
       {dataGateway}
       enabled={!previewOpen && !savePending}
@@ -140,6 +162,9 @@
   .page-scroll.reading {
     padding: 24px;
   }
+  .page-scroll.reading.dashboard-layout {
+    padding: 0;
+  }
   .empty {
     display: grid;
     place-content: center;
@@ -161,6 +186,9 @@
   @media (max-width: 700px) {
     .page-scroll.reading {
       padding: 16px;
+    }
+    .page-scroll.reading.dashboard-layout {
+      padding: 0;
     }
   }
 </style>

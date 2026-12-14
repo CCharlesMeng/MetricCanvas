@@ -42,35 +42,68 @@ function developmentServer(localPreview:boolean,cloudIoc:ReturnType<typeof readC
   return {host:'localhost',port:localPreview?5175:5174,strictPort:true,proxy};
 }
 
+function resolveBuildConfig(mode: string) {
+  const microDebug = mode === 'microfrontend-debug';
+  if (mode === 'microfrontend' || microDebug) {
+    return {
+      outDir: microDebug ? 'dist/microfrontend-debug' : 'dist/microfrontend',
+      target: 'es2022',
+      ...(microDebug ? { minify: false, cssMinify: false, sourcemap: true } : {}),
+      lib: {
+        entry: 'src/microfrontend/entry.ts',
+        name: 'MetricCanvasPlatform',
+        formats: ['umd' as const],
+        fileName: () => 'assets/platform.umd.js',
+        cssFileName: 'assets/platform',
+      },
+    };
+  }
+  const embedDebug = mode === 'workbench-embed-debug';
+  if (mode === 'workbench-embed' || embedDebug) {
+    return {
+      outDir: embedDebug ? 'dist/workbench-embed-debug' : 'dist/workbench-embed',
+      target: 'es2022',
+      cssCodeSplit: false,
+      ...(embedDebug ? { minify: false, cssMinify: false, sourcemap: true } : {}),
+      lib: {
+        entry: 'src/embed/entry.ts',
+        name: 'MetricCanvasWorkbench',
+        formats: ['es' as const],
+        fileName: () => 'metriccanvas-workbench.es.js',
+        cssFileName: 'metriccanvas-workbench',
+      },
+    };
+  }
+  return { outDir: 'build', target: 'es2022' };
+}
+
 export default defineConfig((config) => {
-  const {mode} = config;
-  const debug = mode === 'microfrontend-debug';
-  const micro = mode === 'microfrontend' || debug;
-  const localPreview=config.command==='serve'&&mode==='local-preview';
-  const cloudIoc=localPreview?undefined:readCloudIocDevConfig(config,appRoot,'platform');
+  const { mode } = config;
+  const micro = mode === 'microfrontend' || mode === 'microfrontend-debug';
+  const embed = mode === 'workbench-embed' || mode === 'workbench-embed-debug';
+  const debug = mode === 'microfrontend-debug' || mode === 'workbench-embed-debug';
+  const libraryBuild = micro || embed;
+  const localPreview = config.command === 'serve' && mode === 'local-preview';
+  const cloudIoc = localPreview ? undefined : readCloudIocDevConfig(config, appRoot, 'platform');
+  const plugins = [svelte(), ...(micro ? [htmlEntry()] : localPreview || embed ? [] : [basicSsl()])];
   return {
     // Library mode intentionally leaves NODE_ENV untouched unless explicitly defined.
-    define: micro ? {
-      'process.env.NODE_ENV': JSON.stringify('production'),
-      'import.meta.env.VITE_METRICCANVAS_DEBUG_WARNINGS': JSON.stringify(String(debug))
-    } : {},
-    plugins: [svelte(), ...(micro ? [htmlEntry()] : localPreview ? [] : [basicSsl()])],
-    resolve: {alias: {
-      $lib: resolve(appRoot, 'src/lib'),
-      $pages: resolve(appRoot, '../../pages'),
-      $fixtures: resolve(appRoot, '../../docs/examples')
-    }},
-    base: micro ? './' : process.env.METRICCANVAS_BASE_PATH || '/',
-    build: micro ? {
-      outDir: debug ? 'dist/microfrontend-debug' : 'dist/microfrontend',
-      target: 'es2022',
-      // Vite/Svelte still compile production code for the debug artifact.
-      ...(debug ? {minify: false, cssMinify: false, sourcemap: true} : {}),
-      lib: {
-        entry: 'src/microfrontend/entry.ts', name: 'MetricCanvasPlatform', formats: ['umd'],
-        fileName: () => 'assets/platform.umd.js', cssFileName: 'assets/platform'
-      }
-    } : {outDir: 'build', target: 'es2022'},
-    server: developmentServer(localPreview,cloudIoc)
+    define: libraryBuild
+      ? {
+          'process.env.NODE_ENV': JSON.stringify('production'),
+          'import.meta.env.VITE_METRICCANVAS_DEBUG_WARNINGS': JSON.stringify(String(debug)),
+        }
+      : {},
+    plugins,
+    resolve: {
+      alias: {
+        $lib: resolve(appRoot, 'src/lib'),
+        $pages: resolve(appRoot, '../../pages'),
+        $fixtures: resolve(appRoot, '../../docs/examples'),
+      },
+    },
+    base: libraryBuild ? './' : process.env.METRICCANVAS_BASE_PATH || '/',
+    build: resolveBuildConfig(mode),
+    server: developmentServer(localPreview, cloudIoc),
   };
 });

@@ -175,6 +175,61 @@ registerMicroApps([{
 
 候选验证：qiankun 2.10.16、Chromium 151；需要浏览器支持 AbortSignal.any、ResizeObserver 与现有渲染引擎能力。其他浏览器、目标门户与真实服务均不得从本地通过推断，详见 [实施验收](https://github.com/CCharlesMeng/MetricCanvas/blob/09a7815c965bce921c2ef50202fa727ba9a8e705/docs/evidence/qiankun-platform/implementation.md)。
 
+### 可嵌入工作台组件 SDK（远程加载）
+
+当集成应用（如 OM）本身已是微前端子应用、且持有大量私有运行接缝（含 `appId`/`orgId` 请求头的 `dataGateway`、组织筛选树、重点名单、定稿日期、地图视口 `regionMap`、展示字典 `displayDictionaries`、导出权限与导出回调等）时，**禁止在子应用内再嵌套第二层 qiankun**。集成应用应改用平台输出的远程工作台组件 SDK（`pnpm --filter platform pack:embed`），与原 qiankun 微前端产物并行共存。
+
+工作台 SDK 保留完整的左侧「创作 / 页面管理」导航栏、AI 对话与可视化画布，默认采用 `routingMode: 'memory'`（纯内存路由，不读写 `window.history`、不监听 `popstate`、不修改集成应用 `<title>`），样式使用 `.platform-app` 强作用域 Light DOM（兼容盘古等第三方对话 SDK）并默认随模块地址自动加载同目录 `metriccanvas-workbench.css`。
+
+```ts
+// OM 等集成应用通过远程静态 URL 动态加载，平台保持独立构建与发版：
+const { mountWorkbench } = await import(
+  'https://<platform-static>/workbench-embed/metriccanvas-workbench.es.js'
+);
+
+const workbench = await mountWorkbench(containerEl, {
+  // 直接复用集成应用传给 @metriccanvas/embed 的同一套运行能力（无需抽离 OM bridge）：
+  runtime: {
+    dataGateway,          // 含 appId/orgId 请求头、组织树、重点名单、定稿日期、指标定义
+    displayInputs,
+    displayDictionaries,
+    regionMap,
+    permissions,
+    exportHandler,
+    aiSummary,
+    onAuthRequired,
+    locale,
+  },
+  // 平台页面资产与 AI 对话配置（集成应用已提供 runtime.dataGateway 时，readConfig 可省略 dqeEndpoint）：
+  readConfig: () => ({
+    pageMetadataBaseUrl,
+    authToken,
+    operatorId,
+    workspaceId,
+    cftk,
+  }),
+  dialogueAdapter,
+  initialPath: '/create',
+});
+
+// 集成应用切换应用（appId/orgId）、权限或语种时原地热更新，不重挂工作台、不丢失未保存草稿：
+workbench.updateRuntime(nextRuntimeBindings);
+
+// 接入集成应用路由守卫（例如 Angular CanDeactivate）：
+const allowed = await workbench.canLeave();
+
+// 页面卸载时彻底清理 DOM、监听器与引用计数样式表：
+await workbench.destroy();
+```
+
+- 集成应用同时传入 `runtime.dataGateway` 时，画布编辑态、草稿预览态、修订阅读态及发布评审预览统一使用该网关，确保平台预览态与集成应用正式挂载态行为一致；未传入时自动回退平台默认注入网关。
+- 看板形态页面（`layout: "dashboard"`）在工作台预览与阅读容器中自动去掉外层内边距并交出满宽，与正式集成应用渲染几何一致。
+- **在 qiankun 子应用内加载工作台 SDK 的注意事项**：
+  - 优先使用浏览器原生 `import('https://.../metriccanvas-workbench.es.js')` 动态加载，它直接走浏览器原生 ESM 模块管线，不受 qiankun `<script>` 沙箱拦截影响且 `import.meta.url` 始终精确指向远程静态目录；
+  - 若集成应用使用经典 `<script src=".../metriccanvas-workbench.global.js">` 且运行在 qiankun 沙箱下（`document.currentScript` 可能为 `null`），加载前设置 `window.__METRICCANVAS_WORKBENCH_BASE_URL__ = '<完整 global.js URL>'` 即可确保正确解析同目录 ESM 与 CSS；
+  - qiankun 包裹容器默认高度为 `auto`，集成应用须保证工作台挂载容器具有明确高度（例如在子应用容器或路由视图上提供 `height: 100%` / `flex: 1`），并在子应用卸载（如 Angular `ngOnDestroy` / qiankun `unmount`）时调用 `await workbench.destroy()`。
+- 如集成应用需要经典 `<script>` 加载，可加载同目录 `metriccanvas-workbench.global.js` 并等待 `await window.MetricCanvasWorkbench.ready` 后调用 `mountWorkbench`。打包清单见 [平台打包与调试](platform-build.md#工作台组件-sdk远程挂载产物)。
+
 ## DQE 查询项返回兼容
 
 HTTP 与响应信封成功后，`results` 中 `code: "SUCCESS"` 的查询项按原规则消费；其他返回码（包括 `NO_PERMISSION`）只要 `data` 是非空数组，也继续归一化并交给统一运行时渲染。没有数据行的非成功查询项仍按原错误规则处理，维度候选值查询返回能力不可用。数据行、查询字段映射和总条数仍须通过各执行适配器的既有校验，HTTP 401/403 与失败信封仍失败。

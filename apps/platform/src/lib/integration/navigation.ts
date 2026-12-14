@@ -1,13 +1,10 @@
 import {preserveNavigationEntry} from '@metriccanvas/engine/ui/navigation';
+import type {PlatformRoutingMode} from './contract';
+import {createMemoryPlatformNavigation,runLeaveGuards,type LeaveGuard,type NavigationOptions} from './memory-navigation';
 import {isPlatformPath,navigationTarget,normalizeRouteBase,platformPath,samePlatformRoute} from './routes';
 export {isPlatformPath,normalizeRouteBase,platformPath} from './routes';
-export type LeaveGuard = (destination?:URL) => boolean|Promise<boolean>;
-export interface NavigationOptions {replaceState?:boolean;skipLeaveGuard?:boolean;signal?:AbortSignal;from?:{href:string;revision:number}}
-function runLeaveGuards(checks:readonly LeaveGuard[],destination?:URL,position=0):boolean|Promise<boolean>{
-  if(position===checks.length)return true;
-  const result=checks[position](destination);
-  return typeof result==='boolean'?result&&runLeaveGuards(checks,destination,position+1):result.then(allowed=>allowed&&runLeaveGuards(checks,destination,position+1));
-}
+export type {LeaveGuard,NavigationOptions} from './memory-navigation';
+export interface PlatformNavigationOptions {mode?:PlatformRoutingMode;initialPath?:string}
 function clickNavigationTarget(event:MouseEvent,currentUrl:URL,base:string):URL|undefined{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return undefined;
   const anchor=(event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
@@ -16,8 +13,9 @@ function clickNavigationTarget(event:MouseEvent,currentUrl:URL,base:string):URL|
   const next=new URL(anchor.href,currentUrl);
   return next.origin===currentUrl.origin&&isPlatformPath(next.pathname,base)?next:undefined;
 }
-/** Own only prefix URLs. All internal commits share a serial guard queue and a latest-intent check. */
-export function createPlatformNavigation(container:HTMLElement,routeBase:string){
+/** Own only prefix URLs in browser mode, or keep navigation in-memory without touching window.history. */
+export function createPlatformNavigation(container:HTMLElement,routeBase:string,options?:PlatformNavigationOptions){
+  if(options?.mode==='memory')return createMemoryPlatformNavigation(container,routeBase,options.initialPath);
   const base=normalizeRouteBase(routeBase),stateKey='__metriccanvasNavigation',instance=crypto.randomUUID();
   let index=0,url=navigationTarget(new URL(location.href),base),destroyed=false,revision=0;
   let queue:Promise<unknown>=Promise.resolve();
@@ -25,7 +23,7 @@ export function createPlatformNavigation(container:HTMLElement,routeBase:string)
   const guards=new Map<LeaveGuard,()=>boolean>(),listeners=new Set<(url:URL)=>void>();
   const state=()=>({...history.state,[stateKey]:{instance,index}});
   preserveNavigationEntry(()=>history.replaceState(state(),'',url));
-  const canLeave=(destination?:URL)=>runLeaveGuards([...guards.keys()],destination);
+  const canLeave=(destination?:URL)=>runLeaveGuards(guards.keys(),destination);
   function publish(next:URL){url=next;for(const listener of listeners)listener(new URL(url));}
   function enqueue(action:(current:()=>boolean)=>Promise<boolean>,options:NavigationOptions={}){
     const intent=++revision;
