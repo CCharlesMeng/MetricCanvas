@@ -3,9 +3,8 @@ import type { Page } from '@metriccanvas/page';
 import { flattenPageComponents, conditionSourceIds, type Row } from '@metriccanvas/page/internal';
 import type { FilterValues } from '../../../runtime/src';
 import type { TableHeaderFilterValue, TableViewState } from '../../../widgets/src/internal';
-export function changedFilters(previous: FilterValues, next: FilterValues): Set<string> {
-    return new Set([...new Set([...previous.keys(), ...next.keys()])].filter(id => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id))));
-}
+import { changedFilters } from '../filter-state';
+export { changedFilters } from '../filter-state';
 /** 全页筛选改变只归一受影响表的页码；Tab 的排序、局部筛选继续归页面实例持有。 */
 export function resetFilteredTablePages(page: Page, views: Record<string, TableViewState>, previous: FilterValues, next: FilterValues): Record<string, TableViewState> {
     const changed = changedFilters(previous, next);
