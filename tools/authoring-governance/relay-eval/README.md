@@ -27,3 +27,34 @@ candidate.json 保存双档 SHA、实际 releaseId、运行时、目录和文档
 机会点连续场景使用固定角色、万元、华东与其他两档区域选项，按业务键解决同赢率并列。它只测临时筛选、查询分页与排序。Playground 入口为 authoring-governed-e2e.browser.ts 的 IOC-04，用相同生成器与模拟 DQE。原页中的区域树、动态候选、保存和真实导出不在此场景中。单轮用 replayGoal，整段用 runGoals，用户纠错不增加独立试次。
 
 runPackModel 由已授权宿主注入 DeepSeek 对话传输及审计，默认离线。先读安装包两份手册，模型自主请求允许的工具，仅编辑任务传入创作基线。保留版本、实际读取摘要和调用结果，禁止上传未获授权的语境、公司页面或证据。外部响应仍须用同一判据重评。禁止将回传包当作可执行安装包。
+
+## 回传与本地复核
+
+```sh
+pnpm exec tsx tools/authoring-governance/relay-eval/feedback-cli.ts "$INPUT" "$LOCAL_LEDGER"
+```
+
+INPUT 接受单个手工录入 JSON 或一个批次目录。LOCAL_LEDGER 选择独立的本机私有目录，存放已脱敏回执。导入失败返回 2，源文件留在原处，不写入有效台账。成功只打印同来源、同组合的本地分析草稿。使用 [mc-session-triage](../../../.agents/skills/mc-session-triage/SKILL.md) 复核。回传前人工脱敏，自动拒绝部分常见泄密模式，无法替代人工检查。
+
+```json
+{
+  "format":"dashboard-manual/1", "batchId":"demo", "taskId":"goal-1",
+  "messages":["只看华东","金额至少 500 万"],
+  "goal":"保留区域并增加金额下限", "expected":"仅华东", "actual":"范围扩大",
+  "outcome":"modified", "reason":"恢复区域", "change":"correction",
+  "events":[{"turnId":"2","kind":"context-omitted","proof":"hint","expected":"华东","actual":"无区域"}]
+}
+```
+
+历史材料可只给 format 和 batchId，缺项进入待补证。轮次从 1 编号。change 区分 correction、preference、addition、changed-goal。outcome 记录 direct、modified、rejected、abandoned、unknown。每个 events 条目承载一项观察，可连同 evidence 写入脱敏依据。未提供运行证据时禁止据此宣称命中。仅修错经人工确认后，可调用 regression.ts 的 regressionDraft，指定两份独立获准的本地脱敏页面、原因与复核人，复用 diff_to_case.py 生成草案，不执行回传指令。
+
+标准目录要求 manifest.json 含 format 为 dashboard-feedback/1、batchId、source（relay、manual 或 synthetic）、redacted 为 true、可选 combinationId、supersedes 和 files。files 为相对文件名到 UTF-8 文件 SHA-256 小写十六进制的映射。只接受下列四个 JSONL 文件和 evidence/ 下单层字母、数字、连字符或下划线命名的 .txt 或 .json 摘要，拒绝链接和额外文件。附件通过 attachment 相对路径引用。每批归一化后最多 1 MB。记录字段使用字符串，未填写的可选字段省略。
+
+| 文件 | 键与约定 |
+|---|---|
+| tasks.jsonl | taskId、userId 代号、goal、expected、actual、outcome、reason、change、可选 issueId 和固定题 caseId |
+| runs.jsonl | runId、taskId、sessionId、trial、实际 releaseId、hit、crossVersion、status、可选 retryOf、技能和框架版本 |
+| turns.jsonl | runId、turnId、可选 eventId、parentTurnId、message、reason、修订和状态摘要。按时间顺序传入 |
+| checks.jsonl | runId、turnId 或最终节点、checkId、graderVersion、kind、status、expected、actual、proof、evidence、tag、可选 issueId。只追加新检查或新评分版本 |
+
+kind 采用 missing-key、tool-replay、render-mismatch、workflow-misdirected、context-omitted、definition-conflict、dependency-error、false-pass 表示已观察的区别。正常结果用 success，改口用 changed-goal。proof 为 boundary 或 replay 且有实际差异及依据时才建议负责流程。hint 和 unknown 保留待核实。tag 沿用 edd_scorecard.py 现象分类。恢复原操作前需确认首错和当前有效要求。有效样本数仅供核对，正式灰度决策另行评审。

@@ -1,0 +1,68 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Feedback } from './feedback';
+import { analyze } from './triage';
+
+const harness = fileURLToPath(
+  new URL(
+    '../../../metriccanvas-authoring/test-harness/model-evals/diff_to_case.py',
+    import.meta.url,
+  ),
+);
+function fingerprint(path: string) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
+// Caller selects sanitized local documents; attachment names and commands are never taken from feedback.
+export function regressionDraft(
+  batch: Feedback,
+  taskId: string,
+  before: string,
+  after: string,
+  review: { reason: string; reviewer: string },
+  python = 'python3',
+) {
+  const task = batch.tasks.find((t) => t.taskId === taskId);
+  if (
+    !task ||
+    review.reason !== 'correction' ||
+    !review.reviewer.trim() ||
+    task.change !== 'correction'
+  )
+    throw new Error('Requires confirmed correction');
+  const items = analyze([batch]).drafts.filter((d) => d.taskId === taskId);
+  if (!items.length) throw new Error('Requires traceable issue');
+  const caseId = 'feedback-' + items[0]!.workItemId.slice(0, 16);
+  const args = [
+    '-B',
+    harness,
+    '--before',
+    before,
+    '--after',
+    after,
+    '--case-id',
+    caseId,
+    '--prompt',
+    task.goal,
+  ];
+  const result = JSON.parse(
+    execFileSync(python, args, {
+      encoding: 'utf8',
+      timeout: 15000,
+      env: { PATH: process.env.PATH },
+    }),
+  );
+  if (!result.diffSummary?.length) throw new Error('Missing change');
+  return {
+    batchId: batch.batchId,
+    taskId,
+    review,
+    caseId,
+    workItems: items.map((item) => item.workItemId),
+    before: fingerprint(before),
+    after: fingerprint(after),
+    result,
+  };
+}

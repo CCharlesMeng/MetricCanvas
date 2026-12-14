@@ -12,6 +12,7 @@
       ["ioc-05-efficiency-incremental-edit", "preserve seed and exclude services", "include instead of exclude"]
     ],
     "probes": ["natural-route", "clarify", "simple", "edit-scope", "dependency", "G1-G4", "G2-repair"],
+    "feedbackControls": ["same-symptom", "dual-route", "changed-goal", "success", "missing-proof", "duplicate", "conflict", "unknown-version", "sensitive", "restricted-path"],
     "excluded": ["production", "publish"]
   },
   "format": "metriccanvas-mini-relay-ab-cases/1",

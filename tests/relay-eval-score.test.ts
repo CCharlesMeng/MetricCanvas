@@ -504,3 +504,167 @@ describe('installed Dashboard business controls', () => {
     expect(runGoals(() => 'interrupted').stop).toBe('interrupted');
   });
 });
+
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { importFeedback, manual, sha256 } from '../tools/authoring-governance/relay-eval/feedback';
+import { regressionDraft } from '../tools/authoring-governance/relay-eval/regression';
+import { analyze } from '../tools/authoring-governance/relay-eval/triage';
+
+describe('offline feedback and first observable deviation', () => {
+  const sample = {
+    format: 'dashboard-manual/1',
+    batchId: 'local',
+    taskId: 'task',
+    userId: 'alias',
+    messages: ['保留区域', '金额至少500万'],
+    goal: '筛选',
+    expected: '华东',
+    actual: '区域丢失',
+    outcome: 'modified',
+    reason: '修正',
+    change: 'correction',
+  };
+  const event = {
+    turnId: '2',
+    expected: '华东',
+    actual: '区域丢失',
+    evidence: 'same-input',
+    proof: 'boundary',
+    kind: 'context-omitted',
+  };
+  const record = (events: object[]) => manual(JSON.stringify({ ...sample, events }));
+  it.each([
+    ['context-omitted', 'boundary', 'relay'],
+    ['workflow-misdirected', 'replay', 'business-skill'],
+    ['workflow-misdirected', 'hint', undefined],
+    ['tool-replay', 'unknown', undefined],
+    ['success', 'boundary', undefined],
+    ['changed-goal', 'boundary', undefined],
+    ['missing-key', 'replay', 'content'],
+    ['render-mismatch', 'boundary', 'engine'],
+    ['dependency-error', 'boundary', 'dependency'],
+    ['definition-conflict', 'boundary', 'knowledge'],
+  ] as const)('checks %s under %s evidence', (kind, proof, owner) => {
+    const result = analyze([record([{ ...event, kind, proof }])]);
+    expect(result.drafts.map((d) => d.owner)).toEqual(owner ? [owner] : []);
+    expect(result.eligibleTasks).toBe(0);
+    if (owner)
+      expect(result.drafts[0]?.occurrences[0]).toMatchObject({
+        turnId: '2',
+        evidence: 'same-input',
+      });
+  });
+  it('keeps multiple causes and repeated occurrences under one goal', () => {
+    const batch = record([
+      { ...event, kind: 'tool-replay', proof: 'replay' },
+      { ...event, kind: 'false-pass' },
+      { ...event, kind: 'tool-replay', proof: 'replay' },
+    ]);
+    const report = analyze([batch, batch]);
+    expect(report.affectedTasks).toBe(1);
+    expect(report.drafts.map((d) => d.owner)).toEqual(['tools', 'grader']);
+    expect(report.drafts[0]?.occurrences).toHaveLength(2);
+    expect(report.summaries[0]?.sessions[0]?.firstError?.turnId).toBe('2');
+    expect(() =>
+      regressionDraft(batch, 'task', 'unused', 'unused', {
+        reason: 'preference',
+        reviewer: 'example',
+      }),
+    ).toThrow('confirmed');
+  });
+  it('preserves incomplete historical records, risks and specific evidence requests', () => {
+    const batch = record([{ ...event, evidence: '', tag: 'edit_scope_leak' }]);
+    const report = analyze([batch]);
+    expect(report.risks).toHaveLength(1);
+    expect(report.drafts).toHaveLength(0);
+    expect(report.summaries[0]?.issues[0]?.request).toContain('注入前后');
+    const historical = manual(JSON.stringify({ format: sample.format, batchId: 'unknown' }));
+    expect(analyze([historical]).summaries[0]?.status).toBe('missing-proof');
+  });
+  it('commits a checked directory once and rejects corrupt, conflicting and restricted input without polluting history', () => {
+    const root = mkdtempSync(join(tmpdir(), 'edd-test-'));
+    try {
+      const input = join(root, 'input'),
+        ledger = join(root, 'ledger');
+      mkdirSync(input);
+      const batch = record([event]);
+      const files: Record<string, string> = {};
+      function save(name: string, value: unknown) {
+        const text = JSON.stringify(value) + '\n';
+        writeFileSync(join(input, name), text);
+        files[name] = sha256(text);
+      }
+      for (const kind of ['tasks', 'runs', 'turns', 'checks'] as const) {
+        const text = batch[kind].map((row) => JSON.stringify(row)).join('\n');
+        writeFileSync(join(input, kind + '.jsonl'), text);
+        files[kind + '.jsonl'] = sha256(text);
+      }
+      const manifest = {
+        format: 'dashboard-feedback/1',
+        batchId: 'one',
+        source: 'relay',
+        redacted: true,
+        files,
+      };
+      const emit = (patch = {}) =>
+        writeFileSync(join(input, 'manifest.json'), JSON.stringify({ ...manifest, ...patch }));
+      emit();
+      expect(importFeedback(input, ledger).duplicate).toBe(false);
+      expect(importFeedback(input, ledger).duplicate).toBe(true);
+      emit({ format: 'unknown' });
+      expect(() => importFeedback(input, ledger)).toThrow('unknown format');
+      emit({ files: { ...files, '../secret.txt': 'invalid' } });
+      expect(() => importFeedback(input, ledger)).toThrow('unexpected attachment');
+      emit();
+      writeFileSync(join(input, 'tasks.jsonl'), '{}');
+      expect(() => importFeedback(input, ledger)).toThrow('digest');
+      save('tasks.jsonl', { taskId: 'task', goal: 'changed' });
+      emit();
+      expect(() => importFeedback(input, ledger)).toThrow('batch conflict');
+      emit({ batchId: 'two' });
+      expect(() => importFeedback(input, ledger)).toThrow('record conflict');
+      save('runs.jsonl', { runId: 'other', taskId: 'not-present' });
+      emit();
+      expect(() => importFeedback(input, ledger)).toThrow('dangling');
+      mkdirSync(join(input, 'evidence'));
+      symlinkSync(join(input, 'tasks.jsonl'), join(input, 'evidence', 'link.txt'));
+      expect(() => importFeedback(input, ledger)).toThrow('restricted attachment');
+      expect(readdirSync(ledger)).toHaveLength(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+  it.each([
+    { rows: [1] },
+    { goal: 'https://private.invalid' },
+    { apiKey: 'dummy' },
+    { goal: 'Bearer sample-token' },
+  ])('quarantines sensitive fields %j', (extra) => {
+    expect(() => manual(JSON.stringify({ ...sample, ...extra }))).toThrow(/sensitive|restricted/);
+  });
+  it('counts a confirmed failed real task once and excludes unknown versions and fixed cases', () => {
+    const b = record([event]);
+    const run = {
+      ...b.runs[0]!,
+      sessionId: 'session',
+      hit: 'yes',
+      releaseId: 'pack',
+      status: 'fail',
+    };
+    const group = { ...b, source: 'relay', combinationId: 'combo', runs: [run] };
+    const repeated = { ...group, batchId: 'supplement', supersedes: group.batchId };
+    expect(analyze([group, repeated]).eligibleTasks).toBe(1);
+    expect(analyze([group, repeated]).drafts[0]?.occurrences).toHaveLength(1);
+    const patches: Record<string, string>[] = [
+      { caseId: 'ioc-04' },
+      { releaseId: 'unknown' },
+      { crossVersion: 'yes' },
+      { status: 'unknown' },
+    ];
+    for (const patch of patches) {
+      expect(analyze([{ ...group, runs: [{ ...run, ...patch }] }]).eligibleTasks).toBe(0);
+    }
+  });
+});
