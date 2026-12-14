@@ -16,6 +16,9 @@ export interface EvalCaseRequirements {
   requireVisibleWhen?: boolean;
   requirePagePatch?: boolean;
   requireQueryPagination?: boolean;
+  requirePagedUnion?: boolean;
+  requireNumberRange?: boolean;
+  requireTimePoint?: boolean;
   requireNavigate?: boolean;
   minMetricCards?: number;
   minCharts?: number;
@@ -23,6 +26,8 @@ export interface EvalCaseRequirements {
   preservedDataSources?: string[];
   preservedSectionIds?: string[];
   requiredComponents?: string[];
+  requiredQueryFields?: string[];
+  requiredNoticeKeywords?: string[];
 }
 
 export interface RelayEvalCase {
