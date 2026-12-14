@@ -469,6 +469,11 @@ describe('zero-blackhole layered CI & zero orphan test suites', () => {
     expect(buildCommands).not.toContain('${{ steps.targets.outputs');
     expect(buildJob.steps.some((s: { env?: Record<string, string> }) => s.env?.PLAYGROUND_SPECS?.includes('playground_specs'))).toBe(true);
     expect(buildJob.steps.some((s: { env?: Record<string, string> }) => s.env?.EMBED_SPECS?.includes('embed_specs'))).toBe(true);
+    expect(buildJob.steps.some((s: { if?: string; run?: string }) =>
+      s.if === "steps.targets.outputs.platform_embed == 'true'"
+      && (s.run ?? '').includes('pnpm --filter platform pack:embed')
+      && (s.run ?? '').includes('pnpm --filter platform test:embed'),
+    )).toBe(true);
     expect(regular.jobs.authoring.steps.map((s: { run?: string }) => s.run ?? '').join('\n')).toContain('check-governance.test.mjs');
     expect(regular.jobs.architecture.steps.map((s: { run?: string }) => s.run ?? '').join('\n')).toContain('optimize-svg.test.mjs');
   });

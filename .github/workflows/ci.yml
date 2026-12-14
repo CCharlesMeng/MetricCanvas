@@ -223,6 +223,12 @@ jobs:
           pnpm --filter platform pack:microfrontend
           pnpm --filter platform test:microfrontend
 
+      - name: 构建 Platform 工作台 SDK 并验证浏览器嵌入套件
+        if: steps.targets.outputs.platform_embed == 'true'
+        run: |
+          pnpm --filter platform pack:embed
+          pnpm --filter platform test:embed
+
       - name: 验证 PR 受影响 Playground 浏览器场景
         if: steps.targets.outputs.playground_specs != ''
         env:
