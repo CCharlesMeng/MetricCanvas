@@ -38,6 +38,12 @@ test('drawer, Escape, page updates and destroy release the document', async ({ p
   await expect(trigger).toBeFocused();
   await trigger.click();
   await page.evaluate(() => window.runtime.update({ document: window.pageDocument }));
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => {
+    const next = structuredClone(window.pageDocument);
+    next.meta = { ...next.meta, title: `${next.meta?.title ?? ''}（已更新）` };
+    window.runtime.update({ document: next });
+  });
   await expect(dialog).toHaveCount(0);
   await trigger.click();
   await page.evaluate(() => window.runtime.destroy());

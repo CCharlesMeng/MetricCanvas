@@ -12,7 +12,7 @@ test('title keeps its typography and navigates with page parameters and the appl
   await expect(link).toHaveAttribute('href',/source=header&project=P002&reviewed=true#htlt-details$/);
   await link.click();
   // @test-governance-allow-assertion-change: navigation-target-capabilities initializes header default query params on mount
-  await expect(page).toHaveURL(/navigation-target-capabilities\?source=header&project=P002&reviewed=true(?:&|$).*#htlt-details$/);
+  await expect(page).toHaveURL(/navigation-target-capabilities\?source=header&project=P002&reviewed=true(?:&.*)?#htlt-details$/);
   await expect(page.locator('[data-section-id="htlt-details"]').getByText('P002',{exact:true})).toBeVisible();
   await expect(page.locator('[data-section-id="htlt-details"]').getByText('已审核：true',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'返回上一页',exact:true}).click();

@@ -10,12 +10,12 @@ const entries = playgroundPageEntries(repoRoot);
 const totalPages = entries.length;
 const subtreeCount = (folder: string) => entries.filter(entry => entry.filePath.startsWith(`${folder}/`)).length;
 
-async function expectFilteredSingle(page: Page, query: string, layout = 'Dashboard') {
+async function expectFilteredSingle(page: Page, query: string, layout = 'Dashboard', source = 'query') {
   await expect(page).toHaveURL(/\/files$/);
   await expect(page.getByRole('searchbox', { name: '搜索页面', exact: true })).toHaveValue(query);
   await expect(page.getByRole('navigation', { name: '布局形态' }).getByRole('button', { name: new RegExp(`^${layout}`) })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('组件类型', { exact: true })).toHaveValue('table');
-  await expect(page.getByLabel('数据来源', { exact: true })).toHaveValue('inline');
+  await expect(page.getByLabel('数据来源', { exact: true })).toHaveValue(source);
   await expect(page.locator('.page-card')).toHaveCount(1);
 }
 
@@ -36,7 +36,7 @@ test('page directory restores filters, folder paths and scroll position across r
 
   await page.getByLabel('组件类型', { exact: true }).selectOption('table');
   await page.getByRole('button', { name: /^Dashboard/ }).click();
-  await page.getByLabel('数据来源', { exact: true }).selectOption('inline');
+  await page.getByLabel('数据来源', { exact: true }).selectOption('query');
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('单源明细宽表');
   await expectFilteredSingle(page, '单源明细宽表');
 
@@ -49,11 +49,12 @@ test('page directory restores filters, folder paths and scroll position across r
 
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('');
   await page.getByRole('button', { name: /^Report/ }).click();
+  await page.getByLabel('数据来源', { exact: true }).selectOption('inline');
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('golden-report-business-overview');
-  await expectFilteredSingle(page, 'golden-report-business-overview', 'Report');
+  await expectFilteredSingle(page, 'golden-report-business-overview', 'Report', 'inline');
   const secondY = await openCard(page, 'golden-report-business-overview');
   await page.goBack();
-  await expectFilteredSingle(page, 'golden-report-business-overview', 'Report');
+  await expectFilteredSingle(page, 'golden-report-business-overview', 'Report', 'inline');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(secondY, 0);
   await page.goBack();
   await expect(page).toHaveURL(/\/pages\/golden-dashboard-detail-table$/);

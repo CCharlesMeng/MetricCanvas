@@ -37,7 +37,7 @@ for (const [format, fontSource] of [['pdf', 'FontFace'], ['png', '@font-face']] 
 
       const postMessage = Worker.prototype.postMessage;
       Worker.prototype.postMessage = function (data: { kind?: string; bitmap?: ImageBitmap }, ...args: unknown[]) {
-        if (data.kind === 'bitmap' && data.bitmap && !Reflect.has(window, '__reportFontInk')) {
+        if ((data.kind === 'bitmap' || data.kind === 'single') && data.bitmap && !Reflect.has(window, '__reportFontInk')) {
           const scale = format === 'pdf' ? 2 : 3;
           const canvas = document.createElement('canvas');
           canvas.width = data.bitmap.width;
