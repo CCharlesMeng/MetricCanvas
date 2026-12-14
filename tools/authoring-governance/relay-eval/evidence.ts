@@ -1,0 +1,295 @@
+import type { CaseEvalResult } from './score';
+
+export const GRADER = 'dashboard-edd/1';
+export type Status = 'pass' | 'fail' | 'blocked' | 'not-run' | 'out-of-scope';
+export type Dimension = 'analysis' | 'visual' | 'stability';
+export type Observation = { status: Status; evidence: string; reason?: string };
+export type Check = Observation & { checkId: string; dimension: Dimension; required: boolean };
+export type Rating = { dimension: Dimension; score: number; reviewer: string; evidence: string };
+export interface Attempt {
+  runId: string;
+  sessionId: string;
+  caseId: string;
+  trial: number;
+  checks: Check[];
+  ratings?: Rating[];
+  reason?: string;
+  seconds?: number;
+  calls?: number;
+  tokens?: number | null;
+  repairs?: number;
+}
+export interface Plan {
+  batchId: string;
+  source: string;
+  releaseId?: string;
+  model: string;
+  caseIds: string[];
+  repeats: number;
+  contextHash?: string;
+  softRequired?: Dimension[];
+  foundation?: boolean;
+  probeRate?: number;
+}
+
+export function check(
+  checkId: string,
+  dimension: Dimension,
+  outcome: boolean | Observation | undefined,
+  evidence = checkId,
+): Check {
+  const observation: Observation =
+    typeof outcome === 'boolean'
+      ? { status: outcome ? 'pass' : 'fail', evidence }
+      : (outcome ?? { status: 'not-run', evidence: '' });
+  const status =
+    observation.status === 'pass' && !observation.evidence?.trim() ? 'blocked' : observation.status;
+  return { ...observation, checkId, dimension, required: true, status };
+}
+
+export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
+  const q = sample.quality;
+  const id = sample.conversationId || sample.caseId + '/' + trial;
+  const checks = [
+    check('delivery', 'stability', q.outputPresent, 'quality.outputPresent'),
+    check('schema', 'visual', q.outputPresent ? q.schemaValid : undefined, 'quality.schemaValid'),
+    check(
+      'boundary',
+      'stability',
+      sample.efficiency.boundaryViolations.length === 0,
+      'efficiency.boundaryViolations',
+    ),
+    check('interaction', 'visual', sample.runtime),
+  ];
+  const entries = Object.entries(q.caseChecks);
+  if (!entries.length) checks.push(check('business', 'analysis', undefined));
+  for (const [key, value] of entries) {
+    const dim = /Field|numberRange|timePoint|notice/.test(key) ? 'analysis' : 'visual';
+    checks.push(check(key, dim, value, 'quality.caseChecks.' + key));
+  }
+  return {
+    runId: id,
+    sessionId: id,
+    caseId: sample.caseId,
+    trial,
+    checks,
+    ratings: sample.ratings,
+    seconds: sample.efficiency.wallClockSec,
+    calls: sample.efficiency.totalToolCalls,
+    reason: q.errorCodes.join(','),
+  };
+}
+
+function ratio(numerator: number, denominator: number) {
+  return { numerator, denominator, rate: denominator ? numerator / denominator : null };
+}
+
+function judge(run: Attempt) {
+  const required = run.checks.filter((c) => c.required);
+  const failed = required.filter((c) => c.status === 'fail');
+  const gaps = required.filter(
+    (c) => c.status !== 'fail' && (c.status !== 'pass' || !c.evidence?.trim()),
+  );
+  const status: Status = failed.length
+    ? 'fail'
+    : !required.length
+      ? 'blocked'
+      : gaps.length
+        ? gaps.every((c) => c.status === 'not-run')
+          ? 'not-run'
+          : 'blocked'
+        : 'pass';
+  return {
+    ...run,
+    status,
+    failed: failed.map((c) => c.checkId),
+    gaps: gaps.map((c) => c.checkId),
+    firstError: failed[0] ?? gaps[0],
+    graderVersion: GRADER,
+  };
+}
+
+function uniqueAttempts(plan: Plan, input: Attempt[], gaps: string[]) {
+  const runs = new Map<string, Attempt>();
+  const sessions = new Set<string>();
+  const slots = new Set<string>();
+  for (const run of input) {
+    const slot = run.caseId + '/' + run.trial;
+    if (runs.has(run.runId)) {
+      if (JSON.stringify(runs.get(run.runId)) !== JSON.stringify(run))
+        gaps.push('conflict:' + run.runId);
+      continue;
+    }
+    if (
+      !plan.caseIds.includes(run.caseId) ||
+      !Number.isInteger(run.trial) ||
+      run.trial < 1 ||
+      run.trial > plan.repeats
+    ) {
+      gaps.push('unplanned:' + slot);
+      continue;
+    }
+    if (!run.sessionId || !run.runId || sessions.has(run.sessionId) || slots.has(slot)) {
+      gaps.push('not-independent:' + slot);
+      continue;
+    }
+    sessions.add(run.sessionId);
+    slots.add(slot);
+    runs.set(run.runId, run);
+  }
+  return Array.from(runs.values(), judge);
+}
+
+function passThree(plan: Plan, runs: ReturnType<typeof uniqueAttempts>) {
+  const groups = plan.caseIds.map((id) => runs.filter((r) => r.caseId === id && r.trial <= 3));
+  const complete = groups.filter((g) => g.length === 3);
+  const metric = ratio(
+    complete.filter((g) => g.every((r) => r.status === 'pass')).length,
+    groups.length,
+  );
+  return {
+    ...metric,
+    missingCases: groups.length - complete.length,
+    rate: complete.length === groups.length ? metric.rate : null,
+  };
+}
+
+function coverage(plan: Plan, runs: Attempt[]) {
+  const dimensions: Dimension[] = ['analysis', 'visual', 'stability'];
+  return dimensions.map((dimension) => {
+    const hard = runs.flatMap((r) =>
+      r.checks.filter((c) => c.dimension === dimension && c.required),
+    );
+    const ratings = runs
+      .map((r) =>
+        r.ratings?.find(
+          (v) =>
+            v.dimension === dimension && v.reviewer && v.evidence && [0, 1, 2].includes(v.score),
+        ),
+      )
+      .filter((v) => v !== undefined);
+    const applicable = plan.softRequired?.includes(dimension)
+      ? plan.caseIds.length * plan.repeats
+      : ratings.length;
+    return {
+      dimension,
+      hard: ratio(hard.filter((c) => c.status === 'pass' && c.evidence).length, hard.length),
+      soft: ratio(ratings.length, applicable),
+      score: ratio(
+        ratings.reduce((n, r) => n + r.score, 0),
+        ratings.length * 2,
+      ).rate,
+    };
+  });
+}
+
+function planGaps(plan: Plan) {
+  const gaps: string[] = [];
+  if (!plan.caseIds.length || new Set(plan.caseIds).size !== plan.caseIds.length)
+    gaps.push('invalid-suite');
+  if (!Number.isSafeInteger(plan.repeats) || plan.repeats < 1) gaps.push('invalid-repeats');
+  if (!plan.releaseId || plan.releaseId === 'unknown') gaps.push('unknown-release');
+  if (!plan.batchId || !plan.model || !plan.source) gaps.push('unknown-batch');
+  return gaps;
+}
+
+export function evaluate(plan: Plan, input: Attempt[]) {
+  const gaps = planGaps(plan);
+  const runs = uniqueAttempts(plan, input, gaps);
+  const started = runs.length;
+  const planned = plan.caseIds.length * plan.repeats;
+  const missing = planned - started;
+  const failed = runs.filter((r) => r.status === 'fail').length;
+  const passed = runs.filter((r) => r.status === 'pass').length;
+  const dimensions = coverage(plan, runs);
+  const soft = ratio(
+    dimensions.reduce((n, d) => n + d.soft.numerator, 0),
+    dimensions.reduce((n, d) => n + d.soft.denominator, 0),
+  );
+  if (missing) gaps.push('missing-trials');
+  if (plan.softRequired?.length && soft.rate !== 1) gaps.push('missing-soft');
+  for (const run of runs) for (const key of run.gaps) gaps.push(run.runId + ':' + key);
+  const exitCode = failed ? 1 : gaps.length || !started || passed !== started ? 2 : 0;
+  const checks = runs.flatMap((r) => r.checks);
+  const schema = checks.filter(
+    (c) => c.checkId === 'schema' && ['pass', 'fail'].includes(c.status),
+  );
+  const passAll3 = passThree(plan, runs);
+  if (gaps.some((g) => g.startsWith('not-independent:') || g.endsWith(':independent-session')))
+    passAll3.rate = null;
+  const passAt1 = ratio(passed, started);
+  return {
+    plan,
+    graderVersion: GRADER,
+    runs,
+    started,
+    planned,
+    missing,
+    passed,
+    failed,
+    gaps,
+    exitCode,
+    recommendation: ['review', 'repair', 'collect-evidence'][exitCode],
+    coverage: ratio(started, planned),
+    delivery: ratio(
+      checks.filter((c) => c.checkId === 'delivery' && c.status === 'pass').length,
+      started,
+    ),
+    schema: ratio(schema.filter((c) => c.status === 'pass').length, schema.length),
+    decidable: ratio(passed + failed, started),
+    task: ratio(passed, passed + failed),
+    passAt1,
+    passAll3,
+    dimensions,
+    soft,
+    ...maturity(plan, dimensions, passAt1, passAll3, exitCode),
+  };
+}
+export type Evaluation = ReturnType<typeof evaluate>;
+
+export function compareEvaluations(a: Evaluation, b: Evaluation) {
+  if (a.graderVersion !== b.graderVersion) return ['incomparable'];
+  if (a.plan.batchId === b.plan.batchId)
+    return [JSON.stringify(a) === JSON.stringify(b) ? 'duplicate' : 'conflict'];
+  if (
+    !a.plan.releaseId ||
+    !b.plan.releaseId ||
+    !a.plan.contextHash ||
+    a.plan.contextHash !== b.plan.contextHash ||
+    a.plan.source !== b.plan.source ||
+    a.plan.model !== b.plan.model ||
+    a.plan.repeats !== b.plan.repeats
+  )
+    return ['incomparable'];
+  const previous = new Map(a.runs.map((r) => [r.caseId + '/' + r.trial, r.status]));
+  return b.runs.map((r) => {
+    const old = previous.get(r.caseId + '/' + r.trial);
+    if (!old) return 'new';
+    if (![old, r.status].every((s) => s === 'pass' || s === 'fail')) return 'gap';
+    if (old === r.status) return old === 'pass' ? 'stable' : 'persistent-failure';
+    return old === 'fail' ? 'improved' : 'regression';
+  });
+}
+
+function maturity(
+  plan: Plan,
+  dimensions: ReturnType<typeof coverage>,
+  passAt1: ReturnType<typeof ratio>,
+  passAll3: ReturnType<typeof passThree>,
+  exitCode: number,
+) {
+  const standard = plan.foundation === true && (passAt1.rate ?? 0) >= 0.85 && exitCode === 0;
+  const industrial =
+    standard &&
+    (passAll3.rate ?? 0) >= 0.85 &&
+    (plan.probeRate ?? 0) >= 0.95 &&
+    plan.softRequired?.includes('analysis') &&
+    plan.softRequired.includes('visual') &&
+    dimensions.every(
+      (d) =>
+        d.hard.rate === 1 &&
+        (d.dimension === 'stability' || (d.soft.rate === 1 && (d.score ?? 0) >= 0.75)),
+    );
+
+  return { standard: standard ? 'pass' : 'blocked', industrial: industrial ? 'pass' : 'blocked' };
+}

@@ -1,0 +1,3 @@
+interface:
+  display_name: "MC 会话分流"
+  short_description: "复核 Dashboard 脱敏回传证据，定位首处偏差并起草分流程整改任务"

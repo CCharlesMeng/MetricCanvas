@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dashboard 问题分流"
+  short_description: "对照评分、会话轨迹与复验证据，分清 MC、Relay 和待核问题"
+  default_prompt: "使用 $mc-relay-triage 复核当前评测导出，按问题输出证据、归属和最小补证动作。"

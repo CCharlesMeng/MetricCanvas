@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lintPageTables } from '../packages/page/src/lint/table-linter';
 import { parsePage } from '../packages/page/src/validate';
@@ -6,13 +7,23 @@ import {
   DASHBOARD_FULL_BENCHMARK,
 } from '../tools/authoring-governance/relay-eval/benchmark-suite';
 import { RELAY_EVAL_CASES, selectEvalCases } from '../tools/authoring-governance/relay-eval/cases';
-import { IOC_REAL_BENCHMARK } from '../tools/authoring-governance/relay-eval/ioc-real-suite';
+import {
+  compareEvaluations,
+  evaluate,
+  relayRun,
+} from '../tools/authoring-governance/relay-eval/evidence';
+import {
+  IOC_REAL_BENCHMARK,
+  IOC_REAL_SOURCE_PAGES,
+} from '../tools/authoring-governance/relay-eval/ioc-real-suite';
+import { replay } from '../tools/authoring-governance/relay-eval/replay';
 import {
   computeEfficiencyMetrics,
   renderComparisonReport,
   scoreCaseOutput,
   summarizePackResults,
 } from '../tools/authoring-governance/relay-eval/score';
+import { canUpdateBaseline } from '../tools/scripts/run-edd-eval.mjs';
 
 describe('relay-eval cases & scorer', () => {
   it('validates case-02 and bench-06 seed pages cleanly with zero errors and zero warnings', () => {
@@ -22,7 +33,9 @@ describe('relay-eval cases & scorer', () => {
     expect(res1.ok).toBe(true);
     expect(lintPageTables(editCase!.seedPage).warnings).toEqual([]);
 
-    const bench06 = DASHBOARD_FULL_BENCHMARK.find((c) => c.id === 'bench-06-incremental-board-edit');
+    const bench06 = DASHBOARD_FULL_BENCHMARK.find(
+      (c) => c.id === 'bench-06-incremental-board-edit',
+    );
     expect(bench06?.seedPage).toBeDefined();
     const res2 = parsePage(bench06!.seedPage);
     expect(res2.ok).toBe(true);
@@ -165,9 +178,16 @@ describe('relay-eval cases & scorer', () => {
       pageDoc: {
         filters: [{ id: 'region', type: 'dimension', dimension: 'region' }],
         dataSources: {
-          'kpi-overview': { source: { type: 'query', initial: [{ x: 1 }], query: { kind: 'dqe' } } },
+          'kpi-overview': {
+            source: { type: 'query', initial: [{ x: 1 }], query: { kind: 'dqe' } },
+          },
         },
-        sections: [{ id: 'header', components: [{ id: 'hdr', type: 'iocHeader', props: { filterIds: ['region'] } }] }],
+        sections: [
+          {
+            id: 'header',
+            components: [{ id: 'hdr', type: 'iocHeader', props: { filterIds: ['region'] } }],
+          },
+        ],
       },
       validation: {
         valid: true,
@@ -204,7 +224,13 @@ describe('relay-eval cases & scorer', () => {
 
     const case01 = IOC_REAL_BENCHMARK[0]!;
     const eff = computeEfficiencyMetrics([], 10);
-    const validValidation = { valid: true, errorCount: 0, warningCount: 0, errorCodes: [], warningCodes: [] };
+    const validValidation = {
+      valid: true,
+      errorCount: 0,
+      warningCount: 0,
+      errorCodes: [],
+      warningCodes: [],
+    };
     const matched = scoreCaseOutput({
       caseDef: case01,
       packLabel: 'test',
@@ -224,7 +250,12 @@ describe('relay-eval cases & scorer', () => {
           },
         },
         sections: [
-          { id: 's1', components: [{ id: 'n1', type: 'text', props: { content: '注：不含混合云（HCS）数据' } }] },
+          {
+            id: 's1',
+            components: [
+              { id: 'n1', type: 'text', props: { content: '注：不含混合云（HCS）数据' } },
+            ],
+          },
         ],
       },
       validation: validValidation,
@@ -243,4 +274,594 @@ describe('relay-eval cases & scorer', () => {
     expect(missing.quality.caseChecks.requiredQueryFields).toBe(false);
     expect(missing.quality.caseChecks.noticeKeywords).toBe(false);
   });
+});
+
+describe('Dashboard EDD evidence and repeat accounting', () => {
+  const caseDef = IOC_REAL_BENCHMARK[3]!;
+  const plan = {
+    batchId: 'sample',
+    source: 'synthetic',
+    releaseId: 'fixture',
+    model: 'script',
+    caseIds: [caseDef.id],
+    repeats: 1,
+  };
+  const interaction = { status: 'pass' as const, evidence: 'synthetic/interaction' };
+  function control(range = true) {
+    const doc = JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8'));
+    const ids: string[] = doc.sections[0].components[0].props.filterIds;
+    ids.splice(0, 2, 'key-office', 'mtime');
+    if (!range) {
+      doc.filters = doc.filters.filter((filter: { id: string }) => filter.id !== 'bidding-amount');
+      ids.splice(ids.indexOf('bidding-amount'), 1);
+    }
+    for (const id of Object.keys(doc.dataSources)) {
+      const source = doc.dataSources[id].source;
+      delete source.initial;
+      if (!range) delete source.query.filterBindings['bidding-amount'];
+    }
+    expect(parsePage(doc).ok).toBe(true);
+    return scoreCaseOutput({
+      caseDef,
+      pageDoc: doc,
+      packLabel: 'fixture',
+      validation: { valid: true, errorCount: 0, warningCount: 0, errorCodes: [], warningCodes: [] },
+      efficiency: computeEfficiencyMetrics([], 0),
+    });
+  }
+  it.each([
+    [false, undefined, 'fail', 1],
+    [true, interaction, 'pass', 0],
+    [true, undefined, 'not-run', 2],
+  ] as const)(
+    'keeps schema independent from range=%s and runtime=%j',
+    (range, runtime, status, exitCode) => {
+      const sample = { ...control(range), runtime };
+      expect(sample.quality.caseChecks).toMatchObject({
+        numberRange: range,
+        queryPagination: true,
+      });
+      const summary = summarizePackResults('fixture', 'local', [sample], plan.releaseId);
+      expect(summary.passRate).toBe(100);
+      expect(summary.evaluation?.runs[0]?.status).toBe(status);
+      expect(summary.evaluation?.exitCode).toBe(exitCode);
+      const md = renderComparisonReport({ runId: 'test', model: 'script', packs: [summary] });
+      expect(md).toContain(status);
+      if (!range) expect(md).toContain('numberRange');
+    },
+  );
+  it('keeps unobserved documents out of schema coverage', () => {
+    const sample = scoreCaseOutput({
+      caseDef,
+      pageDoc: null,
+      packLabel: 'fixture',
+      validation: {
+        valid: false,
+        errorCount: 1,
+        warningCount: 0,
+        errorCodes: ['TIMEOUT'],
+        warningCodes: [],
+      },
+      efficiency: computeEfficiencyMetrics([], 0),
+    });
+    const report = evaluate(plan, [relayRun(sample, 1)]);
+    expect(report.schema.rate).toBeNull();
+    expect(report.delivery.rate).toBe(0);
+    expect(report.runs[0]?.reason).toContain('TIMEOUT');
+    expect(report.exitCode).not.toBe(0);
+  });
+  it('requires independent attempts, complete evidence and a known version', () => {
+    const sample = { ...control(), runtime: interaction };
+    const two = [1, 2].map((i) => relayRun(sample, i));
+    const three = { ...plan, repeats: 3 };
+    const partial = evaluate(three, [...two, two[0]!]);
+    expect(partial.started).toBe(2);
+    expect(partial.missing).toBe(1);
+    expect(partial.passAll3.rate).toBeNull();
+    expect(partial.exitCode).toBe(2);
+    const full = evaluate(three, [...two, relayRun(sample, 3)]);
+    expect(full.passAll3.rate).toBe(1);
+    expect(full.soft.rate).toBeNull();
+    expect(full.industrial).toBe('blocked');
+    expect(evaluate({ ...plan, caseIds: [] }, []).exitCode).toBe(2);
+    expect(evaluate({ ...plan, releaseId: '' }, two.slice(0, 1)).exitCode).toBe(2);
+    expect(compareEvaluations(full, { ...full, graderVersion: 'old' })).toEqual(['incomparable']);
+    expect(compareEvaluations(full, full)).toEqual(['duplicate']);
+  });
+});
+
+describe('offline report adapters', () => {
+  it('keeps template validation and aggregate scorecards out of business passes', () => {
+    const arm = {
+      arm: 'sample',
+      details: [
+        {
+          caseId: 'template',
+          finalPassed: true,
+          elapsedMs: 1,
+          toolCalls: 1,
+          totalTokens: null,
+          repairRounds: 0,
+        },
+      ],
+    };
+    const [mini] = replay({ driver: 'script', armA: arm, armB: arm }, 'mini');
+    expect(mini?.task.rate).toBeNull();
+    const [platform] = replay(
+      {
+        evidenceKind: 'script',
+        repeats: 3,
+        model: 'fake',
+        eddScorecard: {},
+        cases: [{ id: 'one', status: 'pass', runs: [{ id: 'one', repeat: 1, status: 'pass' }] }],
+      },
+      'fixture',
+    );
+    expect(platform?.missing).toBe(2);
+    expect(platform?.exitCode).toBe(2);
+  });
+  it('protects existing baselines from failed, partial or incompatible runs', () => {
+    const report = {
+      tier: 'smoke',
+      model: 'script',
+      cases: [{ id: 'one', passed: true }],
+      repeats: 2,
+      passed: true,
+    };
+    const opts = { cases: [], tier: 'smoke', updateBaseline: true };
+    expect(canUpdateBaseline(report, report, opts, 0)).toBe(true);
+    expect(canUpdateBaseline(report, report, opts, 1)).toBe(false);
+    expect(canUpdateBaseline(report, report, { ...opts, cases: ['one'] }, 0)).toBe(false);
+    expect(canUpdateBaseline(report, { ...report, model: 'other' }, opts, 0)).toBe(false);
+    expect(canUpdateBaseline(report, report, { ...opts, updateBaseline: false }, 0)).toBe(false);
+  });
+});
+
+import {
+  efficiencyPage,
+  opportunityPage,
+} from '../tools/authoring-governance/relay-eval/controls.mjs';
+import {
+  controls,
+  faults,
+  gradeFacts,
+  probe,
+} from '../tools/authoring-governance/relay-eval/ioc-observations';
+import { iocChecks } from '../tools/authoring-governance/relay-eval/ioc-static.mjs';
+import {
+  goals,
+  replayGoal,
+  runGoals,
+  scriptedTurn,
+} from '../tools/authoring-governance/relay-eval/opportunity';
+
+describe('installed Dashboard business controls', () => {
+  it.each(IOC_REAL_BENCHMARK.map((item, i) => [item.id, i] as const))(
+    'requires observed evidence for %s',
+    (id, i) => {
+      const reference = controls[i]!;
+      const correct = gradeFacts(id, reference, structuredClone(reference), 'sample');
+      expect(correct.every((c) => c.status === 'pass')).toBe(true);
+      const wrong = gradeFacts(id, reference, { ...reference, ...faults[i] }, 'sample');
+      expect(wrong.filter((c) => c.status === 'fail').map((c) => c.checkId)).toEqual(
+        Object.keys(faults[i]!),
+      );
+      expect(gradeFacts(id, reference, {}, '').every((c) => c.status === 'not-run')).toBe(true);
+    },
+  );
+  it.each([true, false])(
+    'checks exclusion semantics on valid edit and range wiring on a query page, negative=%s',
+    (negative) => {
+      const edit = IOC_REAL_BENCHMARK[4]!;
+      const doc = efficiencyPage({ page: edit.seedPage, caseDef: edit }, negative);
+      expect(parsePage(doc).ok).toBe(true);
+      expect(iocChecks(edit.id, doc, doc.sections[0].components).serviceExclusion).toBe(!negative);
+      const list = opportunityPage(
+        JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8')),
+        negative,
+      );
+      expect(parsePage(list).ok).toBe(true);
+      expect(
+        iocChecks(IOC_REAL_BENCHMARK[3]!.id, list, list.sections[0].components).amountBinding,
+      ).toBe(!negative);
+    },
+  );
+  it.each([
+    ['natural-route', { route: 'dashboard' }, { route: 'report' }],
+    ['clarify', { action: 'ask', queries: 0 }, { action: 'create', queries: 1 }],
+    ['simple', { tables: 1, charts: 0 }, { tables: 1, charts: 2 }],
+    [
+      'edit-scope',
+      { changed: ['/meta/title'], queries: 0 },
+      { changed: ['/meta/title', '/filters'], queries: 0 },
+    ],
+    [
+      'dependency',
+      { status: 'blocked', disclosed: true, invented: false },
+      { status: 'pass', invented: true },
+    ],
+  ] as const)('distinguishes positive and negative %s observations', (kind, yes, no) => {
+    expect(probe(kind, yes)).toBe(true);
+    expect(probe(kind, no)).toBe(false);
+  });
+  it('replays G2 from the same G1 and carries each branch through G4', () => {
+    const direct = runGoals();
+    const repaired = runGoals((s, p) => (p === goals[1] ? { minimum: 500 } : scriptedTurn(s, p)));
+    expect(direct).toMatchObject({ stop: 'complete', corrections: 0, firstPass: 4, undo: 1 });
+    expect(repaired).toMatchObject({
+      stop: 'complete',
+      corrections: 1,
+      repaired: 1,
+      firstPass: 3,
+      undo: 1,
+    });
+    expect(repaired.turns[1]?.status).toBe('fail');
+    expect(replayGoal(1, repaired.turns[1]!.previous, scriptedTurn)).toEqual(direct.turns[1]);
+    expect(repaired.turns.at(-1)?.pages).toEqual(['AHCEF', 'BG']);
+    expect(runGoals(() => null).blocked).toEqual(goals.slice(1));
+    expect(runGoals(scriptedTurn, 2).stop).toBe('budget');
+    expect(runGoals(() => 'abandoned').stop).toBe('abandoned');
+    expect(runGoals(() => 'interrupted').stop).toBe('interrupted');
+  });
+});
+
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { importFeedback, manual, sha256 } from '../tools/authoring-governance/relay-eval/feedback';
+import { regressionDraft } from '../tools/authoring-governance/relay-eval/regression';
+import { analyze } from '../tools/authoring-governance/relay-eval/triage';
+
+describe('offline feedback and first observable deviation', () => {
+  const sample = {
+    format: 'dashboard-manual/1',
+    batchId: 'local',
+    taskId: 'task',
+    userId: 'alias',
+    messages: ['保留区域', '金额至少500万'],
+    goal: '筛选',
+    expected: '华东',
+    actual: '区域丢失',
+    outcome: 'modified',
+    reason: '修正',
+    change: 'correction',
+  };
+  const event = {
+    turnId: '2',
+    expected: '华东',
+    actual: '区域丢失',
+    evidence: 'same-input',
+    proof: 'boundary',
+    kind: 'context-omitted',
+  };
+  const record = (events: object[]) => manual(JSON.stringify({ ...sample, events }));
+  it.each([
+    ['context-omitted', 'boundary', 'relay'],
+    ['workflow-misdirected', 'replay', 'business-skill'],
+    ['workflow-misdirected', 'hint', undefined],
+    ['tool-replay', 'unknown', undefined],
+    ['success', 'boundary', undefined],
+    ['changed-goal', 'boundary', undefined],
+    ['missing-key', 'replay', 'content'],
+    ['render-mismatch', 'boundary', 'engine'],
+    ['dependency-error', 'boundary', 'dependency'],
+    ['definition-conflict', 'boundary', 'knowledge'],
+  ] as const)('checks %s under %s evidence', (kind, proof, owner) => {
+    const result = analyze([record([{ ...event, kind, proof }])]);
+    expect(result.drafts.map((d) => d.owner)).toEqual(owner ? [owner] : []);
+    expect(result.eligibleTasks).toBe(0);
+    if (owner)
+      expect(result.drafts[0]?.occurrences[0]).toMatchObject({
+        turnId: '2',
+        evidence: 'same-input',
+      });
+  });
+  it('keeps multiple causes and repeated occurrences under one goal', () => {
+    const batch = record([
+      { ...event, kind: 'tool-replay', proof: 'replay' },
+      { ...event, kind: 'false-pass' },
+      { ...event, kind: 'tool-replay', proof: 'replay' },
+    ]);
+    const report = analyze([batch, batch]);
+    expect(report.affectedTasks).toBe(1);
+    expect(report.drafts.map((d) => d.owner)).toEqual(['tools', 'grader']);
+    expect(report.drafts[0]?.occurrences).toHaveLength(2);
+    expect(report.summaries[0]?.sessions[0]?.firstError?.turnId).toBe('2');
+    expect(() =>
+      regressionDraft(batch, 'task', 'unused', 'unused', {
+        reason: 'preference',
+        reviewer: 'example',
+      }),
+    ).toThrow('confirmed');
+  });
+  it('preserves incomplete historical records, risks and specific evidence requests', () => {
+    const batch = record([{ ...event, evidence: '', tag: 'edit_scope_leak' }]);
+    const report = analyze([batch]);
+    expect(report.risks).toHaveLength(1);
+    expect(report.drafts).toHaveLength(0);
+    expect(report.summaries[0]?.issues[0]?.request).toContain('注入前后');
+    const historical = manual(JSON.stringify({ format: sample.format, batchId: 'unknown' }));
+    expect(analyze([historical]).summaries[0]?.status).toBe('missing-proof');
+  });
+  it('commits a checked directory once and rejects corrupt, conflicting and restricted input without polluting history', () => {
+    const root = mkdtempSync(join(tmpdir(), 'edd-test-'));
+    try {
+      const input = join(root, 'input'),
+        ledger = join(root, 'ledger');
+      mkdirSync(input);
+      const batch = record([event]);
+      const files: Record<string, string> = {};
+      function save(name: string, value: unknown) {
+        const text = JSON.stringify(value) + '\n';
+        writeFileSync(join(input, name), text);
+        files[name] = sha256(text);
+      }
+      for (const kind of ['tasks', 'runs', 'turns', 'checks'] as const) {
+        const text = batch[kind].map((row) => JSON.stringify(row)).join('\n');
+        writeFileSync(join(input, kind + '.jsonl'), text);
+        files[kind + '.jsonl'] = sha256(text);
+      }
+      const manifest = {
+        format: 'dashboard-feedback/1',
+        batchId: 'one',
+        source: 'relay',
+        redacted: true,
+        files,
+      };
+      const emit = (patch = {}) =>
+        writeFileSync(join(input, 'manifest.json'), JSON.stringify({ ...manifest, ...patch }));
+      emit();
+      expect(importFeedback(input, ledger).duplicate).toBe(false);
+      expect(importFeedback(input, ledger).duplicate).toBe(true);
+      emit({ format: 'unknown' });
+      expect(() => importFeedback(input, ledger)).toThrow('unknown format');
+      emit({ files: { ...files, '../secret.txt': 'invalid' } });
+      expect(() => importFeedback(input, ledger)).toThrow('unexpected attachment');
+      emit();
+      writeFileSync(join(input, 'tasks.jsonl'), '{}');
+      expect(() => importFeedback(input, ledger)).toThrow('digest');
+      save('tasks.jsonl', { taskId: 'task', goal: 'changed' });
+      emit();
+      expect(() => importFeedback(input, ledger)).toThrow('batch conflict');
+      emit({ batchId: 'two' });
+      expect(() => importFeedback(input, ledger)).toThrow('record conflict');
+      save('runs.jsonl', { runId: 'other', taskId: 'not-present' });
+      emit();
+      expect(() => importFeedback(input, ledger)).toThrow('dangling');
+      mkdirSync(join(input, 'evidence'));
+      symlinkSync(join(input, 'tasks.jsonl'), join(input, 'evidence', 'link.txt'));
+      expect(() => importFeedback(input, ledger)).toThrow('restricted attachment');
+      expect(readdirSync(ledger)).toHaveLength(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+  it.each([
+    { rows: [1] },
+    { goal: 'https://private.invalid' },
+    { apiKey: 'dummy' },
+    { goal: 'Bearer sample-token' },
+  ])('quarantines sensitive fields %j', (extra) => {
+    expect(() => manual(JSON.stringify({ ...sample, ...extra }))).toThrow(/sensitive|restricted/);
+  });
+  it('counts a confirmed failed real task once and excludes unknown versions and fixed cases', () => {
+    const b = record([event]);
+    const run = {
+      ...b.runs[0]!,
+      sessionId: 'session',
+      hit: 'yes',
+      releaseId: 'pack',
+      status: 'fail',
+    };
+    const group = { ...b, source: 'relay', combinationId: 'combo', runs: [run] };
+    const repeated = { ...group, batchId: 'supplement', supersedes: group.batchId };
+    expect(analyze([group, repeated]).eligibleTasks).toBe(1);
+    expect(analyze([group, repeated]).drafts[0]?.occurrences).toHaveLength(1);
+    const patches: Record<string, string>[] = [
+      { caseId: 'ioc-04' },
+      { releaseId: 'unknown' },
+      { crossVersion: 'yes' },
+      { status: 'unknown' },
+    ];
+    for (const patch of patches) {
+      expect(analyze([{ ...group, runs: [{ ...run, ...patch }] }]).eligibleTasks).toBe(0);
+    }
+  });
+});
+
+describe('frozen Dashboard outputs', () => {
+  it('regrades the same attempts without inferring independent sessions from turn numbers', () => {
+    const caseDef = IOC_REAL_BENCHMARK[3]!;
+    const pageDoc = opportunityPage(
+      JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8')),
+    );
+    const raw = {
+      caseDef,
+      pageDoc,
+      packLabel: 'control',
+      validation: {
+        valid: parsePage(pageDoc).ok,
+        errorCount: 0,
+        warningCount: 0,
+        errorCodes: [],
+        warningCodes: [],
+      },
+      efficiency: computeEfficiencyMetrics([], 0),
+    };
+    const plan = {
+      batchId: 'frozen',
+      caseIds: [caseDef.id],
+      model: 'script',
+      source: 'synthetic',
+      releaseId: 'control',
+      repeats: 3,
+    };
+    const attempts = [1, 2, 3].map((trial) => ({
+      trial,
+      raw,
+      runtime: { status: 'pass' as const, evidence: 'simulated' },
+    }));
+    const input = { format: 'dashboard-outputs/1' as const, plan, attempts };
+    const [partial] = replay(input, 'frozen');
+    expect(partial?.passAll3.rate).toBeNull();
+    expect(partial?.exitCode).toBe(2);
+    const complete = {
+      ...input,
+      attempts: attempts.map((item) => ({
+        ...item,
+        raw: { ...raw, conversationId: 's' + item.trial },
+      })),
+    };
+    const [full] = replay(complete, 'frozen');
+    expect(full?.passAll3.rate).toBe(1);
+    expect(full?.started).toBe(3);
+    expect(replay(complete, 'frozen')[0]).toEqual(full);
+    expect(
+      replay({ ...complete, plan: { ...plan, softRequired: ['analysis'] } }, 'frozen')[0]?.exitCode,
+    ).toBe(2);
+  });
+});
+
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync } from 'node:fs';
+
+describe('standalone Dashboard feedback adapter', () => {
+  const root = join(process.cwd(), 'tools/dashboard-feedback-adapter');
+  function invoke(input: string, output: string) {
+    return spawnSync(process.execPath, [join(root, 'adapter.mjs'), input, output], {
+      encoding: 'utf8',
+    });
+  }
+  function withCase(run: (input: string, out: string) => void) {
+    const dir = mkdtempSync(join(tmpdir(), 'adapter-'));
+    try {
+      const input = join(dir, 'input');
+      cpSync(join(root, 'examples/mixed'), input, { recursive: true });
+      run(input, join(dir, 'out'));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  function read(dir: string, file: string) {
+    return JSON.parse(readFileSync(join(dir, file + '.json'), 'utf8'));
+  }
+  function save(dir: string, file: string, data: unknown) {
+    writeFileSync(join(dir, file + '.json'), JSON.stringify(data));
+  }
+  it('routes a mixed batch per finding and keeps gateway errors out of both queues', () => {
+    withCase((_, out) => {
+      const result = invoke(join(root, 'examples'), out);
+      expect(result.status, result.stderr).toBe(0);
+      const [gap, mixed] = read(out, 'index');
+      expect(gap.unresolvedCriteria).toBe(1);
+      expect(gap.needsReview).toBe(true);
+      expect(read(join(out, gap.folder), 'audit').investigations).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ side: 'Relay', indices: [1] }),
+          expect.objectContaining({ side: 'MC', indices: [2] }),
+        ]),
+      );
+      expect(gap.owners).toEqual({ MC: 0, Relay: 0, external: 0, pending: 0 });
+      expect(read(join(out, gap.folder), 'audit').audit.truncatedTools).toBe(1);
+      const dir = join(out, mixed.folder);
+      expect(read(dir, 'mc').items.map((i: { issue: string }) => i.issue)).toEqual(['rate-swap']);
+      expect(read(dir, 'relay').items.map((i: { issue: string }) => i.issue)).toEqual([
+        'area-drop',
+      ]);
+      expect(manual(readFileSync(join(dir, 'session.json'), 'utf8')).checks).toHaveLength(7);
+      expect(invoke(join(root, 'examples'), out).status).toBe(2);
+    });
+  });
+  it.each([
+    ['skill-ab', 'expected', 'relay', 'business-skill'],
+    ['state-replay', 'expected', 'relay', 'state'],
+    ['grader-replay', 'actual', 'mc', 'grader'],
+    ['runtime-replay', 'actual', 'mc', 'engine'],
+    ['content-read', 'actual', 'mc', 'mc-content'],
+    ['dependency-check', 'actual', 'external', 'dependency'],
+  ])('validates the independent comparison for %s', (probe, comparison, queue, asset) => {
+    withCase((input, out) => {
+      const review = read(input, 'review'),
+        item = review.checks[0];
+      const trace = read(input, 'trace');
+      if (probe === 'content-read') trace.observations[0].name = 'mc_read_knowledge';
+      if (probe === 'dependency-check') trace.observations[0].name = 'unified_dsl_execute';
+      save(input, 'trace', trace);
+      rmSync(join(input, 'review.json'));
+      expect(invoke(input, out + '-first').status).toBe(0);
+      const template = read(out + '-first', 'review.template');
+      template.checks = [{ ...item, probe, control: item[comparison] }];
+      save(input, 'review', template);
+      expect(invoke(input, out).status).toBe(0);
+      expect(read(out, queue).items[0].asset).toBe(asset);
+    });
+  });
+  it.each([
+    { version: 'unknown' },
+    { refs: ['a', 'a'] },
+    { control: 'undetermined' },
+    { idx: 999 },
+    { probe: 'content-read' },
+  ])('holds back weak evidence %j', (delta) => {
+    withCase((input, out) => {
+      const review = read(input, 'review');
+      review.checks = [{ ...review.checks[0], ...delta }];
+      save(input, 'review', review);
+      expect(invoke(input, out).status).toBe(0);
+      expect(read(out, 'index')[0].owners).toEqual({ pending: 1, MC: 0, Relay: 0, external: 0 });
+    });
+  });
+  it('checks original page bytes, selected score and an all-pass control without leaking raw text', () => {
+    withCase((input, out) => {
+      const score = read(input, 'score'),
+        trace = read(input, 'trace');
+      rmSync(join(input, 'review.json'));
+      const chosen = structuredClone(score.scores[0]);
+      chosen.id = 'second';
+      chosen.value = chosen.metadata.output.得分 = trace.score.value = 1;
+      chosen.metadata.output.判定条件明细.真动态查询 = '通过';
+      chosen.metadata.output.判定条件明细.指标保真 = '通过';
+      score.scores.push(chosen);
+      const page = { title: 'private-fixture' };
+      trace.user_input = page.title;
+      trace.observations.push({
+        idx: 3,
+        type: 'TOOL',
+        name: 'preview_local_page',
+        output_preview: { ok: true, sha256: sha256(JSON.stringify(page)) },
+      });
+      save(input, 'page', page);
+      save(input, 'trace', trace);
+      save(input, 'score', score);
+      save(input, 'selection', { scoreId: 'second' });
+      expect(invoke(input, out).status).toBe(0);
+      expect(read(out, 'index')[0]).toMatchObject({
+        score: 1,
+        needsReview: false,
+        unresolvedCriteria: 0,
+      });
+      expect(read(out, 'audit').audit.matchedPreviewIndices).toEqual([3]);
+      for (const file of readdirSync(out))
+        expect(readFileSync(join(out, file), 'utf8')).not.toContain(page.title);
+    });
+  });
+  it.each(['trace', 'review', 'selection', 'page', 'private', 'duplicate'])(
+    'rejects %s conflicts before writing',
+    (mode) => {
+      withCase((input, out) => {
+        const score = read(input, 'score'),
+          review = read(input, 'review');
+        if (mode === 'trace') score.scores[0].metadata.target_trace_id = 'other';
+        if (mode === 'selection') score.scores.push({ ...score.scores[0], id: 'other' });
+        if (mode === 'review') review.key = 'stale';
+        if (mode === 'page') save(input, 'page', {});
+        if (mode === 'private') review.checks[0].actual = 'token=sample';
+        if (mode === 'duplicate') review.checks.push(review.checks[0]);
+        save(input, 'review', review);
+        save(input, 'score', score);
+        expect(invoke(input, out).status).toBe(2);
+        expect(existsSync(out)).toBe(false);
+      });
+    },
+  );
 });

@@ -1,0 +1,21 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { type Feedback, importFeedback } from './feedback';
+import { analyze } from './triage';
+
+const [input, ledger] = process.argv.slice(2);
+if (!input || !ledger)
+  throw new Error('Expected a redacted directory or manual JSON file and a local ledger directory');
+try {
+  const { batch, duplicate } = importFeedback(input, ledger);
+  const history: Feedback[] = readdirSync(ledger)
+    .filter((name) => /^[a-f0-9]{64}\.json$/.test(name))
+    .map((name) => JSON.parse(readFileSync(join(ledger, name), 'utf8')));
+  const group = history.filter(
+    (b) => b.source === batch.source && b.combinationId === batch.combinationId,
+  );
+  console.log(JSON.stringify({ batchId: batch.batchId, duplicate, ...analyze(group) }, null, 2));
+} catch (error) {
+  console.error('Import rejected:', error instanceof Error ? error.message : 'invalid feedback');
+  process.exitCode = 2;
+}

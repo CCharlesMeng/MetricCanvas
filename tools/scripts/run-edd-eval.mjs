@@ -89,7 +89,10 @@ function formatScorecardSummary(reportPath) {
   const byLayout = card.byLayout ?? {};
   const layoutParts = ['report', 'dashboard']
     .filter((key) => byLayout[key] && byLayout[key].passAt1 !== null)
-    .map((key) => `${key}=${byLayout[key].passedRuns}/${byLayout[key].totalRuns}(${(byLayout[key].passAt1 * 100).toFixed(1)}%)`);
+    .map(
+      (key) =>
+        `${key}=${byLayout[key].passedRuns}/${byLayout[key].totalRuns}(${(byLayout[key].passAt1 * 100).toFixed(1)}%)`,
+    );
   const activeFailures = Object.entries(card.failureTaxonomy ?? {})
     .filter(([, count]) => count > 0)
     .map(([tag, count]) => `${tag}:${count}`);
@@ -116,6 +119,27 @@ function runCheck(root, python) {
   });
 }
 
+export function canUpdateBaseline(report, previous, options, status) {
+  if (!options.updateBaseline || status !== 0 || options.cases.length || !report?.passed)
+    return false;
+  if (
+    !report.model ||
+    !report.cases?.length ||
+    report.notRun?.length ||
+    report.tier !== options.tier
+  )
+    return false;
+  if (report.cases.some((item) => !item.passed)) return false;
+  if (!previous) return true;
+  const ids = (r) => JSON.stringify(r.cases?.map((item) => item.id).sort());
+  return (
+    previous.model === report.model &&
+    previous.tier === report.tier &&
+    previous.repeats === report.repeats &&
+    ids(previous) === ids(report)
+  );
+}
+
 function runEval(root, python, options) {
   const isReal = options.mode === 'real';
   if (isReal && !ensureWorktreeEnvFile(root)) {
@@ -123,9 +147,14 @@ function runEval(root, python, options) {
   }
   const evalRoot = join(root, '.scratch/edd-evals');
   mkdirSync(evalRoot, { recursive: true });
-  const baselineName = isReal ? `baseline-real-${options.tier}.json` : `baseline-scripted-${options.tier}.json`;
+  const baselineName = isReal
+    ? `baseline-real-${options.tier}.json`
+    : `baseline-scripted-${options.tier}.json`;
   const baselinePath = join(evalRoot, baselineName);
-  const outDir = join(evalRoot, `${isReal ? 'real' : 'scripted'}-${options.tier}-${timestampTag()}`);
+  const outDir = join(
+    evalRoot,
+    `${isReal ? 'real' : 'scripted'}-${options.tier}-${timestampTag()}`,
+  );
   const repeats = options.repeats ?? (isReal ? 1 : 2);
   const args = [
     join(root, 'metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py'),
@@ -148,7 +177,9 @@ function runEval(root, python, options) {
   const reportPath = join(outDir, 'report.json');
   const summary = formatScorecardSummary(reportPath);
   if (summary) console.log(`\n${summary}`);
-  if (existsSync(reportPath) && (!existsSync(baselinePath) || options.updateBaseline)) {
+  const previous = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : null;
+  const report = existsSync(reportPath) ? JSON.parse(readFileSync(reportPath, 'utf8')) : null;
+  if (canUpdateBaseline(report, previous, options, run.status)) {
     copyFileSync(reportPath, baselinePath);
     console.log(`[EDD Baseline] Saved ${baselinePath}`);
   }

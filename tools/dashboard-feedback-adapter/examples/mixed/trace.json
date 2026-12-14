@@ -1,0 +1,23 @@
+{
+  "trace_id": "demo-mixed",
+  "session_id": "demo-session-mixed",
+  "user_input": "保留区域 A，增加指标卡。",
+  "score": {
+    "value": 0,
+    "comment": "示例评测"
+  },
+  "observations": [
+    {
+      "idx": 1,
+      "type": "TOOL",
+      "name": "mc_inspect_page",
+      "output_preview": "{\"ok\":true}"
+    },
+    {
+      "idx": 2,
+      "type": "TOOL",
+      "name": "mc_patch_and_verify",
+      "output_preview": "{\"ok\":true}"
+    }
+  ]
+}

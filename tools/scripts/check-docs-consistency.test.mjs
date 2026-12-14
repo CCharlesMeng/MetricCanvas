@@ -12,6 +12,7 @@ import {
   checkDocsConsistency,
   evaluateDocsConsistency,
   findLegacyTermViolations,
+  findNavUrlRuleViolations,
   findVersionDriftViolations,
   formatDocsConsistencyReport,
   isExcludedDocPath,
@@ -239,4 +240,55 @@ test('detects broken relative links, stale source paths, and unknown pnpm script
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
+});
+
+test('findNavUrlRuleViolations enforces bidirectional NAV-URL rule coverage in test titles', () => {
+  const docs = [
+    {
+      path: 'docs/page-metadata/actions-and-navigation.md',
+      content: [
+        '## URL 参数清理与地址同步',
+        '- `NAV-URL-01`：陌生参数始终保留。',
+        '- `NAV-URL-02`：初始化清理不发事件。',
+        '```md',
+        'NAV-URL-99 inside code fence is ignored',
+        '```',
+      ].join('\n'),
+    },
+  ];
+  const coveredTests = [
+    {
+      path: 'packages/engine/runtime-ui/tests/url-search.test.ts',
+      content: [
+        "it('NAV-URL-01 preserves unknown keys', () => {});",
+        'test(`${mode}: NAV-URL-02 cleans without events`, () => {});',
+      ].join('\n'),
+    },
+  ];
+  assert.deepEqual(findNavUrlRuleViolations(docs, coveredTests), []);
+
+  const mismatchedTests = [
+    {
+      path: 'packages/engine/runtime-ui/tests/url-search.test.ts',
+      content: [
+        "it('NAV-URL-01 preserves unknown keys', () => {});",
+        '// NAV-URL-02 in a comment does not count as a test title',
+        "it('NAV-URL-99 references an undefined rule', () => {});",
+      ].join('\n'),
+    },
+  ];
+  assert.deepEqual(findNavUrlRuleViolations(docs, mismatchedTests), [
+    {
+      rule: 'nav-url-rule-untested',
+      path: 'docs/page-metadata/actions-and-navigation.md',
+      line: 3,
+      id: 'NAV-URL-02',
+    },
+    {
+      rule: 'nav-url-rule-undefined',
+      path: 'packages/engine/runtime-ui/tests/url-search.test.ts',
+      line: 3,
+      id: 'NAV-URL-99',
+    },
+  ]);
 });
