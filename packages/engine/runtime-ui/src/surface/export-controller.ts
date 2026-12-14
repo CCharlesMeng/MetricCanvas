@@ -285,6 +285,7 @@ export class SurfaceExportController {
   async prepareReport<T>(
     consume: (view: { target: HTMLElement; signal: AbortSignal }) => Promise<T>,
     scale = 2,
+    completeData = true,
   ): Promise<T> {
     const pageState = this.deps.getPageState();
     const stream = this.deps.getStream();
@@ -343,7 +344,7 @@ export class SurfaceExportController {
     const activeGateway = this.deps.getActiveGateway();
     return this.taskController.run(PAGE_EXPORT_TASK, (controller) =>
       runWithReportView(
-        { state, queries, gateway: activeGateway, sourceRoot: surfaceRoot, controller, program, scale },
+        { state, queries, gateway: activeGateway, sourceRoot: surfaceRoot, controller, program, scale, completeData },
         consume,
       ),
     );
@@ -371,13 +372,16 @@ export class SurfaceExportController {
     const header = page.sections.flatMap((section) => section.components)
       .find((component) => component.type === 'reportHeader');
     const title = header?.props.title || page.meta?.title || '';
+    const scale: 2 | 3 | 4 = options?.scale === 3 || options?.scale === 4 ? options.scale : 2;
+    const completeData = options?.completeData === true;
     await this.runReportDownload(
       { title },
       {
         format,
         ...(options?.filename !== undefined ? { filename: options.filename } : {}),
-        ...(options?.scale !== undefined ? { scale: options.scale } : {}),
+        scale,
       },
+      { scale, completeData },
     );
   }
 
@@ -385,13 +389,18 @@ export class SurfaceExportController {
     return this.downloadProgrammaticReport({ format: 'pdf' });
   }
 
-  private async runReportDownload(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
+  private async runReportDownload(
+    props: ReportHeaderProps,
+    button: ReportExportButton,
+    runtimeOptions?: { scale?: 2 | 3 | 4; completeData?: boolean },
+  ): Promise<void> {
     if (this.isReportBusy) throw new ExportViewError('EXPORT_BUSY', '该导出任务正在执行');
     const generation = ++this.reportExportGeneration;
     const frozenLocale = this.deps.getLocale?.();
     const ui = engineUiMessages(frozenLocale);
     const filename = reportExportFilename(props, button, frozenLocale);
-    const scale = reportExportScale(button.format, button.scale);
+    const scale = runtimeOptions?.scale ?? reportExportScale(button.format, button.scale);
+    const completeData = runtimeOptions?.completeData ?? true;
     this.publish({
       reportExportActive: button,
       reportExportError: undefined,
@@ -401,6 +410,7 @@ export class SurfaceExportController {
       await this.prepareReport(
         (view) => this.consumeReportExport(view, button, filename, scale, generation, frozenLocale),
         scale,
+        completeData,
       );
     } catch (cause) {
       this.handleReportExportError(cause, generation, frozenLocale);
@@ -442,7 +452,7 @@ export class SurfaceExportController {
     const file = await png(
       view.target,
       view.signal,
-      reportExportScale('png', button.scale),
+      scale,
       (done, total) => updateMessage(formatUiMessage(ui.generatingImageProgress, Math.floor((done / total) * 100))),
     );
     view.signal.throwIfAborted();

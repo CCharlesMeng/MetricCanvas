@@ -148,15 +148,57 @@ async function rasterizeGradientOverlay(
   await abortable(frozen.decode(), signal);
 }
 
+function collectGradientClipSelectors(rules: CSSRuleList, selectors: Set<string>): void {
+  for (const rule of Array.from(rules)) {
+    if ('style' in rule && 'selectorText' in rule) {
+      const styleRule = rule as CSSStyleRule;
+      if (
+        styleRule.style.backgroundClip === 'text' ||
+        styleRule.style.getPropertyValue('-webkit-background-clip') === 'text'
+      ) {
+        selectors.add(styleRule.selectorText);
+      }
+    } else if ('cssRules' in rule) {
+      collectGradientClipSelectors((rule as CSSGroupingRule).cssRules, selectors);
+    }
+  }
+}
+
+function candidateGradientElements(view: HTMLElement): HTMLElement[] | null {
+  const selectors = new Set<string>();
+  try {
+    for (const sheet of Array.from(view.ownerDocument.styleSheets)) {
+      collectGradientClipSelectors(sheet.cssRules, selectors);
+    }
+  } catch {
+    return null;
+  }
+  const matched = new Set<HTMLElement>();
+  for (const selector of selectors) {
+    try {
+      if (view.matches(selector)) matched.add(view);
+      for (const element of view.querySelectorAll<HTMLElement>(selector)) matched.add(element);
+    } catch {
+      return null;
+    }
+  }
+  if (view.getAttribute('style')?.includes('background-clip')) matched.add(view);
+  for (const element of view.querySelectorAll<HTMLElement>('[style*="background-clip"]')) matched.add(element);
+  return [...matched];
+}
+
 /** html2canvas cannot clip a gradient to glyphs. Freeze those small elements with native SVG/HTML paint. */
 export async function freezeGradientText(view: HTMLElement, signal: AbortSignal, pause: () => Promise<void> | undefined, scale = 2): Promise<void> {
-  const pseudoStyles = Array.from(view.querySelectorAll('style:not([data-pdf-computed])')).map(style => style.textContent).join('\n');
+  const candidates = candidateGradientElements(view) ?? [view, ...view.querySelectorAll<HTMLElement>('*')];
+  if (!candidates.length) return;
   const gradients: HTMLElement[] = [];
-  for (const element of [view, ...view.querySelectorAll<HTMLElement>('*')]) {
+  for (const element of candidates) {
     const pending = pause(); if (pending) await pending;
     const style = getComputedStyle(element);
     if (style.backgroundImage.includes('gradient(') && (style.backgroundClip === 'text' || style.getPropertyValue('-webkit-background-clip') === 'text')) gradients.push(element);
   }
+  if (!gradients.length) return;
+  const pseudoStyles = Array.from(view.querySelectorAll('style:not([data-pdf-computed])')).map(style => style.textContent).join('\n');
   // Rasterise parents first; descendants they already contain need no second overlay.
   for (const element of gradients.filter(element => !gradients.some(parent => parent !== element && parent.contains(element)))) {
     await rasterizeGradientOverlay(element, view, pseudoStyles, signal, scale);

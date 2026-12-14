@@ -16,11 +16,22 @@ export function isObjectPeriodBinding(binding: DqeFilterBinding): boolean {
   return binding.target === 'time' && !binding.queryField && !binding.valueFormat && !binding.window && !binding.periodComparison;
 }
 
-/** Object ledger codes differ from metric filter.time, especially YYYYQn quarters. */
-export function setObjectPeriod(item: JsonObject, period: QueryPeriod, from: string, to: string): void {
+/** Explicit object date range paired with periodPolicy: writes both 周期类型 and queryField bounds. */
+export function isObjectPeriodRangeBinding(
+  binding: DqeFilterBinding
+): binding is Extract<DqeFilterBinding, { target: 'time' }> & { queryField: string; valueFormat: ObjectTimeFormat } {
+  return binding.target === 'time' && !!binding.queryField && !!binding.valueFormat && !!binding.periodPolicy && !binding.window && !binding.periodComparison;
+}
+
+export function setObjectPeriodType(item: JsonObject, period: QueryPeriod): void {
   const kinds = { month: 'monthly', quarter: 'quarterly', year: 'yearly' };
   if (period === 'day') throw Object.assign(new Error('对象账期仅支持年、季、月；日范围请显式声明时间字段'), {code:'DQE_QUERY_REJECTED'});
   setObjectFieldValues(item, '周期类型', [kinds[period]]);
+}
+
+/** Object ledger codes differ from metric filter.time, especially YYYYQn quarters. */
+export function setObjectPeriod(item: JsonObject, period: QueryPeriod, from: string, to: string): void {
+  setObjectPeriodType(item, period);
   const start = from.replaceAll('-', ''), end = to.replaceAll('-', '');
   if (start === end) { setObjectFieldValues(item, '账期', [start]); return; }
   setObjectFieldValues(item, '账期', [start], '>=');
@@ -99,6 +110,7 @@ function explicitDimensionBody(query: DqeQueryDefinition): DqeRequestBody {
 }
 export function objectBindingFields(binding: DqeFilterBinding): string[] {
   if(isObjectPeriodBinding(binding))return ['周期类型','账期'];
+  if(isObjectPeriodRangeBinding(binding))return ['周期类型',binding.queryField!];
   if(binding.target==='dimension')return 'queryField' in binding?[binding.queryField]:Object.values(binding.levelQueryFields);
   if(binding.target==='numberRange')return binding.metricByFilter?Object.values(binding.metricByFilter.cases):binding.metric?[binding.metric]:[];
   return binding.queryField?[binding.queryField]:[];

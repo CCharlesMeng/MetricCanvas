@@ -130,3 +130,35 @@ it.each([
   const query=composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources[id] as QueryDataSource,now},values,0,[],{});
   expect(effectiveDqeItem(query)).toMatchObject({filter:{fields:expect.arrayContaining([field('周期类型','quarterly'),field('账期','2026Q4')])}});
 });
+it.each([
+  [{mode:'month',value:'2026-10'},'monthly','20261001','20261031'],
+  [{mode:'quarter',value:'2026-Q4'},'quarterly','20261001','20261231'],
+  [{mode:'year',value:'2026'},'yearly','20260101','20261231']
+] as const)('writes both 周期类型 and closed compact bounds for 6.152 object period range binding: %j',(selection,kind,from,to)=>{
+  const input=structuredClone(raw);
+  input.schemaVersion='6.152';
+  input.dataSources.auto.source.query.filterBindings.period={
+    target:'time',queryField:'账期',valueFormat:'compact',
+    periodPolicy:{kind:'selection',supportedPeriods:['year','quarter','month']}
+  };
+  expect(effectiveDqeItem(compose(load(input),selection)).filter).toEqual({
+    fields:[field('业务状态','有效'),field('周期类型',kind),field('账期',from,'>='),field('账期',to,'<=')]
+  });
+});
+it('rejects 6.152 object period range binding on 6.151 and blocks competing 周期类型 bindings',()=>{
+  const input=structuredClone(raw);
+  input.schemaVersion='6.151';
+  input.dataSources.auto.source.query.filterBindings.period={
+    target:'time',queryField:'账期',valueFormat:'compact',
+    periodPolicy:{kind:'selection',supportedPeriods:['year','quarter','month']}
+  };
+  const oldVersion=parsePage(input);
+  expect(oldVersion.ok).toBe(false);
+  if(!oldVersion.ok)expect(oldVersion.errors.some(error=>error.message.includes('6.152'))).toBe(true);
+
+  input.schemaVersion='6.152';
+  input.dataSources.auto.source.query.filterBindings.other={target:'dimension',queryField:'周期类型'};
+  const competing=parsePage(input);
+  expect(competing.ok).toBe(false);
+  if(!competing.ok)expect(competing.errors.some(error=>error.message.includes('已拥有'))).toBe(true);
+});

@@ -119,6 +119,14 @@ Playground `/pages/sum-fields-missing-values` 使用 inline 合成数据验证�
 
 显式 `pagedJoin.source.pagination.mode:query`、无 records 的组合数据源，可在与 fields/source 同层声明 compute；仅允许 delta、ratio。算子按声明顺序消费已投影字段及前序计算产出，output 就地声明为允许空的数值度量且不得声明 queryField；不能覆盖投影、行键、序号和前序产出。零分母、负基期、刻度和百分点继续使用原算子规则，不新增表达式或公式语言。
 
+## 按声明键严格去重（6.152）
+
+Schema 6.152 起，完整结果数据源（`inline` 或声明 `resultScope: "complete"` 且无查询分页窗口的 `query` 源）可在 `compute` 中声明 `{"op":"distinct","keys":["<字段ID>"]}`：
+
+- `keys` 必须非空、无重复，且全部引用当前数据源已声明的非 `detail` 标量字段。
+- 运行时按 `keys` 保留首次出现顺序合并完全一致的重复行，并同步更新快照 `totalCount`；若去重键为空/非法，或同键多行除键外的任意字段值不一致，直接报错拦截，不静默吞错。
+- 禁止用于服务端分页源或有限选择源；6.151 及以下版本拒绝声明该算子。
+
 ```json
 {"compute":[{"op":"delta","minuend":"current-sales","subtrahend":"previous-sales","output":"previous-sales-delta"},{"op":"ratio","numerator":"previous-sales-delta","denominator":"previous-sales","output":"previous-growth","scale":100,"onZeroDenominator":"null"}]}
 ```

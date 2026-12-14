@@ -1,7 +1,8 @@
 import { copyRowFallbacks, copyFieldFallback } from '@metriccanvas/page/internal';
 import { timeFill, type ComputationContext } from './time-fill';
 import { joinAggregate, ComputationError } from './join-aggregate';
-import {unionKeys} from './union-keys';
+import { distinctRows } from './distinct';
+import { unionKeys } from './union-keys';
 import type {ComputationDiagnostics} from './key-rows';
 import type {
   ComputeOperator,
@@ -34,7 +35,8 @@ export function applyComputation(
   const deltaBases = new Map<string, string>();
   for (const operator of operators) {
     if (operator.op === 'delta') deltaBases.set(operator.output, operator.subtrahend);
-    current = operator.op === 'unionKeys' ? unionKeys(operator, dependencies, diagnostics) : operator.op === 'joinAggregate'
+    current = operator.op === 'distinct' ? distinctRows(operator, current, diagnostics)
+      : operator.op === 'unionKeys' ? unionKeys(operator, dependencies, diagnostics) : operator.op === 'joinAggregate'
       ? joinAggregate(operator, current, dependencyRows(dependencies, operator.source), diagnostics)
       : operator.op === 'timeFill' ? timeFill(operator, current, context)
       : operator.op === 'selectField' ? selectField(operator, current, context)
@@ -43,7 +45,7 @@ export function applyComputation(
   return current;
 }
 
-function applyOperator(operator: Exclude<ComputeOperator, { op: 'unionKeys' | 'joinAggregate' | 'timeFill' | 'selectField' }>, rows: DataRow[], deltaBases: ReadonlyMap<string, string>): DataRow[] {
+function applyOperator(operator: Exclude<ComputeOperator, { op: 'distinct' | 'unionKeys' | 'joinAggregate' | 'timeFill' | 'selectField' }>, rows: DataRow[], deltaBases: ReadonlyMap<string, string>): DataRow[] {
   switch (operator.op) {
     case 'sumFields':
       return rows.map(row => copyRowFallbacks(row, { ...row, [operator.output]: sumFields(operator, row) }));

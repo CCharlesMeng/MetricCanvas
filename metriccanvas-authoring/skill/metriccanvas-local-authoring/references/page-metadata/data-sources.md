@@ -293,7 +293,7 @@ Excel 允许缺项，数据工作表导出整理后的全部匹配行，而非�
 合成入口 `/pages/table-joins-union-and-recovery` 同时展示缺字段、对象值、不规则行、重复来源 key 与重复补充记录；`?recoveryState=ready` 演示数据准备好后恢复无告警。页面位于 `pages/capabilities/table/table-joins-union-and-recovery.json`，模拟数据与故障注入由页面试验场适配器提供，无需 DQE Sim。真实 DQE/Relay 行为须另验。
 
 
-页面协议 6.151。结构真源为本册[schema.json](schema.json)，SHA256 `df5cb028ca95522d3c431c2e28c3e83015235eeb5e4403b60449649592382031`。字段表自动生成；可选不等于有默认值。
+页面协议 6.152。结构真源为本册[schema.json](schema.json)，SHA256 `78c71784871f09ac7dfa1b469dc5231e31bd10a188191677a24cd16263319044`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

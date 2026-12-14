@@ -321,7 +321,7 @@ ESM 同名导出也可用。初始实际参数/筛选及逐源快照来自执行
 
 ### 由集成应用触发 Report 下载
 
-页面发出 `ready` 后，调用 `await runtime.downloadReport()`（默认以 3 倍清晰度导出单张 PNG；可传 `{ format: 'png' | 'pdf', scale?, filename? }` 切换格式、清晰度或文件名）。既有 `await runtime.downloadReportPdf()` 保留兼容，等价于 `downloadReport({ format: 'pdf' })`。Report 可以省略页头下载按钮配置，集成应用可在自己的点击处理函数里调用。
+页面发出 `ready` 后，调用 `await runtime.downloadReport()`（默认以 2 倍清晰度导出单张 PNG，直接复用当前页面已加载数据不重查后端；可传 `{ format: 'png' | 'pdf', scale?: 2 | 3 | 4, filename?, completeData?: boolean }` 切换格式、清晰度、文件名，或显式传 `completeData: true` 开启分页全量与未展开 Tab 的重新查数补全）。既有 `await runtime.downloadReportPdf()` 保留兼容，等价于 `downloadReport({ format: 'pdf' })`。Report 可以省略页头下载按钮配置，集成应用可在自己的点击处理函数里调用。
 
 ```js
 const button = document.querySelector('#download-report');
@@ -335,7 +335,7 @@ const runtime = mount('#report', {
 
 button.addEventListener('click', async () => {
   try {
-    await runtime.downloadReport(); // 默认 3 倍 PNG；传 { format: 'pdf' } 可导出 PDF
+    await runtime.downloadReport(); // 默认 2 倍 PNG、不重查后端；传 { completeData: true } 可补查全量数据
   } catch (error) {
     console.error('报告下载失败', error);
   }

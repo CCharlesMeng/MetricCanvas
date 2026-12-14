@@ -74,7 +74,7 @@ function evaluateRows(id: string, source: DataSource, snapshot: Extract<DataSnap
     const diagnostics: ComputationDiagnostics = {sourceId:id,warnings};
     const output = applyComputation(source.compute ?? [], rows, dependencies.rows, context, diagnostics);
     validateComputedJoin(source,output);
-    const changesCount = diagnostics.rowCountChanged === true || (source.compute ?? []).some(op => op.op === 'timeFill' || op.op === 'unionKeys');
+    const changesCount = diagnostics.rowCountChanged === true || (source.compute ?? []).some(op => op.op === 'timeFill' || op.op === 'unionKeys' || op.op === 'distinct');
     const total = changesCount ? {totalCount:output.length} : snapshot.totalCount === undefined ? {} : {totalCount:snapshot.totalCount};
     const diagnostic = warnings.length ? {warnings} : {};
     return output.length ? {status:'ready',rows:output,...snapshotCellFallbacks(output),...total,...diagnostic} : {status:'empty',...total,...diagnostic};

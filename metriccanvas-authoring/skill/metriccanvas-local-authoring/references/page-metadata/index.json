@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.151",
-  "schemaSha256": "df5cb028ca95522d3c431c2e28c3e83015235eeb5e4403b60449649592382031",
+  "schemaVersion": "6.152",
+  "schemaSha256": "78c71784871f09ac7dfa1b469dc5231e31bd10a188191677a24cd16263319044",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -263,7 +263,8 @@
         "period-comparison-query-page",
         "missing-organization-key",
         "chart-global-benchmark",
-        "conditional-compute-demand"
+        "conditional-compute-demand",
+        "data-source-distinct"
       ],
       "rules": [
         "compute-operator-inputs",
@@ -1455,7 +1456,8 @@
         "6.148",
         "6.149",
         "6.150",
-        "6.151"
+        "6.151",
+        "6.152"
       ]
     },
     {
@@ -4866,6 +4868,31 @@
     {
       "pointer": "#/definitions/computeOperator/oneOf/10/properties/keys/items",
       "path": "@computeOperator · oneOf[10].keys[]",
+      "required": "每个数组项",
+      "module": "compute.md"
+    },
+    {
+      "pointer": "#/definitions/computeOperator/oneOf/11",
+      "path": "@computeOperator · oneOf[11]",
+      "required": "独立分支（不合并required）",
+      "module": "compute.md"
+    },
+    {
+      "pointer": "#/definitions/computeOperator/oneOf/11/properties/op",
+      "path": "@computeOperator · oneOf[11].op",
+      "required": "本分支必填",
+      "module": "compute.md",
+      "const": "distinct"
+    },
+    {
+      "pointer": "#/definitions/computeOperator/oneOf/11/properties/keys",
+      "path": "@computeOperator · oneOf[11].keys",
+      "required": "本分支必填",
+      "module": "compute.md"
+    },
+    {
+      "pointer": "#/definitions/computeOperator/oneOf/11/properties/keys/items",
+      "path": "@computeOperator · oneOf[11].keys[]",
       "required": "每个数组项",
       "module": "compute.md"
     },
@@ -23061,6 +23088,12 @@
       "pointer": "#/dataSources/comparison/compute/0"
     },
     {
+      "schemaPointer": "#/definitions/computeOperator/oneOf/11",
+      "module": "compute.md",
+      "file": "examples/data-source-distinct.json",
+      "pointer": "#/dataSources/region-dept-rules/compute/0"
+    },
+    {
       "schemaPointer": "#/definitions/fieldValue/anyOf/0",
       "module": "fields.md",
       "file": "examples/component-metricCard.json",
@@ -25085,5 +25118,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "70387b45c96b9281f7d8665ca08497bf2d2ebb907ee73e406a7d10aa04effb5f"
+  "semanticSourceDigest": "2ae83d73fa9c5682298ab0e8f3ae04a62bed1da25cecb94dcd78be39ded34178"
 }

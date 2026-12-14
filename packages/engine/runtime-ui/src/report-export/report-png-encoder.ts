@@ -30,6 +30,10 @@ export function validatePngSize(width: number, height: number): void {
   }
 }
 
+export function assertPngByteLimit(bytes: number, byteLimit = PNG_FILE_LIMIT): void {
+  if (bytes > byteLimit) throw Error('图片文件超过 128 MiB 导出上限');
+}
+
 /** One PNG, one zlib stream. Only bounded RGBA strips and compressed file chunks are retained.
  * Opaque screenshots use RGB8 + Sub filtering; row filtering never depends on block boundaries.
  */
@@ -39,7 +43,7 @@ export function createPngEncoder(width: number, height: number, byteLimit = PNG_
   let bytes = signature.length, rows = 0, finished = false, failed = false;
   const append = (part: Uint8Array<ArrayBuffer>) => {
     bytes += part.length;
-    if (bytes > byteLimit) { failed = true; parts.length = 0; throw Error('图片文件超过 128 MiB 导出上限'); }
+    if (bytes > byteLimit) { failed = true; parts.length = 0; assertPngByteLimit(bytes, byteLimit); }
     parts.push(part);
   };
   const header = new Uint8Array(13);
@@ -47,25 +51,36 @@ export function createPngEncoder(width: number, height: number, byteLimit = PNG_
   view.setUint32(0, width); view.setUint32(4, height);
   header[8] = 8; header[9] = 2;
   append(chunk('IHDR', header));
-  const compressor = new Zlib({ level: 3 }, data => { if (data.length) append(chunk('IDAT', data)); });
+  const compressor = new Zlib({ level: 1 }, data => { if (data.length) append(chunk('IDAT', data)); });
+  const stride = width * 3 + 1;
+  const stripRows = 16;
+  const filtered = new Uint8Array(stride * stripRows);
   return {
     get rows() { return rows; },
     push(rgba: Uint8ClampedArray | Uint8Array, rowCount: number) {
       if (finished || failed || !Number.isInteger(rowCount) || rowCount < 1 || rows + rowCount > height || rgba.length !== width * rowCount * 4) throw Error('图片像素行数或编码顺序无效');
-      const stride = width * 3 + 1;
-      // Avoid allocating an entire bitmap-sized second RGB buffer.
-      for (let first = 0; first < rowCount; first += 16) {
-        const count = Math.min(16, rowCount - first);
-        const filtered = new Uint8Array(stride * count);
+      // Reuse one bounded strip buffer to avoid per-strip allocations and unroll RGB Sub filtering.
+      for (let first = 0; first < rowCount; first += stripRows) {
+        const count = Math.min(stripRows, rowCount - first);
         for (let row = 0; row < count; row++) {
           let dest = row * stride;
           filtered[dest++] = 1;
+          let source = (first + row) * width * 4;
+          let prevR = 0, prevG = 0, prevB = 0;
           for (let x = 0; x < width; x++) {
-            const source = ((first + row) * width + x) * 4;
-            for (let channel = 0; channel < 3; channel++) filtered[dest++] = rgba[source + channel] - (x ? rgba[source - 4 + channel] : 0);
+            const r = rgba[source];
+            const g = rgba[source + 1];
+            const b = rgba[source + 2];
+            filtered[dest++] = r - prevR;
+            filtered[dest++] = g - prevG;
+            filtered[dest++] = b - prevB;
+            prevR = r;
+            prevG = g;
+            prevB = b;
+            source += 4;
           }
         }
-        compressor.push(filtered, false);
+        compressor.push(count === stripRows ? filtered : filtered.subarray(0, stride * count), false);
       }
       rows += rowCount;
     },

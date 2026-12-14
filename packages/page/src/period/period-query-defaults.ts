@@ -1,4 +1,4 @@
-import {dqeRecord,isObjectDqeItem,isObjectPeriodBinding} from '../query/dqe-object';
+import {dqeRecord,isObjectDqeItem,isObjectPeriodBinding,isObjectPeriodRangeBinding} from '../query/dqe-object';
 import {queryLeaves} from '../query/query-selection';
 import type {FilterDeclaration} from '../filters/filter';
 import type {DqeFilterBinding,DqeQueryDefinition} from '../query';
@@ -33,5 +33,5 @@ export function withPeriodQueryDefaults(query:DqeQueryDefinition,page:PeriodCont
 /** Old embedded rows cannot prove which grain produced them; all static branches participate. */
 export function hasPeriodQueryDefault(query:DqeQueryDefinition,page:PeriodContext):boolean {
   return queryLeaves(query).some(leaf=>defaultPeriodIds(leaf,page).size>0 ||
-    isObjectDqeItem(leaf.body?.dsl_list[0])&&Object.values(leaf.filterBindings??{}).some(isObjectPeriodBinding));
+    isObjectDqeItem(leaf.body?.dsl_list[0])&&Object.values(leaf.filterBindings??{}).some(b=>isObjectPeriodBinding(b)||isObjectPeriodRangeBinding(b)));
 }

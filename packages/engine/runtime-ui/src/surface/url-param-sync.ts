@@ -307,6 +307,24 @@ export class UrlParamSyncController {
     this.sessionEmit?.({ type: 'tab-change', search: nextSearch });
   }
 
+  private mergeEventSearch(
+    page: Page,
+    declarations: readonly FilterDeclaration[],
+    preparingFilters: readonly string[],
+    state: FilterState,
+    baseSearch: string,
+    navigationAdapter: RuntimeNavigation | undefined,
+    onlyFilterIds: ReadonlySet<string> | undefined,
+    eventFilterIds: ReadonlySet<string> | undefined,
+    fallbackSearch: string,
+  ): string {
+    if (!eventFilterIds?.size) return fallbackSearch;
+    const ids = onlyFilterIds ? new Set([...onlyFilterIds, ...eventFilterIds]) : eventFilterIds;
+    return this.syncedTabSearch(
+      mergedSearch(page, declarations, preparingFilters, state, baseSearch, navigationAdapter, ids),
+    );
+  }
+
   syncFilterSearch(
     page: Page,
     declarations: readonly FilterDeclaration[],
@@ -317,6 +335,7 @@ export class UrlParamSyncController {
     replaceWhenUnchanged = false,
     onlyFilterIds?: ReadonlySet<string>,
     syncURLOnlyIfPresent = false,
+    eventFilterIds?: ReadonlySet<string>,
   ): string {
     const merged = mergedSearch(
       page,
@@ -339,8 +358,19 @@ export class UrlParamSyncController {
         replaceRuntimeSearch(navigationAdapter, nextSearch, page);
       }
     }
-    emit?.({ type: 'filter-change', search: nextSearch, filterRevision: state.revision });
-    return nextSearch;
+    const eventSearch = this.mergeEventSearch(
+      page,
+      declarations,
+      preparingFilters,
+      state,
+      shouldWriteURL ? nextSearch : this.sessionSearch,
+      navigationAdapter,
+      onlyFilterIds,
+      eventFilterIds,
+      nextSearch,
+    );
+    emit?.({ type: 'filter-change', search: eventSearch, filterRevision: state.revision });
+    return eventSearch;
   }
 
   loadTargetInputs(

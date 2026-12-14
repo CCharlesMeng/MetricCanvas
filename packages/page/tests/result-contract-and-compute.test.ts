@@ -665,4 +665,47 @@ it('字段合计与 CAGR 为6.12增量，缺失允许为空、单位一致且算
   page.dataSources.values.fields.rate.nullable = false;
   expect(validate(page).some(error => error.message.includes('允许为空'))).toBe(true);
 });
+
+it('distinct 为 6.152 增量，要求完整源及有效去重键并拒绝旧版本', () => {
+  const validDoc = fixture();
+  validDoc.schemaVersion = '6.152';
+  validDoc.dataSources = {
+    dept: {
+      fields: {
+        'region-dept': { type: 'string', role: 'dimension', queryField: '地区部' },
+        rule: { type: 'string', role: 'dimension', queryField: '地区部是否销售管理规定' }
+      },
+      source: {
+        type: 'query',
+        resultScope: 'complete',
+        query: {
+          language: 'dqe',
+          body: {
+            dsl_list: [{ query_type: 'object', object_type: 'Test_Obj', output_fields: ['地区部', '地区部是否销售管理规定'], filter: { fields: [] }, order: {} }]
+          }
+        }
+      },
+      compute: [{ op: 'distinct', keys: ['region-dept'] }]
+    }
+  };
+  validDoc.sections[0].components[0].data.main = 'dept';
+  validDoc.sections[0].components[0].props.columns = [{ field: 'region-dept' }, { field: 'rule' }];
+  expect(validate(validDoc)).toEqual([]);
+
+  const legacyDoc = structuredClone(validDoc);
+  legacyDoc.schemaVersion = '6.151';
+  expect(validate(legacyDoc).some((error) => error.message.includes('6.152'))).toBe(true);
+
+  const dupKeyDoc = structuredClone(validDoc);
+  dupKeyDoc.dataSources.dept.compute = [{ op: 'distinct', keys: ['region-dept', 'region-dept'] }];
+  expect(validate(dupKeyDoc).some((error) => error.path.startsWith('/dataSources/dept/compute/0/keys'))).toBe(true);
+
+  const unknownKeyDoc = structuredClone(validDoc);
+  unknownKeyDoc.dataSources.dept.compute = [{ op: 'distinct', keys: ['missing'] }];
+  expect(validate(unknownKeyDoc).some((error) => error.message.includes('未声明的字段'))).toBe(true);
+
+  const pagedDoc = structuredClone(validDoc);
+  delete pagedDoc.dataSources.dept.source.resultScope;
+  expect(validate(pagedDoc).some((error) => error.message.includes('完整行集'))).toBe(true);
+});
 });

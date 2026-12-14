@@ -44,8 +44,8 @@ function compatible(a: FieldDefinition, b: FieldDefinition): boolean {
 
 function sourceComputeErrors(page: Page, id: string, source: DataSource, full: FullRowsCheck, error: ErrorReporter): void {
   const operators = source.compute ?? [];
-  if (!operators.some(op => ['unionKeys', 'joinAggregate', 'sumFields', 'cagr', 'timeFill', 'selectField'].includes(op.op))) return;
-  if (operators.some(op => op.op === 'timeFill' || (op.op === 'joinAggregate' && !isBoundedResultSource(page.dataSources, id)))) full(id, source, pointer(id));
+  if (!operators.some(op => ['distinct', 'unionKeys', 'joinAggregate', 'sumFields', 'cagr', 'timeFill', 'selectField'].includes(op.op))) return;
+  if (operators.some(op => op.op === 'distinct' || op.op === 'timeFill' || (op.op === 'joinAggregate' && !isBoundedResultSource(page.dataSources, id)))) full(id, source, pointer(id));
   const produced = new Set(computeOutputFields(operators));
   const available = new Set(Object.keys(source.fields).filter(field => !produced.has(field)));
   for (const [index, op] of operators.entries()) {
@@ -117,6 +117,7 @@ function joinValueErrors(source: DataSource, dependency: DataSource, values: Joi
 // Keep the closed operator set explicit; input order determines diagnostics.
 function operatorInputs(op: ComputeOperator): string[] {
   switch (op.op) {
+    case 'distinct': return op.keys;
     case 'timeFill': return [op.timeField, ...op.measures, ...(op.groupBy ?? [])];
     case 'selectField': return Object.values(op.cases);
     case 'sumFields': return op.fields;

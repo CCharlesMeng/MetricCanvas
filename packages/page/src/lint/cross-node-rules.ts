@@ -87,7 +87,9 @@ function getDataSourceFields(dataSources: JsonObject, sourceId: string | undefin
 function hasRowReshapingCompute(ds: JsonObject): boolean {
   if (!Array.isArray(ds.compute)) return false;
   return ds.compute.some(
-    (op) => isRecord(op) && (op.op === 'pivot' || op.op === 'unionKeys' || op.op === 'groupSubtotal' || op.op === 'grandTotal'),
+    (op) =>
+      isRecord(op) &&
+      (op.op === 'distinct' || op.op === 'pivot' || op.op === 'unionKeys' || op.op === 'groupSubtotal' || op.op === 'grandTotal'),
   );
 }
 

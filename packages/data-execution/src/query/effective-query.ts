@@ -2,7 +2,7 @@ import { debugWarn } from '../debug-warnings';
 import {resolvePeriodComparison, type DisplayInputsSnapshot} from '@metriccanvas/page/internal';
 import {evaluateCondition} from '@metriccanvas/page/internal';
 import {bindingOwnedDqeBody, normalizeDisplayQueryRows, restoreCellFallbacks} from '@metriccanvas/page/internal';
-import {resolvePeriodQuery,withPeriodQueryDefaults} from '@metriccanvas/page/internal';
+import {resolvePeriodQuery,resolvePeriodSelection,withPeriodQueryDefaults,type ResolvedPeriodQuery} from '@metriccanvas/page/internal';
 import { intersectQueryFilters } from './intersect-filters';
 import {selectQuerySource,requiresTimeValidation,timeFilterBoundaryError} from '@metriccanvas/page/internal';
 import { numberRangeIssue,rangeContextIssue,selectedCase, dimensionSelectionIssue, bindingQueryField, hasQueryFieldMapping, timePointPredicateValue, resolveTimeWindow, type FilterDeclaration, type QueryDataSource, type EffectiveQuery, type DataSnapshot } from '@metriccanvas/page/internal';
@@ -130,11 +130,29 @@ function bindingPredicates(binding: FilterBinding, value: FilterValue | undefine
   }
 }
 
+function periodRangeDates(resolved: ResolvedPeriodQuery): { from: string; to: string } {
+  if (resolved.period === 'day') return { from: resolved.from, to: resolved.to };
+  if (resolved.period === 'year') return { from: `${resolved.from}-01-01`, to: `${resolved.to}-12-31` };
+  const anchor = new Date(2026, 0, 1);
+  const first = resolvePeriodSelection({ mode: resolved.period, value: resolved.from }, anchor);
+  const last = resolvePeriodSelection({ mode: resolved.period, value: resolved.to }, anchor);
+  return { from: first.from, to: last.to };
+}
+
 function timePredicates(binding: Extract<FilterBinding, { target: 'time' }>, value: FilterValue | undefined, context: QueryBinding): Predicates {
   if (binding.periodComparison) return comparisonPredicates(binding, value, context);
   if (binding.periodPolicy) {
     if (value?.type !== 'timeRange' || !value.selection) throw Object.assign(new Error('期间策略需要已应用的期间选择'), {code:'DQE_QUERY_REJECTED'});
     const resolved = resolvePeriodQuery({...value, selection:value.selection}, binding.periodPolicy);
+    if (binding.queryField && binding.valueFormat) {
+      return [{
+        target: 'time',
+        period: resolved.period,
+        queryField: binding.queryField,
+        valueFormat: binding.valueFormat,
+        value: periodRangeDates(resolved)
+      }];
+    }
     return [{target:'time', period:resolved.period, value:{from:resolved.from,to:resolved.to}}];
   }
   const target = binding.queryField ? { queryField: binding.queryField, valueFormat: binding.valueFormat } : {};

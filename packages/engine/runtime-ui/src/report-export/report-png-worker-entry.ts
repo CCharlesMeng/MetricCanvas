@@ -1,4 +1,4 @@
-import { createPngEncoder } from './report-png-encoder';
+import { assertPngByteLimit, createPngEncoder, validatePngSize } from './report-png-encoder';
 import type { PngWorkerReply, PngWorkerRequest } from './report-png-protocol';
 const port = globalThis as unknown as {
   onmessage: (event: MessageEvent<PngWorkerRequest>) => void;
@@ -6,8 +6,53 @@ const port = globalThis as unknown as {
 };
 let encoder: ReturnType<typeof createPngEncoder> | undefined;
 let width = 0;
+
+function requireContext(canvas: OffscreenCanvas, willReadFrequently = false) {
+  const context = canvas.getContext('2d', { alpha: false, willReadFrequently });
+  if (!context) throw Error('无法创建后台图片画布');
+  return context;
+}
+
+function postWorkerError(id: number, cause: unknown): void {
+  encoder = undefined;
+  port.postMessage({
+    id,
+    kind: 'error',
+    message: cause instanceof Error ? cause.message : '后台图片编码失败',
+  });
+}
+
+function encodeSingleBitmap(data: Extract<PngWorkerRequest, { kind: 'single' }>): void {
+  const { width: w, height: h } = data.bitmap;
+  validatePngSize(w, h);
+  const canvas = new OffscreenCanvas(w, h);
+  try {
+    const context = requireContext(canvas);
+    context.drawImage(data.bitmap, 0, 0);
+  } finally {
+    data.bitmap.close();
+  }
+  void canvas
+    .convertToBlob({ type: 'image/png' })
+    .then((blob) => {
+      assertPngByteLimit(blob.size);
+      port.postMessage({ id: data.id, kind: 'file', blob });
+    })
+    .catch((cause) => {
+      postWorkerError(data.id, cause);
+    })
+    .finally(() => {
+      canvas.width = 0;
+      canvas.height = 0;
+    });
+}
+
 port.onmessage = ({ data }) => {
   try {
+    if (data.kind === 'single') {
+      encodeSingleBitmap(data);
+      return;
+    }
     if (data.kind === 'start') {
       if (encoder) throw Error('图片任务已初始化');
       width = data.width;
@@ -18,8 +63,7 @@ port.onmessage = ({ data }) => {
         // Read at most 32 RGBA rows, independent of the report's full height.
         const canvas = new OffscreenCanvas(width, Math.min(32, data.bitmap.height));
         try {
-          const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
-          if (!context) throw Error('无法创建后台图片画布');
+          const context = requireContext(canvas, true);
           for (let top = 0; top < data.bitmap.height; top += canvas.height) {
             const count = Math.min(canvas.height, data.bitmap.height - top);
             context.drawImage(data.bitmap, 0, top, width, count, 0, 0, width, count);
@@ -36,7 +80,6 @@ port.onmessage = ({ data }) => {
     }
     port.postMessage({ id: data.id, kind: 'ready', completed: encoder?.rows ?? 0 });
   } catch (cause) {
-    encoder = undefined;
-    port.postMessage({ id: data.id, kind: 'error', message: cause instanceof Error ? cause.message : '后台图片编码失败' });
+    postWorkerError(data.id, cause);
   }
 };

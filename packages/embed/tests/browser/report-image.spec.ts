@@ -220,31 +220,86 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
   expect(facts.bitmapWidth).toBe(Math.floor(facts.width*2));
 });
 
-test('window.metric_canvas.downloadReport 与实例句柄默认下载 3 倍 PNG，支持目标参数与 PDF 切换', async ({ page }) => {
+test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不重查数据，显式 completeData 才重查', async ({ page }) => {
   await page.goto('/examples/report-image-download.html');
   await expect(page.locator('[data-report-image-download]').first()).toBeVisible();
   await page.evaluate(() => window.runtime.destroy());
   await expect(page.evaluate(() => window.metric_canvas.downloadReport())).rejects.toThrow('找不到可下载报告');
 
-  const mountReport = (id: string, title: string) => page.evaluate(({ id, title }) => {
+  const mountQueryReport = (id: string, title: string) => page.evaluate(({ id, title }) => {
+    const hostWindow = window as Window & { __exportQueryCounts?: Record<string, number> };
     const host = document.createElement('div');
     host.id = id;
     document.body.append(host);
-    return new Promise<void>((resolve) => {
+    hostWindow.__exportQueryCounts ??= {};
+    hostWindow.__exportQueryCounts[id] = 0;
+    const dataGateway = {
+      async fetchData() {
+        hostWindow.__exportQueryCounts![id]++;
+        return {
+          rows: [{ region: '华东', gmv: 1280 }],
+          totalCount: 1,
+          resultScope: 'complete' as const,
+        };
+      },
+    };
+    return new Promise<void>((resolve, reject) => {
       window.runtime = window.metric_canvas.mount(host, {
         document: {
-          schemaVersion: '6.11', layout: 'report', id, dataSources: {},
-          sections: [{ id: 'main', components: [{
-            id: 'title', type: 'reportHeader', layout: { span: 12 }, props: { title },
-          }] }],
+          schemaVersion: '6.11', layout: 'report', id,
+          dataSources: {
+            summary: {
+              fields: {
+                region: { queryField: '区域', type: 'string', role: 'dimension', nullable: false },
+                gmv: { queryField: '成交总额', type: 'number', role: 'measure', defaultFormat: 'number-grouped', nullable: false },
+              },
+              source: {
+                type: 'query',
+                query: {
+                  language: 'dqe',
+                  body: {
+                    dsl_list: [{
+                      output_dims: ['区域'],
+                      output_metrics: ['成交总额'],
+                      filter: { dims: [], metrics: [] },
+                      order: { offset: 0, limit: 10 },
+                    }],
+                  },
+                },
+              },
+            },
+          },
+          sections: [{
+            id: 'main',
+            components: [
+              { id: 'title', type: 'reportHeader', layout: { span: 12 }, props: { title } },
+              {
+                id: 'summary-table', type: 'table', layout: { span: 12 },
+                data: { main: 'summary' },
+                props: { title: '区域成交额', columns: [{ field: 'region' }, { field: 'gmv' }] },
+              },
+            ],
+          }],
         },
-        onEvent: (event) => { if (event.type === 'ready') resolve(); },
+        dataGateway,
+        onEvent: (event) => {
+          if (event.type === 'ready') resolve();
+          if (event.type === 'invalid') reject(new Error(JSON.stringify(event.errors)));
+        },
       });
     });
   }, { id, title });
 
-  await mountReport('primary-png-report', '默认图片报告');
+  const queryCount = (id: string) => page.evaluate((key) => {
+    const hostWindow = window as Window & { __exportQueryCounts?: Record<string, number> };
+    return hostWindow.__exportQueryCounts?.[key] ?? 0;
+  }, id);
+
+  await mountQueryReport('primary-png-report', '默认图片报告');
   await expect(page.locator('[data-report-image-download]')).toHaveCount(0);
+  await expect(page.getByText('1,280').first()).toBeVisible();
+  expect(await queryCount('primary-png-report')).toBe(1);
+
   const [pngDownload] = await Promise.all([
     page.waitForEvent('download'),
     page.evaluate(() => window.metric_canvas.downloadReport()),
@@ -252,6 +307,15 @@ test('window.metric_canvas.downloadReport 与实例句柄默认下载 3 倍 PNG�
   expect(pngDownload.suggestedFilename()).toBe('默认图片报告.png');
   const pngBytes = await readFile((await pngDownload.path())!);
   expect([...pngBytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+  // Default programmatic download reuses loaded screen snapshots without re-querying backend.
+  expect(await queryCount('primary-png-report')).toBe(1);
+
+  const [completeDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => window.metric_canvas.downloadReport({ completeData: true })),
+  ]);
+  expect(completeDownload.suggestedFilename()).toBe('默认图片报告.png');
+  expect(await queryCount('primary-png-report')).toBe(2);
 
   const [pdfDownload] = await Promise.all([
     page.waitForEvent('download'),
@@ -259,8 +323,9 @@ test('window.metric_canvas.downloadReport 与实例句柄默认下载 3 倍 PNG�
   ]);
   expect(pdfDownload.suggestedFilename()).toBe('默认图片报告.pdf');
   expect((await readFile((await pdfDownload.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+  expect(await queryCount('primary-png-report')).toBe(2);
 
-  await mountReport('second-png-report', '第二份图片报告');
+  await mountQueryReport('second-png-report', '第二份图片报告');
   await expect(page.evaluate(() => window.metric_canvas.downloadReport())).rejects.toThrow('请指定');
   const [secondDownload] = await Promise.all([
     page.waitForEvent('download'),

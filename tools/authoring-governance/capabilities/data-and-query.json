@@ -3,6 +3,20 @@
   "summary": "数据源查询、分页联查并集、参数绑定与衍生计算能力",
   "entries": [
     {
+      "capability": "object-period-range-binding",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L1_VITEST",
+      "governedDoc": "dashboard/specs/data-sources.md",
+      "docKeywords": ["periodPolicy", "valueFormat", "compact"]
+    },
+    {
+      "capability": "data-source-distinct",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L1_VITEST",
+      "governedDoc": "dashboard/specs/data-sources.md",
+      "docKeywords": ["distinct", "keys"]
+    },
+    {
       "capability": "data-source-row-filter",
       "disposition": "L1-dashboard",
       "verificationTarget": "L3_PLAYGROUND:ioc-header-controls-and-map#region-row-filter",

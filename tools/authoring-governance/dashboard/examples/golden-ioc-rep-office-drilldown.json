@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.151",
+  "schemaVersion": "6.152",
   "id": "golden-ioc-rep-office-drilldown",
   "layout": "dashboard",
   "meta": {
@@ -246,7 +246,8 @@
             "mtime": {
               "target": "time",
               "queryField": "签约日期",
-              "valueFormat": "iso"
+              "valueFormat": "iso",
+              "periodPolicy": {"kind": "selection", "supportedPeriods": ["year", "quarter", "month"]}
             },
             "customer-category": {
               "target": "dimension",

@@ -1,21 +1,22 @@
 {
-  "schemaVersion": "6.151",
+  "schemaVersion": "6.152",
   "id": "authorization-norms",
   "layout": "dashboard",
   "meta": {
     "title": "授权规范",
-    "description": "地区部授权与规则情况明细。由统计期间与区域筛选驱动：region 筛选器为 geo-pc-code 层级维度（geo/region-dept/office），父表 filterBindings 绑定 region 并经 levelQueryFields 映射 geo_pc_code/region_dept_code/rep_office_code 下推筛选地区部；mtime 统计期间筛选下推账期（queryField=账期，valueFormat=datetime）。父表展示维度组合=地区部的完整对象查询结果，支持区域列表头筛选及本地分页。展开父行后，子表以该行地区部名称作为必需条件（detail-region，queryField=地区部）查询代表处子表（维度组合=代表处），并随 mtime 统计期间下推账期，支持独立查询分页；子表不直接绑定 region，由父行地区部名称自然限定代表处范围。父表与子表对象查询均写死 周期类型=monthly 静态过滤（=），账期 由 mtime 以 datetime 范围（>= / <=）下推。"
+    "description": "地区部授权与规则情况明细。由统计期间（mtime）与页头 regionFilter 驱动：父表查询 Business-Manual_Auth_Standard_Info 的地区部字段（地区部、地区部是否销售管理规定、地区部是否转授权、地区部是否有任命），并在 compute 阶段通过 distinct 按 region-dept 严格去重，供本地分页、表头筛选、区域定位裁剪与完整导出消费；展开父行后，子表按该行地区部名称（detail-region，选代表处时追加 detail-office）后端分页查询代表处明细（地总是否向代表处授权、代表处、是否销售管理规定、是否转授权、是否有任命）；选中代表处时通过 office-region-lookup 反查唯一归属地区部。"
   },
   "filters": [
     {
       "id": "mtime",
       "type": "timeRange",
       "display": "period",
-      "precision": "month",
+      "precision": "date",
       "label": "统计期间",
       "required": true,
       "default": {
-        "mode": "month"
+        "mode": "month",
+        "finalizationName": "授权规范"
       },
       "periodModes": [
         "year",
@@ -55,19 +56,19 @@
           "type": "string",
           "role": "dimension",
           "label": "是否有销售管理规定",
-          "queryField": "是否销售管理规定"
+          "queryField": "地区部是否销售管理规定"
         },
         "delegate-name": {
           "type": "string",
           "role": "dimension",
           "label": "是否转授权",
-          "queryField": "是否转授权"
+          "queryField": "地区部是否转授权"
         },
         "has-appointment": {
           "type": "string",
           "role": "dimension",
           "label": "是否有任命",
-          "queryField": "是否有任命"
+          "queryField": "地区部是否有任命"
         }
       },
       "source": {
@@ -82,19 +83,12 @@
                 "object_type": "Business-Manual_Auth_Standard_Info",
                 "output_fields": [
                   "地区部",
-                  "是否销售管理规定",
-                  "是否转授权",
-                  "是否有任命"
+                  "地区部是否销售管理规定",
+                  "地区部是否转授权",
+                  "地区部是否有任命"
                 ],
                 "filter": {
                   "fields": [
-                    {
-                      "field_name": "维度组合",
-                      "value_list": [
-                        "地区部"
-                      ],
-                      "operator": "="
-                    },
                     {
                       "field_name": "周期类型",
                       "value_list": [
@@ -110,15 +104,27 @@
           },
           "filterBindings": {
             "mtime": {
-              "target": "time"
+              "target": "time",
+              "queryField": "账期",
+              "valueFormat": "compact",
+              "periodPolicy": {
+                "kind": "selection",
+                "supportedPeriods": [
+                  "year",
+                  "quarter",
+                  "month"
+                ]
+              }
             }
           }
         }
       },
-      "rowFilter": [
+      "compute": [
         {
-          "field": "region-dept",
-          "in": "region-dept"
+          "op": "distinct",
+          "keys": [
+            "region-dept"
+          ]
         }
       ]
     },
@@ -181,13 +187,6 @@
                 "filter": {
                   "fields": [
                     {
-                      "field_name": "维度组合",
-                      "value_list": [
-                        "代表处"
-                      ],
-                      "operator": "="
-                    },
-                    {
                       "field_name": "周期类型",
                       "value_list": [
                         "monthly"
@@ -198,14 +197,24 @@
                 },
                 "order": {
                   "offset": 0,
-                  "limit": 10
+                  "limit": 20
                 }
               }
             ]
           },
           "filterBindings": {
             "mtime": {
-              "target": "time"
+              "target": "time",
+              "queryField": "账期",
+              "valueFormat": "compact",
+              "periodPolicy": {
+                "kind": "selection",
+                "supportedPeriods": [
+                  "year",
+                  "quarter",
+                  "month"
+                ]
+              }
             },
             "detail-region": {
               "target": "dimension",
@@ -221,12 +230,7 @@
     },
     "office-region-lookup": {
       "fields": {
-        "located-region-dept": {
-          "type": "string",
-          "role": "dimension",
-          "label": "地区部",
-          "queryField": "地区部"
-        }
+        "located-region-dept": { "type": "string", "role": "dimension", "label": "地区部", "queryField": "地区部" }
       },
       "source": {
         "type": "query",
@@ -243,13 +247,6 @@
                 ],
                 "filter": {
                   "fields": [
-                    {
-                      "field_name": "维度组合",
-                      "value_list": [
-                        "代表处"
-                      ],
-                      "operator": "="
-                    },
                     {
                       "field_name": "周期类型",
                       "value_list": [
@@ -292,9 +289,7 @@
               {
                 "id": "authorization-period-control",
                 "type": "filterControl",
-                "props": {
-                  "filterId": "mtime"
-                }
+                "props": { "filterId": "mtime" }
               },
               {
                 "id": "authorization-region-control",
@@ -303,7 +298,7 @@
             ],
             "presentation": {
               "layout": "inline",
-              "density": "compact",
+              "density": "normal",
               "collapse": "none"
             }
           }
@@ -343,12 +338,6 @@
           "props": {
             "title": "地区部授权与规则情况",
             "rowKey": "region-dept",
-            "defaultSort": [
-              {
-                "field": "region-dept",
-                "order": "region-dept"
-              }
-            ],
             "rowNumber": {
               "title": "序号",
               "width": 60,
@@ -361,8 +350,7 @@
                 "width": 258,
                 "fixed": "left",
                 "filterable": {
-                  "mode": "select",
-                  "showSearch": true
+                  "mode": "select"
                 }
               },
               {
@@ -383,9 +371,15 @@
             ],
             "pagination": {
               "mode": "local",
-              "pageSize": 10,
+              "pageSize": 20,
               "numbered": true
             },
+            "defaultSort": [
+              {
+                "field": "region-dept",
+                "order": "region-dept"
+              }
+            ],
             "toolbar": {
               "export": {
                 "format": "xlsx",
