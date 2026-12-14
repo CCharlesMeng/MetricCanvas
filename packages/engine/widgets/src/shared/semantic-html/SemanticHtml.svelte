@@ -1,12 +1,14 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { ValueFormat } from '@metriccanvas/page/internal';
-  import { useUiMessages } from '../contexts/locale-context';
+  import { useRuntimeLocale, useUiMessages } from '../contexts/locale-context';
   import {
     parseSemanticHtml,
     semanticDataPresentation,
     type SemanticHtmlNode
   } from './semantic-html';
+  const readLocale = useRuntimeLocale();
+  const locale = $derived(readLocale());
   const readUi = useUiMessages();
 
   /**
@@ -34,7 +36,7 @@
     {#if node.type === 'text'}
       {node.value}
     {:else if node.type === 'data'}
-      {@const presentation = semanticDataPresentation(node, format, visual)}
+      {@const presentation = semanticDataPresentation(node, format, visual, locale)}
       <data
         class="semantic-data-value"
         class:tone-positive={presentation.tone === 'positive'}

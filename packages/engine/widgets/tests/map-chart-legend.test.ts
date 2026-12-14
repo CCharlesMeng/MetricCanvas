@@ -280,3 +280,55 @@ it('unformatted map values retain raw precision and separate missing dashes', ()
   expect(option.tooltip.valueFormatter(null)).toBe('—');
   expect(option.tooltip.valueFormatter(12.3456)).toBe('12.3456');
 });
+
+describe('mapOption · en-US hover tooltip & point label localization', () => {
+  it('formats 1.04万 as 10.4K, adaptive money as M/B, points as p, and uses English colons under en-US', () => {
+    const i18nData: MainDataSlots = {
+      main: {
+        sourceStatus: 'ready',
+        snapshot: {
+          status: 'ready',
+          rows: [{ region: '中国', deals: 10_400, amount: 120_000_000, mom: 1.2 }]
+        },
+        fields: {
+          region: { type: 'string', role: 'dimension' },
+          deals: { type: 'number', role: 'measure', defaultFormat: 'count-adaptive', unit: '家' },
+          amount: { type: 'number', role: 'measure', defaultFormat: 'cny-adaptive' },
+          mom: { type: 'number', role: 'measure', defaultFormat: 'points-1-signed' }
+        }
+      }
+    };
+    const option = mapOption(
+      i18nData,
+      {
+        ...props,
+        valueField: 'deals',
+        scatter: 'point',
+        pointLabel: 'nameAndValue',
+        tooltipRows: [
+          { label: 'Deals', field: 'deals', comparison: { label: 'MoM', field: 'mom' } },
+          { label: 'Amount', field: 'amount' }
+        ]
+      },
+      centers,
+      undefined,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      'en-US'
+    ) as {
+      tooltip: { formatter?: (params: unknown) => string };
+      series: Array<{ label?: { formatter?: (params: unknown) => string } }>;
+    };
+
+    const hoverHtml = option.tooltip.formatter?.({ name: '中国', seriesIndex: 1 }) ?? '';
+    expect(hoverHtml).toContain('Deals <span data-map-tooltip-value style="color:#000;font-weight:400">10.4K</span>');
+    expect(hoverHtml).toContain('MoM <span data-map-tooltip-value style="color:var(--mc-color-positive, #52c41a);font-weight:400">+1.2p</span>');
+    expect(hoverHtml).toContain('Amount <span data-map-tooltip-value style="color:#000;font-weight:400">¥120M</span>');
+    expect(option.series[1]?.label?.formatter?.({ name: '中国' })).toContain('10.4K');
+    expect(mapTooltipMarkup('China', [{ label: 'Deals', value: '10.4K' }], 'en-US')).toBe(
+      '<div><b>China</b></div><div>Deals: <b>10.4K</b></div>'
+    );
+  });
+});

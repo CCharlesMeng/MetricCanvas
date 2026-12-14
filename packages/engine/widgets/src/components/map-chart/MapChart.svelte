@@ -3,7 +3,7 @@
   import { automaticMapFocus, type OrganizationSelection } from './auto-focus';
   import { resolveComponentValue } from '../../shared/component-value';
   import { getContext } from 'svelte';
-  import { useUiMessages } from '../../shared/contexts/locale-context';
+  import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   import type { MapChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
@@ -47,6 +47,8 @@
   }
 
   let { data, props, map, viewport, selection, geography, onregionclick, onback }: Props = $props();
+  const readLocale = useRuntimeLocale();
+  const locale = $derived(readLocale());
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   const staticExport=getContext<boolean>(STATIC_EXPORT_CONTEXT)??false;
@@ -127,12 +129,13 @@
     return {
       title: formatRowFieldValue(row, title, {
         displayDictionaries: data.main.displayDictionaries,
+        locale,
       }),
       fields: declaration.fields.map((entry) => {
         const field = resolveComponentValue(entry, data, props.emptyBehavior);
         return {
           label: entry.label,
-          value: formatChartNumber(field.read(row), field.format ?? 'number', field.missingText, field.unit)
+          value: formatChartNumber(field.read(row), field.format ?? 'number', field.missingText, field.unit, undefined, locale)
         };
       })
     };
@@ -234,7 +237,7 @@
           projection,
           false,
           mapScale,
-          regionalPinUrl, locations
+          regionalPinUrl, locations, locale
         ), basemap.id === basemapId ? focus : undefined)}
         onitemclick={onregionclick ? handleClick : undefined}
       />

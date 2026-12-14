@@ -62,10 +62,11 @@ const CANONICAL_DATA_ZERO = /^[+-]?0(?:\.0+)?$/u;
 export function semanticDataPresentation(
   node: Extract<SemanticHtmlNode, { type: 'data' }>,
   format?: ValueFormat,
-  visual?: 'signed'
+  visual?: 'signed',
+  locale?: string
 ): SemanticDataPresentation {
   return {
-    text: format === undefined ? node.raw : formatValue(node.value, format),
+    text: format === undefined ? node.raw : formatValue(node.value, format, undefined, locale ? { locale } : undefined),
     tone: visual === 'signed' ? valuePolarity(node.value) : undefined
   };
 }

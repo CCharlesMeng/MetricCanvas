@@ -4,7 +4,10 @@
   import { hasDisplayValue } from '../../shared/formatting/value-format';
   import { formatRowFieldValue, fieldUnitText } from '../../shared/formatting/field-presentation';
   import { getContext } from 'svelte';
+  import { useRuntimeLocale } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
+  const readLocale = useRuntimeLocale();
+  const locale = $derived(readLocale());
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import type { KeyValuePanelProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
@@ -47,8 +50,10 @@
       {@const text = formatRowFieldValue(row, resolved, {
         unit: item.unit,
         displayUnit: item.unit,
-        displayDictionaries: data.main.displayDictionaries
+        displayDictionaries: data.main.displayDictionaries,
+        locale
       })}
+      {@const unitLabel = fieldUnitText(item.unit, resolved.format, text, locale)}
       <div class="entry">
         <dt>
           {#if item.icon}
@@ -68,7 +73,7 @@
           {:else}
             {text}
           {/if}
-          {#if !loading && hasDisplayValue(value) && fieldUnitText(item.unit, resolved.format, text)}<span class="unit">{item.unit}</span>{/if}
+          {#if !loading && hasDisplayValue(value) && unitLabel}<span class="unit">{unitLabel}</span>{/if}
         </dd>
       </div>
     {/each}
