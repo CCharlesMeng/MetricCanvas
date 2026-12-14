@@ -178,6 +178,9 @@ export function computeEfficiencyMetrics(
   };
 }
 
+const COMPONENT_CHILD_KEYS = ['component', 'components', 'sections', 'tabs'] as const;
+const PROPS_CHILD_KEYS = ['components', 'tabs', 'body'] as const;
+
 function walkComponents(node: unknown, out: JsonObj[]): void {
   if (!node || typeof node !== 'object') return;
   if (Array.isArray(node)) {
@@ -186,12 +189,13 @@ function walkComponents(node: unknown, out: JsonObj[]): void {
   }
   const obj = node as JsonObj;
   if (typeof obj.type === 'string' && typeof obj.id === 'string') out.push(obj);
-  if (Array.isArray(obj.components)) walkComponents(obj.components, out);
-  if (Array.isArray(obj.sections)) walkComponents(obj.sections, out);
-  if (Array.isArray(obj.tabs)) walkComponents(obj.tabs, out);
+  for (const key of COMPONENT_CHILD_KEYS) {
+    if (obj[key] && typeof obj[key] === 'object') walkComponents(obj[key], out);
+  }
   if (isObj(obj.props)) {
-    if (Array.isArray(obj.props.components)) walkComponents(obj.props.components, out);
-    if (Array.isArray(obj.props.tabs)) walkComponents(obj.props.tabs, out);
+    for (const key of PROPS_CHILD_KEYS) {
+      if (obj.props[key] && typeof obj.props[key] === 'object') walkComponents(obj.props[key], out);
+    }
   }
 }
 
@@ -230,17 +234,22 @@ function collectCandidateDsIds(doc: JsonObj): Set<string> {
   return ids;
 }
 
-function isQueryPagedSource(source: JsonObj, query?: JsonObj): boolean {
-  const srcPaged = isObj(source.pagination) && source.pagination.mode === 'query';
-  const qryPaged = Boolean(query && isObj(query.pagination) && query.pagination.mode === 'query');
-  if (srcPaged || qryPaged) return true;
+function hasQueryPagination(obj: JsonObj | undefined): boolean {
+  return Boolean(obj && isObj(obj.pagination) && obj.pagination.mode === 'query');
+}
+
+function firstDslEntry(query: JsonObj | undefined): JsonObj | undefined {
   const body = query && isObj(query.body) ? query.body : undefined;
   const dslList = body && Array.isArray(body.dsl_list) ? body.dsl_list : [];
-  const firstDsl = isObj(dslList[0]) ? dslList[0] : undefined;
+  return isObj(dslList[0]) ? dslList[0] : undefined;
+}
+
+function isQueryPagedSource(source: JsonObj, query?: JsonObj): boolean {
+  if (source.type === 'pagedUnion' || source.type === 'pagedJoin') return true;
+  if (hasQueryPagination(source) || hasQueryPagination(query)) return true;
+  const firstDsl = firstDslEntry(query);
   if (!firstDsl) return false;
-  const hasOrderLimit = isObj(firstDsl.order) && typeof firstDsl.order.limit === 'number';
-  const hasPageInfo = isObj(firstDsl.page_info);
-  return hasOrderLimit || hasPageInfo;
+  return (isObj(firstDsl.order) && typeof firstDsl.order.limit === 'number') || isObj(firstDsl.page_info);
 }
 
 function inspectDataSources(doc: JsonObj): {
@@ -359,6 +368,72 @@ function evaluateStructureCaseChecks(
   }
 }
 
+function collectQueryFieldsFromSource(ds: JsonObj, out: Set<string>): void {
+  if (isObj(ds.fields)) {
+    for (const fieldDef of Object.values(ds.fields)) {
+      if (isObj(fieldDef) && typeof fieldDef.queryField === 'string') out.add(fieldDef.queryField);
+    }
+  }
+  const body = isObj(ds.source) && isObj(ds.source.query) ? ds.source.query.body : undefined;
+  const dslList = isObj(body) && Array.isArray(body.dsl_list) ? body.dsl_list : [];
+  for (const item of dslList) {
+    if (!isObj(item)) continue;
+    for (const key of ['output_metrics', 'output_dims'] as const) {
+      if (!Array.isArray(item[key])) continue;
+      for (const name of item[key]) if (typeof name === 'string') out.add(name);
+    }
+  }
+}
+
+function collectDocumentQueryFields(doc: JsonObj): Set<string> {
+  const out = new Set<string>();
+  const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
+  for (const ds of Object.values(dsMap)) {
+    if (isObj(ds)) collectQueryFieldsFromSource(ds, out);
+  }
+  return out;
+}
+
+function collectTextNoticeContent(components: readonly JsonObj[]): string {
+  const parts: string[] = [];
+  for (const c of components) {
+    if (c.type !== 'text' || !isObj(c.props)) continue;
+    for (const key of ['body', 'content', 'text'] as const) {
+      if (typeof c.props[key] === 'string') parts.push(c.props[key]);
+    }
+  }
+  return parts.join('\n');
+}
+
+function hasFilterType(doc: JsonObj, filterType: string): boolean {
+  const filters = Array.isArray(doc.filters) ? doc.filters : [];
+  return filters.some((f) => isObj(f) && f.type === filterType);
+}
+
+function hasDataSourceType(doc: JsonObj, sourceType: string): boolean {
+  const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
+  return Object.values(dsMap).some((ds) => isObj(ds) && isObj(ds.source) && ds.source.type === sourceType);
+}
+
+function evaluateMetricFidelityChecks(
+  req: RelayEvalCase['requirements'],
+  doc: JsonObj,
+  components: readonly JsonObj[],
+  checks: Record<string, boolean>,
+): void {
+  if (req.requirePagedUnion) checks.pagedUnion = hasDataSourceType(doc, 'pagedUnion');
+  if (req.requireNumberRange) checks.numberRange = hasFilterType(doc, 'numberRange');
+  if (req.requireTimePoint) checks.timePoint = hasFilterType(doc, 'timePoint');
+  if (req.requiredNoticeKeywords && req.requiredNoticeKeywords.length > 0) {
+    const noticeText = collectTextNoticeContent(components);
+    checks.noticeKeywords = req.requiredNoticeKeywords.every((kw) => noticeText.includes(kw));
+  }
+  if (req.requiredQueryFields && req.requiredQueryFields.length > 0) {
+    const present = collectDocumentQueryFields(doc);
+    checks.requiredQueryFields = req.requiredQueryFields.every((f) => present.has(f));
+  }
+}
+
 const CRITICAL_WARNING_CODES = new Set([
   'IOC_HEADER_FILTER_NO_CONSUMER',
   'IOC_HEADER_DIMENSION_NO_CANDIDATES',
@@ -444,6 +519,7 @@ function evaluateCaseChecks(
     checks.requiredComponents = req.requiredComponents.every((t) => present.has(t));
   }
   evaluateStructureCaseChecks(req, doc, components, dsInfo, checks);
+  evaluateMetricFidelityChecks(req, doc, components, checks);
   return checks;
 }
 

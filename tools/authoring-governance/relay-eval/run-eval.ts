@@ -12,13 +12,16 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { DASHBOARD_FULL_BENCHMARK } from './benchmark-suite';
 import { type RelayEvalCase, RELAY_EVAL_CASES } from './cases';
+import { IOC_REAL_BENCHMARK } from './ioc-real-suite';
 import { type PackTarget, runLiveEval } from './live-runner';
 import { renderComparisonReport } from './score';
 import { runScriptedEval, type ScriptedPackReport } from './scripted-runner';
 
+type EvalSuiteName = 'core' | 'full' | 'ioc-real';
+
 interface CliArgs {
   mode: 'scripted' | 'live' | 'both';
-  suite: 'core' | 'full';
+  suite: EvalSuiteName;
   model: string;
   packs: PackTarget[];
   caseIds?: string[];
@@ -48,8 +51,8 @@ const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => voi
     state.mode = value;
   },
   '--suite': (state, value) => {
-    if (value !== 'core' && value !== 'full') {
-      throw new Error(`Invalid --suite "${value}"; expected core | full`);
+    if (value !== 'core' && value !== 'full' && value !== 'ioc-real') {
+      throw new Error(`Invalid --suite "${value}"; expected core | full | ioc-real`);
     }
     state.suite = value;
   },
@@ -130,8 +133,13 @@ function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
   return `${lines.join('\n')}\n`;
 }
 
-function resolveSuiteCases(suite: 'core' | 'full', caseIds?: string[]): RelayEvalCase[] {
-  const pool = suite === 'full' ? DASHBOARD_FULL_BENCHMARK : RELAY_EVAL_CASES;
+function resolveSuiteCases(suite: EvalSuiteName, caseIds?: string[]): RelayEvalCase[] {
+  const pool =
+    suite === 'ioc-real'
+      ? IOC_REAL_BENCHMARK
+      : suite === 'full'
+        ? DASHBOARD_FULL_BENCHMARK
+        : RELAY_EVAL_CASES;
   if (!caseIds || caseIds.length === 0) return [...pool];
   const wanted = new Set(caseIds);
   const selected = pool.filter((c) => wanted.has(c.id));
