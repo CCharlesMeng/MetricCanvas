@@ -35,7 +35,6 @@ import {
   pageURLSearch,
   replaceRuntimeSearch,
   sameURLSearch,
-  type SearchPreservation,
 } from '../url-search';
 import type { PageState, UrlSyncSnapshot } from './types';
 
@@ -78,10 +77,9 @@ export function mergedSearch(
   preparingFilters: readonly string[],
   state: FilterState,
   initial: string,
-  preserve?: SearchPreservation,
   onlyFilterIds?: ReadonlySet<string>,
 ): string {
-  const params = new URLSearchParams(pageURLSearch(page, initial, preserve));
+  const params = new URLSearchParams(pageURLSearch(page, initial));
   const iocRegion = usesIocRegion(page);
   const activeKeys = onlyFilterIds ? new Set<string>() : undefined;
   for (const declaration of declarations) {
@@ -139,7 +137,6 @@ export function initialSearchWithFinalization(
     preparingFilters,
     state,
     initial,
-    navigationAdapter,
     new Set(preparation.deferred.keys()),
   );
   if (!sameURLSearch(next, initial)) replaceRuntimeSearch(navigationAdapter, next, page);
@@ -278,19 +275,9 @@ export class UrlParamSyncController {
     return this.sessionSearchBound;
   }
 
-  syncPreservedHostSearch(
-    page: Page,
-    incomingSearch: string,
-    navigation?: RuntimeNavigation,
-  ): void {
+  syncPreservedHostSearch(page: Page, incomingSearch: string): void {
     if (!this.sessionSearchBound) return;
-    this.sessionSearch = mergePreservedHostSearch(page, this.sessionSearch, incomingSearch, navigation);
-    if (navigation?.preserveUnknownSearchParams === false) {
-      const cleaned = pageURLSearch(page, incomingSearch, navigation);
-      if (!sameURLSearch(cleaned, incomingSearch)) {
-        replaceRuntimeSearch(navigation, this.sessionSearch, page);
-      }
-    }
+    this.sessionSearch = mergePreservedHostSearch(page, this.sessionSearch, incomingSearch);
   }
 
   syncedTabSearch(value: string): string {
@@ -313,7 +300,6 @@ export class UrlParamSyncController {
     preparingFilters: readonly string[],
     state: FilterState,
     baseSearch: string,
-    navigationAdapter: RuntimeNavigation | undefined,
     onlyFilterIds: ReadonlySet<string> | undefined,
     eventFilterIds: ReadonlySet<string> | undefined,
     fallbackSearch: string,
@@ -321,7 +307,7 @@ export class UrlParamSyncController {
     if (!eventFilterIds?.size) return fallbackSearch;
     const ids = onlyFilterIds ? new Set([...onlyFilterIds, ...eventFilterIds]) : eventFilterIds;
     return this.syncedTabSearch(
-      mergedSearch(page, declarations, preparingFilters, state, baseSearch, navigationAdapter, ids),
+      mergedSearch(page, declarations, preparingFilters, state, baseSearch, ids),
     );
   }
 
@@ -343,7 +329,6 @@ export class UrlParamSyncController {
       preparingFilters,
       state,
       this.sessionSearch,
-      navigationAdapter,
       onlyFilterIds,
     );
     const nextSearch = this.syncedTabSearch(merged);
@@ -364,7 +349,6 @@ export class UrlParamSyncController {
       preparingFilters,
       state,
       shouldWriteURL ? nextSearch : this.sessionSearch,
-      navigationAdapter,
       onlyFilterIds,
       eventFilterIds,
       nextSearch,
@@ -498,7 +482,6 @@ export class UrlParamSyncController {
             this.deps.getPreparingFilters(),
             filterState,
             search,
-            navigation,
           )
         : search;
     const target: RuntimeNavigationTarget = { href, sourcePageId, sourceSearch, ...entry };

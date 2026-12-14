@@ -224,10 +224,18 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
   );
 
   await loadInPreview(page, metricCardPanoramaPage);
-  await expect(page.locator('[data-component="core-primary-detail/kpi-revenue"]')).toContainText('1.25');
-  await expect(page.locator('[data-component="equation-before/eq-total"]')).toContainText('总签约收入');
-  await expect(page.locator('[data-component="strip-context-and-actions/strip-approval"]')).toContainText('近60天');
-  await expect(page.locator('[data-component="progress-variants/progress-primary"]')).toContainText('112.5');
+  await expect(page.locator('[data-component="core-primary-detail/kpi-revenue"]')).toContainText(
+    '1.25',
+  );
+  await expect(page.locator('[data-component="equation-before/eq-total"]')).toContainText(
+    '总签约收入',
+  );
+  await expect(
+    page.locator('[data-component="strip-context-and-actions/strip-approval"]'),
+  ).toContainText('近60天');
+  await expect(page.locator('[data-component="progress-variants/progress-primary"]')).toContainText(
+    '112.5',
+  );
   expect(errors).toEqual([]);
 });
 
@@ -283,4 +291,113 @@ test('verifies detail table conditional column + search and scaffolded pagedJoin
   await searchInput.press('Enter');
   await expect(joinTable).toContainText('ITEM-01');
   expect(errors).toEqual([]);
+});
+
+import opportunitySeed from '../../../../pages/business/dashboard/ioc/opportunity/ioc-opportunity-list.json' with {
+  type: 'json',
+};
+import { opportunityPage } from '../../../../tools/authoring-governance/relay-eval/controls.mjs';
+import { queryRows } from '../../../../tools/authoring-governance/relay-eval/opportunity';
+
+type OpportunityQuery = DslItem & {
+  filter?: { metrics?: { metric_name: string; metric_value_list: number[]; operator: string }[] };
+};
+function respondToOpportunity(query: OpportunityQuery) {
+  const region = query.filter?.dims?.find((d) => d.dim_name === 'region_dept_name')
+    ?.dim_value_list?.[0];
+  const minimum = query.filter?.metrics?.find(
+    (d) => d.metric_name === 'bidding_amount' && d.operator === '>=',
+  )?.metric_value_list[0];
+  const descending = query.order?.order_by_field === 'winodds' && query.order.type === 'desc';
+  const rows = queryRows({ region, minimum, descending });
+  if (query.order?.order_by_field === 'winodds' && query.order.type === 'asc')
+    rows.sort((a, b) => a[3] - b[3] || a[0].localeCompare(b[0]));
+  const offset = query.order?.offset ?? 0;
+  return {
+    code: 'SUCCESS',
+    total_count: rows.length,
+    data: rows
+      .slice(offset, offset + (query.order?.limit ?? 5))
+      .map(([id, area, amount, odds]) => ({
+        ...opportunitySeed.dataSources['opportunity-list'].source.initial.rows[0],
+        opportunity_code: 'KEY-' + id,
+        opportunity_name: 'Name-' + id,
+        region_dept_name: area,
+        bidding_amount: amount,
+        winodds: odds / 100,
+        page_title: id,
+      })),
+  };
+}
+
+test('IOC-04 keeps the area and server sort when undoing a lower bound', async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const queries: OpportunityQuery[] = [];
+  await page.route('**/dsl/execute', async (route) => {
+    const { dsl_list } = route.request().postDataJSON() as { dsl_list: OpportunityQuery[] };
+    queries.push(...dsl_list);
+    await route.fulfill({
+      json: { retCode: 'CBC.0000', results: dsl_list.map(respondToOpportunity) },
+    });
+  });
+  const doc = opportunityPage(opportunitySeed);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await loadInPreview(page, doc);
+  const table = page.locator('[data-component="list/opportunity-table"]');
+  const keys = table.locator('tbody tr td:first-child');
+  const expectKeys = async (ids: string) =>
+    expect(keys).toHaveText([...ids].map((id) => 'KEY-' + id));
+  try {
+    await expectKeys('ABCEF');
+    const overflow = page.locator('[data-dashboard-filter-overflow] > summary');
+    const min = page.locator('[data-filter-id="bidding-amount"] input').first();
+    if (!(await min.isVisible())) await overflow.click();
+    await min.fill('500');
+    await min.blur();
+    await expectKeys('BCEFG');
+    if (await min.isVisible()) await overflow.click();
+    await table
+      .locator('th[data-column-field="winodds"]')
+      .evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'center' }));
+    await table.locator('th[data-column-field="winodds"] button').first().click();
+    await expectKeys('GBEFC');
+    await table.locator('th[data-column-field="winodds"] button').first().click();
+    await expectKeys('HCEFB');
+    await table.getByRole('button', { name: '下一页', exact: true }).click();
+    await expectKeys('G');
+    await table.getByRole('button', { name: '上一页', exact: true }).click();
+    await expectKeys('HCEFB');
+    if (!(await min.isVisible())) await overflow.click();
+    await min.fill('');
+    await min.blur();
+    await expectKeys('AHCEF');
+    const last = queries.filter((q) => q.order?.limit === 5).at(-1)!;
+    expect(last.filter?.dims).toContainEqual(
+      expect.objectContaining({ dim_name: 'region_dept_name', dim_value_list: ['华东'] }),
+    );
+    expect(last.filter?.metrics ?? []).toEqual([]);
+    expect(last.order).toMatchObject({ order_by_field: 'winodds', type: 'desc' });
+    await expect(table.locator('a.link-cell').first()).toHaveAttribute(
+      'href',
+      /ioc-project-detail/,
+    );
+    await page.setViewportSize({ width: 375, height: 900 });
+    await expect(table).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      )
+      .toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    await testInfo.attach('opportunity-queries', {
+      body: JSON.stringify({ queries, errors, doc }),
+      contentType: 'application/json',
+    });
+  }
 });

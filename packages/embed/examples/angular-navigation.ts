@@ -6,24 +6,6 @@ import {
   type RuntimeReplaceSearchContext,
 } from '@metriccanvas/embed';
 
-export interface AngularNavigationOptions {
-  preserveSearchParams?: readonly string[];
-  preserveUnknownSearchParams?: boolean;
-}
-
-function normalizeOptions(
-  input: readonly string[] | AngularNavigationOptions,
-): { preserveSearchParams: readonly string[]; preserveUnknownSearchParams: boolean } {
-  if (Array.isArray(input)) {
-    return { preserveSearchParams: input, preserveUnknownSearchParams: true };
-  }
-  const options = input as AngularNavigationOptions;
-  return {
-    preserveSearchParams: options.preserveSearchParams ?? [],
-    preserveUnknownSearchParams: options.preserveUnknownSearchParams !== false,
-  };
-}
-
 function sameParamValue(left: unknown, right: unknown): boolean {
   if (Array.isArray(left) || Array.isArray(right)) {
     const a = Array.isArray(left) ? left.map(String) : [String(left)];
@@ -41,29 +23,16 @@ function sameQueryParams(left: Params, right: Params): boolean {
 }
 
 /** Install once per host; URL synchronization never calls MetricCanvas mount/update. */
-export function createAngularNavigation(
-  router: Router,
-  zone: NgZone,
-  input: readonly string[] | AngularNavigationOptions = []
-): RuntimeNavigation {
-  const { preserveSearchParams, preserveUnknownSearchParams } = normalizeOptions(input);
+export function createAngularNavigation(router: Router, zone: NgZone): RuntimeNavigation {
   return {
-    preserveSearchParams,
-    ...(preserveUnknownSearchParams ? {} : { preserveUnknownSearchParams: false }),
     async replaceSearch(search: string, context?: RuntimeReplaceSearchContext) {
       const target = router.parseUrl(router.url);
       const query = new URLSearchParams(search);
-      const managed = new Set(context?.managedKeys ?? []);
-      const params: Params = preserveUnknownSearchParams ? { ...target.queryParams } : {};
-      if (preserveUnknownSearchParams) {
-        for (const key of managed) delete params[key];
-      }
+      const params: Params = { ...target.queryParams };
+      for (const key of context?.managedKeys ?? []) delete params[key];
       for (const key of new Set(query.keys())) {
         const values = query.getAll(key);
         params[key] = values.length > 1 ? values : values[0];
-      }
-      for (const key of preserveSearchParams) {
-        if (!query.has(key) && Object.hasOwn(target.queryParams, key)) params[key] = target.queryParams[key];
       }
       if (sameQueryParams(target.queryParams, params)) return;
       target.queryParams = params;

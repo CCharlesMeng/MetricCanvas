@@ -1,0 +1,4 @@
+interface:
+  display_name: "MC 反馈改进"
+  short_description: "从已定位的 MC 问题构造回归对照，修复并交付同条件复验结果"
+  default_prompt: "使用 $mc-feedback-improve 处理 mc.json，按证据复现问题、改进对应 MC 资产并汇报验证结果。"

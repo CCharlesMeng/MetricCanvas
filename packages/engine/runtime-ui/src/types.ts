@@ -35,10 +35,6 @@ export interface RuntimeNavigation {
     /** @deprecated Ignored by the header; use navigation.back to override browser return. */
     back?(): void;
   };
-  /** Host-owned query keys retained alongside declared page inputs when `preserveUnknownSearchParams` is `false`. */
-  preserveSearchParams?: readonly string[];
-  /** Retain all undeclared host query keys (defaults to `true`; set `false` to strip unknown keys). Keys opted out via `urlParams: false` are always removed. */
-  preserveUnknownSearchParams?: boolean;
   /** Replace the current entry without feeding the change back into mount/update. */
   replaceSearch?(search: string, context?: RuntimeReplaceSearchContext): void | Promise<void>;
   /** 返回 true 表示宿主已接管；否则保留浏览器导航。 */

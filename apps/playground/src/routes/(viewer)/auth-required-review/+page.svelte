@@ -2,7 +2,7 @@
   import { RuntimeView, type AuthRequiredEvent, type RuntimeViewEvent } from '@metriccanvas/engine/ui';
   import { createDqeGateway } from '@metriccanvas/engine/dqe';
 
-  const document = {
+  const baseDocument = {
     schemaVersion: '6.143',
     id: 'auth-required-review',
     layout: 'dashboard',
@@ -48,6 +48,9 @@
   };
 
   let attempt=$state(0), instance=$state(0), enabled=$state(true);
+  const activeDocument = $derived(
+    attempt === 0 ? baseDocument : { ...baseDocument, id: `${baseDocument.id}-${attempt}` },
+  );
   let status=200;
   let sends=$state(0), handled=$state(0);
   let events=$state<RuntimeViewEvent[]>([]);
@@ -75,7 +78,7 @@
   <pre data-auth-events>{JSON.stringify(events.filter(event=>event.type==='auth-required'))}</pre>
 </aside>
 {#key instance}
-  <RuntimeView {document} {dataGateway} initialSearch={`attempt=${attempt}`} onAuthRequired={enabled?requireAuth:undefined} onevent={event=>events.push(event)} />
+  <RuntimeView document={activeDocument} {dataGateway} onAuthRequired={enabled?requireAuth:undefined} onevent={event=>events.push(event)} />
 {/key}
 
 <style>
