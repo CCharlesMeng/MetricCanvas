@@ -138,7 +138,6 @@
   const returnHref = $derived.by(() => { returnRevision; page.url.href; return returns.current()?.sourceHref; });
 
   const navigation: RuntimeNavigation = $derived({
-    preserveSearchParams: ['revision', 'state', 'supplementKey', 'sourceFailure', 'rowFailure', 'recoveryState', 'mapLabels', 'locale'],
     ...createPlaygroundNavigation(repository, {
       baseURL: () => location.href,
       visit: (href, replace) => goto(href, { replaceState: replace }),

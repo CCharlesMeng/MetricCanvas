@@ -379,13 +379,12 @@ Schema 6.121 的 `regionFilter.props.officeNavigate` 可让代表处选择跨页
 
 初始化与页内筛选/Tab 同步默认**自动保留所有未声明的外部 URL 参数**（零配置适配门户自有参数，无需穷举白名单），同时仍清理 `urlParams: false` 显式禁用的旧筛选键；页面参数、筛选器实际 URL 名称和 Tab 输入保留，值不被重写，非法已声明输入仍按原规则报错。详细行为见[URL 参数清理与地址同步](../../docs/page-metadata/actions-and-navigation.md#url-参数清理与地址同步)。
 
-普通浏览器接入无需提供 `replaceSearch` 或参数白名单；如个别独立场景确需严格删除未知参数，可显式关闭：
+陌生或集成应用自有参数始终保留，不提供删除未知参数的模式。普通浏览器接入无需提供 `replaceSearch` 或参数白名单：
 
 ```ts
 mount(container, {
   document,
-  // 零配置默认保留所有门户参数；仅在需要严格清理未知键时传 false：
-  // navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['resource', 'tenant'] }
+  // 零配置即保留所有门户参数
 });
 ```
 

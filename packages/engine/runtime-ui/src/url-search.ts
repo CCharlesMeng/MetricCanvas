@@ -3,10 +3,6 @@ import type { Page } from '@metriccanvas/page';
 import { filterURLKeys, parseRuntimePage, usesIocRegion, walkPageComponents } from '@metriccanvas/page/internal';
 import type { RuntimeNavigation } from './types';
 
-export type SearchPreservation =
-  | readonly string[]
-  | Pick<RuntimeNavigation, 'preserveSearchParams' | 'preserveUnknownSearchParams'>;
-
 interface PageURLKeySets {
   owned: Set<string>;
   disabled: Set<string>;
@@ -53,15 +49,6 @@ export function samePageURLInputs(document: unknown, left: string, right: string
   return samePageURLInput(parsed.page, left, right);
 }
 
-function sameStringList(
-  left: readonly string[] | undefined,
-  right: readonly string[] | undefined,
-): boolean {
-  if (left === right) return true;
-  if (!left || !right || left.length !== right.length) return false;
-  return left.every((value, index) => value === right[index]);
-}
-
 /** Compare navigation configuration shape, ignoring fresh callback closures with identical behavior. */
 export function sameNavigationShape(
   left: RuntimeNavigation | undefined,
@@ -74,28 +61,10 @@ export function sameNavigationShape(
     Boolean(left?.replaceSearch) === Boolean(right?.replaceSearch) &&
     Boolean(left?.navigate) === Boolean(right?.navigate) &&
     Boolean(left?.back) === Boolean(right?.back) &&
-    left?.preserveUnknownSearchParams === right?.preserveUnknownSearchParams &&
-    sameStringList(left?.preserveSearchParams, right?.preserveSearchParams) &&
     left?.returnContext?.entryId === right?.returnContext?.entryId &&
     left?.returnContext?.label === right?.returnContext?.label &&
     Boolean(left?.returnContext?.back) === Boolean(right?.returnContext?.back)
   );
-}
-
-function preservationOptions(preserve: SearchPreservation | undefined): {
-  list: readonly string[];
-  preserveUnknown: boolean;
-} {
-  if (!preserve) return { list: [], preserveUnknown: true };
-  if (Array.isArray(preserve)) return { list: preserve, preserveUnknown: true };
-  const record = preserve as Pick<
-    RuntimeNavigation,
-    'preserveSearchParams' | 'preserveUnknownSearchParams'
-  >;
-  return {
-    list: record.preserveSearchParams ?? [],
-    preserveUnknown: record.preserveUnknownSearchParams !== false,
-  };
 }
 
 /** Compare decoded query parameters by key (ignoring key order, leading `?`, and percent-encoding). */
@@ -116,8 +85,14 @@ export function sameURLSearch(left: string, right: string): boolean {
 
 /** Compare only the page-declared params, filters, and tab inputs between two query strings. */
 export function samePageURLInput(page: Page, left: string, right: string): boolean {
-  const strict = { preserveUnknownSearchParams: false } as const;
-  return sameURLSearch(pageURLSearch(page, left, strict), pageURLSearch(page, right, strict));
+  return sameURLSearch(pageOwnedSearch(page, left), pageOwnedSearch(page, right));
+}
+
+function pageOwnedSearch(page: Page, search: string): string {
+  const { owned } = collectPageURLKeys(page);
+  const query = new URLSearchParams(search);
+  for (const key of new Set(query.keys())) if (!owned.has(key)) query.delete(key);
+  return query.toString();
 }
 
 /** Update preserved host-owned keys inside the active session search without altering page inputs. */
@@ -125,11 +100,8 @@ export function mergePreservedHostSearch(
   page: Page,
   currentSearch: string,
   incomingSearch: string,
-  preserve?: SearchPreservation,
 ): string {
   const { owned, disabled } = collectPageURLKeys(page);
-  const { list, preserveUnknown } = preservationOptions(preserve);
-  const allowedHost = new Set(list);
   const current = new URLSearchParams(currentSearch);
   const incoming = new URLSearchParams(incomingSearch);
   for (const key of new Set(current.keys())) {
@@ -137,24 +109,17 @@ export function mergePreservedHostSearch(
   }
   for (const [key, value] of incoming) {
     if (owned.has(key) || disabled.has(key)) continue;
-    if (preserveUnknown || allowedHost.has(key)) current.append(key, value);
+    current.append(key, value);
   }
   return current.toString();
 }
 
-/** Keep declared inputs verbatim: validation, including invalid values, belongs to initialization. */
-export function pageURLSearch(
-  page: Page,
-  search: string,
-  preserve: SearchPreservation = [],
-): string {
+/** Keep declared inputs verbatim and every host key; only `urlParams: false` keys are removed. */
+export function pageURLSearch(page: Page, search: string): string {
   const { owned, disabled } = collectPageURLKeys(page);
-  const { list, preserveUnknown } = preservationOptions(preserve);
-  for (const key of list) if (!disabled.has(key)) owned.add(key);
   const query = new URLSearchParams(search);
   for (const key of new Set(query.keys())) {
-    const keep = preserveUnknown ? owned.has(key) || !disabled.has(key) : owned.has(key);
-    if (!keep) query.delete(key);
+    if (!owned.has(key) && disabled.has(key)) query.delete(key);
   }
   return query.toString();
 }
@@ -168,10 +133,9 @@ export function replaceRuntimeSearch(
   try {
     const replaceSearch = navigation?.replaceSearch;
     if (!replaceSearch) return;
-    const result =
-      navigation.preserveUnknownSearchParams !== false && page
-        ? replaceSearch(search, { managedKeys: pageManagedURLKeys(page) })
-        : replaceSearch(search);
+    const result = page
+      ? replaceSearch(search, { managedKeys: pageManagedURLKeys(page) })
+      : replaceSearch(search);
     void Promise.resolve(result).catch(reportSearchError);
   } catch (error) {
     reportSearchError(error);
@@ -183,7 +147,7 @@ function reportSearchError(error: unknown): void {
 }
 
 export function initializeURLSearch(page: Page, search: string, navigation?: RuntimeNavigation): string {
-  const cleaned = pageURLSearch(page, search, navigation);
+  const cleaned = pageURLSearch(page, search);
   if (!sameURLSearch(cleaned, search)) replaceRuntimeSearch(navigation, cleaned, page);
   return cleaned;
 }
