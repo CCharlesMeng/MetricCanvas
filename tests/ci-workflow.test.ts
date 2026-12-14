@@ -393,6 +393,7 @@ const BROWSER_SURFACE_RULES: ReadonlyArray<{
   { prefix: 'packages/embed/tests/browser/', suffix: '.spec.ts', commands: ['pnpm --filter @metriccanvas/embed exec playwright test --workers=1'] },
   { prefix: 'packages/metric-canvas/tests/browser/', suffix: '.spec.ts', commands: ['pnpm --filter @metriccanvas/metric-canvas exec playwright test'] },
   { prefix: 'apps/platform/tests/workbench/', suffix: '.browser.ts', commands: ['pnpm --filter platform test:browser'] },
+  { prefix: 'apps/platform/tests/embed/', suffix: '.browser.ts', commands: ['pnpm --filter platform test:embed'] },
   {
     prefix: 'apps/platform/tests/microfrontend/',
     suffix: '.browser.ts',
