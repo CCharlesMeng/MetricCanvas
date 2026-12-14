@@ -721,3 +721,147 @@ describe('frozen Dashboard outputs', () => {
     ).toBe(2);
   });
 });
+
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync } from 'node:fs';
+
+describe('standalone Dashboard feedback adapter', () => {
+  const root = join(process.cwd(), 'tools/dashboard-feedback-adapter');
+  function invoke(input: string, output: string) {
+    return spawnSync(process.execPath, [join(root, 'adapter.mjs'), input, output], {
+      encoding: 'utf8',
+    });
+  }
+  function withCase(run: (input: string, out: string) => void) {
+    const dir = mkdtempSync(join(tmpdir(), 'adapter-'));
+    try {
+      const input = join(dir, 'input');
+      cpSync(join(root, 'examples/mixed'), input, { recursive: true });
+      run(input, join(dir, 'out'));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  function read(dir: string, file: string) {
+    return JSON.parse(readFileSync(join(dir, file + '.json'), 'utf8'));
+  }
+  function save(dir: string, file: string, data: unknown) {
+    writeFileSync(join(dir, file + '.json'), JSON.stringify(data));
+  }
+  it('routes a mixed batch per finding and keeps gateway errors out of both queues', () => {
+    withCase((_, out) => {
+      const result = invoke(join(root, 'examples'), out);
+      expect(result.status, result.stderr).toBe(0);
+      const [gap, mixed] = read(out, 'index');
+      expect(gap.unresolvedCriteria).toBe(1);
+      expect(gap.needsReview).toBe(true);
+      expect(read(join(out, gap.folder), 'audit').investigations).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ side: 'Relay', indices: [1] }),
+          expect.objectContaining({ side: 'MC', indices: [2] }),
+        ]),
+      );
+      expect(gap.owners).toEqual({ MC: 0, Relay: 0, external: 0, pending: 0 });
+      expect(read(join(out, gap.folder), 'audit').audit.truncatedTools).toBe(1);
+      const dir = join(out, mixed.folder);
+      expect(read(dir, 'mc').items.map((i: { issue: string }) => i.issue)).toEqual(['rate-swap']);
+      expect(read(dir, 'relay').items.map((i: { issue: string }) => i.issue)).toEqual([
+        'area-drop',
+      ]);
+      expect(manual(readFileSync(join(dir, 'session.json'), 'utf8')).checks).toHaveLength(7);
+      expect(invoke(join(root, 'examples'), out).status).toBe(2);
+    });
+  });
+  it.each([
+    ['skill-ab', 'expected', 'relay', 'business-skill'],
+    ['state-replay', 'expected', 'relay', 'state'],
+    ['grader-replay', 'actual', 'mc', 'grader'],
+    ['runtime-replay', 'actual', 'mc', 'engine'],
+    ['content-read', 'actual', 'mc', 'mc-content'],
+    ['dependency-check', 'actual', 'external', 'dependency'],
+  ])('validates the independent comparison for %s', (probe, comparison, queue, asset) => {
+    withCase((input, out) => {
+      const review = read(input, 'review'),
+        item = review.checks[0];
+      const trace = read(input, 'trace');
+      if (probe === 'content-read') trace.observations[0].name = 'mc_read_knowledge';
+      if (probe === 'dependency-check') trace.observations[0].name = 'unified_dsl_execute';
+      save(input, 'trace', trace);
+      rmSync(join(input, 'review.json'));
+      expect(invoke(input, out + '-first').status).toBe(0);
+      const template = read(out + '-first', 'review.template');
+      template.checks = [{ ...item, probe, control: item[comparison] }];
+      save(input, 'review', template);
+      expect(invoke(input, out).status).toBe(0);
+      expect(read(out, queue).items[0].asset).toBe(asset);
+    });
+  });
+  it.each([
+    { version: 'unknown' },
+    { refs: ['a', 'a'] },
+    { control: 'undetermined' },
+    { idx: 999 },
+    { probe: 'content-read' },
+  ])('holds back weak evidence %j', (delta) => {
+    withCase((input, out) => {
+      const review = read(input, 'review');
+      review.checks = [{ ...review.checks[0], ...delta }];
+      save(input, 'review', review);
+      expect(invoke(input, out).status).toBe(0);
+      expect(read(out, 'index')[0].owners).toEqual({ pending: 1, MC: 0, Relay: 0, external: 0 });
+    });
+  });
+  it('checks original page bytes, selected score and an all-pass control without leaking raw text', () => {
+    withCase((input, out) => {
+      const score = read(input, 'score'),
+        trace = read(input, 'trace');
+      rmSync(join(input, 'review.json'));
+      const chosen = structuredClone(score.scores[0]);
+      chosen.id = 'second';
+      chosen.value = chosen.metadata.output.得分 = trace.score.value = 1;
+      chosen.metadata.output.判定条件明细.真动态查询 = '通过';
+      chosen.metadata.output.判定条件明细.指标保真 = '通过';
+      score.scores.push(chosen);
+      const page = { title: 'private-fixture' };
+      trace.user_input = page.title;
+      trace.observations.push({
+        idx: 3,
+        type: 'TOOL',
+        name: 'preview_local_page',
+        output_preview: { ok: true, sha256: sha256(JSON.stringify(page)) },
+      });
+      save(input, 'page', page);
+      save(input, 'trace', trace);
+      save(input, 'score', score);
+      save(input, 'selection', { scoreId: 'second' });
+      expect(invoke(input, out).status).toBe(0);
+      expect(read(out, 'index')[0]).toMatchObject({
+        score: 1,
+        needsReview: false,
+        unresolvedCriteria: 0,
+      });
+      expect(read(out, 'audit').audit.matchedPreviewIndices).toEqual([3]);
+      for (const file of readdirSync(out))
+        expect(readFileSync(join(out, file), 'utf8')).not.toContain(page.title);
+    });
+  });
+  it.each(['trace', 'review', 'selection', 'page', 'private', 'duplicate'])(
+    'rejects %s conflicts before writing',
+    (mode) => {
+      withCase((input, out) => {
+        const score = read(input, 'score'),
+          review = read(input, 'review');
+        if (mode === 'trace') score.scores[0].metadata.target_trace_id = 'other';
+        if (mode === 'selection') score.scores.push({ ...score.scores[0], id: 'other' });
+        if (mode === 'review') review.key = 'stale';
+        if (mode === 'page') save(input, 'page', {});
+        if (mode === 'private') review.checks[0].actual = 'token=sample';
+        if (mode === 'duplicate') review.checks.push(review.checks[0]);
+        save(input, 'review', review);
+        save(input, 'score', score);
+        expect(invoke(input, out).status).toBe(2);
+        expect(existsSync(out)).toBe(false);
+      });
+    },
+  );
+});
