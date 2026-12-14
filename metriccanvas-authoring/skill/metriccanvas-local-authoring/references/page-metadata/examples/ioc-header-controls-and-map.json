@@ -767,6 +767,53 @@
           "in": "region-dept"
         }
       ]
+    },
+    "map-i18n-regions": {
+      "fields": {
+        "org-key": {
+          "type": "string",
+          "role": "dimension"
+        },
+        "deals": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "count-adaptive",
+          "unit": "单"
+        },
+        "amount": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "cny-adaptive"
+        },
+        "mom": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "points-1-signed"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [
+          {
+            "org-key": "欧洲地区部",
+            "deals": 10400,
+            "amount": 123000000,
+            "mom": 1.2
+          },
+          {
+            "org-key": "中国地区部",
+            "deals": 25600,
+            "amount": 356000000,
+            "mom": -0.8
+          },
+          {
+            "org-key": "拉美地区部",
+            "deals": 18200,
+            "amount": 84500000,
+            "mom": 2.5
+          }
+        ]
+      }
     }
   },
   "sections": [
@@ -1466,6 +1513,65 @@
           }
         }
       ]
+    },
+    {
+      "id": "map-tooltip-i18n",
+      "title": "地图 hover 卡片国际化（1.04万 → 10.4K / 亿 → M / 百分点 → p）",
+      "components": [
+        {
+          "id": "i18n-world-map",
+          "type": "mapChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "map-i18n-regions"
+          },
+          "props": {
+            "title": "全球地区部（hover 散点查看万→K 转换）",
+            "map": "world",
+            "scatter": "point",
+            "variant": "regionalOverview",
+            "nameField": "org-key",
+            "valueField": "deals",
+            "pointLabel": "nameAndValue",
+            "tooltipRows": [
+              {
+                "label": "机会点数",
+                "field": "deals",
+                "comparison": {
+                  "label": "环比",
+                  "field": "mom"
+                }
+              },
+              {
+                "label": "净付费金额",
+                "field": "amount"
+              }
+            ],
+            "actions": [
+              {
+                "on": "click",
+                "writeFilter": "region",
+                "field": "org-key",
+                "level": "region-dept"
+              }
+            ]
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "i18n": {
+    "locales": {
+      "en-US": {
+        "messages": {
+          "地图 hover 卡片国际化（1.04万 → 10.4K / 亿 → M / 百分点 → p）": "Map Hover Card i18n (1.04W → 10.4K / M / p)",
+          "全球地区部（hover 散点查看万→K 转换）": "Global Regions (Hover pin for 10.4K / M / p)",
+          "机会点数": "Deals",
+          "净付费金额": "Net Paid Amount"
+        }
+      }
+    }
+  }
 }

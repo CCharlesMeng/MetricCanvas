@@ -97,9 +97,10 @@ export function pieOption(
   data: MainDataSlots,
   props: PieChartProps,
   palette?: ColorList,
-  tableGeometry?: PieGeometry
+  tableGeometry?: PieGeometry,
+  locale?: string
 ): EChartsOption {
-  const activeLocale = currentWidgetLocale();
+  const activeLocale = currentWidgetLocale(locale);
   const rows = pieRows(data, props);
   const category = resolveField(props.categoryField, data);
   const value = resolveComponentValue(props, data, props.emptyBehavior);
@@ -137,7 +138,7 @@ export function pieOption(
               }
             : {}),
           formatter: (params: DefaultLabelFormatterCallbackParams) =>
-            `${params.name}: ${formatChartNumber(piePercentage(formatterValue(params.value), total), 'percent-adaptive')}`
+            `${params.name}: ${formatChartNumber(piePercentage(formatterValue(params.value), total), 'percent-adaptive', undefined, undefined, undefined, activeLocale)}`
         },
         labelLine: compactRing || !showLabelLine
           ? { show: false }

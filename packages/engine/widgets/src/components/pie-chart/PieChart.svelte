@@ -52,8 +52,8 @@
       })
     : undefined);
   const source = $derived.by(() => {
-    void readLocale();
-    return chartSource(() => pieOption(data, props, palette, tableGeometry?.series), props, diagnostic ?? { componentId: 'direct-pie-chart', componentType: 'pieChart', path: '/props/echartsOption' });
+    const locale = readLocale();
+    return chartSource(() => pieOption(data, props, palette, tableGeometry?.series, locale), props, diagnostic ?? { componentId: 'direct-pie-chart', componentType: 'pieChart', path: '/props/echartsOption' });
   });
 </script>
 
