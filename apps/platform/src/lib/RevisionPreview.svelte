@@ -5,7 +5,7 @@
   import { RuntimeView,type RuntimeNavigation } from '@metriccanvas/engine/ui';
   import type { PageRevision } from './page-assets/contract';
   import {usePlatformServices} from './integration/services';
-  const {pageAssets, dataGateway, displayInputs, aiSummary} = usePlatformServices();
+  const {pageAssets, runtime} = usePlatformServices();
 
   let { pageId, revisionId, readRevision = pageAssets.getRevision, executeRevision, navigation, initialSearch }: {
     pageId: string; revisionId: string;navigation?:RuntimeNavigation;initialSearch?:string;
@@ -71,7 +71,23 @@
   {#if error}
     <div role="alert"><p>{error}</p><button onclick={() => retry += 1}>重试</button></div>
   {:else if revision}
-    <RuntimeView {aiSummary} {displayInputs} {navigation} {initialSearch} document={renderedDocument ?? revision.document} {execution} {dataGateway} pageRevisionId={revision.revisionId} />
+    <RuntimeView
+      aiSummary={runtime.aiSummary}
+      displayInputs={runtime.displayInputs}
+      displayDictionaries={runtime.displayDictionaries}
+      regionMap={runtime.regionMap}
+      hostCanExport={runtime.hostCanExport}
+      exportHandler={runtime.exportHandler}
+      onAuthRequired={runtime.onAuthRequired}
+      locale={runtime.locale}
+      filterEditing={runtime.filterEditing}
+      {navigation}
+      {initialSearch}
+      document={renderedDocument ?? revision.document}
+      {execution}
+      dataGateway={runtime.dataGateway}
+      pageRevisionId={revision.revisionId}
+    />
   {:else}
     <p role="status">加载精确修订…</p>
   {/if}

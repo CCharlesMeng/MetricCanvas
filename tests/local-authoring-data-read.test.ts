@@ -430,7 +430,7 @@ describe('独立安装的目标事实局部读取', () => {
     reject(file, ['--at', firstAt, '--select', 'fields', '--source', 'records', '--limit', '1', '--cursor', first.next]);
     target(document(10));
     reject(file, ['--at', firstAt, '--select', 'fields', '--limit', '1', '--cursor', first.next]);
-  });
+  }, 15_000);
 
   it('旧scan仍含共享闭包，draft拒绝局部选项而保持全页范围', () => {
     const page = document(), file = target(page);

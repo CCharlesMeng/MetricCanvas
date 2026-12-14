@@ -1,7 +1,8 @@
 import {createDialogueSessions} from '../dialogue/sessions';
 import {createPageInfoPort} from '../page-assets/info';
-import type {DataContextPort, PageInfoPort, ReadPanguDeployment} from './contract';
+import type {DataContextPort, PageInfoPort, PlatformRuntimeBindings, ReadPanguDeployment} from './contract';
 import {platformFilterCandidates} from './filter-candidates';
+import {createRuntimeBindingsStore} from './runtime-bindings.svelte';
 import {isDisplayInputs} from '@metriccanvas/engine';
 import {aiSummary as defaultAiSummary} from '@metriccanvas/engine/ui/ai-summary/yunbao-assistant';
 import type {AiSummaryConfig} from '@metriccanvas/engine/ui/types';
@@ -18,10 +19,10 @@ import { createPanguDialogueAdapter, panguDialogueAdapter } from '../dialogue/ru
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
 export const PLATFORM_CONTEXT = Symbol('platform-services');
 export function createPlatformServices(session: ReturnType<typeof createPlatformSession>, navigation: PlatformNavigation, options: {
-  embedded: boolean; displayInputs?:unknown; filterCandidates?:unknown; dialogueAdapter?: DialogueAdapter; readPanguDeployment?: ReadPanguDeployment; authoring?: AuthoringIntegration; pageInfo?:PageInfoPort; dataContext?:DataContextPort; aiSummary?:AiSummaryConfig;
+  embedded: boolean; displayInputs?:unknown; filterCandidates?:unknown; runtime?:PlatformRuntimeBindings; dialogueAdapter?: DialogueAdapter; readPanguDeployment?: ReadPanguDeployment; authoring?: AuthoringIntegration; pageInfo?:PageInfoPort; dataContext?:DataContextPort; aiSummary?:AiSummaryConfig;
 }) {
   if(options.displayInputs!==undefined&&!isDisplayInputs(options.displayInputs))throw Error('displayInputs必须实现getSnapshot/subscribe');
-  const displayInputs=isDisplayInputs(options.displayInputs)?options.displayInputs:undefined;
+  const legacyDisplayInputs=isDisplayInputs(options.displayInputs)?options.displayInputs:undefined;
   const candidates=platformFilterCandidates(options.filterCandidates,session);
   const config=session.readConfig();
   const workSession=createWorkSession({scope:{actorId:config?.operatorId??'',workspaceId:config?.workspaceId??'',pageId:'__platform-work-session__',serviceTarget:JSON.stringify([config?.pageMetadataBaseUrl,config?.dqeEndpoint])},base:navigation.base,origin:location.origin});
@@ -31,7 +32,7 @@ export function createPlatformServices(session: ReturnType<typeof createPlatform
     ?panguDialogueAdapter:createPanguDialogueAdapter(options.readPanguDeployment));
   const dialogueSessions=dialogueAdapter.agent?createDialogueSessions(dialogueAdapter.agent):undefined;
   session.onInvalidate(()=>dialogueSessions?.dispose());
-  const workbenchGateway=withWorkbenchQueryCache(
+  const defaultWorkbenchGateway=withWorkbenchQueryCache(
     {...createWorkbenchDqeGateway(session.fetchImpl,session.readConfig),...candidates},
     {
       scopeKey:()=>{
@@ -42,13 +43,23 @@ export function createPlatformServices(session: ReturnType<typeof createPlatform
       },
     },
   );
-  session.onInvalidate(()=>workbenchGateway.clear());
-  return {workSession,displayInputs,...assets,session,navigation,dialogueSessions,
-    pageInfo:options.pageInfo??createPageInfoPort(assets.pageAssets),
-    workbenchGateway,
-    dataGateway:{...createInjectedDqeGateway(session.fetchImpl,undefined,session.readConfig),...candidates},
-    embedded:options.embedded,
+  session.onInvalidate(()=>defaultWorkbenchGateway.clear());
+  const defaultDataGateway={...createInjectedDqeGateway(session.fetchImpl,undefined,session.readConfig),...candidates};
+  const runtime=createRuntimeBindingsStore(options.runtime,{
+    dataGateway:defaultDataGateway,
+    workbenchGateway:defaultWorkbenchGateway,
+    displayInputs:legacyDisplayInputs,
+    filterCandidates:candidates,
     aiSummary:options.aiSummary??defaultAiSummary,
+  });
+  return {workSession,...assets,session,navigation,dialogueSessions,runtime,
+    updateRuntime:runtime.update,
+    pageInfo:options.pageInfo??createPageInfoPort(assets.pageAssets),
+    get displayInputs(){return runtime.displayInputs;},
+    get workbenchGateway(){return runtime.workbenchGateway;},
+    get dataGateway(){return runtime.dataGateway;},
+    get aiSummary(){return runtime.aiSummary;},
+    embedded:options.embedded,
     dialogueAdapter, authoring:options.authoring, dataContext:options.dataContext};
 }
 export type PlatformServices = ReturnType<typeof createPlatformServices>;

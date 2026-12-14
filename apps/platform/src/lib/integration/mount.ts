@@ -23,12 +23,12 @@ export async function mountPlatform(container:HTMLElement, props:PlatformProps, 
   })();
   try {
     session=createPlatformSession(props);
-    navigation=createPlatformNavigation(target,props.routeBase);
+    navigation=createPlatformNavigation(target,props.routeBase,{mode:props.routingMode,initialPath:props.initialPath});
     const services=createPlatformServices(session,navigation,{...props,embedded});
     releaseGuard=props.registerLeaveGuard?.(navigation.canLeave);
     component=mount(PlatformRoot,{target,props:{services}});
     await tick();
     props.onEvent?.({code:'ready',message:'平台已挂载；业务数据按需加载。'});
-    return {destroy,services};
+    return {destroy,services,navigation,updateRuntime:services.updateRuntime};
   } catch(error){await destroy();throw error;}
 }

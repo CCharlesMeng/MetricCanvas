@@ -67,3 +67,24 @@ pnpm --filter platform build
 生产和调试业务回归共用 `apps/platform/tests/microfrontend/production-lifecycle.browser.ts`（分别通过 `pnpm --filter platform test:microfrontend` 与 `pnpm --filter platform test:microfrontend:debug` 触发，后者通过 `MICROFRONTEND_PROFILE=debug` 选择调试目录）。
 
 `apps/platform/tests/microfrontend/debug-sourcemap.browser.ts` 另外验证调试包的源码映射：`map` URL、两个静态路径前缀及 error stack 源码映射；`apps/platform/tests/microfrontend/pangu-deployment.browser.ts` 则从真实发布目录仓外组合 Adapter，在真实 qiankun 沙箱下验证注入与卸载。此为本地合成门户证据，不能代替实际内部门户、私有补丁及真实 Java/DQE/Relay 验收。
+
+## 工作台组件 SDK（远程挂载产物）
+
+除保留上述 qiankun HTML 微前端与独立站点产物外，平台同时支持打包为**无微前端框架依赖的远程 JS 工作台 SDK**，供 OM 等本身已是微前端子应用的集成应用直接加载（避免嵌套 qiankun）：
+
+```sh
+pnpm --filter platform pack:embed
+pnpm --filter platform pack:embed:debug
+```
+
+产物输出到独立的 `apps/platform/dist/workbench-embed/`（及 `-debug` 目录）和 `metriccanvas-workbench-<version>.tar.gz`，与 `dist/microfrontend/` 互不覆盖：
+
+| 文件 | 用途 |
+|---|---|
+| `metriccanvas-workbench.es.js` | 远程 ESM 入口，导出 `mountWorkbench(target, options)` |
+| `metriccanvas-workbench.global.js` | 经典 `<script>` 加载入口，等待 `window.MetricCanvasWorkbench.ready` 后调用 `mountWorkbench` |
+| `metriccanvas-workbench.css` | 工作台作用域样式，默认由入口按 `import.meta.url` 相对路径自动加载并引用计数清理 |
+| `index.d.ts` | 零依赖 TypeScript 契约声明（可直接复制到集成应用工程） |
+| `release.json` | 版本、源码树与全量文件 SHA-256 清单 |
+
+完整挂载契约与 OM 复用 `@metriccanvas/embed` 运行接缝示例见 [集成应用契约](host-contract.md#可嵌入工作台组件-sdk远程加载)。构建后可通过 `pnpm --filter platform test:embed` 在真实 Chromium 中验证跨源远程 ESM / global 加载、内存路由隔离、OM 运行绑定热更新与卸载清理。

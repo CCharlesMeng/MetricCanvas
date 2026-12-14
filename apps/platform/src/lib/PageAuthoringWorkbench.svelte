@@ -31,7 +31,7 @@
   const { pageAuthoringPort, pageSavePort } = services;
   const { resolve } = services.navigation;
   const readRuntimeConfig = services.session.readConfig;
-  const dataGateway = services.workbenchGateway;
+  const dataGateway = $derived(services.runtime.workbenchGateway);
 
   let {
     taskUrl, active = true, showPageInfo = false, parameterInstancePort, parameterContextRef,
@@ -124,7 +124,7 @@
   }
 </script>
 
-<svelte:head><title>MetricCanvas 页面搭建工作台</title></svelte:head>
+<svelte:head>{#if !services.embedded}<title>MetricCanvas 页面搭建工作台</title>{/if}</svelte:head>
 
 <div
   bind:this={store.workbenchElement}
@@ -226,7 +226,8 @@
       loading={store.loading} hasCloudAgent={!!store.cloudAgent}
       allowDelete={(store.pageModel?.components.length ?? 0) > 1}
       instanceState={store.instanceState} {dataGateway}
-      aiSummary={services.aiSummary} displayInputs={services.displayInputs}
+      runtime={services.runtime}
+      aiSummary={services.runtime.aiSummary} displayInputs={services.runtime.displayInputs}
       readSavedPreview={(p, r, s) => readWorkbenchSavedPreview(store, p, r, s)}
       onCloseParameterInstance={() => store.parameterInstance?.close()}
       onAuthoringIntent={(intent) => dispatchWorkbenchAuthoringIntent(store, intent)}

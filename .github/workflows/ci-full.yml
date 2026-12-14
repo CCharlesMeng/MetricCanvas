@@ -237,6 +237,11 @@ jobs:
       - name: 验证 Platform 工作台全量浏览器套件
         run: pnpm --filter platform test:browser
 
+      - name: 验证 Platform 可嵌入工作台 SDK 浏览器套件
+        run: |
+          pnpm --filter platform pack:embed
+          pnpm --filter platform test:embed
+
       - name: 验证 Platform 生产微前端生命周期与部署适配
         run: pnpm --filter platform test:microfrontend
 

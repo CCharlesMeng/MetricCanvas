@@ -151,10 +151,13 @@
     overflow: hidden;
     color: var(--text);
     background: var(--bg);
+    text-align: left;
     font-family:
       Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     font-size:14px;
+    font-weight: 400;
     line-height:1.5;
+    letter-spacing: normal;
     -webkit-font-smoothing: antialiased;
   }
   .platform-app :global(button),
