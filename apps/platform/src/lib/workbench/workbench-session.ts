@@ -1,17 +1,11 @@
 import { canonicalizeJson } from '@metriccanvas/page';
-import { tick } from 'svelte';
 import {
   type DialogueAdapter,
-  listenForSavedDrafts,
   type ReadSavedDraft,
   unavailableDraftReader,
 } from '../dialogue/port';
-import { resolvePlatformRoute } from '../integration/routes';
 import type { PlatformServices } from '../integration/services';
-import { listenForApplyPage } from './ai-bridge/apply-page';
-import { createWorkingCopyAgent } from './ai-bridge/working-copy-agent';
-import { type AuthoringPort, createAuthoringCoordinator } from './session/authoring-coordinator';
-import { createAuthoringLanguage, type LanguagePort } from './ai-bridge/authoring-language';
+import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
 import {
   createAuthoringLanguageRecovery,
   type TrustedLanguageRecoveryPort,
@@ -21,20 +15,22 @@ import {
   type HumanConfirmationPort,
   type PublicationPort,
 } from './publishing/authoring-publication';
-import type { DurableAuthoringState, StableSavePort } from './session/authoring-sync';
 import {
   createInlineParameterPublication,
   type ParameterSourcePort,
 } from './publishing/inline-parameter-publication';
 import { createParameterInstanceSession, type ParameterInstancePort } from './publishing/parameter-instance';
 import { previewParameterPage } from './publishing/preview-parameter-page';
+import { type AuthoringPort, createAuthoringCoordinator } from './session/authoring-coordinator';
 import { createIndexedAuthoringStorage } from './session/authoring-storage';
-import {
-  isWorkbenchHistoryShortcutBlocked,
-  resolveWorkbenchShortcut,
-} from './workbench-shortcuts';
+import type { DurableAuthoringState, StableSavePort } from './session/authoring-sync';
+import { registerWorkbenchGuards } from './workbench-guards';
+import { setupWorkbenchDialogueAndListeners } from './workbench-listeners';
+import { registerWorkbenchShortcuts } from './workbench-shortcut-bindings';
 import type { WorkbenchStore } from './workbench-store.svelte';
 
+export { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-dom';
+export { CLOUD_NAVIGATION_NOTICE } from './workbench-guards';
 export {
   isDraftTitleBound,
   type ParameterInstanceViewState,
@@ -45,8 +41,6 @@ export {
   readSelectedSpan,
   type SelectedFieldRow,
 } from './workbench-store.svelte';
-
-export const CLOUD_NAVIGATION_NOTICE = 'AI 正在处理当前页面，请等待本轮完成后再切换。';
 
 export interface WorkbenchMountContext {
   store: WorkbenchStore;
@@ -102,115 +96,29 @@ export function readRuntimeIdentity(readRuntimeConfig: PlatformServices['session
   };
 }
 
-export function flushWorkbenchActiveInput(
-  store: Pick<WorkbenchStore, 'workbenchElement' | 'flushingInput'>,
-  options: { trackFlushing?: boolean; blur?: boolean } = {},
-) {
-  const input = document.activeElement;
-  if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
-  if (!store.workbenchElement?.contains(input)) return;
-  if (options.trackFlushing) store.flushingInput = true;
-  try {
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    if (options.blur) input.blur();
-  } finally {
-    if (options.trackFlushing) store.flushingInput = false;
+function refreshActiveTaskIfIdle(
+  coordinator: ReturnType<typeof createAuthoringCoordinator>,
+  taskUrl?: URL,
+): void {
+  const snapshot = coordinator.snapshot();
+  const currentPageId =
+    snapshot.ref?.pageId ??
+    String(snapshot.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '');
+  if (
+    currentPageId &&
+    !snapshot.loading &&
+    !snapshot.dirty &&
+    !snapshot.languageLocked &&
+    !snapshot.sync?.pending
+  ) {
+    void coordinator.load(currentPageId, {
+      refreshCurrent: !!snapshot.draft,
+      resourceId: snapshot.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? undefined,
+    });
   }
 }
 
-export function scrollComponentIntoView(
-  store: Pick<WorkbenchStore, 'workbenchElement' | 'selectedComponent'>,
-  componentId: string,
-) {
-  void tick().then(() => {
-    const selected = store.selectedComponent;
-    if (selected?.componentId !== componentId) return;
-    const cells = store.workbenchElement?.querySelectorAll<HTMLElement>('[data-component]');
-    const cell = Array.from(cells ?? []).find(
-      (node) => node.getAttribute('data-component') === `${selected.sectionId}/${componentId}`,
-    );
-    cell?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-  });
-}
-
-function hasUnsavedWorkbenchWork(
-  coordinator: ReturnType<typeof createAuthoringCoordinator>,
-): boolean {
-  const current = coordinator.snapshot();
-  return (
-    current.dirty ||
-    (current.sync?.pending ?? 0) > 0 ||
-    current.save?.status === 'pending' ||
-    current.save?.status === 'unknown' ||
-    current.languageLocked
-  );
-}
-
-function canNavigateDuringCloudAgent(ctx: WorkbenchMountContext, destination: URL): boolean {
-  const { store, services, taskUrl } = ctx;
-  const state = store.coordinator.snapshot();
-  if (!store.cloudAgent || !state.languageLocked) return true;
-  const route = resolvePlatformRoute(destination, services.navigation.base).route;
-  return (
-    route.kind === 'create' &&
-    route.sessionId === taskUrl?.searchParams.get('sessionId') &&
-    route.pageId === String(state.draft?.pageDocument.id ?? '')
-  );
-}
-
-function registerNavigationAndSessionGuards(ctx: WorkbenchMountContext): () => void {
-  const { store, services, taskUrl } = ctx;
-  const { coordinator } = store;
-  const stopWork = services.workSession.register(taskUrl?.href ?? crypto.randomUUID(), () => {
-    const value = coordinator.snapshot();
-    return {
-      pageId:
-        value.ref?.pageId ??
-        (String(value.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '') || null),
-      resourceId: value.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? null,
-      busy: value.loading || value.dirty || value.languageLocked || (value.sync?.pending ?? 0) > 0,
-    };
-  });
-  const stopInvalidation = services.session.onInvalidate(() => coordinator.dispose());
-  const stopGuard = services.navigation.registerGuard(
-    (destination) => {
-      if (!destination) {
-        return (
-          !hasUnsavedWorkbenchWork(coordinator) ||
-          window.confirm('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？')
-        );
-      }
-      if (!canNavigateDuringCloudAgent(ctx, destination)) {
-        store.editError = CLOUD_NAVIGATION_NOTICE;
-        return false;
-      }
-      flushWorkbenchActiveInput(store, { blur: true });
-      if (!hasUnsavedWorkbenchWork(coordinator)) return true;
-      return (async () => {
-        const protectedWork = await coordinator.protect();
-        if (protectedWork) return true;
-        return window.confirm('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？');
-      })();
-    },
-    () =>
-      hasUnsavedWorkbenchWork(coordinator) &&
-      coordinator.snapshot().sync?.protection !== 'protected',
-  );
-  coordinator.setOnline(navigator.onLine);
-  const online = () => coordinator.setOnline(true);
-  const offline = () => coordinator.setOnline(false);
-  window.addEventListener('online', online);
-  window.addEventListener('offline', offline);
-  return () => {
-    stopWork();
-    stopGuard();
-    stopInvalidation();
-    window.removeEventListener('online', online);
-    window.removeEventListener('offline', offline);
-  };
-}
-
-function setupRecoveryAndSync(ctx: WorkbenchMountContext): () => void {
+function setupRecoveryAndSync(ctx: WorkbenchMountContext, isDisposed: () => boolean): () => void {
   const {
     store,
     services,
@@ -223,7 +131,7 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext): () => void {
   const pageId = (taskUrl ?? services.navigation.current()).searchParams.get('page');
   let syncEnabled = false;
   const enableSync = () => {
-    if (syncEnabled) return;
+    if (syncEnabled || isDisposed()) return;
     syncEnabled = true;
     coordinator.enableAutoSync({
       storage: createIndexedAuthoringStorage<DurableAuthoringState>(),
@@ -231,8 +139,9 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext): () => void {
     });
   };
   const resume = async (targetPageId: string | null) => {
+    if (isDisposed()) return;
     enableSync();
-    if (!targetPageId) return;
+    if (!targetPageId || isDisposed()) return;
     await coordinator.load(targetPageId, {
       resourceId:
         (taskUrl ?? services.navigation.current()).searchParams.get('resource') ?? undefined,
@@ -249,42 +158,34 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext): () => void {
       protectSaved: enableSync,
     });
     store.languageRecovery = recovery;
-    recovery.subscribe((value) => {
-      store.recoveryState = value;
+    const unsubscribeRecovery = recovery.subscribe((value) => {
+      if (!isDisposed()) store.recoveryState = value;
     });
     void recovery.check(pageId);
     onLanguageRecoveryReady?.(recovery);
-    return () => recovery.dispose();
+    return () => {
+      unsubscribeRecovery();
+      recovery.dispose();
+    };
   }
   const resumed = resume(pageId);
   store.activated = ctx.getActive();
   store.activateTask = () => {
-    if (store.activated) return;
+    if (store.activated || isDisposed()) return;
     store.activated = true;
     void resumed.then(() => {
-      const snapshot = coordinator.snapshot();
-      const currentPageId =
-        snapshot.ref?.pageId ??
-        String(snapshot.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '');
-      if (
-        currentPageId &&
-        !snapshot.loading &&
-        !snapshot.dirty &&
-        !snapshot.languageLocked &&
-        !snapshot.sync?.pending
-      ) {
-        void coordinator.load(currentPageId, {
-          refreshCurrent: !!snapshot.draft,
-          resourceId:
-            snapshot.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? undefined,
-        });
-      }
+      if (!isDisposed()) refreshActiveTaskIfIdle(coordinator, taskUrl);
     });
   };
-  return () => {};
+  return () => {
+    store.activateTask = null;
+  };
 }
 
-function setupInstanceAndPublication(ctx: WorkbenchMountContext): () => void {
+function setupInstanceAndPublication(
+  ctx: WorkbenchMountContext,
+  isDisposed: () => boolean,
+): () => void {
   const {
     store,
     services,
@@ -298,6 +199,8 @@ function setupInstanceAndPublication(ctx: WorkbenchMountContext): () => void {
   const { coordinator } = store;
   const readConfig = services.session.readConfig;
   const dataGateway = services.workbenchGateway;
+  const unsubscribes: Array<() => void> = [];
+
   if (parameterInstancePort && parameterContextRef) {
     const api = createParameterInstanceSession({
       port: parameterInstancePort,
@@ -319,9 +222,11 @@ function setupInstanceAndPublication(ctx: WorkbenchMountContext): () => void {
       },
     });
     store.parameterInstance = api;
-    api.subscribe((value) => {
-      store.instanceState = value;
-    });
+    unsubscribes.push(
+      api.subscribe((value) => {
+        if (!isDisposed()) store.instanceState = value;
+      }),
+    );
     onParameterInstanceReady?.(api);
   }
   if (publicationPort.available) {
@@ -333,9 +238,11 @@ function setupInstanceAndPublication(ctx: WorkbenchMountContext): () => void {
       identity: readRuntimeIdentity(readConfig),
     });
     store.publication = pub;
-    pub.subscribe((value) => {
-      store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
-    });
+    unsubscribes.push(
+      pub.subscribe((value) => {
+        if (!isDisposed()) store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
+      }),
+    );
   }
   if (parameterSourcePort) {
     store.parameterReview = createInlineParameterPublication({
@@ -355,225 +262,39 @@ function setupInstanceAndPublication(ctx: WorkbenchMountContext): () => void {
       },
     });
   }
-  const unsubscribe = coordinator.subscribe((snapshot) => {
-    store.authoring = snapshot;
-    store.publication?.invalidate();
-    store.parameterReview?.invalidate();
-    store.parameterInstance?.invalidate();
-  });
+  unsubscribes.push(
+    coordinator.subscribe((snapshot) => {
+      if (isDisposed()) return;
+      store.authoring = snapshot;
+      store.publication?.invalidate();
+      store.parameterReview?.invalidate();
+      store.parameterInstance?.invalidate();
+    }),
+  );
   return () => {
+    for (const unsubscribe of unsubscribes) unsubscribe();
     store.publication?.dispose();
     store.parameterReview?.dispose();
     store.parameterInstance?.dispose();
-    unsubscribe();
   };
-}
-
-function setupDialogueAndWindowListeners(ctx: WorkbenchMountContext): () => void {
-  const {
-    store,
-    services,
-    authoringPort,
-    dialogueAdapter,
-    taskUrl,
-    languagePort,
-    onLanguageReady,
-    languageRecoveryPort,
-  } = ctx;
-  const { coordinator } = store;
-  const readConfig = services.session.readConfig;
-  const cloudPort = dialogueAdapter.agent;
-  const cloudSessionId = taskUrl?.searchParams.get('sessionId');
-  let cloudAgent: ReturnType<typeof createWorkingCopyAgent> | null = null;
-  let language: ReturnType<typeof createAuthoringLanguage> | null = null;
-
-  if (cloudPort && cloudSessionId) {
-    cloudAgent = createWorkingCopyAgent({
-      coordinator,
-      port: cloudPort,
-      sessionId: cloudSessionId,
-      flushInput: () => flushWorkbenchActiveInput(store, { trackFlushing: true }),
-      beforeStart: async () => flushWorkbenchActiveInput(store, { trackFlushing: true }),
-      readPage: (pageId, signal) => authoringPort.getLatest(pageId, signal),
-    });
-    store.cloudAgent = cloudAgent;
-    cloudAgent.subscribe((value) => {
-      store.cloudState = value;
-      if (
-        (value.phase === 'completed' || value.phase === 'failed') &&
-        store.editError === CLOUD_NAVIGATION_NOTICE
-      ) {
-        store.editError = '';
-      }
-    });
-    store.dialogueContext = {
-      sessionId: cloudSessionId,
-      submit: (question) =>
-        cloudAgent!.start(question, coordinator.snapshot().draft ? 'adjust' : 'create'),
-    };
-  }
-  if (languagePort && !cloudPort) {
-    language = createAuthoringLanguage({
-      coordinator,
-      port: languagePort,
-      target: window,
-      selection: () => {
-        const doc = store.currentDocument;
-        const selected = store.selectedComponent;
-        return doc && selected
-          ? { pageId: String(doc.id), componentId: selected.componentId }
-          : null;
-      },
-      flushPendingInput: () =>
-        flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
-      identity: readRuntimeIdentity(readConfig),
-    });
-    store.language = language;
-    language.subscribe((value) => {
-      store.languageState = value;
-    });
-    onLanguageReady?.(language);
-  }
-  const captureIdentity = () => {
-    const config = readConfig();
-    return JSON.stringify([config?.operatorId, config?.workspaceId]);
-  };
-  const stopSaved =
-    languagePort || cloudPort
-      ? () => {}
-      : listenForSavedDrafts({
-          target: window,
-          read: coordinator.readSavedDraft,
-          captureIdentity,
-          captureScope: coordinator.scope,
-          onpage: (draft) => {
-            const accepted = coordinator.acceptSavedDraft(draft);
-            if (accepted) {
-              store.previewOpen = false;
-              store.saveError = '';
-              store.relocateSelection();
-            }
-            return accepted;
-          },
-          onerror: (message) => {
-            store.saveError = message;
-          },
-        });
-  const stopApplyPage = listenForApplyPage({
-    target: window,
-    captureIdentity,
-    onpreview: (previewJson) => {
-      if (!ctx.getActive()) return;
-      if (cloudAgent) return cloudAgent.applyPreview(previewJson);
-      if (languagePort || store.publicationBusy || languageRecoveryPort) {
-        store.saveError = '当前受控操作尚未完成，暂不能应用页面通知。';
-        return;
-      }
-      if (coordinator.applyPreview(previewJson)) {
-        store.previewOpen = false;
-        store.saveError = '';
-        store.editError = '';
-        store.relocateSelection();
-      }
-    },
-    onapply: async (pageId) => {
-      if (!ctx.getActive()) return;
-      if (cloudAgent) {
-        await cloudAgent.applyPage(pageId);
-        return;
-      }
-      if (languagePort || store.publicationBusy || languageRecoveryPort) {
-        store.saveError = '当前受控操作尚未完成，暂不能应用页面通知。';
-        return;
-      }
-      store.saveError = '';
-      await coordinator.load(pageId, { refreshCurrent: true });
-      if (!coordinator.snapshot().error) {
-        store.previewOpen = false;
-        store.relocateSelection();
-      }
-    },
-    onerror: (message) => {
-      store.saveError = message;
-    },
-  });
-  return () => {
-    stopApplyPage();
-    stopSaved();
-    cloudAgent?.dispose();
-    language?.dispose();
-  };
-}
-
-async function runHistoryShortcutAction(store: WorkbenchStore, action: 'undo' | 'redo'): Promise<void> {
-  try {
-    if (action === 'undo') await store.coordinator.undo();
-    else await store.coordinator.redo();
-    store.relocateSelection();
-    store.editError = '';
-  } catch (error) {
-    store.editError = error instanceof Error ? error.message : String(error);
-  }
-}
-
-async function runSaveShortcutAction(store: WorkbenchStore): Promise<void> {
-  if (store.cloudAgent) {
-    await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
-    return;
-  }
-  if (!store.currentDocument || !store.pageModel || store.saveBlocked) return;
-  flushWorkbenchActiveInput(store);
-  if (!store.authoring.dirty || store.authoring.sync?.phase === 'saving') return;
-  store.saveError = '';
-  try {
-    await store.coordinator.save();
-  } catch (error) {
-    store.saveError = error instanceof Error ? error.message : String(error);
-  }
-}
-
-function registerHistoryShortcuts(ctx: WorkbenchMountContext): () => void {
-  const onKeyDown = (event: KeyboardEvent) => {
-    const action = resolveWorkbenchShortcut(
-      event,
-      isWorkbenchHistoryShortcutBlocked(ctx.store, ctx.getActive()),
-    );
-    if (!action) return;
-    if (action === 'save') {
-      event.preventDefault();
-      void runSaveShortcutAction(ctx.store);
-      return;
-    }
-    if (action === 'deselect') {
-      if (ctx.store.mobilePanel) {
-        event.preventDefault();
-        ctx.store.closeMobilePanel();
-      } else if (ctx.store.selectedComponent) {
-        event.preventDefault();
-        ctx.store.selectedComponent = null;
-      }
-      return;
-    }
-    const sync = ctx.store.authoring.sync;
-    if (action === 'undo' && !sync?.canUndo) return;
-    if (action === 'redo' && !sync?.canRedo) return;
-    event.preventDefault();
-    void runHistoryShortcutAction(ctx.store, action);
-  };
-  window.addEventListener('keydown', onKeyDown);
-  return () => window.removeEventListener('keydown', onKeyDown);
 }
 
 export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
+  let disposed = false;
+  const isDisposed = () => disposed;
   const cleanups = [
-    registerNavigationAndSessionGuards(ctx),
-    setupRecoveryAndSync(ctx),
-    setupInstanceAndPublication(ctx),
-    setupDialogueAndWindowListeners(ctx),
-    registerHistoryShortcuts(ctx),
+    registerWorkbenchGuards(ctx, isDisposed),
+    setupRecoveryAndSync(ctx, isDisposed),
+    setupInstanceAndPublication(ctx, isDisposed),
+    setupWorkbenchDialogueAndListeners(ctx, isDisposed),
+    registerWorkbenchShortcuts(ctx, isDisposed),
   ];
   return () => {
-    for (const cleanup of cleanups) cleanup();
+    if (disposed) return;
+    disposed = true;
+    for (let index = cleanups.length - 1; index >= 0; index -= 1) {
+      cleanups[index]!();
+    }
     ctx.store.coordinator.dispose();
   };
 }
