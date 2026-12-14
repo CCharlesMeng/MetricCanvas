@@ -153,9 +153,24 @@ describe('parallel CI keeps a complete required gate', () => {
 
   it('uses the CI-only compatibility profile and uploads diagnostics without workspace dependencies', () => {
     const steps = full.jobs.compatibility.steps;
-    expect(
-      steps.find((step: { run?: string }) => step.run?.includes('compatibility:check')).run,
-    ).toContain('--source-checks=ci');
+    const setupPythonIndex = steps.findIndex(
+      (step: { uses?: string; with?: Record<string, string> }) =>
+        step.uses === 'actions/setup-python@v5' &&
+        step.with?.['python-version'] === '3.12' &&
+        step.with?.cache === 'pip' &&
+        step.with?.['cache-dependency-path'] === 'metriccanvas-authoring/tool/requirements.lock',
+    );
+    const pipInstallIndex = steps.findIndex(
+      (step: { run?: string }) =>
+        step.run === 'python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock',
+    );
+    const compatCheckIndex = steps.findIndex((step: { run?: string }) =>
+      step.run?.includes('compatibility:check'),
+    );
+    expect(setupPythonIndex).toBeGreaterThan(-1);
+    expect(pipInstallIndex).toBeGreaterThan(setupPythonIndex);
+    expect(compatCheckIndex).toBeGreaterThan(pipInstallIndex);
+    expect(steps[compatCheckIndex].run).toContain('--source-checks=ci');
     const paths = steps.at(-1).with.path.trim().split('\n');
     expect(paths).toContain('${{ runner.temp }}/metriccanvas-compatibility/*/logs/**');
     expect(paths).toContain('${{ runner.temp }}/metriccanvas-compatibility/*/*.tgz');
