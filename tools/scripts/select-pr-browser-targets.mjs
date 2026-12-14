@@ -42,14 +42,64 @@ const PLAYGROUND_CONFIG_FILES = new Set([
   'apps/playground/svelte.config.js',
 ]);
 
-export function createFullTargets(playgroundSpecs = []) {
+const URL_NAVIGATION_FILES = new Set([
+  'packages/engine/runtime-ui/src/url-search.ts',
+  'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
+  'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
+  'packages/embed/src/browser-navigation.ts',
+]);
+const SHARED_FILTER_FILES = new Set([
+  'packages/engine/runtime-ui/src/surface/session-runtime-binding.ts',
+  'packages/engine/runtime-ui/src/header-shared-adapt.ts',
+  'packages/engine/runtime-ui/src/header-shared-state.ts',
+  'packages/engine/runtime-ui/src/filter-state.ts',
+  'packages/engine/runtime/src/filter-state.ts',
+  'packages/engine/runtime-ui/src/surface/ioc-navigation-controller.ts',
+]);
+const REPORT_EXPORT_RE =
+  /^packages\/engine\/runtime-ui\/src\/(?:report-export\/(?!.*\.md$).+|surface\/export-controller\.ts|ExportView\.svelte)$/;
+const PLATFORM_SDK_RE =
+  /^apps\/platform\/(?:src\/embed\/|tests\/embed\/|scripts\/pack-workbench-embed\.mjs$|playwright\.embed\.config\.ts$)/;
+
+const BEHAVIOR_CHAIN_IMPACTS = [
+  {
+    matches: (filePath) => URL_NAVIGATION_FILES.has(filePath),
+    embed: true,
+    embedSpecs: ['url-cleanup.spec.ts'],
+    playgroundSpecs: [
+      'tests/filters/url-input-cleanup.browser.ts',
+      'tests/filters/region-url.browser.ts',
+    ],
+  },
+  {
+    matches: (filePath) => SHARED_FILTER_FILES.has(filePath),
+    playgroundSpecs: [
+      'tests/ioc-header/ioc-office-drill.browser.ts',
+      'tests/ioc-header/contract-overview-map.browser.ts',
+    ],
+  },
+  {
+    matches: (filePath) => REPORT_EXPORT_RE.test(filePath),
+    embed: true,
+    embedSpecs: ['report-image.spec.ts', 'report-pdf.spec.ts'],
+    playgroundSpecs: ['tests/report/report-pdf-fidelity.browser.ts'],
+  },
+  {
+    matches: (filePath) => PLATFORM_SDK_RE.test(filePath),
+    platform: true,
+    platformEmbed: true,
+  },
+];
+
+export function createFullTargets(playgroundSpecs = [], extraEmbedSpecs = []) {
   return {
     packagesCheck: true,
     embed: true,
-    embedSpecs: [...DEFAULT_EMBED_SMOKE_SPECS],
+    embedSpecs: [...new Set([...DEFAULT_EMBED_SMOKE_SPECS, ...extraEmbedSpecs])],
     ui: true,
     metricCanvas: true,
     platform: true,
+    platformEmbed: true,
     playgroundSpecs,
     installChrome: true,
   };
@@ -63,6 +113,7 @@ function createEmptyTargets() {
     ui: false,
     metricCanvas: false,
     platform: false,
+    platformEmbed: false,
     playgroundSpecs: [],
     installChrome: false,
   };
@@ -104,16 +155,38 @@ function collectPlaygroundImpact(filePath, playgroundFiles, fileExists) {
   }
 }
 
+function applyBehaviorChainImpacts(targets, playgroundFiles, filePath, fileExists) {
+  for (const chain of BEHAVIOR_CHAIN_IMPACTS) {
+    if (!chain.matches(filePath)) continue;
+    if (chain.embed) targets.embed = true;
+    if (chain.platform) targets.platform = true;
+    if (chain.platformEmbed) targets.platformEmbed = true;
+    for (const specName of chain.embedSpecs ?? []) {
+      if (fileExists(`packages/embed/tests/browser/${specName}`)) {
+        targets.embedSpecs.push(specName);
+      }
+    }
+    for (const specPath of chain.playgroundSpecs ?? []) {
+      if (fileExists(`apps/playground/${specPath}`)) {
+        playgroundFiles.requiredSpecs.push(specPath);
+      } else {
+        playgroundFiles.fallbackNeeded = true;
+      }
+    }
+  }
+}
+
 function finalizePlaygroundSpecs(playgroundFiles) {
-  if (playgroundFiles.changedSpecs.length > 0 && !playgroundFiles.fallbackNeeded) {
-    return playgroundFiles.changedSpecs.length <= MAX_PR_PLAYGROUND_SPECS
-      ? [...new Set(playgroundFiles.changedSpecs)]
-      : [PLAYGROUND_FALLBACK_SPEC];
+  const uniqueChanged = [...new Set(playgroundFiles.changedSpecs)];
+  let baseSpecs = [];
+  if (uniqueChanged.length > 0 && !playgroundFiles.fallbackNeeded) {
+    baseSpecs = uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS ? uniqueChanged : [PLAYGROUND_FALLBACK_SPEC];
+  } else if (uniqueChanged.length > 0 && uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS) {
+    baseSpecs = [...uniqueChanged, PLAYGROUND_FALLBACK_SPEC];
+  } else if (uniqueChanged.length > 0 || playgroundFiles.fallbackNeeded) {
+    baseSpecs = [PLAYGROUND_FALLBACK_SPEC];
   }
-  if (playgroundFiles.changedSpecs.length > 0 && playgroundFiles.changedSpecs.length <= MAX_PR_PLAYGROUND_SPECS) {
-    return [...new Set([...playgroundFiles.changedSpecs, PLAYGROUND_FALLBACK_SPEC])];
-  }
-  return playgroundFiles.changedSpecs.length > 0 || playgroundFiles.fallbackNeeded ? [PLAYGROUND_FALLBACK_SPEC] : [];
+  return [...new Set([...baseSpecs, ...playgroundFiles.requiredSpecs])];
 }
 
 function finalizeTargets(targets, playgroundFiles) {
@@ -122,7 +195,12 @@ function finalizeTargets(targets, playgroundFiles) {
   }
   targets.playgroundSpecs = finalizePlaygroundSpecs(playgroundFiles);
   targets.installChrome =
-    targets.embed || targets.ui || targets.metricCanvas || targets.platform || targets.playgroundSpecs.length > 0;
+    targets.embed ||
+    targets.ui ||
+    targets.metricCanvas ||
+    targets.platform ||
+    targets.platformEmbed ||
+    targets.playgroundSpecs.length > 0;
   return targets;
 }
 
@@ -136,13 +214,14 @@ export function selectPrBrowserTargets({
   if (eventName !== 'pull_request') return createFullTargets();
   const normalized = changedFiles.map((f) => f.replaceAll('\\', '/').trim()).filter(Boolean);
   const targets = createEmptyTargets();
-  const playgroundFiles = { changedSpecs: [], fallbackNeeded: false };
+  const playgroundFiles = { changedSpecs: [], requiredSpecs: [], fallbackNeeded: false };
   for (const filePath of normalized) {
     applyPackageImpacts(targets, filePath, fileExists);
+    applyBehaviorChainImpacts(targets, playgroundFiles, filePath, fileExists);
     collectPlaygroundImpact(filePath, playgroundFiles, fileExists);
   }
   if (normalized.some((f) => INFRA_PATTERNS.some((pattern) => pattern.test(f)))) {
-    return createFullTargets(finalizePlaygroundSpecs(playgroundFiles));
+    return createFullTargets(finalizePlaygroundSpecs(playgroundFiles), targets.embedSpecs);
   }
   return finalizeTargets(targets, playgroundFiles);
 }
@@ -159,8 +238,8 @@ export function readDiffFiles(baseRef, repoRoot = process.cwd()) {
   const ref = resolveDiffRef(baseRef);
   if (!ref) return null;
   for (const args of [
-    ['-c', 'core.quotepath=false', 'diff', '--name-only', `${ref}...HEAD`],
-    ['-c', 'core.quotepath=false', 'diff', '--name-only', ref, 'HEAD'],
+    ['-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', `${ref}...HEAD`],
+    ['-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', ref, 'HEAD'],
   ]) {
     try {
       const out = execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' });
@@ -213,6 +292,7 @@ export function formatGithubOutputs(targets) {
     `ui=${targets.ui}`,
     `metric_canvas=${targets.metricCanvas}`,
     `platform=${targets.platform}`,
+    `platform_embed=${targets.platformEmbed}`,
     `playground_specs=${targets.playgroundSpecs.join(' ')}`,
     `install_chrome=${targets.installChrome}`,
   ].join('\n');

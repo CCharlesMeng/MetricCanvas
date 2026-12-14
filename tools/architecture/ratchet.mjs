@@ -3,6 +3,7 @@ import { layerOf, layerRelativePath } from './source-tree.mjs';
 // The UI composes the layers. Rules below constrain the direction from their consumers.
 const allowedLayers = new Map([
   ['page', ['page']],
+  ['ui', ['ui']],
   ['data-execution', ['data-execution', 'page']],
   ['runtime', ['runtime', 'data-execution', 'page']],
   ['data-gateway', ['data-gateway', 'runtime', 'data-execution', 'page']],
@@ -203,7 +204,7 @@ function publicInternalLeakEdges(allImports, findings) {
 export function findingsFor(graph, allImports = graph) {
   const findings = new Map();
   cycleEdges(graph, reverse(graph), findings);
-  for (const [origin, allowed] of allowedLayers) boundaryEdges(graph, origin, allowed, findings);
+  for (const [origin, allowed] of allowedLayers) boundaryEdges(allImports, origin, allowed, findings);
   deepImportEdges(allImports, findings);
   publicInternalLeakEdges(allImports, findings);
   return findings;
