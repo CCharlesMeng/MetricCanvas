@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
 import {
   type AuthoringPort,
@@ -9,6 +9,7 @@ import {
   applyWorkbenchDocumentEdit,
   applyWorkbenchPropertyEdit,
   commitWorkbenchPageTitle,
+  directPublishWorkbench,
   dispatchWorkbenchAuthoringIntent,
   readWorkbenchSavedPreview,
 } from '../../src/lib/workbench/workbench-actions';
@@ -222,4 +223,36 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
     unsubscribe();
     coordinator.dispose();
   });
+
+  it('directPublishWorkbench 保留原生 confirm 保护：取消时不发布，确认后调用发布并捕获失败', async () => {
+    const { store, coordinator, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+    const publishSpy = vi.spyOn(coordinator, 'publish').mockResolvedValue(undefined);
+    const confirmMock = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal('window', { confirm: confirmMock });
+
+    await directPublishWorkbench(store);
+    expect(confirmMock).toHaveBeenCalledWith(
+      '发布当前页面？后续保存编辑会将当前记录改为草稿。',
+    );
+    expect(publishSpy).not.toHaveBeenCalled();
+
+    store.saveError = '旧错误';
+    await directPublishWorkbench(store);
+    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(store.saveError).toBe('');
+
+    confirmMock.mockReturnValueOnce(true);
+    publishSpy.mockRejectedValueOnce(new Error('发布失败'));
+    await directPublishWorkbench(store);
+    expect(store.saveError).toBe('发布失败');
+
+    unsubscribe();
+    coordinator.dispose();
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
