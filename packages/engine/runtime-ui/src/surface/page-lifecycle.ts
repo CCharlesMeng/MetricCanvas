@@ -418,6 +418,13 @@ export class PageLifecycleController {
     this.syncPresentation(presentationPage);
   }
 
+  private flushSessionDisposers(): void {
+    for (const fn of this.disposers) fn();
+    this.disposers = [];
+    this.filterState = null;
+    this.stream = null;
+  }
+
   dispose(): void {
     this.deps.closeDetail(false);
     this.publish({ fetchMetricDefinitions: undefined });
@@ -432,10 +439,7 @@ export class PageLifecycleController {
     this.activeSemanticSignature = undefined;
     this.activeRunContext = undefined;
     this.session += 1;
-    for (const fn of this.disposers) fn();
-    this.disposers = [];
-    this.filterState = null;
-    this.stream = null;
+    this.flushSessionDisposers();
     this.textBindings = [];
     this.deps.iocNav.clearPendingOffice();
     this.deps.urlSync.resetSessionSearch();
@@ -709,6 +713,7 @@ export class PageLifecycleController {
     this.activeSemanticSignature = undefined;
     this.activeRunContext = undefined;
     const mySession = ++this.session;
+    this.flushSessionDisposers();
     this.deps.urlSync.setNavigationMessage('');
     this.deps.iocNav.setRegionURLIssue('');
     this.deps.closeDetail(false);
