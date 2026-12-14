@@ -1,6 +1,7 @@
-import type { MapChartProps, Row, ValueFormat } from '@metriccanvas/page/internal';
+import { isEnglishLocale, type MapChartProps, type Row, type ValueFormat } from '@metriccanvas/page/internal';
 import { formatChartNumber } from '../../shared/charts/chart-option';
 import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
+import { currentWidgetLocale } from '../../shared/contexts/locale-context';
 import { valueColor, valueColorStyle } from '../../shared/formatting/value-color';
 import type { MainDataSlots } from '../../shared/component-data';
 
@@ -22,11 +23,13 @@ export interface MapTooltipRow {
 /** 数据行 → tooltip 的「标签 + 取值」序列;缺失取值走 `formatValue` 的空值文本。 */
 export function mapTooltipRows(
   row: Row | undefined,
-  fields: readonly MapTooltipField[]
+  fields: readonly MapTooltipField[],
+  locale?: string
 ): MapTooltipRow[] {
+  const activeLocale = currentWidgetLocale(locale);
   return fields.map((entry) => ({
     label: entry.label,
-    value: formatChartNumber(entry.read ? entry.read(row) : row?.[entry.field ?? ''], entry.format ?? 'number', entry.missingText, entry.unit)
+    value: formatChartNumber(entry.read ? entry.read(row) : row?.[entry.field ?? ''], entry.format ?? 'number', entry.missingText, entry.unit, undefined, activeLocale)
   }));
 }
 
@@ -34,11 +37,12 @@ export function mapTooltipRows(
  * tooltip 标记文本。ECharts 的 `formatter` 返回值按 HTML 渲染,而这里的标题与
  * 取值都来自数据,所以逐个转义——数据里的 `<` 不该变成标签。
  */
-export function mapTooltipMarkup(title: string, rows: readonly MapTooltipRow[]): string {
+export function mapTooltipMarkup(title: string, rows: readonly MapTooltipRow[], locale?: string): string {
+  const colon = isEnglishLocale(currentWidgetLocale(locale)) ? ': ' : '：';
   const body = rows
     .map(
       (row) =>
-        `<div>${escapeText(row.label)}：<b>${escapeText(row.value)}</b></div>`
+        `<div>${escapeText(row.label)}${colon}<b>${escapeText(row.value)}</b></div>`
     )
     .join('');
   return `<div><b>${escapeText(title)}</b></div>${body}`;
@@ -50,8 +54,10 @@ const changeColors = { mode: 'sign', positive: 'green', negative: 'red' } as con
 export function groupedMapTooltip(
   declarations: NonNullable<MapChartProps['tooltipRows']>,
   data: MainDataSlots,
-  emptyBehavior: MapChartProps['emptyBehavior']
+  emptyBehavior: MapChartProps['emptyBehavior'],
+  locale?: string
 ) {
+  const activeLocale = currentWidgetLocale(locale);
   const rows = declarations.map(({ label, field, comparison }) => ({
     metric: resolveTooltipMetric({ label, field }, data, emptyBehavior),
     comparison: comparison && resolveTooltipMetric(comparison, data, emptyBehavior)
@@ -59,7 +65,7 @@ export function groupedMapTooltip(
   return (title: string, row: Row) => {
     const heading = `<div data-map-tooltip-heading style="font-size:18px;line-height:26px;font-weight:400;margin-bottom:6px;color:#192f43">${escapeText(title)}</div>`;
     return heading + rows.map(({ metric, comparison }) =>
-      `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${groupedMetricMarkup(metric, row)}${comparison ? groupedMetricMarkup(comparison, row, true) : ''}</div>`
+      `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${groupedMetricMarkup(metric, row, false, activeLocale)}${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`
     ).join('');
   };
 }
@@ -68,9 +74,9 @@ function resolveTooltipMetric(binding: TooltipComparison, data: MainDataSlots, e
   return { ...resolveComponentValue(binding, data, emptyBehavior), label: binding.label };
 }
 
-function groupedMetricMarkup(metric: ResolvedComponentValue, row: Row, comparison = false) {
+function groupedMetricMarkup(metric: ResolvedComponentValue, row: Row, comparison = false, locale?: string) {
   const raw = metric.read(row);
-  const value = formatChartNumber(raw, metric.format, metric.missingText, metric.unit);
+  const value = formatChartNumber(raw, metric.format, metric.missingText, metric.unit, undefined, locale);
   const isChange = comparison || (typeof metric.format === 'string' && metric.format.endsWith('-signed'));
   const color = isChange ? valueColorStyle(valueColor(raw, changeColors, metric.format)) ?? '#000' : '#000';
   const margin = comparison ? '12px' : '0';
