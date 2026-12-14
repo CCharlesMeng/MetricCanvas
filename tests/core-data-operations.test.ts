@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
+import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 import sourceFormatConformance from '../metriccanvas-authoring/contracts/authored/source-format.conformance.json';
 import {
   applyFieldPresentation,
@@ -25,8 +25,24 @@ import {
 import presentationConformance from '../metriccanvas-authoring/core/presentation/conformance.json';
 
 const worktreeRoot = resolve(import.meta.dirname, '..');
-const venvPython = resolve(worktreeRoot, '../../metriccanvas-authoring/tool/.venv/bin/python');
-const pythonExecutable = existsSync(venvPython) ? venvPython : 'python3';
+const pythonExecutable = resolveMetricCanvasPython(worktreeRoot);
+const REQUIRED_PYTHON_PACKAGES = ['jsonschema'] as const;
+
+/** 跨语言对等验证必需的 Python 包；缺失时在执行前报出包名与修复入口。 */
+function assertPythonDependencies(): void {
+  for (const pkg of REQUIRED_PYTHON_PACKAGES) {
+    try {
+      execFileSync(pythonExecutable, ['-c', `import ${pkg}`], { stdio: 'ignore' });
+    } catch {
+      throw new Error(
+        `Python 解释器 ${pythonExecutable} 缺少依赖包 "${pkg}"。修复入口：` +
+          '在 metriccanvas-authoring/tool 下创建 .venv 并执行 ' +
+          '`.venv/bin/python -m pip install -r requirements.lock`，' +
+          '或设置 METRICCANVAS_PYTHON 指向已安装依赖的解释器。',
+      );
+    }
+  }
+}
 
 function baseQueryInput(): {
   spec: Record<string, any>;
@@ -112,6 +128,7 @@ function runPythonBatch(
     'print(json.dumps(out, ensure_ascii=False))',
   ].join('\n');
 
+  assertPythonDependencies();
   const raw = execFileSync(pythonExecutable, ['-c', pyScript], {
     cwd: worktreeRoot,
     env: {
