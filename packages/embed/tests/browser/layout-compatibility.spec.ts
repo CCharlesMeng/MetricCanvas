@@ -21,6 +21,11 @@ for (const mode of ['classic', 'esm'] as const) {
       expect(after).toEqual(before);
       for (const layoutForm of ['report', 'dashboard']) {
         await page.evaluate(({ layout, layoutForm }) => window.runtime.update({ document: { ...window.pageDocument, schemaVersion: '6.5', layout, layoutForm } }), { layout, layoutForm });
+        // 校验错误列表位于默认折叠的技术诊断详情内，断言前先展开。
+        const diagnostics = page.locator('details.diagnostic-details');
+        if (!(await diagnostics.evaluate(el => (el as HTMLDetailsElement).open))) {
+          await diagnostics.getByText('展开技术诊断详情', { exact: false }).click();
+        }
         await expect(page.getByText('layout 与 layoutForm 不得同时声明；仅保留一个布局真源', { exact: false })).toBeVisible();
         await expect(surface).toHaveCount(0);
       }

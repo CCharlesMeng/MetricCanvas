@@ -1,0 +1,459 @@
+/**
+ * R10 编码规范增量检查器。规则、正反例与手检清单见 docs/agents/coding-standard-r10.md。
+ *
+ *   node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>] [--merge-base] [--json]
+ *   node tools/scripts/check-coding-standard.mjs [--head <ref>] [--list]      # 存量报告，退出码 0
+ *
+ * 退出码：0 无新增硬规则命中；1 有新增命中；2 输入或解析失败（含无效提交）。
+ * 提示级规则只报告，从不影响退出码。
+ */
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse } from 'svelte/compiler';
+import ts from 'typescript';
+
+export const RULESET_VERSION = 'r10-v1';
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const S = ts.SyntaxKind;
+
+const unwrap = (n) => (n && ts.isParenthesizedExpression(n) ? unwrap(n.expression) : n);
+const isExported = (n) => Boolean(ts.getModifiers(n)?.some((m) => m.kind === S.ExportKeyword));
+const isEquality = (n) =>
+  [S.EqualsEqualsToken, S.ExclamationEqualsToken].includes(n.operatorToken.kind);
+const isNullLiteral = (n) => unwrap(n).kind === S.NullKeyword;
+const paramCount = (n) =>
+  n.parameters.filter((p) => !(ts.isIdentifier(p.name) && p.name.text === 'this')).length;
+
+/**
+ * 规则表。match(node, ctx) 返回 { at, scope?, detail? } 或 undefined：
+ * at = 报告位置；scope = 指纹所覆盖的语法片段（默认 at）。
+ * owner = 'biome' 表示 Biome 已覆盖的文件交给 Biome，检查器只补 Biome 管不到的文件（Svelte 等）。
+ */
+export const RULES = [
+  {
+    id: 'no-var',
+    level: 'hard',
+    message: '禁止 var，改用 const / let',
+    bad: 'var total = 0;',
+    good: 'let total = 0;',
+    match: (n) =>
+      ts.isVariableDeclarationList(n) &&
+      !(n.flags & ts.NodeFlags.BlockScoped) &&
+      !(n.parent.flags & ts.NodeFlags.Ambient)
+        ? { at: n }
+        : undefined,
+  },
+  {
+    id: 'single-declarator',
+    level: 'hard',
+    message: '一条声明语句只声明一个变量（解构与 for 初始化除外）',
+    bad: 'const a = 1, b = 2;',
+    good: 'const a = 1;\nconst b = 2;',
+    match: (n) =>
+      ts.isVariableDeclarationList(n) &&
+      ts.isVariableStatement(n.parent) &&
+      n.declarations.length > 1
+        ? { at: n }
+        : undefined,
+  },
+  {
+    id: 'decimal-zero',
+    level: 'hard',
+    message: '小数点两侧不省略 0',
+    bad: 'const r = .5; const s = 5.;',
+    good: 'const r = 0.5; const s = 5.0;',
+    match: (n, ctx) =>
+      ts.isNumericLiteral(n) && /^(?:\.|\d[\d_]*\.(?:[eE]|$))/.test(n.getText(ctx.ast))
+        ? { at: n }
+        : undefined,
+  },
+  {
+    id: 'no-double-equals',
+    level: 'hard',
+    owner: 'biome',
+    message: '使用 === / !==（与 null 比较除外）',
+    bad: 'if (a == b) {}',
+    good: 'if (a === b) {}  // 或 if (a == null) {}',
+    match: (n) =>
+      ts.isBinaryExpression(n) && isEquality(n) && ![n.left, n.right].some(isNullLiteral)
+        ? { at: n }
+        : undefined,
+  },
+  {
+    id: 'no-nested-ternary',
+    level: 'hard',
+    message: '禁止嵌套三元（直接父子，穿透括号），改用 if / 提前返回 / 查表',
+    bad: 'const x = a ? b : c ? d : e;',
+    good: 'function pick() {\n  if (a) return b;\n  return c ? d : e;\n}',
+    match: (n) => {
+      if (!ts.isConditionalExpression(n)) return undefined;
+      const inner = [n.condition, n.whenTrue, n.whenFalse]
+        .map(unwrap)
+        .filter(ts.isConditionalExpression);
+      return inner.map((child) => ({ at: child, scope: n }));
+    },
+  },
+  {
+    id: 'no-with',
+    level: 'hard',
+    message: '禁止 with 语句',
+    bad: 'with (obj) { run(); }',
+    good: 'obj.run();',
+    match: (n) => (ts.isWithStatement(n) ? { at: n } : undefined),
+  },
+  {
+    id: 'no-debugger',
+    level: 'hard',
+    owner: 'biome',
+    productOnly: true,
+    message: '产品代码禁止 debugger（工程脚本与测试由 Biome 另行约束）',
+    bad: 'debugger;',
+    good: '// 删除断点语句',
+    match: (n) => (ts.isDebuggerStatement(n) ? { at: n } : undefined),
+  },
+  {
+    id: 'enum-initializer',
+    level: 'hard',
+    typedOnly: true,
+    message: '枚举成员必须显式初值',
+    bad: 'enum Mode { Fast, Slow }',
+    good: "enum Mode { Fast = 'fast', Slow = 'slow' }",
+    match: (n) => (ts.isEnumMember(n) && !n.initializer ? { at: n } : undefined),
+  },
+  {
+    id: 'non-null-assertion',
+    level: 'hint',
+    typedOnly: true,
+    message: '非空断言 ! 绕过类型检查，优先收窄或显式判空',
+    match: (n) => (ts.isNonNullExpression(n) ? { at: n } : undefined),
+  },
+  {
+    id: 'max-params',
+    level: 'hint',
+    message: '形参多于 5 个，考虑改为选项对象',
+    match: (n) =>
+      ts.isFunctionLike(n) && n.body && paramCount(n) > 5
+        ? { at: n, detail: String(paramCount(n)) }
+        : undefined,
+  },
+  {
+    id: 'exported-return-type',
+    level: 'hint',
+    typedOnly: true,
+    message: '直接导出的函数声明建议显式返回类型',
+    match: (n) =>
+      ts.isFunctionDeclaration(n) && n.body && !n.type && isExported(n) ? { at: n } : undefined,
+  },
+];
+export const MAX_FILE_LINES = 2000;
+const RULE_BY_ID = new Map(RULES.map((r) => [r.id, r]));
+const FILE_LINES_RULE = 'max-file-lines';
+const HINT_IDS = new Set([
+  ...RULES.filter((r) => r.level === 'hint').map((r) => r.id),
+  FILE_LINES_RULE,
+]);
+
+// ---- 范围 -----------------------------------------------------------------
+
+const EXTENSION = /\.(?:[cm]?[jt]s|svelte)$/;
+const EXCLUDED_SEGMENT =
+  /(?:^|\/)(?:node_modules|dist|build|\.svelte-kit|\.worktrees|\.scratch|\.agents|test-results|coverage)(?:\/|$)/;
+// 与 biome.json 的排除范围对齐，另加生成物。
+const EXCLUDED_PREFIX = [
+  'contracts/',
+  'metriccanvas-authoring/',
+  'docs/',
+  'pages/',
+  'tools/fixtures/',
+];
+const GENERATED = new Set(
+  [
+    'report-pdf-capture',
+    'report-pdf-worker-source',
+    'report-png-worker-source',
+    'report-theme-properties',
+  ].map((name) => `packages/engine/runtime-ui/src/report-export/${name}.ts`),
+);
+const TEST_FILE =
+  /\.(?:test|spec|browser)\.[cm]?[jt]s$|[-.]browser\.mjs$|(?:^|\/)(?:tests?|__tests__)\//;
+const BIOME_COVERED = /\.(?:ts|mts|js|mjs|cjs)$/;
+
+export function inScope(file) {
+  return (
+    EXTENSION.test(file) &&
+    !/\.d\.[cm]?ts$/.test(file) &&
+    !EXCLUDED_SEGMENT.test(file) &&
+    !EXCLUDED_PREFIX.some((p) => file.startsWith(p)) &&
+    !GENERATED.has(file)
+  );
+}
+
+/** product = packages/ apps/ 非测试；test = 测试；script = 其余工程脚本。 */
+export function categoryOf(file) {
+  if (TEST_FILE.test(file)) return 'test';
+  return /^(?:packages|apps)\//.test(file) ? 'product' : 'script';
+}
+
+// ---- 解析与分析 -----------------------------------------------------------
+
+function scriptBlocks(file, text) {
+  if (!file.endsWith('.svelte')) {
+    return [{ start: 0, end: text.length, typed: /\.[cm]?ts$/.test(file) }];
+  }
+  const root = parse(text, { modern: true, filename: file });
+  return [root.module, root.instance].filter(Boolean).map((script) => ({
+    start: script.content.start,
+    end: script.content.end,
+    typed: script.attributes.some((a) => a.name === 'lang' && a.value[0]?.data === 'ts'),
+  }));
+}
+
+/** 数字与字符串取规范化后的值，避免格式化器改写 .5 / 引号时让存量命中变成新增。 */
+const tokenText = (n, ast) =>
+  ts.isNumericLiteral(n) || ts.isStringLiteral(n) ? n.text : n.getText(ast);
+
+/** 指纹只取 token 的种类与文本：空白、注释、换行、缩进变化不影响，值内容变化会影响。 */
+function fingerprint(node, ast) {
+  const tokens = [];
+  const collect = (n) => {
+    if (ts.isToken(n)) tokens.push([n.kind, tokenText(n, ast)]);
+    else for (const child of n.getChildren(ast)) collect(child);
+  };
+  collect(node);
+  return createHash('sha256').update(JSON.stringify(tokens)).digest('hex').slice(0, 24);
+}
+
+function applicableRules(file, typed) {
+  const category = categoryOf(file);
+  const covered = BIOME_COVERED.test(file);
+  return RULES.filter(
+    (r) =>
+      !(r.owner === 'biome' && covered) &&
+      !(r.productOnly && category !== 'product') &&
+      !(r.typedOnly && !typed),
+  );
+}
+
+/** 分析单个文件，返回 [{file,line,col,rule,level,detail,id}]。解析失败直接抛错（失败即关闭）。 */
+export function analyze(file, text) {
+  const rows = [];
+  const lineStarts = ts.computeLineStarts(text);
+  const push = (rule, offset, id, detail = '') => {
+    const { line, character } = ts.computeLineAndCharacterOfPosition(lineStarts, offset);
+    rows.push({ file, line: line + 1, col: character + 1, rule, level: levelOf(rule), detail, id });
+  };
+  const lineCount = lineStarts.length - Number(text.endsWith('\n'));
+  if (lineCount > MAX_FILE_LINES) push(FILE_LINES_RULE, 0, 'size', String(lineCount));
+  for (const { start, end, typed } of scriptBlocks(file, text)) {
+    const ast = ts.createSourceFile(
+      file.endsWith('.svelte') ? 'script.ts' : file,
+      text.slice(start, end),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    if (ast.parseDiagnostics.length) {
+      const first = ast.parseDiagnostics[0];
+      throw new Error(`${file}: ${ts.flattenDiagnosticMessageText(first.messageText, '\n')}`);
+    }
+    const rules = applicableRules(file, typed);
+    const ctx = { ast };
+    const visit = (n) => {
+      for (const rule of rules) {
+        for (const hit of [rule.match(n, ctx) ?? []].flat()) {
+          push(
+            rule.id,
+            start + hit.at.getStart(ast),
+            fingerprint(hit.scope ?? hit.at, ast),
+            hit.detail,
+          );
+        }
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(ast);
+  }
+  return rows;
+}
+
+const levelOf = (rule) => (HINT_IDS.has(rule) ? 'hint' : 'hard');
+
+export function scan(tree) {
+  return [...tree].flatMap(([file, text]) => analyze(file, text));
+}
+
+// ---- 增量比较 -------------------------------------------------------------
+
+const keyOf = (x) => [x.rule, x.id, x.detail].join('\0');
+
+function consume(pool, row) {
+  const k = keyOf(row);
+  if (!pool.get(k)) return false;
+  pool.set(k, pool.get(k) - 1);
+  return true;
+}
+
+function tally(rows) {
+  const pool = new Map();
+  for (const x of rows) pool.set(keyOf(x), (pool.get(keyOf(x)) ?? 0) + 1);
+  return pool;
+}
+
+/**
+ * 候选相对基线的新增命中。同文件内按（规则、指纹、细节）计数抵消，行号偏移、重排、
+ * 格式与注释变化不算新增；基线中已不存在的文件（改名/移动）可抵消候选中的同指纹命中。
+ * 同数量的替换（指纹不同）、复制出的重复片段仍算新增。
+ */
+export function newFindings(before, after) {
+  const baseFiles = new Map();
+  for (const x of before) baseFiles.set(x.file, [...(baseFiles.get(x.file) ?? []), x]);
+  const headFiles = new Set(after.map((x) => x.file));
+  const leftover = [];
+  const afterByFile = new Map();
+  for (const x of after) afterByFile.set(x.file, [...(afterByFile.get(x.file) ?? []), x]);
+  for (const [file, rows] of afterByFile) {
+    const pool = tally(baseFiles.get(file) ?? []);
+    for (const row of rows) if (!consume(pool, row)) leftover.push(row);
+  }
+  const moved = tally(before.filter((x) => !headFiles.has(x.file)));
+  return leftover.filter((row) => !consume(moved, row));
+}
+
+// ---- 取树 -----------------------------------------------------------------
+
+const git = (args, options = {}) =>
+  execFileSync('git', args, { cwd: ROOT, maxBuffer: 256 * 1024 * 1024, ...options });
+
+export function resolveCommit(ref) {
+  return git(['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+}
+
+export function workingTree() {
+  const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    encoding: 'utf8',
+  });
+  return new Map(
+    listed
+      .split('\0')
+      .filter((f) => f && inScope(f) && existsSync(join(ROOT, f)))
+      .map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]),
+  );
+}
+
+export function committedTree(commit) {
+  const listed = git(['ls-tree', '-rz', '--full-tree', commit], { encoding: 'utf8' });
+  const entries = listed
+    .split('\0')
+    .map((line) => /^(\d+) (\w+) ([0-9a-f]+)\t(.*)$/s.exec(line))
+    .filter((m) => m && m[2] === 'blob' && m[1] !== '120000' && inScope(m[4]))
+    .map((m) => [m[3], m[4]]);
+  const bytes = git(['cat-file', '--batch'], {
+    input: `${entries.map(([oid]) => oid).join('\n')}\n`,
+  });
+  const tree = new Map();
+  let offset = 0;
+  for (const [, file] of entries) {
+    const bodyStart = bytes.indexOf(10, offset) + 1;
+    const size = Number(bytes.toString('ascii', offset, bodyStart - 1).split(' ')[2]);
+    tree.set(file, bytes.toString('utf8', bodyStart, bodyStart + size));
+    offset = bodyStart + size + 1;
+  }
+  return tree;
+}
+
+// ---- CLI ------------------------------------------------------------------
+
+const RERUN = 'node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>]';
+
+export function parseArgs(argv) {
+  const opts = { base: null, head: null, mergeBase: false, json: false, list: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--base' || a === '--head') {
+      const value = argv[++i];
+      if (!value || value.startsWith('--')) throw new Error(`${a} 需要提交参数`);
+      opts[a.slice(2)] = value;
+    } else if (a === '--merge-base') opts.mergeBase = true;
+    else if (a === '--json') opts.json = true;
+    else if (a === '--list') opts.list = true;
+    else throw new Error(`未知参数 ${a}\n用法：${RERUN} [--merge-base] [--json] [--list]`);
+  }
+  if (opts.mergeBase && !opts.base) throw new Error('--merge-base 需要 --base');
+  return opts;
+}
+
+function countBy(rows) {
+  const out = {};
+  for (const r of rows) out[r.rule] = (out[r.rule] ?? 0) + 1;
+  return Object.fromEntries(Object.entries(out).sort());
+}
+
+const describe = (r) => {
+  const rule = RULE_BY_ID.get(r.rule);
+  return `${r.file}:${r.line}:${r.col} [${r.rule}] ${rule?.message ?? '物理行数超过 2000，建议拆分'}`;
+};
+
+function loadTree(head) {
+  return head ? committedTree(resolveCommit(head)) : workingTree();
+}
+
+function printGate(result, opts) {
+  const fresh = result.hard;
+  if (opts.json) return console.log(JSON.stringify(result, null, 2));
+  for (const r of fresh) console.log(describe(r));
+  if (fresh.length)
+    console.log(`\n规则说明与正反例：docs/agents/coding-standard-r10.md\n复跑：${RERUN}`);
+  console.log(
+    `${fresh.length ? '失败' : '通过'} 规则集 ${RULESET_VERSION} 基线 ${result.base.slice(0, 9)}：新增硬规则 ${fresh.length}，新增提示 ${result.hints.length}（只报告）`,
+  );
+  if (opts.list) for (const r of result.hints) console.log(`  hint ${describe(r)}`);
+}
+
+export function run(argv) {
+  const opts = parseArgs(argv);
+  const head = loadTree(opts.head);
+  if (!head.size) throw new Error('空扫描范围');
+  const rows = scan(head);
+  if (!opts.base) {
+    const hard = rows.filter((r) => r.level === 'hard');
+    console.log(
+      JSON.stringify({
+        ruleset: RULESET_VERSION,
+        files: head.size,
+        hard: countBy(hard),
+        hints: countBy(rows.filter((r) => r.level === 'hint')),
+      }),
+    );
+    if (opts.list) for (const r of hard) console.log(describe(r));
+    return 0;
+  }
+  let base = resolveCommit(opts.base);
+  if (opts.mergeBase)
+    base = git(['merge-base', base, resolveCommit(opts.head ?? 'HEAD')], {
+      encoding: 'utf8',
+    }).trim();
+  const fresh = newFindings(scan(committedTree(base)), rows);
+  const result = {
+    ruleset: RULESET_VERSION,
+    base,
+    files: head.size,
+    hard: fresh.filter((r) => r.level === 'hard'),
+    hints: fresh.filter((r) => r.level === 'hint'),
+  };
+  printGate(result, opts);
+  return result.hard.length ? 1 : 0;
+}
+
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+  try {
+    process.exitCode = run(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 2;
+  }
+}
