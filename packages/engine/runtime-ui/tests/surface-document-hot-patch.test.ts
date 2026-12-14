@@ -495,7 +495,7 @@ describe('surface/document-hot-patch', () => {
     const navSession = h.lifecycle.currentSession;
     h.lifecycle.applySessionInput(
       { document: changedCompDoc, dataGateway: second.gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
-      { preserveSearchParams: ['tenant'] },
+      { replaceSearch: vi.fn() },
       emit,
     );
     await expect
@@ -573,7 +573,7 @@ describe('surface/document-hot-patch', () => {
     expect(h.lifecycle.currentSession).toBe(initialSession);
     expect(queries.length).toBe(initialQueryCount);
 
-    // 2. Host toggling an unknown param (`assistantOpen=true`) with preserveUnknownSearchParams keeps session alive.
+    // 2. Host toggling an unknown param (`assistantOpen=true`) keeps session alive.
     h.lifecycle.applySessionInput(
       {
         document: baseDoc,
@@ -607,80 +607,72 @@ describe('surface/document-hot-patch', () => {
     expect(h.lifecycle.currentSession).toBe(initialSession);
     expect(queries.length).toBe(initialQueryCount);
 
-    // 2c. Strict preserveUnknownSearchParams=false also keeps session when incoming search matches sessionSearch.
-    const strictNav = { replaceSearch, preserveUnknownSearchParams: false };
+    // 2c. After a revision rebuild, the session is kept when incoming search matches sessionSearch.
+    const revisedNav = { replaceSearch };
     h.lifecycle.applySessionInput(
       {
         document: baseDoc,
         dataGateway: gateway,
         initialSearch: '?region=华北',
-        pageRevisionId: 'rev-strict',
+        pageRevisionId: 'rev-revised',
         execution: undefined,
       },
-      strictNav,
+      revisedNav,
       emit,
     );
     await expect
       .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
-    const strictSession = h.lifecycle.currentSession;
-    const strictQueryCount = queries.length;
+    const revisedSession = h.lifecycle.currentSession;
+    const revisedQueryCount = queries.length;
     h.urlSync.setSessionSearch('region=%E5%8D%8E%E4%B8%9C');
     h.lifecycle.applySessionInput(
       {
         document: baseDoc,
         dataGateway: gateway,
         initialSearch: '?region=华东',
-        pageRevisionId: 'rev-strict',
+        pageRevisionId: 'rev-revised',
         execution: undefined,
       },
-      strictNav,
+      revisedNav,
       emit,
     );
-    expect(h.lifecycle.currentSession).toBe(strictSession);
-    expect(queries.length).toBe(strictQueryCount);
+    expect(h.lifecycle.currentSession).toBe(revisedSession);
+    expect(queries.length).toBe(revisedQueryCount);
 
-    // 2d. Strict preserveUnknownSearchParams=false also keeps session on external host param change and cleans disallowed keys in-place.
-    const strictWithWhitelist = {
-      replaceSearch,
-      preserveUnknownSearchParams: false,
-      preserveSearchParams: ['tenant'],
-    };
+    // 2d. External host param changes keep the session and every host key stays in sessionSearch.
+    const tenantNav = { replaceSearch };
     h.lifecycle.applySessionInput(
       {
         document: baseDoc,
         dataGateway: gateway,
         initialSearch: '?region=华东&tenant=t1',
-        pageRevisionId: 'rev-strict-wl',
+        pageRevisionId: 'rev-tenant',
         execution: undefined,
       },
-      strictWithWhitelist,
+      tenantNav,
       emit,
     );
     await expect
       .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
-    const strictWlSession = h.lifecycle.currentSession;
-    const strictWlQueryCount = queries.length;
+    const tenantSession = h.lifecycle.currentSession;
+    const tenantQueryCount = queries.length;
     replaceSearch.mockClear();
     h.lifecycle.applySessionInput(
       {
         document: structuredClone(baseDoc),
         dataGateway: gateway,
         initialSearch: '?region=华东&tenant=t2&external=drop',
-        pageRevisionId: 'rev-strict-wl',
+        pageRevisionId: 'rev-tenant',
         execution: undefined,
       },
-      {
-        replaceSearch: vi.fn(),
-        preserveUnknownSearchParams: false,
-        preserveSearchParams: ['tenant'],
-      },
+      { replaceSearch: vi.fn() },
       emit,
     );
-    expect(h.lifecycle.currentSession).toBe(strictWlSession);
-    expect(queries.length).toBe(strictWlQueryCount);
-    expect(h.urlSync.getSessionSearch()).toBe('region=%E5%8D%8E%E4%B8%9C&tenant=t2');
+    expect(h.lifecycle.currentSession).toBe(tenantSession);
+    expect(queries.length).toBe(tenantQueryCount);
+    expect(h.urlSync.getSessionSearch()).toBe('region=%E5%8D%8E%E4%B8%9C&tenant=t2&external=drop'); // floor-allow: 用户确认移除严格模式（2026-12-14）
 
     // 2e. After clearing a filter to an empty sessionSearch, external host param changes still keep the session alive.
     h.urlSync.setSessionSearch('');
@@ -689,18 +681,14 @@ describe('surface/document-hot-patch', () => {
         document: structuredClone(baseDoc),
         dataGateway: gateway,
         initialSearch: '?tenant=t3',
-        pageRevisionId: 'rev-strict-wl',
+        pageRevisionId: 'rev-tenant',
         execution: undefined,
       },
-      {
-        replaceSearch: vi.fn(),
-        preserveUnknownSearchParams: false,
-        preserveSearchParams: ['tenant'],
-      },
+      { replaceSearch: vi.fn() },
       emit,
     );
-    expect(h.lifecycle.currentSession).toBe(strictWlSession);
-    expect(queries.length).toBe(strictWlQueryCount);
+    expect(h.lifecycle.currentSession).toBe(tenantSession);
+    expect(queries.length).toBe(tenantQueryCount);
 
     // 3. Changing an actual page-declared filter value still restarts the session.
     h.lifecycle.applySessionInput(
@@ -708,16 +696,16 @@ describe('surface/document-hot-patch', () => {
         document: baseDoc,
         dataGateway: gateway,
         initialSearch: '?region=华南&assistantOpen=true',
-        pageRevisionId: 'rev-strict',
+        pageRevisionId: 'rev-revised',
         execution: undefined,
       },
-      strictNav,
+      revisedNav,
       emit,
     );
     await expect
       .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
-    expect(h.lifecycle.currentSession).toBeGreaterThan(strictSession);
+    expect(h.lifecycle.currentSession).toBeGreaterThan(revisedSession);
 
     h.lifecycle.dispose();
   });

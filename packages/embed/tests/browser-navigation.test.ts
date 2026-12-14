@@ -22,11 +22,13 @@ describe('default Embed address replacement', () => {
   });
 
   it('lets a host override replaceSearch without losing its other callbacks', () => {
-    const replaceSearch = vi.fn(), back = vi.fn();
-    const navigation = browserNavigation({ replaceSearch, back, preserveSearchParams: ['tenant'] }, windowFixture());
+    const replaceSearch = vi.fn();
+    const back = vi.fn();
+    const navigate = vi.fn();
+    const navigation = browserNavigation({ replaceSearch, back, navigate }, windowFixture());
     expect(navigation.replaceSearch).toBe(replaceSearch);
     expect(navigation.back).toBe(back);
-    expect(navigation.preserveSearchParams).toEqual(['tenant']);
+    expect(navigation.navigate).toBe(navigate); // floor-allow: 用户确认移除严格模式（2026-12-14）
   });
 
   it('retains history state, replaces once and does not synthesize browser events', () => {

@@ -187,13 +187,13 @@ Playground 入口 `/pages/metric-card-select-tab`。切换订单区域为中国�
 
 `RuntimeView` 不直接操作浏览器地址，由集成应用提供可选的 `replaceSearch`；Embed 自动补齐缺省实现，集成应用自定义回调优先。默认实现在当前 window 用 `history.replaceState(history.state, '', url)` 替换当前历史记录；按解码后的参数语义判等（避免仅因 `:` 与 `%3A` 编码差异重复改写），仅替换本页 `managedKeys` 并自动保留挂载后由集成应用动态新增的外部 query 键；保持路径、普通锚点及历史状态，不刷新页面、不新增记录、不模拟 `popstate` / `hashchange`，不访问父窗口。识别 `#/...` / `#!/...` 时按归属保留外层与 hash 查询，新筛选或 Tab 键写入 hash 路由查询。回写异常只报告诊断，不中断页面查询。
 
-集成应用接入零配置即可保留全部门户参数，无需穷举白名单；如个别独立场景确需严格删除未知键，可显式配置 `navigation:{preserveUnknownSearchParams:false,preserveSearchParams:['resource','tenant']}` 回到白名单清理模式。自定义回调可直接使用第二参数 `context.managedKeys` 仅更新本页键而不触碰门户其他参数。显式 `initialSearch` 仍决定本次输入；空串没有可清理的初始化键，因此不会因初始化改写地址。之后的筛选或 Tab 操作仍经地址适配器同步；需要完全自行管理地址时提供自己的回调。
+集成应用接入零配置即可保留全部门户参数，无需穷举白名单；陌生或集成应用自有参数始终保留，不提供删除未知键的模式。自定义回调可直接使用第二参数 `context.managedKeys` 仅更新本页键而不触碰门户其他参数。显式 `initialSearch` 仍决定本次输入；空串没有可清理的初始化键，因此不会因初始化改写地址。之后的筛选或 Tab 操作仍经地址适配器同步；需要完全自行管理地址时提供自己的回调。
 
 Angular 等路由框架应覆盖 `replaceSearch`，经自身 Router 更新 query 并替换当前记录；仅改浏览器 history 不能保证 Router 的内部状态同步。集成应用的 Angular 适配器使用 `Router.parseUrl` / `navigateByUrl(...,{replaceUrl:true})` 并保留重复键、路径和 fragment。路由订阅只在页面身份变化时调用 mount/update；清理或页内筛选导致的 query 变化不回灌完整 update。Router 的导航事件、守卫、取消与实际 Operation Map 生命周期由集成应用验证，核心引擎不依赖 Angular。
 
 Schema 6.131 起，`urlParams: false` 的维度筛选器没有本页 URL 输入。引擎清理旧链接中由该筛选器 ID 派生的键，并保留其他声明实际使用的同名键。见[维度筛选器关闭 URL 同步](filters.md#dimension-filter-url-opt-out)。
 
-完整合成页面 `/pages/url-input-cleanup?account=合成账号&active=true&view=detail&unused=保留` 展示账号、筛选及页签初始化，默认自动保留未知参数 `unused`（显式配置 `preserveUnknownSearchParams: false` 时移除）；`active=invalid` 展示输入错误并保留原地址。此页面只有合成内联数据；真实集成应用路由与服务接入另验。
+完整合成页面 `/pages/url-input-cleanup?account=合成账号&active=true&view=detail&unused=保留` 展示账号、筛选及页签初始化，自动保留未知参数 `unused`；`active=invalid` 展示输入错误并保留原地址。此页面只有合成内联数据；真实集成应用路由与服务接入另验。
 
 ## 详情标题的当前行取值
 

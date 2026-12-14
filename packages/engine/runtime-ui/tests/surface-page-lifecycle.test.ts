@@ -2389,14 +2389,12 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
     h.lifecycle.dispose();
   });
 
-  // 外部 URL：页面加载后宿主仅改动陌生参数时不发 filter-change、不重查、不重置会话；宿主参数保留在会话地址里，
-  // 用户随后提交筛选时写回的地址仍带宿主参数（关键不变量）。严格模式 preserveUnknownSearchParams=false 会把地址清回页面参数（现状冻结，待规格确认）。
-  it.each([
-    { label: 'default preservation', strict: false, expectedReplace: [] as unknown[][], userSearch: 'assistantOpen=1&region=west' },
-    { label: 'preserveUnknownSearchParams=false', strict: true, expectedReplace: [['region=east']], userSearch: 'region=west' },
-  ])('keeps the session and host params when only host URL keys change ($label)', async ({ strict, expectedReplace, userSearch }) => {
+  // 外部 URL：页面加载后宿主仅改动陌生参数时不发 filter-change、不重查、不重置会话；宿主参数始终保留在会话地址里，
+  // 用户随后提交筛选时写回的地址仍带宿主参数（关键不变量）。
+  // floor-allow: 用户确认移除严格模式（2026-12-14）
+  it('keeps the session and host params when only host URL keys change', async () => {
     const replaceSearch = vi.fn();
-    const navigation: RuntimeNavigation = strict ? { replaceSearch, preserveUnknownSearchParams: false } : { replaceSearch };
+    const navigation: RuntimeNavigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
     const fetchData = vi.fn(async () => ({ rows: [{ amount: 5 }], totalCount: 1 }));
     const gateway: RuntimeDataGateway = { fetchData };
@@ -2423,14 +2421,14 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
     expect(h.lifecycle.currentSession).toBe(session);
     expect(fetchData).toHaveBeenCalledTimes(queriesBefore);
     expect(filterChangeEvents(h.events)).toHaveLength(filterChangesBefore);
-    expect(replaceSearch.mock.calls).toEqual(expectedReplace);
+    expect(replaceSearch.mock.calls).toEqual([]);
 
     replaceSearch.mockClear();
     const region = h.getState().declarations.find((d) => d.id === 'region');
     if (region?.type === 'dimension') h.lifecycle.writeDimension(region, ['west']);
     expect(replaceSearch).toHaveBeenCalledTimes(1);
-    expect(replaceSearch.mock.calls[0]?.[0]).toBe(userSearch);
-    expect(filterChangeEvents(h.events).at(-1)?.search).toBe(userSearch);
+    expect(replaceSearch.mock.calls[0]?.[0]).toBe('assistantOpen=1&region=west');
+    expect(filterChangeEvents(h.events).at(-1)?.search).toBe('assistantOpen=1&region=west');
     h.lifecycle.dispose();
   });
 });

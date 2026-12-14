@@ -132,14 +132,11 @@ describe('surface/url-param-sync', () => {
       declarations,
       new Map(),
     );
-    const merged = mergedSearch(page, declarations, [], state, 'region=CN&utm=1&drop=2', {
-      preserveUnknownSearchParams: false,
-      preserveSearchParams: ['utm'],
-    });
+    const merged = mergedSearch(page, declarations, [], state, 'region=CN&utm=1&drop=2');
     const params = new URLSearchParams(merged);
     expect(params.get('utm')).toBe('1');
     expect(params.get('region')).toBe('EU');
-    expect(params.has('drop')).toBe(false);
+    expect(params.get('drop')).toBe('2'); // floor-allow: 用户确认移除严格模式（2026-12-14）
 
     const preserved = new URLSearchParams(
       mergedSearch(page, declarations, [], state, 'region=CN&assistantOpen=true'),
@@ -215,7 +212,7 @@ describe('surface/url-param-sync', () => {
   });
 
   // 外部 URL：syncPreservedHostSearch 只把宿主（陌生）参数并入会话地址，不改页面参数、不发事件；
-  // 会话未绑定时为空操作。严格模式 preserveUnknownSearchParams=false 在宿主地址含未允许参数时写回清理后的地址（现状冻结，待规格确认）。
+  // 会话未绑定时为空操作；陌生参数始终保留，不写回地址。
   it.each([
     {
       label: 'unbound session',
@@ -234,19 +231,19 @@ describe('surface/url-param-sync', () => {
       replaced: [],
     },
     {
-      label: 'strict mode with disallowed host key',
+      label: 'several unknown host keys',
       bound: true,
-      navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['utm'] },
+      navigation: undefined,
       incoming: 'region=US&utm=2&drop=3',
-      session: 'region=CN&utm=2',
-      replaced: ['region=CN&utm=2'],
+      session: 'region=CN&utm=2&drop=3', // floor-allow: 用户确认移除严格模式（2026-12-14）
+      replaced: [], // floor-allow: 用户确认移除严格模式（2026-12-14）
     },
     {
-      label: 'strict mode with only allowed host keys',
+      label: 'host key removed by the host',
       bound: true,
-      navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['utm'] },
-      incoming: 'region=US&utm=2',
-      session: 'region=CN&utm=2',
+      navigation: undefined,
+      incoming: 'region=US', // floor-allow: 用户确认移除严格模式（2026-12-14）
+      session: 'region=CN',
       replaced: [],
     },
   ])('merges preserved host search for $label', ({ bound, navigation, incoming, session, replaced }) => {
@@ -254,7 +251,7 @@ describe('surface/url-param-sync', () => {
     const adapter: RuntimeNavigation = { ...navigation, replaceSearch };
     const h = createHarness({ navigation: adapter });
     if (bound) h.controller.bindSession(h.page, 'region=CN&old=1', adapter, (e) => h.events.push(e), () => ({}));
-    h.controller.syncPreservedHostSearch(h.page, incoming, adapter);
+    h.controller.syncPreservedHostSearch(h.page, incoming);
     expect(h.controller.getSessionSearch()).toBe(session);
     expect(h.controller.hasSessionSearch()).toBe(bound);
     expect(replaceSearch.mock.calls.map(([search]) => search)).toEqual(replaced);

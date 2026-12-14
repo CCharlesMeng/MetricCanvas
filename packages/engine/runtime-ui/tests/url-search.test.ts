@@ -31,11 +31,11 @@ describe('page URL input cleanup', () => {
     expect(page).toEqual(before);
   });
 
-  it('strips unknown keys when preserveUnknownSearchParams is explicitly false while keeping declared and preserveSearchParams keys', () => {
-    const strict = { preserveUnknownSearchParams: false, preserveSearchParams: ['tenant'] } as const;
+  it('keeps unknown host keys alongside declared and aliased keys because no strict cleanup mode exists', () => {
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
     expect(
-      pageURLSearch(page, '?unused=x&account=A%2BB&active=true&view=detail&tab.views=overview&tenant=a&tenant=b', strict),
-    ).toBe('account=A%2BB&active=true&view=detail&tab.views=overview&tenant=a&tenant=b');
+      pageURLSearch(page, '?unused=x&account=A%2BB&active=true&view=detail&tab.views=overview&tenant=a&tenant=b'),
+    ).toBe('unused=x&account=A%2BB&active=true&view=detail&tab.views=overview&tenant=a&tenant=b');
 
     const aliased = structuredClone(page);
     aliased.filters = [
@@ -46,23 +46,19 @@ describe('page URL input cleanup', () => {
       pageURLSearch(
         aliased,
         'period=bad&start=2026-01-01&end=2026-02-01&department=x&dept=a&dept=b&tab.other=x',
-        { preserveUnknownSearchParams: false },
       ),
-    ).toBe('start=2026-01-01&end=2026-02-01&dept=a&dept=b');
+    ).toBe('period=bad&start=2026-01-01&end=2026-02-01&department=x&dept=a&dept=b&tab.other=x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
   });
 
-  it('preserves IOC Region standard and compatibility keys and strips unknown keys only under explicit strict mode', () => {
+  it('preserves IOC Region standard and compatibility keys together with unknown host keys', () => {
     const region = parsed(regionFixture);
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
     expect(
-      pageURLSearch(region, 'region-dept=A&rep-office=B&region=C&region.level=office&extra=x', {
-        preserveUnknownSearchParams: false,
-      }),
-    ).toBe('region-dept=A&rep-office=B&region=C&region.level=office');
+      pageURLSearch(region, 'region-dept=A&rep-office=B&region=C&region.level=office&extra=x'),
+    ).toBe('region-dept=A&rep-office=B&region=C&region.level=office&extra=x');
     expect(
-      pageURLSearch(page, 'region-dept=A&rep-office=B&account=A', {
-        preserveUnknownSearchParams: false,
-      }),
-    ).toBe('account=A');
+      pageURLSearch(page, 'region-dept=A&rep-office=B&account=A'),
+    ).toBe('region-dept=A&rep-office=B&account=A');
   });
 
   it('always removes opted-out urlParams:false keys while preserving other declarations and unknown host keys', () => {
@@ -73,20 +69,14 @@ describe('page URL input cleanup', () => {
     region.filters?.push({ id: 'other', type: 'dimension', dimension: 'other', urlParams: { value: 'rep-office' } });
     const search = 'region=A&region.level=office&region-dept=B&rep-office=C&assistantOpen=true&tenant=x';
     expect(pageURLSearch(region, search)).toBe('rep-office=C&assistantOpen=true&tenant=x');
-    expect(
-      pageURLSearch(region, search, {
-        preserveUnknownSearchParams: false,
-        preserveSearchParams: ['region', 'region-dept', 'tenant'],
-      }),
-    ).toBe('rep-office=C&tenant=x');
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
+    expect(pageURLSearch(region, `${search}&extra=y`)).toBe('rep-office=C&assistantOpen=true&tenant=x&extra=y');
   });
 
   it('does not silently repair invalid values or duplicate single-value inputs', () => {
     expect(
-      pageURLSearch(page, 'account=&account=B&active=invalid&view=missing&extra=x', {
-        preserveUnknownSearchParams: false,
-      }),
-    ).toBe('account=&account=B&active=invalid&view=missing');
+      pageURLSearch(page, 'account=&account=B&active=invalid&view=missing&extra=x'),
+    ).toBe('account=&account=B&active=invalid&view=missing&extra=x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
   });
 
   it('does not rewrite URL on initialization for unknown host keys by default and passes managedKeys on replace', () => {
@@ -100,19 +90,12 @@ describe('page URL input cleanup', () => {
       managedKeys: pageManagedURLKeys(page),
     });
 
-    const strictReplace = vi.fn();
-    expect(
-      initializeURLSearch(page, '?account=A&unknown=x', {
-        preserveUnknownSearchParams: false,
-        replaceSearch: strictReplace,
-      }),
-    ).toBe('account=A');
-    expect(strictReplace).toHaveBeenCalledExactlyOnceWith('account=A');
-    initializeURLSearch(page, '?account=%41', {
-      preserveUnknownSearchParams: false,
-      replaceSearch: strictReplace,
-    });
-    expect(strictReplace).toHaveBeenCalledTimes(1);
+    const hostReplace = vi.fn();
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
+    expect(initializeURLSearch(page, '?account=A&unknown=x', { replaceSearch: hostReplace })).toBe('account=A&unknown=x');
+    expect(hostReplace).not.toHaveBeenCalled();
+    initializeURLSearch(page, '?account=%41', { replaceSearch: hostReplace });
+    expect(hostReplace).not.toHaveBeenCalled();
   });
 
   it('contains synchronous throws and asynchronous rejections from the host', async () => {
@@ -158,9 +141,8 @@ describe('page URL input cleanup', () => {
         page,
         'account=A&tenant=t1',
         '?account=IGNORED&tenant=t2&unlisted=drop',
-        { preserveUnknownSearchParams: false, preserveSearchParams: ['tenant'] },
       ),
-    ).toBe('account=A&tenant=t2');
+    ).toBe('account=A&tenant=t2&unlisted=drop'); // floor-allow: 用户确认移除严格模式（2026-12-14）
     expect(pageWatchedURLKeys(fixture)).toEqual(['account', 'active', 'tab.views', 'view']);
     expect(pageWatchedURLKeys(regionFixture)).toEqual(
       expect.arrayContaining(['region', 'region.level', 'region-dept', 'rep-office']),
@@ -169,14 +151,14 @@ describe('page URL input cleanup', () => {
     expect(samePageURLInputs(fixture, '?account=A&host=1', '?account=B&host=1')).toBe(false);
     expect(
       sameNavigationShape(
-        { replaceSearch: () => {}, navigate: () => true, preserveSearchParams: ['tenant'] },
-        { replaceSearch: () => {}, navigate: () => false, preserveSearchParams: ['tenant'] },
+        { replaceSearch: () => {}, navigate: () => true },
+        { replaceSearch: () => {}, navigate: () => false },
       ),
     ).toBe(true);
     expect(
       sameNavigationShape(
-        { replaceSearch: () => {}, preserveUnknownSearchParams: false },
-        { preserveUnknownSearchParams: false },
+        { replaceSearch: () => {} },
+        {},
       ),
     ).toBe(false);
   });

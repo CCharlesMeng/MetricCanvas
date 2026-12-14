@@ -141,15 +141,6 @@ function singleMountedInstance(label: string): MountedInstance | undefined {
   return live[0] ? instances.get(live[0]) : undefined;
 }
 
-function sameStringList(
-  left: readonly string[] | undefined,
-  right: readonly string[] | undefined,
-): boolean {
-  if (left === right) return true;
-  if (!left || !right || left.length !== right.length) return false;
-  return left.every((value, index) => value === right[index]);
-}
-
 const NAV_CALLBACK_KEYS = ['resolveHref', 'resolveTargetInputs', 'replaceSearch', 'navigate', 'back'] as const;
 
 function sameNavigationShape(
@@ -159,8 +150,6 @@ function sameNavigationShape(
   if (left === right) return true;
   return (
     NAV_CALLBACK_KEYS.every((key) => Boolean(left?.[key]) === Boolean(right?.[key])) &&
-    left?.preserveUnknownSearchParams === right?.preserveUnknownSearchParams &&
-    sameStringList(left?.preserveSearchParams, right?.preserveSearchParams) &&
     left?.returnContext?.entryId === right?.returnContext?.entryId &&
     left?.returnContext?.label === right?.returnContext?.label &&
     Boolean(left?.returnContext?.back) === Boolean(right?.returnContext?.back)
@@ -173,10 +162,6 @@ function createForwardedNavigation(
 ): RuntimeInput['navigation'] {
   const current = configuration.navigationInput;
   const forwarded: NonNullable<RuntimeInput['navigation']> = {
-    ...(current?.preserveSearchParams ? { preserveSearchParams: [...current.preserveSearchParams] } : {}),
-    ...(current?.preserveUnknownSearchParams !== undefined
-      ? { preserveUnknownSearchParams: current.preserveUnknownSearchParams }
-      : {}),
     ...(current?.returnContext
       ? {
           returnContext: {
