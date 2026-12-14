@@ -1,0 +1,27 @@
+{
+  "key": "0f4d4cb09a367a2f3371d410d18e7085dd05871e4fa1b4c3c8577758312a71f2",
+  "checks": [
+    {
+      "issue": "area-drop",
+      "criterion": "真动态查询",
+      "probe": "context-transfer",
+      "idx": 1,
+      "version": "relay-demo-7",
+      "refs": ["input-A", "wrapped-B", "direct-C"],
+      "expected": "保留区域 A",
+      "actual": "包装后没有区域条件",
+      "control": "保留区域 A"
+    },
+    {
+      "issue": "rate-swap",
+      "criterion": "指标保真",
+      "probe": "tool-replay",
+      "idx": 2,
+      "version": "mc-demo-3",
+      "refs": ["correct-call-D", "replay-E"],
+      "expected": "第二张卡绑定比例 B",
+      "actual": "第二张卡绑定比例 A",
+      "control": "第二张卡绑定比例 A"
+    }
+  ]
+}

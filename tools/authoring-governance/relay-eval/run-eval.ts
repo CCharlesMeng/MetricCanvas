@@ -11,9 +11,10 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { DASHBOARD_FULL_BENCHMARK } from './benchmark-suite';
-import { type RelayEvalCase, RELAY_EVAL_CASES } from './cases';
+import { RELAY_EVAL_CASES, type RelayEvalCase } from './cases';
 import { IOC_REAL_BENCHMARK } from './ioc-real-suite';
 import { type PackTarget, runLiveEval } from './live-runner';
+import { replayFile } from './replay';
 import { renderComparisonReport } from './score';
 import { runScriptedEval, type ScriptedPackReport } from './scripted-runner';
 
@@ -63,7 +64,10 @@ const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => voi
     state.packs.push(parsePackArg(value));
   },
   '--cases': (state, value) => {
-    state.caseIds = value.split(',').map((s) => s.trim()).filter(Boolean);
+    state.caseIds = value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
   },
   '--concurrency': (state, value) => {
     state.concurrency = Number.parseInt(value, 10) || 3;
@@ -152,7 +156,11 @@ function resolveSuiteCases(suite: EvalSuiteName, caseIds?: string[]): RelayEvalC
 }
 
 async function main(): Promise<void> {
-  const args = parseCliArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const gate = argv.includes('--gate');
+  const replayIndex = argv.indexOf('--replay');
+  if (replayIndex >= 0) return replayFile(argv[replayIndex + 1]!, gate);
+  const args = parseCliArgs(argv);
   const runId = basename(args.outputDir);
   mkdirSync(args.outputDir, { recursive: true });
 
@@ -166,10 +174,17 @@ async function main(): Promise<void> {
       join(args.outputDir, 'scripted-report.json'),
       `${JSON.stringify(scriptedReports, null, 2)}\n`,
     );
-    writeFileSync(join(args.outputDir, 'scripted-report.md'), renderScriptedMarkdown(scriptedReports));
+    writeFileSync(
+      join(args.outputDir, 'scripted-report.md'),
+      renderScriptedMarkdown(scriptedReports),
+    );
     process.stdout.write(`${renderScriptedMarkdown(scriptedReports)}\n`);
   }
 
+  const probeFailure = scriptedReports.some(
+    (p) => !p.allPassed || !p.probes.length || p.probes.some((c) => !c.passed),
+  );
+  if (gate) process.exitCode = probeFailure ? 1 : 2;
   if (args.mode === 'live' || args.mode === 'both') {
     const cases = resolveSuiteCases(args.suite, args.caseIds);
     const liveSummaries = await runLiveEval({
@@ -182,6 +197,8 @@ async function main(): Promise<void> {
       timeoutSec: args.timeoutSec,
       archiveConversations: args.archive,
     });
+    if (gate && (probeFailure || liveSummaries.some((p) => p.evaluation?.exitCode === 1)))
+      process.exitCode = 1;
     const reportMd = renderComparisonReport({ runId, model: args.model, packs: liveSummaries });
     writeFileSync(
       join(args.outputDir, 'live-report.json'),
