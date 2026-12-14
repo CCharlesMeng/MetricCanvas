@@ -246,9 +246,9 @@ describe('surface/url-param-sync', () => {
       session: 'region=CN',
       replaced: [],
     },
-  ])('merges preserved host search for $label', ({ bound, navigation, incoming, session, replaced }) => {
+  ])('merges preserved host search for $label', ({ bound, incoming, session, replaced }) => {
     const replaceSearch = vi.fn();
-    const adapter: RuntimeNavigation = { ...navigation, replaceSearch };
+    const adapter: RuntimeNavigation = { replaceSearch };
     const h = createHarness({ navigation: adapter });
     if (bound) h.controller.bindSession(h.page, 'region=CN&old=1', adapter, (e) => h.events.push(e), () => ({}));
     h.controller.syncPreservedHostSearch(h.page, incoming);
