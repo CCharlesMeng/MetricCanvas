@@ -1,0 +1,29 @@
+{
+  "trace_id": "demo-mixed",
+  "eval_config_id": "test-v1",
+  "scores": [
+    {
+      "id": "check-mixed",
+      "traceId": "demo-mixed",
+      "value": 0,
+      "comment": "示例评测",
+      "metadata": {
+        "target_trace_id": "demo-mixed",
+        "job_configuration_id": "test-v1",
+        "output": {
+          "得分": 0,
+          "判定条件明细": {
+            "协议合法": "通过",
+            "真动态查询": "不通过",
+            "真动态查询分析结果": "区域条件未生效",
+            "页头规范": "通过",
+            "指标保真": "不通过",
+            "视觉底色": "通过",
+            "结构完整与引用自洽": "通过",
+            "场景专属必检项": "通过"
+          }
+        }
+      }
+    }
+  ]
+}

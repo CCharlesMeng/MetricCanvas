@@ -295,17 +295,12 @@ export class PageLifecycleController {
     if (!prev || !this.isSameSessionTransport(prev, next, adapter)) return false;
     const hasSession = this.deps.urlSync.hasSessionSearch();
     const sessionSearch = this.deps.urlSync.getSessionSearch();
-    const prevAdapter = this.appliedNavigation;
     if (
       sameURLSearch(next.initialSearch, prev.initialSearch) ||
       (hasSession && sameURLSearch(next.initialSearch, sessionSearch))
     ) {
       this.syncLiveNavigation(adapter, emit);
       this.appliedInput = next;
-      if (adapter !== prevAdapter && adapter?.preserveUnknownSearchParams === false) {
-        const page = this.resolveActivePageForSearch(next.document);
-        if (page) this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch, adapter);
-      }
       return true;
     }
     const page = this.resolveActivePageForSearch(next.document);
@@ -316,7 +311,7 @@ export class PageLifecycleController {
     if (!equivalent) return false;
     this.syncLiveNavigation(adapter, emit);
     this.appliedInput = next;
-    this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch, adapter);
+    this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch);
     return true;
   }
 
@@ -398,7 +393,7 @@ export class PageLifecycleController {
       emit,
       () => this.state.tabSelections,
     );
-    this.deps.urlSync.syncPreservedHostSearch(patch.loaded, next.initialSearch, adapter);
+    this.deps.urlSync.syncPreservedHostSearch(patch.loaded, next.initialSearch);
     this.tableController?.updatePage(patch.loaded);
     const tabsChanged =
       canonicalizeJson(patch.tabSelections) !== canonicalizeJson(this.state.tabSelections);

@@ -50,7 +50,8 @@ test('table selection uses Header Region state, levels and existing query bindin
   await expect(region.locator('button[aria-haspopup]').first()).not.toContainText('全球');
   await expect(entry.locator('button[aria-pressed="true"]')).toHaveCount(0);
   await expect(year.getByRole('combobox')).toHaveValue('2026 年');
-  expect(new URL(page.url()).searchParams.has('keep')).toBe(false);
+  // floor-allow: 用户确认陌生 URL 参数始终保留（2026-12-14）
+  expect(new URL(page.url()).searchParams.get('keep')).toBe('retained');
 });
 
 test('an explicit Region URL takes priority over the default global node',async({page})=>{

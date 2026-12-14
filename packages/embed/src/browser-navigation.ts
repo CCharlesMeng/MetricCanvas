@@ -4,7 +4,6 @@ import type { RuntimeNavigation, RuntimeReplaceSearchContext } from '@metriccanv
 const HASH_ROUTE_PATTERN = /^(#!?\/[^?#]*)(?:\?([^#]*))?(#.*)?$/;
 
 export interface BrowserSearchURLOptions {
-  preserveUnknown?: boolean;
   managedKeys?: readonly string[];
 }
 
@@ -60,8 +59,7 @@ export function browserSearchURL(
   const url = new URL(href);
   const route = HASH_ROUTE_PATTERN.exec(url.hash);
   const incoming = new URLSearchParams(search);
-  const preserveUnknown =
-    options?.preserveUnknown !== false && options?.managedKeys !== undefined;
+  const preserveUnknown = options?.managedKeys !== undefined;
   const managed = new Set(options?.managedKeys ?? []);
   const incomingKeys = new Set(incoming.keys());
   if (!route) {
@@ -103,7 +101,6 @@ export function browserNavigation(
       navigation?.replaceSearch ??
       ((search: string, context?: RuntimeReplaceSearchContext) => {
         const next = browserSearchURL(browser.location.href, search, {
-          preserveUnknown: navigation?.preserveUnknownSearchParams !== false,
           managedKeys: context?.managedKeys,
         });
         if (!sameBrowserURL(next.href, browser.location.href)) {

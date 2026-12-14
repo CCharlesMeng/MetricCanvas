@@ -1,0 +1,17 @@
+{
+  "format": "dashboard-receipt/1",
+  "key": "0f4d4cb09a367a2f3371d410d18e7085dd05871e4fa1b4c3c8577758312a71f2",
+  "id": "f3ca7686550c883b5e33",
+  "issue": "area-drop",
+  "owner": "Relay",
+  "version": "relay-demo-7",
+  "status": "待复现",
+  "fixVersion": null,
+  "replayRunId": null,
+  "simulation": null,
+  "before": "复核摘要称包装后缺区域 A，待核对原件",
+  "after": null,
+  "control": null,
+  "refs": ["input-A", "wrapped-B", "direct-C"],
+  "remaining": ["核对原始输入、包装后参数和直接调用对照", "验证中断恢复与用户撤销条件"]
+}

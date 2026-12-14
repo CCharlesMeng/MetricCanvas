@@ -1,0 +1,23 @@
+{
+  "trace_id": "demo-gap",
+  "session_id": "demo-session-gap",
+  "user_input": "保留区域 A，增加指标卡。",
+  "score": {
+    "value": 0,
+    "comment": "示例评测"
+  },
+  "observations": [
+    {
+      "idx": 1,
+      "type": "TOOL",
+      "name": "unified_dsl_execute",
+      "output_preview": "DSL_ERROR HTTP_419"
+    },
+    {
+      "idx": 2,
+      "type": "TOOL",
+      "name": "mc_bind_data",
+      "output_preview": "{\"ok\":false,\"total\":3,\"failedCount\":3,...[+100 chars]"
+    }
+  ]
+}

@@ -24,24 +24,19 @@ async function open(page: Page, mode: string, url: string, adapter = 'default') 
     };
     const moduleURL = '/dist/metriccanvas-runtime.es.js';
     const api = mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
-    const navigation = adapter === 'custom' ? {
-      preserveUnknownSearchParams: false,
-      preserveSearchParams: ['tenant'],
-      replaceSearch(search: string) { window.cleanupProbe.searches.push(search); }
-    } : adapter === 'failure' ? {
-      preserveUnknownSearchParams: false,
-      replaceSearch: async () => { throw Error('host rejected URL update'); }
-    } : adapter === 'strict' ? {
-      preserveUnknownSearchParams: false,
-      preserveSearchParams: ['tenant']
-    } : undefined;
+    let navigation: { replaceSearch: (search: string) => void | Promise<void> } | undefined;
+    if (adapter === 'custom') {
+      navigation = { replaceSearch(search: string) { window.cleanupProbe.searches.push(search); } };
+    } else if (adapter === 'failure') {
+      navigation = { replaceSearch: async () => { throw Error('host rejected URL update'); } };
+    }
     window.runtime = api.mount('#dashboard', { document, navigation,
       onEvent(event: RuntimeEvent) { window.cleanupProbe.events.push(event.type); } });
   }, { document, mode, url, adapter });
 }
 
 for (const mode of ['esm', 'classic']) {
-  test(`${mode}: default initialization preserves unknown host keys without extra history or events`, async ({ page }) => {
+  test(`${mode}: NAV-URL-04 default initialization preserves unknown host keys without extra history or events`, async ({ page }) => {
     const input = '/examples/inline.html?account=A%2BB&active=true&view=detail&tenant=t&assistantOpen=true#section';
     await open(page, mode, input);
     await expect(page.getByText('A+B', { exact: true })).toBeVisible();
@@ -61,29 +56,35 @@ for (const mode of ['esm', 'classic']) {
     expect(new URL(page.url()).searchParams.get('assistantOpen')).toBe('true');
   });
 
-  test(`${mode}: explicit strict mode cleans unknown keys in both query areas and retains outer host keys`, async ({ page }) => {
-    await open(page, mode, '/examples/inline.html?tenant=t&account=outer&extra=x#!/detail?account=inner&active=true&view=detail&extra=y#section', 'strict');
+  test(`${mode}: preserves unknown keys in both query areas and retains outer host keys across tab switches`, async ({ page }) => {
+    await open(page, mode, '/examples/inline.html?tenant=t&account=outer&extra=x#!/detail?account=inner&active=true&view=detail&extra=y#section');
     await expect(page.getByText('inner', { exact: true })).toBeVisible();
     const url = new URL(page.url());
-    expect(url.search).toBe('?tenant=t');
-    expect(url.hash).toBe('#!/detail?account=inner&active=true&view=detail#section');
+    expect(url.search).toBe('?tenant=t&account=outer&extra=x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
+    expect(url.hash).toBe('#!/detail?account=inner&active=true&view=detail&extra=y#section'); // floor-allow: 用户确认移除严格模式（2026-12-14）
     await page.getByRole('tab', { name: '概况', exact: true }).click();
     await expect.poll(() => new URL(page.url()).hash).toContain('tab.views=overview');
     expect(new URL(page.url()).search).toBe('?tenant=t');
+    expect(new URL(page.url()).hash).toContain('extra=y'); // floor-allow: 用户确认移除严格模式（2026-12-14）
   });
 }
 
 test('custom host adapter owns writing; a full update without it restores the browser default', async ({ page }) => {
   await open(page, 'esm', '/examples/inline.html?account=A&tenant=t&unused=x', 'custom');
   await expect(page.getByText('A', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => window.cleanupProbe.searches)).toEqual(['account=A&tenant=t']);
+  await page.getByRole('tab', { name: '明细', exact: true }).click();
+  expect(await page.evaluate(() => window.cleanupProbe.searches)).toEqual(['account=A&tenant=t&unused=x&tab.views=detail']); // floor-allow: 用户确认移除严格模式（2026-12-14）
   expect(new URL(page.url()).searchParams.get('unused')).toBe('x');
-  await page.evaluate(document => window.runtime.update({ document, navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['tenant'] } }), document);
-  await expect(page).toHaveURL(/\?account=A&tenant=t$/);
+  expect(await page.evaluate(() => window.cleanupProbe.replacements)).toBe(0);
+  await page.evaluate(document => window.runtime.update({ document }), document);
+  await page.getByRole('tab', { name: '概况', exact: true }).click();
+  await expect(page).toHaveURL(/tab\.views=overview/); // floor-allow: 用户确认移除严格模式（2026-12-14）
+  expect(new URL(page.url()).searchParams.get('tenant')).toBe('t');
+  expect(new URL(page.url()).searchParams.get('unused')).toBe('x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
   expect(await page.evaluate(() => window.cleanupProbe.replacements)).toBe(1);
 });
 
-test('invalid declared input blocks initialization and leaves the original URL available for diagnosis', async ({ page }) => {
+test('NAV-URL-03 invalid declared input blocks initialization and leaves the original URL available for diagnosis', async ({ page }) => {
   await open(page, 'esm', '/examples/inline.html?account=A&active=invalid&extra=x');
   await expect(page.getByRole('heading', { name: '页面输入不完整或无效', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('extra')).toBe('x');
