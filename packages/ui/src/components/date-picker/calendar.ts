@@ -30,16 +30,35 @@ function localDate(year: number, month: number, day: number): Date {
   date.setHours(12, 0, 0, 0);
   return date;
 }
+function adjacentMonth(valueMonth: string, viewMonth: string): 'pre-month' | 'next-month' | null {
+  if (valueMonth < viewMonth) return 'pre-month';
+  if (valueMonth > viewMonth) return 'next-month';
+  return null;
+}
+function daysInMonth(year: number, month: number): number {
+  if (month === 2) {
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    return leap ? 29 : 28;
+  }
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+function inferCalendarPrecision(value: string): CalendarPrecision {
+  if (value.length === 4) return 'year';
+  if (value.includes('-Q')) return 'quarter';
+  return value.length === 7 ? 'month' : 'date';
+}
 export function calendarDays(view: CalendarView): CalendarCell[][] {
   const weekday = localDate(view.year, view.month, 1).getDay();
   // Tiny includes the previous week's Sunday when the month begins on Sunday.
   const offset = weekday || 7;
-  return Array.from({ length: 6 }, (_, row) => Array.from({ length: 7 }, (_, col) => {
-    const date = localDate(view.year, view.month, row * 7 + col + 1 - offset);
-    const value = calendarValue(date, 'date');
-    const viewMonth = `${view.year}-${pad(view.month)}`;
-    return { value, label: date.getDate(), adjacent: value.slice(0, 7) < viewMonth ? 'pre-month' : value.slice(0, 7) > viewMonth ? 'next-month' : null };
-  }));
+  const viewMonth = `${view.year}-${pad(view.month)}`;
+  return Array.from({ length: 6 }, (_, row) =>
+    Array.from({ length: 7 }, (_, col) => {
+      const date = localDate(view.year, view.month, row * 7 + col + 1 - offset);
+      const value = calendarValue(date, 'date');
+      return { value, label: date.getDate(), adjacent: adjacentMonth(value.slice(0, 7), viewMonth) };
+    }),
+  );
 }
 export function calendarMonths(year: number): CalendarCell[][] {
   return Array.from({ length: 3 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
@@ -56,18 +75,23 @@ export function calendarDisplayValue(value: string, precision: CalendarPrecision
     return precision === 'quarter' ? value.replace('-Q', ' Q') : value;
   }
   const suffix = uiMessages(locale).yearSuffix;
-  return precision === 'year' ? `${value}${suffix}` : precision === 'quarter' ? value.replace('-Q', `${suffix} Q`) : value;
+  if (precision === 'year') return `${value}${suffix}`;
+  if (precision === 'quarter') return value.replace('-Q', `${suffix} Q`);
+  return value;
 }
 export function calendarInputValue(value: string, precision: CalendarPrecision): string {
-  return precision === 'year'
-    ? value.replace(/\s*\u5e74\s*$/, '').trim()
-    : precision === 'quarter'
-      ? value.replace(/(?:\s*\u5e74\s*|\s+)Q/, '-Q').trim()
-      : value;
+  if (precision === 'year') return value.replace(/\s*\u5e74\s*$/, '').trim();
+  if (precision === 'quarter') return value.replace(/(?:\s*\u5e74\s*|\s+)Q/, '-Q').trim();
+  return value;
 }
 export function moveCalendarValue(value: string, precision: CalendarPrecision, amount: number): string {
   const view = calendarView(value);
-  return calendarValue(localDate(view.year + (precision === 'year' ? amount : 0), view.month + (precision === 'quarter' ? amount*3 : precision === 'month' ? amount : 0), precision === 'date' ? Number(value.slice(8)) + amount : 1), precision);
+  const yearDelta = precision === 'year' ? amount : 0;
+  let monthDelta = 0;
+  if (precision === 'quarter') monthDelta = amount * 3;
+  else if (precision === 'month') monthDelta = amount;
+  const day = precision === 'date' ? Number(value.slice(8)) + amount : 1;
+  return calendarValue(localDate(view.year + yearDelta, view.month + monthDelta, day), precision);
 }
 export function calendarDraft(from: string, to: string, precision: CalendarPrecision, range: boolean, required: boolean, min?: string, max?: string, locale?: string):
   { ok: true; value: { from: string; to: string } | null } | { ok: false; error: string } {
@@ -92,28 +116,46 @@ function calendarValueError(value: string, precision: CalendarPrecision, field: 
   }
   const match = (precision === 'month' ? /^(\d{4})-(\d{2})$/ : /^(\d{4})-(\d{2})-(\d{2})$/).exec(value);
   if (!match) return formatUiTemplate(ui.invalidDateFormat, field, precision === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD');
-  const year = Number(match[1]), month = Number(match[2]), day = precision === 'month' ? 1 : Number(match[3]);
-  const days = month === 2 ? (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28) : [4, 6, 9, 11].includes(month) ? 30 : 31;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = precision === 'month' ? 1 : Number(match[3]);
+  const days = daysInMonth(year, month);
   if (year < 1 || month < 1 || month > 12 || day < 1 || day > days) return formatUiTemplate(ui.invalidGregorianDate, field);
   return undefined;
 }
 
 /** Whole natural periods are checked, including blocked dates inside a range. */
-export function calendarSpan(value:string,precision:CalendarPrecision):{from:string;to:string} {
- const year=Number(value.slice(0,4));
- if(precision==='date')return {from:value,to:value};
- const first=precision==='year'?1:precision==='quarter'?(Number(value.slice(-1))-1)*3+1:Number(value.slice(5,7));
- const last=precision==='year'?12:precision==='quarter'?first+2:first;
- const days=last===2?(year%4===0&&(year%100!==0||year%400===0)?29:28):[4,6,9,11].includes(last)?30:31;
- return {from:`${value.slice(0,4)}-${pad(first)}-01`,to:`${value.slice(0,4)}-${pad(last)}-${days}`};
+export function calendarSpan(value: string, precision: CalendarPrecision): { from: string; to: string } {
+  const year = Number(value.slice(0, 4));
+  if (precision === 'date') return { from: value, to: value };
+  let first = Number(value.slice(5, 7));
+  let last = first;
+  if (precision === 'year') {
+    first = 1;
+    last = 12;
+  } else if (precision === 'quarter') {
+    first = (Number(value.slice(-1)) - 1) * 3 + 1;
+    last = first + 2;
+  }
+  const days = daysInMonth(year, last);
+  return { from: `${value.slice(0, 4)}-${pad(first)}-01`, to: `${value.slice(0, 4)}-${pad(last)}-${days}` };
 }
-export function calendarExclusion(value:{from:string;to:string},precision:CalendarPrecision,blocked:readonly {from:string;to:string}[]):boolean {
- const from=calendarSpan(value.from,precision).from,to=calendarSpan(value.to,precision).to;
- return blocked.some(range=>from<=calendarSpan(range.to,range.to.length===7?'month':'date').to&&to>=calendarSpan(range.from,range.from.length===7?'month':'date').from);
+export function calendarExclusion(value: { from: string; to: string }, precision: CalendarPrecision, blocked: readonly { from: string; to: string }[]): boolean {
+  const from = calendarSpan(value.from, precision).from;
+  const to = calendarSpan(value.to, precision).to;
+  return blocked.some((range) => {
+    const rangeTo = calendarSpan(range.to, range.to.length === 7 ? 'month' : 'date').to;
+    const rangeFrom = calendarSpan(range.from, range.from.length === 7 ? 'month' : 'date').from;
+    return from <= rangeTo && to >= rangeFrom;
+  });
 }
 
-export function calendarBound(value:string,precision:CalendarPrecision,end=false):string {
- const source:CalendarPrecision=value.length===4?'year':value.includes('-Q')?'quarter':value.length===7?'month':'date';
- const span=calendarSpan(value,source),day=end?span.to:span.from;
- return precision==='date'?day:precision==='month'?day.slice(0,7):precision==='year'?day.slice(0,4):`${day.slice(0,4)}-Q${Math.ceil(Number(day.slice(5,7))/3)}`;
+export function calendarBound(value: string, precision: CalendarPrecision, end = false): string {
+  const source = inferCalendarPrecision(value);
+  const span = calendarSpan(value, source);
+  const day = end ? span.to : span.from;
+  if (precision === 'date') return day;
+  if (precision === 'month') return day.slice(0, 7);
+  if (precision === 'year') return day.slice(0, 4);
+  return `${day.slice(0, 4)}-Q${Math.ceil(Number(day.slice(5, 7)) / 3)}`;
 }
