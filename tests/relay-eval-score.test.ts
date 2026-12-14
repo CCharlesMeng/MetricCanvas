@@ -6,6 +6,7 @@ import {
   DASHBOARD_FULL_BENCHMARK,
 } from '../tools/authoring-governance/relay-eval/benchmark-suite';
 import { RELAY_EVAL_CASES, selectEvalCases } from '../tools/authoring-governance/relay-eval/cases';
+import { IOC_REAL_BENCHMARK } from '../tools/authoring-governance/relay-eval/ioc-real-suite';
 import {
   computeEfficiencyMetrics,
   renderComparisonReport,
@@ -190,5 +191,56 @@ describe('relay-eval cases & scorer', () => {
     expect(md).toContain('1.0.3');
     expect(md).toContain('1.0.4');
     expect(md).toContain('gemini-4-hydrogen-medium');
+  });
+
+  it('defines 5 real IOC benchmark cases with valid seed page and metric fidelity checks', () => {
+    expect(IOC_REAL_BENCHMARK).toHaveLength(5);
+    for (const c of IOC_REAL_BENCHMARK) {
+      expect(c.requirements.requiredQueryFields?.length).toBeGreaterThan(0);
+    }
+    const editCase = IOC_REAL_BENCHMARK.find((c) => c.id === 'ioc-05-efficiency-incremental-edit');
+    expect(editCase?.seedPage).toBeDefined();
+    expect(parsePage(editCase!.seedPage).ok).toBe(true);
+
+    const case01 = IOC_REAL_BENCHMARK[0]!;
+    const eff = computeEfficiencyMetrics([], 10);
+    const validValidation = { valid: true, errorCount: 0, warningCount: 0, errorCodes: [], warningCodes: [] };
+    const matched = scoreCaseOutput({
+      caseDef: case01,
+      packLabel: 'test',
+      pageDoc: {
+        filters: [],
+        dataSources: {
+          norms: {
+            fields: {
+              a: { queryField: '有效商务决策意见占比' },
+              b: { queryField: '有效合同决策意见占比' },
+              c: { queryField: '紧急决策商务比例' },
+              d: { queryField: '紧急决策合同比例' },
+              e: { queryField: '商务申请规范率' },
+              f: { queryField: '合同申请规范率' },
+            },
+            source: { type: 'query', query: { language: 'dqe', body: { dsl_list: [] } } },
+          },
+        },
+        sections: [
+          { id: 's1', components: [{ id: 'n1', type: 'text', props: { content: '注：不含混合云（HCS）数据' } }] },
+        ],
+      },
+      validation: validValidation,
+      efficiency: eff,
+    });
+    expect(matched.quality.caseChecks.requiredQueryFields).toBe(true);
+    expect(matched.quality.caseChecks.noticeKeywords).toBe(true);
+
+    const missing = scoreCaseOutput({
+      caseDef: case01,
+      packLabel: 'test',
+      pageDoc: { filters: [], dataSources: {}, sections: [] },
+      validation: validValidation,
+      efficiency: eff,
+    });
+    expect(missing.quality.caseChecks.requiredQueryFields).toBe(false);
+    expect(missing.quality.caseChecks.noticeKeywords).toBe(false);
   });
 });
