@@ -214,6 +214,53 @@ describe('surface/url-param-sync', () => {
     });
   });
 
+  // 外部 URL：syncPreservedHostSearch 只把宿主（陌生）参数并入会话地址，不改页面参数、不发事件；
+  // 会话未绑定时为空操作。严格模式 preserveUnknownSearchParams=false 在宿主地址含未允许参数时写回清理后的地址（现状冻结，待规格确认）。
+  it.each([
+    {
+      label: 'unbound session',
+      bound: false,
+      navigation: undefined,
+      incoming: 'region=US&utm=2',
+      session: '',
+      replaced: [] as string[],
+    },
+    {
+      label: 'default preservation',
+      bound: true,
+      navigation: undefined,
+      incoming: 'region=US&utm=2',
+      session: 'region=CN&utm=2',
+      replaced: [],
+    },
+    {
+      label: 'strict mode with disallowed host key',
+      bound: true,
+      navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['utm'] },
+      incoming: 'region=US&utm=2&drop=3',
+      session: 'region=CN&utm=2',
+      replaced: ['region=CN&utm=2'],
+    },
+    {
+      label: 'strict mode with only allowed host keys',
+      bound: true,
+      navigation: { preserveUnknownSearchParams: false, preserveSearchParams: ['utm'] },
+      incoming: 'region=US&utm=2',
+      session: 'region=CN&utm=2',
+      replaced: [],
+    },
+  ])('merges preserved host search for $label', ({ bound, navigation, incoming, session, replaced }) => {
+    const replaceSearch = vi.fn();
+    const adapter: RuntimeNavigation = { ...navigation, replaceSearch };
+    const h = createHarness({ navigation: adapter });
+    if (bound) h.controller.bindSession(h.page, 'region=CN&old=1', adapter, (e) => h.events.push(e), () => ({}));
+    h.controller.syncPreservedHostSearch(h.page, incoming, adapter);
+    expect(h.controller.getSessionSearch()).toBe(session);
+    expect(h.controller.hasSessionSearch()).toBe(bound);
+    expect(replaceSearch.mock.calls.map(([search]) => search)).toEqual(replaced);
+    expect(h.events).toEqual([]);
+  });
+
   it('blocks navigation when validateTargetInputs references a blocked filter', () => {
     const h = createHarness({ blockedFilters: ['region'] });
     const target: NavigationTarget = {
