@@ -234,29 +234,78 @@ export function evaluateTestTamperingDiff(diffText) {
   return { ok: violations.length === 0, prodSrcChanged, violations };
 }
 
-function readGitDiff(cwd, baseRef) {
+export class GitBaseError extends Error {}
+
+function runGit(cwd, args) {
   try {
-    return execFileSync('git', ['diff', '--unified=0', `${baseRef}...HEAD`], {
+    return execFileSync('git', args, {
       cwd,
       encoding: 'utf8',
       maxBuffer: 32 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
+  } catch (error) {
+    const detail = String(error.stderr || error.message).trim();
+    throw new GitBaseError(detail, { cause: error });
+  }
+}
+
+const ZERO_SHA = /^0+$/;
+
+function isShallowRepository(cwd) {
+  try {
+    return runGit(cwd, ['rev-parse', '--is-shallow-repository']).trim() === 'true';
   } catch {
-    return '';
+    return false;
+  }
+}
+
+/** Returns the diff text plus the range actually audited (three-dot, or direct base..HEAD on shallow clones). */
+export function readGitDiff(cwd, baseRef) {
+  const hint =
+    'fetch the base commit (e.g. `git fetch origin <base>`, or actions/checkout fetch-depth: 0) or fix the git environment';
+  try {
+    runGit(cwd, ['rev-parse', '--verify', '--quiet', `${baseRef}^{commit}`]);
+  } catch (error) {
+    throw new GitBaseError(
+      `base ref "${baseRef}" is not readable (${error.message || 'unknown ref or git unavailable'}); ${hint}.`,
+    );
+  }
+  let range = `${baseRef}...HEAD`;
+  try {
+    runGit(cwd, ['merge-base', baseRef, 'HEAD']);
+  } catch (error) {
+    // CI checks out depth 1 and fetches the base commit alone; a direct diff then equals the PR change.
+    if (!isShallowRepository(cwd)) {
+      throw new GitBaseError(
+        `base ref "${baseRef}" has no common ancestor with HEAD (${error.message || 'unrelated history'}); ${hint}.`,
+      );
+    }
+    range = `${baseRef}..HEAD (shallow clone, direct diff)`;
+  }
+  const diffArgs = range.includes('...') ? [`${baseRef}...HEAD`] : [baseRef, 'HEAD'];
+  try {
+    return { text: runGit(cwd, ['diff', '--unified=0', ...diffArgs]), range };
+  } catch (error) {
+    throw new GitBaseError(`git diff against "${baseRef}" failed (${error.message}); ${hint}.`);
   }
 }
 
 function parseCliArgs(argv) {
   let baseRef = process.env.METRICCANVAS_TEST_BASE ?? '';
+  // GitHub sends an all-zero `before` when a branch is first pushed: there is no base to audit.
+  if (ZERO_SHA.test(baseRef)) baseRef = '';
   const baseIdx = argv.indexOf('--base');
   if (baseIdx !== -1 && argv[baseIdx + 1]) baseRef = argv[baseIdx + 1];
   const writeDebt = argv.includes('--write-debt');
-  return { baseRef, writeDebt };
+  const requireBase =
+    argv.includes('--require-base') || process.env.METRICCANVAS_REQUIRE_TEST_BASE === '1';
+  return { baseRef, writeDebt, requireBase };
 }
 
 function main(argv = process.argv.slice(2)) {
   const cwd = process.cwd();
-  const { baseRef, writeDebt } = parseCliArgs(argv);
+  const { baseRef, writeDebt, requireBase } = parseCliArgs(argv);
   if (writeDebt) {
     const tightened = tightenTestHealthDebt(cwd);
     console.log(
@@ -273,13 +322,35 @@ function main(argv = process.argv.slice(2)) {
     content: readFileSync(resolve(cwd, filePath), 'utf8'),
   }));
   const staticResult = evaluateStaticTestRules(entries, ledger.debt ?? {});
-  const diffResult = baseRef
-    ? evaluateTestTamperingDiff(readGitDiff(cwd, baseRef))
-    : { ok: true, violations: [] };
+  if (!baseRef && requireBase) {
+    console.error(
+      'Test governance: a diff audit is required but no base was given; pass --base <ref> or set METRICCANVAS_TEST_BASE (fetch the base commit first).',
+    );
+    process.exitCode = 2;
+    return;
+  }
+  let diffResult = { ok: true, violations: [] };
+  let auditNote = 'Diff audit: skipped (no base specified; static checks only).';
+  if (baseRef) {
+    let diffText;
+    let range;
+    try {
+      ({ text: diffText, range } = readGitDiff(cwd, baseRef));
+    } catch (error) {
+      if (!(error instanceof GitBaseError)) throw error;
+      console.error(`Test governance: diff audit failed: ${error.message}`);
+      process.exitCode = 2;
+      return;
+    }
+    diffResult = evaluateTestTamperingDiff(diffText);
+    const changed = splitDiffByFile(diffText).length;
+    auditNote = `Diff audit: audited ${range}, ${changed} changed file(s)${changed === 0 ? ' (empty diff)' : ''}.`;
+  }
   const violations = [...staticResult.violations, ...diffResult.violations];
   console.log(
     `Test governance: checked ${staticResult.checkedFiles} test files, ${violations.length} violation(s).`,
   );
+  console.log(auditNote);
   if (staticResult.staleDebt.length > 0) {
     console.error(
       `[advisory] ${staticResult.staleDebt.length} resolved test debt entry(s) in ${LEDGER_PATH}; run \`pnpm sync\` to tighten.`,

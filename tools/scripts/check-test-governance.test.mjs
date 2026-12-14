@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
   evaluateStaticTestRules,
@@ -154,5 +156,150 @@ describe('tightenTestHealthDebt', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('check-test-governance git base handling', () => {
+  const scriptPath = fileURLToPath(new URL('./check-test-governance.mjs', import.meta.url));
+  const git = (cwd, args) =>
+    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...args], {
+      cwd,
+      encoding: 'utf8',
+    });
+  const makeRepo = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'test-governance-git-'));
+    git(dir, ['init', '-q', '-b', 'main']);
+    mkdirSync(join(dir, 'tools/scripts'), { recursive: true });
+    writeFileSync(join(dir, LEDGER_PATH), JSON.stringify({ debt: {} }));
+    writeFileSync(join(dir, 'a.txt'), 'a');
+    git(dir, ['add', '.']);
+    git(dir, ['commit', '-q', '-m', 'base']);
+    return dir;
+  };
+  const run = (cwd, args = [], env = {}) =>
+    spawnSync(process.execPath, [scriptPath, ...args], {
+      cwd,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        METRICCANVAS_TEST_BASE: '',
+        METRICCANVAS_REQUIRE_TEST_BASE: '',
+        ...env,
+      },
+    });
+  const withRepo = (fn) => {
+    const dir = makeRepo();
+    try {
+      fn(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('fails non-zero with actionable hint when the base ref is missing', () => {
+    withRepo((dir) => {
+      const result = run(dir, ['--base', 'missing-ref-handoff']);
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /missing-ref-handoff/);
+      assert.match(result.stderr, /fetch/i);
+    });
+  });
+
+  it('fails non-zero when the base has no common ancestor with HEAD', () => {
+    withRepo((dir) => {
+      git(dir, ['checkout', '-q', '--orphan', 'other']);
+      writeFileSync(join(dir, 'b.txt'), 'b');
+      git(dir, ['add', 'b.txt']);
+      git(dir, ['commit', '-q', '-m', 'orphan']);
+      const result = run(dir, ['--base', 'main']);
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /common ancestor/i);
+    });
+  });
+
+  it('fails non-zero when git cannot read the repository', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'test-governance-nogit-'));
+    try {
+      mkdirSync(join(dir, 'tools/scripts'), { recursive: true });
+      writeFileSync(join(dir, LEDGER_PATH), JSON.stringify({ debt: {} }));
+      const result = run(dir, ['--base', 'HEAD'], { GIT_CEILING_DIRECTORIES: tmpdir() });
+      assert.equal(result.status, 2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports an audited empty diff for a valid base', () => {
+    withRepo((dir) => {
+      const result = run(dir, ['--base', 'HEAD']);
+      assert.equal(result.status, 0);
+      assert.match(result.stdout, /Diff audit: audited .*0 changed file/);
+    });
+  });
+
+  it('still flags violations through a valid base', () => {
+    withRepo((dir) => {
+      mkdirSync(join(dir, 'packages/x/tests'), { recursive: true });
+      writeFileSync(join(dir, 'packages/x/tests/a.test.ts'), 'it("a", () => {});');
+      git(dir, ['add', '.']);
+      git(dir, ['commit', '-q', '-m', 'add test']);
+      writeFileSync(join(dir, 'packages/x/tests/a.test.ts'), 'it.' + 'only("a", () => {});');
+      git(dir, ['commit', '-qam', 'bad']);
+      const result = run(dir, ['--base', 'HEAD~1']);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /diff-added-skip-or-only/);
+    });
+  });
+
+  it('keeps static mode but states that no diff audit ran', () => {
+    withRepo((dir) => {
+      const result = run(dir);
+      assert.equal(result.status, 0);
+      assert.match(result.stdout, /Diff audit: skipped/);
+    });
+  });
+
+  it('refuses to degrade to static mode when a base is required but missing', () => {
+    withRepo((dir) => {
+      for (const result of [
+        run(dir, ['--require-base']),
+        run(dir, [], { METRICCANVAS_REQUIRE_TEST_BASE: '1' }),
+      ]) {
+        assert.equal(result.status, 2);
+        assert.match(result.stderr, /base/i);
+      }
+    });
+  });
+
+  it('audits a shallow CI checkout by diffing the fetched base directly', () => {
+    withRepo((origin) => {
+      const base = git(origin, ['rev-parse', 'HEAD']).trim();
+      mkdirSync(join(origin, 'tests'), { recursive: true });
+      writeFileSync(join(origin, 'tests/a.test.ts'), 'it.' + "only('x', () => {});\n");
+      git(origin, ['add', '.']);
+      git(origin, ['commit', '-q', '-m', 'head']);
+      const clone = mkdtempSync(join(tmpdir(), 'test-governance-shallow-'));
+      try {
+        git(tmpdir(), ['clone', '-q', '--depth=1', `file://${origin}`, clone]);
+        git(clone, ['fetch', '-q', '--depth=1', 'origin', base]);
+        const result = run(clone, ['--base', base]);
+        assert.equal(result.status, 1);
+        assert.match(result.stdout, /shallow/i);
+        assert.match(result.stderr, /diff-added-skip-or-only/);
+      } finally {
+        rmSync(clone, { recursive: true, force: true });
+      }
+    });
+  });
+
+  it('treats an all-zero push base as absent, failing only when a base is required', () => {
+    withRepo((dir) => {
+      const zero = '0'.repeat(40);
+      const lenient = run(dir, [], { METRICCANVAS_TEST_BASE: zero });
+      assert.equal(lenient.status, 0);
+      assert.match(lenient.stdout, /skipped/i);
+      const strict = run(dir, ['--require-base'], { METRICCANVAS_TEST_BASE: zero });
+      assert.equal(strict.status, 2);
+    });
   });
 });

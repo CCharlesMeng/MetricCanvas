@@ -1,6 +1,6 @@
 {
   "id": "mc-layout-usage-report",
-  "schemaVersion": "6.144",
+  "schemaVersion": "6.152",
   "layout": "report",
   "dataSources": {
     "summary": {
@@ -82,6 +82,7 @@
           },
           "props": {
             "title": "合成用量",
+            "variant": "primaryDetail",
             "rows": [
               {
                 "label": "合成用量",
@@ -94,7 +95,7 @@
           "id": "trend",
           "type": "lineChart",
           "layout": {
-            "span": 8
+            "span": 12
           },
           "data": {
             "main": "trend"

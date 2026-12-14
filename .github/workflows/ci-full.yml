@@ -314,6 +314,8 @@ jobs:
       - name: 验证 Windows 原生与混合模块路径的分包归属
         if: runner.os == 'Windows'
         run: pnpm test tests/embed-chunking.test.ts
+      - name: 物化页面参考示例（纯 TypeScript，无需 Python）
+        run: pnpm authoring:page-reference
       - name: 原生构建 Embed 并严格检查每个 JS 不超过 1 MB
         run: pnpm --filter @metriccanvas/embed build
       - name: 安装 Embed 接入回归浏览器

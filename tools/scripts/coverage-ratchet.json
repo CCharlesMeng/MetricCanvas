@@ -25,7 +25,8 @@
     "packages/engine/data-gateway": {
       "maxUncoveredBranches": 0,
       "totalBranches": 0,
-      "branchPct": 100
+      "branchPct": 100,
+      "zeroBranchReason": "纯转出包，仅 re-export，无逻辑分支"
     },
     "packages/engine/runtime": {
       "maxUncoveredBranches": 222,

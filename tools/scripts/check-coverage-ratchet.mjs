@@ -60,23 +60,89 @@ export function aggregatePackageCoverage(summaryJson, cwd = process.cwd()) {
   return result;
 }
 
+// 无逻辑的纯转出包：分支总数为 0 属预期，须在此或台账 zeroBranchReason 显式解释，否则按零分母失败。
+function hasExplanation(text) {
+  return typeof text === 'string' && text.trim().length > 0;
+}
+
+function isValidMetrics(m) {
+  const { totalBranches: t, coveredBranches: c, uncoveredBranches: u } = m ?? {};
+  return [t, c, u].every(Number.isFinite) && t >= 0 && c >= 0 && c <= t && u === t - c;
+}
+
+function checkPackage(pkg, metrics, entry) {
+  if (!isValidMetrics(metrics)) {
+    return { violation: { pkg, rule: 'invalid-metrics', actual: null, allowed: null } };
+  }
+  const allowed = entry?.maxUncoveredBranches;
+  if (!Number.isFinite(allowed)) {
+    return { violation: { pkg, rule: 'unregistered-package', actual: metrics.uncoveredBranches, allowed: null } };
+  }
+  if (metrics.totalBranches === 0 && !hasExplanation(entry.zeroBranchReason)) {
+    return { violation: { pkg, rule: 'zero-denominator', actual: 0, allowed } };
+  }
+  if (metrics.uncoveredBranches > allowed) {
+    return { violation: { pkg, rule: 'uncovered-branches-increased', actual: metrics.uncoveredBranches, allowed } };
+  }
+  if (metrics.uncoveredBranches < allowed) {
+    return { tightening: { pkg, previous: allowed, actual: metrics.uncoveredBranches } };
+  }
+  return {};
+}
+
 export function evaluateCoverageRatchet(actualByPackage, ratchet) {
-  const baseline = ratchet.packages ?? {};
+  const baseline = ratchet?.packages ?? {};
+  const actual = actualByPackage ?? {};
   const violations = [];
   const tightenings = [];
-  for (const [pkg, metrics] of Object.entries(actualByPackage)) {
-    const allowed = baseline[pkg]?.maxUncoveredBranches;
-    if (allowed === undefined) {
-      violations.push({ pkg, rule: 'unregistered-package', actual: metrics.uncoveredBranches, allowed: null });
-      continue;
-    }
-    if (metrics.uncoveredBranches > allowed) {
-      violations.push({ pkg, rule: 'uncovered-branches-increased', actual: metrics.uncoveredBranches, allowed });
-    } else if (metrics.uncoveredBranches < allowed) {
-      tightenings.push({ pkg, previous: allowed, actual: metrics.uncoveredBranches });
-    }
+  if (Object.keys(actual).length === 0) {
+    violations.push({ pkg: '(report)', rule: 'empty-report', actual: 0, allowed: null });
+  }
+  if (Object.keys(baseline).length === 0) {
+    violations.push({ pkg: '(ledger)', rule: 'empty-ledger', actual: null, allowed: null });
+  }
+  for (const pkg of Object.keys(baseline)) {
+    if (!(pkg in actual)) violations.push({ pkg, rule: 'missing-package', actual: null, allowed: baseline[pkg]?.maxUncoveredBranches ?? null });
+  }
+  for (const [pkg, metrics] of Object.entries(actual)) {
+    const { violation, tightening } = checkPackage(pkg, metrics, baseline[pkg]);
+    if (violation) violations.push(violation);
+    if (tightening) tightenings.push(tightening);
   }
   return { ok: violations.length === 0, violations, tightenings };
+}
+
+// 仅允许收紧：存在任何违规（含放宽、漏包、空报告）即拒绝写入，保留既有台账条目。
+export function planBaselineWrite(actualByPackage, ratchet) {
+  const result = evaluateCoverageRatchet(actualByPackage, ratchet);
+  if (!result.ok) return { ok: false, violations: result.violations };
+  const existing = ratchet.packages;
+  const packages = Object.fromEntries(
+    Object.entries(actualByPackage).map(([pkg, m]) => [
+      pkg,
+      { ...existing[pkg], maxUncoveredBranches: m.uncoveredBranches, totalBranches: m.totalBranches, branchPct: m.branchPct },
+    ]),
+  );
+  return { ok: true, packages };
+}
+
+function reportViolations(violations) {
+  for (const v of violations) {
+    console.error(`  - [${v.rule}] ${v.pkg}: actual uncovered branches=${v.actual}, allowed=${v.allowed}`);
+  }
+  process.exitCode = 1;
+}
+
+function writeBaseline(actual, ratchetPath) {
+  const plan = planBaselineWrite(actual, JSON.parse(readFileSync(ratchetPath, 'utf8')));
+  if (!plan.ok) {
+    console.error('Refusing to write baseline: ledger may only tighten.');
+    reportViolations(plan.violations);
+    return;
+  }
+  const payload = { format: 'metriccanvas-coverage-ratchet/1', updatedAt: new Date().toISOString(), packages: plan.packages };
+  writeFileSync(ratchetPath, `${JSON.stringify(payload, null, 2)}\n`);
+  console.log(`Wrote ${COVERAGE_RATCHET_PATH} for ${Object.keys(actual).length} packages.`);
 }
 
 function main(argv = process.argv.slice(2)) {
@@ -87,38 +153,18 @@ function main(argv = process.argv.slice(2)) {
     process.exitCode = 1;
     return;
   }
-  const summaryJson = JSON.parse(readFileSync(summaryPath, 'utf8'));
-  const actual = aggregatePackageCoverage(summaryJson, cwd);
+  const actual = aggregatePackageCoverage(JSON.parse(readFileSync(summaryPath, 'utf8')), cwd);
   const ratchetPath = resolve(cwd, COVERAGE_RATCHET_PATH);
-
   if (argv.includes('--write-baseline')) {
-    const payload = {
-      format: 'metriccanvas-coverage-ratchet/1',
-      updatedAt: new Date().toISOString(),
-      packages: Object.fromEntries(
-        Object.entries(actual).map(([pkg, m]) => [
-          pkg,
-          { maxUncoveredBranches: m.uncoveredBranches, totalBranches: m.totalBranches, branchPct: m.branchPct },
-        ]),
-      ),
-    };
-    writeFileSync(ratchetPath, `${JSON.stringify(payload, null, 2)}\n`);
-    console.log(`Wrote ${COVERAGE_RATCHET_PATH} for ${Object.keys(actual).length} packages.`);
+    writeBaseline(actual, ratchetPath);
     return;
   }
-
-  const ratchet = JSON.parse(readFileSync(ratchetPath, 'utf8'));
-  const result = evaluateCoverageRatchet(actual, ratchet);
+  const result = evaluateCoverageRatchet(actual, JSON.parse(readFileSync(ratchetPath, 'utf8')));
   console.log(`Coverage ratchet: checked ${Object.keys(actual).length} packages, ${result.violations.length} violation(s).`);
   for (const item of result.tightenings) {
     console.log(`  [TIGHTEN] ${item.pkg}: uncovered branches improved ${item.previous} -> ${item.actual} (run with --write-baseline to lock)`);
   }
-  if (!result.ok) {
-    for (const v of result.violations) {
-      console.error(`  - [${v.rule}] ${v.pkg}: actual uncovered branches=${v.actual}, allowed=${v.allowed}`);
-    }
-    process.exitCode = 1;
-  }
+  if (!result.ok) reportViolations(result.violations);
 }
 
 const isDirectRun =

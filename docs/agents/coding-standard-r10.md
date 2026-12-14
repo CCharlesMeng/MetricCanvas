@@ -1,0 +1,65 @@
+# R10 编码规范（增量检查）
+
+规则集版本：`r10-v1`。适用于产品 TS、Svelte 组件 `<script>`（含 `module`）、工程脚本（`tools/`、根目录配置）与测试。**增量门槛**：只拦截相对基线新增的硬规则命中，存量不批量改写；本检查**尚未接入 CI 阻断**，仅本地与评审时运行。
+
+## 命令
+
+```sh
+# 候选（工作区）相对目标分支合并基点的新增命中；0 通过 / 1 有新增 / 2 输入或解析失败
+pnpm coding-standard:check
+# 固定提交对比（基线与候选都取提交，可复现）
+node tools/scripts/check-coding-standard.mjs --base <基线> --head <候选>
+# 存量报告（只统计，退出码 0）；--list 逐条列出
+node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
+```
+
+无效提交、无法解析的文件、空扫描范围一律退出码 `2`（失败即关闭，不会静默放行）。`--json` 输出机器可读结果。
+
+## 与既有门禁的分工（同一判据只留一个执行入口）
+
+| 判据 | 执行入口 | 说明 |
+|---|---|---|
+| `no-double-equals`、`no-debugger` | Biome（`pnpm lint`）；Biome 不覆盖的 `.svelte` 由本检查补充 | Biome 对测试与脚本同样禁 `debugger`，比本规则更严，保持不变 |
+| `no-var`、`single-declarator`、`decimal-zero`、`no-nested-ternary`、`no-with`、`enum-initializer` | 本检查 | 全部范围 |
+| 函数复杂度、新增 `any`、依赖边界、样式、测试治理 | 既有 `complexity:check`、`architecture:check` 等 | 不重复实现 |
+
+## 硬规则（新增即失败）
+
+| 规则 | 判据 | 例外 | 反例 | 正例 |
+|---|---|---|---|---|
+| `no-var` | 禁用 `var` | `declare var` | `var n = 0;` | `let n = 0;` |
+| `single-declarator` | 一条声明语句一个变量 | 解构、`for` 初始化 | `const a = 1, b = 2;` | 分成两条 `const` |
+| `decimal-zero` | 小数点两侧不省 0 | — | `.5`、`5.` | `0.5`、`5.0` |
+| `no-double-equals` | 用 `===` / `!==` | 与 `null` 比较 | `a == b` | `a === b`、`a == null` |
+| `no-nested-ternary` | 三元的条件/两个分支不得直接再是三元（穿透括号） | 回调函数体内的独立三元不算嵌套 | `a ? b : c ? d : e` | 提前返回或 `if`、查表 |
+| `no-with` | 禁 `with` | — | `with (o) { run(); }` | `o.run();` |
+| `no-debugger` | 产品代码禁 `debugger` | 工程脚本、测试（Biome 另管） | `debugger;` | 删除 |
+| `enum-initializer` | 枚举成员显式初值 | — | `enum M { A, B }` | `enum M { A = 'a', B = 'b' }` |
+
+## 提示级（只报告，永不阻断）
+
+`non-null-assertion`（`x!`）、`max-params`（形参 > 5）、`exported-return-type`（直接导出的函数声明缺返回类型）、`max-file-lines`（物理行 > 2000）。新增提示在门禁输出中以计数呈现，`--list` 展开。
+
+## 比较口径
+
+- 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一）都不算新增。
+- 同数量的**替换**（指纹不同）、**复制出的重复片段**、新增文件中的命中都算新增；修复（命中消失）自动放行。
+- 基线中已不存在的文件（改名/移动）可抵消候选中同指纹的命中；原文件仍在时复制不抵消。
+- 触碰存量违规所在的整条语句（如改动嵌套三元内部）会使其指纹变化而被计为新增，请顺手改写为合规形式。
+- 范围与 `biome.json` 排除项对齐（`pages/`、`contracts/`、`metriccanvas-authoring/`、`tools/fixtures/`、`docs/`、生成物不扫）。Svelte 仅扫 `<script>`，**模板表达式不在自动检查内**，由下方手检覆盖。
+
+## 手检清单（评审时逐项过，不机检）
+
+- [ ] 命名表达意图；布尔变量/参数语义清晰，无取反叠加。
+- [ ] 变量声明靠近首次使用，没有无意义的提前声明。
+- [ ] 异常语义明确：不吞异常，不向用户界面或日志泄漏敏感信息。
+- [ ] Svelte 模板中的三元、`==`、小数写法同样遵守上表（自动检查只覆盖脚本）。
+- [ ] 原生 `confirm` / `alert` 等阻塞交互改用平台统一交互（随对应改造验证）。
+- [ ] 边界检视：外部输入、协议键、时间与数值边界、空值与空集合。
+- [ ] 提示级命中被新增时说明理由（尤其新增非空断言与超长形参）。
+- [ ] 版权/署名声明不批量植入。
+
+## 维护
+
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES`（含正反例）与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。

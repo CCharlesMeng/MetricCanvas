@@ -204,8 +204,8 @@
     "status": "ok",
     "gaps": [],
     "schema": {
-      "declaredVersion": "6.144",
-      "targetVersion": "6.144",
+      "declaredVersion": "6.152",
+      "targetVersion": "6.152",
       "readableVersions": [
         "5.0",
         "5.1",
@@ -346,10 +346,18 @@
         "6.141",
         "6.142",
         "6.143",
-        "6.144"
+        "6.144",
+        "6.145",
+        "6.146",
+        "6.147",
+        "6.148",
+        "6.149",
+        "6.150",
+        "6.151",
+        "6.152"
       ],
       "readable": true,
-      "requiredVersion": "6.1",
+      "requiredVersion": "6.65",
       "capabilityErrors": [],
       "validationErrors": [],
       "fieldUses": [
