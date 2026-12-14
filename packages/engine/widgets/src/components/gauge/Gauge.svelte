@@ -1,6 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext } from 'svelte';
+  import { useRuntimeLocale } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   import { resolveComponentValue } from '../../shared/component-value';
   import type { GaugeProps } from '@metriccanvas/page/internal';
@@ -22,6 +23,8 @@
 
   let { data, props, onclick }: Props = $props();
 
+  const readLocale = useRuntimeLocale();
+  const locale = $derived(readLocale());
   const staticExport = getContext<boolean>(STATIC_EXPORT_CONTEXT) ?? false;
   const loading = $derived(!staticExport && Object.values(data).some(slot => slot?.sourceStatus === 'loading'));
   const resolved = $derived(resolveComponentValue(props, data, props.emptyBehavior));
@@ -30,7 +33,8 @@
   const min = $derived(props.min ?? 0);
   const max = $derived(props.max ?? 100);
   const progress = $derived(numeric === undefined ? 0 : gaugeProgress(numeric, min, max));
-  const display = $derived(formatValue(raw, resolved.format, resolved.missingText, { unit: resolved.unit, displayUnit: props.unit }));
+  const display = $derived(formatValue(raw, resolved.format, resolved.missingText, { unit: resolved.unit, displayUnit: props.unit, locale }));
+  const unitLabel = $derived(fieldUnitText(props.unit, resolved.format, display, locale));
   const track = gaugeArc(1, 36);
   const valueArc = $derived(gaugeArc(progress, 36));
 </script>
@@ -46,7 +50,7 @@
       </svg>
       <div class="reading">
         <strong>{display}</strong>
-        {#if hasDisplayValue(raw) && fieldUnitText(props.unit, resolved.format, display)}<span>{props.unit}</span>{/if}
+        {#if hasDisplayValue(raw) && unitLabel}<span>{unitLabel}</span>{/if}
       </div>
     </button>
   {:else}
@@ -57,7 +61,7 @@
       </svg>
       <div class="reading">
         <strong>{display}</strong>
-        {#if hasDisplayValue(raw) && fieldUnitText(props.unit, resolved.format, display)}<span>{props.unit}</span>{/if}
+        {#if hasDisplayValue(raw) && unitLabel}<span>{unitLabel}</span>{/if}
       </div>
     </div>
   {/if}

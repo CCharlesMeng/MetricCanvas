@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { ValueFormat } from '@metriccanvas/page/internal';
-  import { useUiMessages } from '../../shared/contexts/locale-context';
+  import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { formatValue, hasDisplayValue } from '../../shared/formatting/value-format';
   import EChart from '../../shared/charts/EChart.svelte';
   import Skeleton from '../../shared/Skeleton.svelte';
@@ -17,10 +17,12 @@
     format?: ValueFormat;
   }
 
+  const readLocale = useRuntimeLocale();
+  const locale = $derived(readLocale());
   const readUi = useUiMessages();
   let { value, loading = false, shimmer, ringPercent, label, missingText, format = 'percent-adaptive' }: Props = $props();
   const effectiveLabel = $derived(label ?? readUi().completionRate);
-  const formatted = $derived(formatValue(value, format, missingText, { displayUnit: '%' }));
+  const formatted = $derived(formatValue(value, format, missingText, { displayUnit: '%', locale }));
   const display = $derived(formatted.endsWith('%') || !hasDisplayValue(value) ? formatted : `${formatted}%`);
   const percent = $derived(display.endsWith('%'));
   const option = $derived(progressRingOption(loading ? 0 : (value ?? 0), ringPercent));

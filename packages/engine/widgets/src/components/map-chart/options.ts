@@ -10,6 +10,7 @@ import type { ColorList } from '../../shared/charts/chart-palette';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
 import { resolveField, slotRows } from '../../shared/component-data';
 import { type ResolvedComponentValue, resolveComponentValue } from '../../shared/component-value';
+import { currentWidgetLocale } from '../../shared/contexts/locale-context';
 import { lookupDisplayDictionary } from '../../shared/formatting/display-dictionary';
 import { rowFieldRawValue } from '../../shared/formatting/field-presentation';
 import { finiteNumber } from '../../shared/formatting/value-format';
@@ -101,7 +102,9 @@ export function mapOption(
   /** 地域概览定位针由 Svelte 资源管线解析，纯 option 层只消费 URL。 */
   regionalPinUrl?: string,
   geography?: ReturnType<typeof mapRows>,
+  locale?: string,
 ): EChartsOption {
+  const activeLocale = currentWidgetLocale(locale);
   const rows = slotRows(data.main);
   const name = resolveField(props.nameField, data);
   const value = resolveComponentValue(props, data, props.emptyBehavior);
@@ -155,9 +158,9 @@ export function mapOption(
     ...locations,
     displayNames: resolvedMapDisplayNames(rows, name, data, locations),
   };
-  const pointLabel = mapPointLabel(props, value, resolvedLocations, inlinePin);
+  const pointLabel = mapPointLabel(props, value, resolvedLocations, inlinePin, activeLocale);
   return {
-    tooltip: mapTooltip(data, props, name.field, value, resolvedLocations),
+    tooltip: mapTooltip(data, props, name.field, value, resolvedLocations, activeLocale),
     // geo 组件承载底图(散点叠加需要 geo 坐标系),map 系列经 geoIndex 挂靠其上
     geo: {
       map: props.map,
@@ -276,6 +279,7 @@ function mapPointLabel(
   value: ResolvedComponentValue,
   locations: ReturnType<typeof mapRows>,
   inlinePin?: string,
+  locale?: string,
 ) {
   const showValue = props.pointLabel === 'nameAndValue';
   if (!showValue && !inlinePin && !locations.displayNames.size) return { formatter: '{b}' };
@@ -295,7 +299,7 @@ function mapPointLabel(
       if (!row) return label;
       const metric = value.read(row);
       if (finiteNumber(metric) === undefined) return label;
-      return `${label} {metric|${formatChartNumber(metric, value.format, value.missingText, value.unit)}}`;
+      return `${label} {metric|${formatChartNumber(metric, value.format, value.missingText, value.unit, undefined, locale)}}`;
     },
   };
 }
@@ -334,13 +338,14 @@ function mapTooltip(
   nameField: string,
   value: ResolvedComponentValue,
   locations: ReturnType<typeof mapRows>,
+  locale?: string,
 ): EChartsOption['tooltip'] {
   const hovered = (params: unknown) =>
     (isScatterItem(params) ? locations.points : locations.areas).get(itemName(params));
   const title = (row: Row) =>
     mapDisplayName(locations, row, String(rowFieldRawValue(row, nameField) ?? ''));
   if (props.tooltipRows) {
-    const markup = groupedMapTooltip(props.tooltipRows, data, props.emptyBehavior);
+    const markup = groupedMapTooltip(props.tooltipRows, data, props.emptyBehavior, locale);
     return {
       trigger: 'item',
       borderWidth: 0,
@@ -363,24 +368,32 @@ function mapTooltip(
           value.format ?? 'number',
           value.missingText,
           value.unit,
+          undefined,
+          locale,
         ),
     };
   return {
     trigger: 'item',
     formatter: (params: unknown) => {
       const row = hovered(params);
-      return mapTooltipMarkup(row ? title(row) : itemName(params), [
-        {
-          label: value.label,
-          value: formatChartNumber(
-            row ? value.read(row) : undefined,
-            value.format,
-            value.missingText,
-            value.unit,
-          ),
-        },
-        ...mapTooltipRows(row, fields),
-      ]);
+      return mapTooltipMarkup(
+        row ? title(row) : itemName(params),
+        [
+          {
+            label: value.label,
+            value: formatChartNumber(
+              row ? value.read(row) : undefined,
+              value.format,
+              value.missingText,
+              value.unit,
+              undefined,
+              locale,
+            ),
+          },
+          ...mapTooltipRows(row, fields, locale),
+        ],
+        locale,
+      );
     },
   };
 }
