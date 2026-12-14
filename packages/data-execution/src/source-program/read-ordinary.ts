@@ -7,33 +7,20 @@ import {
   hasPeriodComparison,
   isBoundedResultSource,
   isObjectDqeItem,
-  type Page,
-  type PagedJoinDataSource,
-  type PagedUnionDataSource,
-  pagedJoinHasComparison,
   type QueryDataSource,
   queryResultDependencies,
   requiresQueryContext,
   selectQuerySource,
-  snapshotCellFallbacks,
   type TableQueryView,
   tableHeaders,
 } from '@metriccanvas/page/internal';
-import { withAbortSignals } from '../abort-signals';
-import { MIN_DQE_TIMEOUT_MS } from '../dqe-timeout';
-import { bindQueryResultValues, composeEffectiveQuery } from '../query/effective-query';
-import type { executePagedJoin } from '../paged-join/execute';
-import { compilePagedJoin } from '../paged-join/plan';
-import { compileUnion, UNION_SCREEN_BATCH_SIZE } from '../paged-union/plan';
 import type { QueryDiagnosticContext } from '../ports';
+import { bindQueryResultValues, composeEffectiveQuery } from '../query/effective-query';
 import { preservedQueryError } from '../query/query-error';
 import { projectCapturedQuery } from '../query/query-projection';
 import { resolveQueryResultInputs } from '../query/query-result-inputs';
 import { queryRowsFromPageRows } from '../query/query-rows';
 import { rawSnapshot } from '../snapshots';
-import { readRecoverableJoin } from '../table-recovery/join';
-import { withTableRecovery } from '../table-recovery/read';
-import { recoverUnion } from '../table-recovery/union';
 import { describeExportSource } from './export-diagnostics';
 import { applyPinnedQueryOverrides, pinnedPlanHasFilters } from './pinned-views';
 import {
@@ -42,35 +29,12 @@ import {
   DEFAULT_EXPORT_BATCH_SIZE,
   fetchComplete,
   isBusinessSelection,
-  SourceRangeError,
 } from './range-policy';
-import type { ReadContext } from './read';
+import { runWithOptionalScreenTimeout } from './read-policy';
 import { mainTableSearch, selectSearchRows } from './slot-search';
 import { readSearchExportSlot } from './slot-search-read';
 import { automaticQueryPageSize } from './table-pagination';
-import type { SourceRead } from './types';
-
-export function defaultSourceView(page: Page, id: string, pageSize?: number): TableQueryView {
-  const raw = page.dataSources[id]?.source;
-  if (raw?.type === 'pagedJoin' || raw?.type === 'pagedUnion') {
-    return {
-      pageIndex: 0,
-      pageSize: pageSize ?? raw.pagination.pageSize,
-      sort: structuredClone(raw.ordering.default),
-      predicates: [],
-    };
-  }
-  const defaultPageSize = raw?.type === 'query' ? (declaredPaginationLimit(raw.query) ?? 20) : 20;
-  return { pageIndex: 0, pageSize: pageSize ?? defaultPageSize, sort: [], predicates: [] };
-}
-
-export function readFailureMustPropagate(ctx: ReadContext, cause: unknown): boolean {
-  return (
-    ctx.request.signal.aborted ||
-    (ctx.request.purpose === 'complete' &&
-      (!ctx.request.allowPartial || cause instanceof SourceRangeError))
-  );
-}
+import type { ReadContext } from './types';
 
 function readyQueryInputs(ctx: ReadContext, source: QueryDataSource) {
   const inputLimits = new Map(ctx.limits);
@@ -200,11 +164,7 @@ function completeQuerySnapshot(
   diagnostics: QueryDiagnosticContext,
 ): Promise<DataSnapshot> {
   const comparison = hasPeriodComparison(source.source.query);
-  const timeout =
-    comparison && ctx.request.purpose !== 'complete'
-      ? AbortSignal.timeout(MIN_DQE_TIMEOUT_MS)
-      : undefined;
-  return withAbortSignals([ctx.request.signal, timeout], (signal) =>
+  return runWithOptionalScreenTimeout(ctx, comparison && ctx.request.purpose !== 'complete', (signal) =>
     fetchComplete(query, ctx.execution, ctx.scope, signal, diagnostics, {
       trustedComplete: source.source.resultScope === 'complete',
       describeSource: () => describeExportSource(ctx.state.page, id),
@@ -231,9 +191,12 @@ function captureConsistentInitial(
 
 function defaultQueryView(ctx: ReadContext, id: string, view: TableQueryView): boolean {
   const { compiled } = ctx.state;
+  const activeSource = ctx.sources.get(id);
+  const compiledSource = compiled.sources.get(id);
   if (
-    Object.keys(ctx.sources.get(id)!.fields).length !==
-    Object.keys(compiled.sources.get(id)!.fields).length
+    !activeSource ||
+    !compiledSource ||
+    Object.keys(activeSource.fields).length !== Object.keys(compiledSource.fields).length
   ) {
     return false;
   }
@@ -248,6 +211,46 @@ function defaultQueryView(ctx: ReadContext, id: string, view: TableQueryView): b
   );
 }
 
+function captureOrdinaryInitial(
+  ctx: ReadContext,
+  id: string,
+  source: QueryDataSource,
+  view: TableQueryView,
+  snapshot: DataSnapshot,
+): DataSnapshot {
+  if (
+    (snapshot.status !== 'ready' && snapshot.status !== 'empty') ||
+    source.source.query.queryModes ||
+    source.source.query.periodAggregation
+  ) {
+    return snapshot;
+  }
+  try {
+    const rows = queryRowsFromPageRows(
+      snapshot.status === 'ready' ? snapshot.rows : [],
+      source.fields,
+    );
+    // Keep inconsistent live rows visible without persisting an invalid first-page initial.
+    const validInitialWindow = captureConsistentInitial(
+      rows.length,
+      snapshot.totalCount,
+      ctx.state.compiled.limits.has(id),
+      view.pageSize,
+      isObjectDqeItem(source.source.query.body?.dsl_list[0]),
+    );
+    if (validInitialWindow && defaultQueryView(ctx, id, view)) {
+      ctx.initials.set(id, {
+        capturedAt: new Date().toISOString(),
+        rows,
+        ...(snapshot.totalCount === undefined ? {} : { totalCount: snapshot.totalCount }),
+      });
+    }
+    return snapshot;
+  } catch (cause) {
+    return { status: 'error', error: preservedQueryError(cause) };
+  }
+}
+
 function finishQueryRead(
   ctx: ReadContext,
   id: string,
@@ -257,39 +260,11 @@ function finishQueryRead(
 ): void {
   const { compiled } = ctx.state;
   // Embedded initials cannot identify a query branch or its raw response mapping.
-  if (
-    (snapshot.status === 'ready' || snapshot.status === 'empty') &&
-    !source.source.query.queryModes &&
-    !source.source.query.periodAggregation
-  ) {
-    try {
-      const rows = queryRowsFromPageRows(
-        snapshot.status === 'ready' ? snapshot.rows : [],
-        source.fields,
-      );
-      // Keep inconsistent live rows visible without persisting an invalid first-page initial.
-      const validInitialWindow = captureConsistentInitial(
-        rows.length,
-        snapshot.totalCount,
-        compiled.limits.has(id),
-        view.pageSize,
-        isObjectDqeItem(source.source.query.body?.dsl_list[0]),
-      );
-      if (validInitialWindow && defaultQueryView(ctx, id, view)) {
-        ctx.initials.set(id, {
-          capturedAt: new Date().toISOString(),
-          rows,
-          ...(snapshot.totalCount === undefined ? {} : { totalCount: snapshot.totalCount }),
-        });
-      }
-    } catch (cause) {
-      snapshot = { status: 'error', error: preservedQueryError(cause) };
-    }
-  }
-  ctx.raw.set(id, snapshot);
+  const finalized = captureOrdinaryInitial(ctx, id, source, view, snapshot);
+  ctx.raw.set(id, finalized);
   const autoSize =
     compiled.automatic.has(id) && !compiled.limits.has(id)
-      ? automaticQueryPageSize(source, snapshot)
+      ? automaticQueryPageSize(source, finalized)
       : undefined;
   if (autoSize !== undefined) {
     compiled.limits.set(id, autoSize);
@@ -453,163 +428,4 @@ export async function executeOrdinary(
     },
   );
   finishQueryRead(ctx, id, source, view, snapshot);
-}
-
-function defaultJoinedView(
-  ctx: ReadContext,
-  id: string,
-  source: PagedJoinDataSource | PagedUnionDataSource,
-  applied: TableQueryView,
-): boolean {
-  return (
-    ctx.request.purpose !== 'complete' &&
-    ctx.state.defaultConditions(id, ctx.request.conditions, false) &&
-    applied.pageIndex === 0 &&
-    applied.pageSize === source.source.pagination.pageSize &&
-    !applied.predicates.length &&
-    !applied.search?.query.trim() &&
-    canonicalizeJson(applied.sort) === canonicalizeJson(source.source.ordering.default)
-  );
-}
-
-function captureUnionInitial(
-  ctx: ReadContext,
-  id: string,
-  source: PagedUnionDataSource,
-  view: TableQueryView,
-  snapshot: DataSnapshot,
-): void {
-  if (
-    !defaultJoinedView(ctx, id, source, view) ||
-    (snapshot.status !== 'ready' && snapshot.status !== 'empty') ||
-    snapshot.warnings?.length
-  ) {
-    return;
-  }
-  ctx.initials.set(id, {
-    capturedAt: new Date().toISOString(),
-    rows: snapshot.status === 'ready' ? snapshot.rows : [],
-    ...(snapshot.status === 'ready' ? snapshotCellFallbacks(snapshot.rows) : {}),
-    totalCount: snapshot.totalCount!,
-    view,
-  });
-}
-
-function captureJoinedResult(
-  ctx: ReadContext,
-  id: string,
-  source: PagedJoinDataSource,
-  view: TableQueryView,
-  plan: ReturnType<typeof compilePagedJoin>,
-  result: Awaited<ReturnType<typeof executePagedJoin>>,
-): void {
-  const applied = result.viewCorrection ?? plan.view;
-  if (canonicalizeJson(applied) !== canonicalizeJson(view)) ctx.corrections.set(id, applied);
-  if (source.compute?.length || pagedJoinHasComparison(ctx.state.page, source)) return;
-  if (
-    defaultJoinedView(ctx, id, source, applied) &&
-    (result.snapshot.status === 'ready' || result.snapshot.status === 'empty') &&
-    !result.snapshot.warnings?.length
-  ) {
-    ctx.initials.set(id, {
-      capturedAt: new Date().toISOString(),
-      rows: result.snapshot.status === 'ready' ? result.snapshot.rows : [],
-      ...(result.snapshot.status === 'ready' ? snapshotCellFallbacks(result.snapshot.rows) : {}),
-      totalCount: result.snapshot.totalCount!,
-      view: result.viewCorrection ?? { ...view, sort: plan.view.sort },
-    });
-  }
-}
-
-async function executeUnion(
-  ctx: ReadContext,
-  id: string,
-  source: PagedUnionDataSource,
-  view: TableQueryView,
-): Promise<void> {
-  const complete = ctx.request.purpose === 'complete';
-  const batchSize = complete
-    ? (ctx.request.ordinaryQueryBatchSize ?? DEFAULT_EXPORT_BATCH_SIZE)
-    : UNION_SCREEN_BATCH_SIZE;
-  const plan = compileUnion(
-    ctx.state.page,
-    id,
-    ctx.request.conditions,
-    view,
-    ctx.request.now,
-    batchSize,
-  );
-  const timeout = complete ? undefined : AbortSignal.timeout(MIN_DQE_TIMEOUT_MS);
-  const result = await withAbortSignals([ctx.request.signal, timeout], (signal) =>
-    withTableRecovery(
-      () =>
-        ctx.currentUnion.read(
-          plan,
-          ctx.scope,
-          signal,
-          complete,
-          ctx.request.completeReadMaxRows,
-        ),
-      () =>
-        recoverUnion(
-          plan,
-          ctx.execution,
-          ctx.scope,
-          signal,
-          complete,
-          ctx.request.completeReadMaxRows,
-        ),
-      signal,
-    ),
-  );
-  const applied = result.viewCorrection ?? plan.view;
-  ctx.raw.set(id, result.snapshot);
-  if (canonicalizeJson(applied) !== canonicalizeJson(view)) ctx.corrections.set(id, applied);
-  captureUnionInitial(ctx, id, source, applied, result.snapshot);
-}
-
-export async function executeCombined(
-  ctx: ReadContext,
-  id: string,
-  source: PagedJoinDataSource | PagedUnionDataSource,
-  view: TableQueryView,
-): Promise<void> {
-  try {
-    if (source.source.type === 'pagedUnion') {
-      await executeUnion(ctx, id, source as PagedUnionDataSource, view);
-      return;
-    }
-    const plan = compilePagedJoin(
-      ctx.state.page,
-      id,
-      ctx.request.conditions,
-      view,
-      ctx.request.now,
-      {
-        displayInputs: ctx.frozenInputs,
-        filterRevision: ctx.frozenRevision,
-      },
-    );
-    const onProgress =
-      ctx.request.purpose !== 'complete' && ctx.request.onProgress
-        ? (update: Parameters<NonNullable<SourceRead['onProgress']>>[1]) =>
-            ctx.request.onProgress!(plan.sourceId, update)
-        : undefined;
-    const result = await readRecoverableJoin(
-      plan,
-      ctx.execution,
-      ctx.scope,
-      ctx.request.signal,
-      ctx.request.purpose === 'complete',
-      ctx.request.allowPartial,
-      onProgress,
-      ctx.request.completeReadMaxRows,
-    );
-    ctx.request.signal.throwIfAborted();
-    ctx.raw.set(id, result.snapshot);
-    captureJoinedResult(ctx, id, source as PagedJoinDataSource, view, plan, result);
-  } catch (cause) {
-    if (readFailureMustPropagate(ctx, cause)) throw cause;
-    ctx.raw.set(id, { status: 'error', error: preservedQueryError(cause) });
-  }
 }

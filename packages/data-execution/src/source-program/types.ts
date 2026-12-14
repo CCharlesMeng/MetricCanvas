@@ -1,5 +1,6 @@
 import type {
   DataSnapshot,
+  DataSource,
   DisplayInputsSnapshot,
   EffectiveQuery,
   EmbeddedInitialRows,
@@ -15,7 +16,9 @@ import type { QueryDiagnosticContext, RuntimeDataGateway } from '../ports';
 import type { createQueryRunner } from '../query-runner';
 import type { ScreenProgress } from '../screen-progress';
 import type { SourceCandidateSession } from '../candidates/source-candidates';
+import type { candidateQueryRunner, candidateUnionReader } from './candidate-priority';
 import type { compileSources } from './compiler';
+import type { PinnedSourcePlan } from './pinned-views';
 import type { createTableSlotSearchReader } from './slot-search';
 
 export interface SourceRead {
@@ -102,4 +105,32 @@ export interface ProgramState {
     freshness: SourceRead['freshness'],
     inputs: DisplayInputsSnapshot | undefined,
   ): string;
+}
+
+export type FrozenReadRequest = Omit<SourceRead, 'now' | 'signal'> & {
+  now: Date;
+  signal: AbortSignal;
+};
+
+export interface ReadContext {
+  state: ProgramState;
+  request: FrozenReadRequest;
+  frozenInputs: DisplayInputsSnapshot | undefined;
+  frozenRevision: number | undefined;
+  scope: string;
+  execution: ReturnType<typeof candidateQueryRunner>;
+  currentUnion: ReturnType<typeof candidateUnionReader>;
+  candidates: ReturnType<typeof createCandidateValidator>;
+  sources: Map<string, DataSource>;
+  ids: Set<string>;
+  raw: Map<string, DataSnapshot>;
+  views: Map<string, TableQueryView>;
+  pinnedPlans: Map<string, PinnedSourcePlan>;
+  queries: Map<string, EffectiveQuery>;
+  initials: Map<string, SourceUpdate['initial']>;
+  corrections: Map<string, TableQueryView>;
+  candidateRejected: Set<string>;
+  reportedErrors: Map<string, string>;
+  limits: Map<string, number>;
+  tasks: Map<string, Promise<void>>;
 }

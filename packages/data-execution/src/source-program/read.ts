@@ -3,7 +3,6 @@ import {
   type DataSnapshot,
   type DataSource,
   type DisplayInputsSnapshot,
-  type EffectiveQuery,
   isCombinedDataSource,
   type Page,
   type QueryDataSource,
@@ -25,55 +24,30 @@ import { rawSnapshot } from '../snapshots';
 import { candidateQueryRunner, candidateUnionReader } from './candidate-priority';
 import { executionSourceIds } from './compiler';
 import { describeExportSource } from './export-diagnostics';
-import {
-  pinnedPlanHasFilters,
-  type PinnedSourcePlan,
-  resolvePinnedSourcePlans,
-} from './pinned-views';
+import { pinnedPlanHasFilters, resolvePinnedSourcePlans } from './pinned-views';
 import {
   COMPLETE_READ_TIMEOUT_MS,
   checkOrdinaryRange,
   reportInitialWarnings,
   reusableInitialSnapshot,
 } from './range-policy';
+import { executeCombined } from './read-combined';
+import { executeOrdinary } from './read-ordinary';
 import {
   defaultSourceView,
-  executeCombined,
-  executeOrdinary,
   readFailureMustPropagate,
-} from './read-sources';
+  slotSearchFailureMustPropagate,
+} from './read-policy';
 import { ordinaryScreenProgress } from './screen-progress';
-import type { ProgramState, SourceRead, SourceUpdate } from './types';
+import type {
+  FrozenReadRequest,
+  ProgramState,
+  ReadContext,
+  SourceRead,
+  SourceUpdate,
+} from './types';
 
-export { defaultSourceView };
-
-export type FrozenReadRequest = Omit<SourceRead, 'now' | 'signal'> & {
-  now: Date;
-  signal: AbortSignal;
-};
-
-export interface ReadContext {
-  state: ProgramState;
-  request: FrozenReadRequest;
-  frozenInputs: DisplayInputsSnapshot | undefined;
-  frozenRevision: number | undefined;
-  scope: string;
-  execution: ReturnType<typeof candidateQueryRunner>;
-  currentUnion: ReturnType<typeof candidateUnionReader>;
-  candidates: ReturnType<typeof createCandidateValidator>;
-  sources: Map<string, DataSource>;
-  ids: Set<string>;
-  raw: Map<string, DataSnapshot>;
-  views: Map<string, TableQueryView>;
-  pinnedPlans: Map<string, PinnedSourcePlan>;
-  queries: Map<string, EffectiveQuery>;
-  initials: Map<string, SourceUpdate['initial']>;
-  corrections: Map<string, TableQueryView>;
-  candidateRejected: Set<string>;
-  reportedErrors: Map<string, string>;
-  limits: Map<string, number>;
-  tasks: Map<string, Promise<void>>;
-}
+export { defaultSourceView, type FrozenReadRequest, type ReadContext };
 
 function readSignals(controller: AbortController, input: SourceRead): AbortSignal[] {
   return [
@@ -314,11 +288,7 @@ function runSourceTask(ctx: ReadContext, id: string): Promise<void> {
   let task = ctx.tasks.get(id);
   if (!task) {
     task = executeSource(ctx, id).catch((cause) => {
-      if (
-        !ctx.views.get(id)?.search?.data ||
-        ctx.request.purpose === 'complete' ||
-        ctx.request.signal.aborted
-      ) {
+      if (slotSearchFailureMustPropagate(ctx, id)) {
         throw cause;
       }
       ctx.raw.set(id, { status: 'error', error: preservedQueryError(cause) });
