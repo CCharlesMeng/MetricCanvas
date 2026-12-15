@@ -58,7 +58,7 @@
       filterRevision,
     }),
   );
-  setContext(PRESENTATION_CONTEXT, () => presentation);
+  setContext(PRESENTATION_CONTEXT, (): typeof presentation => presentation);
   let revision = $state(0);
   let exports = $state<Record<string, { busy: boolean; error?: string }>>({});
   // Detail scope is complete/local; it shares the same state owner and pure rules.
@@ -67,7 +67,7 @@
       page,
       (): null => null,
       (): number => (revision += 1),
-      () => filters,
+      (): FilterValues => filters,
       () => ({ displayInputs: displaySnapshot, filterRevision }),
     ),
   );

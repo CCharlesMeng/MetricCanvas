@@ -51,7 +51,7 @@
         {index + 1}
       </span>
       {#if onrowclick}
-        <button class="name" type="button" onclick={() => onrowclick?.(row)}>{formatRowFieldValue(row, name, { displayDictionaries: data.main.displayDictionaries })}</button>
+        <button class="name" type="button" onclick={(): void => onrowclick?.(row)}>{formatRowFieldValue(row, name, { displayDictionaries: data.main.displayDictionaries })}</button>
       {:else}
         <span class="name">{formatRowFieldValue(row, name, { displayDictionaries: data.main.displayDictionaries })}</span>
       {/if}

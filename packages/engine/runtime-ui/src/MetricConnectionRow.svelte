@@ -28,8 +28,8 @@
       .join(' '),
   );
 
-  $effect(() => (grid ? installRowAlignment(grid) : undefined));
-  $effect(() => {
+  $effect((): (() => void) | undefined => (grid ? installRowAlignment(grid) : undefined));
+  $effect((): (() => void) | undefined => {
     const target = box;
     const content = grid;
     if (!target || !content) {
@@ -74,7 +74,7 @@
         {#if onbeforeselect}
           <button type="button" class="connector" data-metric-connector={member.component.id}
             style={`--connector-gap:${before.gap ?? 8}px;grid-column:${stacked ? 1 : index * 2}`}
-            title={before.text} aria-label={before.text} onclick={() => onbeforeselect?.(member.component, member.index)}>{before.text}</button>
+            title={before.text} aria-label={before.text} onclick={(): void => onbeforeselect?.(member.component, member.index)}>{before.text}</button>
         {:else}
           <span class="connector" data-metric-connector={member.component.id}
             style={`--connector-gap:${before.gap ?? 8}px;grid-column:${stacked ? 1 : index * 2}`}

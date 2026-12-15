@@ -200,7 +200,7 @@
         type="button"
         aria-pressed={mode === item.id}
         disabled={!onpendingmode && modePending(item.id)}
-        onclick={() => select(item.id)}
+        onclick={(): void => select(item.id)}
       >{item.label}</button>{/each}
     </div>
     {/if}
@@ -217,7 +217,7 @@
           disabled={modePending(mode)}
           required
           value={selected ? { from: selected, to: selected } : null}
-          onchange={(next) => {
+          onchange={(next): void => {
             if (next) {
               commit(resolvePeriodSelection({ mode, value: next.from }, new Date(), precision));
             }

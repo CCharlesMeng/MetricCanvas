@@ -36,7 +36,7 @@
   precision={granularity}
   disabled={readOnly}
   value={value ? { from: value, to: value } : null}
-  onchange={(next) => {
+  onchange={(next): void => {
     if (!next || !validateTimePointValue(next.from, granularity, min, disableFuture)) {
       onchange(next?.from ?? null);
     }

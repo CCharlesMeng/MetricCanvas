@@ -61,7 +61,7 @@
     readRevision();
     return usableTableProgress(table, instance.stream?.getScreenProgress?.(table.data.main), view);
   });
-  const rows = $derived.by(() => {
+  const rows = $derived.by((): Row[] => {
     void localRevision;
     const raw: Row[] = progress?.snapshot.rows ?? (snapshot?.status === 'ready' ? snapshot.rows : []);
     return remote
@@ -125,7 +125,7 @@
       return;
     }
     pageRequested = false;
-    void tick().then(() =>
+    void tick().then((): void | undefined =>
       content?.querySelector('tbody tr')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
     );
   });

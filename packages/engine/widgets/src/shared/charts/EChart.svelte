@@ -170,7 +170,7 @@
         legendSelection = (event as { selected: Record<string, boolean> }).selected;
         paint(true);
       });
-      instance.on('click', (params) =>
+      instance.on('click', (params): void | undefined =>
         onitemclick?.(
           params.dataIndex,
           typeof params.name === 'string' ? params.name : undefined,
@@ -253,7 +253,7 @@
       handlePaintFailure(cause, current, container);
     }
   }
-  onMount(() => {
+  onMount((): () => void => {
     stopped = false;
     mounted = true;
     const el = container!;

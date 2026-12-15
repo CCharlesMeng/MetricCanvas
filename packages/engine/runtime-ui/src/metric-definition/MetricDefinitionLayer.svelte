@@ -21,7 +21,7 @@
   let panel = $state<HTMLElement>();
   const panelId = $props.id();
   const tip = createMetricDefinitionTip(
-    (next) => (active = next),
+    (next): MetricDefinitionTipState | undefined => (active = next),
     (): string => readLocale(),
   );
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -72,7 +72,7 @@
 
   $effect((): void => tip.setFetch(fetchDefinitions));
 
-  $effect(() => {
+  $effect((): () => void => {
     tabs;
     readLocale();
     return close;
@@ -83,5 +83,5 @@
 
 {#if active}
   <MetricDefinitionPopover state={active} {panelId} bind:panel
-    onenter={() => clearTimeout(closeTimer)} onleave={leave} onclose={close} onretry={tip.retry} />
+    onenter={(): void => clearTimeout(closeTimer)} onleave={leave} onclose={close} onretry={tip.retry} />
 {/if}

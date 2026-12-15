@@ -26,7 +26,7 @@
   const readLocale = useRuntimeLocale();
   const locale = $derived(readLocale());
   const staticExport = getContext<boolean>(STATIC_EXPORT_CONTEXT) ?? false;
-  const loading = $derived(!staticExport && Object.values(data).some(slot => slot?.sourceStatus === 'loading'));
+  const loading = $derived(!staticExport && Object.values(data).some((slot): boolean => slot?.sourceStatus === 'loading'));
   const resolved = $derived(resolveComponentValue(props, data, props.emptyBehavior));
   const raw = $derived(resolved.read());
   const numeric = $derived(finiteNumber(raw));

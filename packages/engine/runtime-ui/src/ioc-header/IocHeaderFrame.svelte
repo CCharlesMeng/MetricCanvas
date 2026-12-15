@@ -8,14 +8,14 @@
   let anchor: HTMLDivElement;
   let content: HTMLDivElement;
   let visible = $state(true);
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (anchor) {
       return watchHeaderVisibility(anchor, (value): void => {
         visible = value;
       });
     }
   });
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (stickyEnabled && anchor && content) {
       return attachHeaderFrame(anchor, content);
     }

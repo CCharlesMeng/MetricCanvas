@@ -226,7 +226,7 @@
   {:else}
     <TabContainer {...plan.containerProps}>
       {#snippet children(activeId)}
-        {@const tab = plan.component.props.tabs.find((candidate) => candidate.id === activeId)}
+        {@const tab = plan.component.props.tabs.find((candidate): boolean => candidate.id === activeId)}
         {#if tab}
           {@render tabContent(plan.component, tab)}
         {/if}

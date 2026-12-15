@@ -127,7 +127,7 @@
     const prevExpandable = previousExpandableKeys;
     previousExpandableKeys = currentExpandable;
 
-    const current = untrack(() => expandedTable);
+    const current = untrack((): ExpandedTableRow | undefined => expandedTable);
     if (!current) {
       return;
     }
@@ -150,7 +150,7 @@
   });
   onDestroy(restoreExpandedTable);
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!sectionGrid) {
       return;
     }
@@ -205,7 +205,7 @@
     safeArea = backdropSafeArea({ x: 0, y: 0, width: frame.width, height: frame.height }, overlays);
   }
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     const grid = sectionGrid;
     // section 进入依赖:组件数量或跨列数变化时重新量测(它们会改浮层的落位)
     void section.components.length;

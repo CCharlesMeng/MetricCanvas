@@ -39,7 +39,7 @@
   const key = $derived(viewportKey(activeBasemap, level, value));
   let applied = $state.raw<{ key: string; adapter: RegionMapAdapter; viewport: MapViewport }>();
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     applied = undefined;
     if (!adapter?.resolveViewport || !level || !value) {
       return;
@@ -71,7 +71,7 @@
           selectedViewport(geography, { basemap: activeBasemap, level, value }, dynamic))
       : undefined,
   );
-  $effect(() => (active && level && value ? source?.capture?.(key, () => viewport) : undefined));
+  $effect((): (() => void) | undefined => (active && level && value ? source?.capture?.(key, (): MapViewport | undefined => viewport) : undefined));
 </script>
 
 {@render children(viewport, geography, selection)}

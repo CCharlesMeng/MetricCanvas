@@ -43,7 +43,7 @@
   >
     <header>
       <h2 data-detail-title>{openDetail.title}</h2>
-      <button type="button" data-detail-close aria-label={ui.close} onclick={() => controller.closeDetail()}>
+      <button type="button" data-detail-close aria-label={ui.close} onclick={(): void => controller.closeDetail()}>
         ×
       </button>
     </header>

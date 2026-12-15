@@ -53,7 +53,7 @@
     <details class="diagnostic-details">
       <summary>{formatUiMessage(ui.diagnosticDetailsSummary, pageState.errors.length)}</summary>
       <div class="diagnostic-toolbar">
-        <button type="button" class="copy-btn" onclick={() => void copyDiagnostics(pageState.errors)}>
+        <button type="button" class="copy-btn" onclick={(): undefined => void copyDiagnostics(pageState.errors)}>
           {copied ? ui.copiedDiagnosticDetails : ui.copyDiagnosticDetails}
         </button>
       </div>

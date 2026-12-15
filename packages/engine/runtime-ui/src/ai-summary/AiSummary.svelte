@@ -44,12 +44,12 @@
   }
   onDestroy(stopWatching);
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!componentId || !capture) {
       return;
     }
     const id = componentId;
-    capture.set(id, () => data);
+    capture.set(id, (): AiSummarySnapshot => data);
     return (): void => {
       capture.delete(id);
     };
@@ -88,7 +88,7 @@
     }
     const options = config;
     // Session creation and result callbacks must not become reactive input dependencies.
-    unsubscribe = untrack(() =>
+    unsubscribe = untrack((): () => void =>
       aiSummaryTaskSession(options).watch(
         input,
         (next): void => {
@@ -108,4 +108,4 @@
   }
 </script>
 
-<AiSummaryView props={{ title: props.title, variant: props.variant }} {data} onretry={() => retry++} />
+<AiSummaryView props={{ title: props.title, variant: props.variant }} {data} onretry={(): number => retry++} />

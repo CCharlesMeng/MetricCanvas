@@ -54,7 +54,7 @@
   );
   let lastInputDraft = $state<string | undefined>(undefined);
   const search = createSearchInput(
-    (query) => onsearch?.(query),
+    (query): void | undefined => onsearch?.(query),
     (query): void => {
       lastInputDraft = query;
       ondraft?.(query);
@@ -81,12 +81,12 @@
     {#if showOptionSelector}
       <div class="search-option"><Select disabled={!searchEnabled} label={ui.tableSearchFieldAria} value={selected?.value}
         options={searchOptions.map(item => ({ value: item.value, label: item.label }))}
-        onchange={value => { search.cancel(); onoption?.(value); }} /></div>
+        onchange={(value): void => { search.cancel(); onoption?.(value); }} /></div>
     {/if}
     <div class="search">
       <input disabled={!searchEnabled} type="search" aria-label={ui.tableSearchAria} {placeholder}
         value={draft} use:search.attach={searchEnabled} />
-      {#if draft}<button disabled={!searchEnabled} class="clear" type="button" aria-label={ui.clearTableSearchAria} title={ui.clearSelection} onclick={() => search.set('')}><TableControlIcon name="clear" /></button>{/if}
+      {#if draft}<button disabled={!searchEnabled} class="clear" type="button" aria-label={ui.clearTableSearchAria} title={ui.clearSelection} onclick={(): void => search.set('')}><TableControlIcon name="clear" /></button>{/if}
       <span class="search-icon" aria-hidden="true"><TableControlIcon name="search" /></span>
     </div>
     </div>

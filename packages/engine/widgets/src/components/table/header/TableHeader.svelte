@@ -138,7 +138,7 @@
                   data-mc-view-control
                   disabled={view.pausedFields?.includes(field)}
                   title={view.pausedFields?.includes(field) ? ui.sortPausedTip : ui.sortClickTip}
-                  onclick={(event) => toggleSort(column, event)}
+                  onclick={(event): void => toggleSort(column, event)}
                 >
                   <span>{cell.title}</span>
                   {#if sortIndexOf.has(field)}

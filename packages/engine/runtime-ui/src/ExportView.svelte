@@ -70,7 +70,7 @@
     selection: () => exportState.regionSelection,
     frozenViewport: (key) => exportState.viewports?.get(key),
   });
-  setContext(PRESENTATION_CONTEXT, () => presentation);
+  setContext(PRESENTATION_CONTEXT, (): typeof presentation => presentation);
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
     const declaration = exportState.page.filters?.find((filter): boolean => filter.id === id);
     if (declaration?.type !== 'dimension' || !declaration.candidates) {
@@ -152,16 +152,16 @@
     <FilterBar
       iocHeader
       timeContext={{ snapshot: exportState.displaySnapshot, revision: exportState.filterRevision }}
-      declarations={(exportState.page.filters ?? []).filter((f) => f.id === id)}
+      declarations={(exportState.page.filters ?? []).filter((f): boolean => f.id === id)}
       values={exportState.filters}
       candidates={new Map()}
       {readOnly}
-      ondimension={() => {}}
-      ontimerange={() => {}}
-      ontimepoint={() => {}}
-      onboolean={() => {}}
-      onnumberrange={() => {}}
-      onsearch={() => {}}
+      ondimension={(): void => {}}
+      ontimerange={(): void => {}}
+      ontimepoint={(): void => {}}
+      onboolean={(): void => {}}
+      onnumberrange={(): void => {}}
+      onsearch={(): void => {}}
     />
   {/snippet}
   {#snippet componentContent(component:Component)}
@@ -171,7 +171,7 @@
         iocHeader={header
           ? {
               model: resolvedIocHeader(header),
-              filterIds: headerPlacement?.primary.map((filter) => filter.id) ?? header.filterIds ?? [],
+              filterIds: headerPlacement?.primary.map((filter): string => filter.id) ?? header.filterIds ?? [],
               filterRows: headerPlacement?.filterRows,
               controls: iocStaticControls,
               note: header.note,
@@ -180,7 +180,7 @@
           : undefined}
         data={exportComponentData(exportState, component)}
         snapshot={exportComponentSnapshot(exportState, component)}
-        filterGroupValue={(component) => {
+        filterGroupValue={(component): string | undefined => {
           if (component.type !== 'filterGroup') {
             return undefined;
           }
@@ -193,7 +193,7 @@
         {nested}
         table={table(component)}
         summarySnapshot={component.type === 'aiSummary' ? exportState.summaries[component.id] : undefined}
-        headerPeriod={(header) =>
+        headerPeriod={(header): string | undefined =>
           headerPeriod(
             header.props,
             exportState.page.filters ?? [],

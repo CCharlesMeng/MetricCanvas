@@ -65,7 +65,7 @@
   let firstHeight = $state(0);
   let hiddenIds = $state<string[]>([]);
   let filters = $state<HTMLDivElement>();
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     displayedIds;
     if (!filters) {
       return;

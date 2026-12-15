@@ -91,14 +91,14 @@
       value={searchDraft ?? snapshot?.search ?? ''} use:search.attach={!limited} />
   {/if}
   {#if showSelectAll && !snapshot?.search && !searchDraft?.trim()}
-    <SelectAllOptions values={snapshot?.candidates.map(candidate => candidate.value) ?? []} {selected} {all}
+    <SelectAllOptions values={snapshot?.candidates.map((candidate): string | number => candidate.value) ?? []} {selected} {all}
       disabled={!complete && !all} onchange={onselectall} />
   {/if}
   {#key snapshot?.search}
   <div class="list" bind:this={list} onscroll={continueCandidates}>
     {#each options as candidate (key(candidate.value))}
       <label class="candidate candidate-option" class:selected={candidate.missing}>
-        <input type="checkbox" checked={candidate.missing || all || selected.includes(candidate.value)} disabled={all && !complete} onchange={() => onchange(candidate.value)} />
+        <input type="checkbox" checked={candidate.missing || all || selected.includes(candidate.value)} disabled={all && !complete} onchange={(): void => onchange(candidate.value)} />
         <span>{candidate.label}{#if candidate.missing}{' '}<small>{ui.selectedTag}{#if complete || (snapshot?.status === 'empty' && !snapshot.search)}{ui.selectedNoMatchSuffix}{/if}</small>{/if}</span>
       </label>
     {/each}
@@ -117,7 +117,7 @@
       <span role="status">{localizeEngineErrorMessage(snapshot.error?.message ?? '', locale)}</span>
     {:else}
       <span role="status">{snapshot.candidates.length ? ui.candidatesLoadIncomplete : ui.candidatesLoadFailed}</span>
-      <button type="button" onclick={() => onretry?.(field)}>{ui.retry}</button>
+      <button type="button" onclick={(): void | undefined => onretry?.(field)}>{ui.retry}</button>
     {/if}
   {:else if snapshot?.status === 'empty'}
     <span role="status">{ui.candidatesEmpty}</span>

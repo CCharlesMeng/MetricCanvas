@@ -65,7 +65,7 @@
   const chartProps = $derived({ ...props, map: basemap?.id ?? props.map });
   const loading = $derived(data.main.sourceStatus === 'loading' && !data.main.progress);
 
-  $effect(() => {
+  $effect((): () => void => {
     let alive = true;
     const requested = basemapId;
     void ensureBasemap(requested).then((meta): void => {
@@ -184,7 +184,7 @@
     return { x, y, width, height };
   }
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     const element = host;
     if (!element) {
       return;

@@ -51,7 +51,7 @@
     ...(to === undefined ? {} : { to: to / (unit?.scale ?? 1) }),
   }}
   presets={unit?.presets ?? declaration.presets}
-  validate={(range) => {
+  validate={(range): string | undefined => {
     try {
       rangeInBaseUnits(declaration, range, unit?.scale ?? 1);
       return undefined;
@@ -59,7 +59,7 @@
       return ui.amountRangeValidationError;
     }
   }}
-  onchange={(range) => {
+  onchange={(range): void => {
     const value = rangeInBaseUnits(declaration, range, unit?.scale ?? 1);
     onchange(value.from === undefined && value.to === undefined ? null : value);
   }}
@@ -71,17 +71,17 @@
     type="number"
     value={from ?? ''}
     placeholder={ui.minPlaceholder}
-    onchange={(e) => emit(e.currentTarget.value, to === undefined ? '' : String(to))}
+    onchange={(e): void => emit(e.currentTarget.value, to === undefined ? '' : String(to))}
   />
   <span class="sep">{ui.rangeToShort}</span>
   <input
     type="number"
     value={to ?? ''}
     placeholder={ui.maxPlaceholder}
-    onchange={(e) => emit(from === undefined ? '' : String(from), e.currentTarget.value)}
+    onchange={(e): void => emit(from === undefined ? '' : String(from), e.currentTarget.value)}
   />
   {#if from !== undefined || to !== undefined}
-    <button type="button" class="clear" title={ui.clearNumberRange} onclick={() => onchange(null)}>✕</button>
+    <button type="button" class="clear" title={ui.clearNumberRange} onclick={(): void => onchange(null)}>✕</button>
   {/if}
 </div>
 

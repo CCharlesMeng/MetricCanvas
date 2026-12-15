@@ -10,7 +10,7 @@
   let { title, code, tips }: { title: string; code: string; tips: MetricDefinitionTips } = $props();
   let anchor = $state<HTMLButtonElement>();
 
-  $effect(() => {
+  $effect((): () => void => {
     const target = anchor;
     return (): void => {
       if (target) {
@@ -35,13 +35,13 @@
     aria-haspopup="dialog"
     aria-controls={tips.expanded(anchor) ? tips.panelId : undefined}
     aria-expanded={tips.expanded(anchor)}
-    onpointerenter={(event) => {
+    onpointerenter={(event): void => {
       if (event.pointerType === 'mouse') {
         open(event.currentTarget, false);
       }
     }}
     onpointerleave={tips.leave}
-    onclick={event => open(event.currentTarget, event.detail === 0)}
+    onclick={(event): void => open(event.currentTarget, event.detail === 0)}
   ><span aria-hidden="true">?</span></button>
 {/key}
 

@@ -286,7 +286,7 @@
         blockedRanges={limits.blockedRanges}
         snapshot={timeContext.snapshot}
         revision={timeContext.revision}
-        onchange={(next) => ontimerange(declaration.id, next)}
+        onchange={(next): void => ontimerange(declaration.id, next)}
       />
     {:else if declaration.type === 'timeRange' && declaration.display === 'period'}
       {@const finalization = rollingFinalizationName(declaration)}
@@ -294,7 +294,7 @@
       <PeriodFilter
         initialMode={initialPeriodMode(declaration)}
         pendingMode={timeContext.periodModes?.get(declaration.id)}
-        onpendingmode={onpendingperiod && (choice => onpendingperiod?.(declaration.id, choice))}
+        onpendingmode={onpendingperiod && ((choice): void => onpendingperiod?.(declaration.id, choice))}
         rollingMonth={resolvedFinalizationDate(finalization, timeContext.finalizationDates)?.slice(0, 7)}
         rollingPending={!!finalization && !timeContext.finalizationDates}
         finalizationMonth={finalizationMonthLimit(monthFinalization, timeContext.finalizationDates)}
@@ -303,7 +303,7 @@
         min={declaration.min} max={limits.max} blockedRanges={limits.blockedRanges}
         label={declaration.label} precision={declaration.precision === 'month' ? 'month' : 'date'}
         value={timeRangeValue(declaration.id) as PeriodRange | null}
-        readOnly={readOnly || !!limits.reason} onchange={(next) => ontimerange(declaration.id, next)}
+        readOnly={readOnly || !!limits.reason} onchange={(next): void => ontimerange(declaration.id, next)}
       />
     {:else if readOnly && declaration.type === 'boolean'}
       <label class="readonly-boolean">
@@ -318,7 +318,7 @@
         granularity={declaration.granularity}
         value={timePointValue(declaration.id)}
         readOnly
-        onchange={() => {}}
+        onchange={(): void => {}}
       />
     {:else if readOnly && declaration.type === 'timeRange'}
       <TimeRangeFilter
@@ -327,7 +327,7 @@
         precision={declaration.precision ?? 'date'}
         value={timeRangeValue(declaration.id)}
         readOnly
-        onchange={() => {}}
+        onchange={(): void => {}}
       />
     {:else if readOnly && declaration.type === 'dimension'}
       <button type="button" class="readonly-select" aria-label={declaration.label} disabled>
@@ -347,7 +347,7 @@
         structural={declaration.treeSelection === 'level'}
         searchable={declaration.searchable ?? true}
         treeSelection={selectionMode(declaration)}
-        onretry={onretry ? () => onretry(declaration.id) : undefined}
+        onretry={onretry ? (): void => onretry(declaration.id) : undefined}
         label={declaration.label}
         emptyLabel={declaration.emptyLabel}
         candidateLevels={Object.fromEntries(
@@ -377,7 +377,7 @@
               )
             : currentDimension(declaration),
         )}
-        onchange={(next) => ondimension(declaration, next.values, next.level)}
+        onchange={(next): void => ondimension(declaration, next.values, next.level)}
       />
     {:else if declaration.type === 'dimension'}
       {@const source = sourceFilters?.(declaration.id)}
@@ -388,7 +388,7 @@
         selection={declaration.selection ?? (declaration.options ? { mode: 'multiple' } : undefined)}
         pagination={source?.pagination}
         showExclusions={!!declaration.defaultWhen}
-        onretry={onretry ? () => onretry(declaration.id) : undefined}
+        onretry={onretry ? (): void => onretry(declaration.id) : undefined}
         label={declaration.label}
         emptyLabel={emptyText}
         allSelectedLabel={allSelectedText}
@@ -402,7 +402,7 @@
           )}
         value={dimensionValueOf(values, declaration.id).values}
         display={declaration.display ?? 'select'}
-        onchange={(next) => ondimension(declaration, next)}
+        onchange={(next): void => ondimension(declaration, next)}
       />
     {:else if declaration.type === 'timeRange'}
       <TimeRangeFilter
@@ -415,7 +415,7 @@
         disableFuture={declaration.disableFuture}
         precision={declaration.precision ?? 'date'}
         value={timeRangeValue(declaration.id)}
-        onchange={(range) => ontimerange(declaration.id, range)}
+        onchange={(range): void => ontimerange(declaration.id, range)}
       />
     {:else if declaration.type === 'timePoint'}
       <TimePointFilter
@@ -425,14 +425,14 @@
         min={declaration.min} max={limits.max} blockedRanges={limits.blockedRanges} readOnly={!!limits.reason}
         disableFuture={declaration.disableFuture}
         value={timePointValue(declaration.id)}
-        onchange={(value) => ontimepoint(declaration.id, declaration.granularity, value)}
+        onchange={(value): void => ontimepoint(declaration.id, declaration.granularity, value)}
       />
     {:else if declaration.type === 'boolean'}
       <BooleanFilter
         label={declaration.label}
         value={booleanValue(declaration.id)}
         disabled={declaration.enabledWhen ? presentation?.()?.gate(declaration).enabled !== true : false}
-        onchange={(checked) => onboolean(declaration.id, checked)}
+        onchange={(checked): void => onboolean(declaration.id, checked)}
       />
     {:else if declaration.type === 'numberRange' &&
       declaration.units &&
@@ -449,13 +449,13 @@
         label={declaration.label}
         from={range.from}
         to={range.to}
-        onchange={(next) => onnumberrange(declaration.id, next)}
+        onchange={(next): void => onnumberrange(declaration.id, next)}
       />
     {:else}
       <SearchFilter
         label={declaration.label}
         value={searchValue(declaration.id)}
-        onchange={(query) => onsearch(declaration.id, query)}
+        onchange={(query): void => onsearch(declaration.id, query)}
       />
     {/if}
     {#if confirmationIds.includes(declaration.id)}
@@ -465,16 +465,16 @@
           required={declaration.selection?.required}
           preparing={timeContext.pending?.includes(declaration.id) || sourceFilters?.(declaration.id)?.preparing}
           candidates={confirmationCandidates(declaration)}
-          onconfirm={() => ondimension(declaration, [], dimensionValueOf(values, declaration.id).level)}
-          onretry={onretry ? () => onretry(declaration.id) : undefined}
+          onconfirm={(): void => ondimension(declaration, [], dimensionValueOf(values, declaration.id).level)}
+          onretry={onretry ? (): void => onretry(declaration.id) : undefined}
         />
       {:else if declaration.type === 'numberRange'}
         <FilterConfirmation disabled={readOnly} preparing={timeContext.pending?.includes(declaration.id)}
-          onconfirm={() => onnumberrange(declaration.id, null)}/>
+          onconfirm={(): void => onnumberrange(declaration.id, null)}/>
       {/if}
     {/if}
     {#if limits.reason}<span role="status">{localizeEngineErrorMessage(limits.reason, locale)}</span>{/if}
-    {#if declaration.type === 'timeRange' && declaration.presets && !readOnly}<div class="time-presets" role="group" aria-label={ui.timePresetsLabel}>{#each declaration.presets as item}<button type="button" disabled={!!limits.reason} onclick={() => preset(declaration, item.range)}>{item.label}</button>{/each}</div>{/if}
+    {#if declaration.type === 'timeRange' && declaration.presets && !readOnly}<div class="time-presets" role="group" aria-label={ui.timePresetsLabel}>{#each declaration.presets as item}<button type="button" disabled={!!limits.reason} onclick={(): void => preset(declaration, item.range)}>{item.label}</button>{/each}</div>{/if}
     {#if typeof declaration.hint === 'string'}<span class="filter-hint" id={`${hintPrefix}-${declaration.id}`} data-filter-hint>{declaration.hint}</span>{/if}
     </div>
   {/each}

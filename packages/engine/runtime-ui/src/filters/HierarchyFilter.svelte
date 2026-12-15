@@ -97,7 +97,7 @@
             class="tab"
             class:active={item.id === activeLevel}
             aria-selected={item.id === activeLevel}
-            onclick={() => chooseLevel(item.id)}
+            onclick={(): void => chooseLevel(item.id)}
           >
             {item.label ?? item.id}
           </button>
@@ -108,7 +108,7 @@
         type="button"
         class="back"
         aria-label={formatUiMessage(ui.backToTarget, firstLevel.label ?? firstLevel.id)}
-        onclick={() => chooseLevel(firstLevel.id)}
+        onclick={(): void => chooseLevel(firstLevel.id)}
       >
         {ui.back}
       </button>
@@ -118,7 +118,7 @@
       candidates={activeCandidates}
       value={controlValues}
       display={display}
-      onchange={(next) => onchange({ level:activeLevel, values: next })}
+      onchange={(next): void => onchange({ level:activeLevel, values: next })}
     />
   {/if}
 </div>

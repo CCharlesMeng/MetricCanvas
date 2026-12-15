@@ -164,7 +164,7 @@
       {timeContext}
       onretry={lifecycle.retryCandidates}
       readOnly={filterEditing?.readOnly}
-      declarations={ids.flatMap((id) => presentation?.filters.find((f) => f.id === id) ?? [])}
+      declarations={ids.flatMap((id) => presentation?.filters.find((f): boolean => f.id === id) ?? [])}
       values={lifecycleState.filterValues}
       candidates={lifecycleState.dimensionCandidates}
       ondimension={lifecycle.writeDimension}
@@ -184,7 +184,7 @@
       {timeContext}
       onretry={lifecycle.retryCandidates}
       declarations={(presentation?.filters ?? lifecycleState.declarations).filter(
-        (filter) => filter.id === id,
+        (filter): boolean => filter.id === id,
       )}
       values={lifecycleState.filterValues}
       candidates={lifecycleState.dimensionCandidates}
@@ -207,8 +207,8 @@
         ? {
             model: header.model,
             titleLink: iocNav.headerTitleLink(header.model),
-            filterIds: header.primary.map((filter) => filter.id),
-            overflowIds: header.overflow.map((filter) => filter.id),
+            filterIds: header.primary.map((filter): string => filter.id),
+            overflowIds: header.overflow.map((filter): string => filter.id),
             filterRows: header.filterRows,
             controls: iocHeaderControls,
             returnContext: navigation?.returnContext,
@@ -222,7 +222,7 @@
       {headerControls}
       filterGroupValue={readFilterGroupValue}
       onfiltergroup={handleFilterGroupChange}
-      headerPeriod={(reportHeader) =>
+      headerPeriod={(reportHeader): string | undefined =>
         headerPeriod(
           reportHeader.props,
           lifecycleState.declarations,
@@ -238,7 +238,7 @@
       onchartclick={bindings.chartClickHandler(component)}
       onmapback={iocNav.mapBackHandler(component)}
       onmetriclink={bindings.metricLinkHandler(component)}
-      metricHref={(row) => bindings.componentHref(component, row)}
+      metricHref={(row): string | undefined => bindings.componentHref(component, row)}
       onback={navigation?.back}
       table={bindings.tableBinding(readyPage, component, slots)}
       map={iocNav.mapOverride(component)}
@@ -283,11 +283,11 @@
         ? true
         : undefined}
     >
-      {#each projectedSections.filter((section) => section.id === leadingId) as section (section.id)}
+      {#each projectedSections.filter((section): boolean => section.id === leadingId) as section (section.id)}
         <RuntimeSection
           {section}
           {componentContent}
-          hidden={!activeSections.some((item) => item.id === section.id)}
+          hidden={!activeSections.some((item): boolean => item.id === section.id)}
         />
       {/each}
     </div>
@@ -295,21 +295,21 @@
 
   {#if readyPage.sectionGroups || readyPage.sectionAnchors}
     <nav class="section-navigation" aria-label={ui.sectionNavigationAria}>
-      {#each (readyPage.sectionGroups ?? []).filter((group) => presentation?.groups.get(group.id)?.eligible !== false) as group (group.id)}
+      {#each (readyPage.sectionGroups ?? []).filter((group): boolean => presentation?.groups.get(group.id)?.eligible !== false) as group (group.id)}
         <button
           type="button"
           data-section-group={group.id}
           aria-pressed={selectedSectionGroup(readyPage, lifecycleState.selectedGroup) === group.id}
-          onclick={() => lifecycle.selectGroup(group.id)}
+          onclick={(): void => lifecycle.selectGroup(group.id)}
         >
           {group.label}
         </button>
       {/each}
-      {#each (readyPage.sectionAnchors ?? []).filter((anchor) => presentation?.sectionGates.get(anchor.sectionId)?.eligible !== false) as anchor (anchor.sectionId)}
+      {#each (readyPage.sectionAnchors ?? []).filter((anchor): boolean => presentation?.sectionGates.get(anchor.sectionId)?.eligible !== false) as anchor (anchor.sectionId)}
         <button
           type="button"
           data-section-anchor={anchor.sectionId}
-          onclick={() => onLocateSection(readyPage, anchor.sectionId)}
+          onclick={(): void => onLocateSection(readyPage, anchor.sectionId)}
         >
           {anchor.label}
         </button>
@@ -321,11 +321,11 @@
     {#if sectionsContent}
       {@render sectionsContent(activeSections, componentContent)}
     {:else}
-      {#each projectedSections.filter((section) => section.id !== leadingId) as section (section.id)}
+      {#each projectedSections.filter((section): boolean => section.id !== leadingId) as section (section.id)}
         <RuntimeSection
           {section}
           {componentContent}
-          hidden={!activeSections.some((item) => item.id === section.id)}
+          hidden={!activeSections.some((item): boolean => item.id === section.id)}
         />
       {/each}
     {/if}

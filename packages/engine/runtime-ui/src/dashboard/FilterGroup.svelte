@@ -67,7 +67,7 @@
       required={source.declaration.selection?.required}
       searchable={source.declaration.searchable ?? true}
       emptyLabel={source.declaration.emptyLabel}
-      onchange={({ values, level }) => source.onchange(values, level)}
+      onchange={({ values, level }): void => source.onchange(values, level)}
       onretry={source.onretry}
     />
   {:else if source}
@@ -95,7 +95,7 @@
       value={value ? [value] : []}
       selection={{ mode: 'single', required: true }}
       searchable={false}
-      onchange={(values) => {
+      onchange={(values): void => {
         if (values[0] && values[0] !== value) {
           onchange(values[0]);
         }
@@ -108,7 +108,7 @@
         type="button"
         data-value={option.value}
         aria-pressed={value === option.value}
-        onclick={() => {
+        onclick={(): void => {
           if (value !== option.value) {
             onchange(option.value);
           }
@@ -124,7 +124,7 @@
       required={source.declaration.selection?.required}
       preparing={source.preparing}
       candidates={source.candidates}
-      onconfirm={() => source.onchange([], source.level)}
+      onconfirm={(): void => source.onchange([], source.level)}
       onretry={source.onretry}
     />
   {/if}

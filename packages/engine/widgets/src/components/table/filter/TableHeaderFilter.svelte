@@ -82,7 +82,7 @@
 
   function completeFilterValues(): ReadonlyArray<string | number> | undefined {
     if (column.enumValues) {
-      return column.enumValues.map((option) => option.value);
+      return column.enumValues.map((option): string | number => option.value);
     }
     if (!columnCandidates) {
       return !status || status === 'ready' ? (filterOptions[field] ?? []) : undefined;
@@ -96,7 +96,7 @@
     ) {
       return undefined;
     }
-    return snapshot.candidates.map((candidate) => candidate.value);
+    return snapshot.candidates.map((candidate): string | number => candidate.value);
   }
 
   function isCompleteSelection(values: ReadonlyArray<string | number>): boolean {
@@ -188,7 +188,7 @@
   data-mc-view-control
   data-os-theme={osTheme ? '' : undefined}
   use:tableFilterPopover
-  ontoggle={(event) => {
+  ontoggle={(event): void => {
     if (filterMode === 'select' && !column.enumValues) {
       oncandidateopen?.(field, event.currentTarget.open);
     }
@@ -205,16 +205,16 @@
         {/if}
         {#if showSelectAll && !(showSearch && enumSearch.trim())}
           <SelectAllOptions
-            values={column.enumValues.map((option) => option.value)}
+            values={column.enumValues.map((option): string | number => option.value)}
             {selected}
             all={allSelected}
-            onchange={(values, all) => setFilterValues(values, all)}
+            onchange={(values, all): void => setFilterValues(values, all)}
           />
         {/if}
         <div class="option-list">
           {#each filteredEnumOptions() as option (JSON.stringify([typeof option.value, option.value]))}
             <label class="option">
-              <input type="checkbox" checked={selected.includes(option.value)} onchange={() => toggleFilterValue(option.value)} />
+              <input type="checkbox" checked={selected.includes(option.value)} onchange={(): void => toggleFilterValue(option.value)} />
               <span>{option.label}</span>
             </label>
           {:else}
@@ -229,8 +229,8 @@
           {showSearch}
           all={allSelected}
           {selected}
-          onchange={(value) => toggleFilterValue(value)}
-          onselectall={(values, all) => setFilterValues(values, all)}
+          onchange={(value): void => toggleFilterValue(value)}
+          onselectall={(values, all): void => setFilterValues(values, all)}
           onsearch={oncandidatesearch}
           onmore={oncandidatemore}
           onretry={oncandidateretry}
@@ -242,7 +242,7 @@
             {selected}
             all={allSelected}
             disabled={!allSelected && Boolean(status) && !['ready', 'empty'].includes(status!)}
-            onchange={(values, all) => setFilterValues(values, all)}
+            onchange={(values, all): void => setFilterValues(values, all)}
           />
         {/if}
         <div class="option-list">
@@ -252,7 +252,7 @@
                 type="checkbox"
                 checked={allSelected || selected.includes(option)}
                 disabled={allSelected && !completeFilterValues()}
-                onchange={() => toggleFilterValue(option)}
+                onchange={(): void => toggleFilterValue(option)}
               />
               <span>{option}</span>
             </label>
@@ -271,23 +271,23 @@
         <input
           type="date"
           max={dateMaximum}
-          onfocus={() => {
+          onfocus={(): void => {
             dateMaximum = currentTimeValue('date');
             dateError = '';
           }}
           value={range.from}
-          onchange={(event) => emitDateRange(event.currentTarget.value, range.to)}
+          onchange={(event): void => emitDateRange(event.currentTarget.value, range.to)}
         />
         <span class="sep">{ui.rangeToShort}</span>
         <input
           type="date"
           max={dateMaximum}
-          onfocus={() => {
+          onfocus={(): void => {
             dateMaximum = currentTimeValue('date');
             dateError = '';
           }}
           value={range.to}
-          onchange={(event) => emitDateRange(range.from, event.currentTarget.value)}
+          onchange={(event): void => emitDateRange(range.from, event.currentTarget.value)}
         />
       </div>
       {#if dateError}<span class="hint" role="status">{dateError}</span>{/if}
@@ -300,7 +300,7 @@
           aria-label={ui.minValueAria}
           placeholder={ui.minPlaceholder}
           value={range.from}
-          onchange={(event) => emitNumberRange(event.currentTarget.value, range.to)}
+          onchange={(event): void => emitNumberRange(event.currentTarget.value, range.to)}
         />
         <span class="sep">{ui.rangeToShort}</span>
         <input
@@ -309,7 +309,7 @@
           aria-label={ui.maxValueAria}
           placeholder={ui.maxPlaceholder}
           value={range.to}
-          onchange={(event) => emitNumberRange(range.from, event.currentTarget.value)}
+          onchange={(event): void => emitNumberRange(range.from, event.currentTarget.value)}
         />
       </div>
       <span class="hint">{ui.originalUnitPrefix}{rangeUnit()}</span>

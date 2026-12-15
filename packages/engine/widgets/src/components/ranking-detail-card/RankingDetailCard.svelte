@@ -39,7 +39,7 @@
     return rowElements.filter((element): boolean => element?.isConnected);
   }
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!root) {
       return;
     }
@@ -134,7 +134,7 @@
             <details
               class="nested-details"
               open={row.details.defaultExpanded}
-              ontoggle={() => alignment?.changed()}
+              ontoggle={(): void | undefined => alignment?.changed()}
             >
               <summary>{formatUiMessage(ui.attributionDetails, row.details.items.length)}</summary>
               <ul>

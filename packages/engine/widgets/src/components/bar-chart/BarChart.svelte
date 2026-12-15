@@ -114,7 +114,7 @@
   data-month-count={grouped ? grouped.categories.length : data.main.snapshot.rows.length}
   data-tooltip="axis"
   data-legend={legendVisible ? 'visible' : 'hidden'}
-  data-stack-order={props.series.map((series, index) => series.stackOrder ?? index).join(',')}
+  data-stack-order={props.series.map((series, index): number => series.stackOrder ?? index).join(',')}
   data-stack-join={props.rounded && props.stacked ? 'flush' : 'default'}
   data-segment-labels={props.showSegmentLabels === true ? 'true' : 'false'}
   data-total-labels={props.showStackTotalLabels === true ? 'true' : 'false'}

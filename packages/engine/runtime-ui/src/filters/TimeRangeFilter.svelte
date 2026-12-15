@@ -113,7 +113,7 @@
     range
     disabled={readOnly}
     {value}
-    onchange={(next) => {
+    onchange={(next): void => {
       if (!next || !validateCalendarTimeRange(next, precision).length) {
         onchange(next);
       }
@@ -127,11 +127,11 @@
     disabled={readOnly}
     {min}
     max={maximum}
-    onfocus={() => { clock = new Date(); }}
+    onfocus={(): void => { clock = new Date(); }}
     aria-label={formatUiMessage(ui.periodStartSuffix, label ?? ui.periodLabel)}
     aria-invalid={!!error}
     value={from}
-    onchange={(e) => { from = e.currentTarget.value; emit(); }}
+    onchange={(e): void => { from = e.currentTarget.value; emit(); }}
   />
   <span class="sep">{ui.rangeToShort}</span>
   <input
@@ -139,11 +139,11 @@
     disabled={readOnly}
     {min}
     max={maximum}
-    onfocus={() => { clock = new Date(); }}
+    onfocus={(): void => { clock = new Date(); }}
     aria-label={formatUiMessage(ui.periodEndSuffix, label ?? ui.periodLabel)}
     aria-invalid={!!error}
     value={to}
-    onchange={(e) => { to = e.currentTarget.value; emit(); }}
+    onchange={(e): void => { to = e.currentTarget.value; emit(); }}
   />
   {#if value && !required && !readOnly}
     <button type="button" class="clear" title={ui.clearTimeRange} onclick={clear}>✕</button>

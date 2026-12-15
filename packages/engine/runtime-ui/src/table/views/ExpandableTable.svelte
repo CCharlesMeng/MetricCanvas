@@ -69,7 +69,7 @@
   );
   let previousView: string | undefined;
   let previousDefault: NonNullable<TableRenderBinding['expansion']>['defaultExpansion'];
-  $effect(() => {
+  $effect((): () => void => {
     void scopeKey;
     const next = untrack(() =>
       createRowExpansionController(
@@ -126,16 +126,16 @@
     const snapshot = expansionContext.displaySnapshot;
     const revision = expansionContext.filterRevision;
     const current = controller;
-    untrack(() => current?.updatePresentation(snapshot, revision));
+    untrack((): void | undefined => current?.updatePresentation(snapshot, revision));
   });
-  onDestroy(() => controller?.dispose());
+  onDestroy((): void | undefined => controller?.dispose());
   const expansion = $derived.by(() => {
     void revision;
     return {
       id: `${expansionContext.instanceId}-${component.id}-row`,
       key: (row: Row): string | undefined => controller?.keyOf(row),
       expanded: (row: Row): boolean => Boolean(controller?.get(row)),
-      toggle: (row: Row) => controller?.toggle(row),
+      toggle: (row: Row): void | undefined => controller?.toggle(row),
     };
   });
 </script>
@@ -153,7 +153,7 @@
   oncellselect={binding.oncellselect} onlink={binding.onlink} linkHref={binding.linkHref} {expansion}>
   {#snippet expandedRow(row)}
     {@const instance = controller?.get(row)}
-    {#if instance}<ScopedTableContent {instance} {readRevision} onretry={() => controller?.retry(row)} />{/if}
+    {#if instance}<ScopedTableContent {instance} {readRevision} onretry={(): void | undefined => controller?.retry(row)} />{/if}
   {/snippet}
 </Table>
 </div>

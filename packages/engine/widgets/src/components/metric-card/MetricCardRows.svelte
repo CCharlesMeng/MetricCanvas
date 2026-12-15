@@ -118,7 +118,7 @@
         class="value-line value-link"
         data-metric-row-action
         aria-label={`${row.label} ${formatMetricFieldText(row.valueField, data, row.unit)}`}
-        onclick={() => onaction?.(action)}
+        onclick={(): void => onaction?.(action)}
       >
         {@render metricValue(row, display)}
       </button>
@@ -127,11 +127,11 @@
         {href}
         role={href ? undefined : 'button'}
         tabindex={href ? undefined : 0}
-        onkeydown={(event) => handleLinkKeydown(row.valueField, event)}
+        onkeydown={(event): void => handleLinkKeydown(row.valueField, event)}
         class="value-line value-link"
         data-metric-row-link
         aria-label={`${row.label} ${formatMetricFieldText(row.valueField, data, row.unit)}`}
-        onclick={(event) => activateLink(row.valueField, event)}
+        onclick={(event): void => activateLink(row.valueField, event)}
       >
         {@render metricValue(row, display)}
       </a>
@@ -152,7 +152,7 @@
                 data-metric-change-action
                 aria-label={`${item.label} ${item.text}${item.unit ?? ''}`}
                 style:color={item.colorStyle}
-                onclick={() => onaction?.(changeAction)}
+                onclick={(): void => onaction?.(changeAction)}
               >
                 {@render metricChangeValue(item)}
               </button>

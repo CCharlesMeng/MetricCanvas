@@ -43,7 +43,7 @@
         role="tab"
         aria-selected={tab.id === activeId}
         class:active={tab.id === activeId}
-        onclick={() => { selected = tab.id; onselect?.(tab.id); }}
+        onclick={(): void => { selected = tab.id; onselect?.(tab.id); }}
       >
         {tab.label}
       </button>

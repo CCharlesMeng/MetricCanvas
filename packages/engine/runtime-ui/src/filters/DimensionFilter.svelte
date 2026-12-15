@@ -56,7 +56,7 @@
   $effect((): void => {
     browser.configure(pagination && disabled ? { ...pagination, preload: false } : pagination);
   });
-  $effect(() => (): void => browser.dispose());
+  $effect((): () => void => (): void => browser.dispose());
   const hasRows = $derived(pages.candidates.length > 0);
   const complete = $derived(pages.total === pages.candidates.length);
   const paging = $derived(
@@ -153,7 +153,7 @@
         class:active={!value.length}
         aria-selected={!value.length}
         {disabled}
-        onclick={() => commit([])}
+        onclick={(): void => commit([])}
       >{effectiveEmptyLabel}</button>{/if}
       {#each options as option (option.value)}<button
         type="button"
@@ -162,7 +162,7 @@
         class:active={value.includes(option.value)}
         aria-selected={value.includes(option.value)}
         disabled={disabled || option.disabled}
-        onclick={() => commit([option.value])}
+        onclick={(): void => commit([option.value])}
       >{option.label}</button>{/each}
     </div>
     {#if loading}<TextSkeleton lines={1} />{:else if statusText}<span role={candidates.status === 'error' ? 'alert' : 'status'} data-candidates-status={candidates.status}>{statusText}</span>{/if}

@@ -37,7 +37,7 @@
     element.style.top = `${rect.top}px`;
   }
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     const element = panel;
     const trigger = anchor;
     if (!element) {

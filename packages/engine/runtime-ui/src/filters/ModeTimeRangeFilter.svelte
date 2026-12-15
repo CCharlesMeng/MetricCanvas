@@ -107,7 +107,7 @@
    role="group"
    aria-label={formatUiMessage(ui.periodModeSuffix, declaration.label ?? ui.periodLabel)}
  >
-  {#each declaration.modes ?? [] as item}<button type="button" aria-pressed={mode === item.id} disabled={readOnly} onclick={() => changeMode(item.id)}>{modeLabel(item.id)}</button>{/each}
+  {#each declaration.modes ?? [] as item}<button type="button" aria-pressed={mode === item.id} disabled={readOnly} onclick={(): void => changeMode(item.id)}>{modeLabel(item.id)}</button>{/each}
  </div>
  {#if mode === 'isoWeek'}
   <DatePicker
@@ -120,7 +120,7 @@
     {blockedRanges}
     disableFuture={declaration.disableFuture ?? true}
     value={value ? { from: value.from, to: value.from } : null}
-    onchange={(next) => {
+    onchange={(next): void => {
       if (next) {
         commit({ mode: 'isoWeek', ...isoWeekRange(next.from) });
       }
@@ -139,7 +139,7 @@
     {blockedRanges}
     disableFuture={declaration.disableFuture ?? true}
     {value}
-    onchange={(next) => {
+    onchange={(next): void => {
       if (next) {
         commit({ ...next, mode });
       }

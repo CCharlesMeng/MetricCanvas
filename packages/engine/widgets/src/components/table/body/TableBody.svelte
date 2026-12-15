@@ -100,7 +100,7 @@
   );
   const exportRowsPending = $derived(chunkedStaticExport && visibleRows.length < rows.length);
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!chunkedStaticExport || exportRowLimit >= rows.length) {
       return;
     }
@@ -161,7 +161,7 @@
               aria-label={expansion!.expanded(row.main) ? ui.collapseSubtable : ui.expandSubtable}
               aria-expanded={expansion!.expanded(row.main)}
               aria-controls={`${expansion!.id}-${encodeURIComponent(expansion!.key(row.main)!)}`}
-              onclick={() => expansion!.toggle(row.main)}
+              onclick={(): void => expansion!.toggle(row.main)}
             >
               <TableControlIcon name={expansion!.expanded(row.main) ? 'down' : 'right'} />
             </button>
