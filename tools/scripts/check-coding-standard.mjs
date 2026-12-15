@@ -14,8 +14,9 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
+import { SYNTAX_RULES } from './coding-standard-syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v3';
+export const RULESET_VERSION = 'r10-v4';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -120,8 +121,7 @@ export const RULES = [
     id: 'no-debugger',
     level: 'hard',
     owner: 'biome',
-    productOnly: true,
-    message: '产品代码禁止 debugger（工程脚本与测试由 Biome 另行约束）',
+    message: '移除 debugger 断点语句',
     bad: 'debugger;',
     good: '// 删除断点语句',
     match: (n) => (ts.isDebuggerStatement(n) ? { at: n } : undefined),
@@ -174,6 +174,7 @@ export const RULES = [
     match: (n) =>
       ts.isFunctionDeclaration(n) && n.body && !n.type && isExported(n) ? { at: n } : undefined,
   },
+  ...SYNTAX_RULES,
 ];
 export const MAX_FILE_LINES = 2000;
 const RULE_BY_ID = new Map(RULES.map((r) => [r.id, r]));
@@ -185,17 +186,12 @@ const HINT_IDS = new Set([
 
 // ---- 范围 -----------------------------------------------------------------
 
-const EXTENSION = /\.(?:[cm]?[jt]s|svelte)$/;
+const EXTENSION = /\.(?:[cm]?[jt]s|[jt]sx|svelte)$/;
 const EXCLUDED_SEGMENT =
   /(?:^|\/)(?:node_modules|dist|build|\.svelte-kit|\.worktrees|\.scratch|\.agents|test-results|coverage)(?:\/|$)/;
 // 与 biome.json 的排除范围对齐，另加生成物。
-const EXCLUDED_PREFIX = [
-  'contracts/',
-  'metriccanvas-authoring/',
-  'docs/',
-  'pages/',
-  'tools/fixtures/',
-];
+const EXCLUDED_PREFIX = ['contracts/', 'docs/', 'pages/', 'tools/fixtures/'];
+const AUTHORING_SOURCE = /^metriccanvas-authoring\/(?:core|contracts\/authored|test-harness)\//;
 const GENERATED = new Set(
   [
     'report-pdf-capture',
@@ -205,7 +201,7 @@ const GENERATED = new Set(
   ].map((name) => `packages/engine/runtime-ui/src/report-export/${name}.ts`),
 );
 const TEST_FILE =
-  /\.(?:test|spec|browser)\.[cm]?[jt]s$|[-.]browser\.mjs$|(?:^|\/)(?:tests?|__tests__)\//;
+  /\.(?:test|spec|browser)\.(?:[cm]?[jt]s|[jt]sx)$|[-.]browser\.mjs$|(?:^|\/)(?:tests?|__tests__)\//;
 const BIOME_COVERED = /\.(?:ts|mts|js|mjs|cjs)$/;
 
 export function inScope(file) {
@@ -213,6 +209,7 @@ export function inScope(file) {
     EXTENSION.test(file) &&
     !/\.d\.[cm]?ts$/.test(file) &&
     !EXCLUDED_SEGMENT.test(file) &&
+    (!file.startsWith('metriccanvas-authoring/') || AUTHORING_SOURCE.test(file)) &&
     !EXCLUDED_PREFIX.some((p) => file.startsWith(p)) &&
     !GENERATED.has(file)
   );
@@ -220,7 +217,9 @@ export function inScope(file) {
 
 /** product = packages/ apps/ 非测试；test = 测试；script = 其余工程脚本。 */
 export function categoryOf(file) {
-  if (TEST_FILE.test(file)) return 'test';
+  if (TEST_FILE.test(file) || file.startsWith('metriccanvas-authoring/test-harness/'))
+    return 'test';
+  if (AUTHORING_SOURCE.test(file)) return 'product';
   return /^(?:packages|apps)\//.test(file) ? 'product' : 'script';
 }
 
@@ -270,7 +269,7 @@ function parseComponent(file, text) {
 
 function sourceBlocks(file, text) {
   if (!file.endsWith('.svelte')) {
-    return [{ start: 0, end: text.length, typed: /\.[cm]?ts$/.test(file) }];
+    return [{ start: 0, end: text.length, typed: /\.(?:[cm]?ts|tsx)$/.test(file) }];
   }
   const root = parseComponent(file, text);
   const scripts = [root.module, root.instance].filter(Boolean).map((script) => ({
@@ -322,11 +321,12 @@ function fingerprint(node, ast) {
 
 function applicableRules(file, typed) {
   const category = categoryOf(file);
-  const covered = BIOME_COVERED.test(file);
+  const covered = BIOME_COVERED.test(file) && !AUTHORING_SOURCE.test(file);
+  const nonProductComponent = file.endsWith('.svelte') && category !== 'product';
   return RULES.filter(
     (r) =>
       !(r.owner === 'biome' && covered) &&
-      !(r.productOnly && category !== 'product') &&
+      !(r.id === 'no-debugger' && nonProductComponent) &&
       !(r.typedOnly && !typed),
   );
 }
@@ -430,6 +430,17 @@ export function resolveCommit(ref) {
   }).trim();
 }
 
+// Preserve a leading BOM so the component and TS parsers report original offsets.
+const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+function sourceText(file, bytes) {
+  try {
+    return utf8.decode(bytes);
+  } catch (cause) {
+    throw new Error(`${file}: G.PRJ.01 文件不是合法的 UTF-8，请先检查原始字节`, { cause });
+  }
+}
+
 export function workingTree(paths = new Set()) {
   const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     encoding: 'utf8',
@@ -440,7 +451,7 @@ export function workingTree(paths = new Set()) {
     const stat = lstatSync(path, { throwIfNoEntry: false });
     if (!stat) continue;
     paths.add(file);
-    if (stat.isFile() && inScope(file)) tree.set(file, readFileSync(path, 'utf8'));
+    if (stat.isFile() && inScope(file)) tree.set(file, sourceText(file, readFileSync(path)));
   }
   return tree;
 }
@@ -462,7 +473,7 @@ export function committedTree(commit, paths = new Set()) {
   for (const [, file] of entries) {
     const bodyStart = bytes.indexOf(10, offset) + 1;
     const size = Number(bytes.toString('ascii', offset, bodyStart - 1).split(' ')[2]);
-    tree.set(file, bytes.toString('utf8', bodyStart, bodyStart + size));
+    tree.set(file, sourceText(file, bytes.subarray(bodyStart, bodyStart + size)));
     offset = bodyStart + size + 1;
   }
   return tree;

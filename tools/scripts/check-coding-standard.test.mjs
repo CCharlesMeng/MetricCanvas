@@ -71,7 +71,9 @@ test('嵌套三元：直接父子穿透括号，回调内部不算', () => {
     'no-nested-ternary',
     'no-nested-ternary',
   ]);
-  assert.deepEqual(rules('t.ts', 'a ? () => (b ? c : d) : e;'), []);
+  assert.deepEqual(rules('t.js', 'a ? () => (b ? c : d) : e;'), []);
+  assert.deepEqual(rules('t.ts', 'a ? (): string => (b ? c : d) : e;'), []);
+  assert.deepEqual(rules('t.ts', 'a ? () => (b ? c : d) : e;'), ['implementation-return-type']);
   assert.deepEqual(rules('t.ts', 'a ? b : c;'), []);
 });
 
@@ -119,6 +121,7 @@ test('Svelte：条件、属性与多行回调保留原文件行列和脚本的�
       ['no-var', 1, 20],
       ['no-double-equals', 2, 6],
       ['decimal-zero', 3, 21],
+      ['implementation-return-type', 3, 35],
       ['no-debugger', 4, 5],
       ['non-null-assertion', 5, 10],
       ['no-prototype-builtins', 6, 7],
@@ -207,7 +210,7 @@ test('范围与类别：产品 TS、Svelte、工程脚本、测试都在范围�
     'node_modules/a/b.js',
     'pages/a.ts',
     'tools/fixtures/a.ts',
-    'metriccanvas-authoring/core/a.ts',
+    'metriccanvas-authoring/contracts/generated/a.ts',
     'packages/a/src/x.d.ts',
     'docs/a.ts',
     'README.md',
@@ -293,6 +296,7 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
   for (const f of [
     'tools/scripts/check-coding-standard.mjs',
     'tools/scripts/check-coding-standard.test.mjs',
+    'tools/scripts/coding-standard-syntax.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -354,13 +358,15 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   git('commit', '--allow-empty', '-m', 'empty');
   mkdirSync(join(cwd, 'tools/scripts'), { recursive: true });
   copyFileSync(SCRIPT, script);
+  const syntax = 'tools/scripts/coding-standard-syntax.mjs';
+  copyFileSync(join(ROOT, syntax), join(cwd, syntax));
   const a = join(cwd, 'a.ts');
   const b = join(cwd, 'b.ts');
   const c = join(cwd, 'c.ts');
   writeFileSync(a, 'var a = 1;');
   writeFileSync(b, 'let a = 1;');
   assert.equal(run().status, 2);
-  git('add', 'a.ts', 'b.ts', 'tools/scripts/check-coding-standard.mjs');
+  git('add', 'a.ts', 'b.ts', syntax, 'tools/scripts/check-coding-standard.mjs');
   git('commit', '-m', 'base');
   renameSync(a, c);
   assert.equal(run().status, 0);
@@ -375,6 +381,28 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     JSON.parse(result.stdout).hard.map((row) => row.file),
     ['b.ts'],
   );
+  const path = '中文.ts';
+  const invalid = join(cwd, path);
+  writeFileSync(invalid, '\uFEFF// 保留 BOM 和合法的替代字符 \uFFFD');
+  writeFileSync(b, 'let a = 1;');
+  assert.equal(run().status, 0);
+  writeFileSync(invalid, Buffer.from([47, 47, 32, 0xc0, 0xaf]));
+  const local = run();
+  assert.equal(local.status, 2);
+  assert.match(local.stderr, /中文\.ts.*UTF-8/);
+  git('add', path);
+  git('commit', '-m', 'invalid bytes in a comment');
+  const committed = run('--base', 'HEAD^', '--head', 'HEAD');
+  assert.equal(committed.status, 2);
+  assert.match(committed.stderr, /中文\.ts.*UTF-8/);
+});
+
+test('JSX 和 TSX 用各自的类型及比较规则定位表达式', () => {
+  const text = 'const Panel = () => <div>{x == y}</div>;';
+  for (const file of ['x.jsx', 'x.tsx']) assert.ok(inScope(file));
+  assert.equal(categoryOf('packages/example/x.test.tsx'), 'test');
+  assert.deepEqual(rules('x.jsx', text), ['no-double-equals']);
+  assert.deepEqual(rules('x.tsx', text), ['implementation-return-type', 'no-double-equals']);
 });
 
 test('对象键边界：组件脚本检查直接原型调用，for-in 提示检视，安全借用放行', () => {
@@ -390,4 +418,104 @@ test('对象键边界：组件脚本检查直接原型调用，for-in 提示检�
   assert.deepEqual(rules('t.ts', 'for (const k in obj) use(obj[k]);'), ['review-for-in']);
   assert.deepEqual(rules('t.ts', 'for (const k of Object.keys(obj)) use(obj[k]);'), []);
   assert.deepEqual(rules('P.svelte', '<script>Object.hasOwn(obj, key)</script>'), []);
+});
+
+test('连续赋值与解构默认值、相邻赋值有明确边界', () => {
+  for (const text of ['a = (b = 1);', 'let a = b = c = 1;', 'a += (b ||= 1);']) {
+    assert.deepEqual(
+      hard('test.ts', text).map((r) => r.rule),
+      ['no-chained-assignment'],
+    );
+  }
+  assert.deepEqual(hard('test.ts', 'a = 1; b = a; [a = 1, b = 2] = values;'), []);
+  assert.deepEqual(hard('test.ts', 'const { value = 1 } = source; const ok = a === b;'), []);
+});
+
+test('原始字符串续行、无括号构造与枚举初值保留源码定位', () => {
+  const text = "const title = 'a\\\r\nb';\nconst rows = new Map;";
+  assert.deepEqual(
+    hard('test.ts', text).map((r) => [r.rule, r.line, r.col]),
+    [
+      ['no-string-continuation', 1, 15],
+      ['new-parentheses', 3, 14],
+    ],
+  );
+  assert.deepEqual(hard('test.ts', "const a = 'a\\nb'; const b = `a\nb`; new Date();"), []);
+  assert.deepEqual(rules('m.ts', 'enum M { OK = -1, OPEN_TAB = "a", next = other.value }').sort(), [
+    'enum-literal',
+    'enum-name',
+  ]);
+  assert.deepEqual(rules('m.ts', 'enum M { A = 1 << 2 }'), ['review-enum-bits']);
+  assert.deepEqual(rules('m.ts', 'enum M { A = value | 1 }'), ['enum-literal']);
+});
+
+test('属性换行与分行调用按同一个对象或链计算，分开独立回调', () => {
+  const check = (text) => rules('m.js', text);
+  assert.deepEqual(check('const value = {a,b,c,d};'), []);
+  assert.deepEqual(check('const value = {a,b,c,d,...extra};'), ['object-property-lines']);
+  assert.deepEqual(check('const value = {\n a,\n b,\n c,\n d, ...extra\n};'), [
+    'object-property-lines',
+  ]);
+  assert.deepEqual(check('const value = {\n a,\n b,\n c,\n d,\n /* keep */ ...extra\n};'), []);
+  assert.deepEqual(check('factory().a().b().c().d();'), []);
+  assert.deepEqual(check('obj.a().b().c().d().e().f();'), ['method-chain-line']);
+  assert.deepEqual(check('obj.a().b().c().d()\n .e(); obj.f().g();'), []);
+  assert.deepEqual(check('a.b().c(() => x.a().b().c()).d().e();'), []);
+  assert.deepEqual(check('a?.b().c().d().e()["f"]();'), ['method-chain-line']);
+});
+
+test('函数层级按独立实现计算，回调与块各自计数', () => {
+  const blocks = 'if(a){if(b){if(c){if(d){';
+  assert.deepEqual(rules('m.js', blocks + 'if (e) work();}}}}'), ['block-depth']);
+  assert.deepEqual(rules('m.js', blocks + 'function f(){if(e) work();}}}}}'), []);
+  assert.deepEqual(
+    rules('m.js', 'if(a) x(); else if(b) x(); else if(c) x(); else if(d) x(); else if(e) x();'),
+    [],
+  );
+  const callbacks = 'run(() => '.repeat(4);
+  assert.deepEqual(rules('m.js', callbacks + 'go()' + ')'.repeat(4)), []);
+  assert.deepEqual(rules('m.js', callbacks + 'run(function(){})' + ')'.repeat(4)), [
+    'callback-depth',
+  ]);
+  assert.deepEqual(rules('m.js', 'a(()=>1); b(()=>2); c(()=>3); d(()=>4); e(()=>5);'), []);
+});
+
+test('TS 内部函数、方法、箭头及回调也须检视返回类型，排除无实现签名、构造器和 setter', () => {
+  const text = [
+    'function local() {}',
+    'class Item { constructor() {} set name(v: string) {} get name(){return "s"} work(){} }',
+    'const f = function() {}; const g = () => 3; fns.map(x => x);',
+    'declare function external(): void; export function api() {}',
+  ].join('\n');
+  const hits = analyze('m.ts', text);
+  assert.deepEqual(
+    hits.map((r) => r.rule),
+    [...Array(6).fill('implementation-return-type'), 'exported-return-type'],
+  );
+  assert.deepEqual(rules('m.js', 'const g = () => 3;'), []);
+  assert.deepEqual(
+    rules('m.ts', 'class Item { get name(): string {return "s"} } const g = (): number => 3;'),
+    [],
+  );
+});
+
+test('创作源码与手写契约覆盖 Biome 排除的语法，生成脚本留在源端检查', () => {
+  for (const file of [
+    'metriccanvas-authoring/core/a.ts',
+    'metriccanvas-authoring/core/page/validate.ts',
+    'metriccanvas-authoring/contracts/authored/publication-contract.ts',
+    'metriccanvas-authoring/test-harness/container_browser.mjs',
+  ]) {
+    assert.ok(inScope(file), file);
+    assert.deepEqual(rules(file, 'if (a == b) debugger; obj.hasOwnProperty(key);'), [
+      'no-double-equals',
+      'no-debugger',
+      'no-prototype-builtins',
+    ]);
+    assert.deepEqual(rules(file, 'if (a === b) Object.hasOwn(obj, key);'), []);
+  }
+  assert.equal(categoryOf('metriccanvas-authoring/test-harness/interaction_browser.mjs'), 'test');
+  assert.equal(categoryOf('metriccanvas-authoring/core/data/x.ts'), 'product');
+  assert.equal(inScope('metriccanvas-authoring/scripts/page-validation-bridge.mjs'), false);
+  assert.equal(inScope('metriccanvas-authoring/skill/example/scripts/cli.mjs'), false);
 });
