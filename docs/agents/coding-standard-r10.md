@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v29` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v30` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -11,6 +11,8 @@ pnpm coding-standard:check
 node tools/scripts/check-coding-standard.mjs --base <基线> --head <候选>
 # 存量报告（只统计，退出码 0）；--list 逐条列出
 node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
+# 仅列三项静态清单（可用 --head 固定提交）
+node tools/scripts/check-coding-standard.mjs --inventory --json
 # 当前工作树的独立项目检视，一次一个配置，含未决时退出 2
 node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.json --json
 ```
@@ -334,13 +336,14 @@ G.EDV.04 项目提示 `dynamic-regexp` 仅定位标准库 `RegExp` 调用或构�
 - G.PRJ.02 的直属名称按 Git 路径原样去重，目录与非源码文件均计入，同一子目录内多个文件不增加其父目录计数。G.PRJ.03 的物理行覆盖 CR、LF、CRLF、Unicode 行分隔和段分隔。最后一行没有换行符也计数，结尾换行不额外添加空行。
 - G.FUN.01-TS 的项目统计仍只覆盖 `roots`。统计项目并集时先按仓库相对路径去重，并保留每份配置各自的签名分类。间接依赖、未纳入项目、组件转换补查、构建副本和排除根分列，不能用其他项目成功代替本项目的未决结果。
 
-## 仅保留人工检视的边界
+## 独立静态清单（v30）
 
-| 编号 | 核查方法 |
-|---|---|
-| G.EDV.02 | 可先按静态调用或赋值位置列出导航入口、目标属性，再对照部署约束、受控入口与最终解析结果核查来源、允许范围和失败路径。位置本身无法证明目标是否可信。 |
-| P.20 | 依据已确认来源清单分列 HTML 可执行脚本、内联事件、外链和非执行数据。可统计行数，需核实维护责任、生成归属和性能例外。没有统一的超限行数，独立 HTML 不在本入口的扫描范围。 |
-| G.OTH.05 | 按实际制品清单分列地址常量的类别和位置，区分标准命名空间、配置、示例和运行时引用。公开性、展示与产品资料、第三方归属和协议例外需要单独证据。 |
+`--inventory` 复用同一入口的 Git 取树和 JS、TS、Svelte 解析，单独列出下列三项。它不执行被检代码、不发起网络请求。与增量扫描、项目检视分开运行，不能与 `--base`、`--merge-base` 或 `--project` 组合。只读一棵树，默认工作树，指定 `--head` 时采用该提交。清单中的提示不触发阻断。输入无效或源码解析失败仍退出 2。
+
+- `sources` 为本轮实际读取的 JS、TS 和 Svelte 文件数，`components`、`distributedFiles` 分别是其中的组件和分发候选源码文件数，二者可能重叠。`html` 另列 HTML 来源与角色。`counts` 按条款汇总记录数，含引用、数据和例外候选。`hints` 只含文件、行列、类别与必要的行数，不输出原文、地址值、目标参数或内容指纹。行列从 1 起算。位置和数量均不能证明是否合规。
+- **P.20** 检视 `apps/`、`packages/`、`tools/prototypes/` 下的 HTML，入口、测试页、示例与原型分列。夹具和外部目录按路径标为 `fixture`，包括 `tools/package-build/fixtures/`，不读取其内容。原型中以 `vendor-` 标识的脚本另记 `vendor-block`，归属仍需复核。Svelte 组件不并入 HTML。普通脚本与模块分别标为 `script-` 和 `module-`，有 `src` 时标为 `reference`。JSON、其他非执行类型、惰性模板单列。事件属性按仓内 TypeScript 的 DOM 事件声明匹配。`inline` 分别统计内联脚本块、事件属性和各自行数。首尾空白去除后按源码物理行统计，空内容为 0，内部空白行保留。仅对普通源码进行词法登记，未闭合的原始文本或模板记为 `html-unresolved`，不模拟浏览器容错、模板展开或条件执行。脚本归属、是否应拆分和性能例外仍需核对。
+- **G.OTH.05** 仅在 `apps/*/src/`、`packages/*/src/` 和引擎四个实现目录的 `src/` 内检视产品源码。沿用主入口的测试分类和生成文件排除。定位完整 HTTP、HTTPS、WS、WSS、FTP、协议相对地址及独立 IP 字符串，支持纯字符串相加和 Svelte 静态属性。已列入检查器的技术标准命名空间按完整值匹配，单列 `standard-namespace` 供复核。动态插值、跨变量还原、裸主机名、CSS 及实际制品均未据此判定。源码路径不能代替发布清单，需另核实际交付范围、归属和标准适用性。
+- **G.EDV.02** 从常规 JS、TS 和 Svelte 范围排除夹具及外部目录，记录常见的浏览器打开窗口、位置赋值、位置与历史调用，以及显式浏览器对象的 Navigation API 调用。包含组件模板中的表达式。按静态成员名定位，支持字符串键与可选访问。局部同名对象、别名、动态键、适配器转发、运行时目标和失败分支需人工复核。这里不跟踪目标值或推断可信性。
 
 ## Git 比较口径
 
@@ -350,7 +353,7 @@ G.EDV.04 项目提示 `dynamic-regexp` 仅定位标准库 `RegExp` 调用或构�
 - 触碰存量违规所在的整条语句（如改动嵌套三元内部）会使其指纹变化而被计为新增，请顺手改写为合规形式。
 - 两棵树用同一版本、同一范围比较。解码直接读取原始字节，保留 BOM，注释内非法字节同样报错。文件按 Git 路径计数，软链接不重复扫描。
 - `metriccanvas-authoring/` 下只纳入 `core/`、`contracts/authored/` 与 `test-harness/`。这三处被 Biome 整体排除，R10 直接检查三条共享规则。静态检查不执行评测脚本。
-- 声明文件、`pages/`、根 `contracts/`、`tools/fixtures/`、`docs/`、`.agents/`、生成的发布包及内联脚本不在此入口内。它们仍需按来源核对，尤其要查生成源和分发结果。仅凭本命令不能宣称全仓合规。
+- 声明文件、`pages/`、根 `contracts/`、`tools/fixtures/`、`docs/`、`.agents/`、生成的发布包及 HTML 内联脚本不纳入 Git 增量。它们仍需按来源核对，尤其要查生成源和分发结果。仅凭本命令不能宣称全仓合规。
 
 ## Svelte 扫描范围
 
@@ -370,5 +373,5 @@ G.EDV.04 项目提示 `dynamic-regexp` 仅定位标准库 `RegExp` 调用或构�
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/collections.mjs`、`coding-standard/bindings.mjs`、`coding-standard/lifecycle.mjs`、`coding-standard/effects.mjs`、`coding-standard/compatibility.mjs`、`coding-standard/node-boundaries.mjs`、`coding-standard/disclosure.mjs`、`coding-standard/browser-boundaries.mjs`、`coding-standard/conventions.mjs`、`coding-standard/module-review.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 及其引用的 `coding-standard/project-cases.mjs`、`coding-standard/module-cases.mjs`、`coding-standard/effect-cases.mjs`、`coding-standard/boundary-cases.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/collections.mjs`、`coding-standard/bindings.mjs`、`coding-standard/lifecycle.mjs`、`coding-standard/effects.mjs`、`coding-standard/compatibility.mjs`、`coding-standard/node-boundaries.mjs`、`coding-standard/disclosure.mjs`、`coding-standard/browser-boundaries.mjs`、`coding-standard/conventions.mjs`、`coding-standard/module-review.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs`、`coding-standard/inventory.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 及其引用的 `coding-standard/project-cases.mjs`、`coding-standard/module-cases.mjs`、`coding-standard/effect-cases.mjs`、`coding-standard/boundary-cases.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。

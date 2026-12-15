@@ -25,7 +25,7 @@ import {
 } from './check-coding-standard.mjs';
 import { registerBoundaryCases } from './coding-standard/boundary-cases.mjs';
 import { registerEffectCases } from './coding-standard/effect-cases.mjs';
-import { verifyModuleCli } from './coding-standard/module-cases.mjs';
+import { verifyInventoryCli, verifyModuleCli } from './coding-standard/module-cases.mjs';
 import { reviewProject } from './coding-standard/project.mjs';
 import {
   projectFixture,
@@ -310,6 +310,7 @@ test('命令行：无效基线与无效参数返回 2，同提交返回 0', () =
 const runtimeModules = [
   'syntax',
   'layout',
+  'inventory',
   'project',
   'conventions',
   'module-review',
@@ -476,6 +477,9 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   const committed = run('--base', 'HEAD^', '--head', 'HEAD');
   assert.equal(committed.status, 2);
   assert.match(committed.stderr, /中文\.ts.*UTF-8/);
+  rmSync(invalid);
+  git('add', path);
+  verifyInventoryCli(script, cwd, git);
 });
 
 test('JSX 和 TSX 用各自的类型及比较规则定位表达式', () => {

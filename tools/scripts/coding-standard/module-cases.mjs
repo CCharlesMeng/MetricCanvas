@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { analyze, scan } from '../check-coding-standard.mjs';
+import { analyze, reviewInventory, scan } from '../check-coding-standard.mjs';
 
 function positions(rule, source, file = 'helper.ts') {
   const rows = scan(new Map([[file, source]])).filter((item) => item.rule === rule);
@@ -635,4 +635,205 @@ test('v29 G.EXP.02 G.AOD.05 G.CMT.02-TS exercise the actual Biome and R10 rule u
       assert.ok(biome.includes(upstream) || own.includes(local), `${file}: ${upstream}`);
     }
   }
+});
+
+function inventory(sources) {
+  const result = reviewInventory(new Map(Object.entries(sources)));
+  assert.ok(result.hints.every((row) => row.level === 'hint'));
+  return result;
+}
+
+test('v30 P.20 separates executable blocks, module references, JSON and event positions', () => {
+  const file = 'packages/embed/examples/demo.html';
+  const html = [
+    '<!-- <script>ignore()</script> -->',
+    '<SCRIPT type="module" SRC="./demo.js"></SCRIPT>',
+    '<script type=application/json>{"item":"<button onclick=ignored>"}</script>',
+    '<script type=module>',
+    '  run();',
+    '  next();',
+    '</script>',
+    '<button title="> onclick=no" ONCLICK="one();',
+    'two()">Go</button>',
+    '<script>const html = "<div oninput=ignore>";</script>',
+    '<script src="app.js"></script>',
+    '<script type="text/plain">ignore()</script>',
+    '<textarea><button onclick="ignore"></button></textarea>',
+    '<script id="vendor-library">external()</script>',
+    '<script type="text/javascript; charset=utf-8"></script>',
+  ].join('\r\n');
+  const report = inventory({ [file]: html });
+  assert.deepEqual(report.html, [{ file, role: 'example' }]);
+  assert.deepEqual(report.inline, {
+    scripts: 3,
+    scriptLines: 3,
+    events: 1,
+    eventLines: 2,
+  });
+  assert.ok(report.hints.every((row) => row.rule === 'P.20' && row.file === file));
+  assert.deepEqual(
+    report.hints.map(({ detail, line, col, lines }) => [detail, line, col, lines]),
+    [
+      ['module-reference', 2, 1, 0],
+      ['json-data', 3, 1, 0],
+      ['module-inline', 4, 1, 2],
+      ['event-attribute', 8, 30, 2],
+      ['script-inline', 10, 1, 1],
+      ['script-reference', 11, 1, 0],
+      ['data-block', 12, 1, 0],
+      ['vendor-block', 14, 1, 0],
+      ['script-inline', 15, 1, 0],
+    ],
+  );
+});
+
+test('v30 P.20 keeps fixtures, inert templates and malformed HTML out of executable counts', () => {
+  const fixture = 'tools/package-build/fixtures/demo/index.html';
+  const file = 'apps/demo/index.html';
+  const report = inventory({
+    [fixture]: '<script>sample()</script>',
+    [file]: '<template><script>later()</script></template><script>missing()',
+    'docs/archive/sample.html': '<script>sample()</script>',
+    'apps/demo/src/View.svelte': '<script>run()</script><button onclick={run}>Go</button>',
+  });
+  assert.deepEqual(report.html, [
+    { file: fixture, role: 'fixture' },
+    { file, role: 'entry' },
+  ]);
+  assert.deepEqual(
+    report.hints.map((row) => row.detail),
+    ['template-block', 'html-unresolved'],
+  );
+  assert.equal(report.components, 1);
+});
+
+test('v30 G.OTH.05 restricts address candidates to distributed roots and withholds their values', () => {
+  const source = [
+    'const a = "https://example.invalid/masked";',
+    'const b = "http://www.w3.org/2000/svg";',
+    'const c = "192.0.2.1";',
+    'const d = "wss://" + "example.invalid";',
+    'const e = `https://${host}/masked`;',
+    'const f = "/local/index.html";',
+    '// https://example.invalid/ignored',
+    'const g = "http://www.w3.org/2000/svg/other";',
+  ].join('\n');
+  const file = 'packages/engine/widgets/src/entry.ts';
+  const report = inventory({
+    [file]: source,
+    'apps/sample/tests/sample.ts': source,
+    'packages/embed/examples/start.ts': source,
+    'tools/demo.ts': source,
+    'apps/sample/src/entry.test.ts': source,
+    'packages/engine/runtime-ui/src/report-export/report-pdf-worker-source.ts': source,
+    'packages/demo/fixtures/sample.ts': source,
+    'apps/demo/src/View.svelte': '<script>const a = "//example.invalid/app";</script>',
+  });
+  assert.deepEqual(
+    report.hints.map((r) => [r.file, r.line, r.detail]),
+    [
+      [file, 1, 'network-literal'],
+      [file, 2, 'standard-namespace'],
+      [file, 3, 'ip-literal'],
+      [file, 4, 'network-literal'],
+      [file, 8, 'network-literal'],
+      ['apps/demo/src/View.svelte', 1, 'network-literal'],
+    ],
+  );
+  assert.ok(report.hints.every((r) => r.rule === 'G.OTH.05'));
+  assert.doesNotMatch(JSON.stringify(report), /masked|example\.invalid|192\.0\.2|w3\.org/);
+});
+
+test('v30 G.EDV.02 records browser navigation syntax only, including component positions', () => {
+  const source = [
+    'window.open(target);',
+    'document.location.href = target;',
+    'location.assign(target);',
+    'browser?.history.back();',
+    'globalThis.window.location.replace(target);',
+    'history.pushState({}, "", next);',
+    'if (location.href === target) return;',
+    'db.open(target); record.location.replace(target);',
+    'const text = "window.open(target)";',
+    'window["location"] = target;',
+    'window.navigation.navigate(target);',
+    'globalThis.open(target);',
+  ].join('\n');
+  const report = inventory({
+    'apps/sample/src/main.ts': source,
+    'packages/ui/src/App.svelte': '<button\n onclick={() => window.open(target)}>Go</button>',
+  });
+  assert.deepEqual(
+    report.hints.map(({ detail, line, col }) => [detail, line, col]),
+    [
+      ['window.open', 1, 1],
+      ['location.href', 2, 1],
+      ['location.assign', 3, 1],
+      ['history.back', 4, 1],
+      ['location.replace', 5, 1],
+      ['history.pushState', 6, 1],
+      ['location', 10, 1],
+      ['navigation.navigate', 11, 1],
+      ['window.open', 12, 1],
+      ['window.open', 2, 17],
+    ],
+  );
+  assert.ok(report.hints.every((r) => r.rule === 'G.EDV.02'));
+  assert.doesNotMatch(JSON.stringify(report), /target|next/);
+});
+
+export function verifyInventoryCli(script, cwd, git) {
+  const run = (...args) =>
+    spawnSync(process.execPath, [script, '--inventory', '--json', ...args], {
+      cwd,
+      encoding: 'utf8',
+    });
+  mkdirSync(join(cwd, 'apps/demo/src'), { recursive: true });
+  const path = 'apps/demo/index.html';
+  const fixture = 'tools/package-build/fixtures/internal/read.html';
+  mkdirSync(join(cwd, 'tools/package-build/fixtures/internal'), { recursive: true });
+  writeFileSync(join(cwd, fixture), Buffer.from([0xc0, 0xaf]));
+  writeFileSync(join(cwd, path), '<script>execute()</script>');
+  writeFileSync(join(cwd, 'apps/demo/src/main.ts'), 'window.open("https://example.invalid");');
+  git('add', path, fixture, 'apps/demo/src/main.ts');
+  git('commit', '-m', 'inventory sample');
+  writeFileSync(join(cwd, path), '<script src="entry.js"></script>');
+  const head = run('--head', 'HEAD');
+  const local = run();
+  assert.equal(head.status, 0, head.stderr);
+  assert.equal(local.status, 0, local.stderr);
+  assert.deepEqual(JSON.parse(head.stdout).counts, {
+    'G.EDV.02': 1,
+    'G.OTH.05': 1,
+    'P.20': 1,
+  });
+  assert.match(head.stdout, /script-inline/);
+  assert.match(local.stdout, /script-reference/);
+  assert.doesNotMatch(head.stdout, /example\.invalid|execute\(\)/);
+  assert.equal(run('--base', 'HEAD').status, 2);
+  assert.equal(run('--project', 'sample.json').status, 2);
+  assert.equal(run('--head', 'missing-head-for-inventory').status, 2);
+  writeFileSync(join(cwd, 'apps/demo/src/main.ts'), 'const privateName = ;');
+  const broken = run();
+  assert.equal(broken.status, 2);
+  assert.doesNotMatch(broken.stderr, /privateName/);
+}
+
+test('v30 avoids event lookalikes, dotted keys and example source outside distributed roots', () => {
+  const report = inventory({
+    'apps/demo/index.html': '<p once="x" only="x" oNfOcUs="check()"></p>',
+    'packages/demo/examples/src/main.ts': 'window["location.href"] = "https://example.invalid";',
+    'apps/demo/src/View.svelte': '<a href="https://example.invalid">Open</a>',
+    'packages/ui/src/Cell.svelte': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    'packages/demo/src/index.ts': '(window.location).assign(target);',
+  });
+  assert.deepEqual(
+    report.hints.map((r) => [r.detail, r.col]),
+    [
+      ['event-attribute', 22],
+      ['network-literal', 10],
+      ['standard-namespace', 13],
+      ['location.assign', 1],
+    ],
+  );
 });

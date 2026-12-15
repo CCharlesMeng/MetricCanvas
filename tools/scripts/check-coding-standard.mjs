@@ -2,6 +2,7 @@
  * R10 编码规范增量检查器。规则、正反例与手检清单见 docs/agents/coding-standard-r10.md。
  *
  *   node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>] [--merge-base] [--json]
+ *   node tools/scripts/check-coding-standard.mjs --inventory [--head <ref>] [--json]
  *   node tools/scripts/check-coding-standard.mjs --project <tsconfig.json> [--list] [--json]
  *   node tools/scripts/check-coding-standard.mjs [--head <ref>] [--list]      # 存量报告，退出码 0
  *
@@ -16,11 +17,12 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 import { pathFindings, reference } from './coding-standard/conventions.mjs';
+import { inventory, inventoryPath } from './coding-standard/inventory.mjs';
 import * as layout from './coding-standard/layout.mjs';
 import { runProject } from './coding-standard/project.mjs';
 import { SYNTAX_RULES } from './coding-standard/syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v29';
+export const RULESET_VERSION = 'r10-v30';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -249,7 +251,7 @@ export function categoryOf(file) {
 // 只取最外层的 JS/TS 片段，内部表达式统一由 TS 遍历，避免重复报告。
 const EXPRESSION_FIELDS = new Set(['expression', 'test', 'key', 'tag', 'right', 'init']);
 
-function templateBlocks(root, typed) {
+function templateBlocks(root, typed, inspect) {
   const blocks = new Map();
   function collect(node, field) {
     if (Array.isArray(node)) {
@@ -261,6 +263,7 @@ function templateBlocks(root, typed) {
     if (!node?.type) {
       return;
     }
+    inspect?.(node);
     // @const 的合成声明起点不含大括号后的可选空格，直接取解构和初值。
     if (node.type === 'ConstTag') {
       collect(node.declaration.declarations);
@@ -298,7 +301,7 @@ function parseComponent(file, text) {
   }
 }
 
-function sourceBlocks(file, text) {
+function sourceBlocks(file, text, inspect) {
   if (!file.endsWith('.svelte')) {
     return [{ start: 0, end: text.length, typed: /\.(?:[cm]?ts|tsx)$/.test(file) }];
   }
@@ -309,7 +312,7 @@ function sourceBlocks(file, text) {
     typed: script.attributes.some((a) => a.name === 'lang' && a.value[0]?.data === 'ts'),
   }));
   const typed = scripts.some((script) => script.typed);
-  return scripts.concat(templateBlocks(root, typed));
+  return scripts.concat(templateBlocks(root, typed, inspect));
 }
 
 function parseBlock(file, text, { start, end, expression }) {
@@ -541,7 +544,7 @@ function sourceText(file, bytes) {
   }
 }
 
-export function workingTree(paths = new Set()) {
+export function workingTree(paths = new Set(), include = inScope) {
   const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     encoding: 'utf8',
   });
@@ -553,21 +556,21 @@ export function workingTree(paths = new Set()) {
       continue;
     }
     paths.add(file);
-    if (stat.isFile() && inScope(file)) {
+    if (stat.isFile() && include(file)) {
       tree.set(file, sourceText(file, readFileSync(path)));
     }
   }
   return tree;
 }
 
-export function committedTree(commit, paths = new Set()) {
+export function committedTree(commit, paths = new Set(), include = inScope) {
   const listed = git(['ls-tree', '-rz', '--full-tree', commit], { encoding: 'utf8' });
   const entries = [];
   for (const line of listed.split('\0').filter(Boolean)) {
     const { mode, type, oid, file } =
       /^(?<mode>\d+) (?<type>\w+) (?<oid>[0-9a-f]+)\t(?<file>.*)$/s.exec(line).groups;
     paths.add(file);
-    if (type === 'blob' && mode !== '120000' && inScope(file)) {
+    if (type === 'blob' && mode !== '120000' && include(file)) {
       entries.push([oid, file]);
     }
   }
@@ -615,6 +618,8 @@ export function parseArgs(argv) {
       opts.mergeBase = true;
     } else if (a === '--json') {
       opts.json = true;
+    } else if (a === '--inventory') {
+      opts.inventory = true;
     } else if (a === '--list') {
       opts.list = true;
     } else {
@@ -625,6 +630,9 @@ export function parseArgs(argv) {
 }
 
 function validateModes(opts) {
+  if (opts.inventory && (opts.project || opts.base || opts.mergeBase)) {
+    throw new Error('--inventory 仅统计一棵树，不与项目或基线合并');
+  }
   if (opts.project && (opts.base || opts.head || opts.mergeBase)) {
     throw new Error('--project 仅检查当前工作树，不能与 Git 参数组合');
   }
@@ -647,8 +655,17 @@ const describe = (r) => {
   return `${r.file}:${r.line}:${r.col} [${r.rule}] ${rule?.message ?? layout.REVIEW_MESSAGES[r.rule] ?? '物理行数超过 2000，建议拆分'}`;
 };
 
-function loadTree(head, paths) {
-  return head ? committedTree(resolveCommit(head), paths) : workingTree(paths);
+function loadTree(head, paths, include) {
+  return head ? committedTree(resolveCommit(head), paths, include) : workingTree(paths, include);
+}
+
+function inventoryScope(file) {
+  return !EXCLUDED_SEGMENT.test(file) && inventoryPath(file, inScope(file));
+}
+
+export function reviewInventory(tree, paths = tree.keys()) {
+  const result = inventory(tree, paths, { inScope, categoryOf, sourceBlocks, parseBlock });
+  return { ruleset: RULESET_VERSION, counts: countBy(result.hints), ...result };
 }
 
 function printGate(result, opts) {
@@ -678,9 +695,13 @@ export function run(argv) {
     return runProject(ROOT, opts, RULESET_VERSION, categoryOf, GENERATED);
   }
   const headPaths = new Set();
-  const head = loadTree(opts.head, headPaths);
+  const head = loadTree(opts.head, headPaths, opts.inventory ? inventoryScope : inScope);
   if (!head.size) {
     throw new Error('空扫描范围');
+  }
+  if (opts.inventory) {
+    console.log(JSON.stringify(reviewInventory(head, headPaths), null, opts.json ? 2 : 0));
+    return 0;
   }
   const cache = new Map();
   const rows = scan(head, headPaths, cache);
