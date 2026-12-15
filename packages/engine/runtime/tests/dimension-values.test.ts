@@ -7,7 +7,7 @@ import {
   createDimensionValuesLoader,
   candidateScopeKey,
   dimensionValuesSnapshot,
-  type DimensionValuesSnapshots
+  type DimensionValuesSnapshots,
 } from '../src/dimension-values';
 
 interface Deferred {
@@ -17,8 +17,7 @@ interface Deferred {
 
 /** 可手动控制结算时机的候选值网关桩,记录每次调用的取消信号。 */
 function deferredGateway() {
-  const calls: Array<{ dimension: string; signal?: AbortSignal; deferred: Deferred }> =
-    [];
+  const calls: Array<{ dimension: string; signal?: AbortSignal; deferred: Deferred }> = [];
   const gateway: RuntimeDataGateway = {
     async fetchData() {
       throw new Error('候选值测试不应执行主查询');
@@ -28,10 +27,10 @@ function deferredGateway() {
         calls.push({
           dimension,
           ...(options?.signal ? { signal: options.signal } : {}),
-          deferred: { resolve, reject }
+          deferred: { resolve, reject },
         });
       });
-    }
+    },
   };
   return { gateway, calls };
 }
@@ -53,23 +52,29 @@ it('keeps only the active context snapshot and reloads evicted candidates on rev
   const { gateway, calls } = deferredGateway();
   const loader = createDimensionValuesLoader(gateway);
   let snapshots: DimensionValuesSnapshots = new Map();
-  loader.subscribe(next => { snapshots = next; });
+  loader.subscribe((next) => {
+    snapshots = next;
+  });
 
   for (let index = 0; index < 33; index++) {
     const context = String(index);
     loader.load('region', undefined, { filterId: 'region', context });
-    calls[index].deferred.resolve({ kind: 'values', candidates: [{ value: context, label: context }] });
+    calls[index].deferred.resolve({
+      kind: 'values',
+      candidates: [{ value: context, label: context }],
+    });
     await settled();
   }
 
   expect([...snapshots.keys()]).toEqual([
     candidateScopeKey('region', 'region'),
-    candidateScopeKey('region', 'region', undefined, '32')
+    candidateScopeKey('region', 'region', undefined, '32'),
   ]);
   loader.load('region', undefined, { filterId: 'region', context: '1' });
   expect(calls).toHaveLength(33);
   expect(snapshots.get(candidateScopeKey('region', 'region'))).toMatchObject({
-    status: 'ready', candidates: [{ value: '1' }]
+    status: 'ready',
+    candidates: [{ value: '1' }],
   });
   loader.load('region', undefined, { filterId: 'region', context: '0' });
   expect(calls).toHaveLength(34);
@@ -92,8 +97,8 @@ describe('筛选候选值加载器', () => {
       kind: 'values',
       candidates: [
         { value: 'east', label: '华东' },
-        { value: 'south', label: '华南' }
-      ]
+        { value: 'south', label: '华南' },
+      ],
     });
     calls[1]!.deferred.resolve({ kind: 'values', candidates: [] });
     await settled();
@@ -102,8 +107,8 @@ describe('筛选候选值加载器', () => {
       status: 'ready',
       candidates: [
         { value: 'east', label: '华东' },
-        { value: 'south', label: '华南' }
-      ]
+        { value: 'south', label: '华南' },
+      ],
     });
     expect(snapshotOf('模型')).toEqual({ status: 'empty' });
   });
@@ -112,7 +117,7 @@ describe('筛选候选值加载器', () => {
     const loader = createDimensionValuesLoader({
       async fetchData() {
         return { rows: [] };
-      }
+      },
     });
     const snapshotOf = track(loader);
 
@@ -142,19 +147,19 @@ describe('筛选候选值加载器', () => {
     loader.load('模型');
     calls[0]!.deferred.reject(
       Object.assign(new Error('需要登录后才能执行查询(401)'), {
-        code: 'DQE_AUTH_REQUIRED'
-      })
+        code: 'DQE_AUTH_REQUIRED',
+      }),
     );
     calls[1]!.deferred.reject(new Error('自定义网关的普通异常'));
     await settled();
 
     expect(snapshotOf('区域')).toEqual({
       status: 'error',
-      error: { code: 'DQE_AUTH_REQUIRED', message: '需要登录后才能执行查询(401)' }
+      error: { code: 'DQE_AUTH_REQUIRED', message: '需要登录后才能执行查询(401)' },
     });
     expect(snapshotOf('模型')).toEqual({
       status: 'error',
-      error: { code: 'UNKNOWN', message: '自定义网关的普通异常' }
+      error: { code: 'UNKNOWN', message: '自定义网关的普通异常' },
     });
   });
 
@@ -182,7 +187,7 @@ describe('筛选候选值加载器', () => {
     // 上游无视取消、迟到返回:结果必须被丢弃,状态停在取消时刻。
     calls[0]!.deferred.resolve({
       kind: 'values',
-      candidates: [{ value: 'late', label: '迟到值' }]
+      candidates: [{ value: 'late', label: '迟到值' }],
     });
     await settled();
     expect(snapshotOf('区域')).toEqual({ status: 'loading' });
@@ -204,99 +209,241 @@ describe('筛选候选值加载器', () => {
     loader.load('区域');
     calls[0]!.deferred.resolve({
       kind: 'values',
-      candidates: [{ value: 'east', label: '华东' }]
+      candidates: [{ value: 'east', label: '华东' }],
     });
     await settled();
 
     expect(snapshotOf('区域')).toEqual({
       status: 'ready',
-      candidates: [{ value: 'east', label: '华东' }]
+      candidates: [{ value: 'east', label: '华东' }],
     });
   });
 });
 
-describe('candidate request identity',()=>{
-  it('rejects old success and old failure after reload, without deleting the active request',async()=>{
-    const {gateway,calls}=deferredGateway();const loader=createDimensionValuesLoader(gateway);const snapshot=track(loader);
-    loader.load('x');loader.reload('x');calls[0]!.deferred.resolve({kind:'values',candidates:[{value:'old',label:'old'}]});await settled();expect(snapshot('x')).toEqual({status:'loading'});
-    loader.reload('x');calls[1]!.deferred.reject(new Error('old failure'));await settled();expect(snapshot('x')).toEqual({status:'loading'});
-    calls[2]!.deferred.resolve({kind:'values',candidates:[{value:'new',label:'new'}]});await settled();expect(snapshot('x')).toMatchObject({status:'ready',candidates:[{value:'new'}]});loader.dispose();
+describe('candidate request identity', () => {
+  it('rejects old success and old failure after reload, without deleting the active request', async () => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    const snapshot = track(loader);
+    loader.load('x');
+    loader.reload('x');
+    calls[0]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'old', label: 'old' }] });
+    await settled();
+    expect(snapshot('x')).toEqual({ status: 'loading' });
+    loader.reload('x');
+    calls[1]!.deferred.reject(new Error('old failure'));
+    await settled();
+    expect(snapshot('x')).toEqual({ status: 'loading' });
+    calls[2]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'new', label: 'new' }] });
+    await settled();
+    expect(snapshot('x')).toMatchObject({ status: 'ready', candidates: [{ value: 'new' }] });
+    loader.dispose();
   });
-  it('isolates same dimensions by filter and level and canonicalizes complete constraints',async()=>{
-    const {gateway,calls}=deferredGateway();const loader=createDimensionValuesLoader(gateway);const snapshot=track(loader);
-    loader.load('x',{a:['2','1','1']},{filterId:'one',level:'l1'});loader.load('x',{a:['1','2']},{filterId:'one',level:'l1'});loader.load('x',{a:['1']},{filterId:'two',level:'l1'});loader.load('x',{a:['1']},{filterId:'one',level:'l2'});expect(calls).toHaveLength(3);
-    calls[0]!.deferred.resolve({kind:'values',candidates:[{value:'a',label:'A'}]});calls[1]!.deferred.resolve({kind:'values',candidates:[]});await settled();expect(snapshot(candidateScopeKey('one','x','l1'))).toMatchObject({status:'ready'});expect(snapshot(candidateScopeKey('two','x','l1'))).toMatchObject({status:'empty'});expect(snapshot(candidateScopeKey('one','x','l2'))).toMatchObject({status:'loading'});loader.dispose();
+  it('isolates same dimensions by filter and level and canonicalizes complete constraints', async () => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    const snapshot = track(loader);
+    loader.load('x', { a: ['2', '1', '1'] }, { filterId: 'one', level: 'l1' });
+    loader.load('x', { a: ['1', '2'] }, { filterId: 'one', level: 'l1' });
+    loader.load('x', { a: ['1'] }, { filterId: 'two', level: 'l1' });
+    loader.load('x', { a: ['1'] }, { filterId: 'one', level: 'l2' });
+    expect(calls).toHaveLength(3);
+    calls[0]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'a', label: 'A' }] });
+    calls[1]!.deferred.resolve({ kind: 'values', candidates: [] });
+    await settled();
+    expect(snapshot(candidateScopeKey('one', 'x', 'l1'))).toMatchObject({ status: 'ready' });
+    expect(snapshot(candidateScopeKey('two', 'x', 'l1'))).toMatchObject({ status: 'empty' });
+    expect(snapshot(candidateScopeKey('one', 'x', 'l2'))).toMatchObject({ status: 'loading' });
+    loader.dispose();
   });
 });
-
 
 it('ancestor draft cannot reuse an old ready grandchild while sibling candidates reload', async () => {
   const declarations: FilterDeclaration[] = [
-    {id:'a',type:'dimension',dimension:'region'},
-    {id:'b',type:'dimension',dimension:'department',dependsOn:'a'},
-    {id:'c',type:'dimension',dimension:'office',dependsOn:'b'}
+    { id: 'a', type: 'dimension', dimension: 'region' },
+    { id: 'b', type: 'dimension', dimension: 'department', dependsOn: 'a' },
+    { id: 'c', type: 'dimension', dimension: 'office', dependsOn: 'b' },
   ];
-  const value = (dimension:string, selected:string) => ({type:'dimension' as const,dimension,values:[selected]});
-  const state = createFilterState(new Map([['a',value('region','old')],['b',value('department','same')],['c',value('office','same')]]),declarations,new Map(),{candidates:true});
-  const {gateway,calls}=deferredGateway();const loader=createDimensionValuesLoader(gateway);
-  let values:FilterValues=new Map();let ready=false;const gates:string[][]=[];
-  const load = () => {for(const declaration of declarations)if(declaration.type==='dimension')loader.load(declaration.dimension,cascadeConstraints(declaration,declarations,values),{filterId:declaration.id,context:cascadeContext(declaration,declarations,values)});};
-  state.subscribe(()=>gates.push([...state.blocked()]));
-  state.subscribe(next=>{const changed=values!==next;values=next;if(ready&&changed)load();});
-  loader.subscribe(next=>{for(const declaration of declarations)if(declaration.type==='dimension'){
-    const receipt=next.get(candidateScopeKey(declaration.id,declaration.dimension,undefined,cascadeContext(declaration,declarations,values)));
-    if(receipt&&receipt.status!=='idle')state.candidate(declaration.id,receipt.status,receipt.status==='ready'?receipt.candidates.map(item=>item.value):undefined);
-  }});
-  ready=true;load();
-  for(const call of calls)call.deferred.resolve({kind:'values',candidates:[{value:call.dimension==='region'?'old':'same',label:'candidate'},{value:'new',label:'new'}]});
-  await settled();expect([...state.blocked()]).toEqual([]);
-  gates.length=0;
-  state.writeMany([['a',value('region','new')],['b',value('department','same')],['c',value('office','same')]]);
-  expect(gates.length).toBeGreaterThan(0);expect(gates.every(gate=>gate.includes('c'))).toBe(true);
-  expect(state.blocked().has('c')).toBe(true);
-  const pending=calls.slice(3);expect(pending.map(call=>call.dimension).sort()).toEqual(['department','office']);
-  pending.find(call=>call.dimension==='department')!.deferred.resolve({kind:'values',candidates:[{value:'same',label:'same'}]});await settled();
-  expect(state.blocked().has('c')).toBe(true);
-  pending.find(call=>call.dimension==='office')!.deferred.resolve({kind:'values',candidates:[{value:'same',label:'same'}]});await settled();
+  const value = (dimension: string, selected: string) => ({
+    type: 'dimension' as const,
+    dimension,
+    values: [selected],
+  });
+  const state = createFilterState(
+    new Map([
+      ['a', value('region', 'old')],
+      ['b', value('department', 'same')],
+      ['c', value('office', 'same')],
+    ]),
+    declarations,
+    new Map(),
+    { candidates: true },
+  );
+  const { gateway, calls } = deferredGateway();
+  const loader = createDimensionValuesLoader(gateway);
+  let values: FilterValues = new Map();
+  let ready = false;
+  const gates: string[][] = [];
+  const load = () => {
+    for (const declaration of declarations) {
+      if (declaration.type === 'dimension') {
+        loader.load(declaration.dimension, cascadeConstraints(declaration, declarations, values), {
+          filterId: declaration.id,
+          context: cascadeContext(declaration, declarations, values),
+        });
+      }
+    }
+  };
+  state.subscribe(() => gates.push([...state.blocked()]));
+  state.subscribe((next) => {
+    const changed = values !== next;
+    values = next;
+    if (ready && changed) {
+      load();
+    }
+  });
+  loader.subscribe((next) => {
+    for (const declaration of declarations) {
+      if (declaration.type === 'dimension') {
+        const receipt = next.get(
+          candidateScopeKey(
+            declaration.id,
+            declaration.dimension,
+            undefined,
+            cascadeContext(declaration, declarations, values),
+          ),
+        );
+        if (receipt && receipt.status !== 'idle') {
+          state.candidate(
+            declaration.id,
+            receipt.status,
+            receipt.status === 'ready' ? receipt.candidates.map((item) => item.value) : undefined,
+          );
+        }
+      }
+    }
+  });
+  ready = true;
+  load();
+  for (const call of calls) {
+    call.deferred.resolve({
+      kind: 'values',
+      candidates: [
+        { value: call.dimension === 'region' ? 'old' : 'same', label: 'candidate' },
+        { value: 'new', label: 'new' },
+      ],
+    });
+  }
+  await settled();
   expect([...state.blocked()]).toEqual([]);
-  gates.length=0;state.commit({type:'restore',values:new Map([['a',value('region','third')],['b',value('department','same')],['c',value('office','same')]])});
-  expect(gates.every(gate=>gate.includes('c'))).toBe(true);expect(state.blocked().has('c')).toBe(true);
+  gates.length = 0;
+  state.writeMany([
+    ['a', value('region', 'new')],
+    ['b', value('department', 'same')],
+    ['c', value('office', 'same')],
+  ]);
+  expect(gates.length).toBeGreaterThan(0);
+  expect(gates.every((gate) => gate.includes('c'))).toBe(true);
+  expect(state.blocked().has('c')).toBe(true);
+  const pending = calls.slice(3);
+  expect(pending.map((call) => call.dimension).sort()).toEqual(['department', 'office']);
+  pending
+    .find((call) => call.dimension === 'department')!
+    .deferred.resolve({ kind: 'values', candidates: [{ value: 'same', label: 'same' }] });
+  await settled();
+  expect(state.blocked().has('c')).toBe(true);
+  pending
+    .find((call) => call.dimension === 'office')!
+    .deferred.resolve({ kind: 'values', candidates: [{ value: 'same', label: 'same' }] });
+  await settled();
+  expect([...state.blocked()]).toEqual([]);
+  gates.length = 0;
+  state.commit({
+    type: 'restore',
+    values: new Map([
+      ['a', value('region', 'third')],
+      ['b', value('department', 'same')],
+      ['c', value('office', 'same')],
+    ]),
+  });
+  expect(gates.every((gate) => gate.includes('c'))).toBe(true);
+  expect(state.blocked().has('c')).toBe(true);
   loader.dispose();
 });
 
-for (const late of ['success', 'failure'] as const) it('unavailable invalidates pending candidate ' + late + ' and forces a fresh recovery', async () => {
-  const {gateway,calls}=deferredGateway();
-  const loader=createDimensionValuesLoader(gateway);
-  const snapshotOf=track(loader);
-  const scope={filterId:'months',context:'fact-ready'};
-  const slot=candidateScopeKey('months','month');
-  loader.load('month',undefined,scope);loader.unavailable('month',{...scope,context:'fact-loading'});
-  expect(calls[0]!.signal?.aborted).toBe(true);
-  if(late==='success')calls[0]!.deferred.resolve({kind:'values',candidates:[{value:'old',label:'old'}]});else calls[0]!.deferred.reject(Error('late'));
-  await settled();expect(snapshotOf(slot)).toEqual({status:'unavailable'});
-  loader.load('month',undefined,scope);expect(calls).toHaveLength(2);calls[1]!.deferred.resolve({kind:'values',candidates:[{value:'new',label:'new'}]});await settled();expect(snapshotOf(slot)).toEqual({status:'ready',candidates:[{value:'new',label:'new'}]});loader.dispose();
-});
-it('isolates consumer identities and discards both success and error from a canceled generation',async()=>{
- const {gateway,calls}=deferredGateway();const loader=createDimensionValuesLoader(gateway);
- let snapshots:DimensionValuesSnapshots=new Map();loader.subscribe(next=>snapshots=next);
- loader.load('region',{parent:['a']},'first');loader.load('region',{parent:['b']},'second');
- loader.reload('region',{parent:['c']},'first');
- calls[0]!.deferred.resolve({kind:'values',candidates:[{value:'stale',label:'stale'}]});await settled();
- expect(dimensionValuesSnapshot(snapshots,'region','first').status).toBe('loading');
- calls[1]!.deferred.resolve({kind:'values',candidates:[{value:'b',label:'b'}]});calls[2]!.deferred.resolve({kind:'values',candidates:[{value:'c',label:'c'}]});await settled();
- expect(dimensionValuesSnapshot(snapshots,'region','first')).toEqual({status:'ready',candidates:[{value:'c',label:'c'}]});
- expect(dimensionValuesSnapshot(snapshots,'region','second')).toEqual({status:'ready',candidates:[{value:'b',label:'b'}]});
- loader.dispose();
+for (const late of ['success', 'failure'] as const) {
+  it(
+    'unavailable invalidates pending candidate ' + late + ' and forces a fresh recovery',
+    async () => {
+      const { gateway, calls } = deferredGateway();
+      const loader = createDimensionValuesLoader(gateway);
+      const snapshotOf = track(loader);
+      const scope = { filterId: 'months', context: 'fact-ready' };
+      const slot = candidateScopeKey('months', 'month');
+      loader.load('month', undefined, scope);
+      loader.unavailable('month', { ...scope, context: 'fact-loading' });
+      expect(calls[0]!.signal?.aborted).toBe(true);
+      if (late === 'success') {
+        calls[0]!.deferred.resolve({
+          kind: 'values',
+          candidates: [{ value: 'old', label: 'old' }],
+        });
+      } else {
+        calls[0]!.deferred.reject(Error('late'));
+      }
+      await settled();
+      expect(snapshotOf(slot)).toEqual({ status: 'unavailable' });
+      loader.load('month', undefined, scope);
+      expect(calls).toHaveLength(2);
+      calls[1]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'new', label: 'new' }] });
+      await settled();
+      expect(snapshotOf(slot)).toEqual({
+        status: 'ready',
+        candidates: [{ value: 'new', label: 'new' }],
+      });
+      loader.dispose();
+    },
+  );
+}
+it('isolates consumer identities and discards both success and error from a canceled generation', async () => {
+  const { gateway, calls } = deferredGateway();
+  const loader = createDimensionValuesLoader(gateway);
+  let snapshots: DimensionValuesSnapshots = new Map();
+  loader.subscribe((next) => (snapshots = next));
+  loader.load('region', { parent: ['a'] }, 'first');
+  loader.load('region', { parent: ['b'] }, 'second');
+  loader.reload('region', { parent: ['c'] }, 'first');
+  calls[0]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'stale', label: 'stale' }] });
+  await settled();
+  expect(dimensionValuesSnapshot(snapshots, 'region', 'first').status).toBe('loading');
+  calls[1]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'b', label: 'b' }] });
+  calls[2]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'c', label: 'c' }] });
+  await settled();
+  expect(dimensionValuesSnapshot(snapshots, 'region', 'first')).toEqual({
+    status: 'ready',
+    candidates: [{ value: 'c', label: 'c' }],
+  });
+  expect(dimensionValuesSnapshot(snapshots, 'region', 'second')).toEqual({
+    status: 'ready',
+    candidates: [{ value: 'b', label: 'b' }],
+  });
+  loader.dispose();
 });
 it('reload ignores an older response even when its adapter ignores cancellation', async () => {
   const { gateway, calls } = deferredGateway();
   const loader = createDimensionValuesLoader(gateway);
   const snapshotOf = track(loader);
-  loader.load('区域'); loader.reload('区域', { 上游: ['新范围'] });
+  loader.load('区域');
+  loader.reload('区域', { 上游: ['新范围'] });
   calls[0].deferred.resolve({ kind: 'values', candidates: [{ value: 'old', label: '旧范围' }] });
-  await settled(); expect(snapshotOf('区域').status).toBe('loading');
+  await settled();
+  expect(snapshotOf('区域').status).toBe('loading');
   calls[1].deferred.resolve({ kind: 'values', candidates: [{ value: 'new', label: '新范围' }] });
-  await settled(); expect(snapshotOf('区域')).toMatchObject({ status: 'ready', candidates: [{ value: 'new', label: '新范围' }] });
+  await settled();
+  expect(snapshotOf('区域')).toMatchObject({
+    status: 'ready',
+    candidates: [{ value: 'new', label: '新范围' }],
+  });
   loader.dispose();
 });
 
@@ -320,24 +467,30 @@ it('silently drops external abort/DQE_CANCELLED without caching error and allows
 });
 
 describe('候选请求取消期间的同步重入', (): void => {
-  it.each(['B', 'C'])('中止回调强制重读 %s 时，外层请求让出同一槽位', async (parent): Promise<void> => {
-    const { gateway, calls } = deferredGateway();
-    const loader = createDimensionValuesLoader(gateway);
-    const snapshot = track(loader);
-    const latest = { parent: [parent] };
-    loader.load('child', { parent: ['A'] });
-    calls[0].signal?.addEventListener('abort', (): void => loader.reload('child', latest));
-    loader.load('child', { parent: ['B'] });
+  it.each(['B', 'C'])(
+    '中止回调强制重读 %s 时，外层请求让出同一槽位',
+    async (parent): Promise<void> => {
+      const { gateway, calls } = deferredGateway();
+      const loader = createDimensionValuesLoader(gateway);
+      const snapshot = track(loader);
+      const latest = { parent: [parent] };
+      loader.load('child', { parent: ['A'] });
+      calls[0].signal?.addEventListener('abort', (): void => loader.reload('child', latest));
+      loader.load('child', { parent: ['B'] });
 
-    expect(calls).toHaveLength(2);
-    calls[1].deferred.resolve({ kind: 'values', candidates: [{ value: parent, label: parent }] });
-    calls[0].deferred.reject(new Error('迟到的旧范围错误'));
-    await settled();
-    loader.load('child', latest);
-    expect(calls).toHaveLength(2);
-    expect(snapshot('child')).toEqual({ status: 'ready', candidates: [{ value: parent, label: parent }] });
-    loader.dispose();
-  });
+      expect(calls).toHaveLength(2);
+      calls[1].deferred.resolve({ kind: 'values', candidates: [{ value: parent, label: parent }] });
+      calls[0].deferred.reject(new Error('迟到的旧范围错误'));
+      await settled();
+      loader.load('child', latest);
+      expect(calls).toHaveLength(2);
+      expect(snapshot('child')).toEqual({
+        status: 'ready',
+        candidates: [{ value: parent, label: parent }],
+      });
+      loader.dispose();
+    },
+  );
 
   it('中止回调销毁会话后不再启动新请求', (): void => {
     const { gateway, calls } = deferredGateway();
@@ -372,7 +525,10 @@ describe('候选请求取消期间的同步重入', (): void => {
     expect(snapshot(slot)).toEqual({ status: 'loading' });
     calls[1].deferred.reject(new Error('新请求失败'));
     await settled();
-    expect(snapshot(slot)).toEqual({ status: 'error', error: { code: 'UNKNOWN', message: '新请求失败' } });
+    expect(snapshot(slot)).toEqual({
+      status: 'error',
+      error: { code: 'UNKNOWN', message: '新请求失败' },
+    });
     loader.reload('region', undefined, scope);
     calls[2].deferred.resolve({ kind: 'values', candidates: [] });
     await settled();
@@ -390,7 +546,9 @@ describe('候选请求取消期间的同步重入', (): void => {
     loader.reload('region', undefined, scope);
     calls[0].deferred.resolve({ kind: 'values', candidates: [] });
     await settled();
-    expect(snapshot(candidateScopeKey(scope.filterId, 'region'))).toEqual({ status: 'unavailable' });
+    expect(snapshot(candidateScopeKey(scope.filterId, 'region'))).toEqual({
+      status: 'unavailable',
+    });
     expect(calls).toHaveLength(1);
     loader.dispose();
   });
@@ -454,7 +612,10 @@ describe('普通维度候选回执的运行时边界', (): void => {
     ];
     calls[0].deferred.resolve({ kind: 'values', candidates: rows });
     await settled();
-    expect(snapshot('region')).toEqual({ status: 'ready', candidates: [rows[2], rows[1], rows[3]] });
+    expect(snapshot('region')).toEqual({
+      status: 'ready',
+      candidates: [rows[2], rows[1], rows[3]],
+    });
     loader.dispose();
   });
 
@@ -486,9 +647,14 @@ describe('普通维度候选回执的运行时边界', (): void => {
       },
     });
     const snapshot = track(loader);
-    loader.loadFilter({
-      dimension: 'region', filterId: 'area', constraints: { dimensions: {}, times: {} },
-    }, 'current');
+    loader.loadFilter(
+      {
+        dimension: 'region',
+        filterId: 'area',
+        constraints: { dimensions: {}, times: {} },
+      },
+      'current',
+    );
     await settled();
     expect(snapshot(candidateScopeKey('area', 'region'))).toEqual({
       status: 'error',

@@ -12,7 +12,7 @@ import {
   projectDomainFields,
   projectDomainMetrics,
   type MetadataField,
-  type MetadataMetricEntry
+  type MetadataMetricEntry,
 } from '../src/semantic-surface-metadata';
 
 interface ExampleSchema {
@@ -40,11 +40,11 @@ describe('数据上下文同面守卫', () => {
       const matches = exampleSchemas.filter((schema) => schema.id === domain.id);
       expect(
         matches,
-        `schema-metadata.example.json 应恰好声明一个 id 为 ${domain.id} 的 schema`
+        `schema-metadata.example.json 应恰好声明一个 id 为 ${domain.id} 的 schema`,
       ).toHaveLength(1);
       expect(matches[0]!.name).toBe(domain.name);
       expect(matches[0]!.objects).toHaveLength(1);
-    }
+    },
   );
 
   it.each(semanticSurface.map((domain) => [domain.name, domain] as const))(
@@ -57,10 +57,10 @@ describe('数据上下文同面守卫', () => {
       const differences = diffFields(actualFields, expectedFields);
       expect(
         differences,
-        `业务域「${domain.name}」的 Schema 元数据与语义面不同步:${differences.join(';')}`
+        `业务域「${domain.name}」的 Schema 元数据与语义面不同步:${differences.join(';')}`,
       ).toEqual([]);
       expect(actualFields).toEqual(expectedFields);
-    }
+    },
   );
 
   // 指标自 Schema 元数据 1.1 起是业务域级指标条目(ADR-0044),不再是
@@ -75,10 +75,10 @@ describe('数据上下文同面守卫', () => {
       const differences = diffEntries(actualMetrics, expectedMetrics, '指标条目');
       expect(
         differences,
-        `业务域「${domain.name}」的指标条目与语义面不同步:${differences.join(';')}`
+        `业务域「${domain.name}」的指标条目与语义面不同步:${differences.join(';')}`,
       ).toEqual([]);
       expect(actualMetrics).toEqual(expectedMetrics);
-    }
+    },
   );
 
   it('示例中的字段声明不含 measure 角色(指标已迁出为指标条目)', () => {
@@ -91,24 +91,22 @@ describe('数据上下文同面守卫', () => {
 
   it('语义面指标名与维度名不与示例中其他 schema 的声明冲突', () => {
     const surfaceSchemaIds = new Set(semanticSurface.map((domain) => domain.id));
-    const otherSchemas = exampleSchemas.filter(
-      (schema) => !surfaceSchemaIds.has(schema.id)
-    );
+    const otherSchemas = exampleSchemas.filter((schema) => !surfaceSchemaIds.has(schema.id));
     const otherFieldNames = new Set([
       ...otherSchemas
         .flatMap((schema) => schema.objects.flatMap((object) => object.fields))
         .map((field) => field.name),
-      ...otherSchemas.flatMap((schema) => schema.metrics.map((metric) => metric.name))
+      ...otherSchemas.flatMap((schema) => schema.metrics.map((metric) => metric.name)),
     ]);
     const surfaceNames = semanticSurface.flatMap((domain) => [
       ...domain.metrics.map((metric) => metric.name),
-      ...domain.dimensions.map((dimension) => dimension.name)
+      ...domain.dimensions.map((dimension) => dimension.name),
     ]);
 
     // 「客户级别」在客户活动 schema 中已有精确匹配场景的声明,语义面沿用
     // 同名维度但取值域不同,这是刻意保留的近义场景;其余名称不得撞名。
     const collisions = surfaceNames.filter(
-      (name) => name !== '客户级别' && otherFieldNames.has(name)
+      (name) => name !== '客户级别' && otherFieldNames.has(name),
     );
     expect(collisions).toEqual([]);
   });
@@ -117,54 +115,52 @@ describe('数据上下文同面守卫', () => {
     semanticSurface.flatMap((domain) => {
       const schema = exampleSchemas.find((candidate) => candidate.id === domain.id);
       return (schema?.verifiedQueries ?? []).map(
-        (query) => [domain.name, query.id, query] as const
+        (query) => [domain.name, query.id, query] as const,
       );
-    })
-  )(
-    '业务域「%s」的已验证查询 %s 可经语义面真实执行',
-    (_domainName, _queryId, query) => {
-      expect(query.body!.dsl_list).toHaveLength(1);
-      const result = executeDqeItem(query.body!.dsl_list[0]);
+    }),
+  )('业务域「%s」的已验证查询 %s 可经语义面真实执行', (_domainName, _queryId, query) => {
+    expect(query.body!.dsl_list).toHaveLength(1);
+    const result = executeDqeItem(query.body!.dsl_list[0]);
 
-      expect(result.code).toBe('SUCCESS');
-      expect(result.data.length).toBeGreaterThan(0);
-      for (const field of query.resultFields) {
-        expect(result.data[0]).toHaveProperty(field.name);
-        expect(
-          result.dqe.columns.map((column) => column.caption)
-        ).toContain(field.name);
-      }
+    expect(result.code).toBe('SUCCESS');
+    expect(result.data.length).toBeGreaterThan(0);
+    for (const field of query.resultFields) {
+      expect(result.data[0]).toHaveProperty(field.name);
+      expect(result.dqe.columns.map((column) => column.caption)).toContain(field.name);
     }
-  );
+  });
 });
 
-function diffFields(
-  actual: MetadataField[],
-  expected: MetadataField[]
-): string[] {
+function diffFields(actual: MetadataField[], expected: MetadataField[]): string[] {
   return diffEntries(actual, expected, '字段');
 }
 
 function diffEntries<Entry extends { name: string }>(
   actual: Entry[],
   expected: Entry[],
-  label: string
+  label: string,
 ): string[] {
   const actualByName = new Map(actual.map((entry) => [entry.name, entry]));
   const expectedByName = new Map(expected.map((entry) => [entry.name, entry]));
   const differences: string[] = [];
   for (const name of expectedByName.keys()) {
-    if (!actualByName.has(name)) differences.push(`示例缺少${label}「${name}」`);
+    if (!actualByName.has(name)) {
+      differences.push(`示例缺少${label}「${name}」`);
+    }
   }
   for (const name of actualByName.keys()) {
-    if (!expectedByName.has(name)) differences.push(`示例多出${label}「${name}」`);
+    if (!expectedByName.has(name)) {
+      differences.push(`示例多出${label}「${name}」`);
+    }
   }
   for (const [name, expectedEntry] of expectedByName) {
     const actualEntry = actualByName.get(name);
-    if (!actualEntry) continue;
+    if (!actualEntry) {
+      continue;
+    }
     if (stableStringify(actualEntry) !== stableStringify(expectedEntry)) {
       differences.push(
-        `${label}「${name}」声明不一致(期望 ${JSON.stringify(expectedEntry)},实际 ${JSON.stringify(actualEntry)})`
+        `${label}「${name}」声明不一致(期望 ${JSON.stringify(expectedEntry)},实际 ${JSON.stringify(actualEntry)})`,
       );
     }
   }

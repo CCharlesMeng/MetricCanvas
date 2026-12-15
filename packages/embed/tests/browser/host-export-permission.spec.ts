@@ -9,10 +9,10 @@ declare global {
 }
 
 for (const id of ['business-decision-all-details', 'ioc-opportunity-list']) {
-  test(`mount and update apply host Excel permission to ${id}`, async ({page}) => {
+  test(`mount and update apply host Excel permission to ${id}`, async ({ page }) => {
     await page.goto('/pages/' + id + '?mtime=2026-04');
     const table = page.locator('.table-widget').first();
-    const button = table.getByRole('button', {name:'导出', exact:true});
+    const button = table.getByRole('button', { name: '导出', exact: true });
     await expect(table).toBeVisible();
     await page.evaluate(() => {
       window.runtime.destroy();
@@ -21,33 +21,42 @@ for (const id of ['business-decision-all-details', 'ioc-opportunity-list']) {
         dataGateway: window.dataGateway,
         initialSearch: location.search,
         displayInputs: {
-          getSnapshot: () => ({permissionRevision:'demo', values:{}, permissions:{canExport:{status:'ready',value:false}}}),
-          subscribe: () => () => {}
-        }
+          getSnapshot: () => ({
+            permissionRevision: 'demo',
+            values: {},
+            permissions: { canExport: { status: 'ready', value: false } },
+          }),
+          subscribe: () => () => {},
+        },
       };
-      window.runtime = MetricCanvas.mount('#dashboard', {...original, permissions:{canExport:false}});
-      Object.assign(window, {setExportPermission(permissions: RuntimeInput['permissions']) {
-        window.runtime.update({...original, permissions});
-      }});
+      window.runtime = MetricCanvas.mount('#dashboard', {
+        ...original,
+        permissions: { canExport: false },
+      });
+      Object.assign(window, {
+        setExportPermission(permissions: RuntimeInput['permissions']) {
+          window.runtime.update({ ...original, permissions });
+        },
+      });
     });
     await expect(table).toBeVisible();
     await expect(button).toHaveCount(0);
     async function update(permissions?: unknown) {
-      await page.evaluate(value => window.setExportPermission(value), permissions);
+      await page.evaluate((value) => window.setExportPermission(value), permissions);
     }
-    await update({canExport:true});
+    await update({ canExport: true });
     await expect(button).toBeVisible();
     if (id === 'ioc-opportunity-list') {
       const downloaded = page.waitForEvent('download');
       await button.click();
       expect((await downloaded).suggestedFilename()).toMatch(/\.xlsx$/);
     }
-    await update({canExport:false});
+    await update({ canExport: false });
     await expect(button).toHaveCount(0);
-    await update({canExport:true});
+    await update({ canExport: true });
     await update({});
     await expect(button).toHaveCount(0);
-    await update({canExport:'true'});
+    await update({ canExport: 'true' });
     await expect(button).toHaveCount(0);
     await update(null);
     await expect(button).toHaveCount(0);

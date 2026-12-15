@@ -3,11 +3,9 @@ import { dimensionValuesFor } from '../src/dimension-value-surface';
 
 describe('DQE Sim 维度候选值闭集', () => {
   it('IOC 五维不扩入问数语义面，仍由候选值专用闭集确定性返回', () => {
-    expect(dimensionValuesFor('cloud-class')).toEqual([
-      { value: '公有云', label: '公有云' }
-    ]);
+    expect(dimensionValuesFor('cloud-class')).toEqual([{ value: '公有云', label: '公有云' }]);
     expect(dimensionValuesFor('project-initiation-level')).toEqual(
-      ['L1', 'L2', 'L3', 'L4'].map((value) => ({ value, label: value }))
+      ['L1', 'L2', 'L3', 'L4'].map((value) => ({ value, label: value })),
     );
     expect(dimensionValuesFor('geo-pc-code')).toEqual([
       { value: 'R05', label: '欧洲' },
@@ -17,7 +15,7 @@ describe('DQE Sim 维度候选值闭集', () => {
       { value: 'R99', label: '中国' },
       { value: 'TBD-LATAM', label: '拉美' },
       { value: 'TBD-SAF', label: '南部非洲' },
-      { value: 'TBD-RU', label: '俄罗斯' }
+      { value: 'TBD-RU', label: '俄罗斯' },
     ]);
     expect(dimensionValuesFor('region-dept-code')).toEqual([
       { value: 'CN-BJ', label: '北京' },
@@ -27,7 +25,7 @@ describe('DQE Sim 维度候选值闭集', () => {
       { value: 'CN-NORTH', label: '华北地区部' },
       { value: 'CN-SOUTH', label: '华南地区部' },
       { value: 'CN-WEST', label: '西部地区部' },
-      { value: 'APAC', label: '亚太地区部' }
+      { value: 'APAC', label: '亚太地区部' },
     ]);
     expect(dimensionValuesFor('rep-office-code')).toEqual([
       { value: 'SH-01', label: '上海代表处' },
@@ -40,24 +38,24 @@ describe('DQE Sim 维度候选值闭集', () => {
       { value: 'TJ-01', label: '天津代表处' },
       { value: 'XA-01', label: '西安代表处' },
       { value: 'GZ-01', label: '广州代表处' },
-      { value: 'NJ-01', label: '南京代表处' }
+      { value: 'NJ-01', label: '南京代表处' },
     ]);
   });
 
   it('机会点清单的业务维度编码即名称，取值域与清单夹具自洽', () => {
     expect(dimensionValuesFor('overdue-status')).toEqual(
-      ['正常', '超期'].map((value) => ({ value, label: value }))
+      ['正常', '超期'].map((value) => ({ value, label: value })),
     );
     expect(dimensionValuesFor('opportunity-step')).toEqual(
       ['初步接洽', '需求确认', '技术方案', '商务谈判'].map((value) => ({
         value,
-        label: value
-      }))
+        label: value,
+      })),
     );
     expect(dimensionValuesFor('public-cloud-na-level')?.map((c) => c.value)).toEqual([
       '战略客户',
       '重要客户',
-      '普通客户'
+      '普通客户',
     ]);
   });
 
@@ -65,11 +63,11 @@ describe('DQE Sim 维度候选值闭集', () => {
     expect(dimensionValuesFor('区域')).toEqual(
       ['华东', '华南', '华北', '西南', '华中', '东北', '西北'].map((value) => ({
         value,
-        label: value
-      }))
+        label: value,
+      })),
     );
     expect(dimensionValuesFor('客户级别')).toEqual(
-      ['卓越', '战略', '核心', '成长'].map((value) => ({ value, label: value }))
+      ['卓越', '战略', '核心', '成长'].map((value) => ({ value, label: value })),
     );
   });
 

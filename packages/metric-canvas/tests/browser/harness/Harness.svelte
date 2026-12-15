@@ -1,13 +1,25 @@
 <script lang="ts">
   import { RuntimeView } from '@metriccanvas/engine/ui';
-  import { MetricCanvas, normalizeAuthoringDropTarget, type AuthoringComponentLocator, type AuthoringDraftSection, type AuthoringIntent } from '@metriccanvas/metric-canvas';
+  import {
+    MetricCanvas,
+    normalizeAuthoringDropTarget,
+    type AuthoringComponentLocator,
+    type AuthoringDraftSection,
+    type AuthoringIntent,
+  } from '@metriccanvas/metric-canvas';
   import { document, gateway, validDocument } from './document';
   import metricExample from '../../../../../pages/capabilities/layout/layout-cards-tabs-and-i18n.json';
 
   const params = new URLSearchParams(location.search);
   const layout = params.get('layout') === 'dashboard' ? 'dashboard' : 'report';
   const { layout: _defaultLayout, ...baseContent } = document;
-  const content = { ...baseContent, sections: baseContent.sections.map(section => ({ ...section, container: params.get('container') === 'panel' ? 'panel' : section.container })) };
+  const content = {
+    ...baseContent,
+    sections: baseContent.sections.map((section) => ({
+      ...section,
+      container: params.get('container') === 'panel' ? 'panel' : section.container,
+    })),
+  };
   let initial;
   if (params.get('scenario') === 'metric-before') {
     initial = metricExample;
@@ -24,29 +36,54 @@
   let draftSections = $state<AuthoringDraftSection[]>();
   let intents = $state<AuthoringIntent[]>([]);
   let calls = $state({ canvas: 0, runtime: 0 });
-  const canvasGateway = gateway(() => calls.canvas += 1);
-  const runtimeGateway = gateway(() => calls.runtime += 1);
+  const canvasGateway = gateway(() => (calls.canvas += 1));
+  const runtimeGateway = gateway(() => (calls.runtime += 1));
 
   function onintent(intent: AuthoringIntent) {
     intents.push(intent);
-    if (intent.type === 'select_component') selected = intent.locator;
+    if (intent.type === 'select_component') {
+      selected = intent.locator;
+    }
     if (intent.type === 'edit_component') {
-      current = validDocument({ ...current, sections: current.sections.map((section) => ({ ...section,
-        components: section.components.map((component) => component.id === intent.locator.componentId ? {
-          ...component, props: { ...component.props, ...(intent.edit.title === undefined ? {} : { title: intent.edit.title }) },
-          layout: { ...component.layout, ...(intent.edit.span === undefined ? {} : { span: intent.edit.span }) }
-        } : component)
-      })) });
+      current = validDocument({
+        ...current,
+        sections: current.sections.map((section) => ({
+          ...section,
+          components: section.components.map((component) =>
+            component.id === intent.locator.componentId
+              ? {
+                  ...component,
+                  props: {
+                    ...component.props,
+                    ...(intent.edit.title === undefined ? {} : { title: intent.edit.title }),
+                  },
+                  layout: {
+                    ...component.layout,
+                    ...(intent.edit.span === undefined ? {} : { span: intent.edit.span }),
+                  },
+                }
+              : component,
+          ),
+        })),
+      });
     }
     if (intent.type === 'move_component' && draftSections) {
       const from = draftSections.find((section) => section.id === intent.locator.sectionId)!;
       const to = draftSections.find((section) => section.id === intent.destination.sectionId)!;
       const index = from.componentIds.indexOf(intent.locator.componentId);
-      const target = normalizeAuthoringDropTarget({ sectionId: from.id, index }, intent.destination, to.componentIds.length);
-      if (target.kind !== 'move') return;
+      const target = normalizeAuthoringDropTarget(
+        { sectionId: from.id, index },
+        intent.destination,
+        to.componentIds.length,
+      );
+      if (target.kind !== 'move') {
+        return;
+      }
       draftSections = draftSections.map((section) => {
         const ids = section.componentIds.filter((id) => id !== intent.locator.componentId);
-        if (section.id === to.id) ids.splice(target.destination.index, 0, intent.locator.componentId);
+        if (section.id === to.id) {
+          ids.splice(target.destination.index, 0, intent.locator.componentId);
+        }
         return { ...section, componentIds: ids };
       });
     }

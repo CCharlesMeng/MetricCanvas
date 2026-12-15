@@ -1,24 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount as render, unmount } from 'svelte';
 import {
-  downloadReport, downloadReportPdf, mount,
-  type RuntimeEvent, type RuntimeHandle, type RuntimeInput
+  downloadReport,
+  downloadReportPdf,
+  mount,
+  type RuntimeEvent,
+  type RuntimeHandle,
+  type RuntimeInput,
 } from '../src/index';
 
 // Keep the public instance registry and forwarding logic real. Only the component
 // boundary is replaced so Node can drive synchronous renderer failures.
-vi.mock('svelte', async (load): Promise<Record<string, unknown>> => ({
-  ...await load<typeof import('svelte')>(),
-  mount: vi.fn(),
-  unmount: vi.fn()
-}));
+vi.mock(
+  'svelte',
+  async (load): Promise<Record<string, unknown>> => ({
+    ...(await load<typeof import('svelte')>()),
+    mount: vi.fn(),
+    unmount: vi.fn(),
+  }),
+);
 
 type Root = Pick<RuntimeHandle, 'update' | 'downloadReport' | 'downloadReportPdf'>;
 type RenderOptions = {
   target: Surface;
   props: { initialInput: RuntimeInput; onEvent(event: RuntimeEvent): void };
 };
-const renderer = vi.mocked(render as unknown as (component: unknown, options: RenderOptions) => Root);
+const renderer = vi.mocked(
+  render as unknown as (component: unknown, options: RenderOptions) => Root,
+);
 const handles = new Set<RuntimeHandle>();
 const ready: RuntimeEvent = { type: 'ready', pageId: 'example' };
 const input = { document: { id: 'example' } };
@@ -38,13 +47,17 @@ class Host extends Surface {
   shadowRoot?: Surface;
   parent?: Surface;
 
-  constructor(readonly selector: string) { super(); }
+  constructor(readonly selector: string) {
+    super();
+  }
 
   matches(selector: string): boolean {
     return selector === '*' || selector === this.selector;
   }
 
-  get isConnected(): boolean { return this.parent !== undefined; }
+  get isConnected(): boolean {
+    return this.parent !== undefined;
+  }
 
   attachShadow({ mode }: ShadowRootInit): Surface {
     expect(mode).toBe('open');
@@ -62,7 +75,9 @@ class Host extends Surface {
     this.parent = undefined;
   }
 
-  element(): HTMLElement { return this as unknown as HTMLElement; }
+  element(): HTMLElement {
+    return this as unknown as HTMLElement;
+  }
 }
 
 function host(parent: Surface, selector: string): Host {
@@ -76,11 +91,14 @@ function root(): Root {
   return {
     update: vi.fn(),
     downloadReport: vi.fn<Root['downloadReport']>().mockResolvedValue(),
-    downloadReportPdf: vi.fn<Root['downloadReportPdf']>().mockResolvedValue()
+    downloadReportPdf: vi.fn<Root['downloadReportPdf']>().mockResolvedValue(),
   };
 }
 
-function attach(target: string | HTMLElement, options: Parameters<typeof mount>[1] = input): RuntimeHandle {
+function attach(
+  target: string | HTMLElement,
+  options: Parameters<typeof mount>[1] = input,
+): RuntimeHandle {
   const handle = mount(target, options);
   handles.add(handle);
   return handle;
@@ -97,7 +115,9 @@ beforeEach((): void => {
 });
 
 afterEach((): void => {
-  for (const handle of handles) handle.destroy();
+  for (const handle of handles) {
+    handle.destroy();
+  }
   handles.clear();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
@@ -112,7 +132,12 @@ describe('Embed instance ownership', (): void => {
     const replacement = vi.fn();
     const component = root();
     renderer.mockReturnValueOnce(component);
-    const handle = attach('#first', { ...input, locale: 'en-US', navigation: { back }, onEvent: first });
+    const handle = attach('#first', {
+      ...input,
+      locale: 'en-US',
+      navigation: { back },
+      onEvent: first,
+    });
     const { props, target: shadow } = renderer.mock.calls[0][1];
     const [wrapper] = target.children;
     expect(wrapper.shadowRoot).toBe(shadow);
@@ -218,11 +243,15 @@ describe('Embed instance ownership', (): void => {
     const target = host(page, '#root');
     const sibling = host(target, 'sibling');
     const cause = new Error('render failed');
-    renderer.mockImplementationOnce((): never => { throw cause; });
+    renderer.mockImplementationOnce((): never => {
+      throw cause;
+    });
     expect((): RuntimeHandle => attach('#root')).toThrow(cause);
     expect([...target.children]).toEqual([sibling]);
     const handle = attach('#root');
-    vi.mocked(unmount).mockImplementationOnce((): never => { throw cause; });
+    vi.mocked(unmount).mockImplementationOnce((): never => {
+      throw cause;
+    });
     expect((): void => handle.destroy()).toThrow(cause);
     expect([...target.children]).toEqual([sibling]);
     expect(attach('#root')).not.toBe(handle);

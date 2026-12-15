@@ -15,7 +15,7 @@ it('limits a menu to the available side, preserving the scroll position while me
     getBoundingClientRect(): Partial<DOMRect> {
       this.scrollTop = 0;
       return { width: 200, height: Number.parseFloat(style.maxHeight) || 300 };
-    }
+    },
   };
   const anchor = {
     ownerDocument: { defaultView: { innerWidth: 400, innerHeight: 300 } },
@@ -24,8 +24,8 @@ it('limits a menu to the available side, preserving the scroll position while me
       bottom: 250,
       left: 330,
       right: 370,
-      width: 40
-    })
+      width: 40,
+    }),
   };
   const result = popoverPosition(anchor as unknown as HTMLElement, panel as unknown as HTMLElement);
   expect(result).toEqual({ left: 192, top: 8, width: 40, visible: true });
@@ -38,27 +38,35 @@ it.each([
   [-80, 105, false],
   [400, 105, false],
   [45, 20, false],
-  [45, 500, false]
-] as const)('respects a shifted visual viewport for anchor (%i, %i)', (left, top, visible): void => {
-  const visualViewport = { width: 300, height: 360, offsetLeft: 40, offsetTop: 90 };
-  const anchor = {
-    ownerDocument: { defaultView: { visualViewport } },
-    getBoundingClientRect: (): Partial<DOMRect> => ({
-      left,
-      right: left + 50,
-      width: 50,
-      top,
-      bottom: top + 20
-    })
-  };
-  const panel = {
-    style: { removeProperty: vi.fn() },
-    getBoundingClientRect: (): Partial<DOMRect> => ({ width: 0, height: 40 })
-  };
-  const result = popoverPosition(anchor as unknown as HTMLElement, panel as unknown as HTMLElement);
-  expect(result.visible).toBe(visible);
-  if (visible) expect(result).toMatchObject({ left: 48, top: 129, width: 50 });
-});
+  [45, 500, false],
+] as const)(
+  'respects a shifted visual viewport for anchor (%i, %i)',
+  (left, top, visible): void => {
+    const visualViewport = { width: 300, height: 360, offsetLeft: 40, offsetTop: 90 };
+    const anchor = {
+      ownerDocument: { defaultView: { visualViewport } },
+      getBoundingClientRect: (): Partial<DOMRect> => ({
+        left,
+        right: left + 50,
+        width: 50,
+        top,
+        bottom: top + 20,
+      }),
+    };
+    const panel = {
+      style: { removeProperty: vi.fn() },
+      getBoundingClientRect: (): Partial<DOMRect> => ({ width: 0, height: 40 }),
+    };
+    const result = popoverPosition(
+      anchor as unknown as HTMLElement,
+      panel as unknown as HTMLElement,
+    );
+    expect(result.visible).toBe(visible);
+    if (visible) {
+      expect(result).toMatchObject({ left: 48, top: 129, width: 50 });
+    }
+  },
+);
 
 it('repositions for outer scrolling and viewport changes, then releases every listener', (): void => {
   const visualViewport = new EventTarget();
@@ -68,30 +76,51 @@ it('repositions for outer scrolling and viewport changes, then releases every li
   const captured = new Set<(event: Pick<Event, 'target'>) => void>();
   const doc = {
     defaultView: view,
-    addEventListener(type: string, listener: (event: Pick<Event, 'target'>) => void, capture: boolean): void {
-      if (type === 'scroll' && capture) captured.add(listener);
+    addEventListener(
+      type: string,
+      listener: (event: Pick<Event, 'target'>) => void,
+      capture: boolean,
+    ): void {
+      if (type === 'scroll' && capture) {
+        captured.add(listener);
+      }
     },
-    removeEventListener(type: string, listener: (event: Pick<Event, 'target'>) => void, capture: boolean): void {
-      if (type === 'scroll' && capture) captured.delete(listener);
-    }
+    removeEventListener(
+      type: string,
+      listener: (event: Pick<Event, 'target'>) => void,
+      capture: boolean,
+    ): void {
+      if (type === 'scroll' && capture) {
+        captured.delete(listener);
+      }
+    },
   };
   const anchor = { ownerDocument: doc } as unknown as HTMLElement;
   const child = new EventTarget();
-  const panel = { contains: (node: EventTarget): boolean => node === child } as unknown as HTMLElement;
+  const panel = {
+    contains: (node: EventTarget): boolean => node === child,
+  } as unknown as HTMLElement;
   const place = vi.fn();
   const observe = vi.fn();
   const disconnect = vi.fn();
   vi.stubGlobal('Node', EventTarget);
-  vi.stubGlobal('ResizeObserver', class {
-    observe = observe;
-    disconnect = disconnect;
-  });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = observe;
+      disconnect = disconnect;
+    },
+  );
   const stop = observePopover(anchor, place, panel);
   expect(observe.mock.calls).toEqual([[anchor], [panel]]);
-  for (const listener of captured) listener({ target: child });
+  for (const listener of captured) {
+    listener({ target: child });
+  }
   expect(place).not.toHaveBeenCalled();
   function notify(): void {
-    for (const listener of captured) listener({ target: view });
+    for (const listener of captured) {
+      listener({ target: view });
+    }
     view.dispatchEvent(new Event('resize'));
     visualViewport.dispatchEvent(new Event('resize'));
     visualViewport.dispatchEvent(new Event('scroll'));
@@ -108,19 +137,27 @@ it.each([
   ['Home', 1, 0],
   ['End', 0, 1],
   ['ArrowDown', 1, 0],
-  ['ArrowUp', 0, 1]
-] as const)('moves %s focus among enabled buttons and wraps at the edges', (key, current, next): void => {
-  const buttons = [{ focus: vi.fn() }, { focus: vi.fn() }];
-  const disabled = { focus: vi.fn() };
-  const querySelectorAll = (selector: string): typeof buttons =>
-    selector.includes(':disabled') ? buttons : [buttons[0], disabled, buttons[1]];
-  const event = { key, target: buttons[current], preventDefault: vi.fn() };
-  expect(movePopoverFocus(event as unknown as KeyboardEvent, { querySelectorAll } as unknown as HTMLElement)).toBe(true);
-  expect(disabled.focus).not.toHaveBeenCalled();
-  expect(event.preventDefault).toHaveBeenCalledOnce();
-  expect(buttons[next].focus).toHaveBeenCalledOnce();
-  expect(buttons[current].focus).not.toHaveBeenCalled();
-});
+  ['ArrowUp', 0, 1],
+] as const)(
+  'moves %s focus among enabled buttons and wraps at the edges',
+  (key, current, next): void => {
+    const buttons = [{ focus: vi.fn() }, { focus: vi.fn() }];
+    const disabled = { focus: vi.fn() };
+    const querySelectorAll = (selector: string): typeof buttons =>
+      selector.includes(':disabled') ? buttons : [buttons[0], disabled, buttons[1]];
+    const event = { key, target: buttons[current], preventDefault: vi.fn() };
+    expect(
+      movePopoverFocus(
+        event as unknown as KeyboardEvent,
+        { querySelectorAll } as unknown as HTMLElement,
+      ),
+    ).toBe(true);
+    expect(disabled.focus).not.toHaveBeenCalled();
+    expect(event.preventDefault).toHaveBeenCalledOnce();
+    expect(buttons[next].focus).toHaveBeenCalledOnce();
+    expect(buttons[current].focus).not.toHaveBeenCalled();
+  },
+);
 
 it('leaves ordinary keys to the host but consumes movement in an empty menu', (): void => {
   const panel = { querySelectorAll: (): never[] => [] } as unknown as HTMLElement;

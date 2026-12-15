@@ -6,9 +6,20 @@ import { expect, test, type Page } from '@playwright/test';
 let copiedDist: string;
 const publicPath = '/copied-project/static/metriccanvas/';
 const runtimeExports = [
-  'ExecutionError', 'ExportViewError', 'createDqeGateway', 'createHeaderSharedState', 'createLastFilterRecorder',
-  'downloadReport', 'downloadReportPdf', 'loadExecution', 'mount', 'pageWatchedURLKeys',
-  'prepareExecution', 'projectNavigationInputs', 'samePageURLInputs', 'withOperationMapRegion'
+  'ExecutionError',
+  'ExportViewError',
+  'createDqeGateway',
+  'createHeaderSharedState',
+  'createLastFilterRecorder',
+  'downloadReport',
+  'downloadReportPdf',
+  'loadExecution',
+  'mount',
+  'pageWatchedURLKeys',
+  'prepareExecution',
+  'projectNavigationInputs',
+  'samePageURLInputs',
+  'withOperationMapRegion',
 ];
 
 test.beforeAll(async () => {
@@ -30,25 +41,41 @@ async function serveCopiedDistribution(page: Page) {
     }
     await route.fulfill({ path: file });
   });
-  await page.route('**/distribution-host', (route) => route.fulfill({
-    contentType: 'text/html',
-    body: '<!doctype html><base href="/unrelated-base/"><div id="dashboard"></div>'
-  }));
+  await page.route('**/distribution-host', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><base href="/unrelated-base/"><div id="dashboard"></div>',
+    }),
+  );
   await page.goto('/distribution-host');
 }
 
-test('copied ESM entry mounts synchronously and shares chunks with the global entry', async ({ page }) => {
+test('copied ESM entry mounts synchronously and shares chunks with the global entry', async ({
+  page,
+}) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
   await serveCopiedDistribution(page);
   const exports = await page.evaluate(async (url) => {
     const runtime = await import(url);
     const document = {
-      schemaVersion: '6.11', layout: 'dashboard', id: 'copied-distribution', dataSources: {},
-      sections: [{ id: 'main', components: [{
-        id: 'title', type: 'reportHeader', layout: { span: 12 },
-        props: { title: 'Copied runtime', decoration: 'shortBar', generatedBy: 'AI' }
-      }] }]
+      schemaVersion: '6.11',
+      layout: 'dashboard',
+      id: 'copied-distribution',
+      dataSources: {},
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'title',
+              type: 'reportHeader',
+              layout: { span: 12 },
+              props: { title: 'Copied runtime', decoration: 'shortBar', generatedBy: 'AI' },
+            },
+          ],
+        },
+      ],
     };
     window.runtime = runtime.mount('#dashboard', { document });
     return Object.keys(runtime).sort();
@@ -62,55 +89,98 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
   expect(chunkRequests.some((path) => /excel|china|world/.test(path))).toBe(false);
 
   await page.addScriptTag({ url: `${publicPath}metriccanvas-runtime.global.js` });
-  expect(await page.evaluate(async (url) => {
-    await MetricCanvas.ready;
-    const esm = await import(url);
-    return (
-      MetricCanvas.mount === esm.mount &&
-      window.metric_canvas.downloadReport === esm.downloadReport &&
-      window.metric_canvas.downloadReportPdf === esm.downloadReportPdf
-    );
-  }, `${publicPath}metriccanvas-runtime.es.js`)).toBe(true);
-  expect(requests.filter((path) => path.includes('/chunks/') && !path.includes('/global-bridge-'))).toEqual(chunkRequests);
-  await page.evaluate(() => { window.runtime.destroy(); window.runtime.destroy(); });
+  expect(
+    await page.evaluate(async (url) => {
+      await MetricCanvas.ready;
+      const esm = await import(url);
+      return (
+        MetricCanvas.mount === esm.mount &&
+        window.metric_canvas.downloadReport === esm.downloadReport &&
+        window.metric_canvas.downloadReportPdf === esm.downloadReportPdf
+      );
+    }, `${publicPath}metriccanvas-runtime.es.js`),
+  ).toBe(true);
+  expect(
+    requests.filter((path) => path.includes('/chunks/') && !path.includes('/global-bridge-')),
+  ).toEqual(chunkRequests);
+  await page.evaluate(() => {
+    window.runtime.destroy();
+    window.runtime.destroy();
+  });
   await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(0);
 });
 
 async function expectHeaderImages(page: Page) {
   const images = page.locator('img[data-decorative-image], img[data-decorative-icon]');
   await expect(images).toHaveCount(2);
-  await expect.poll(() => images.evaluateAll(nodes => nodes.every(node => {
-    const image = node as HTMLImageElement;
-    return image.complete && image.naturalWidth > 0 && image.currentSrc.startsWith('data:image/');
-  }))).toBe(true);
+  await expect
+    .poll(() =>
+      images.evaluateAll((nodes) =>
+        nodes.every((node) => {
+          const image = node as HTMLImageElement;
+          return (
+            image.complete && image.naturalWidth > 0 && image.currentSrc.startsWith('data:image/')
+          );
+        }),
+      ),
+    )
+    .toBe(true);
 }
 
-test('classic global entry resolves beside its own URL and exposes the same public API', async ({ page }) => {
+test('classic global entry resolves beside its own URL and exposes the same public API', async ({
+  page,
+}) => {
   await serveCopiedDistribution(page);
   await page.addScriptTag({ url: `${publicPath}metriccanvas-runtime.global.js` });
   const exports = await page.evaluate(async () => {
     const runtime = await window.metric_canvas.ready;
-    if (runtime !== MetricCanvas) throw new Error('Global aliases must share one runtime.');
-    return Object.keys(runtime).filter((key) => key !== 'ready').sort();
+    if (runtime !== MetricCanvas) {
+      throw new Error('Global aliases must share one runtime.');
+    }
+    return Object.keys(runtime)
+      .filter((key) => key !== 'ready')
+      .sort();
   });
   expect(exports).toEqual(runtimeExports);
-  expect(await page.evaluate(async (url) => {
-    const original = MetricCanvas;
-    const script = document.createElement('script');
-    script.src = url;
-    const loaded = new Promise<void>((resolve) => { script.onload = () => resolve(); });
-    document.head.append(script);
-    await loaded;
-    return window.metric_canvas === original && MetricCanvas === original && MetricCanvas.ready === original.ready;
-  }, `${publicPath}metriccanvas-runtime.global.js`)).toBe(true);
+  expect(
+    await page.evaluate(async (url) => {
+      const original = MetricCanvas;
+      const script = document.createElement('script');
+      script.src = url;
+      const loaded = new Promise<void>((resolve) => {
+        script.onload = () => resolve();
+      });
+      document.head.append(script);
+      await loaded;
+      return (
+        window.metric_canvas === original &&
+        MetricCanvas === original &&
+        MetricCanvas.ready === original.ready
+      );
+    }, `${publicPath}metriccanvas-runtime.global.js`),
+  ).toBe(true);
   await page.evaluate(() => {
-    window.runtime = MetricCanvas.mount('#dashboard', { document: {
-      schemaVersion: '6.11', layout: 'dashboard', id: 'global-images', dataSources: {},
-      sections: [{ id: 'main', components: [{
-        id: 'title', type: 'reportHeader', layout: { span: 12 },
-        props: { title: 'Global images', decoration: 'shortBar', generatedBy: 'AI' }
-      }] }]
-    } });
+    window.runtime = MetricCanvas.mount('#dashboard', {
+      document: {
+        schemaVersion: '6.11',
+        layout: 'dashboard',
+        id: 'global-images',
+        dataSources: {},
+        sections: [
+          {
+            id: 'main',
+            components: [
+              {
+                id: 'title',
+                type: 'reportHeader',
+                layout: { span: 12 },
+                props: { title: 'Global images', decoration: 'shortBar', generatedBy: 'AI' },
+              },
+            ],
+          },
+        ],
+      },
+    });
   });
   await expectHeaderImages(page);
   await page.evaluate(() => window.runtime.destroy());
@@ -122,7 +192,9 @@ test('global ready rejects when a required chunk cannot be loaded', async ({ pag
   const rejected = await page.evaluate(async (url) => {
     const script = document.createElement('script');
     script.src = url;
-    const loaded = new Promise<void>((resolve) => { script.onload = () => resolve(); });
+    const loaded = new Promise<void>((resolve) => {
+      script.onload = () => resolve();
+    });
     document.head.append(script);
     await loaded;
     try {

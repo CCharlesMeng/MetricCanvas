@@ -3,13 +3,30 @@ import { readFileSync } from 'node:fs';
 import { executeDqeItem } from '../src/execute';
 import { componentCatalog, flattenPageComponents } from '../../../packages/page/src/internal';
 
-const page = JSON.parse(readFileSync(new URL('../../../pages/capabilities/layout/layout-cards-tabs-and-i18n.json', import.meta.url), 'utf8'));
+const page = JSON.parse(
+  readFileSync(
+    new URL('../../../pages/capabilities/layout/layout-cards-tabs-and-i18n.json', import.meta.url),
+    'utf8',
+  ),
+);
 const loadingIds = ['lsd-summary', 'lsd-entries', 'secondary', 'children', 'lsd-gallery'] as const;
 
 it('covers every product component across the two legal review surfaces', () => {
-  const report = JSON.parse(readFileSync(new URL('../../../pages/capabilities/report/report-ai-summary-and-export.json', import.meta.url), 'utf8'));
-  const types = new Set([...flattenPageComponents(page), ...flattenPageComponents(report)].map(component => component.type));
-  expect([...types].sort()).toEqual(componentCatalog.map(component => component.type).sort());
+  const report = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../../pages/capabilities/report/report-ai-summary-and-export.json',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
+  const types = new Set(
+    [...flattenPageComponents(page), ...flattenPageComponents(report)].map(
+      (component) => component.type,
+    ),
+  );
+  expect([...types].sort()).toEqual(componentCatalog.map((component) => component.type).sort());
   expect(page.sections[0].components[0].type).toBe('iocHeader');
 });
 
@@ -28,7 +45,9 @@ it('executes every query declared by the loading demo, including its paginated c
     const source = page.dataSources[id];
     const item = structuredClone(source.source.query.body.dsl_list[0]);
     item.filter.dims = [{ dim_name: 'chart_demo_region', dim_value_list: ['CN'] }];
-    if (id === 'children') item.filter.dims.push({ dim_name: 'chart_demo_category', dim_value_list: ['合成类别1'] });
+    if (id === 'children') {
+      item.filter.dims.push({ dim_name: 'chart_demo_category', dim_value_list: ['合成类别1'] });
+    }
     const result = executeDqeItem(item);
     expect(result.code, id).toBe('SUCCESS');
     expect(result.data.length, id).toBeGreaterThan(0);

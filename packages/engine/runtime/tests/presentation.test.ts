@@ -29,7 +29,9 @@ describe('presentation', () => {
       ),
     ),
   );
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   const page = parsed.page;
   it('projects the feature page without pruning the source document or collapsing an empty parent', () => {
     const presentation = compilePresentation(page).evaluate({
@@ -47,15 +49,21 @@ describe('presentation', () => {
     const table = page.sections
       .flatMap((s) => s.components)
       .find((c) => c.type === 'table' && c.id === 'projected-table');
-    if (!table || table.type !== 'table') throw Error('missing fixture table');
+    if (!table || table.type !== 'table') {
+      throw Error('missing fixture table');
+    }
     const source = page.dataSources.rows!;
-    if (source.source.type !== 'inline') throw Error('missing inline source');
+    if (source.source.type !== 'inline') {
+      throw Error('missing inline source');
+    }
     expect(presentation.rows(table, source.source.rows).map((r) => r.id)).toEqual(['a', 'b']);
   });
   it('preserves the parent even when all tab conditions deny', () => {
     const copy = structuredClone(page);
     const tabs = copy.sections.flatMap((s) => s.components).find((c) => c.type === 'tabContainer');
-    if (!tabs || tabs.type !== 'tabContainer') throw Error('missing tabs');
+    if (!tabs || tabs.type !== 'tabContainer') {
+      throw Error('missing tabs');
+    }
     tabs.props.tabs.forEach((tab) => (tab.visibleWhen = { permission: 'no' }));
     const result = compilePresentation(copy).evaluate({
       filters: new Map(),
@@ -87,7 +95,9 @@ describe('presentation', () => {
     const button = copy.sections
       .flatMap((section) => section.components)
       .find((component) => component.type === 'button');
-    if (!button || button.type !== 'button') throw Error('missing button');
+    if (!button || button.type !== 'button') {
+      throw Error('missing button');
+    }
     button.props.action.visibleWhen = { permission: 'missing' };
     const result = compilePresentation(copy).evaluate({ filters: new Map() });
     expect(
@@ -102,7 +112,9 @@ describe('presentation', () => {
     const table = page.sections
       .flatMap((section) => section.components)
       .find((component) => component.id === 'projected-table');
-    if (!table || table.type !== 'table') throw Error('missing table');
+    if (!table || table.type !== 'table') {
+      throw Error('missing table');
+    }
     const before = { id: 'a', name: 'old' };
     const current = { id: 'a', name: 'current' };
     expect(resolvePresentationRow(table, [current], before)).toBe(current);
@@ -114,7 +126,9 @@ describe('presentation', () => {
   it('hides filter controls without deleting the declared filter or its applied state', () => {
     const copy = structuredClone(page);
     const filter = copy.filters?.find((filter) => filter.id === 'mode');
-    if (!filter) throw Error('missing filter');
+    if (!filter) {
+      throw Error('missing filter');
+    }
     filter.visible = true;
     filter.visibleWhen = { filter: 'organization', part: 'level', op: 'ne', value: 'department' };
     const filters: import('@metriccanvas/page/internal').ConditionContext['filters'] = new Map([
@@ -135,7 +149,9 @@ describe('presentation', () => {
     const section = document.sections.find((section: { id: string }) => section.id === 'equation');
     section.components[1].visibleWhen = { permission: 'read' };
     const parsed = parsePage(document);
-    if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw Error(JSON.stringify(parsed.errors));
+    }
     const program = compilePresentation(parsed.page);
     const evaluate = (value: boolean) =>
       program
@@ -164,9 +180,13 @@ describe('presentation', () => {
 describe('chart-series-visibility', () => {
   function fixture() {
     const parsed = parsePage(structuredClone(sample));
-    if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw Error(JSON.stringify(parsed.errors));
+    }
     const source = parsed.page.dataSources.trend!;
-    if (source.source.type !== 'inline') throw Error('expected inline data');
+    if (source.source.type !== 'inline') {
+      throw Error('expected inline data');
+    }
     const data: MainDataSlots = {
       main: { fields: source.fields, snapshot: { status: 'ready', rows: source.source.rows } },
     };
@@ -264,7 +284,9 @@ describe('chart-series-visibility', () => {
     const { page, data } = fixture();
     const rendered = compilePresentation(page).evaluate(input('global')).sections[1]!
       .components[1]!;
-    if (rendered.type !== 'lineChart') throw Error('expected line chart');
+    if (rendered.type !== 'lineChart') {
+      throw Error('expected line chart');
+    }
     expect(rendered.props.title).toBe('单系列对照：隐藏后保留标题');
     expect(rendered.props.series).toEqual([]);
     const result = cartesianChartSource(
@@ -323,7 +345,9 @@ describe('chart-series-visibility', () => {
       expect.objectContaining({ show: false }),
       expect.objectContaining({ alignTicks: false, splitLine: { show: true } }),
     ]);
-    if (!Array.isArray(axes)) throw Error('expected dual axes');
+    if (!Array.isArray(axes)) {
+      throw Error('expected dual axes');
+    }
     const formatter = axes[1]!.axisLabel!.formatter;
     expect(formatter).toBeTypeOf('function');
     expect(axes[1]!.name).toBeUndefined();
@@ -385,9 +409,12 @@ describe('metric-card-change-visibility', () => {
   function filtersFor(
     mode: 'year' | 'quarter' | 'month' | 'last12Months' | undefined,
   ): ConditionContext['filters'] {
-    if (!mode) return new Map();
-    if (mode === 'last12Months')
+    if (!mode) {
+      return new Map();
+    }
+    if (mode === 'last12Months') {
       return new Map([['period', { type: 'timeRange', selection: { mode } }]]);
+    }
     const values = { year: '2026', quarter: '2026-Q1', month: '2026-01' };
     return new Map([['period', { type: 'timeRange', selection: { mode, value: values[mode] } }]]);
   }
@@ -402,13 +429,19 @@ describe('metric-card-change-visibility', () => {
     'projects the main and secondary change items for %s',
     (mode, mainLabels, secondaryLabels) => {
       const parsed = parsePage(example);
-      if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+      if (!parsed.ok) {
+        throw Error(JSON.stringify(parsed.errors));
+      }
       const declared = parsed.page.sections[1]!.components[0]!;
-      if (declared.type !== 'metricCard') throw Error('expected metric card');
+      if (declared.type !== 'metricCard') {
+        throw Error('expected metric card');
+      }
       const before = structuredClone(parsed.page);
       const projected = compilePresentation(parsed.page).evaluate({ filters: filtersFor(mode) })
         .sections[1]!.components[0]!;
-      if (projected.type !== 'metricCard') throw Error('expected projected metric card');
+      if (projected.type !== 'metricCard') {
+        throw Error('expected projected metric card');
+      }
 
       expect(projected.props.rows[0]!.changes?.map((change) => change.label)).toEqual(mainLabels);
       expect(projected.props.secondaryRows?.[0]?.changes?.map((change) => change.label)).toEqual(
@@ -440,16 +473,22 @@ describe('metric-card-change-visibility', () => {
   it('retains the identity of an unconditional card without a secondary panel', () => {
     const card = structuredClone(example.sections[1]!.components[0]!);
     const props = card.props;
-    if (!('rows' in props)) throw Error('expected metric card');
+    if (!('rows' in props)) {
+      throw Error('expected metric card');
+    }
     Reflect.deleteProperty(props, 'secondaryRows');
-    for (const change of props.rows![0]!.changes) Reflect.deleteProperty(change, 'visibleWhen');
+    for (const change of props.rows![0]!.changes) {
+      Reflect.deleteProperty(change, 'visibleWhen');
+    }
     const parsed = parsePage({
       ...example,
       schemaVersion: '6.135',
       filters: [],
       sections: [{ id: 'metrics', components: [card] }],
     });
-    if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw Error(JSON.stringify(parsed.errors));
+    }
     const projected = compilePresentation(parsed.page).evaluate({ filters: new Map() }).sections[0]!
       .components[0];
     expect(projected).toBe(parsed.page.sections[0]!.components[0]);
@@ -467,7 +506,9 @@ describe('pending-period-and-slot-reservation', () => {
     ),
   );
   const contractOverviewParsed = parsePage(contractOverviewRaw);
-  if (!contractOverviewParsed.ok) throw Error(JSON.stringify(contractOverviewParsed.errors));
+  if (!contractOverviewParsed.ok) {
+    throw Error(JSON.stringify(contractOverviewParsed.errors));
+  }
   const contractOverviewPage = contractOverviewParsed.page;
 
   it('propagates pendingPeriodModes to component visibleWhen and metricCard changes during finalization preparation', () => {
@@ -491,7 +532,9 @@ describe('pending-period-and-slot-reservation', () => {
       'table:global-overview-table',
     ]);
     const discountCard = overview.components[0]!;
-    if (discountCard.type !== 'metricCard') throw Error('expected metricCard');
+    if (discountCard.type !== 'metricCard') {
+      throw Error('expected metricCard');
+    }
     expect(discountCard.props.rows[0]!.changes?.map((c) => c.label)).toEqual(['环比']);
     expect(result.pendingSlots.get('overview-content')).toBeUndefined();
 
@@ -860,7 +903,9 @@ describe('pending-period-and-slot-reservation', () => {
         dataSources: {},
         sections: [{ id: 's', container: 'plain', components }],
       });
-      if (!doc.ok) throw Error(JSON.stringify(doc.errors));
+      if (!doc.ok) {
+        throw Error(JSON.stringify(doc.errors));
+      }
       const res = compilePresentation(doc.page).evaluate({
         filters: new Map(),
         displaySnapshot: { permissionRevision: 'r1', ...snapshot },

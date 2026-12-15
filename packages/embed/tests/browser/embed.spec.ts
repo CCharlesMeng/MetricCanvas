@@ -16,7 +16,7 @@ async function runtimeShellSnapshot(page: Page) {
         width: element.getBoundingClientRect().width,
         maxWidth: style.maxWidth,
         padding: style.padding,
-        background: style.backgroundColor
+        background: style.backgroundColor,
       };
     }),
     section: await section.evaluate((element) => {
@@ -24,7 +24,7 @@ async function runtimeShellSnapshot(page: Page) {
       return {
         padding: style.padding,
         background: style.backgroundColor,
-        borderRadius: style.borderRadius
+        borderRadius: style.borderRadius,
       };
     }),
     cell: await cell.evaluate((element) => {
@@ -32,9 +32,9 @@ async function runtimeShellSnapshot(page: Page) {
       return {
         padding: style.padding,
         background: style.backgroundColor,
-        borderRadius: style.borderRadius
+        borderRadius: style.borderRadius,
       };
-    })
+    }),
   };
 }
 
@@ -63,16 +63,16 @@ test('独立 HTML 最终报告页加载真实页面并完成客户端渲染', as
 
 test('挂载接口支持更新、重复挂载复用和幂等销毁', async ({ page }) => {
   await page.goto('/examples/inline.html');
-  await expect(
-    page.locator('[data-metriccanvas-runtime]').getByRole('heading')
-  ).toContainText('独立 HTML 经营概览');
+  await expect(page.locator('[data-metriccanvas-runtime]').getByRole('heading')).toContainText(
+    '独立 HTML 经营概览',
+  );
 
   const duplicateMount = await page.evaluate(() => {
     const host = document.querySelector('[data-metriccanvas-runtime]');
     const handle = MetricCanvas.mount('#dashboard', { document: window.pageDocument });
     return {
       sameHandle: handle === window.runtime,
-      sameHost: host === document.querySelector('[data-metriccanvas-runtime]')
+      sameHost: host === document.querySelector('[data-metriccanvas-runtime]'),
     };
   });
   expect(duplicateMount).toEqual({ sameHandle: true, sameHost: true });
@@ -83,20 +83,24 @@ test('挂载接口支持更新、重复挂载复用和幂等销毁', async ({ pa
       document: {
         ...window.pageDocument,
         id: 'updated-example',
-        sections: [{
-          ...window.pageDocument.sections[0],
-          components: [{
-            id: 'header',
-            type: 'reportHeader',
-            layout: { span: 12 },
-            props: { title: '更新后的页面' }
-          }]
-        }]
-      }
+        sections: [
+          {
+            ...window.pageDocument.sections[0],
+            components: [
+              {
+                id: 'header',
+                type: 'reportHeader',
+                layout: { span: 12 },
+                props: { title: '更新后的页面' },
+              },
+            ],
+          },
+        ],
+      },
     });
   });
   await expect(
-    page.locator('[data-metriccanvas-runtime]').getByRole('heading', { name: '更新后的页面' })
+    page.locator('[data-metriccanvas-runtime]').getByRole('heading', { name: '更新后的页面' }),
   ).toBeVisible();
 
   const destroyedUpdateError = await page.evaluate(() => {
@@ -121,8 +125,8 @@ test('页面 id 不影响统一运行时的 DOM 与计算样式', async ({ page 
     window.runtime.update({
       document: {
         ...window.pageDocument,
-        id: 'customer-activity-risk-briefing'
-      }
+        id: 'customer-activity-risk-briefing',
+      },
     });
   });
   await expect(page.locator('[data-metriccanvas-runtime] .runtime-view')).toBeVisible();
@@ -139,29 +143,34 @@ for (const width of [1280, 390]) {
     await expect(table.getByText('386,000', { exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const cells = table.locator('thead th, tbody tr:first-child td');
-    const measure = () => cells.evaluateAll(elements => elements.map(element => {
-      const style = getComputedStyle(element);
-      return {
-        tag: element.tagName,
-        width: element.getBoundingClientRect().width,
-        font: style.fontFamily,
-        fontSize: style.fontSize,
-        color: style.color,
-        padding: style.padding,
-      };
-    }));
+    const measure = () =>
+      cells.evaluateAll((elements) =>
+        elements.map((element) => {
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName,
+            width: element.getBoundingClientRect().width,
+            font: style.fontFamily,
+            fontSize: style.fontSize,
+            color: style.color,
+            padding: style.padding,
+          };
+        }),
+      );
     const before = await measure();
-    expect(before.some(cell => cell.tag === 'TH' && cell.width > 0)).toBe(true);
-    expect(before.some(cell => cell.tag === 'TD' && cell.width > 0)).toBe(true);
-    await page.addStyleTag({ content: `
+    expect(before.some((cell) => cell.tag === 'TH' && cell.width > 0)).toBe(true);
+    expect(before.some((cell) => cell.tag === 'TD' && cell.width > 0)).toBe(true);
+    await page.addStyleTag({
+      content: `
       table { table-layout: fixed !important; width: 1800px !important; }
       th, td { width: 900px !important; padding: 60px !important; color: magenta !important;
         font: 64px monospace !important; }
-    ` });
+    `,
+    });
     expect(await measure()).toEqual(before);
     await host.getByRole('button', { name: '下一页' }).click();
     await expect(table.getByText('区域11', { exact: true })).toBeVisible();
-    expect((await measure()).some(cell => cell.fontSize === '64px')).toBe(false);
+    expect((await measure()).some((cell) => cell.fontSize === '64px')).toBe(false);
   });
 }
 
@@ -177,8 +186,13 @@ test('query 页面以内嵌初始行启动，翻页后通过数据网关查询',
   expect(await page.evaluate(() => window.queryCalls.length)).toBe(0);
   await host.getByRole('button', { name: '下一页' }).click();
   await expect(table.getByText('区域11', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => window.queryCalls[0]?.pagination)).toEqual({ offset: 10, limit: 10 });
-  await expect.poll(() => page.evaluate(() => window.queryEvents.some(event => event.type === 'ready'))).toBe(true);
+  expect(await page.evaluate(() => window.queryCalls[0]?.pagination)).toEqual({
+    offset: 10,
+    limit: 10,
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.queryEvents.some((event) => event.type === 'ready')))
+    .toBe(true);
 });
 
 test('query 页面缺少接入依赖时给出配置错误而非页面错误', async ({ page }) => {
@@ -192,7 +206,7 @@ test('query 页面缺少接入依赖时给出配置错误而非页面错误', as
       document: window.queryPageDocument,
       onEvent(event) {
         window.queryEvents.push(event);
-      }
+      },
     });
   });
 
@@ -203,9 +217,9 @@ test('query 页面缺少接入依赖时给出配置错误而非页面错误', as
     .poll(() =>
       page.evaluate(() =>
         window.queryEvents.some(
-          event => event.type === 'configuration-error' && event.code === 'DATA_GATEWAY_REQUIRED'
-        )
-      )
+          (event) => event.type === 'configuration-error' && event.code === 'DATA_GATEWAY_REQUIRED',
+        ),
+      ),
     )
     .toBe(true);
 });
@@ -215,34 +229,49 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
   await expect(page.locator('[data-metriccanvas-runtime]').getByRole('table')).toBeVisible();
 
   const cases = [
-    { code: 'DQE_AUTH_REQUIRED', message: '需要登录后才能执行查询(401)', headline: '登录状态已失效，请重新登录后重试' },
+    {
+      code: 'DQE_AUTH_REQUIRED',
+      message: '需要登录后才能执行查询(401)',
+      headline: '登录状态已失效，请重新登录后重试',
+    },
     { code: 'DQE_QUERY_REJECTED', message: 'DQE 拒绝执行查询项:FAILED', headline: '查询失败' },
-    { code: 'DQE_TIMEOUT', message: 'DQE 请求超过 30000ms 未返回', headline: '查询暂时不可用，请稍后重试' }
+    {
+      code: 'DQE_TIMEOUT',
+      message: 'DQE 请求超过 30000ms 未返回',
+      headline: '查询暂时不可用，请稍后重试',
+    },
   ] as const;
 
   await page.evaluate(() => {
     window.queryRuntime.destroy();
   });
   const errors: string[] = [];
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(message.text());
+    }
+  });
   for (const testCase of cases) {
-    await page.evaluate(({ code, message }) => {
-      window.failingRuntime?.destroy();
-      const failingDocument = structuredClone(window.queryPageDocument);
-      delete failingDocument.dataSources.sales.source.initial;
-      window.queryEvents = [];
-      window.failingRuntime = MetricCanvas.mount('#dashboard', {
-        document: failingDocument,
-        dataGateway: {
-          async fetchData() {
-            throw Object.assign(new Error(message), { code });
-          }
-        },
-        onEvent(event) {
-          window.queryEvents.push(event);
-        }
-      });
-    }, { code: testCase.code, message: testCase.message });
+    await page.evaluate(
+      ({ code, message }) => {
+        window.failingRuntime?.destroy();
+        const failingDocument = structuredClone(window.queryPageDocument);
+        delete failingDocument.dataSources.sales.source.initial;
+        window.queryEvents = [];
+        window.failingRuntime = MetricCanvas.mount('#dashboard', {
+          document: failingDocument,
+          dataGateway: {
+            async fetchData() {
+              throw Object.assign(new Error(message), { code });
+            },
+          },
+          onEvent(event) {
+            window.queryEvents.push(event);
+          },
+        });
+      },
+      { code: testCase.code, message: testCase.message },
+    );
 
     const host = page.locator('[data-metriccanvas-runtime]');
     await expect(host.getByRole('table')).toBeVisible();
@@ -250,10 +279,25 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
     await expect(host.getByText(testCase.message)).toHaveCount(0);
     await expect(host.getByText(testCase.code)).toHaveCount(0);
     await expect(host.getByRole('table').locator('tbody').getByText('华东')).toHaveCount(0);
-    await expect.poll(() => errors.some(message => message.includes(testCase.code) && message.includes(testCase.message))).toBe(true);
     await expect
-      .poll(() => page.evaluate(() => window.queryEvents.filter(event => event.type === 'data-error')))
-      .toEqual([{ type: 'data-error', dataSourceId: 'sales', code: testCase.code, message: testCase.message }]);
+      .poll(() =>
+        errors.some(
+          (message) => message.includes(testCase.code) && message.includes(testCase.message),
+        ),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.queryEvents.filter((event) => event.type === 'data-error')),
+      )
+      .toEqual([
+        {
+          type: 'data-error',
+          dataSourceId: 'sales',
+          code: testCase.code,
+          message: testCase.message,
+        },
+      ]);
   }
   await page.evaluate(() => {
     window.failingRuntime.destroy();
@@ -263,7 +307,7 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
 test('ESM 单文件产物可直接导入', async ({ page }) => {
   await page.goto('/examples/esm.html');
   await expect(
-    page.locator('[data-metriccanvas-runtime]').getByRole('heading', { name: 'ESM 独立页面' })
+    page.locator('[data-metriccanvas-runtime]').getByRole('heading', { name: 'ESM 独立页面' }),
   ).toBeVisible();
 });
 
@@ -276,7 +320,7 @@ test('AI 总结通过异步生成接口渲染完整 semantic HTML 且只发送�
   expect(request.question).toContain('只使用输入数据总结');
   expect(request.contextInfo.dataSources[0]!.result).toMatchObject({
     status: 'ready',
-    rows: [{ office: '华东', missing: 3 }]
+    rows: [{ office: '华东', missing: 3 }],
   });
   expect(JSON.stringify(request)).not.toContain('不得外传');
 });

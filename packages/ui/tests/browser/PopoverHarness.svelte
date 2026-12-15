@@ -1,6 +1,9 @@
 <script lang="ts">
   import { MultiSelect, TreeSelect, RangePicker, Select, Dropdown, DatePicker } from '../../src';
-  const options = Array.from({ length: 30 }, (_, index) => ({ value: String(index), label: `候选${index}` }));
+  const options = Array.from({ length: 30 }, (_, index) => ({
+    value: String(index),
+    label: `候选${index}`,
+  }));
 </script>
 
 <main>

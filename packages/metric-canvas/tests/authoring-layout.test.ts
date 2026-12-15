@@ -3,12 +3,9 @@ import {
   authoringComponentDropIndex,
   authoringDropSlots,
   normalizeAuthoringDropTarget,
-  resolveAuthoringSections
+  resolveAuthoringSections,
 } from '../src/authoring-layout';
-import {
-  classifyAuthoringClick,
-  isAuthoringMovableComponent
-} from '../src/interaction-routing';
+import { classifyAuthoringClick, isAuthoringMovableComponent } from '../src/interaction-routing';
 import type { PageSection } from '@metriccanvas/page/internal';
 
 describe('画布创作态插槽', () => {
@@ -28,11 +25,11 @@ describe('画布创作态插槽', () => {
       normalizeAuthoringDropTarget(
         { sectionId: 'main', index: 1 },
         { sectionId: 'main', index: 3 },
-        3
-      )
+        3,
+      ),
     ).toEqual({
       kind: 'move',
-      destination: { sectionId: 'main', index: 2 }
+      destination: { sectionId: 'main', index: 2 },
     });
   });
 
@@ -41,15 +38,15 @@ describe('画布创作态插槽', () => {
       normalizeAuthoringDropTarget(
         { sectionId: 'main', index: 1 },
         { sectionId: 'main', index: 1 },
-        3
-      )
+        3,
+      ),
     ).toEqual({ kind: 'unchanged' });
     expect(
       normalizeAuthoringDropTarget(
         { sectionId: 'main', index: 1 },
         { sectionId: 'main', index: 2 },
-        3
-      )
+        3,
+      ),
     ).toEqual({ kind: 'unchanged' });
   });
 
@@ -58,18 +55,18 @@ describe('画布创作态插槽', () => {
       normalizeAuthoringDropTarget(
         { sectionId: 'main', index: 1 },
         { sectionId: 'secondary', index: 0 },
-        0
-      )
+        0,
+      ),
     ).toEqual({
       kind: 'move',
-      destination: { sectionId: 'secondary', index: 0 }
+      destination: { sectionId: 'secondary', index: 0 },
     });
     expect(
       normalizeAuthoringDropTarget(
         { sectionId: 'main', index: 1 },
         { sectionId: 'secondary', index: 2 },
-        1
-      )
+        1,
+      ),
     ).toEqual({ kind: 'invalid' });
   });
 
@@ -83,15 +80,15 @@ describe('画布创作态插槽', () => {
             id: 'one',
             type: 'text',
             layout: { span: 12 },
-            props: { body: 'one' }
-          }
-        ]
-      }
+            props: { body: 'one' },
+          },
+        ],
+      },
     ] satisfies PageSection[];
 
     const resolved = resolveAuthoringSections(pageSections, [
       { id: 'empty', title: '空分区', container: 'card', componentIds: [] },
-      { id: 'main', componentIds: ['one'] }
+      { id: 'main', componentIds: ['one'] },
     ]);
 
     expect(resolved.map((section) => section.id)).toEqual(['empty', 'main']);
@@ -99,14 +96,12 @@ describe('画布创作态插槽', () => {
       id: 'empty',
       title: '空分区',
       container: 'card',
-      components: []
+      components: [],
     });
     expect(resolved[1]!.components[0]).toBe(pageSections[0]!.components[0]);
     expect(resolved[1]!.columnTracks).toEqual([29, 29, 22]);
     expect(
-      resolveAuthoringSections(pageSections, [
-        { id: 'main', componentIds: ['missing'] }
-      ])
+      resolveAuthoringSections(pageSections, [{ id: 'main', componentIds: ['missing'] }]),
     ).toBe(pageSections);
   });
 
@@ -115,20 +110,20 @@ describe('画布创作态插槽', () => {
       ({
         closest(selector: string) {
           return matched.some((token) => selector.includes(token)) ? {} : null;
-        }
+        },
       }) as unknown as EventTarget;
 
     expect(classifyAuthoringClick(null)).toBe('intercept_and_select');
     expect(classifyAuthoringClick(fakeTarget(['.selection-actions']))).toBe('ignore');
     expect(classifyAuthoringClick(fakeTarget(['.hover-drag-handle']))).toBe('ignore');
     expect(classifyAuthoringClick(fakeTarget(['a[href]', '[data-mc-view-control]']))).toBe(
-      'intercept_and_select'
+      'intercept_and_select',
     );
     expect(classifyAuthoringClick(fakeTarget(['[data-dashboard-back]']))).toBe(
-      'intercept_and_select'
+      'intercept_and_select',
     );
     expect(classifyAuthoringClick(fakeTarget(['[data-mc-view-control]']))).toBe(
-      'passthrough_and_select'
+      'passthrough_and_select',
     );
     expect(classifyAuthoringClick(fakeTarget([]))).toBe('intercept_and_select');
 

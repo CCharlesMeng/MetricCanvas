@@ -5,27 +5,41 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
-test('large XLSX exports compress in a worker and preserve every row and merged header', async ({ page }) => {
-  const full = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
+test('large XLSX exports compress in a worker and preserve every row and merged header', async ({
+  page,
+}) => {
+  const full = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../../../pages/capabilities/table/table-presentation-and-columns.json',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
   const document = {
     schemaVersion: full.schemaVersion,
     id: 'workbook-dependencies-check',
     layout: full.layout,
     filters: [],
     dataSources: { 'trn-records': structuredClone(full.dataSources['trn-records']) },
-    sections: [structuredClone(full.sections.find((s: { id: string }) => s.id === 'table-row-number'))]
+    sections: [
+      structuredClone(full.sections.find((s: { id: string }) => s.id === 'table-row-number')),
+    ],
   };
   const rows = Array.from({ length: 1000 }, (_, index) => ({
-    name: `客户${index + 1}-${'导出验证'.repeat(35)}`, value: index + 0.5
+    name: `客户${index + 1}-${'导出验证'.repeat(35)}`,
+    value: index + 0.5,
   }));
   document.dataSources['trn-records'].source.rows = rows;
   const errors: string[] = [];
   const workers: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('worker', worker => workers.push(worker.url()));
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('worker', (worker) => workers.push(worker.url()));
   await page.goto('/examples/inline.html');
-  await page.evaluate(document => {
-    window.runtime.destroy(); window.runtime = MetricCanvas.mount('#dashboard', { document });
+  await page.evaluate((document) => {
+    window.runtime.destroy();
+    window.runtime = MetricCanvas.mount('#dashboard', { document });
   }, document);
   await expect(page.getByRole('cell', { name: rows[0]!.name, exact: true })).toBeVisible();
   const downloaded = page.waitForEvent('download');
@@ -42,6 +56,6 @@ test('large XLSX exports compress in a worker and preserve every row and merged 
   expect(sheet.getCell('B3').value).toBe(rows[0]!.name);
   expect(sheet.getCell('B1002').value).toBe(rows[999]!.name);
   expect(sheet.getCell('C1002').value).toBe(999.5);
-  expect(workers.some(url => url.startsWith('blob:'))).toBe(true);
+  expect(workers.some((url) => url.startsWith('blob:'))).toBe(true);
   expect(errors).toEqual([]);
 });

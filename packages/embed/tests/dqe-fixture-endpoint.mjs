@@ -1,4 +1,4 @@
-import {iocNameFilterItem} from '../../../tools/dqe-sim/fixtures/ioc-name-filters.mjs';
+import { iocNameFilterItem } from '../../../tools/dqe-sim/fixtures/ioc-name-filters.mjs';
 import { iocHeaderFixture } from '../../../tools/dqe-sim/fixtures/ioc-header-query.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -19,14 +19,13 @@ import { resolve } from 'node:path';
  * 这里只能写字面量（本文件要在纯 node 下跑，不引工作区包），两侧相等由
  * `tools/dqe-sim/tests/ioc-opportunity-list.test.ts` 钉住。
  */
-export const DQE_EXECUTE_PATH =
-  '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
+export const DQE_EXECUTE_PATH = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
 
 const simFixtures = resolve(import.meta.dirname, '../../../tools/dqe-sim/fixtures');
 const datasets = [
   ...readJson('chart-local-filter.json'),
   readJson('ioc-opportunity-list.json'),
-  ...Object.values(readJson('ioc-page-datasets.json').datasets)
+  ...Object.values(readJson('ioc-page-datasets.json').datasets),
 ];
 const dimensionValues = readJson('ioc-dimension-values.json').dimensions;
 
@@ -35,22 +34,33 @@ function readJson(name) {
 }
 
 export function executeFixtureItem(item) {
-  item=iocNameFilterItem(item);
-  if (!isRecord(item)) return unsupported('查询项必须是 JSON 对象');
-  return iocHeaderFixture(item) ?? listResult(item) ?? candidatesResult(item) ?? unsupported('夹具未覆盖的查询');
+  item = iocNameFilterItem(item);
+  if (!isRecord(item)) {
+    return unsupported('查询项必须是 JSON 对象');
+  }
+  return (
+    iocHeaderFixture(item) ??
+    listResult(item) ??
+    candidatesResult(item) ??
+    unsupported('夹具未覆盖的查询')
+  );
 }
 
 function listResult(item) {
   const fixture = datasets.find(
     (candidate) =>
       equalStrings(item.output_dims, candidate.output_dims) &&
-      equalStrings(item.output_metrics, candidate.output_metrics)
+      equalStrings(item.output_metrics, candidate.output_metrics),
   );
-  if (!fixture) return undefined;
+  if (!fixture) {
+    return undefined;
+  }
   if (!isRecord(item.filter) || !Array.isArray(item.filter.dims)) {
     return unsupported('机会点清单缺少 filter.dims');
   }
-  if (!Array.isArray(fixture.filterableDims)) return unsupported('夹具缺少 filterableDims');
+  if (!Array.isArray(fixture.filterableDims)) {
+    return unsupported('夹具缺少 filterableDims');
+  }
   const filterable = new Set([...fixture.filterableDims, ...fixture.output_dims]);
   let rows = fixture.rows;
   for (const entry of item.filter.dims) {
@@ -58,12 +68,20 @@ function listResult(item) {
       return unsupported('维度筛选格式无效');
     }
     const name = entry.dim_name;
-    if (!filterable.has(name)) return unsupported(`机会点清单不支持的维度筛选:${name}`);
+    if (!filterable.has(name)) {
+      return unsupported(`机会点清单不支持的维度筛选:${name}`);
+    }
     const values = stringArray(entry.dim_value_list);
-    if (!values) return unsupported(`维度筛选 ${name} 必须是字符串数组`);
-    if (values.length === 0) continue;
+    if (!values) {
+      return unsupported(`维度筛选 ${name} 必须是字符串数组`);
+    }
+    if (values.length === 0) {
+      continue;
+    }
     if (entry.operator !== undefined) {
-      if (values.length !== 1) return unsupported(`维度区间筛选 ${name} 需要单个端点`);
+      if (values.length !== 1) {
+        return unsupported(`维度区间筛选 ${name} 需要单个端点`);
+      }
       const bound = values[0];
       let passes;
       if (entry.operator === '>=') {
@@ -73,23 +91,29 @@ function listResult(item) {
       } else {
         passes = undefined;
       }
-      if (!passes) return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
+      if (!passes) {
+        return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
+      }
       rows = rows.filter((row) => passes(String(row[name] ?? '')));
       continue;
     }
     rows = rows.filter((row) => values.includes(String(row[name] ?? '')));
   }
   const sorted = sortRows(rows, item.order);
-  if (sorted.error) return sorted.error;
+  if (sorted.error) {
+    return sorted.error;
+  }
   rows = sorted.rows;
   const metrics = item.filter.metrics;
   if (metrics !== undefined) {
-    if (!Array.isArray(metrics)) return unsupported('filter.metrics 必须是数组');
+    if (!Array.isArray(metrics)) {
+      return unsupported('filter.metrics 必须是数组');
+    }
     const compare = {
       '>=': (left, right) => left >= right,
       '<=': (left, right) => left <= right,
       '>': (left, right) => left > right,
-      '<': (left, right) => left < right
+      '<': (left, right) => left < right,
     };
     const known = new Set(fixture.output_metrics);
     for (const entry of metrics) {
@@ -100,7 +124,9 @@ function listResult(item) {
         return unsupported(`不支持的指标筛选:${entry.metric_name}`);
       }
       const operator = compare[entry.operator];
-      if (!operator) return unsupported(`不支持的比较算子:${String(entry.operator)}`);
+      if (!operator) {
+        return unsupported(`不支持的比较算子:${String(entry.operator)}`);
+      }
       const bounds = Array.isArray(entry.metric_value_list) ? entry.metric_value_list : [];
       if (bounds.length !== 1 || typeof bounds[0] !== 'number') {
         return unsupported(`指标筛选 ${entry.metric_name} 需要单个数值端点`);
@@ -115,7 +141,7 @@ function listResult(item) {
   return success(
     item,
     rows.map((row) => Object.fromEntries(outputs.map((field) => [field, row[field] ?? null]))),
-    columns(fixture.output_dims, fixture.output_metrics)
+    columns(fixture.output_dims, fixture.output_metrics),
   );
 }
 
@@ -132,17 +158,25 @@ function candidatesResult(item) {
   }
   const name = dimensions[0];
   const declaration = Object.hasOwn(dimensionValues, name) ? dimensionValues[name] : undefined;
-  if (!declaration) return undefined;
+  if (!declaration) {
+    return undefined;
+  }
   let values = declaration.values;
   const dims = isRecord(item.filter) && item.filter.dims !== undefined ? item.filter.dims : [];
-  if (!Array.isArray(dims)) return unsupported('候选值查询的 filter.dims 必须是数组');
+  if (!Array.isArray(dims)) {
+    return unsupported('候选值查询的 filter.dims 必须是数组');
+  }
   for (const entry of dims) {
     if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
       return unsupported('候选值查询的级联约束格式无效');
     }
     const parentValues = stringArray(entry.dim_value_list);
-    if (!parentValues) return unsupported(`级联约束 ${entry.dim_name} 必须是字符串数组`);
-    if (parentValues.length === 0) continue;
+    if (!parentValues) {
+      return unsupported(`级联约束 ${entry.dim_name} 必须是字符串数组`);
+    }
+    if (parentValues.length === 0) {
+      continue;
+    }
     if (declaration.parent !== entry.dim_name) {
       return unsupported(`维度 ${name} 不接受来自 ${entry.dim_name} 的级联约束`);
     }
@@ -153,7 +187,7 @@ function candidatesResult(item) {
     item,
     values.map((candidate) => ({
       [name]: candidate.value,
-      [`${name}__label`]: candidate.label ?? candidate.value
+      [`${name}__label`]: candidate.label ?? candidate.value,
     })),
     [
       { id: `dqe-sim.${name}`, caption: name, data_type: 'STRING', type: 'dimension' },
@@ -161,35 +195,47 @@ function candidatesResult(item) {
         id: `dqe-sim.${name}__label`,
         caption: `${name}显示名`,
         data_type: 'STRING',
-        type: 'dimension'
-      }
-    ]
+        type: 'dimension',
+      },
+    ],
   );
 }
 
 /** Service-compatible single-field ordering. */
 function sortRows(rows, order) {
-  if (!isRecord(order)) return { rows };
-  if (order.by !== undefined || order.orderByField !== undefined) return { error: unsupported('DQE 不支持 order.by/orderByField') };
-  if (order.order_by_field === undefined && order.type === undefined) return { rows };
-  if (typeof order.order_by_field !== 'string' || !['asc', 'desc'].includes(order.type)) return { error: unsupported('排序格式无效') };
+  if (!isRecord(order)) {
+    return { rows };
+  }
+  if (order.by !== undefined || order.orderByField !== undefined) {
+    return { error: unsupported('DQE 不支持 order.by/orderByField') };
+  }
+  if (order.order_by_field === undefined && order.type === undefined) {
+    return { rows };
+  }
+  if (typeof order.order_by_field !== 'string' || !['asc', 'desc'].includes(order.type)) {
+    return { error: unsupported('排序格式无效') };
+  }
   const field = order.order_by_field;
   const direction = order.type === 'asc' ? 1 : -1;
-  return { rows: [...rows].sort((left, right) => {
-    const a = left[field];
-    const b = right[field];
-    if (a == null || b == null) {
-      if (a == null) {
-        if (b == null) {
-          return 0;
+  return {
+    rows: [...rows].sort((left, right) => {
+      const a = left[field];
+      const b = right[field];
+      if (a == null || b == null) {
+        if (a == null) {
+          if (b == null) {
+            return 0;
+          }
+          return 1;
         }
-        return 1;
+        return -1;
       }
-      return -1;
-    }
-    if (a < b) return -direction;
-    return direction * (a > b ? 1 : 0);
-  }) };
+      if (a < b) {
+        return -direction;
+      }
+      return direction * (a > b ? 1 : 0);
+    }),
+  };
 }
 
 function columns(dimensions, metrics) {
@@ -198,14 +244,14 @@ function columns(dimensions, metrics) {
       id: `dqe-sim.${caption}`,
       caption,
       data_type: 'STRING',
-      type: 'dimension'
+      type: 'dimension',
     })),
     ...metrics.map((caption) => ({
       id: `dqe-sim.${caption}`,
       caption,
       data_type: 'NUMBER',
-      type: 'metric'
-    }))
+      type: 'metric',
+    })),
   ];
 }
 
@@ -223,8 +269,8 @@ function success(item, data, resultColumns) {
       orders: [],
       limit: paginated ? limit : -1,
       offset: paginated ? offset : -1,
-      sql: null
-    }
+      sql: null,
+    },
   };
 }
 
@@ -234,7 +280,13 @@ function unsupported(retDesc) {
     retDesc,
     data: [],
     total_count: 0,
-    dqe: { columns: [], orders: [], limit: -1, offset: -1, sql: null }
+    dqe: {
+      columns: [],
+      orders: [],
+      limit: -1,
+      offset: -1,
+      sql: null,
+    },
   };
 }
 

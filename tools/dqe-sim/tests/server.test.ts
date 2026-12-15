@@ -4,7 +4,7 @@ import {
   AI_SUMMARY_CONVERSATIONS_PATH,
   createDqeSimServer,
   type DqeSimServerOptions,
-  DQE_EXECUTE_PATH
+  DQE_EXECUTE_PATH,
 } from '../src/server';
 import flowFixtureJson from '../fixtures/flow-analysis-report.json';
 
@@ -12,12 +12,15 @@ const servers: ReturnType<typeof createDqeSimServer>[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    servers.splice(0).filter((server) => server.listening).map(
-      (server) =>
-        new Promise<void>((resolve, reject) => {
-          server.close((error) => (error ? reject(error) : resolve()));
-        })
-    )
+    servers
+      .splice(0)
+      .filter((server) => server.listening)
+      .map(
+        (server) =>
+          new Promise<void>((resolve, reject) => {
+            server.close((error) => (error ? reject(error) : resolve()));
+          }),
+      ),
   );
 });
 
@@ -28,19 +31,13 @@ describe('DQE Sim HTTP 契约', () => {
     expect(await health.json()).toEqual({ status: 'ok', service: 'dqe-sim' });
 
     const preflight = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
-      method: 'OPTIONS'
+      method: 'OPTIONS',
     });
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get('access-control-allow-origin')).toBe('*');
-    expect(preflight.headers.get('access-control-allow-headers')).toMatch(
-      /x-auth-token/
-    );
-    expect(preflight.headers.get('access-control-allow-headers')).toMatch(
-      /x-operator-id/
-    );
-    expect(preflight.headers.get('access-control-allow-headers')).toMatch(
-      /x-workspace-id/
-    );
+    expect(preflight.headers.get('access-control-allow-headers')).toMatch(/x-auth-token/);
+    expect(preflight.headers.get('access-control-allow-headers')).toMatch(/x-operator-id/);
+    expect(preflight.headers.get('access-control-allow-headers')).toMatch(/x-workspace-id/);
 
     const response = await execute(baseUrl, dqeItem());
     expect(response.status).toBe(200);
@@ -54,11 +51,11 @@ describe('DQE Sim HTTP 契约', () => {
           data: [
             { 客户级别: '卓越NA', NA客户数: 15 },
             { 客户级别: '战略NA', NA客户数: 12 },
-            { 客户级别: '核心NA', NA客户数: 9 }
+            { 客户级别: '核心NA', NA客户数: 9 },
           ],
-          dqe: { orders: [], limit: -1, offset: -1, sql: null }
-        }
-      ]
+          dqe: { orders: [], limit: -1, offset: -1, sql: null },
+        },
+      ],
     });
   });
 
@@ -68,11 +65,8 @@ describe('DQE Sim HTTP 契约', () => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        dsl_list: [
-          dqeItem(['核心NA', '卓越NA']),
-          dqeItem(['未知级别'])
-        ]
-      })
+        dsl_list: [dqeItem(['核心NA', '卓越NA']), dqeItem(['未知级别'])],
+      }),
     });
     expect(await response.json()).toMatchObject({
       retCode: 'CBC.0000',
@@ -81,15 +75,15 @@ describe('DQE Sim HTTP 契约', () => {
           code: 'SUCCESS',
           data: [
             { 客户级别: '核心NA', NA客户数: 9 },
-            { 客户级别: '卓越NA', NA客户数: 15 }
-          ]
+            { 客户级别: '卓越NA', NA客户数: 15 },
+          ],
         },
         {
           code: 'DQE_SIM_UNSUPPORTED_QUERY',
           data: [],
-          retDesc: '不支持的客户级别:未知级别'
-        }
-      ]
+          retDesc: '不支持的客户级别:未知级别',
+        },
+      ],
     });
   });
 
@@ -105,41 +99,36 @@ describe('DQE Sim HTTP 契约', () => {
           data: [
             { 客户级别: '卓越NA', 数量: 12 },
             { 客户级别: '战略NA', 数量: 36 },
-            { 客户级别: '核心NA', 数量: 39 }
+            { 客户级别: '核心NA', 数量: 39 },
           ],
           dqe: {
             columns: [
               { caption: '客户级别', type: 'dimension' },
-              { caption: '数量', type: 'metric' }
-            ]
-          }
-        }
-      ]
+              { caption: '数量', type: 'metric' },
+            ],
+          },
+        },
+      ],
     });
   });
 
   it('按字符和真实时间间隔返回开发用 AI Summary SSE', async () => {
     const baseUrl = await listen({
       aiSummaryText: '流式总结',
-      aiSummaryCharacterIntervalMs: 25
+      aiSummaryCharacterIntervalMs: 25,
     });
-    const response = await fetch(
-      `${baseUrl}${AI_SUMMARY_CONVERSATIONS_PATH}conversation-1/chat`,
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          origin: 'http://127.0.0.1:5173'
-        },
-        body: JSON.stringify({ context_info: {} })
-      }
-    );
+    const response = await fetch(`${baseUrl}${AI_SUMMARY_CONVERSATIONS_PATH}conversation-1/chat`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://127.0.0.1:5173',
+      },
+      body: JSON.stringify({ context_info: {} }),
+    });
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/event-stream');
-    expect(response.headers.get('access-control-allow-origin')).toBe(
-      'http://127.0.0.1:5173'
-    );
+    expect(response.headers.get('access-control-allow-origin')).toBe('http://127.0.0.1:5173');
     expect(response.headers.get('access-control-allow-credentials')).toBe('true');
 
     const events = await readSseEvents(response);
@@ -148,7 +137,7 @@ describe('DQE Sim HTTP 契约', () => {
       { event: 'generate', content: '式' },
       { event: 'generate', content: '总' },
       { event: 'generate', content: '结' },
-      { event: 'finish', content: {} }
+      { event: 'finish', content: {} },
     ]);
     expect(events[3]!.receivedAt - events[0]!.receivedAt).toBeGreaterThanOrEqual(50);
   });
@@ -165,15 +154,13 @@ describe('DQE Sim HTTP 契约', () => {
           output_metrics: query.output_metrics,
           filter: {
             time: query.time,
-            ...('filter' in query && query.filter
-              ? query.filter
-              : { dims: [], metrics: [] })
+            ...('filter' in query && query.filter ? query.filter : { dims: [], metrics: [] }),
           },
-          order: ('order' in query && query.order) ? query.order : {}
-        }))
-      })
+          order: 'order' in query && query.order ? query.order : {},
+        })),
+      }),
     });
-    const body = await response.json() as {
+    const body = (await response.json()) as {
       retCode: string;
       results: Array<{ code: string; data: Array<Record<string, unknown>> }>;
     };
@@ -184,7 +171,7 @@ describe('DQE Sim HTTP 契约', () => {
       const query = queries[index]!;
       expect(result.code).toBe('SUCCESS');
       expect(Object.keys(result.data[0] ?? {}).sort()).toEqual(
-        [...query.output_dims, ...query.output_metrics].sort()
+        [...query.output_dims, ...query.output_metrics].sort(),
       );
     });
   });
@@ -194,7 +181,7 @@ describe('DQE Sim HTTP 契约', () => {
     const response = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ dsl_list: [dqeItem(), top100DqeItem()] })
+      body: JSON.stringify({ dsl_list: [dqeItem(), top100DqeItem()] }),
     });
 
     expect(await response.json()).toMatchObject({
@@ -205,18 +192,18 @@ describe('DQE Sim HTTP 契约', () => {
           data: [
             { 客户级别: '卓越NA', NA客户数: 15 },
             { 客户级别: '战略NA', NA客户数: 12 },
-            { 客户级别: '核心NA', NA客户数: 9 }
-          ]
+            { 客户级别: '核心NA', NA客户数: 9 },
+          ],
         },
         {
           code: 'SUCCESS',
           data: [
             { 客户级别: '卓越NA', 数量: 12 },
             { 客户级别: '战略NA', 数量: 36 },
-            { 客户级别: '核心NA', 数量: 39 }
-          ]
-        }
-      ]
+            { 客户级别: '核心NA', 数量: 39 },
+          ],
+        },
+      ],
     });
   });
 
@@ -226,7 +213,7 @@ describe('DQE Sim HTTP 契约', () => {
       output_dims: ['行业'],
       output_metrics: [],
       filter: { dims: [], metrics: [] },
-      order: {}
+      order: {},
     };
 
     const first = await (await execute(baseUrl, item)).json();
@@ -241,20 +228,18 @@ describe('DQE Sim HTTP 契约', () => {
             { 行业: '制造' },
             { 行业: '互联网' },
             { 行业: '能源' },
-            { 行业: '政务' }
+            { 行业: '政务' },
           ],
-          total_count: 5
-        }
-      ]
+          total_count: 5,
+        },
+      ],
     });
     // 确定性:同一候选值查询多次执行逐字节一致。
     expect(second).toEqual(first);
 
-    const outside = await (
-      await execute(baseUrl, { ...item, output_dims: ['面外维度'] })
-    ).json();
+    const outside = await (await execute(baseUrl, { ...item, output_dims: ['面外维度'] })).json();
     expect(outside).toMatchObject({
-      results: [{ code: 'DQE_SIM_UNSUPPORTED_QUERY', data: [], total_count: 0 }]
+      results: [{ code: 'DQE_SIM_UNSUPPORTED_QUERY', data: [], total_count: 0 }],
     });
   });
 
@@ -263,7 +248,7 @@ describe('DQE Sim HTTP 契约', () => {
     const invalidJson = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: '{'
+      body: '{',
     });
     expect(invalidJson.status).toBe(400);
     expect(await invalidJson.json()).toMatchObject({ retCode: 'CBC.9001' });
@@ -271,7 +256,7 @@ describe('DQE Sim HTTP 契约', () => {
     const missingList = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: '{}'
+      body: '{}',
     });
     expect(missingList.status).toBe(400);
     expect(await missingList.json()).toMatchObject({ retCode: 'CBC.9001' });
@@ -291,16 +276,20 @@ async function listen(options: DqeSimServerOptions = {}): Promise<string> {
 }
 
 async function readSseEvents(
-  response: Response
+  response: Response,
 ): Promise<Array<{ payload: unknown; receivedAt: number }>> {
-  if (!response.body) throw new Error('SSE 响应缺少 body');
+  if (!response.body) {
+    throw new Error('SSE 响应缺少 body');
+  }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   const events: Array<{ payload: unknown; receivedAt: number }> = [];
   let buffer = '';
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     buffer += decoder.decode(value, { stream: true });
     const frames = buffer.split('\n\n');
     buffer = frames.pop() ?? '';
@@ -309,7 +298,9 @@ async function readSseEvents(
         .split('\n')
         .find((line) => line.startsWith('data: '))
         ?.slice('data: '.length);
-      if (data) events.push({ payload: JSON.parse(data), receivedAt: Date.now() });
+      if (data) {
+        events.push({ payload: JSON.parse(data), receivedAt: Date.now() });
+      }
     }
   }
   return events;
@@ -319,7 +310,7 @@ function execute(baseUrl: string, item: unknown): Promise<Response> {
   return fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ dsl_list: [item] })
+    body: JSON.stringify({ dsl_list: [item] }),
   });
 }
 
@@ -332,15 +323,15 @@ function dqeItem(levels = ['卓越NA', '战略NA', '核心NA']) {
         period: 'month',
         is_aggregate: true,
         start: '2026-07',
-        end: '2026-07'
+        end: '2026-07',
       },
       dims: [
         { dim_name: '地区部', dim_value_list: ['中国地区部'] },
-        { dim_name: '客户级别', dim_value_list: levels }
+        { dim_name: '客户级别', dim_value_list: levels },
       ],
-      metrics: []
+      metrics: [],
     },
-    order: {}
+    order: {},
   };
 }
 
@@ -353,16 +344,16 @@ function top100DqeItem(levels = ['卓越NA', '战略NA', '核心NA']) {
         period: 'month',
         is_aggregate: true,
         start: '2026-07',
-        end: '2026-07'
+        end: '2026-07',
       },
       dims: [
         { dim_name: '地区部', dim_value_list: ['中国地区部'] },
         { dim_name: '客户级别', dim_value_list: levels },
         { dim_name: '是否TOP100项目客户', dim_value_list: ['是'] },
-        { dim_name: '是否NA', dim_value_list: ['是'] }
+        { dim_name: '是否NA', dim_value_list: ['是'] },
       ],
-      metrics: []
+      metrics: [],
     },
-    order: {}
+    order: {},
   };
 }

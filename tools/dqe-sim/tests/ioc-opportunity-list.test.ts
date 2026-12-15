@@ -21,7 +21,9 @@ function query(dims: Array<Record<string, unknown>> = [], order: Record<string, 
 describe('DQE Sim 机会点清单', () => {
   it('夹具的输出字段与页面查询逐字一致，缺一项就换不出数据', () => {
     const parsed = parsePage(page);
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed.errors));
+    }
     expect(fixture.output_dims).toEqual(pageItem.output_dims);
     expect(fixture.output_metrics).toEqual(pageItem.output_metrics);
   });

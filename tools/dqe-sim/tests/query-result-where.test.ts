@@ -14,7 +14,10 @@ import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 const document = (): PageDocument =>
   JSON.parse(
     readFileSync(
-      new URL('../../../pages/capabilities/report/report-filters-and-queries.json', import.meta.url),
+      new URL(
+        '../../../pages/capabilities/report/report-filters-and-queries.json',
+        import.meta.url,
+      ),
       'utf8',
     ),
   );
@@ -36,7 +39,9 @@ const sorted = (field: string, direction: 'asc' | 'desc') =>
 describe('query-result-where paged development page', () => {
   it('queries only the window, accepts every sortable column, resets pagination and exports the captured window', async () => {
     const parsed = parsePage(document());
-    if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw Error(JSON.stringify(parsed.errors));
+    }
     const whereSections = new Set(['scenario-intro', 'primary-query', 'follow-up-queries']);
     const scenarioPage = {
       ...parsed.page,
@@ -56,7 +61,9 @@ describe('query-result-where paged development page', () => {
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const address = server.address();
-    if (!address || typeof address === 'string') throw Error('server');
+    if (!address || typeof address === 'string') {
+      throw Error('server');
+    }
     const gateway = createDqeGateway({
       endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
     });
@@ -176,7 +183,9 @@ describe('query-result-where paged development page', () => {
   });
   it('sorts before pagination and reports the population count', () => {
     const item = document().dataSources.projects.source;
-    if (item.type !== 'query') throw Error('query');
+    if (item.type !== 'query') {
+      throw Error('query');
+    }
     const query = item.query.body!.dsl_list[0];
     query.order = { order_by_field: '时长', type: 'asc', limit: 10, offset: 10 };
     const result = executeQueryResultWhere(query);
@@ -209,7 +218,9 @@ it.each(['202610', '2026-10'])(
   'accepts the fixture month in compact or canonical form: %s',
   (month) => {
     const source = document().dataSources.projects.source;
-    if (source.type !== 'query') throw Error('query');
+    if (source.type !== 'query') {
+      throw Error('query');
+    }
     const item = structuredClone(source.query.body!.dsl_list[0]);
     item.filter = { time: { period: 'month', start: month, end: month }, dims: [], metrics: [] };
     expect(executeQueryResultWhere(item)).toMatchObject({ code: 'SUCCESS', total_count: 80 });
@@ -219,7 +230,9 @@ it.each(['202609', '2026-09', '2026-10-01'])(
   'continues rejecting unsupported fixture periods: %s',
   (month) => {
     const source = document().dataSources.projects.source;
-    if (source.type !== 'query') throw Error('query');
+    if (source.type !== 'query') {
+      throw Error('query');
+    }
     const item = structuredClone(source.query.body!.dsl_list[0]);
     item.filter = { time: { period: 'month', start: month, end: month }, dims: [], metrics: [] };
     expect(executeQueryResultWhere(item)?.code).toBe('DQE_SIM_UNSUPPORTED_QUERY');

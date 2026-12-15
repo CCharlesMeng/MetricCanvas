@@ -34,13 +34,14 @@ it.each([fixture, october])(
           document.dataSources[`project-efficiency-bottom5${suffix}`].source.query.body!
             .dsl_list[0],
         );
-        if (suffix)
+        if (suffix) {
           item.filter.dims = [
             {
               dim_name: '商务编号',
               dim_value_list: dataset.projects.slice(0, 5).map((row) => row['商务编号']),
             },
           ];
+        }
         const results = [];
         for (const month of [
           dataset.month,
@@ -84,7 +85,7 @@ it.each([fixture, october])(
         'utf8',
       ),
     );
-    for (const rank of ['bottom5', 'top5'])
+    for (const rank of ['bottom5', 'top5']) {
       for (const suffix of ['', '-stages']) {
         const time =
           document.dataSources[`project-efficiency-${rank}${suffix}`].source.query.body!.dsl_list[0]
@@ -92,8 +93,11 @@ it.each([fixture, october])(
         time.start = dataset.month;
         time.end = dataset.month;
       }
+    }
     const parsed = parsePage(document);
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed.errors));
+    }
     const sdtSections = new Set([
       'sdtc-report-header',
       'rep-office-sdt-overview',
@@ -136,7 +140,9 @@ it.each([fixture, october])(
       for (const rank of ['bottom5', 'top5']) {
         const id = `project-efficiency-${rank}`;
         const snapshot = snapshots.get(id)!;
-        if (snapshot.status !== 'ready') throw new Error('ready');
+        if (snapshot.status !== 'ready') {
+          throw new Error('ready');
+        }
         expect(snapshot.rows).toHaveLength(5);
         const ids = snapshot.rows.map((row) => row['commerce-id']);
         const request = second.find((item) => {
@@ -147,7 +153,7 @@ it.each([fixture, october])(
         expect(
           (request!.filter as { dims: Array<{ dim_value_list: string[] }> }).dims[0].dim_value_list,
         ).toHaveLength(5);
-        for (const row of snapshot.rows)
+        for (const row of snapshot.rows) {
           for (const [category, prefix] of [
             ['代表处SDT', 'rep-office'],
             ['地区部SDT', 'region'],
@@ -159,6 +165,7 @@ it.each([fixture, october])(
             expect(row[`${prefix}-time`]).toBe(stage?.['SDT成员决策时长'] ?? null);
             expect(row[`${prefix}-count`]).toBe(stage?.['SDT成员决策次数'] ?? null);
           }
+        }
       }
       const exportPage = {
         ...parsed.page,
@@ -179,7 +186,7 @@ it.each([fixture, october])(
       expect(exported.get('project-efficiency-top5')).toEqual(
         snapshots.get('project-efficiency-top5'),
       );
-      if (process.env.SDT_EVIDENCE_PATH)
+      if (process.env.SDT_EVIDENCE_PATH) {
         writeFileSync(
           dataset.month === '202609'
             ? process.env.SDT_EVIDENCE_PATH
@@ -196,6 +203,7 @@ it.each([fixture, october])(
             2,
           ),
         );
+      }
     } finally {
       stop();
       server.closeAllConnections();
@@ -207,7 +215,7 @@ it.each([fixture, october])(
 );
 
 it('simulator rejects empty or unknown detail sets rather than executing an unfiltered query', () => {
-  for (const ids of [[], ['UNKNOWN']])
+  for (const ids of [[], ['UNKNOWN']]) {
     expect(
       executeBusinessSdt({
         output_dims: ['商务编号', '阶段名称'],
@@ -220,4 +228,5 @@ it('simulator rejects empty or unknown detail sets rather than executing an unfi
         order: {},
       })?.code,
     ).toBe('DQE_SIM_UNSUPPORTED_QUERY');
+  }
 });

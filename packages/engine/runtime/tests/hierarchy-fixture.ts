@@ -15,31 +15,39 @@ export function hierarchyFixture() {
     ),
   );
   const parsed = parsePage(document);
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   const page = parsed.page;
   const table = flattenPageComponents(page).find(
-      (component): component is TableComponent => component.type === 'table',
-    );
-  if (!table) throw Error('fixture table');
+    (component): component is TableComponent => component.type === 'table',
+  );
+  if (!table) {
+    throw Error('fixture table');
+  }
   return { document, page, table, filters: initialFilterValues(page.filters ?? []) };
 }
 export function choose(filters: FilterValues, value?: string, level = 'office') {
   const next = new Map(filters);
-  if (!value) next.delete('region');
-  else
+  if (!value) {
+    next.delete('region');
+  } else {
     next.set('region', {
       type: 'dimension',
       dimension: level === 'office' ? 'h_office' : 'h_region',
       level,
       values: [value],
     });
+  }
   return next;
 }
 export async function hierarchySim() {
   const server = createDqeSimServer({ logger: false });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
-  if (!address || typeof address === 'string') throw Error('server');
+  if (!address || typeof address === 'string') {
+    throw Error('server');
+  }
   const base = createDqeGateway({
     endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
     encodeSearch(item, search) {

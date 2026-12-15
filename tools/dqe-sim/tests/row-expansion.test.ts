@@ -19,12 +19,17 @@ it('executes the registered query page through the real gateway and Sim with iso
       ),
     ),
   );
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   const server = createDqeSimServer();
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
-  if (!address || typeof address === 'string') throw Error('server');
-  const table = parsed.page.sections.find((section) => section.id === 'treq-default')!.components[0] as TableComponent;
+  if (!address || typeof address === 'string') {
+    throw Error('server');
+  }
+  const table = parsed.page.sections.find((section) => section.id === 'treq-default')!
+    .components[0] as TableComponent;
   const gateway = createDqeGateway({
     endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
   });

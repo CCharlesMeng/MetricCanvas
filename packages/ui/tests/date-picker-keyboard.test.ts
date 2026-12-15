@@ -264,7 +264,13 @@ describe('DatePicker 键盘目标计算与焦点回退', () => {
     expect(
       isCalendarCellDisabled(
         { value: '2026-07', label: 7, adjacent: null },
-        { level: 'month', precision: 'month', range: false, min: '2026-06-10', maximum: '2026-07-20' },
+        {
+          level: 'month',
+          precision: 'month',
+          range: false,
+          min: '2026-06-10',
+          maximum: '2026-07-20',
+        },
       ),
     ).toBe(true);
   });
@@ -288,7 +294,11 @@ describe('DatePicker 键盘目标计算与焦点回退', () => {
     expect(resolveCalendarKeyTarget({ ...base, key: 'Tab' })).toEqual({ kind: 'noop' });
 
     expect(
-      resolveCalendarFocusTarget('2026-07-15', ['2026-07-14', '2026-07-15', '2026-07-17'], '2026-07-14'),
+      resolveCalendarFocusTarget(
+        '2026-07-15',
+        ['2026-07-14', '2026-07-15', '2026-07-17'],
+        '2026-07-14',
+      ),
     ).toBe('2026-07-15');
     expect(
       resolveCalendarFocusTarget('2026-07-15', ['2026-07-14', '2026-07-17'], '2026-07-14'),

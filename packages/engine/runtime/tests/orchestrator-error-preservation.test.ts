@@ -16,7 +16,9 @@ vi.mock('@metriccanvas/data-execution/runtime', async (importOriginal) => {
       config: Parameters<typeof actual.createSourceProgram>[1],
     ) => {
       const program = actual.createSourceProgram(page, config);
-      if (!mocks.readOverride) return program;
+      if (!mocks.readOverride) {
+        return program;
+      }
       const read = mocks.readOverride;
       return { ...program, read };
     },

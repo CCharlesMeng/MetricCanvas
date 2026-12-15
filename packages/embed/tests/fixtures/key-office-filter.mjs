@@ -2,62 +2,94 @@
 // packages/page/src/filters/filter-url.ts
 function filterURLKeys(filter, iocRegion = false) {
   const names = filter.urlParams;
-  if (names === false) return {};
+  if (names === false) {
+    return {};
+  }
   const value = names?.value ?? filter.id;
-  if (filter.type === "timeRange" || filter.type === "numberRange") {
+  if (filter.type === 'timeRange' || filter.type === 'numberRange') {
     const range = { from: names?.from ?? `${filter.id}.from`, to: names?.to ?? `${filter.id}.to` };
-    if (filter.type === "timeRange" && filter.display === "period") return { value, ...range };
-    if (filter.type === "timeRange" && filter.display === "modes") return { mode: `${filter.id}.mode`, ...range };
+    if (filter.type === 'timeRange' && filter.display === 'period') {
+      return { value, ...range };
+    }
+    if (filter.type === 'timeRange' && filter.display === 'modes') {
+      return { mode: `${filter.id}.mode`, ...range };
+    }
     return range;
   }
-  if (filter.type !== "dimension" || !filter.hierarchy) return { value };
-  return { value, level: names?.level ?? `${filter.id}.level`, ...iocRegion ? iocRegionLevelKeys(filter) : {} };
+  if (filter.type !== 'dimension' || !filter.hierarchy) {
+    return { value };
+  }
+  return {
+    value,
+    level: names?.level ?? `${filter.id}.level`,
+    ...(iocRegion ? iocRegionLevelKeys(filter) : {}),
+  };
 }
 function iocRegionLevelKeys(filter) {
-  if (filter.id !== "region") return {};
+  if (filter.id !== 'region') {
+    return {};
+  }
   const levels = new Set(filter.hierarchy?.map((level) => level.id));
-  const department = ["region-dept", "department"].find((level) => levels.has(level));
+  const department = ['region-dept', 'department'].find((level) => levels.has(level));
   const keys2 = {};
-  if (department) keys2[`node/${department}`] = "region-dept";
-  if (levels.has("office")) keys2["node/office"] = "rep-office";
+  if (department) {
+    keys2[`node/${department}`] = 'region-dept';
+  }
+  if (levels.has('office')) {
+    keys2['node/office'] = 'rep-office';
+  }
   return keys2;
 }
 function readLevelURLSelection(keys2, query) {
-  const levels = new Map(Object.entries(keys2).filter(([part]) => part.startsWith("node/")).map(([part, key]) => [key, part.slice(5)]));
+  const levels = new Map(
+    Object.entries(keys2)
+      .filter(([part]) => part.startsWith('node/'))
+      .map(([part, key]) => [key, part.slice(5)]),
+  );
   let selected;
   for (const [key, value] of query) {
     const level = levels.get(key);
-    if (level !== void 0) selected = { key, level, value };
+    if (level !== void 0) {
+      selected = { key, level, value };
+    }
   }
   return selected;
 }
 
 // packages/page/src/filters/filter-overrides.ts
-const IOC_KEY_OFFICE_FILTER_IDS = [
-  "key-office",
-  "key-national-only",
-  "key-rep-only"
-];
+const IOC_KEY_OFFICE_FILTER_IDS = ['key-office', 'key-national-only', 'key-rep-only'];
 
 // packages/embed/examples/shared-filter-bridge.ts
 function signature(filter) {
-  if (filter.type === "dimension") return JSON.stringify([filter.type, filter.dimension, filter.hierarchy]);
-  if (filter.type === "timePoint") return JSON.stringify([filter.type, filter.granularity]);
+  if (filter.type === 'dimension') {
+    return JSON.stringify([filter.type, filter.dimension, filter.hierarchy]);
+  }
+  if (filter.type === 'timePoint') {
+    return JSON.stringify([filter.type, filter.granularity]);
+  }
   return filter.type;
 }
 function keys(filter) {
   const params = filter.urlParams || void 0;
-  return filter.type === "dimension" ? { value: params?.value ?? filter.id, level: params?.level ?? `${filter.id}.level` } : { value: params?.value ?? filter.id };
+  return filter.type === 'dimension'
+    ? { value: params?.value ?? filter.id, level: params?.level ?? `${filter.id}.level` }
+    : { value: params?.value ?? filter.id };
 }
 function publicBindings(filters, bindings) {
   return Object.entries(bindings).flatMap(([shared, id]) => {
     const filter = filters.find((item) => item.id === id);
-    if (!filter || filter.urlParams === false || !["boolean", "dimension", "timePoint"].includes(filter.type)) return [];
+    if (
+      !filter ||
+      filter.urlParams === false ||
+      !['boolean', 'dimension', 'timePoint'].includes(filter.type)
+    ) {
+      return [];
+    }
     return [{ shared, filter }];
   });
 }
 function pageInputs(input) {
-  return "filters" in input ? input : { filters: input };
+  return 'filters' in input ? input : { filters: input };
 }
 function createSharedFilterBridge(initial = {}) {
   const entries = structuredClone(initial);
@@ -69,9 +101,19 @@ function createSharedFilterBridge(initial = {}) {
       for (const { shared, filter } of publicBindings(filters, bindings)) {
         const target = keys(filter);
         const entry = entries[shared];
-        if (!entry || entry.signature !== signature(filter) || Object.values(filterURLKeys(filter, iocRegion)).some((key) => query.has(key))) continue;
+        if (
+          !entry ||
+          entry.signature !== signature(filter) ||
+          Object.values(filterURLKeys(filter, iocRegion)).some((key) => query.has(key))
+        ) {
+          continue;
+        }
         for (const [part, values] of Object.entries(entry.parts)) {
-          if (target[part]) for (const value of values) query.append(target[part], value);
+          if (target[part]) {
+            for (const value of values) {
+              query.append(target[part], value);
+            }
+          }
         }
       }
       return query.toString();
@@ -81,17 +123,23 @@ function createSharedFilterBridge(initial = {}) {
       const query = new URLSearchParams(search);
       for (const { shared, filter } of publicBindings(filters, bindings)) {
         const selected = readLevelURLSelection(filterURLKeys(filter, iocRegion), query);
-        const parts = selected ? { value: [selected.value], level: [selected.level] } : Object.fromEntries(Object.entries(keys(filter)).map(([part, key]) => [part, query.getAll(key)]));
+        const parts = selected
+          ? { value: [selected.value], level: [selected.level] }
+          : Object.fromEntries(
+              Object.entries(keys(filter)).map(([part, key]) => [part, query.getAll(key)]),
+            );
         entries[shared] = { signature: signature(filter), parts };
       }
-    }
+    },
   };
 }
 
 // packages/embed/examples/ioc-header-candidate-bridge.ts
 async function prepareIocHeaderFilters(document, gateway, options) {
   const page = structuredClone(document);
-  if (!page || typeof page !== "object" || !page.dataSources) throw new Error("IOC \u9875\u9762\u58F0\u660E\u65E0\u6548");
+  if (!page || typeof page !== 'object' || !page.dataSources) {
+    throw new Error('IOC \u9875\u9762\u58F0\u660E\u65E0\u6548');
+  }
   for (const filter of keyOfficeFilters(page)) {
     const names = await keyOfficeNames(filter, gateway, options.signal);
     bindKeyOfficeQueries(page, filter, names);
@@ -100,120 +148,286 @@ async function prepareIocHeaderFilters(document, gateway, options) {
 }
 function keyOfficeFilters(page) {
   const first = page.sections?.[0]?.components?.[0];
-  const header = page.iocHeader ?? (first?.type === "iocHeader" ? first.props : void 0);
-  return (page.filters ?? []).filter((filter) => filter.type === "boolean" && IOC_KEY_OFFICE_FILTER_IDS.includes(filter.id) && !!header?.filterIds?.includes(filter.id));
+  const header = page.iocHeader ?? (first?.type === 'iocHeader' ? first.props : void 0);
+  return (page.filters ?? []).filter(
+    (filter) =>
+      filter.type === 'boolean' &&
+      IOC_KEY_OFFICE_FILTER_IDS.includes(filter.id) &&
+      !!header?.filterIds?.includes(filter.id),
+  );
 }
 async function keyOfficeNames(filter, gateway, signal) {
   signal.throwIfAborted();
-  if (!gateway.fetchFilterCandidates) throw unavailable();
-  const result = await gateway.fetchFilterCandidates({ filterId: filter.id, dimension: "rep-office-name", constraints: { dimensions: {}, times: {}, booleans: { [filter.id]: true } } }, { signal });
+  if (!gateway.fetchFilterCandidates) {
+    throw unavailable();
+  }
+  const result = await gateway.fetchFilterCandidates(
+    {
+      filterId: filter.id,
+      dimension: 'rep-office-name',
+      constraints: { dimensions: {}, times: {}, booleans: { [filter.id]: true } },
+    },
+    { signal },
+  );
   signal.throwIfAborted();
-  if (result.kind !== "values") throw unavailable();
+  if (result.kind !== 'values') {
+    throw unavailable();
+  }
   return memberNames(result.candidates);
 }
 function validMember(candidate) {
-  return !!candidate && typeof candidate.value === "string" && candidate.value.length > 0 && typeof candidate.label === "string" && candidate.parent === void 0 && candidate.level === void 0 && (candidate.disabled === void 0 || typeof candidate.disabled === "boolean");
+  return (
+    !!candidate &&
+    typeof candidate.value === 'string' &&
+    candidate.value.length > 0 &&
+    typeof candidate.label === 'string' &&
+    candidate.parent === void 0 &&
+    candidate.level === void 0 &&
+    (candidate.disabled === void 0 || typeof candidate.disabled === 'boolean')
+  );
 }
 function memberNames(candidates) {
-  if (!Array.isArray(candidates) || candidates.length > 1e4) throw unavailable();
+  if (!Array.isArray(candidates) || candidates.length > 1e4) {
+    throw unavailable();
+  }
   const seen = /* @__PURE__ */ new Set();
   const names = [];
   for (const candidate of candidates) {
-    if (!validMember(candidate) || seen.has(candidate.value)) throw unavailable();
+    if (!validMember(candidate) || seen.has(candidate.value)) {
+      throw unavailable();
+    }
     seen.add(candidate.value);
-    if (!candidate.disabled) names.push(candidate.value);
+    if (!candidate.disabled) {
+      names.push(candidate.value);
+    }
   }
   return names;
 }
 function unavailable() {
-  return Object.assign(new Error("\u5F53\u524D\u6388\u6743\u91CD\u70B9\u56FD\u4EE3\u5B8C\u6574\u540D\u5355\u5C1A\u672A\u5C31\u7EEA"), { code: "DQE_CONFIG_ERROR" });
+  return Object.assign(
+    new Error(
+      '\u5F53\u524D\u6388\u6743\u91CD\u70B9\u56FD\u4EE3\u5B8C\u6574\u540D\u5355\u5C1A\u672A\u5C31\u7EEA',
+    ),
+    { code: 'DQE_CONFIG_ERROR' },
+  );
 }
 function bindKeyOfficeQueries(page, filter, names) {
   for (const source of Object.values(page.dataSources)) {
-    if (source.source.type !== "query") continue;
+    if (source.source.type !== 'query') {
+      continue;
+    }
     const query = source.source.query;
     const leaves = query.queryModes?.cases ?? query.timeModes?.cases ?? { ordinary: query };
-    for (const leaf of Object.values(leaves)) bindKeyOfficeQuery(leaf, filter, names);
+    for (const leaf of Object.values(leaves)) {
+      bindKeyOfficeQuery(leaf, filter, names);
+    }
   }
 }
 function bindKeyOfficeQuery(query, filter, names) {
-  if (!query.filterBindings?.region && !query.filterBindings?.[filter.id]) return;
-  query.filterBindings[filter.id] = { target: "boolean", queryField: "\u4EE3\u8868\u5904", whenTrue: [...names] };
+  if (!query.filterBindings?.region && !query.filterBindings?.[filter.id]) {
+    return;
+  }
+  query.filterBindings[filter.id] = {
+    target: 'boolean',
+    queryField: '\u4EE3\u8868\u5904',
+    whenTrue: [...names],
+  };
 }
 function normalizeIocRegionCandidates(candidates) {
-  const globals = candidates.filter((candidate) => candidate.label === "\u5168\u7403");
-  const canonical = (level, value) => globals.some((candidate) => candidate.level === level && candidate.value === value) ? "\u5168\u7403" : value;
-  return candidates.map((candidate) => ({ ...candidate, value: canonical(candidate.level, candidate.value), ...candidate.parent ? { parent: { ...candidate.parent, value: canonical(candidate.parent.level, candidate.parent.value) } } : {} }));
+  const globals = candidates.filter((candidate) => candidate.label === '\u5168\u7403');
+  const canonical = (level, value) =>
+    globals.some((candidate) => candidate.level === level && candidate.value === value)
+      ? '\u5168\u7403'
+      : value;
+  return candidates.map((candidate) => ({
+    ...candidate,
+    value: canonical(candidate.level, candidate.value),
+    ...(candidate.parent
+      ? {
+          parent: {
+            ...candidate.parent,
+            value: canonical(candidate.parent.level, candidate.parent.value),
+          },
+        }
+      : {}),
+  }));
 }
 
 // apps/playground/fixtures/key-office-filter/gateway.ts
 const offices = [
-  { office: "A1", region: "A", key: true, amount: 10 },
-  { office: "A2", region: "A", key: false, amount: 20 },
-  { office: "B1", region: "B", key: true, amount: 30 },
-  { office: "B2", region: "B", key: false, amount: 40 }
+  { office: 'A1', region: 'A', key: true, amount: 10 },
+  { office: 'A2', region: 'A', key: false, amount: 20 },
+  { office: 'B1', region: 'B', key: true, amount: 30 },
+  { office: 'B2', region: 'B', key: false, amount: 40 },
 ];
 function createKeyOfficeGateway(observe) {
   return {
     async fetchFilterCandidates(request, { signal }) {
       signal.throwIfAborted();
-      observe?.("candidates", request);
-      if (request.dimension === "rep-office-name" && request.filterId === "key-office") return { kind: "values", candidates: offices.filter((item) => item.key).map((item) => ({ value: item.office, label: item.office })) };
-      const visible = offices.filter((item) => !request.constraints.booleans?.["key-office"] || item.key);
-      return { kind: "values", candidates: [
-        ...["A", "B"].map((value) => ({ value, label: `\u5730\u533A ${value}`, level: "region-dept" })),
-        ...visible.map((item) => ({ value: item.office, label: `\u4EE3\u8868\u5904 ${item.office}`, level: "office", parent: { level: "region-dept", value: item.region } }))
-      ] };
+      observe?.('candidates', request);
+      if (request.dimension === 'rep-office-name' && request.filterId === 'key-office') {
+        return {
+          kind: 'values',
+          candidates: offices
+            .filter((item) => item.key)
+            .map((item) => ({ value: item.office, label: item.office })),
+        };
+      }
+      const visible = offices.filter(
+        (item) => !request.constraints.booleans?.['key-office'] || item.key,
+      );
+      return {
+        kind: 'values',
+        candidates: [
+          ...['A', 'B'].map((value) => ({
+            value,
+            label: `\u5730\u533A ${value}`,
+            level: 'region-dept',
+          })),
+          ...visible.map((item) => ({
+            value: item.office,
+            label: `\u4EE3\u8868\u5904 ${item.office}`,
+            level: 'office',
+            parent: { level: 'region-dept', value: item.region },
+          })),
+        ],
+      };
     },
     async fetchData(query) {
-      observe?.("query", query);
-      const rows = offices.filter((item) => query.filterValues.every((predicate) => {
-        if (predicate.target !== "dimension") return true;
-        if (predicate.queryField === "demo_region") return predicate.values.includes(item.region);
-        if (predicate.queryField === "demo_office" || predicate.queryField === "\u4EE3\u8868\u5904") return predicate.values.includes(item.office);
-        if (predicate.queryField === "demo_key_office") return predicate.values.includes(String(item.key));
-        return true;
-      })).map((item) => ({ office: item.office, amount: item.amount }));
+      observe?.('query', query);
+      const rows = offices
+        .filter((item) =>
+          query.filterValues.every((predicate) => {
+            if (predicate.target !== 'dimension') {
+              return true;
+            }
+            if (predicate.queryField === 'demo_region') {
+              return predicate.values.includes(item.region);
+            }
+            if (
+              predicate.queryField === 'demo_office' ||
+              predicate.queryField === '\u4EE3\u8868\u5904'
+            ) {
+              return predicate.values.includes(item.office);
+            }
+            if (predicate.queryField === 'demo_key_office') {
+              return predicate.values.includes(String(item.key));
+            }
+            return true;
+          }),
+        )
+        .map((item) => ({ office: item.office, amount: item.amount }));
       return { rows, totalCount: rows.length };
-    }
+    },
   };
 }
 const priorityOffices = [
-  { office: "\u4E0A\u6D77\u4EE3\u8868\u5904", region: "\u534E\u4E1C\u5730\u533A\u90E8", key: "true", customer: "\u6218\u7565", amount: 10 },
-  { office: "\u5357\u4EAC\u4EE3\u8868\u5904", region: "\u534E\u4E1C\u5730\u533A\u90E8", key: "false", customer: "\u5353\u8D8A", amount: 20 },
-  { office: "\u6DF1\u5733\u4EE3\u8868\u5904", region: "\u534E\u5357\u5730\u533A\u90E8", key: "true", customer: "\u5353\u8D8A", amount: 30 },
-  { office: "\u5E7F\u5DDE\u4EE3\u8868\u5904", region: "\u534E\u5357\u5730\u533A\u90E8", key: "false", customer: "\u6218\u7565", amount: 40 }
+  {
+    office: '\u4E0A\u6D77\u4EE3\u8868\u5904',
+    region: '\u534E\u4E1C\u5730\u533A\u90E8',
+    key: 'true',
+    customer: '\u6218\u7565',
+    amount: 10,
+  },
+  {
+    office: '\u5357\u4EAC\u4EE3\u8868\u5904',
+    region: '\u534E\u4E1C\u5730\u533A\u90E8',
+    key: 'false',
+    customer: '\u5353\u8D8A',
+    amount: 20,
+  },
+  {
+    office: '\u6DF1\u5733\u4EE3\u8868\u5904',
+    region: '\u534E\u5357\u5730\u533A\u90E8',
+    key: 'true',
+    customer: '\u5353\u8D8A',
+    amount: 30,
+  },
+  {
+    office: '\u5E7F\u5DDE\u4EE3\u8868\u5904',
+    region: '\u534E\u5357\u5730\u533A\u90E8',
+    key: 'false',
+    customer: '\u6218\u7565',
+    amount: 40,
+  },
 ];
-function createKeyOfficePriorityGateway(observe, state = "ready") {
+function createKeyOfficePriorityGateway(observe, state = 'ready') {
   return {
     async fetchFilterCandidates(request, { signal }) {
       signal.throwIfAborted();
-      observe?.("candidates", request);
-      if (request.dimension === "rep-office-name" && request.filterId !== "region") {
-        if (state === "denied") return { kind: "denied" };
-        return { kind: "values", candidates: state === "empty" ? [] : priorityOffices.filter((item) => item.key === "true").map((item) => ({ value: item.office, label: item.office })) };
+      observe?.('candidates', request);
+      if (request.dimension === 'rep-office-name' && request.filterId !== 'region') {
+        if (state === 'denied') {
+          return { kind: 'denied' };
+        }
+        return {
+          kind: 'values',
+          candidates:
+            state === 'empty'
+              ? []
+              : priorityOffices
+                  .filter((item) => item.key === 'true')
+                  .map((item) => ({ value: item.office, label: item.office })),
+        };
       }
-      if (request.dimension === "customer-level") return { kind: "values", candidates: ["\u6218\u7565", "\u5353\u8D8A"].map((value) => ({ value, label: value })) };
-      return { kind: "values", candidates: normalizeIocRegionCandidates([
-        { value: "WORLD", label: "\u5168\u7403", level: "geo" },
-        ...["\u534E\u4E1C\u5730\u533A\u90E8", "\u534E\u5357\u5730\u533A\u90E8"].map((value) => ({ value, label: value, level: "region-dept", parent: { level: "geo", value: "WORLD" } })),
-        ...priorityOffices.map((item) => ({ value: item.office, label: item.office, level: "office", parent: { level: "region-dept", value: item.region } }))
-      ]) };
+      if (request.dimension === 'customer-level') {
+        return {
+          kind: 'values',
+          candidates: ['\u6218\u7565', '\u5353\u8D8A'].map((value) => ({ value, label: value })),
+        };
+      }
+      return {
+        kind: 'values',
+        candidates: normalizeIocRegionCandidates([
+          { value: 'WORLD', label: '\u5168\u7403', level: 'geo' },
+          ...['\u534E\u4E1C\u5730\u533A\u90E8', '\u534E\u5357\u5730\u533A\u90E8'].map((value) => ({
+            value,
+            label: value,
+            level: 'region-dept',
+            parent: { level: 'geo', value: 'WORLD' },
+          })),
+          ...priorityOffices.map((item) => ({
+            value: item.office,
+            label: item.office,
+            level: 'office',
+            parent: { level: 'region-dept', value: item.region },
+          })),
+        ]),
+      };
     },
     async fetchData(query) {
-      observe?.("query", query);
-      const rows = priorityOffices.filter((item) => query.filterValues.every((predicate) => {
-        if (predicate.target !== "dimension") return true;
-        const value = priorityValue(item, predicate.queryField);
-        if (value === void 0) throw Object.assign(new Error("\u5408\u6210\u7F51\u5173\u4E0D\u652F\u6301\u8BE5\u7B5B\u9009\u5B57\u6BB5"), { code: "DQE_QUERY_REJECTED" });
-        return predicate.values.includes(value);
-      })).map((item) => ({ office: item.office, amount: item.amount, customer: item.customer }));
+      observe?.('query', query);
+      const rows = priorityOffices
+        .filter((item) =>
+          query.filterValues.every((predicate) => {
+            if (predicate.target !== 'dimension') {
+              return true;
+            }
+            const value = priorityValue(item, predicate.queryField);
+            if (value === void 0) {
+              throw Object.assign(
+                new Error(
+                  '\u5408\u6210\u7F51\u5173\u4E0D\u652F\u6301\u8BE5\u7B5B\u9009\u5B57\u6BB5',
+                ),
+                { code: 'DQE_QUERY_REJECTED' },
+              );
+            }
+            return predicate.values.includes(value);
+          }),
+        )
+        .map((item) => ({ office: item.office, amount: item.amount, customer: item.customer }));
       return { rows, totalCount: rows.length };
-    }
+    },
   };
 }
 function priorityValue(item, field) {
-  const fields = { "\u5730\u533A\u90E8": item.region, "\u4EE3\u8868\u5904": item.office, "\u91CD\u70B9\u56FD\u4EE3": item.key, "\u5BA2\u6237\u7EA7\u522B": item.customer, "\u6570\u636E\u6708\u4EFD": "202604" };
+  const fields = {
+    '\u5730\u533A\u90E8': item.region,
+    '\u4EE3\u8868\u5904': item.office,
+    '\u91CD\u70B9\u56FD\u4EE3': item.key,
+    '\u5BA2\u6237\u7EA7\u522B': item.customer,
+    '\u6570\u636E\u6708\u4EFD': '202604',
+  };
   return fields[field];
 }
 export {
@@ -222,5 +436,5 @@ export {
   createSharedFilterBridge,
   normalizeIocRegionCandidates,
   offices,
-  prepareIocHeaderFilters
+  prepareIocHeaderFilters,
 };

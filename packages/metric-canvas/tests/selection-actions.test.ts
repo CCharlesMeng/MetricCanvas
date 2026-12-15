@@ -21,7 +21,7 @@ function box(left: number, top: number, width: number, height: number): Box {
     width,
     height,
     right: left + width,
-    bottom: top + height
+    bottom: top + height,
   };
 }
 
@@ -36,12 +36,16 @@ class FrameView extends EventTarget {
     return this.id;
   }
 
-  cancelAnimationFrame(id: number): void { this.pending.delete(id); }
+  cancelAnimationFrame(id: number): void {
+    this.pending.delete(id);
+  }
 
   flush(): void {
     const callbacks = [...this.pending.values()];
     this.pending.clear();
-    for (const callback of callbacks) callback(0);
+    for (const callback of callbacks) {
+      callback(0);
+    }
   }
 
   getComputedStyle(): Partial<CSSStyleDeclaration> {
@@ -56,10 +60,14 @@ class Selection {
     isConnected: true,
     style: {} as Partial<CSSStyleDeclaration>,
     matches: (): boolean => this.open,
-    showPopover: (): void => { this.open = true; },
-    hidePopover: (): void => { this.open = false; },
+    showPopover: (): void => {
+      this.open = true;
+    },
+    hidePopover: (): void => {
+      this.open = false;
+    },
     contains: (node: unknown): boolean => node === this.child,
-    getBoundingClientRect: (): Box => box(0, 0, 80, 30)
+    getBoundingClientRect: (): Box => box(0, 0, 80, 30),
   };
   readonly child = { getBoundingClientRect: (): Box => box(0, 0, 600, 400) };
   readonly popups: Array<{ getBoundingClientRect(): Box }> = [];
@@ -73,19 +81,25 @@ class Selection {
       clientTop: 2,
       clientWidth: 300,
       clientHeight: 240,
-      getBoundingClientRect: (): Box => box(98, 78, 304, 244)
+      getBoundingClientRect: (): Box => box(98, 78, 304, 244),
     },
     getBoundingClientRect: (): Box => this.cell,
-    querySelectorAll: (): Selection['popups'] => this.popups
+    querySelectorAll: (): Selection['popups'] => this.popups,
   });
 
   observe(): () => void {
     const disconnect = this.disconnect;
-    vi.stubGlobal('ResizeObserver', class {
-      observe = vi.fn();
-      disconnect = disconnect;
-    });
-    return observeSelectionActions(this.target as unknown as HTMLElement, this.actions as unknown as HTMLElement);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = disconnect;
+      },
+    );
+    return observeSelectionActions(
+      this.target as unknown as HTMLElement,
+      this.actions as unknown as HTMLElement,
+    );
   }
 }
 
@@ -94,7 +108,11 @@ it('aligns above the cell, flips below the clipped top edge and hides outside th
   const stop = selection.observe();
   try {
     selection.view.flush();
-    expect(selection.actions.style).toMatchObject({ left: '240px', top: '134px', maxWidth: '292px' });
+    expect(selection.actions.style).toMatchObject({
+      left: '240px',
+      top: '134px',
+      maxWidth: '292px',
+    });
     expect(selection.open).toBe(true);
     selection.cell = box(84, 90, 70, 50);
     selection.view.dispatchEvent(new Event('scroll'));
@@ -104,15 +122,18 @@ it('aligns above the cell, flips below the clipped top edge and hides outside th
     selection.view.dispatchEvent(new Event('resize'));
     selection.view.flush();
     expect(selection.open).toBe(false);
-  } finally { stop(); }
+  } finally {
+    stop();
+  }
 });
 
 it('yields only to an overlapping external popup and resumes when it closes', (): void => {
   const selection = new Selection();
   selection.popups.push(
-    selection.actions, selection.child,
+    selection.actions,
+    selection.child,
     { getBoundingClientRect: (): Box => box(240, 134, 0, 30) },
-    { getBoundingClientRect: (): Box => box(320, 134, 20, 20) }
+    { getBoundingClientRect: (): Box => box(320, 134, 20, 20) },
   );
   const stop = selection.observe();
   try {
@@ -126,7 +147,9 @@ it('yields only to an overlapping external popup and resumes when it closes', ()
     selection.target.dispatchEvent(new Event('click'));
     selection.view.flush();
     expect(selection.open).toBe(true);
-  } finally { stop(); }
+  } finally {
+    stop();
+  }
 });
 
 it('coalesces geometry changes and prevents queued frames reopening disposed actions', (): void => {

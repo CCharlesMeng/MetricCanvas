@@ -1,12 +1,62 @@
 <script lang="ts">
- import {Alert,Button,Checkbox,Collapse,CollapseItem,Drawer,Input,Textarea,Select,Switch,Tabs,Tag,Empty,Grid,Pagination,Dropdown,Dialog,DatePicker,type CollapseValue,type DateRangeValue,type GridSort} from '../../src';
- let text=$state('');let note=$state('');let choice=$state('a');let tab=$state('a');let page=$state(1);let sorted=$state<GridSort>();let dialog=$state(false);let saved=$state('');let action=$state('');let disabled=$state(false);let date=$state<DateRangeValue|null>(null);let mode=$state('date');
- let checked=$state(false);let switched=$state(false);let collapseValue=$state<CollapseValue>(['sec-a']);let drawer=$state(false);let alertClosed=$state(false);
- const boundary=new URLSearchParams(location.search).get('boundary');
- const options=[{value:'a',label:'选项一'},{value:'b',label:'选项二'},{value:'c',label:'禁用选项',disabled:true}];const rows=boundary==='empty'?[]:[{id:'one',name:boundary==='long'?'长页面名称与说明'.repeat(40):'第一行'},{id:'two',name:'第二行'}];
+  import {
+    Alert,
+    Button,
+    Checkbox,
+    Collapse,
+    CollapseItem,
+    Drawer,
+    Input,
+    Textarea,
+    Select,
+    Switch,
+    Tabs,
+    Tag,
+    Empty,
+    Grid,
+    Pagination,
+    Dropdown,
+    Dialog,
+    DatePicker,
+    type CollapseValue,
+    type DateRangeValue,
+    type GridSort,
+  } from '../../src';
+  let text = $state('');
+  let note = $state('');
+  let choice = $state('a');
+  let tab = $state('a');
+  let page = $state(1);
+  let sorted = $state<GridSort>();
+  let dialog = $state(false);
+  let saved = $state('');
+  let action = $state('');
+  let disabled = $state(false);
+  let date = $state<DateRangeValue | null>(null);
+  let mode = $state('date');
+  let checked = $state(false);
+  let switched = $state(false);
+  let collapseValue = $state<CollapseValue>(['sec-a']);
+  let drawer = $state(false);
+  let alertClosed = $state(false);
+  const boundary = new URLSearchParams(location.search).get('boundary');
+  const options = [
+    { value: 'a', label: '选项一' },
+    { value: 'b', label: '选项二' },
+    { value: 'c', label: '禁用选项', disabled: true },
+  ];
+  const rows =
+    boundary === 'empty'
+      ? []
+      : [
+          { id: 'one', name: boundary === 'long' ? '长页面名称与说明'.repeat(40) : '第一行' },
+          { id: 'two', name: '第二行' },
+        ];
 
   const datePrecision = $derived.by((): 'year' | 'quarter' | 'month' | 'date' => {
-    if (mode === 'year' || mode === 'quarter') return mode;
+    if (mode === 'year' || mode === 'quarter') {
+      return mode;
+    }
     return mode.startsWith('month') ? 'month' : 'date';
   });
   let settings = $state(false);

@@ -1,9 +1,37 @@
 <script lang="ts">
-import {Selection,Select} from '../../src';
-let parentDisabled=$state(false);let values=$state(['SZ']);let multiple=$state(false);let searchable=$state(true);let disabled=$state(false);let policy=$state<'independent'|'descendants'|'leaf'>('independent');let calls=$state(0);let status=$state('');
-const options=$derived([{value:'CN',label:'中国地区部',disabled:parentDisabled,children:[{value:'SZ',label:'深圳代表处'},{value:'BJ',label:'北京代表处'}]},{value:'EU',label:'欧洲地区部',children:[{value:'DE',label:'德国代表处'}]}]);
-let longTree=$state(false);
-const displayedOptions=$derived(longTree?[...options,...Array.from({length:40},(_,index)=>({value:`office-${index}`,label:`示例代表处 ${index}`}))]:options);
+  import { Selection, Select } from '../../src';
+  let parentDisabled = $state(false);
+  let values = $state(['SZ']);
+  let multiple = $state(false);
+  let searchable = $state(true);
+  let disabled = $state(false);
+  let policy = $state<'independent' | 'descendants' | 'leaf'>('independent');
+  let calls = $state(0);
+  let status = $state('');
+  const options = $derived([
+    {
+      value: 'CN',
+      label: '中国地区部',
+      disabled: parentDisabled,
+      children: [
+        { value: 'SZ', label: '深圳代表处' },
+        { value: 'BJ', label: '北京代表处' },
+      ],
+    },
+    { value: 'EU', label: '欧洲地区部', children: [{ value: 'DE', label: '德国代表处' }] },
+  ]);
+  let longTree = $state(false);
+  const displayedOptions = $derived(
+    longTree
+      ? [
+          ...options,
+          ...Array.from({ length: 40 }, (_, index) => ({
+            value: `office-${index}`,
+            label: `示例代表处 ${index}`,
+          })),
+        ]
+      : options,
+  );
 </script>
 <main><h1>选择组件验收</h1><label><input type="checkbox" bind:checked={multiple}/>多选</label><label><input type="checkbox" bind:checked={searchable}/>搜索</label><label><input type="checkbox" bind:checked={disabled}/>禁用</label>
 <label><input type="checkbox" bind:checked={parentDisabled}/>禁用父节点</label>
