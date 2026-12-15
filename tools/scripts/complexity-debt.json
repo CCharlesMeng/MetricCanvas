@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "2e94256946d8a0baddddfd055549bcc5d5f4691c",
+  "sourceCommit": "3b6ca95eee175e87c457b512edd53a47da00b8dd",
   "snapshot": "HEAD",
-  "inventorySha256": "ac5aa475ff4f4fe92c6c7cf2ae1cece58b46c9d2367e65b8222029d7a189edf8",
+  "inventorySha256": "f3dcca03cefc5491b2ac4ca0c94d769320c6f67d22c53773e2468e2fed3d9dbc",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -21,8 +21,8 @@
       "file": "apps/platform/src/lib/page-assets/management.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createAssetManagement/run",
-      "line": 15,
-      "selfCC": 23
+      "line": 47,
+      "selfCC": 22
     },
     {
       "file": "apps/platform/src/lib/RevisionPreview.svelte",

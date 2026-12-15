@@ -539,7 +539,7 @@
       "alignedWith": {
         "productContractVersion": "1.0.0-rc.4",
         "productManifest": "contract-snapshot/manifest.json",
-        "productManifestSha256": "dedf425908cc3c7eadd8e3313d18d7dd97511564ecfeb95a0af3a89c4422bd06",
+        "productManifestSha256": "9e2dc24042e989b4c6bf4ff8f43b88601b9bdbae6d3c84edf22a64b9892abe1c",
         "authoringContractVersion": "0.3.1",
         "authoringManifest": "contracts/manifest.json",
         "authoringManifestSha256": "c19fa7536ee05eb172c21260e4bf65569fc7ee9617d5031ee92fa98fc706a22d",
