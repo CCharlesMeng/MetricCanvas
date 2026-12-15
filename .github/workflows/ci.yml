@@ -188,6 +188,10 @@ jobs:
         if: steps.targets.outputs.embed == 'true'
         run: PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/embed-base.json" pnpm --filter @metriccanvas/embed exec playwright test mount-lifecycle.spec.ts distribution.spec.ts --workers=1 --reporter=github,json
 
+      - name: 为 Embed 图表回归生成页面参考示例
+        if: steps.targets.outputs.embed == 'true' && contains(steps.targets.outputs.embed_specs, 'chart-dependencies.spec.ts')
+        run: pnpm authoring:page-reference
+
       - name: 验证 Embed 定稿月缓存与表格渐进渲染
         if: steps.targets.outputs.embed == 'true'
         env:

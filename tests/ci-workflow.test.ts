@@ -206,6 +206,18 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(archiveCommands).toContain('mc-content-fixtures.py --check');
   });
 
+  it('builds chart fixtures in the same job before the selected Embed specs run', (): void => {
+    const steps: Array<{ if?: string; run?: string; env?: Record<string, string> }> =
+      regular.jobs.build.steps;
+    const fixtures = steps.findIndex((step) => step.run === 'pnpm authoring:page-reference');
+    const browser = steps.findIndex((step) => step.env?.EMBED_SPECS);
+    expect(fixtures).toBeGreaterThan(-1);
+    expect(fixtures).toBeLessThan(browser);
+    expect(steps[fixtures].if).toBe(
+      "steps.targets.outputs.embed == 'true' && contains(steps.targets.outputs.embed_specs, 'chart-dependencies.spec.ts')",
+    );
+  });
+
   it('keeps basic Embed browser and size checks fast and requires both native release builds', () => {
     const commands = regular.jobs.build.steps
       .map((step: { run?: string }) => step.run ?? '')
