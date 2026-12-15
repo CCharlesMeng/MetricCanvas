@@ -383,3 +383,79 @@ for (const [rule, code, column, valid] of [
     assert.deepEqual(positions(rule, valid), []);
   });
 }
+
+test('v26 G.EXP.04 isolates mixed arithmetic precedence and preserves explicit groups', () => {
+  for (const [left, right] of [
+    ['+', '*'],
+    ['-', '/'],
+    ['*', '**'],
+    ['%', '+'],
+  ]) {
+    const source = `x ${left} y ${right} z;`;
+    const inner = left === '%' ? left : right;
+    assert.deepEqual(positions('arithmetic-grouping', source), [
+      [1, source.indexOf(inner) + 1, ''],
+    ]);
+  }
+  for (const code of [
+    'x + (y * z);',
+    '(x + y) * z;',
+    'x + y - z;',
+    'x * y % z;',
+    'x + y === z;',
+    'a && b < c;',
+  ]) {
+    assert.deepEqual(positions('arithmetic-grouping', code), []);
+  }
+});
+
+test('v26 G.EXP.04 reports the update token only when combined with another operation', () => {
+  for (const source of ['y + x++;', '(x++) * 2;', 'x === --y;', 'x && ++y;']) {
+    assert.deepEqual(positions('mixed-update', source), [[1, source.search(/\+\+|--/) + 1, '']]);
+  }
+  for (const source of ['let a = x++;', 'a = x++;', 'x++; --y;', 'a + fn(() => x++);']) {
+    assert.deepEqual(positions('mixed-update', source), []);
+  }
+});
+
+test('v26 G.EXP.03 reports indirect nested conditionals without duplicating direct hard cases', () => {
+  for (const source of [
+    'a ? f(b ? x : y) : z;',
+    'a ? z : 1 + (b ? x : y);',
+    '(f(b ? x : y)) ? x : z;',
+  ]) {
+    assert.deepEqual(positions('indirect-ternary', source), [[1, source.indexOf('b ?') + 3, '']]);
+  }
+  for (const source of [
+    'a ? (b ? x : y) : z;',
+    'a ? () => b ? x : y : z;',
+    'f(a ? x : y,b ? x : y);',
+  ]) {
+    assert.deepEqual(positions('indirect-ternary', source), []);
+  }
+  const component = '<p>\r\n{a ? f(b ? x : y) : z}</p>';
+  assert.deepEqual(positions('indirect-ternary', component, 'Panel.svelte'), [[2, 10, '']]);
+});
+
+test('v26 G.DCL.04 isolates assignment results passed through selected values', () => {
+  for (const source of [
+    'a = ok ? (b = 2) : x;',
+    'let a = ok && (b = 2);',
+    'a ??= ok || (b = 2);',
+    'a = ok ?? (b = 2);',
+  ]) {
+    assert.deepEqual(positions('selected-assignment', source), [
+      [1, source.indexOf('b =') + 3, ''],
+    ]);
+  }
+  for (const code of [
+    'a = (b = 2);',
+    'a = (b = 2) && ok;',
+    'a = (b = 2) ? x : y;',
+    'a = ok ? () => b = 2 : x;',
+    '[a = 1] = list;',
+    'const { x = 2 } = data;',
+  ]) {
+    assert.deepEqual(positions('selected-assignment', code), []);
+  }
+});

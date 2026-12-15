@@ -653,7 +653,8 @@ function lineReview(ctx) {
       continue;
     }
     if (!line.trim()) {
-      if (++blanks === 3) {
+      blanks++;
+      if (blanks === 3) {
         ctx.report('blank-lines', ctx.starts[i]);
       }
       continue;

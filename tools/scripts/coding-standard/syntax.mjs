@@ -14,7 +14,7 @@ function enclosingExpression(node) {
   return outer;
 }
 
-function assignedValue(node) {
+export function assignedValue(node) {
   if (ts.isVariableDeclaration(node)) {
     return node.initializer;
   }

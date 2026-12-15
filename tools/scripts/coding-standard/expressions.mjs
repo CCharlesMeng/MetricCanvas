@@ -1,6 +1,11 @@
 import ts from 'typescript';
+import { assignedValue } from './syntax.mjs';
 
 export const EXPRESSION_MESSAGES = {
+  'arithmetic-grouping': 'G.EXP.04 算术优先级混合，核实计算次序后显式分组',
+  'mixed-update': 'G.EXP.04 自增或自减参与其他运算，检视副作用与求值顺序',
+  'indirect-ternary': 'G.EXP.03 同一表达式内间接嵌套条件运算，核实分支可读性',
+  'selected-assignment': 'G.DCL.04 分支或短路右值把赋值结果传给另一绑定，核实是否需要保留副作用',
   'literal-first': 'G.EXP.01 字面量位于比较左侧，核实交换后的求值顺序',
   'self-comparison': 'G.TYP.02 标识符与自身比较，核实是否意在判断 NaN',
   'nan-comparison': 'G.TYP.02 与 NaN 或 Number.NaN 直接比较，核实全局身份和判断目的',
@@ -122,6 +127,101 @@ function concat(left, right, operator, ctx) {
   }
 }
 
+const ARITHMETIC = new Map([
+  [S.PlusToken, 1],
+  [S.MinusToken, 1],
+  [S.AsteriskToken, 2],
+  [S.SlashToken, 2],
+  [S.PercentToken, 2],
+  [S.AsteriskAsteriskToken, 3],
+]);
+const SHORT_CIRCUIT = new Set([S.AmpersandAmpersandToken, S.BarBarToken, S.QuestionQuestionToken]);
+
+function arithmeticGrouping(node, ctx) {
+  const group = ARITHMETIC.get(node.operatorToken.kind);
+  if (!group) {
+    return;
+  }
+  for (const child of [node.left, node.right]) {
+    if (ts.isBinaryExpression(child)) {
+      const precedence = ARITHMETIC.get(child.operatorToken.kind);
+      if (precedence && precedence !== group) {
+        ctx.report('arithmetic-grouping', child.operatorToken.getStart(ctx.ast));
+      }
+    }
+  }
+}
+
+function mixedUpdate(operand, ctx) {
+  const node = ts.skipParentheses(operand);
+  if (!ts.isPrefixUnaryExpression(node) && !ts.isPostfixUnaryExpression(node)) {
+    return;
+  }
+  if ([S.PlusPlusToken, S.MinusMinusToken].includes(node.operator)) {
+    const token = ts.isPostfixUnaryExpression(node)
+      ? node.getLastToken(ctx.ast)
+      : node.getFirstToken(ctx.ast);
+    ctx.report('mixed-update', token.getStart(ctx.ast));
+  }
+}
+
+function indirectTernary(node, ctx) {
+  let indirect = false;
+  for (let outer = node.parent; outer && ts.isExpression(outer); outer = outer.parent) {
+    if (ts.isConditionalExpression(outer)) {
+      if (indirect) {
+        ctx.report('indirect-ternary', node.questionToken.getStart(ctx.ast));
+      }
+      return;
+    }
+    if (ts.isFunctionLike(outer) || ts.isClassExpression(outer)) {
+      return;
+    }
+    indirect ||= !ts.isParenthesizedExpression(outer);
+  }
+}
+
+// Follow only explicit alternatives and the right side of short-circuit expressions.
+function selectedAssignment(node, ctx) {
+  let selected = false;
+  let value = node;
+  while (value.parent) {
+    const outer = value.parent;
+    if (ts.isParenthesizedExpression(outer)) {
+      value = outer;
+      continue;
+    }
+    if (ts.isConditionalExpression(outer) && value !== outer.condition) {
+      selected = true;
+    } else if (
+      ts.isBinaryExpression(outer) &&
+      value === outer.right &&
+      SHORT_CIRCUIT.has(outer.operatorToken.kind)
+    ) {
+      selected = true;
+    } else {
+      if (selected && assignedValue(outer) === value) {
+        ctx.report('selected-assignment', node.operatorToken.getStart(ctx.ast));
+      }
+      return;
+    }
+    value = outer;
+  }
+}
+
+function grouping(node, ctx) {
+  if (assignedValue(node)) {
+    selectedAssignment(node, ctx);
+    return;
+  }
+  const kind = node.operatorToken.kind;
+  if (ARITHMETIC.has(kind) || SHORT_CIRCUIT.has(kind) || RELATIONS.has(kind)) {
+    mixedUpdate(node.left, ctx);
+    mixedUpdate(node.right, ctx);
+    arithmeticGrouping(node, ctx);
+  }
+}
+
 function binary(node, ctx) {
   const left = ts.skipParentheses(node.left);
   const right = ts.skipParentheses(node.right);
@@ -175,6 +275,9 @@ function copyLoop(node, ctx) {
 export function expressionReview(node, ctx) {
   if (ts.isBinaryExpression(node)) {
     binary(node, ctx);
+    grouping(node, ctx);
+  } else if (ts.isConditionalExpression(node)) {
+    indirectTernary(node, ctx);
   }
   if (ts.isForOfStatement(node) && !node.awaitModifier) {
     const iterable = ts.skipParentheses(node.expression);
