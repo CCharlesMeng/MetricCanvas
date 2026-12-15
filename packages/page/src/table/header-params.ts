@@ -50,8 +50,8 @@ function queryTargets(
   const key = JSON.stringify([id, field]);
   if (visited.has(key)) return [];
   const next = new Set(visited).add(key);
-  const data = page.dataSources[id],
-    source = data?.source;
+  const data = page.dataSources[id];
+  const source = data?.source;
   if (!source) return [];
   if (source.type === 'query') {
     const definition = data.fields[field];
@@ -104,8 +104,8 @@ export function tableHeaderColumnParamErrors(
 ): TypedError[] {
   if (column.filterable?.mode !== 'select' || column.filterable.initialParam === undefined)
     return [];
-  const id = column.filterable.initialParam,
-    target = path + '/filterable/initialParam';
+  const id = column.filterable.initialParam;
+  const target = path + '/filterable/initialParam';
   const errors: TypedError[] = [];
   if (column.filterable.defaultValues !== undefined)
     errors.push(issue(target, 'initialParam 与 defaultValues 互斥'));

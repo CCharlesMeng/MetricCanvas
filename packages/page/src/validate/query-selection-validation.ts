@@ -50,7 +50,8 @@ function modeErrors(page:Page,query:DqeQueryDefinition,path:string):TypedError[]
 }
 function mappingErrors(source:QueryDataSource,path:string):TypedError[] {
   if(!Object.values(source.source.query.queryModes!.cases).some(leaf=>leaf.fieldMappings))return [];
-  const errors:TypedError[]=[],produced=new Set(computeOutputFields(source.compute??[]));
+  const errors: TypedError[] = [];
+  const produced = new Set(computeOutputFields(source.compute ?? []));
   if(Object.values(source.fields).some(hasQueryFieldMapping))errors.push(issue(path,'queryModes的queryField映射只在各case.fieldMappings声明，根fields保留结果字段契约'));
   if(source.source.initial)errors.push(issue(path,'queryModes不接受缺少分支证明的initial'));
   for(const [key,leaf]of Object.entries(source.source.query.queryModes!.cases)){
@@ -93,7 +94,8 @@ export function querySelectionErrors(page:Page):TypedError[] {
   const errors:TypedError[]=[];
   for(const [id,source]of Object.entries(page.dataSources)){
     if(source.source.type!=='query'||!source.source.query.queryModes)continue;
-    const query=source.source.query,path=`/dataSources/${id}/source/query`;
+    const query = source.source.query;
+    const path = `/dataSources/${id}/source/query`;
     errors.push(...shapeErrors(page,query,path));
     errors.push(...mappingErrors(source as QueryDataSource,path));
     if(querySelection(query))errors.push(...modeErrors(page,query,path+(query.queryModes?'/queryModes':'/timeModes')));
@@ -106,7 +108,8 @@ export function timeQueryErrors(page:Page):TypedError[] {
   const errors:TypedError[]=[];
   for(const [id,source]of Object.entries(page.dataSources)){
     if(source.source.type!=='query'||source.source.query.queryModes)continue;
-    const query=source.source.query,path=`/dataSources/${id}/source/query`;
+    const query = source.source.query;
+    const path = `/dataSources/${id}/source/query`;
     if(!!query.body===!!query.timeModes)errors.push(issue(path,'查询必须互斥声明普通body或timeModes'));
     if(!query.timeModes&&boundTimeModes(page,query))errors.push(issue(path,'模式筛选必须使用显式timeModes完整查询'));
     if(query.timeModes)errors.push(...timeModeErrors(page,query,path));
@@ -114,7 +117,8 @@ export function timeQueryErrors(page:Page):TypedError[] {
   return errors;
 }
 function timeModeErrors(page:Page,query:DqeQueryDefinition,path:string):TypedError[] {
-  const errors:TypedError[]=[],selection=query.timeModes!;
+  const errors: TypedError[] = [];
+  const selection = query.timeModes!;
   if(query.body||query.filterBindings||query.paramBindings)errors.push(issue(path,'模式查询与普通body/filterBindings/paramBindings互斥'));
   const filter=page.filters?.find(item=>item.id===selection.filterId);
   if(filter?.type!=='timeRange'||filter.display!=='modes')return [...errors,issue(path,'timeModes必须引用模式范围筛选')];
@@ -138,7 +142,10 @@ function timePeriodMatches(mode:string,leaf:DqeQueryCase):boolean {
   if(!filter||typeof filter!=='object'||Array.isArray(filter))return false;
   const time=filter.time;
   if(!time||typeof time!=='object'||Array.isArray(time))return false;
-  return time.period===(mode==='month'?'month':mode==='isoWeek'?'week':'day');
+  let expected = 'day';
+  if (mode === 'month') expected = 'month';
+  else if (mode === 'isoWeek') expected = 'week';
+  return time.period === expected;
 }
 
 function hasObjectCase(query: DqeQueryDefinition): boolean {

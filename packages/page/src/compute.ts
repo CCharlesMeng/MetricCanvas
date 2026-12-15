@@ -105,7 +105,14 @@ export interface UnionKeysOperator {
 }
 
 export function computeDependencies(operators: readonly ComputeOperator[]): string[] {
-  return [...new Set(operators.flatMap(operator => operator.op === 'unionKeys' ? operator.sources : operator.op === 'joinAggregate' ? [operator.source] : []))];
+  return [
+    ...new Set(
+      operators.flatMap((operator) => {
+        if (operator.op === 'unionKeys') return operator.sources;
+        return operator.op === 'joinAggregate' ? [operator.source] : [];
+      }),
+    ),
+  ];
 }
 
 /** 字段相加，缺项策略逐消费者声明；没有任意表达式。 */

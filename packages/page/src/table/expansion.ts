@@ -50,8 +50,8 @@ export function rowExpansionPage(page: Page, parent: TableComponent, rows: Row[]
 }
 /** Preserve primitive types: numeric 1 and string "1" are different row identities. */
 export function expansionRowKey(value: unknown): string | undefined {
-    return typeof value === 'string' && value.length > 0 ? `s:${value}`
-        : typeof value === 'number' && Number.isFinite(value) ? `n:${value}` : undefined;
+    if (typeof value === 'string' && value.length > 0) return `s:${value}`;
+    return typeof value === 'number' && Number.isFinite(value) ? `n:${value}` : undefined;
 }
 /** Preserve the declared ordering; use the row key only when no ordering is supplied. */
 export function stableRowQuery(query: EffectiveQuery, rowKey?: string): EffectiveQuery {

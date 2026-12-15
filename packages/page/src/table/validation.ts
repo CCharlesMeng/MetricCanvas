@@ -37,7 +37,8 @@ function searchReferenceErrors(page: Page, table: TableComponent, reference: Fie
         catch (cause) { return [schemaError(path, cause instanceof Error ? cause.message : '跨槽搜索配置无效')]; }
     }
     const id = typeof reference === 'string' ? reference : reference.field;
-    const source = page.dataSources[table.data.main], fields = source ? resolveDataSourceFields(source) : {};
+    const source = page.dataSources[table.data.main];
+    const fields = source ? resolveDataSourceFields(source) : {};
     const errors: TypedError[] = [];
     if (!fields[id] || fields[id].type !== 'string') errors.push(schemaError(path, '搜索必须引用 main 数据槽中的文本标量字段'));
     if (source?.source.type === 'query' && source.source.resultScope !== 'complete' && (!source.fields[id] || !hasQueryFieldMapping(source.fields[id]))) errors.push(schemaError(path, '查询搜索字段必须具有 queryField 映射'));

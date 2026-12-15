@@ -78,7 +78,8 @@ function consumerErrors(page: Page, ids: Set<string>): TypedError[] {
   return errors;
 }
 export function periodAggregationErrors(page: Page): TypedError[] {
-  const errors: TypedError[] = [], ids = new Set<string>();
+  const errors: TypedError[] = [];
+  const ids = new Set<string>();
   for (const [id, data] of Object.entries(page.dataSources)) {
     if (data.source.type !== 'query' || !data.source.query.periodAggregation) continue;
     ids.add(id);

@@ -7,7 +7,8 @@ export {NATIVE_IOC_SCHEMA_MINOR,supportsNativePreparation,nativeIocFilters,nativ
 
 /** Establish dependencies before any receipt exists, without modifying the declaration. */
 export function nativeIocBindingTargets(page:Page,hasMembershipCandidates:boolean):Map<string,string[]> {
-  const filters=nativeIocFilters(page,hasMembershipCandidates),targets=new Map<string,string[]>();
+  const filters = nativeIocFilters(page, hasMembershipCandidates);
+  const targets = new Map<string, string[]>();
   if(!filters.length)return targets;
   for(const [id,source]of Object.entries(page.dataSources)){
     if(source.source.type!=='query')continue;

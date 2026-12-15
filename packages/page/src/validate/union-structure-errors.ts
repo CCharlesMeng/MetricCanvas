@@ -617,12 +617,9 @@ function narrowOpenDetailSubPath(
       objectTypeError(detailPath, '#/definitions/componentAction/openDetail'),
     );
   }
-  const branch =
-    'view' in record && !('fields' in record)
-      ? openDetailViewSchema
-      : 'fields' in record
-        ? openDetailFieldsSchema
-        : undefined;
+  let branch: typeof openDetailViewSchema | typeof openDetailFieldsSchema | undefined;
+  if ('view' in record && !('fields' in record)) branch = openDetailViewSchema;
+  else if ('fields' in record) branch = openDetailFieldsSchema;
   return branch
     ? replaceSubPath(errors, detailPath, validateBranch(branch, record, detailPath))
     : errors;
@@ -763,14 +760,14 @@ function narrowStaticFieldFormat(
   if (!hasFormatError) return errors;
   const format = record.format;
   const formatObj = jsonRecord(format);
-  const schema =
-    typeof format === 'string'
-      ? fieldFormatStringSchema
-      : formatObj?.type === 'time'
-        ? fieldFormatTimeSchema
-        : formatObj?.type === 'dictionary'
-          ? fieldFormatDictionarySchema
-          : undefined;
+  let schema:
+    | typeof fieldFormatStringSchema
+    | typeof fieldFormatTimeSchema
+    | typeof fieldFormatDictionarySchema
+    | undefined;
+  if (typeof format === 'string') schema = fieldFormatStringSchema;
+  else if (formatObj?.type === 'time') schema = fieldFormatTimeSchema;
+  else if (formatObj?.type === 'dictionary') schema = fieldFormatDictionarySchema;
   if (!schema) return errors;
   const selected = validateBranch(schema, format, formatPath);
   if (!selected) return errors;

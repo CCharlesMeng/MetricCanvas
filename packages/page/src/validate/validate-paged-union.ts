@@ -16,7 +16,8 @@ export function pagedUnionErrors(page: Page): TypedError[] {
   const fail: Fail = (path, message) => errors.push({ type: 'SCHEMA_ERROR', path, message });
   for (const [id, data] of Object.entries(page.dataSources)) {
     if (data.source.type !== 'pagedUnion') continue;
-    const union = data as PagedUnionDataSource, path = `/dataSources/${ptr(id)}`;
+    const union = data as PagedUnionDataSource;
+    const path = `/dataSources/${ptr(id)}`;
     identityErrors(union, path, fail);
     for (const [name, member] of Object.entries(union.source.members)) {
       memberErrors(page, union, member, `${path}/source/members/${ptr(name)}`, fail);

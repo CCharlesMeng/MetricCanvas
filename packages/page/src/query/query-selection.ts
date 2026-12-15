@@ -56,7 +56,8 @@ export function querySelectors(page:Page):Map<string,QuerySelectorValue[]> {
   const selectors=new Map<string,QuerySelectorValue[]>();
   for(const source of Object.values(page.dataSources)){
     if(source.source.type!=='query')continue;
-    const query=source.source.query,selection=querySelection(query);
+    const query = source.source.query;
+    const selection = querySelection(query);
     if(!selection)continue;
     selectors.set(selection.filterId,Object.keys(selection.cases).map(key=>query.queryModes?{type:'dimension',values:[key]}:{type:'timeRange',mode:key}));
   }

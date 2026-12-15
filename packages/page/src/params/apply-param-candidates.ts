@@ -46,7 +46,11 @@ function selectionError(extraction: PageParamExtraction, selectedIds: readonly s
 }
 
 function initializeDocument(document: PageDocument, selected: ParameterCandidate[]): Failure | undefined {
-  document.schemaVersion = selected.some(c => c.declaration.type === 'timeRange') ? compatibleWriteVersion(document) : selected.length && Number(document.schemaVersion.split('.')[1]) < 11 ? '6.11' : document.schemaVersion;
+  if (selected.some(c => c.declaration.type === 'timeRange')) {
+    document.schemaVersion = compatibleWriteVersion(document);
+  } else if (selected.length && Number(document.schemaVersion.split('.')[1]) < 11) {
+    document.schemaVersion = '6.11';
+  }
   if (Array.isArray(document.params) && document.params.length) return fail('已有旧参数须先显式迁移，不能在提取时丢弃');
   if (selected.length && (!document.params || Array.isArray(document.params))) document.params = { query: {} };
 }
@@ -111,7 +115,8 @@ function applyCandidate(document: PageDocument, candidate: ParameterCandidate, v
 }
 
 function availableId(base: string, occupied: ReadonlySet<string>): string {
-  let id = base, suffix = 2;
+  let id = base;
+  let suffix = 2;
   while (occupied.has(id)) id = `${base}-${suffix++}`;
   return id;
 }
@@ -192,7 +197,9 @@ function bindDateLocation(document: PageDocument, candidate: ParameterCandidate,
 
 function originalStrings(candidate: ParameterCandidate) {
   const value = candidate.originalValue;
-  return typeof value === 'string' ? [value] : Array.isArray(value) ? value : typeof value === 'object' ? [value.start, value.end] : [];
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value;
+  return typeof value === 'object' ? [value.start, value.end] : [];
 }
 
 function remainingLiteralPaths(document: PageDocument, selected: ParameterCandidate[]): string[] {
@@ -244,7 +251,8 @@ function restoreOriginalTimes(filter: Record<string, any>, selected: ParameterCa
 
 function originalQueryError(before: PageDocument, after: PageDocument, selected: ParameterCandidate[]): Failure | undefined {
   for (const id of new Set(selected.flatMap(c => c.coveredQueries))) {
-    const previous = before.dataSources[id].source, next = after.dataSources[id].source;
+    const previous = before.dataSources[id].source;
+    const next = after.dataSources[id].source;
     if (previous.type !== 'query' || next.type !== 'query') return fail('来源查询已改变');
     // Filter-owned targets are compared with their initialized values reinstated.
     if (canonicalizeJson(restoreOriginalBody(next.query, selected, id)) !== canonicalizeJson(ordinaryQuery(previous.query).body)) return fail('原值回填与已验证查询不等价', `/dataSources/${pointer(id)}`);

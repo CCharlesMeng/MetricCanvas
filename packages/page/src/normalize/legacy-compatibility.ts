@@ -70,12 +70,9 @@ function adaptCarryFilters(
 function adaptRowBindings(bindings: unknown, query: Record<string, unknown>): void {
   if (!isRecord(bindings)) return;
   for (const [key, binding] of Object.entries(bindings)) {
-    const field =
-      typeof binding === 'string'
-        ? binding
-        : isRecord(binding) && typeof binding.field === 'string'
-          ? binding.field
-          : undefined;
+    let field: string | undefined;
+    if (typeof binding === 'string') field = binding;
+    else if (isRecord(binding) && typeof binding.field === 'string') field = binding.field;
     if (field) query[key] = { source: 'row', field };
   }
 }

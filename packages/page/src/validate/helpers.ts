@@ -427,11 +427,9 @@ export function tabContainerStructureErrors(document: unknown): TypedError[] {
     )?.tabs;
     if (!Array.isArray(tabs)) return;
     tabs.forEach((tab, index) => {
-      const children = tab?.component
-        ? [tab.component]
-        : Array.isArray(tab?.components)
-          ? tab.components
-          : [];
+      let children: Array<{ type?: unknown }> = [];
+      if (tab?.component) children = [tab.component];
+      else if (Array.isArray(tab?.components)) children = tab.components;
       children.forEach((child, childIndex) => {
         if (child?.type !== 'reportHeader' && child?.type !== 'tabContainer') return;
         const location = tab.component ? 'component' : `components/${childIndex}`;

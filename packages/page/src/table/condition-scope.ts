@@ -41,7 +41,8 @@ function privateOwners(page: Page): Map<string, string> {
 }
 /** New column references cannot read another detail/expanded instance's private input. */
 export function columnScopeErrors(page: Page): TypedError[] {
-    const owners = privateOwners(page), errors: TypedError[] = [];
+    const owners = privateOwners(page);
+    const errors: TypedError[] = [];
     function check(columns: readonly TableColumnNode[], path: string, scope?: string) {
         visitTableColumns(columns, path, (node, own) => {
             if (!node.visibleWhen)

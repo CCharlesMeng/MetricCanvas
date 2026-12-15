@@ -41,7 +41,9 @@ export function rowExpansionErrors(page: Page, validateScope: (page: Page) => Ty
             if (legacyExpandedExport(table))
                 errors.push(error(path, '子表格导出范围待确认，暂不启用该父表导出'));
             const source = page.dataSources[table.data.main];
-            const rows = source?.source.type === 'inline' ? source.source.rows : source?.source.type === 'query' ? source.source.initial?.rows : undefined;
+            let rows: readonly Record<string, unknown>[] | undefined;
+            if (source?.source.type === 'inline') rows = source.source.rows;
+            else if (source?.source.type === 'query') rows = source.source.initial?.rows;
             if (rows && table.props.rowKey) {
                 const keys = rows.map(row => expansionRowKey(row[table.props.rowKey!]));
                 if (keys.some(key => key === undefined) || new Set(keys).size !== keys.length)

@@ -96,8 +96,11 @@ export function filterTextValueErrors(document: unknown, declarations: readonly 
       errors.push({ type: 'SCHEMA_ERROR', path: `${path}/filter`, message: `文本取值引用了未声明的筛选器:${reference.filter}` });
       continue;
     }
-    const type: PageParamType = filter.type === 'numberRange' ? 'number' :
-      filter.type === 'timePoint' ? 'time' : filter.type === 'search' ? 'string' : filter.type;
+    let type: PageParamType;
+    if (filter.type === 'numberRange') type = 'number';
+    else if (filter.type === 'timePoint') type = 'time';
+    else if (filter.type === 'search') type = 'string';
+    else type = filter.type;
     if (reference.format && !formatSuitsParamType(reference.format, type)) {
       errors.push({ type: 'SCHEMA_ERROR', path: `${path}/format`, message: `格式 ${reference.format} 与筛选器 ${filter.id} 的类型 ${filter.type} 不相容` });
     }

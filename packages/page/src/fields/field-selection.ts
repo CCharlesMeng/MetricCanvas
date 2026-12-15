@@ -34,13 +34,17 @@ export function projectComponentFields(page:Page,component:Component,values:Sele
  }
  return {...component,props:project(component.props)} as Component;
 }
-function fieldUnit(field:FieldDefinition):string|undefined {
- return ('unit' in field?field.unit:undefined)??(field.type==='money'?(field.currency==='USD'?'美元':'元'):undefined);
+function fieldUnit(field: FieldDefinition): string | undefined {
+ if ('unit' in field && field.unit !== undefined) return field.unit;
+ if (field.type === 'money') return field.currency === 'USD' ? '美元' : '元';
+ return undefined;
 }
 function projectSelectedMetadata(page:Page,component:Component,object:Record<string,unknown>,key:string):void {
- const leaf=object[key] as StaticFieldBinding,field=definition(page,component,leaf);
- if(!field)return;
- const unit=fieldUnit(field),label=field.label??fieldName(leaf);
+ const leaf = object[key] as StaticFieldBinding;
+ const field = definition(page, component, leaf);
+ if (!field) return;
+ const unit = fieldUnit(field);
+ const label = field.label ?? fieldName(leaf);
  const format=(typeof leaf==='string'?undefined:leaf.format)??('defaultFormat' in field?field.defaultFormat:undefined);
  if(projectsCurrencyUnit(component.type,object,key))object.unit=moneyFormatCurrency(format)?'':unit;
  if(component.type==='table'&&key==='field'&&'title' in object)object.title=unit?`${label}（${unit}）`:label;

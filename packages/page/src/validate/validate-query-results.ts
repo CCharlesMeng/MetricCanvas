@@ -74,7 +74,8 @@ function orderRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function occupiedDimensionTargets(query: PageQuery): Set<string> {
-  const item=ordinaryQuery(query).body.dsl_list[0], staticDims = dqeDimensionConditions(item);
+  const item = ordinaryQuery(query).body.dsl_list[0];
+  const staticDims = dqeDimensionConditions(item);
   return new Set([
     ...Object.values(query.filterBindings ?? {}).flatMap(bindingQueryFields),
     ...(isObjectDqeItem(item)&&Object.values(query.filterBindings??{}).some(b=>isObjectPeriodBinding(b)||isObjectPeriodRangeBinding(b))?['周期类型','账期']:[]),

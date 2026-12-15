@@ -24,7 +24,8 @@ export function upgradeIocHeader(document:JsonObject,changes:MigrationChange[]):
   return [];
 }
 function availableId(ids:ReadonlySet<string>,base:string):string {
-  let id=base,index=1;
+  let id = base;
+  let index = 1;
   while(ids.has(id))id=`${base}-${index++}`;
   return id;
 }

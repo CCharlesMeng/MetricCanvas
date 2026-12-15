@@ -176,7 +176,8 @@ function sortableColumnErrors(columns: Extract<Component, { type: 'table' }>['pr
 }
 
 export function initialErrors(data: PagedJoinDataSource | PagedUnionDataSource, path: string, error: ErrorReporter): void {
-  const source = data.source, initial = source.initial;
+  const source = data.source;
+  const initial = source.initial;
   if (!initial) return;
   if (initial.view.search?.match === 'equals' && initial.view.search.fields.length !== 1) error(`${path}/source/initial/view/search`, '等值搜索只允许一个字段');
   if (initial.view.pageIndex !== 0 || initial.view.pageSize !== source.pagination.pageSize || JSON.stringify(initial.view.sort) !== JSON.stringify(source.ordering.default) || initial.view.predicates.length || initial.view.search?.query.trim()) error(`${path}/source/initial/view`, '组合初始行必须匹配默认视图');

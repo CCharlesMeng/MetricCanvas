@@ -101,10 +101,12 @@ function validateDimensionExtension(
 }
 
 export function filterExtensionErrors(filters: readonly FilterDeclaration[]): TypedError[] {
-  const errors: TypedError[] = [], byId = new Map(filters.map(filter => [filter.id,filter]));
+  const errors: TypedError[] = [];
+  const byId = new Map(filters.map(filter => [filter.id, filter]));
   const error: ErrorReporter=(path:string,message:string)=>errors.push({type:'SCHEMA_ERROR',path,message});
   const mergedGraph=filters.some(filter=>filter.clearOnChangeOf||(filter.type==='dimension'&&filter.candidateContext));
-  const visiting=new Set<string>(),cycles=new Map<string,boolean>();
+  const visiting = new Set<string>();
+  const cycles = new Map<string, boolean>();
   function cyclic(id:string):boolean {
     if(visiting.has(id))return true;
     if(cycles.has(id))return cycles.get(id)!;
@@ -124,10 +126,13 @@ export function filterExtensionErrors(filters: readonly FilterDeclaration[]): Ty
 export function filterScopeErrors(page:import('../page').Page):TypedError[] {
   const owner=new Map<string,string>();
   for(const view of page.detailViews??[])for(const id of view.filters??[])owner.set(id,view.id);
-  const filters=page.filters??[],byId=new Map(filters.map(filter=>[filter.id,filter])),errors:TypedError[]=[];
+  const filters = page.filters ?? [];
+  const byId = new Map(filters.map(filter => [filter.id, filter]));
+  const errors: TypedError[] = [];
   for(const [i,filter]of filters.entries()){
     if(!filter.clearOnChangeOf && !(filter.type==='dimension'&&filter.candidateContext))continue;
-    const queue=filterDependencies(filter),seen=new Set<string>();
+    const queue = filterDependencies(filter);
+    const seen = new Set<string>();
     for(const id of queue){if(seen.has(id))continue;seen.add(id);
       if(owner.get(id)!==owner.get(filter.id))errors.push({type:'SCHEMA_ERROR',path:`/filters/${i}`,message:'公共筛选与详情私有筛选不能建立跨作用域依赖'});
       const parent=byId.get(id);if(parent)queue.push(...filterDependencies(parent));

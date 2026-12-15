@@ -17,7 +17,8 @@ function visit(value:unknown,path:string,found:string[],opaque:WeakSet<object>):
 }
 /** Only page declaration positions; opaque query bodies/data/chart options never opt in. */
 export function periodCapabilityPaths(document:unknown):string[]{
-  const root=record(document),found:string[]=[];
+  const root = record(document);
+  const found: string[] = [];
   if(!root)return found;
   const opaque=chartOptionScopes(document);
   for(const key of ['filters','sectionGroups','dataSources'])visit(root[key],`/${key}`,found,opaque);

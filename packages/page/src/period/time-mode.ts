@@ -15,10 +15,21 @@ export function modeRangeIssue(declaration:TimeRangeFilterDeclaration,range:Mode
 }
 export function isoWeekRange(value:string):TimeRangeValue {
  if(validateCalendarTimeRange({from:value,to:value},'date').length)throw new Error('非法ISO周日期');
- const date=new Date(value+'T12:00:00Z'),weekday=(date.getUTCDay()+6)%7;date.setUTCDate(date.getUTCDate()-weekday);const from=date.toISOString().slice(0,10);date.setUTCDate(date.getUTCDate()+6);return {from,to:date.toISOString().slice(0,10)};
+ const date = new Date(value + 'T12:00:00Z');
+ const weekday = (date.getUTCDay() + 6) % 7;
+ date.setUTCDate(date.getUTCDate() - weekday);
+ const from = date.toISOString().slice(0, 10);
+ date.setUTCDate(date.getUTCDate() + 6);
+ return { from, to: date.toISOString().slice(0, 10) };
 }
 export function isoWeekLabel(value:string):string {
- const range=isoWeekRange(value),thursday=new Date(range.from+'T12:00:00Z');thursday.setUTCDate(thursday.getUTCDate()+3);const year=thursday.getUTCFullYear(),first=isoWeekRange(`${year}-01-04`);const week=1+Math.round((Date.parse(range.from)-Date.parse(first.from))/604800000);return `${year}-W${String(week).padStart(2,'0')}`;
+ const range = isoWeekRange(value);
+ const thursday = new Date(range.from + 'T12:00:00Z');
+ thursday.setUTCDate(thursday.getUTCDate() + 3);
+ const year = thursday.getUTCFullYear();
+ const first = isoWeekRange(`${year}-01-04`);
+ const week = 1 + Math.round((Date.parse(range.from) - Date.parse(first.from)) / 604800000);
+ return `${year}-W${String(week).padStart(2, '0')}`;
 }
 export function initialModeRange(declaration:TimeRangeFilterDeclaration,mode:TimeMode,now:Date):ModeRange {
  const entry=declaration.modes?.find(item=>item.id===mode);if(!entry)throw new Error('时间模式未配置');

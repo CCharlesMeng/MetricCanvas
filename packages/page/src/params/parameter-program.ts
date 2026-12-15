@@ -25,8 +25,11 @@ export function runPageParameterProgram(request:ParameterProgramRequest) {
   const visit=(value:unknown,path:string)=>{
     if(typeof value==='string') {
       const candidates=extraction.candidates.filter(c=>{
-        const original=c.originalValue;
-        const terms=typeof original==='string'?[original]:Array.isArray(original)?original:typeof original==='object'?[original.start,original.end]:[];
+        const original = c.originalValue;
+        let terms: string[] = [];
+        if (typeof original === 'string') terms = [original];
+        else if (Array.isArray(original)) terms = original;
+        else if (typeof original === 'object') terms = [original.start, original.end];
         return terms.some(term=>value.includes(term));
       }).map(c=>c.id);
       if(candidates.length)textSlots.push({id:`text-${textSlots.length+1}`,path,candidates});
