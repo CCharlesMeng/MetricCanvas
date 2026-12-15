@@ -322,3 +322,20 @@ describe('surface/export-controller', () => {
     }
   });
 });
+
+it('does not let an older export release or overwrite a replacement using the same task id', async () => {
+  let state: Record<string, ExportTaskState> = {};
+  const tasks = createExportController((next): void => { state = next; });
+  const oldRun = tasks.run(PAGE_EXPORT_TASK, () => Promise.reject(new Error('late failure')));
+  tasks.reset();
+  let finish = (): void => { throw new Error('Replacement did not start'); };
+  const currentRun = tasks.run(PAGE_EXPORT_TASK, () => new Promise<void>(resolve => {
+    finish = resolve;
+  }));
+  await expect(oldRun).rejects.toThrow('late failure');
+  expect(state[PAGE_EXPORT_TASK]).toEqual({ busy: true });
+  await expect(tasks.run(PAGE_EXPORT_TASK, () => Promise.resolve())).rejects.toMatchObject({ code: 'EXPORT_BUSY' });
+  finish();
+  await currentRun;
+  expect(state[PAGE_EXPORT_TASK]).toEqual({ busy: false });
+});
