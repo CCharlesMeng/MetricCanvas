@@ -17,7 +17,7 @@ import { versionPolicy, capabilityFloorErrors } from '../src/version';
 import { resolvePeriodQuery } from '../src/period/period-query';
 import { evaluateCondition } from '../src/condition';
 import { periodCapabilityPaths } from '../src/period/period-capability';
-import { extractPageParams } from '../src/params/extract-page-params';
+import { extractPageParams, type ParameterCandidate } from '../src/params/extract-page-params';
 import { resolveRelativeTime } from '../src/filters/filter';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import {
@@ -419,6 +419,10 @@ describe('period-query', (): void => {
   });
 });
 
+function usesPeriodFilter(candidate: ParameterCandidate): boolean {
+  return candidate.locations.some((location): boolean => location.filterId === 'period-filter');
+}
+
 describe('finalization-default', (): void => {
   function page() {
     const value = JSON.parse(
@@ -530,7 +534,7 @@ describe('finalization-default', (): void => {
         expect(parsePage(value).ok).toBe(true);
       },
     );
-    it.each([[], [''], ['经营数据', 9], ['经营数据', '  ']].map((value): [(string | number)[]] => [value]))(
+    it.each([[], [''], ['经营数据', 9], ['经营数据', '  ']].map((value): [Array<string | number>] => [value]))(
       'rejects an invalid name array %j',
       (finalizationName): void => {
         const value = page();
@@ -585,11 +589,7 @@ describe('finalization-default', (): void => {
       const result = extractPageParams(page(), { baseline: 'finalization' });
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expect(
-          result.candidates.some((candidate): boolean =>
-            candidate.locations.some((location): boolean => location.filterId === 'period-filter'),
-          ),
-        ).toBe(false);
+        expect(result.candidates.some(usesPeriodFilter)).toBe(false);
       }
     });
   });
@@ -741,9 +741,7 @@ describe('period-filter', (): void => {
       const result = extractPageParams(document(), { baseline: 'period-fixture' });
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expect(
-          result.candidates.some((c): boolean => c.locations.some((l): boolean => l.filterId === 'period-filter')),
-        ).toBe(false);
+        expect(result.candidates.some(usesPeriodFilter)).toBe(false);
       }
     });
   });

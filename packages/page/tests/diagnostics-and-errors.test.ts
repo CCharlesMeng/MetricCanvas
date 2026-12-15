@@ -300,7 +300,7 @@ describe('structured-diagnostics', (): void => {
       assertNoUnionNoise(dimErrors);
 
       const timeMissingDoc = cloneDoc(groupedParamsPage) as {
-        params: { query: { times: { granularity?: string }[] } };
+        params: { query: { times: Array<{ granularity?: string }> } };
       };
       delete timeMissingDoc.params.query.times[0].granularity;
       const timeErrors = parsePage(timeMissingDoc).errors;
@@ -313,7 +313,7 @@ describe('structured-diagnostics', (): void => {
       assertNoUnionNoise(timeErrors);
 
       const displayBadTypeDoc = cloneDoc(groupedParamsPage) as {
-        params: { display?: { id: string; type: string }[] };
+        params: { display?: Array<{ id: string; type: string }> };
       };
       displayBadTypeDoc.params.display = [{ id: 'note', type: 'date' }];
       const displayErrors = parsePage(displayBadTypeDoc).errors;

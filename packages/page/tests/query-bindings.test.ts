@@ -747,7 +747,7 @@ describe('query-result-bindings', (): void => {
       ],
       [
         'static conflict',
-        (p: ReturnType<typeof fixture>): { dim_name: string; dim_value_list: string[] }[] =>
+        (p: ReturnType<typeof fixture>): Array<{ dim_name: string; dim_value_list: string[] }> =>
           (p.dataSources[detail].source.query.body.dsl_list[0].filter.dims = [
             { dim_name: '商务编号', dim_value_list: ['X'] },
           ]),

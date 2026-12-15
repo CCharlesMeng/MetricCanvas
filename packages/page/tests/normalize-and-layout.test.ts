@@ -946,7 +946,7 @@ describe('layout-strict-zero-usage', (): void => {
     at = '',
   ): Array<{ path: string; key: string; componentType: unknown }> {
     if (Array.isArray(value)) {
-      return value.flatMap((item, index): { path: string; key: string; componentType: unknown }[] =>
+      return value.flatMap((item, index): Array<{ path: string; key: string; componentType: unknown }> =>
         layoutKeysIn(item, `${at}/${index}`),
       );
     }
@@ -954,7 +954,7 @@ describe('layout-strict-zero-usage', (): void => {
       return [];
     }
     return Object.entries(value).flatMap(
-      ([key, child]): { path: string; key: string; componentType: unknown }[] => {
+      ([key, child]): Array<{ path: string; key: string; componentType: unknown }> => {
         const childPath = `${at}/${key}`;
         const own =
           key === 'layout' && typeof child === 'object' && child !== null && !Array.isArray(child)
@@ -971,6 +971,18 @@ describe('layout-strict-zero-usage', (): void => {
     );
   }
 
+  function unknownLayoutKeysInFile(file: string): string[] {
+    const document: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    return layoutKeysIn(document)
+      .filter(
+        (usage): boolean =>
+          !(
+            usage.componentType === 'metricCard' ? metricLayoutKeys : declaredLayoutKeys
+          ).includes(usage.key),
+      )
+      .map((usage): string => `${path.relative(repoRoot, file)}${usage.path}/${usage.key}`);
+  }
+
   describe('layout 补 strict：ADR-0051 例外的零使用证明', (): void => {
     const scanned = [...jsonFilesIn(pagesDir), ...fixtureFiles()];
 
@@ -980,17 +992,7 @@ describe('layout-strict-zero-usage', (): void => {
     });
 
     it('没有任何文档在 layout 上写过未声明的键', (): void => {
-      const unknown = scanned.flatMap((file): string[] => {
-        const document: unknown = JSON.parse(readFileSync(file, 'utf8'));
-        return layoutKeysIn(document)
-          .filter(
-            (usage): boolean =>
-              !(
-                usage.componentType === 'metricCard' ? metricLayoutKeys : declaredLayoutKeys
-              ).includes(usage.key),
-          )
-          .map((usage): string => `${path.relative(repoRoot, file)}${usage.path}/${usage.key}`);
-      });
+      const unknown = scanned.flatMap(unknownLayoutKeysInFile);
       expect(unknown).toEqual([]);
     });
 

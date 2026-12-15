@@ -1037,6 +1037,12 @@ describe('hierarchy-binding-zero-usage', (): void => {
     );
   }
 
+  function flatBindingsInFile(file: string): string[] {
+    return flatBindingsOnHierarchy(JSON.parse(readFileSync(file, 'utf8'))).map(
+      (pointer): string => `${path.relative(repoRoot, file)}${pointer}`,
+    );
+  }
+
   describe('层级筛选绑定收紧：ADR-0051 例外的零使用证明', (): void => {
     const scanned = [...jsonFilesIn(pagesDir), ...fixtureFiles()];
 
@@ -1046,11 +1052,7 @@ describe('hierarchy-binding-zero-usage', (): void => {
     });
 
     it('没有任何文档用恒定 queryField 绑定层级维度筛选器', (): void => {
-      const used = scanned.flatMap((file): string[] =>
-        flatBindingsOnHierarchy(JSON.parse(readFileSync(file, 'utf8'))).map(
-          (pointer): string => `${path.relative(repoRoot, file)}${pointer}`,
-        ),
-      );
+      const used = scanned.flatMap(flatBindingsInFile);
       expect(used).toEqual([]);
     });
 

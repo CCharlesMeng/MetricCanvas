@@ -1618,9 +1618,40 @@ describe('signed-number-formats', (): void => {
     expect(requiredMinorVersion(raw)).toBe(1);
   });
 
+  function collectComparisonFormats(
+    section: (typeof report.sections)[number],
+    formats: Array<string | undefined>,
+  ): void {
+    for (const component of section.components) {
+      if (component.type === 'metricCard') {
+        for (const row of (
+          component.props as {
+            rows: Array<{
+              changes?: Array<{ field: { format: string }; colorRule: { mode: string } }>;
+            }>;
+          }
+        ).rows) {
+          for (const change of row.changes ?? []) {
+            formats.push(change.field.format);
+            expect(change.colorRule.mode).toBe('sign');
+          }
+        }
+      }
+      if (component.type === 'table') {
+        for (const column of (
+          component.props as { columns: Array<{ field?: { field?: string; format?: string } }> }
+        ).columns) {
+          if (column.field?.field === 'avg-decision-time-change') {
+            formats.push(column.field.format);
+          }
+        }
+      }
+    }
+  }
+
   it('configures exactly the eight comparison bindings without changing their source defaults', (): void => {
     expect(validate(report)).toEqual([]);
-    const formats: string[] = [];
+    const formats: Array<string | undefined> = [];
     const sdtSections = report.sections.filter((section): boolean =>
       [
         'sdtc-report-header',
@@ -1632,31 +1663,7 @@ describe('signed-number-formats', (): void => {
       ].includes(section.id),
     );
     for (const section of sdtSections) {
-      for (const component of section.components) {
-        if (component.type === 'metricCard') {
-          for (const row of (
-            component.props as {
-              rows: Array<{
-                changes?: Array<{ field: { format: string }; colorRule: { mode: string } }>;
-              }>;
-            }
-          ).rows) {
-            for (const change of row.changes ?? []) {
-              formats.push(change.field.format);
-              expect(change.colorRule.mode).toBe('sign');
-            }
-          }
-        }
-        if (component.type === 'table') {
-          for (const column of (
-            component.props as { columns: Array<{ field?: { field?: string; format?: string } }> }
-          ).columns) {
-            if (column.field?.field === 'avg-decision-time-change') {
-              formats.push(column.field.format!);
-            }
-          }
-        }
-      }
+      collectComparisonFormats(section, formats);
     }
     expect(formats.filter((format) => format === 'number-1-signed')).toHaveLength(5);
     expect(formats.filter((format) => format === 'number-signed')).toHaveLength(3);

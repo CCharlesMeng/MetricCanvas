@@ -144,7 +144,7 @@ describe('page-param', (): void => {
   });
 
   describe('页面参数不变式', (): void => {
-    const referencing = (paramId: string): { sections: { components: { props: { title: { param: string } } }[] }[] } => ({
+    const referencing = (paramId: string): { sections: Array<{ components: Array<{ props: { title: { param: string } } }> }> } => ({
       sections: [{ components: [{ props: { title: { param: paramId } } }] }],
     });
 
@@ -776,7 +776,7 @@ describe('tokens-parameter-roundtrip', (): void => {
     vi.setSystemTime(new Date(2027, 0, 15));
     const original = structuredClone(source);
     const { e, s } = tokensTemplate();
-    expect(e.candidates.map((c): (string | number | boolean)[] => [c.id, c.coveredQueries.length, c.defaultSelected])).toEqual([
+    expect(e.candidates.map((c): Array<string | number | boolean> => [c.id, c.coveredQueries.length, c.defaultSelected])).toEqual([
       ['region', 5, true],
       ['report-period', 5, true],
     ]);

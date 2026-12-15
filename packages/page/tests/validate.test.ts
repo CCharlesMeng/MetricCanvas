@@ -443,6 +443,10 @@ describe('validate-cli', (): void => {
     );
   }
 
+  function fileStatus(item: ValidateJsonOutput['results'][number]): Array<string | boolean> {
+    return [item.file, item.ok];
+  }
+
   describe('validate CLI', (): void => {
     it.each(['empty', 'nested', 'wrong', 'duplicate'] as const)(
       '递归目录场景：%s',
@@ -570,9 +574,7 @@ describe('validate-cli', (): void => {
         expect(mixedPayload.ok).toBe(false);
         expect(mixedPayload.checkedCount).toBe(3);
         expect(mixedPayload.failedCount).toBe(2);
-        expect(
-          mixedPayload.results.map((item): (string | boolean)[] => [item.file, item.ok]),
-        ).toEqual([
+        expect(mixedPayload.results.map(fileStatus)).toEqual([
           [`ok/${SAMPLE_PAGE_FILE}`, true],
           ['bad/broken.json', false],
           ['bad/syntax.json', false],
@@ -944,54 +946,59 @@ describe('page-list-entry', (): void => {
 });
 
 describe('canonical-writers', (): void => {
+  function checkCanonicalFile(directory: string, name: string): void {
+    const raw = JSON.parse(readFileSync(join(directory, name), 'utf8'));
+    const normalized = normalizePageDocument(raw);
+    expect(normalized.ok, name).toBe(true);
+    if (name.startsWith('legacy-layout-')) {
+      expect(raw.schemaVersion).toBe('6.5');
+      expect(raw).toHaveProperty('layoutForm');
+      return;
+    }
+    expect(supportedVersions(), name).toContain(raw.schemaVersion);
+    expect(raw, name).not.toHaveProperty('layoutForm');
+    if (!normalized.ok) {
+      return;
+    }
+    // This author scenario deliberately exercises tolerant reading; writing drops invalid scales.
+    if (basename(name) === 'report-export-scale-fallback.json') {
+      expect(normalizePageDocument(normalized.document)).toEqual(normalized);
+      return;
+    }
+    const legacyDefault =
+      raw.layout === 'dashboard' &&
+      !raw.iocHeader &&
+      raw.dashboardToolbar === undefined &&
+      Number(raw.schemaVersion.split('.')[1]) < 81;
+    let current: string;
+    if (supportsNativePreparation(raw)) {
+      if (Number(raw.schemaVersion.split('.')[1]) < 124) {
+        current = '6.123';
+      } else if (Number(raw.schemaVersion.split('.')[1]) < 125) {
+        current = '6.124';
+      } else {
+        current = versionPolicy.current;
+      }
+    } else {
+      current = `6.${NATIVE_IOC_SCHEMA_MINOR - 1}`;
+    }
+    let outputVersion: string;
+    if (['6.5', '6.13', '6.14'].includes(raw.schemaVersion)) {
+      outputVersion = raw.schemaVersion;
+    } else if (legacyDefault) {
+      outputVersion = '6.80';
+    } else if (hasLegacyTableCandidateSearch(raw)) {
+      outputVersion = '6.111';
+    } else {
+      outputVersion = current;
+    }
+    expect(normalized.document, name).toEqual({ ...raw, schemaVersion: outputVersion });
+  }
+
   it('当前页面与样例使用受支持版本/layout，旧兼容夹具明确隔离', (): void => {
     for (const directory of ['pages', 'packages/page/fixtures/contract-valid']) {
       for (const name of pageFiles(directory)) {
-        const raw = JSON.parse(readFileSync(join(directory, name), 'utf8'));
-        const normalized = normalizePageDocument(raw);
-        expect(normalized.ok, name).toBe(true);
-        if (name.startsWith('legacy-layout-')) {
-          expect(raw.schemaVersion).toBe('6.5');
-          expect(raw).toHaveProperty('layoutForm');
-        } else {
-          expect(supportedVersions(), name).toContain(raw.schemaVersion);
-          expect(raw, name).not.toHaveProperty('layoutForm');
-          if (normalized.ok) {
-            // This author scenario deliberately exercises tolerant reading; writing drops invalid scales.
-            if (basename(name) === 'report-export-scale-fallback.json') {
-              expect(normalizePageDocument(normalized.document)).toEqual(normalized);
-            } else {
-              const legacyDefault =
-                raw.layout === 'dashboard' &&
-                !raw.iocHeader &&
-                raw.dashboardToolbar === undefined &&
-                Number(raw.schemaVersion.split('.')[1]) < 81;
-              let current: string;
-              if (supportsNativePreparation(raw)) {
-                if (Number(raw.schemaVersion.split('.')[1]) < 124) {
-                  current = '6.123';
-                } else if (Number(raw.schemaVersion.split('.')[1]) < 125) {
-                  current = '6.124';
-                } else {
-                  current = versionPolicy.current;
-                }
-              } else {
-                current = `6.${NATIVE_IOC_SCHEMA_MINOR - 1}`;
-              }
-              let outputVersion: string;
-              if (['6.5', '6.13', '6.14'].includes(raw.schemaVersion)) {
-                outputVersion = raw.schemaVersion;
-              } else if (legacyDefault) {
-                outputVersion = '6.80';
-              } else if (hasLegacyTableCandidateSearch(raw)) {
-                outputVersion = '6.111';
-              } else {
-                outputVersion = current;
-              }
-              expect(normalized.document, name).toEqual({ ...raw, schemaVersion: outputVersion });
-            }
-          }
-        }
+        checkCanonicalFile(directory, name);
       }
     }
   });
@@ -1107,7 +1114,7 @@ describe('visibility-contract', (): void => {
     const table = (
       page.sections as Array<{ components: Array<{ id: string; props: Record<string, unknown> }> }>
     )
-      .flatMap((section): { id: string; props: Record<string, unknown> }[] => section.components)
+      .flatMap((section): Array<{ id: string; props: Record<string, unknown> }> => section.components)
       .find((component): boolean => component.id === 'projected-table')!;
     delete table.props.rowVisibleWhen;
     delete table.props.rowKey;
@@ -1121,7 +1128,7 @@ describe('visibility-contract', (): void => {
     const table = (
       page.sections as Array<{ components: Array<{ id: string; props: Record<string, unknown> }> }>
     )
-      .flatMap((section): { id: string; props: Record<string, unknown> }[] => section.components)
+      .flatMap((section): Array<{ id: string; props: Record<string, unknown> }> => section.components)
       .find((component): boolean => component.id === 'projected-table')!;
     table.props.rowKey = 'missing';
     expect(parsePage(page).errors.some((error): boolean => error.path.endsWith('rowKey'))).toBe(
