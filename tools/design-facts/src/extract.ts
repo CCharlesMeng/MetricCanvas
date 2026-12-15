@@ -208,124 +208,99 @@ function retainedPositions(elements: ScannedElement[]): Map<ScannedElement, Fact
   return retained;
 }
 
-export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
-  const elements = scanElements(input.html);
-  const retained = retainedPositions(elements);
-  const stats: DesignFactArtifact['stats'] = {
-    nodes: 0,
-    namedNodes: 0,
-    distinctNodeNames: 0,
-    textLeaves: 0,
-    classTokens: 0,
-    literals: 0,
-    computed: 0,
-    malformed: 0,
-    fontMeasured: 0,
-    themeResolved: 0,
-    themeUnresolved: 0,
-    unlistedUtilities: 0,
-    literalsByForm: {},
-    literalsByCategory: {},
-    literalsByProperty: Object.create(null),
-    computedByToken: Object.create(null),
-  };
-  const parseWarnings: ParseWarning[] = [];
-  const nodeNameIndex = new Map<string, string[]>();
-  const assetRefTotals: string[] = [];
-  const nodes: DesignFactNode[] = [];
+type FactStats = DesignFactArtifact['stats'];
 
-  for (const [element, { ref, nodeName, parent, siblingIndex }] of retained) {
-    const path: string[] = [];
-    const namePath: Array<string | null> = [];
-    for (let cursor = parent; cursor !== null; cursor = cursor.parent) {
-      path.unshift(cursor.ref);
-      namePath.unshift(cursor.nodeName);
+function recordLiteral(
+  declaration: LiteralDeclaration,
+  textLeaf: boolean,
+  stats: FactStats,
+  assetRefs: string[],
+): void {
+  if (textLeaf && (declaration.property === 'w' || declaration.property === 'h')) {
+    declaration.fontMeasured = true;
+    stats.fontMeasured += 1;
+  }
+  stats.literals += 1;
+  bump(stats.literalsByForm, declaration.form);
+  bump(stats.literalsByCategory, declaration.category);
+  bump(stats.literalsByProperty, declaration.property);
+  const url = /url\((['"]?)([^'")]+)\1\)/.exec(declaration.value);
+  if (url !== null) {
+    assetRefs.push(url[2]);
+  }
+}
+
+function extractNode(
+  element: ScannedElement,
+  { ref, nodeName, parent, siblingIndex }: FactPosition,
+  stats: FactStats,
+  parseWarnings: ParseWarning[],
+): DesignFactNode {
+  const path: string[] = [];
+  const namePath: Array<string | null> = [];
+  for (let cursor = parent; cursor !== null; cursor = cursor.parent) {
+    path.unshift(cursor.ref);
+    namePath.unshift(cursor.nodeName);
+  }
+
+  const decodedText = decodeEntities(element.rawText).trim();
+  // 判"无元素子节点"用扫描器原始的子节点表,不用保留树:span 里夹一个 <br>
+  // 也说明文本不是该节点的全部内容,不该算文本叶
+  const textLeaf =
+    element.tag === 'span' && element.childIndexes.length === 0 && decodedText.length > 0;
+
+  const classRaw = element.attributes['class'] ?? '';
+  const tokens = splitClassAttribute(classRaw);
+  const literals: LiteralDeclaration[] = [];
+  const computed: string[] = [];
+  const assetRefs: string[] = [];
+
+  for (const token of tokens) {
+    stats.classTokens += 1;
+    const parsed: ParsedToken = parseClassToken(token);
+    if (parsed.layer === 'literal') {
+      recordLiteral(parsed.declaration, textLeaf, stats, assetRefs);
+      literals.push(parsed.declaration);
+      continue;
     }
-
-    const decodedText = decodeEntities(element.rawText).trim();
-    // 判"无元素子节点"用扫描器原始的子节点表,不用保留树:span 里夹一个 <br>
-    // 也说明文本不是该节点的全部内容,不该算文本叶
-    const textLeaf =
-      element.tag === 'span' && element.childIndexes.length === 0 && decodedText.length > 0;
-
-    const classRaw = element.attributes['class'] ?? '';
-    const tokens = splitClassAttribute(classRaw);
-    const literals: LiteralDeclaration[] = [];
-    const computed: string[] = [];
-    const assetRefs: string[] = [];
-
-    for (const token of tokens) {
-      stats.classTokens += 1;
-      const parsed: ParsedToken = parseClassToken(token);
-      if (parsed.layer === 'literal') {
-        const declaration = parsed.declaration;
-        if (textLeaf && (declaration.property === 'w' || declaration.property === 'h')) {
-          declaration.fontMeasured = true;
-          stats.fontMeasured += 1;
-        }
-        literals.push(declaration);
-        stats.literals += 1;
-        bump(stats.literalsByForm, declaration.form);
-        bump(stats.literalsByCategory, declaration.category);
-        bump(stats.literalsByProperty, declaration.property);
-        const url = /url\((['"]?)([^'")]+)\1\)/.exec(declaration.value);
-        if (url !== null) {
-          assetRefs.push(url[2]);
-        }
-        continue;
-      }
-      if (parsed.layer === 'computed') {
-        computed.push(parsed.raw);
-        stats.computed += 1;
-        bump(stats.computedByToken, parsed.raw);
-        continue;
-      }
-      stats.malformed += 1;
-      parseWarnings.push({
-        code: parsed.reason,
-        token: parsed.raw,
-        nodeRef: ref,
-        tagSource: element.openTagSource,
-      });
+    if (parsed.layer === 'computed') {
+      computed.push(parsed.raw);
+      stats.computed += 1;
+      bump(stats.computedByToken, parsed.raw);
+      continue;
     }
-
-    const src = element.attributes['src'];
-    if (src !== undefined && !/^[a-z]+:/i.test(src)) {
-      assetRefs.push(src);
-    }
-
-    if (nodeName !== null) {
-      stats.namedNodes += 1;
-      const refs = nodeNameIndex.get(nodeName) ?? [];
-      refs.push(ref);
-      nodeNameIndex.set(nodeName, refs);
-    }
-    if (textLeaf) {
-      stats.textLeaves += 1;
-    }
-    assetRefTotals.push(...assetRefs);
-    stats.nodes += 1;
-
-    nodes.push({
-      ref,
-      nodeName,
-      nodeId: element.attributes['data-node-id'] ?? null,
-      tag: element.tag,
-      path,
-      namePath,
-      parentRef: parent?.ref ?? null,
-      siblingIndex,
-      depth: path.length,
-      classRaw,
-      literals,
-      computed,
-      ...(textLeaf ? { text: decodedText, textLeaf: true as const } : {}),
-      ...(assetRefs.length > 0 ? { assetRefs } : {}),
+    stats.malformed += 1;
+    parseWarnings.push({
+      code: parsed.reason,
+      token: parsed.raw,
+      nodeRef: ref,
+      tagSource: element.openTagSource,
     });
   }
 
-  stats.distinctNodeNames = nodeNameIndex.size;
+  const src = element.attributes['src'];
+  if (src !== undefined && !/^[a-z]+:/i.test(src)) {
+    assetRefs.push(src);
+  }
+  return {
+    ref,
+    nodeName,
+    nodeId: element.attributes['data-node-id'] ?? null,
+    tag: element.tag,
+    path,
+    namePath,
+    parentRef: parent?.ref ?? null,
+    siblingIndex,
+    depth: path.length,
+    classRaw,
+    literals,
+    computed,
+    ...(textLeaf ? { text: decodedText, textLeaf: true } : {}),
+    ...(assetRefs.length > 0 ? { assetRefs } : {}),
+  };
+}
 
+function resolveTheme(stats: FactStats): ThemeResolution {
   // 计算层 token 逐个查对照表。表是按 utility 聚合的,不下发到节点上——
   // 值不是节点的属性,是 utility + 主题的属性,分开放才不会被读成稿里的字面量。
   const themeResolution: ThemeResolution = {
@@ -360,6 +335,57 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
       stats.unlistedUtilities += occurrences;
     }
   }
+
+  return themeResolution;
+}
+
+export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
+  const elements = scanElements(input.html);
+  const retained = retainedPositions(elements);
+  const stats: DesignFactArtifact['stats'] = {
+    nodes: 0,
+    namedNodes: 0,
+    distinctNodeNames: 0,
+    textLeaves: 0,
+    classTokens: 0,
+    literals: 0,
+    computed: 0,
+    malformed: 0,
+    fontMeasured: 0,
+    themeResolved: 0,
+    themeUnresolved: 0,
+    unlistedUtilities: 0,
+    literalsByForm: {},
+    literalsByCategory: {},
+    literalsByProperty: Object.create(null),
+    computedByToken: Object.create(null),
+  };
+  const parseWarnings: ParseWarning[] = [];
+  const nodeNameIndex = new Map<string, string[]>();
+  const assetRefTotals: string[] = [];
+  const nodes: DesignFactNode[] = [];
+
+  for (const [element, position] of retained) {
+    const node = extractNode(element, position, stats, parseWarnings);
+    const { ref, nodeName } = node;
+    if (nodeName !== null) {
+      stats.namedNodes += 1;
+      const refs = nodeNameIndex.get(nodeName) ?? [];
+      refs.push(ref);
+      nodeNameIndex.set(nodeName, refs);
+    }
+    if (node.textLeaf) {
+      stats.textLeaves += 1;
+    }
+    assetRefTotals.push(...(node.assetRefs ?? []));
+    stats.nodes += 1;
+
+    nodes.push(node);
+  }
+
+  stats.distinctNodeNames = nodeNameIndex.size;
+
+  const themeResolution = resolveTheme(stats);
 
   // preload link 的 href 也是资源引用,虽然那些 link 不承载字面量
   for (const element of elements) {

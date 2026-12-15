@@ -28,7 +28,12 @@ const VOID_TAGS = new Set([
 ]);
 
 /** 内容按纯文本处理、不参与父子栈的元素 */
-const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title']);
+const RAW_TEXT_TAGS = new Map([
+  ['script', /<\/script\s*>/i],
+  ['style', /<\/style\s*>/i],
+  ['textarea', /<\/textarea\s*>/i],
+  ['title', /<\/title\s*>/i],
+]);
 
 export type ScannedElement = {
   /** 文档序,同时是本数组的下标 */
@@ -80,6 +85,41 @@ function parseAttributes(openTagSource: string, skip: number): Record<string, st
   return Object.fromEntries(attributes);
 }
 
+/** Consume comments, declarations and closing tags. Leave opening tags to the scanner. */
+function skipMarkup(
+  html: string,
+  lt: number,
+  elements: ScannedElement[],
+  openStack: number[],
+): number | undefined {
+  if (html.startsWith('<!--', lt)) {
+    const end = html.indexOf('-->', lt);
+    return end === -1 ? html.length : end + 3;
+  }
+  if (html.startsWith('<!', lt) || html.startsWith('<?', lt)) {
+    const end = findTagEnd(html, lt);
+    return end === -1 ? html.length : end + 1;
+  }
+  if (html.startsWith('</', lt)) {
+    const end = findTagEnd(html, lt);
+    if (end === -1) {
+      return html.length;
+    }
+    const tag = html
+      .slice(lt + 2, end)
+      .trim()
+      .toLowerCase();
+    for (let i = openStack.length - 1; i >= 0; i -= 1) {
+      if (elements[openStack[i]].tag === tag) {
+        openStack.length = i;
+        break;
+      }
+    }
+    return end + 1;
+  }
+  return undefined;
+}
+
 export function scanElements(html: string): ScannedElement[] {
   const elements: ScannedElement[] = [];
   const openStack: number[] = [];
@@ -102,32 +142,9 @@ export function scanElements(html: string): ScannedElement[] {
       appendText(html.slice(cursor, lt));
     }
 
-    if (html.startsWith('<!--', lt)) {
-      const end = html.indexOf('-->', lt);
-      cursor = end === -1 ? html.length : end + 3;
-      continue;
-    }
-    if (html.startsWith('<!', lt) || html.startsWith('<?', lt)) {
-      const end = findTagEnd(html, lt);
-      cursor = end === -1 ? html.length : end + 1;
-      continue;
-    }
-    if (html.startsWith('</', lt)) {
-      const end = findTagEnd(html, lt);
-      if (end === -1) {
-        break;
-      }
-      const tag = html
-        .slice(lt + 2, end)
-        .trim()
-        .toLowerCase();
-      for (let i = openStack.length - 1; i >= 0; i -= 1) {
-        if (elements[openStack[i]].tag === tag) {
-          openStack.length = i;
-          break;
-        }
-      }
-      cursor = end + 1;
+    const next = skipMarkup(html, lt, elements, openStack);
+    if (next !== undefined) {
+      cursor = next;
       continue;
     }
 
@@ -160,8 +177,9 @@ export function scanElements(html: string): ScannedElement[] {
     }
     cursor = end + 1;
 
-    if (RAW_TEXT_TAGS.has(tag)) {
-      const close = new RegExp(`</${tag}\\s*>`, 'i').exec(html.slice(cursor));
+    const rawEnd = RAW_TEXT_TAGS.get(tag);
+    if (rawEnd) {
+      const close = rawEnd.exec(html.slice(cursor));
       element.rawText =
         close === null ? html.slice(cursor) : html.slice(cursor, cursor + close.index);
       cursor += close === null ? html.length - cursor : close.index;
