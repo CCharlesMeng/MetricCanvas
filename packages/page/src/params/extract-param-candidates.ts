@@ -100,28 +100,25 @@ function collectQueryCandidates(
     return;
   }
   const item = ordinaryQuery(query).body.dsl_list[0];
+  const location = { source, id };
+  const collection = { context, add, skipped };
   if (isObjectDqeItem(item)) {
-    collectObjectCandidates(source, id, item, query, context, add, skipped, base);
+    collectObjectCandidates(location, item, query, collection, base);
     return;
   }
   const filter: Record<string, unknown> = dqeRecord(item.filter);
   if (Array.isArray(filter.dims)) {
     for (const [index, dim] of filter.dims.entries()) {
       collectDimensionCandidate(
-        source,
-        id,
-        dim,
-        filter.dims,
-        `${base}/dims/${index}/dim_value_list`,
+        location,
+        { dim, dims: filter.dims, path: `${base}/dims/${index}/dim_value_list` },
         query,
-        context,
-        add,
-        skipped,
+        collection,
       );
     }
   }
   if (record(filter.time)) {
-    collectTimeCandidate(id, filter.time, query, base, context, add, skipped);
+    collectTimeCandidate(id, filter.time, query, base, collection);
   }
 }
 
@@ -143,16 +140,28 @@ function simpleDimension(dim: unknown, dims: readonly unknown[]): dim is SimpleD
   );
 }
 
+interface CandidateCollection {
+  context: ExtractionContext;
+  add: AddCandidate;
+  skipped: Skipped;
+}
+
+interface DimensionInput {
+  dim: unknown;
+  dims: readonly unknown[];
+  path: string;
+}
+
+interface QueryLocation {
+  source: PageDocument;
+  id: string;
+}
+
 function collectDimensionCandidate(
-  source: PageDocument,
-  id: string,
-  dim: unknown,
-  dims: readonly unknown[],
-  path: string,
+  { source, id }: QueryLocation,
+  { dim, dims, path }: DimensionInput,
   query: DqeQueryDefinition,
-  context: ExtractionContext,
-  add: AddCandidate,
-  skipped: Skipped,
+  { context, add, skipped }: CandidateCollection,
 ): void {
   if (!simpleDimension(dim, dims)) {
     skipped.push({ path, reason: '仅提取无歧义的简单字符串维度谓词' });
@@ -238,9 +247,7 @@ function collectTimeCandidate(
   time: Record<string, unknown>,
   query: DqeQueryDefinition,
   base: string,
-  context: ExtractionContext,
-  add: AddCandidate,
-  skipped: Skipped,
+  { context, add, skipped }: CandidateCollection,
 ): void {
   let granularity: 'month' | 'date' | undefined;
   if (time.period === 'month') {
@@ -431,13 +438,10 @@ function finalizeCandidate(
 }
 
 function collectObjectCandidates(
-  source: PageDocument,
-  id: string,
+  location: QueryLocation,
   item: import('../query').JsonObject,
   query: DqeQueryDefinition,
-  context: ExtractionContext,
-  add: AddCandidate,
-  skipped: Skipped,
+  collection: CandidateCollection,
   base: string,
 ): void {
   const fields = dqeRecord(item.filter).fields;
@@ -455,22 +459,17 @@ function collectObjectCandidates(
       Object.keys(field).some((key): boolean => !['field_name', 'value_list', 'operator'].includes(key)) ||
       (field.operator !== undefined && field.operator !== '=')
     ) {
-      skipped.push({
+      collection.skipped.push({
         path,
         reason: 'object 只自动提取无歧义的等值字段；日期区间通过显式筛选绑定提取',
       });
       return;
     }
     collectDimensionCandidate(
-      source,
-      id,
-      projected[index],
-      projected,
-      path,
+      location,
+      { dim: projected[index], dims: projected, path },
       query,
-      context,
-      add,
-      skipped,
+      collection,
     );
   });
 }

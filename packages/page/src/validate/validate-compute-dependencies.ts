@@ -110,10 +110,10 @@ function sourceComputeErrors(
     const path = `${pointer(id)}/compute/${index}`;
     operatorFilterErrors(page, op, path, error);
     if (op.op === 'unionKeys') {
-      unionErrors(page, source, op, index, path, full, error);
+      unionErrors(page, source, op, index, { path, full, error });
     }
     if (op.op === 'joinAggregate') {
-      joinErrors(page, source, op, available, path, full, error);
+      joinErrors(page, source, op, available, { path, full, error });
     }
     for (const field of operatorInputs(op)) {
       if (!available.has(field)) {
@@ -126,14 +126,18 @@ function sourceComputeErrors(
   }
 }
 
+interface DependencyValidation {
+  path: string;
+  full: FullRowsCheck;
+  error: ErrorReporter;
+}
+
 function unionErrors(
   page: Page,
   source: DataSource,
   op: Extract<ComputeOperator, { op: 'unionKeys' }>,
   index: number,
-  path: string,
-  full: FullRowsCheck,
-  error: ErrorReporter,
+  { path, full, error }: DependencyValidation,
 ): void {
   if (index !== 0 || source.source.type !== 'inline' || source.source.rows.length !== 0) {
     error(path, 'unionKeys 必须为无输入行 inline 数据源的首个算子');
@@ -188,9 +192,7 @@ function joinErrors(
   source: DataSource,
   op: JoinOperator,
   available: ReadonlySet<string>,
-  path: string,
-  full: FullRowsCheck,
-  error: ErrorReporter,
+  { path, full, error }: DependencyValidation,
 ): void {
   const dependency = Object.hasOwn(page.dataSources, op.source)
     ? page.dataSources[op.source]
@@ -210,13 +212,17 @@ function joinErrors(
       }
     });
   }
-  joinKeyErrors(source, dependency, op.keys, available, path, error);
+  joinKeyErrors({ source, dependency }, op.keys, available, path, error);
   joinValueErrors(source, dependency, op.values, path, error);
 }
 
+interface JoinInputs {
+  source: DataSource;
+  dependency: DataSource;
+}
+
 function joinKeyErrors(
-  source: DataSource,
-  dependency: DataSource,
+  { source, dependency }: JoinInputs,
   keys: JoinOperator['keys'],
   available: ReadonlySet<string>,
   path: string,

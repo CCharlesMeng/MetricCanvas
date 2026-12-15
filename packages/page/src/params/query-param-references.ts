@@ -29,14 +29,18 @@ function pointer(value: string): string {
 
 type QueryParamErrorFn = (path: string, message: string) => void;
 
+interface QueryReferenceValidation {
+  declarations: ReadonlyMap<string, PageParamDeclaration>;
+  outsideQueryLayer: (p: PageParamDeclaration | undefined) => boolean;
+  allowed: Set<string>;
+  error: QueryParamErrorFn;
+}
+
 function checkDimParamRefs(
   query: PageQuery,
   filter: Record<string, unknown> | undefined,
   filterPath: string,
-  declarations: ReadonlyMap<string, PageParamDeclaration>,
-  outsideQueryLayer: (p: PageParamDeclaration | undefined) => boolean,
-  allowed: Set<string>,
-  error: QueryParamErrorFn,
+  { declarations, outsideQueryLayer, allowed, error }: QueryReferenceValidation,
 ): void {
   const dims = Array.isArray(filter?.dims) ? filter.dims : [];
   dims.forEach((raw, index): void => {
@@ -80,10 +84,7 @@ function checkTimeParamRef(
   query: PageQuery,
   filter: Record<string, unknown> | undefined,
   filterPath: string,
-  declarations: ReadonlyMap<string, PageParamDeclaration>,
-  outsideQueryLayer: (p: PageParamDeclaration | undefined) => boolean,
-  allowed: Set<string>,
-  error: QueryParamErrorFn,
+  { declarations, outsideQueryLayer, allowed, error }: QueryReferenceValidation,
 ): void {
   const time = record(filter?.time);
   if (typeof time?.param !== 'string') {
@@ -172,8 +173,9 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
       const allowed = new Set<string>();
       const filter = record(ordinaryQuery(query).body.dsl_list[0].filter);
       const filterPath = `${root}/dsl_list/0/filter`;
-      checkDimParamRefs(query, filter, filterPath, declarations, outsideQueryLayer, allowed, error);
-      checkTimeParamRef(query, filter, filterPath, declarations, outsideQueryLayer, allowed, error);
+      const validation = { declarations, outsideQueryLayer, allowed, error };
+      checkDimParamRefs(query, filter, filterPath, validation);
+      checkTimeParamRef(query, filter, filterPath, validation);
       visitUnexpectedParamRefs(query.body, root, allowed, error);
       if (allowed.size && Object.keys(query.paramBindings ?? {}).length) {
         error(root, '同一查询不得混用原位引用和paramBindings');

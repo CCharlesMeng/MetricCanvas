@@ -32,8 +32,7 @@ export function periodComparisonErrors(page: Page): TypedError[] {
         if (binding.target === 'time' && binding.periodComparison) {
           validateBinding(
             page,
-            filterId,
-            binding,
+            { id: filterId, binding },
             source.source.query,
             `${path}/query/filterBindings/${filterId}`,
             error,
@@ -53,10 +52,14 @@ export function periodComparisonErrors(page: Page): TypedError[] {
   }
   return errors;
 }
+interface TimeFilterBinding {
+  id: string;
+  binding: TimeBinding;
+}
+
 function validateBinding(
   page: Page,
-  id: string,
-  binding: TimeBinding,
+  { id, binding }: TimeFilterBinding,
   query: DqeQueryDefinition,
   path: string,
   error: (path: string, message: string) => void,
@@ -197,8 +200,7 @@ function comparisonGroupErrors(page: Page): TypedError[] {
       validateComparisonMember(
         data as PagedJoinDataSource,
         name,
-        comparisons(query),
-        expected,
+        { actual: comparisons(query), expected },
         `/dataSources/${id}/source/members/${name}`,
         errors,
       );
@@ -207,11 +209,15 @@ function comparisonGroupErrors(page: Page): TypedError[] {
   return errors;
 }
 
+interface MemberComparisons {
+  actual: ReturnType<typeof comparisons>;
+  expected: ReturnType<typeof comparisons>;
+}
+
 function validateComparisonMember(
   data: PagedJoinDataSource,
   name: string,
-  actual: ReturnType<typeof comparisons>,
-  expected: ReturnType<typeof comparisons>,
+  { actual, expected }: MemberComparisons,
   path: string,
   errors: TypedError[],
 ): void {

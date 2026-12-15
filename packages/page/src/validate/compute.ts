@@ -249,8 +249,7 @@ function checkPivotOperator(
   operator.columns.forEach((column, columnIndex): void => {
     checkPivotColumn(
       ctx,
-      operator.valueField,
-      hasPerColumnValueField,
+      { defaultValueField: operator.valueField, hasPerColumnValueField },
       column,
       `${path}/columns/${columnIndex}`,
       categories,
@@ -258,10 +257,14 @@ function checkPivotOperator(
   });
 }
 
+interface PivotValueFields {
+  defaultValueField: string;
+  hasPerColumnValueField: boolean;
+}
+
 function checkPivotColumn(
   ctx: ComputeContext,
-  defaultValueField: string,
-  hasPerColumnValueField: boolean,
+  { defaultValueField, hasPerColumnValueField }: PivotValueFields,
   column: Extract<ComputeOperator, { op: 'pivot' }>['columns'][number],
   columnPath: string,
   categories: Set<string>,

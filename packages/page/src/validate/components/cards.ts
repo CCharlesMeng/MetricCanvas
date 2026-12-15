@@ -164,9 +164,13 @@ export function validateRankingCard(
   );
 }
 
+interface DetailFields {
+  itemFields: Record<string, FieldDefinition>;
+  detailFieldName: string;
+}
+
 function checkDetailItemField(
-  itemFields: Record<string, FieldDefinition>,
-  detailFieldName: string,
+  { itemFields, detailFieldName }: DetailFields,
   fieldName: string,
   path: string,
   expectedRole: 'dimension' | 'measure',
@@ -210,9 +214,9 @@ function checkRankingDetailRecordList(
   }
   const itemFields = resolved.field.items.fields;
   const detailFieldName = resolved.fieldName;
+  const fields = { itemFields, detailFieldName };
   checkDetailItemField(
-    itemFields,
-    detailFieldName,
+    fields,
     details.titleField,
     `${detailsPath}/titleField`,
     'dimension',
@@ -220,8 +224,7 @@ function checkRankingDetailRecordList(
   );
   if (details.valueField) {
     checkDetailItemField(
-      itemFields,
-      detailFieldName,
+      fields,
       details.valueField.field,
       `${detailsPath}/valueField/field`,
       'measure',
@@ -230,8 +233,7 @@ function checkRankingDetailRecordList(
   }
   if (details.descriptionField) {
     checkDetailItemField(
-      itemFields,
-      detailFieldName,
+      fields,
       details.descriptionField,
       `${detailsPath}/descriptionField`,
       'dimension',

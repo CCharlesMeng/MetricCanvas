@@ -140,10 +140,14 @@ function jsonErrors(
   return errors;
 }
 
+interface OptionCollection {
+  key: string;
+  count: number;
+}
+
 function validateOptionCollection(
   option: Record<string, unknown>,
-  key: string,
-  count: number,
+  { key, count }: OptionCollection,
   path: string,
   errors: TypedError[],
   arrayOnly = false,
@@ -309,15 +313,15 @@ export function chartOptionErrorsFor(
     }
   }
   const { seriesCount, horizontal, valueAxes } = chartSeriesAxesPolicy(type, props);
-  validateOptionCollection(option, 'series', seriesCount, path, errors, true);
+  validateOptionCollection(option, { key: 'series', count: seriesCount }, path, errors, true);
   let xAxisCount = 0;
   let yAxisCount = 0;
   if (type !== 'pieChart') {
     xAxisCount = horizontal ? valueAxes : 1;
     yAxisCount = horizontal ? 1 : valueAxes;
   }
-  validateOptionCollection(option, 'xAxis', xAxisCount, path, errors);
-  validateOptionCollection(option, 'yAxis', yAxisCount, path, errors);
+  validateOptionCollection(option, { key: 'xAxis', count: xAxisCount }, path, errors);
+  validateOptionCollection(option, { key: 'yAxis', count: yAxisCount }, path, errors);
   for (const key of ['grid', 'legend', 'tooltip', 'textStyle', 'stateAnimation']) {
     if (Object.hasOwn(option, key) && !record(option[key])) {
       errors.push(issue(`${path}/${key}`, `${key} 只接受一个对象，不允许增删组件`));

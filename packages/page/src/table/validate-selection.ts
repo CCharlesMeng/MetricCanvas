@@ -92,15 +92,19 @@ function lookupInputs(
     errors.push(issue(path + '/bindings', '父级定位必须恰好绑定一次所选子级值'));
   }
   for (const id of lookup.filters) {
-    errors.push(...lookupInputErrors(page, lookup, id, path, inputs, source));
+    errors.push(...lookupInputErrors(page, lookup, { id, path }, inputs, source));
   }
   return errors;
 }
+interface LookupInputLocation {
+  id: string;
+  path: string;
+}
+
 function lookupInputErrors(
   page: Page,
   lookup: Selection['parentLookup'],
-  id: string,
-  path: string,
+  { id, path }: LookupInputLocation,
   inputs: Map<string, string>,
   source: Page['dataSources'][string],
 ): TypedError[] {

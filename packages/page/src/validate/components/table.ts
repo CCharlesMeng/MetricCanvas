@@ -283,20 +283,25 @@ function tableSelectionLevelErrors(
     : [schemaError(path, '单元格选择层级必须引用目标筛选器已声明的 hierarchy 层级')];
 }
 
+interface ColumnValidation {
+  check: BindingCheck;
+  filters: ReadonlyMap<string, FilterDeclaration>;
+  seen: Set<string>;
+  errors: TypedError[];
+}
+
 function visitTableColumnNode(
   column: TableColumnNode,
   path: string,
-  check: BindingCheck,
-  filters: ReadonlyMap<string, FilterDeclaration>,
-  seen: Set<string>,
-  errors: TypedError[],
+  validation: ColumnValidation,
 ): void {
   if (column.kind === 'group') {
     column.children.forEach((child, index): void =>
-      visitTableColumnNode(child, `${path}/children/${index}`, check, filters, seen, errors),
+      visitTableColumnNode(child, `${path}/children/${index}`, validation),
     );
     return;
   }
+  const { check, filters, seen, errors } = validation;
   check(column.field, `${path}/field`, undefined, 'semanticHtml');
   if (column.secondaryField) {
     check(column.secondaryField, `${path}/secondaryField`);
@@ -349,15 +354,9 @@ function tableColumnErrors(
 ): TypedError[] {
   const errors: TypedError[] = [];
   const seen = new Set<string>();
+  const validation = { check, filters, seen, errors };
   columns.forEach((column, index): void =>
-    visitTableColumnNode(
-      column,
-      `${componentPath}/props/columns/${index}`,
-      check,
-      filters,
-      seen,
-      errors,
-    ),
+    visitTableColumnNode(column, `${componentPath}/props/columns/${index}`, validation),
   );
   return errors;
 }

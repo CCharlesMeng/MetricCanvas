@@ -38,7 +38,7 @@ export function reportDateFilterErrors(page: Page): TypedError[] {
     const invalidPlacement =
       page.layout === 'dashboard' || !/^\/sections\/\d+\/components\/\d+$/.test(path);
     headerExportErrors(component, path, invalidPlacement, error);
-    headerFilterErrors(component, path, invalidPlacement, filters, placed, error);
+    headerFilterErrors(component, path, invalidPlacement, { filters, placed, error });
   });
   for (const [index, filter] of (page.filters ?? []).entries()) {
     if (filter.type === 'timePoint' || filter.type === 'timeRange') {
@@ -84,13 +84,17 @@ function headerExportErrors(
   }
 }
 
+interface HeaderFilterValidation {
+  filters: ReadonlyMap<string, FilterDeclaration>;
+  placed: Set<string>;
+  error: ErrorReporter;
+}
+
 function headerFilterErrors(
   header: ReportHeader,
   path: string,
   invalidPlacement: boolean,
-  filters: ReadonlyMap<string, FilterDeclaration>,
-  placed: Set<string>,
-  error: ErrorReporter,
+  { filters, placed, error }: HeaderFilterValidation,
 ): void {
   if (!header.props.filterIds) {
     return;

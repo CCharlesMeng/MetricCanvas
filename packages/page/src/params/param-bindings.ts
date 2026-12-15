@@ -29,13 +29,14 @@ export function paramBindingErrors(document: unknown): TypedError[] {
   const error: ErrorReporter = (path, message): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const consumers = new Set<string>();
+  const declarations = { params, filters };
   for (const [sourceId, source] of Object.entries(page.dataSources)) {
     const query = source.source.query;
     if (source.source.type !== 'query' || !query) {
       continue;
     }
     for (const leaf of queryLeaves(query)) {
-      queryBindingErrors(sourceId, leaf, params, filters, consumers, error);
+      queryBindingErrors(sourceId, leaf, declarations, consumers, error);
     }
   }
   (page.filters ?? []).forEach((filter, index): void =>
@@ -44,43 +45,54 @@ export function paramBindingErrors(document: unknown): TypedError[] {
   return errors;
 }
 
+interface BindingDeclarations {
+  params: ReadonlyMap<string, PageParamDeclaration>;
+  filters: ReadonlyMap<string, FilterDeclaration>;
+}
+
 function queryBindingErrors(
   sourceId: string,
   query: DqeQueryDefinition,
-  params: ReadonlyMap<string, PageParamDeclaration>,
-  filters: ReadonlyMap<string, FilterDeclaration>,
+  declarations: BindingDeclarations,
   consumers: Set<string>,
   error: ErrorReporter,
 ): void {
+  const { params, filters } = declarations;
   const owners = new Map<string, string>();
   let timeOwner: string | undefined;
   for (const [id, binding] of Object.entries(query.paramBindings ?? {})) {
     const path = `/dataSources/${pointer(sourceId)}/source/query/paramBindings/${pointer(id)}`;
     if (binding.target === 'time') {
-      timeParamErrors(query, binding, params.get(id), timeOwner !== undefined, path, error);
+      timeParamErrors(
+        query,
+        binding,
+        { declaration: params.get(id), duplicate: timeOwner !== undefined },
+        path,
+        error,
+      );
       timeOwner = id;
     } else {
-      dimensionParamErrors(query, id, binding, params, filters, owners, consumers, path, error);
+      dimensionParamErrors(query, id, binding, declarations, { owners, consumers, path, error });
     }
   }
   for (const [filterId, binding] of Object.entries(query.filterBindings ?? {})) {
-    initializedBindingErrors(
-      sourceId,
-      filterId,
-      binding,
-      filters.get(filterId),
+    initializedBindingErrors(sourceId, filterId, binding, filters.get(filterId), {
       owners,
       consumers,
       error,
-    );
+    });
   }
+}
+
+interface TimeBindingStatus {
+  declaration: PageParamDeclaration | undefined;
+  duplicate: boolean;
 }
 
 function timeParamErrors(
   query: DqeQueryDefinition,
   binding: Extract<ParamBinding, { target: 'time' }>,
-  declaration: PageParamDeclaration | undefined,
-  duplicate: boolean,
+  { declaration, duplicate }: TimeBindingStatus,
   path: string,
   error: ErrorReporter,
 ): void {
@@ -141,16 +153,19 @@ function bodyHasDimensionDefault(query: DqeQueryDefinition, queryField: string):
   );
 }
 
+interface DimensionValidation {
+  owners: Map<string, string>;
+  consumers: Set<string>;
+  path: string;
+  error: ErrorReporter;
+}
+
 function dimensionParamErrors(
   query: DqeQueryDefinition,
   id: string,
   binding: Extract<ParamBinding, { target: 'dimension' }>,
-  params: ReadonlyMap<string, PageParamDeclaration>,
-  filters: ReadonlyMap<string, FilterDeclaration>,
-  owners: Map<string, string>,
-  consumers: Set<string>,
-  path: string,
-  error: ErrorReporter,
+  { params, filters }: BindingDeclarations,
+  { owners, consumers, path, error }: DimensionValidation,
 ): void {
   if (params.get(id)?.type !== 'dimension') {
     error(path, '查询参数绑定必须引用已声明的dimension参数');
@@ -178,14 +193,18 @@ function dimensionParamErrors(
   }
 }
 
+interface InitializedFilterUsage {
+  owners: ReadonlyMap<string, string>;
+  consumers: Set<string>;
+  error: ErrorReporter;
+}
+
 function initializedBindingErrors(
   sourceId: string,
   filterId: string,
   binding: NonNullable<DqeQueryDefinition['filterBindings']>[string],
   declaration: FilterDeclaration | undefined,
-  owners: ReadonlyMap<string, string>,
-  consumers: Set<string>,
-  error: ErrorReporter,
+  { owners, consumers, error }: InitializedFilterUsage,
 ): void {
   // Hierarchy initial values must land on the explicitly bound default level.
   if (

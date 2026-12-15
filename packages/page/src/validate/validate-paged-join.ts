@@ -185,7 +185,7 @@ function projectionErrors(
       ordinalErrors(source, fieldId, field, path, error);
       continue;
     }
-    projectedFieldErrors(page, source, fieldId, field, path, error);
+    projectedFieldErrors(page, source, { fieldId, field }, path, error);
   }
   for (const fieldId of Object.keys(source.projection)) {
     if (!data.fields[fieldId]) {
@@ -215,11 +215,15 @@ function ordinalErrors(
   }
 }
 
+interface ProjectedField {
+  fieldId: string;
+  field: FieldDefinition;
+}
+
 function projectedFieldErrors(
   page: Page,
   source: PagedJoinSource,
-  fieldId: string,
-  field: FieldDefinition,
+  { fieldId, field }: ProjectedField,
   path: string,
   error: ErrorReporter,
 ): void {

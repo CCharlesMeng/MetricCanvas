@@ -313,12 +313,16 @@ function replaceByPathPrefix(
   return result;
 }
 
+interface DiscriminatedBranch {
+  pattern: RegExp;
+  schemas: Map<string, AnySchemaObject>;
+  schemaPath: string;
+}
+
 function narrowDiscriminated(
   document: unknown,
   errors: ErrorObject[],
-  pattern: RegExp,
-  schemas: Map<string, AnySchemaObject>,
-  schemaPath: string,
+  { pattern, schemas, schemaPath }: DiscriminatedBranch,
   allowPath?: (document: unknown, path: string) => boolean,
 ): ErrorObject[] {
   const affected = new Set(
@@ -436,13 +440,11 @@ function narrowParams(document: unknown, errors: ErrorObject[]): ErrorObject[] {
           matchPath(error, PARAMS_ROOT_RE),
         )
       : errors;
-    return narrowDiscriminated(
-      document,
-      narrowed,
-      LEGACY_PARAM_ITEM_RE,
-      pageParamSchemas,
-      '#/definitions/pageParam',
-    );
+    return narrowDiscriminated(document, narrowed, {
+      pattern: LEGACY_PARAM_ITEM_RE,
+      schemas: pageParamSchemas,
+      schemaPath: '#/definitions/pageParam',
+    });
   }
   if (jsonRecord(params)) {
     const selected = validateBranch(groupedParamsSchema, params, '/params');
@@ -1099,45 +1101,47 @@ export function unionStructureErrors(document: unknown, errors: ErrorObject[]): 
     return errors;
   }
   let current = narrowSectionContainer(errors);
-  current = narrowDiscriminated(
-    document,
-    current,
-    TOP_COMPONENT_PATH_RE,
-    topComponentSchemas,
-    '#/definitions/section/properties/components/items',
-  );
+  current = narrowDiscriminated(document, current, {
+    pattern: TOP_COMPONENT_PATH_RE,
+    schemas: topComponentSchemas,
+    schemaPath: '#/definitions/section/properties/components/items',
+  });
   current = narrowTabItems(document, current);
   current = narrowDiscriminated(
     document,
     current,
-    TAB_CHILD_PATH_RE,
-    tabContentSchemas,
-    '#/definitions/tabContent',
+    {
+      pattern: TAB_CHILD_PATH_RE,
+      schemas: tabContentSchemas,
+      schemaPath: '#/definitions/tabContent',
+    },
     isTabContainerChild,
   );
   current = narrowDiscriminated(
     document,
     current,
-    COMPOSITE_CHILD_PATH_RE,
-    compositeCardChildSchemas,
-    '#/definitions/compositeCardChild',
+    {
+      pattern: COMPOSITE_CHILD_PATH_RE,
+      schemas: compositeCardChildSchemas,
+      schemaPath: '#/definitions/compositeCardChild',
+    },
     isCompositeCardChild,
   );
   current = narrowDiscriminated(
     document,
     current,
-    IOC_HEADER_CHILD_PATH_RE,
-    iocHeaderControlSchemas,
-    '#/definitions/iocHeaderComponent/properties/props/properties/components/items',
+    {
+      pattern: IOC_HEADER_CHILD_PATH_RE,
+      schemas: iocHeaderControlSchemas,
+      schemaPath: '#/definitions/iocHeaderComponent/properties/props/properties/components/items',
+    },
     isIocHeaderChild,
   );
-  current = narrowDiscriminated(
-    document,
-    current,
-    FILTER_PATH_RE,
-    filterSchemas,
-    '#/properties/filters/items',
-  );
+  current = narrowDiscriminated(document, current, {
+    pattern: FILTER_PATH_RE,
+    schemas: filterSchemas,
+    schemaPath: '#/properties/filters/items',
+  });
   current = narrowParams(document, current);
   current = narrowBySchemaRef(document, current, TABLE_COLUMN_REFS, narrowTableColumnNode);
   current = narrowBySchemaRef(document, current, COMPONENT_ACTION_REFS, narrowComponentActionValue);

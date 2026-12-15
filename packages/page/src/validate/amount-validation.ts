@@ -74,9 +74,13 @@ function validateNumberRangeFilter(
   validateUnitPresets(filter, path, fail);
 }
 
+interface RangeBindingSource {
+  sourceId: string;
+  source: Page['dataSources'][string];
+}
+
 function validateNumberRangeBinding(
-  sourceId: string,
-  source: Page['dataSources'][string],
+  { sourceId, source }: RangeBindingSource,
   filterId: string,
   binding: Extract<
     NonNullable<QuerySource['query']['filterBindings']>[string],
@@ -131,7 +135,7 @@ export function amountErrors(page: Page): TypedError[] {
     }
     for (const [filterId, binding] of Object.entries(source.source.query.filterBindings ?? {})) {
       if (binding.target === 'numberRange') {
-        validateNumberRangeBinding(id, source, filterId, binding, filters, fail);
+        validateNumberRangeBinding({ sourceId: id, source }, filterId, binding, filters, fail);
       }
     }
   }
