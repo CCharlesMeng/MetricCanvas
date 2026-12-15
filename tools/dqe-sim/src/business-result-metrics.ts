@@ -246,7 +246,7 @@ function validCloudPredicate(value: unknown): boolean {
   if (!record(value) || value.is_exclude === true || !Array.isArray(value.dim_value_list)) {
     return false;
   }
-  if (!value.dim_value_list.every((item) => typeof item === 'string')) {
+  if (!value.dim_value_list.every((item): item is string => typeof item === 'string')) {
     return false;
   }
   if (value.operator === 'contains') {

@@ -20,7 +20,7 @@ function filteredRows(dims: unknown): JsonRecord[] | undefined {
       return undefined;
     }
     const values = predicate.dim_value_list;
-    if (!Array.isArray(values) || !values.every((value) => typeof value === 'string')) {
+    if (!Array.isArray(values) || !values.every((value): value is string => typeof value === 'string')) {
       return undefined;
     }
     if (values.length) {

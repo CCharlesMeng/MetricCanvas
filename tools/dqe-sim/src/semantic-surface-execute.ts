@@ -511,7 +511,7 @@ function cartesian(axes: string[][]): string[][] {
 }
 
 function stringArray(value: unknown): string[] | undefined {
-  return Array.isArray(value) && value.every((entry) => typeof entry === 'string')
+  return Array.isArray(value) && value.every((entry): entry is string => typeof entry === 'string')
     ? value
     : undefined;
 }

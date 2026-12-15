@@ -121,7 +121,7 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
     expect(result.get('amount-total')).toMatchObject({ rows: [{ amount: 630000 }] });
     for (const exchange of exchanges) {
       for (const item of exchange.request.dsl_list) {
-        expect(item.output_metrics.every((metric: unknown) => typeof metric === 'string')).toBe(
+        expect(item.output_metrics.every((metric: unknown): metric is string => typeof metric === 'string')).toBe(
           true,
         );
         expect(item).not.toHaveProperty('fieldMappings');
@@ -130,7 +130,7 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
         expect(item.total_count).toBe(0);
         for (const row of item.data) {
           expect(row).not.toHaveProperty('金额');
-          expect(Object.keys(row).some((key) => key === '签约金额' || key === '商机金额')).toBe(
+          expect(Object.keys(row).some((key): boolean => key === '签约金额' || key === '商机金额')).toBe(
             true,
           );
         }

@@ -75,7 +75,7 @@ function filteredChartRows(
       !dimension ||
       !fixture.filterableDims.includes(dimension.dim_name) ||
       !Array.isArray(dimension.dim_value_list) ||
-      dimension.dim_value_list.some((v) => typeof v !== 'string') ||
+      dimension.dim_value_list.some((v: unknown): boolean => typeof v !== 'string') ||
       dimension.operator !== undefined
     ) {
       return undefined;
