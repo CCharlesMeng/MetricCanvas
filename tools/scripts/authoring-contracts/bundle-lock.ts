@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 type Artifact = { file: string; sha256: string };
 type Identity = { bundleVersion: string; pageSchemaVersion: string };
-const digest = (text: string) => createHash('sha256').update(text).digest('hex');
-const json = (value: unknown) => JSON.stringify(value) + '\n';
+const digest = (text: string): string => createHash('sha256').update(text).digest('hex');
+const json = (value: unknown): string => JSON.stringify(value) + '\n';
 /** Keep independent distribution owners together; never partition by byte offset. */
 function artifactGroup(file: string): string {
   if (file.startsWith('skill/')) {
@@ -40,7 +40,7 @@ export function bundleLockOutputs(identity: Identity, artifacts: Artifact[]): Ma
   }
   const outputs = new Map<string, string>();
   const groups = [...owners]
-    .sort(([left], [right]) => left.localeCompare(right))
+    .sort(([left], [right]): number => left.localeCompare(right))
     .map(([id, entries]) => {
       const file = `bundle-locks/${id}.json`;
       const content = bounded(
@@ -48,7 +48,7 @@ export function bundleLockOutputs(identity: Identity, artifacts: Artifact[]): Ma
         json({
           lockVersion: 2,
           ...identity,
-          artifacts: entries.sort((left, right) => left.file.localeCompare(right.file)),
+          artifacts: entries.sort((left, right): number => left.file.localeCompare(right.file)),
         }),
       );
       outputs.set(file, content);

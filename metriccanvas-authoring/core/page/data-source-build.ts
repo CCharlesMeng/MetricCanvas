@@ -83,7 +83,7 @@ function collectDeclaredFields(
 ): DeclaredQueryField[] {
   const result: DeclaredQueryField[] = [];
   const seen = new Set<string>();
-  const push = (name: unknown, role: 'dimension' | 'measure') => {
+  const push = (name: unknown, role: 'dimension' | 'measure'): void => {
     if (typeof name !== 'string' || !name.trim() || seen.has(name)) {
       return;
     }
@@ -144,7 +144,7 @@ function hasNullInSample(
   queryField: string,
   sampleRows: readonly Record<string, unknown>[],
 ): boolean {
-  return sampleRows.some((row) => queryField in row && row[queryField] === null);
+  return sampleRows.some((row): boolean => queryField in row && row[queryField] === null);
 }
 
 function slugifyFieldId(
@@ -392,7 +392,7 @@ function validateConstructedSource(
   const parsed = parsePage(syntheticPage);
   return parsed.ok
     ? []
-    : parsed.errors.filter((error) => error.path.startsWith(`/dataSources/${dataSourceId}`));
+    : parsed.errors.filter((error): boolean => error.path.startsWith(`/dataSources/${dataSourceId}`));
 }
 
 function buildFieldsAndMap(

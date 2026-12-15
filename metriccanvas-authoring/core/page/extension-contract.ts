@@ -298,7 +298,7 @@ function sourceDefinitions(): Record<string, unknown> {
 }
 function visitReferences(value: unknown, pending: Set<string>): void {
   if (Array.isArray(value)) {
-    value.forEach((child) => visitReferences(child, pending));
+    value.forEach((child): void => visitReferences(child, pending));
     return;
   }
   if (!value || typeof value !== 'object') {
@@ -308,5 +308,5 @@ function visitReferences(value: unknown, pending: Set<string>): void {
   if (typeof node.$ref === 'string' && node.$ref.startsWith('#/definitions/')) {
     pending.add(node.$ref.slice('#/definitions/'.length));
   }
-  Object.values(node).forEach((child) => visitReferences(child, pending));
+  Object.values(node).forEach((child): void => visitReferences(child, pending));
 }

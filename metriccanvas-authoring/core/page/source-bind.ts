@@ -64,7 +64,7 @@ function encodePointerSegment(part: string | number): string {
 }
 
 function isGroupedFields(fields: Record<string, unknown>): boolean {
-  return GROUPED_FIELD_BUCKETS.some((bucket) => isRecord(fields[bucket]));
+  return GROUPED_FIELD_BUCKETS.some((bucket): boolean => isRecord(fields[bucket]));
 }
 
 function collectFlatEntries(
@@ -163,7 +163,7 @@ function preserveFilterBindings(
       continue;
     }
     const missing = extractFilterBindingQueryFields(rawBinding).filter(
-      (qf) => !ctx.fieldSets.queryFields.has(qf),
+      (qf): boolean => !ctx.fieldSets.queryFields.has(qf),
     );
     if (missing.length === 0) {
       kept[filterId] = structuredClone(rawBinding);

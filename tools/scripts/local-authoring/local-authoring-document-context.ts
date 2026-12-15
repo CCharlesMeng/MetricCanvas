@@ -37,8 +37,8 @@ interface Frame {
   at: string;
   value: unknown;
 }
-const token = (value: string) => value.replaceAll('~', '~0').replaceAll('/', '~1');
-const untoken = (value: string) => value.replaceAll('~1', '/').replaceAll('~0', '~');
+const token = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
+const untoken = (value: string): string => value.replaceAll('~1', '/').replaceAll('~0', '~');
 const record = (value: unknown): value is Schema =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -77,7 +77,7 @@ function documentChild(value: unknown, key: string, at: string, last: boolean): 
 
 function documentFrames(document: unknown, keys: string[]): Frame[] {
   const frames: Frame[] = [{ at: '', value: document }];
-  keys.forEach((key, index) => {
+  keys.forEach((key, index): void => {
     const parent = frames[index]!;
     const at = `${parent.at}/${token(key)}`;
     frames.push({ at, value: documentChild(parent.value, key, at, index === keys.length - 1) });
@@ -118,7 +118,7 @@ function resource(node: Location): DocumentContextCandidate {
 }
 
 function candidates(surfaces: Surface[]): DocumentContextCandidate[] {
-  const entries = surfaces.flatMap((surface) => surface.nodes.map(resource));
+  const entries = surfaces.flatMap((surface): DocumentContextCandidate[] => surface.nodes.map(resource));
   return [...new Map(entries.map((entry) => [entry.id, entry])).values()];
 }
 
@@ -138,7 +138,7 @@ function surfaces(model: QueryKnowledge, node: Location, seen: Set<string>): Sur
   }
   const union = schema.oneOf ?? schema.anyOf;
   if (union) {
-    return union.flatMap((item: Schema, index: number) =>
+    return union.flatMap((item: Schema, index: number): Surface[] =>
       surfaces(model, child(node, schema.oneOf ? 'oneOf' : 'anyOf', String(index), item), visited),
     );
   }
@@ -157,7 +157,7 @@ function typeMatches(schema: Schema, value: unknown): boolean {
     return true;
   }
   if (Array.isArray(schema.type)) {
-    return schema.type.some((type: string) => typeMatches({ type }, value));
+    return schema.type.some((type: string): boolean => typeMatches({ type }, value));
   }
   if (schema.type === 'object') {
     return record(value);
@@ -185,12 +185,12 @@ function permitsPresentProperties(schema: Schema, value: unknown): boolean {
   if (!record(value)) {
     return true;
   }
-  return Object.keys(value).every((key) => !forbidsAnyValue(schema.properties?.[key]));
+  return Object.keys(value).every((key): boolean => !forbidsAnyValue(schema.properties?.[key]));
 }
 
 function surfaceMatches(surface: Surface, value: unknown): boolean {
   return surface.nodes.every(
-    (node) => typeMatches(node.schema, value) && permitsPresentProperties(node.schema, value),
+    (node): boolean => typeMatches(node.schema, value) && permitsPresentProperties(node.schema, value),
   );
 }
 
@@ -256,12 +256,12 @@ function atRelative(value: unknown, path: string): unknown {
 
 function discriminatorConditions(model: QueryKnowledge, options: Surface[]): Condition[] {
   const maps = options.map((option) => surfaceLiterals(model, option));
-  const paths = [...new Set(maps.flatMap((map) => [...map.keys()]))];
+  const paths = [...new Set(maps.flatMap((map): string[] => [...map.keys()]))];
   return paths
     .filter(
-      (path) =>
-        maps.every((map) => map.has(path)) &&
-        new Set(maps.map((map) => JSON.stringify(map.get(path)))).size > 1,
+      (path): boolean =>
+        maps.every((map): boolean => map.has(path)) &&
+        new Set(maps.map((map): string => JSON.stringify(map.get(path)))).size > 1,
     )
     .map((documentAt) => ({
       documentAt,
@@ -275,9 +275,9 @@ function filterDiscriminators(
   value: unknown,
   conditions: Condition[],
 ): Surface[] {
-  return options.filter((option) => {
+  return options.filter((option): boolean => {
     const map = surfaceLiterals(model, option);
-    return conditions.every((condition) => {
+    return conditions.every((condition): boolean => {
       const actual = atRelative(value, condition.documentAt);
       return actual === undefined || map.get(condition.documentAt)!.includes(actual);
     });
@@ -285,7 +285,7 @@ function filterDiscriminators(
 }
 
 function declaredProperties(surface: Surface): Set<string> {
-  return new Set(surface.nodes.flatMap((node) => Object.keys(node.schema.properties ?? {})));
+  return new Set(surface.nodes.flatMap((node): string[] => Object.keys(node.schema.properties ?? {})));
 }
 
 function structuralEvidence(options: Surface[], value: unknown): Surface[] {
@@ -293,10 +293,10 @@ function structuralEvidence(options: Surface[], value: unknown): Surface[] {
     return [];
   }
   const keys = options.map(declaredProperties);
-  return options.filter((_, index) =>
+  return options.filter((_, index): boolean =>
     Object.keys(value).some(
-      (key) =>
-        keys[index]!.has(key) && keys.every((set, other) => other === index || !set.has(key)),
+      (key): boolean =>
+        keys[index]!.has(key) && keys.every((set, other): boolean => other === index || !set.has(key)),
     ),
   );
 }
@@ -306,7 +306,7 @@ function missingRequiredDiscriminator(
   value: unknown,
   conditions: Condition[],
 ): boolean {
-  return conditions.some((condition) => {
+  return conditions.some((condition): boolean => {
     if (atRelative(value, condition.documentAt) !== undefined) {
       return false;
     }
@@ -314,7 +314,7 @@ function missingRequiredDiscriminator(
     if (path.length !== 1) {
       return true;
     }
-    return options.every((option) =>
+    return options.every((option): boolean =>
       option.nodes.some((node) => (node.schema.required ?? []).includes(path[0])),
     );
   });
@@ -322,7 +322,7 @@ function missingRequiredDiscriminator(
 
 function expand(model: QueryKnowledge, node: Location, frame: Frame): Expansion {
   const all = surfaces(model, node, new Set());
-  const typed = all.filter((option) => surfaceMatches(option, frame.value));
+  const typed = all.filter((option): boolean => surfaceMatches(option, frame.value));
   if (typed.length === 1) {
     return { surfaces: typed };
   }
@@ -360,11 +360,11 @@ function objectChildren(node: Location, key: string): Location[] {
   if (Object.hasOwn(schema.properties ?? {}, key)) {
     return [child(node, 'properties', key, schema.properties[key])];
   }
-  const patterns = Object.entries(schema.patternProperties ?? {}).filter(([pattern]) =>
+  const patterns = Object.entries(schema.patternProperties ?? {}).filter(([pattern]): boolean =>
     new RegExp(pattern).test(key),
   );
   if (patterns.length) {
-    return patterns.map(([pattern, value]) =>
+    return patterns.map(([pattern, value]): Location =>
       child(node, 'patternProperties', pattern, value as Schema),
     );
   }
@@ -429,8 +429,8 @@ export function resolveDocumentContext(
       return { ...expanded.problem, documentAt: at, enclosingOwners: node.owners };
     }
     const next = uniqueLocations(
-      expanded.surfaces.flatMap((surface) =>
-        surface.nodes.flatMap((part) => navigationChildren(part, key, frame.value)),
+      expanded.surfaces.flatMap((surface): Location[] =>
+        surface.nodes.flatMap((part): Location[] => navigationChildren(part, key, frame.value)),
       ),
     );
     if (!next.length) {
@@ -462,13 +462,13 @@ function componentDeclarations(model: QueryKnowledge): Set<string> {
     pointer: '#/properties/sections/items',
     schema: items,
   };
-  const sections = surfaces(model, section, new Set()).flatMap((surface) => surface.nodes);
-  const collections = sections.flatMap((part) => objectChildren(part, 'components'));
-  const declarations = collections.flatMap((part) => navigationChildren(part, '0', []));
+  const sections = surfaces(model, section, new Set()).flatMap((surface): Location[] => surface.nodes);
+  const collections = sections.flatMap((part): Location[] => objectChildren(part, 'components'));
+  const declarations = collections.flatMap((part): Location[] => navigationChildren(part, '0', []));
   return new Set(
-    declarations.flatMap((part) =>
-      surfaces(model, part, new Set()).flatMap((surface) =>
-        surface.nodes.map((candidate) => candidate.pointer),
+    declarations.flatMap((part): string[] =>
+      surfaces(model, part, new Set()).flatMap((surface): string[] =>
+        surface.nodes.map((candidate): string => candidate.pointer),
       ),
     ),
   );
@@ -480,8 +480,8 @@ function isComponentSlot(model: QueryKnowledge, node: Location): boolean {
     return false;
   }
   const declared = componentDeclarations(model);
-  return choices.every((choice) =>
-    choice.nodes.some((candidate) => declared.has(candidate.pointer)),
+  return choices.every((choice): boolean =>
+    choice.nodes.some((candidate): boolean => declared.has(candidate.pointer)),
   );
 }
 

@@ -81,7 +81,7 @@ function disambiguateByKeys(
   let names = [...initialNames];
   for (const key of ['logicalId', 'projectionId'] as const) {
     const counts = countOccurrences(names);
-    names = names.map((name, i) => {
+    names = names.map((name, i): string => {
       if ((counts.get(name) ?? 0) <= 1) {
         return name;
       }
@@ -99,7 +99,7 @@ function disambiguateByDigests(initialNames: string[], digests: readonly string[
     if (maxCount(counts) <= 1) {
       break;
     }
-    names = names.map((name, i) =>
+    names = names.map((name, i): string =>
       (counts.get(name) ?? 0) > 1 ? `${name}-${digests[i]!.slice(0, length)}` : name,
     );
   }
@@ -112,12 +112,12 @@ function allocateFieldIds(
 ): Map<string, string> {
   const prefix = sourcePrefix(sourceId);
   const entries = description.fields as Array<Record<string, unknown>>;
-  const identities = entries.map((f) =>
+  const identities = entries.map((f): string =>
     canonicalizeJson([description.providerNamespace, f.logicalId, f.projectionId]),
   );
   requireMapping(new Set(identities).size === identities.length, 'SOURCE_FIELD_IDENTITY_DUPLICATE');
   const digests = identities.map(sha256Hex);
-  const bases = entries.map((f, i) => {
+  const bases = entries.map((f, i): string => {
     const suffix =
       idPart(String(f.queryField)) ||
       idPart(String(f.logicalId)) ||
@@ -241,8 +241,8 @@ export function mapSourceDescription(
 ): ExecutableUnit {
   checkDescriptorHeader(unit, description, dataContextVersion);
   const originals = Object.values(unit.fields);
-  const selected = originals.map((v) => v.queryField);
-  const provided = description.fields.map((v) => String(v.semanticName));
+  const selected = originals.map((v): string => v.queryField);
+  const provided = description.fields.map((v): string => String(v.semanticName));
   requireMapping(sameUniqueSet(selected, provided), 'SOURCE_SEMANTIC_MAPPING_MISMATCH');
 
   const descriptors = new Map<string, Record<string, unknown>>();

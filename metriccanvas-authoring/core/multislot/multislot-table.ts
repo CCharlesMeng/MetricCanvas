@@ -82,7 +82,7 @@ function checkPeriodIssues(
   const slots = tableSources(block);
   const periodKeys = Object.keys(block.periods ?? {});
   const slotKeys = Object.keys(slots);
-  if (periodKeys.length !== slotKeys.length || slotKeys.some((key) => !(key in block.periods))) {
+  if (periodKeys.length !== slotKeys.length || slotKeys.some((key): boolean => !(key in block.periods))) {
     throw new StructureError('TABLE_SLOT_PERIOD_MISMATCH', '/periods');
   }
   for (const [slot, sourceId] of Object.entries(slots)) {
@@ -277,7 +277,7 @@ function mergeMultislotSources(
   const slotKeys = Object.keys(slots);
   if (
     refKeys.length !== slotKeys.length ||
-    slotKeys.some((key) => !(key in operation.resultRefs))
+    slotKeys.some((key): boolean => !(key in operation.resultRefs))
   ) {
     throw new StructureError('TABLE_SLOT_CONFIGURATION_INVALID', '/resultRefs');
   }
@@ -307,14 +307,14 @@ export function addMultislotTable(
   try {
     const candidate = clone(document);
     const target = (candidate.sections as JsonRecord[]).find(
-      (sec) => sec.id === operation.sectionId,
+      (sec): boolean => sec.id === operation.sectionId,
     );
     if (!target) {
       throw new StructureError('SECTION_NOT_FOUND', '/sectionId');
     }
     if (
-      (candidate.sections as JsonRecord[]).some((sec) =>
-        (sec.components as JsonRecord[]).some((comp) => comp.id === operation.block.id),
+      (candidate.sections as JsonRecord[]).some((sec): boolean =>
+        (sec.components as JsonRecord[]).some((comp): boolean => comp.id === operation.block.id),
       )
     ) {
       throw new StructureError('COMPONENT_ID_CONFLICT', '/block/id');
@@ -375,7 +375,7 @@ export function extendMultislotTable(
   try {
     const candidate = clone(document);
     const actual = walkAllPageComponents(candidate).find(
-      (comp) => comp.id === operation.componentId,
+      (comp): boolean => comp.id === operation.componentId,
     );
     if (!actual || actual.type !== 'table' || actual.id !== operation.block.id) {
       throw new StructureError('TABLE_SLOT_CONFIGURATION_INVALID', '/componentId');
@@ -385,7 +385,7 @@ export function extendMultislotTable(
     const proposed = buildMultislotTable(operation.block, candidate.dataSources, evidence);
     const oldColumns = collectColumnBindings(actual.props.columns);
     const newColumns = collectColumnBindings(proposed.props.columns);
-    if ([...oldColumns].some((token) => !newColumns.has(token))) {
+    if ([...oldColumns].some((token): boolean => !newColumns.has(token))) {
       throw new StructureError('TABLE_SLOT_CONFIGURATION_INVALID', '/block/fields');
     }
     actual.data = proposed.data;

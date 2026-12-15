@@ -5,7 +5,7 @@ import {
 import { validateReferenceLinks } from '../page-reference';
 
 type Outputs = Map<string, string>;
-const required = (condition: unknown, message: string) => {
+const required = (condition: unknown, message: string): void => {
   if (!condition) {
     throw new Error(`MC coverage: ${message}`);
   }
@@ -178,7 +178,7 @@ function checkOwnership(outputs: Outputs, index: any): void {
   required(migration.sourceFiles.length > 0, 'empty workflow denominator');
   for (const source of migration.sourceFiles) {
     required(
-      migration.paragraphs.some((row: any) => row.source === source),
+      migration.paragraphs.some((row: { source: string }): boolean => row.source === source),
       `unclassified workflow: ${source}`,
     );
   }

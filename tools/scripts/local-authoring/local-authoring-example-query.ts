@@ -48,7 +48,7 @@ function assertExampleOptions(options: KnowledgeQuery, command: 'find' | 'show')
   const allowed =
     command === 'find' ? [...shared, 'owner', 'query'] : [...shared, 'id', 'select', 'at'];
   const unsupported = Object.keys(options).filter(
-    (key) => options[key as keyof KnowledgeQuery] !== undefined && !allowed.includes(key),
+    (key): boolean => options[key as keyof KnowledgeQuery] !== undefined && !allowed.includes(key),
   );
   if (unsupported.length) {
     throw new TypeError(`Unsupported example ${command} option: ${unsupported.join(', ')}`);
@@ -70,7 +70,7 @@ function completePage(value: unknown): value is Json {
 
 function exampleObjects(document: Json): ExampleObject[] {
   const objects: ExampleObject[] = [];
-  walkDocumentComponents(document, (component, location) => {
+  walkDocumentComponents(document, (component, location): void => {
     if (typeof component.id === 'string' && typeof component.type === 'string') {
       objects.push({ id: component.id, type: component.type, path: location });
     }
@@ -95,7 +95,7 @@ function indexExample(file: string, content: string): KnowledgeExample | undefin
     objects: exampleObjects(document),
     sourceTypes: [
       ...new Set(
-        Object.values(record(document.dataSources)).map((source) =>
+        Object.values(record(document.dataSources)).map((source): string =>
           String(record(record(source).source).type),
         ),
       ),
@@ -106,16 +106,16 @@ function indexExample(file: string, content: string): KnowledgeExample | undefin
 /** The index retains page identities and object positions, never business rows. */
 export function buildExampleIndex(reference: Map<string, string>): KnowledgeExample[] {
   return [...reference]
-    .filter(([file]) => file.startsWith('examples/') && file.endsWith('.json'))
-    .sort(([left], [right]) => left.localeCompare(right))
-    .flatMap(([file, content]) => {
+    .filter(([file]): boolean => file.startsWith('examples/') && file.endsWith('.json'))
+    .sort(([left], [right]): number => left.localeCompare(right))
+    .flatMap(([file, content]): KnowledgeExample[] => {
       const entry = indexExample(file, content);
       return entry ? [entry] : [];
     });
 }
 
 function matchesExample(entry: KnowledgeExample, options: KnowledgeQuery): boolean {
-  if (options.owner && !entry.objects.some((object) => object.type === options.owner)) {
+  if (options.owner && !entry.objects.some((object): boolean => object.type === options.owner)) {
     return false;
   }
   const searchable = [
@@ -124,8 +124,8 @@ function matchesExample(entry: KnowledgeExample, options: KnowledgeQuery): boole
     entry.title,
     entry.layout,
     ...entry.sourceTypes,
-    ...entry.objects.flatMap((object) => [object.id, object.type]),
-    ...(entry.guides ?? []).flatMap((guide) => [
+    ...entry.objects.flatMap((object): string[] => [object.id, object.type]),
+    ...(entry.guides ?? []).flatMap((guide): string[] => [
       guide.fields.purpose.summary,
       guide.fields.boundary.summary,
     ]),
@@ -136,7 +136,7 @@ function matchesExample(entry: KnowledgeExample, options: KnowledgeQuery): boole
     .toLocaleLowerCase()
     .split(/\s+/)
     .filter(Boolean)
-    .every((word) => searchable.includes(word));
+    .every((word): boolean => searchable.includes(word));
 }
 
 function exampleCard(entry: KnowledgeExample): QueryResult {
@@ -155,22 +155,22 @@ function exampleCard(entry: KnowledgeExample): QueryResult {
 function titleMatchCount(entry: KnowledgeExample, query: string | undefined): number {
   const words = (query ?? '').toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const title = entry.title.toLocaleLowerCase();
-  return words.filter((word) => title.includes(word)).length;
+  return words.filter((word): boolean => title.includes(word)).length;
 }
 
 export function findExamples(model: QueryKnowledge, options: KnowledgeQuery): QueryResult {
   assertExampleOptions(options, 'find');
-  const items = (model.examples ?? []).filter((entry) => matchesExample(entry, options));
+  const items = (model.examples ?? []).filter((entry): boolean => matchesExample(entry, options));
   if (options.query) {
     items.sort(
-      (left, right) => titleMatchCount(right, options.query) - titleMatchCount(left, options.query),
+      (left, right): number => titleMatchCount(right, options.query) - titleMatchCount(left, options.query),
     );
   }
   return { kind: 'example', items: items.map(exampleCard) };
 }
 
 function entryFor(model: QueryKnowledge, id: string | undefined): KnowledgeExample {
-  const entry = model.examples?.find((candidate) => candidate.id === id);
+  const entry = model.examples?.find((candidate): boolean => candidate.id === id);
   if (!entry) {
     throw new TypeError(`Unknown example: ${String(id)}`);
   }
@@ -334,8 +334,8 @@ function selectedOutline(
 
 function ownerFor(entry: KnowledgeExample, at: string): ExampleObject {
   const owner = entry.objects
-    .filter((object) => at === object.path || at.startsWith(object.path + '/'))
-    .sort((left, right) => right.path.length - left.path.length)[0];
+    .filter((object): boolean => at === object.path || at.startsWith(object.path + '/'))
+    .sort((left, right): number => right.path.length - left.path.length)[0];
   if (!owner) {
     throw new TypeError(`Example position has no component context: ${at}`);
   }
@@ -361,7 +361,7 @@ function fieldUses(value: unknown): FieldUse[] {
   return [
     ...uses,
     ...Object.values(item)
-      .filter((child) => child !== null && typeof child === 'object')
+      .filter((child): boolean => child !== null && typeof child === 'object')
       .flatMap(fieldUses),
   ];
 }
@@ -386,7 +386,7 @@ function fieldDependency(page: Json, slots: Json, use: FieldUse): QueryResult {
 }
 
 function filterDependency(page: Json, id: string): QueryResult {
-  const index = (page.filters ?? []).findIndex((filter: Json) => filter.id === id);
+  const index = (page.filters ?? []).findIndex((filter: Json): boolean => filter.id === id);
   return index < 0
     ? { kind: 'filter', role: 'runtime', id, missing: true }
     : { kind: 'filter', role: 'runtime', id, at: `/filters/${index}` };
@@ -413,7 +413,7 @@ function runtimeDependencies(page: Json, sourceId: string): QueryResult[] {
       type: source.source.type,
       at: `/dataSources/${encode(sourceId)}/source`,
     },
-    ...filterIds.map((id) => filterDependency(page, id)),
+    ...filterIds.map((id): QueryResult => filterDependency(page, id)),
     ...params,
   ];
 }
@@ -428,11 +428,11 @@ function componentDependencies(page: Json, componentAt: string, value: unknown):
   if (!Object.keys(slots).length) {
     return [];
   }
-  const fields = fieldUses(value).map((use) => fieldDependency(page, slots, use));
+  const fields = fieldUses(value).map((use): QueryResult => fieldDependency(page, slots, use));
   const sources = [
-    ...new Set(Object.values(slots).flatMap((id) => sourceClosure(page, String(id)))),
+    ...new Set(Object.values(slots).flatMap((id): string[] => sourceClosure(page, String(id)))),
   ];
-  return [...fields, ...sources.flatMap((id) => runtimeDependencies(page, id))];
+  return [...fields, ...sources.flatMap((id): QueryResult[] => runtimeDependencies(page, id))];
 }
 
 function ancestorDependencies(page: Json, at: string): QueryResult[] {
@@ -456,9 +456,9 @@ function selectedDependencies(
   }
   const value = valueAt(page, options.at);
   const owner = ownerFor(entry, options.at);
-  const children = entry.objects.filter((object) => object.path.startsWith(options.at! + '/'));
+  const children = entry.objects.filter((object): boolean => object.path.startsWith(options.at! + '/'));
   const own = componentDependencies(page, owner.path, value);
-  const nested = children.flatMap((object) =>
+  const nested = children.flatMap((object): QueryResult[] =>
     componentDependencies(page, object.path, valueAt(page, object.path)),
   );
   const items = [...own, ...nested, ...ancestorDependencies(page, options.at)];
@@ -514,8 +514,8 @@ function exampleContext(
     return {};
   }
   const object = entry.objects
-    .filter((item) => at === item.path || at.startsWith(item.path + '/'))
-    .sort((left, right) => right.path.length - left.path.length)[0];
+    .filter((item): boolean => at === item.path || at.startsWith(item.path + '/'))
+    .sort((left, right): number => right.path.length - left.path.length)[0];
   if (!object) {
     return {};
   }
@@ -552,11 +552,11 @@ export function showExample(
   }
   const page = loadedPage(entry, loader);
   const handlers: Record<string, () => QueryResult> = {
-    outline: () => selectedOutline(entry, page, options),
-    snippet: () => selectedSnippet(entry, page, options),
-    dependencies: () => selectedDependencies(entry, page, options),
-    data: () => selectedPayload(entry, page, options),
-    query: () => selectedPayload(entry, page, options),
+    outline: (): QueryResult => selectedOutline(entry, page, options),
+    snippet: (): QueryResult => selectedSnippet(entry, page, options),
+    dependencies: (): QueryResult => selectedDependencies(entry, page, options),
+    data: (): QueryResult => selectedPayload(entry, page, options),
+    query: (): QueryResult => selectedPayload(entry, page, options),
   };
   const result = handlers[select]!();
   return select === 'snippet' || select === 'dependencies'

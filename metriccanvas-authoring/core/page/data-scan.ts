@@ -19,7 +19,7 @@ export interface DataUse {
   bindingRole?: 'navigation';
 }
 type ScanContext = Omit<DataUse, 'path' | 'kind'> & { presentationOnly?: true };
-const pointerToken = (key: string) => key.replaceAll('~', '~0').replaceAll('/', '~1');
+const pointerToken = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
 function at(schema: Json, pointer: string): Json {
   return pointer
@@ -46,7 +46,7 @@ function bindingUses(value: unknown, path: string, context: ScanContext): DataUs
     const cases = typeof value.byFilter === 'object' && 'cases' in value.byFilter
       ? value.byFilter.cases
       : undefined;
-    return Object.entries(cases ?? {}).flatMap(([key, item]) =>
+    return Object.entries(cases ?? {}).flatMap(([key, item]): DataUse[] =>
       bindingUses(item, `${path}/byFilter/cases/${pointerToken(key)}`, context),
     );
   }
@@ -93,7 +93,7 @@ function visitSchema(
     return;
   }
   const fieldPattern = root.definitions?.staticFieldBinding?.anyOf?.find(
-    (branch: Json) => branch.type === 'string',
+    (branch: Json): boolean => branch.type === 'string',
   )?.pattern;
   if (
     !context.presentationOnly &&
@@ -114,7 +114,7 @@ function visitSchema(
     }
   }
   if (Array.isArray(value) && node.items) {
-    value.forEach((item, i) =>
+    value.forEach((item, i): void =>
       visitSchema(item, node.items, root, `${path}/${i}`, context, uses, depth + 1),
     );
   }
@@ -148,7 +148,7 @@ function visitReference(
     'source' in value && typeof value.source === 'string'
   ) {
     const { source, fields } = value as AiSummaryRelatedDataDefinition;
-    (fields ?? []).forEach((field, i) =>
+    (fields ?? []).forEach((field, i): number =>
       uses.push({
         ...context,
         path: `${path}/fields/${i}/field`,
@@ -207,7 +207,7 @@ function auxiliaryFieldUses(
   context: ScanContext,
   uses: DataUse[],
 ): void {
-  if (uses.some((use) => use.path === path && use.bindingRole === 'navigation')) {
+  if (uses.some((use): boolean => use.path === path && use.bindingRole === 'navigation')) {
     return;
   }
   if (typeof value.field === 'string' && typeof value.source === 'string') {
@@ -269,7 +269,7 @@ function auxiliaryUses(value: unknown, path: string, context: ScanContext, uses:
     return;
   }
   if (Array.isArray(value)) {
-    value.forEach((v, i) => auxiliaryUses(v, `${path}/${i}`, context, uses));
+    value.forEach((v, i): void => auxiliaryUses(v, `${path}/${i}`, context, uses));
     return;
   }
   auxiliaryFieldUses(value, path, context, uses);
@@ -315,7 +315,7 @@ function navigationBranch(node: Json, root: Json): string | undefined {
 }
 function navigationBindingNode(node: Json, root: Json): boolean {
   const branches = node.anyOf ?? node.oneOf ?? [];
-  const roles = new Set(branches.map((branch: Json) => navigationBranch(branch, root)));
+  const roles = new Set(branches.map((branch: Json): string | undefined => navigationBranch(branch, root)));
   return roles.size === 3 && roles.has('row') && roles.has('param') && roles.has('filter');
 }
 function validNavigationBinding(value: unknown): value is Record<string, unknown> {
@@ -561,18 +561,18 @@ export function scanPageData(
   for (const key of ['iocHeader', 'meta']) {
     auxiliaryUses(page[key], `/${key}`, pageContext, uses);
   }
-  (Array.isArray(page.sections) ? page.sections : []).forEach((section: Json, i: number) => {
+  (Array.isArray(page.sections) ? page.sections : []).forEach((section: Json, i: number): void => {
     for (const key of ['title', 'visibleWhen']) {
       auxiliaryUses(section[key], `/sections/${i}/${key}`, pageContext, uses);
     }
   });
-  walkDocumentComponents(page, (component, path) =>
+  walkDocumentComponents(page, (component, path): void =>
     scanComponent(component, path, schema, uses, diagnostics),
   );
   const projection = projectDataSources(page.dataSources ?? {});
   const sources = projection.sources;
   diagnostics.push(...projection.diagnostics);
-  const expanded = uses.flatMap((use) =>
+  const expanded = uses.flatMap((use): DataUse[] =>
     use.kind === 'related-data-source' ? relatedSourceFields(use, sources) : [use],
   );
   const unique = [
@@ -618,7 +618,7 @@ function relatedSourceFields(use: DataUse, sources: Json): DataUse[] {
   return [
     use,
     ...Object.entries<{ role?: string; label?: string }>(fields)
-      .filter(([, field]) => field.role !== 'detail')
+      .filter(([, field]): boolean => field.role !== 'detail')
       .map(([field, definition]) => ({
         ...use,
         kind: 'related-data',
@@ -637,7 +637,7 @@ function withoutRows(value: unknown): unknown {
   }
   return Object.fromEntries(
     Object.entries(value)
-      .filter(([key]) => key !== 'initial')
+      .filter(([key]): boolean => key !== 'initial')
       .map(([key, item]) => [key, withoutRows(item)]),
   );
 }
@@ -679,12 +679,12 @@ export function scanPresentationBindings(
   };
   visitSchema(local, definition, schema, path, context, uses);
   const bindings = new Map<string, { path: string; binding: StaticFieldBinding }>();
-  for (const use of uses.filter((use) => use.kind === 'field')) {
+  for (const use of uses.filter((use): boolean => use.kind === 'field')) {
     const tokens = use.path
       .slice(path.length)
       .split('/')
       .slice(1)
-      .map((token) => token.replaceAll('~1', '/').replaceAll('~0', '~'));
+      .map((token): string => token.replaceAll('~1', '/').replaceAll('~0', '~'));
     const binding = tokens.reduce(
       (value, key) => value?.[key],
       local,

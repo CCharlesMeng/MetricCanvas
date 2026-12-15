@@ -7,7 +7,7 @@ export const getOutputSyncStats = (): Stats => ({ ...stats });
 
 /** Generated file ownership is unchanged; equal bytes retain their mtime. */
 export async function writeChangedFile(file: string, content: string): Promise<void> {
-  const actual = await readFile(file).catch((error) => {
+  const actual = await readFile(file).catch((error): undefined => {
     if (error.code === 'ENOENT') {
       return undefined;
     }
@@ -25,7 +25,7 @@ export async function writeChangedFile(file: string, content: string): Promise<v
 }
 
 async function generatedFiles(root: string, prefix = ''): Promise<string[]> {
-  const entries = await readdir(path.join(root, prefix), { withFileTypes: true }).catch((error) => {
+  const entries = await readdir(path.join(root, prefix), { withFileTypes: true }).catch((error): never[] => {
     if (error.code === 'ENOENT') {
       return [];
     }
@@ -33,7 +33,7 @@ async function generatedFiles(root: string, prefix = ''): Promise<string[]> {
   });
   return (
     await Promise.all(
-      entries.map(async (entry) => {
+      entries.map(async (entry): Promise<string[]> => {
         const relative = path.posix.join(prefix, entry.name);
         return entry.isDirectory() ? generatedFiles(root, relative) : [relative];
       }),
@@ -56,7 +56,7 @@ async function rejectSymlinkParents(root: string, relative: string): Promise<voi
   let current = root;
   for (const part of ['', ...relative.split('/').slice(0, -1)]) {
     current = path.join(current, part);
-    const info = await lstat(current).catch((error) => {
+    const info = await lstat(current).catch((error): undefined => {
       if (error.code === 'ENOENT') {
         return undefined;
       }

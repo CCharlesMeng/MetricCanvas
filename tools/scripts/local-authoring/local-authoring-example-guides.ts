@@ -77,7 +77,7 @@ function declarationsText(text: string): string {
   let fence = '';
   return text
     .split('\n')
-    .map((line) => {
+    .map((line): string => {
       const previous = fence;
       fence = nextFence(fence, line);
       return previous || fence ? '' : line;
@@ -112,8 +112,8 @@ function list(value: string | undefined): string[] {
   if (value === undefined) {
     return [];
   }
-  const values = value.split(',').map((part) => part.trim());
-  if (values.some((part) => !part) || new Set(values).size !== values.length) {
+  const values = value.split(',').map((part): string => part.trim());
+  if (values.some((part): boolean => !part) || new Set(values).size !== values.length) {
     throw new Error('Invalid example-guide list');
   }
   return values;
@@ -143,10 +143,10 @@ function declaration(text: string): Declaration {
   if (!lifecycles.includes(lifecycle)) {
     throw new Error(`Unknown example-guide lifecycle: ${lifecycle}`);
   }
-  if (verified.some((level) => !levels.includes(level as ExampleGuideLevel))) {
+  if (verified.some((level): boolean => !levels.includes(level as ExampleGuideLevel))) {
     throw new Error('Unknown example-guide verified level');
   }
-  const components = list(fields.get('components')).map((value) => identifier(value, 'component'));
+  const components = list(fields.get('components')).map((value): string => identifier(value, 'component'));
   return {
     task: identifier(fields.get('task'), 'task'),
     page: identifier(fields.get('page'), 'page'),
@@ -167,7 +167,7 @@ function pageIdentities(pages: Map<string, string>): Map<string, PageIdentity> {
       throw new Error(`Duplicate example-guide page: ${page.id}`);
     }
     const components = new Map<string, number>();
-    walkDocumentComponents(page, (component) => {
+    walkDocumentComponents(page, (component): void => {
       if (typeof component.id === 'string') {
         components.set(component.id, (components.get(component.id) ?? 0) + 1);
       }
@@ -186,7 +186,7 @@ function assertAssociation(
   if (!page) {
     throw new Error(`Unknown example-guide page: ${entry.page}`);
   }
-  const routes = [...section.text.matchAll(/\/pages\/([a-zA-Z0-9_-]+)/g)].map((match) => match[1]);
+  const routes = [...section.text.matchAll(/\/pages\/([a-zA-Z0-9_-]+)/g)].map((match): string => match[1]);
   if (!routes.includes(entry.page)) {
     throw new Error(`Missing example-guide route: /pages/${entry.page}`);
   }
@@ -209,7 +209,7 @@ function summary(text: string): string {
 function distributableText(text: string): string {
   return text.replace(
     /\[([^\]]+)\]\(([^)]+)\)/g,
-    (_match, label: string, target: string) => `${label}（原入口：\`${target}\`）`,
+    (_match, label: string, target: string): string => `${label}（原入口：\`${target}\`）`,
   );
 }
 
@@ -259,7 +259,7 @@ function buildGuide(
     entry.lifecycle === 'recommended' &&
     (!entry.verified.length ||
       !entry.components.length ||
-      Object.values(fields).some((field) => field.status === 'not-provided'))
+      Object.values(fields).some((field): boolean => field.status === 'not-provided'))
   ) {
     throw new Error(`Incomplete recommended example-guide: ${entry.page}:${entry.task}`);
   }
@@ -296,7 +296,7 @@ function sectionDeclarations(file: string, section: Section): GuideDeclaration[]
 function readmeDeclarations(readmes: Map<string, string>): GuideDeclaration[] {
   const result: GuideDeclaration[] = [];
   const ids = new Set<string>();
-  for (const [file, text] of [...readmes].sort(([left], [right]) => left.localeCompare(right))) {
+  for (const [file, text] of [...readmes].sort(([left], [right]): number => left.localeCompare(right))) {
     const visible = declarationsText(text);
     const declared = [...visible.matchAll(/^[ \t]*<!--[ \t]*example-guide\b/gm)].length;
     const parsed = [...visible.matchAll(marker)].length;
@@ -319,7 +319,7 @@ function readmeDeclarations(readmes: Map<string, string>): GuideDeclaration[] {
 
 /** Discover only explicitly declared pages before loading JSON; this is the same parser as generation. */
 export function declaredExampleGuidePages(readmes: Map<string, string>): string[] {
-  return [...new Set(readmeDeclarations(readmes).map((declaration) => declaration.entry.page))];
+  return [...new Set(readmeDeclarations(readmes).map((declaration): string => declaration.entry.page))];
 }
 
 /** README text remains the sole prose source. Unmarked legacy sections are deliberately ignored. */
@@ -350,6 +350,6 @@ export function exampleGuideText(
     throw new Error(`Example-guide content mismatch: ${guide.id}`);
   }
   return guide.fields[role].passages
-    .map((range) => content.slice(range.start, range.end))
+    .map((range): string => content.slice(range.start, range.end))
     .join('\n\n');
 }

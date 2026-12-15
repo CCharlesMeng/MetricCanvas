@@ -32,7 +32,7 @@ export async function exampleGuideSources(
   reference: Map<string, string>,
   cache: KnowledgePartCache,
 ): Promise<{ reference: Map<string, string>; guides: ExampleGuideIndex }> {
-  const documents = new Map((await readmes(root)).sort(([a], [b]) => a.localeCompare(b)));
+  const documents = new Map((await readmes(root)).sort(([a], [b]): number => a.localeCompare(b)));
   const wanted = declaredExampleGuidePages(documents);
   const files = pageFilesById(path.join(root, 'pages'));
   const pages = new Map<string, string>();

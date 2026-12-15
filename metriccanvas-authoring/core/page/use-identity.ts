@@ -4,7 +4,7 @@ import { issue, type Json, type StableDataUse, type AnalysisIssue } from './anal
 
 function componentPaths(document: Json): Map<string, string[]> {
   const paths = new Map<string, string[]>();
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     const id = String(component.id ?? '');
     paths.set(id, [...(paths.get(id) ?? []), path]);
   });

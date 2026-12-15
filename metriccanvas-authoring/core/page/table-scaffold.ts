@@ -97,7 +97,7 @@ function buildObjectQuerySource(
   fields: Record<string, Record<string, unknown>>,
   bindPeriod: boolean,
 ): Record<string, unknown> {
-  const outputFields = Object.values(fields).map((item) => item.queryField as string);
+  const outputFields = Object.values(fields).map((item): string => item.queryField as string);
   const query: Record<string, unknown> = {
     language: 'dqe',
     body: {

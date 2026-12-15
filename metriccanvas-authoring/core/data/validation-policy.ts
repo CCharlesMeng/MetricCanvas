@@ -114,12 +114,12 @@ function relaxOptionalGovernance(
   if (strict) {
     return;
   }
-  const hasAll = OPTIONAL_GOVERNANCE.every((key) => key in props);
+  const hasAll = OPTIONAL_GOVERNANCE.every((key): boolean => key in props);
   if (!hasAll || !Array.isArray(node.required)) {
     return;
   }
   node.required = (node.required as unknown[]).filter(
-    (key) => typeof key !== 'string' || !OPTIONAL_GOVERNANCE_SET.has(key),
+    (key): boolean => typeof key !== 'string' || !OPTIONAL_GOVERNANCE_SET.has(key),
   );
 }
 

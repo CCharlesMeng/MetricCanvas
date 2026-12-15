@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { validatePageFile } from './local-authoring-validator';
 
-const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const digest = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 const MANIFEST_NAME = 'snapshot-manifest.txt';
 const SNAPSHOT_USAGE =
   'Usage: node cli.mjs snapshot <page.json> [new-attempt-dir] | --check <attempt-dir>';
@@ -128,7 +128,7 @@ function validateFinishOptions(map: Record<string, string>, allow: string[]): Fi
   if (!/^[a-f0-9]{64}$/.test(map['--baseline-sha256'])) {
     throw new Error('Invalid baseline SHA256');
   }
-  if (!allow.length || allow.some((ptr) => !/^\/.+/.test(ptr) || /~(?![01])/u.test(ptr))) {
+  if (!allow.length || allow.some((ptr): boolean => !/^\/.+/.test(ptr) || /~(?![01])/u.test(ptr))) {
     throw new Error('At least one non-root JSON Pointer is required');
   }
   const layout = map['--expected-layout'];
@@ -144,7 +144,7 @@ function validateFinishOptions(map: Record<string, string>, allow: string[]): Fi
   };
 }
 
-const encodePointer = (key: string) => key.replaceAll('~', '~0').replaceAll('/', '~1');
+const encodePointer = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
 function changedPaths(before: unknown, after: unknown, at = ''): string[] {
   if (before === after) {
@@ -167,7 +167,7 @@ function changedPaths(before: unknown, after: unknown, at = ''): string[] {
   const beforeRec = before as Record<string, unknown>;
   const afterRec = after as Record<string, unknown>;
   const keys = [...new Set([...Object.keys(beforeRec), ...Object.keys(afterRec)])].sort();
-  return keys.flatMap((key) => {
+  return keys.flatMap((key): string[] => {
     const next = `${at}/${encodePointer(key)}`;
     if (!Object.hasOwn(beforeRec, key) || !Object.hasOwn(afterRec, key)) {
       return [next];
@@ -180,7 +180,7 @@ function scopeCheck(before: string, after: string, allowed: string[]) {
   try {
     const changes = changedPaths(JSON.parse(before), JSON.parse(after));
     const unexpected = changes.filter(
-      (at) => !allowed.some((root) => at === root || at.startsWith(`${root}/`)),
+      (at): boolean => !allowed.some((root): boolean => at === root || at.startsWith(`${root}/`)),
     );
     return {
       ok: unexpected.length === 0,

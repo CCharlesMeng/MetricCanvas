@@ -7,7 +7,7 @@ import type {
 
 export function rulesForOwners(model: QueryKnowledge, owners: string[]): QueryResult[] {
   return (model.ruleBindings ?? [])
-    .filter((rule) => rule.owners.some((owner) => owners.includes(owner)))
+    .filter((rule): boolean => rule.owners.some((owner): boolean => owners.includes(owner)))
     .map((rule) => ({ id: `rule:${rule.id}`, description: rule.description }));
 }
 
@@ -17,7 +17,7 @@ export function componentSchemaOwner(model: QueryKnowledge, type: string): strin
   const definitions = model.schema.definitions ?? {};
   const branches = definitions.section?.properties?.components?.items?.oneOf ?? [];
   return branches
-    .map((branch: { $ref?: string }) => branch.$ref?.replace(/^#\/definitions\//, ''))
+    .map((branch: { $ref?: string }): string | undefined => branch.$ref?.replace(/^#\/definitions\//, ''))
     .find(
       (owner: string | undefined) => owner && definitions[owner]?.properties?.type?.const === type,
     );
@@ -26,16 +26,16 @@ export function componentSchemaOwner(model: QueryKnowledge, type: string): strin
 export function findRules(model: QueryKnowledge, options: KnowledgeQuery): QueryResult {
   const terms = (options.query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   const items = (model.ruleBindings ?? [])
-    .filter((rule) => !options.owner || rule.owners.includes(options.owner))
-    .filter((rule) =>
-      terms.every((term) => `${rule.id} ${rule.description}`.toLowerCase().includes(term)),
+    .filter((rule): boolean => !options.owner || rule.owners.includes(options.owner))
+    .filter((rule): boolean =>
+      terms.every((term): boolean => `${rule.id} ${rule.description}`.toLowerCase().includes(term)),
     )
     .map((rule) => ({ id: `rule:${rule.id}`, description: rule.description, owners: rule.owners }));
   return { kind: 'rule', items };
 }
 
 export function showRule(model: QueryKnowledge, options: KnowledgeQuery): QueryResult {
-  const rule = (model.ruleBindings ?? []).find((rule) => `rule:${rule.id}` === options.id);
+  const rule = (model.ruleBindings ?? []).find((rule): boolean => `rule:${rule.id}` === options.id);
   if (!rule) {
     throw new TypeError(`Unknown rule: ${options.id}`);
   }
@@ -50,7 +50,7 @@ export function showRule(model: QueryKnowledge, options: KnowledgeQuery): QueryR
     return {
       ...base,
       items: rule.valid
-        .filter((id) => (model.examples ?? []).some((entry) => entry.id === `example:${id}`))
+        .filter((id): boolean => (model.examples ?? []).some((entry): boolean => entry.id === `example:${id}`))
         .map((id) => ({ id: `example:${id}` })),
     };
   }
@@ -79,14 +79,14 @@ export function buildRuleBindings(
     invalid?: string[];
   }>;
   return Object.entries(bindings).map(([id, binding]) => {
-    const source = rules.find((rule) => rule.id === id);
+    const source = rules.find((rule): boolean => rule.id === id);
     if (!source) {
       throw new Error(`Unknown authoring rule binding: ${id}`);
     }
     if (
       !binding.owners.length ||
       binding.owners.some(
-        (owner) => owner !== 'page' && !Object.hasOwn(model.schema.definitions ?? {}, owner),
+        (owner): boolean => owner !== 'page' && !Object.hasOwn(model.schema.definitions ?? {}, owner),
       )
     ) {
       throw new Error(`Unknown owner for rule: ${id}`);

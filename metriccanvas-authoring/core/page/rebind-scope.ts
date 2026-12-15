@@ -8,7 +8,7 @@ function mappedDimensions(dimensions: unknown, fields: Json): string[] | undefin
   const result: string[] = [];
   for (const name of dimensions) {
     const matches = Object.entries(fields).filter(
-      ([id, field]) => (field.queryField ?? id) === name && field.role === 'dimension',
+      ([id, field]): boolean => (field.queryField ?? id) === name && field.role === 'dimension',
     );
     if (matches.length !== 1) {
       return undefined;
@@ -66,7 +66,7 @@ function declaredScope(record: Json, fieldMap: Record<string, string>): Json | u
     return undefined;
   }
   const inverse = new Map(Object.entries(fieldMap).map(([before, after]) => [after, before]));
-  const groupBy = output.map((id) => inverse.get(id));
+  const groupBy = output.map((id): string | undefined => inverse.get(id));
   if (groupBy.some((id) => id === undefined)) {
     return undefined;
   }
@@ -145,7 +145,7 @@ function replacementScopeIssues(
 ): AnalysisIssue[] {
   const inverse = new Map(Object.entries(fieldMap).map(([oldId, newId]) => [newId, oldId]));
   const actual = {
-    groupBy: query.groupBy.map((id: string) => inverse.get(id)).sort(),
+    groupBy: query.groupBy.map((id: string): string | undefined => inverse.get(id)).sort(),
     time: query.time,
   };
   const issues = fixedFilterIssues(before, query);
@@ -188,8 +188,8 @@ function fixedFilterIssues(before: Json | undefined, after: Json): AnalysisIssue
     return [];
   }
   return ['fixedFilters', 'fixedMetrics']
-    .filter((key) => canonicalizeJson(before[key]) !== canonicalizeJson(after[key]))
-    .map((key) =>
+    .filter((key): boolean => canonicalizeJson(before[key]) !== canonicalizeJson(after[key]))
+    .map((key): AnalysisIssue =>
       issue('REBIND_SCOPE_MISMATCH', '/resultRef', `Replacement changes preserved ${key}`),
     );
 }

@@ -151,8 +151,8 @@ function oneFieldIssues(
     ];
   }
   return ['type', 'role', 'unit', 'currency', 'nullable']
-    .filter((key) => canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null))
-    .map((key) =>
+    .filter((key): boolean => canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null))
+    .map((key): AnalysisIssue =>
       issue('REBIND_FIELD_CONTRACT_MISMATCH', path, `Replacement changes preserved ${key}`),
     );
 }
@@ -162,9 +162,9 @@ function bindingIssues(before: Json, after: Json): AnalysisIssue[] {
   const newQuery = after.source.query;
   const issues = ['filterBindings', 'paramBindings', 'resultBindings']
     .filter(
-      (key) => canonicalizeJson(oldQuery[key] ?? null) !== canonicalizeJson(newQuery[key] ?? null),
+      (key): boolean => canonicalizeJson(oldQuery[key] ?? null) !== canonicalizeJson(newQuery[key] ?? null),
     )
-    .map((key) =>
+    .map((key): AnalysisIssue =>
       issue(
         'REBIND_BINDING_MISMATCH',
         `/resultRef/${key}`,
@@ -220,8 +220,8 @@ function impact(document: Json, schema: Json, sourceId: string): Json {
   const componentIds = [
     ...new Set(
       scan.uses
-        .filter((use) => use.source === sourceId && use.componentType !== 'page')
-        .map((use) => use.componentId),
+        .filter((use): boolean => use.source === sourceId && use.componentType !== 'page')
+        .map((use): string => use.componentId),
     ),
   ];
   const closure = componentIds.length ? scopePageData(document, scan, componentIds) : scan;
@@ -237,13 +237,13 @@ function impact(document: Json, schema: Json, sourceId: string): Json {
 
 function dependentSourceIssues(document: Json, sourceId: string): AnalysisIssue[] {
   return [...affectedSourceIds(document.dataSources, [sourceId])]
-    .filter((id) => id !== sourceId)
+    .filter((id): boolean => id !== sourceId)
     .filter(
       (id) =>
         !['inline', 'query'].includes(document.dataSources[id].source.type) ||
         document.dataSources[id].compute?.length,
     )
-    .map((id) =>
+    .map((id): AnalysisIssue =>
       issue(
         'REBIND_DEPENDENT_UNSUPPORTED',
         `/dataSources/${id}`,

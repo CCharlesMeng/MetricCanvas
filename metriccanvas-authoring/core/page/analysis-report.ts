@@ -78,7 +78,7 @@ function useIdentity(use: StableDataUse): Json {
   ];
   return Object.fromEntries(
     keys
-      .filter((key) => Object.hasOwn(use, key))
+      .filter((key): boolean => Object.hasOwn(use, key))
       .map((key) => [key, (use as unknown as Json)[key]]),
   );
 }
@@ -143,9 +143,9 @@ function fieldIssues(
     ];
   }
   const incompatible = ['type', 'role', 'unit', 'currency'].filter(
-    (key) => canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null),
+    (key): boolean => canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null),
   );
-  return incompatible.map((key) =>
+  return incompatible.map((key): AnalysisIssue =>
     issue(
       'ANALYSIS_FIELD_CONTRACT_MISMATCH',
       location + '/outputField',
@@ -231,7 +231,7 @@ function reverseIndexes(links: AnalysisLink[]): Json {
     byResult: Object.create(null),
     byUse: Object.create(null),
   };
-  links.forEach((link, i) => {
+  links.forEach((link, i): void => {
     for (const [name, key] of [
       ['byRequirement', 'requirementId'],
       ['byDataRequest', 'dataRequestId'],
@@ -250,16 +250,16 @@ function reverseIndexes(links: AnalysisLink[]): Json {
 function coverageGaps(input: AnalysisInput, uses: StableDataUse[]): Json[] {
   const links = input.links ?? [];
   const useGaps = uses
-    .filter((use) => use.field && !links.some((link) => link.useId === use.useId))
+    .filter((use) => use.field && !links.some((link): boolean => link.useId === use.useId))
     .map((use) => ({ code: 'ANALYSIS_USE_UNMAPPED', useId: use.useId, path: use.path }));
   const requirementGaps = (input.requirements ?? [])
-    .filter((requirement) => !links.some((link) => link.requirementId === requirement.id))
+    .filter((requirement): boolean => !links.some((link): boolean => link.requirementId === requirement.id))
     .map((requirement) => ({
       code: 'ANALYSIS_REQUIREMENT_UNMAPPED',
       requirementId: requirement.id,
     }));
   const evidenceGaps = links
-    .filter((link) => !link.resultRef || !input.resultRecords?.[link.resultRef])
+    .filter((link): boolean => !link.resultRef || !input.resultRecords?.[link.resultRef])
     .map((link) => ({
       code: 'ANALYSIS_EXECUTION_EVIDENCE_MISSING',
       useId: link.useId,
@@ -286,9 +286,9 @@ export function analyzePageData(input: AnalysisInput): {
     ? scopePageData(input.document, scan, input.componentIds)
     : scan;
   const references = [
-    ...new Set(links.flatMap((link) => (link.resultRef ? [link.resultRef] : []))),
+    ...new Set(links.flatMap((link): string[] => (link.resultRef ? [link.resultRef] : []))),
   ];
-  const records = references.flatMap((ref) =>
+  const records = references.flatMap((ref): Json[] =>
     input.resultRecords?.[ref] ? [resultReference(input.resultRecords[ref])] : [],
   );
   return {
@@ -309,14 +309,14 @@ export function analyzePageData(input: AnalysisInput): {
         componentIds: [
           ...new Set(
             reading.uses
-              .filter((use) => use.componentType !== 'page')
-              .map((use) => use.componentId),
+              .filter((use): boolean => use.componentType !== 'page')
+              .map((use): string => use.componentId),
           ),
         ],
         sourceIds: Object.keys(reading.sources),
         useIds: identified.uses
-          .filter((use) => reading.uses.some((original) => use.pointers.includes(original.path)))
-          .map((use) => use.useId),
+          .filter((use): boolean => reading.uses.some((original): boolean => use.pointers.includes(original.path)))
+          .map((use): string => use.useId),
         note: 'Reading scope only; association coverage and diagnostics always include the complete document',
       },
       diagnostics: [...scan.diagnostics, ...issues],

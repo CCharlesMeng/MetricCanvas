@@ -2,7 +2,7 @@
 import type { DataReadOptions } from './data-read';
 import { encode, pointerValue } from './data-read-location';
 type Json = Record<string, any>;
-const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+const bytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
 const own = (value: unknown): Json =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {};
 
@@ -56,7 +56,7 @@ function configPath(page: Json, at: string): ConfigContext {
   const tokens = at
     .split('/')
     .slice(1)
-    .map((token) => token.replaceAll('~1', '/').replaceAll('~0', '~'));
+    .map((token): string => token.replaceAll('~1', '/').replaceAll('~0', '~'));
   let value: unknown = page;
   let context: ConfigContext = 'config';
   for (const token of tokens) {
@@ -144,7 +144,7 @@ export function contractReading(contract: unknown, schema: Json): Json {
     ...keysFor(schema, schema.definitions?.queryField),
   ]);
   const result = Object.fromEntries(
-    Object.entries(own(contract)).filter(([key]) => keys.has(key) && key !== 'items'),
+    Object.entries(own(contract)).filter(([key]): boolean => keys.has(key) && key !== 'items'),
   );
   if (own(contract).items) {
     result.items = {
@@ -201,8 +201,8 @@ export function sampleReading(page: Json, options: DataReadOptions): Json {
     index,
     values: Object.fromEntries(options.fields!.map((field) => [field, boundedSample(row[field])])),
   }));
-  const complete = items.every((item) =>
-    Object.values(item.values).every((value) => own(value).status !== 'omitted'),
+  const complete = items.every((item): boolean =>
+    Object.values(item.values).every((value): boolean => own(value).status !== 'omitted'),
   );
   return {
     source: options.source,

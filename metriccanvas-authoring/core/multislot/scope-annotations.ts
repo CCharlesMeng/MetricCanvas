@@ -20,7 +20,7 @@ export function scopeNote(request: JsonRecord): string {
   const group = (request.groupBy as string[]).join('、') || '总量';
   const period = `${time.start ?? '未指定'} 至 ${time.end ?? '未指定'}`;
   const filters = (request.filters as JsonRecord[])
-    .map((filter) => `${filter.dimension}=${(filter.values as string[]).join(',')}`)
+    .map((filter): string => `${filter.dimension}=${(filter.values as string[]).join(',')}`)
     .join('；');
   const base = `${request.businessDomain}；${period}；${time.granularity ?? '未指定粒度'}；按${group}`;
   return filters ? `${base}；${filters}` : base;
@@ -36,7 +36,7 @@ export function scopeNotes(requests: JsonRecord[]): string[] {
       [...(request.groupBy as string[])].sort(),
       [...(request.filters as JsonRecord[])]
         .map((filter) => [filter.dimension, [...(filter.values as string[])].sort()] as const)
-        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+        .sort((a, b): number => String(a[0]).localeCompare(String(b[0]))),
       time.start ?? null,
       time.end ?? null,
       time.granularity ?? null,
@@ -50,7 +50,7 @@ export function scopeNotes(requests: JsonRecord[]): string[] {
 }
 
 export function scopeBody(requests: JsonRecord[]): string {
-  const uniqueNotes = [...new Set(requests.map((request) => scopeNote(request)))];
+  const uniqueNotes = [...new Set(requests.map((request): string => scopeNote(request)))];
   return `数据口径：\n${uniqueNotes.join('\n')}`;
 }
 
@@ -111,7 +111,7 @@ function placeRefreshedNoteGroups(
 ): void {
   for (const [sectionId, members] of groups.entries()) {
     const targetSection = (document.sections as JsonRecord[]).find(
-      (item) => item.id === sectionId,
+      (item): boolean => item.id === sectionId,
     )!;
     const newId =
       sectionId === originSection.id
@@ -123,9 +123,9 @@ function placeRefreshedNoteGroups(
     }
     const body = scopeBody(Object.values(members).map((item: JsonRecord) => item.request));
     const mergedKey = Object.keys(retained).find(
-      (key) =>
+      (key): boolean =>
         retained[key]!.body === body &&
-        (targetSection.components as JsonRecord[]).some((comp) => comp.id === key),
+        (targetSection.components as JsonRecord[]).some((comp): boolean => comp.id === key),
     );
     if (mergedKey !== undefined) {
       Object.assign(retained[mergedKey]!.members, clone(members));

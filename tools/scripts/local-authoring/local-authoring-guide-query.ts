@@ -17,7 +17,7 @@ function assertGuideOptions(options: KnowledgeQuery, command: 'find' | 'show'): 
   const shared = ['kind', 'limit', 'cursor'];
   const allowed = command === 'find' ? [...shared, 'owner', 'query'] : [...shared, 'id', 'select'];
   const unsupported = Object.keys(options).filter(
-    (key) => options[key as keyof KnowledgeQuery] !== undefined && !allowed.includes(key),
+    (key): boolean => options[key as keyof KnowledgeQuery] !== undefined && !allowed.includes(key),
   );
   if (unsupported.length) {
     throw new TypeError(`Unsupported guide ${command} option: ${unsupported.join(', ')}`);
@@ -48,7 +48,7 @@ function matchesGuide(
   if (
     options.owner &&
     !example.objects.some(
-      (object) => guide.components.includes(object.id) && object.type === options.owner,
+      (object): boolean => guide.components.includes(object.id) && object.type === options.owner,
     )
   ) {
     return false;
@@ -58,7 +58,7 @@ function matchesGuide(
     guide.title,
     guide.pageId,
     ...guide.components,
-    ...Object.values(guide.fields).map((field) => field.summary),
+    ...Object.values(guide.fields).map((field): string => field.summary),
   ]
     .join(' ')
     .toLocaleLowerCase();
@@ -66,21 +66,21 @@ function matchesGuide(
     .toLocaleLowerCase()
     .split(/\s+/)
     .filter(Boolean)
-    .every((term) => searchable.includes(term));
+    .every((term): boolean => searchable.includes(term));
 }
 
 export function findGuides(model: QueryKnowledge, options: KnowledgeQuery): QueryResult {
   assertGuideOptions(options, 'find');
-  const items = (model.examples ?? []).flatMap((example) =>
-    (example.guides ?? []).filter((guide) => matchesGuide(example, guide, options)).map(guideCard),
+  const items = (model.examples ?? []).flatMap((example): QueryResult[] =>
+    (example.guides ?? []).filter((guide): boolean => matchesGuide(example, guide, options)).map(guideCard),
   );
   return { kind: 'guide', items };
 }
 
 function selectedGuide(model: QueryKnowledge, id: string | undefined): ExampleGuide {
   const guide = (model.examples ?? [])
-    .flatMap((example) => example.guides ?? [])
-    .find((guide) => guide.id === id);
+    .flatMap((example): ExampleGuide[] => example.guides ?? [])
+    .find((guide): boolean => guide.id === id);
   if (!guide) {
     throw new TypeError(`Unknown guide: ${String(id)}`);
   }

@@ -31,7 +31,7 @@ export interface DataReadLocation {
 }
 export function componentLocations(page: Json): DataReadLocation[] {
   const result: DataReadLocation[] = [];
-  walkDocumentComponents(page, (component, path) =>
+  walkDocumentComponents(page, (component, path): number =>
     result.push({
       id: String(component.id ?? ''),
       type: String(component.type ?? ''),
@@ -50,7 +50,7 @@ function selectedLocation(
     throw new TypeError('Select exactly one --at or unique --component');
   }
   if (options.component !== undefined) {
-    const matches = locations.filter((location) => location.id === options.component);
+    const matches = locations.filter((location): boolean => location.id === options.component);
     if (matches.length !== 1) {
       throw new TypeError(
         'Component id is missing or ambiguous; use the component directory and an exact --at',
@@ -60,8 +60,8 @@ function selectedLocation(
   }
   pointerValue(page, options.at!);
   const matches = locations
-    .filter((location) => within(options.at!, location.path))
-    .sort((a, b) => b.path.length - a.path.length);
+    .filter((location): boolean => within(options.at!, location.path))
+    .sort((a, b): number => b.path.length - a.path.length);
   if (!matches.length) {
     throw new TypeError('--at must locate a real component or its configuration');
   }
@@ -92,7 +92,7 @@ function trustedUse(page: Json, use: DataUse): boolean {
   );
 }
 function selectedUses(page: Json, uses: DataUse[], at: string): DataUse[] {
-  return uses.filter((use) => within(use.path, at) && trustedUse(page, use));
+  return uses.filter((use): boolean => within(use.path, at) && trustedUse(page, use));
 }
 
 function graphSource(definition: Json): boolean {
@@ -112,7 +112,7 @@ function graphSource(definition: Json): boolean {
     return Boolean(
       source.members &&
         Object.values(source.members).every(
-          (member) =>
+          (member): boolean =>
             !!member && typeof member === 'object' && 'source' in member && typeof member.source === 'string',
         ),
     );
@@ -121,7 +121,7 @@ function graphSource(definition: Json): boolean {
 }
 function graphSources(page: Json): Json {
   return Object.fromEntries(
-    Object.entries(page.dataSources ?? {}).filter(([, definition]) =>
+    Object.entries(page.dataSources ?? {}).filter(([, definition]): boolean =>
       graphSource(definition as Json),
     ),
   );
@@ -133,9 +133,9 @@ function sourceIds(page: Json, uses: DataUse[], selected: DataReadLocation): str
   ).filter((id): id is string => typeof id === 'string' && id.length > 0);
   const seeds = [
     ...direct,
-    ...uses.flatMap((use) => (typeof use.source === 'string' && use.source ? [use.source] : [])),
+    ...uses.flatMap((use): string[] => (typeof use.source === 'string' && use.source ? [use.source] : [])),
   ];
-  const ids = seeds.flatMap((id) => [
+  const ids = seeds.flatMap((id): string[] => [
     ...conditionSourceIds({ dataSources: graphSources(page) }, id),
   ]);
   return [...new Set([...seeds, ...ids])];
@@ -161,7 +161,7 @@ function fieldItems(
     }),
   );
   for (const field of options.fields ?? []) {
-    if (!items.some((item) => item.field === field)) {
+    if (!items.some((item): boolean => item.field === field)) {
       throw new TypeError(`Unknown selected field: ${field}`);
     }
   }
@@ -169,7 +169,7 @@ function fieldItems(
 }
 function bindingItems(uses: DataUse[], fields: string[] | undefined): Json[] {
   return uses
-    .filter((use) => !fields || fields.includes(use.field ?? ''))
+    .filter((use): boolean => !fields || fields.includes(use.field ?? ''))
     .map((use) => ({
       at: use.path,
       kind: use.kind,
@@ -181,8 +181,8 @@ function bindingItems(uses: DataUse[], fields: string[] | undefined): Json[] {
 }
 function consumerItems(uses: DataUse[], ids: string[], locations: DataReadLocation[]): Json[] {
   return locations
-    .filter((location) =>
-      uses.some((use) => ids.includes(use.source ?? '') && within(use.path, location.path)),
+    .filter((location): boolean =>
+      uses.some((use): boolean => ids.includes(use.source ?? '') && within(use.path, location.path)),
     )
     .map(({ id, type, path }) => ({ componentId: id, type, at: path }));
 }
@@ -203,7 +203,7 @@ function validateFacet(options: DataReadOptions): void {
 }
 function bindingGaps(scan: ReturnType<typeof scanPageData>, at: string): Json[] {
   return scan.diagnostics
-    .filter((diagnostic) => typeof diagnostic.path === 'string' && within(diagnostic.path, at))
+    .filter((diagnostic): boolean => typeof diagnostic.path === 'string' && within(diagnostic.path, at))
     .map((diagnostic) => ({ type: diagnostic.type, at: diagnostic.path }));
 }
 function pageMetadata(page: Json): Json {
@@ -238,10 +238,10 @@ function readBase(
 ): Json {
   const gaps = bindingGaps(scan, at);
   const missing = sourceItems(scan, ids)
-    .filter((item) => item.status === 'unknown')
+    .filter((item): boolean => item.status === 'unknown')
     .map((item) => ({ type: 'UNKNOWN_SOURCE', source: item.id }));
   const graphGaps = ids
-    .filter((id) => !graphSource(page.dataSources?.[id]))
+    .filter((id): boolean => !graphSource(page.dataSources?.[id]))
     .map((source) => ({ type: 'UNRESOLVED_SOURCE_GRAPH', source }));
   const unresolved =
     options.select !== 'config' && gaps.length + missing.length + graphGaps.length > 0
@@ -284,7 +284,7 @@ export function readPageData(page: Json, schema: Json, options: DataReadOptions)
       return {
         ...base,
         items: consumerItems(
-          scan.uses.filter((use) => trustedUse(page, use)),
+          scan.uses.filter((use): boolean => trustedUse(page, use)),
           [...affectedSourceIds(graphSources(page), ids)],
           locations,
         ),

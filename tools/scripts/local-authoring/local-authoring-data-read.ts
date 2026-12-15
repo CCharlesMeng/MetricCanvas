@@ -17,7 +17,7 @@ function single(options: Record<string, string[]>, key: string): string | undefi
   return values[0];
 }
 export function validateDataReadCommand(command: string, options: Record<string, string[]>): void {
-  if (readingFlags.some((flag) => options[flag] !== undefined) && command !== 'scan') {
+  if (readingFlags.some((flag): boolean => options[flag] !== undefined) && command !== 'scan') {
     throw new TypeError(
       'Local reading options are scan-only; report operations retain full-page coverage',
     );
@@ -25,7 +25,7 @@ export function validateDataReadCommand(command: string, options: Record<string,
   if (
     command === 'scan' &&
     !options['--select'] &&
-    readingFlags.some((flag) => flag !== '--select' && options[flag])
+    readingFlags.some((flag): false | string[] => flag !== '--select' && options[flag])
   ) {
     throw new TypeError('Local reading options require --select');
   }
@@ -37,7 +37,7 @@ export function dataReadOptions(options: Record<string, string[]>): DataReadOpti
     throw new TypeError('limit must be 1..30');
   }
   const fields = options['--field'] === undefined ? undefined : [...new Set(options['--field'])];
-  if (fields?.some((field) => !field)) {
+  if (fields?.some((field): boolean => !field)) {
     throw new TypeError('--field must be nonempty');
   }
   return {

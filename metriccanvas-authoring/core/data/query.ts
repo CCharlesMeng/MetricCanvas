@@ -68,7 +68,7 @@ export function validateQuerySpec<T>(spec: T): {
   return {
     normalized,
     invalid: errorResult(
-      issues.map((item) =>
+      issues.map((item): QueryDataIssue =>
         makeIssue(item.code, item.path, item.message, 'generation', item.candidates),
       ),
     ),
@@ -85,7 +85,7 @@ function parseSnapshotContext(
       return {
         context: null,
         error: errorResult(
-          issues.map((item) => makeIssue(item.code, item.path, item.message, 'discovery')),
+          issues.map((item): QueryDataIssue => makeIssue(item.code, item.path, item.message, 'discovery')),
         ),
       };
     }

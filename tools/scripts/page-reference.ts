@@ -30,14 +30,14 @@ export interface ReferenceNode {
   required: string;
   schema: Schema;
 }
-const escapePointer = (s: string) => s.replaceAll('~', '~0').replaceAll('/', '~1');
-const unescapePointer = (s: string) => s.replaceAll('~1', '/').replaceAll('~0', '~');
-const anchor = (s: string) => `schema-${Buffer.from(s).toString('hex')}`;
-const cell = (value: unknown) =>
+const escapePointer = (s: string): string => s.replaceAll('~', '~0').replaceAll('/', '~1');
+const unescapePointer = (s: string): string => s.replaceAll('~1', '/').replaceAll('~0', '~');
+const anchor = (s: string): string => `schema-${Buffer.from(s).toString('hex')}`;
+const cell = (value: unknown): string =>
   String(value ?? '')
     .replaceAll('|', '&#124;')
     .replaceAll('\n', '<br>');
-const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
+const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
 type JsonObject = Record<string, unknown>;
 type Container = JsonObject | unknown[];
 
@@ -114,7 +114,7 @@ function emptyExcerpt(node: unknown): Container {
 function excerptAt(document: unknown, pointers: string[]): unknown {
   const paths = pointers
     .filter(Boolean)
-    .map((pointer) => pointer.split('/').slice(1).map(unescapePointer));
+    .map((pointer): string[] => pointer.split('/').slice(1).map(unescapePointer));
   if (!paths.length) {
     return capExcerpt(document, 1);
   }
@@ -263,7 +263,7 @@ function errorExcerpt(
     expected: [...grouped.values()],
     inputExcerpt: excerptAt(
       vector.input,
-      vector.expected.map((issue) => issue.path ?? ''),
+      vector.expected.map((issue): string => issue.path ?? ''),
     ),
     fullInput: source,
   };
@@ -391,9 +391,9 @@ function constraints(s: Schema): string {
   return (
     Object.entries(s)
       .filter(
-        ([k, v]) => !omitted.has(k) && (k !== 'additionalProperties' || typeof v !== 'object'),
+        ([k, v]): boolean => !omitted.has(k) && (k !== 'additionalProperties' || typeof v !== 'object'),
       )
-      .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
+      .map(([k, v]): string => `${k}=${JSON.stringify(v)}`)
       .join('; ') || '无额外结构约束'
   );
 }
@@ -487,7 +487,7 @@ function requiredFilterGroups(
     }
   }
   return components(document.sections).filter(
-    (child) =>
+    (child): boolean =>
       child.type === 'filterGroup' &&
       typeof child.props.filterId === 'string' &&
       filters.has(child.props.filterId) &&
@@ -497,7 +497,7 @@ function requiredFilterGroups(
 
 function collectParams(value: unknown, params: Set<string>): void {
   if (isList(value)) {
-    value.forEach((item) => collectParams(item, params));
+    value.forEach((item): void => collectParams(item, params));
     return;
   }
   if (!isObject(value)) {
@@ -517,7 +517,7 @@ function collectParams(value: unknown, params: Set<string>): void {
       params.add(id);
     }
   }
-  Object.values(value).forEach((item) => collectParams(item, params));
+  Object.values(value).forEach((item): void => collectParams(item, params));
 }
 
 function keepParams(owner: JsonObject, key: string, params: Set<string>): void {
@@ -526,7 +526,7 @@ function keepParams(owner: JsonObject, key: string, params: Set<string>): void {
     return;
   }
   const kept = list.filter(
-    (item) => isObject(item) && typeof item.id === 'string' && params.has(item.id),
+    (item): boolean => isObject(item) && typeof item.id === 'string' && params.has(item.id),
   );
   if (kept.length) {
     owner[key] = kept;
@@ -660,7 +660,7 @@ export function branchWitnesses(
 ): BranchCoverage[] {
   const matches = branchMatcher(schema);
   const evidence = new Map<string, { file: string; pointer: string }>();
-  const branches = nodes.filter((n) => /\/(?:anyOf|oneOf)\/\d+$/.test(n.pointer));
+  const branches = nodes.filter((n): boolean => /\/(?:anyOf|oneOf)\/\d+$/.test(n.pointer));
   for (const [file, content] of examples) {
     const visited = new Set<string>();
     function visit(pointer: string, value: unknown, location: string): void {
@@ -692,7 +692,7 @@ export function branchWitnesses(
     }
     function visitChildren(node: Schema, pointer: string, value: unknown, location: string): void {
       if (isList(value) && node.items && !isList(node.items)) {
-        value.forEach((item, i) => visit(`${pointer}/items`, item, `${location}/${i}`));
+        value.forEach((item, i): void => visit(`${pointer}/items`, item, `${location}/${i}`));
       }
       if (isObject(value)) {
         for (const [name, item] of Object.entries(value)) {
@@ -727,7 +727,7 @@ function onlyMissingConstants(component: ExampleComponent): boolean {
     isList(props.series) &&
     props.series.length > 0 &&
     props.series.every(
-      (series) => isObject(series) && Object.hasOwn(series, 'value') && series.value === null,
+      (series): boolean => isObject(series) && Object.hasOwn(series, 'value') && series.value === null,
     )
   );
 }
@@ -840,7 +840,7 @@ function exampleFixtures(inputs: Map<string, string>): ExampleFixture[] {
     if (!source || !isList(source.document.sections)) {
       throw new Error(`Invalid reference example: ${file}`);
     }
-    const top = source.document.sections.flatMap((section) =>
+    const top = source.document.sections.flatMap((section): ExampleComponent[] =>
       isObject(section) && isList(section.components) ? section.components.filter(isComponent) : [],
     );
     fixtures.push({ ...source, file, all: components(source.document), top });
@@ -852,9 +852,9 @@ function componentExamples(
   type: string,
   variant: unknown,
 ): Array<{ page: ExamplePage; source: string }> {
-  const direct = fixture.all.filter((item) => item.type === type && !onlyMissingConstants(item));
+  const direct = fixture.all.filter((item): boolean => item.type === type && !onlyMissingConstants(item));
   const parents = fixture.top.filter(
-    (item) => item.type !== type && components(item).some((child) => child.type === type),
+    (item): boolean => item.type !== type && components(item).some((child): boolean => child.type === type),
   );
   return [...direct, ...parents].flatMap((item) => {
     const clone = structuredClone(item);
@@ -881,7 +881,7 @@ function buildComponentExamples(
   for (const { type } of catalog) {
     const variants = nodes
       .filter(
-        (node) =>
+        (node): boolean =>
           node.module === `components/${type}.md` && node.pointer.endsWith('/properties/variant'),
       )
       .flatMap((node) => enumValues(node.schema));
@@ -889,7 +889,7 @@ function buildComponentExamples(
       const candidates = documents.flatMap((document) =>
         componentExamples(document, type, variant),
       );
-      candidates.sort((a, b) => JSON.stringify(a.page).length - JSON.stringify(b.page).length);
+      candidates.sort((a, b): number => JSON.stringify(a.page).length - JSON.stringify(b.page).length);
       const selected = candidates[0];
       const identity = variant === undefined ? { type } : { type, variant };
       if (!selected) {
@@ -932,8 +932,8 @@ async function sourceHashes(
   return Promise.all(
     [
       ...new Set([
-        ...Object.values(map.modules).flatMap((m) => m.sources),
-        ...Object.values(map.branchExceptions ?? {}).map((e) => e.source),
+        ...Object.values(map.modules).flatMap((m): string[] => m.sources),
+        ...Object.values(map.branchExceptions ?? {}).map((e): string => e.source),
       ]),
     ]
       .sort()
@@ -960,25 +960,25 @@ function referenceGaps(
 } {
   const missingEnums = nodes.flatMap((n) =>
     (n.schema.enum ?? [])
-      .filter((v: unknown) => !enumNote(map, n.pointer, v))
+      .filter((v: unknown): boolean => !enumNote(map, n.pointer, v))
       .map((v: unknown) => ({ pointer: n.pointer, value: v })),
   );
   const missingFields = nodes
     .filter(
-      (n) =>
+      (n): boolean =>
         /\/properties\/[^/]+$/.test(n.pointer) &&
         !own(map.fieldNotes, n.pointer) &&
         !n.schema.description &&
         !own(map.fieldNotes, n.path.split('.').at(-1) ?? n.path),
     )
-    .map((n) => n.pointer);
+    .map((n): string => n.pointer);
   const semanticGaps = {
     fields: missingFields,
     enums: missingEnums,
-    examples: exampleCoverage.filter((e) => !e.file),
-    branches: documentedBranches.filter((b) => !b.file && !b.negativeWitness),
+    examples: exampleCoverage.filter((e): boolean => !e.file),
+    branches: documentedBranches.filter((b): boolean => !b.file && !b.negativeWitness),
   };
-  if (Object.values(semanticGaps).some((gaps) => gaps.length)) {
+  if (Object.values(semanticGaps).some((gaps): number => gaps.length)) {
     throw new Error(`Incomplete page reference: ${json(semanticGaps)}`);
   }
   return semanticGaps;
@@ -1035,7 +1035,7 @@ export async function buildPageReference(
   output.set('schema.json', json(schema));
   const branchCoverage = branchWitnesses(
     schema,
-    new Map([...output].filter(([file]) => file.startsWith('examples/') && file.endsWith('.json'))),
+    new Map([...output].filter(([file]): boolean => file.startsWith('examples/') && file.endsWith('.json'))),
     nodes,
   );
   const negativeBranches = validateNegativeWitnesses({
@@ -1090,7 +1090,7 @@ function renderStructure(
   map: ReferenceMap,
 ): string {
   let body = '';
-  for (const node of nodes.filter((n) => n.module === file)) {
+  for (const node of nodes.filter((n): boolean => n.module === file)) {
     const s = node.schema;
     const field = node.path.split('.').at(-1) ?? node.path;
     const note =
@@ -1098,7 +1098,7 @@ function renderStructure(
       s.description ??
       own(map.fieldNotes, field) ??
       '结合本节用途与所在结构解释；引用节点见目标类型。';
-    const target = s.$ref ? nodes.find((n) => n.pointer === s.$ref) : undefined;
+    const target = s.$ref ? nodes.find((n): boolean => n.pointer === s.$ref) : undefined;
     body += `<a id="${anchor(node.pointer)}"></a>\n\n### \`${node.path}\`\n\n`;
     body += `Schema位置：\`${node.pointer}\`。${target ? `目标：[${s.$ref}](${prefix}${target.module}#${anchor(target.pointer)})。` : ''}\n\n`;
     body += '| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |\n|---|---|---|---|---|\n';
@@ -1139,11 +1139,11 @@ function renderRules(
   let body = '';
   body += '## 语义规则与反例（生成）\n\n';
   for (const id of module.rules ?? []) {
-    const rule = rules.find((r) => r.id === id);
+    const rule = rules.find((r): boolean => r.id === id);
     if (!rule) {
       throw new Error(`Missing reference rule: ${id}`);
     }
-    const links = rule.invalid.map((name) => `[${name}](${prefix}errors/${name}.json)`).join('、');
+    const links = rule.invalid.map((name): string => `[${name}](${prefix}errors/${name}.json)`).join('、');
     body += `- \`${rule.id}\`：${rule.description}。反例：${links}。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。\n`;
   }
   return body;
@@ -1181,7 +1181,7 @@ async function renderModules({
     body += renderRules(module, prefix, rules);
     body += '\n## 示例与溯源（生成）\n\n';
     for (const example of exampleCoverage.filter(
-      (e) => `components/${e.type}.md` === file && e.file,
+      (e): string | false | undefined => `components/${e.type}.md` === file && e.file,
     )) {
       body += `- [${example.variant ?? '最小组件'}](${prefix}${example.file})：独立完整页面，保留必要语义依赖。\n`;
     }
@@ -1190,7 +1190,7 @@ async function renderModules({
       body += `- [${example}](${prefix}examples/${example}.json)：完整合法页面；查询仅为静态契约证据。\n`;
     }
     const snippet = exampleCoverage.find(
-      (e) => `components/${e.type}.md` === file && e.file && e.pointer,
+      (e): string | false | undefined => `components/${e.type}.md` === file && e.file && e.pointer,
     );
     if (snippet?.file && snippet.pointer) {
       const page: unknown = JSON.parse(requiredContent(output, snippet.file));
@@ -1223,14 +1223,14 @@ function validateNegativeWitnesses({
 }: WitnessInputs): Map<string, NegativeWitness> {
   const negativeBranches = new Map<string, NegativeWitness>();
   for (const [pointer, exception] of Object.entries(map.branchExceptions ?? {})) {
-    const branch = branchCoverage.find((b) => b.schemaPointer === pointer);
+    const branch = branchCoverage.find((b): boolean => b.schemaPointer === pointer);
     if (!branch || branch.file) {
       throw new Error(`Obsolete branch exception: ${pointer}`);
     }
     const file = `errors/${exception.case}.json`;
     const vector = vectors.get(file);
 
-    const rule = rules.find((r) => r.id === exception.rule);
+    const rule = rules.find((r): boolean => r.id === exception.rule);
     if (
       !vector ||
       !rule?.invalid.includes(exception.case) ||
@@ -1245,7 +1245,7 @@ function validateNegativeWitnesses({
       throw new Error(`Stale branch rejection: ${pointer}`);
     }
     const hit = branchWitnesses(schema, new Map([[file, json(vector.input)]]), nodes).find(
-      (b) => b.schemaPointer === pointer,
+      (b): boolean => b.schemaPointer === pointer,
     );
     if (!hit?.file) {
       throw new Error(`Negative witness does not exercise branch: ${pointer}`);
@@ -1267,7 +1267,7 @@ function renderBranchWitnesses(
   for (const [file] of Object.entries(map.modules)) {
     const prefix = file.startsWith('components/') ? '../' : '';
     let body = `${requiredContent(output, file)}\n## 联合分支见证（生成）\n\n`;
-    for (const branch of documentedBranches.filter((b) => b.module === file)) {
+    for (const branch of documentedBranches.filter((b): boolean => b.module === file)) {
       body += `- \`${branch.schemaPointer}\`：`;
       if (branch.file) {
         body += `[合法完整页面](${prefix}${branch.file})，JSON Pointer \`${branch.pointer}\`。\n`;
@@ -1304,7 +1304,7 @@ export function stableGeneratedExample(document: unknown): JsonObject {
   }
   const floor = requiredMinorVersion(document);
   const version = supportedVersions().find(
-    (version) => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
+    (version): boolean => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
   );
   if (!version) {
     throw new Error(`No supported generated example version for minor ${floor}`);

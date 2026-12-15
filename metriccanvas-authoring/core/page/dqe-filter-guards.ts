@@ -54,7 +54,7 @@ function checkDimEntry(entry: unknown, path: string, errors: DqeGuardError[]): v
     });
     return;
   }
-  const badKeys = Object.keys(entry).filter((k) => FORBIDDEN_DIM_KEYS.has(k));
+  const badKeys = Object.keys(entry).filter((k): boolean => FORBIDDEN_DIM_KEYS.has(k));
   const hasDimName = typeof entry.dim_name === 'string' && entry.dim_name.trim().length > 0;
   const valList = entry.dim_value_list;
   const validList = (Array.isArray(valList) && valList.length > 0) || isParamRef(valList);
@@ -95,7 +95,7 @@ function checkMetricEntry(entry: unknown, path: string, errors: DqeGuardError[])
     });
     return;
   }
-  const badKeys = Object.keys(entry).filter((k) => FORBIDDEN_METRIC_KEYS.has(k));
+  const badKeys = Object.keys(entry).filter((k): boolean => FORBIDDEN_METRIC_KEYS.has(k));
   const hasName = typeof entry.metric_name === 'string' && entry.metric_name.trim().length > 0;
   const valList = entry.metric_value_list;
   const validList = Array.isArray(valList) && valList.length > 0;
@@ -149,15 +149,15 @@ export function collectDqeDslFilterErrors(dsl: unknown, basePath: string): DqeGu
   const filter = dsl.filter;
   const errors: DqeGuardError[] = [];
   if (Array.isArray(filter.dims)) {
-    filter.dims.forEach((entry, i) => checkDimEntry(entry, `${basePath}/filter/dims/${i}`, errors));
+    filter.dims.forEach((entry, i): void => checkDimEntry(entry, `${basePath}/filter/dims/${i}`, errors));
   }
   if (Array.isArray(filter.metrics)) {
-    filter.metrics.forEach((entry, i) =>
+    filter.metrics.forEach((entry, i): void =>
       checkMetricEntry(entry, `${basePath}/filter/metrics/${i}`, errors),
     );
   }
   if (Array.isArray(filter.fields)) {
-    filter.fields.forEach((entry, i) =>
+    filter.fields.forEach((entry, i): void =>
       checkObjectFieldEntry(entry, `${basePath}/filter/fields/${i}`, errors),
     );
   }
@@ -169,11 +169,11 @@ function collectQueryDsls(
   basePath: string,
   out: Array<{ dsl: unknown; path: string }>,
 ): void {
-  const pushBody = (body: unknown, bodyPath: string) => {
+  const pushBody = (body: unknown, bodyPath: string): void => {
     if (!isObj(body) || !Array.isArray(body.dsl_list)) {
       return;
     }
-    body.dsl_list.forEach((dsl, i) => out.push({ dsl, path: `${bodyPath}/dsl_list/${i}` }));
+    body.dsl_list.forEach((dsl, i): number => out.push({ dsl, path: `${bodyPath}/dsl_list/${i}` }));
   };
   pushBody(query.body, `${basePath}/body`);
   for (const modeKey of ['queryModes', 'timeModes'] as const) {
@@ -297,7 +297,7 @@ export function collectUntrustedDimensionBlockingErrors(document: unknown): DqeG
   const deps = collectFilterDependencyIds(document);
   const errors: DqeGuardError[] = [];
 
-  document.filters.forEach((raw, idx) => {
+  document.filters.forEach((raw, idx): void => {
     if (!isObj(raw) || raw.type !== 'dimension') {
       return;
     }

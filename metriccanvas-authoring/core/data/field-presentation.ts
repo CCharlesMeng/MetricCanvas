@@ -93,7 +93,7 @@ function isTokensBase(unitName: string, descriptor?: Record<string, unknown>): b
 
 function hasScaledUnitMarker(unitName: string): boolean {
   const lower = unitName.toLowerCase();
-  return SCALED_UNITS.some((marker) => lower.includes(marker));
+  return SCALED_UNITS.some((marker): boolean => lower.includes(marker));
 }
 
 function hasProviderConflict(

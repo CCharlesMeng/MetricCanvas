@@ -14,8 +14,8 @@ import { addMcKnowledge, knowledgeDenominator } from './mc-content-knowledge';
 import { schemaCatalog } from './mc-content-schema-catalog';
 
 type Outputs = Map<string, string>;
-const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
-const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
+const hash = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
 
 export async function copyTree(root: string, prefix = ''): Promise<Outputs> {
   const outputs: Outputs = new Map();
@@ -164,7 +164,7 @@ export function indexFor(outputs: Outputs): object {
       Object.fromEntries(
         [...outputs.keys()]
           .sort()
-          .filter((file) => (prefix ? file.startsWith(prefix) : !file.includes('/')))
+          .filter((file): boolean => (prefix ? file.startsWith(prefix) : !file.includes('/')))
           .map((file) => [file.slice(prefix.length).replace(/\.(?:json|md|ts)$/, ''), file]),
       ),
     ]),
@@ -181,7 +181,7 @@ function addLayoutQueryRefs(outputs: Outputs): void {
         continue;
       }
       const key = Object.keys(index.layout).find(
-        (key) => index.layout[key] === `layouts/${variant.templateFile}`,
+        (key): boolean => index.layout[key] === `layouts/${variant.templateFile}`,
       );
       if (!key) {
         throw new Error(`Layout template is not indexed: ${variant.templateFile}`);
@@ -384,7 +384,7 @@ export async function buildMcContentBundle(
     'runtime/coverage.json',
     json(checkMcCoverage(outputs, graph.product, graph.authoring, raw, denominator)),
   );
-  const verifyDiskCoverage = async () => {
+  const verifyDiskCoverage = async (): Promise<void> => {
     const actual = await copyTree(path.join(bundle, 'mc-content'));
     checkMcCoverage(actual, graph.product, graph.authoring, raw, denominator);
   };
@@ -394,7 +394,7 @@ export async function buildMcContentBundle(
   outputs.set('index.json', json(indexFor(outputs)));
   const files = [...outputs]
     .map(([file, text]) => ({ file, sha256: hash(text) }))
-    .sort((a, b) => a.file.localeCompare(b.file, 'en'));
+    .sort((a, b): number => a.file.localeCompare(b.file, 'en'));
   outputs.set(
     'mc-content.version.json',
     json({

@@ -205,7 +205,7 @@ function formatEnumDetail(error: ErrorObject): Record<string, unknown> {
   const params = error.params as { allowedValues?: unknown };
   const allowedValues = Array.isArray(params.allowedValues) ? [...params.allowedValues] : [];
   if (allowedValues.length > 0) {
-    const joined = allowedValues.map((item) => String(item)).join(', ');
+    const joined = allowedValues.map((item): string => String(item)).join(', ');
     return {
       message: `取值不在枚举范围内；允许值：${joined}`,
       expected: `one of [${joined}]`,
@@ -291,12 +291,12 @@ function isNullableObjectOneOf(error: ErrorObject): boolean {
   if (error.keyword !== 'oneOf' || !isRecord(error.data) || !Array.isArray(error.schema)) {
     return false;
   }
-  return error.schema.some((branch) => isRecord(branch) && branch.type === 'null');
+  return error.schema.some((branch): boolean => isRecord(branch) && branch.type === 'null');
 }
 
 function unwrapNullableOneOf(error: ErrorObject, rawErrors: readonly ErrorObject[]): ErrorObject[] {
   const prefix = error.instancePath ? `${error.instancePath}/` : '/';
-  const inner = rawErrors.filter((candidate) => {
+  const inner = rawErrors.filter((candidate): boolean => {
     if (candidate === error || candidate.keyword === 'if') {
       return false;
     }

@@ -91,8 +91,8 @@ export function createSemanticSurface(init: {
 }): SemanticSurface {
   return {
     ...init,
-    metric: (name: string) => init.metricsByName.get(name),
-    dimension: (name: string) => init.dimensionsByName.get(name),
+    metric: (name: string): SemanticMetric | undefined => init.metricsByName.get(name),
+    dimension: (name: string): SemanticDimension | undefined => init.dimensionsByName.get(name),
   };
 }
 
@@ -146,8 +146,8 @@ function parseValueDomain(description: string): string[] | null {
   }
   const values = match[1]
     .split('、')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+    .map((part): string => part.trim())
+    .filter((part): boolean => part.length > 0);
   return values.length > 0 ? values : null;
 }
 
@@ -157,12 +157,12 @@ function parseGranularities(raw: unknown, isTime: boolean): string[] {
   }
   return String(raw ?? '')
     .split(',')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+    .map((part): string => part.trim())
+    .filter((part): boolean => part.length > 0);
 }
 
 function stringList(raw: unknown): string[] {
-  return Array.isArray(raw) ? raw.map((item) => String(item)) : [];
+  return Array.isArray(raw) ? raw.map((item): string => String(item)) : [];
 }
 
 function sameStringArray(left: string[] | null, right: string[] | null): boolean {
@@ -172,7 +172,7 @@ function sameStringArray(left: string[] | null, right: string[] | null): boolean
   if (!left || !right || left.length !== right.length) {
     return false;
   }
-  return left.every((item, idx) => item === right[idx]);
+  return left.every((item, idx): boolean => item === right[idx]);
 }
 
 function sameMetric(left: SemanticMetric, right: SemanticMetric): boolean {
@@ -436,7 +436,7 @@ export function parseDataContext(
       surfacesByDomain: surfaces,
       metricEntries,
       dimensionEntries,
-      surface: (businessDomain: string) => surfaces.get(businessDomain),
+      surface: (businessDomain: string): SemanticSurface | undefined => surfaces.get(businessDomain),
     },
     issues: [],
   };

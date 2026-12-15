@@ -42,13 +42,13 @@ export const AUTHORING_CAPABILITIES: Readonly<Record<string, AuthoringCapability
 function checkCapabilityCoverage(): void {
   const renderable = new Set<string>(componentCatalog.map((entry) => entry.type));
   const declared = new Set<string>(Object.keys(AUTHORING_CAPABILITIES));
-  const undeclared = [...renderable].filter((name) => !declared.has(name)).sort();
+  const undeclared = [...renderable].filter((name): boolean => !declared.has(name)).sort();
   if (undeclared.length > 0) {
     throw new Error(
       `产品目录新增组件但创作能力未表态，请在 AUTHORING_CAPABILITIES 补充：${undeclared.join('、')}`,
     );
   }
-  const unknown = [...declared].filter((name) => !renderable.has(name)).sort();
+  const unknown = [...declared].filter((name): boolean => !renderable.has(name)).sort();
   if (unknown.length > 0) {
     throw new Error(`创作能力声明了产品不可渲染的组件：${unknown.join('、')}`);
   }
@@ -58,14 +58,14 @@ checkCapabilityCoverage();
 
 export const ASSEMBLED_COMPONENT_TYPES: ReadonlySet<string> = new Set(
   Object.entries(AUTHORING_CAPABILITIES)
-    .filter(([, cap]) => cap.assembled)
-    .map(([name]) => name),
+    .filter(([, cap]): boolean => cap.assembled)
+    .map(([name]): string => name),
 );
 
 export const DATA_COMPONENTS: ReadonlySet<string> = new Set(
   Object.entries(AUTHORING_CAPABILITIES)
-    .filter(([, cap]) => cap.dataEditable)
-    .map(([name]) => name),
+    .filter(([, cap]): boolean => cap.dataEditable)
+    .map(([name]): string => name),
 );
 
 const INTENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
@@ -208,8 +208,8 @@ function labelVisualWeight(text: string): number {
 export function orderedPairDimensions(
   dimensions: Array<readonly [string, JsonRecord]>,
 ): [readonly [string, JsonRecord], readonly [string, JsonRecord]] {
-  const axis = dimensions.find(([id, field]) => isTimeDimension(id, field)) ?? dimensions[0]!;
-  const series = dimensions.find(([id]) => id !== axis[0]) ?? dimensions[1]!;
+  const axis = dimensions.find(([id, field]): boolean => isTimeDimension(id, field)) ?? dimensions[0]!;
+  const series = dimensions.find(([id]): boolean => id !== axis[0]) ?? dimensions[1]!;
   return [axis, series];
 }
 
@@ -224,11 +224,11 @@ export function shouldUseHorizontalBar(
   const labels = rows
     .map((row) => rowFieldValue(row, fieldId, field))
     .filter((v) => v !== null && v !== undefined)
-    .map((v) => String(v));
+    .map((v): string => String(v));
   if (new Set(labels).size > BAR_HORIZONTAL_MAX_CATEGORIES) {
     return true;
   }
-  return labels.some((text) => labelVisualWeight(text) > BAR_HORIZONTAL_MAX_LABEL_WEIGHT);
+  return labels.some((text): boolean => labelVisualWeight(text) > BAR_HORIZONTAL_MAX_LABEL_WEIGHT);
 }
 
 function distinctFieldCount(
@@ -298,9 +298,9 @@ function resultShape(
   rowCount: number | null,
   rows?: readonly JsonRecord[],
 ): ResultShape {
-  const scalarEntries = Object.entries(fields).filter(([, field]) => field.role !== 'detail');
-  const dimensions = scalarEntries.filter(([, field]) => field.role === 'dimension');
-  const measures = scalarEntries.filter(([, field]) => field.role === 'measure');
+  const scalarEntries = Object.entries(fields).filter(([, field]): boolean => field.role !== 'detail');
+  const dimensions = scalarEntries.filter(([, field]): boolean => field.role === 'dimension');
+  const measures = scalarEntries.filter(([, field]): boolean => field.role === 'measure');
   let categoryCount: number | null = null;
   let seriesCount: number | null = null;
   if (rows && rows.length > 0) {
@@ -316,7 +316,7 @@ function resultShape(
     dimensionCount: dimensions.length,
     measureCount: measures.length,
     rowCount,
-    hasTimeDimension: dimensions.some(([id, field]) => isTimeDimension(id, field)),
+    hasTimeDimension: dimensions.some(([id, field]): boolean => isTimeDimension(id, field)),
     hasNegativeMeasure: hasNegativeMeasure(measures, rows),
     categoryCount,
     seriesCount,
@@ -454,7 +454,7 @@ export function resolveVisualizationIntent(intent: string | null): string | null
     return lowered;
   }
   for (const [target, tokens] of INTENT_PHRASE_PRIORITY) {
-    if (tokens.some((token) => lowered.includes(token))) {
+    if (tokens.some((token): boolean => lowered.includes(token))) {
       return target;
     }
   }
@@ -507,7 +507,7 @@ function candidateScore(
   const vizIntent = resolveVisualizationIntent(intent);
   if (vizIntent !== null) {
     const catalogText = [entry.purpose, ...entry.chooseWhen].join('；');
-    if ((INTENT_KEYWORDS[vizIntent] ?? []).some((keyword) => catalogText.includes(keyword))) {
+    if ((INTENT_KEYWORDS[vizIntent] ?? []).some((keyword): boolean => catalogText.includes(keyword))) {
       score += 10;
     }
   }
@@ -550,9 +550,9 @@ export function recommendComponents(
       reasons,
     };
   });
-  const allowed = evaluated.filter((item) => item.ok);
-  const rejected = evaluated.filter((item) => !item.ok);
-  allowed.sort((a, b) => {
+  const allowed = evaluated.filter((item): boolean => item.ok);
+  const rejected = evaluated.filter((item): boolean => !item.ok);
+  allowed.sort((a, b): number => {
     const scoreDiff =
       candidateScore(entryByType.get(b.componentType)!, b.pinned, shape, options.intent) -
       candidateScore(entryByType.get(a.componentType)!, a.pinned, shape, options.intent);
@@ -560,7 +560,7 @@ export function recommendComponents(
       ? scoreDiff
       : catalogOrder.get(a.componentType)! - catalogOrder.get(b.componentType)!;
   });
-  const pinnedBlocked = options.pinned !== null && !allowed.some((item) => item.pinned);
+  const pinnedBlocked = options.pinned !== null && !allowed.some((item): boolean => item.pinned);
   const recommendedType = pinnedBlocked || allowed.length === 0 ? null : allowed[0]!.componentType;
   return [...allowed, ...rejected].map((item) => ({
     ...item,
@@ -569,7 +569,7 @@ export function recommendComponents(
 }
 
 export function componentDefaultSpan(componentType: string): number {
-  const entry = componentCatalog.find((item) => item.type === componentType);
+  const entry = componentCatalog.find((item): boolean => item.type === componentType);
   if (!entry) {
     throw new Error(`unknown component type: ${componentType}`);
   }
@@ -598,14 +598,14 @@ function rowsOfRatios(ratios: readonly number[]): number[][] {
 }
 
 function fillRowSpans(row: readonly number[], columnCount: number): number[] {
-  const total = row.reduce((sum, value) => sum + value, 0);
-  const exact = row.map((ratio) => (ratio * columnCount) / total);
-  const spans = exact.map((value) => Math.max(1, Math.trunc(value)));
-  const leftover = columnCount - spans.reduce((sum, value) => sum + value, 0);
+  const total = row.reduce((sum, value): number => sum + value, 0);
+  const exact = row.map((ratio): number => (ratio * columnCount) / total);
+  const spans = exact.map((value): number => Math.max(1, Math.trunc(value)));
+  const leftover = columnCount - spans.reduce((sum, value): number => sum + value, 0);
   const byRemainder = exact
     .map((value, index) => ({ index, remainder: value - Math.trunc(value) }))
-    .sort((a, b) => (b.remainder !== a.remainder ? b.remainder - a.remainder : a.index - b.index))
-    .map((item) => item.index);
+    .sort((a, b): number => (b.remainder !== a.remainder ? b.remainder - a.remainder : a.index - b.index))
+    .map((item): number => item.index);
   for (let given = 0; given < leftover; given++) {
     const idx = byRemainder[given % byRemainder.length]!;
     spans[idx] = spans[idx]! + 1;
@@ -658,13 +658,13 @@ function flushDefaultWidthRow(
   if (row.length === 0) {
     return;
   }
-  const currentSpans = row.map((component) => component.layout.span as number);
-  const used = currentSpans.reduce((sum, v) => sum + v, 0);
-  if (row.some((component) => pinned.has(component.id))) {
+  const currentSpans = row.map((component): number => component.layout.span as number);
+  const used = currentSpans.reduce((sum, v): number => sum + v, 0);
+  if (row.some((component): boolean => pinned.has(component.id))) {
     if (!packIncompleteReportRow || used >= SECTION_COLUMN_COUNT) {
       return;
     }
-    if (row.every((component) => component.type === 'metricCard')) {
+    if (row.every((component): boolean => component.type === 'metricCard')) {
       return;
     }
     const spans = packSectionSpans(currentSpans);
@@ -713,7 +713,7 @@ export function packDefaultWidths(
   options: { layout?: string; adjustments?: JsonRecord[]; sectionIndex?: number } = {},
 ): void {
   const pinned = new Set(
-    blocks.filter((block) => 'width' in block).map((block) => block.id as string),
+    blocks.filter((block): boolean => 'width' in block).map((block): string => block.id as string),
   );
   if (options.layout !== 'report') {
     packComponentRows(components, pinned, false);
@@ -751,7 +751,7 @@ function appendSectionTransitionImpacts(sections: JsonRecord[], impacts: string[
     if (section.columnTracks) {
       impacts.push(`${prefix}: 自定义轨道比例和组件 span 保留，实际像素宽度随可用宽度改变。`);
     }
-    if ((section.components as JsonRecord[]).some((comp) => comp.layout?.layer === 'backdrop')) {
+    if ((section.components as JsonRecord[]).some((comp): boolean => comp.layout?.layer === 'backdrop')) {
       impacts.push(`${prefix}: 铺底与安全区沿用统一运行时，窄屏铺底回到内容流；不删除或改序组件。`);
     }
   }
@@ -784,7 +784,7 @@ export function layoutTransitionImpacts(page: JsonRecord, target: string): strin
 
 function countSourceReferences(page: JsonRecord): Map<string, number> {
   const counts = new Map<string, number>();
-  const bump = (sourceId: string) => counts.set(sourceId, (counts.get(sourceId) ?? 0) + 1);
+  const bump = (sourceId: string): Map<string, number> => counts.set(sourceId, (counts.get(sourceId) ?? 0) + 1);
   for (const component of walkAllPageComponents(page)) {
     for (const sourceId of Object.values((component.data ?? {}) as Record<string, string>)) {
       bump(sourceId);

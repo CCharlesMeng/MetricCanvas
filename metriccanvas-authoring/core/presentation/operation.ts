@@ -55,7 +55,7 @@ function validIntent(value: unknown): boolean {
     return false;
   }
   const intent = value as { rawValuePaths?: unknown };
-  if (Object.keys(intent).some((key) => key !== 'rawValuePaths')) {
+  if (Object.keys(intent).some((key): boolean => key !== 'rawValuePaths')) {
     return false;
   }
   return (
@@ -72,7 +72,7 @@ function validRequest(input: Record<string, unknown>): boolean {
       typeof input === 'object' &&
       'document' in input &&
       !Object.keys(input).some(
-        (key) =>
+        (key): boolean =>
           !['document', 'baseline', 'presentationIntent', 'action', 'evaluation'].includes(key),
       ) &&
       (input.action === undefined || input.action === 'inspect') &&

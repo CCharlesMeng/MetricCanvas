@@ -12,7 +12,7 @@ export const generationCacheEnabled = (): boolean =>
 async function sourceFiles(root: string, directory: string): Promise<string[]> {
   const entries = await readdir(path.join(root, directory), { withFileTypes: true });
   const nested = await Promise.all(
-    entries.map(async (entry) => {
+    entries.map(async (entry): Promise<string[]> => {
       const relative = path.posix.join(directory, entry.name);
       if (entry.isDirectory()) {
         return sourceFiles(root, relative);
@@ -27,11 +27,11 @@ async function sourceFiles(root: string, directory: string): Promise<string[]> {
  * separately from all maintained page/tool code and its locked toolchain. */
 export async function knowledgeAlgorithmIdentity(root: string): Promise<string> {
   const groups = await Promise.all(
-    ['tools/scripts', 'packages/page/src'].map((directory) => sourceFiles(root, directory)),
+    ['tools/scripts', 'packages/page/src'].map((directory): Promise<string[]> => sourceFiles(root, directory)),
   );
   const files = [...groups.flat(), 'pnpm-lock.yaml', 'package.json', 'tsconfig.base.json'];
   const identities = await Promise.all(
-    files.sort().map(async (file) => [file, digest(await readFile(path.join(root, file), 'utf8'))]),
+    files.sort().map(async (file): Promise<string[]> => [file, digest(await readFile(path.join(root, file), 'utf8'))]),
   );
   return digest(JSON.stringify({ format: 1, node: process.versions.node, files: identities }));
 }

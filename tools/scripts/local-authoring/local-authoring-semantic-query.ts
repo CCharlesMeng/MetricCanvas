@@ -50,11 +50,11 @@ export function findSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
   const modules = exampleModules(model, options.example);
   const terms = (options.query ?? '').toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const matches = passages(model)
-    .filter((passage) => !options.owner || passage.module.includes(options.owner))
-    .filter((passage) => modules === undefined || modules.has(passage.module))
+    .filter((passage): boolean => !options.owner || passage.module.includes(options.owner))
+    .filter((passage): boolean => modules === undefined || modules.has(passage.module))
     .map((passage) => semanticMatch(model, passage, terms))
-    .filter((match) => match.matched)
-    .sort((left, right) => right.titleScore - left.titleScore || right.score - left.score);
+    .filter((match): boolean => match.matched)
+    .sort((left, right): number => right.titleScore - left.titleScore || right.score - left.score);
   const sections = new Set<string>();
   const items = matches.flatMap(({ passage, preview }) => {
     const section = `semantic:${passage.module}:${passage.section}`;
@@ -90,14 +90,14 @@ function exampleModules(model: QueryKnowledge, id: string | undefined): Set<stri
   if (id === undefined) {
     return undefined;
   }
-  const example = model.examples?.find((entry) => entry.id === id);
+  const example = model.examples?.find((entry): boolean => entry.id === id);
   if (!example) {
     throw new TypeError(`Unknown example: ${id}`);
   }
   return new Set(
     Object.entries(model.modules)
-      .filter(([, module]) => module.examples.includes(example.file))
-      .map(([module]) => module),
+      .filter(([, module]): boolean => module.examples.includes(example.file))
+      .map(([module]): string => module),
   );
 }
 
@@ -106,14 +106,14 @@ function semanticMatch(model: QueryKnowledge, passage: KnowledgePassage, terms: 
   const body = original.replace(/^#+[^\n]*(?:\n|$)/, '').trim();
   const searchable = `${passage.title}\n${body}`.toLocaleLowerCase();
   const score =
-    terms.filter((term) => body.toLocaleLowerCase().includes(term)).length * 2 +
+    terms.filter((term): boolean => body.toLocaleLowerCase().includes(term)).length * 2 +
     Number(body.length > 0);
-  const titleScore = terms.filter((term) =>
+  const titleScore = terms.filter((term): boolean =>
     passage.title.toLocaleLowerCase().includes(term),
   ).length;
   return {
     passage,
-    matched: terms.every((term) => searchable.includes(term)),
+    matched: terms.every((term): boolean => searchable.includes(term)),
     score,
     titleScore,
     preview: [...body].slice(0, 60).join(''),
@@ -160,7 +160,7 @@ export function showSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
 
 function semanticSelection(model: QueryKnowledge, id: string): KnowledgePassage[] {
   const selected = passages(model).filter(
-    (passage) => passage.id === id || passage.id.startsWith(id + ':'),
+    (passage): boolean => passage.id === id || passage.id.startsWith(id + ':'),
   );
   if (!/^semantic:[^:]+:\d+(?::\d+)?$/.test(id) || !selected.length) {
     throw new TypeError(`Unknown semantic id: ${id}`);

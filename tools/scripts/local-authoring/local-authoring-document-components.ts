@@ -43,7 +43,7 @@ const record = (value: unknown): Json =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {};
 const literal = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : undefined;
-const encode = (value: string) => value.replaceAll('~', '~0').replaceAll('/', '~1');
+const encode = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
 
 function short(value: string | undefined): string | undefined {
   if (value === undefined) {
@@ -64,7 +64,7 @@ function scopePointer(at: string | undefined): string {
 
 function locatedComponents(document: unknown): LocatedComponent[] {
   const entries: LocatedComponent[] = [];
-  walkDocumentComponents(document, (component, documentAt) => {
+  walkDocumentComponents(document, (component, documentAt): void => {
     entries.push({ component, documentAt });
   });
   return entries;
@@ -72,18 +72,18 @@ function locatedComponents(document: unknown): LocatedComponent[] {
 
 function tabContexts(entries: LocatedComponent[]): TabContext[] {
   return entries
-    .filter((entry) => entry.component.type === 'tabContainer')
+    .filter((entry): boolean => entry.component.type === 'tabContainer')
     .map((entry) => {
       const tabs = record(entry.component.props).tabs;
       return {
         documentAt: entry.documentAt,
-        labels: Array.isArray(tabs) ? tabs.map((tab) => literal(record(tab).label)) : [],
+        labels: Array.isArray(tabs) ? tabs.map((tab): string | undefined => literal(record(tab).label)) : [],
       };
     });
 }
 
 function ancestorLabels(documentAt: string, contexts: TabContext[]): string[] {
-  return contexts.flatMap((context) => {
+  return contexts.flatMap((context): string[] => {
     const prefix = `${context.documentAt}/props/tabs/`;
     if (!documentAt.startsWith(prefix)) {
       return [];
@@ -156,7 +156,7 @@ function matches(
     .join(' ')
     .toLocaleLowerCase();
   const words = (options.query ?? '').toLocaleLowerCase().split(/\s+/u).filter(Boolean);
-  return words.every((word) => text.includes(word));
+  return words.every((word): boolean => text.includes(word));
 }
 
 function card(entry: LocatedComponent, labels: string[]): DocumentComponentCard {
@@ -168,7 +168,7 @@ function card(entry: LocatedComponent, labels: string[]): DocumentComponentCard 
     ...(componentId === undefined ? {} : { componentId }),
     ...(type === undefined ? {} : { type }),
     ...(title === undefined ? {} : { title }),
-    ...(labels.length ? { tabLabels: labels.map((label) => short(label)!) } : {}),
+    ...(labels.length ? { tabLabels: labels.map((label): string => short(label)!) } : {}),
     ...sourceSlots(entry.component),
   };
 }
@@ -182,8 +182,8 @@ export function findDocumentComponents(
   const entries = locatedComponents(document);
   const tabs = tabContexts(entries);
   const items = entries
-    .filter((entry) => entry.documentAt === at || entry.documentAt.startsWith(at + '/'))
-    .flatMap((entry) => {
+    .filter((entry): boolean => entry.documentAt === at || entry.documentAt.startsWith(at + '/'))
+    .flatMap((entry): DocumentComponentCard[] => {
       const labels = ancestorLabels(entry.documentAt, tabs);
       return matches(entry, labels, options) ? [card(entry, labels)] : [];
     });

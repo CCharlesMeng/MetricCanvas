@@ -111,7 +111,7 @@ export function topLevelErrors(errors: readonly ErrorObject[] | null | undefined
   if (!errors || errors.length === 0) {
     return [];
   }
-  const withoutIf = errors.filter((err) => err.keyword !== 'if');
+  const withoutIf = errors.filter((err): boolean => err.keyword !== 'if');
   const unionPaths = new Set<string>();
   for (const err of withoutIf) {
     if (err.keyword === 'oneOf' || err.keyword === 'anyOf') {
@@ -121,7 +121,7 @@ export function topLevelErrors(errors: readonly ErrorObject[] | null | undefined
   if (unionPaths.size === 0) {
     return withoutIf;
   }
-  return withoutIf.filter((err) => !isCoveredByUnionFailure(err, unionPaths));
+  return withoutIf.filter((err): boolean => !isCoveredByUnionFailure(err, unionPaths));
 }
 
 function decodePointerSegments(pointer: string): Array<string | number> {
@@ -131,7 +131,7 @@ function decodePointerSegments(pointer: string): Array<string | number> {
   return pointer
     .slice(1)
     .split('/')
-    .map((raw) => {
+    .map((raw): string | number => {
       const unescaped = raw.replaceAll('~1', '/').replaceAll('~0', '~');
       return /^\d+$/.test(unescaped) ? Number(unescaped) : unescaped;
     });

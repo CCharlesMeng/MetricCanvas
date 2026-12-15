@@ -41,9 +41,9 @@ const schemaKeys = new Set([
 ]);
 const facets = ['placement', 'shape', 'rules', 'example', 'explain'];
 
-const token = (value: string) => value.replaceAll('~', '~0').replaceAll('/', '~1');
-const schemaId = (pointer: string) => `schema:${pointer}`;
-const definitionName = (pointer: string) =>
+const token = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
+const schemaId = (pointer: string): string => `schema:${pointer}`;
+const definitionName = (pointer: string): string =>
   pointer.split('/')[2]?.replaceAll('~1', '/').replaceAll('~0', '~') ?? 'page';
 
 function schemaAt(model: QueryKnowledge, pointer: string): Schema {
@@ -107,12 +107,12 @@ function ownerSeeds(model: QueryKnowledge, owner: string): LocatedNode[] {
     return [seed(model, `#/definitions/${token(owner)}`, owner)];
   }
   const roots = model.nodes.filter(
-    (node) => node.module === owner && /^#\/definitions\/[^/]+$/.test(node.pointer),
+    (node): boolean => node.module === owner && /^#\/definitions\/[^/]+$/.test(node.pointer),
   );
   if (!roots.length) {
     throw new TypeError(`Unknown schema owner: ${owner}`);
   }
-  return roots.map((node) => seed(model, node.pointer, definitionName(node.pointer)));
+  return roots.map((node): LocatedNode => seed(model, node.pointer, definitionName(node.pointer)));
 }
 
 function childLocation(parent: LocatedNode, pointer: string, path: string): LocatedNode {
@@ -234,7 +234,7 @@ function canonicalNodes(model: QueryKnowledge): LocatedNode[] {
 
 function queryWords(query: string): string[] {
   const words = [...new Intl.Segmenter('zh', { granularity: 'word' }).segment(query.toLowerCase())];
-  return words.filter((word) => word.isWordLike).map((word) => word.segment);
+  return words.filter((word): boolean | undefined => word.isWordLike).map((word): string => word.segment);
 }
 
 function searchScore(
@@ -243,12 +243,12 @@ function searchScore(
   query: string,
   words: string[],
 ): number {
-  const note = model.nodes.find((item) => item.pointer === node.pointer)?.note ?? '';
+  const note = model.nodes.find((item): boolean => item.pointer === node.pointer)?.note ?? '';
   const name = propertyName(node.pointer).toLowerCase();
   const text =
     `${name} ${note} ${node.schema.title ?? ''} ${node.schema.description ?? ''}`.toLowerCase();
   const exact = name === query.toLowerCase() ? 100 : 0;
-  return exact + words.filter((word) => text.includes(word)).length;
+  return exact + words.filter((word): boolean => text.includes(word)).length;
 }
 
 function placement(node: LocatedNode): QueryResult {
@@ -276,13 +276,13 @@ export function findSchema(model: QueryKnowledge, options: KnowledgeQuery): Quer
   const nodes = options.owner ? usages(model, options.owner) : canonicalNodes(model);
   const query = options.query ?? '';
   const words = queryWords(query);
-  const properties = nodes.filter((node) =>
+  const properties = nodes.filter((node): boolean =>
     /\/(?:properties|patternProperties)\/[^/]+$/.test(node.pointer),
   );
   const matches = properties
     .map((node) => ({ node, score: query ? searchScore(model, node, query, words) : 1 }))
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || a.node.path.localeCompare(b.node.path));
+    .filter((item): boolean => item.score > 0)
+    .sort((a, b): number => b.score - a.score || a.node.path.localeCompare(b.node.path));
   return {
     kind: 'schema',
     owner: options.owner,
@@ -300,13 +300,13 @@ function locatedResource(
 ): LocatedNode {
   const schema = schemaAt(model, pointer);
   if (owner) {
-    const found = usages(model, owner).find((node) => node.pointer === pointer);
+    const found = usages(model, owner).find((node): boolean => node.pointer === pointer);
     if (!found) {
       throw new TypeError(`Schema node is not reachable from owner ${owner}: ${pointer}`);
     }
     return found;
   }
-  const known = model.nodes.find((node) => node.pointer === pointer);
+  const known = model.nodes.find((node): boolean => node.pointer === pointer);
   const parent = pointer.includes('/properties/')
     ? pointer.slice(0, pointer.lastIndexOf('/properties/'))
     : undefined;
@@ -330,7 +330,7 @@ function selectedResource(model: QueryKnowledge, options: KnowledgeQuery): Locat
   }
   const branch = resourcePointer(options.branch);
   const available = [...branchChildren(located), ...referenceChildren(model, located)];
-  const selected = available.find((node) => node.pointer === branch);
+  const selected = available.find((node): boolean => node.pointer === branch);
   if (!selected) {
     throw new TypeError(`Unknown branch of ${options.id}: ${options.branch}`);
   }
@@ -340,7 +340,7 @@ function selectedResource(model: QueryKnowledge, options: KnowledgeQuery): Locat
 function constraints(schema: Schema): Schema {
   return Object.fromEntries(
     Object.entries(schema).filter(
-      ([key, value]) =>
+      ([key, value]): boolean =>
         !schemaKeys.has(key) && !(key === 'additionalProperties' && typeof value === 'object'),
     ),
   );
@@ -385,11 +385,11 @@ function shapeItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
 }
 
 function semanticModule(model: QueryKnowledge, node: LocatedNode): string | undefined {
-  return model.nodes.find((item) => item.pointer === node.pointer)?.module;
+  return model.nodes.find((item): boolean => item.pointer === node.pointer)?.module;
 }
 
 function literalWords(schema: Schema): string[] {
-  return Object.values<{ const?: unknown }>(schema.properties ?? {}).flatMap((property) =>
+  return Object.values<{ const?: unknown }>(schema.properties ?? {}).flatMap((property): string[] =>
     typeof property.const === 'string' ? [property.const] : [],
   );
 }
@@ -404,7 +404,7 @@ function ruleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
   const property = propertyName(node.pointer);
   const terms = literals.length ? literals : [property];
   return source.semantics.flatMap((text, index) =>
-    terms.some((term) => text.toLowerCase().includes(term.toLowerCase()))
+    terms.some((term): boolean => text.toLowerCase().includes(term.toLowerCase()))
       ? [{ id: `semantic:${module}:${index}`, title: text.split('\n')[0]!.replace(/^#+\s*/, '') }]
       : [],
   );
@@ -415,7 +415,7 @@ function exampleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
   const files = module ? (model.modules[module]?.examples ?? []) : [];
   const terms = [propertyName(node.pointer), ...literalWords(node.schema)];
   return files
-    .filter((file) => terms.some((term) => file.toLowerCase().includes(term.toLowerCase())))
+    .filter((file): boolean => terms.some((term): boolean => file.toLowerCase().includes(term.toLowerCase())))
     .map((file) => ({
       id: `example:${file
         .split('/')

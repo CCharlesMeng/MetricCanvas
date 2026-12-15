@@ -16,7 +16,7 @@ import {
 } from '../local-authoring/local-authoring-knowledge-core';
 
 type Outputs = Map<string, string>;
-const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
+const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
 
 /** Both consumers use the product reference, never an installed Skill directory. */
 export async function addMcKnowledge(
@@ -68,7 +68,7 @@ export async function addMcKnowledge(
         reference: model.modules[topic.slice(0, -9)].file,
         versionPolicy: 'protocol/version-policy',
         currentWriter: model.schemaVersion,
-        exampleVersionRequirements: model.modules[id].examples.map((file) =>
+        exampleVersionRequirements: model.modules[id].examples.map((file): object =>
           exampleVersion(outputs, file),
         ),
         note: 'Renderable, assembled and data_editable are independent. Product capability floors are checked by inspect_schema.',
@@ -90,7 +90,7 @@ function exampleVersion(outputs: Outputs, file: string): object {
     file,
     requiredVersion: `${versionPolicy.major}.${requiredMinorVersion(document)}`,
     capabilities: Object.entries(pageCapabilities)
-      .filter(([, capability]) => capability.usedAt(document).length)
+      .filter(([, capability]): number => capability.usedAt(document).length)
       .map(([id, capability]) => ({
         id,
         minor: capability.minor,

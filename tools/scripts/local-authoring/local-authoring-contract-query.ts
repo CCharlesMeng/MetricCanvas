@@ -35,7 +35,7 @@ function semanticSources(
   }
   const sections = selection.overview ? [0] : [];
   for (const heading of selection.headings) {
-    const index = module.semantics.findIndex((text) => text.split('\n')[0] === `## ${heading}`);
+    const index = module.semantics.findIndex((text): boolean => text.split('\n')[0] === `## ${heading}`);
     if (index < 0) {
       throw new Error(`Missing contract heading: ${selection.module}: ${heading}`);
     }
@@ -70,7 +70,7 @@ function validateRegistration(
     showSchema(model, { id: `schema:${pointer}`, select: 'shape' });
   }
   for (const id of entry.examples) {
-    if (!model.examples?.some((example) => example.id === id)) {
+    if (!model.examples?.some((example): boolean => example.id === id)) {
       throw new Error(`Unknown contract example: ${id}`);
     }
   }
@@ -83,7 +83,7 @@ export function buildContractBindings(
 ): ContractBinding[] {
   return Object.entries(registrations).map(([aspect, entry]) => {
     validateRegistration(model, aspect, entry);
-    const semantics = entry.semantics.flatMap((selection) => semanticSources(model, selection));
+    const semantics = entry.semantics.flatMap((selection): ContractSource[] => semanticSources(model, selection));
     return {
       ...entry,
       aspect,
@@ -95,7 +95,7 @@ export function buildContractBindings(
 function applies(entry: ContractBinding, context: DocumentContext): boolean {
   const pointer = context.id?.replace(/^schema:/u, '') ?? '';
   return (
-    entry.owners.some((owner) => context.enclosingOwners.includes(owner)) &&
+    entry.owners.some((owner): boolean => context.enclosingOwners.includes(owner)) &&
     entry.targets.includes(pointer)
   );
 }
@@ -112,11 +112,11 @@ function structureItems(model: QueryKnowledge, entry: ContractBinding): QueryRes
   return entry.structures.map((pointer) => {
     const shape = showSchema(model, { id: `schema:${pointer}`, select: 'shape' });
     const items = shape.items as QueryResult[];
-    const values = items.filter((item) => item.kind === 'enum').map((item) => item.value);
+    const values = items.filter((item): boolean => item.kind === 'enum').map((item) => item.value);
     return {
       ...shape,
       kind: 'structure',
-      items: items.filter((item) => item.kind !== 'enum'),
+      items: items.filter((item): boolean => item.kind !== 'enum'),
       ...(values.length ? { enum: values } : {}),
     };
   });
@@ -138,7 +138,7 @@ function childContexts(model: QueryKnowledge, document: unknown, at: string): Do
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return [];
   }
-  return Object.keys(value).map((key) =>
+  return Object.keys(value).map((key): DocumentContext =>
     resolveDocumentContext(
       model,
       document,
@@ -162,7 +162,7 @@ function staticBindingLocations(
   if (!context.enclosingOwners.includes('fieldBinding')) {
     return [];
   }
-  return childContexts(model, document, context.documentAt).flatMap((child) =>
+  return childContexts(model, document, context.documentAt).flatMap((child): QueryResult[] =>
     staticBindingLocations(model, document, child),
   );
 }
@@ -174,7 +174,7 @@ function bindingProblem(
   aspect: string,
 ): QueryResult | undefined {
   const children = childContexts(model, document, context.documentAt);
-  const unresolved = children.find((child) => child.status !== 'resolved');
+  const unresolved = children.find((child): boolean => child.status !== 'resolved');
   if (unresolved) {
     return unresolvedResult(
       unresolved,
@@ -182,7 +182,7 @@ function bindingProblem(
       'Resolve the actual target branch before applying this contract',
     );
   }
-  const conditional = children.find((child) => child.owner === 'fieldBinding');
+  const conditional = children.find((child): boolean => child.owner === 'fieldBinding');
   if (!conditional) {
     return undefined;
   }
@@ -221,9 +221,9 @@ export function resolveDocumentContract(
     throw new TypeError('resolve requires --at and --aspect');
   }
   const entries = model.contracts ?? [];
-  if (!entries.some((entry) => entry.aspect === options.aspect)) {
+  if (!entries.some((entry): boolean => entry.aspect === options.aspect)) {
     throw new TypeError(
-      `Unknown contract aspect: ${options.aspect}; available: ${entries.map((entry) => entry.aspect).join(', ')}`,
+      `Unknown contract aspect: ${options.aspect}; available: ${entries.map((entry): string => entry.aspect).join(', ')}`,
     );
   }
   const context = resolveDocumentContext(model, document, options.at);
@@ -235,7 +235,7 @@ export function resolveDocumentContract(
     );
   }
   const entry = model.contracts?.find(
-    (candidate) => candidate.aspect === options.aspect && applies(candidate, context),
+    (candidate): boolean => candidate.aspect === options.aspect && applies(candidate, context),
   );
   if (!entry) {
     return unresolvedResult(
@@ -262,7 +262,7 @@ export function resolveDocumentContract(
     examples: entry.examples,
     items: [
       ...structureItems(model, entry),
-      ...entry.semantics.flatMap((source) => textItems(model, source)),
+      ...entry.semantics.flatMap((source): QueryResult[] => textItems(model, source)),
     ],
   };
 }

@@ -38,8 +38,8 @@ interface CacheRecord {
   outputDigest: string;
 }
 
-const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
-const slash = (value: string) => value.split(path.sep).join('/');
+const digest = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
+const slash = (value: string): string => value.split(path.sep).join('/');
 const require = createRequire(import.meta.url);
 const cacheFormat = 'metriccanvas-local-build/2';
 const cacheStats = { hits: 0, misses: 0, disabled: 0 };
@@ -102,7 +102,7 @@ function physical(root: string, value: string): string {
 async function names(root: string, folder: string): Promise<string[]> {
   try {
     const entries = await readdir(folder, { withFileTypes: true });
-    return (await Promise.all(entries.map((item) => entryName(root, folder, item)))).sort();
+    return (await Promise.all(entries.map((item): Promise<string> => entryName(root, folder, item)))).sort();
   } catch (error) {
     if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) {
       return [];
@@ -120,7 +120,7 @@ async function entryName(root: string, folder: string, item: Dirent): Promise<st
 
 async function siblingLinkTarget(root: string, folder: string, name: string): Promise<string> {
   const actualFolder = await realpath(folder);
-  const actual = await realpath(path.join(folder, name)).catch(() => undefined);
+  const actual = await realpath(path.join(folder, name)).catch((): undefined => undefined);
   if (!actual) {
     return 'missing';
   }
@@ -183,7 +183,7 @@ async function builderIdentity(): Promise<unknown> {
         binary,
         require.resolve('typescript'),
         require.resolve('typescript/package.json'),
-      ].map(async (file) => digest(await readFile(file))),
+      ].map(async (file): Promise<string> => digest(await readFile(file))),
     ),
   };
 }
@@ -248,7 +248,7 @@ async function configDependencies(
     return;
   }
   visited.add(file);
-  const contents = await readFile(file, 'utf8').catch(() => undefined);
+  const contents = await readFile(file, 'utf8').catch((): undefined => undefined);
   if (contents === undefined) {
     return;
   }
@@ -289,13 +289,13 @@ async function directoryTree(
   directories: Set<string>,
   visited = new Set<string>(),
 ): Promise<void> {
-  const canonical = await realpath(folder).catch(() => folder);
+  const canonical = await realpath(folder).catch((): string => folder);
   directories.add(folder);
   if (visited.has(canonical)) {
     return;
   }
   visited.add(canonical);
-  const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+  const entries = await readdir(folder, { withFileTypes: true }).catch((): never[] => []);
   for (const entry of entries) {
     if ((entry.isDirectory() || entry.isSymbolicLink()) && entry.name !== 'node_modules') {
       await directoryTree(path.join(folder, entry.name), directories, visited);
@@ -313,7 +313,7 @@ async function trackedInputs(
     await ancestorMetadata(root, path.dirname(file), files);
   }
   const visited = new Set<string>();
-  for (const file of [...files].filter((file) => isConfig(path.basename(file)))) {
+  for (const file of [...files].filter((file): boolean => isConfig(path.basename(file)))) {
     await configDependencies(root, file, files, directories, visited);
   }
   for (const name of [
@@ -352,7 +352,7 @@ async function recordBuild(
 ): Promise<CacheRecord> {
   const inputs = await trackedInputs(root, result);
   const files = await Promise.all(
-    [...inputs.files].map((file) => stampFile(root, file, result.inputDigests?.get(file))),
+    [...inputs.files].map((file): Promise<FileStamp> => stampFile(root, file, result.inputDigests?.get(file))),
   );
   const directories = await Promise.all(
     [...inputs.directories].map(async (folder) => ({
@@ -361,8 +361,8 @@ async function recordBuild(
       names: await names(root, folder),
     })),
   );
-  files.sort((a, b) => a.location.localeCompare(b.location));
-  directories.sort((a, b) => a.location.localeCompare(b.location));
+  files.sort((a, b): number => a.location.localeCompare(b.location));
+  directories.sort((a, b): number => a.location.localeCompare(b.location));
   const inputDigest = digest(JSON.stringify({ identity, files, directories }));
   const outputs = [...result.outputs];
   return {
@@ -396,7 +396,7 @@ async function validRecord(root: string, record: CacheRecord, identity: string):
   }
   const files = await Promise.all(
     record.files.map(
-      async (file) =>
+      async (file): Promise<boolean> =>
         (await fileDigest(physical(root, file.location))) === file.digest &&
         (await directoryTarget(root, physical(root, file.location))) === file.target,
     ),
@@ -406,7 +406,7 @@ async function validRecord(root: string, record: CacheRecord, identity: string):
   }
   const directories = await Promise.all(
     record.directories.map(
-      async (folder) =>
+      async (folder): Promise<boolean> =>
         (await directoryTarget(root, physical(root, folder.location))) === folder.target &&
         JSON.stringify(await names(root, physical(root, folder.location))) ===
           JSON.stringify(folder.names),
@@ -460,7 +460,7 @@ function relocateInputs(
   originalRoot: string,
   root: string,
 ): LocalBuildResult {
-  const relocate = (file: string) =>
+  const relocate = (file: string): string =>
     file.startsWith(originalRoot + path.sep)
       ? path.join(root, path.relative(originalRoot, file))
       : file;
@@ -484,7 +484,7 @@ export async function withLocalBuildCache(
   if (
     options.cache === false ||
     process.env.METRICCANVAS_LOCAL_BUILD_CACHE === '0' ||
-    (await hasExternalResolverConfig(root).catch(() => true))
+    (await hasExternalResolverConfig(root).catch((): boolean => true))
   ) {
     cacheStats.disabled++;
     return (await build()).outputs;

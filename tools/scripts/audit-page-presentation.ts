@@ -28,7 +28,7 @@ export function extractPreview(input: unknown): unknown {
     return input;
   }
   const found: unknown[] = [];
-  function visit(value: unknown) {
+  function visit(value: unknown): void {
     if (!value || typeof value !== 'object') {
       return;
     }
@@ -72,7 +72,7 @@ export function auditPresentation(input: unknown) {
       }
     }
   }
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type === 'text' && component.id.startsWith('structure-scope-')) {
       findings.push({
         code: 'LEGACY_SCOPE_TEXT',
@@ -92,8 +92,8 @@ export function auditPresentation(input: unknown) {
     const fields = component.props.series.map((series) =>
       resolveComponentValue(series, data, component.props.emptyBehavior),
     );
-    const formats = fields.map((field) => field.format);
-    fields.forEach((field, index) => {
+    const formats = fields.map((field): ValueFormat | undefined => field.format);
+    fields.forEach((field, index): void => {
       const fieldPath = `${path}/props/series/${index}/${component.props.series[index].field === undefined ? 'value' : 'field'}`;
       if (!field.format || field.format === 'number') {
         findings.push({ code: 'RAW_VALUE_FORMAT', path: fieldPath });
@@ -110,10 +110,10 @@ export function auditPresentation(input: unknown) {
       component.type === 'barChart' && component.props.horizontal ? option.xAxis : option.yAxis;
     const axisList = (Array.isArray(axes) ? axes : [axes]) as Axis[];
     const groups = new Map<number, AxisField[]>();
-    component.props.series.forEach((series, index) => {
+    component.props.series.forEach((series, index): void => {
       const explicit =
         component.type === 'barChart' &&
-        component.props.series.some((s) => s.axis !== undefined || s.kind !== undefined);
+        component.props.series.some((s): boolean => s.axis !== undefined || s.kind !== undefined);
       let axisIndex: number;
       if (explicit) {
         if ('axis' in series && series.axis === 'secondary') {
@@ -134,9 +134,9 @@ export function auditPresentation(input: unknown) {
     const axisChecks = [...groups].map(([axisIndex, group]) => {
       const axis = axisList[axisIndex];
       const hidden = axis?.axisLabel?.show === false;
-      const groupFormats = group.map((field) => field.format);
+      const groupFormats = group.map((field): ValueFormat | undefined => field.format);
       const common =
-        groupFormats[0] && groupFormats.every((format) => format === groupFormats[0])
+        groupFormats[0] && groupFormats.every((format): boolean => format === groupFormats[0])
           ? groupFormats[0]
           : undefined;
       const expected = numericAxisPresentation(group);
@@ -156,7 +156,7 @@ export function auditPresentation(input: unknown) {
         !hidden &&
         common &&
         common !== 'number' &&
-        probes.some((probe) => probe.actual !== probe.expected)
+        probes.some((probe): boolean => probe.actual !== probe.expected)
       ) {
         findings.push({ code: 'AXIS_FORMAT_NOT_APPLIED', path, detail: `axis=${axisIndex}` });
       }

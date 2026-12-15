@@ -130,7 +130,7 @@ function normalizeComponentProps(
   doc: Record<string, unknown>,
   adjustments: PageAdjustment[],
 ): void {
-  walkDocumentComponents(doc, (component, path) => {
+  walkDocumentComponents(doc, (component, path): void => {
     normalizeSingleComponent(component, path, adjustments);
   });
   if (isRecord(doc.iocHeader) && doc.iocHeader.back === 'none') {
@@ -149,7 +149,7 @@ function collectComponentState(doc: Record<string, unknown>): {
 } {
   const ids = new Set<string>();
   let hasHeaderComponent = false;
-  walkDocumentComponents(doc, (component) => {
+  walkDocumentComponents(doc, (component): void => {
     if (typeof component.id === 'string') {
       ids.add(component.id);
     }

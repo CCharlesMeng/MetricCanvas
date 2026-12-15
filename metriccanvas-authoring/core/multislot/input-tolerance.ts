@@ -47,7 +47,7 @@ function normalizeBlockPresentation(
   const presentation = block.presentation;
   if (isPlainObject(presentation) && 'presentation' in variant.properties) {
     const styles: JsonRecord[] = variant.properties.presentation.oneOf;
-    const style = styles.find((item) => item.properties?.kind?.const === presentation.kind);
+    const style = styles.find((item): boolean => item.properties?.kind?.const === presentation.kind);
     if (style) {
       for (const key of ['variant', 'density', 'horizontal', 'stacked'] as const) {
         if (key in style.properties) {
@@ -80,7 +80,7 @@ function normalizeBlock(
     return;
   }
   const blockPath = `${sectionPath}/blocks/${bi}`;
-  const variant = variants.find((item) => item.properties?.type?.const === block.type);
+  const variant = variants.find((item): boolean => item.properties?.type?.const === block.type);
   if (!variant) {
     return;
   }

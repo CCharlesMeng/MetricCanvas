@@ -30,7 +30,7 @@ function insertOrMoveSection(
   if (before === target.id) {
     return;
   }
-  if (before !== undefined && !sections.some((sec) => sec.id === before)) {
+  if (before !== undefined && !sections.some((sec): boolean => sec.id === before)) {
     throw new StructureError('SECTION_NOT_FOUND', '/beforeId');
   }
   if (kind === 'move_section') {
@@ -40,10 +40,10 @@ function insertOrMoveSection(
     }
   }
   const position =
-    before === undefined ? sections.length : sections.findIndex((sec) => sec.id === before);
+    before === undefined ? sections.length : sections.findIndex((sec): boolean => sec.id === before);
   if (
     before !== undefined &&
-    (sections[position]!.components as JsonRecord[]).some((c) => c.type === 'reportHeader')
+    (sections[position]!.components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
   ) {
     throw new StructureError('SECTION_HEADER_PROTECTED');
   }
@@ -59,7 +59,7 @@ function buildAddedSection(candidate: JsonRecord, op: JsonRecord): JsonRecord {
     components: [],
   };
   const occupied = new Set(
-    sections.flatMap((sec) => (sec.components as JsonRecord[]).map((c) => c.id as string)),
+    sections.flatMap((sec): string[] => (sec.components as JsonRecord[]).map((c): string => c.id as string)),
   );
   for (const block of op.blocks as JsonRecord[]) {
     if (occupied.has(block.id)) {
@@ -78,7 +78,7 @@ export function editSection(
 ): JsonRecord {
   const candidate = clone(document);
   const sections: JsonRecord[] = candidate.sections;
-  let target = sections.find((sec) => sec.id === op.sectionId);
+  let target = sections.find((sec): boolean => sec.id === op.sectionId);
   const kind: string = op.type;
   if (kind === 'add_section') {
     if (target) {
@@ -90,7 +90,7 @@ export function editSection(
   }
   if (
     (kind === 'move_section' || kind === 'remove_section') &&
-    (target.components as JsonRecord[]).some((c) => c.type === 'reportHeader')
+    (target.components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
   ) {
     throw new StructureError('SECTION_HEADER_PROTECTED');
   }
@@ -100,14 +100,14 @@ export function editSection(
     Object.assign(target, clone(op.changes));
   } else if (kind === 'remove_section') {
     const requested = new Set<string>(op.componentIds);
-    const actual = new Set<string>((target.components as JsonRecord[]).map((c) => c.id as string));
-    if (requested.size !== actual.size || [...requested].some((id) => !actual.has(id))) {
+    const actual = new Set<string>((target.components as JsonRecord[]).map((c): string => c.id as string));
+    if (requested.size !== actual.size || [...requested].some((id): boolean => !actual.has(id))) {
       throw new StructureError('SECTION_COMPONENTS_CHANGED');
     }
     sections.splice(sections.indexOf(target), 1);
   } else {
     const block: JsonRecord = op.block;
-    if (sections.some((sec) => (sec.components as JsonRecord[]).some((c) => c.id === block.id))) {
+    if (sections.some((sec): boolean => (sec.components as JsonRecord[]).some((c): boolean => c.id === block.id))) {
       throw new StructureError('COMPONENT_ID_CONFLICT');
     }
     target.components.push(blockComponent(block, candidate.dataSources, 'custom', options));
@@ -152,7 +152,7 @@ function applyResultOperation(
   let sourceId: string = op.block.source;
   const source = clone(record.source);
   const paginated = walkAllPageComponents(document).some(
-    (comp) =>
+    (comp): boolean =>
       comp.type === 'table' &&
       comp.data?.main === sourceId &&
       comp.props?.pagination?.mode === 'query',
@@ -236,7 +236,7 @@ function batchRequestIssue(request: unknown): JsonRecord | null {
   }
   const ids = request.operations.map((op) => (isPlainObject(op) ? op.id : null));
   if (
-    ids.some((id) => typeof id !== 'string' || id.length === 0 || id.length > 128) ||
+    ids.some((id): boolean => typeof id !== 'string' || id.length === 0 || id.length > 128) ||
     new Set(ids).size !== ids.length
   ) {
     return {
@@ -272,7 +272,7 @@ function attachComponentState(
   if (!target) {
     return;
   }
-  const found = walkAllPageComponents(document).find((comp) => comp.id === target);
+  const found = walkAllPageComponents(document).find((comp): boolean => comp.id === target);
   result.component = {
     id: target,
     exists: found !== undefined,
@@ -295,7 +295,7 @@ function executeSingleBatchOperation(
   const deps = (op.dependsOn ?? []) as string[];
   if (invalid.length > 0) {
     result.issues = invalid;
-  } else if (deps.some((dep) => states.get(dep) !== 'applied' && states.get(dep) !== 'unchanged')) {
+  } else if (deps.some((dep): boolean => states.get(dep) !== 'applied' && states.get(dep) !== 'unchanged')) {
     result.status = 'skipped';
     result.issues = [{ code: 'DEPENDENCY_NOT_SUCCEEDED', path: '/dependsOn' }];
   } else {
@@ -312,8 +312,8 @@ function executeSingleBatchOperation(
       );
       const newTables = new Set(
         walkAllPageComponents(candidate)
-          .filter((c) => c.type === 'table' && priorTypes.get(c.id) !== 'table')
-          .map((c) => c.id as string),
+          .filter((c): boolean => c.type === 'table' && priorTypes.get(c.id) !== 'table')
+          .map((c): string => c.id as string),
       );
       addQueryTablePagination(candidate, newTables);
       const errors = validatePageDocument(candidate, evaluation);
@@ -346,8 +346,8 @@ function untrackedScopeChanged(
     return false;
   }
   const tracked = scopeAnnotations ?? {};
-  return (baseline.sections as JsonRecord[]).some((section) =>
-    (section.components as JsonRecord[]).some((comp) => {
+  return (baseline.sections as JsonRecord[]).some((section): boolean =>
+    (section.components as JsonRecord[]).some((comp): boolean => {
       const id = String(comp.id);
       return (
         (id.startsWith('structure-scope-') ||
@@ -436,8 +436,8 @@ export function editCandidate(
     states.set(operations[index]!.id, step.result.status);
   }
   const changed = !deepEqual(document, original);
-  const anyFailed = results.some((r) => r.status === 'failed' || r.status === 'skipped');
-  const allFailed = results.every((r) => r.status === 'failed' || r.status === 'skipped');
+  const anyFailed = results.some((r): boolean => r.status === 'failed' || r.status === 'skipped');
+  const allFailed = results.every((r): boolean => r.status === 'failed' || r.status === 'skipped');
   let status;
   if (changed) {
     if (anyFailed) {

@@ -33,11 +33,11 @@ export function resultAssociationIssues(
   ];
   const issues = checks
     .filter(
-      ([field]) =>
+      ([field]): boolean =>
         context[field] === undefined ||
         canonicalizeJson(record[field] ?? null) !== canonicalizeJson(context[field]),
     )
-    .map(([field, code]) =>
+    .map(([field, code]): AnalysisIssue =>
       issue(
         code,
         `${path}/${field}`,
@@ -55,7 +55,7 @@ export function resultAssociationIssues(
 export function requestScope(request: Json): Json {
   return Object.fromEntries(
     ['dataSourceId', 'businessDomain', 'metrics', 'groupBy', 'filters', 'time']
-      .filter((key) => Object.hasOwn(request, key))
+      .filter((key): boolean => Object.hasOwn(request, key))
       .map((key) => [key, structuredClone(request[key])]),
   );
 }
@@ -84,7 +84,7 @@ export function resultReference(record: Json): Json {
 function projectField(field: Json): Json {
   return Object.fromEntries(
     ['type', 'role', 'label', 'unit', 'currency', 'nullable', 'queryField', 'defaultFormat']
-      .filter((key) => Object.hasOwn(field, key))
+      .filter((key): boolean => Object.hasOwn(field, key))
       .map((key) => [key, structuredClone(field[key])]),
   );
 }

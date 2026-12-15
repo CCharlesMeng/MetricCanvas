@@ -97,7 +97,7 @@ function validateQuery(
     command === 'find'
       ? ['id', 'select', 'branch', ...(hasDocument ? [] : ['at'])]
       : ['query', 'kind'];
-  if (forbidden.some((key) => options[key as keyof KnowledgeQuery] !== undefined)) {
+  if (forbidden.some((key): boolean => options[key as keyof KnowledgeQuery] !== undefined)) {
     throw new TypeError(`Unsupported ${command} option`);
   }
 }
@@ -159,7 +159,7 @@ function show(
     case 'rule':
       return showRule(model, options);
     case 'guide':
-      return showGuide(model, options, (guide) => {
+      return showGuide(model, options, (guide): string => {
         if (!context.readGuide) {
           throw new TypeError('Guide text loader unavailable');
         }

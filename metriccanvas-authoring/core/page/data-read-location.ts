@@ -1,6 +1,6 @@
-export const within = (path: string, parent: string) =>
+export const within = (path: string, parent: string): boolean =>
   path === parent || path.startsWith(parent + '/');
-export const encode = (key: string) => key.replaceAll('~', '~0').replaceAll('/', '~1');
+export const encode = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
 export function pointerValue(document: unknown, pointer: string): unknown {
   if (!pointer.startsWith('/') || /~(?![01])/u.test(pointer)) {

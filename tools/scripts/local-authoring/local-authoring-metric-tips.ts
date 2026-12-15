@@ -107,7 +107,7 @@ function dynamicDimensions(query: DocumentObject): Set<unknown> {
     declarations
       .flatMap((value) => Object.values(record(value) ?? {}))
       .map(record)
-      .filter((binding) => binding?.target === 'dimension')
+      .filter((binding): boolean => binding?.target === 'dimension')
       .map((binding) => binding?.queryField),
   );
 }
@@ -140,7 +140,7 @@ function fixedDimensions(item: DocumentObject, query: DocumentObject): Record<st
 function dimensionValues(dimension: DocumentObject | undefined): string[] | undefined {
   if (
     !dimension ||
-    Object.keys(dimension).some((key) => key !== 'dim_name' && key !== 'dim_value_list')
+    Object.keys(dimension).some((key): boolean => key !== 'dim_name' && key !== 'dim_value_list')
   ) {
     return;
   }
@@ -204,7 +204,7 @@ function sourceMetricRequest(
   if (
     !Array.isArray(outputs) ||
     !outputs.includes(queryField) ||
-    outputs.some((output) => record(output)?.alias === queryField)
+    outputs.some((output): boolean => record(output)?.alias === queryField)
   ) {
     return;
   }
@@ -223,7 +223,7 @@ function sourceMetricRequest(
 function rowRequests(page: DocumentObject, card: DocumentObject, row: MetricCardRow) {
   const sources = record(page.dataSources);
   const slots = record(card.data);
-  return fieldBindingLeaves(row.valueField).map((binding) => {
+  return fieldBindingLeaves(row.valueField).map((binding): BoundMetric | undefined => {
     const sourceId = slots?.[fieldSlot(binding)];
     return typeof sourceId === 'string'
       ? sourceMetricRequest(record(sources?.[sourceId]), sourceId, fieldName(binding))
@@ -276,7 +276,7 @@ function matchBoundMetric(catalog: MetricCatalog, metric: BoundMetric) {
   if (existing !== undefined && existing !== code) {
     return { reason: 'metric-code-conflict', existing, code };
   }
-  return { code, sources: [...new Set(exact.map((entry) => entry.source))] };
+  return { code, sources: [...new Set(exact.map((entry): string => entry.source))] };
 }
 
 function planRow(
@@ -292,7 +292,7 @@ function planRow(
   }
   const bindings = rowRequests(page, card, row);
   const metrics = bindings.filter((metric) => metric !== undefined);
-  const requests = metrics.map((metric) => metric.request);
+  const requests = metrics.map((metric): MetricRequest => metric.request);
   if (!metrics.length || metrics.length !== bindings.length) {
     return { ...at, status: 'review', reason: 'unsupported-binding', requests } as const;
   }
@@ -301,7 +301,7 @@ function planRow(
   }
   const matches = metrics.map((metric) => ({ metric, match: matchBoundMetric(catalog, metric) }));
   const checks = matches.map(({ metric, match }) => ({ ...metric.request, ...match }));
-  if (matches.some(({ match }) => match.reason)) {
+  if (matches.some(({ match }): string | undefined => match.reason)) {
     return { ...at, status: 'review', requests: checks } as const;
   }
   for (const { metric, match } of matches) {
@@ -316,7 +316,7 @@ export function planMetricTips(page: DocumentObject, catalog?: MetricCatalog) {
   const cards: unknown[] = [];
   let changes = 0;
   const candidate = structuredClone(page);
-  walkDocumentComponents(candidate, (card, path) => {
+  walkDocumentComponents(candidate, (card, path): void => {
     if (card.type !== 'metricCard') {
       return;
     }

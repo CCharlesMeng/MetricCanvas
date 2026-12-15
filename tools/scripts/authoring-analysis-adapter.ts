@@ -11,7 +11,7 @@ import {
   type Json,
 } from '../../metriccanvas-authoring/core/page/analysis-types';
 
-export const rawSha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+export const rawSha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
 
 /** Byte hashing and parsing are adapters, kept out of the page-domain pure modules. */
 export function prepareAnalysisInput(input: Json): { value?: AnalysisInput; issues: Json[] } {

@@ -19,8 +19,8 @@ import {
 } from './local-authoring-build-cache';
 import { validateReferenceLinks } from '../page-reference';
 
-const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
-const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
+const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
 
 function projectReferenceIndex(raw: string, includeErrors: boolean): string {
   const index = JSON.parse(raw);
@@ -116,7 +116,7 @@ export async function localValidatorOutputs(
 ): Promise<Map<string, string>> {
   const buildRoot = await realpath(root);
   const implementation = await Promise.all(
-    ['local-authoring-projection.ts', 'local-authoring-build-cache.ts'].map((file) =>
+    ['local-authoring-projection.ts', 'local-authoring-build-cache.ts'].map((file): Promise<string> =>
       readFile(path.join(buildRoot, 'tools/scripts/local-authoring', file), 'utf8'),
     ),
   );
@@ -124,7 +124,7 @@ export async function localValidatorOutputs(
     buildRoot,
     { entryPoint, outfile, parameters: validatorBuildParameters, implementation },
     options,
-    () => buildLocalValidator(buildRoot, entryPoint, outfile),
+    (): Promise<LocalBuildResult> => buildLocalValidator(buildRoot, entryPoint, outfile),
   );
 }
 
@@ -151,7 +151,7 @@ function stableModulePlugin(
 ): Plugin {
   return {
     name: 'local-skill-module-ids',
-    setup(builder) {
+    setup(builder): void {
       builder.onResolve({ filter: /.*/ }, async (args) => {
         if (args.pluginData?.physicalResolution) {
           return undefined;
@@ -205,19 +205,19 @@ async function dependencyLicense(
 ): Promise<[string, string] | undefined> {
   while (folder !== path.dirname(folder)) {
     const metadataFile = path.join(folder, 'package.json');
-    const packageText = await readFile(metadataFile, 'utf8').catch(() => undefined);
+    const packageText = await readFile(metadataFile, 'utf8').catch((): undefined => undefined);
     const metadata = packageText ? JSON.parse(packageText) : undefined;
     if (metadata?.name && metadata?.version) {
       files.add(metadataFile);
       inputDigests.set(metadataFile, hash(packageText!));
       const names = (await readdir(folder))
-        .filter((name) => /^(?:LICENSE|COPYING)(?:\.|$)/i.test(name))
+        .filter((name): boolean => /^(?:LICENSE|COPYING)(?:\.|$)/i.test(name))
         .sort();
       if (!names.length) {
         throw new Error(`Missing bundled dependency license: ${metadata.name}`);
       }
       const texts = await Promise.all(
-        names.map(async (name) => {
+        names.map(async (name): Promise<string> => {
           const file = path.join(folder, name);
           files.add(file);
           const contents = await readFile(file, 'utf8');
@@ -241,7 +241,7 @@ async function bundledLicenses(
   inputDigests: Map<string, string>,
 ): Promise<string> {
   const licenses = new Map<string, string>();
-  for (const input of inputs.filter((file) => file.includes('node_modules/'))) {
+  for (const input of inputs.filter((file): boolean => file.includes('node_modules/'))) {
     const license = await dependencyLicense(
       path.dirname(sourceFiles.get(input.replace(/^local-skill:/, ''))!),
       files,
@@ -255,8 +255,8 @@ async function bundledLicenses(
     (
       '# Bundled dependency licenses\n\n' +
       [...licenses]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([name, text]) => `## ${name}\n\n${text.trim()}\n`)
+        .sort(([a], [b]): number => a.localeCompare(b))
+        .map(([name, text]): string => `## ${name}\n\n${text.trim()}\n`)
         .join('\n')
     ).trimEnd() + '\n'
   );
@@ -286,10 +286,10 @@ async function buildLocalValidator(
     ...validatorBuildParameters,
     plugins: [stableModulePlugin(buildRoot, sourceFiles, directories, inputDigests)],
   });
-  const builtins = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
+  const builtins = new Set(builtinModules.flatMap((name): string[] => [name, `node:${name}`]));
   for (const output of Object.values(result.metafile!.outputs)) {
     const badExternal = output.imports.some(
-      (item) =>
+      (item): boolean =>
         (item.external && !builtins.has(item.path)) ||
         (!item.external && !useSplitting && !builtins.has(item.path)),
     );
@@ -332,7 +332,7 @@ export function localKnowledgeManifest(
     ...(authoringSchema !== undefined ? { authoringSchemaSha256: hash(authoringSchema) } : {}),
     files: [...outputs]
       .map(([file, content]) => ({ file, sha256: hash(content) }))
-      .sort((a, b) => a.file.localeCompare(b.file)),
+      .sort((a, b): number => a.file.localeCompare(b.file)),
   });
 }
 
@@ -343,7 +343,7 @@ function stableExampleVersion(document: unknown, originalVersion: unknown): stri
       : 0;
   const floor = Math.max(declared, requiredMinorVersion(document));
   const version = supportedVersions().find(
-    (version) => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
+    (version): boolean => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
   );
   if (!version) {
     throw new Error(`No supported example version for required minor ${floor}`);
@@ -354,7 +354,7 @@ function stableExampleVersion(document: unknown, originalVersion: unknown): stri
 export function referenceProjection(outputs: Map<string, string>): Map<string, string> {
   return new Map(
     [...outputs]
-      .filter(([file]) => file.startsWith('page/reference/'))
+      .filter(([file]): boolean => file.startsWith('page/reference/'))
       .map(([file, content]) => {
         const relative = file.slice('page/reference/'.length);
         // Valid recommended examples retain their declared capability floor. Only

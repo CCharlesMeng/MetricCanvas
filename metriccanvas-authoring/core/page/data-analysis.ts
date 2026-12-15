@@ -13,19 +13,19 @@ export function findBlocks(
   terms: string[],
   limit: number,
 ): { blocks: DocumentBlock[]; searchedBlocks: number; omittedMatches: number } {
-  const needles = terms.map((s) => s.trim().toLocaleLowerCase()).filter(Boolean);
+  const needles = terms.map((s): string => s.trim().toLocaleLowerCase()).filter(Boolean);
   const scored = blocks
     .map((block) => ({
       block,
       score: needles.reduce(
-        (n, term) => n + (block.text.toLocaleLowerCase().includes(term) ? 1 : 0),
+        (n, term): number => n + (block.text.toLocaleLowerCase().includes(term) ? 1 : 0),
         0,
       ),
     }))
-    .filter((b) => b.score > 0)
-    .sort((a, b) => b.score - a.score || a.block.from - b.block.from);
+    .filter((b): boolean => b.score > 0)
+    .sort((a, b): number => b.score - a.score || a.block.from - b.block.from);
   return {
-    blocks: scored.slice(0, limit).map((b) => b.block),
+    blocks: scored.slice(0, limit).map((b): DocumentBlock => b.block),
     searchedBlocks: blocks.length,
     omittedMatches: Math.max(0, scored.length - limit),
   };
@@ -38,7 +38,7 @@ export function draftDataAnalysis(
 ): Json {
   const gaps = new Map<string, Json>();
   const entries = scan.uses
-    .filter((use) => use.field)
+    .filter((use): string | undefined => use.field)
     .map((use) => {
       const field = useFieldContract(use, scan.sources);
       const terms = [use.field, field?.label, field?.queryField, use.label].filter(
@@ -123,7 +123,7 @@ export function checkAnalysis(report: Json, draft: Json, md: string): string[] {
   );
   const expected = new Set(originals.keys());
   const seen = new Set<string>();
-  report.entries.forEach((entry: Json, i: number) => {
+  report.entries.forEach((entry: Json, i: number): void => {
     const key = `${entry.use?.path}:${entry.use?.field}`;
     seen.add(key);
     if (!expected.has(key)) {
@@ -168,7 +168,7 @@ function checkEntryEvidence(entry: Json, i: number, md: string, errors: string[]
     errors.push(`entries/${i}: evidence must be an array`);
     return;
   }
-  entry.evidence.forEach((e: Json, j: number) =>
+  entry.evidence.forEach((e: Json, j: number): void =>
     checkEvidence(e, md.split('\n'), errors, `entries/${i}/evidence/${j}`),
   );
   if (

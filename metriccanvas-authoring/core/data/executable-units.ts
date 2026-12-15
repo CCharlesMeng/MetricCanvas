@@ -33,7 +33,7 @@ export function effectiveQuery(unit: ExecutableUnit): Record<string, unknown> {
 }
 
 function candidateNames(unknown: string, names: readonly string[], limit = 5): string[] {
-  const partial = names.filter((name) => name.includes(unknown) || unknown.includes(name));
+  const partial = names.filter((name): boolean => name.includes(unknown) || unknown.includes(name));
   return (partial.length > 0 ? partial : names).slice(0, limit);
 }
 
@@ -63,7 +63,7 @@ function requiredDimension(surface: SemanticSurface, name: string): SemanticDime
 
 function filterDimensionNames(surface: SemanticSurface): string[] {
   return canonicalDimensionNames(surface).filter(
-    (name) => !requiredDimension(surface, name).isTime,
+    (name): boolean => !requiredDimension(surface, name).isTime,
   );
 }
 
@@ -206,7 +206,7 @@ function applyDeclaredMeasureFallbacks(
 function selectedDimensionList(unit: Record<string, unknown>): string[] {
   const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy.map(String) : [];
   const filters = Array.isArray(unit.filters) ? unit.filters : [];
-  const filterDims = filters.filter(isRecord).map((f) => String(f.dimension));
+  const filterDims = filters.filter(isRecord).map((f): string => String(f.dimension));
   return [...groupBy, ...filterDims];
 }
 
@@ -222,14 +222,14 @@ function checkSingleMetricCompatibility(
   if (!declaration) {
     return;
   }
-  const resolvedSelected = selectedDimensions.flatMap((name) => {
+  const resolvedSelected = selectedDimensions.flatMap((name): string[] => {
     const dim = surface.dimension(name);
     return dim ? [dim.name] : [];
   });
   const allowed = new Set(
-    declaration.dimensions.map((name) => surface.dimension(name)?.name ?? name),
+    declaration.dimensions.map((name): string => surface.dimension(name)?.name ?? name),
   );
-  if (allowed.size === 0 || resolvedSelected.some((name) => !allowed.has(name))) {
+  if (allowed.size === 0 || resolvedSelected.some((name): boolean => !allowed.has(name))) {
     checkSemantic(
       policy,
       warnings,
@@ -287,13 +287,13 @@ function deriveFormulaTraces(
       'formula must retain the originating question',
     );
   }
-  const metricNames = [...new Set(dataContext.metricEntries.map((entry) => entry.name))];
+  const metricNames = [...new Set(dataContext.metricEntries.map((entry): string => entry.name))];
   return formulas.map((metric) => {
     const expression = String(metric.expression);
     return {
       question,
       expression,
-      referencedMetrics: metricNames.filter((name) => expression.includes(name)),
+      referencedMetrics: metricNames.filter((name): boolean => expression.includes(name)),
     };
   });
 }
@@ -539,7 +539,7 @@ function buildQueryBody(
   return {
     dsl_list: [
       {
-        output_dims: groupBy.map((name) => requiredDimension(surface, String(name)).name),
+        output_dims: groupBy.map((name): string => requiredDimension(surface, String(name)).name),
         output_metrics: metrics.filter(isRecord).map((metric) => outputMetric(metric, surface)),
         filter: {
           ...(time === null
@@ -569,7 +569,7 @@ function scopeOf(unit: Record<string, unknown>, surface: SemanticSurface): UnitS
   const filters = Array.isArray(unit.filters) ? unit.filters : [];
   return {
     businessDomain: surface.businessDomain,
-    groupBy: groupBy.map((name) => requiredDimension(surface, String(name)).name),
+    groupBy: groupBy.map((name): string => requiredDimension(surface, String(name)).name),
     timeRange,
     granularity,
     filters: filters.filter(isRecord).map((rawFilter) => ({

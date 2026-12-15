@@ -12,7 +12,7 @@ function requiresEvaluation(operation: string, input: Record<string, any>): bool
   if (!Array.isArray(filters)) {
     return false;
   }
-  return filters.some((filter) => {
+  return filters.some((filter): boolean => {
     if (!filter || typeof filter !== 'object') {
       return false;
     }

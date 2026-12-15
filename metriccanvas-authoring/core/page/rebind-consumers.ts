@@ -5,11 +5,11 @@ import { issue, type Json, type AnalysisIssue, type AnalysisReport } from './ana
 
 export function consumerRowKeys(document: Json, sourceId: string): string[] {
   const keys = new Set<string>();
-  walkDocumentComponents(document, (value) => {
+  walkDocumentComponents(document, (value): void => {
     const component = value as Json;
     if (
       component.type === 'table' &&
-      tableAlignedSlots(component as TableComponent).some(([, id]) => id === sourceId) &&
+      tableAlignedSlots(component as TableComponent).some(([, id]): boolean => id === sourceId) &&
       typeof component.props?.rowKey === 'string'
     ) {
       keys.add(component.props.rowKey);
@@ -24,11 +24,11 @@ export function pinnedConsumerIssues(
   record: Json,
 ): AnalysisIssue[] {
   const locations: string[] = [];
-  walkDocumentComponents(document, (value, path) => {
+  walkDocumentComponents(document, (value, path): void => {
     const component = value as Json;
     if (
       component.type === 'table' &&
-      tablePinnedSlots(component.props).some((slot) => component.data?.[slot] === sourceId)
+      tablePinnedSlots(component.props).some((slot): boolean => component.data?.[slot] === sourceId)
     ) {
       locations.push(path + '/props/pinnedTop');
     }
@@ -42,7 +42,7 @@ export function pinnedConsumerIssues(
     record.totalCount === record.rows.length;
   return complete
     ? []
-    : locations.map((path) =>
+    : locations.map((path): AnalysisIssue =>
         issue(
           'REBIND_PINNED_EVIDENCE_INVALID',
           path,
@@ -53,7 +53,7 @@ export function pinnedConsumerIssues(
 
 export function nestedConsumerIssues(document: Json, sourceId: string): AnalysisIssue[] {
   const issues: AnalysisIssue[] = [];
-  walkDocumentComponents(document, (value, path) => {
+  walkDocumentComponents(document, (value, path): void => {
     const component = value as Json;
     if (component.props?.rowExpansion?.data?.source === sourceId) {
       issues.push(
@@ -150,18 +150,18 @@ export function mappedConsumerIssues(
   resultRef: string,
   fieldMap: Record<string, string>,
 ): AnalysisIssue[] {
-  const uses = report.uses.filter((use) => use.source === sourceId && use.field);
+  const uses = report.uses.filter((use): string | false | undefined => use.source === sourceId && use.field);
   return uses
     .filter(
-      (use) =>
+      (use): boolean =>
         !report.links.some(
-          (link) =>
+          (link): boolean =>
             link.useId === use.useId &&
             link.resultRef === resultRef &&
             link.outputField === fieldMap[use.field!],
         ),
     )
-    .map((use) =>
+    .map((use): AnalysisIssue =>
       issue(
         'REBIND_CONSUMER_UNMAPPED',
         use.path,

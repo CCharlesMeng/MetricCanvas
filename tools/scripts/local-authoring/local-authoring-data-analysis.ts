@@ -7,8 +7,8 @@ export {
 export type { DataUse } from '../../../metriccanvas-authoring/core/page/data-scan';
 
 type Json = Record<string, any>;
-export const hashBytes = (content: string) => createHash('sha256').update(content).digest('hex');
-export const pointerToken = (key: string) => key.replaceAll('~', '~0').replaceAll('/', '~1');
+export const hashBytes = (content: string): string => createHash('sha256').update(content).digest('hex');
+export const pointerToken = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 import { draftDataAnalysis } from '../../../metriccanvas-authoring/core/page/data-analysis';
 import type { DocumentBlock } from '../../../metriccanvas-authoring/core/page/data-analysis';
 export { findBlocks, checkAnalysis } from '../../../metriccanvas-authoring/core/page/data-analysis';
@@ -19,7 +19,7 @@ export function markdownBlocks(content: string): DocumentBlock[] {
   const lines = content.split('\n');
   const starts = [0];
   let fenced = false;
-  lines.forEach((line, i) => {
+  lines.forEach((line, i): void => {
     if (/^\s*(```|~~~)/.test(line)) {
       fenced = !fenced;
     }
@@ -49,7 +49,7 @@ export function markdownBlocks(content: string): DocumentBlock[] {
         text,
       };
     })
-    .filter((b) => b.text.trim());
+    .filter((b): string => b.text.trim());
 }
 
 export function draftAnalysis(page: Json, schema: Json, pageHash: string, md: string): Json {

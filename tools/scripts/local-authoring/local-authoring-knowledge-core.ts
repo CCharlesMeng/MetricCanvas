@@ -26,7 +26,7 @@ export interface AuthoringKnowledge {
     enums?: Record<string, string>;
   }>;
 }
-export const digest = (text: string) => createHash('sha256').update(text).digest('hex');
+export const digest = (text: string): string => createHash('sha256').update(text).digest('hex');
 
 export function encodeKnowledge(model: AuthoringKnowledge): string {
   const compressed = gzipSync(JSON.stringify(model));
@@ -87,19 +87,19 @@ export function knowledgeSelection(
 ): unknown {
   const topics = topicClosure(model, ids);
   for (const pointer of pointers) {
-    if (!model.nodes.some((node) => node.pointer === pointer)) {
+    if (!model.nodes.some((node): boolean => node.pointer === pointer)) {
       throw new Error(`Unknown schema pointer: ${pointer}`);
     }
   }
-  const roots = [...new Set([...topics.flatMap((id) => model.topics[id].roots), ...pointers])];
-  const selected = model.nodes.filter((node) =>
-    roots.some((root) => node.pointer === root || root.startsWith(node.pointer + '/')),
+  const roots = [...new Set([...topics.flatMap((id): string[] => model.topics[id].roots), ...pointers])];
+  const selected = model.nodes.filter((node): boolean =>
+    roots.some((root): boolean => node.pointer === root || root.startsWith(node.pointer + '/')),
   );
   const compact = selected.map((node) => {
     const schema = atPointer(model.schema, node.pointer);
     const facts = Object.fromEntries(
       Object.entries(schema).filter(
-        ([key]) =>
+        ([key]): boolean =>
           ![
             'properties',
             'items',
@@ -131,7 +131,7 @@ export function knowledgeSelection(
     }
     for (const key of ['anyOf', 'oneOf', 'allOf']) {
       if (schema[key]) {
-        facts[key] = schema[key].map((_: unknown, i: number) => `${node.pointer}/${key}/${i}`);
+        facts[key] = schema[key].map((_: unknown, i: number): string => `${node.pointer}/${key}/${i}`);
       }
     }
     if (schema.items) {
@@ -141,8 +141,8 @@ export function knowledgeSelection(
   });
   const modules = [
     ...new Set([
-      ...topics.map((id) => model.topics[id].module),
-      ...selected.filter((node) => pointers.includes(node.pointer)).map((node) => node.module),
+      ...topics.map((id): string => model.topics[id].module),
+      ...selected.filter((node): boolean => pointers.includes(node.pointer)).map((node): string => node.module),
     ]),
   ];
   return {
@@ -156,10 +156,10 @@ export function knowledgeSelection(
         ...new Set([
           0,
           ...topics
-            .filter((t) => model.topics[t].module === id)
-            .flatMap((t) => model.topics[t].sections),
+            .filter((t): boolean => model.topics[t].module === id)
+            .flatMap((t): number[] => model.topics[t].sections),
         ]),
-      ].map((i) => model.modules[id].semantics[i]),
+      ].map((i): string => model.modules[id].semantics[i]),
       rules: model.modules[id].rules,
       examples: model.modules[id].examples,
     })),
@@ -170,12 +170,12 @@ export function knowledgeSelection(
           .map((n) => n.facts.$ref)
           .filter(
             (ref): ref is string =>
-              typeof ref === 'string' && !selected.some((n) => n.pointer === ref),
+              typeof ref === 'string' && !selected.some((n): boolean => n.pointer === ref),
           ),
       ),
     ].map((pointer) => ({
       pointer,
-      module: model.nodes.find((n) => n.pointer === pointer)?.module,
+      module: model.nodes.find((n): boolean => n.pointer === pointer)?.module,
     })),
   };
 }

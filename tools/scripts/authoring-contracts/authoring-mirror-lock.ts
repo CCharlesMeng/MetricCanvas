@@ -61,7 +61,7 @@ export function computeTreeFingerprint(outputs: ReadonlyMap<string, string>): {
   treeSha256: string;
 } {
   const files = [...outputs.keys()].sort(compareCodepoints);
-  const manifest = files.map((file) => `${file}\0${sha256(outputs.get(file)!)}\n`).join('');
+  const manifest = files.map((file): string => `${file}\0${sha256(outputs.get(file)!)}\n`).join('');
   return {
     fileCount: files.length,
     treeSha256: sha256(manifest),

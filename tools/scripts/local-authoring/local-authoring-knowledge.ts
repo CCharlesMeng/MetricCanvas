@@ -29,8 +29,8 @@ function semanticSections(text: string): string[] {
     .trim();
   return prose
     .split(/(?=^## )/m)
-    .filter((part) => part.trim())
-    .map((part) => part.trim());
+    .filter((part): string => part.trim())
+    .map((part): string => part.trim());
 }
 
 export function validateSemanticHeadings(
@@ -38,7 +38,7 @@ export function validateSemanticHeadings(
   sections: string[],
   registered: string[] | undefined,
 ): void {
-  const actual = sections.slice(1).map((section) => section.split('\n')[0].replace(/^## /, ''));
+  const actual = sections.slice(1).map((section): string => section.split('\n')[0].replace(/^## /, ''));
   if (!registered || JSON.stringify(actual) !== JSON.stringify(registered)) {
     throw new Error(
       `page/reference/${file}: semantic headings changed; review topic/common scope and update authoringSemanticHeadings. Actual: ${JSON.stringify(actual)}`,
@@ -55,7 +55,7 @@ function baseTopics(model: AuthoringKnowledge): void {
       sections: [0],
       dependencies: [],
     };
-    module.semantics.slice(1).forEach((section, index) => {
+    module.semantics.slice(1).forEach((section, index): void => {
       const title = section.split('\n')[0].replace(/^## /, '');
       model.topics[`${id}.section-${digest(title).slice(0, 8)}`] = {
         module: id,
@@ -79,9 +79,9 @@ function configuredTopics(model: AuthoringKnowledge, map: Json): void {
     }
     const sections = [
       0,
-      ...(topic.headings ?? []).map((heading: string) => {
+      ...(topic.headings ?? []).map((heading: string): number => {
         const index = module.semantics.findIndex(
-          (section) => section.split('\n')[0] === `## ${heading}`,
+          (section): boolean => section.split('\n')[0] === `## ${heading}`,
         );
         if (index < 0) {
           throw new Error(`Missing semantic section ${id}: ${heading}`);
@@ -136,7 +136,7 @@ export async function localAuthoringKnowledge(
           title: module.title,
           semantics,
           examples: module.examples.map(
-            (name: string) => `references/page-metadata/examples/${name}.json`,
+            (name: string): string => `references/page-metadata/examples/${name}.json`,
           ),
           rules: moduleRules,
         };
@@ -177,12 +177,12 @@ export async function localAuthoringKnowledge(
   configuredTopics(model, map);
   const examples = await Promise.all(
     [...reference]
-      .filter(([file]) => file.startsWith('examples/') && file.endsWith('.json'))
+      .filter(([file]): boolean => file.startsWith('examples/') && file.endsWith('.json'))
       .map(([file, text]) =>
         cache.derive(`example:${file}`, text, () => buildExampleIndex(new Map([[file, text]]))),
       ),
   );
-  model.examples = examples.flat().sort((a, b) => a.file.localeCompare(b.file));
+  model.examples = examples.flat().sort((a, b): number => a.file.localeCompare(b.file));
   for (const entry of model.examples) {
     entry.guides = sources.guides.byPageId.get(entry.pageId) ?? [];
   }
@@ -197,7 +197,7 @@ export async function localAuthoringKnowledge(
     ['references/authoring-knowledge/model.json', encodeKnowledge(model)],
     ...sources.guides.references,
     ...[...reference]
-      .filter(([file]) => file.startsWith('examples/'))
+      .filter(([file]): boolean => file.startsWith('examples/'))
       .map(([file, text]) => [`references/page-metadata/${file}`, text] as [string, string]),
   ]);
 }

@@ -112,18 +112,18 @@ function failedCompose(
 }
 
 function structureIdsValid(sections: JsonRecord[]): boolean {
-  const ids = sections.flatMap((sec) => (sec.blocks as JsonRecord[]).map((b) => b.id as string));
-  const sectionIds = sections.map((sec) => sec.id as string);
+  const ids = sections.flatMap((sec): string[] => (sec.blocks as JsonRecord[]).map((b): string => b.id as string));
+  const sectionIds = sections.map((sec): string => sec.id as string);
   const generated = new Set<string>([
     'page-header',
-    ...sectionIds.map((id) => `structure-scope-${id}`),
-    ...ids.map((id) => `structure-missing-${id}`),
+    ...sectionIds.map((id): string => `structure-scope-${id}`),
+    ...ids.map((id): string => `structure-missing-${id}`),
   ]);
   return (
     ids.length === new Set(ids).size &&
     sectionIds.length === new Set(sectionIds).size &&
     !sectionIds.includes('header') &&
-    !ids.some((id) => generated.has(id)) &&
+    !ids.some((id): boolean => generated.has(id)) &&
     ids.length <= 50
   );
 }
@@ -375,7 +375,7 @@ export function composeCandidate(
   }
   document = filtered;
   addQueryTablePagination(document);
-  if (!outcomes.some((item) => item.status === 'applied')) {
+  if (!outcomes.some((item): boolean => item.status === 'applied')) {
     return failedCompose('COMPOSE_RESULT_INVALID', '', outcomes);
   }
   const finalIssues = validatePageDocument(document, options.evaluation);
@@ -383,7 +383,7 @@ export function composeCandidate(
     return failedCompose('COMPOSE_RESULT_INVALID', '', outcomes, finalIssues);
   }
   return {
-    status: outcomes.some((item) => item.status === 'failed') ? 'partial' : 'changed',
+    status: outcomes.some((item): boolean => item.status === 'failed') ? 'partial' : 'changed',
     document,
     operations: outcomes,
     issues: [],

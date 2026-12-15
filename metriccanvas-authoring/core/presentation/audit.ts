@@ -38,7 +38,7 @@ export function formatApplicability(
   const unit = ('unit' in field ? field.unit?.trim().toLowerCase() : '') ?? '';
   if (
     policy.scalingFormats.includes(format) &&
-    policy.scaledUnitMarkers.some((marker) => unit.includes(marker))
+    policy.scaledUnitMarkers.some((marker): boolean => unit.includes(marker))
   ) {
     return 'PRESENTATION_DOUBLE_SCALE';
   }
@@ -83,7 +83,7 @@ export function inspectAuthoringPresentation(
   options: PresentationAuditOptions = {},
 ): { scope: 'data-only'; findings: PresentationFinding[] } {
   const findings: PresentationFinding[] = [];
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type === 'table') {
       findings.push(...expansionFindings(page, component, path, options));
     }
@@ -103,7 +103,7 @@ export function inspectAuthoringPresentation(
       }
       const format = typeof resolved.format === 'string' ? resolved.format : undefined;
       const code = formatApplicability(resolved.definition, format);
-      const sourceId = Object.entries(references).find(([name]) => name === resolved.data)?.[1];
+      const sourceId = Object.entries(references).find(([name]): boolean => name === resolved.data)?.[1];
       const rawIntent =
         code === 'PRESENTATION_PERCENT_UNIT_CONFLICT' &&
         format?.startsWith('number') &&
@@ -155,7 +155,7 @@ function contractKey(page: Page, finding: PresentationFinding): string {
     ]),
   );
   const raw = Object.fromEntries(
-    Object.entries(source.source).filter(([key]) => !['rows', 'initial'].includes(key)),
+    Object.entries(source.source).filter(([key]): boolean => !['rows', 'initial'].includes(key)),
   );
   return canonicalizeJson([numeric, raw]);
 }
@@ -171,7 +171,7 @@ function expansionFindings(
   }
   const scope = rowExpansionPage(page, component).page;
   const prior = options.baseline
-    ? flattenPageComponents(options.baseline).find((c) => c.id === component.id)
+    ? flattenPageComponents(options.baseline).find((c): boolean => c.id === component.id)
     : undefined;
   const baseline =
     prior?.type === 'table' && prior.props.rowExpansion
@@ -179,7 +179,7 @@ function expansionFindings(
       : undefined;
   const prefix = `${path}/props/rowExpansion/table`;
   const child = '/sections/0/components/0/props';
-  const rawValuePaths = options.rawValuePaths?.map((value) => value.replace(prefix, child));
+  const rawValuePaths = options.rawValuePaths?.map((value): string => value.replace(prefix, child));
   return inspectAuthoringPresentation(scope, { baseline, rawValuePaths }).findings.map(
     (finding) => ({ ...finding, path: finding.path.replace(child, prefix) }),
   );
@@ -202,7 +202,7 @@ function newFindings(
     const key = findingKey(old) + contractKey(baseline, old);
     available.set(key, (available.get(key) ?? 0) + 1);
   }
-  return findings.filter((finding) => {
+  return findings.filter((finding): boolean => {
     const key = findingKey(finding) + contractKey(page, finding);
     const count = available.get(key) ?? 0;
     if (!count) {

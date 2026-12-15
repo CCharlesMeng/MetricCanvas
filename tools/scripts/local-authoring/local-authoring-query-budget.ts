@@ -16,8 +16,8 @@ export function queryPage(
   const budget = { find: FIND_BYTES, resolve: RESOLVE_BYTES }[command] ?? SHOW_BYTES;
   const query = Object.fromEntries(
     Object.entries(options)
-      .filter(([key]) => key !== 'cursor')
-      .sort(([left], [right]) => left.localeCompare(right)),
+      .filter(([key]): boolean => key !== 'cursor')
+      .sort(([left], [right]): number => left.localeCompare(right)),
   );
   const signature = digest(JSON.stringify({ command, query, result, revision })).slice(0, 16);
   const start = cursorStart(options.cursor, signature);
@@ -140,7 +140,7 @@ function itemIdentity(item: unknown): unknown {
   const value = item as Record<string, unknown>;
   return Object.fromEntries(
     ['id', 'at', 'path', 'pointer', 'owner', 'documentAt', 'componentId']
-      .filter((key) => typeof value[key] === 'string')
+      .filter((key): boolean => typeof value[key] === 'string')
       .map((key) => [key, value[key]]),
   );
 }

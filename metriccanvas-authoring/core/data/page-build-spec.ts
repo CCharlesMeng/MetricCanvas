@@ -50,7 +50,7 @@ function collectSchemaErrors(value: unknown): PageBuildSpecIssue[] {
   if (specValidator(value)) {
     return [];
   }
-  const errors = [...topLevelErrors(specValidator.errors)].sort((a, b) =>
+  const errors = [...topLevelErrors(specValidator.errors)].sort((a, b): number =>
     comparePointers(a.instancePath, b.instancePath),
   );
   return errors.map((error) => ({

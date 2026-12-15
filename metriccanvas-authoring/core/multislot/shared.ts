@@ -235,15 +235,15 @@ export function deepEqual(left: unknown, right: unknown): boolean {
   }
   if (Array.isArray(left) && Array.isArray(right)) {
     return (
-      left.length === right.length && left.every((item, index) => deepEqual(item, right[index]))
+      left.length === right.length && left.every((item, index): boolean => deepEqual(item, right[index]))
     );
   }
   if (isPlainObject(left) && isPlainObject(right)) {
-    const leftKeys = Object.keys(left).filter((key) => left[key] !== undefined);
-    const rightKeys = Object.keys(right).filter((key) => right[key] !== undefined);
+    const leftKeys = Object.keys(left).filter((key): boolean => left[key] !== undefined);
+    const rightKeys = Object.keys(right).filter((key): boolean => right[key] !== undefined);
     return (
       leftKeys.length === rightKeys.length &&
-      leftKeys.every((key) => Object.hasOwn(right, key) && deepEqual(left[key], right[key]))
+      leftKeys.every((key): boolean => Object.hasOwn(right, key) && deepEqual(left[key], right[key]))
     );
   }
   return false;
@@ -391,7 +391,7 @@ function selectOperationVariant(schema: JsonRecord, value: unknown): JsonRecord 
     return schema;
   }
   const branches = schema.oneOf.filter(
-    (branch: JsonRecord) => branch?.properties?.type?.const === value.type,
+    (branch: JsonRecord): boolean => branch?.properties?.type?.const === value.type,
   );
   return branches.length === 1 ? branches[0] : schema;
 }
@@ -399,7 +399,7 @@ function selectOperationVariant(schema: JsonRecord, value: unknown): JsonRecord 
 function appendExpected(issue: JsonRecord, error: ErrorObject): void {
   if (error.keyword === 'required' && Array.isArray(error.schema) && isPlainObject(error.data)) {
     const data = error.data;
-    issue.expected = error.schema.filter((key: string) => !(key in data)).slice(0, 20);
+    issue.expected = error.schema.filter((key: string): boolean => !(key in data)).slice(0, 20);
   } else if (
     error.keyword === 'type' ||
     error.keyword === 'enum' ||

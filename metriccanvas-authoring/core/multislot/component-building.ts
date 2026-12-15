@@ -42,7 +42,7 @@ function selectCandidate(
   unitIndex: number,
 ): ComponentCandidate {
   if (unit.pinnedComponent !== null) {
-    const selected = candidates.find((item) => item.pinned);
+    const selected = candidates.find((item): boolean => item.pinned);
     if (!selected || !selected.ok) {
       const reasons = selected ? selected.reasons : [];
       throw new PageBuildingIssue(
@@ -53,7 +53,7 @@ function selectCandidate(
     }
     return selected;
   }
-  const selected = candidates.find((item) => item.recommended);
+  const selected = candidates.find((item): boolean => item.recommended);
   if (!selected) {
     throw new PageBuildingIssue(
       'COMPONENT_GATE_REJECTED',
@@ -101,20 +101,20 @@ function buildRankingDetailProps(
   const descHint =
     /reason|desc|note|comment|summary|explain|cause|detail|归因|原因|说明|备注|点评/i;
   const descEntry =
-    extraDims.find(([id, f]) => descHint.test(`${id} ${String(f.label ?? '')}`)) ??
+    extraDims.find(([id, f]): boolean => descHint.test(`${id} ${String(f.label ?? '')}`)) ??
     (extraDims.length >= 2 ? extraDims[extraDims.length - 1] : undefined);
-  const badgeEntries = extraDims.filter((entry) => entry !== descEntry).slice(0, 2);
+  const badgeEntries = extraDims.filter((entry): boolean => entry !== descEntry).slice(0, 2);
   const changeHint = /change|mom|yoy|delta|rate|growth|diff|环比|同比|变化|增速/i;
   const extraMeasures = measures.slice(1);
   const changeEntry =
-    extraMeasures.find(([id, f]) => changeHint.test(`${id} ${String(f.label ?? '')}`)) ??
+    extraMeasures.find(([id, f]): boolean => changeHint.test(`${id} ${String(f.label ?? '')}`)) ??
     extraMeasures[0];
   return {
     ...titleProp,
     nameField,
     valueField,
     variant: 'report',
-    ...(badgeEntries.length > 0 ? { badgeFields: badgeEntries.map(([id]) => id) } : {}),
+    ...(badgeEntries.length > 0 ? { badgeFields: badgeEntries.map(([id]): string => id) } : {}),
     ...(descEntry ? { descriptionField: descEntry[0] } : {}),
     ...(changeEntry ? { changeField: changeEntry[0] } : {}),
   };
@@ -187,9 +187,9 @@ export function buildDataComponent(
       `component assembly is not migrated: ${selected.componentType}`,
     );
   }
-  const scalars = Object.entries(unit.fields).filter(([, field]) => field.role !== 'detail');
-  const dimensions = scalars.filter(([, field]) => field.role === 'dimension');
-  const measures = scalars.filter(([, field]) => field.role === 'measure');
+  const scalars = Object.entries(unit.fields).filter(([, field]): boolean => field.role !== 'detail');
+  const dimensions = scalars.filter(([, field]): boolean => field.role === 'dimension');
+  const measures = scalars.filter(([, field]): boolean => field.role === 'measure');
   const props = buildComponentProps(
     selected.componentType,
     unit.title,
@@ -210,10 +210,10 @@ export function buildDataComponent(
 export function fieldId(fields: Record<string, JsonRecord>, reference: string): string {
   const found = Object.entries(fields)
     .filter(
-      ([key, field]) =>
+      ([key, field]): boolean =>
         reference === key || reference === field.queryField || reference === field.label,
     )
-    .map(([key]) => key);
+    .map(([key]): string => key);
   if (found.length !== 1) {
     throw new StructureError(
       found.length > 0 ? 'STRUCTURE_FIELD_AMBIGUOUS' : 'STRUCTURE_FIELD_NOT_FOUND',
@@ -239,7 +239,7 @@ export function selectMetricRow(
     throw new StructureError('STRUCTURE_ROW_SELECTION_UNVERIFIED', '/match/field');
   }
   const selected = match
-    ? rows.filter((row) => row[fields[matchId!]!.queryField ?? matchId!] === match.equals)
+    ? rows.filter((row): boolean => row[fields[matchId!]!.queryField ?? matchId!] === match.equals)
     : rows;
   if (selected.length !== 1) {
     throw new StructureError('STRUCTURE_ROW_SELECTION_AMBIGUOUS', '/match');
@@ -276,9 +276,9 @@ export function validateChartEvidence(
   count: number | null,
 ): void {
   if (componentType === 'barChart' || componentType === 'lineChart') {
-    const measures = Object.values(fields).filter((field) => field.role === 'measure');
+    const measures = Object.values(fields).filter((field): boolean => field.role === 'measure');
     const units = new Set(
-      measures.map((f) => JSON.stringify([f.unit ?? null, f.currency ?? null, f.scale ?? null])),
+      measures.map((f): string => JSON.stringify([f.unit ?? null, f.currency ?? null, f.scale ?? null])),
     );
     if (units.size > 1) {
       throw new StructureError('STRUCTURE_MIXED_MEASURE_UNITS');
@@ -414,7 +414,7 @@ function verifyAndBuildChange(
   const rawPrimary = fields[primary]!.queryField ?? primary;
   const rawAuxiliary = fields[auxiliary]!.queryField ?? auxiliary;
   const matching = relations.filter(
-    (rel) =>
+    (rel): boolean =>
       rel.evidenceRef === change.evidenceRef &&
       rel.primaryField === rawPrimary &&
       rel.changeField === rawAuxiliary &&
@@ -444,7 +444,7 @@ export function presentMetricSummary(
 ): JsonRecord {
   const fields: Record<string, JsonRecord> = source.fields;
   const match = block.match as JsonRecord | undefined;
-  const allowed = new Set<string>((block.fields as string[]).map((ref) => fieldId(fields, ref)));
+  const allowed = new Set<string>((block.fields as string[]).map((ref): string => fieldId(fields, ref)));
   const consumed = new Set<string>();
   const metrics: JsonRecord[] = [];
 
@@ -461,7 +461,7 @@ export function presentMetricSummary(
     };
     const rawChanges = (item.changes ?? []) as JsonRecord[];
     if (rawChanges.length > 0) {
-      row.changes = rawChanges.map((ch, ci) =>
+      row.changes = rawChanges.map((ch, ci): JsonRecord =>
         verifyAndBuildChange(
           ch,
           mi,
@@ -516,14 +516,14 @@ function applyRecordListColumns(p: JsonRecord, source: JsonRecord, props: JsonRe
   }
   for (const column of props.columns as JsonRecord[]) {
     const mainKeys = bindingKeys(column.field)
-      .filter(([slot]) => slot === 'main')
-      .map(([, field]) => field);
-    if (mainKeys.every((key) => source.fields[key]?.role === 'measure')) {
+      .filter(([slot]): boolean => slot === 'main')
+      .map(([, field]): string => field);
+    if (mainKeys.every((key): boolean => source.fields[key]?.role === 'measure')) {
       column.align = 'right';
     }
-    const changes = mainKeys.filter((key) => overrides.has(key)).map((key) => overrides.get(key)!);
+    const changes = mainKeys.filter((key): boolean => overrides.has(key)).map((key): JsonRecord => overrides.get(key)!);
     if (changes.length > 0) {
-      if (changes.some((change) => !deepEqual(change, changes[0]))) {
+      if (changes.some((change): boolean => !deepEqual(change, changes[0]))) {
         throw new StructureError('STRUCTURE_COLUMN_REFERENCE_INVALID', '/presentation/columns');
       }
       Object.assign(column, clone(changes[0]));
@@ -541,7 +541,7 @@ function applyRecordListPresentation(p: JsonRecord, source: JsonRecord, props: J
   if ('toolbar' in p) {
     const toolbar = clone(p.toolbar);
     if ('search' in toolbar) {
-      toolbar.search.fields = (toolbar.search.fields as string[]).map((f) =>
+      toolbar.search.fields = (toolbar.search.fields as string[]).map((f): string =>
         fieldId(source.fields, f),
       );
     }
@@ -564,7 +564,7 @@ function applyRankingDetailPresentation(
     }
   }
   if (Array.isArray(p.badgeFields)) {
-    props.badgeFields = (p.badgeFields as string[]).map((f) => fieldId(source.fields, f));
+    props.badgeFields = (p.badgeFields as string[]).map((f): string => fieldId(source.fields, f));
   }
 }
 
@@ -621,8 +621,8 @@ function resolvePurposeComponent(
     return 'table';
   }
   if (purpose === 'ranking') {
-    const dims = Object.values(fields).filter((f) => f.role === 'dimension').length;
-    const meas = Object.values(fields).filter((f) => f.role === 'measure').length;
+    const dims = Object.values(fields).filter((f): boolean => f.role === 'dimension').length;
+    const meas = Object.values(fields).filter((f): boolean => f.role === 'measure').length;
     return dims > 1 || meas > 1 ? 'rankingDetailCard' : 'rankingCard';
   }
   return null;
@@ -661,12 +661,12 @@ function resolveRuleChartComponent(
     pinned: null,
     rows,
   });
-  const okTypes = new Set(candidates.filter((c) => c.ok).map((c) => c.componentType));
+  const okTypes = new Set(candidates.filter((c): boolean => c.ok).map((c): string => c.componentType));
   const byPurpose = resolvePurposeComponent(purpose, fields, okTypes, count === rows.length);
   if (byPurpose) {
     return byPurpose;
   }
-  return candidates.find((c) => c.recommended)?.componentType ?? 'table';
+  return candidates.find((c): boolean => c.recommended)?.componentType ?? 'table';
 }
 
 export function buildSingleSourceBlock(
@@ -684,7 +684,7 @@ export function buildSingleSourceBlock(
       candidates: Object.keys(sources),
     });
   }
-  const keys = (block.fields as string[]).map((name) => fieldId(source.fields, name));
+  const keys = (block.fields as string[]).map((name): string => fieldId(source.fields, name));
   if (new Set(keys).size !== keys.length) {
     throw new StructureError('STRUCTURE_DUPLICATE_FIELD');
   }

@@ -49,18 +49,18 @@ function parseValidatorArgs(rawArgs: string[]): {
   let args = [...rawArgs];
   const lint = args.includes('--lint');
   if (lint) {
-    args = args.filter((item) => item !== '--lint');
+    args = args.filter((item): boolean => item !== '--lint');
   }
   const strictDqe = args.includes('--strict-dqe');
   if (strictDqe) {
-    args = args.filter((item) => item !== '--strict-dqe');
+    args = args.filter((item): boolean => item !== '--strict-dqe');
   }
   let expectedLayout: ExpectedLayout | undefined;
   const option = args.indexOf('--expected-layout');
   const value = args[option + 1];
   if (option >= 0 && (value === 'dashboard' || value === 'report')) {
     expectedLayout = value;
-    args = args.filter((_, index) => index !== option && index !== option + 1);
+    args = args.filter((_, index): boolean => index !== option && index !== option + 1);
   }
   const invalid = args.length !== 1 || (option >= 0 && !expectedLayout);
   return {
