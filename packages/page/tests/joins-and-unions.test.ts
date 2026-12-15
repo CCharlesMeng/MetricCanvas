@@ -1,11 +1,13 @@
+import fs from 'node:fs';
+import { readFileSync } from 'node:fs';
 import type { RawPageFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
-import document from '../fixtures/contract-valid/record-join-query-params.json';
-import legacy from '../fixtures/contract-valid/paged-join-page.json';
-import old from '../fixtures/contract-valid/paged-join-page.json';
+import recordJoin from '../fixtures/contract-valid/record-join-query-params.json';
+import legacyJoin from '../fixtures/contract-valid/paged-join-page.json';
+import oldJoin from '../fixtures/contract-valid/paged-join-page.json';
 import __m_fixture_3 from '../fixtures/contract-valid/paged-join-page.json';
 import { parsePage, versionPolicy, migrateParamBindings } from '../src';
-import fixture from '../fixtures/contract-valid/paged-union-composite-key.json';
+import compositeUnion from '../fixtures/contract-valid/paged-union-composite-key.json';
 import __m_legacy_2 from '../fixtures/contract-valid/paged-union-page.json';
 import __m_fixture_2 from '../fixtures/contract-valid/paged-union-page.json';
 import {
@@ -17,8 +19,6 @@ import {
   type PagedJoinDataSource,
   type TableQueryView,
 } from '../src/internal';
-import fs from 'node:fs';
-import { readFileSync } from 'node:fs';
 import { parsePage as __m_parsePage_2, validate } from '../src/validate';
 import { computeDependencies, computeOutputFields } from '../src/compute';
 import __m_document_2 from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
@@ -29,12 +29,12 @@ import { requiredFixture } from './fixtures/required-fixture';
 describe('record-join-query-params', (): void => {
   describe('record join member query parameters', (): void => {
     it('accepts independent domain and supplemental query parameters without mutating the page', (): void => {
-      const before = structuredClone(document);
-      expect(parsePage(document).errors).toEqual([]);
-      expect(document).toEqual(before);
+      const before = structuredClone(recordJoin);
+      expect(parsePage(recordJoin).errors).toEqual([]);
+      expect(recordJoin).toEqual(before);
     });
     it('accepts independent parameters in explicit query pagination records', (): void => {
-      const page = structuredClone(document);
+      const page = structuredClone(recordJoin);
       const source = page.dataSources.joined.source;
       const { fallback: _fallback, records: _records, ...rest } = source;
       const updated = {
@@ -55,14 +55,14 @@ describe('record-join-query-params', (): void => {
       expect(parsePage(updated).errors).toEqual([]);
     });
     it('keeps the all-member parameter requirement for non-record joins', (): void => {
-      const meeting = legacy.dataSources['office-meeting'];
+      const meeting = legacyJoin.dataSources['office-meeting'];
       const page = {
-        ...legacy,
+        ...legacyJoin,
         params: {
           query: { dimensions: [{ id: 'approver-name', dim_name: '审批人姓名', required: false }] },
         },
         dataSources: {
-          ...legacy.dataSources,
+          ...legacyJoin.dataSources,
           'office-meeting': {
             ...meeting,
             source: {
@@ -82,22 +82,22 @@ describe('record-join-query-params', (): void => {
       );
     });
     it('still rejects undeclared member query parameters', (): void => {
-      const page = structuredClone(document);
+      const page = structuredClone(recordJoin);
       page.params.query.dimensions = [];
       expect(parsePage(page).ok).toBe(false);
     });
     it('still requires members to consume shared business filters', (): void => {
       const page = {
-        ...document,
+        ...recordJoin,
         filters: [{ id: 'region', type: 'dimension', dimension: 'region' }],
         dataSources: {
-          ...document.dataSources,
+          ...recordJoin.dataSources,
           decisions: {
-            ...document.dataSources.decisions,
+            ...recordJoin.dataSources.decisions,
             source: {
-              ...document.dataSources.decisions.source,
+              ...recordJoin.dataSources.decisions.source,
               query: {
-                ...document.dataSources.decisions.source.query,
+                ...recordJoin.dataSources.decisions.source.query,
                 filterBindings: { region: { target: 'dimension', queryField: '地区部' } },
               },
             },
@@ -109,24 +109,26 @@ describe('record-join-query-params', (): void => {
       );
     });
     it('accepts member-local inline object parameter references', (): void => {
-      const query = document.dataSources.decisions.source.query;
+      const query = recordJoin.dataSources.decisions.source.query;
       const { paramBindings: _bindings, ...rest } = query;
       const page = {
-        ...document,
+        ...recordJoin,
         params: {
           query: {
-            dimensions: document.params.query.dimensions.map((p): { required: boolean; id: string; dim_name: string; label: string } => ({
-              ...p,
-              required: p.id === 'approver-name',
-            })),
+            dimensions: recordJoin.params.query.dimensions.map(
+              (p): { required: boolean; id: string; dim_name: string; label: string } => ({
+                ...p,
+                required: p.id === 'approver-name',
+              }),
+            ),
           },
         },
         dataSources: {
-          ...document.dataSources,
+          ...recordJoin.dataSources,
           decisions: {
-            ...document.dataSources.decisions,
+            ...recordJoin.dataSources.decisions,
             source: {
-              ...document.dataSources.decisions.source,
+              ...recordJoin.dataSources.decisions.source,
               query: {
                 ...rest,
                 body: {
@@ -157,8 +159,10 @@ describe('record-join-query-params', (): void => {
 
 describe('paged-union-composite-key', (): void => {
   const legacy = __m_legacy_2;
-  const document = (): typeof fixture => structuredClone(fixture);
-  const contract = (d: ReturnType<typeof document>): typeof fixture.dataSources.opinions.source.members.contract =>
+  const document = (): typeof compositeUnion => structuredClone(compositeUnion);
+  const contract = (
+    d: ReturnType<typeof document>,
+  ): typeof compositeUnion.dataSources.opinions.source.members.contract =>
     d.dataSources.opinions.source.members.contract;
 
   describe('pagedUnion composite identity contract', (): void => {
@@ -374,7 +378,7 @@ describe('paged-union', (): void => {
 });
 
 describe('record-join', (): void => {
-  const parsePage = __m_parsePage_2;
+  const parseFixturePage = __m_parsePage_2;
   const original = JSON.parse(
     fs.readFileSync(
       new URL('../fixtures/compat/business-rejection-details.json', import.meta.url),
@@ -385,18 +389,18 @@ describe('record-join', (): void => {
   describe('record join protocol', (): void => {
     it('accepts the business page and preserves the input', (): void => {
       const page = structuredClone(original);
-      expect(parsePage(page).errors).toEqual([]);
+      expect(parseFixturePage(page).errors).toEqual([]);
       expect(page).toEqual(original);
     });
     it('requires the records capability version', (): void => {
       const page = structuredClone(original);
       page.schemaVersion = '6.65';
-      expect(parsePage(page).ok).toBe(false);
+      expect(parseFixturePage(page).ok).toBe(false);
     });
     it('requires explicit exclusion of the local time filter from the basic member', (): void => {
       const page = structuredClone(original);
       delete page.dataSources[root].source.members.basic.notApplicableFilters;
-      expect(parsePage(page).errors).toContainEqual(
+      expect(parseFixturePage(page).errors).toContainEqual(
         expect.objectContaining({
           path: `/dataSources/${root}/source/members/basic/source`,
           message: '每个成员必须显式消费全部组合业务筛选',
@@ -428,7 +432,7 @@ describe('record-join', (): void => {
         if (kind === 'numeric-id') {
           page.dataSources[root].fields['record-id'].type = 'number';
         }
-        expect(parsePage(page).ok).toBe(false);
+        expect(parseFixturePage(page).ok).toBe(false);
       },
     );
   });
@@ -436,9 +440,9 @@ describe('record-join', (): void => {
   describe('optional record row budget', (): void => {
     it('requires 6.69 when maxRows is omitted and preserves explicit limits on old pages', (): void => {
       const page = structuredClone(original);
-      expect(parsePage(page).ok).toBe(true);
+      expect(parseFixturePage(page).ok).toBe(true);
       page.schemaVersion = '6.68';
-      expect(parsePage(page).errors).toContainEqual(
+      expect(parseFixturePage(page).errors).toContainEqual(
         expect.objectContaining({
           type: 'SCHEMA_ERROR',
           path: '/dataSources/rejection-overview',
@@ -446,15 +450,18 @@ describe('record-join', (): void => {
         }),
       );
       page.dataSources[root].source.records.maxRows = undefined;
-      expect(parsePage(page).ok).toBe(false);
+      expect(parseFixturePage(page).ok).toBe(false);
       page.dataSources[root].source.records.maxRows = 100000;
-      expect(parsePage(page).ok).toBe(true);
+      expect(parseFixturePage(page).ok).toBe(true);
     });
-    it.each([null, 0, -1, 1.5, 100001])('rejects invalid explicit row budget %s', (maxRows): void => {
-      const page = structuredClone(original);
-      page.dataSources[root].source.records.maxRows = maxRows;
-      expect(parsePage(page).ok).toBe(false);
-    });
+    it.each([null, 0, -1, 1.5, 100001])(
+      'rejects invalid explicit row budget %s',
+      (maxRows): void => {
+        const page = structuredClone(original);
+        page.dataSources[root].source.records.maxRows = maxRows;
+        expect(parseFixturePage(page).ok).toBe(false);
+      },
+    );
   });
 });
 
@@ -575,7 +582,7 @@ describe('paged-join-query', (): void => {
   it('gates the explicit pagination capability and preserves legacy declarations', (): void => {
     expect(parsePage(document).ok).toBe(true);
     expect(parsePage(records).ok).toBe(true);
-    expect(parsePage(old).ok).toBe(true);
+    expect(parsePage(oldJoin).ok).toBe(true);
     expect(parsePage({ ...document, schemaVersion: '6.75' }).ok).toBe(false);
   });
   it('requires both sizes explicitly while authoring defaults to ten', (): void => {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import type { RawComponentPage, RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import scene from '../fixtures/contract-valid/chart-echarts-option-page.json';
@@ -7,10 +9,10 @@ import {
   collectFilterTextValueReferences,
   collectTextValueCompositions,
   collectTextValueReferences,
-  parsePage,
+  parsePage as parseInternalPage,
   resolveTextValues,
-  requiredMinorVersion,
-  validate,
+  requiredMinorVersion as requiredPageMinor,
+  validate as validateInternalPage,
   barForecastBoundaryIssues as __m_barForecastBoundaryIssues_2,
   type BarChartProps,
 } from '../src/internal';
@@ -26,10 +28,8 @@ import {
   requiredMinorVersion as __m_requiredMinorVersion_2,
   requiredMinorVersion as __m_requiredMinorVersion_3,
 } from '../src/version';
-import { barForecastBoundaryIssues } from '../src/components/bar-forecast-boundary';
+import { barForecastBoundaryIssues as forecastIssues } from '../src/components/bar-forecast-boundary';
 import sample from '../fixtures/contract-valid/chart-series-visibility.json';
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { geoRegionName } from '../../engine/widgets/src/components/map-chart/options';
 
 describe('chart-option', (): void => {
@@ -41,9 +41,9 @@ describe('chart-option', (): void => {
 
   describe('高级 ECharts 呈现协议', (): void => {
     it('直接消费完整场景，登记能力下限而不迁移旧文档', (): void => {
-      expect(parsePage(scene).ok).toBe(true);
-      expect(requiredMinorVersion(scene)).toBe(32);
-      expect(parsePage({ ...scene, schemaVersion: '5.4' })).toMatchObject({
+      expect(parseInternalPage(scene).ok).toBe(true);
+      expect(requiredPageMinor(scene)).toBe(32);
+      expect(parseInternalPage({ ...scene, schemaVersion: '5.4' })).toMatchObject({
         ok: false,
         errors: expect.arrayContaining([
           expect.objectContaining({
@@ -52,7 +52,7 @@ describe('chart-option', (): void => {
           }),
         ]),
       });
-      expect(parsePage({ ...scene, schemaVersion: '6.31' })).toMatchObject({
+      expect(parseInternalPage({ ...scene, schemaVersion: '6.31' })).toMatchObject({
         ok: false,
         errors: expect.arrayContaining([
           expect.objectContaining({
@@ -105,7 +105,7 @@ describe('chart-option', (): void => {
         },
       },
     ])('JS API 非 JSON 输入不会被 stringify 偷偷丢弃', (value): void => {
-      expect(parsePage(withOption(value))).toMatchObject({
+      expect(parseInternalPage(withOption(value))).toMatchObject({
         ok: false,
         errors: [expect.objectContaining({ type: 'CHART_OPTION_ERROR' })],
       });
@@ -122,7 +122,7 @@ describe('chart-option', (): void => {
     it('保留同一文档中其他原有错误', (): void => {
       const document = withOption({ series: [{ data: [1] }] });
       document.id = '?';
-      const result = parsePage(document);
+      const result = parseInternalPage(document);
       expect(result).toMatchObject({
         ok: false,
         errors: expect.arrayContaining([
@@ -150,7 +150,7 @@ describe('chart-option', (): void => {
       expect(collectTextValueReferences(document)).toEqual([]);
       expect(collectFilterTextValueReferences(document)).toEqual([]);
       expect(collectTextValueCompositions(document)).toEqual([]);
-      expect(parsePage(document).ok).toBe(true);
+      expect(parseInternalPage(document).ok).toBe(true);
       expect(resolveTextValues(document, { values: new Map() })).toEqual(document);
     });
   });
@@ -160,10 +160,10 @@ describe('chart-option', (): void => {
     const document = withOption({
       textStyle: { byFilter: { filterId: 'opaque-name', cases: { RMB: 'red', USD: 'blue' } } },
     });
-    expect(requiredMinorVersion(document)).toBe(32);
-    expect(parsePage(document).ok).toBe(true);
+    expect(requiredPageMinor(document)).toBe(32);
+    expect(parseInternalPage(document).ok).toBe(true);
     expect(fieldSelectionIds(document)).toEqual([]);
-    const parsed = parsePage(scene);
+    const parsed = parseInternalPage(scene);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
       return;
@@ -291,8 +291,8 @@ describe('chart-constant-values', (): void => {
   });
   it('applies the existing forecast boundary to constant series', (): void => {
     const props = { categoryField: 'category', series: [{ value: 2, role: 'forecast' as const }] };
-    expect(barForecastBoundaryIssues(props, [{ category: '1月' }], '2026-02-01')).toHaveLength(1);
-    expect(barForecastBoundaryIssues(props, [{ category: '3月' }], '2026-02-01')).toEqual([]);
+    expect(forecastIssues(props, [{ category: '1月' }], '2026-02-01')).toHaveLength(1);
+    expect(forecastIssues(props, [{ category: '3月' }], '2026-02-01')).toEqual([]);
   });
 
   it('locates a constant forecast error at its series declaration rather than a fake row field', (): void => {
@@ -333,12 +333,12 @@ describe('chart-constant-values', (): void => {
 describe('chart-series-visibility', (): void => {
   describe('chart series presentation contract', (): void => {
     it('accepts the complete inline page and recognizes filters consumed only by series', (): void => {
-      expect(validate(sample)).toEqual([]);
+      expect(validateInternalPage(sample)).toEqual([]);
     });
     it.each(['6.88', '6.87', '6.86', '6.85', '5.4'])(
       'rejects series conditions on %s at the declaration path',
       (schemaVersion): void => {
-        expect(validate({ ...sample, schemaVersion })).toContainEqual(
+        expect(validateInternalPage({ ...sample, schemaVersion })).toContainEqual(
           expect.objectContaining({
             type: 'SCHEMA_ERROR',
             path: '/sections/1/components/0/props/series/2/visibleWhen',
@@ -358,7 +358,7 @@ describe('chart-series-visibility', (): void => {
         throw Error('expected chart');
       }
       Object.assign(props.series[2], { visibleWhen });
-      expect(validate(document)).toContainEqual(
+      expect(validateInternalPage(document)).toContainEqual(
         expect.objectContaining({
           type: 'SCHEMA_ERROR',
           path: '/sections/1/components/0/props/series/2/visibleWhen',
@@ -378,7 +378,7 @@ describe('chart-series-visibility', (): void => {
       }
       document.filters = [];
       document.sections.shift();
-      expect(validate(document)).toEqual([]);
+      expect(validateInternalPage(document)).toEqual([]);
     });
   });
 });

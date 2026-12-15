@@ -1,9 +1,9 @@
-import type { RawComponentPage } from './fixtures/raw-page';
-import type { TypedError } from '../src/errors';
 import { fileURLToPath } from 'node:url';
-import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { RawComponentPage } from './fixtures/raw-page';
+import type { TypedError } from '../src/errors';
+import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { parsePage, normalizePageDocument } from '../src/validate';
 import { collectFilterTextValueReferences } from '../src/filters/filter-text-value';
 import {
@@ -52,7 +52,7 @@ import {
   isUnrestrictedIocRegion,
   type Page,
 } from '../src/internal';
-import document from '../fixtures/contract-valid/ioc-region-url-demo.json';
+import regionPage from '../fixtures/contract-valid/ioc-region-url-demo.json';
 import { parsePage as __m_parsePage_2 } from '../src';
 import { filterURLKeys } from '../src/filters/filter-url';
 import { requiredFixture } from './fixtures/required-fixture';
@@ -112,12 +112,12 @@ describe('ioc-header', (): void => {
       expect(result.page.iocHeader?.identity?.facts).toHaveLength(1);
     });
     it('rejects toolbar conflicts, hidden/unknown/duplicate filter ownership and duplicate page identity', (): void => {
-      type HeaderMutationDoc = {
+      interface HeaderMutationDoc {
         dashboardToolbar?: string;
         iocHeader: { filterIds?: string[] };
         filters: Array<{ visible?: boolean }>;
         sections: Array<{ components: unknown[] }>;
-      };
+      }
       const mutations: Array<(d: HeaderMutationDoc) => void> = [
         (d): string => (d.dashboardToolbar = 'visible'),
         (d): {} => (d.iocHeader = {}),
@@ -155,14 +155,14 @@ describe('ioc-header', (): void => {
       JSON.parse(
         readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json', 'utf8'),
       );
-    type RegionDoc = {
+    interface RegionDoc {
       hierarchy?: unknown;
       display?: string;
       selection: { mode: string };
       hierarchyPicker?: string;
       treeSelection?: string;
       searchable?: boolean;
-    };
+    }
     it.each<readonly [string, (region: RegionDoc) => void]>([
       [
         'flat',
@@ -510,7 +510,7 @@ describe('ioc-header-controls', (): void => {
       }
       expect(parsed.page.filters?.some((filter): boolean => filter.id === 'region')).toBe(false);
     });
-    type HeaderControlsDoc = {
+    interface HeaderControlsDoc {
       schemaVersion: string;
       filters: Array<Record<string, unknown>>;
       sections: Array<{
@@ -521,7 +521,7 @@ describe('ioc-header-controls', (): void => {
           };
         }>;
       }>;
-    };
+    }
     it.each<readonly [string, (d: HeaderControlsDoc) => void]>([
       ['mixed lists', (d): string[] => (d.sections[0].components[0].props.filterIds = ['stat-year'])],
       [
@@ -954,15 +954,15 @@ describe('ioc-region-policy', (): void => {
 });
 
 describe('level-url', (): void => {
-  const parsePage = __m_parsePage_2;
+  const parseFixturePage = __m_parsePage_2;
   describe('IOC Header 固定组织 URL 输入', (): void => {
     it('无需映射字段，旧版本 IOC 页面也可沿用原声明', (): void => {
-      const before = JSON.stringify(document);
+      const before = JSON.stringify(regionPage);
       for (const schemaVersion of ['6.41', '6.75', '6.78']) {
-        expect(parsePage({ ...document, schemaVersion }).ok).toBe(true);
+        expect(parseFixturePage({ ...regionPage, schemaVersion }).ok).toBe(true);
       }
-      expect(JSON.stringify(document)).toBe(before);
-      const parsed = parsePage(document);
+      expect(JSON.stringify(regionPage)).toBe(before);
+      const parsed = parseFixturePage(regionPage);
       if (!parsed.ok) {
         throw Error(JSON.stringify(parsed.errors));
       }
@@ -976,9 +976,9 @@ describe('level-url', (): void => {
     });
 
     it('普通页面保留同形层级筛选，组织专用键不自动进入其 URL 输入', (): void => {
-      const ordinary = structuredClone(document);
+      const ordinary = structuredClone(regionPage);
       Reflect.deleteProperty(ordinary, 'iocHeader');
-      const parsed = parsePage(ordinary);
+      const parsed = parseFixturePage(ordinary);
       if (!parsed.ok) {
         throw Error(JSON.stringify(parsed.errors));
       }
@@ -989,21 +989,21 @@ describe('level-url', (): void => {
     });
 
     it('固定组织参数名由 IOC Header 保留，普通页面仍可使用同名独立输入', (): void => {
-      const raw = structuredClone(document);
+      const raw = structuredClone(regionPage);
       Object.assign(raw, {
         filters: [...raw.filters, { id: 'rep-office', type: 'search', visible: false }],
       });
-      expect(parsePage(raw).errors).toContainEqual(
+      expect(parseFixturePage(raw).errors).toContainEqual(
         expect.objectContaining({ message: 'URL 参数名重复:rep-office' }),
       );
       Reflect.deleteProperty(raw, 'iocHeader');
-      expect(parsePage(raw).ok).toBe(true);
+      expect(parseFixturePage(raw).ok).toBe(true);
     });
 
     it('撤回的通用映射不是页面协议字段', (): void => {
-      const raw = structuredClone(document);
+      const raw = structuredClone(regionPage);
       Object.assign(raw.filters[0], { urlParams: { byLevel: { office: 'rep-office' } } });
-      expect(parsePage(raw).ok).toBe(false);
+      expect(parseFixturePage(raw).ok).toBe(false);
     });
   });
 });

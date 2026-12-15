@@ -1,3 +1,17 @@
+import {
+  readFileSync,
+  mkdtempSync,
+  writeFileSync,
+  existsSync,
+  rmSync,
+  readdirSync,
+  statSync,
+} from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { RawPageFixture } from './fixtures/raw-page';
 import type { TypedError } from '../src/errors';
 import { describe, expect, it, afterAll } from 'vitest';
@@ -9,26 +23,21 @@ import {
   usesLegacyReportHeaderPeriod,
 } from '../src/normalize';
 import { type Page } from '../src/page-types';
-import { parsePage, validate as __m_validate_3, validate as __m_validate_4 } from '../src/validate';
-import { versionPolicy } from '../src/version';
+import {
+  parsePage as parsePageInput,
+  validate as __m_validate_3,
+  validate as __m_validate_4,
+} from '../src/validate';
+import { versionPolicy as pageVersionPolicy } from '../src/version';
 import {
   documentUsesRuntimeBackToolbar,
   documentLayoutForm,
   parsePage as __m_parsePage_2,
   requiredMinorVersion,
   sectionBackdrop,
-  validate,
+  validate as validateInternalPage,
   parsePage as __m_parsePage_5,
 } from '../src/internal';
-import {
-  readFileSync,
-  mkdtempSync,
-  writeFileSync,
-  existsSync,
-  rmSync,
-  readdirSync,
-  statSync,
-} from 'node:fs';
 import {
   normalizePageDocument,
   parsePage as __m_parsePage_3,
@@ -36,18 +45,13 @@ import {
   canonicalizeJson,
   versionPolicy as __m_versionPolicy_2,
 } from '../src/index';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { componentLayoutZ } from '../src/schema/primitives';
 import { metricCardComponentZ } from '../src/schema/components/metric-card';
 import { type Page as __m_Page_2 } from '../src/page';
 import { initialTabSelections, tabSearch } from '../src/components/tab-state';
-import fixture from '../fixtures/contract-valid/tab-mixed-content.json';
+import mixedTabs from '../fixtures/contract-valid/tab-mixed-content.json';
 import __m_fixture_2 from '../fixtures/contract-valid/tab-url-initialization.json';
-import source from '../fixtures/contract-valid/tab-url-source.json';
+import tabSource from '../fixtures/contract-valid/tab-url-source.json';
 import { parsePage as __m_parsePage_4 } from '../src';
 import { migrateURLNavigation } from '../../../tools/scripts/migrate-url-navigation';
 import { requiredFixture } from './fixtures/required-fixture';
@@ -55,7 +59,7 @@ import { requiredFixture } from './fixtures/required-fixture';
 describe('normalize-acl', (): void => {
   function minimalPage(overrides: Partial<Page> = {}): Page {
     return {
-      schemaVersion: versionPolicy.current,
+      schemaVersion: pageVersionPolicy.current,
       id: 'acl-test-page',
       layout: 'report',
       dataSources: {
@@ -176,7 +180,7 @@ describe('normalize-acl', (): void => {
         },
       ],
       [
-        versionPolicy.current,
+        pageVersionPolicy.current,
         {
           legacyReportHeaderPeriod: false,
           legacyCandidateSearch: false,
@@ -347,7 +351,7 @@ describe('normalize-acl', (): void => {
 
     it('re-parses office-navigation pages idempotently without module-level state', (): void => {
       const raw = {
-        schemaVersion: versionPolicy.current,
+        schemaVersion: pageVersionPolicy.current,
         id: 'office-nav-roundtrip',
         layout: 'dashboard',
         dataSources: {
@@ -380,14 +384,14 @@ describe('normalize-acl', (): void => {
         ],
       };
 
-      const first = parsePage(raw);
+      const first = parsePageInput(raw);
       expect(first.ok).toBe(true);
       if (!first.ok) {
         throw new Error(JSON.stringify(first.errors));
       }
       expect(first.page.filters?.some((filter): boolean => filter.id === 'region')).toBe(true);
 
-      const second = parsePage(first.page);
+      const second = parsePageInput(first.page);
       expect(second.ok).toBe(true);
       if (!second.ok) {
         throw new Error(JSON.stringify(second.errors));
@@ -404,7 +408,7 @@ describe('page-layout', (): void => {
    * 「不声明等于旧观感」，也钉住 backdrop 的三条分区边界与能力下限探测。
    */
 
-  type DashboardPageDoc = {
+  interface DashboardPageDoc {
     schemaVersion: string;
     id: string;
     layoutForm: string;
@@ -416,7 +420,7 @@ describe('page-layout', (): void => {
       columnTracks?: unknown[];
       components: Array<Record<string, unknown> & { layout: { span: number; layer?: string } }>;
     }>;
-  };
+  }
 
   function dashboardPage(): DashboardPageDoc {
     return structuredClone({
@@ -503,7 +507,9 @@ describe('page-layout', (): void => {
     it('形态是封闭闭集，闭集外的取值被结构校验拒绝', (): void => {
       const page = dashboardPage();
       page.layoutForm = 'kiosk';
-      expect(validate(page)).toContainEqual(expect.objectContaining({ path: '/layoutForm' }));
+      expect(validateInternalPage(page)).toContainEqual(
+        expect.objectContaining({ path: '/layoutForm' }),
+      );
     });
 
     it('DashboardToolbar 缺省显示，6.0 可显式隐藏', (): void => {
@@ -517,7 +523,7 @@ describe('page-layout', (): void => {
       const hidden = dashboardPage();
       hidden.schemaVersion = '6.5';
       hidden.dashboardToolbar = 'hidden';
-      expect(validate(hidden)).toEqual([]);
+      expect(validateInternalPage(hidden)).toEqual([]);
       expect(requiredMinorVersion(hidden)).toBe(0);
       const parsedHidden = parsePage(hidden);
       expect(parsedHidden.ok).toBe(true);
@@ -530,7 +536,7 @@ describe('page-layout', (): void => {
   describe('分区叠放层', (): void => {
     it('backdrop 分区通过校验，并能被读出来', (): void => {
       const page = dashboardPage();
-      expect(validate(page)).toEqual([]);
+      expect(validateInternalPage(page)).toEqual([]);
       const parsed = parsePage(page);
       expect(parsed.ok).toBe(true);
       if (!parsed.ok) {
@@ -553,7 +559,7 @@ describe('page-layout', (): void => {
     it('一个分区最多一个 backdrop', (): void => {
       const page = dashboardPage();
       page.sections[0].components[1].layout.layer = 'backdrop';
-      const errors = validate(page);
+      const errors = validateInternalPage(page);
       expect(errors).toContainEqual(
         expect.objectContaining({ path: '/sections/0/components/0/layout/layer' }),
       );
@@ -565,7 +571,7 @@ describe('page-layout', (): void => {
     it('只有 backdrop 的分区被拒绝：没有可叠放其上的组件', (): void => {
       const page = dashboardPage();
       page.sections[0].components = [page.sections[0].components[0]];
-      expect(validate(page)).toContainEqual(
+      expect(validateInternalPage(page)).toContainEqual(
         expect.objectContaining({ path: '/sections/0/components' }),
       );
     });
@@ -578,7 +584,7 @@ describe('page-layout', (): void => {
         } else {
           page.sections[0].container = container;
         }
-        expect(validate(page)).toContainEqual(
+        expect(validateInternalPage(page)).toContainEqual(
           expect.objectContaining({ path: '/sections/0/container' }),
         );
       }
@@ -607,7 +613,7 @@ describe('page-layout', (): void => {
           ],
         },
       };
-      expect(validate(page)).toContainEqual(
+      expect(validateInternalPage(page)).toContainEqual(
         expect.objectContaining({
           path: '/sections/0/components/1/props/tabs/0/component/layout/layer',
         }),
@@ -618,13 +624,13 @@ describe('page-layout', (): void => {
   describe('分区受控列轨', (): void => {
     it('缺省仍为 12 列，5.3 可声明最多 12 条正整数权重轨', (): void => {
       const legacy = dashboardPage();
-      expect(validate(legacy)).toEqual([]);
+      expect(validateInternalPage(legacy)).toEqual([]);
 
       const weighted = dashboardPage();
       weighted.schemaVersion = '6.5';
       weighted.sections[0].columnTracks = [29, 29, 22];
       weighted.sections[0].components[1].layout.span = 1;
-      expect(validate(weighted)).toEqual([]);
+      expect(validateInternalPage(weighted)).toEqual([]);
       const parsed = parsePage(weighted);
       expect(parsed.ok).toBe(true);
       if (parsed.ok) {
@@ -638,7 +644,7 @@ describe('page-layout', (): void => {
         page.schemaVersion = '6.5';
         page.sections[0].columnTracks = tracks;
         expect(
-          validate(page).some((error): boolean =>
+          validateInternalPage(page).some((error): boolean =>
             error.path.startsWith('/sections/0/columnTracks'),
           ),
           JSON.stringify(tracks),
@@ -650,10 +656,10 @@ describe('page-layout', (): void => {
       const page = dashboardPage();
       page.schemaVersion = '6.5';
       page.sections[0].columnTracks = [29, 29, 22];
-      expect(validate(page)).toContainEqual(
+      expect(validateInternalPage(page)).toContainEqual(
         expect.objectContaining({ path: '/sections/0/components/1/layout/span' }),
       );
-      expect(validate(page)).not.toContainEqual(
+      expect(validateInternalPage(page)).not.toContainEqual(
         expect.objectContaining({ path: '/sections/0/components/0/layout/span' }),
       );
     });
@@ -1017,7 +1023,7 @@ describe('layout-strict-zero-usage', (): void => {
           },
         ],
       };
-      expect(validate(page)).toContainEqual(
+      expect(validateInternalPage(page)).toContainEqual(
         expect.objectContaining({ path: '/sections/0/components/0/layout/spans' }),
       );
     });
@@ -1112,9 +1118,9 @@ describe('tab-mixed-content', (): void => {
     it('rejects headers, nested Tabs, a backdrop and an insufficient capability version', (): void => {
       for (const component of [
         { id: 'header', type: 'reportHeader', layout: { span: 12 }, props: { title: '非法页头' } },
-        structuredClone(fixture.sections[0].components[0]),
+        structuredClone(mixedTabs.sections[0].components[0]),
       ]) {
-        const page = structuredClone(fixture) as {
+        const page = structuredClone(mixedTabs) as {
           sections: Array<{
             components: Array<{ props: { tabs: Array<{ components: unknown[] }> } }>;
           }>;
@@ -1122,7 +1128,7 @@ describe('tab-mixed-content', (): void => {
         page.sections[0].components[0].props.tabs[0].components = [component];
         expect(validate(page).length).toBeGreaterThan(0);
       }
-      const backdrop = structuredClone(fixture) as {
+      const backdrop = structuredClone(mixedTabs) as {
         sections: Array<{
           components: Array<{
             props: { tabs: Array<{ components: Array<{ layout: { layer?: string } }> }> };
@@ -1133,10 +1139,10 @@ describe('tab-mixed-content', (): void => {
       expect(
         validate(backdrop).some((error): boolean => error.path.endsWith('/layout/layer')),
       ).toBe(true);
-      expect(validate({ ...fixture, schemaVersion: '6.31' }).length).toBeGreaterThan(0);
+      expect(validate({ ...mixedTabs, schemaVersion: '6.31' }).length).toBeGreaterThan(0);
     });
     it('rejects malformed raw Tab entries without throwing from guided diagnostics', (): void => {
-      const malformed = structuredClone(fixture) as {
+      const malformed = structuredClone(mixedTabs) as {
         sections: Array<{ components: Array<{ props: { tabs: unknown[] } }> }>;
       };
       malformed.sections[0].components[0].props.tabs = [
@@ -1148,7 +1154,7 @@ describe('tab-mixed-content', (): void => {
       expect(validate(malformed).length).toBeGreaterThan(0);
     });
     it('restores only declared Tabs and preserves other URL inputs across several containers', (): void => {
-      const result = parsePage(fixture);
+      const result = parsePageInput(mixedTabs);
       if (!result.ok) {
         throw Error(JSON.stringify(result.errors));
       }
@@ -1172,7 +1178,7 @@ describe('tab-url-initialization', (): void => {
   const parsePage = __m_parsePage_4;
   describe('Tab URL 初始化协议', (): void => {
     it('完整来源页和目标页合法，声明需要 6.33，旧页面保持可读', (): void => {
-      expect(parsePage(source).ok).toBe(true);
+      expect(parsePage(tabSource).ok).toBe(true);
       expect(parsePage(fixture).ok).toBe(true);
       expect(parsePage({ ...fixture, schemaVersion: '6.32' }).ok).toBe(false);
       expect(parsePage({ ...fixture, schemaVersion: '5.4' }).ok).toBe(false);

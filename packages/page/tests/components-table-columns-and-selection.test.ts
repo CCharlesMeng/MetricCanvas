@@ -7,14 +7,14 @@ import columnEnumPage from '../fixtures/contract-valid/table-column-enums.json';
 import { stableRowQuery } from '../src/table/expansion';
 import { type EffectiveQuery } from '../src/query';
 
-type TableFixture<Props> = {
+interface TableFixture<Props> {
   schemaVersion: string;
   sections: Array<{ components: Array<{ id: string; props: Props }> }>;
-};
+}
 
-type SelectionColumn = {
+interface SelectionColumn {
   selection: { writes: Record<string, { level?: string; value?: string }> };
-};
+}
 
 type SelectionFixture = TableFixture<{ columns: SelectionColumn[] }> & {
   filters: Array<{ id: string } & Record<string, unknown>>;
@@ -113,7 +113,12 @@ describe('table-selection-level', (): void => {
       const table = source.sections[0].components[1];
       source.schemaVersion = '6.94';
       const children = table.props.columns;
-      type ColumnGroup = { kind: 'group'; id: string; title: string; children: SelectionColumn[] };
+      interface ColumnGroup {
+        kind: 'group';
+        id: string;
+        title: string;
+        children: SelectionColumn[];
+      }
       const grouped: { columns: SelectionColumn[] | ColumnGroup[] } = table.props;
       grouped.columns = [{ kind: 'group', id: 'organizations', title: '组织', children }];
       const parsed = parsePage(source);
@@ -438,7 +443,7 @@ describe('table-row-number', (): void => {
   });
 });
 
-type ChildExpansion = {
+interface ChildExpansion {
   data: { bindings: Record<string, unknown>; field?: string };
   table: {
     rowKey?: string;
@@ -448,14 +453,14 @@ type ChildExpansion = {
     pagination?: unknown;
     rowExpansion?: ChildExpansion;
   };
-};
-type ParentTable = {
+}
+interface ParentTable {
   id: string;
   data: { main: string };
   props: { rowKey?: string; rowExpansion: ChildExpansion; toolbar?: unknown };
-};
+}
 type SecondaryTable = Omit<ParentTable, 'props'> & { props: Partial<ParentTable['props']> };
-type ExpansionFixture = {
+interface ExpansionFixture {
   schemaVersion: string;
   sections: Array<{ components: [ParentTable, ...SecondaryTable[]] }>;
   dataSources: Record<
@@ -469,7 +474,7 @@ type ExpansionFixture = {
       };
     }
   >;
-};
+}
 
 function expansionPage(kind = 'query'): ExpansionFixture {
   return JSON.parse(
@@ -664,7 +669,9 @@ describe('row-expansion', (): void => {
 });
 
 describe('missing-key-policy', (): void => {
-  type MissingKeyFixture = { dataSources: { combined: { compute: Record<string, unknown>[] } } };
+  interface MissingKeyFixture {
+    dataSources: { combined: { compute: Record<string, unknown>[] } };
+  }
   const fixture = (): MissingKeyFixture =>
     JSON.parse(
       readFileSync(

@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
 import type {
   AiSummaryComponent,
   CompositeCardComponent,
@@ -5,22 +9,18 @@ import type {
   ReportHeaderComponent,
 } from '../src/page-types';
 import { pageFiles, pageFilesById } from '../../../tools/scripts/page-files.mjs';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
 import {
   componentCatalog,
   validate,
   type Page,
   aiSummaryRelatedData,
   flattenPageComponents,
-  normalizePageDocument,
-  parsePage,
+  normalizePageDocument as normalizeInternalPage,
+  parsePage as parseInternalPage,
   derivePageCapabilities,
 } from '../src/internal';
-import fixture from '../fixtures/contract-valid/report-ai-summary-regions.json';
-import legacy from '../fixtures/contract-valid/report-ai-summary.json';
+import regionReport from '../fixtures/contract-valid/report-ai-summary-regions.json';
+import legacySummary from '../fixtures/contract-valid/report-ai-summary.json';
 import __m_fixture_2 from '../fixtures/contract-valid/report-ai-summary.json';
 import { automaticQueryTableSources } from '../../data-execution/src/source-program/table-pagination';
 import inlineReport from '../fixtures/contract-valid/inline-report.json';
@@ -276,11 +276,11 @@ describe('flow-report-components', (): void => {
 });
 
 describe('ai-summary', (): void => {
-  type SummaryFixture = {
+  interface SummaryFixture {
     sections: Array<{
       components: Array<{ data?: { main: string }; props: { promptTemplate?: string } }>;
     }>;
-  };
+  }
 
   function document(): Page {
     return {
@@ -436,14 +436,14 @@ describe('ai-summary', (): void => {
 
 describe('ai-summary-regions', (): void => {
   function setup(): Page {
-    const result = parsePage(fixture);
+    const result = parseInternalPage(regionReport);
     if (!result.ok) {
       throw Error(JSON.stringify(result.errors));
     }
     return result.page;
   }
   function summary(page: Page, id: string): AiSummaryComponent {
-    const component = flattenPageComponents(page).find((component): boolean => component.id === id);
+    const component = flattenPageComponents(page).find((candidate): boolean => candidate.id === id);
     if (component?.type !== 'aiSummary') {
       throw Error(`Missing summary ${id}`);
     }
@@ -453,7 +453,7 @@ describe('ai-summary-regions', (): void => {
     return Object.keys(aiSummaryRelatedData(page, summary(page, id).props, tabs, id));
   }
   function card(page: Page, id = 'left-card'): CompositeCardComponent {
-    const component = flattenPageComponents(page).find((component): boolean => component.id === id);
+    const component = flattenPageComponents(page).find((candidate): boolean => candidate.id === id);
     if (component?.type !== 'compositeCard') {
       throw Error('Missing card');
     }
@@ -462,7 +462,7 @@ describe('ai-summary-regions', (): void => {
 
   describe('AI summary composition and explicit container scope', (): void => {
     it('accepts the same feature page used by Playground, with independent, section, card and Tab summaries', (): void => {
-      expect(validate(fixture)).toEqual([]);
+      expect(validate(regionReport)).toEqual([]);
       const page = setup();
       expect(sources(page, 'page-ai')).toEqual(['comparison', 'usage']);
       expect(sources(page, 'section-ai')).toEqual(['usage']);
@@ -600,13 +600,13 @@ describe('ai-summary-regions', (): void => {
       ).toBe(true);
     });
     it('keeps legacy order readable but refuses to write a new-version document with that order', (): void => {
-      const unordered = structuredClone(legacy);
+      const unordered = structuredClone(legacySummary);
       unordered.sections[2].components.reverse();
       unordered.sections[3].components.reverse();
       expect(validate(unordered)).toEqual([]);
-      expect(normalizePageDocument(unordered).ok).toBe(false);
-      const ordered = structuredClone(legacy);
-      const result = normalizePageDocument(ordered);
+      expect(normalizeInternalPage(unordered).ok).toBe(false);
+      const ordered = structuredClone(legacySummary);
+      const result = normalizeInternalPage(ordered);
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect(validate(result.document)).toEqual([]);
@@ -860,7 +860,7 @@ describe('report-dsl', (): void => {
       const document = structuredClone(mixedPage);
       const section = document.sections[0];
       section.components = section.components.filter((item): boolean => item.id !== 'sales-trend');
-      const result = parsePage(document);
+      const result = parseInternalPage(document);
       if (!result.ok) {
         throw new Error(JSON.stringify(result.errors));
       }
@@ -927,7 +927,7 @@ describe('report-dsl', (): void => {
 describe('report-date-filters', (): void => {
   const fixture = __m_fixture_3;
   const parsePage = __m_parsePage_2;
-  type MutableReportDatePage = {
+  interface MutableReportDatePage {
     schemaVersion: string;
     id: string;
     layout?: string;
@@ -949,7 +949,7 @@ describe('report-date-filters', (): void => {
       }
     >;
     sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
-  };
+  }
   const clone = (): MutableReportDatePage => structuredClone(fixture) as unknown as MutableReportDatePage;
   describe('report date contracts and atomic extraction', (): void => {
     it('reads 6.12 without date features and gates new fields at 6.13', (): void => {
@@ -968,9 +968,9 @@ describe('report-date-filters', (): void => {
     });
     it('rejects broken/duplicate/hidden/non-date header references', (): void => {
       for (const ids of [['missing'], ['period-filter', 'period-filter']]) {
-        const p = clone();
-        p.sections[0].components[0].props.filterIds = ids;
-        expect(parsePage(p).ok).toBe(false);
+        const invalidHeader = clone();
+        invalidHeader.sections[0].components[0].props.filterIds = ids;
+        expect(parsePage(invalidHeader).ok).toBe(false);
       }
       const p = clone();
       p.filters[0].visible = false;
@@ -1378,12 +1378,12 @@ describe('text-composition', (): void => {
   const fixture = __m_fixture_6;
   const parsePage = __m_parsePage_5;
   const normalizePageDocument = __m_normalizePageDocument_3;
-  type MutableTextDoc = {
+  interface MutableTextDoc {
     schemaVersion: string;
     dataSources: Record<string, unknown>;
     params: { display: unknown[] };
     sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
-  };
+  }
   function document(): MutableTextDoc {
     return structuredClone(fixture) as unknown as MutableTextDoc;
   }

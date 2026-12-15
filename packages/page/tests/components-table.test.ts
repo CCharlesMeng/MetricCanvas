@@ -1,15 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { RawComponentPage, RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import { validate, parsePage } from '../src/validate';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { lintPageTables } from '../src/lint/table-linter';
 import { requiredMinorVersion, versionPolicy } from '../src/version';
 import { upgradePageDocument } from '../src/upgrade/upgrade-document';
 import { legacyTableCandidateSearch } from '../src/table/candidate-search';
-import sample from '../fixtures/contract-valid/table-header-filter-defaults-query.json';
+import queryDefaults from '../fixtures/contract-valid/table-header-filter-defaults-query.json';
 import local from '../fixtures/contract-valid/table-header-filter-defaults.json';
-import document from '../fixtures/contract-valid/table-header-filter-defaults.json';
+import localDefaults from '../fixtures/contract-valid/table-header-filter-defaults.json';
 import join from '../fixtures/contract-valid/paged-join-query-page.json';
 import joinSample from '../fixtures/contract-valid/paged-join-query-page.json';
 import { resolvePageParams } from '../src/params/resolve-page-params';
@@ -1205,10 +1205,10 @@ describe('table-filter-search', (): void => {
 });
 
 describe('table-header-params', (): void => {
-  function fixture(): typeof sample {
-    return structuredClone(sample);
+  function fixture(): typeof queryDefaults {
+    return structuredClone(queryDefaults);
   }
-  type HeaderProps = (typeof sample.sections)[number]['components'][number]['props'];
+  type HeaderProps = (typeof queryDefaults.sections)[number]['components'][number]['props'];
   type HeaderColumn = Extract<HeaderProps, { columns: unknown[] }>['columns'][number];
   const target = (raw: ReturnType<typeof fixture>): HeaderColumn => {
     const props = raw.sections[1].components[0].props;
@@ -1218,7 +1218,7 @@ describe('table-header-params', (): void => {
     return props.columns[2];
   };
   it('accepts exactly the confirmed select contract and capability paths', (): void => {
-    expect(parsePage(sample).ok).toBe(true);
+    expect(parsePage(queryDefaults).ok).toBe(true);
     expect(parsePage(local).ok).toBe(true);
     const raw = fixture();
     expect(target(raw).filterable).toEqual({
@@ -1265,9 +1265,9 @@ describe('table-header-params', (): void => {
       { field: 'amount' },
     ];
     for (const patch of paths) {
-      const raw = fixture();
-      Object.assign(target(raw), patch);
-      expect(parsePage(raw).ok).toBe(false);
+      const patched = fixture();
+      Object.assign(target(patched), patch);
+      expect(parsePage(patched).ok).toBe(false);
     }
   });
   it('requires dimension declaration and verifies dim_name against actual query mapping', (): void => {
@@ -1317,9 +1317,11 @@ describe('table-header-params', (): void => {
     expect(parsePage(raw).ok).toBe(false);
   });
   it('keeps optional absence distinct from explicit invalid values and checks saved dictionary values', (): void => {
-    expect(resolvePageParams(sample).ok).toBe(true);
+    expect(resolvePageParams(queryDefaults).ok).toBe(true);
     for (const value of [[], ['东区', '东区'], ['unknown'], [1], ['["东区"]']]) {
-      expect(resolvePageParams(sample, { 'region-input': value })).toMatchObject({ ok: false });
+      expect(resolvePageParams(queryDefaults, { 'region-input': value })).toMatchObject({
+        ok: false,
+      });
     }
     const raw = fixture();
     Object.assign(raw.params.query.dimensions[0], { dim_value_list: ['unknown'] });
@@ -1332,7 +1334,7 @@ describe('table-header-params', (): void => {
     });
   });
   it('preserves header-only declarations through parameter extraction and applying an empty selection', (): void => {
-    const extracted = extractPageParams(sample, { baseline: 'test-header-params' });
+    const extracted = extractPageParams(queryDefaults, { baseline: 'test-header-params' });
     expect(extracted.ok).toBe(true);
     if (!extracted.ok) {
       return;
@@ -1340,7 +1342,7 @@ describe('table-header-params', (): void => {
     const applied = applyPageParamSelection(extracted, []);
     expect(applied.ok).toBe(true);
     if (applied.ok) {
-      expect(applied.document.params).toEqual(sample.params);
+      expect(applied.document.params).toEqual(queryDefaults.params);
       expect(parsePage(applied.document).ok).toBe(true);
     }
   });
@@ -1659,8 +1661,8 @@ describe('table-search-options', (): void => {
 
 describe('table-header-defaults', (): void => {
   it('accepts fixed defaults and enforces capability even for explicit empty arrays', (): void => {
-    expect(parsePage(document).ok).toBe(true);
-    const raw = JSON.parse(JSON.stringify(document));
+    expect(parsePage(localDefaults).ok).toBe(true);
+    const raw = JSON.parse(JSON.stringify(localDefaults));
     Object.assign(raw.sections[2].components[0].props.columns[1].filterable, { defaultValues: [] });
     expect(columnDefaultPaths(raw)).toContain(
       '/sections/2/components/0/props/columns/1/filterable/defaultValues',
@@ -1674,7 +1676,7 @@ describe('table-header-defaults', (): void => {
     });
   });
   it('rejects repeated, wrongly typed and out-of-dictionary values at their paths', (): void => {
-    const raw = JSON.parse(JSON.stringify(document));
+    const raw = JSON.parse(JSON.stringify(localDefaults));
     const column = raw.sections[2].components[0].props.columns[1];
     for (const values of [['pending', 'pending'], [1], ['unknown']]) {
       Object.assign(column.filterable, { defaultValues: values });
@@ -1685,10 +1687,10 @@ describe('table-header-defaults', (): void => {
         ]),
       });
     }
-    expect(JSON.stringify(document)).toContain('"defaultValues":["pending"]');
+    expect(JSON.stringify(localDefaults)).toContain('"defaultValues":["pending"]');
   });
   it('rejects references, non-select defaults and non-main field bindings', (): void => {
-    const raw = JSON.parse(JSON.stringify(document));
+    const raw = JSON.parse(JSON.stringify(localDefaults));
     const column = raw.sections[2].components[0].props.columns[1];
     Object.assign(column.filterable, { defaultValues: { param: 'status' } });
     expect(parsePage(raw).ok).toBe(false);
@@ -1704,7 +1706,7 @@ describe('table-header-defaults', (): void => {
     });
   });
   it('finds grouped and expanded-row capability paths without accepting child filtering', (): void => {
-    const raw = JSON.parse(JSON.stringify(document));
+    const raw = JSON.parse(JSON.stringify(localDefaults));
     const table = raw.sections[2].components[0];
     Object.assign(table.props, {
       columns: [{ kind: 'group', id: 'group', title: '组', children: table.props.columns }],
@@ -1830,8 +1832,8 @@ describe('table-absolute-display-limit', (): void => {
       (component: { type: string }): boolean => component.type === 'table',
     ).props.rowExpansion.table.columns;
     const column = columns.find(
-      (column: { field: string | { field: string } }): boolean =>
-        typeof column.field === 'object' && column.field.field === 'amount',
+      (candidate: { field: string | { field: string } }): boolean =>
+        typeof candidate.field === 'object' && candidate.field.field === 'amount',
     );
     column.absoluteDisplayLimit = 500;
     page.schemaVersion = '6.119';

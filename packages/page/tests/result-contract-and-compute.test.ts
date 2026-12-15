@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import {
@@ -12,7 +13,6 @@ import {
 } from '../src/internal';
 import { computeOutputFields, isFoldingOperator } from '../src/compute';
 import { validate } from '../src/validate';
-import { readFileSync } from 'node:fs';
 
 describe('result-field-contract', (): void => {
   /**

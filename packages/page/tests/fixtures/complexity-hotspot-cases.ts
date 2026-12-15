@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { InlineSource, QuerySource } from '../../src/query/data-source';
 
 // These inputs deliberately violate the page contract before the validators run.
-type FixturePage<T = InlineSource | QuerySource> = {
+interface FixturePage<T = InlineSource | QuerySource> {
   dataSources: Record<string, { source: T }>;
   sections: Array<{
     components: Array<{
@@ -15,12 +15,12 @@ type FixturePage<T = InlineSource | QuerySource> = {
     }>;
   }>;
   detailViews?: unknown[];
-};
-type ChildTableFixture = {
+}
+interface ChildTableFixture {
   pagination?: { mode: string; pageSize: number };
   columns: Array<{ filterable?: unknown }>;
-};
-type MutableParent = {
+}
+interface MutableParent {
   id: string;
   data: { main: string };
   visibleWhen?: unknown;
@@ -35,15 +35,15 @@ type MutableParent = {
       table: ChildTableFixture;
     };
   };
-};
-type InlineParent = {
+}
+interface InlineParent {
   id: string;
   data: { main: string };
   props: {
     rowKey: string;
     rowExpansion: { data: { field: string }; table: ChildTableFixture };
   };
-};
+}
 
 function fixture<T = InlineSource | QuerySource>(name: string): FixturePage<T> {
   return JSON.parse(

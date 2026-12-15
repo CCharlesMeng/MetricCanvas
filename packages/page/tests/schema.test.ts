@@ -1,18 +1,18 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import Ajv from 'ajv';
 import inlineReport from '../fixtures/contract-valid/inline-report.json';
 import queryDashboard from '../fixtures/contract-valid/query-dashboard.json';
 import {
-  pageSchema,
+  pageSchema as internalPageSchema,
   pageAuthoringSchema,
   versionPolicy as __m_versionPolicy_2,
 } from '../src/internal';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { pageSchema as __m_pageSchema_2 } from '../src/schema';
 import { deriveAuthoringSchema } from '../src/schema-canonical';
 import { deriveProfileAuthoringSchema } from '../src/schema-profile';
-import { versionPolicy } from '../src/version';
+import { versionPolicy as pageVersionPolicy } from '../src/version';
 import { type InlineDataSource, type QueryDataSource } from '../src/query/data-source';
 import {
   type BooleanFilterDeclaration,
@@ -47,11 +47,11 @@ import legacyLayoutDashboard from '../fixtures/contract-valid/legacy-layout-dash
 import tabContentTable from '../fixtures/contract-valid/tab-content-table.json';
 import { rowExpansionErrors } from '../src/table/validate-expansion';
 import { presentationPolicyErrors } from '../src/edit/presentation-policy';
-import { parsePage, validate } from '../src/validate';
+import { parsePage, validate as validatePageInput } from '../src/validate';
 import type { TypedError } from '../src/errors';
 import type { Page } from '../src/page';
 import { hotspotCases } from './fixtures/complexity-hotspot-cases';
-import expected from './fixtures/complexity-hotspot-errors.json';
+import hotspotErrors from './fixtures/complexity-hotspot-errors.json';
 import dateFixture from '../fixtures/contract-valid/report-date-filters-page.json';
 import joinFixture from '../fixtures/contract-valid/paged-join-page.json';
 import __m_expected_2 from './fixtures/complexity-validation-errors.json';
@@ -69,7 +69,7 @@ describe('schema-boundaries', (): void => {
    */
 
   const ajv = new Ajv({ allErrors: true, strict: false });
-  const validate = ajv.compile(pageSchema as Record<string, unknown>);
+  const validate = ajv.compile(internalPageSchema as Record<string, unknown>);
 
   function expectValid(description: string, document: unknown): void {
     const valid = validate(document) as boolean;
@@ -364,11 +364,15 @@ describe('schema-profile', (): void => {
   const repoRoot = resolve(import.meta.dirname, '../../..');
 
   describe('profile-scoped authoring schemas (Phase 3)', (): void => {
-    const fullAuthoring = deriveAuthoringSchema(pageSchema, versionPolicy.current);
-    const reportSchema = deriveProfileAuthoringSchema(pageSchema, versionPolicy.current, 'report');
+    const fullAuthoring = deriveAuthoringSchema(pageSchema, pageVersionPolicy.current);
+    const reportSchema = deriveProfileAuthoringSchema(
+      pageSchema,
+      pageVersionPolicy.current,
+      'report',
+    );
     const dashboardSchema = deriveProfileAuthoringSchema(
       pageSchema,
-      versionPolicy.current,
+      pageVersionPolicy.current,
       'dashboard',
     );
 
@@ -610,7 +614,7 @@ describe('authoring-schema', (): void => {
   type SchemaNode = Record<string, unknown>;
 
   const ajv = new Ajv({ allErrors: true, strict: false });
-  const validateCompat = ajv.compile(pageSchema as SchemaNode);
+  const validateCompat = ajv.compile(internalPageSchema as SchemaNode);
   const validateAuthoring = ajv.compile(pageAuthoringSchema as SchemaNode);
 
   function walkSchema(node: unknown, visit: (obj: SchemaNode) => void): void {
@@ -861,10 +865,12 @@ describe('complexity-hotspot-parity', (): void => {
     it.each(Object.entries(hotspotCases()))('%s', (name, page): void => {
       const original = structuredClone(page);
       const result = {
-        expansion: rowExpansionErrors(page as Page, validate),
+        expansion: rowExpansionErrors(page as Page, validatePageInput),
         policy: presentationPolicyErrors(page as Page),
       };
-      expect(JSON.parse(JSON.stringify(result))).toEqual(expected[name as keyof typeof expected]);
+      expect(JSON.parse(JSON.stringify(result))).toEqual(
+        hotspotErrors[name as keyof typeof hotspotErrors],
+      );
       expect(page).toEqual(original);
     });
   });

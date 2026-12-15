@@ -1,16 +1,17 @@
-import type { NumberRangeValue } from '../src/filters/filter-types';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import type { NumberRangeValue } from '../src/filters/filter-types';
 import { describe, expect, it } from 'vitest';
 import {
-  parsePage,
+  parsePage as parseInternalPage,
   validate,
   flattenPageComponents,
   type Page,
   type TableComponent,
 } from '../src/internal';
 import queryDashboard from '../fixtures/contract-valid/legacy-layout-dashboard.json';
-import fixture from '../fixtures/contract-valid/report-date-filters-page.json';
+import dateFilterPage from '../fixtures/contract-valid/report-date-filters-page.json';
 import {
   applyPageParamSelection,
   extractPageParams,
@@ -36,8 +37,7 @@ import { dimensionSelectionIssue } from '../src/filters/filter-dependencies';
 import { independentExclusionFilterIds } from '../src/filters/exclusion-filters';
 import { canonicalLayoutDocument } from '../src/normalize/layout-compatibility';
 import { hierarchyFixture } from '../../engine/runtime/tests/hierarchy-fixture';
-import raw from '../../../pages/business/dashboard/ioc/approval/authorization-norms.json';
-import path from 'node:path';
+import authorizationPage from '../../../pages/business/dashboard/ioc/approval/authorization-norms.json';
 import __m_fixture_2 from '../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json';
 import { projectFieldSelections, fieldSelectionVariants } from '../src/fields/field-selection';
 import { numberRangeIssue, rangeInBaseUnits, queryFilterIds } from '../src/filters/amount-filter';
@@ -146,7 +146,7 @@ describe('filter-invariants', (): void => {
           'utf8',
         ),
       );
-      const parsed = parsePage(document);
+      const parsed = parseInternalPage(document);
       expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
       expect(validate(document)).toEqual([]);
     });
@@ -165,7 +165,7 @@ describe('filter-invariants', (): void => {
           'utf8',
         ),
       );
-      const parsed = parsePage(document);
+      const parsed = parseInternalPage(document);
       expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
       expect(validate(document)).toEqual([]);
     });
@@ -174,7 +174,7 @@ describe('filter-invariants', (): void => {
 
 describe('filter-text-value', (): void => {
   const parsePage = __m_parsePage_2;
-  type FilterTextDoc = {
+  interface FilterTextDoc {
     schemaVersion: string;
     params?: { query: { times: Array<{ start: string }> }; display?: unknown[] };
     filters: Array<Record<string, unknown>>;
@@ -196,9 +196,9 @@ describe('filter-text-value', (): void => {
         };
       }>;
     }>;
-  };
+  }
   function document(): FilterTextDoc {
-    const raw = structuredClone(fixture) as unknown as FilterTextDoc;
+    const raw = structuredClone(dateFilterPage) as unknown as FilterTextDoc;
     raw.schemaVersion = '6.15';
     raw.sections[0].components[0].props.asOf = {
       label: '报告期间',
@@ -211,8 +211,8 @@ describe('filter-text-value', (): void => {
   describe('explicit filter text and period contracts', (): void => {
     it('gates the capability at 6.15 and continues reading legacy reports', (): void => {
       expect(parsePage(document()).ok).toBe(true);
-      expect(parsePage(fixture).ok).toBe(true);
-      const legacy = parsePage(fixture);
+      expect(parsePage(dateFilterPage).ok).toBe(true);
+      const legacy = parsePage(dateFilterPage);
       if (legacy.ok) {
         expect(legacy.page.schemaVersion).toBe('6.13');
       }
@@ -301,7 +301,7 @@ describe('filter-text-value', (): void => {
     });
     it('adds explicit period binding after extraction without deleting authored static captions', (): void => {
       for (const staticCaption of [false, true]) {
-        const raw = structuredClone(fixture) as unknown as {
+        const raw = structuredClone(dateFilterPage) as unknown as {
           params?: unknown;
           filters?: unknown;
           dataSources: {
@@ -776,7 +776,7 @@ describe('hierarchy-selection', (): void => {
     ).toBe('region-id');
     expect(page.dataSources['office-detail'].fields['region-id']).toBeUndefined();
   });
-  type HierarchyDoc = {
+  interface HierarchyDoc {
     schemaVersion: string;
     filters: Array<{ selection: { mode: string } }>;
     dataSources: Record<
@@ -812,7 +812,7 @@ describe('hierarchy-selection', (): void => {
         }
       >;
     }>;
-  };
+  }
   type HierarchyComponent = HierarchyDoc['sections'][number]['components'][number];
 
   function mainTable(document: HierarchyDoc): HierarchyComponent {
@@ -920,7 +920,7 @@ describe('hierarchy-selection', (): void => {
 describe('hierarchy-standard-region', (): void => {
   const parsePage = __m_parsePage_7;
   function document(): Page {
-    const parsed = parsePage(raw);
+    const parsed = parsePage(authorizationPage);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
@@ -1601,11 +1601,11 @@ describe('source-candidates', (): void => {
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
   });
-  type SourceCandidatesDoc = {
+  interface SourceCandidatesDoc {
     schemaVersion: string;
     filters: Array<Record<string, unknown> & { candidates?: Record<string, unknown> }>;
     dataSources: Record<string, { source: { query: { filterBindings: Record<string, unknown> } } }>;
-  };
+  }
   it.each<readonly [string, (page: SourceCandidatesDoc) => void, RegExp]>([
     [
       'old version',

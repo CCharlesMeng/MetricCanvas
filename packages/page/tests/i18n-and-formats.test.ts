@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type {
   RawComponentPage,
   RawPageFixture,
@@ -21,25 +22,24 @@ import {
   localizePageDocument,
   mineGlossaryCandidates,
   normalizeLocale,
-  parsePage,
+  parsePage as parseInternalPage,
   versionPolicy,
   validate as __m_validate_3,
   walkLocalizableTexts,
 } from '../src/internal';
-import { readFileSync } from 'node:fs';
 import {
   parsePage as __m_parsePage_2,
   validate as __m_validate_2,
   parsePage as __m_parsePage_3,
   parsePage as __m_parsePage_4,
 } from '../src/validate';
-import { projectFieldSelections } from '../src/fields/field-selection';
+import { projectFieldSelections as projectSelections } from '../src/fields/field-selection';
 import { requiredMinorVersion, capabilityFloorErrors, pageCapabilities } from '../src/version';
 import { formatSuitsParamType } from '../src/params/page-param';
-import { validate } from '../src';
+import { validate as validatePublicPage } from '../src';
 import report from '../../../pages/capabilities/report/report-filters-and-queries.json';
-import fixture from '../fixtures/contract-valid/chart-table-unit.json';
-import document from '../fixtures/contract-valid/table-time-format.json';
+import unitPage from '../fixtures/contract-valid/chart-table-unit.json';
+import timeFormatPage from '../fixtures/contract-valid/table-time-format.json';
 import sample from '../fixtures/contract-valid/explicit-presentation-page.json';
 import { applyPresentationOperation } from '../src/edit/presentation-operation';
 import { presentationTargets } from '../src/edit/presentation-edit';
@@ -155,7 +155,7 @@ describe('i18n', (): void => {
       const formatted = formatPageI18n(doc, options);
       const translated = { ...doc, i18n: formatted.document.i18n };
       expect(localizePageDocument(translated, 'fr-FR').meta.title).toBe('Titre');
-      const parsed = parsePage(translated);
+      const parsed = parseInternalPage(translated);
       if (!parsed.ok) {
         throw new Error(JSON.stringify(parsed.errors));
       }
@@ -293,13 +293,13 @@ describe('i18n', (): void => {
           },
         },
       });
-      type OfficeTable = {
+      interface OfficeTable {
         columns: Array<{
           pinnedTop: { text: string };
           openDetail: { title: string; fields: Array<{ label: string }> };
         }>;
         rowExpansion: { table: { columns: unknown[] } };
-      };
+      }
       const localized = localizePageDocument(doc, 'en-US') as typeof doc & {
         filters: Array<{ hierarchy: Array<{ label: string }> }>;
         sections: Array<{
@@ -1129,18 +1129,18 @@ describe('i18n', (): void => {
           },
         },
       });
-      expect(parsePage(valid).ok).toBe(true);
+      expect(parseInternalPage(valid).ok).toBe(true);
 
-      const tooOld = parsePage({ ...valid, schemaVersion: '6.142' });
+      const tooOld = parseInternalPage({ ...valid, schemaVersion: '6.142' });
       expect(tooOld.ok).toBe(false);
       expect(tooOld.errors.some((e): boolean => e.path === '/i18n')).toBe(true);
     });
 
     it('rejects empty locale bundles, broken placeholders, and tampered semantic HTML', (): void => {
-      const emptyBundle = parsePage(samplePage({ i18n: { locales: { 'en-US': {} } } }));
+      const emptyBundle = parseInternalPage(samplePage({ i18n: { locales: { 'en-US': {} } } }));
       expect(emptyBundle.ok).toBe(false);
 
-      const badPlaceholder = parsePage(
+      const badPlaceholder = parseInternalPage(
         samplePage({
           i18n: {
             locales: {
@@ -1153,7 +1153,7 @@ describe('i18n', (): void => {
       );
       expect(badPlaceholder.ok).toBe(false);
 
-      const badHtml = parsePage(
+      const badHtml = parseInternalPage(
         samplePage({
           i18n: {
             locales: {
@@ -1169,7 +1169,7 @@ describe('i18n', (): void => {
       );
       expect(badHtml.ok).toBe(false);
 
-      const tamperedData = parsePage(
+      const tamperedData = parseInternalPage(
         samplePage({
           i18n: {
             locales: {
@@ -1266,7 +1266,7 @@ describe('i18n', (): void => {
       expect(formatted.missing).toEqual([]);
       expect(formatted.versionUpgraded).toBe(true);
       expect(formatted.document.schemaVersion).toBe(versionPolicy.current);
-      expect(parsePage(formatted.document).ok).toBe(true);
+      expect(parseInternalPage(formatted.document).ok).toBe(true);
 
       const check = checkPageI18n(formatted.document, { locale: 'en-US', verifyRender: true });
       expect(check.ok).toBe(true);
@@ -1426,7 +1426,7 @@ describe('adaptive-money-formats', (): void => {
       throw Error('scenario must validate');
     }
     for (const currency of ['RMB', 'USD']) {
-      const projected = projectFieldSelections(
+      const projected = projectSelections(
         result.page,
         new Map([['currency', { type: 'dimension', values: [currency] }]]),
       );
@@ -1552,10 +1552,10 @@ describe('million-format', (): void => {
           raw.params = [{ id: 'target', type: 'number', required: true, default: 1234567 }];
           raw.sections[0].components[0].props.title = { param: 'target', format };
         }
-        expect(validate(raw)).toEqual([]);
+        expect(validatePublicPage(raw)).toEqual([]);
         expect(requiredMinorVersion(raw)).toBe(5);
         raw.schemaVersion = '6.4';
-        expect(validate(raw).length).toBeGreaterThan(0);
+        expect(validatePublicPage(raw).length).toBeGreaterThan(0);
       }
       expect(formatSuitsParamType(format, 'number')).toBe(true);
       expect(formatSuitsParamType(format, 'string')).toBe(false);
@@ -1638,10 +1638,10 @@ describe('signed-number-formats', (): void => {
             },
           ];
         }
-        expect(validate(raw), location).toEqual([]);
+        expect(validatePublicPage(raw), location).toEqual([]);
         expect(requiredMinorVersion(raw)).toBe(minor);
         raw.schemaVersion = `6.${minor - 1}`;
-        expect(validate(raw), location).toContainEqual(
+        expect(validatePublicPage(raw), location).toContainEqual(
           expect.objectContaining({ message: expect.stringContaining(`由 6.${minor} 引入`) }),
         );
       }
@@ -1688,7 +1688,7 @@ describe('signed-number-formats', (): void => {
   }
 
   it('configures exactly the eight comparison bindings without changing their source defaults', (): void => {
-    expect(validate(report)).toEqual([]);
+    expect(validatePublicPage(report)).toEqual([]);
     const formats: Array<string | undefined> = [];
     const sdtSections = report.sections.filter((section): boolean =>
       [
@@ -1736,7 +1736,7 @@ describe('signed-number-formats', (): void => {
       const raw = document();
       raw.schemaVersion = '6.107';
       raw.sections[0].components[1].props.rows[0].valueField.format = format;
-      expect(validate(raw)).toContainEqual(
+      expect(validatePublicPage(raw)).toContainEqual(
         expect.objectContaining({
           path: '/sections/0/components/1/props/rows/0/valueField/format',
         }),
@@ -1766,21 +1766,21 @@ describe('semantic-formats', (): void => {
 describe('display-unit', (): void => {
   const parsePage = __m_parsePage_3;
   it('accepts explicit display units while preserving the input', (): void => {
-    const before = structuredClone(fixture);
-    const parsed = parsePage(fixture);
+    const before = structuredClone(unitPage);
+    const parsed = parsePage(unitPage);
     expect(parsed).toMatchObject({ ok: true });
-    expect(fixture).toEqual(before);
-    expect(requiredMinorVersion(fixture)).toBe(94);
+    expect(unitPage).toEqual(before);
+    expect(requiredMinorVersion(unitPage)).toBe(94);
   });
   it('rejects new field series and recursive column units on older and legacy documents', (): void => {
     for (const schemaVersion of ['6.85', '6.93', '5.4']) {
-      expect(parsePage({ ...fixture, schemaVersion }).ok).toBe(false);
+      expect(parsePage({ ...unitPage, schemaVersion }).ok).toBe(false);
     }
-    const paths = pageCapabilities['chart-table-display-unit'].usedAt(fixture);
+    const paths = pageCapabilities['chart-table-display-unit'].usedAt(unitPage);
     expect(paths).toContain('/sections/0/components/5/props/columns/1/children/0/unit');
   });
   it('rejects malformed units and permits old constant and pie-legend declarations', (): void => {
-    const raw = structuredClone(fixture);
+    const raw = structuredClone(unitPage);
     Object.assign(raw.sections[0].components[1].props, {
       series: [{ field: 'duration', unit: 12 }],
     });
@@ -1837,20 +1837,20 @@ describe('display-unit', (): void => {
 describe('time-format', (): void => {
   const parsePage = __m_parsePage_4;
   it('accepts time patterns, rejects malformed declarations and gates the new format by version', (): void => {
-    expect(parsePage(document).ok).toBe(true);
+    expect(parsePage(timeFormatPage).ok).toBe(true);
     for (const format of [
       { type: 'time', pattern: '' },
       { type: 'time', pattern: 'yyyy-MM-dd' },
       { type: 'time', pattern: 'YYYY-MM-DD', timeZone: 'UTC' },
       { type: 'other', pattern: 'YYYY' },
     ]) {
-      const raw = structuredClone(document);
+      const raw = structuredClone(timeFormatPage);
       Object.assign(raw.sections[0].components[0].props.columns[1], {
         field: { data: 'main', field: 'createdAt', format },
       });
       expect(parsePage(raw)).toMatchObject({ ok: false });
     }
-    const old = structuredClone(document);
+    const old = structuredClone(timeFormatPage);
     old.schemaVersion = '6.101';
     const rejected = parsePage(old);
     expect(rejected).toMatchObject({ ok: false });

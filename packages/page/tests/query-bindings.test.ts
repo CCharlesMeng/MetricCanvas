@@ -1,8 +1,8 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '../src/page-types';
 import { describe, expect, it } from 'vitest';
 import { resolveDataSourceFields, type DataSource } from '../src/internal';
-import { readFileSync } from 'node:fs';
-import { parsePage, normalizePageDocument, validate } from '../src/validate';
+import { parsePage, normalizePageDocument as normalizeInputPage, validate } from '../src/validate';
 import {
   defaultMainBindingPaths,
   materializeMainBindingSlots,
@@ -19,8 +19,8 @@ import { type QueryResultWhere } from '../src/query';
 import { type Row } from '../src/query/snapshot';
 import { queryFilterIds } from '../src/filters/amount-filter';
 import { queryResultCases } from '../../../tools/scripts/query-result-conformance-vectors';
-import fixture from '../fixtures/contract-valid/query-result-page-window-page.json';
-import expected from './fixtures/query-result-binding-errors.json';
+import windowPage from '../fixtures/contract-valid/query-result-page-window-page.json';
+import bindingErrors from './fixtures/query-result-binding-errors.json';
 import { ordinaryQuery } from '../src/period/time-mode';
 import { isQueryDataSource } from '../src/query/data-source';
 import { queryResultBindingErrors } from '../src/validate/validate-query-results';
@@ -157,7 +157,7 @@ describe('field-binding-default-main', (): void => {
       expect(input).toEqual(before);
       expect(defaultMainBindingPaths(input)).toHaveLength(5);
       expect(defaultMainBindingPaths(page)).toEqual([]);
-      const normalized = normalizePageDocument(input);
+      const normalized = normalizeInputPage(input);
       expect(normalized.ok && normalized.document).toEqual({ ...input, schemaVersion: '6.119' });
       expect(input.sections[0].components[0].props.columns[1].field).toEqual({
         field: 'change',
@@ -799,7 +799,7 @@ describe('query-result-bindings', (): void => {
 
 describe('query-result-binding-parity', (): void => {
   function simultaneousViolations(): Page {
-    const parsed = parsePage(structuredClone(fixture));
+    const parsed = parsePage(structuredClone(windowPage));
     if (!parsed.ok) {
       throw Error('fixture');
     }
@@ -839,7 +839,7 @@ describe('query-result-binding-parity', (): void => {
   it('preserves the full ordered pre-refactor diagnostics for simultaneous result-binding and dependency violations', (): void => {
     const page = simultaneousViolations();
     const original = structuredClone(page);
-    expect(queryResultBindingErrors(page)).toEqual(expected);
+    expect(queryResultBindingErrors(page)).toEqual(bindingErrors);
     expect(page).toEqual(original);
   });
 });

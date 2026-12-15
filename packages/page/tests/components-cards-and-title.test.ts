@@ -1,16 +1,16 @@
+import { readFileSync } from 'node:fs';
 import type { RawComponentPage, RawPageFixture } from './fixtures/raw-page';
 import { describe, expect, it, test } from 'vitest';
 import {
   componentCatalogEntry,
   lintPageTables,
-  parsePage,
+  parsePage as parseInternalPage,
   requiredMinorVersion,
-  validate,
-  versionPolicy,
+  validate as validateInternalPage,
+  versionPolicy as internalVersionPolicy,
   componentCatalog,
 } from '../src/internal';
 import { validate as __m_validate_2 } from '@metriccanvas/page';
-import { readFileSync } from 'node:fs';
 import {
   parsePage as __m_parsePage_2,
   validate as __m_validate_3,
@@ -31,7 +31,7 @@ describe('composite-card', (): void => {
    * 「白名单外的子组件」在 ajv 侧只会摊成一堆判别联合分支错误。
    */
 
-  type CardChildDoc = {
+  interface CardChildDoc {
     id: string;
     type: string;
     layout: { span: number; layer?: string };
@@ -43,8 +43,8 @@ describe('composite-card', (): void => {
       swatches?: boolean;
       columns?: Array<{ label?: string; field: unknown }>;
     };
-  };
-  type CardPageDoc = {
+  }
+  interface CardPageDoc {
     schemaVersion: string;
     id: string;
     dataSources: Record<string, unknown>;
@@ -58,7 +58,7 @@ describe('composite-card', (): void => {
         props: Record<string, unknown> & { components: CardChildDoc[] };
       }>;
     }>;
-  };
+  }
 
   function cardPage(): CardPageDoc {
     return structuredClone({
@@ -138,14 +138,14 @@ describe('composite-card', (): void => {
   const children = (page: CardPageDoc): Card['props']['components'] => card(page).props.components;
 
   function messagesAt(page: unknown, path: string): string[] {
-    return validate(page)
+    return validateInternalPage(page)
       .filter((error): boolean => error.path === path)
       .map((error): string => error.message);
   }
 
   describe('组合卡', (): void => {
     it('接受一张装了指标卡、饼图与分类明细的卡，并进入组件目录', (): void => {
-      const parsed = parsePage(cardPage());
+      const parsed = parseInternalPage(cardPage());
       expect(parsed.errors).toEqual([]);
       expect(parsed.ok).toBe(true);
 
@@ -163,12 +163,14 @@ describe('composite-card', (): void => {
       const page = cardPage();
       page.schemaVersion = '6.5';
       card(page).props.titleIcon = 'opportunity';
-      expect(parsePage(page).errors).toEqual([]);
+      expect(parseInternalPage(page).errors).toEqual([]);
 
       card(page).props.titleIcon = '/assets/custom.svg';
-      expect(parsePage(page).errors.some((error): boolean => error.path.endsWith('/props/titleIcon'))).toBe(
-        true,
-      );
+      expect(
+        parseInternalPage(page).errors.some((error): boolean =>
+          error.path.endsWith('/props/titleIcon'),
+        ),
+      ).toBe(true);
     });
 
     it('子组件白名单外的类型被拒绝，并说出白名单', (): void => {
@@ -271,20 +273,20 @@ describe('composite-card', (): void => {
       const page = cardPage();
       children(page).splice(1, 1);
       children(page)[1].props.swatches = false;
-      expect(validate(page)).toEqual([]);
+      expect(validateInternalPage(page)).toEqual([]);
     });
 
     it('类别列列头三种表达各自成立：不写、文本、false', (): void => {
       const withoutLabel = cardPage();
       delete children(withoutLabel)[2].props.categoryLabel;
-      expect(validate(withoutLabel)).toEqual([]);
+      expect(validateInternalPage(withoutLabel)).toEqual([]);
 
       // 文本档由 cardPage 本身承载（categoryLabel: '分层'）。
-      expect(validate(cardPage())).toEqual([]);
+      expect(validateInternalPage(cardPage())).toEqual([]);
 
       const withoutHeader = cardPage();
       children(withoutHeader)[2].props.categoryLabel = false;
-      expect(validate(withoutHeader)).toEqual([]);
+      expect(validateInternalPage(withoutHeader)).toEqual([]);
     });
 
     it('列头不接受字符串哨兵：空串与 true 都不是「不要列头」的写法', (): void => {
@@ -292,7 +294,7 @@ describe('composite-card', (): void => {
       for (const value of ['', true]) {
         const page = cardPage();
         children(page)[2].props.categoryLabel = value;
-        expect(validate(page)).toContainEqual(expect.objectContaining({ path: base }));
+        expect(validateInternalPage(page)).toContainEqual(expect.objectContaining({ path: base }));
       }
     });
 
@@ -305,7 +307,7 @@ describe('composite-card', (): void => {
       const page = cardPage();
       children(page)[2].props.categoryLabel = false;
       expect(requiredMinorVersion(page)).toBe(
-        versionPolicy.capabilities['category-breakdown-component'],
+        internalVersionPolicy.capabilities['category-breakdown-component'],
       );
     });
 
@@ -322,7 +324,7 @@ describe('composite-card', (): void => {
   });
 
   describe('地图图例与 tooltip 扩展字段', (): void => {
-    type MapPageDoc = {
+    interface MapPageDoc {
       schemaVersion: string;
       id: string;
       dataSources: Record<string, unknown>;
@@ -349,7 +351,7 @@ describe('composite-card', (): void => {
           };
         }>;
       }>;
-    };
+    }
     function mapPage(): MapPageDoc {
       return structuredClone({
         schemaVersion: '6.5',
@@ -396,7 +398,7 @@ describe('composite-card', (): void => {
     }
 
     it('接受「标题 + 四档」图例与 tooltip 扩展字段', (): void => {
-      expect(validate(mapPage())).toEqual([]);
+      expect(validateInternalPage(mapPage())).toEqual([]);
     });
 
     it('档位下界必须严格递增', (): void => {
@@ -425,7 +427,7 @@ describe('composite-card', (): void => {
         titleField: 'name',
         fields: [{ label: '管道支持率', field: 'rate' }],
       };
-      expect(validate(page)).toEqual([]);
+      expect(validateInternalPage(page)).toEqual([]);
 
       page.sections[0].components[0].props.pinnedSummary.fields[0].field = 'missing';
       expect(
@@ -489,8 +491,8 @@ describe('composite-card', (): void => {
     }
 
     it('keyValuePanel 的列数闭集接受 1，仍拒绝闭集外的取值', (): void => {
-      expect(validate(panelPage(1))).toEqual([]);
-      expect(validate(panelPage(5))).toContainEqual(
+      expect(validateInternalPage(panelPage(1))).toEqual([]);
+      expect(validateInternalPage(panelPage(5))).toContainEqual(
         expect.objectContaining({ path: '/sections/0/components/0/props/columns' }),
       );
     });
@@ -538,9 +540,9 @@ describe('composite-card', (): void => {
     }
 
     it('ratio 的 scale 是只有 100 的闭集，开放数值等于在算子里引入乘法表达式', (): void => {
-      expect(validate(ratioPage(undefined))).toEqual([]);
-      expect(validate(ratioPage(100))).toEqual([]);
-      expect(validate(ratioPage(1000))).toContainEqual(
+      expect(validateInternalPage(ratioPage(undefined))).toEqual([]);
+      expect(validateInternalPage(ratioPage(100))).toEqual([]);
+      expect(validateInternalPage(ratioPage(1000))).toContainEqual(
         expect.objectContaining({ path: '/dataSources/pipeline/compute/0/scale' }),
       );
     });
@@ -548,7 +550,7 @@ describe('composite-card', (): void => {
 });
 
 describe('component-title', (): void => {
-  type TitleDocument = {
+  interface TitleDocument {
     schemaVersion: string;
     id: string;
     dataSources: Record<string, never>;
@@ -561,7 +563,7 @@ describe('component-title', (): void => {
         props: Record<string, string>;
       }>;
     }>;
-  };
+  }
 
   function textDocument(): TitleDocument {
     return {
@@ -607,10 +609,10 @@ describe('component-title', (): void => {
 
   describe('组件标题 Props 规范', (): void => {
     it('text 使用 props.title 并拒绝旧 heading', (): void => {
-      expect(validate(textDocument())).toEqual([]);
+      expect(validateInternalPage(textDocument())).toEqual([]);
       const legacy = textDocument();
       legacy.sections[0].components[0].props = { heading: '说明', body: '正文' };
-      expect(validate(legacy)).toEqual(
+      expect(validateInternalPage(legacy)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ path: '/sections/0/components/0/props/heading' }),
         ]),
@@ -625,11 +627,11 @@ describe('component-title', (): void => {
         bodyFormat: 'semanticHtml',
         variant: 'reportInline',
       };
-      expect(validate(semantic)).toEqual([]);
+      expect(validateInternalPage(semantic)).toEqual([]);
 
       const unsupported = textDocument();
       unsupported.sections[0].components[0].props.bodyFormat = 'html';
-      expect(validate(unsupported)).toEqual(
+      expect(validateInternalPage(unsupported)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ path: '/sections/0/components/0/props/bodyFormat' }),
         ]),
@@ -643,11 +645,11 @@ describe('component-title', (): void => {
         subtitle: '<p><strong>销售</strong>保持增长</p>',
         subtitleFormat: 'semanticHtml',
       };
-      expect(validate(semantic)).toEqual([]);
+      expect(validateInternalPage(semantic)).toEqual([]);
 
       const unsupported = reportHeaderDocument();
       unsupported.sections[0].components[0].props.subtitleFormat = 'html';
-      expect(validate(unsupported)).toEqual(
+      expect(validateInternalPage(unsupported)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ path: '/sections/0/components/0/props/subtitleFormat' }),
         ]),

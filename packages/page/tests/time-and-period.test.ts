@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { RawPageFixture } from './fixtures/raw-page';
 import type { TypedError } from '../src/errors';
 import type { ResolvedPeriodQuery } from '../src/query/query-primitives';
@@ -6,7 +7,6 @@ import type {
   TimeRangeValue,
   PeriodRange,
 } from '../src/filters/filter-types';
-import { readFileSync } from 'node:fs';
 import { expect, it, describe, afterEach, beforeEach, vi } from 'vitest';
 import { parsePage } from '../src/validate';
 import {
@@ -22,10 +22,10 @@ import { resolvePeriodQuery } from '../src/period/period-query';
 import { evaluateCondition } from '../src/condition';
 import { periodCapabilityPaths } from '../src/period/period-capability';
 import { extractPageParams, type ParameterCandidate } from '../src/params/extract-page-params';
-import { resolveRelativeTime } from '../src/filters/filter';
+import { resolveRelativeTime as resolveFilterTime } from '../src/filters/filter';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import {
-  validate,
+  validate as validateInternalPage,
   isoWeekRange,
   isoWeekLabel,
   resolveRelativeTime as __m_resolveRelativeTime_2,
@@ -630,12 +630,13 @@ describe('finalization-default', (): void => {
 });
 
 describe('relative-time', (): void => {
-  const now = new Date(2026, 6, 20, 9, 5); // 2026-07-20 09:05 本地
+  // 2026-07-20 09:05 本地
+  const now = new Date(2026, 6, 20, 9, 5);
 
   describe('结构化相对时间求值', (): void => {
     it('lastN 月含当前未完成周期：近 6 个月含 7 月', (): void => {
       expect(
-        resolveRelativeTime(
+        resolveFilterTime(
           { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: true },
           now,
         ),
@@ -644,7 +645,7 @@ describe('relative-time', (): void => {
 
     it('lastN 月不含当前周期：近 6 个完整月止于 6 月', (): void => {
       expect(
-        resolveRelativeTime(
+        resolveFilterTime(
           { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: false },
           now,
         ),
@@ -653,7 +654,7 @@ describe('relative-time', (): void => {
 
     it('上一个完整季度是 4–6 月', (): void => {
       expect(
-        resolveRelativeTime(
+        resolveFilterTime(
           { unit: 'quarter', range: { kind: 'previousComplete' }, includeCurrent: false },
           now,
         ),
@@ -662,7 +663,7 @@ describe('relative-time', (): void => {
 
     it('本周至今从周一起算', (): void => {
       expect(
-        resolveRelativeTime(
+        resolveFilterTime(
           { unit: 'week', range: { kind: 'currentToDate' }, includeCurrent: true },
           now,
         ),
@@ -671,7 +672,7 @@ describe('relative-time', (): void => {
 
     it('固定锚点可复现历史区间', (): void => {
       expect(
-        resolveRelativeTime(
+        resolveFilterTime(
           {
             unit: 'month',
             range: { kind: 'previousComplete' },
@@ -685,7 +686,7 @@ describe('relative-time', (): void => {
 
     it('datetime 精度在含当天时终点取求值时刻', (): void => {
       expect(
-        resolveRelativeTime(
+        resolveFilterTime(
           { unit: 'day', range: { kind: 'lastN', n: 1 }, includeCurrent: true },
           now,
           'datetime',
@@ -930,7 +931,7 @@ describe('time-extensions', (): void => {
   describe('B4 static time contracts', (): void => {
     it.each(['time-modes', 'time-presets', 'availability', 'calendar-window'])(
       'validates actual %s page',
-      (name): void => expect(validate(load(name))).toEqual([]),
+      (name): void => expect(validateInternalPage(load(name))).toEqual([]),
     );
     it.each([
       'missing',
@@ -963,7 +964,7 @@ describe('time-extensions', (): void => {
       if (kind === 'unknown-mode') {
         query.timeModes.cases.fiscal = query.timeModes.cases.day;
       }
-      expect(validate(page).length).toBeGreaterThan(0);
+      expect(validateInternalPage(page).length).toBeGreaterThan(0);
     });
     it('validates ISO year across calendar years and leap days without private week codes', (): void => {
       expect(isoWeekRange('2021-01-01')).toEqual({ from: '2020-12-28', to: '2021-01-03' });
@@ -1043,7 +1044,9 @@ describe('time-extensions', (): void => {
     it('gates new declarations at 6.39 and ignores opaque data with fact-like keys', (): void => {
       const page = load();
       page.schemaVersion = '6.38';
-      expect(validate(page).some((e): boolean => e.message.includes('6.39'))).toBe(true);
+      expect(validateInternalPage(page).some((e): boolean => e.message.includes('6.39'))).toBe(
+        true,
+      );
       const old = JSON.parse(
         readFileSync(
           'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
@@ -1051,7 +1054,7 @@ describe('time-extensions', (): void => {
         ),
       );
       old.iocHeader.identity.description = { text: 'fact is just text' };
-      expect(validate(old)).toEqual([]);
+      expect(validateInternalPage(old)).toEqual([]);
     });
   });
   it('reports an excessive mode product as TypedError instead of throwing', (): void => {
@@ -1077,8 +1080,8 @@ describe('time-extensions', (): void => {
     }
     page.sections[0].components[0].data.main = 'time-0';
     delete page.iocHeader.identity.facts;
-    expect((): TypedError[] => validate(page)).not.toThrow();
-    expect(validate(page)).toContainEqual(
+    expect((): TypedError[] => validateInternalPage(page)).not.toThrow();
+    expect(validateInternalPage(page)).toContainEqual(
       expect.objectContaining({ path: '/dataSources', message: '查询模式组合超过4096' }),
     );
   });
@@ -1107,7 +1110,7 @@ describe('time-extensions', (): void => {
       page.filters.push({ ...structuredClone(extra.filters[0]), id });
       page.dataSources[id] = source;
     }
-    expect(validate(page)).toContainEqual(
+    expect(validateInternalPage(page)).toContainEqual(
       expect.objectContaining({ path: '/dataSources', message: '查询模式组合超过4096' }),
     );
   });
@@ -1213,7 +1216,7 @@ describe('time-param-bindings', (): void => {
     JSON.parse(readFileSync('packages/page/fixtures/contract-valid/time-params-page.json', 'utf8'));
   it('6.4 时间参数及具名、兼容查询窗口通过完整校验', (): void =>
     expect(validate(document())).toEqual([]));
-  type TimeParamDoc = {
+  interface TimeParamDoc {
     schemaVersion: string;
     params: Array<Record<string, unknown>>;
     filters?: Array<Record<string, unknown>>;
@@ -1229,7 +1232,7 @@ describe('time-param-bindings', (): void => {
         };
       }
     >;
-  };
+  }
   it.each<readonly [string, (p: TimeParamDoc) => void]>([
     [
       '版本下限',
@@ -1390,11 +1393,11 @@ describe('time-point-min', (): void => {
     it('accepts both inclusive month/date bounds and preserves older unbounded pages', (): void => {
       const page = load();
       page.filters[0].default = '2020-06';
-      expect(validate(page)).toEqual([]);
+      expect(validateInternalPage(page)).toEqual([]);
       delete page.filters[0].min;
       delete page.filters[1].min;
       page.schemaVersion = '6.23';
-      expect(validate(page)).toEqual([]);
+      expect(validateInternalPage(page)).toEqual([]);
     });
     it.each([
       ['min', '2020-13', '有效月份'],
@@ -1404,7 +1407,7 @@ describe('time-point-min', (): void => {
     ])('rejects month %s=%s', (key, value, message): void => {
       const page = load();
       page.filters[0][key] = value;
-      expect(validate(page)).toEqual(
+      expect(validateInternalPage(page)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             path: `/filters/0/${key}`,
@@ -1416,11 +1419,13 @@ describe('time-point-min', (): void => {
     it('rejects invalid date minima and defaults before the day boundary', (): void => {
       const page = load();
       page.filters[1].min = '2020-02-30';
-      expect(validate(page).some((e): boolean => e.path === '/filters/1/min')).toBe(true);
+      expect(validateInternalPage(page).some((e): boolean => e.path === '/filters/1/min')).toBe(
+        true,
+      );
       page.filters[1].min = '2020-06-15';
       page.filters[1].default = '2020-06-14';
       expect(
-        validate(page).some(
+        validateInternalPage(page).some(
           (e): boolean => e.path === '/filters/1/default' && e.message.includes('不得早于'),
         ),
       ).toBe(true);
@@ -1428,7 +1433,9 @@ describe('time-point-min', (): void => {
     it('gates the new declaration at 6.24', (): void => {
       const page = load();
       page.schemaVersion = '6.23';
-      expect(validate(page).some((e): boolean => e.message.includes('由 6.24 引入'))).toBe(true);
+      expect(
+        validateInternalPage(page).some((e): boolean => e.message.includes('由 6.24 引入')),
+      ).toBe(true);
     });
     it('rejects lower initialParam values through public initialization', (): void => {
       const page = JSON.parse(
@@ -1469,7 +1476,7 @@ describe('time-point-no-future', (): void => {
   afterEach((): ReturnType<typeof vi.useRealTimers> => vi.useRealTimers());
 
   it('允许当前期间，拒绝未来月份和日期；未声明时保持原有能力', (): void => {
-    expect(validate(load())).toEqual([]);
+    expect(validateInternalPage(load())).toEqual([]);
     expect(validateTimePointValue('2026-10', 'month', undefined, true)).toBeUndefined();
     expect(validateTimePointValue('2026-11', 'month', undefined, true)).toContain('不得晚于');
     expect(validateTimePointValue('2026-10-15', 'date', undefined, true)).toBeUndefined();
@@ -1488,7 +1495,7 @@ describe('time-point-no-future', (): void => {
   it('非法默认值和旧版本声明拒绝；页面参数不能绕过上限', (): void => {
     const page = load();
     page.filters[0].default = '2026-11';
-    expect(validate(page)).toEqual(
+    expect(validateInternalPage(page)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           path: '/filters/0/default',
@@ -1498,7 +1505,9 @@ describe('time-point-no-future', (): void => {
     );
     page.filters[0].default = '2026-10';
     page.schemaVersion = '6.24';
-    expect(validate(page).some((e): boolean => e.message.includes('由 6.25 引入'))).toBe(true);
+    expect(
+      validateInternalPage(page).some((e): boolean => e.message.includes('由 6.25 引入')),
+    ).toBe(true);
     const paramPage = JSON.parse(
       readFileSync(
         new URL(
@@ -1517,9 +1526,9 @@ describe('time-point-no-future', (): void => {
   it('跨月不改变契约中的未来值校验回执', (): void => {
     const invalid = load();
     invalid.filters[0].default = '9999-12';
-    const october = validate(invalid);
+    const october = validateInternalPage(invalid);
     vi.setSystemTime(new Date(2026, 10, 1));
-    expect(validate(invalid)).toEqual(october);
+    expect(validateInternalPage(invalid)).toEqual(october);
   });
 });
 

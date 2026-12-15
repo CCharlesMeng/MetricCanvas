@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { RawPageFixture } from './fixtures/raw-page';
 import type { Component } from '../src/page-types';
 import type { FieldValue } from '../src/fields/field';
@@ -5,7 +6,6 @@ import type { TypedError } from '../src/errors';
 import type { DqeQueryDefinition } from '../src/query/query-primitives';
 import { describe, expect, it } from 'vitest';
 import { parsePage, validate } from '../src/validate';
-import { readFileSync } from 'node:fs';
 import {
   initializeQueryParams,
   QUERY_LANGUAGES,
@@ -61,7 +61,7 @@ describe('dqe-query', (): void => {
     >;
     sections: Array<{
       id: string;
-      components: Array<{ props: Record<string, unknown>; [key: string]: unknown }>;
+      components: Array<{ [key: string]: unknown; props: Record<string, unknown> }>;
     }>;
   }
 

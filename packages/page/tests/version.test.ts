@@ -6,7 +6,7 @@ import {
   requiredMinorVersion,
   supportedVersions,
   versionErrors,
-  versionPolicy,
+  versionPolicy as pageVersionPolicy,
 } from '../src/version';
 import { type DataSource } from '../src/query/data-source';
 import { type Component, type Page } from '../src/page';
@@ -18,8 +18,8 @@ import { filterAndFormatCapabilities } from '../src/version/filter-and-format-ca
 import { headerAndLayoutCapabilities } from '../src/version/header-and-layout-capabilities';
 import { queryAndComputeCapabilities } from '../src/version/query-and-compute-capabilities';
 import { tableCapabilities } from '../src/version/table-capabilities';
-import document from '../fixtures/contract-valid/record-join-auto-page.json';
-import { parsePage } from '../src/validate';
+import autoJoinPage from '../fixtures/contract-valid/record-join-auto-page.json';
+import { parsePage as parsePageInput } from '../src/validate';
 import __m_document_2 from '../fixtures/contract-valid/record-join-page.json';
 import queryDocument from '../fixtures/contract-valid/record-join-query-page.json';
 import example from '../fixtures/contract-valid/bar-category-order.json';
@@ -277,7 +277,7 @@ describe('version', (): void => {
           (_, i): string => `6.${i + 11}`,
         ),
       ]);
-      expect(versionPolicy.current).toBe(`6.${Math.max(...Object.values(introducedAt))}`);
+      expect(pageVersionPolicy.current).toBe(`6.${Math.max(...Object.values(introducedAt))}`);
       for (const [id, definition] of Object.entries(pageCapabilities)) {
         expect(definition.minor).toBe(introducedAt[id]);
       }
@@ -299,7 +299,7 @@ describe('version', (): void => {
         '6.9',
         '6.10',
         '7.0',
-        `6.${versionPolicy.minor + 1}`,
+        `6.${pageVersionPolicy.minor + 1}`,
         '6',
         '6.0.1',
       ]) {
@@ -308,7 +308,7 @@ describe('version', (): void => {
       expect(versionErrors({ schemaVersion: '4.0' })[0]?.message).toContain('跨主版本');
     });
     it('次版本策略仍能表达未来增量支持范围', (): void => {
-      expect(supportedVersions({ ...versionPolicy, minor: 2, current: '6.2' })).toEqual([
+      expect(supportedVersions({ ...pageVersionPolicy, minor: 2, current: '6.2' })).toEqual([
         '5.0',
         '5.1',
         '5.2',
@@ -317,7 +317,7 @@ describe('version', (): void => {
         '6.2',
       ]);
       expect(
-        versionErrors({ schemaVersion: '6.1' }, { ...versionPolicy, minor: 2, current: '6.2' }),
+        versionErrors({ schemaVersion: '6.1' }, { ...pageVersionPolicy, minor: 2, current: '6.2' }),
       ).toHaveLength(1);
     });
   });
@@ -363,7 +363,7 @@ describe('validate-and-version-registry', (): void => {
         },
       } as unknown as Component;
       const page = {
-        schemaVersion: versionPolicy.current,
+        schemaVersion: pageVersionPolicy.current,
         id: 'p1',
         layout: 'dashboard',
         dataSources: {},
@@ -395,10 +395,10 @@ describe('validate-and-version-registry', (): void => {
         }
       }
       expect(seen.size).toBe(Object.keys(pageCapabilities).length);
-      expect(Object.keys(versionPolicy.capabilities)).toEqual(Object.keys(pageCapabilities));
+      expect(Object.keys(pageVersionPolicy.capabilities)).toEqual(Object.keys(pageCapabilities));
       for (const [id, definition] of Object.entries(pageCapabilities)) {
         expect(definition).toBeDefined();
-        expect(versionPolicy.capabilities[id as keyof typeof pageCapabilities]).toBe(
+        expect(pageVersionPolicy.capabilities[id as keyof typeof pageCapabilities]).toBe(
           definition.minor,
         );
       }
@@ -433,12 +433,12 @@ describe('validate-and-version-registry', (): void => {
 
 describe('auto-pagination-version', (): void => {
   it('accepts auto in 6.118 without mutating the declaration and rejects it in 6.117', (): void => {
-    const value = structuredClone(document);
+    const value = structuredClone(autoJoinPage);
     const before = structuredClone(value);
-    expect(parsePage(value).errors).toEqual([]);
+    expect(parsePageInput(value).errors).toEqual([]);
     expect(value).toEqual(before);
     value.schemaVersion = '6.117';
-    expect(parsePage(value).errors).toContainEqual(
+    expect(parsePageInput(value).errors).toContainEqual(
       expect.objectContaining({
         path: '/dataSources/rejection-overview/source/pagination/mode',
         message: expect.stringContaining('6.118'),
@@ -447,17 +447,17 @@ describe('auto-pagination-version', (): void => {
   });
 
   it('requires record-preserving mode and the complete fallback budgets', (): void => {
-    const value = structuredClone(document);
+    const value = structuredClone(autoJoinPage);
     const source = value.dataSources['rejection-overview'].source;
     const records = source.records;
     Reflect.deleteProperty(source, 'records');
-    expect(parsePage(value).errors).toContainEqual(
+    expect(parsePageInput(value).errors).toContainEqual(
       expect.objectContaining({ path: '/dataSources/rejection-overview/source/records' }),
     );
     source.records = records;
     Reflect.deleteProperty(source.records, 'batchSize');
     Reflect.deleteProperty(source, 'fallback');
-    expect(parsePage(value).errors.map((error): string => error.path)).toEqual(
+    expect(parsePageInput(value).errors.map((error): string => error.path)).toEqual(
       expect.arrayContaining([
         '/dataSources/rejection-overview/source/fallback',
         '/dataSources/rejection-overview/source/records/batchSize',
@@ -485,9 +485,9 @@ describe('record-timeout-version', (): void => {
       it.each([120001, 180000])('accepts %s ms only in 6.117 or later', (timeoutMs): void => {
         const value = configured(timeoutMs, '6.117', queryPage);
         const before = structuredClone(value);
-        expect(parsePage(value).errors).toEqual([]);
+        expect(parsePageInput(value).errors).toEqual([]);
         expect(value).toEqual(before);
-        expect(parsePage(configured(timeoutMs, '6.116', queryPage)).errors).toContainEqual(
+        expect(parsePageInput(configured(timeoutMs, '6.116', queryPage)).errors).toContainEqual(
           expect.objectContaining({
             path: '/dataSources/rejection-overview/source/records/timeoutMs',
             message: expect.stringContaining('6.117'),
@@ -497,11 +497,11 @@ describe('record-timeout-version', (): void => {
       it.each([60000, 120000])(
         'preserves the previous %s ms declaration on 6.116',
         (timeoutMs): void => {
-          expect(parsePage(configured(timeoutMs, '6.116', queryPage)).ok).toBe(true);
+          expect(parsePageInput(configured(timeoutMs, '6.116', queryPage)).ok).toBe(true);
         },
       );
       it.each([0, -1, 1.5, 180001])('rejects invalid timeout %s', (timeoutMs): void => {
-        expect(parsePage(configured(timeoutMs, '6.117', queryPage)).ok).toBe(false);
+        expect(parsePageInput(configured(timeoutMs, '6.117', queryPage)).ok).toBe(false);
       });
     },
   );

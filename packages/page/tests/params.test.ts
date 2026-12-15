@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { RawPageFixture } from './fixtures/raw-page';
 import type { TimeRangeFilterDeclaration } from '../src/filters/filter-types';
 import { describe, expect, it, vi, afterEach } from 'vitest';
@@ -10,13 +11,12 @@ import {
   type PageParamDeclaration,
 } from '../src/params/page-param';
 import { resolveTextValues, validationResolution } from '../src/params/text-value';
-import { validate } from '../src/validate';
-import { readFileSync } from 'node:fs';
+import { validate as validatePageInput } from '../src/validate';
 import {
   parsePage,
   validate as __m_validate_2,
   normalizePageDocument,
-  resolvePageParams,
+  resolvePageParams as resolvePublicParams,
   validate as __m_validate_3,
   extractPageParams,
   applyPageParamSelection,
@@ -27,7 +27,7 @@ import {
 import fixture from '../fixtures/contract-valid/inline-params-page.json';
 import { resolvePageParams as __m_resolvePageParams_2 } from '../src/params/resolve-page-params';
 import groupedFixture from '../fixtures/contract-valid/grouped-params-page.json';
-import source from '../fixtures/parameter-extraction/tokens-parameter-source.json';
+import tokenPage from '../fixtures/parameter-extraction/tokens-parameter-source.json';
 import filled from '../fixtures/contract-valid/inline-params-values-page.json';
 import timePage from '../fixtures/contract-valid/time-params-page.json';
 import dimensionPage from '../fixtures/contract-valid/dimension-params-page.json';
@@ -231,7 +231,7 @@ describe('page-param', (): void => {
 
     it('必需参数进标题、可选参数进标签的页面通过校验', (): void => {
       expect(
-        validate(
+        validatePageInput(
           page({
             params: [
               { id: 'page-title', type: 'string', required: true },
@@ -243,7 +243,7 @@ describe('page-param', (): void => {
     });
 
     it('必填文本属性引用可选参数被拒绝，并给出原因', (): void => {
-      const errors = validate(
+      const errors = validatePageInput(
         page({
           params: [
             { id: 'page-title', type: 'string', required: false },
@@ -332,7 +332,7 @@ describe('grouped-params', (): void => {
     expect(validate(raw)).toEqual([]);
   });
 
-  type GroupedParamDoc = {
+  interface GroupedParamDoc {
     schemaVersion: string;
     params: Record<string, unknown> & {
       query: {
@@ -360,7 +360,7 @@ describe('grouped-params', (): void => {
         };
       }
     >;
-  };
+  }
 
   it.each<readonly [string, (p: GroupedParamDoc) => void]>([
     [
@@ -549,10 +549,10 @@ describe('inline-param-contract', (): void => {
 
   it('accepts a complete unfilled Page, but never executes it without required values', (): void => {
     expect(validate(fixture)).toEqual([]);
-    expect(resolvePageParams(fixture).ok).toBe(false);
+    expect(resolvePublicParams(fixture).ok).toBe(false);
   });
   it('rejects old-version required omission and uncontrolled/malformed query references', (): void => {
-    type InlineMutationDoc = {
+    interface InlineMutationDoc {
       schemaVersion: string;
       params: unknown[];
       dataSources: Record<
@@ -575,7 +575,7 @@ describe('inline-param-contract', (): void => {
         }
       >;
       sections: Array<{ components: unknown[] }>;
-    };
+    }
     const mutations: Array<(p: InlineMutationDoc) => void> = [
       (p): void => {
         p.schemaVersion = '6.4';
@@ -608,7 +608,7 @@ describe('inline-param-contract', (): void => {
     }
   });
   it('resolves complete typed values and text together, preserving a filled reference document', (): void => {
-    const result = resolvePageParams(fixture, {
+    const result = resolvePublicParams(fixture, {
       region: ['中国区'],
       'report-period': { start: '2026-01', end: '2026-06', granularity: 'month' },
     });
@@ -620,7 +620,7 @@ describe('inline-param-contract', (): void => {
       '2026-01 至 2026-06',
     );
     expect(result.document.dataSources).toEqual(fixture.dataSources);
-    expect(resolvePageParams({ ...fixture, sections: [] }).ok).toBe(false);
+    expect(resolvePublicParams({ ...fixture, sections: [] }).ok).toBe(false);
   });
 });
 
@@ -760,12 +760,18 @@ describe('tokens-parameter-roundtrip', (): void => {
     s: Extract<ReturnType<typeof applyPageParamSelection>, { ok: true }>;
   } {
     const identities = Object.fromEntries(
-      Object.keys(source.dataSources).map((id): [string, { 区域: string }] => [id, { 区域: 'region' }]),
+      Object.keys(tokenPage.dataSources).map((id): [string, { 区域: string }] => [
+        id,
+        { 区域: 'region' },
+      ]),
     );
-    const e = extractPageParams(source, {
+    const e = extractPageParams(tokenPage, {
       baseline: 'tokens-r1',
       timeIdentities: Object.fromEntries(
-        Object.keys(source.dataSources).map((id): [string, string] => [id, 'tokens-business-period']),
+        Object.keys(tokenPage.dataSources).map((id): [string, string] => [
+          id,
+          'tokens-business-period',
+        ]),
       ),
       dimensionIdentities: identities,
     });
@@ -784,7 +790,7 @@ describe('tokens-parameter-roundtrip', (): void => {
   it('Tokens: all five verified queries round-trip, changed region/period changes only values and authorized DQE targets', (): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2027, 0, 15));
-    const original = structuredClone(source);
+    const original = structuredClone(tokenPage);
     const { e, s } = tokensTemplate();
     expect(e.candidates.map((c): Array<string | number | boolean> => [c.id, c.coveredQueries.length, c.defaultSelected])).toEqual([
       ['region', 5, true],
@@ -799,7 +805,7 @@ describe('tokens-parameter-roundtrip', (): void => {
         'report-period': { start: '2026-07', end: '2026-12', granularity: 'month' },
       },
     ]) {
-      const r = resolvePageParams(s.document, inputs);
+      const r = resolvePublicParams(s.document, inputs);
       expect(r.ok).toBe(true);
       if (!r.ok) {
         throw Error(JSON.stringify(r.issues));
@@ -816,20 +822,23 @@ describe('tokens-parameter-roundtrip', (): void => {
         delete p.end;
       }
       expect(stripped).toEqual(s.document);
-      expect(resolvePageParams(s.document, inputs)).toEqual(r);
-      type SourceQueryBody = {
+      expect(resolvePublicParams(s.document, inputs)).toEqual(r);
+      interface SourceQueryBody {
         dsl_list: Array<{
           filter: { dims: Array<{ dim_value_list: unknown }>; time: Record<string, unknown> };
         }>;
-      };
+      }
       for (const [id, ds] of Object.entries(r.resolvedPage.dataSources)) {
         if (ds.source.type !== 'query') {
           throw Error('query');
         }
         const before = structuredClone(
-          (source.dataSources as Record<string, { source: { query: { body: SourceQueryBody } } }>)[
-            id
-          ].source.query.body,
+          (
+            tokenPage.dataSources as Record<
+              string,
+              { source: { query: { body: SourceQueryBody } } }
+            >
+          )[id].source.query.body,
         );
         before.dsl_list[0].filter.dims[0].dim_value_list = inputs.region;
         const periodInput = inputs['report-period'] as { start: string; end: string };
@@ -851,7 +860,7 @@ describe('tokens-parameter-roundtrip', (): void => {
         });
       }
     }
-    expect(source).toEqual(original);
+    expect(tokenPage).toEqual(original);
   });
   it('rejects a removed date filter before creating a partial parameter binding', (): void => {
     const { e } = tokensTemplate();
@@ -905,13 +914,19 @@ describe('tokens-parameter-roundtrip', (): void => {
     const { e } = tokensTemplate();
     const previous = structuredClone(e.candidates);
     previous[0].declaration.label = '不同显示名';
-    const next = extractPageParams(source, {
+    const next = extractPageParams(tokenPage, {
       baseline: 'tokens-r2',
       timeIdentities: Object.fromEntries(
-        Object.keys(source.dataSources).map((id): [string, string] => [id, 'tokens-business-period']),
+        Object.keys(tokenPage.dataSources).map((id): [string, string] => [
+          id,
+          'tokens-business-period',
+        ]),
       ),
       dimensionIdentities: Object.fromEntries(
-        Object.keys(source.dataSources).map((id): [string, { 区域: string }] => [id, { 区域: 'region' }]),
+        Object.keys(tokenPage.dataSources).map((id): [string, { 区域: string }] => [
+          id,
+          { 区域: 'region' },
+        ]),
       ),
       previousCandidates: previous,
     });
@@ -921,7 +936,7 @@ describe('tokens-parameter-roundtrip', (): void => {
     expect(applyPageParamSelection(e, []).ok).toBe(false);
   });
   it('coverage defaults require a strict majority and more than one query, without extracting groupBy or metric conditions', (): void => {
-    const raw = structuredClone(source) as unknown as {
+    const raw = structuredClone(tokenPage) as unknown as {
       dataSources: Record<
         string,
         {
@@ -980,7 +995,7 @@ describe('tokens-parameter-roundtrip', (): void => {
     }
   });
   it('composite literal text requires an explicit reviewed replacement, never a global string substitution', (): void => {
-    const raw = structuredClone(source);
+    const raw = structuredClone(tokenPage);
     (raw.sections[0].components[0] as { props: Record<string, unknown> }).props = {
       body: '中国区：Tokens',
     };
@@ -1005,7 +1020,7 @@ describe('tokens-parameter-roundtrip', (): void => {
 
 describe('extract-page-params', (): void => {
   function concrete() {
-    const resolved = resolvePageParams(filled);
+    const resolved = resolvePublicParams(filled);
     if (!resolved.ok) {
       throw Error('fixture');
     }
@@ -1043,14 +1058,16 @@ describe('extract-page-params', (): void => {
       throw Error('expected grouped parameters');
     }
     expect(
-      selected.document.params.query?.dimensions?.every((p): boolean => p.dim_value_list === undefined),
+      selected.document.params.query?.dimensions?.every(
+        (dimension): boolean => dimension.dim_value_list === undefined,
+      ),
     ).toBe(true);
     expect(
       selected.document.params.query?.times?.every(
-        (p): boolean => p.start === undefined && p.end === undefined,
+        (range): boolean => range.start === undefined && range.end === undefined,
       ),
     ).toBe(true);
-    const result = resolvePageParams(selected.document, selected.originalValues);
+    const result = resolvePublicParams(selected.document, selected.originalValues);
     expect(result.ok).toBe(true);
     if (!result.ok) {
       return;
@@ -1138,7 +1155,7 @@ describe('param-bindings', (): void => {
     raw.params[0].default = 'APAC';
     expect(validate(raw)).toEqual([]);
   });
-  type ParamBindingDoc = {
+  interface ParamBindingDoc {
     schemaVersion: string;
     params: Array<Record<string, unknown>>;
     filters: Array<Record<string, unknown>>;
@@ -1153,7 +1170,7 @@ describe('param-bindings', (): void => {
         };
       }
     >;
-  };
+  }
   it.each<readonly [string, (p: ParamBindingDoc) => void, string]>([
     [
       '旧版本拒绝',
@@ -1252,8 +1269,8 @@ describe('migrate-param-bindings', (): void => {
       if (!migrated.ok) {
         throw Error(JSON.stringify(migrated.issues));
       }
-      const before = resolvePageParams(page);
-      const after = resolvePageParams(migrated.document);
+      const before = resolvePublicParams(page);
+      const after = resolvePublicParams(migrated.document);
       expect(before.ok && after.ok).toBe(true);
       if (!before.ok || !after.ok) {
         return;

@@ -1,14 +1,19 @@
-import type { RawPageFixture } from './fixtures/raw-page';
-import type { PageParseResult } from '../src/validate';
 import type { SpawnSyncReturns } from 'node:child_process';
-import { describe, expect, it } from 'vitest';
-import { validate, parsePage, type Page, pageListEntry } from '../src/internal';
-import inlineReport from '../fixtures/contract-valid/inline-report.json';
-import queryDashboard from '../fixtures/contract-valid/query-dashboard.json';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, basename } from 'node:path';
+import type { RawPageFixture } from './fixtures/raw-page';
+import type { PageParseResult } from '../src/validate';
+import { describe, expect, it } from 'vitest';
+import {
+  validate,
+  parsePage as parseInternalPage,
+  type Page,
+  pageListEntry,
+} from '../src/internal';
+import inlineReport from '../fixtures/contract-valid/inline-report.json';
+import queryDashboard from '../fixtures/contract-valid/query-dashboard.json';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
 import { pageFiles } from '../../../tools/scripts/page-files.mjs';
 import { normalizePageDocument, versionPolicy, supportedVersions } from '../src/index';
@@ -243,7 +248,8 @@ describe('validate', (): void => {
       const invalidInitial = structuredClone(initial);
       Object.assign(invalidRow.dataSources.sales.source, { initial: invalidInitial });
       invalidInitial.rows = [{ region: 42, gmv: 10 }];
-      expect(validate(invalidRow)).toEqual([]); // 查询标量失配保留原文证据；inline 仍严格。
+      // 查询标量失配保留原文证据；inline 仍严格。
+      expect(validate(invalidRow)).toEqual([]);
 
       const incompletePage = structuredClone(valid);
       Object.assign(incompletePage.dataSources.sales.source, {
@@ -760,7 +766,7 @@ describe('page-document', (): void => {
         const document = groupedPage();
         const data = document.dataSources.current;
         document.sections[0].components[0].props.columns[0].field = id;
-        const parsed = parsePage({
+        const parsed = parseInternalPage({
           ...document,
           dataSources: {
             current: {
@@ -802,7 +808,7 @@ describe('page-document', (): void => {
       };
       const before = structuredClone(document);
 
-      const parsed = parsePage(document);
+      const parsed = parseInternalPage(document);
 
       if (!parsed.ok) {
         throw new Error(JSON.stringify(parsed.errors, null, 2));
@@ -823,7 +829,7 @@ describe('page-document', (): void => {
     it('在页面模块的解析接缝补全字段角色，不修改原文档', (): void => {
       const document = groupedPage();
       const before = structuredClone(document);
-      const parsed = parsePage(document);
+      const parsed = parseInternalPage(document);
 
       if (!parsed.ok) {
         throw new Error(JSON.stringify(parsed.errors, null, 2));
@@ -847,7 +853,7 @@ describe('page-document', (): void => {
     it('可以解析响应式宿主传入的 Proxy 文档', (): void => {
       const document = groupedPage();
       const proxied = new Proxy(document, {});
-      const parsed = parsePage(proxied);
+      const parsed = parseInternalPage(proxied);
 
       expect(parsed.ok).toBe(true);
       expect(document.dataSources.current.fields.dimensions.region).toEqual({
@@ -1138,7 +1144,10 @@ describe('visibility-contract', (): void => {
     expect(parsePage(page).ok).toBe(false);
   });
 
-  type ProjectionEntry = { id: string; props: Record<string, unknown> };
+  interface ProjectionEntry {
+    id: string;
+    props: Record<string, unknown>;
+  }
 
   function projectedTable(page: {
     sections: Array<{ components: ProjectionEntry[] }>;

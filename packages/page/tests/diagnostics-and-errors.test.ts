@@ -19,8 +19,12 @@ import {
   type TableLintReport,
 } from '../src/lint/table-linter';
 
-type WithComponents<T> = { sections: Array<{ components: T[] }> };
-type MetricFixture = { props: { rows: Array<{ valueField: unknown }> } };
+interface WithComponents<T> {
+  sections: Array<{ components: T[] }>;
+}
+interface MetricFixture {
+  props: { rows: Array<{ valueField: unknown }> };
+}
 type ContainerFixture<T> = WithComponents<{ props: T; data?: { main: string } }>;
 
 describe('structured-diagnostics', (): void => {
