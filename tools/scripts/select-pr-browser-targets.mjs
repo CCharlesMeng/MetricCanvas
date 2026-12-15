@@ -20,16 +20,28 @@ const INFRA_PATTERNS = [
   /^tsconfig(\.[^/]+)?\.json$/,
   /^\.github\//,
   /^tools\/package-build\//,
-  /^tools\/scripts\/select-pr-browser-targets\./,
+  /^tools\/scripts\/(?:select-pr-browser-targets|check-ci-results)\./,
 ];
 
 const PACKAGE_IMPACTS = [
-  { prefix: 'packages/page/', targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true } },
-  { prefix: 'packages/data-execution/', targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true } },
-  { prefix: 'packages/engine/', targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true } },
+  {
+    prefix: 'packages/page/',
+    targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true },
+  },
+  {
+    prefix: 'packages/data-execution/',
+    targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true },
+  },
+  {
+    prefix: 'packages/engine/',
+    targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true },
+  },
   { prefix: 'packages/application-runtime/', targets: { packagesCheck: true, platform: true } },
   { prefix: 'packages/ui/', targets: { packagesCheck: true, ui: true, platform: true } },
-  { prefix: 'packages/metric-canvas/', targets: { packagesCheck: true, metricCanvas: true, platform: true } },
+  {
+    prefix: 'packages/metric-canvas/',
+    targets: { packagesCheck: true, metricCanvas: true, platform: true },
+  },
   { prefix: 'packages/embed/', targets: { packagesCheck: true, embed: true } },
   { prefix: 'apps/platform/', targets: { platform: true } },
 ];
@@ -43,6 +55,7 @@ const PLAYGROUND_CONFIG_FILES = new Set([
 ]);
 
 const URL_NAVIGATION_FILES = new Set([
+  'packages/engine/runtime/src/filter-state/url.ts',
   'packages/engine/runtime-ui/src/url-search.ts',
   'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
   'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
@@ -57,7 +70,7 @@ const SHARED_FILTER_FILES = new Set([
   'packages/engine/runtime-ui/src/surface/ioc-navigation-controller.ts',
 ]);
 const REPORT_EXPORT_RE =
-  /^packages\/engine\/runtime-ui\/src\/(?:report-export\/(?!.*\.md$).+|surface\/export-controller\.ts|ExportView\.svelte)$/;
+  /^packages\/engine\/runtime-ui\/src\/(?:report-export\/(?!.*\.md$).+|(?:surface\/)?export-controller\.ts|ExportView\.svelte)$/;
 const PLATFORM_SDK_RE =
   /^apps\/platform\/(?:src\/embed\/|tests\/embed\/|scripts\/pack-workbench-embed\.mjs$|playwright\.embed\.config\.ts$)/;
 
@@ -88,6 +101,7 @@ const BEHAVIOR_CHAIN_IMPACTS = [
     matches: (filePath) => PLATFORM_SDK_RE.test(filePath),
     platform: true,
     platformEmbed: true,
+    requiredFiles: ['apps/platform/tests/embed/workbench-embed.browser.ts'],
   },
 ];
 
@@ -155,32 +169,46 @@ function collectPlaygroundImpact(filePath, playgroundFiles, fileExists) {
   }
 }
 
+function requiredPaths(chain) {
+  return [
+    ...(chain.embedSpecs ?? []).map((spec) => `packages/embed/tests/browser/${spec}`),
+    ...(chain.playgroundSpecs ?? []).map((spec) => `apps/playground/${spec}`),
+    ...(chain.requiredFiles ?? []),
+  ];
+}
+
 function applyBehaviorChainImpacts(targets, playgroundFiles, filePath, fileExists) {
   for (const chain of BEHAVIOR_CHAIN_IMPACTS) {
+    const required = requiredPaths(chain);
+    if (required.includes(filePath) && !fileExists(filePath)) {
+      throw new Error(`Missing required suite: ${filePath}`);
+    }
     if (!chain.matches(filePath)) continue;
     if (chain.embed) targets.embed = true;
     if (chain.platform) targets.platform = true;
     if (chain.platformEmbed) targets.platformEmbed = true;
-    for (const specName of chain.embedSpecs ?? []) {
-      if (fileExists(`packages/embed/tests/browser/${specName}`)) {
-        targets.embedSpecs.push(specName);
-      }
-    }
-    for (const specPath of chain.playgroundSpecs ?? []) {
-      if (fileExists(`apps/playground/${specPath}`)) {
-        playgroundFiles.requiredSpecs.push(specPath);
-      } else {
-        playgroundFiles.fallbackNeeded = true;
-      }
-    }
+    const missing = required.filter((path) => !fileExists(path));
+    if (missing.length)
+      throw new Error(`${filePath} requires missing suites: ${missing.join(', ')}`);
+    targets.embedSpecs.push(...(chain.embedSpecs ?? []));
+    playgroundFiles.requiredSpecs.push(...(chain.playgroundSpecs ?? []));
   }
+}
+
+export function playgroundBatches(specs) {
+  const batches = [];
+  for (let start = 0; start < specs.length; start += MAX_PR_PLAYGROUND_SPECS) {
+    batches.push(specs.slice(start, start + MAX_PR_PLAYGROUND_SPECS));
+  }
+  return batches;
 }
 
 function finalizePlaygroundSpecs(playgroundFiles) {
   const uniqueChanged = [...new Set(playgroundFiles.changedSpecs)];
   let baseSpecs = [];
   if (uniqueChanged.length > 0 && !playgroundFiles.fallbackNeeded) {
-    baseSpecs = uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS ? uniqueChanged : [PLAYGROUND_FALLBACK_SPEC];
+    baseSpecs =
+      uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS ? uniqueChanged : [PLAYGROUND_FALLBACK_SPEC];
   } else if (uniqueChanged.length > 0 && uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS) {
     baseSpecs = [...uniqueChanged, PLAYGROUND_FALLBACK_SPEC];
   } else if (uniqueChanged.length > 0 || playgroundFiles.fallbackNeeded) {
@@ -243,7 +271,10 @@ export function readDiffFiles(baseRef, repoRoot = process.cwd()) {
   ]) {
     try {
       const out = execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' });
-      return out.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      return out
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
     } catch {
       // shallow clone fallback
     }
@@ -273,11 +304,20 @@ export function parseSelectorArgs(argv, env = process.env) {
     const token = argv[i];
     const eq = token.indexOf('=');
     const flag = eq === -1 ? token : token.slice(0, eq);
-    const { value, nextIndex } = takeNextArg(argv, i, eq === -1 ? undefined : token.slice(eq + 1), flag);
+    const { value, nextIndex } = takeNextArg(
+      argv,
+      i,
+      eq === -1 ? undefined : token.slice(eq + 1),
+      flag,
+    );
     i = nextIndex;
     if (flag === '--event') options.eventName = value;
     else if (flag === '--base') options.baseRef = value;
-    else if (flag === '--files') options.files = value.split(',').map((s) => s.trim()).filter(Boolean);
+    else if (flag === '--files')
+      options.files = value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
     else if (flag === '--github-output') options.githubOutput = value;
   }
   return options;
@@ -293,6 +333,7 @@ export function formatGithubOutputs(targets) {
     `metric_canvas=${targets.metricCanvas}`,
     `platform=${targets.platform}`,
     `platform_embed=${targets.platformEmbed}`,
+    `playground_batch_size=${MAX_PR_PLAYGROUND_SPECS}`,
     `playground_specs=${targets.playgroundSpecs.join(' ')}`,
     `install_chrome=${targets.installChrome}`,
   ].join('\n');
@@ -300,7 +341,8 @@ export function formatGithubOutputs(targets) {
 
 function main() {
   const options = parseSelectorArgs(process.argv.slice(2));
-  const changedFiles = options.files ?? (options.eventName === 'pull_request' ? readDiffFiles(options.baseRef) : []);
+  const changedFiles =
+    options.files ?? (options.eventName === 'pull_request' ? readDiffFiles(options.baseRef) : []);
   const targets =
     options.eventName === 'pull_request' && changedFiles === null
       ? createFullTargets()

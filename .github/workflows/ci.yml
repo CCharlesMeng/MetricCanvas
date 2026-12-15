@@ -185,7 +185,7 @@ jobs:
 
       - name: 验证 Embed 挂载和 ES/global 完整接入
         if: steps.targets.outputs.embed == 'true'
-        run: pnpm --filter @metriccanvas/embed exec playwright test mount-lifecycle.spec.ts distribution.spec.ts --workers=1
+        run: PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/embed-base.json" pnpm --filter @metriccanvas/embed exec playwright test mount-lifecycle.spec.ts distribution.spec.ts --workers=1 --reporter=github,json
 
       - name: 验证 Embed 定稿月缓存与表格渐进渲染
         if: steps.targets.outputs.embed == 'true'
@@ -203,40 +203,50 @@ jobs:
           if [ "${#extra_specs[@]}" -eq 0 ]; then
             extra_specs=(finalization-progressive-table.spec.ts)
           fi
-          pnpm --filter @metriccanvas/embed exec playwright test "${extra_specs[@]}" --workers=1
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/embed-extra.json" pnpm --filter @metriccanvas/embed exec playwright test "${extra_specs[@]}" --workers=1 --reporter=github,json
 
       - name: 验证 UI 基础原语浏览器套件
         if: steps.targets.outputs.ui == 'true'
-        run: pnpm --filter @metriccanvas/ui exec playwright test --project=chrome
+        run: PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ui.json" pnpm --filter @metriccanvas/ui exec playwright test --project=chrome --reporter=github,json
 
       - name: 验证搭建画布浏览器套件
         if: steps.targets.outputs.metric_canvas == 'true'
-        run: pnpm --filter @metriccanvas/metric-canvas exec playwright test
+        run: PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/canvas.json" pnpm --filter @metriccanvas/metric-canvas exec playwright test --reporter=github,json
 
       - name: 验证 Platform 工作台浏览器套件
         if: steps.targets.outputs.platform == 'true'
-        run: pnpm --filter platform test:browser
+        run: PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/platform.json" pnpm --filter platform test:browser --reporter=github,json
 
       - name: 构建 Platform 微前端并验证生产生命周期与部署适配
         if: steps.targets.outputs.platform == 'true'
         run: |
           pnpm --filter platform pack:microfrontend
-          pnpm --filter platform test:microfrontend
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/microfrontend.json" pnpm --filter platform test:microfrontend --reporter=github,json
 
       - name: 构建 Platform 工作台 SDK 并验证浏览器嵌入套件
         if: steps.targets.outputs.platform_embed == 'true'
         run: |
           pnpm --filter platform pack:embed
-          pnpm --filter platform test:embed
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/sdk.json" pnpm --filter platform test:embed --reporter=github,json
 
       - name: 验证 PR 受影响 Playground 浏览器场景
         if: steps.targets.outputs.playground_specs != ''
         env:
+          BATCH_SIZE: ${{ steps.targets.outputs.playground_batch_size }}
           PLAYGROUND_SPECS: ${{ steps.targets.outputs.playground_specs }}
         run: |
           read -r -a specs <<< "$PLAYGROUND_SPECS"
           pnpm --filter playground exec svelte-kit sync
-          pnpm --filter playground exec playwright test "${specs[@]}" --no-deps --workers=1
+          for ((i=0; i<${#specs[@]}; i+=BATCH_SIZE)); do
+            PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/playground-$((i/BATCH_SIZE)).json" \
+              pnpm --filter playground exec playwright test "${specs[@]:i:BATCH_SIZE}" --no-deps --workers=1 --reporter=github,json
+          done
+
+      - name: 核对已选浏览器专项的实际执行结果
+        if: always() && steps.targets.outcome == 'success'
+        env:
+          BROWSER_TARGETS: ${{ toJSON(steps.targets.outputs) }}
+        run: node tools/scripts/check-ci-results.mjs --browser
 
   ci:
     if: ${{ always() }}
