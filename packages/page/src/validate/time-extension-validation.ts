@@ -161,7 +161,7 @@ function headerFactErrors(page: Page): TypedError[] {
       if (!expected.includes(fact.value.part)) {
         errors.push({
           type: 'SCHEMA_ERROR',
-          path: path + '/identity/facts',
+          path: `${path}/identity/facts`,
           message: '期间事实part与kind不匹配',
         });
       }

@@ -89,24 +89,24 @@ function validateDimensionOptionsAndDefaults(
 ): void {
   if (filter.options) {
     if (filter.dependsOn || filter.candidateContext || filter.hierarchy || filter.treeSelection) {
-      error(path + '/options', '封闭枚举不能同时声明动态候选或层级');
+      error(`${path}/options`, '封闭枚举不能同时声明动态候选或层级');
     }
     if (
       new Set(filter.options.map((option): string => option.value)).size !== filter.options.length
     ) {
-      error(path + '/options', '封闭枚举值必须唯一');
+      error(`${path}/options`, '封闭枚举值必须唯一');
     }
   }
   if (
     filter.selection?.allBehavior === 'unrestricted' &&
     (!filter.options || filter.selection.mode !== 'multiple')
   ) {
-    error(path + '/selection/allBehavior', '全选不限只支持显式封闭多选枚举');
+    error(`${path}/selection/allBehavior`, '全选不限只支持显式封闭多选枚举');
   }
   if (filter.default) {
     const issue = dimensionSelectionIssue(filter, filter.default);
     if (issue) {
-      error(path + '/default', issue);
+      error(`${path}/default`, issue);
     }
   }
 }
@@ -123,16 +123,16 @@ function validateDimensionExtension(
       (id): boolean => !allowedContextTypes.includes(byId.get(id)?.type ?? ''),
     )
   ) {
-    error(path + '/candidateContext', '候选依赖只支持维度、已应用期间及布尔筛选');
+    error(`${path}/candidateContext`, '候选依赖只支持维度、已应用期间及布尔筛选');
   }
   if (filter.selection?.mode === 'multiple' && filter.display === 'tabs') {
-    error(path + '/selection', 'tabs不能声明多选');
+    error(`${path}/selection`, 'tabs不能声明多选');
   }
   if (filter.treeSelection === 'level' && (filter.display !== 'tree' || !filter.hierarchy)) {
-    error(path + '/treeSelection', '结构树必须声明tree与hierarchy');
+    error(`${path}/treeSelection`, '结构树必须声明tree与hierarchy');
   }
   if (filter.treeSelection && filter.display !== 'tree') {
-    error(path + '/treeSelection', '树选择规则仅用于tree展示');
+    error(`${path}/treeSelection`, '树选择规则仅用于tree展示');
   }
   validateDimensionOptionsAndDefaults(filter, path, error);
 }

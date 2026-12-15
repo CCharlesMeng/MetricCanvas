@@ -20,7 +20,7 @@ function visitSearchColumns(columns: unknown, path: string, visit: VisitSearch):
     const node = object(column);
     const filterable = object(node?.filterable);
     if (filterable?.mode === 'select' && node?.enumValues === undefined) {
-      visit(filterable, own + '/filterable/showSearch');
+      visit(filterable, `${own}/filterable/showSearch`);
     }
   });
 }
@@ -31,10 +31,10 @@ function visitSearchFilters(document: unknown, visit: VisitSearch): void {
       return;
     }
     const props = object(component.props);
-    visitSearchColumns(props?.columns, path + '/props/columns', visit);
+    visitSearchColumns(props?.columns, `${path}/props/columns`, visit);
     visitSearchColumns(
       object(object(props?.rowExpansion)?.table)?.columns,
-      path + '/props/rowExpansion/table/columns',
+      `${path}/props/rowExpansion/table/columns`,
       visit,
     );
   });

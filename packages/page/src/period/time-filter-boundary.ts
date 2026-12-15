@@ -28,15 +28,15 @@ export function currentTimeValue(
   if (evaluation) {
     return evaluationTimeValue(precision, evaluation);
   }
-  now ??= new Date();
+  const instant = now ?? new Date();
   const pad = (n: number): string => String(n).padStart(2, '0');
-  const month = `${String(now.getFullYear()).padStart(4, '0')}-${pad(now.getMonth() + 1)}`;
+  const month = `${String(instant.getFullYear()).padStart(4, '0')}-${pad(instant.getMonth() + 1)}`;
   if (precision === 'month') {
     return month;
   }
-  const date = `${month}-${pad(now.getDate())}`;
+  const date = `${month}-${pad(instant.getDate())}`;
   return precision === 'datetime'
-    ? `${date}T${pad(now.getHours())}:${pad(now.getMinutes())}`
+    ? `${date}T${pad(instant.getHours())}:${pad(instant.getMinutes())}`
     : date;
 }
 
@@ -91,8 +91,8 @@ function futureRangeError(
   evaluation?: TemporalEvaluation,
 ): string | undefined {
   if (declaration.display === 'modes') {
-    const maximum = currentTimeValue(value.mode === 'month' ? 'month' : 'date', now, evaluation);
-    return value.to > maximum ? '日期不得晚于当前期间' : undefined;
+    const modeLimit = currentTimeValue(value.mode === 'month' ? 'month' : 'date', now, evaluation);
+    return value.to > modeLimit ? '日期不得晚于当前期间' : undefined;
   }
   if (declaration.display === 'period' && value.selection) {
     const selected = value.selection;
@@ -103,13 +103,13 @@ function futureRangeError(
       return undefined;
     }
     const month = currentTimeValue('month', now, evaluation);
-    let maximum = month;
+    let periodLimit = month;
     if (selected.mode === 'year') {
-      maximum = month.slice(0, 4);
+      periodLimit = month.slice(0, 4);
     } else if (selected.mode === 'quarter') {
-      maximum = `${month.slice(0, 4)}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
+      periodLimit = `${month.slice(0, 4)}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
     }
-    return selected.value > maximum ? `期间不得晚于 ${maximum}` : undefined;
+    return selected.value > periodLimit ? `期间不得晚于 ${periodLimit}` : undefined;
   }
   const maximum = currentTimeValue(declaration.precision ?? 'date', now, evaluation);
   return value.to > maximum ? `日期不得晚于 ${maximum}` : undefined;

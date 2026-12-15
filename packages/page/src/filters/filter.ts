@@ -173,8 +173,8 @@ function rangeFor(
   }
   const n = range.n;
   if (includeCurrent) {
-    const from = addUnits(startOfUnit(anchor, unit), unit, -(n - 1));
-    return { from, to: startOfLocalDay(now) };
+    const rangeStart = addUnits(startOfUnit(anchor, unit), unit, -(n - 1));
+    return { from: rangeStart, to: startOfLocalDay(now) };
   }
   const lastComplete = addUnits(startOfUnit(anchor, unit), unit, -1);
   const from = addUnits(lastComplete, unit, -(n - 1));

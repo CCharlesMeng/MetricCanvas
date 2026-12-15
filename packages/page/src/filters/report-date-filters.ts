@@ -257,9 +257,10 @@ function boundDateFilterErrors(
   path: string,
   error: ErrorReporter,
 ): void {
+  // Dedicated comparison validation owns day-level cutoffs.
   if (binding.periodComparison) {
     return;
-  } // Dedicated comparison validation owns day-level cutoffs.
+  }
   if (binding.periodPolicy) {
     periodPolicyErrors(binding, declaration, config, path, error);
     return;

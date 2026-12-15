@@ -38,7 +38,7 @@ export function headerDeclarations(document: unknown): Array<{ props: ObjectValu
   walkDocumentComponents(document, (component, path): void => {
     const props = object(component.props);
     if (component.type === 'iocHeader' && props) {
-      headers.push({ props, path: path + '/props' });
+      headers.push({ props, path: `${path}/props` });
     }
   });
   return headers;

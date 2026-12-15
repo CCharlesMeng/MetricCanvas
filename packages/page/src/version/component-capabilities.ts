@@ -22,7 +22,7 @@ function metricCardTipPaths(document: unknown): string[] {
 function metricCardRowPaths(
   document: unknown,
   propertyPaths: (row: Json | undefined) => string[],
-  groups: readonly ('rows' | 'secondaryRows')[] = ['rows', 'secondaryRows'],
+  groups: ReadonlyArray<'rows' | 'secondaryRows'> = ['rows', 'secondaryRows'],
 ): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path): void => {

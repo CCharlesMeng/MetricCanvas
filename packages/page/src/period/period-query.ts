@@ -72,6 +72,6 @@ export function resolvePeriodQuery(
     period,
     from,
     to,
-    expanded: bounds.from !== from + '-01-01' || bounds.to !== to + '-12-31',
+    expanded: bounds.from !== `${from}-01-01` || bounds.to !== `${to}-12-31`,
   };
 }

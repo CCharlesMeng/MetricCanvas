@@ -144,8 +144,8 @@ function visitMatchedNode(
   paths: string[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((item, index): void =>
-      visitMatchedNode(item, `${path}/${index}`, matches, opaque, paths),
+    value.forEach((element, index): void =>
+      visitMatchedNode(element, `${path}/${index}`, matches, opaque, paths),
     );
     return;
   }

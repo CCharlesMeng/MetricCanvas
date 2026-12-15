@@ -68,7 +68,7 @@ export function columnDefaultPaths(document: unknown, properties = ['defaultValu
     return record(value)
       ? properties
           .filter((key): boolean => Object.hasOwn(value as object, key))
-          .map((key): string => path + '/' + key)
+          .map((key): string => `${path}/${key}`)
       : [];
   });
 }

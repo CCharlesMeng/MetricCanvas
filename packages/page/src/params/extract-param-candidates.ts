@@ -28,11 +28,11 @@ type AddCandidate = (
 ) => void;
 type Skipped = PageParamExtraction['skipped'];
 type DateFilter = Extract<FilterDeclaration, { type: 'timePoint' | 'timeRange' }>;
-type DateField = {
+interface DateField {
   granularity: 'month' | 'date';
   valueFormat?: 'iso' | 'compact';
   identity?: string;
-};
+}
 
 export function collectParameterCandidates(
   source: PageDocument,

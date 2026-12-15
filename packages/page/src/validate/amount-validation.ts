@@ -9,14 +9,17 @@ import {
 type FailFn = (path: string, message: string) => void;
 type PageFilterList = NonNullable<Page['filters']>;
 type NumberRangeFilter = Extract<PageFilterList[number], { type: 'numberRange' }>;
-type PresetGroup = { presets: NonNullable<NumberRangeFilter['presets']>; scale: number };
+interface PresetGroup {
+  presets: NonNullable<NumberRangeFilter['presets']>;
+  scale: number;
+}
 type QuerySource = Extract<Page['dataSources'][string]['source'], { type: 'query' }>;
 
 function validateUnitPresets(filter: NumberRangeFilter, path: string, fail: FailFn): void {
   const units = Object.values(filter.units?.cases ?? {});
   const perUnit = units.some((unit): boolean => unit.presets !== undefined);
   if (perUnit && (filter.presets || units.some((unit): boolean => !unit.presets))) {
-    fail(path + '/units', '按币种预设必须覆盖全部单位case，且不能与公共presets混用');
+    fail(`${path}/units`, '按币种预设必须覆盖全部单位case，且不能与公共presets混用');
   }
   const groups = perUnit
     ? units.map(
@@ -30,13 +33,13 @@ function validateUnitPresets(filter: NumberRangeFilter, path: string, fail: Fail
       );
   for (const group of groups) {
     if (new Set(group.presets.map((p): string => p.id)).size !== group.presets.length) {
-      fail(path + '/presets', '范围预设id必须唯一');
+      fail(`${path}/presets`, '范围预设id必须唯一');
     }
     for (const preset of group.presets) {
       try {
         rangeInBaseUnits(filter, preset.range, group.scale);
       } catch {
-        fail(path + '/presets', '预设换算溢出或不符合约束');
+        fail(`${path}/presets`, '预设换算溢出或不符合约束');
       }
     }
   }
@@ -54,21 +57,21 @@ function validateNumberRangeFilter(
     filter.constraints.max !== undefined &&
     filter.constraints.min > filter.constraints.max
   ) {
-    fail(path + '/constraints', '范围约束上下限顺序不合法');
+    fail(`${path}/constraints`, '范围约束上下限顺序不合法');
   }
   if (
     (filter.constraints || filter.units || filter.presets) &&
     filter.default &&
     numberRangeIssue(filter, filter.default)
   ) {
-    fail(path + '/default', '默认范围不符合约束');
+    fail(`${path}/default`, '默认范围不符合约束');
   }
   if (filter.units) {
     if (!exhaustiveCases(filters, filter.units.filterId, filter.units.cases)) {
-      fail(path + '/units', '金额单位必须穷尽required单选封闭枚举');
+      fail(`${path}/units`, '金额单位必须穷尽required单选封闭枚举');
     }
     if (!filter.clearOnChangeOf?.includes(filter.units.filterId)) {
-      fail(path + '/clearOnChangeOf', '币种变化必须在同一事务清除金额');
+      fail(`${path}/clearOnChangeOf`, '币种变化必须在同一事务清除金额');
     }
   }
   validateUnitPresets(filter, path, fail);
@@ -198,7 +201,7 @@ export function moneyComputeErrors(page: Page): TypedError[] {
           break;
       }
       const money = ids
-        .map((id): (typeof source.fields)[string] => source.fields[id])
+        .map((fieldId): (typeof source.fields)[string] => source.fields[fieldId])
         .filter(
           (field): field is Extract<typeof field, { type: 'money' }> => field?.type === 'money',
         );

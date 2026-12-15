@@ -7,7 +7,10 @@ import { tableSlotSearchPlan } from './slot-search';
 import type { FieldBinding, FieldReference } from '../fields/field';
 import type { DataSource } from '../query/data-source';
 
-type SearchTarget<T extends FieldReference> = { reference: T; path: string };
+interface SearchTarget<T extends FieldReference> {
+  reference: T;
+  path: string;
+}
 const schemaError = (path: string, message: string): TypedError => ({
   type: 'SCHEMA_ERROR',
   path,

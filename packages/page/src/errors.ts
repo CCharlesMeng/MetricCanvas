@@ -29,7 +29,11 @@ export interface TypedError {
   /** JSON Pointer 定位,如 "/sections/0/components/0/layout/span" */
   path: string;
   message: string;
-  /** 机器可读细粒度错误码（如 MISSING_REQUIRED_FIELD / UNKNOWN_FIELD / INVALID_ENUM / INVALID_DISCRIMINATOR / TYPE_MISMATCH / INVALID_ARRAY_LENGTH / OUT_OF_RANGE / PATTERN_MISMATCH / UNION_MISMATCH） */
+  /**
+   * 机器可读细粒度错误码（如 MISSING_REQUIRED_FIELD / UNKNOWN_FIELD / INVALID_ENUM /
+   * INVALID_DISCRIMINATOR / TYPE_MISMATCH / INVALID_ARRAY_LENGTH / OUT_OF_RANGE /
+   * PATTERN_MISMATCH / UNION_MISMATCH）
+   */
   code?: string;
   /** 期望的类型、结构或格式说明 */
   expected?: string;

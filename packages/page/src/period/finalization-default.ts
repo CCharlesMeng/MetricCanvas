@@ -77,7 +77,7 @@ export function resolvedFinalizationDate(
   let earliest: string | undefined;
   for (const item of name) {
     const date = finalizationDate(dates.get(item));
-    if (!date?.startsWith(year + '-')) {
+    if (!date?.startsWith(`${year}-`)) {
       continue;
     }
     if (earliest === undefined || date < earliest) {

@@ -31,7 +31,7 @@ export function normalizeTableSelectView(
   const fields = resolveDataSourceFields(page.dataSources[sourceId]);
   const predicates = view.predicates.flatMap((predicate): TableQueryView['predicates'] => {
     const column = leaves.find(
-      (column): boolean => mainColumnField(column.field) === predicate.field,
+      (candidate): boolean => mainColumnField(candidate.field) === predicate.field,
     );
     if (predicate.op !== 'in' || column?.filterable?.mode !== 'select') {
       return [predicate];

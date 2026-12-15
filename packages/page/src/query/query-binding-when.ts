@@ -18,7 +18,10 @@ export function hasBindingConditions(query: DqeQueryDefinition): boolean {
     ),
   );
 }
-type BindingSite = { bindings: Record<string, DqeFilterBinding>; path: string };
+interface BindingSite {
+  bindings: Record<string, DqeFilterBinding>;
+  path: string;
+}
 
 function queryBindingSites(
   query: DqeQueryDefinition,
@@ -65,7 +68,7 @@ function bindingWhenErrors(condition: Condition, page: Page, path: string): Type
       fail('查询绑定生效条件只能引用页面筛选，不能引用权限、事实或行');
       continue;
     }
-    const filter = page.filters?.find((filter): boolean => filter.id === leaf.filter);
+    const filter = page.filters?.find((candidate): boolean => candidate.id === leaf.filter);
     const sample = filter ? declaredFilterSample(filter, leaf.part) : undefined;
     if (!filter || sample === undefined) {
       fail('条件引用了不存在的筛选器或非法筛选部分');

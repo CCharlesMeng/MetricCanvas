@@ -39,7 +39,7 @@ function endpoint(value: unknown, period: string, field: string): string {
   } else {
     normalized = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
   }
-  const date = period === 'year' ? normalized + '-01-01' : normalized;
+  const date = period === 'year' ? `${normalized}-01-01` : normalized;
   if (
     Number(digits.slice(0, 4)) === 0 ||
     validateCalendarTimeRange({ from: date, to: date }, period === 'month' ? 'month' : 'date')

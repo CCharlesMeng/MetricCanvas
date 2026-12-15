@@ -59,8 +59,8 @@ function filterInput(
     return ready(selected?.values ?? []);
   }
   if (leaf.part === 'value') {
-    const value = selected?.type === 'search' ? selected.query : selected?.value;
-    return isConditionValue(value) ? ready(value) : ready(null);
+    const selectedValue = selected?.type === 'search' ? selected.query : selected?.value;
+    return isConditionValue(selectedValue) ? ready(selectedValue) : ready(null);
   }
   const value = selected?.[leaf.part as 'from' | 'to'];
   return ready(value ?? null);

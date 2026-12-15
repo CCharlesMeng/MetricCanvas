@@ -1,7 +1,7 @@
 import type { ValueFormatPreset } from '../fields/field';
 import type { TimeParamGranularity } from '../period/time-param';
 
-/**
+/*
  * Pure leaf type definitions for page parameters and text values.
  * Re-exported by `page-param.ts`.
  */

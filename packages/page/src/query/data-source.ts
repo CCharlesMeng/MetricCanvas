@@ -116,8 +116,8 @@ export function resolveDataSourceFields(
           return [fieldId, { ...definition }];
         }
         if (definition.type !== 'recordList') {
-          const { queryField: _queryField, ...field } = definition;
-          return [fieldId, field];
+          const { queryField: _scalarQueryField, ...scalarField } = definition;
+          return [fieldId, scalarField];
         }
         const { queryField: _queryField, ...field } = definition;
         return [

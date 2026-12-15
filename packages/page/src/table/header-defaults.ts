@@ -69,10 +69,8 @@ function columnDefaultErrors(
   ) {
     return [];
   }
-  const target =
-    path +
-    '/filterable/' +
-    (column.filterable.initialParam === undefined ? 'defaultValues' : 'initialParam');
+  const property = column.filterable.initialParam === undefined ? 'defaultValues' : 'initialParam';
+  const target = `${path}/filterable/${property}`;
   const values = headerDefaultValues(column, page);
   const field = mainColumnField(column.field);
   if (field === undefined) {
@@ -95,10 +93,10 @@ function columnDefaultErrors(
   }
   values.forEach((value, index): void => {
     if (!defaultTypeMatches(definition?.type, value)) {
-      errors.push(issue(target + '/' + index, '默认筛选值必须符合字段原始类型'));
+      errors.push(issue(`${target}/${index}`, '默认筛选值必须符合字段原始类型'));
     }
     if (column.enumValues && !column.enumValues.some((option): boolean => option.value === value)) {
-      errors.push(issue(target + '/' + index, '默认筛选值必须存在于列枚举中'));
+      errors.push(issue(`${target}/${index}`, '默认筛选值必须存在于列枚举中'));
     }
   });
   return errors;
@@ -116,17 +114,17 @@ function sourceUsages(page: Page): Map<string, string[]> {
   }
   walkPageComponents(page, (component, path): void => {
     for (const [slot, id] of Object.entries(component.data ?? {})) {
-      add(id, path + '/data/' + slot);
+      add(id, `${path}/data/${slot}`);
     }
     if (component.type === 'aiSummary') {
       Object.values(aiSummaryRelatedData(page, component.props, {}, component.id)).forEach(
-        (value): void => add(value.source, path + '/props'),
+        (value): void => add(value.source, `${path}/props`),
       );
     }
   });
   for (const [id, source] of Object.entries(page.dataSources)) {
     for (const dependency of [...definitionSourceIds(source), ...resultSourceIds(source)]) {
-      add(dependency, '/dataSources/' + id);
+      add(dependency, `/dataSources/${id}`);
     }
   }
   return references;
@@ -150,7 +148,7 @@ function memberDefaultErrors(page: Page, table: TableComponent, path: string): T
     return [];
   } catch {
     return [
-      issue(path + '/props/columns', '按需组合查询的默认筛选与默认排序必须来自同一个查询成员'),
+      issue(`${path}/props/columns`, '按需组合查询的默认筛选与默认排序必须来自同一个查询成员'),
     ];
   }
 }
@@ -176,7 +174,7 @@ export function tableHeaderDefaultErrors(page: Page): TypedError[] {
     if (component.type !== 'table') {
       return;
     }
-    visitTableColumns(component.props.columns, path + '/props/columns', (column, own): void => {
+    visitTableColumns(component.props.columns, `${path}/props/columns`, (column, own): void => {
       if (column.kind !== 'group') {
         errors.push(...columnDefaultErrors(page, component, column, own));
         if (
@@ -184,7 +182,7 @@ export function tableHeaderDefaultErrors(page: Page): TypedError[] {
           column.filterable.allBehavior === 'unrestricted' &&
           !column.enumValues
         ) {
-          errors.push(issue(own + '/filterable/allBehavior', '全选不限必须声明 enumValues'));
+          errors.push(issue(`${own}/filterable/allBehavior`, '全选不限必须声明 enumValues'));
         }
       }
     });
@@ -194,7 +192,7 @@ export function tableHeaderDefaultErrors(page: Page): TypedError[] {
       usages.get(component.data.main)?.length !== 1
     ) {
       errors.push(
-        issue(path + '/data/main', '默认筛选的远程表格必须独占页面数据源，不能共享组件或查询依赖'),
+        issue(`${path}/data/main`, '默认筛选的远程表格必须独占页面数据源，不能共享组件或查询依赖'),
       );
     }
     errors.push(...memberDefaultErrors(page, component, path));

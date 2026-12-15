@@ -64,7 +64,7 @@ function validateBinding(
   path: string,
   error: (path: string, message: string) => void,
 ): void {
-  const filter = page.filters?.find((filter): boolean => filter.id === id);
+  const filter = page.filters?.find((candidate): boolean => candidate.id === id);
   if (filter?.type !== 'timeRange' || filter.display !== 'period') {
     error(path, '期间比较必须绑定 display=period 的时间筛选');
   }
@@ -104,12 +104,12 @@ export function comparisonCapabilityPaths(document: unknown, selectionOnly = fal
       found.push(`/dataSources/${id}/source/query`);
     }
     if (!selectionOnly && Array.isArray(source?.compute)) {
-      source.compute.forEach((value, index): void => {
-        const op = record(value);
+      source.compute.forEach((operator, index): void => {
+        const op = record(operator);
         if (
           op?.op === 'joinAggregate' &&
           Array.isArray(op.values) &&
-          op.values.some((value): boolean => record(value)?.onMissing !== undefined)
+          op.values.some((entry): boolean => record(entry)?.onMissing !== undefined)
         ) {
           found.push(`/dataSources/${id}/compute/${index}/values`);
         }
@@ -129,8 +129,8 @@ function declaresComparison(value: unknown, selectionOnly = false): boolean {
     return false;
   }
   if (
-    Object.values(record(query.filterBindings) ?? {}).some((value): boolean => {
-      const binding = record(value);
+    Object.values(record(query.filterBindings) ?? {}).some((rawBinding): boolean => {
+      const binding = record(rawBinding);
       return (
         binding?.target === 'time' &&
         binding.periodComparison !== undefined &&
@@ -141,8 +141,8 @@ function declaresComparison(value: unknown, selectionOnly = false): boolean {
     return true;
   }
   return ['queryModes', 'timeModes'].some((key): boolean =>
-    Object.values(record(record(query[key])?.cases) ?? {}).some((value): boolean =>
-      declaresComparison(value, selectionOnly),
+    Object.values(record(record(query[key])?.cases) ?? {}).some((variant): boolean =>
+      declaresComparison(variant, selectionOnly),
     ),
   );
 }

@@ -42,9 +42,9 @@ export function resolveBinding(
   component: Component,
   binding: FieldBinding,
 ): { field: FieldDefinition; fieldName: string } | { error: string } {
-  binding = staticFieldBinding(binding);
-  const slot = fieldSlot(binding);
-  const fieldName = fieldNameOf(binding);
+  const resolvedBinding = staticFieldBinding(binding);
+  const slot = fieldSlot(resolvedBinding);
+  const fieldName = fieldNameOf(resolvedBinding);
   const sourceId = ownEntry(component.data as ComponentData | undefined, slot);
   if (sourceId === undefined) {
     return { error: `字段绑定引用了组件未声明的数据槽:${slot}` };
@@ -59,14 +59,14 @@ export function resolveBinding(
   }
   if (
     field.type === 'money' &&
-    typeof binding !== 'string' &&
-    !moneyFormatMatchesCurrency(binding.format, field.currency)
+    typeof resolvedBinding !== 'string' &&
+    !moneyFormatMatchesCurrency(resolvedBinding.format, field.currency)
   ) {
     return { error: '金额格式与静态货币不匹配' };
   }
   if (
-    typeof binding !== 'string' &&
-    isDictionaryValueFormat(binding.format) &&
+    typeof resolvedBinding !== 'string' &&
+    isDictionaryValueFormat(resolvedBinding.format) &&
     field.type !== 'string' &&
     field.type !== 'number'
   ) {
@@ -76,8 +76,10 @@ export function resolveBinding(
 }
 
 export function bindingKey(binding: FieldBinding): string {
-  binding = staticFieldBinding(binding);
-  return typeof binding === 'string' ? `main:${binding}` : `${binding.data}:${binding.field}`;
+  const resolvedBinding = staticFieldBinding(binding);
+  return typeof resolvedBinding === 'string'
+    ? `main:${resolvedBinding}`
+    : `${resolvedBinding.data}:${resolvedBinding.field}`;
 }
 
 export function checkColorRule(
@@ -89,8 +91,8 @@ export function checkColorRule(
   if (legacy) {
     ctx.errors.push(schemaError(`${path}/colorRule`, 'colorRule 不得与旧染色声明同时使用'));
   }
-  binding = staticFieldBinding(binding);
-  const resolved = resolveBinding(ctx.page, ctx.component, binding);
+  const resolvedBinding = staticFieldBinding(binding);
+  const resolved = resolveBinding(ctx.page, ctx.component, resolvedBinding);
   if (!('error' in resolved) && !['number', 'money'].includes(resolved.field.type)) {
     ctx.errors.push(schemaError(`${path}/colorRule`, 'colorRule 只支持 number 或 money 字段'));
   }
@@ -103,15 +105,15 @@ export function checkBinding(
   expectedRole?: FieldDefinition['role'],
   allowedDetailType?: FieldDefinition['type'],
 ): void {
-  binding = staticFieldBinding(binding);
-  const resolved = resolveBinding(ctx.page, ctx.component, binding);
+  const resolvedBinding = staticFieldBinding(binding);
+  const resolved = resolveBinding(ctx.page, ctx.component, resolvedBinding);
   if ('error' in resolved) {
     ctx.errors.push(schemaError(path, resolved.error));
     return;
   }
   checkBindingRole(ctx.errors, resolved, path, expectedRole, allowedDetailType);
-  if (typeof binding !== 'string' && binding.match !== undefined) {
-    checkBindingMatch(ctx, binding.data, binding.match, `${path}/match`);
+  if (typeof resolvedBinding !== 'string' && resolvedBinding.match !== undefined) {
+    checkBindingMatch(ctx, resolvedBinding.data, resolvedBinding.match, `${path}/match`);
   }
 }
 

@@ -13,7 +13,11 @@ import type {
 } from '../edit/param-extraction-types';
 
 export type { ExtractionContext, PageParamExtraction, ParameterCandidate };
-type InvalidPage = { code: 'INVALID_PAGE'; path: string; message: string };
+interface InvalidPage {
+  code: 'INVALID_PAGE';
+  path: string;
+  message: string;
+}
 type Failure = { ok: false; issues: ParamResolutionIssue[] };
 
 /** Deterministic authoring algorithm. No model, query execution, persistence or discovery. */

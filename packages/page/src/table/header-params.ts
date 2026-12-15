@@ -29,7 +29,7 @@ export function tableHeaderParamReferences(
     if (!Array.isArray(table.props?.columns)) {
       return;
     }
-    visitTableColumns(table.props.columns, path + '/props/columns', (column, own): void => {
+    visitTableColumns(table.props.columns, `${path}/props/columns`, (column, own): void => {
       if (
         column.kind !== 'group' &&
         column.filterable?.mode === 'select' &&
@@ -38,7 +38,7 @@ export function tableHeaderParamReferences(
         references.push({
           id: column.filterable.initialParam,
           source: table.data.main,
-          path: own + '/filterable/initialParam',
+          path: `${own}/filterable/initialParam`,
         });
       }
     });
@@ -103,10 +103,10 @@ function duplicateControl(
   ) {
     return true;
   }
-  return Object.entries(query.filterBindings ?? {}).some(([filterId, binding]): boolean => {
-    const filter = page.filters?.find((filter): boolean => filter.id === filterId);
+  return Object.entries(query.filterBindings ?? {}).some(([filterId, filterBinding]): boolean => {
+    const filter = page.filters?.find((candidate): boolean => candidate.id === filterId);
     return (
-      bindingQueryFields(binding).includes(field) &&
+      bindingQueryFields(filterBinding).includes(field) &&
       filter?.type === 'dimension' &&
       filter.initialParam === id
     );
@@ -122,12 +122,12 @@ export function tableHeaderColumnParamErrors(
     return [];
   }
   const id = column.filterable.initialParam;
-  const target = path + '/filterable/initialParam';
+  const target = `${path}/filterable/initialParam`;
   const errors: TypedError[] = [];
   if (column.filterable.defaultValues !== undefined) {
     errors.push(issue(target, 'initialParam 与 defaultValues 互斥'));
   }
-  const param = page.params?.find((param): boolean => param.id === id);
+  const param = page.params?.find((candidate): boolean => candidate.id === id);
   if (param?.type !== 'dimension' || !param.path?.startsWith('/params/query/dimensions/')) {
     errors.push(issue(target, '表头初值必须引用 params.query.dimensions 参数'));
   }
@@ -167,7 +167,7 @@ export function tableHeaderInputErrors(
       return;
     }
     const fields = resolveDataSourceFields(data);
-    visitTableColumns(table.props.columns, path + '/props/columns', (column, own): void => {
+    visitTableColumns(table.props.columns, `${path}/props/columns`, (column, own): void => {
       if (
         column.kind === 'group' ||
         column.filterable?.mode !== 'select' ||
@@ -181,13 +181,13 @@ export function tableHeaderInputErrors(
       }
       const field = mainColumnField(column.field);
       if (!Array.isArray(value) || field === undefined) {
-        errors.push(issue(own + '/filterable/initialParam', '表头参数必须为字符串维度值数组'));
+        errors.push(issue(`${own}/filterable/initialParam`, '表头参数必须为字符串维度值数组'));
         return;
       }
       for (const index of selectValueErrors(column, value, fields[field]?.type)) {
         errors.push(
           issue(
-            own + '/filterable/initialParam/' + index,
+            `${own}/filterable/initialParam/${index}`,
             '表头参数初值必须为字典内、类型正确且不重复的原始值',
           ),
         );

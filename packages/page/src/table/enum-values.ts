@@ -17,7 +17,7 @@ export function tableEnumErrors(page: Page): TypedError[] {
       if (new Set(keys).size !== keys.length) {
         errors.push({
           type: 'SCHEMA_ERROR',
-          path: own + '/enumValues',
+          path: `${own}/enumValues`,
           message: '列枚举的原始值不得重复',
         });
       }
@@ -27,9 +27,9 @@ export function tableEnumErrors(page: Page): TypedError[] {
     if (component.type !== 'table') {
       return;
     }
-    check(component.props.columns, path + '/props/columns');
+    check(component.props.columns, `${path}/props/columns`);
     if (component.props.rowExpansion) {
-      check(component.props.rowExpansion.table.columns, path + '/props/rowExpansion/table/columns');
+      check(component.props.rowExpansion.table.columns, `${path}/props/rowExpansion/table/columns`);
     }
   });
   return errors;

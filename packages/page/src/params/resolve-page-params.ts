@@ -351,7 +351,7 @@ function changedQueryParamSources(
       changed.add(id);
     }
     for (const filterId of queryFilterIds(query)) {
-      const filter = page.filters?.find((filter): boolean => filter.id === filterId);
+      const filter = page.filters?.find((candidate): boolean => candidate.id === filterId);
       const paramId = filter && 'initialParam' in filter ? filter.initialParam : undefined;
       if (
         paramId &&

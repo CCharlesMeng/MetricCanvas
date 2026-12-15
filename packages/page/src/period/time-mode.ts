@@ -44,7 +44,7 @@ export function isoWeekRange(value: string): TimeRangeValue {
   if (validateCalendarTimeRange({ from: value, to: value }, 'date').length) {
     throw new Error('非法ISO周日期');
   }
-  const date = new Date(value + 'T12:00:00Z');
+  const date = new Date(`${value}T12:00:00Z`);
   const weekday = (date.getUTCDay() + 6) % 7;
   date.setUTCDate(date.getUTCDate() - weekday);
   const from = date.toISOString().slice(0, 10);
@@ -53,7 +53,7 @@ export function isoWeekRange(value: string): TimeRangeValue {
 }
 export function isoWeekLabel(value: string): string {
   const range = isoWeekRange(value);
-  const thursday = new Date(range.from + 'T12:00:00Z');
+  const thursday = new Date(`${range.from}T12:00:00Z`);
   thursday.setUTCDate(thursday.getUTCDate() + 3);
   const year = thursday.getUTCFullYear();
   const first = isoWeekRange(`${year}-01-04`);

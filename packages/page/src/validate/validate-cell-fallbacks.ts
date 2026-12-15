@@ -32,7 +32,7 @@ export function cellFallbackErrors(
       }
       errors.push({
         type: 'SCHEMA_ERROR',
-        path: path + '/' + index + '/' + id,
+        path: `${path}/${index}/${id}`,
         message: '原文证据必须对应有效行中真实失配的空标量单元格',
       });
     }

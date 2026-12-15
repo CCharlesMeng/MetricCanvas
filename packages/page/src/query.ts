@@ -167,8 +167,8 @@ function initializeDimensionParam(
   values: ReadonlyMap<string, PageParamValue>,
 ): void {
   if (
-    Object.values(query.filterBindings ?? {}).some((filter): boolean =>
-      bindingQueryFields(filter).includes(binding.queryField),
+    Object.values(query.filterBindings ?? {}).some((filterBinding): boolean =>
+      bindingQueryFields(filterBinding).includes(binding.queryField),
     )
   ) {
     return;

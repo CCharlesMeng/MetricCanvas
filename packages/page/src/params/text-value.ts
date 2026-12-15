@@ -13,7 +13,7 @@ import {
   type FilterTextValueReference,
 } from './page-param';
 
-/**
+/*
  * 文本取值的整值替换(ADR-0047)。
  *
  * 引用解析为参数值的展示文本;引用的参数没有取值时,该属性视为未声明——

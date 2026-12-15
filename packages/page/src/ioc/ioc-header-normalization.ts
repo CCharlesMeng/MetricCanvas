@@ -154,7 +154,7 @@ function controlIdentityErrors(controls: unknown[], base: string, ids: Set<unkno
     if (ids.has(control.id)) {
       errors.push({
         type: 'SCHEMA_ERROR',
-        path: path + '/id',
+        path: `${path}/id`,
         message: '页头子组件 id 不能与其他组件重复',
       });
     }
@@ -190,14 +190,14 @@ export function iocHeaderControlErrors(document: unknown): TypedError[] {
     if (path === '/iocHeader') {
       errors.push({
         type: 'SCHEMA_ERROR',
-        path: path + '/components',
+        path: `${path}/components`,
         message: '页头子组件必须声明在首 section 的 iocHeader 组件中',
       });
     }
     if (props.filterIds !== undefined) {
       errors.push({
         type: 'SCHEMA_ERROR',
-        path: path + '/components',
+        path: `${path}/components`,
         message: 'components 与 filterIds 不能同时声明',
       });
     }

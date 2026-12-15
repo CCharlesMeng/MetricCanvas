@@ -108,7 +108,8 @@ function escapePointer(value: string): string {
   return value.replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
-function pointerValue(value: unknown, path: string): unknown {
+function pointerValue(input: unknown, path: string): unknown {
+  let value = input;
   for (const part of path.split('/').slice(1)) {
     value = object(value)?.[part.replaceAll('~1', '/').replaceAll('~0', '~')];
   }

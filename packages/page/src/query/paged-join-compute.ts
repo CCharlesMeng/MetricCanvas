@@ -43,8 +43,8 @@ export function pagedJoinComputeErrors(
   operators.forEach((op, index): void => {
     const location = `${path}/compute/${index}`;
     const inputs = op.op === 'delta' ? [op.minuend, op.subtrahend] : [op.numerator, op.denominator];
-    for (const field of inputs) {
-      if (!available.has(field)) {
+    for (const inputField of inputs) {
+      if (!available.has(inputField)) {
         error(location, '计算输入必须来自已投影字段或前序计算产出');
       }
     }

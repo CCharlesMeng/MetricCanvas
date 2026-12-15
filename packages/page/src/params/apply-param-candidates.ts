@@ -454,7 +454,11 @@ function discardInitialData(document: PageDocument): void {
 }
 
 type RestorableLocation = Location & { queryField: string };
-type RestoredDimension = { candidate: ParameterCandidate; location: RestorableLocation; index: number };
+interface RestoredDimension {
+  candidate: ParameterCandidate;
+  location: RestorableLocation;
+  index: number;
+}
 
 function needsDimensionRestore(
   location: Location,

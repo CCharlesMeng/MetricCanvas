@@ -180,7 +180,7 @@ export function fieldSelectionErrors(page: Page): TypedError[] {
         if (!exhaustiveCases(page.filters ?? [], selection.filterId, selection.cases)) {
           errors.push({
             type: 'SCHEMA_ERROR',
-            path: path + '/props',
+            path: `${path}/props`,
             message: '字段选择必须穷尽required单选封闭枚举',
           });
         }
@@ -189,7 +189,7 @@ export function fieldSelectionErrors(page: Page): TypedError[] {
           if (field && field.type !== 'money') {
             errors.push({
               type: 'SCHEMA_ERROR',
-              path: path + '/props',
+              path: `${path}/props`,
               message: `货币字段选择case ${value}需要静态money字段`,
             });
           }
@@ -203,7 +203,7 @@ export function fieldSelectionErrors(page: Page): TypedError[] {
           ) {
             errors.push({
               type: 'SCHEMA_ERROR',
-              path: path + '/props',
+              path: `${path}/props`,
               message: '字段选择币种与units case不匹配',
             });
           }
@@ -214,7 +214,7 @@ export function fieldSelectionErrors(page: Page): TypedError[] {
           ) {
             errors.push({
               type: 'SCHEMA_ERROR',
-              path: path + '/props',
+              path: `${path}/props`,
               message: '金额格式与静态货币不匹配',
             });
           }

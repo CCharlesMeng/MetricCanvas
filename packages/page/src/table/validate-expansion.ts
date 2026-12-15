@@ -120,7 +120,7 @@ function checkParent(
   if (rows && rowKey) {
     const keys = rows.map((row): string | undefined => expansionRowKey(row[rowKey]));
     if (
-      keys.some((key): key is undefined => key === undefined) ||
+      keys.some((part): part is undefined => part === undefined) ||
       new Set(keys).size !== keys.length
     ) {
       errors.push(error(`${componentPath}/props/rowKey`, '父表行键缺失或重复，不能用行序号展开'));
@@ -181,12 +181,12 @@ function checkChildData(
         errors.push(error(`${path}/data/source`, '子表格查询定义必须专属一个展开模板'));
       }
       owners.set(input.source, path);
-      const source = page.dataSources[input.source];
+      const childSource = page.dataSources[input.source];
       if (
-        source?.source.type !== 'query' ||
-        source.source.resultScope === 'complete' ||
-        source.compute?.length ||
-        queryResultDependencies(source).length
+        childSource?.source.type !== 'query' ||
+        childSource.source.resultScope === 'complete' ||
+        childSource.compute?.length ||
+        queryResultDependencies(childSource).length
       ) {
         errors.push(
           error(
@@ -195,16 +195,16 @@ function checkChildData(
           ),
         );
       }
-      if (source?.source.type === 'query') {
+      if (childSource?.source.type === 'query') {
         errors.push(
           ...childDefaultSortErrors(
-            ordinaryQuery(source.source.query).body.dsl_list[0],
+            ordinaryQuery(childSource.source.query).body.dsl_list[0],
             `${path}/data/source`,
             expansion.table.rowKey !== undefined,
           ),
         );
       }
-      return source;
+      return childSource;
     }
     function checkQueryFilters(): void {
       for (const id of input.filters) {
@@ -278,7 +278,7 @@ function checkProjectedScope(
         ...rowExpansionColumns(expansion.table.columns)
           .filter((column): boolean | undefined => column.sortable)
           .map((column): string => fieldName(column.field)),
-      ].filter((id): id is string => id !== undefined)) {
+      ].filter((filterId): filterId is string => filterId !== undefined)) {
         if (
           !scope.page.dataSources[scope.table.data.main]?.fields[id] ||
           !hasQueryFieldMapping(scope.page.dataSources[scope.table.data.main].fields[id])

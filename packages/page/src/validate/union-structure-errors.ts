@@ -742,8 +742,8 @@ function narrowTableColumnNode(value: unknown, path: string): ErrorObject[] | un
     return objectTypeError(path, '#/definitions/tableColumnNode');
   }
   if (record.kind === 'group') {
-    const selected = validateBranch(tableColumnGroupSchema, record, path);
-    return selected ? narrowTableColumnChildren(record, path, selected) : undefined;
+    const groupErrors = validateBranch(tableColumnGroupSchema, record, path);
+    return groupErrors ? narrowTableColumnChildren(record, path, groupErrors) : undefined;
   }
   const selected = validateBranch(tableColumnSchema, record, path);
   if (!selected) {

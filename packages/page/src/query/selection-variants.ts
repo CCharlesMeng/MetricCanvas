@@ -9,7 +9,7 @@ export function* pageSelectionVariants(page: Page): Generator<Page> {
     if (selectors.has(id)) {
       continue;
     }
-    const filter = page.filters?.find((filter): boolean => filter.id === id);
+    const filter = page.filters?.find((candidate): boolean => candidate.id === id);
     if (filter?.type !== 'dimension' || !filter.options) {
       throw new Error('字段选择控制器不存在');
     }

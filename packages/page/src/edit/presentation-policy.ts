@@ -158,7 +158,7 @@ function filterSample(
   page: Page,
   leaf: Extract<Condition, { filter: string }>,
 ): ConditionValue | undefined {
-  const f = page.filters?.find((f): boolean => f.id === leaf.filter);
+  const f = page.filters?.find((candidate): boolean => candidate.id === leaf.filter);
   if (!f) {
     return undefined;
   }

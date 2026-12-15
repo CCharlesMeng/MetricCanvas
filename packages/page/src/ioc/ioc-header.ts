@@ -72,7 +72,7 @@ function iocHeaderFilterRowErrors(
   if (!rows) {
     return [];
   }
-  const path = base + '/filterRows';
+  const path = `${base}/filterRows`;
   const assigned = new Set<string>();
   const errors: TypedError[] = [];
   rows.forEach((row, rowIndex): void =>
@@ -100,7 +100,7 @@ function iocHeaderFilterRowErrors(
 /** IOC business Region is a reserved public input; ordinary dimension filters are unchanged. */
 function iocRegionErrors(page: Page, base: string): TypedError[] {
   const filters = page.filters ?? [];
-  const index = filters.findIndex((filter): boolean => filter.id === 'region');
+  const index = filters.findIndex((candidate): boolean => candidate.id === 'region');
   if (index < 0) {
     return [];
   }
@@ -173,7 +173,7 @@ function componentPlacementErrors(page: Page): TypedError[] {
       fail(path, 'IOC 页头只允许位于首分区的第一个组件');
     }
     if (component.layout.span !== 12 || component.layout.layer !== undefined) {
-      fail(path + '/layout', 'IOC 页头必须占满分区，span 为12且不能作为背景');
+      fail(`${path}/layout`, 'IOC 页头必须占满分区，span 为12且不能作为背景');
     }
     if (page.iocHeader || page.dashboardToolbar !== undefined) {
       fail(path, '组件页头不能与旧根级 iocHeader 或 dashboardToolbar 混写');

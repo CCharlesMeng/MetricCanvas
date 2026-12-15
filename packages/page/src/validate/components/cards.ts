@@ -317,8 +317,7 @@ function categorySwatchErrors(
   return [
     schemaError(
       `${componentPath}/props/swatches`,
-      `色点按类别取值取色，要求同页有饼图绑定同一个类别字段:${own} 没有配对的饼图；` +
-        '不需要与扇区同色时去掉 swatches',
+      `色点按类别取值取色，要求同页有饼图绑定同一个类别字段:${own} 没有配对的饼图；不需要与扇区同色时去掉 swatches`,
     ),
   ];
 }
@@ -329,13 +328,13 @@ function categoryDomainKey(
   component: Component,
   binding: FieldBinding,
 ): string | undefined {
-  binding = staticFieldBinding(binding);
-  const resolved = resolveBinding(page, component, binding);
+  const resolvedBinding = staticFieldBinding(binding);
+  const resolved = resolveBinding(page, component, resolvedBinding);
   if ('error' in resolved) {
     return undefined;
   }
-  binding = staticFieldBinding(binding);
-  const slot = fieldSlot(binding);
+  const slotBinding = staticFieldBinding(resolvedBinding);
+  const slot = fieldSlot(slotBinding);
   const sourceId = (component.data as ComponentData | undefined)?.[slot];
   return sourceId === undefined ? undefined : `${sourceId}.${resolved.fieldName}`;
 }

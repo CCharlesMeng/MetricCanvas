@@ -49,13 +49,13 @@ function completeQuery(page: Page, id: string, allowDistinct = false): boolean {
 }
 type Expansion = NonNullable<TableComponent['props']['rowExpansion']>;
 type Selection = NonNullable<Expansion['selection']>;
-type SelectionContext = {
+interface SelectionContext {
   page: Page;
   table: TableComponent;
   path: string;
   expansion: Expansion;
   selection: Selection;
-};
+}
 
 function lookupInputs(
   page: Page,
@@ -68,13 +68,13 @@ function lookupInputs(
   const errors: TypedError[] = [];
   const source = page.dataSources[lookup.source];
   if (owners.has(lookup.source)) {
-    errors.push(issue(path + '/source', '父级定位查询必须专属当前模板'));
+    errors.push(issue(`${path}/source`, '父级定位查询必须专属当前模板'));
   }
   owners.set(lookup.source, path);
   if (!completeQuery(page, lookup.source) || !rawString(page, lookup.source, lookup.field)) {
     errors.push(
       issue(
-        path + '/source',
+        `${path}/source`,
         '父级定位必须是无 compute/结果绑定/窗口的 complete 普通查询，输出原始 string 维度',
       ),
     );
@@ -83,13 +83,13 @@ function lookupInputs(
     lookup.filters.some((id): boolean => !lookup.bindings[id]) ||
     Object.keys(lookup.bindings).some((id): boolean => !lookup.filters.includes(id))
   ) {
-    errors.push(issue(path + '/bindings', '必须且只能绑定定位声明的全部私有输入'));
+    errors.push(issue(`${path}/bindings`, '必须且只能绑定定位声明的全部私有输入'));
   }
   const selected = Object.values(lookup.bindings).filter(
     (b): boolean => b.source === 'filter' && b.id === selection.filter && !b.part,
   );
   if (selected.length !== 1) {
-    errors.push(issue(path + '/bindings', '父级定位必须恰好绑定一次所选子级值'));
+    errors.push(issue(`${path}/bindings`, '父级定位必须恰好绑定一次所选子级值'));
   }
   for (const id of lookup.filters) {
     errors.push(...lookupInputErrors(page, lookup, { id, path }, inputs, source));
@@ -109,20 +109,20 @@ function lookupInputErrors(
   source: Page['dataSources'][string],
 ): TypedError[] {
   const errors: TypedError[] = [];
-  const f = page.filters?.find((f): boolean => f.id === id);
+  const f = page.filters?.find((candidate): boolean => candidate.id === id);
   const b = lookup.bindings[id];
   if (inputs.has(id)) {
-    errors.push(issue(path + '/filters', '定位输入必须专属当前模板'));
+    errors.push(issue(`${path}/filters`, '定位输入必须专属当前模板'));
   }
   inputs.set(id, lookup.source);
   if (!f || f.type !== 'dimension' || f.hierarchy || f.visible !== false) {
-    errors.push(issue(path + '/filters', '定位私有输入必须是隐藏非层级 dimension'));
+    errors.push(issue(`${path}/filters`, '定位私有输入必须是隐藏非层级 dimension'));
   }
   if (!sourceFilterIds(source).includes(id)) {
-    errors.push(issue(path + '/filters', '定位输入必须被查询显式消费'));
+    errors.push(issue(`${path}/filters`, '定位输入必须被查询显式消费'));
   }
   if (!b || !lookupBindingExists(page, b, lookup.filters)) {
-    errors.push(issue(path + '/bindings', '定位绑定必须引用合法公共筛选或页面参数'));
+    errors.push(issue(`${path}/bindings`, '定位绑定必须引用合法公共筛选或页面参数'));
   }
   return errors;
 }
@@ -154,7 +154,7 @@ export function hierarchySelectionErrors(
     !s &&
     Object.values(expansion.data.bindings).some((b): boolean => b.source === 'selection')
   ) {
-    errors.push(issue(path + '/data/bindings', '私有 selection 输入要求显式层级联动'));
+    errors.push(issue(`${path}/data/bindings`, '私有 selection 输入要求显式层级联动'));
   }
   if (!s) {
     return errors;
@@ -167,7 +167,7 @@ export function hierarchySelectionErrors(
     selection: s,
   };
   errors.push(...selectionDeclarationErrors(context), ...childSelectionErrors(context));
-  errors.push(...lookupInputs(page, s, path + '/selection/parentLookup', owners, inputs));
+  errors.push(...lookupInputs(page, s, `${path}/selection/parentLookup`, owners, inputs));
   return errors;
 }
 function standardRegionHierarchy(
@@ -210,17 +210,17 @@ function validHierarchyLevels(
 function selectionDeclarationErrors(context: SelectionContext): TypedError[] {
   const { page, table, path, expansion, selection: s } = context;
   const errors: TypedError[] = [];
-  const f = page.filters?.find((f): boolean => f.id === s.filter);
+  const f = page.filters?.find((candidate): boolean => candidate.id === s.filter);
   if (!validHierarchyLevels(page, f, s.parentLevel, s.childLevel)) {
     errors.push(
       issue(
-        path + '/selection/filter',
+        `${path}/selection/filter`,
         '层级联动要求显式单选的两层结构树，或 IOC 标准三层 Region 的地区部与代表处',
       ),
     );
   }
   if (expansion.data.type !== 'query') {
-    errors.push(issue(path + '/selection', '层级联动仅用于 query 子表格'));
+    errors.push(issue(`${path}/selection`, '层级联动仅用于 query 子表格'));
   }
   if (
     !completeQuery(page, table.data.main, true) ||
@@ -229,7 +229,7 @@ function selectionDeclarationErrors(context: SelectionContext): TypedError[] {
   ) {
     errors.push(
       issue(
-        path + '/selection/parentField',
+        `${path}/selection/parentField`,
         '父表要求完整普通查询、本地视图与原始 string 父级维度',
       ),
     );
@@ -242,7 +242,7 @@ function selectionDeclarationErrors(context: SelectionContext): TypedError[] {
   if (
     sourceFilterIds(page.dataSources[table.data.main]).some((id): boolean => forbidden.includes(id))
   ) {
-    errors.push(issue(path + '/selection', '完整父汇总不能绑定层级筛选或私有输入'));
+    errors.push(issue(`${path}/selection`, '完整父汇总不能绑定层级筛选或私有输入'));
   }
   return errors;
 }
@@ -257,17 +257,17 @@ function childSelectionErrors(context: SelectionContext): TypedError[] {
       !bindings.some((b): boolean => b.source === 'row' && b.field === s.parentField)
     ) {
       errors.push(
-        issue(path + '/data/bindings', '子表必须绑定父级匹配字段与恰好一个私有 selection 输入'),
+        issue(`${path}/data/bindings`, '子表必须绑定父级匹配字段与恰好一个私有 selection 输入'),
       );
     }
     if (sourceFilterIds(page.dataSources[input.source]).includes(s.filter)) {
-      errors.push(issue(path + '/data/source', '子查询不能同时直接绑定层级筛选'));
+      errors.push(issue(`${path}/data/source`, '子查询不能同时直接绑定层级筛选'));
     }
     for (const id of input.filters) {
       if (input.bindings[id]?.source === 'selection') {
-        const f = page.filters?.find((f): boolean => f.id === id);
+        const f = page.filters?.find((candidate): boolean => candidate.id === id);
         if (!f || f.type !== 'dimension' || f.hierarchy || f.visible !== false) {
-          errors.push(issue(path + '/data/bindings', 'selection 只能绑定隐藏非层级 dimension'));
+          errors.push(issue(`${path}/data/bindings`, 'selection 只能绑定隐藏非层级 dimension'));
         }
       }
     }
@@ -280,7 +280,7 @@ export function hierarchyExportErrors(table: TableComponent, path: string): Type
     return [];
   }
   if (!table.props.rowExpansion?.selection) {
-    return [issue(path + '/toolbar/export/rowExpansion', '完整父子导出要求显式层级联动')];
+    return [issue(`${path}/toolbar/export/rowExpansion`, '完整父子导出要求显式层级联动')];
   }
   const visible = columnMainFields(table.props.columns);
   if (
@@ -288,7 +288,7 @@ export function hierarchyExportErrors(table: TableComponent, path: string): Type
     config.parentFields.some((id): boolean => !visible.has(id))
   ) {
     return [
-      issue(path + '/toolbar/export/rowExpansion/parentFields', '父关联列必须是去重的父表字段列'),
+      issue(`${path}/toolbar/export/rowExpansion/parentFields`, '父关联列必须是去重的父表字段列'),
     ];
   }
   return [];

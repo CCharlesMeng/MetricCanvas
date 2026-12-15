@@ -11,7 +11,7 @@ export interface SchemaDiagnosticDetails {
 
 interface SchemaExpectation {
   expected: string;
-  allowedValues?: readonly (string | number | boolean)[];
+  allowedValues?: ReadonlyArray<string | number | boolean>;
 }
 
 const definitions = (pageSchema as unknown as { definitions: Record<string, AnySchemaObject> })
@@ -347,7 +347,7 @@ function flattenUnionBranches(branches: readonly unknown[], depth: number): AnyS
 }
 
 function branchDiscreteValues(schema: AnySchemaObject): {
-  values: (string | number | boolean)[];
+  values: Array<string | number | boolean>;
   hasLiteral: boolean;
 } {
   if ('const' in schema && isPrimitiveValue(schema.const)) {
@@ -361,7 +361,7 @@ function branchDiscreteValues(schema: AnySchemaObject): {
 }
 
 function formatEnumExpectation(
-  allowed: readonly (string | number | boolean)[],
+  allowed: ReadonlyArray<string | number | boolean>,
   typeName: string,
   quoteStrings: boolean,
 ): string {
@@ -416,7 +416,7 @@ function formatUnionLabels(labels: readonly string[]): string {
 function describeUnionBranches(branches: readonly unknown[], depth: number): SchemaExpectation {
   const flat = flattenUnionBranches(branches, depth);
   const labels: string[] = [];
-  const discrete: (string | number | boolean)[] = [];
+  const discrete: Array<string | number | boolean> = [];
   let hasLiteral = false;
   let hasBoolean = false;
   for (const branch of flat) {
@@ -437,7 +437,7 @@ function describeUnionBranches(branches: readonly unknown[], depth: number): Sch
       labels.push(label);
     }
   }
-  let allowedValues: (string | number | boolean)[] | undefined;
+  let allowedValues: Array<string | number | boolean> | undefined;
   if (hasLiteral) {
     allowedValues = hasBoolean
       ? [

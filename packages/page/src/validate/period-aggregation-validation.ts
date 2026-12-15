@@ -17,15 +17,15 @@ function queryErrors(
   path: string,
 ): TypedError[] {
   const errors: TypedError[] = [];
-  const filter = page.filters?.find((filter): boolean => filter.id === id);
+  const filter = page.filters?.find((candidate): boolean => candidate.id === id);
   if (filter?.type !== 'timeRange' || filter.display !== 'period' || !filter.required) {
-    errors.push(issue(path + '/filterId', '期间聚合必须引用 required 的 display=period 时间筛选'));
+    errors.push(issue(`${path}/filterId`, '期间聚合必须引用 required 的 display=period 时间筛选'));
   } else if (filter.periodModes && !filter.periodModes.includes('last12Months')) {
-    errors.push(issue(path + '/filterId', '期间聚合筛选必须支持近一年'));
+    errors.push(issue(`${path}/filterId`, '期间聚合筛选必须支持近一年'));
   }
   const binding = query.filterBindings?.[id];
   if (binding?.target !== 'time') {
-    return [...errors, issue(path + '/filterId', '期间聚合必须绑定同一个时间筛选')];
+    return [...errors, issue(`${path}/filterId`, '期间聚合必须绑定同一个时间筛选')];
   }
   if (binding.queryField || binding.window || binding.periodComparison) {
     errors.push(issue(path, '期间聚合不能叠加自定义时间字段、window 或 periodComparison'));
@@ -35,7 +35,7 @@ function queryErrors(
   }
   if (
     Object.values(query.filterBindings ?? {}).filter(
-      (binding): boolean => binding.target === 'time',
+      (filterBinding): boolean => filterBinding.target === 'time',
     ).length !== 1
   ) {
     errors.push(issue(path, '期间聚合只能消费一个时间范围'));
@@ -102,7 +102,7 @@ function sourceErrors(
   }
   const errors = [
     ...queryErrors(page, query, aggregation.filterId, path),
-    ...fieldErrors(source, aggregation, path + '/cases/last12Months'),
+    ...fieldErrors(source, aggregation, `${path}/cases/last12Months`),
   ];
   if (source.source.resultScope !== 'complete') {
     errors.push(issue(path, '期间聚合需要 resultScope: complete 的完整月度结果'));

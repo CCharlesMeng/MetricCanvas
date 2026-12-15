@@ -88,7 +88,7 @@ export function chartConstantInputErrors(document: unknown): TypedError[] {
 
 function inputPositions(
   props: Record<string, unknown>,
-): { source: Record<string, unknown>; path: string }[] {
+): Array<{ source: Record<string, unknown>; path: string }> {
   const result = [{ source: props, path: '' }];
   const groups = [
     ['series', props.series],

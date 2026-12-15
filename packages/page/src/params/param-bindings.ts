@@ -10,11 +10,11 @@ import type { FilterDeclaration } from '../filters/filter';
 import { bindingQueryFields, isLevelDimensionBinding, type DqeQueryDefinition } from '../query';
 import { resolveTimeWindow, timeWindowCompatible } from '../period/time-param';
 
-type BindingPage = {
+interface BindingPage {
   params?: PageParamDeclaration[] | GroupedPageParams;
   filters?: FilterDeclaration[];
   dataSources: Record<string, { source: { type: string; query?: DqeQueryDefinition } }>;
-};
+}
 type ParamBinding = NonNullable<DqeQueryDefinition['paramBindings']>[string];
 type ErrorReporter = (path: string, message: string) => void;
 

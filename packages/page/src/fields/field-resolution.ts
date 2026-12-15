@@ -28,17 +28,17 @@ export interface ResolvedField {
  * 组件显式 format 优先，其次可信字段语义，最后回退来源 defaultFormat。
  */
 export function resolveField(binding: FieldBinding, data: FieldResolutionSlots): ResolvedField {
-  binding = staticFieldBinding(binding);
-  const dataName = fieldSlot(binding);
-  const field = fieldName(binding);
+  const resolvedBinding = staticFieldBinding(binding);
+  const dataName = fieldSlot(resolvedBinding);
+  const field = fieldName(resolvedBinding);
   const definition = data[dataName]?.fields[field];
   return {
     data: dataName,
     field,
     definition,
-    missingText: typeof binding === 'string' ? undefined : binding.missingText,
+    missingText: typeof resolvedBinding === 'string' ? undefined : resolvedBinding.missingText,
     format:
-      (typeof binding === 'string' ? undefined : binding.format) ??
+      (typeof resolvedBinding === 'string' ? undefined : resolvedBinding.format) ??
       semanticValueFormat(definition) ??
       (definition?.role === 'detail' ? undefined : definition?.defaultFormat),
   };

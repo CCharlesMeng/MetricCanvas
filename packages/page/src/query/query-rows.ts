@@ -79,10 +79,10 @@ export function normalizeQueryRows(
   );
   const warnings = new Map<string, QueryRowNormalizationWarning>();
   const numericValue = (
-    value: unknown,
+    cell: unknown,
     field: QueryFieldDefinition,
     context: WarningContext,
-  ): unknown => normalizeNumeric(value, field, context, warnings);
+  ): unknown => normalizeNumeric(cell, field, context, warnings);
   value.forEach((rawRow, rowIndex): void => {
     if (!isRecord(rawRow)) {
       issues.push({ code: 'ROW_NOT_OBJECT', rowIndex });
@@ -210,13 +210,13 @@ function mapDetailItems(
         });
         continue;
       }
-      const value = numericValue(rawItem[itemMapping.queryField], itemMapping, {
+      const normalizedItem = numericValue(rawItem[itemMapping.queryField], itemMapping, {
         fieldId,
         queryField: mapping.queryField,
         itemFieldId,
         itemQueryField: itemMapping.queryField,
       });
-      setOwnEntry(record, itemFieldId, value);
+      setOwnEntry(record, itemFieldId, normalizedItem);
     }
     return record;
   });

@@ -73,7 +73,7 @@ function queryPaginationErrors(
     return;
   }
   if (source.fallback) {
-    error(path + '/source/fallback', '查询分页不能声明完整关联回退');
+    error(`${path}/source/fallback`, '查询分页不能声明完整关联回退');
   }
   if (
     records &&
@@ -82,33 +82,33 @@ function queryPaginationErrors(
       records.timeFilters !== undefined)
   ) {
     error(
-      path + '/source/records',
+      `${path}/source/records`,
       '查询分页的批次只在 pagination 声明，不支持完整读取预算或本地时间筛选',
     );
   }
   if (!source.projection[source.rowKey]) {
-    error(path + '/source/rowKey', '查询分页必须投影真实的唯一记录标识');
+    error(`${path}/source/rowKey`, '查询分页必须投影真实的唯一记录标识');
   }
   if (source.projection[source.rowKey]?.member !== source.domainMember) {
-    error(path + '/source/rowKey', '记录标识必须来自基准查询源');
+    error(`${path}/source/rowKey`, '记录标识必须来自基准查询源');
   }
   const owners = new Set(
     source.ordering.default.map((rule): string => source.projection[rule.field]?.member),
   );
   if (owners.size !== 1) {
-    error(path + '/source/ordering/default', '查询分页默认排序必须来自同一成员');
+    error(`${path}/source/ordering/default`, '查询分页默认排序必须来自同一成员');
   }
 }
 
 function completeBudgetErrors(source: PagedJoinSource, path: string, error: ErrorReporter): void {
   if ('mode' in source.pagination && source.pagination.mode === 'auto' && !source.records) {
-    error(path + '/source/records', '自动分页目前只支持保留主表记录的组合源');
+    error(`${path}/source/records`, '自动分页目前只支持保留主表记录的组合源');
   }
   if (!source.fallback) {
-    error(path + '/source/fallback', '历史组合源必须声明完整关联上限');
+    error(`${path}/source/fallback`, '历史组合源必须声明完整关联上限');
   }
   if (source.records && source.records.batchSize === undefined) {
-    error(path + '/source/records/batchSize', '历史记录模式必须声明读取批次');
+    error(`${path}/source/records/batchSize`, '历史记录模式必须声明读取批次');
   }
 }
 
@@ -120,7 +120,7 @@ function recordTimeFilterErrors(
 ): void {
   for (const [id, binding] of Object.entries(source.records?.timeFilters ?? {})) {
     const location = `${path}/source/records/timeFilters/${id}`;
-    const filter = page.filters?.find((filter): boolean => filter.id === id);
+    const filter = page.filters?.find((candidate): boolean => candidate.id === id);
     const projection = source.projection[binding.field];
     const member = projection && source.members[projection.member];
     const input = member && page.dataSources[member.source]?.fields[projection.field];

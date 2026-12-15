@@ -167,7 +167,7 @@ function pinnedFieldBindingErrors(
       const slot = typeof leaf === 'string' ? 'main' : leaf.data;
       const field = bindingDefinition(page, table, leaf);
       if (!tablePinnedSlots(table.props).includes(slot) || !field) {
-        errors.push(error(path + '/' + key, '置顶字段必须引用已声明的置顶槽及有效字段'));
+        errors.push(error(`${path}/${key}`, '置顶字段必须引用已声明的置顶槽及有效字段'));
       }
       const body = column[key];
       if (!field || !body) {
@@ -177,7 +177,7 @@ function pinnedFieldBindingErrors(
         const original = bindingDefinition(page, table, bodyLeaf);
         if (original && semantics(original) !== semantics(field)) {
           errors.push(
-            error(path + '/' + key, '置顶字段与对应明细字段的类型、角色、币种和单位必须一致'),
+            error(`${path}/${key}`, '置顶字段与对应明细字段的类型、角色、币种和单位必须一致'),
           );
         }
       }
@@ -243,7 +243,7 @@ export function tablePinnedErrors(page: Page, table: TableComponent, path: strin
   const errors: TypedError[] = [...pinnedByMemberErrors(page, table, path)];
   const slots = tablePinnedSlots(table.props);
   tableLeafColumns(table.props.columns).forEach((column, index): void => {
-    const at = path + '/props/columns/' + index + '/pinnedTop';
+    const at = `${path}/props/columns/${index}/pinnedTop`;
     errors.push(...pinnedBindingErrors(page, table, column, at));
     if (column.pinnedTop && slots.length === 0) {
       errors.push(error(at, '置顶单元格需要声明置顶数据槽'));
@@ -260,11 +260,11 @@ export function tablePinnedErrors(page: Page, table: TableComponent, path: strin
     }
   });
   if (new Set(slots).size !== slots.length) {
-    errors.push(error(path + '/props/pinnedTop', '置顶数据槽不得重复'));
+    errors.push(error(`${path}/props/pinnedTop`, '置顶数据槽不得重复'));
   }
   const ids = slots.map((slot): string => table.data[slot]);
   if (new Set(ids).size !== ids.length) {
-    errors.push(error(path + '/props/pinnedTop', '置顶数据槽必须引用不同的独立查询'));
+    errors.push(error(`${path}/props/pinnedTop`, '置顶数据槽必须引用不同的独立查询'));
   }
   for (const slot of slots) {
     errors.push(...pinnedSourceErrors(page, table, slot, path));
@@ -279,7 +279,7 @@ function pinnedSourceErrors(
 ): TypedError[] {
   const id = table.data[slot];
   const source = page.dataSources[id];
-  const at = path + '/props/pinnedTop';
+  const at = `${path}/props/pinnedTop`;
   if (slot === 'main' || !source || id === table.data.main) {
     return [error(at, '置顶行必须引用独立的非 main 数据槽')];
   }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { componentZ } from '../schema/component';
 import { walkDocumentComponents } from '../components/component-walk';
 
-type SchemaNode = {
+interface SchemaNode {
   $ref?: string;
   definitions?: Record<string, SchemaNode>;
   properties?: Record<string, SchemaNode>;
@@ -12,7 +12,7 @@ type SchemaNode = {
   oneOf?: SchemaNode[];
   allOf?: SchemaNode[];
   const?: unknown;
-};
+}
 type ObjectValue = Record<string, unknown>;
 interface BindingEntry {
   binding: ObjectValue;

@@ -62,7 +62,7 @@ function candidateErrors(
       }
       const field = fields[name];
       if (!field || !['string', 'number', 'boolean'].includes(field.type)) {
-        error('/' + key, '候选字段必须引用已声明的标量输出');
+        error(`/${key}`, '候选字段必须引用已声明的标量输出');
       }
     }
   }

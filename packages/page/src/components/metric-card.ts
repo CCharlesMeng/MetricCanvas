@@ -160,7 +160,7 @@ function findFilterTableColumn(columns: TableColumn[], field: string): TableColu
 
 function filterTableActionErrors(
   page: Page,
-  targetSpec: { componentId: string; field: string; values: (string | number)[] },
+  targetSpec: { componentId: string; field: string; values: Array<string | number> },
   targetPath: string,
 ): TypedError[] {
   const target = flattenPageComponents(page).find(

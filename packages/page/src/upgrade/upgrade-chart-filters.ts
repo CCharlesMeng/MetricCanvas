@@ -13,7 +13,11 @@ function uniqueId(base: string, ids: Set<string>): string {
   return id;
 }
 
-type LegacyChart = { component: JsonObject; props: JsonObject; path: string };
+interface LegacyChart {
+  component: JsonObject;
+  props: JsonObject;
+  path: string;
+}
 
 function chartControl({ component, props }: LegacyChart, ids: Set<string>): JsonObject {
   return {
