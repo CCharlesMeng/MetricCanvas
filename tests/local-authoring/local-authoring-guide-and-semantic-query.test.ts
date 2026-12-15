@@ -1,37 +1,37 @@
-import { requiredFixture } from './fixtures/required-fixture';
+import { requiredFixture } from '../fixtures/required-fixture';
 import { describe, expect, it } from 'vitest';
 import {
   buildExampleGuides,
   exampleGuideText,
   declaredExampleGuidePages,
-} from '../tools/scripts/local-authoring/local-authoring-example-guides';
+} from '../../tools/scripts/local-authoring/local-authoring-example-guides';
 import {
   buildExampleIndex,
   findExamples,
   showExample,
-} from '../tools/scripts/local-authoring/local-authoring-example-query';
+} from '../../tools/scripts/local-authoring/local-authoring-example-query';
 import {
   findGuides,
   showGuide,
-} from '../tools/scripts/local-authoring/local-authoring-guide-query';
+} from '../../tools/scripts/local-authoring/local-authoring-guide-query';
 import {
   FIND_BYTES,
   SHOW_BYTES,
   jsonBytes,
   queryPage,
-} from '../tools/scripts/local-authoring/local-authoring-query-budget';
+} from '../../tools/scripts/local-authoring/local-authoring-query-budget';
 import {
   type KnowledgeQuery,
   type QueryKnowledge,
   type QueryResult,
   type KnowledgeExample,
-} from '../tools/scripts/local-authoring/local-authoring-query-types';
+} from '../../tools/scripts/local-authoring/local-authoring-query-types';
 import { readFileSync } from 'node:fs';
 import {
   findSemantic,
   showSemantic,
-} from '../tools/scripts/local-authoring/local-authoring-semantic-query';
-import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
+} from '../../tools/scripts/local-authoring/local-authoring-semantic-query';
+import { queryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query';
 
 describe('local-authoring-guide-query', (): void => {
   function fixture(repeats = 1) {
@@ -1038,7 +1038,7 @@ describe('local-authoring-example-guides', (): void => {
 `;
   }
 
-  function build(text: string, ids = ['first', 'second']) {
+  function build(text: string, ids = ['first', 'second']): ReturnType<typeof buildExampleGuides> {
     return buildExampleGuides(
       new Map([['pages/demo/README.md', text]]),
       new Map(ids.map((id): [string, string] => [`examples/${id}.json`, page(id)])),
@@ -1158,10 +1158,10 @@ describe('local-authoring-example-guides', (): void => {
         'components=table; lifecycle=recommended; verified=structure',
       );
       expect(requiredFixture(build(complete).byPageId.get('first'), 'first')[0].verified).toEqual(['structure']);
-      expect(() => build(complete.replace('移植边界：', '边界：'))).toThrow(
+      expect((): ReturnType<typeof build> => build(complete.replace('移植边界：', '边界：'))).toThrow(
         'Incomplete recommended',
       );
-      expect(() => build(complete.replace('; verified=structure', ''))).toThrow(
+      expect((): ReturnType<typeof build> => build(complete.replace('; verified=structure', ''))).toThrow(
         'Incomplete recommended',
       );
     });
@@ -1191,15 +1191,15 @@ describe('local-authoring-example-guides', (): void => {
       ['/pages/first', '/pages/second', 'Missing example-guide route'],
       ['example-guide:', 'example-guide ', 'Malformed example-guide marker'],
     ])('错误声明 %s → %s 阻断生成', (from, to, error): void => {
-      expect(() => build(scenario('first').replace(from, to))).toThrow(error);
+      expect((): ReturnType<typeof build> => build(scenario('first').replace(from, to))).toThrow(error);
     });
 
     it('重复关联、页面身份、歧义组件或缺标题均阻断生成', (): void => {
-      expect(() => build(scenario('first') + scenario('first'))).toThrow(
+      expect((): ReturnType<typeof build> => build(scenario('first') + scenario('first'))).toThrow(
         'Duplicate example-guide association',
       );
       const readmes = new Map([['README.md', scenario('first')]]);
-      expect(() =>
+      expect((): ReturnType<typeof buildExampleGuides> =>
         buildExampleGuides(
           readmes,
           new Map([
@@ -1208,10 +1208,10 @@ describe('local-authoring-example-guides', (): void => {
           ]),
         ),
       ).toThrow('Duplicate example-guide page');
-      expect(() =>
+      expect((): ReturnType<typeof buildExampleGuides> =>
         buildExampleGuides(readmes, new Map([['a.json', page('first', ['table', 'table'])]])),
       ).toThrow('Ambiguous example-guide component');
-      expect(() => build(scenario('first').replace('## first\n', ''))).toThrow(
+      expect((): ReturnType<typeof build> => build(scenario('first').replace('## first\n', ''))).toThrow(
         'requires a Markdown heading',
       );
     });

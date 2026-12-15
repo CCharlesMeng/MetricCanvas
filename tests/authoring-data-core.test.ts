@@ -111,7 +111,7 @@ it('includes source-candidate outputs in complete scans and component reading cl
   expect(
     scan.uses
       .filter((use): boolean => use.path.includes('/candidates/'))
-      .map((use) => [use.source, use.field]),
+      .map((use): (string | undefined)[] => [use.source, use.field]),
   ).toEqual([
     ['office-options', 'office'],
     ['office-options', 'office'],

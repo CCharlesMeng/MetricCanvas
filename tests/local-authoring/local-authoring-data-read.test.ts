@@ -1,14 +1,14 @@
-import { requiredFixture } from './fixtures/required-fixture';
+import { requiredFixture } from '../fixtures/required-fixture';
 import { readFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { describe, expect, it, afterAll, beforeAll } from 'vitest';
 import {
   readLocalPage,
   validateDataReadCommand,
-} from '../tools/scripts/local-authoring/local-authoring-data-read';
-import { hashBytes } from '../tools/scripts/local-authoring/local-authoring-data-analysis';
-import { scanPageData } from '../metriccanvas-authoring/core/page/data-scan';
-import { scopePageData } from '../metriccanvas-authoring/core/page/data-scope';
-import { spawnSync } from 'node:child_process';
+} from '../../tools/scripts/local-authoring/local-authoring-data-read';
+import { hashBytes } from '../../tools/scripts/local-authoring/local-authoring-data-analysis';
+import { scanPageData } from '../../metriccanvas-authoring/core/page/data-scan';
+import { scopePageData } from '../../metriccanvas-authoring/core/page/data-scope';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -704,7 +704,7 @@ describe('local-authoring-data-read-cli', (): void => {
     writeFileSync(file, JSON.stringify(value));
     return file;
   }
-  function execute(script: string, args: string[]) {
+  function execute(script: string, args: string[]): SpawnSyncReturns<string> {
     let command: string;
     if (script === 'analyze-data') {
       command = 'analyze';

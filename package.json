@@ -36,7 +36,7 @@
     "edd:eval:real": "node tools/scripts/run-edd-eval.mjs real",
     "sync": "node tools/scripts/sync-workspace.mjs",
     "authoring:test": "PYTHONDONTWRITEBYTECODE=1 python3 metriccanvas-authoring/test-harness/run_tests.py",
-    "authoring:check": "pnpm test tests/local-authoring-cache-and-sync.test.ts tests/local-authoring-cli.test.ts tests/local-authoring-data-read.test.ts tests/local-authoring-document-context.test.ts tests/local-authoring-guide-and-semantic-query.test.ts tests/local-authoring-schema-and-contract-query.test.ts tests/local-authoring-skill.test.ts tests/local-authoring-tools.test.ts tests/local-authoring-upgrade.test.ts tests/page-reference.test.ts tests/authoring-export-isolation.test.ts",
+    "authoring:check": "pnpm test tests/local-authoring/local-authoring-cache-and-sync.test.ts tests/local-authoring/local-authoring-cli.test.ts tests/local-authoring/local-authoring-data-read.test.ts tests/local-authoring/local-authoring-document-context.test.ts tests/local-authoring/local-authoring-guide-and-semantic-query.test.ts tests/local-authoring/local-authoring-schema-and-contract-query.test.ts tests/local-authoring/local-authoring-skill.test.ts tests/local-authoring/local-authoring-tools.test.ts tests/local-authoring/local-authoring-upgrade.test.ts tests/page-reference.test.ts tests/authoring-export-isolation.test.ts",
     "sim:dqe": "tsx tools/dqe-sim/src/server.ts",
     "check": "tsc --noEmit -p tools/package-build && tsc --noEmit -p tests/tsconfig.json && pnpm -r check",
     "build:playground": "pnpm --filter playground build",

@@ -132,7 +132,7 @@ it.each([
     }
   }
   expect(received).toEqual(
-    requests.map((item) => ({
+    requests.map((item): { url: string; method: string; body: string; cftk: string; cookie: string } => ({
       url: item.url,
       method: item.method,
       body: item.body,
@@ -143,7 +143,7 @@ it.each([
   if (app === 'platform') {
     expect(dqeProxy.secure).toBe(false);
     expect(log.mock.calls).toEqual(
-      requests.map((item) => [
+      requests.map((item): (string | { cftk: boolean; cookie: boolean })[] => [
         '[platform proxy]',
         item.method,
         item.url.split('?')[0],

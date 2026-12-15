@@ -1,5 +1,5 @@
 import { requiredFixture } from './fixtures/required-fixture';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -159,7 +159,7 @@ async function runInProcess(
   }
 }
 
-function runExport(args = ['--check'], cwd = isolated) {
+function runExport(args = ['--check'], cwd = isolated): SpawnSyncReturns<string> {
   return spawnSync(
     process.execPath,
     ['--import', 'tsx', 'tools/scripts/export-authoring-contracts.ts', ...args],

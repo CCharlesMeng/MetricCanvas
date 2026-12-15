@@ -38,7 +38,7 @@ function setup(region: string) {
     ),
   ]);
   const presentation = compilePresentation(page);
-  const query = (id: string) =>
+  const query = (id: string): ReturnType<typeof composeEffectiveQuery> =>
     composeEffectiveQuery(
       { page, filters: page.filters, dataSource: page.dataSources[id] as QueryDataSource },
       filters,

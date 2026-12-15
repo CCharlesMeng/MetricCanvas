@@ -30,15 +30,15 @@ export function currentHealthResult(query: JsonObject, state = 'ready') {
     const data = [
       '全球',
       ...indices.map((index): string => `合成地区部${String(index).padStart(2, '0')}`),
-    ].map((value) => ({ [fields[0]]: value }));
+    ].map((value): { [x: string]: string } => ({ [fields[0]]: value }));
     return { code: 'SUCCESS', data, total_count: data.length };
   }
   if (state === 'error') {
     return { code: 'DQE_QUERY_REJECTED', data: [], total_count: 0 };
   }
   const organization = fields.includes('地区部') || fields.includes('代表处');
-  const rows = (organization ? indices : [2, 1]).map((index) =>
-    Object.fromEntries(fields.map((field) => [field, cell(field, index, organization)])),
+  const rows = (organization ? indices : [2, 1]).map((index): { [k: string]: string | number } =>
+    Object.fromEntries(fields.map((field): [string, string | number] => [field, cell(field, index, organization)])),
   );
   const data = state === 'empty' ? [] : rows;
   return { code: 'SUCCESS', data, total_count: data.length };

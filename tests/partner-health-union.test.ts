@@ -10,6 +10,8 @@ import {
   type TableComponent,
   isQueryDataSource,
   type DataSource,
+  type FieldValue,
+  type Row,
 } from '../packages/page/src/internal';
 import {
   createSourceProgram,
@@ -65,7 +67,7 @@ describe('partner-health-union', (): void => {
   }
   const page = parsed.page;
 
-  async function readScores(grain: string, state = 'ready') {
+  async function readScores(grain: string, state = 'ready'): Promise<{ table: TableComponent; sourceId: string; snapshot: DataSnapshot | undefined }> {
     const table = flattenPageComponents(page).find(
       (c): boolean => c.id === `${grain}-table`,
     ) as TableComponent;
@@ -101,7 +103,7 @@ describe('partner-health-union', (): void => {
         if (snapshot?.status !== 'ready') {
           throw Error(JSON.stringify(snapshot));
         }
-        expect(snapshot.rows.map((r) => r.region).sort()).toEqual(fixture.expectedOrganizations);
+        expect(snapshot.rows.map((r): FieldValue => r.region).sort()).toEqual(fixture.expectedOrganizations);
         expect(snapshot.totalCount).toBe(15);
         const rows = new Map(snapshot.rows.map((row) => [row.region, row]));
         for (const [id, total] of Object.entries(fixture.expectedSelectedTotals)) {
@@ -160,7 +162,7 @@ describe('partner-health-union', (): void => {
       expect(pageExternalInputs('partner-health')).toBeUndefined();
       expect(pageExternalInputs('partner-health-union-null-probe')).toBe('organization-union');
       const real = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
       };
@@ -216,7 +218,7 @@ describe('partner-health-union', (): void => {
       ).toBe(text);
       const computed = applyComputation(
         [{ op: 'sumFields', fields: ['score', 'other'], output: 'total', onMissing: 'zero' }],
-        result.rows.map((row) => ({ ...row, other: 5 })),
+        result.rows.map((row): { other: number } => ({ ...row, other: 5 })),
       );
       expect(computed[0].total).toBe(total);
       if (input === '坏值') {
@@ -498,8 +500,8 @@ describe('partner-health-http', (): void => {
       if (region?.status !== 'ready' || representative?.status !== 'ready') {
         throw Error(JSON.stringify([region, representative]));
       }
-      expect(region.rows.map((row) => row.region)).toEqual(scope.regions);
-      expect(representative.rows.map((row) => row.region)).toEqual(scope.representatives);
+      expect(region.rows.map((row): FieldValue => row.region)).toEqual(scope.regions);
+      expect(representative.rows.map((row): FieldValue => row.region)).toEqual(scope.representatives);
       expect(items).toHaveLength(22);
       for (const item of items) {
         expect(JSON.stringify(item.filter)).toContain(scope.field);
@@ -555,7 +557,7 @@ describe('partner-health-http', (): void => {
         },
       };
       const option = barOption(data, chart.props);
-      expect(option.xAxis).toMatchObject({ data: shared.rows.map((row) => row.region) });
+      expect(option.xAxis).toMatchObject({ data: shared.rows.map((row): FieldValue => row.region) });
       expect(option.series).toMatchObject([
         { data: shared.rows.map((row) => row['perception-score'] ?? undefined) },
         { data: shared.rows.map((row) => row['satisfaction-score'] ?? undefined) },
@@ -810,13 +812,13 @@ describe('partner-health-preview', (): void => {
       },
     };
   }
-  function computed(item: PartnerHealthQuery) {
+  function computed(item: PartnerHealthQuery): ReturnType<typeof applyComputation> {
     const response = partnerHealthResult(item);
-    const rows = response.data.map((raw) =>
+    const rows = response.data.map((raw): { [k: string]: string | number | null } =>
       Object.fromEntries(
         Object.entries(source.fields)
           .filter(([, field]): boolean => 'queryField' in field)
-          .map(([id, field]) => [
+          .map(([id, field]): [string, string | number | null] => [
             id,
             'queryField' in field && typeof field.queryField === 'string'
               ? raw[field.queryField]
@@ -1025,7 +1027,7 @@ describe('partner-health-zero-total', (): void => {
     grain: string,
     state: string,
     purpose: SourceRead['purpose'] = 'screen',
-  ) {
+  ): Promise<{ snapshot: DataSnapshot | undefined; updates: Map<string, SourceUpdate> }> {
     const root = `health-scores-${grain}`;
     const program = createSourceProgram(page, {
       gateway: createPartnerHealthUnionPreview(state).dataGateway,
@@ -1045,7 +1047,7 @@ describe('partner-health-zero-total', (): void => {
     }
   }
 
-  function rows(snapshot: DataSnapshot | undefined) {
+  function rows(snapshot: DataSnapshot | undefined): Row[] {
     expect(snapshot?.status).toBe('ready');
     if (snapshot?.status !== 'ready') {
       throw Error(JSON.stringify(snapshot));

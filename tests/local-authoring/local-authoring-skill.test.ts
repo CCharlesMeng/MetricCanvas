@@ -1,5 +1,5 @@
-import { requiredFixture } from './fixtures/required-fixture';
-import { pageFilesById } from '../tools/scripts/page-files.mjs';
+import { requiredFixture } from '../fixtures/required-fixture';
+import { pageFilesById } from '../../tools/scripts/page-files.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   chmod,
@@ -12,22 +12,22 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { parsePage } from '../packages/page/src/validate';
-import { fileNameErrors } from '../packages/page/src/validate/file-name';
-import { versionPolicy } from '../packages/page/src/version';
-import { validateReferenceLinks } from '../tools/scripts/page-reference';
+import { parsePage } from '../../packages/page/src/validate';
+import { fileNameErrors } from '../../packages/page/src/validate/file-name';
+import { versionPolicy } from '../../packages/page/src/version';
+import { validateReferenceLinks } from '../../tools/scripts/page-reference';
 import {
   pagePattern,
   pagePatternSources,
-} from '../tools/scripts/local-authoring/local-authoring-patterns';
-import { flattenPageComponents } from '../packages/page/src/components/component-walk';
+} from '../../tools/scripts/local-authoring/local-authoring-patterns';
+import { flattenPageComponents } from '../../packages/page/src/components/component-walk';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { referenceProjection } from '../tools/scripts/local-authoring/local-authoring-projection';
+import { referenceProjection } from '../../tools/scripts/local-authoring/local-authoring-projection';
 
 describe('local-authoring-skill', (): void => {
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
@@ -54,20 +54,20 @@ describe('local-authoring-skill', (): void => {
       [...snapshotFolders].map((directory): Promise<void> => rm(directory, { recursive: true, force: true })),
     );
   });
-  const run = (args: string[]) =>
+  const run = (args: string[]): SpawnSyncReturns<string> =>
     spawnSync(process.execPath, [script, 'validate', ...args], {
       cwd: isolated,
       encoding: 'utf8',
       timeout: 10_000,
       env: { PATH: process.env.PATH },
     });
-  const snapshot = (args: string[]) =>
+  const snapshot = (args: string[]): SpawnSyncReturns<string> =>
     spawnSync(process.execPath, [script, 'snapshot', ...args], {
       cwd: isolated,
       encoding: 'utf8',
       timeout: 10_000,
     });
-  function captureSnapshot(args: string[]) {
+  function captureSnapshot(args: string[]): { folder: string; file: string; sha256: string } {
     const result = snapshot(args);
     expect(result.status, result.stderr).toBe(0);
     const receipt: { folder: string; file: string; sha256: string } = JSON.parse(result.stdout);
@@ -254,12 +254,12 @@ describe('local-authoring-skill', (): void => {
         'PRIVATE-CONTENT',
       );
       page.layout = 'dashboard';
-      expect(() => pagePattern(source, JSON.stringify(page))).toThrow('identity/layout changed');
+      expect((): ReturnType<typeof pagePattern> => pagePattern(source, JSON.stringify(page))).toThrow('identity/layout changed');
       page.layout = 'report';
       page.id = 'another-page';
-      expect(() => pagePattern(source, JSON.stringify(page))).toThrow('identity/layout changed');
+      expect((): ReturnType<typeof pagePattern> => pagePattern(source, JSON.stringify(page))).toThrow('identity/layout changed');
       delete page.sections;
-      expect(() => pagePattern(source, JSON.stringify(page))).toThrow('Invalid pattern source');
+      expect((): ReturnType<typeof pagePattern> => pagePattern(source, JSON.stringify(page))).toThrow('Invalid pattern source');
     });
 
     it.each([
@@ -608,7 +608,7 @@ console.log(JSON.stringify(out));
       expect(result.error).toBeUndefined();
       expect(result.status, result.stderr).toBe(0);
       expect(JSON.parse(result.stdout)).toEqual(
-        vectors.map((v) => ({ name: v.name, errors: v.expected })),
+        vectors.map((v): { name: string; errors: unknown } => ({ name: v.name, errors: v.expected })),
       );
       expect(vectors.length).toBeGreaterThan(100);
       // The isolated process retains its 20s deadline; include collection/serialization in the host budget.
@@ -836,7 +836,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
   const telemetry = new Map<string, { calls: number; bytes: number; max: number }>();
   let model: { modules: Record<string, { semantics: string[] }> };
 
-  function execute(name: string, args: string[]) {
+  function execute(name: string, args: string[]): SpawnSyncReturns<string> {
     const result = spawnSync(
       process.execPath,
       [path.join(skill, 'scripts/cli.mjs'), 'knowledge', ...args],
@@ -888,7 +888,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
   function readWholeSemantic(name: string, id: string): void {
     const responses = pages(name, ['show', '--id', id, '--select', 'text']);
     const actual = responses
-      .flatMap((response) => response.items)
+      .flatMap((response): KnowledgeResponse['items'] => response.items)
       .map((item): string | undefined => item.text)
       .join('');
     expect(actual).toBe(semanticText(id));
@@ -946,7 +946,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
       expect(found.items).toContainEqual(expect.objectContaining({ id }));
       const outlines = pages(scenario.name, ['show', '--id', id, '--select', 'outline']);
       const component = outlines
-        .flatMap((outline) => outline.items)
+        .flatMap((outline): KnowledgeResponse['items'] => outline.items)
         .find((item): boolean => item.id === scenario.component);
       expect(component).toMatchObject({ id: scenario.component, type: scenario.owner });
       const at = scenario.rootAt ?? requiredFixture(component, 'component').path + scenario.at;
@@ -976,7 +976,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
         dependenciesResolved: 'not-assessed',
         total: 6,
       });
-      const items = responses.flatMap((response) => response.items);
+      const items = responses.flatMap((response): KnowledgeResponse['items'] => response.items);
       expect(items.filter((item): boolean => item.kind === 'source').map((item): string => item.id)).toEqual([
         'opinions',
         'contract',
@@ -1010,7 +1010,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
         '--at',
         '/sections/0/components/0/props/components/1',
       ]);
-      expect(chart.flatMap((page) => page.items)).toContainEqual({
+      expect(chart.flatMap((page): KnowledgeResponse['items'] => page.items)).toContainEqual({
         kind: 'filter',
         role: 'runtime',
         id: 'orders-region',
@@ -1027,11 +1027,11 @@ describe('local-authoring-consumption-scenarios', (): void => {
       ]);
       expect(
         join
-          .flatMap((page) => page.items)
+          .flatMap((page): KnowledgeResponse['items'] => page.items)
           .filter((item): boolean => item.kind === 'source')
           .map((item): string => item.id),
       ).toEqual(['rejection-overview', 'rejection-details', 'business-basic']);
-      expect(join.flatMap((page) => page.items)).toContainEqual(
+      expect(join.flatMap((page): KnowledgeResponse['items'] => page.items)).toContainEqual(
         expect.objectContaining({
           field: 'biz-owner-name',
           source: 'rejection-overview',

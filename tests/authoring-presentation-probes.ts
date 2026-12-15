@@ -48,7 +48,7 @@ export function chartPresentationProbes(
     label?: { formatter?: (value: unknown) => string };
     tooltip?: { valueFormatter?: (value: unknown) => string };
   }>;
-  const axisFields = props.series.map((entry) =>
+  const axisFields = props.series.map((entry): ReturnType<typeof chartAxisField> =>
     chartAxisField(resolveComponentValue(entry, data), data.main.snapshot.rows, entry.unit),
   );
   return props.series.map((entry, index) => {

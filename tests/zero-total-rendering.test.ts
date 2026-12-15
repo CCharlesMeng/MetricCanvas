@@ -1,3 +1,4 @@
+import type { SourceUpdate } from '../packages/data-execution/src/runtime';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createZeroTotalPreview } from '../apps/playground/fixtures/zero-total-gateway';
@@ -32,7 +33,7 @@ async function read(
   purpose: 'screen' | 'complete' = 'screen',
   roots = ['qztd-zero'],
   gateway = createZeroTotalPreview().dataGateway,
-) {
+): Promise<SourceUpdate[]> {
   const program = createSourceProgram(page, { gateway });
   const updates = [];
   try {

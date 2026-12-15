@@ -2,7 +2,7 @@ import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { expect, it, describe, vi } from 'vitest';
 import { parsePage } from '../packages/page/src';
-import { flattenPageComponents } from '../packages/page/src/internal';
+import { flattenPageComponents, type FieldValue } from '../packages/page/src/internal';
 import { initialFilterValues } from '../packages/data-execution/src/runtime';
 import { compilePresentation } from '../packages/engine/runtime/src/presentation';
 import { createTableController } from '../packages/engine/runtime-ui/src/table/controller';
@@ -38,15 +38,15 @@ describe('partner-health-current-page', (): void => {
         (): void => {},
       );
       try {
-        const rows = [8, 2, 12, 4, 10, 6, 1, 9, 3, 11, 5, 7].map((score) => ({
+        const rows = [8, 2, 12, 4, 10, 6, 1, 9, 3, 11, 5, 7].map((score): { region: string; 'total-score': number } => ({
           region: `R${score}`,
           'total-score': score,
         }));
-        expect(controller.present(table, rows).rows.map((row) => row['total-score'])).toEqual([
+        expect(controller.present(table, rows).rows.map((row): FieldValue => row['total-score'])).toEqual([
           12, 11, 10, 9, 8, 7, 6, 5, 4, 3,
         ]);
         controller.page(table, 1);
-        expect(controller.present(table, rows).rows.map((row) => row['total-score'])).toEqual([
+        expect(controller.present(table, rows).rows.map((row): FieldValue => row['total-score'])).toEqual([
           2, 1,
         ]);
         controller.sort(table, [{ field: 'total-score', direction: 'asc' }]);
@@ -114,7 +114,7 @@ describe('partner-health-current-page', (): void => {
       const program = createSourceProgram(page, {
         gateway: {
           ...gateway,
-          async fetchFilterCandidates() {
+          async fetchFilterCandidates(): Promise<{ kind: 'values'; candidates: { level: string; value: string; label: string }[] }> {
             return {
               kind: 'values' as const,
               candidates: [{ level: 'region-dept', value: '全球', label: '全球' }],
@@ -220,11 +220,11 @@ describe('partner-health-interactions', (): void => {
       const changed = vi.fn();
       const controller = createTableController(page, (): null => null, changed);
       controller.sort(table, [{ field: 'total-score', direction: 'asc' }]);
-      expect(controller.present(table, rows).rows.map((row) => row.region)).toEqual(
+      expect(controller.present(table, rows).rows.map((row): FieldValue => row.region)).toEqual(
         Array.from({ length: 10 }, (_, i): string => `合成地区部${String(i + 1).padStart(2, '0')}`),
       );
       controller.page(table, 1);
-      expect(controller.present(table, rows).rows.map((row) => row.region)).toEqual([
+      expect(controller.present(table, rows).rows.map((row): FieldValue => row.region)).toEqual([
         '合成地区部11',
         '合成地区部12',
       ]);
@@ -580,12 +580,12 @@ describe('partner-health-scores', (): void => {
         applyComputation(
           [operator],
           [{ a: NaN }, { a: 'bad' }, { a: Number.MAX_VALUE, b: Number.MAX_VALUE }],
-        ).map((r) => r.total),
+        ).map((r): FieldValue => r.total),
       ).toEqual([null, null, null]);
       expect(applyComputation([operator], [])).toEqual([]);
       expect(
         applyComputation([{ ...operator, onMissing: 'ignore' }], [{ a: 8, b: null }, {}]).map(
-          (r) => r.total,
+          (r): FieldValue => r.total,
         ),
       ).toEqual([8, null]);
       expect(

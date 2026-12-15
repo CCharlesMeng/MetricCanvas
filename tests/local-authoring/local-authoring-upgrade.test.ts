@@ -1,15 +1,15 @@
 import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { upgradePageDocument } from '../packages/page/src/upgrade/upgrade-document';
-import { parsePage } from '../packages/page/src/validate';
-import { canonicalizeJson } from '../packages/page/src/canonical-json';
-import { versionPolicy } from '../packages/page/src/version';
-import { walkDocumentComponents } from '../packages/page/src/components/component-walk';
+import { upgradePageDocument } from '../../packages/page/src/upgrade/upgrade-document';
+import { parsePage } from '../../packages/page/src/validate';
+import { canonicalizeJson } from '../../packages/page/src/canonical-json';
+import { versionPolicy } from '../../packages/page/src/version';
+import { walkDocumentComponents } from '../../packages/page/src/components/component-walk';
 
 const fixture = (name: string) =>
   JSON.parse(readFileSync(`tools/fixtures/local-authoring-upgrade/${name}.json`, 'utf8'));
@@ -145,7 +145,7 @@ describe('旧页面的显式创作期升级', (): void => {
     expect(result.document.dataSources).toEqual(input.dataSources);
     expect(result.changes.filter((change): boolean => change.rule === 'chart-filter')).toHaveLength(4);
     const originals = new Map<string, unknown>();
-    walkDocumentComponents(result.document, (component) =>
+    walkDocumentComponents(result.document, (component): Map<string, unknown> =>
       originals.set(String(component.id), component),
     );
     for (const component of input.sections[0].components.slice(0, 4)) {
@@ -273,7 +273,7 @@ describe('仓外安装升级工具', (): void => {
   afterAll(async (): Promise<void> => {
     await rm(folder, { recursive: true, force: true });
   });
-  const run = (args: string[]) =>
+  const run = (args: string[]): SpawnSyncReturns<string> =>
     spawnSync(process.execPath, [path.join(folder, 'skill/scripts/cli.mjs'), 'upgrade', ...args], {
       cwd: folder,
       encoding: 'utf8',

@@ -23,7 +23,7 @@ describe('authoring and runtime query time contract', (): void => {
       if (entry.expected) {
         expect(normalizeQueryTime(entry.input)).toEqual(entry.expected);
       } else {
-        expect(() => normalizeQueryTime(entry.input)).toThrow(entry.error);
+        expect((): ReturnType<typeof normalizeQueryTime> => normalizeQueryTime(entry.input)).toThrow(entry.error);
       }
     });
   }

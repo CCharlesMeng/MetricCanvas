@@ -1,3 +1,4 @@
+import type { Page } from '../packages/page/src/index';
 import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
@@ -11,7 +12,7 @@ import { parsePage } from '../packages/page/src/validate';
 import { pageFilesById } from '../tools/scripts/page-files.mjs';
 import { recentMonthOptions } from '../tools/scripts/recent-month-options';
 
-function load(id: string) {
+function load(id: string): Page {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(
@@ -82,5 +83,5 @@ it('calendar options use the explicit anchor and never fill skipped selections',
       f.type === 'dimension' ? requiredFixture(f.options, 'options').map((o): string => o.value) : [],
     ),
   );
-  expect(() => recentMonthOptions('2026-13')).toThrow();
+  expect((): ReturnType<typeof recentMonthOptions> => recentMonthOptions('2026-13')).toThrow();
 });

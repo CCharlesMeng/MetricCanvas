@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 
@@ -12,7 +12,7 @@ const archive = join(directory, 'skill.tar.gz');
 const receiptFile = `${archive}.release.json`;
 const script = resolve('tools/scripts/skill-release.py');
 const python = resolveMetricCanvasPython(process.cwd());
-function run(args: string[], env?: NodeJS.ProcessEnv) {
+function run(args: string[], env?: NodeJS.ProcessEnv): SpawnSyncReturns<string> {
   return spawnSync(python, [script, ...args], { encoding: 'utf8', timeout: 30_000, env });
 }
 function install(archivePath: string, destination: string): string {

@@ -2,7 +2,7 @@ import { requiredFixture } from './fixtures/required-fixture';
 import { afterEach, expect, it, vi } from 'vitest';
 import { parsePage } from '../packages/page/src/index';
 import type { DataSnapshot, Page, Row } from '../packages/page/src/internal';
-import { createSourceProgram, initialFilterValues } from '../packages/data-execution/src/runtime';
+import { createSourceProgram, initialFilterValues, type FilterValue } from '../packages/data-execution/src/runtime';
 import { createTableController } from '../packages/engine/runtime-ui/src/table/controller';
 import { createRowExpansionController } from '../packages/engine/runtime/src/table/expansion';
 import { prepareHierarchyExport } from '../packages/engine/runtime-ui/src/table/export/hierarchy';
@@ -26,7 +26,7 @@ function fixture() {
     page,
     (): null => null,
     (): void => {},
-    () => filters,
+    (): Map<string, FilterValue> => filters,
     () => ({}),
     () => ({ filters, params: new Map(), gateway }),
   );

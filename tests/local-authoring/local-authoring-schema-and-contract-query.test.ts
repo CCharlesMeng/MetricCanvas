@@ -1,34 +1,34 @@
-import { requiredFixture } from './fixtures/required-fixture';
+import { requiredFixture } from '../fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { decodeKnowledge } from '../tools/scripts/local-authoring/local-authoring-knowledge-core';
-import { type QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
+import { decodeKnowledge } from '../../tools/scripts/local-authoring/local-authoring-knowledge-core';
+import { type QueryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query-types';
 import {
   findSchema,
   showSchema,
-} from '../tools/scripts/local-authoring/local-authoring-schema-query';
+} from '../../tools/scripts/local-authoring/local-authoring-schema-query';
 import {
   buildRuleBindings,
   rulesForOwners,
   findRules,
   showRule,
   componentSchemaOwner,
-} from '../tools/scripts/local-authoring/local-authoring-query-rules';
+} from '../../tools/scripts/local-authoring/local-authoring-query-rules';
 import {
   buildContractBindings,
   resolveDocumentContract,
   type ContractRegistration,
-} from '../tools/scripts/local-authoring/local-authoring-contract-query';
+} from '../../tools/scripts/local-authoring/local-authoring-contract-query';
 import {
   jsonBytes,
   queryPage,
-} from '../tools/scripts/local-authoring/local-authoring-query-budget';
+} from '../../tools/scripts/local-authoring/local-authoring-query-budget';
 import {
   buildPassageIndex,
   findSemantic,
   showSemantic,
-} from '../tools/scripts/local-authoring/local-authoring-semantic-query';
-import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
+} from '../../tools/scripts/local-authoring/local-authoring-semantic-query';
+import { queryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query';
 
 describe('local-authoring-schema-query', (): void => {
   const formatPointer = '#/definitions/fieldBinding/anyOf/1/properties/format';
@@ -205,7 +205,7 @@ describe('local-authoring-schema-query', (): void => {
         path: 'tableColumn.field.format',
         parentRequired: ['data', 'field'],
       });
-      expect(() =>
+      expect((): ReturnType<typeof showSchema> =>
         showSchema(model(), { id: formatId, owner: 'exportOptions', select: 'placement' }),
       ).toThrow('not reachable');
       expect(showSchema(model(), { id: formatId, select: 'placement' }).scope).toContain(
@@ -279,16 +279,16 @@ describe('local-authoring-schema-query', (): void => {
     });
 
     it('不支持的位置或消费参数显式拒绝，不假装已按参数过滤', (): void => {
-      expect(() => showSchema(model(), { id: formatId, at: '/field', select: 'shape' })).toThrow(
+      expect((): ReturnType<typeof showSchema> => showSchema(model(), { id: formatId, at: '/field', select: 'shape' })).toThrow(
         'does not accept --at',
       );
-      expect(() => showSchema(model(), { id: formatId, query: 'format' })).toThrow(
+      expect((): ReturnType<typeof showSchema> => showSchema(model(), { id: formatId, query: 'format' })).toThrow(
         'does not accept --query',
       );
-      expect(() => findSchema(model(), { owner: 'tableColumn', at: '/field' })).toThrow(
+      expect((): ReturnType<typeof findSchema> => findSchema(model(), { owner: 'tableColumn', at: '/field' })).toThrow(
         'does not accept --at',
       );
-      expect(() => findSchema(model(), { owner: 'tableColumn', branch: formatId })).toThrow(
+      expect((): ReturnType<typeof findSchema> => findSchema(model(), { owner: 'tableColumn', branch: formatId })).toThrow(
         'does not accept --branch',
       );
     });
@@ -375,16 +375,16 @@ describe('local-authoring-schema-query', (): void => {
       expect(findSchema(model(), { owner: 'recursive', query: 'format' }).items).toEqual([
         expect.objectContaining({ path: 'recursive.format' }),
       ]);
-      expect(() => findSchema(model(), { owner: 'missing', query: 'format' })).toThrow(
+      expect((): ReturnType<typeof findSchema> => findSchema(model(), { owner: 'missing', query: 'format' })).toThrow(
         'Unknown schema owner',
       );
-      expect(() => showSchema(model(), { id: 'schema:#/definitions/missing' })).toThrow(
+      expect((): ReturnType<typeof showSchema> => showSchema(model(), { id: 'schema:#/definitions/missing' })).toThrow(
         'Unknown schema pointer',
       );
-      expect(() => showSchema(model(), { id: 'schema:#/definitions/__proto__' })).toThrow(
+      expect((): ReturnType<typeof showSchema> => showSchema(model(), { id: 'schema:#/definitions/__proto__' })).toThrow(
         'Unknown schema pointer',
       );
-      expect(() =>
+      expect((): ReturnType<typeof showSchema> =>
         showSchema(model(), { id: formatId, branch: 'schema:#/definitions/exportOptions' }),
       ).toThrow('Unknown branch');
     });
@@ -464,7 +464,7 @@ describe('local-authoring-contract-query', (): void => {
       },
     };
   }
-  function resolve(document: unknown = page(), aspect = 'numeric-format', at = fieldAt) {
+  function resolve(document: unknown = page(), aspect = 'numeric-format', at = fieldAt): ReturnType<typeof resolveDocumentContract> {
     return resolveDocumentContract(model, { at, aspect }, document);
   }
   function semanticText(result: ReturnType<typeof resolve>, id: string): string {
@@ -556,7 +556,7 @@ describe('local-authoring-contract-query', (): void => {
         enum?: unknown[];
         items?: unknown[];
       }>;
-      const structure = requiredFixture(items.find((item) => item.kind === 'structure' && item.enum), 'items entry');
+      const structure = requiredFixture(items.find((item): false | unknown[] | undefined => item.kind === 'structure' && item.enum), 'items entry');
       const original = showSchema(model, { id: structure.id, select: 'shape' }).items as Array<{
         kind: string;
         value?: unknown;
@@ -606,14 +606,14 @@ describe('local-authoring-contract-query', (): void => {
     });
 
     it('位置未解析和缺登记分别给出缺口，未知aspect不回退宽搜', (): void => {
-      expect(() => resolve(page(), 'not-registered')).toThrow('available:');
+      expect((): ReturnType<typeof resolve> => resolve(page(), 'not-registered')).toThrow('available:');
       expect(
         resolve(page(), 'numeric-format', '/sections/0/components/0/props/columns/0/format'),
       ).toMatchObject({ status: 'not-found', complete: false });
       const document = page();
       document.sections[0].components[0].type = 'unknown';
       expect(resolve(document)).toMatchObject({ status: 'needs-context', complete: false });
-      expect(() => resolveDocumentContract(model, { aspect: 'numeric-format' }, page())).toThrow(
+      expect((): ReturnType<typeof resolveDocumentContract> => resolveDocumentContract(model, { aspect: 'numeric-format' }, page())).toThrow(
         '--at',
       );
     });
@@ -711,18 +711,18 @@ describe('local-authoring-contract-query', (): void => {
 
     it('登记标题、owner、结构和示例漂移均使生成失败', (): void => {
       const original = registrations['numeric-format'];
-      expect(() =>
+      expect((): ReturnType<typeof buildContractBindings> =>
         buildContractBindings(source, { broken: { ...original, owners: ['missing'] } }),
       ).toThrow('owner');
-      expect(() =>
+      expect((): ReturnType<typeof buildContractBindings> =>
         buildContractBindings(source, {
           broken: { ...original, structures: ['#/definitions/missing'] },
         }),
       ).toThrow('schema');
-      expect(() =>
+      expect((): ReturnType<typeof buildContractBindings> =>
         buildContractBindings(source, { broken: { ...original, examples: ['example:missing'] } }),
       ).toThrow('example');
-      expect(() =>
+      expect((): ReturnType<typeof buildContractBindings> =>
         buildContractBindings(source, {
           broken: {
             ...original,
@@ -730,7 +730,7 @@ describe('local-authoring-contract-query', (): void => {
           },
         }),
       ).toThrow('heading');
-      expect(() =>
+      expect((): ReturnType<typeof buildContractBindings> =>
         buildContractBindings(source, {
           broken: { ...original, semantics: [{ module: 'missing', headings: [] }] },
         }),
@@ -741,7 +741,7 @@ describe('local-authoring-contract-query', (): void => {
       const changed = structuredClone(model);
       const selected = contractByAspect(changed, 'numeric-format').semantics[0];
       changed.modules[selected.module].semantics[selected.section] += '\nchanged';
-      expect(() =>
+      expect((): ReturnType<typeof resolveDocumentContract> =>
         resolveDocumentContract(changed, { at: fieldAt, aspect: 'numeric-format' }, page()),
       ).toThrow('Stale contract source');
     });
@@ -816,14 +816,14 @@ describe('local-authoring-query-rules', (): void => {
     });
 
     it('fails unknown rule and owner references at generation and keeps old knowledge readable', (): void => {
-      expect(() => buildRuleBindings(fixture(), { missing: { owners: ['box'] } })).toThrow(
+      expect((): ReturnType<typeof buildRuleBindings> => buildRuleBindings(fixture(), { missing: { owners: ['box'] } })).toThrow(
         'Unknown authoring rule',
       );
-      expect(() =>
+      expect((): ReturnType<typeof buildRuleBindings> =>
         buildRuleBindings(fixture(), { 'binding-unique': { owners: ['missing'] } }),
       ).toThrow('Unknown owner');
       expect(rulesForOwners(fixture(), ['box'])).toEqual([]);
-      expect(() => showRule(fixture(), { id: 'rule:missing' })).toThrow('Unknown rule');
+      expect((): ReturnType<typeof showRule> => showRule(fixture(), { id: 'rule:missing' })).toThrow('Unknown rule');
     });
   });
 });
@@ -831,7 +831,7 @@ describe('local-authoring-query-rules', (): void => {
 describe('local-authoring-query-budget', (): void => {
   describe('small incremental knowledge responses', (): void => {
     it('pages all items within the wire budget and binds cursors to request and content', (): void => {
-      const items = Array.from({ length: 20 }, (_, index) => ({
+      const items = Array.from({ length: 20 }, (_, index): { id: string; title: string } => ({
         id: String(index),
         title: '知识'.repeat(40),
       }));
@@ -853,10 +853,10 @@ describe('local-authoring-query-budget', (): void => {
         'find',
       );
       expect(reordered.offset).toBe((first.items as unknown[]).length);
-      expect(() =>
+      expect((): ReturnType<typeof queryPage> =>
         queryPage(result, { ...request, query: 'changed', cursor: String(first.next) }, 'find'),
       ).toThrow('Stale');
-      expect(() =>
+      expect((): ReturnType<typeof queryPage> =>
         queryPage(
           { ...result, items: items.slice(1) },
           { ...request, cursor: String(first.next) },
@@ -864,7 +864,7 @@ describe('local-authoring-query-budget', (): void => {
         ),
       ).toThrow('Stale');
       const versioned = queryPage(result, request, 'find', 'knowledge-v1');
-      expect(() =>
+      expect((): ReturnType<typeof queryPage> =>
         queryPage(result, { ...request, cursor: String(versioned.next) }, 'find', 'knowledge-v2'),
       ).toThrow('Stale');
     });
@@ -910,7 +910,7 @@ describe('local-authoring-query-budget', (): void => {
       };
       const first = queryKnowledge(model, 'find', options, load);
       model.schemaVersion = '6.108';
-      expect(() =>
+      expect((): ReturnType<typeof queryKnowledge> =>
         queryKnowledge(model, 'find', { ...options, cursor: String(first.next) }, load),
       ).toThrow('Stale');
     });
@@ -994,7 +994,7 @@ describe('local-authoring-query-budget', (): void => {
     });
 
     it('fails invalid cursors and unknown semantic resources explicitly', (): void => {
-      expect(() => queryPage({ items: [] }, { cursor: 'malformed' }, 'find')).toThrow('cursor');
+      expect((): ReturnType<typeof queryPage> => queryPage({ items: [] }, { cursor: 'malformed' }, 'find')).toThrow('cursor');
       const model: QueryKnowledge = {
         schemaVersion: '6',
         schema: {},
@@ -1002,8 +1002,8 @@ describe('local-authoring-query-budget', (): void => {
         nodes: [],
         modules: {},
       };
-      expect(() => showSemantic(model, { id: 'semantic:missing:0' })).toThrow('Unknown semantic');
-      expect(() => showSemantic(model, { id: 'semantic:missing:0', at: '/ignored' })).toThrow(
+      expect((): ReturnType<typeof showSemantic> => showSemantic(model, { id: 'semantic:missing:0' })).toThrow('Unknown semantic');
+      expect((): ReturnType<typeof showSemantic> => showSemantic(model, { id: 'semantic:missing:0', at: '/ignored' })).toThrow(
         'accepts',
       );
     });

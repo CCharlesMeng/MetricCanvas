@@ -45,7 +45,7 @@ test('MC diagnostics render in the product engine with sorting and narrow scroll
   expect(failures).toEqual([]);
 });
 
-// @test-governance-allow-assertion-change: retire legacy /compat/ mc-layout/schema-upgrade UI tests per Wave T3 plan §4 (unit-tested in packages/page & tests/local-authoring-upgrade.test.ts)
+// @test-governance-allow-assertion-change: retire legacy /compat/ mc-layout/schema-upgrade UI tests per Wave T3 plan §4 (unit-tested in packages/page & tests/local-authoring/local-authoring-upgrade.test.ts)
 test('semantic chart-filter migration replays with the real engine and local DQE simulator', async ({
   page,
 }, info): Promise<void> => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
@@ -84,7 +84,7 @@ describe('local-authoring-context-cli', (): void => {
     writeFileSync(file, JSON.stringify(value));
     return file;
   }
-  function execute(args: string[]) {
+  function execute(args: string[]): SpawnSyncReturns<string> {
     return spawnSync(
       process.execPath,
       [path.join(skill, 'scripts/cli.mjs'), 'knowledge', ...args],
@@ -106,7 +106,7 @@ describe('local-authoring-context-cli', (): void => {
   function find(value: unknown, at: string, extra: string[] = []) {
     return read(['find', '--document', target(value), '--at', at, ...extra]);
   }
-  function invokeBridge(input: unknown) {
+  function invokeBridge(input: unknown): SpawnSyncReturns<string> {
     return spawnSync(process.execPath, [path.join(bridge, 'scripts/read-knowledge.mjs')], {
       cwd: root,
       encoding: 'utf8',
@@ -393,7 +393,7 @@ describe('local-authoring-continuation-cli', (): void => {
     '--limit',
     '1',
   ];
-  function execute(args: string[], entry = script) {
+  function execute(args: string[], entry = script): SpawnSyncReturns<string> {
     const fullArgs = entry === script ? ['knowledge', ...args] : args;
     return spawnSync(process.execPath, [entry, ...fullArgs], {
       cwd: root,
@@ -515,7 +515,7 @@ describe('local-authoring-contract-cli', (): void => {
   const bridge = path.join(root, 'mc');
   const target = path.join(root, 'page.json');
   const at = '/sections/10/components/3/props/columns/1/field';
-  function execute(args: string[]) {
+  function execute(args: string[]): SpawnSyncReturns<string> {
     return spawnSync(
       process.execPath,
       [path.join(skill, 'scripts/cli.mjs'), 'knowledge', ...args],
@@ -676,7 +676,7 @@ describe('local-authoring-contract-cli', (): void => {
 describe('local-authoring-query-cli', (): void => {
   const install = mkdtempSync(path.join(tmpdir(), 'authoring-query-cli-'));
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
-  const execute = (args: string[]) =>
+  const execute = (args: string[]): SpawnSyncReturns<string> =>
     spawnSync(process.execPath, [path.join(install, 'scripts/cli.mjs'), 'knowledge', ...args], {
       cwd: tmpdir(),
       encoding: 'utf8',
@@ -787,7 +787,7 @@ describe('local-authoring-query-cli', (): void => {
 
     it('shares bounded queries with the MC bridge while preserving its legacy pointer interface', (): void => {
       const bridge = 'metriccanvas-authoring/mc-content/scripts/read-knowledge.mjs';
-      const invoke = (input: unknown) =>
+      const invoke = (input: unknown): SpawnSyncReturns<string> =>
         spawnSync(process.execPath, [bridge], {
           encoding: 'utf8',
           input: JSON.stringify(input),

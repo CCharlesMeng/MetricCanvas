@@ -1,4 +1,4 @@
-import { requiredFixture } from './fixtures/required-fixture';
+import { requiredFixture } from '../fixtures/required-fixture';
 import { afterAll, describe, expect, it, vi, beforeAll } from 'vitest';
 import {
   cp,
@@ -18,16 +18,16 @@ import path from 'node:path';
 import {
   getLocalBuildCacheStats,
   withLocalBuildCache,
-} from '../tools/scripts/local-authoring/local-authoring-build-cache';
-import { runFinishEditCli } from '../tools/scripts/local-authoring/local-authoring-edit-guard';
+} from '../../tools/scripts/local-authoring/local-authoring-build-cache';
+import { runFinishEditCli } from '../../tools/scripts/local-authoring/local-authoring-edit-guard';
 import {
   localValidatorOutputs,
   referenceProjection,
-} from '../tools/scripts/local-authoring/local-authoring-projection';
-import { validate } from '../packages/page/src/validate';
-import { requiredMinorVersion, versionPolicy } from '../packages/page/src/version';
-import { KnowledgePartCache } from '../tools/scripts/local-authoring/local-authoring-generation-cache';
-import { syncGeneratedTree } from '../tools/scripts/local-authoring/local-authoring-output-sync';
+} from '../../tools/scripts/local-authoring/local-authoring-projection';
+import { validate } from '../../packages/page/src/validate';
+import { requiredMinorVersion, versionPolicy } from '../../packages/page/src/version';
+import { KnowledgePartCache } from '../../tools/scripts/local-authoring/local-authoring-generation-cache';
+import { syncGeneratedTree } from '../../tools/scripts/local-authoring/local-authoring-output-sync';
 import {
   appendFileSync,
   chmodSync,
@@ -38,6 +38,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+
+interface BuildFixture<Folder extends string = string> {
+  outputs: Map<string, string>;
+  files: string[];
+  directories: Folder[];
+}
 
 describe('local-authoring-build-cache', (): void => {
   const temporary = mkdtempSync(path.join(tmpdir(), 'metriccanvas-build-cache-test-'));
@@ -62,14 +68,14 @@ describe('local-authoring-build-cache', (): void => {
     return root;
   }
 
-  async function execute(root: string, cacheDir: string, cache = true) {
+  async function execute(root: string, cacheDir: string, cache = true): Promise<Map<string, string>> {
     return localValidatorOutputs(root, 'tools/scripts/entry.ts', 'scripts/entry.mjs', {
       cacheDir,
       cache,
     });
   }
 
-  function delta(before: ReturnType<typeof getLocalBuildCacheStats>) {
+  function delta(before: ReturnType<typeof getLocalBuildCacheStats>): { hits: number; misses: number; disabled: number } {
     const after = getLocalBuildCacheStats();
     return {
       hits: after.hits - before.hits,
@@ -86,7 +92,7 @@ describe('local-authoring-build-cache', (): void => {
       await mkdir(path.join(installed, 'node_modules/.pnpm/node_modules'), { recursive: true });
       await symlink(path.join(installed, 'node_modules'), path.join(root, 'node_modules'));
       const cacheDir = path.join(temporary, 'dot-cache');
-      const build = async () => ({
+      const build = async (): Promise<BuildFixture> => ({
         outputs: new Map([['result', 'same']]),
         files: [path.join(root, 'package.json')],
         directories: [`${installed}/node_modules/.bin/../.pnpm/node_modules`],
@@ -103,7 +109,7 @@ describe('local-authoring-build-cache', (): void => {
       const externalScope = path.join(temporary, 'external-tools/node_modules/.pnpm/node_modules');
       await mkdir(installedScope, { recursive: true });
       const cacheDir = path.join(temporary, 'external-node-path-cache');
-      const build = async () => ({
+      const build = async (): Promise<BuildFixture> => ({
         outputs: new Map([['result', 'same']]),
         files: [path.join(root, 'package.json')],
         directories: [externalScope],
@@ -415,7 +421,7 @@ describe('local-authoring-build-cache', (): void => {
         execute(root, cache),
         execute(root, cache),
       ]);
-      expect(results.map((result) => [...result])).toEqual(results.map(() => [...results[0]]));
+      expect(results.map((result): [string, string][] => [...result])).toEqual(results.map((): [string, string][] => [...results[0]]));
       expect(await readdir(cache)).toHaveLength(1);
       const before = getLocalBuildCacheStats();
       expect([...(await execute(root, cache))]).toEqual([...results[0]]);
@@ -444,7 +450,7 @@ describe('local-authoring-build-cache', (): void => {
       await symlink(actual, linked);
       const cacheDir = path.join(temporary, 'generic-cache');
       let builds = 0;
-      const build = async () => ({
+      const build = async (): Promise<BuildFixture> => ({
         outputs: new Map([['result', String(++builds)]]),
         files: [path.join(linked, 'package.json')],
         directories: [path.join(linked, 'tools')],
@@ -462,7 +468,7 @@ describe('local-authoring-build-cache', (): void => {
       await writeFile(path.join(root, 'tools/scripts/value.js'), 'invalid !!!');
       await expect(execute(root, cache)).rejects.toThrow();
       let builds = 0;
-      const build = async () => ({
+      const build = async (): Promise<BuildFixture<never>> => ({
         outputs: new Map([['result', String(++builds)]]),
         files: [path.join(root, 'package.json')],
         directories: [],
@@ -641,8 +647,8 @@ describe('local-authoring-generation-cache', (): void => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'knowledge-parts-'));
     try {
       let builds = 0;
-      const derive = (cache: KnowledgePartCache, part: string, input: unknown) =>
-        cache.derive(part, input, () => ({ build: ++builds, input }));
+      const derive = (cache: KnowledgePartCache, part: string, input: unknown): Promise<{ build: number; input: unknown }> =>
+        cache.derive(part, input, (): { build: number; input: unknown } => ({ build: ++builds, input }));
       const cache = new KnowledgePartCache('algorithm-1', directory, true);
       const first = await derive(cache, 'example:first', { column: 'time' });
       const second = await derive(cache, 'example:second', { column: 'enum' });
@@ -666,7 +672,7 @@ describe('local-authoring-generation-cache', (): void => {
     try {
       let builds = 0;
       const cache = new KnowledgePartCache('algorithm', directory, true);
-      const build = () => {
+      const build = (): { complete: string; values: number[] } => {
         builds++;
         return { complete: '原文😀', values: [1, 2] };
       };

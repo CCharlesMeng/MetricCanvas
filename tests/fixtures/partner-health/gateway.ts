@@ -39,13 +39,13 @@ const objectScores: Record<string, { field: string; metric: string }> = {
 };
 type RawRow = Record<string, string | number | null>;
 const organizationDimensions = new Set(Object.keys(organizationFields(offices[0])));
-const unsupported = () => ({
+const unsupported = (): { code: string; data: never[]; total_count: number; retDesc: string } => ({
   code: 'DQE_SIM_UNSUPPORTED_QUERY',
   data: [],
   total_count: 0,
   retDesc: '伙伴健康度本地模拟未配置此查询',
 });
-const result = (data: RawRow[]) => ({ code: 'SUCCESS', data, total_count: data.length });
+const result = (data: RawRow[]): { code: string; data: RawRow[]; total_count: number } => ({ code: 'SUCCESS', data, total_count: data.length });
 
 function selectedOffices(item: PartnerHealthQuery): Office[] {
   return offices.filter((office): boolean =>
@@ -111,10 +111,10 @@ function detailFields(office: Office, index: number): RawRow {
 function detailRows(item: PartnerHealthQuery, selected: Office[]): RawRow[] {
   const rows = selected.map(detailFields);
   const fields = [...item.output_dims, ...item.output_metrics];
-  return rows.map((row) => Object.fromEntries(fields.map((field) => [field, row[field] ?? null])));
+  return rows.map((row): { [k: string]: string | number | null } => Object.fromEntries(fields.map((field): [string, string | number | null] => [field, row[field] ?? null])));
 }
 
-function objectResult(item: PartnerHealthObjectQuery) {
+function objectResult(item: PartnerHealthObjectQuery): ReturnType<typeof result> {
   const score = objectScores[item.object_type];
   if (
     !score ||
@@ -132,16 +132,16 @@ function objectResult(item: PartnerHealthObjectQuery) {
     output_dims: item.output_fields.filter((field): boolean => field !== score.field),
     output_metrics: [score.metric],
     filter: {
-      dims: conditions.map((condition) => ({
+      dims: conditions.map((condition): { dim_name: string; dim_value_list: string[] } => ({
         dim_name: condition.field_name,
         dim_value_list: condition.value_list,
       })),
     },
   };
   return result(
-    scoreRows(metricQuery, selectedOffices(metricQuery)).map((row) =>
+    scoreRows(metricQuery, selectedOffices(metricQuery)).map((row): { [k: string]: string | number | null } =>
       Object.fromEntries(
-        item.output_fields.map((field) => [
+        item.output_fields.map((field): [string, string | number | null] => [
           field,
           row[field === score.field ? score.metric : field],
         ]),
@@ -151,7 +151,7 @@ function objectResult(item: PartnerHealthObjectQuery) {
 }
 
 /** 模拟后端返回原始queryField，仍经过真实DQE归一化和页面compute，不在此处计算页面总分。 */
-export function partnerHealthResult(item: PreviewQuery) {
+export function partnerHealthResult(item: PreviewQuery): { code: string; data: RawRow[]; total_count: number } {
   if ('query_type' in item) {
     return objectResult(item);
   }
@@ -172,7 +172,7 @@ export function partnerHealthResult(item: PreviewQuery) {
   ) {
     const dimension = item.output_dims[0];
     const values = [...new Set(selected.map((office): string => organizationFields(office)[dimension]))];
-    return result(values.map((value) => ({ [dimension]: value })));
+    return result(values.map((value): { [x: string]: string } => ({ [dimension]: value })));
   }
   const detail = detailFields(offices[0], 0);
   if (

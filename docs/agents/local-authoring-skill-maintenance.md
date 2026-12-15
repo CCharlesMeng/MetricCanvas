@@ -81,7 +81,7 @@ pnpm exec tsc --noEmit -p tests/tsconfig.json
 
 Python 测试需要 Bundle 锁定依赖；使用已装依赖的环境执行，不能把缺依赖当成产品失败。独立安装运行校验只需 Node.js 22+，无需上述维护工具链。
 
-检查生成差异、第三方许可证、注册入口及完整目录链接闭合。tests/local-authoring-skill.test.ts 会复制实体至临时位置，核对生成哈希、短片段/完整样例、快照与产品契约向量的一致性；导出隔离测试验证生成漂移与作者文件保留。显式暂存本次真源和对应派生物，保持其他任务的源文件与本地证据不变。
+检查生成差异、第三方许可证、注册入口及完整目录链接闭合。tests/local-authoring/local-authoring-skill.test.ts 会复制实体至临时位置，核对生成哈希、短片段/完整样例、快照与产品契约向量的一致性；导出隔离测试验证生成漂移与作者文件保留。显式暂存本次真源和对应派生物，保持其他任务的源文件与本地证据不变。
 
 `skills:check` 组合 repair 的定向类型检查、真实 CLI 回归和独立归档回验，以及既有 `authoring:check`。CI 保留一次生成一致性检查；包导出或工具移动同样触发入口检查，避免 Skill 内脚本游离于常规类型检查之外。repair 复用 `inspectPageDocument` 与 `pageFilesById`，维护其报告格式时保持产品错误内容与顺序。
 

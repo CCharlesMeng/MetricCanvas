@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:net';
+import { createServer, type Server } from 'node:net';
 import { mkdtemp, mkdir, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -18,12 +18,12 @@ it('the actual isolated content service starts and serves IOC region candidates 
     );
     expect(Object.keys(dictionary.dimensions).length).toBeGreaterThan(0);
     const reservation = createServer();
-    await new Promise<void>((resolve) => reservation.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): Server => reservation.listen(0, '127.0.0.1', resolve));
     const address = reservation.address();
     if (!address || typeof address === 'string') {
       throw Error('expected TCP port');
     }
-    await new Promise<void>((resolve, reject) =>
+    await new Promise<void>((resolve, reject): Server =>
       reservation.close((error): void => (error ? reject(error) : resolve())),
     );
     const child = spawn(process.execPath, ['packages/embed/tests/serve.mjs'], {

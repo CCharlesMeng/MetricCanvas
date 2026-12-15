@@ -513,7 +513,7 @@ describe('atomic ordinary source replacement', (): void => {
     record.request.groupBy = ['地区'];
     record.source.source.query.filterBindings = structuredClone(binding);
     record.source.source.query.body.dsl_list[0].output_dims = ['地区'];
-    record.rows = record.rows.map((row) => ({ 地区: row['区域编码'], 成交额: row['成交额'] }));
+    record.rows = record.rows.map((row): { 地区: unknown; 成交额: unknown } => ({ 地区: row['区域编码'], 成交额: row['成交额'] }));
     const base = rawInput(document);
     const analyzed = analyze({
       ...fixture.analyze,

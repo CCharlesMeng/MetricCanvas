@@ -1,9 +1,9 @@
-import { requiredFixture } from './fixtures/required-fixture';
+import { requiredFixture } from '../fixtures/required-fixture';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
   scanPageData,
   markdownBlocks,
@@ -11,19 +11,19 @@ import {
   draftAnalysis,
   checkAnalysis,
   hashBytes,
-} from '../tools/scripts/local-authoring/local-authoring-data-analysis';
-import { scopePageData } from '../tools/scripts/local-authoring/local-authoring-data-scope';
+} from '../../tools/scripts/local-authoring/local-authoring-data-analysis';
+import { scopePageData } from '../../tools/scripts/local-authoring/local-authoring-data-scope';
 import {
   knowledgeSelection,
   topicClosure,
   validateSemanticHeadings,
-} from '../tools/scripts/local-authoring/local-authoring-knowledge';
+} from '../../tools/scripts/local-authoring/local-authoring-knowledge';
 import {
   decodeKnowledge,
   encodeKnowledge,
-} from '../tools/scripts/local-authoring/local-authoring-knowledge-core';
-import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
-import { parsePage } from '../packages/page/src/validate';
+} from '../../tools/scripts/local-authoring/local-authoring-knowledge-core';
+import { queryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query';
+import { parsePage } from '../../packages/page/src/validate';
 
 describe('local-authoring-tools', (): void => {
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
@@ -39,7 +39,7 @@ describe('local-authoring-tools', (): void => {
   const md = readFileSync('tools/fixtures/local-authoring-data/metrics.md', 'utf8');
   const pageText = JSON.stringify(page);
   const isolated = mkdtempSync(path.join(tmpdir(), 'local-authoring-tools-'));
-  const run = (script: string, args: string[]) => {
+  const run = (script: string, args: string[]): SpawnSyncReturns<string> => {
     let cmd: string;
     if (script === 'analyze-data') {
       cmd = 'analyze';
@@ -261,10 +261,10 @@ describe('local-authoring-tools', (): void => {
     });
     it('压缩知识可无损还原，损坏的编码明确失败', (): void => {
       expect(decodeKnowledge(encodeKnowledge(model))).toEqual(model);
-      expect(() => decodeKnowledge('{"encoding":"unknown","data":""}')).toThrow(
+      expect((): ReturnType<typeof decodeKnowledge> => decodeKnowledge('{"encoding":"unknown","data":""}')).toThrow(
         'Invalid knowledge encoding',
       );
-      expect(() => decodeKnowledge('{"encoding":"gzip-base64","data":"broken"}')).toThrow();
+      expect((): ReturnType<typeof decodeKnowledge> => decodeKnowledge('{"encoding":"gzip-base64","data":"broken"}')).toThrow();
     });
     it('新增或重命名语义章节要求显式复核路由，而不是悄悄漏读', (): void => {
       expect((): void => validateSemanticHeadings('x.md', ['# X', '## New\nrule'], [])).toThrow(

@@ -116,7 +116,7 @@ function makeSourceDescriptor(
   const aliases = options.aliases ?? {};
   const overrides = options.overrides ?? {};
   const mappings = Object.values(effective.fieldMappings as Record<string, FieldContract>);
-  const fields = mappings.map((original) => {
+  const fields = mappings.map((original): { [x: string]: unknown } => {
     const semantic = String(original.queryField);
     const entry: Record<string, unknown> = {
       semanticName: semantic,
@@ -406,7 +406,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
         const mapped = mapSourceDescription(unit, candidate, context.version);
         expect(Object.values(mapped.fields)[1]?.defaultFormat).toBe(item.format);
       } else {
-        expect(() => mapSourceDescription(unit, candidate, context.version)).toThrow();
+        expect((): ReturnType<typeof mapSourceDescription> => mapSourceDescription(unit, candidate, context.version)).toThrow();
       }
     }
   });
@@ -455,7 +455,7 @@ describe('core data operations: results.normalize.v2 presentation & row contract
       }
       const unit = { ...templateUnit, fields: { amount: field } };
       const execution = {
-        rows: vector.rows.map((v) => ({ amount: v })),
+        rows: vector.rows.map((v): { amount: number } => ({ amount: v })),
         totalCount: vector.totalCount,
         capturedAt: null,
       };

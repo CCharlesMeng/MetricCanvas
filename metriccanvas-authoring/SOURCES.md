@@ -36,7 +36,7 @@
 pnpm authoring:contracts
 pnpm authoring:contracts:check
 python3 metriccanvas-authoring/scripts/check_bundle.py
-pnpm exec vitest run tests/local-authoring-skill.test.ts tests/page-reference.test.ts tests/authoring-export-isolation.test.ts
+pnpm exec vitest run tests/local-authoring/local-authoring-skill.test.ts tests/page-reference.test.ts tests/authoring-export-isolation.test.ts
 pnpm authoring:test
 ```
 

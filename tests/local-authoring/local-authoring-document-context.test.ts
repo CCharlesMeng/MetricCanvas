@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { decodeKnowledge } from '../tools/scripts/local-authoring/local-authoring-knowledge-core';
-import { resolveDocumentContext } from '../tools/scripts/local-authoring/local-authoring-document-context';
-import { type QueryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query-types';
-import { findDocumentComponents } from '../tools/scripts/local-authoring/local-authoring-document-components';
+import { decodeKnowledge } from '../../tools/scripts/local-authoring/local-authoring-knowledge-core';
+import { resolveDocumentContext } from '../../tools/scripts/local-authoring/local-authoring-document-context';
+import { type QueryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query-types';
+import { findDocumentComponents } from '../../tools/scripts/local-authoring/local-authoring-document-components';
 import {
   jsonBytes,
   queryPage,
-} from '../tools/scripts/local-authoring/local-authoring-query-budget';
+} from '../../tools/scripts/local-authoring/local-authoring-query-budget';
 import {
   indexMetricDirectory,
   planMetricTips,
-} from '../tools/scripts/local-authoring/local-authoring-metric-tips';
-import { parsePage } from '../packages/page/src/validate';
+} from '../../tools/scripts/local-authoring/local-authoring-metric-tips';
+import { parsePage } from '../../packages/page/src/validate';
 
 describe('local-authoring-document-context', (): void => {
   const model: QueryKnowledge = decodeKnowledge(
@@ -58,7 +58,7 @@ describe('local-authoring-document-context', (): void => {
     // An intentionally incomplete repair document: it must not pass page validation first.
     return { layout: 'dashboard', sections: [{ components: [component] }] };
   }
-  function locate(document: unknown, at: string) {
+  function locate(document: unknown, at: string): ReturnType<typeof resolveDocumentContext> {
     return resolveDocumentContext(model, document, at);
   }
 
@@ -112,7 +112,7 @@ describe('local-authoring-document-context', (): void => {
         owner: 'tableColumn',
         id: 'schema:#/definitions/tableColumn/properties/width',
       });
-      expect(() => locate(page(), `${tableAt}/props/rowNumber/width`)).toThrow(
+      expect((): ReturnType<typeof locate> => locate(page(), `${tableAt}/props/rowNumber/width`)).toThrow(
         'Missing document parent',
       );
     });
@@ -319,11 +319,11 @@ describe('local-authoring-document-context', (): void => {
       `${tableAt}/props/columns/1`,
       `${tableAt}/props/columns/-`,
     ])('拒绝缺失或不合法数组位置 %s', (at): void => {
-      expect(() => locate(page(), at)).toThrow(/array position/u);
+      expect((): ReturnType<typeof locate> => locate(page(), at)).toThrow(/array position/u);
     });
 
     it.each(['#', 'sections/0', '/sections/~2'])('拒绝非 JSON Pointer %s', (at): void => {
-      expect(() => locate(page(), at)).toThrow('JSON Pointer');
+      expect((): ReturnType<typeof locate> => locate(page(), at)).toThrow('JSON Pointer');
     });
 
     it('交集中的引用属性保持规范身份，递归 Schema 沿有限文档路径继续', (): void => {
@@ -594,7 +594,7 @@ describe('local-authoring-document-components', (): void => {
     it('范围按 JSON Pointer 边界匹配，不把索引 1 当作 10 的前缀', (): void => {
       const raw: { sections: Array<{ components: Array<{ id: string; type: string }> }> } =
         document();
-      raw.sections[0].components = Array.from({ length: 11 }, (_, index) => ({
+      raw.sections[0].components = Array.from({ length: 11 }, (_, index): { id: string; type: string } => ({
         id: String(index),
         type: 'table',
       }));
@@ -748,13 +748,13 @@ describe('local-authoring-document-components', (): void => {
       } while (cursor);
       expect(received).toEqual(result.items);
       const first = queryPage(result, options, 'find', 'raw-document-revision');
-      expect(() =>
+      expect((): ReturnType<typeof queryPage> =>
         queryPage(result, { ...options, cursor: String(first.next) }, 'find', 'changed-revision'),
       ).toThrow('Stale');
     });
 
     it.each(['#', 'sections/0', '/sections/~2'])('拒绝非 JSON Pointer 范围 %s', (at): void => {
-      expect(() => findDocumentComponents(document(), { at })).toThrow('JSON Pointer');
+      expect((): ReturnType<typeof findDocumentComponents> => findDocumentComponents(document(), { at })).toThrow('JSON Pointer');
     });
   });
 });

@@ -249,7 +249,7 @@ describe('页面参考手册生成与分发', (): void => {
       nodes.find((n): boolean => n.pointer.endsWith('/oneOf/1/additionalProperties'))?.schema.type,
     ).toBe('number');
     expect(nodes.some((n): boolean => n.schema.const === 'leaf')).toBe(true);
-    expect(() => referenceNodes(schema, { ...authorMap, modules: {} })).toThrow('Unowned');
+    expect((): ReturnType<typeof referenceNodes> => referenceNodes(schema, { ...authorMap, modules: {} })).toThrow('Unowned');
   });
   it('所有当前可达定义、组件和枚举都进入检索与文档，单独复制也无断链', async (): Promise<void> => {
     const index = JSON.parse(requiredFixture(reference.get('index.json'), 'index.json'));
@@ -271,7 +271,7 @@ describe('页面参考手册生成与分发', (): void => {
           validate(vector.input).map(({ type, path }) => ({ type, path })),
           file,
         ).toEqual(
-          vector.expected.map(({ type, path }: { type: string; path: string }) => ({ type, path })),
+          vector.expected.map(({ type, path }: { type: string; path: string }): { type: string; path: string } => ({ type, path })),
         );
         const excerpt = JSON.parse(requiredFixture(reference.get(`errors/${path.posix.basename(file)}`), 'reference entry'));
         expect(excerpt.fullInput, file).toBe(file);
@@ -314,7 +314,7 @@ describe('页面参考手册生成与分发', (): void => {
     ).toThrow('Missing reference anchor');
     expect((): unknown => atPointer({ a: 1 }, '#/missing')).toThrow('Missing JSON Pointer');
     expect(atPointer({ 'a/b': { '~key': 1 } }, '#/a~1b/~0key')).toBe(1);
-    expect(() =>
+    expect((): ReturnType<typeof referenceNodes> =>
       referenceNodes(
         {
           properties: { x: { $ref: '#/definitions/new' } },
@@ -436,7 +436,7 @@ it('standalone component examples retain the fixed controls required by their qu
     throw new Error('Missing map example');
   }
   const controls = map.sections
-    .flatMap((section) => section.components)
+    .flatMap((section): typeof section.components => section.components)
     .filter((component): boolean => component.type === 'filterGroup');
   expect(controls.map((component): unknown => component.props.filterId)).toEqual(['map-region']);
   expect(validate(map)).toEqual([]);

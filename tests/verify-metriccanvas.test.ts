@@ -3,7 +3,7 @@
  * session.json persistence, doctor checkout/PID ownership enforcement, and exact-PID
  * cleanup that preserves captured evidence artifacts.
  */
-import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, spawn, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -59,7 +59,7 @@ async function spawnTestServer(
   return { pid: child.pid, port, child };
 }
 
-function runCli(args: string[]) {
+function runCli(args: string[]): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [CLI_SCRIPT, ...args], {
     encoding: 'utf8',
     timeout: 15_000,

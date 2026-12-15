@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { inspectPageDocument } from '../tools/scripts/local-authoring/local-authoring-validator';
 import { versionPolicy } from '../packages/page/src/version';
 
@@ -17,7 +17,7 @@ const sample = JSON.parse(
 );
 afterAll((): void => rmSync(folder, { recursive: true, force: true }));
 
-function run(args: string[], entrypoint = script) {
+function run(args: string[], entrypoint = script): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, ['--import', 'tsx', entrypoint, ...args], {
     cwd: root,
     encoding: 'utf8',

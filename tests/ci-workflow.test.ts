@@ -1,5 +1,5 @@
 import { requiredFixture } from './fixtures/required-fixture';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -25,7 +25,7 @@ const context = {
 const regular = parse(readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8'));
 const full = parse(readFileSync(resolve(root, '.github/workflows/ci-full.yml'), 'utf8'));
 
-function gate(results: unknown) {
+function gate(results: unknown): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [resolve(root, 'tools/scripts/check-ci-results.mjs')], {
     env: { ...process.env, CI_JOB_RESULTS: JSON.stringify(results) },
     encoding: 'utf8',

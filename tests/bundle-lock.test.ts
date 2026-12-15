@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { bundleLockOutputs } from '../tools/scripts/authoring-contracts/bundle-lock';
 const identity = { bundleVersion: 'test', pageSchemaVersion: '6.114' };
-const artifact = (file: string) => ({ file, sha256: 'a'.repeat(64) });
+const artifact = (file: string): { file: string; sha256: string } => ({ file, sha256: 'a'.repeat(64) });
 it('separates owners, preserves all hashes and keeps deterministic bounded roots and groups', (): void => {
   const artifacts = [
     'contracts/a',
@@ -38,7 +38,7 @@ it('separates owners, preserves all hashes and keeps deterministic bounded roots
   expect([...bundleLockOutputs(identity, [...artifacts].reverse())]).toEqual([...outputs]);
 });
 it('refuses an oversized owner instead of cutting it into arbitrary numbered pieces', (): void => {
-  const artifacts = Array.from({ length: 7000 }, (_, index) =>
+  const artifacts = Array.from({ length: 7000 }, (_, index): ReturnType<typeof artifact> =>
     artifact('mc-content/' + String(index).padStart(5, '0') + 'x'.repeat(100)),
   );
   expect((): Map<string, string> => bundleLockOutputs(identity, artifacts)).toThrow(/refine its ownership boundary/);
