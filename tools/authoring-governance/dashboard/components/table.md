@@ -9,7 +9,7 @@
 | 后端 vs 本地分页 | 后端 `mode:"query"`+`ordering`；本地 `mode:"local",pageSize`+`defaultSort:[{field,direction}]` 或 `[{field,order:"region-dept"}]`（`6.150` 命名序） | `defaultSort` 须数组且后端分页禁写；`sortable` 须在 `sortableFields` 且 `canSelectPage:true` |
 | 搜索与导出 | `toolbar.search.fields` 或 `options`+`defaultValue`；`toolbar.export:{format:"xlsx",filename}` | 仅填 `queryField` 字段；多字段 OR 依赖网关 `encodeSearch` |
 | 筛选与显隐 | `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}`；列 `visibleWhen`；行 `rowVisibleWhen`；页头地区部/代表处白名单过滤配 `dataSource.rowFilter:[{field,in:"region-dept"|"rep-office"}]`（`6.151`，见 `specs/data-sources.md`） | `showSearch`（非 `searchable`）；白名单过滤勿误用 `rowVisibleWhen` |
-| 置顶与展开 | 单槽 `pinnedTop:{data,followFilters?}`；`pagedUnion` 用 `byMember`+`sum`/`ratio`/`text`；`rowExpansion` 配 `rowKey` | 禁前端凑数求和；`byMember` 覆盖全成员；`rowExpansion` 与 `export` 互斥 |
+| 置顶与展开 | 单槽 `pinnedTop:{data,followFilters?}`；`pagedUnion` 用 `byMember`+`sum`/`ratio`/`text`；`rowExpansion` 配 `rowKey` | 禁前端凑数求和；`byMember` 覆盖全成员；仅带 `rowExpansion.selection` 的查询子表支持父子 Excel 导出，须显式设置 `toolbar.export.rowExpansion:{scope:"all",parentFields:[...]}`，列出非空、去重、当前可见的父表关联字段 |
 
 - **反例（查询分页 `pagination.mode:"query"` 下误写 `pageSize`，触发 `UNKNOWN_FIELD`）**：
 

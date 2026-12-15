@@ -275,6 +275,70 @@ def run_report_chain(report_pack: Path, *, verify_raw_dqe: bool = True) -> dict:
     }
 
 
+def raw_lint_documents() -> dict:
+    sibling = {"type": "tabContainer", "props": {"defaultTab": "absent", "tabs": []}}
+    main = {"data": {"main": "rows"}}
+
+    def document(source, component, fields=None):
+        return {
+            "dataSources": {"rows": {"source": source, "fields": fields or {}}},
+            "sections": [{"components": [component, sibling]}],
+        }
+
+    def fixture(name):
+        path = ROOT / "packages/page/fixtures/contract-valid" / (name + ".json")
+        return json.loads(path.read_text(encoding="utf8"))
+
+    def expanded(include_scope):
+        page = fixture("table-child-keyless")
+        table = next(item for item in page["sections"][0]["components"]
+                     if item["id"] == "keyless-query-table")
+        if not include_scope:
+            del table["props"]["toolbar"]["export"]["rowExpansion"]
+        return {**page, "sections": [{"components": [table, sibling]}]}
+
+    def filter_group(include_when):
+        page = fixture("filter-binding-when")
+        bindings = page["dataSources"]["offices"]["source"]["query"]["filterBindings"]
+        del bindings["site"]
+        if include_when:
+            bindings["region"]["when"] = {
+                "filter": "site", "part": "values", "op": "containsAny", "values": ["国内"],
+            }
+        group = next(item for item in page["sections"][0]["components"] if item["type"] == "filterGroup")
+        return {**page, "sections": [{"components": [group, sibling]}]}
+
+    return {
+        "expandedExport": expanded(True),
+        "missingExportScope": expanded(False),
+        "whenFilter": filter_group(True),
+        "unusedFilter": filter_group(False),
+        "cyclicJoin": document(
+            {"type": "pagedJoin", "members": {"m": {"source": "rows"}},
+             "projection": {"a": {"member": "m", "field": "a"}}},
+            {**main, "type": "table", "props": {"toolbar": {"search": {"fields": ["a"]}}}},
+        ),
+        "incompleteRecord": document(
+            {"type": "query", "initial": {"rows": [{"a": []}]}},
+            {"type": "text", "props": {}},
+            {"a": {"type": "recordList", "role": "detail", "queryField": "a"}},
+        ),
+        "invalidAxis": document(
+            {"type": "inline", "rows": [{"x": {"toString": 1}}, {"x": "A"}]},
+            {**main, "type": "lineChart", "props": {"xField": "x"}},
+        ),
+        "inheritedSource": document(
+            {"type": "inline", "rows": []},
+            {"type": "aiSummary", "props": {"relatedDataSources": ["constructor"]}},
+        ),
+        "groupedLegend": document(
+            {"type": "query"},
+            {**main, "type": "pieChart", "props": {"legend": {"type": "table", "columns": [{"field": "amount"}]}}},
+            {"measures": {"amount": {"type": "number", "queryField": "amount", "label": "Amount"}}},
+        ),
+    }
+
+
 def verify_page_lint_controls(pack: Path) -> dict:
     """Replay the same raw document boundary as the installed dashboard CLI."""
     controls = json.loads((HERE / "ab_cases.json").read_text(encoding="utf8"))["pageLintControls"]
@@ -288,7 +352,9 @@ def verify_page_lint_controls(pack: Path) -> dict:
     binding = {"data": {"main": "rows"}, "props": {"swatches": True, "categoryField": "city"}}
     breakdown = {**binding, "type": "categoryBreakdown"}
     unknown = [{"type": name, "props": {}} for name in ("unknown", "__proto__", "constructor")]
+    raw = raw_lint_documents()
     documents = {
+        **raw,
         "dispatch": {"sections": [{"components": [
             *unknown, {"type": "filterGroup", "props": {"filterId": "absent"}},
         ]}]},
@@ -303,6 +369,16 @@ def verify_page_lint_controls(pack: Path) -> dict:
         },
     }
     expected = {
+        "expandedExport": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "missingExportScope": (["TABLE_ROW_EXPANSION_EXPORT_CONFLICT", "TAB_DEFAULT_NOT_FOUND"], []),
+        "whenFilter": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "unusedFilter": (["FILTER_GROUP_NO_QUERY_CONSUMER", "TAB_DEFAULT_NOT_FOUND"], []),
+        "cyclicJoin": (["TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD", "TAB_DEFAULT_NOT_FOUND"],
+                       ["DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED"]),
+        "incompleteRecord": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "invalidAxis": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "inheritedSource": (["AI_SUMMARY_RELATED_SOURCE_MISSING", "TAB_DEFAULT_NOT_FOUND"], []),
+        "groupedLegend": (["TAB_DEFAULT_NOT_FOUND"], []),
         "dispatch": (["FILTER_GROUP_UNDECLARED_FILTER"], []),
         "pagination": (["TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION"] * 5,
                        ["DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED"] * 5),
@@ -311,10 +387,16 @@ def verify_page_lint_controls(pack: Path) -> dict:
     results = {}
     for name, *_ in controls["cases"]:
         _, result = invoke_op(pack, controls["operation"], {"document": documents[name]}, name)
+        if result.get("status") != "partial":
+            results[name] = False
+            continue
         data = result["data"]
         warnings = [item["code"] for item in data.get("warnings", [])]
         prerequisites = [item["code"] for item in data.get("runtimePreconditions", [])]
-        results[name] = result["status"] == "partial" and (warnings, prerequisites) == expected[name]
+        results[name] = (warnings, prerequisites) == expected[name]
+        if name in raw:
+            paths = [item["path"] for item in data.get("warnings", [])]
+            results[name] = results[name] and paths[-1:] == ["/sections/0/components/1/props/defaultTab"]
     if results.keys() != expected.keys():
         raise ValueError("Incomplete page.lint case list")
     return results

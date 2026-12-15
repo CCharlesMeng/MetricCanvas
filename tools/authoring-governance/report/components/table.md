@@ -7,7 +7,8 @@
 - **形态收敛**：4~15 行紧凑统计对照优先 `variant: "reportCompact"`；滚动预测矩阵用 `variant: "forecastMatrix"`；宽核对表用默认 `table`（省略 `variant`）。
 - **报告数据与分页排序**：默认消费冻结采集时点的完整快照，配 `rowKey`、数组形式 `defaultSort: [{ field, direction }]` 与 `pagination: { mode: "local", pageSize: 10 }`（可选 `title`、`subtitle`）。
 - **列定义规范**：`columns: [{ field: "<id>" | { field, format }, title?: "列头" }]`（列头字段名是 `title` 而非 `label`）。
-- **常用增强与可选 `props`**：`rowNumber`、`arrowRule: { mode: "sign", positive, negative }`、`fixed`、`mergeBy`、`toolbar`、`pinnedTop`、`rowExpansion`（与导出互斥）、`rowVisibleWhen`、`height`、`expand`、`fit`、`variant`、`bottomFade`、`compoundCellLayout`、`rowKindField`、`actions`（详见 `schemas/components/table`）。
+- **常用增强与可选 `props`**：`rowNumber`、`arrowRule: { mode: "sign", positive, negative }`、`fixed`、`mergeBy`、`toolbar`、`pinnedTop`、`rowExpansion`、`rowVisibleWhen`、`height`、`expand`、`fit`、`variant`、`bottomFade`、`compoundCellLayout`、`rowKindField`、`actions`（详见 `schemas/components/table`）。
+- 仅带 `rowExpansion.selection` 的查询子表支持父子 Excel 导出，须显式设置 `toolbar.export.rowExpansion:{scope:"all",parentFields:[...]}`，列出非空、去重、当前可见的父表关联字段。
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
 ## Schema 真源速查（`table`）

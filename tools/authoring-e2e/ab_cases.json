@@ -3,6 +3,15 @@
     "driver": "offline",
     "operation": "page.lint",
     "cases": [
+      ["expandedExport", "explicit all-row export", "allow child rows"],
+      ["missingExportScope", "parent export without child scope", "warn about the conflict"],
+      ["whenFilter", "condition-only query consumer", "allow filterGroup"],
+      ["unusedFilter", "no query consumer", "reject unbound filterGroup"],
+      ["cyclicJoin", "search field follows a circular join", "terminate and diagnose the following tab"],
+      ["incompleteRecord", "recordList without item fields", "continue to the following tab"],
+      ["invalidAxis", "non-scalar chart axis", "continue to the following tab"],
+      ["inheritedSource", "inherited name as an AI summary source", "report the missing source and following tab"],
+      ["groupedLegend", "pie legend with a declared grouped field", "only the following tab is invalid"],
       ["dispatch", "unknown type and inherited names before a valid component", "continue with ordered diagnostics"],
       ["pagination", "pagedJoin defaultSort at top level, in either tab form, composite card and detail", "one sorting warning and one gateway prerequisite per table"],
       ["visibility", "independent main and detail chart companions", "a detail cannot mask a missing main companion"]

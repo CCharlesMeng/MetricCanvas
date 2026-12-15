@@ -58,7 +58,7 @@
       "verificationTarget": "L3_EMBED_BOUNDARY",
       "componentCard": "dashboard/components/table.md",
       "linterCode": "TABLE_ROW_EXPANSION_EXPORT_CONFLICT",
-      "reason": "行展开与导出互斥规则已下沉至静态 Linter 与 table 组件卡"
+      "reason": "父子导出范围和关联字段检查已下沉至静态 Linter 与 table 组件卡"
     },
     {
       "capability": "ai-summary-container-scope",
