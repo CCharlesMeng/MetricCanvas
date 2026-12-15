@@ -37,6 +37,7 @@ import document from '../fixtures/contract-valid/table-time-format.json';
 import sample from '../fixtures/contract-valid/explicit-presentation-page.json';
 import { applyPresentationOperation } from '../src/edit/presentation-operation';
 import { presentationTargets } from '../src/edit/presentation-edit';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('i18n', (): void => {
   function samplePage(overrides: Record<string, unknown> = {}) {
@@ -1891,7 +1892,10 @@ describe('explicit-presentation', (): void => {
     });
     it('preserves old declarations when the new rule is absent', (): void => {
       const document = structuredClone(sample);
-      const column = document.sections[0].components[0].props.columns![1];
+      const column = requiredFixture(
+        document.sections[0].components[0].props.columns,
+        'columns',
+      )[1];
       Reflect.deleteProperty(column, 'colorRule');
       Object.assign(column, { visual: 'signed' });
       expect(validate(document)).toEqual([]);

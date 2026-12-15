@@ -49,6 +49,7 @@ import __m_fixture_2 from '../fixtures/contract-valid/tab-url-initialization.jso
 import source from '../fixtures/contract-valid/tab-url-source.json';
 import { parsePage as __m_parsePage_4 } from '../src';
 import { migrateURLNavigation } from '../../../tools/scripts/migrate-url-navigation';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('normalize-acl', (): void => {
   function minimalPage(overrides: Partial<Page> = {}): Page {
@@ -1056,16 +1057,16 @@ describe('section-navigation', (): void => {
     it.each(['missing', 'duplicate', 'default', 'anchor'])('拒绝无效引用 %s', (kind): void => {
       const page = fixture();
       if (kind === 'missing') {
-        page.sectionGroups![0].sectionIds = ['missing'];
+        requiredFixture(page.sectionGroups, 'sectionGroups')[0].sectionIds = ['missing'];
       }
       if (kind === 'duplicate') {
-        page.sectionGroups![1].sectionIds = ['a'];
+        requiredFixture(page.sectionGroups, 'sectionGroups')[1].sectionIds = ['a'];
       }
       if (kind === 'default') {
         page.defaultSectionGroup = 'missing';
       }
       if (kind === 'anchor') {
-        page.sectionAnchors![0].sectionId = 'missing';
+        requiredFixture(page.sectionAnchors, 'sectionAnchors')[0].sectionId = 'missing';
       }
       expect(validate(page).length).toBeGreaterThan(0);
     });

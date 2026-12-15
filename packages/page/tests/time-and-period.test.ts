@@ -33,6 +33,7 @@ import {
 } from '../src/internal';
 import { validate as __m_validate_2 } from '../src';
 import { resolveTimeWindow } from '../src/period/time-param';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('period-comparison', (): void => {
   const now = new Date(2026, 9, 29);
@@ -119,7 +120,7 @@ describe('period-comparison', (): void => {
       '统计截止时间',
     );
     const stale = inputs();
-    stale.periods!.sales.filterRevision = 1;
+    requiredFixture(stale.periods, 'periods').sales.filterRevision = 1;
     expect((): TimeRangeValue =>
       resolvePeriodComparison(range, { kind: 'current', fact: 'sales' }, stale, 2),
     ).toThrow('统计截止时间');
@@ -867,9 +868,12 @@ describe('time-extensions', (): void => {
   const load = (name = 'time-modes') =>
     JSON.parse(
       readFileSync(
-        pageFilesById('packages/page/fixtures/compat/ioc-header-scenarios').get(
-          `ioc-header-${name}-demo`,
-        )!,
+        requiredFixture(
+          pageFilesById('packages/page/fixtures/compat/ioc-header-scenarios').get(
+            `ioc-header-${name}-demo`,
+          ),
+          'ioc-header',
+        ),
         'utf8',
       ),
     );
@@ -1244,7 +1248,10 @@ describe('time-param-bindings', (): void => {
     [
       '静态起止冲突',
       (p): void => {
-        p.dataSources.current.source.query.body.dsl_list[0].filter.time!.start = '2026-01';
+        requiredFixture(
+          p.dataSources.current.source.query.body.dsl_list[0].filter.time,
+          'time',
+        ).start = '2026-01';
       },
     ],
     [
@@ -1256,13 +1263,19 @@ describe('time-param-bindings', (): void => {
     [
       '不转换查询粒度',
       (p): void => {
-        p.dataSources.current.source.query.body.dsl_list[0].filter.time!.period = 'day';
+        requiredFixture(
+          p.dataSources.current.source.query.body.dsl_list[0].filter.time,
+          'time',
+        ).period = 'day';
       },
     ],
     [
       '月参数不能推断日',
       (p): void => {
-        p.dataSources.current.source.query.paramBindings['report-month'].window!.unit = 'day';
+        requiredFixture(
+          p.dataSources.current.source.query.paramBindings['report-month'].window,
+          'window',
+        ).unit = 'day';
       },
     ],
     [
@@ -1283,7 +1296,10 @@ describe('time-param-bindings', (): void => {
     [
       '零滚动期',
       (p): void => {
-        p.dataSources.rolling.source.query.paramBindings['report-month'].window!.n = 0;
+        requiredFixture(
+          p.dataSources.rolling.source.query.paramBindings['report-month'].window,
+          'window',
+        ).n = 0;
       },
     ],
     [

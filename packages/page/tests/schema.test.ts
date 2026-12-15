@@ -56,6 +56,7 @@ import joinFixture from '../fixtures/contract-valid/paged-join-page.json';
 import __m_expected_2 from './fixtures/complexity-validation-errors.json';
 import { reportDateFilterErrors } from '../src/filters/report-date-filters';
 import { pagedJoinErrors } from '../src/validate/validate-paged-join';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('schema-boundaries', (): void => {
   /**
@@ -172,7 +173,7 @@ describe('schema-boundaries', (): void => {
             components: Array<{ props: { rows?: Array<{ valueField: unknown }> } }>;
           }>;
         };
-        clone.sections[0].components[1].props.rows![0].valueField = value;
+        requiredFixture(clone.sections[0].components[1].props.rows, 'rows')[0].valueField = value;
         return clone;
       };
       const original = (
@@ -314,7 +315,10 @@ describe('schema-boundaries', (): void => {
       };
       const withPagination = (pagination: unknown) => {
         const clone = structuredClone(base);
-        const table = clone.sections[0].components.find((c): boolean => c.type === 'table')!;
+        const table = requiredFixture(
+          clone.sections[0].components.find((c): boolean => c.type === 'table'),
+          'table',
+        );
         table.props.pagination = pagination;
         return clone;
       };
@@ -763,7 +767,10 @@ describe('authoring-schema', (): void => {
       const withNumbered = canonicalPage(queryDashboard) as {
         sections: Array<{ components: Array<{ type: string; props: { pagination?: unknown } }> }>;
       };
-      const table = withNumbered.sections[0].components.find((c): boolean => c.type === 'table')!;
+      const table = requiredFixture(
+        withNumbered.sections[0].components.find((c): boolean => c.type === 'table'),
+        'table',
+      );
       table.props.pagination = { mode: 'local', pageSize: 10, numbered: true };
       expect(validateAuthoring(withNumbered)).toBe(false);
       expect(validateCompat(withNumbered)).toBe(true);

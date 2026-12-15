@@ -54,14 +54,18 @@ import {
 import document from '../fixtures/contract-valid/ioc-region-url-demo.json';
 import { parsePage as __m_parsePage_2 } from '../src';
 import { filterURLKeys } from '../src/filters/filter-url';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('ioc-header', (): void => {
   const load = (name: string) =>
     JSON.parse(
       readFileSync(
-        pageFilesById(
-          fileURLToPath(new URL('../fixtures/compat/ioc-header-scenarios', import.meta.url)),
-        ).get(`ioc-header-${name}-demo`)!,
+        requiredFixture(
+          pageFilesById(
+            fileURLToPath(new URL('../fixtures/compat/ioc-header-scenarios', import.meta.url)),
+          ).get(`ioc-header-${name}-demo`),
+          'iocHeader',
+        ),
         'utf8',
       ),
     );
@@ -116,8 +120,8 @@ describe('ioc-header', (): void => {
       const mutations: Array<(d: HeaderMutationDoc) => void> = [
         (d): string => (d.dashboardToolbar = 'visible'),
         (d): {} => (d.iocHeader = {}),
-        (d): number => d.iocHeader.filterIds!.push('missing'),
-        (d): number => d.iocHeader.filterIds!.push('region'),
+        (d): number => requiredFixture(d.iocHeader.filterIds, 'filterIds').push('missing'),
+        (d): number => requiredFixture(d.iocHeader.filterIds, 'filterIds').push('region'),
         (d): boolean => (d.filters[1].visible = false),
         (d): number =>
           d.sections[0].components.unshift({
@@ -961,11 +965,13 @@ describe('level-url', (): void => {
       if (!parsed.ok) {
         throw Error(JSON.stringify(parsed.errors));
       }
-      expect(parsed.page.filters![0].urlParams).toBeUndefined();
-      expect(filterURLKeys(parsed.page.filters![0], true)).toMatchObject({
-        'node/region-dept': 'region-dept',
-        'node/office': 'rep-office',
-      });
+      expect(requiredFixture(parsed.page.filters, 'filters')[0].urlParams).toBeUndefined();
+      expect(filterURLKeys(requiredFixture(parsed.page.filters, 'filters')[0], true)).toMatchObject(
+        {
+          'node/region-dept': 'region-dept',
+          'node/office': 'rep-office',
+        },
+      );
     });
 
     it('普通页面保留同形层级筛选，组织专用键不自动进入其 URL 输入', (): void => {
@@ -975,7 +981,7 @@ describe('level-url', (): void => {
       if (!parsed.ok) {
         throw Error(JSON.stringify(parsed.errors));
       }
-      expect(filterURLKeys(parsed.page.filters![0])).toEqual({
+      expect(filterURLKeys(requiredFixture(parsed.page.filters, 'filters')[0])).toEqual({
         value: 'region',
         level: 'region.level',
       });

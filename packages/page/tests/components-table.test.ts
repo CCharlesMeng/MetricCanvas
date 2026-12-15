@@ -14,6 +14,7 @@ import joinSample from '../fixtures/contract-valid/paged-join-query-page.json';
 import { resolvePageParams } from '../src/params/resolve-page-params';
 import { extractPageParams, applyPageParamSelection } from '../src/params/extract-page-params';
 import { columnDefaultPaths, columnConditionPaths } from '../src/table/columns';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('table-presentation', (): void => {
   const forecastSource = (overrides: Record<string, unknown> = {}) => ({
@@ -1238,7 +1239,7 @@ describe('table-header-params', (): void => {
     { allBehavior: 'all' },
   ])('rejects invalid same-level contract %j', (patch): void => {
     const raw = fixture();
-    Object.assign(target(raw).filterable!, patch);
+    Object.assign(requiredFixture(target(raw).filterable, 'filterable'), patch);
     expect(parsePage(raw).ok).toBe(false);
   });
   it('requires explicit enum for unrestricted and rejects non-select, non-main and numeric initialization', (): void => {
@@ -1355,11 +1356,13 @@ describe('table-header-params', (): void => {
       },
     });
     const column = raw.sections[0].components[0].props.columns[1];
-    Object.assign(column.filterable!, { initialParam: 'project-name' });
+    Object.assign(requiredFixture(column.filterable, 'filterable'), {
+      initialParam: 'project-name',
+    });
     const parsed = parsePage(raw);
     expect(parsed.ok).toBe(true);
     const other = raw.sections[0].components[0].props.columns[3];
-    Object.assign(other.filterable!, { defaultValues: ['进行中'] });
+    Object.assign(requiredFixture(other.filterable, 'filterable'), { defaultValues: ['进行中'] });
     expect(parsePage(raw).ok).toBe(false);
   });
   it('keeps ordinary detail tables read-only and rejects header initialization there', (): void => {

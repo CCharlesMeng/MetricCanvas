@@ -23,6 +23,7 @@ import { computeDependencies, computeOutputFields } from '../src/compute';
 import __m_document_2 from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import __m_document_3 from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import __m_fixture_4 from '../fixtures/contract-valid/paged-union-generated-key.json';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('record-join-query-params', (): void => {
   describe('record join member query parameters', (): void => {
@@ -355,11 +356,16 @@ describe('paged-union', (): void => {
         source.members.contract.source = 'opinions';
       }
       if (kind === 'navigation-unknown-field') {
-        document.sections[0].components[0].props.columns[0].navigateBySource!.field = 'missing';
+        requiredFixture(
+          document.sections[0].components[0].props.columns[0].navigateBySource,
+          'navigateBySource',
+        ).field = 'missing';
       }
       if (kind === 'navigation-unsafe-href') {
-        document.sections[0].components[0].props.columns[0].navigateBySource!.cases.contract.href =
-          'javascript:alert(1)';
+        requiredFixture(
+          document.sections[0].components[0].props.columns[0].navigateBySource,
+          'navigateBySource',
+        ).cases.contract.href = 'javascript:alert(1)';
       }
       expect(parsePage(document).ok).toBe(false);
     });

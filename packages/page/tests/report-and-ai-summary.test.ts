@@ -44,6 +44,7 @@ import __m_fixture_5 from '../fixtures/compat/report-pdf-export.json';
 import __m_fixture_6 from '../fixtures/contract-valid/text-composition-page.json';
 import { collectFilterTextValueReferences } from '../src/filters/filter-text-value';
 import { resolveParamTextValues, resolveTextValues } from '../src/params/text-value';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('flow-report-components', (): void => {
   const here = path.dirname(fileURLToPath(import.meta.url));
@@ -192,7 +193,8 @@ describe('flow-report-components', (): void => {
 
     it('拒绝非法柱系列 role，且 lineChart 不获得该扩展字段', (): void => {
       const invalidRole = flowComponentsPage();
-      invalidRole.sections[0].components[0].props.series![0].role = 'projection';
+      requiredFixture(invalidRole.sections[0].components[0].props.series, 'series')[0].role =
+        'projection';
       expect(validate(invalidRole)).not.toEqual([]);
 
       const lineWithRole = flowComponentsPage();
@@ -229,7 +231,13 @@ describe('flow-report-components', (): void => {
 
     it('拒绝越过报告统计月的实际/预测柱数据', (): void => {
       const source = JSON.parse(
-        readFileSync(pageFilesById(pagesDir).get('flow-analysis-report')!, 'utf8'),
+        readFileSync(
+          requiredFixture(
+            pageFilesById(pagesDir).get('flow-analysis-report'),
+            'flow-analysis-report',
+          ),
+          'utf8',
+        ),
       );
       const pastForecast = structuredClone(source);
       pastForecast.dataSources['overall-monthly-trend'].source.initial.rows[0]['core-forecast'] = 1;
@@ -360,7 +368,7 @@ describe('ai-summary', (): void => {
       if (summary.type !== 'aiSummary') {
         throw new Error('测试文档类型错误');
       }
-      summary.props.relatedData!.risk.source = 'missing-source';
+      requiredFixture(summary.props.relatedData, 'relatedData').risk.source = 'missing-source';
       expect(validate(unknownSource)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -375,7 +383,8 @@ describe('ai-summary', (): void => {
       if (fieldSummary.type !== 'aiSummary') {
         throw new Error('测试文档类型错误');
       }
-      fieldSummary.props.relatedData!.risk.fields[0].field = 'unknown';
+      requiredFixture(fieldSummary.props.relatedData, 'relatedData').risk.fields[0].field =
+        'unknown';
       expect(validate(unknownField)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -392,7 +401,10 @@ describe('ai-summary', (): void => {
       if (summary.type !== 'aiSummary') {
         throw new Error('测试文档类型错误');
       }
-      summary.props.relatedData!.risk.fields.push({ field: 'office', term: '代表处' });
+      requiredFixture(summary.props.relatedData, 'relatedData').risk.fields.push({
+        field: 'office',
+        term: '代表处',
+      });
       expect(validate(duplicate)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ message: expect.stringContaining('关联字段重复') }),
@@ -404,7 +416,7 @@ describe('ai-summary', (): void => {
       if (conflictSummary.type !== 'aiSummary') {
         throw new Error('测试文档类型错误');
       }
-      conflictSummary.props.relatedData!.other = {
+      requiredFixture(conflictSummary.props.relatedData, 'relatedData').other = {
         source: 'risks',
         description: '其他数据',
         fields: [{ field: 'office', term: '区域' }],
@@ -996,9 +1008,10 @@ describe('report-date-filters', (): void => {
           if (!extraction.ok) {
             throw Error(JSON.stringify(extraction.issues));
           }
-          const candidate = extraction.candidates.find(
-            (c): boolean => c.declaration.type === 'timeRange',
-          )!;
+          const candidate = requiredFixture(
+            extraction.candidates.find((c): boolean => c.declaration.type === 'timeRange'),
+            'timeRange',
+          );
           expect(candidate.dateForm).toBe(`${granularity}${single ? '' : 'Range'}`);
           const applied = applyPageParamSelection(extraction, [candidate.id]);
           if (!applied.ok) {
@@ -1129,7 +1142,11 @@ describe('report-date-filters', (): void => {
         throw Error('expected query');
       }
       expect(
-        (resultSales.query.body!.dsl_list[0] as { filter: { dims: unknown[] } }).filter.dims,
+        (
+          requiredFixture(resultSales.query.body, 'body').dsl_list[0] as {
+            filter: { dims: unknown[] };
+          }
+        ).filter.dims,
       ).toEqual([]);
     });
     it('never treats filter IDs as text replacement slots', (): void => {
@@ -1259,7 +1276,7 @@ describe('report-png-export', (): void => {
       if (header.type !== 'reportHeader') {
         throw Error('Expected header');
       }
-      const buttons = header.props.exportButtons!;
+      const buttons = requiredFixture(header.props.exportButtons, 'exportButtons');
       expect(buttons[0]).toMatchObject({ format: 'pdf', label: '导出 PDF' });
       for (const button of buttons) {
         expect(button).not.toHaveProperty('scale');

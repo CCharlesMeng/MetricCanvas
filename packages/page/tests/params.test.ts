@@ -30,6 +30,7 @@ import filled from '../fixtures/contract-valid/inline-params-values-page.json';
 import timePage from '../fixtures/contract-valid/time-params-page.json';
 import dimensionPage from '../fixtures/contract-valid/dimension-params-page.json';
 import flowPage from '../fixtures/compat/flow-analysis-report-params.json';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('page-param', (): void => {
   const param = (
@@ -299,7 +300,9 @@ describe('grouped-params', (): void => {
       if (source.type !== 'query') {
         throw new Error('not a query');
       }
-      return (source.query.body!.dsl_list[0].filter as Record<string, unknown>).time;
+      return (
+        requiredFixture(source.query.body, 'body').dsl_list[0].filter as Record<string, unknown>
+      ).time;
     };
     // 校验产物保留引用原样,派生发生在取值期;这里只确认两种写法共存且各自完整。
     expect(time('current')).toEqual({
@@ -642,7 +645,7 @@ describe('resolve-page-params', (): void => {
         throw new Error('expected query source');
       }
       const query = (
-        tokenSource.query.body!.dsl_list[0] as {
+        requiredFixture(tokenSource.query.body, 'body').dsl_list[0] as {
           filter: { dims: Array<{ dim_value_list: unknown }>; time: unknown };
         }
       ).filter;
@@ -732,7 +735,7 @@ describe('resolve-page-params', (): void => {
       if (source.type !== 'query') {
         throw Error('expected query');
       }
-      expect(source.query.body!.dsl_list[0].filter).toMatchObject({
+      expect(requiredFixture(source.query.body, 'body').dsl_list[0].filter).toMatchObject({
         dims: [{ dim_name: 'region', dim_value_list: values.region }],
         time: period,
       });
@@ -902,7 +905,10 @@ describe('tokens-parameter-roundtrip', (): void => {
     });
     expect(dimensions.find((c): boolean => c.originalValue === '欧洲区')?.defaultSelected).toBe(false);
     expect(e.candidates).toHaveLength(3);
-    const chosen = dimensions.find((c): boolean => c.originalValue === '中国区')!;
+    const chosen = requiredFixture(
+      dimensions.find((c): boolean => c.originalValue === '中国区'),
+      '中国区',
+    );
     const selected = applyPageParamSelection(e, [chosen.id]);
     if (!selected.ok) {
       throw Error(JSON.stringify(selected.issues));
@@ -999,7 +1005,10 @@ describe('extract-page-params', (): void => {
       const original = p.dataSources[id].source.query.body.dsl_list[0].filter.time;
       const filter = result.resolvedPage.filters?.find((f) => f.type === 'timeRange');
       expect(filter?.default).toEqual({ from: original.start, to: original.end });
-      expect((after.body!.dsl_list[0] as { filter: { time: unknown } }).filter.time).toEqual({
+      expect(
+        (requiredFixture(after.body, 'body').dsl_list[0] as { filter: { time: unknown } }).filter
+          .time,
+      ).toEqual({
         period: original.period,
         is_aggregate: original.is_aggregate,
       });

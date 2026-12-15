@@ -41,6 +41,7 @@ import path from 'node:path';
 import __m_fixture_2 from '../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json';
 import { projectFieldSelections, fieldSelectionVariants } from '../src/fields/field-selection';
 import { numberRangeIssue, rangeInBaseUnits, queryFilterIds } from '../src/filters/amount-filter';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('filter-invariants', (): void => {
   describe('筛选器不变式', (): void => {
@@ -266,7 +267,7 @@ describe('filter-text-value', (): void => {
         (filled.document.sections[0].components[0].props as { asOf: { value: unknown } }).asOf
           .value,
       ).toEqual({ filter: 'period-filter', format: 'period' });
-      expect(raw.params!.query.times[0].start).toBe('2026-01');
+      expect(requiredFixture(raw.params, 'params').query.times[0].start).toBe('2026-01');
     });
     it('keeps DQE and initial business objects outside the text scope', (): void => {
       const raw = document();
@@ -281,7 +282,9 @@ describe('filter-text-value', (): void => {
     });
     it('keeps filter reference paths aligned when optional parameter array items disappear', (): void => {
       const raw = document();
-      raw.params!.display = [{ id: 'optional-tag', type: 'string', required: false }];
+      requiredFixture(raw.params, 'params').display = [
+        { id: 'optional-tag', type: 'string', required: false },
+      ];
       raw.sections[0].components[0].props.tags = [
         { param: 'optional-tag' },
         { filter: 'period-filter', format: 'period' },
@@ -652,9 +655,12 @@ describe('business-filters', (): void => {
     );
     it('detects cycles through new and old dependency fields', (): void => {
       const page = apply({ candidateContext: { filterIds: ['region'], reconcile: 'clear' } });
-      (page.filters as Array<{ id: string; clearOnChangeOf?: string[] }>).find(
-        (f): boolean => f.id === 'region',
-      )!.clearOnChangeOf = ['business'];
+      requiredFixture(
+        (page.filters as Array<{ id: string; clearOnChangeOf?: string[] }>).find(
+          (f): boolean => f.id === 'region',
+        ),
+        'region',
+      ).clearOnChangeOf = ['business'];
       expect(parsePage(page).ok).toBe(false);
     });
     it('registers new capabilities independently of iocHeader', (): void => {
@@ -705,7 +711,10 @@ describe('exclusion-filters', (): void => {
     if (source.source.type !== 'query') {
       throw Error('fixture');
     }
-    source.source.query.filterBindings!.service = { target: 'dimension', queryField: '云服务' };
+    requiredFixture(source.source.query.filterBindings, 'filterBindings').service = {
+      target: 'dimension',
+      queryField: '云服务',
+    };
     expect(independentExclusionFilterIds(document).size).toBe(0);
   });
   it('does not relax a shared filter consumed by an include query', (): void => {
@@ -714,7 +723,10 @@ describe('exclusion-filters', (): void => {
     if (other.source.type !== 'query') {
       throw Error('fixture');
     }
-    other.source.query.filterBindings!.service = { target: 'dimension', queryField: '云服务' };
+    requiredFixture(other.source.query.filterBindings, 'filterBindings').service = {
+      target: 'dimension',
+      queryField: '云服务',
+    };
     document.dataSources.include = other;
     expect(independentExclusionFilterIds(document).size).toBe(0);
   });
@@ -722,7 +734,7 @@ describe('exclusion-filters', (): void => {
     'retains the original rules for %s',
     (kind): void => {
       const document = page();
-      const filter = document.filters!.find((item): boolean => item.id === 'service');
+      const filter = document.filters?.find((item): boolean => item.id === 'service');
       if (filter?.type !== 'dimension') {
         throw Error('fixture');
       }
@@ -736,7 +748,7 @@ describe('exclusion-filters', (): void => {
         filter.clearOnChangeOf = ['service-scope'];
       }
       if (kind === 'intersection') {
-        filter.candidateContext!.reconcile = 'intersection';
+        requiredFixture(filter.candidateContext, 'candidateContext').reconcile = 'intersection';
       }
       expect(independentExclusionFilterIds(document).size).toBe(0);
     },
@@ -755,7 +767,9 @@ describe('hierarchy-selection', (): void => {
     const { document, page, table } = hierarchyFixture();
     expect(document.schemaVersion).toBe('6.70');
     expect(table.props.rowKey).toBe('row-id');
-    expect(table.props.rowExpansion!.selection!.parentField).toBe('region-id');
+    expect(
+      requiredFixture(table.props.rowExpansion?.selection, 'rowExpansion.selection').parentField,
+    ).toBe('region-id');
     expect(page.dataSources['office-detail'].fields['region-id']).toBeUndefined();
   });
   type HierarchyDoc = {
@@ -795,17 +809,28 @@ describe('hierarchy-selection', (): void => {
       >;
     }>;
   };
-  function mainTable(document: HierarchyDoc) {
-    return document.sections
-      .flatMap((section) => section.components)
-      .find((component): boolean => component.type === 'table')!;
+  type HierarchyComponent = HierarchyDoc['sections'][number]['components'][number];
+
+  function mainTable(document: HierarchyDoc): HierarchyComponent {
+    return requiredFixture(
+      document.sections
+        .flatMap((section): HierarchyComponent[] => section.components)
+        .find((component): boolean => component.type === 'table'),
+      'table',
+    );
   }
+  function selection(
+    document: HierarchyDoc,
+  ): NonNullable<HierarchyComponent['props']['rowExpansion']['selection']> {
+    return requiredFixture(mainTable(document).props.rowExpansion.selection, 'selection');
+  }
+
   const invalid: Record<string, (d: HierarchyDoc) => void> = {
     version: (d): void => {
       d.schemaVersion = '6.69';
     },
     reversed: (d): void => {
-      const s = mainTable(d).props.rowExpansion.selection!;
+      const s = selection(d);
       s.parentLevel = 'office';
       s.childLevel = 'region-dept';
     },
@@ -813,10 +838,10 @@ describe('hierarchy-selection', (): void => {
       d.filters[0].selection.mode = 'multiple';
     },
     missingLevel: (d): void => {
-      mainTable(d).props.rowExpansion.selection!.childLevel = 'unknown';
+      selection(d).childLevel = 'unknown';
     },
     noLookup: (d): void => {
-      delete mainTable(d).props.rowExpansion.selection!.parentLookup;
+      delete selection(d).parentLookup;
     },
     parentWindow: (d): void => {
       d.dataSources['region-summary'].source.query.body.dsl_list[0].order = { offset: 0, limit: 2 };
@@ -828,7 +853,7 @@ describe('hierarchy-selection', (): void => {
       };
     },
     numberMatch: (d): void => {
-      mainTable(d).props.rowExpansion.selection!.parentField = 'row-id';
+      selection(d).parentField = 'row-id';
     },
     lookupShared: (d): void => {
       d.sections[0].components.push({
@@ -836,7 +861,7 @@ describe('hierarchy-selection', (): void => {
         id: 'bad',
         data: { main: 'office-region-lookup' },
         props: { columns: [{ field: 'located-region-id' }] },
-      } as unknown as HierarchyDoc['sections'][number]['components'][number]);
+      } as unknown as HierarchyComponent);
     },
     noSelectedInput: (d): void => {
       mainTable(d).props.rowExpansion.data.bindings['detail-office'] = {
@@ -857,7 +882,7 @@ describe('hierarchy-selection', (): void => {
       d.dataSources['office-region-lookup'].source.resultScope = undefined;
     },
     lookupRow: (d): void => {
-      mainTable(d).props.rowExpansion.selection!.parentLookup!.bindings['lookup-office'] = {
+      requiredFixture(selection(d).parentLookup, 'parentLookup').bindings['lookup-office'] = {
         source: 'row',
         field: 'region-id',
       };
@@ -900,7 +925,10 @@ describe('hierarchy-standard-region', (): void => {
 
   it('accepts the authorization page with the built-in three-level Region and no empty default', (): void => {
     const page = document();
-    const region = page.filters!.find((filter): boolean => filter.id === 'region')!;
+    const region = requiredFixture(
+      page.filters?.find((filter): boolean => filter.id === 'region'),
+      'region',
+    );
     expect(region).toMatchObject({
       defaultLevel: 'geo',
       hierarchy: [
@@ -916,27 +944,34 @@ describe('hierarchy-standard-region', (): void => {
     'retains hierarchy selection restrictions: %s',
     (kind): void => {
       const page = document();
-      const region = page.filters!.find((filter): boolean => filter.id === 'region')!;
+      const region = requiredFixture(
+        page.filters?.find((filter): boolean => filter.id === 'region'),
+        'region',
+      );
       if (region.type !== 'dimension') {
         throw Error('region');
       }
-      const table = flattenPageComponents(page).find(
-        (component): component is TableComponent => component.type === 'table',
-      )!;
+      const table = requiredFixture(
+        flattenPageComponents(page).find(
+          (component): component is TableComponent => component.type === 'table',
+        ),
+        'table',
+      );
       if (kind === 'ordinary') {
         page.sections.shift();
       }
       if (kind === 'extra-level') {
-        region.hierarchy!.push({ id: 'extra', dimension: 'extra' });
+        requiredFixture(region.hierarchy, 'hierarchy').push({ id: 'extra', dimension: 'extra' });
       }
       if (kind === 'wrong-dimension') {
-        region.hierarchy![0].dimension = 'other';
+        requiredFixture(region.hierarchy, 'hierarchy')[0].dimension = 'other';
       }
       if (kind === 'reversed') {
-        region.hierarchy!.reverse();
+        requiredFixture(region.hierarchy, 'hierarchy').reverse();
       }
       if (kind === 'geo-parent') {
-        table.props.rowExpansion!.selection!.parentLevel = 'geo';
+        requiredFixture(table.props.rowExpansion?.selection, 'rowExpansion.selection').parentLevel =
+          'geo';
       }
       const result = parsePage(page);
       expect(result.ok).toBe(false);
@@ -1090,8 +1125,11 @@ describe('hierarchy-binding-zero-usage', (): void => {
         ),
       ) as Json;
       expect(validate(page)).toEqual([]);
-      const source = record(record(record(page.dataSources)?.regions)?.source)!;
-      (record(source.query)!.filterBindings as Json).area = {
+      const source = requiredFixture(
+        record(record(record(page.dataSources)?.regions)?.source),
+        'regions.source',
+      );
+      (requiredFixture(record(source.query), 'query').filterBindings as Json).area = {
         target: 'dimension',
         queryField: 'code',
       };
@@ -1331,8 +1369,8 @@ describe('currency-selection', (): void => {
             };
           }
         >,
-      ).find((source): boolean => source.source.type === 'query')!;
-      query.source.query!.body.dsl_list[0].opaque = {
+      ).find((source): boolean => source.source.type === 'query');
+      requiredFixture(query?.source.query, 'query').body.dsl_list[0].opaque = {
         byFilter: '业务值',
         currency: 'USD',
         format: 'usd-adaptive',
@@ -1405,7 +1443,7 @@ describe('currency-selection', (): void => {
       expect(parsePage(page).ok).toBe(false);
     });
     it('keeps legacy equality while strict amounts and overflow reject; display units multiply once', (): void => {
-      const filter = load().filters![2];
+      const filter = requiredFixture(load().filters, 'filters')[2];
       if (filter.type !== 'numberRange') {
         throw Error();
       }
@@ -1485,8 +1523,8 @@ describe('currency-selection', (): void => {
             };
           }
         >,
-      ).find((source): boolean => source.source.type === 'query')!;
-      query.source.query!.body.dsl_list[0].opaque = {
+      ).find((source): boolean => source.source.type === 'query');
+      requiredFixture(query?.source.query, 'query').body.dsl_list[0].opaque = {
         byFilter: '业务值',
         currency: 'USD',
         format: 'usd-adaptive',
@@ -1575,21 +1613,21 @@ describe('source-candidates', (): void => {
     [
       'unknown source',
       (page): void => {
-        page.filters[0].candidates!.dataSource = 'missing';
+        requiredFixture(page.filters[0].candidates, 'candidates').dataSource = 'missing';
       },
       /已声明/,
     ],
     [
       'unknown output',
       (page): void => {
-        page.filters[0].candidates!.valueField = 'missing';
+        requiredFixture(page.filters[0].candidates, 'candidates').valueField = 'missing';
       },
       /标量输出/,
     ],
     [
       'missing parent',
       (page): void => {
-        delete page.filters[0].candidates!.parentField;
+        delete requiredFixture(page.filters[0].candidates, 'candidates').parentField;
       },
       /父节点字段/,
     ],

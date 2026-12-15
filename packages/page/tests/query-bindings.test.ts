@@ -24,6 +24,7 @@ import expected from './fixtures/query-result-binding-errors.json';
 import { ordinaryQuery } from '../src/period/time-mode';
 import { isQueryDataSource } from '../src/query/data-source';
 import { queryResultBindingErrors } from '../src/validate/validate-query-results';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('data-source-fields', (): void => {
   describe('v4 页面数据源字段解析', (): void => {
@@ -701,10 +702,9 @@ describe('query-result-bindings', (): void => {
         const before = structuredClone(input);
         const errors = validate(input);
         expect(errors.length === 0).toBe(expected.ok);
-        if (expected.path) {
-          expect(errors.some((error): boolean => error.path?.startsWith(expected.path!))).toBe(
-            true,
-          );
+        const expectedPath = expected.path;
+        if (expectedPath) {
+          expect(errors.some((error): boolean => error.path?.startsWith(expectedPath))).toBe(true);
         }
         expect(input).toEqual(before);
       },
@@ -806,7 +806,7 @@ describe('query-result-binding-parity', (): void => {
         label: { field: 'project-id', value: 'total' },
       },
     ];
-    const binding = downstream.source.query.resultBindings![0];
+    const binding = requiredFixture(downstream.source.query.resultBindings, 'resultBindings')[0];
     downstream.source.query.resultBindings = [
       { ...binding, where: { field: 'missing', op: 'gt', value: 1 } },
       { ...binding },

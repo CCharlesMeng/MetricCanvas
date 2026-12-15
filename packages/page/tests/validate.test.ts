@@ -15,6 +15,7 @@ import { hasLegacyTableCandidateSearch } from '../src/table/candidate-search';
 import { supportsNativePreparation, NATIVE_IOC_SCHEMA_MINOR } from '../src/ioc/native-ioc';
 import { fileNameErrors } from '../src/validate/file-name';
 import { parsePage as __m_parsePage_2 } from '../src/validate';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('validate', (): void => {
   interface MutableTableTestDocument {
@@ -1109,13 +1110,22 @@ describe('visibility-contract', (): void => {
     expect(parsePage(page).ok).toBe(false);
   });
 
+  type ProjectionEntry = { id: string; props: Record<string, unknown> };
+
+  function projectedTable(page: {
+    sections: Array<{ components: ProjectionEntry[] }>;
+  }): ProjectionEntry {
+    return requiredFixture(
+      page.sections
+        .flatMap((section): ProjectionEntry[] => section.components)
+        .find((component): boolean => component.id === 'projected-table'),
+      'projected-table',
+    );
+  }
+
   it('requires a stable key for row-dependent entries even without a row projection', (): void => {
     const page = input();
-    const table = (
-      page.sections as Array<{ components: Array<{ id: string; props: Record<string, unknown> }> }>
-    )
-      .flatMap((section): Array<{ id: string; props: Record<string, unknown> }> => section.components)
-      .find((component): boolean => component.id === 'projected-table')!;
+    const table = projectedTable(page);
     delete table.props.rowVisibleWhen;
     delete table.props.rowKey;
     expect(parsePage(page).errors.some((error): boolean => error.path.endsWith('rowKey'))).toBe(
@@ -1125,11 +1135,7 @@ describe('visibility-contract', (): void => {
 
   it('rejects a conditional row identity that is not a declared scalar dimension', (): void => {
     const page = input();
-    const table = (
-      page.sections as Array<{ components: Array<{ id: string; props: Record<string, unknown> }> }>
-    )
-      .flatMap((section): Array<{ id: string; props: Record<string, unknown> }> => section.components)
-      .find((component): boolean => component.id === 'projected-table')!;
+    const table = projectedTable(page);
     table.props.rowKey = 'missing';
     expect(parsePage(page).errors.some((error): boolean => error.path.endsWith('rowKey'))).toBe(
       true,

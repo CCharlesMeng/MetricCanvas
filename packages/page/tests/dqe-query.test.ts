@@ -28,6 +28,7 @@ import {
 } from '../src/internal';
 import { evaluateCondition, type ConditionContext } from '../src/condition';
 import { conditionZ } from '../src/schema/condition';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('dqe-query', (): void => {
   // 输入尚未经校验，允许测试非法映射、公式和不同组件的字段。
@@ -564,7 +565,7 @@ describe('dqe-object-query', (): void => {
           ['period-input', { start: '2024-02', end: '2024-02' }],
         ]),
       );
-      expect(resolved.body!.dsl_list[0].filter).toMatchObject({
+      expect(requiredFixture(resolved.body, 'body').dsl_list[0].filter).toMatchObject({
         fields: [
           { value_list: ['B002'] },
           { value_list: ['2024-02-01 00:00:00'] },
@@ -625,7 +626,7 @@ describe('dqe-object-query', (): void => {
     if (source.type !== 'query') {
       throw Error('source');
     }
-    expect(source.query.body!.dsl_list[0].filter).toMatchObject({
+    expect(requiredFixture(source.query.body, 'body').dsl_list[0].filter).toMatchObject({
       fields: [{ value_list: ['2025-02-01 00:00:00'] }, { value_list: ['2025-02-28 23:59:59'] }],
     });
   });

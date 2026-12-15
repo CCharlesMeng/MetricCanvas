@@ -21,6 +21,7 @@ import { versionPolicy as __m_versionPolicy_2 } from '../src/version';
 import { validate as __m_validate_5 } from '../src/index';
 import inlineReport from '../fixtures/contract-valid/inline-report.json';
 import { type Page } from '../src/page';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('composite-card', (): void => {
   /**
@@ -131,8 +132,9 @@ describe('composite-card', (): void => {
     });
   }
 
-  const card = (page: CardPageDoc) => page.sections[0].components[0];
-  const children = (page: CardPageDoc) => card(page).props.components;
+  type Card = CardPageDoc['sections'][number]['components'][number];
+  const card = (page: CardPageDoc): Card => page.sections[0].components[0];
+  const children = (page: CardPageDoc): Card['props']['components'] => card(page).props.components;
 
   function messagesAt(page: unknown, path: string): string[] {
     return validate(page)
@@ -230,7 +232,7 @@ describe('composite-card', (): void => {
 
     it('卡内子组件的数据槽与字段绑定照常判定', (): void => {
       const page = cardPage();
-      children(page)[0].props.rows![0].valueField = 'tier';
+      requiredFixture(children(page)[0].props.rows, 'rows')[0].valueField = 'tier';
       expect(
         messagesAt(page, '/sections/0/components/0/props/components/0/props/rows/0/valueField'),
       ).toEqual(['字段 tier 的 role 为 dimension，此处要求 measure']);
@@ -242,7 +244,7 @@ describe('composite-card', (): void => {
       const page = cardPage();
       const breakdown = children(page)[2];
       breakdown.props.categoryField = 'count';
-      breakdown.props.columns![0].field = 'tier';
+      requiredFixture(breakdown.props.columns, 'columns')[0].field = 'tier';
       const base = '/sections/0/components/0/props/components/2/props';
       expect(messagesAt(page, `${base}/categoryField`)).toEqual([
         '字段 count 的 role 为 measure，此处要求 dimension',
@@ -1301,7 +1303,10 @@ describe('metric-before', (): void => {
       if (!parsed.ok) {
         return;
       }
-      const section = parsed.page.sections.find((s): boolean => s.id === 'equation')!;
+      const section = requiredFixture(
+        parsed.page.sections.find((s): boolean => s.id === 'equation'),
+        'equation',
+      );
       expect(section.components).toHaveLength(4);
       expect(section.components[1].layout).not.toHaveProperty('before');
       expect(cards(page)[1].layout.before.text).toEqual({ param: 'connector' });
@@ -1457,7 +1462,10 @@ describe('detail-views', (): void => {
       }
       column.navigate = { href: '/customer', query: { id: { source: 'row', field: 'name' } } };
       expect(validate(page)).toEqual([]);
-      column.navigate.query!.id = { source: 'row', field: 'missing' };
+      requiredFixture(column.navigate.query, 'navigate.query').id = {
+        source: 'row',
+        field: 'missing',
+      };
       expect(validate(page).some((error): boolean => error.message.includes('可传参'))).toBe(true);
       column.openDetail = { surface: 'modal', fields: [{ label: '客户', field: 'name' }] };
       expect(validate(page).some((error): boolean => error.message.includes('不得冲突'))).toBe(true);
@@ -1474,7 +1482,7 @@ describe('detail-views', (): void => {
           page.schemaVersion = '6.11';
         }
         if (kind === 'unknown-view') {
-          page.detailViews![0].id = 'other';
+          requiredFixture(page.detailViews, 'detailViews')[0].id = 'other';
         }
         if (kind === 'binding') {
           component.props.actions = [
@@ -1482,10 +1490,10 @@ describe('detail-views', (): void => {
           ];
         }
         if (kind === 'recursive') {
-          page.detailViews![0].components = [component];
+          requiredFixture(page.detailViews, 'detailViews')[0].components = [component];
         }
         if (kind === 'visible-filter') {
-          page.filters![1].visible = true;
+          requiredFixture(page.filters, 'filters')[1].visible = true;
         }
         const source = page.dataSources.detail;
         if (kind === 'window' && source.source.type === 'query') {
