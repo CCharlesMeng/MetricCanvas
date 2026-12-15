@@ -3,6 +3,7 @@
   "layers": {
     "rules": [
       "tests/test_ask_rules.py",
+      "tests/test_authoring_formats.py",
       "tests/test_business_terms.py",
       "tests/test_component_building.py",
       "tests/test_component_capabilities.py",
@@ -40,6 +41,7 @@
     ],
     "delivery": [
       "tests/test_agent_contracts.py",
+      "tests/test_authoring_explicit_resources.py",
       "tests/test_authoring_tolerance.py",
       "tests/test_authoring_turns.py",
       "tests/test_bundle_info.py",
@@ -61,13 +63,17 @@
       "tests/test_lifecycle.py",
       "tests/test_lifecycle_publish.py",
       "tests/test_lifecycle_stdio.py",
+      "tests/test_mc_distribution.py",
+      "tests/test_mc_fixture_stability.py",
       "tests/test_metadata_processes.py",
+      "tests/test_multislot_authoring.py",
       "tests/test_page_building_conformance.py",
       "tests/test_page_parameters_mcp.py",
       "tests/test_parameter_preparation.py",
       "tests/test_platform_authoring_flows.py",
       "tests/test_platform_main_flow.py",
       "tests/test_platform_v2.py",
+      "tests/test_product_transforms.py",
       "tests/test_publication_restart.py",
       "tests/test_publish_stdio.py",
       "tests/test_query_validation_policy.py",
