@@ -9,6 +9,7 @@ import {
   moduleReview,
   PROJECT_MODULE_MESSAGES,
 } from './project-modules.mjs';
+import { availableRoots } from './project-scope.mjs';
 export const PROJECT_MESSAGES = {
   ...TYPE_MESSAGES,
   ...PROJECT_MODULE_MESSAGES,
@@ -364,7 +365,18 @@ function parseProject(path, root, result) {
   if (!parsed) {
     return;
   }
-  result.unresolved.push(...diagnostics(parsed.errors, root));
+  const errors = diagnostics(parsed.errors, root);
+  if (
+    path.endsWith('tsconfig.build.json') &&
+    parsed.raw.include?.includes('.svelte-kit/package-input/**/*')
+  ) {
+    for (const row of errors) {
+      if (row.code === 18003) {
+        row.reason = 'temporary-build-input';
+      }
+    }
+  }
+  result.unresolved.push(...errors);
   const components = parsed.fileNames.filter((file) => file.endsWith('.svelte'));
   for (const file of components) {
     result.unresolved.push({ file: sourcePath(root, file), code: 'svelte' });
@@ -416,7 +428,7 @@ function collectRoots(parsed, program, result, root) {
   return sources;
 }
 
-export function reviewProject(root, config, ruleset, categoryOf) {
+export function reviewProject(root, config, ruleset, categoryOf, generated) {
   const path = resolve(root, config);
   const result = {
     ruleset,
@@ -426,6 +438,7 @@ export function reviewProject(root, config, ruleset, categoryOf) {
     files: 0,
     roots: [],
     context: [],
+    excludedRoots: [],
     unresolved: [],
     returns: { explicit: 0, contextual: 0, overload: 0, inferred: 0 },
     hints: [],
@@ -439,25 +452,29 @@ export function reviewProject(root, config, ruleset, categoryOf) {
   const program = ts.createProgram({ rootNames: parsed.fileNames, options });
   result.unresolved.push(...diagnostics(ts.getPreEmitDiagnostics(program), root));
   const sources = collectRoots(parsed, program, result, root);
-  if (result.unresolved.some((row) => row.code !== 'svelte')) {
+  const available = availableRoots(program, sources, result, root, generated);
+  if (!available) {
     return result;
   }
-  reviewRoots(program, sources, result, root, categoryOf);
-  result.files = sources.length;
-  result.roots = sources.map((source) => sourcePath(root, source.fileName));
+  reviewRoots(available.program, available.sources, result, root, categoryOf);
+  result.files = available.sources.length;
+  result.roots = available.sources.map((source) => sourcePath(root, source.fileName));
   result.state = result.unresolved.length ? 'partial-ts' : 'checked-ts';
   return result;
 }
 
-export function runProject(root, opts, ruleset, categoryOf) {
-  const result = reviewProject(root, opts.project, ruleset, categoryOf);
+export function runProject(root, opts, ruleset, categoryOf, generated) {
+  const result = reviewProject(root, opts.project, ruleset, categoryOf, generated);
   if (opts.json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
     for (const d of result.unresolved) {
-      console.error(d.file ?? result.project, d.line ?? '', d.code);
+      console.error(d.file ?? result.project, d.line ?? '', d.code, d.reason ?? '');
     }
     if (opts.list) {
+      for (const file of result.excludedRoots) {
+        console.error(file, 'excluded-root');
+      }
       for (const row of result.hints) {
         console.log(row.file, row.line, row.col, row.rule, row.detail, PROJECT_MESSAGES[row.rule]);
       }

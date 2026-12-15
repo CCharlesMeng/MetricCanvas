@@ -20,7 +20,7 @@ import * as layout from './coding-standard/layout.mjs';
 import { runProject } from './coding-standard/project.mjs';
 import { SYNTAX_RULES } from './coding-standard/syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v8';
+export const RULESET_VERSION = 'r10-v9';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -596,7 +596,7 @@ function printGate(result, opts) {
 export function run(argv) {
   const opts = parseArgs(argv);
   if (opts.project) {
-    return runProject(ROOT, opts, RULESET_VERSION, categoryOf);
+    return runProject(ROOT, opts, RULESET_VERSION, categoryOf, GENERATED);
   }
   const headPaths = new Set();
   const head = loadTree(opts.head, headPaths);

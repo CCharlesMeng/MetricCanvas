@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v8` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v9` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -79,7 +79,7 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | 状态 | 输出与处理 |
 |---|---|
 | `checked-ts`，退出 0 | 已对该配置的 TS 和已启用类型检查的 JS 根文件执行下表检视。只计入 `roots`，声明文件和 JSON 根仅列入 `context`。间接依赖参与解析，不单独列出提示。 |
-| `partial-ts`，退出 2 | 保留可解析根文件的检视，配置中的 Svelte 文件逐个记为 `unresolved`。它们仍需组件专用类型检查。 |
+| `partial-ts`，退出 2 | 配置中的 Svelte 文件或下述可隔离来源逐个记为 `unresolved`。只检视剩余可证独立的根文件。组件仍需专用类型检查。 |
 | `unresolved`，退出 2 | 配置、依赖、编译诊断、关闭检查的源文件、项目引用或空项目等阻断本次分析。保留原因代码和可用位置，空结果无合规含义。 |
 
 `--list` 逐条输出位置与检视说明，`--json` 提供完整结果。以下只报告观察到的绑定、类型和语法事实，均为 `hint`。既有语法检视仍执行，返回类型提示与项目分类有重叠，不能相加。项目继承的 `skipLibCheck`、环境声明、局部诊断抑制与动态调用仍可能隐藏问题。
@@ -118,6 +118,14 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | 项目 · G.TYP.07、14–15、G.OBJ.04 | `array-extra-key` 检查直接继承数组的类型声明中的额外属性访问。`mixed-addition` 检视字符串与数字直接相加。`numeric-conversion` 仅定位标准库的 Number、parseInt、parseFloat 转换入口，未证明后续路径缺少 NaN 判断。`static-property-key` 检查可作为标识符且有真实成员声明的字符串下标，不建议修改仅由索引签名提供的键。 |
 | 项目 · G.OTH.01-TS、G.AST.02-TS、P.23 | `truthiness` 只检查 if、条件表达式及循环的直接判断，未知类型和未约束参数不判。`nullable-or` 标出逻辑或左边含空值的联合，先核实 0、空串与 false。`derived-utility-type` 仅定位直接以标准 Pick、Omit、Exclude、Extract 派生的别名，结构责任人工复核。 |
 
+## v9 项目未决分流
+
+保留原有未决代码和退出码 2。五个构建配置会引用打包期间创建、结束后清理的 `.svelte-kit/package-input`，此类 TS18003 附加 `temporary-build-input`。它们没有可用输入，不能当作编译通过，也不为检查器另造副本。
+
+仅在既有生成清单中的文件禁用检查时标记 `generated-source`。TS2307 必须指向已列入配置、实际存在且静态相对导入或转出的组件，才标记 `component-import`。记录该来源及依赖它的根文件到 `excludedRoots`。依赖按 TypeScript 已解析模块反向追溯，包含类型导入、动态导入与循环。其余根需用同一配置重新构建 Program，确认不再载入排除项且无错误，才能报告 `partial-ts`。遇其他错误、全局脚本、模块增强、引用重新引入排除文件或没有剩余根时保持 `unresolved`，不生成提示。
+
+`--list` 列出排除根，`--json` 同时保留逐项原因。组件应在对应包内使用 `svelte-check --tsconfig ./tsconfig.json` 复验。通过该命令只说明对应组件环境可通过其类型检查，不能据此将 R10 未决改为已检。
+
 ## Git 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
@@ -146,5 +154,5 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。

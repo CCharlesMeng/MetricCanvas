@@ -303,6 +303,7 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/conventions.mjs',
     'tools/scripts/coding-standard/project-modules.mjs',
     'tools/scripts/coding-standard/expressions.mjs',
+    'tools/scripts/coding-standard/project-scope.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -403,6 +404,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     'conventions',
     'project-modules',
     'expressions',
+    'project-scope',
   ].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
   for (const path of modules) {
     copyFileSync(join(ROOT, path), join(cwd, path));
@@ -1476,4 +1478,86 @@ test('v8 同名局部、解构键和注释不能引发全局 NaN 判断', () => 
     review('const { NaN: local } = input; if (value === NaN) {}', 'nan-comparison').length,
     1,
   );
+});
+
+test('v9 仅在真实组件存在且 TS 依赖闭包可隔离时恢复独立根，保留未决和退出 2', (t) => {
+  const { run } = projectFixture(t, {
+    'view.svelte': '<p>ok</p>',
+    'adapter.ts': "export { default as View } from './view.svelte';",
+    'consumer.ts': "export { View } from './adapter';",
+    'dynamic.ts': "export const load = () => import('./consumer');",
+    'types.ts': "export type View = typeof import('./consumer').View;",
+    'safe.ts': 'export function stable() {return 1;}',
+  });
+  const result = run();
+  assert.equal(result.status, 2);
+  assert.equal(result.state, 'partial-ts');
+  assert.deepEqual(
+    result.roots.map((f) => f.split('/').at(-1)),
+    ['safe.ts'],
+  );
+  assert.deepEqual(result.excludedRoots.map((f) => f.split('/').at(-1)).sort(), [
+    'adapter.ts',
+    'consumer.ts',
+    'dynamic.ts',
+    'types.ts',
+  ]);
+  assert.deepEqual(
+    result.unresolved.map((item) => item.code),
+    ['svelte', 2307],
+  );
+  assert.deepEqual(
+    result.hints.map((row) => row.rule),
+    ['exported-return-type'],
+  );
+});
+
+test('v9 缺组件、普通错误、全局增强和未登记禁用源均不得局部放行', (t) => {
+  const { run, write } = projectFixture(t, {
+    'view.svelte': '<p>ok</p>',
+    'safe.ts': 'export function stable() {return 1;}',
+    'adapter.ts': "export { default as Missing } from './missing.svelte';",
+  });
+  const unresolved = () => {
+    const result = run();
+    assert.equal(result.status, 2);
+    assert.equal(result.state, 'unresolved');
+    assert.deepEqual(result.hints, []);
+  };
+  unresolved();
+  write(
+    'adapter.ts',
+    "export {default as View} from './view.svelte'; export const bad: number = 'wrong';",
+  );
+  unresolved();
+  write(
+    'adapter.ts',
+    "export {default as View} from './view.svelte'; declare global { interface Window { extra: string; } }",
+  );
+  unresolved();
+  write('adapter.ts', '// @ts-' + 'nocheck\nexport const wrapped = 2;');
+  unresolved();
+});
+
+test('v9 类型指令绕过模块图时二次 Program 复核拒绝恢复，循环依赖完整排除', (t) => {
+  const { run, write } = projectFixture(t, {
+    'view.svelte': '<p>ok</p>',
+    'adapter.ts': "export { default as View } from './view.svelte';",
+    'a.ts': "import './b'; import './adapter'; export function a() { return 1; }",
+    'b.ts': "import './a'; export function b() {return 2;}",
+    'safe.ts': 'export function safe() {return 3;}',
+  });
+  const partial = run();
+  assert.equal(partial.status, 2);
+  assert.deepEqual(partial.excludedRoots.map((f) => f.split('/').at(-1)).sort(), [
+    'a.ts',
+    'adapter.ts',
+    'b.ts',
+  ]);
+  write('safe.ts', '/// <reference path="./adapter.ts" />\nexport function safe() {return 3;}');
+  const failed = run();
+  assert.equal(failed.state, 'unresolved');
+  assert.equal(failed.status, 2);
+  assert.deepEqual(failed.roots, []);
+  assert.deepEqual(failed.hints, []);
 });
