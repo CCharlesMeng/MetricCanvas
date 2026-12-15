@@ -2,6 +2,25 @@ export const within = (path: string, parent: string): boolean =>
   path === parent || path.startsWith(`${parent}/`);
 export const encode = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
+/** The scan expands query field groups. Locations must still address the input document. */
+export function fieldLocation(
+  source: string,
+  field: string,
+  definition: { fields?: Record<string, unknown>; source?: { type?: unknown } } | undefined,
+): string {
+  const base = `/dataSources/${encode(source)}/fields`;
+  const fields = definition?.fields;
+  if (fields && definition.source?.type === 'query') {
+    for (const key of ['dimensions', 'measures']) {
+      const group = Object.hasOwn(fields, key) ? fields[key] : undefined;
+      if (group && typeof group === 'object' && Object.hasOwn(group, field)) {
+        return `${base}/${key}/${encode(field)}`;
+      }
+    }
+  }
+  return `${base}/${encode(field)}`;
+}
+
 export function pointerValue(document: unknown, pointer: string): unknown {
   if (!pointer.startsWith('/') || /~(?![01])/u.test(pointer)) {
     throw new TypeError('Expected an absolute JSON Pointer');

@@ -11,7 +11,7 @@ import {
   sampleReading,
   fieldContractItems,
 } from './data-read-values';
-import { within, encode, pointerValue } from './data-read-location';
+import { within, fieldLocation, pointerValue } from './data-read-location';
 
 type Json = Record<string, any>;
 export interface DataReadOptions {
@@ -145,21 +145,22 @@ function sourceIds(page: Json, uses: DataUse[], selected: DataReadLocation): str
   return [...new Set([...seeds, ...ids])];
 }
 function fieldItems(
+  page: Json,
   scan: ReturnType<typeof scanPageData>,
   ids: string[],
   options: DataReadOptions,
   schema: Json,
 ): Json[] {
   const selected = options.source === undefined ? ids : [options.source];
-  const items = selected.flatMap((source) =>
-    Object.entries(scan.sources[source]?.fields ?? {}).flatMap(([field, contract]) => {
+  const items = selected.flatMap((source): Json[] =>
+    Object.entries(scan.sources[source]?.fields ?? {}).flatMap(([field, contract]): Json[] => {
       if (options.fields && !options.fields.includes(field)) {
         return [];
       }
       return fieldContractItems(
         source,
         field,
-        `/dataSources/${encode(source)}/fields/${encode(field)}`,
+        fieldLocation(source, field, page.dataSources?.[source]),
         contractReading(contract, schema),
       );
     }),
@@ -288,11 +289,11 @@ export function readPageData(page: Json, schema: Json, options: DataReadOptions)
       return { ...base, ...configReading(page, at) };
     case 'bindings':
       if (options.fields) {
-        fieldItems(scan, ids, options, schema);
+        fieldItems(page, scan, ids, options, schema);
       }
       return { ...base, items: [...sourceItems(scan, ids), ...bindingItems(uses, options.fields)] };
     case 'fields':
-      return { ...base, items: fieldItems(scan, ids, options, schema) };
+      return { ...base, items: fieldItems(page, scan, ids, options, schema) };
     case 'consumers':
       return {
         ...base,
@@ -303,7 +304,7 @@ export function readPageData(page: Json, schema: Json, options: DataReadOptions)
         ),
       };
     case 'samples':
-      fieldItems(scan, ids, options, schema);
+      fieldItems(page, scan, ids, options, schema);
       return { ...base, ...sampleReading(page, options) };
     default:
       throw new TypeError('Unknown scan reading facet');

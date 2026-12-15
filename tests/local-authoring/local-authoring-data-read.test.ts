@@ -12,6 +12,7 @@ import {
   validateDataReadCommand,
 } from '../../tools/scripts/local-authoring/local-authoring-data-read';
 import { hashBytes } from '../../tools/scripts/local-authoring/local-authoring-data-analysis';
+import { pointerValue } from '../../metriccanvas-authoring/core/page/data-read-location';
 import { scanPageData } from '../../metriccanvas-authoring/core/page/data-scan';
 import { scopePageData } from '../../metriccanvas-authoring/core/page/data-scope';
 
@@ -346,67 +347,92 @@ describe('local-authoring-data-read', (): void => {
         }),
       ).toMatchObject({ origin: 'source-initial', execution: 'not-run' });
     });
+    function queryExample(grouped: boolean): {
+      document: Json;
+      initial: { rows: Json[]; totalCount: number };
+      region: Json;
+      amount: Json;
+    } {
+      const region = { type: 'string', queryField: 'area_name' };
+      const amount = { type: 'number', queryField: 'metric_value', nullable: true };
+      const initial = {
+        capturedAt: '2026-12-15T00:00:00Z',
+        totalCount: 2,
+        rows: [
+          { area_name: 'PRIVATE_NORTH', metric_value: 0 },
+          { area_name: 'PRIVATE_SOUTH', metric_value: null },
+        ],
+      };
+      const document = {
+        schemaVersion: '6.5',
+        id: 'sample-query',
+        layout: 'report',
+        dataSources: {
+          main: {
+            fields: grouped
+              ? { dimensions: { region }, measures: { amount } }
+              : {
+                  region: { ...region, role: 'dimension' },
+                  amount: { ...amount, role: 'measure' },
+                },
+            source: {
+              type: 'query',
+              query: {
+                language: 'dqe',
+                body: {
+                  dsl_list: [
+                    {
+                      output_dims: ['area_name'],
+                      output_metrics: ['metric_value'],
+                      order: { offset: 0, limit: 20 },
+                    },
+                  ],
+                },
+              },
+              initial,
+            },
+          },
+        },
+        sections: [
+          {
+            id: 'main',
+            components: [
+              {
+                id: 'sample-table',
+                type: 'table',
+                layout: { span: 12 },
+                data: { main: 'main' },
+                props: {
+                  columns: [{ field: 'region' }, { field: 'amount' }],
+                  pagination: { mode: 'query' },
+                },
+              },
+            ],
+          },
+        ],
+      };
+      return { document, initial, region, amount };
+    }
+    it.each([false, true])('字段位置能回读原始维度和度量，分组字段为 %s', (grouped): void => {
+      const { document, region, amount } = queryExample(grouped);
+      expect(parsePage(document).ok).toBe(true);
+      const result = facet(document, 'fields', {
+        '--source': ['main'],
+        '--field': ['region', 'amount'],
+      });
+      expect(result.items.map((item): unknown => item.field).sort()).toEqual(['amount', 'region']);
+      for (const item of result.items) {
+        if (typeof item.at !== 'string') {
+          throw new Error('Missing field location');
+        }
+        const declared = pointerValue(document, item.at);
+        expect(declared).toMatchObject(item.field === 'region' ? region : amount);
+      }
+    });
     it.each([false, true])(
       '显式读取查询初始行时按真实字段映射投影零值和空值，分组字段为 %s',
       (grouped): void => {
-        const region = { type: 'string', queryField: 'area_name' };
-        const amount = { type: 'number', queryField: 'metric_value', nullable: true };
-        const initial = {
-          capturedAt: '2026-12-15T00:00:00Z',
-          totalCount: 2,
-          rows: [
-            { area_name: 'PRIVATE_NORTH', metric_value: 0 },
-            { area_name: 'PRIVATE_SOUTH', metric_value: null },
-          ],
-        };
-        const document = {
-          schemaVersion: '6.5',
-          id: 'sample-query',
-          layout: 'report',
-          dataSources: {
-            main: {
-              fields: grouped
-                ? { dimensions: { region }, measures: { amount } }
-                : {
-                    region: { ...region, role: 'dimension' },
-                    amount: { ...amount, role: 'measure' },
-                  },
-              source: {
-                type: 'query',
-                query: {
-                  language: 'dqe',
-                  body: {
-                    dsl_list: [
-                      {
-                        output_dims: ['area_name'],
-                        output_metrics: ['metric_value'],
-                        order: { offset: 0, limit: 20 },
-                      },
-                    ],
-                  },
-                },
-                initial,
-              },
-            },
-          },
-          sections: [
-            {
-              id: 'main',
-              components: [
-                {
-                  id: 'sample-table',
-                  type: 'table',
-                  layout: { span: 12 },
-                  data: { main: 'main' },
-                  props: {
-                    columns: [{ field: 'region' }, { field: 'amount' }],
-                    pagination: { mode: 'query' },
-                  },
-                },
-              ],
-            },
-          ],
-        };
+        const { document, initial } = queryExample(grouped);
         const before = JSON.stringify(document);
         expect(parsePage(document).ok).toBe(true);
         const options = { '--source': ['main'], '--field': ['amount'], '--limit': ['2'] };
