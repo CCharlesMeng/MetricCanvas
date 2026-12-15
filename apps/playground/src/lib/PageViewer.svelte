@@ -44,7 +44,7 @@
     rejectionPreviewRowCount,
     rejectionPreviewDelay,
   } from '../../fixtures/preview-inputs';
-  import { createL2DataGateway, prepareCompositeKeyOfficePreview } from '../../fixtures/l2-preview';
+  import { type L2PreviewOptions, createL2DataGateway, prepareCompositeKeyOfficePreview } from '../../fixtures/l2-preview';
   import { createDimensionOperatorPreview } from '../../fixtures/dimension-binding-operator';
   import { createCustomerSeriesPreview } from '../../fixtures/customer-series';
   import { createFilterBindingWhenPreview } from '../../fixtures/filter-binding-when';
@@ -100,7 +100,7 @@
   const comparisonPreview = $derived(
     createPeriodComparisonPreview(page.url.searchParams.get('state') ?? 'ready'),
   );
-  const activeDisplayInputs = $derived.by(() => {
+  const activeDisplayInputs = $derived.by((): DisplayInputsSource | undefined => {
     switch (pageExternalInputs(pageId)) {
       case 'contract-region-map':
         return deferredRegionFacts?.source ?? regionMapPreview.displayInputs;
@@ -134,7 +134,7 @@
   let activeLocale = $state('zh-CN');
   let activeURL = '';
   let activeLoad: AbortController | undefined;
-  onDestroy(() => activeLoad?.abort());
+  onDestroy((): void => activeLoad?.abort());
   let scrolledHashKey = '';
 
   function scrollHashTarget(hashId: string): boolean {
@@ -149,7 +149,7 @@
     return true;
   }
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!browser || pageState.phase !== 'ready') {
       return;
     }
@@ -393,7 +393,7 @@
     }
   }
 
-  function l2GatewayOptions(state: string) {
+  function l2GatewayOptions(state: string): L2PreviewOptions {
     const params = page.url.searchParams;
     return {
       baseGateway: dataGateway,
@@ -556,7 +556,7 @@
 <svelte:window onkeydown={releaseCandidateBatch} />
 
 {#if pageState.phase === 'ready' && !framed}
-  <PageDocument {pageId} document={pageState.document} locale={activeLocale} onlocale={(next) => { activeLocale = normalizeLocale(next); }} />
+  <PageDocument {pageId} document={pageState.document} locale={activeLocale} onlocale={(next): void => { activeLocale = normalizeLocale(next); }} />
 {/if}
 
 <div class="page-frame" class:frame-dashboard={layoutForm === 'dashboard'}>
@@ -577,12 +577,12 @@
     {#if ['visibility', 'l2-filters-controls', 'l2-report'].includes(pageExternalInputs(pageId) ?? '')}
       <div data-sim-facts aria-label="Sim事实控制">
         <strong>Sim 事实输入</strong>
-        <button onclick={() => visibilityDemo.publish('allow')}>允许</button>
-        <button onclick={() => visibilityDemo.publish('deny')}>拒绝</button>
-        <button onclick={() => visibilityDemo.publish('pending')}>等待</button>
-        <button onclick={() => visibilityDemo.publish('error')}>输入错误</button>
-        <button onclick={() => visibilityDemo.publish('revision')}>更新权限修订号</button>
-        <button onclick={() => visibilityInstance++}>重新初始化</button>
+        <button onclick={(): void => visibilityDemo.publish('allow')}>允许</button>
+        <button onclick={(): void => visibilityDemo.publish('deny')}>拒绝</button>
+        <button onclick={(): void => visibilityDemo.publish('pending')}>等待</button>
+        <button onclick={(): void => visibilityDemo.publish('error')}>输入错误</button>
+        <button onclick={(): void => visibilityDemo.publish('revision')}>更新权限修订号</button>
+        <button onclick={(): number => visibilityInstance++}>重新初始化</button>
       </div>
     {/if}
     {#if manualCandidatePreview}

@@ -14,9 +14,9 @@
   } from '$lib/prototypes/report-layout-review/model';
   let reviews = $state<Record<string, Review>>(initialReviews());
   let copyState = $state('复制审核记录');
-  const reviewed = $derived(Object.values(reviews).filter((review) => review.decision).length);
+  const reviewed = $derived(Object.values(reviews).filter((review): Decision | undefined => review.decision).length);
   const records = $derived(
-    candidates.map((option) => ({
+    candidates.map((option): { id: string; title: string; decision: string; note: string } => ({
       id: option.id,
       title: option.title,
       decision: reviews[option.id]?.decision ?? '待审核',
@@ -71,8 +71,8 @@
               <div class="preview"><CandidatePreview id={option.id} /></div>
               <div class="explanation"><p><span>适用</span>{option.use}</p><p><span>看点</span>{option.change}</p></div>
               <footer>
-                <fieldset aria-label={`${option.id} 审核结论`}><legend>你的判断</legend>{#each decisions as decision}<label><input type="radio" name={`decision-${option.id}`} value={decision} checked={reviews[option.id]?.decision === decision} onchange={() => choose(option.id, decision)} />{decision}</label>{/each}</fieldset>
-                <input class="note" aria-label={`${option.id} 调整意见`} placeholder="哪里需要调整？（可选）" value={reviews[option.id]?.note ?? ''} oninput={event => annotate(option.id, event.currentTarget.value)} />
+                <fieldset aria-label={`${option.id} 审核结论`}><legend>你的判断</legend>{#each decisions as decision}<label><input type="radio" name={`decision-${option.id}`} value={decision} checked={reviews[option.id]?.decision === decision} onchange={(): void => choose(option.id, decision)} />{decision}</label>{/each}</fieldset>
+                <input class="note" aria-label={`${option.id} 调整意见`} placeholder="哪里需要调整？（可选）" value={reviews[option.id]?.note ?? ''} oninput={(event): void => annotate(option.id, event.currentTarget.value)} />
               </footer>
             </article>
           {/each}

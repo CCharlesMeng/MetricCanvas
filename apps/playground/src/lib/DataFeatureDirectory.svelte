@@ -57,13 +57,13 @@
 </script>
 
 <div class="data-heading">
-  <h2>{query.trim() ? '搜索数据功能' : dataTopics.find(item => item.id === topic)?.title}</h2>
+  <h2>{query.trim() ? '搜索数据功能' : dataTopics.find((item): boolean => item.id === topic)?.title}</h2>
   <Tabs options={dataLayouts} value={layout} onchange={changeLayout} label="数据功能的布局形态" />
 </div>
 {#if query.trim()}
   <p class="hint" role="status">{layout === 'dashboard' ? '看板' : '报表'} · {matches.length} 项功能 · 不含临时评测</p>
   <ul class="feature-results">
-    {#each matches as feature}<li><a href={featureHref(feature, layout, feature.entries[0])}><strong>{feature.title}</strong><span>{dataTopics.find(item => item.id === feature.topic)?.title} · {layout === 'dashboard' ? 'Dashboard' : 'Report'}</span><span>{feature.description}</span></a></li>
+    {#each matches as feature}<li><a href={featureHref(feature, layout, feature.entries[0])}><strong>{feature.title}</strong><span>{dataTopics.find((item): boolean => item.id === feature.topic)?.title} · {layout === 'dashboard' ? 'Dashboard' : 'Report'}</span><span>{feature.description}</span></a></li>
     {:else}<li>当前布局形态没有匹配功能，可切换布局形态或修改关键词。</li>{/each}
   </ul>
 {:else}
@@ -77,7 +77,7 @@
     {@const example = selected.example}
     <div class="function-heading">
       <div><h3>{feature.title}</h3><p class="hint">{feature.description}</p></div>
-      {#if feature.entries.length > 1}<div class="example-choice"><Select label="功能演示" value={example.entry.id} options={feature.entries.map(item => ({ value: item.entry.id, label: item.entry.title }))} onchange={selectExample} /></div>
+      {#if feature.entries.length > 1}<div class="example-choice"><Select label="功能演示" value={example.entry.id} options={feature.entries.map((item): { value: string; label: string } => ({ value: item.entry.id, label: item.entry.title }))} onchange={selectExample} /></div>
       {:else}<span class="example-name">演示：{example.entry.title}</span>{/if}
     </div>
   {:else}<p role="status">当前阶段暂无{layout === 'dashboard' ? '看板' : '报表'}功能演示，可切换布局形态或数据阶段。</p>{/if}

@@ -1,8 +1,16 @@
 <script lang="ts">
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import { applyPageParamSelection, extractPageParams, resolvePageParams } from '@metriccanvas/page';
-  import type { RuntimeDataGateway } from '@metriccanvas/engine';
+  import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
   import fixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json';
+  type DateSeries<Entry> = {
+    fields: typeof fixture.dataSources.sales.fields;
+    source: {
+      type: string;
+      query: { language: string; body: { dsl_list: Entry[] } };
+    };
+  };
+
   let mode = $state('monthRange');
   let phase = $state<'draft' | 'candidate' | 'applied'>('applied');
   function sourceFor(mode: string): unknown {
@@ -45,7 +53,7 @@
     };
     const item = { ...dsl, filter: { ...dsl.filter, time } };
     const { order: _order, ...chartItem } = item;
-    function series(entry: typeof item | typeof chartItem) {
+    function series(entry: typeof item | typeof chartItem): DateSeries<typeof entry> {
       const body = { ...query.body, dsl_list: [entry] };
       return { ...sales, source: { ...sales.source, query: { ...query, body } } };
     }
@@ -56,7 +64,10 @@
       chart: structuredClone(series(chartItem)),
     };
     const tableData = table.data;
-    function detail(main: string, title: string) {
+    type Detail = Omit<typeof table, 'props'> & {
+      props: (typeof detailSection.components)[number]['props'];
+    };
+    function detail(main: string, title: string): Detail {
       const copy = structuredClone(table);
       return {
         ...copy,
@@ -137,8 +148,8 @@
   );
   const document = $derived(phase === 'applied' && filled?.ok ? filled.document : source);
   const gateway: RuntimeDataGateway = {
-    async fetchData(query) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
+    async fetchData(query): Promise<DataGatewayResult> {
+      await new Promise((resolve): ReturnType<typeof setTimeout> => setTimeout(resolve, 50));
       const { filter, order } = query.body.dsl_list[0];
       const staticTime =
         filter && typeof filter === 'object' && 'time' in filter ? filter.time : undefined;
@@ -146,7 +157,7 @@
         staticTime && typeof staticTime === 'object' && !Array.isArray(staticTime)
           ? staticTime
           : undefined;
-      const range = query.filterValues.find((v) => v.target === 'time');
+      const range = query.filterValues.find((v): v is Extract<typeof query.filterValues[number], { target: 'time' }> => v.target === 'time');
       const period =
         range?.target === 'time'
           ? `${range.value.from} 至 ${range.value.to}`
@@ -156,7 +167,7 @@
         order && typeof order === 'object' && 'limit' in order ? order.limit : undefined;
       const limit = query.pagination?.limit ?? (typeof orderedLimit === 'number' ? orderedLimit : 53);
       return {
-        rows: Array.from({ length: Math.max(0, Math.min(limit, 53 - offset)) }, (_, i) => ({
+        rows: Array.from({ length: Math.max(0, Math.min(limit, 53 - offset)) }, (_, i): { entry: string; amount: number } => ({
           entry: `项目 ${String(offset + i + 1).padStart(2, '0')} · ${period}`,
           amount: (offset + i + 1) * 10,
         })),
@@ -172,19 +183,19 @@
     <label>验收场景<select bind:value={mode}><option value="monthRange">月份范围</option><option value="month">单个月份</option><option value="dateRange">日期范围</option><option value="date">单个日期</option></select></label>
     <button
       type="button"
-      onclick={() => {
+      onclick={(): void => {
         phase = 'draft';
       }}
     >初次创作</button>
     <button
       type="button"
-      onclick={() => {
+      onclick={(): void => {
         phase = 'candidate';
       }}
     >提取日期</button>
     <button
       type="button"
-      onclick={() => {
+      onclick={(): void => {
         phase = 'applied';
       }}
     >确认提取</button>

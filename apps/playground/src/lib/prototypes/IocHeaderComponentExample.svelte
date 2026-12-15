@@ -44,7 +44,7 @@
       backs++;
     },
   };
-  function shadowRuntime(node: HTMLElement) {
+  function shadowRuntime(node: HTMLElement): { destroy: () => void } {
     const shadow = node.attachShadow({ mode: 'open' });
     const instance = mount(RuntimeView, {
       target: shadow,
@@ -105,7 +105,7 @@
   {:else if mode === 'custom' || mode.startsWith('legacy')}
     <RuntimeSurface {document} {dataGateway} {navigation}>
       {#snippet sectionsContent(sections,componentContent)}
-        <div data-custom-section-ids={sections.map((section) => section.id).join(',')}>
+        <div data-custom-section-ids={sections.map((section): string => section.id).join(',')}>
           {#each sections as section (section.id)}<RuntimeSection {section} {componentContent}/>{/each}
         </div>
       {/snippet}

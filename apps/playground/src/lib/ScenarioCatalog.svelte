@@ -51,7 +51,7 @@
 
   function changeDimension(value: string): void {
     const kind = value as Dimension;
-    void goto(catalogHref(kind, directoryTopics(kind)[0]!.id), { keepFocus: true });
+    void goto(catalogHref(kind, directoryTopics(kind)[0].id), { keepFocus: true });
   }
 
   function selectScene(sceneId: string): void {
@@ -107,17 +107,17 @@
     {@const dataEntries = featuresForLayout(available, pages, layout)}
     {@const matches = searchScenes(available, pages, query)}
     {@const grouped = scenesForTopic(available, pages, location.dimension, location.topic.id)}
-    {@const dataSelected = resolveFeature(dataEntries.filter(feature => feature.topic === location.topic.id), page.url.searchParams)}
+    {@const dataSelected = resolveFeature(dataEntries.filter((feature): boolean => feature.topic === location.topic.id), page.url.searchParams)}
     {@const selected = location.dimension === 'data' ? { scene: dataSelected.example?.scene, example: dataSelected.example?.entry.id } : resolveScene(grouped, page.url.searchParams.get('scene'), page.url.searchParams.get('example'))}
     <div class="catalog-body">
-      <aside><nav aria-label={dimensions.find(item => item.value === location.dimension)?.label + '目录'}>
+      <aside><nav aria-label={dimensions.find((item): boolean => item.value === location.dimension)?.label + '目录'}>
         {#each topics as item}
           <a
             class:active={location.topic.id === item.id}
             aria-current={location.topic.id === item.id ? 'page' : undefined}
             href={catalogHref(location.dimension, item.id) +
               (location.dimension === 'data' ? `?layout=${layout}` : '')}
-          ><span>{item.title}</span><small>{location.dimension === 'data' ? dataEntries.filter(feature => feature.topic === item.id).length : available.filter(scene => belongsTo(scene, location.dimension, item.id)).length}</small></a>
+          ><span>{item.title}</span><small>{location.dimension === 'data' ? dataEntries.filter((feature): boolean => feature.topic === item.id).length : available.filter((scene): boolean => belongsTo(scene, location.dimension, item.id)).length}</small></a>
         {/each}
       </nav></aside>
       <div class="catalog-content">
@@ -131,7 +131,7 @@
           {#if location.invalid}<p role="status">原目录已失效，已显示可用目录。</p>{/if}
           {#if selected.scene && selected.example}
             {@const scene = selected.scene}
-            {@const entry = pages.find(item => item.id === selected.example)!}
+            {@const entry = pages.find((item): boolean => item.id === selected.example)!}
             {#if location.dimension !== 'data' && ((page.url.searchParams.has('scene') && page.url.searchParams.get('scene') !== scene.id) || (page.url.searchParams.has('example') && page.url.searchParams.get('example') !== entry.id))}
               <p role="status">原场景或变体已失效，已显示当前目录的可用演示。</p>
             {/if}
@@ -142,14 +142,17 @@
               <div><Select
                 label="能力场景"
                 value={scene.id}
-                options={grouped.map(item => ({ value: item.id, label: item.title }))}
+                options={grouped.map((item): { value: string; label: string } => ({ value: item.id, label: item.title }))}
                 onchange={selectScene}
               /></div>
               <div><Select
                 label="演示变体"
                 value={entry.id}
-                options={scene.pages.map(id => ({ value: id, label: pages.find(item => item.id === id)!.title }))}
-                onchange={value => selectExample(scene, value)}
+                options={scene.pages.map((id): { value: string; label: string } => ({
+                  value: id,
+                  label: pages.find((item): boolean => item.id === id)!.title,
+                }))}
+                onchange={(value): void => selectExample(scene, value)}
               /></div>
             </div>
             {/if}
@@ -158,7 +161,10 @@
               {entry}
               relations={sceneRelations(scene, entry.id, page.url.searchParams.get('exampleSearch') ?? undefined)}
               runtimeSearch={page.url.searchParams.get('example') === entry.id ? page.url.searchParams.get('exampleSearch') ?? undefined : undefined}
-              onexample={(id, search) => location.dimension === 'data' ? selectDataExample(dataSelected.feature!, available, pages, id, search) : selectExample(scene, id, search)}
+              onexample={(id, search): void =>
+                location.dimension === 'data'
+                  ? selectDataExample(dataSelected.feature!, available, pages, id, search)
+                  : selectExample(scene, id, search)}
               focus={location.dimension === 'components' ? location.topic.id : ''}
             />{/key}
           {:else if location.dimension === 'data'}

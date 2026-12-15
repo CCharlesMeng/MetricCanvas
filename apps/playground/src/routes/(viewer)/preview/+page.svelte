@@ -33,7 +33,7 @@
       <h1>Page JSON 即时预览</h1>
       <p>上方编辑新版 Page 协议，下方复用正式页面的校验、数据编排与组件渲染。</p>
     </div>
-    <button type="button" onclick={() => (source = DEFAULT_PREVIEW_JSON)}>恢复示例</button>
+    <button type="button" onclick={(): string => (source = DEFAULT_PREVIEW_JSON)}>恢复示例</button>
   </div>
 
   <div class="workspace">

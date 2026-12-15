@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   const href = $derived(page.url.searchParams.get('href') ?? '');
-  const target = $derived.by(() => {
+  const target = $derived.by((): URL | undefined => {
     try {
       return new URL(href);
     } catch {

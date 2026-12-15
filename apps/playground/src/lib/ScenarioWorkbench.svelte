@@ -24,16 +24,16 @@
     entry: PlaygroundPageEntry;
     focus?: string;
     runtimeSearch?: string;
-    relations?: { title: string; href: string }[];
+    relations?: Array<{ title: string; href: string }>;
     onexample?: (id: string, search: string) => void;
   } = $props();
   // The parent keys this component by trusted example, so drafts and adapters cannot leak across examples.
-  const initialEntry = untrack(() => entry);
+  const initialEntry = untrack((): PlaygroundPageEntry => entry);
   const initialFocus = untrack((): string => focus);
   const isolate = untrack((): boolean | undefined => scene.isolateComponents);
   const loaded = pageRepository
     .load(initialEntry.id)
-    .then((document) => (isolate ? isolatedDocument(document, initialFocus) : document));
+    .then((document): unknown => (isolate ? isolatedDocument(document, initialFocus) : document));
   const guide = readScenarioGuide(initialEntry);
   const environment = scenarioEnvironment(initialEntry.id);
   let mode = $state('interactive');
@@ -80,7 +80,7 @@
     if (!match) {
       return;
     }
-    const id = decodeURIComponent(match[1]!);
+    const id = decodeURIComponent(match[1]);
     if (id !== entry.id && scene.pages.includes(id)) {
       onexample?.(id, url.search.slice(1));
     }
@@ -110,7 +110,7 @@
 
 <section class="scene-workbench" aria-label={scene.title}>
   <div class="actions">
-    <Tabs options={editOptions} value={mode} onchange={value => mode = value} label="演示与试改" />
+    <Tabs options={editOptions} value={mode} onchange={(value): string => mode = value} label="演示与试改" />
     <a href={frameHref} target="_blank" rel="noreferrer">独立打开当前页面 ↗</a>
     <details class="scene-notes">
       <summary>场景说明</summary>
@@ -133,14 +133,14 @@
     <div class="draft-tools"><Button onclick={resetDraft}>恢复当前示例</Button><span role="status">{#if result.status === 'valid'}契约有效{:else if result.status === 'runtime-compatible'}可预览，发布前需修复{:else}需要修复{/if}</span></div>
     {#if 'setFact' in environment}
       <div class="draft-tools" aria-label="模拟事实输入">
-        <Button onclick={() => environment.setFact?.('allow')}>允许</Button>
-        <Button onclick={() => environment.setFact?.('deny')}>拒绝</Button>
-        <Button onclick={() => environment.setFact?.('pending')}>等待</Button>
-        <Button onclick={() => environment.setFact?.('error')}>输入错误</Button>
+        <Button onclick={(): void => environment.setFact?.('allow')}>允许</Button>
+        <Button onclick={(): void => environment.setFact?.('deny')}>拒绝</Button>
+        <Button onclick={(): void => environment.setFact?.('pending')}>等待</Button>
+        <Button onclick={(): void => environment.setFact?.('error')}>输入错误</Button>
       </div>
     {/if}
     <div class="draft-workspace">
-      <div class="editor"><Textarea label="当前场景 JSON" value={source} oninput={value => source = value} rows={20} /></div>
+      <div class="editor"><Textarea label="当前场景 JSON" value={source} oninput={(value): string => source = value} rows={20} /></div>
       <div class="draft-preview">
         {#if result.status === 'valid' || result.status === 'runtime-compatible'}
           {#key revision}<RuntimeView document={result.document} dataGateway={environment.dataGateway}

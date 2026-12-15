@@ -17,7 +17,7 @@
 
 <aside class="page-document" aria-label="页面 JSON" data-page-id={pageId}>
   <div class="bar">
-    <details ontoggle={(event) => { open = (event.currentTarget as HTMLDetailsElement).open; }}>
+    <details ontoggle={(event): void => { open = (event.currentTarget as HTMLDetailsElement).open; }}>
       <summary>查看页面 JSON</summary>
       {#if open}
         <div class="document-content">
@@ -28,8 +28,8 @@
     </details>
     {#if onlocale}
       <div class="locale-switch" role="group" aria-label="Language" data-playground-locale-switch>
-        <button type="button" class:active={!isEn} aria-pressed={!isEn} data-locale-option="zh-CN" onclick={() => onlocale('zh-CN')}>中文</button>
-        <button type="button" class:active={isEn} aria-pressed={isEn} data-locale-option="en-US" onclick={() => onlocale('en-US')}>English</button>
+        <button type="button" class:active={!isEn} aria-pressed={!isEn} data-locale-option="zh-CN" onclick={(): void => onlocale('zh-CN')}>中文</button>
+        <button type="button" class:active={isEn} aria-pressed={isEn} data-locale-option="en-US" onclick={(): void => onlocale('en-US')}>English</button>
       </div>
     {/if}
   </div>

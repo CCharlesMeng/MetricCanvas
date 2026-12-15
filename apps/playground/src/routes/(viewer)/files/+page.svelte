@@ -4,6 +4,7 @@
   import { readDirectoryHref, rememberDirectoryHref } from '$lib/directory-return';
   import type { Snapshot } from '@sveltejs/kit';
   import { onDestroy, tick } from 'svelte';
+  import type { PlaygroundPageEntry } from '$lib/page-entry';
   import { pageRepository } from '$lib/services';
   import {
     pageComponentTypes,
@@ -62,7 +63,7 @@
   async function restoreScroll(scrollY: number): Promise<void> {
     try {
       const groups = await directory;
-      if (!pageFolders(groups.flatMap((group) => group.pages)).some((item): boolean => item.path === folder)) {
+      if (!pageFolders(groups.flatMap((group): PlaygroundPageEntry[] => group.pages)).some((item): boolean => item.path === folder)) {
         folder = 'all';
       }
     } catch {
@@ -115,11 +116,11 @@
   {#await directory}
     <p class="status" role="status">加载页面目录…</p>
   {:then groups}
-    {@const pages = groups.flatMap(group => group.pages)}
+    {@const pages = groups.flatMap((group): PlaygroundPageEntry[] => group.pages)}
     {@const total = pages.length}
     {@const allLayouts = filterPageDirectory(groups, query, 'all', component, dataKind, folder)}
     {@const visible = filterPageDirectory(groups, query, layoutForm, component, dataKind, folder)}
-    {@const matched = visible.reduce((count, group) => count + group.pages.length, 0)}
+    {@const matched = visible.reduce((count, group): number => count + group.pages.length, 0)}
     {@const filtered = query || layoutForm !== 'all' || component !== 'all' || dataKind !== 'all' || folder !== 'all'}
     <nav class="layout-selector" aria-label="文件夹导航">
       <label class="layout-label" for="directory-folder">文件夹路径</label>
@@ -132,11 +133,11 @@
     </nav>
     <nav class="layout-selector" aria-label="布局形态">
       <span class="layout-label">布局形态</span>
-      <button type="button" class:active={layoutForm === 'all'} aria-pressed={layoutForm === 'all'} onclick={() => layoutForm = 'all'}>全部形态 <span>{allLayouts.reduce((sum, group) => sum + group.pages.length, 0)}</span></button>
+      <button type="button" class:active={layoutForm === 'all'} aria-pressed={layoutForm === 'all'} onclick={(): string => layoutForm = 'all'}>全部形态 <span>{allLayouts.reduce((sum, group): number => sum + group.pages.length, 0)}</span></button>
       {#each pageLayouts as layout (layout.id)}
-        {@const count = allLayouts.flatMap(group => group.pages).filter(entry => entry.layoutForm === layout.id).length}
+        {@const count = allLayouts.flatMap((group): PlaygroundPageEntry[] => group.pages).filter((entry): boolean => entry.layoutForm === layout.id).length}
         {#if count > 0 || layoutForm === layout.id}
-          <button type="button" class:active={layoutForm === layout.id} aria-pressed={layoutForm === layout.id} onclick={() => layoutForm = layout.id}>{layout.title} <span>{count}</span></button>
+          <button type="button" class:active={layoutForm === layout.id} aria-pressed={layoutForm === layout.id} onclick={(): 'report' | 'dashboard' => layoutForm = layout.id}>{layout.title} <span>{count}</span></button>
         {/if}
       {/each}
     </nav>
@@ -146,7 +147,7 @@
         <select bind:value={component} aria-label="组件类型">
           <option value="all">全部组件</option>
           {#each pageComponentTypes as item (item.id)}
-            {#if pages.some(entry => entry.componentTypes.includes(item.id)) || component === item.id}
+            {#if pages.some((entry): boolean => entry.componentTypes.includes(item.id)) || component === item.id}
               <option value={item.id}>{item.title}</option>
             {/if}
           {/each}
@@ -156,7 +157,7 @@
         <select bind:value={dataKind} aria-label="数据来源">
           <option value="all">全部数据来源</option>
           {#each pageDataKinds as item (item.id)}
-            {#if pages.some(entry => entry.dataKind === item.id) || dataKind === item.id}<option value={item.id}>{item.title}</option>{/if}
+            {#if pages.some((entry): boolean => entry.dataKind === item.id) || dataKind === item.id}<option value={item.id}>{item.title}</option>{/if}
           {/each}
         </select>
       </label>
@@ -180,8 +181,8 @@
                   <div class="card-heading"><h3>{entry.title}</h3><span class="arrow" aria-hidden="true">↗</span></div>
                   <span class="layout-badge" class:dashboard={entry.layoutForm === 'dashboard'}>{entry.layoutForm === 'dashboard' ? 'Dashboard · 看板' : 'Report · 报表'}</span>
                   {#if entry.description}<p class="summary">{entry.description}</p>{/if}
-                  <dl class="card-environment"><div><dt>数据</dt><dd>{pageDataKinds.find(item => item.id === entry.dataKind)?.title}</dd></div></dl>
-                  <div class="card-footer"><span class="page-id">{entry.filePath ?? entry.id}</span><div class="tags">{#each entry.componentTypes as type}<span>{pageComponentTypes.find(item => item.id === type)?.title ?? type}</span>{/each}</div></div>
+                  <dl class="card-environment"><div><dt>数据</dt><dd>{pageDataKinds.find((item): boolean => item.id === entry.dataKind)?.title}</dd></div></dl>
+                  <div class="card-footer"><span class="page-id">{entry.filePath ?? entry.id}</span><div class="tags">{#each entry.componentTypes as type}<span>{pageComponentTypes.find((item): boolean => item.id === type)?.title ?? type}</span>{/each}</div></div>
                 </a></li>
               {/each}
             </ul>
