@@ -22,7 +22,9 @@ export function executeObjectQuery(input: unknown): (DqeSimItemResult & { column
 }
 function matches(row: Row, raw: unknown): boolean {
   if (!record(raw) || !Array.isArray(raw.value_list) || !Object.hasOwn(row, String(raw.field_name))) throw new Error('predicate');
-  const value = row[String(raw.field_name)], bounds = raw.value_list, operator = raw.operator ?? '=';
+  const value = row[String(raw.field_name)];
+  const bounds = raw.value_list;
+  const operator = raw.operator ?? '=';
   let accepted: boolean;
   if (operator === '=') accepted = bounds.includes(value);
   else if (operator === 'contains') accepted = bounds.some(bound => String(value).includes(String(bound)));
@@ -45,12 +47,14 @@ function windowResult(input: Record<string, unknown>, rows: Row[], fields: strin
   const sorted = sortDqeRows(rows, order, fields);
   if (!sorted) return failure();
   rows = sorted;
-  const offset=Number(order.offset ?? 0), limit=Number(order.limit ?? (rows.length || 1));
+  const offset=Number(order.offset ?? 0);
+  const limit=Number(order.limit ?? (rows.length || 1));
   if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1)return failure();
   return { code: 'SUCCESS', columns: null, dqe:{columns:[],orders:[],limit:-1,offset:-1,sql:null}, data: rows.slice(offset,offset+limit).map(row => Object.fromEntries(fields.map(field=>[field,row[field]]))), total_count: rows.length };
 }
 function metricRows(input: Record<string, unknown>): DqeSimItemResult {
-  const filter=record(input.filter)?input.filter:{},dims=Array.isArray(filter.dims)?filter.dims:[];
+  const filter=record(input.filter)?input.filter:{};
+  const dims=Array.isArray(filter.dims)?filter.dims:[];
   let rows: Row[]=[...new Set(fixture.map(row=>row['商务编号']))].map((business,index)=>({'商务编号':business,'示例合同金额':(index+1)*1000}));
   for(const raw of dims){if(!record(raw)||raw.dim_name!=='商务编号'||!Array.isArray(raw.dim_value_list))return failure();const values=raw.dim_value_list;rows=rows.filter(row=>values.includes(row['商务编号']));}
   return windowResult(input,rows,['商务编号','示例合同金额']);

@@ -170,13 +170,10 @@ describe('流水分析报告 DQE fixture', () => {
       const rows = fixture.queries[id]!.rows;
       const values = id === 'customer-yoy-drop-top'
         ? rows.map((row) => embeddedNumbers(String(row.reason))[0] ?? Number.NaN)
-        : rows.map((row) => Number(row[
-          id === 'customer-decline-top'
-            ? '公有云流水月变化'
-            : id === 'customer-risk-top'
-              ? 'current-month-amount'
-              : 'amount'
-        ]));
+        : rows.map((row) => {
+          if (id === 'customer-decline-top') return Number(row['公有云流水月变化']);
+          return Number(row[id === 'customer-risk-top' ? 'current-month-amount' : 'amount']);
+        });
       expect(
         values.every((value, index) =>
           index === 0 || (

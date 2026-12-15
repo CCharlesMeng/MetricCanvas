@@ -12,7 +12,7 @@
   $effect(()=>{if(disabled&&open){panel.hidePopover();open=false;}});
   function toggle(v:string){onchange(value.includes(v)?value.filter(x=>x!==v):[...value,v]);}
 </script>
-<button class="select" bind:this={trigger} {disabled} title={reason} aria-label={label} aria-expanded={open} aria-haspopup="dialog" onclick={()=>{if(open)panel.hidePopover();else{panel.showPopover();place();panel.querySelector<HTMLInputElement>('input')?.focus();}open=!open;}}><span>{allMeansUnlimited&&allSelected?'不限（是/否均选）':value.length?value.map(x=>items.find(o=>o.value===x)?.label??x).join('、'):'不限'}</span><span>⌄</span></button>
+<button class="select" bind:this={trigger} {disabled} title={reason} aria-label={label} aria-expanded={open} aria-haspopup="dialog" onclick={()=>{if(open)panel.hidePopover();else{panel.showPopover();place();panel.querySelector<HTMLInputElement>('input')?.focus();}open=!open;}}><span>{#if allMeansUnlimited&&allSelected}不限（是/否均选）{:else if value.length}{value.map(x=>items.find(o=>o.value===x)?.label??x).join('、')}{:else}不限{/if}</span><span>⌄</span></button>
 <div bind:this={panel} popover="auto" class="panel" role="dialog" aria-label={label+'候选'} tabindex="-1" style:left="{left}px" style:top="{top}px" ontoggle={e=>open=e.newState==='open'} onkeydown={e=>{if(e.key==='Escape')trigger.focus();}}>
   <strong>{label}</strong><input aria-label={'搜索'+label+'候选'} placeholder="搜索候选" bind:value={search}/>
   <div class="bulk"><button onclick={()=>onchange([])}>不限（不加条件）</button><button onclick={()=>onchange(items.map(o=>o.value))}>全选候选</button></div>

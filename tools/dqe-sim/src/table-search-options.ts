@@ -24,7 +24,8 @@ function searchPredicate(input: unknown) {
 }
 
 function pageWindow(order: RecordValue) {
-  const offset = order.offset ?? 0, limit = order.limit;
+  const offset = order.offset ?? 0;
+  const limit = order.limit;
   if (!Number.isSafeInteger(offset) || Number(offset) < 0) return;
   if (limit !== undefined && (!Number.isSafeInteger(limit) || Number(limit) < 1)) return;
   return { offset: Number(offset), end: limit === undefined ? undefined : Number(offset) + Number(limit) };

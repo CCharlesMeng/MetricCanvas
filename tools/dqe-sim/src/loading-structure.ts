@@ -26,7 +26,8 @@ function queryFixture(item: Row) {
 function dimensionInput(dimension: unknown) {
   if (!record(dimension) || !['chart_demo_region', 'chart_demo_category', 'loading_demo_round'].includes(String(dimension.dim_name)) ||
     !Array.isArray(dimension.dim_value_list) || dimension.operator !== undefined) return;
-  const values = dimension.dim_value_list, field = String(dimension.dim_name);
+  const values = dimension.dim_value_list;
+  const field = String(dimension.dim_name);
   if (values.some(value => typeof value !== 'string')) return;
   if (field === 'loading_demo_round' && (values.length !== 1 || !['1', '2', '3'].includes(String(values[0])))) return;
   return { values, field };
@@ -46,7 +47,8 @@ function filteredRows(filter: unknown, source: Row[]): Row[] | undefined {
 }
 
 function queryWindow(order: Row, count: number) {
-  const offset = order.offset ?? 0, limit = order.limit ?? (count || 1);
+  const offset = order.offset ?? 0;
+  const limit = order.limit ?? (count || 1);
   if (!Number.isSafeInteger(offset) || Number(offset) < 0 || !Number.isSafeInteger(limit) || Number(limit) < 1) return;
   return { offset: Number(offset), limit: Number(limit) };
 }

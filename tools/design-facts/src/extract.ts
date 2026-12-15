@@ -336,7 +336,8 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
       };
       stats.themeResolved += occurrences;
       for (const [property, value] of Object.entries(resolution.declarations)) {
-        const values = (themeResolution.byProperty[property] ??= {});
+        themeResolution.byProperty[property] ??= {};
+        const values = themeResolution.byProperty[property];
         values[value] = (values[value] ?? 0) + occurrences;
       }
       continue;

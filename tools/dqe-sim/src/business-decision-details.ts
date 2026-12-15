@@ -14,7 +14,8 @@ export function executeBusinessDecisionDetails(input:unknown):DqeSimItemResult|u
   const basic=input.query_type===undefined&&JSON.stringify(input.output_dims)===JSON.stringify(fixture.basicFields);
   if(!object&&!basic)return;
   try{
-    const fields=outputFields(input,object),filter=input.filter;
+    const fields=outputFields(input,object);
+    const filter=input.filter;
     if(!record(filter))return failure();
     const conditions=object?filter.fields:filter.dims;
     if(!Array.isArray(conditions))return failure();
@@ -34,9 +35,11 @@ function outputFields(input:Item,object:boolean):string[]{
 }
 function matches(row:Row,raw:unknown,object:boolean):boolean{
   if(!record(raw))throw Error('condition');
-  const name=object?raw.field_name:raw.dim_name,values=object?raw.value_list:raw.dim_value_list;
+  const name=object?raw.field_name:raw.dim_name;
+  const values=object?raw.value_list:raw.dim_value_list;
   if(typeof name!=='string'||!Object.hasOwn(row,name)||!Array.isArray(values))throw Error('field');
-  const value=row[name],operator=raw.operator??'=';
+  const value=row[name];
+  const operator=raw.operator??'=';
   if(operator==='=')return raw.is_exclude===true?!values.includes(value):values.includes(value);
   if(values.length!==1||typeof values[0]!=='string'||raw.is_exclude===true)throw Error('range');
   if(operator==='>=')return value>=values[0];
@@ -47,7 +50,8 @@ function windowResult(input:Item,rows:Row[],fields:string[]):DqeSimItemResult{
   if(!record(input.order))return failure();
   const sorted=sortDqeRows(rows,input.order,fields);
   if(!sorted)return failure();
-  const offset=input.order.offset??0,limit=input.order.limit??Math.max(1,rows.length);
+  const offset=input.order.offset??0;
+  const limit=input.order.limit??Math.max(1,rows.length);
   if(typeof offset!=='number'||!Number.isSafeInteger(offset)||offset<0)return failure();
   if(typeof limit!=='number'||!Number.isSafeInteger(limit)||limit<1)return failure();
   return {code:'SUCCESS',data:sorted.slice(offset,offset+limit).map(row=>Object.fromEntries(fields.map(field=>[field,row[field]]))),total_count:rows.length,dqe:{columns:[],orders:[],limit,offset,sql:null}};

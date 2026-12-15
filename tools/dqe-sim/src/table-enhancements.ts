@@ -43,7 +43,8 @@ function result(rows: RecordValue[], item: RecordValue, failed = false): DqeSimI
   const sorted = sortDqeRows(rows, item.order, fields, (a, b) => a.localeCompare(b));
   failed ||= sorted === undefined;
   let ordered = sorted ?? [];
-  const offset = order?.offset ?? 0, limit = order?.limit ?? rows.length;
+  const offset = order?.offset ?? 0;
+  const limit = order?.limit ?? rows.length;
   ordered = ordered.slice(offset, offset + limit);
   return { code: failed ? 'DQE_SIM_UNSUPPORTED_QUERY' : 'SUCCESS', data: failed ? [] : ordered, total_count: failed ? 0 : rows.length,
     dqe: { columns: [], orders: [], limit: -1, offset: -1, sql: null } };

@@ -461,12 +461,17 @@ function executeFlowAnalysisReport(
     const hasSample = office === '北京代表处' && time.start === normalizeMonth(query.time.start) && time.end === normalizeMonth(query.time.end);
     const { start, end } = time;
     // 非聚合趋势按显式年月筛选已有行；跨年和缺失月份不补造、不换期。
-    const rows = office === '北京代表处' && query.time.is_aggregate === false && query.rowMonths
-      ? query.rows.filter((_, index) => {
+    let rows: typeof query.rows;
+    if (office === '北京代表处' && query.time.is_aggregate === false && query.rowMonths) {
+      rows = query.rows.filter((_, index) => {
           const rowMonth = query.rowMonths?.[index];
           return rowMonth !== undefined && rowMonth >= start && rowMonth <= end;
-        })
-      : hasSample ? query.rows : [];
+        });
+    } else if (hasSample) {
+      rows = query.rows;
+    } else {
+      rows = [];
+    }
     return successResult(item, rows.map(row => ({...row})), flowAnalysisMetadata(query));
   }
   if (!equalJson(item.filter.dims, expectedDims)) {
@@ -530,12 +535,14 @@ function executeIocOpportunityList(
     if (entry.operator !== undefined) {
       if (values.length !== 1) return unsupported(`维度区间筛选 ${name} 需要单个端点`);
       const bound = values[0]!;
-      const passes =
-        entry.operator === '>='
-          ? (value: string) => value >= bound
-          : entry.operator === '<='
-            ? (value: string) => value <= bound
-            : undefined;
+      let passes: ((value: string) => boolean) | undefined;
+      if (entry.operator === '>=') {
+        passes = (value: string) => value >= bound;
+      } else if (entry.operator === '<=') {
+        passes = (value: string) => value <= bound;
+      } else {
+        passes = undefined;
+      }
       if (!passes) return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
       rows = rows.filter((row) => passes(String(row[name] ?? '')));
       continue;
@@ -711,11 +718,7 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
     代表处: office,
     客户责任人: `客户责任人${(index % 8) + 1} ${String(10900001 + index)}`,
     最近一次公司考察时间:
-      index % 4 === 3
-        ? null
-        : cutoff === '2024-01-01'
-          ? `2023-${String((index % 12) + 1).padStart(2, '0')}-01`
-          : `2025-${String((index % 12) + 1).padStart(2, '0')}-01`
+      index % 4 === 3 ? null : `${cutoff === '2024-01-01' ? '2023' : '2025'}-${String((index % 12) + 1).padStart(2, '0')}-01`
   }));
   return successResult(item, rows, inspectionDetailMetadata());
 }

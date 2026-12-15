@@ -17,14 +17,22 @@ export function iocHeaderFixture(item) {
 function periodFilterFixture(item) {
   if(JSON.stringify(item.output_dims)!==JSON.stringify(['entry']) || !['["amount"]','["unbound_amount"]'].includes(JSON.stringify(item.output_metrics)))return;
   const time=item.filter?.time;
-  const pattern=time?.period==='year'?/^\d{4}$/:time?.period==='day'?/^\d{4}-\d{2}-\d{2}$/:undefined;
+  let pattern;
+  if (time?.period==='year') {
+    pattern = /^\d{4}$/;
+  } else if (time?.period==='day') {
+    pattern = /^\d{4}-\d{2}-\d{2}$/;
+  } else {
+    pattern = undefined;
+  }
   if(!pattern || !pattern.test(time.start) || !pattern.test(time.end) || time.start>time.end)return;
   if(item.filter.dims?.length || item.filter.metrics?.length)return;
   const metric=item.output_metrics[0];
   return result(item,[{entry:`${time.start}~${time.end}`,[metric]:42}],['entry'],[metric]);
 }
 function result(item,rows,dimensions,metrics) {
-  const offset=item.order?.offset??0,limit=item.order?.limit??rows.length;
+  const offset=item.order?.offset??0;
+  const limit=item.order?.limit??rows.length;
   return {code:'SUCCESS',data:rows.slice(offset,offset+limit),total_count:rows.length,dqe:{columns:[
     ...dimensions.map(caption=>({id:`demo.${caption}`,caption,data_type:'STRING',type:'dimension'})),
     ...metrics.map(caption=>({id:`demo.${caption}`,caption,data_type:'NUMBER',type:'metric'}))],orders:[],limit,offset,sql:null}};

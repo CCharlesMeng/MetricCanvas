@@ -134,8 +134,8 @@ it.each([fixture, october])(
         true,
       );
       for (const rank of ['bottom5', 'top5']) {
-        const id = `project-efficiency-${rank}`,
-          snapshot = snapshots.get(id)!;
+        const id = `project-efficiency-${rank}`;
+        const snapshot = snapshots.get(id)!;
         if (snapshot.status !== 'ready') throw new Error('ready');
         expect(snapshot.rows).toHaveLength(5);
         const ids = snapshot.rows.map((row) => row['commerce-id']);

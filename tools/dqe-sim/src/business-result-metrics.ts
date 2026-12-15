@@ -73,7 +73,8 @@ export function executeBusinessResultMetrics(input: unknown): DqeSimItemResult |
     const filter = input.filter;
     if (!record(filter) || !record(filter.time) || !validTime(filter.time)) return failure();
     if (JSON.stringify(filter.metrics) !== '[]' || !Array.isArray(filter.dims)) return failure();
-    const dims = input.output_dims as string[], metrics = input.output_metrics as string[];
+    const dims = input.output_dims as string[];
+    const metrics = input.output_metrics as string[];
     if (!dims.length && !scalarResultSupported(metrics, filter.time)) return failure();
     const predicates = filter.dims;
     // Validate every predicate even when another predicate yields no organizations.
@@ -98,10 +99,12 @@ function businessOrganizations(predicates: ObjectValue[]): Organization[] {
 }
 
 function cloudCandidates(input:ObjectValue, includePayment:boolean):DqeSimItemResult {
-  const filter = input.filter, order = input.order;
+  const filter = input.filter;
+  const order = input.order;
   if (input.query_type !== undefined || !record(filter) || !validCloudFilter(filter)) return failure();
   if (!record(order) || order.order_by_field !== cloudField) return failure();
-  const offset = order.offset, limit = order.limit;
+  const offset = order.offset;
+  const limit = order.limit;
   if (!wholeNumber(offset,0) || !wholeNumber(limit,1)) return failure();
   const predicates = (filter.dims as ObjectValue[]);
   const values = new Set(cloudServices.filter(row => predicates.every(predicate => matchesCloud(row,predicate))).map(row => row[cloudField]));
@@ -157,7 +160,8 @@ function validTime(time: ObjectValue): boolean {
 
 function validatePredicate(predicate: unknown): asserts predicate is ObjectValue {
   if (!record(predicate)) throw Error('predicate');
-  const dimension = String(predicate.dim_name), values = predicate.dim_value_list;
+  const dimension = String(predicate.dim_name);
+  const values = predicate.dim_value_list;
   const allowed = ['geo_pc_code','region_dept_code','rep_office_code','地区部','代表处','国内或海外','决策业务类型','客户级别',cloudField,...Object.keys(cloudTypeValues)];
   if (!allowed.includes(dimension) || !Array.isArray(values)) throw Error('dimension');
   if ((predicate.operator ?? '=') !== '=' || (predicate.is_exclude === true) !== (dimension === cloudField)) throw Error('operator');
@@ -167,7 +171,8 @@ function validatePredicate(predicate: unknown): asserts predicate is ObjectValue
 
 function matches(row: Organization, predicate: unknown): boolean {
   const p = predicate as ObjectValue;
-  const field = String(p.dim_name), values = p.dim_value_list as unknown[];
+  const field = String(p.dim_name);
+  const values = p.dim_value_list as unknown[];
   if (field === '决策业务类型') return true;
   if (field === cloudField) return !values.includes(businessCloudService.get(row));
   if (field === '客户级别') return values.includes(businessCustomerClass.get(row));

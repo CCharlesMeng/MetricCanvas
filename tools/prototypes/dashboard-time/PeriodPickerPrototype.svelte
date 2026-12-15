@@ -9,7 +9,8 @@
   let viewYear = $state(2026);
   let trigger = $state<HTMLButtonElement>(null!);
   let panel = $state<HTMLDivElement>(null!);
-  let left = $state(0), top = $state(0);
+  let left = $state(0);
+  let top = $state(0);
   const year = $derived(Number(anchor.slice(0,4)));
   const quarter = $derived(Math.ceil(Number(anchor.slice(5,7))/3));
   const decade = $derived(Math.floor(viewYear/10)*10);

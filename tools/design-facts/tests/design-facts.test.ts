@@ -335,7 +335,8 @@ describe('已入库产物的自洽性(不需要设计稿)', () => {
         const expected: Record<string, Record<string, number>> = {};
         for (const entry of Object.values(artifact!.themeResolution.resolved)) {
           for (const [property, value] of Object.entries(entry.declarations)) {
-            const values = (expected[property] ??= {});
+            expected[property] ??= {};
+            const values = expected[property];
             values[value] = (values[value] ?? 0) + entry.occurrences;
           }
         }

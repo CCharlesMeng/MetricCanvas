@@ -38,8 +38,8 @@ it('executes the registered query page through the real gateway and Sim with iso
   );
   const row = (id: string): Row => ({ 'customer-id': id });
   const ids = (id: string) => {
-    const scope = controller.get(row(id))!,
-      snapshot = scope.snapshots.get(scope.table.data.main);
+    const scope = controller.get(row(id))!;
+    const snapshot = scope.snapshots.get(scope.table.data.main);
     return snapshot?.status === 'ready'
       ? snapshot.rows.map((item) => item['order-id'])
       : snapshot?.status;

@@ -23,9 +23,11 @@ function overviewRows(item: RecordValue, prefix: string, state: string): Row[] {
   const dims = dqeDimensionConditions(dqeRecord(item));
   const selection = dims.find(dim => record(dim) && dim.dim_name === '国内或海外');
   const values = record(selection) && Array.isArray(selection.dim_value_list) ? selection.dim_value_list : [];
-  return values.filter(value => Object.hasOwn(scopes, String(value))).map(value => ({
-    region: String(value), value: state === 'overviewMissing' ? null : state === 'overviewZero' ? 0 : scopes[String(value)][prefix]
-  }));
+  return values.filter(value => Object.hasOwn(scopes, String(value))).map(value => {
+    const region = String(value);
+    if (state === 'overviewMissing') return { region, value: null };
+    return { region, value: state === 'overviewZero' ? 0 : scopes[region][prefix] };
+  });
 }
 
 function selectedRows(id: string, item: RecordValue, state: string): Row[] {
@@ -52,8 +54,12 @@ export function executePartnerHealth(item: unknown, state: string) {
   if (state === 'error' && id.startsWith('customer-eval-score')) return {code: 'MOCK_QUERY_FAILED', data: [], total_count: 0};
   const scopeValues = dqeDimensionConditions(dqeRecord(item)).find(field => field.dim_name === '国内或海外')?.dim_value_list;
   const scope = Array.isArray(scopeValues) ? scopeValues[0] : null;
-  const data = selectedRows(id, item, state).map(row => Object.fromEntries(Object.entries(source.fields).flatMap(([field, mapping]) =>
-    'queryField' in mapping ? [[mapping.queryField, field === 'domestic-overseas' ? scope : field === 'region' || field === 'china-overseas' ? row.region : row.value]] : [])));
+  const data = selectedRows(id, item, state).map(row => Object.fromEntries(Object.entries(source.fields).flatMap(([field, mapping]) => {
+    if (!('queryField' in mapping)) return [];
+    if (field === 'domestic-overseas') return [[mapping.queryField, scope]];
+    if (field === 'region' || field === 'china-overseas') return [[mapping.queryField, row.region]];
+    return [[mapping.queryField, row.value]];
+  })));
   const total = state === 'truncated' && id.startsWith('voice-closure-score') ? 15 : data.length;
   return {code: 'SUCCESS', data, total_count: state === 'zeroTotal' ? 0 : total};
 }

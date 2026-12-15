@@ -160,7 +160,8 @@ it('normalizes the supplied intranet ratio scales once while keeping already sca
   const gateway=createDqeGateway({endpoint:'https://intranet.invalid/execute',fetchImpl:async(_url,init)=>{
     const items=JSON.parse(String(init?.body)).dsl_list as JsonObject[];
     const results=items.map(item=>{
-      const filter=item.filter as JsonObject,time=filter.time as JsonObject;
+      const filter=item.filter as JsonObject;
+      const time=filter.time as JsonObject;
       const dims=filter.dims as JsonObject[];
       const contract=dims.some(dim=>JSON.stringify(dim.dim_value_list)==='["合同"]');
       const metrics=item.output_metrics as string[];
@@ -171,7 +172,8 @@ it('normalizes the supplied intranet ratio scales once while keeping already sca
     });
     return Response.json({retCode:'CBC.0000',retDesc:null,results});
   }});
-  const now=new Date('2026-11-05T04:00:00Z'),conditions=initialFilterValues(page.filters??[],now);
+  const now=new Date('2026-11-05T04:00:00Z');
+  const conditions=initialFilterValues(page.filters??[],now);
   conditions.set('mtime',{type:'timeRange',...resolvePeriodSelection({mode:'month',value:'2026-10'},now,'month')});
   const program=createSourceProgram(page,{gateway,now});
   const snapshots=new Map<string,DataSnapshot>();

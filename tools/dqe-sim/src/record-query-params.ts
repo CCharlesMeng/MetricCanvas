@@ -17,7 +17,8 @@ export function executeRecordQueryParams(input:unknown):DqeSimItemResult|undefin
   const basic=input.query_type===undefined&&JSON.stringify(input.output_dims)===JSON.stringify(fixture.basicFields);
   if(!object&&!basic)return;
   try{
-    const fields=outputFields(input,object),filter=input.filter;
+    const fields=outputFields(input,object);
+    const filter=input.filter;
     if(!record(filter))return failure();
     const conditions=object?filter.fields:filter.dims;
     if(!Array.isArray(conditions))return failure();
@@ -47,7 +48,8 @@ function windowResult(input:RecordValue,rows:RawRow[],fields:string[]):DqeSimIte
   if(!record(order))return failure();
   const sorted=sortDqeRows(rows,order,fields);
   if(!sorted)return failure();
-  const offset=order.offset??0,limit=order.limit??Math.max(1,rows.length);
+  const offset=order.offset??0;
+  const limit=order.limit??Math.max(1,rows.length);
   if(typeof offset!=='number'||!Number.isSafeInteger(offset)||offset<0) return failure();
   if(typeof limit!=='number'||!Number.isSafeInteger(limit)||limit<1) return failure();
   return {code:'SUCCESS',data:sorted.slice(offset,offset+limit).map(row=>Object.fromEntries(fields.map(field=>[field,row[field]]))),

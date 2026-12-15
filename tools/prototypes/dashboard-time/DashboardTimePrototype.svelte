@@ -21,7 +21,18 @@
     if(mode === 'month') return {from:`${year}-${pad(month)}-01`,to:`${year}-${pad(month)}-${new Date(year,month,0).getDate()}`,title:`${year} 年 ${month} 月`,unit:'日'};
     return {from:formatDate(rollingStart),to:formatDate(rollingEnd),title:`近一年 · ${rollingLabel}`,unit:'月'};
   });
-  const chartLabels = $derived(mode === 'month' ? ['01 日','05 日','10 日','15 日','20 日','25 日','月底'] : mode === 'quarter' ? [`${quarter*3-2} 月`,`${quarter*3-1} 月`,`${quarter*3} 月`] : mode === 'rolling' ? [0,2,4,6,8,11].map(offset => {const d=new Date(rollingStart.getFullYear(),rollingStart.getMonth()+offset,1);return `${String(d.getFullYear()).slice(2)} 年 ${d.getMonth()+1} 月`;}) : ['1 月','3 月','5 月','7 月','9 月','12 月']);
+  const chartLabels = $derived.by(() => {
+    if (mode === 'month') {
+      return ['01 日','05 日','10 日','15 日','20 日','25 日','月底'];
+    }
+    if (mode === 'quarter') {
+      return [`${quarter*3-2} 月`,`${quarter*3-1} 月`,`${quarter*3} 月`];
+    }
+    if (mode === 'rolling') {
+      return [0,2,4,6,8,11].map(offset => {const d=new Date(rollingStart.getFullYear(),rollingStart.getMonth()+offset,1);return `${String(d.getFullYear()).slice(2)} 年 ${d.getMonth()+1} 月`;});
+    }
+    return ['1 月','3 月','5 月','7 月','9 月','12 月'];
+  });
 </script>
 
 <svelte:head><title>Dashboard 时间选择 · OpenTiny 风格交互原型</title></svelte:head>
@@ -56,7 +67,7 @@
       <div class="chart-heading"><div><h2>收入趋势</h2><p>{period.title} · 按{period.unit}查看经营走势</p></div><div class="legend"><span></span>营业收入 <i></i>上年同期</div></div>
       <div class="chart"><div class="axis"><span>800</span><span>600</span><span>400</span><span>200</span><span>0</span></div><div class="plot"><div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="示例收入趋势图"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1476ff" stop-opacity=".14"/><stop offset="100%" stop-color="#1476ff" stop-opacity="0"/></linearGradient></defs><path d="M0 175 C45 175 55 120 100 127 S155 170 200 135 S250 100 300 110 S345 140 400 97 S450 55 500 73 S550 120 600 78 S650 100 700 57 S755 65 800 47 S860 70 900 35 S960 48 1000 12 L1000 220 L0 220Z" fill="url(#fill)"/><path d="M0 185 C70 170 90 185 150 160 S235 172 300 145 S380 160 450 130 S530 148 600 118 S680 138 750 95 S840 123 900 85 S970 100 1000 70" fill="none" stroke="#b8c9e0" stroke-width="2" stroke-dasharray="6 5"/><path d="M0 175 C45 175 55 120 100 127 S155 170 200 135 S250 100 300 110 S345 140 400 97 S450 55 500 73 S550 120 600 78 S650 100 700 57 S755 65 800 47 S860 70 900 35 S960 48 1000 12" fill="none" stroke="#1476ff" stroke-width="2.5"/></svg><div class="x-axis">{#each chartLabels as label}<span>{label}</span>{/each}</div></div></div>
     </section>
-    <section class="design-note"><span class="note-icon">↔</span><div><strong>{mode==='rolling'?'近一年 · 自动计算数据范围':'时间粒度与日期选择联动'}</strong><p>{mode==='year'?'选择完整自然年，右侧展开年份面板。切换年／季／月时，沿用已选日期所在的期间。':mode==='quarter'?'选择自然季度，右侧展开季度面板，可切换年份。切换年／季／月时，沿用已选日期所在的期间。':mode==='month'?'选择完整自然月，右侧复用现有 OpenTiny 风格月份选择器。切换年／季／月时，沿用已选日期所在的期间。':'右侧仅展示数据范围，不提供日期选择。从当前月份向前取 12 个完整月份，不含当前月，不受年／季／月的已选日期影响。'}</p></div>{#if mode!=='rolling'}<button onclick={() => {anchor=today;}}>回到当前期间</button>{/if}</section>
+    <section class="design-note"><span class="note-icon">↔</span><div><strong>{mode==='rolling'?'近一年 · 自动计算数据范围':'时间粒度与日期选择联动'}</strong><p>{#if mode==='year'}选择完整自然年，右侧展开年份面板。切换年／季／月时，沿用已选日期所在的期间。{:else if mode==='quarter'}选择自然季度，右侧展开季度面板，可切换年份。切换年／季／月时，沿用已选日期所在的期间。{:else if mode==='month'}选择完整自然月，右侧复用现有 OpenTiny 风格月份选择器。切换年／季／月时，沿用已选日期所在的期间。{:else}右侧仅展示数据范围，不提供日期选择。从当前月份向前取 12 个完整月份，不含当前月，不受年／季／月的已选日期影响。{/if}</p></div>{#if mode!=='rolling'}<button onclick={() => {anchor=today;}}>回到当前期间</button>{/if}</section>
     {#if showSpec}<section class="spec"><h2>联动说明</h2><table><thead><tr><th>左侧选项</th><th>右侧日期框</th><th>实际时间范围</th></tr></thead><tbody><tr><td>年</td><td>2026 年 → 年份面板</td><td>2026-01-01 至 2026-12-31</td></tr><tr><td>季</td><td>2026 年 Q4 → 季度面板</td><td>2026-10-01 至 2026-12-31</td></tr><tr><td>月</td><td>2026-10 → 月份面板</td><td>2026-10-01 至 2026-10-31</td></tr><tr><td>近一年</td><td>只读文本：25年10月~26年9月</td><td>当前为 2026 年 10 月时：2025-10-01 至 2026-09-30</td></tr></tbody></table><p>近一年按页面打开时的当前月份计算，不含当前月，不受日期锚点影响；范围含首尾。年／季为扩展草案，月复用现有月份组件。组件统一放置于 Dashboard 顶部筛选栏。图表与指标为静态示例。</p><pre aria-label="当前联动状态">{JSON.stringify({mode,...(mode==='rolling'?{currentMonth:today.slice(0,7)}:{anchor}),from:period.from,to:period.to},null,2)}</pre></section>{/if}
     <footer>METRICCANVAS <span>Dashboard 时间筛选组件 · OpenTiny OS 风格</span></footer>
   </main>

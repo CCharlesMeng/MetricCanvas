@@ -17,42 +17,154 @@
   const params=new URLSearchParams(location.search);
   let scene=$state(scenes.some(x=>x[0]===params.get('scene'))?params.get('scene')!:'overview');
   let variant=$state(['A','B','C'].includes(params.get('variant')??'')?params.get('variant')!:'A');
-  let width=$state('auto'),dark=$state(false),inspect=$state(false),coverage=$state(false);
+  let width=$state('auto');
+  let dark=$state(false);
+  let inspect=$state(false);
+  let coverage=$state(false);
   let settingsOpen=$state(['edge','time'].includes(params.get('scene')??''));
-  let showActions=$state(false),longTitle=$state(false),expanded=$state(false),overflow=$state(false),firstCount=$state(99),firstRowHeight=$state(36);
+  let showActions=$state(false);
+  let longTitle=$state(false);
+  let expanded=$state(false);
+  let overflow=$state(false);
+  let firstCount=$state(99);
+  let firstRowHeight=$state(36);
   let filterRow:HTMLDivElement;let canvas:HTMLElement;let moneyPanel:HTMLDialogElement;
-  const latest='2026-09',anchor='2026-10-19';
+  const latest='2026-09';
+  const anchor='2026-10-19';
   type Applied={region:string[];month:string;periodAnchor:string;period:PeriodRange;currency:string;amount:{min:number|null;max:number|null}|null;months:string[];mode:string;from:string;to:string;dims:Record<string,string[]>;flags:Record<string,boolean>};
   const defaults=():Applied=>({region:[],month:latest,periodAnchor:latest,period:resolvePeriodSelection({mode:'month',value:latest},new Date()),currency:'RMB',amount:null,months:['2026-01','2026-03'],mode:'day',from:'2026-10-13',to:anchor,dims:{},flags:{}});
   const clone=<T,>(v:T):T=>JSON.parse(JSON.stringify(v));
-  let applied=$state<Applied>(defaults()),pendingPatch=$state<Partial<Applied>>({}),deferredApply=$state(false);
+  let applied=$state<Applied>(defaults());
+  let pendingPatch=$state<Partial<Applied>>({});
+  let deferredApply=$state(false);
   const shown=$derived({...applied,...pendingPatch});
-  let queries=$state(0),events=$state<string[]>(['原型已就绪 · 本地样例']);
-  let amountOpen=$state(false),minDraft=$state(''),maxDraft=$state(''),amountError=$state('');
-  let candidate=$state('ready'),modelState=$state('ready'),collabState=$state('ready'),candidateTarget=$state('region');
-  let modelLoading=$state(false),generation=$state(0),modelResponse=$state('ready');
-  let allowSmb=$state(true),pageReadOnly=$state(false),contextReady=$state(true),queryPending=$state(false);
-  let page=$state(1),tab=$state(params.get('scene')==='detail'?'项目概况':'机会点'),sort=$state('金额降序'),search=$state(''),columnStage=$state(''),scrollNote=$state(''),flowPage=$state('overview');
-  let revision=$state(1),identityState=$state('normal'),dynamicTitle=$state(false),entity=$state<Entity>(entityAt(0));
-  let latestPolicy=$state('latest'),periodKind=$state('period'),windowMode=$state('current');
+  let queries=$state(0);
+  let events=$state<string[]>(['原型已就绪 · 本地样例']);
+  let amountOpen=$state(false);
+  let minDraft=$state('');
+  let maxDraft=$state('');
+  let amountError=$state('');
+  let candidate=$state('ready');
+  let modelState=$state('ready');
+  let collabState=$state('ready');
+  let candidateTarget=$state('region');
+  let modelLoading=$state(false);
+  let generation=$state(0);
+  let modelResponse=$state('ready');
+  let allowSmb=$state(true);
+  let pageReadOnly=$state(false);
+  let contextReady=$state(true);
+  let queryPending=$state(false);
+  let page=$state(1);
+  let tab=$state(params.get('scene')==='detail'?'项目概况':'机会点');
+  let sort=$state('金额降序');
+  let search=$state('');
+  let columnStage=$state('');
+  let scrollNote=$state('');
+  let flowPage=$state('overview');
+  let revision=$state(1);
+  let identityState=$state('normal');
+  let dynamicTitle=$state(false);
+  let entity=$state<Entity>(entityAt(0));
+  let latestPolicy=$state('latest');
+  let periodKind=$state('period');
+  let windowMode=$state('current');
   let timeMemory=$state<Record<string,{from:string;to:string}>>({day:{from:'2026-10-13',to:anchor},month:{from:'2026-08-01',to:'2026-09-30'},singleDay:{from:anchor,to:anchor},singleMonth:{from:'2026-09-01',to:'2026-09-30'},week:{from:'2026-10-12',to:'2026-10-18'},year:{from:'2026-01-01',to:'2026-12-31'},quarter:{from:'2026-07-01',to:'2026-09-30'}});
   type Snapshot={applied:Applied;page:number;tab:string;sort:string;search:string;columnStage:string;scroll:number;flowPage:string;revision:number;expanded:boolean;entity:Entity;instance:number;settings:{periodKind:string;latestPolicy:string;windowMode:string}};
-  let stack=$state<Snapshot[]>([]),instance=0,restored=$state(''),notice=$state('');
-  let chosenActions=$state(['theme','fullscreen','xlsx','pdf']),actionOutcome=$state('success'),actionState=$state(''),actionError=$state('');
-  let actionToken=0,lastAction='',lastExport=$state<unknown>(null);
-  const current=$derived(scene==='flow'?flowPage:scene),dense=$derived(current==='dense'||current==='list'||scene==='edge'),detail=$derived(current==='detail');
+  let stack=$state<Snapshot[]>([]);
+  let instance=0;
+  let restored=$state('');
+  let notice=$state('');
+  let chosenActions=$state(['theme','fullscreen','xlsx','pdf']);
+  let actionOutcome=$state('success');
+  let actionState=$state('');
+  let actionError=$state('');
+  let actionToken=0;
+  let lastAction='';
+  let lastExport=$state<unknown>(null);
+  const current=$derived(scene==='flow'?flowPage:scene);
+  const dense=$derived(current==='dense'||current==='list'||scene==='edge');
+  const detail=$derived(current==='detail');
   const regionLabels=$derived(applied.region.map(id=>regionNodes.flatMap(n=>[n,...n.children]).find(n=>n.id===id)?.label??id).join('、'));
-  const modelOptions=$derived(applied.mode==='month'||applied.mode==='singleMonth'?['通用模型','月度模型']:applied.mode==='week'?['通用模型','周度模型']:['通用模型','日度模型']);
-  const businessOptions=$derived((shown.dims['产业']??[]).flatMap(x=>x==='计算'?['基础设施 / 服务器','基础设施 / 网络']:x==='云'?['云服务 / 运维']:x==='存储'?['基础设施 / 存储']:['网络 / 交换机']));
+  const modelOptions=$derived.by(() => {
+    if (applied.mode==='month'||applied.mode==='singleMonth') {
+      return ['通用模型','月度模型'];
+    }
+    if (applied.mode==='week') {
+      return ['通用模型','周度模型'];
+    }
+    return ['通用模型','日度模型'];
+  });
+  const businessOptions=$derived((shown.dims['产业']??[]).flatMap(x=>{
+    if (x==='计算') {
+      return ['基础设施 / 服务器','基础设施 / 网络'];
+    }
+    if (x==='云') {
+      return ['云服务 / 运维'];
+    }
+    if (x==='存储') {
+      return ['基础设施 / 存储'];
+    }
+    return ['网络 / 交换机'];
+  }));
   function groups(region:string[],business:string[]){const allowed=region.some(x=>['region:AP','office:TH','office:SG'].includes(x))?['授权小组 B']:['授权小组 A','授权小组 B'];return business.length?allowed.filter(x=>business.some(v=>v.includes('服务器'))?x==='授权小组 A':x==='授权小组 B'):allowed;}
   const collabOptions=$derived(groups(shown.region,shown.dims['业务类型']??[]));
-  const rows=$derived.by(()=>{const start=(page-1)*6,term=search,stage=columnStage,ascending=sort==='金额升序';return Array.from({length:6},(_,i)=>i+start).filter(i=>(!term||entityAt(i).name.includes(term))&&(!stage||(i%2?'方案':'验证')===stage)).sort(ascending?(a,b)=>b-a:(a,b)=>a-b);});
+  const rows=$derived.by(()=>{const start=(page-1)*6;
+  const term=search;
+  const stage=columnStage;
+  const ascending=sort==='金额升序';return Array.from({length:6},(_,i)=>i+start).filter(i=>(!term||entityAt(i).name.includes(term))&&(!stage||(i%2?'方案':'验证')===stage)).sort(ascending?(a,b)=>b-a:(a,b)=>a-b);});
   const amounts=$derived(applied.amount?`${applied.amount.min??'不限'} ～ ${applied.amount.max??'不限'} ${applied.currency==='RMB'?'元':'美元'}`:'全部金额');
-  const periodLabel=$derived(applied.period.selection.mode==='last12Months'?periodRangeLabel(applied.period):applied.period.selection.mode==='year'?applied.period.selection.value+' 年':applied.period.selection.mode==='quarter'?applied.period.selection.value.replace('-Q',' 年 Q'):applied.period.selection.value);
-  const title=$derived(!contextReady?'正在初始化页面':identityState==='missing'?'项目名称暂缺':detail?entity.name+(longTitle?'——多区域协同建设与智能运维年度重点项目':''):dense?'机会点清单':scene==='time'?'时间与模型联动':scene==='money'?'预签金额分析':'项目地图'+(dynamicTitle?' · '+periodLabel:''));
-  const period=$derived(scene==='contract'?applied.months.join('、')||'未选月份':(scene==='time'||(!detail&&periodKind!=='period'))?`${applied.from} ～ ${applied.to}`:detail?`${applied.month}-01 ～ ${monthEnd(applied.month)}`:`${applied.period.from} ～ ${applied.period.to}`);
+  const periodLabel=$derived.by(() => {
+    if (applied.period.selection.mode==='last12Months') {
+      return periodRangeLabel(applied.period);
+    }
+    if (applied.period.selection.mode==='year') {
+      return applied.period.selection.value+' 年';
+    }
+    if (applied.period.selection.mode==='quarter') {
+      return applied.period.selection.value.replace('-Q',' 年 Q');
+    }
+    return applied.period.selection.value;
+  });
+  const title=$derived.by(() => {
+    if (!contextReady) {
+      return '正在初始化页面';
+    }
+    if (identityState==='missing') {
+      return '项目名称暂缺';
+    }
+    if (detail) {
+      return entity.name+(longTitle?'——多区域协同建设与智能运维年度重点项目':'');
+    }
+    if (dense) {
+      return '机会点清单';
+    }
+    if (scene==='time') {
+      return '时间与模型联动';
+    }
+    if (scene==='money') {
+      return '预签金额分析';
+    }
+    return '项目地图'+(dynamicTitle?' · '+periodLabel:'');
+  });
+  const period=$derived.by(() => {
+    if (scene==='contract') {
+      return applied.months.join('、')||'未选月份';
+    }
+    if ((scene==='time'||(!detail&&periodKind!=='period'))) {
+      return `${applied.from} ～ ${applied.to}`;
+    }
+    if (detail) {
+      return `${applied.month}-01 ～ ${monthEnd(applied.month)}`;
+    }
+    return `${applied.period.from} ～ ${applied.period.to}`;
+  });
   const effectiveDimensions=$derived(Object.fromEntries(Object.entries(applied.dims).filter(([key,v])=>v.length&&!(['是否突破','是否上量'].includes(key)&&v.length===2))));
-  const effectiveRequest=$derived({region:applied.region,dimensions:effectiveDimensions,currency:applied.currency,field:applied.currency==='RMB'?'amount_rmb':'amount_usd',unit:applied.currency==='RMB'?'元':'美元',amount:applied.amount,months:scene==='contract'?applied.months:undefined,range:scene==='time'?{from:applied.from,to:applied.to}:detail?{from:applied.month+'-01',to:monthEnd(applied.month)}:applied.period,window:windowMode==='ytd'?{from:(scene==='time'?applied.from:applied.period.from).slice(0,4)+'-01-01',to:scene==='time'?applied.to:applied.period.to,kind:'yearToDate'}:{kind:'selectedPeriod'},aggregation:scene==='time'?applied.mode:applied.period.selection.mode,scope:'local-prototype-only'});
+  const effectiveRange = $derived.by(() => {
+    if (scene === 'time') return { from: applied.from, to: applied.to };
+    return detail ? { from: applied.month + '-01', to: monthEnd(applied.month) } : applied.period;
+  });
+  const effectiveRequest=$derived({region:applied.region,dimensions:effectiveDimensions,currency:applied.currency,field:applied.currency==='RMB'?'amount_rmb':'amount_usd',unit:applied.currency==='RMB'?'元':'美元',amount:applied.amount,months:scene==='contract'?applied.months:undefined,range:effectiveRange,window:windowMode==='ytd'?{from:(scene==='time'?applied.from:applied.period.from).slice(0,4)+'-01-01',to:scene==='time'?applied.to:applied.period.to,kind:'yearToDate'}:{kind:'selectedPeriod'},aggregation:scene==='time'?applied.mode:applied.period.selection.mode,scope:'local-prototype-only'});
   const paused=$derived(!contextReady||![candidate,modelState,collabState].every(x=>x==='ready'||x==='readonly'));
   const dims=[{id:'F05',label:'产业',options:['计算','云','存储','网络']},{id:'F07',label:'客户分类',options:['NA','KC','商业客户','SMB']},{id:'F08',label:'行业',options:[]},{id:'F09',label:'父子客户',options:['父客户','子客户']},{id:'F10',label:'活动类型',options:['拜访','研讨会','方案交流']},{id:'F11',label:'业务类型',options:[]},{id:'F12',label:'跨 BG 协同',options:['计算 BG','云 BG','网络 BG']},{id:'F13',label:'项目级别',options:['重点项目','一般项目','未立项']},{id:'F14',label:'超期状态',options:['未超期','超期（演示档位）']},{id:'F15',label:'机会点阶段',options:['识别','验证','方案','商务']},{id:'F16',label:'无接触天数',options:['30天（演示档位）','60天（演示档位）','90天（演示档位）']},{id:'F17',label:'客户排序',options:['内部客户','外部客户']},{id:'F18',label:'是否突破',options:[]},{id:'F19',label:'是否上量',options:[]},{id:'F21',label:'框架执行率',options:['低档（边界待绑定）','高档（边界待绑定）']},{id:'F22',label:'销毛率偏差',options:['负偏差','零偏差','正偏差']},{id:'F23',label:'激励策略',options:['策略 A','策略 B']},{id:'F24',label:'协同小组',options:[]}];
   const monthOptions=Array.from({length:12},(_,i)=>{const d=new Date(2026,8-i,1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;});
@@ -65,18 +177,30 @@
   function applyPeriod(next:PeriodRange,anchor:string){if(next.selection.mode==='month'&&next.selection.value>latest&&latestPolicy!=='allow'){notice='所选月超过数据域最新期 '+latest+'，已应用期间保持';return;}commit({period:next,periodAnchor:anchor,month:next.to.slice(0,7)},'统计期间 '+next.selection.mode);}
   function changeRegion(values:string[]){let next={...shown.dims};const valid=groups(values,next['业务类型']??[]);next['协同小组']=(next['协同小组']??[]).filter(v=>valid.includes(v));commit({region:values,dims:next},'区域更新；只校验依赖的协同小组，保留产业/行业等无关条件');}
   function displayDimension(label:string,values:string[]){if(label==='行业')return values.map(id=>industryNodes.flatMap(n=>[n,...n.children]).find(n=>n.id===id)?.label??id).join('、');if(['是否突破','是否上量'].includes(label))return values.map(v=>v==='0'?'否（0）':'是（1）').join('、');return values.join('、');}
-  function dimension(label:string,value:string[]){let next={...shown.dims,[label]:value};if(label==='产业'){const valid=value.flatMap(x=>x==='计算'?['基础设施 / 服务器','基础设施 / 网络']:x==='云'?['云服务 / 运维']:x==='存储'?['基础设施 / 存储']:['网络 / 交换机']);const old=next['业务类型']??[];next['业务类型']=old.filter(v=>valid.includes(v));if(next['业务类型'].length!==old.length||!value.length)next['协同小组']=[];}if(label==='业务类型'){const valid=groups(shown.region,value);next['协同小组']=(next['协同小组']??[]).filter(v=>valid.includes(v));}commit({dims:next},label+'更新；只清理失效后代');}
+  function dimension(label:string,value:string[]){let next={...shown.dims,[label]:value};if(label==='产业'){const valid=value.flatMap(x=>{
+    if (x==='计算') {
+      return ['基础设施 / 服务器','基础设施 / 网络'];
+    }
+    if (x==='云') {
+      return ['云服务 / 运维'];
+    }
+    if (x==='存储') {
+      return ['基础设施 / 存储'];
+    }
+    return ['网络 / 交换机'];
+  });const old=next['业务类型']??[];next['业务类型']=old.filter(v=>valid.includes(v));if(next['业务类型'].length!==old.length||!value.length)next['协同小组']=[];}if(label==='业务类型'){const valid=groups(shown.region,value);next['协同小组']=(next['协同小组']??[]).filter(v=>valid.includes(v));}commit({dims:next},label+'更新；只清理失效后代');}
   function constrainSmb(allowed:boolean){allowSmb=allowed;commit({dims:{...shown.dims,'客户分类':(shown.dims['客户分类']??[]).filter(x=>allowed||x!=='SMB')}},'客户上下文约束改变，校验 SMB 选值');}
   function syncUrl(){history.replaceState(null,'','?'+new URLSearchParams({scene,variant}));}
   function invalidateTasks(){generation++;modelLoading=false;actionToken++;if(actionState)log(actionState+'：页面离开，任务已作废');actionState='';actionError='';if(amountOpen)closeMoney();}
-  function chooseScene(v:string){invalidateTasks();notice='';settingsOpen=['edge','time'].includes(v);scene=v;flowPage='overview';applied=defaults();pendingPatch={};page=1;tab=v==='detail'?'项目概况':'机会点';sort='金额降序';search='';columnStage='';expanded=false;queries=0;stack=[];restored='';candidate=modelState=collabState='ready';pageReadOnly=false;contextReady=true;queryPending=false;identityState='normal';entity=entityAt(0);longTitle=v==='edge';syncUrl();log('切换场景：'+scenes.find(x=>x[0]===v)?.[1]);}
+  function chooseScene(v:string){invalidateTasks();notice='';settingsOpen=['edge','time'].includes(v);scene=v;flowPage='overview';applied=defaults();pendingPatch={};page=1;tab=v==='detail'?'项目概况':'机会点';sort='金额降序';search='';columnStage='';expanded=false;queries=0;stack=[];restored='';collabState='ready';modelState='ready';candidate='ready';pageReadOnly=false;contextReady=true;queryPending=false;identityState='normal';entity=entityAt(0);longTitle=v==='edge';syncUrl();log('切换场景：'+scenes.find(x=>x[0]===v)?.[1]);}
   function cycle(delta:number){variant=layouts[(layouts.findIndex(x=>x[0]===variant)+delta+3)%3][0];syncUrl();log('布局切换 '+variant+'；已应用值不变');}
   function measure(){if(!filterRow)return;const children=Array.from(filterRow.children) as HTMLElement[];if(!children.length)return;const top=children[0].offsetTop;firstCount=children.filter(c=>c.offsetTop===top).length;overflow=firstCount<children.length;firstRowHeight=Math.max(...children.filter(c=>c.offsetTop===top).map(c=>c.offsetHeight));children.forEach(c=>c.inert=dense&&!expanded&&c.offsetTop!==top);}
   onMount(()=>{const ro=new ResizeObserver(measure);ro.observe(filterRow);return()=>ro.disconnect();});
   $effect(()=>{scene;variant;dense;detail;width;expanded;identityState;applied;pendingPatch;pageReadOnly;modelState;tick().then(measure);});
   function money(){minDraft=shown.amount?.min?.toString()??'';maxDraft=shown.amount?.max?.toString()??'';amountError='';moneyPanel.showModal();amountOpen=true;}
   function closeMoney(){moneyPanel.close();amountOpen=false;amountError='';}
-  function applyMoney(){const min=minDraft.trim()===''?null:Number(minDraft),max=maxDraft.trim()===''?null:Number(maxDraft);if((min!==null&&(!Number.isFinite(min)||min<0))||(max!==null&&(!Number.isFinite(max)||max<0))||(min!==null&&max!==null&&min>=max)){amountError='请输入有限非负数；双边区间的下限须小于上限。';return;}commit({amount:min===null&&max===null?null:{min,max}},'应用金额范围');closeMoney();}
+  function applyMoney(){const min=minDraft.trim()===''?null:Number(minDraft);
+  const max=maxDraft.trim()===''?null:Number(maxDraft);if((min!==null&&(!Number.isFinite(min)||min<0))||(max!==null&&(!Number.isFinite(max)||max<0))||(min!==null&&max!==null&&min>=max)){amountError='请输入有限非负数；双边区间的下限须小于上限。';return;}commit({amount:min===null&&max===null?null:{min,max}},'应用金额范围');closeMoney();}
   function currency(v:string){if(v!==shown.currency)commit({currency:v,amount:null},'切换币种并清空金额');}
   async function models(response=modelResponse,delay=700){const id=++generation;modelLoading=true;modelState='loading';log('模型候选请求代次 '+id+'，范围 '+applied.from+'～'+applied.to);await new Promise(r=>setTimeout(r,delay));if(id!==generation){log('拒绝迟到'+(response==='failed'?'失败':'成功')+'：代次 '+id);return;}modelLoading=false;modelState=response;if(response==='ready'){applied={...applied,dims:{...applied.dims,'模型':(applied.dims['模型']??[]).filter(x=>modelOptions.includes(x))}};query('模型候选就绪，保留合法交集');}else{queryPending=true;log('模型候选 '+stateText[response]+'；保留原合法选值，查询暂停');}}
   function dates(from:string,to:string,nextMode=applied.mode){notice='';const latestValue=['month','singleMonth'].includes(nextMode)?monthEnd(latest):anchor;if(latestPolicy==='latest'&&to>latestValue){notice='超出该数据域最新期 '+latestValue+'；保留上次已应用期间';log('拒绝超出最新期');return;}if(latestPolicy==='complete'&&to>(['month','singleMonth'].includes(nextMode)?monthEnd(latest):'2026-10-18')){notice='所选期间尚未完成；当前仅允许完整期';return;}timeMemory={...timeMemory,[applied.mode]:{from:applied.from,to:applied.to},[nextMode]:{from,to}};const patch:Partial<Applied>={from,to,mode:nextMode};if(nextMode==='singleMonth'){patch.month=from.slice(0,7);patch.periodAnchor=patch.month;patch.period=resolvePeriodSelection({mode:'month',value:patch.month},new Date());}commit(patch,'时间模式/区间更新',false);if(!deferredApply){if(scene==='time'||scene==='edge')models();else query('时间范围应用');}}
@@ -88,11 +212,32 @@
   async function back(){const s=stack.at(-1);if(!s)return;notice='';invalidateTasks();stack=stack.slice(0,-1);flowPage=s.flowPage;entity=clone(s.entity);periodKind=s.settings.periodKind;latestPolicy=s.settings.latestPolicy;windowMode=s.settings.windowMode;pendingPatch={};if(s.revision!==revision){applied=defaults();page=1;tab='机会点';sort='金额降序';search='';columnStage='';expanded=false;restored='修订变化：不兼容快照已丢弃，恢复合法默认视图';}else{applied=clone(s.applied);page=s.page;tab=s.tab;sort=s.sort;search=s.search;columnStage=s.columnStage;expanded=s.expanded;restored=`已恢复来源 #${s.instance}：筛选、分页（${page}）、排序（${sort}）、Tab（${tab}）、表内搜索、表头条件（${columnStage||'不限'}）、展开、滚动（${s.scroll}px）`;}query('返回来源重新模拟查询');await tick();window.scrollTo(0,s.revision===revision?s.scroll:0);}
   function candidateState(v:string){if(candidateTarget==='region')candidate=v;else if(candidateTarget==='model'){generation++;modelLoading=false;modelState=v;}else collabState=v;log(candidateTarget+'候选状态：'+stateText[v]+'；合法选值保持');if(!paused&&queryPending)query('候选恢复就绪，执行待处理查询');}
   function invalidateContext(){invalidateTasks();contextReady=false;candidate='loading';stack=[];pendingPatch={};applied=defaults();lastExport=null;log('身份修订：旧筛选/返回/导出/异步任务失效');notice='可信上下文变化，正文暂停；重新初始化前不展示旧业务数据';}
-  async function initialize(){invalidateTasks();const id=generation;contextReady=false;candidate='loading';log('初始化：默认 → 参数(2026-08) → 导航覆盖(2026-09) → 校验 → 等候授权候选');await new Promise(r=>setTimeout(r,600));if(id!==generation)return;applied=defaults();entity=entityAt(0);contextReady=true;candidate=modelState=collabState='ready';notice='已使用新可信上下文初始化；导航输入覆盖参数，仅模拟一次查询';query('初始化候选就绪');}
+  async function initialize(){invalidateTasks();const id=generation;contextReady=false;candidate='loading';log('初始化：默认 → 参数(2026-08) → 导航覆盖(2026-09) → 校验 → 等候授权候选');await new Promise(r=>setTimeout(r,600));if(id!==generation)return;applied=defaults();entity=entityAt(0);contextReady=true;collabState='ready';modelState='ready';candidate='ready';notice='已使用新可信上下文初始化；导航输入覆盖参数，仅模拟一次查询';query('初始化候选就绪');}
   async function full(){if(actionOutcome==='unavailable'){notice='全屏能力不可用，界面保留';return;}try{if(actionOutcome==='failed')throw new Error('演示拒绝');if(document.fullscreenElement)await document.exitFullscreen();else await canvas.requestFullscreen();log('全屏状态切换，可按 Esc 退出');}catch{lastAction='全屏';actionError='全屏请求被拒绝，可以重试';}}
-  function action(name:string){if(actionState)return;lastAction=name;if(actionOutcome==='unavailable'){actionError=name+'：能力不可用';return;}const token=++actionToken,outcome=actionOutcome;actionError='';actionState=name;lastExport={target:name.startsWith('XLSX')?'opportunity-table':'整页',applied:clone(applied),request:clone(effectiveRequest),dimensions:clone(effectiveDimensions)};log(name+'：捕获已应用快照并开始模拟任务');setTimeout(()=>{if(token!==actionToken){log(name+'：拒绝旧页面迟到回执');return;}actionState='';if(outcome==='failed'){actionError=name+'：演示失败，可重试';log(actionError);}else{notice=name+'演示完成（未生成文件）';log(name+'：完成');}},900);}
+  function action(name:string){if(actionState)return;lastAction=name;if(actionOutcome==='unavailable'){actionError=name+'：能力不可用';return;}const token=++actionToken;
+  const outcome=actionOutcome;actionError='';actionState=name;lastExport={target:name.startsWith('XLSX')?'opportunity-table':'整页',applied:clone(applied),request:clone(effectiveRequest),dimensions:clone(effectiveDimensions)};log(name+'：捕获已应用快照并开始模拟任务');setTimeout(()=>{if(token!==actionToken){log(name+'：拒绝旧页面迟到回执');return;}actionState='';if(outcome==='failed'){actionError=name+'：演示失败，可重试';log(actionError);}else{notice=name+'演示完成（未生成文件）';log(name+'：完成');}},900);}
   function retryAction(){if(lastAction==='全屏')full();else action(lastAction);}
   function keyboard(e:KeyboardEvent){if((e.target as HTMLElement).closest('input,textarea,select,button,[contenteditable],dialog,[popover]'))return;if(e.key==='ArrowLeft')cycle(-1);if(e.key==='ArrowRight')cycle(1);}
+
+  function dimensionOptions(d: (typeof dims)[number]) {
+    if (d.id === 'F11') return businessOptions;
+    if (d.id === 'F24') return collabOptions;
+    if (d.id === 'F07') return d.options.filter(v => allowSmb || v !== 'SMB');
+    if (d.id === 'F18' || d.id === 'F19') return [{value:'1',label:'是（1）'},{value:'0',label:'否（0）'}];
+    return d.options;
+  }
+
+  function dimensionReason(id: string): string {
+    if (pageReadOnly) return '上级锁定，只读';
+    if (id === 'F11') return '请先选择产业';
+    if (id !== 'F24') return '';
+    return collabOptions.length ? stateText[collabState] : '当前区域与业务类型没有可用候选';
+  }
+
+  function retryTarget(label: string): 'region' | 'model' | 'collab' {
+    if (label === '区域') return 'region';
+    return label === '模型' ? 'model' : 'collab';
+  }
 </script>
 
 
@@ -114,7 +259,7 @@
   <section class="ioc-header layout-{variant}" aria-label="IOC 公共页头">
     {#if scene!=='contract'}<div class="identity"><div class="titleline">{#if stack.length}<button class="back" aria-label="返回来源" onclick={back}>←</button>{/if}<h1>{title}{#if longTitle&&!detail}——全球商业客户跨区域协同建设与重点项目经营分析专题看板{/if}</h1></div>
       {#if detail&&contextReady&&identityState!=='missing'}<div class="tags"><span class="code">项目编码：{entity.id}</span>{#each [...entity.tags,...(longTitle?['海外','跨 BG 协同','年度跟踪']:[])] as t}<span class="tag tag-{tagTone[t]??'neutral'}">{t}</span>{/each}</div>{/if}
-      <p class="description">{identityState==='loading'?'正在加载身份信息，当前合法筛选保持':identityState==='failed'?'身份信息加载失败，可在演示设置重试，已知身份保持':identityState==='missing'?'业务信息暂缺':detail?'项目身份来自显式导航实体键 · 详情仅接受单月':scene==='time'?'独立单日、月、范围及模式联动；周协议为草案':'按区域、期间查看项目与机会点进展'}{#if identityState!=='missing'}<span class="refresh">数据刷新：2026-10-18 08:30</span>{/if}</p>
+      <p class="description">{#if identityState==='loading'}正在加载身份信息，当前合法筛选保持{:else if identityState==='failed'}身份信息加载失败，可在演示设置重试，已知身份保持{:else if identityState==='missing'}业务信息暂缺{:else if detail}项目身份来自显式导航实体键 · 详情仅接受单月{:else if scene==='time'}独立单日、月、范围及模式联动；周协议为草案{:else}按区域、期间查看项目与机会点进展{/if}{#if identityState!=='missing'}<span class="refresh">数据刷新：2026-10-18 08:30</span>{/if}</p>
     </div>{/if}
     <div class="filterarea"><div bind:this={filterRow} class="filters" class:collapsed={dense&&!expanded&&overflow} style:max-height={dense&&!expanded&&overflow?firstRowHeight+'px':undefined}>
       <div class="field"><span>区域</span><TreeSelect label="区域" nodes={regionNodes} value={shown.region} disabled={pageReadOnly||candidate!=='ready'} reason={pageReadOnly?'整页只读':stateText[candidate]} onchange={changeRegion}/></div>
@@ -125,7 +270,7 @@
       {#if dense||scene==='money'}<div class="field"><span>预签金额</span><button class="amount" disabled={pageReadOnly} onclick={money}>{amounts} ⌄</button></div>{/if}
       {#if dense}{#each dims as d}<div class="field"><span>{d.label}</span>
         {#if d.id==='F08'}<TreeSelect label="行业" nodes={industryNodes} value={shown.dims['行业']??[]} disabled={pageReadOnly} onchange={v=>dimension('行业',v)}/>
-        {:else}<MultiSelect label={d.label} options={d.id==='F11'?businessOptions:d.id==='F24'?collabOptions:d.id==='F07'?d.options.filter(v=>allowSmb||v!=='SMB'):['F18','F19'].includes(d.id)?[{value:'1',label:'是（1）'},{value:'0',label:'否（0）'}]:d.options} value={shown.dims[d.label]??[]} allMeansUnlimited={['F18','F19'].includes(d.id)} disabled={pageReadOnly||(d.id==='F11'&&!businessOptions.length)||(d.id==='F24'&&(collabState!=='ready'||!collabOptions.length))} reason={pageReadOnly?'上级锁定，只读':d.id==='F11'?'请先选择产业':d.id==='F24'?(!collabOptions.length?'当前区域与业务类型没有可用候选':stateText[collabState]):''} onchange={v=>dimension(d.label,v)}/>{#if d.id==='F11'&&!businessOptions.length}<small class="dependent">需先选产业</small>{/if}{/if}
+        {:else}<MultiSelect label={d.label} options={dimensionOptions(d)} value={shown.dims[d.label]??[]} allMeansUnlimited={['F18','F19'].includes(d.id)} disabled={pageReadOnly||(d.id==='F11'&&!businessOptions.length)||(d.id==='F24'&&(collabState!=='ready'||!collabOptions.length))} reason={dimensionReason(d.id)} onchange={v=>dimension(d.label,v)}/>{#if d.id==='F11'&&!businessOptions.length}<small class="dependent">需先选产业</small>{/if}{/if}
       </div>{/each}{#each flags as f}<label class="flag" title={f[0]==='F03'?'只影响显式绑定的客户指标':''}><input type="checkbox" disabled={pageReadOnly} checked={!!shown.flags[f[0]]} onchange={e=>commit({flags:{...shown.flags,[f[0]]:e.currentTarget.checked}},f[1])}/>{f[1]}</label>{/each}{/if}
       {#if scene==='time'}<div class="field"><Select label="时间形态" value={shown.mode} disabled={pageReadOnly} options={[{value:'singleDay',label:'独立单日'},{value:'singleMonth',label:'独立单月'},{value:'day',label:'日范围'},{value:'month',label:'月范围'},{value:'week',label:'周（ISO 草案）'},{value:'year',label:'年'},{value:'quarter',label:'季'},{value:'rolling',label:'近一年'},{value:'legacy',label:'旧系统周（不可用）'}]} onchange={mode}/></div><div class="field"><TimeControl mode={shown.mode} from={shown.from} to={shown.to} disabled={pageReadOnly} onchange={(from,to)=>dates(from,to)}/></div>{/if}
       {#if scene==='time'||scene==='edge'}<div class="field"><span>模型</span><MultiSelect label="模型" options={modelOptions} value={shown.dims['模型']??[]} disabled={pageReadOnly||modelState!=='ready'} reason={stateText[modelState]} onchange={v=>dimension('模型',v)}/><small>{stateText[modelState]}</small></div>{/if}
@@ -141,12 +286,12 @@
   </section>
   {#if scene==='time'}<section class="time-options"><span>含锚点日的近 N 天</span>{#each [1,7,30,90] as n}<button disabled={pageReadOnly||!['day','singleDay'].includes(applied.mode)} onclick={()=>recent(n)}>近{n}天</button>{/each}{#if ['month','singleMonth'].includes(applied.mode)}{#each [1,3,12] as n}<button onclick={()=>recentMonths(n)}>近{n}完整月</button>{/each}{/if}<span>最新月 {latest}；最新日 {anchor}；完整日截止 10-18</span></section>{/if}
   {#if pageReadOnly}<div class="status">本页只读：来自上级锁定视图；保留已应用值，控件不提交。</div>{/if}
-  {#each [['区域',candidate],['模型',modelState],['协同小组',collabState]].filter(([,s])=>s!=='ready') as [label,s]}<div class="status">{label}：{stateText[s]}。{s==='readonly'?'来自上级，只读；与无权限不同。':'保留合法已选值；不可信候选不会回退全部，依赖查询暂停。'}{#if s==='failed'}<button onclick={()=>{candidateTarget=label==='区域'?'region':label==='模型'?'model':'collab';if(label==='模型')models();else candidateState('ready');}}>重试{label}候选</button>{/if}</div>{/each}
+  {#each [['区域',candidate],['模型',modelState],['协同小组',collabState]].filter(([,s])=>s!=='ready') as [label,s]}<div class="status">{label}：{stateText[s]}。{s==='readonly'?'来自上级，只读；与无权限不同。':'保留合法已选值；不可信候选不会回退全部，依赖查询暂停。'}{#if s==='failed'}<button onclick={()=>{candidateTarget=retryTarget(label);if(label==='模型')models();else candidateState('ready');}}>重试{label}候选</button>{/if}</div>{/each}
   {#if Object.keys(pendingPatch).length}<div class="draftbanner">待应用草稿：{JSON.stringify(pendingPatch)}<button onclick={applyDraft}>应用全部草稿</button><button onclick={()=>{pendingPatch={};log('取消全部草稿；已应用状态保持');}}>取消全部草稿</button></div>{/if}
   {#if actionError}<div class="notice" role="alert">{actionError}<button onclick={retryAction}>重试操作</button></div>{/if}
   {#if restored}<div class="restored">✓ {restored}</div>{/if}{#if notice}<div class="notice" role="status">{notice}<button aria-label="关闭提示" onclick={()=>notice=''}>×</button></div>{/if}
   <div class="scope"><span>查询期间：<b>{period}</b></span><span>币种 / 金额：{applied.currency} · {amounts}</span><span class="querycount">模拟查询提交 {queries} 次{paused?' · 暂停':''}</span></div>
-  <div class="period-info">查询窗口：{windowMode==='ytd'?'年初累计':'所选当期'} · 数据最新期：{scene==='time'?anchor:latest} · 完成状态：{latestPolicy==='allow'?'允许未完成期（演示声明）':latestPolicy==='missing'?'本期缺数':'按所选数据期策略'}</div>
+  <div class="period-info">查询窗口：{windowMode==='ytd'?'年初累计':'所选当期'} · 数据最新期：{scene==='time'?anchor:latest} · 完成状态：{#if latestPolicy==='allow'}允许未完成期（演示声明）{:else if latestPolicy==='missing'}本期缺数{:else}按所选数据期策略{/if}</div>
   {#if scene==='contract'}<div class="contract-note">按月份集合匹配：<b>{applied.months.join('、')||'未选择'}</b>。选 1 月和 3 月不包含 2 月。</div>{/if}
   {#if scene==='flow'}<div class="flowbar"><span>业务链路：<b>{{overview:'① 概览',list:'② 列表',detail:'③ 详情'}[flowPage]}</b> · 来源实例 {stack.map(s=>s.instance).join(' → ')||'无'}</span>{#if flowPage==='overview'}<Button variant="primary" onclick={()=>go('list')}>进入机会点清单 →</Button>{:else if flowPage==='list'}<Button variant="primary" onclick={()=>go('detail',0)}>打开首条项目详情 →</Button><button onclick={()=>go('detail',undefined,true)}>模拟缺少实体键</button>{/if}{#if stack.length}<button onclick={()=>{revision++;notice='已模拟文档修订变化，返回时验证快照兼容性。';}}>模拟修订变化</button>{/if}</div>{/if}
   {#if !contextReady}<section class="emptybody">可信上下文尚未就绪，旧数据与详情已失效。<button onclick={initialize}>初始化新上下文</button></section>

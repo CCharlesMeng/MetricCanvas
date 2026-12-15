@@ -17,8 +17,10 @@ const failure=():DqeSimItemResult=>({code:'DQE_SIM_UNSUPPORTED_QUERY',retDesc:'�
 /** Synthetic only: 1205 September approvals, 8 October approvals, one missing basic match. */
 export function rejectionSimRows():Row[]{
   return Array.from({length:1213},(_,index)=>{
-    const october=index>=1205,local=october?index-1205:index;
-    const business=(october?10000:0)+Math.floor(local/2),office=offices[business%4];
+    const october=index>=1205;
+    const local=october?index-1205:index;
+    const business=(october?10000:0)+Math.floor(local/2);
+    const office=offices[business%4];
     const approvalTime=`2026-${october?'10':'09'}-${String(local%28+1).padStart(2,'0')} 12:00:00`;
     return {'商务ID':`SIM-${String(business).padStart(5,'0')}`,'商务编码':`SIM-BIZ-${String(business).padStart(5,'0')}`,
       geo_pc_code:office[0],region_dept_code:office[1],rep_office_code:office[2],'地区部':office[3],'代表处':office[4],
@@ -32,7 +34,8 @@ const approvals=rejectionSimRows();
 const basics=[...new Map(approvals.map(row=>[row['商务ID'],row])).values()].filter(row=>row['商务ID']!=='SIM-00000');
 
 function isBasicQuery(input:RecordValue):boolean{
-  const dims=input.output_dims,metrics=input.output_metrics;
+  const dims=input.output_dims;
+  const metrics=input.output_metrics;
   return input.query_type===undefined&&Array.isArray(dims)&&dims.length===3&&basicFields.every(field=>dims.includes(field))&&Array.isArray(metrics)&&metrics.length===0;
 }
 function outputFields(input:RecordValue,object:boolean):string[]{
@@ -59,9 +62,11 @@ export function executeRejectionDetails(input:unknown):DqeSimItemResult|undefine
 }
 function matches(row:Row,condition:unknown,object:boolean):boolean{
   if(!record(condition))throw Error('condition');
-  const name=String(object?condition.field_name:condition.dim_name),values=object?condition.value_list:condition.dim_value_list;
+  const name=String(object?condition.field_name:condition.dim_name);
+  const values=object?condition.value_list:condition.dim_value_list;
   if(!Object.hasOwn(row,name)||!Array.isArray(values))throw Error('field');
-  const operator=condition.operator??'=',value=row[name];
+  const operator=condition.operator??'=';
+  const value=row[name];
   if(operator==='=')return condition.is_exclude===true?!values.includes(value):values.includes(value);
   if(values.length!==1||typeof value!=='string'||typeof values[0]!=='string')throw Error('range');
   if(operator==='>=')return value>=values[0];
@@ -73,7 +78,8 @@ function windowResult(input:RecordValue,rows:Row[],output:string[]):DqeSimItemRe
   if(!record(order))return failure();
   const sorted=sortDqeRows(rows,order,output);
   if(!sorted)return failure();
-  const offset=Number(order.offset??0),limit=Number(order.limit??Math.max(1,rows.length));
+  const offset=Number(order.offset??0);
+  const limit=Number(order.limit??Math.max(1,rows.length));
   if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1)return failure();
   return {code:'SUCCESS',data:sorted.slice(offset,offset+limit).map(row=>Object.fromEntries(output.map(field=>[field,row[field]]))),total_count:rows.length,dqe:{columns:[],orders:[],limit,offset,sql:null}};
 }

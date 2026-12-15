@@ -9,7 +9,8 @@ it('filters the actual business object by approver and period before counting',(
     {field_name:'审批完成时间',value_list:['2026-11-01 00:00:00'],operator:'>='},
     {field_name:'审批完成时间',value_list:['2026-11-30 23:59:59'],operator:'<='}
   ]},order:{order_by_field:'审批完成时间',type:'desc',offset:0,limit:10}};
-  const before=structuredClone(query),result=executeDqeItem(query);
+  const before=structuredClone(query);
+  const result=executeDqeItem(query);
   expect(result).toMatchObject({code:'SUCCESS',total_count:24});
   expect(result.data).toHaveLength(10);
   expect(result.data.every(row=>row['审批人姓名']==='合成审批人甲')).toBe(true);

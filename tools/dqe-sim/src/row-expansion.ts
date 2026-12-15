@@ -13,7 +13,8 @@ export function executeRowExpansion(item: unknown): DqeSimItemResult | undefined
   if (JSON.stringify(item.output_dims) !== JSON.stringify(dimensions) || JSON.stringify(item.output_metrics) !== '["row_amount"]' ||
     !record(item.filter) || item.filter.time !== undefined || !Array.isArray(item.filter.dims) || item.filter.dims.length !== 1 ||
     !Array.isArray(item.filter.metrics) || item.filter.metrics.length || !record(item.order)) return rejected();
-  const parent = item.filter.dims[0], order = item.order;
+  const parent = item.filter.dims[0];
+  const order = item.order;
   if (!record(parent) || parent.dim_name !== 'row_customer' || parent.operator !== undefined ||
     !Array.isArray(parent.dim_value_list) || parent.dim_value_list.length !== 1 || !['C01', 'C02', 'C03'].includes(String(parent.dim_value_list[0])) ||
     !Number.isSafeInteger(order.offset) || Number(order.offset) < 0 || !Number.isSafeInteger(order.limit) || Number(order.limit) < 1) return rejected();

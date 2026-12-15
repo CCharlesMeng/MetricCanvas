@@ -8,14 +8,24 @@ export function sortDqeRows<T extends Row>(rows: readonly T[], order: unknown, f
   if (order.order_by_field === undefined && order.type === undefined) return [...rows];
   if (typeof order.order_by_field !== 'string' || !fields.includes(order.order_by_field) ||
       (order.type !== 'asc' && order.type !== 'desc')) return;
-  const field = order.order_by_field, direction = order.type === 'asc' ? 1 : -1;
+  const field = order.order_by_field;
+  const direction = order.type === 'asc' ? 1 : -1;
   return [...rows].sort((left, right) => compare(left[field], right[field], direction, compareStrings));
 }
 function compare(a: unknown, b: unknown, direction: number, compareStrings?: (a: string, b: string) => number): number {
-  if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
+  if (a == null || b == null) {
+    if (a == null) {
+      if (b == null) {
+        return 0;
+      }
+      return 1;
+    }
+    return -1;
+  }
   if (!scalar(a) || !scalar(b)) return 0;
   if (typeof a === 'string' && typeof b === 'string' && compareStrings) return direction * compareStrings(a, b);
-  return direction * (a < b ? -1 : a > b ? 1 : 0);
+  if (a < b) return -direction;
+  return direction * (a > b ? 1 : 0);
 }
 
 function scalar(value: unknown): value is string | number | boolean {

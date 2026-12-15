@@ -11,7 +11,8 @@ const reject=():DqeSimItemResult=>({code:'DQE_SIM_UNSUPPORTED_QUERY',retDesc:'å¤
 /** Sim interprets ordinary DQE only; it has no pagedJoin orchestration. */
 export function executeMultiQueryTable(item:unknown):DqeSimItemResult|undefined {
  if(!record(item)||!Array.isArray(item.output_dims)||!item.output_dims.includes('rep_office_code'))return;
- const dims=item.output_dims,metrics=item.output_metrics;
+ const dims=item.output_dims;
+ const metrics=item.output_metrics;
  const same=(value:unknown,expected:string[])=>Array.isArray(value)&&JSON.stringify(value)===JSON.stringify(expected);
  const domain=same(dims,['rep_office_code','rep_office_name','region_dept_name'])&&same(metrics,[]);
  const meeting=same(dims,['rep_office_code','rep_office_name'])&&same(metrics,['analysis_meeting_rate']);
@@ -32,7 +33,9 @@ export function executeMultiQueryTable(item:unknown):DqeSimItemResult|undefined 
  const sorted = sortDqeRows(rows, order, [...dims, ...metrics]);
  if (!sorted) return reject();
  rows = sorted;
- const total=rows.length,offset=order.offset??0,limit=order.limit;
+ const total=rows.length;
+ const offset=order.offset??0;
+ const limit=order.limit;
  if(!Number.isSafeInteger(offset)||Number(offset)<0||(limit!==undefined&&(!Number.isSafeInteger(limit)||Number(limit)<1)))return reject();
  if(limit!==undefined)rows=rows.slice(Number(offset),Number(offset)+Number(limit));
  return {code:'SUCCESS',data:rows.map(row=>Object.fromEntries([...dims,...metrics].map(v=>[v,row[v]]))),total_count:total,dqe:{columns:[...dims.map(id=>({id,caption:id,data_type:'STRING' as const,type:'dimension' as const})),...metrics.map(id=>({id,caption:id,data_type:'NUMBER' as const,type:'metric' as const}))],orders:[],limit:limit===undefined?-1:Number(limit),offset:limit===undefined?-1:Number(offset),sql:null}};

@@ -20,7 +20,9 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
   const server=createDqeSimServer({logger:false});await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   const address=server.address();if(!address||typeof address==='string')throw Error('server');
   const exchanges:Array<{request:any;response:any}>=[];
-  const page=parsed.page,values=initialFilterValues(page.filters??[]),program=createSourceProgram(page,{gateway:createDqeGateway({endpoint:`http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,fetchImpl:async(input,init)=>{
+  const page=parsed.page;
+  const values=initialFilterValues(page.filters??[]);
+  const program=createSourceProgram(page,{gateway:createDqeGateway({endpoint:`http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,fetchImpl:async(input,init)=>{
     const response=await fetch(input,init);exchanges.push({request:JSON.parse(String(init!.body)),response:await response.clone().json()});return response;
   }})});
   async function read(purpose:'screen'|'complete'='screen'){

@@ -22,8 +22,8 @@ const ids = (rows: Array<Record<string, unknown>>, field = '项目编号') =>
   rows.map((row) => row[field]);
 const sorted = (field: string, direction: 'asc' | 'desc') =>
   [...fixture.projects].sort((a, b) => {
-    const x = Reflect.get(a, field),
-      y = Reflect.get(b, field);
+    const x = Reflect.get(a, field);
+    const y = Reflect.get(b, field);
     return (
       (direction === 'asc' ? 1 : -1) *
         (typeof x === 'number' && typeof y === 'number'
@@ -82,11 +82,13 @@ describe('query-result-where paged development page', () => {
         await expect
           .poll(() => {
             const s = snapshots.get(id);
-            return s?.status === 'ready'
-              ? ids(s.rows, 'project-id').sort()
-              : s?.status === 'empty'
-                ? []
-                : null;
+            if (s?.status === 'ready') {
+              return ids(s.rows, 'project-id').sort();
+            }
+            if (s?.status === 'empty') {
+              return [];
+            }
+            return null;
           })
           .toEqual(expectedIds);
       }

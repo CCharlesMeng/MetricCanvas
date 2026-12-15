@@ -16,7 +16,8 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
   const order = value.order;
   const allowed = main ? ['项目编号', '项目名称', '状态', '启用', '日期', '采集时间', '金额', '时长'] : ['项目编号', '项目名称', '金额', '得分'];
   if (Object.keys(order).some(key => !['order_by_field', 'type', 'limit', 'offset'].includes(key))) return reject();
-  const limit = order.limit, offset = order.offset ?? 0;
+  const limit = order.limit;
+  const offset = order.offset ?? 0;
   if ((limit !== undefined && (!Number.isSafeInteger(limit) || Number(limit) <= 0)) || !Number.isSafeInteger(offset) || Number(offset) < 0 || (order.offset !== undefined && limit === undefined) || (!main && (limit !== undefined || order.offset !== undefined))) return reject();
   let rows: RecordValue[];
   if (main) {
