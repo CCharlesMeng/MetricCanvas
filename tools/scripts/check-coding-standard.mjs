@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 
-export const RULESET_VERSION = 'r10-v2';
+export const RULESET_VERSION = 'r10-v3';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -226,16 +226,83 @@ export function categoryOf(file) {
 
 // ---- 解析与分析 -----------------------------------------------------------
 
-function scriptBlocks(file, text) {
+// Svelte 的表达式入口还包括 if 条件、each 键、动态元素标签和解构默认值。
+// 只取最外层的 JS/TS 片段，内部表达式统一由 TS 遍历，避免重复报告。
+const EXPRESSION_FIELDS = new Set(['expression', 'test', 'key', 'tag', 'right', 'init']);
+
+function templateBlocks(root, typed) {
+  const blocks = new Map();
+  function collect(node, field) {
+    if (Array.isArray(node)) {
+      for (const child of node) collect(child, field);
+      return;
+    }
+    if (!node?.type) return;
+    // @const 的合成声明起点不含大括号后的可选空格，直接取解构和初值。
+    if (node.type === 'ConstTag') return collect(node.declaration.declarations);
+    const expression = EXPRESSION_FIELDS.has(field);
+    if (expression || field === 'declaration') {
+      // 编译器也会为静态标签和缩写指令合成 Literal 或 Identifier。
+      if (!node.loc && (node.type === 'Identifier' || node.type === 'Literal')) return;
+      const { start, end } = node;
+      blocks.set(`${start}:${end}`, { start, end, typed, expression });
+      return;
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (key === 'key' && node.type !== 'EachBlock' && !node.computed) continue;
+      collect(child, key);
+    }
+  }
+  collect(root.options?.attributes);
+  collect(root.fragment);
+  return [...blocks.values()].sort((a, b) => a.start - b.start);
+}
+
+function parseComponent(file, text) {
+  try {
+    // Svelte 会移除起始 BOM。用等长空格占位，使返回的偏移仍对应原文件。
+    return parse(text.replace(/^\uFEFF/, ' '), { modern: true, filename: file });
+  } catch (error) {
+    const at = error.start ? `:${error.start.line}:${error.start.column + 1}` : '';
+    throw new Error(`${file}${at}: ${error.message}`, { cause: error });
+  }
+}
+
+function sourceBlocks(file, text) {
   if (!file.endsWith('.svelte')) {
     return [{ start: 0, end: text.length, typed: /\.[cm]?ts$/.test(file) }];
   }
-  const root = parse(text, { modern: true, filename: file });
-  return [root.module, root.instance].filter(Boolean).map((script) => ({
+  const root = parseComponent(file, text);
+  const scripts = [root.module, root.instance].filter(Boolean).map((script) => ({
     start: script.content.start,
     end: script.content.end,
     typed: script.attributes.some((a) => a.name === 'lang' && a.value[0]?.data === 'ts'),
   }));
+  const typed = scripts.some((script) => script.typed);
+  return scripts.concat(templateBlocks(root, typed));
+}
+
+function parseBlock(file, text, { start, end, expression }) {
+  const source = text.slice(start, end);
+  const offset = expression ? start - 1 : start;
+  // 括号让对象与函数表达式保持原语义。规则从原节点开始，扣除左括号偏移。
+  const ast = ts.createSourceFile(
+    file.endsWith('.svelte') ? 'script.ts' : file,
+    expression ? `(${source})` : source,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  if (ast.parseDiagnostics.length) {
+    const first = ast.parseDiagnostics[0];
+    const at = ts.computeLineAndCharacterOfPosition(
+      ts.computeLineStarts(text),
+      offset + first.start,
+    );
+    const message = ts.flattenDiagnosticMessageText(first.messageText, '\n');
+    throw new Error(`${file}:${at.line + 1}:${at.character + 1}: ${message}`);
+  }
+  const root = expression ? ast.statements[0].expression.expression : ast;
+  return { ast, root, offset };
 }
 
 /** 数字与字符串取规范化后的值，避免格式化器改写 .5 / 引号时让存量命中变成新增。 */
@@ -274,25 +341,16 @@ export function analyze(file, text) {
   };
   const lineCount = lineStarts.length - Number(text.endsWith('\n'));
   if (lineCount > MAX_FILE_LINES) push(FILE_LINES_RULE, 0, 'size', String(lineCount));
-  for (const { start, end, typed } of scriptBlocks(file, text)) {
-    const ast = ts.createSourceFile(
-      file.endsWith('.svelte') ? 'script.ts' : file,
-      text.slice(start, end),
-      ts.ScriptTarget.Latest,
-      true,
-    );
-    if (ast.parseDiagnostics.length) {
-      const first = ast.parseDiagnostics[0];
-      throw new Error(`${file}: ${ts.flattenDiagnosticMessageText(first.messageText, '\n')}`);
-    }
-    const rules = applicableRules(file, typed);
+  for (const block of sourceBlocks(file, text)) {
+    const { ast, root, offset } = parseBlock(file, text, block);
+    const rules = applicableRules(file, block.typed);
     const ctx = { ast };
     const visit = (n) => {
       for (const rule of rules) {
         for (const hit of [rule.match(n, ctx) ?? []].flat()) {
           push(
             rule.id,
-            start + hit.at.getStart(ast),
+            offset + hit.at.getStart(ast),
             rule.id === 'decimal-zero'
               ? hit.at.getText(ast)
               : fingerprint(hit.scope ?? hit.at, ast),
@@ -302,7 +360,7 @@ export function analyze(file, text) {
       }
       ts.forEachChild(n, visit);
     };
-    visit(ast);
+    visit(root);
   }
   return rows;
 }

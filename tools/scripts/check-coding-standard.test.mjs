@@ -89,7 +89,7 @@ test('with 语句与枚举初值', () => {
   assert.deepEqual(rules('t.js', 'const enumLike = { A: 1 };'), []);
 });
 
-test('Svelte：module 与 instance 脚本、行号偏移、模板不扫描、非 ts 脚本不查枚举', () => {
+test('Svelte：module 与 instance 脚本及模板共用原文件行号', () => {
   const text =
     '<script module lang="ts">\nconst x = .5;</script>\n<script lang="ts">\nvar y = 1;</script>\n{a ? b ? c : d : e}';
   assert.deepEqual(
@@ -97,9 +97,101 @@ test('Svelte：module 与 instance 脚本、行号偏移、模板不扫描、非
     [
       ['decimal-zero', 2],
       ['no-var', 4],
+      ['no-nested-ternary', 5],
     ],
   );
   assert.deepEqual(rules('S.svelte', '<script>const f = () => false;</script>'), []);
+});
+
+test('Svelte：条件、属性与多行回调保留原文件行列和脚本的产品范围', () => {
+  const text = [
+    '\uFEFF<script lang="ts">var x = 0;</script>',
+    '{#if x == 1}',
+    '  <button title="值 {.5}" onclick={(e: MouseEvent) => {',
+    '    debugger;',
+    '    pick(e.target!);',
+    '  }}>{item.hasOwnProperty(key)}</button>',
+    '{/if}',
+  ].join('\r\n');
+  assert.deepEqual(
+    analyze('apps/p/src/P.svelte', text).map((r) => [r.rule, r.line, r.col]),
+    [
+      ['no-var', 1, 20],
+      ['no-double-equals', 2, 6],
+      ['decimal-zero', 3, 21],
+      ['no-debugger', 4, 5],
+      ['non-null-assertion', 5, 10],
+      ['no-prototype-builtins', 6, 7],
+    ],
+  );
+  assert.ok(!rules('tests/P.svelte', text).includes('no-debugger'));
+});
+
+test('Svelte：循环、解构、键、指令、展开和声明的嵌套表达式各计一次', () => {
+  const text = [
+    '{#each rows.filter(x => x != "") as { count = .1 } (count == key)}',
+    '  {@const view = ok ? a : (b ? c : d)}',
+    '  <div class:active={count == 2} {...{ opacity: .4 }}>{@html fmt(.8)}</div>',
+    '{/each}',
+  ].join('\n');
+  assert.deepEqual(rules('P.svelte', text), [
+    'no-double-equals',
+    'decimal-zero',
+    'no-double-equals',
+    'no-nested-ternary',
+    'no-double-equals',
+    'decimal-zero',
+    'decimal-zero',
+  ]);
+});
+
+test('Svelte：@const 前允许空白，解构默认值与初始化表达式分别定位', () => {
+  const text = '{#if ok}{ @const { x = .5 } = get(.2) }{/if}';
+  assert.deepEqual(
+    analyze('P.svelte', text).map((r) => [r.rule, r.col]),
+    [
+      ['decimal-zero', text.indexOf('.5') + 1],
+      ['decimal-zero', text.indexOf('.2') + 1],
+    ],
+  );
+});
+
+test('Svelte：模板可独立出现，模块 TS 同样启用模板类型提示', () => {
+  assert.deepEqual(rules('P.svelte', '<script module lang="ts"></script>{(value as Row)!.id}'), [
+    'non-null-assertion',
+  ]);
+  const text =
+    '{#snippet view(x = .2)}<svelte:element this={x == 1 ? a : b} />{/snippet}{@render view(.5)}';
+  assert.deepEqual(rules('P.svelte', text), ['decimal-zero', 'no-double-equals', 'decimal-zero']);
+});
+
+test('Svelte：解构和类型注解中的静态属性名允许保留字，计算属性仍需检查', () => {
+  const text = [
+    '<script lang="ts"></script>',
+    '{#snippet view(row: { default: string })}{row.default}{/snippet}',
+    '{#each rows as { new: name, [a == b]: count }}{name}{count}{/each}',
+  ].join('\n');
+  assert.deepEqual(rules('P.svelte', text), ['no-double-equals']);
+});
+
+test('Svelte：静态标记、样式、注释、空值判断和回调内部独立三元不误报', () => {
+  const text = [
+    '<!-- {x == 1} -->',
+    '<svelte:element this="my-tag" title="x == .5">x == .5</svelte:element>',
+    '{#if x == null}{ready ? () => (x ? a : b) : other}{/if}',
+    '<style>p { opacity: .5; }</style>',
+  ].join('\n');
+  assert.deepEqual(rules('P.svelte', text), []);
+  assert.throws(() => analyze('P.svelte', '{#if x == }{/if}'), /P\.svelte:1:11/);
+});
+
+test('Svelte：模板表达式沿用脚本指纹，格式变化抵消，复制与替换产生增量', () => {
+  const base = '{row == "x"}';
+  assert.deepEqual(fresh(base, "\n<div title={row /* note */ == 'x'}></div>", 'P.svelte'), []);
+  assert.equal(fresh(base, base + base, 'P.svelte').length, 1);
+  assert.equal(fresh(base, '{row == "y"}', 'P.svelte').length, 1);
+  assert.deepEqual(fresh(base, '{row === "x"}', 'P.svelte'), []);
+  assert.deepEqual(fresh('<script>row == "x";</script>', base, 'P.svelte'), []);
 });
 
 test('范围与类别：产品 TS、Svelte、工程脚本、测试都在范围内', () => {
