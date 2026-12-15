@@ -287,11 +287,14 @@ http://127.0.0.1:4175/examples/esm.html
 
 | 示例 | 内容 |
 |---|---|
-| `report.html` | 完整静态报告 |
+| `report.html` | [报告加载与就绪状态](examples/report.mjs) |
 | `inline.html` | 最小仅内联页面 |
-| `query.html` | DQE 查询页面 |
+| `query.html` | [本地网关、筛选和分页](examples/query.mjs) |
+| `ai-summary.html` | [AI 总结请求与模拟响应](examples/ai-summary.mjs) |
 | `esm.html` | ES module 接入 |
-| `navigation.html` | 无导航适配器；由 `/pages/ioc-project-overview` 进入，概览→清单→详情 |
+| `navigation.html` | [内容服务集成应用](examples/navigation.mjs)从 `/pages/ioc-project-overview` 进入概览、清单和详情 |
+
+运行报告、查询、AI 总结和导航示例时，保留 HTML 与同名模块。`/pages/<id>` 也返回导航示例的 HTML，因此其中的脚本使用 `/examples/navigation.mjs` 绝对路径。
 
 页面协议见 [PAGE-METADATA.md](../../PAGE-METADATA.md)。
 

@@ -640,6 +640,26 @@ test('runtime UI moves retain filter and export suites whether only the new file
   }
 });
 
+test('Embed example modules and host HTML keep their actual consumer tests', () => {
+  for (const example of ['navigation', 'report', 'query', 'ai-summary']) {
+    const spec = example === 'navigation' ? 'host-export-permission.spec.ts' : 'embed.spec.ts';
+    const files = ['html', 'mjs'].map((ext) => `packages/embed/examples/${example}.${ext}`);
+    for (const changedFiles of [[files[0]], [files[1]], files]) {
+      const selection = selectPrBrowserTargets({ changedFiles });
+      assert.equal(selection.embed, true);
+      assert.deepEqual(selection.embedSpecs, [...DEFAULT_EMBED_SMOKE_SPECS, spec]);
+      assert.throws(
+        () =>
+          selectPrBrowserTargets({
+            changedFiles,
+            fileExists: (path) => path !== `packages/embed/tests/browser/${spec}`,
+          }),
+        (error) => error.message.includes(spec),
+      );
+    }
+  }
+});
+
 test('unavailable PR diff preserves every required chain, distinct from an empty diff', () => {
   const targets = selectPrBrowserTargets({ changedFiles: null });
   assert.equal(targets.platformEmbed, true);
@@ -660,6 +680,8 @@ test('unavailable PR diff preserves every required chain, distinct from an empty
     'url-cleanup.spec.ts',
     'report-image.spec.ts',
     'report-pdf.spec.ts',
+    'embed.spec.ts',
+    'host-export-permission.spec.ts',
   ]);
   assert.throws(
     () =>

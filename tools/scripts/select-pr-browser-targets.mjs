@@ -137,6 +137,17 @@ const BEHAVIOR_CHAIN_IMPACTS = [
     playgroundSpecs: ['tests/filters/business-result-slow-period.browser.ts'],
   },
   {
+    matches: (filePath) =>
+      /^packages\/embed\/examples\/(?:query|ai-summary|report)\.(?:html|mjs)$/.test(filePath),
+    embed: true,
+    embedSpecs: ['embed.spec.ts'],
+  },
+  {
+    matches: (filePath) => /^packages\/embed\/examples\/navigation\.(?:html|mjs)$/.test(filePath),
+    embed: true,
+    embedSpecs: ['host-export-permission.spec.ts'],
+  },
+  {
     matches: (filePath) => PLATFORM_SDK_RE.test(filePath),
     platform: true,
     platformEmbed: true,
