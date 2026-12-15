@@ -564,7 +564,7 @@ describe('conditional-compute-demand', (): void => {
   function state(page: Page): ReturnType<typeof createFilterState> {
     return createFilterState(initialFilterValues(page.filters ?? [], now));
   }
-  function period(mode: 'month' | 'quarter' | 'year') {
+  function period(mode: 'month' | 'quarter' | 'year'): { type: 'timeRange' } & ReturnType<typeof resolvePeriodSelection> {
     return {
       type: 'timeRange' as const,
       ...resolvePeriodSelection(

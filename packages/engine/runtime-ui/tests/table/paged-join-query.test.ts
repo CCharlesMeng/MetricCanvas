@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest';
 import document from '../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
-import { parsePage } from '@metriccanvas/page';
+import { parsePage, type Page } from '@metriccanvas/page';
 import { orchestrate } from '../../../runtime/src/orchestrator';
 import { createTableController } from '../../src/table/controller';
 import { createPagedJoinPreview } from '../../../../../apps/playground/fixtures/query-join-gateway';
@@ -8,7 +8,7 @@ import { createRejectionPreview } from '../../../../../apps/playground/fixtures/
 import type { Component } from '@metriccanvas/page/internal';
 import type { PageSnapshotStream } from '../../../runtime/src';
 
-function scopedPage(sectionId: string) {
+function scopedPage(sectionId: string): Page {
   const result = parsePage(document);
   if (!result.ok) {
     throw Error(JSON.stringify(result.errors));

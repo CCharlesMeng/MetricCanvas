@@ -17,9 +17,15 @@ interface Deferred {
   reject(cause: unknown): void;
 }
 
+interface CandidateCall {
+  dimension: string;
+  signal?: AbortSignal;
+  deferred: Deferred;
+}
+
 /** 可手动控制结算时机的候选值网关桩,记录每次调用的取消信号。 */
-function deferredGateway() {
-  const calls: Array<{ dimension: string; signal?: AbortSignal; deferred: Deferred }> = [];
+function deferredGateway(): { gateway: RuntimeDataGateway; calls: CandidateCall[] } {
+  const calls: CandidateCall[] = [];
   const gateway: RuntimeDataGateway = {
     async fetchData(): Promise<never> {
       throw new Error('候选值测试不应执行主查询');

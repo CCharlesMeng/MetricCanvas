@@ -201,7 +201,7 @@ describe('progressive table hyperlink navigation', (): void => {
       getPresentation: (): null => null,
       getStream: (): never =>
         ({
-          getScreenProgress: (id: string) => (id === 'projects' ? options.progress : undefined),
+          getScreenProgress: (id: string): typeof options.progress => (id === 'projects' ? options.progress : undefined),
           getQueryPageSize: (): number => 10,
         }) as never,
       getActiveGateway: () => ({ fetchData: vi.fn() }),

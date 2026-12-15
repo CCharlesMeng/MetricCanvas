@@ -891,10 +891,10 @@ describe('table-header-defaults', (): void => {
     const initial = new Promise<{
       rows: Array<{ id: string; status: string; code: number; region: string }>;
       totalCount: number;
-    }>((resolve) => (finish = resolve));
+    }>((resolve): typeof resolve => (finish = resolve));
     let calls = 0;
     const stream = orchestrate(page, {
-      async fetchData() {
+      async fetchData(): typeof initial {
         calls++;
         return calls === 1 ? initial : { rows: [], totalCount: 0 };
       },
@@ -1272,7 +1272,7 @@ describe('table-header-params', (): void => {
   it('aborts initial parameter reads and discards their late responses after clear', async (): Promise<void> => {
     const { page } = instance('?is-valid=是', true);
     let finish: (result: { rows: []; totalCount: number }) => void = (): void => {};
-    const first = new Promise<{ rows: []; totalCount: number }>((resolve) => (finish = resolve));
+    const first = new Promise<{ rows: []; totalCount: number }>((resolve): typeof resolve => (finish = resolve));
     let calls = 0;
     let signal: AbortSignal | undefined;
     const stream = orchestrate(page, {

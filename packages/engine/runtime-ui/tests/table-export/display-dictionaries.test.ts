@@ -205,7 +205,7 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
       data,
       new AbortController().signal,
       page.id,
-      async (request) => {
+      async (request): Promise<{ status: 'submitted'; taskId: string }> => {
         captured = request;
         return { status: 'submitted', taskId: 'ok' };
       },

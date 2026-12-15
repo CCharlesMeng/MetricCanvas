@@ -311,7 +311,10 @@ describe('surface/page-lifecycle', (): void => {
     };
 
     const gateway = {
-      fetchData: async () => ({ status: 'ready' as const, rows: [{ amount: 42 }] }),
+      fetchData: async (): Promise<{ status: 'ready'; rows: Array<{ amount: number }> }> => ({
+        status: 'ready' as const,
+        rows: [{ amount: 42 }],
+      }),
     };
     await h.lifecycle.run(
       groupedDoc,

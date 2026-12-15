@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import ExcelJS from 'exceljs';
 import document from '../../../../page/fixtures/contract-valid/table-column-enums.json';
-import { parsePage } from '@metriccanvas/page';
+import { parsePage, type Page } from '@metriccanvas/page';
+import type { TableComponent } from '@metriccanvas/page/internal';
 import {
   alignedCellText,
   projectTableRows,
@@ -13,7 +14,7 @@ import { createTableController } from '../../src/table/controller';
 import { orchestrate } from '../../../runtime/src/orchestrator';
 import type { PageSnapshotStream } from '../../../runtime/src';
 
-function fixture() {
+function fixture(): { page: Page; table: TableComponent; data: NamedDataSlots } {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));

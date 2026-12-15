@@ -177,7 +177,9 @@ function finalizationGateway(finalization: Promise<GatewayResult>): {
   return { gateway, dataQueries };
 }
 
-const filterChangeEvents = (events: readonly RuntimeViewEvent[]) =>
+const filterChangeEvents = (
+  events: readonly RuntimeViewEvent[],
+): Array<Extract<RuntimeViewEvent, { type: 'filter-change' }>> =>
   events.filter(
     (e): e is Extract<RuntimeViewEvent, { type: 'filter-change' }> => e.type === 'filter-change',
   );
@@ -314,7 +316,7 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
         signals.data = signal;
         return data.promise;
       },
-      fetchDimensionValues: (_dimension, options) => {
+      fetchDimensionValues: (_dimension, options): typeof candidates.promise => {
         signals.candidates = options?.signal;
         return candidates.promise;
       },
@@ -408,7 +410,7 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
           signals.data = signal;
           return data.promise;
         },
-        fetchDimensionValues: (_dimension, options) => {
+        fetchDimensionValues: (_dimension, options): typeof candidates.promise => {
           signals.candidates = options?.signal;
           return candidates.promise;
         },

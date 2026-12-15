@@ -1090,7 +1090,7 @@ describe('table-row-navigation', (): void => {
   }
   const target = column.navigate;
 
-  it.each(rows.map((row) => ({ label: `${row['biz-code']} / ${row['stage-name']}`, row })))(
+  it.each(rows.map((row): { label: string; row: Row } => ({ label: `${row['biz-code']} / ${row['stage-name']}`, row })))(
     'navigates the current $label despite a shared join key',
     ({ row }): void => {
       const current = resolvePresentationRow(table, rows, row);
@@ -1118,10 +1118,10 @@ describe('table-row-navigation', (): void => {
 
   it('keeps supplemental values joined by business code rather than visible row position', (): void => {
     const aligned = alignTableRows(slots, table.props.rowKey);
-    expect(aligned.map((row) => row.bySlot.headcount?.['approval-headcount'])).toEqual([
+    expect(aligned.map((row): FieldValue | undefined => row.bySlot.headcount?.['approval-headcount'])).toEqual([
       1, 12, 12, 12,
     ]);
-    expect(aligned.map((row) => row.bySlot.basic?.['customer-name'])).toEqual([
+    expect(aligned.map((row): FieldValue | undefined => row.bySlot.basic?.['customer-name'])).toEqual([
       '合成客户甲',
       '合成客户乙',
       '合成客户乙',

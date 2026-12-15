@@ -702,7 +702,7 @@ describe('page-contract-integration', (): void => {
   function gatewayReturning(rows: Row[]): { gateway: DataGateway; received: EffectiveQuery[] } {
     const received: EffectiveQuery[] = [];
     const gateway: DataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<FixtureBatch<Row>> {
         received.push(query);
         return { rows, totalCount: rows.length };
       },

@@ -25,7 +25,7 @@ describe('组织地理资料', (): void => {
   });
   it('镜头逐字段合并，优先级为页面、OM 公共资料、动态回执', async (): Promise<void> => {
     const dynamic = await resolveRegionMapViewport(
-      { resolveViewport: async () => ({ center: [0, 0], zoom: 1 }) },
+      { resolveViewport: async (): Promise<{ center: [number, number]; zoom: number }> => ({ center: [0, 0], zoom: 1 }) },
       request,
       new AbortController().signal,
     );

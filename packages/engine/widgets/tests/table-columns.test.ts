@@ -2,8 +2,11 @@ import type { FieldBinding, TableColumnNode } from '@metriccanvas/page/internal'
 import { describe, expect, it } from 'vitest';
 import {
   buildTableColumnLayout,
+  type TableHeaderCell,
   shouldWrapTableHeaders,
 } from '../src/components/table/header/columns';
+
+type HeaderSpan = Pick<TableHeaderCell, 'kind' | 'title' | 'colspan' | 'rowspan'>;
 
 describe('buildTableColumnLayout', (): void => {
   it('兼容存量 flat columns,生成单行表头与同序叶子', (): void => {
@@ -16,8 +19,8 @@ describe('buildTableColumnLayout', (): void => {
 
     expect(layout.leaves.map((column): FieldBinding => column.field)).toEqual(['region', 'gmv']);
     expect(
-      layout.headerRows.map((row) =>
-        row.map(({ kind, title, colspan, rowspan }) => ({ kind, title, colspan, rowspan })),
+      layout.headerRows.map((row): HeaderSpan[] =>
+        row.map(({ kind, title, colspan, rowspan }): HeaderSpan => ({ kind, title, colspan, rowspan })),
       ),
     ).toEqual([
       [
@@ -58,8 +61,8 @@ describe('buildTableColumnLayout', (): void => {
       'month-change',
     ]);
     expect(
-      layout.headerRows.map((row) =>
-        row.map(({ kind, title, colspan, rowspan }) => ({ kind, title, colspan, rowspan })),
+      layout.headerRows.map((row): HeaderSpan[] =>
+        row.map(({ kind, title, colspan, rowspan }): HeaderSpan => ({ kind, title, colspan, rowspan })),
       ),
     ).toEqual([
       [

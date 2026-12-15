@@ -32,6 +32,8 @@ import { executionSourceKey } from '../src/execution';
 import type { DataGatewayResult } from '@metriccanvas/data-execution';
 import { type FixtureBatch, requiredFixture } from './required-fixture';
 
+type PeriodConditions = Map<string, { type: 'timeRange' } & ReturnType<typeof resolvePeriodSelection>>;
+
 describe('period-execution', (): void => {
   function page(): Page {
     const parsed = parsePage(
@@ -197,7 +199,7 @@ describe('period-comparison', (): void => {
     }
     return p.page;
   }
-  function conditions() {
+  function conditions(): PeriodConditions {
     return new Map([
       [
         'period',
@@ -335,7 +337,7 @@ describe('period-comparison-query-page', (): void => {
     }
     return result.page;
   }
-  const conditions = () =>
+  const conditions = (): PeriodConditions =>
     new Map([
       [
         'period',

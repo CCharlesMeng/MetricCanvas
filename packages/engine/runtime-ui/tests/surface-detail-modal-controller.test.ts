@@ -80,7 +80,7 @@ function createHarness(options: {
   };
   const presentation = {} as PresentationResult;
   const controller = new DetailModalController({
-    getPageState: () => pageState,
+    getPageState: (): typeof pageState => pageState,
     getDeclarationPage: (): Page => page,
     getSnapshots: () => new Map(),
     getFilterValues: () => new Map(),
@@ -169,8 +169,8 @@ describe('surface/detail-modal-controller', (): void => {
     const dialog = {
       showModal: vi.fn(),
       close: vi.fn(),
-      querySelector: vi.fn(() => closeBtn),
-      querySelectorAll: vi.fn(() => [closeBtn, lastBtn]),
+      querySelector: vi.fn((): typeof closeBtn => closeBtn),
+      querySelectorAll: vi.fn((): Array<typeof closeBtn> => [closeBtn, lastBtn]),
       getRootNode: (): { activeElement: unknown } => ({ activeElement }),
       contains: (): boolean => true,
       getBoundingClientRect: (): { left: number; right: number; top: number; bottom: number } => ({

@@ -19,7 +19,7 @@ import { lineOption } from '../../widgets/src/components/line-chart/options';
 import { cartesianChartSource } from '../../widgets/src/shared/charts/chart-series-presentation';
 import { type MainDataSlots } from '../../widgets/src/shared/component-data';
 import { compilePresentation, resolvePresentationRow } from '../src/presentation';
-import type { EChartsOption } from 'echarts';
+import type { BarSeriesOption, EChartsOption, LineSeriesOption } from 'echarts';
 import { requiredFixture } from './required-fixture';
 
 describe('presentation', (): void => {
@@ -223,15 +223,15 @@ describe('chart-series-visibility', (): void => {
     expect(source.failure).toBeUndefined();
     return requiredFixture(source.extended ?? source.base, 'series source');
   }
-  function seriesOf(option: ReturnType<typeof mixed>) {
-    return (Array.isArray(option.series) ? option.series : []) as Array<
-      import('echarts').BarSeriesOption | import('echarts').LineSeriesOption
-    >;
+  type MixedSeries = BarSeriesOption | LineSeriesOption;
+
+  function seriesOf(option: ReturnType<typeof mixed>): MixedSeries[] {
+    return (Array.isArray(option.series) ? option.series : []) as MixedSeries[];
   }
   function projectedChart(
     program: ReturnType<typeof compilePresentation>,
     context: Omit<ConditionContext, 'declarations'>,
-  ) {
+  ): BarChartComponent {
     return program.evaluate(context).sections[1].components[0] as BarChartComponent;
   }
 
