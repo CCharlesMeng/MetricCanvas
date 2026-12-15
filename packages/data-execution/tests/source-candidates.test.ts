@@ -275,6 +275,51 @@ it('retains the selected hierarchy level for candidate source predicates', async
     values: ['SH'],
   });
 });
+it.each(['customer', 'constructor', '__proto__', 'toString'])(
+  'intersects candidate selections for a dimension named %s',
+  (dimension): void => {
+    const channel = filter();
+    const filterIds = ['scope', 'region'];
+    channel.candidateContext = { filterIds, reconcile: 'clear' };
+    const parents = filterIds.map(
+      (id): DimensionFilterDeclaration => ({ id, type: 'dimension', dimension }),
+    );
+    const request = filterCandidatesRequest(
+      channel,
+      [channel, ...parents],
+      new Map([
+        ['scope', { type: 'dimension', dimension, values: ['a', 'b'] }],
+        ['region', { type: 'dimension', dimension, values: ['b', 'c'] }],
+      ]),
+    );
+    // Compare entries because constructor itself can be a data key.
+    expect(Object.entries(request.constraints.dimensions)).toStrictEqual([[dimension, ['b']]]);
+    expect(Object.getPrototypeOf(request.constraints.dimensions)).toBe(Object.prototype);
+  },
+);
+it('keeps a time constraint under its declared filter ID', (): void => {
+  const channel = filter();
+  const id = '__proto__';
+  channel.candidateContext = { filterIds: [id], reconcile: 'clear' };
+  const point = filterCandidatesRequest(
+    channel,
+    [channel, { id, type: 'timePoint', granularity: 'month' }],
+    new Map([[id, { type: 'timePoint', granularity: 'month', value: '2026-01' }]]),
+  );
+  expect(point.constraints.times).toStrictEqual({ [id]: { from: '2026-01', to: '2026-01' } });
+  expect(point.constraints).not.toHaveProperty('booleans');
+});
+it('retains an explicit false candidate constraint under its declared filter ID', (): void => {
+  const channel = filter();
+  const id = '__proto__';
+  channel.candidateContext = { filterIds: [id], reconcile: 'clear' };
+  const flag = filterCandidatesRequest(
+    channel,
+    [channel, { id, type: 'boolean' }],
+    new Map([[id, { type: 'boolean', value: false }]]),
+  );
+  expect(flag.constraints.booleans).toStrictEqual({ [id]: false });
+});
 it('preserves stored dependency state when an override removes its effective candidate constraint', (): void => {
   const p = page();
   const channel = p.filters![1] as DimensionFilterDeclaration;

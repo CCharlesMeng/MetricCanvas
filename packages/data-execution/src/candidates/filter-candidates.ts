@@ -104,35 +104,39 @@ function candidateConstraints(
   ids: Iterable<string>,
   values: FilterValues,
 ): FilterCandidatesRequest['constraints'] {
-  const dimensions: Record<string, string[]> = {};
-  const times: FilterCandidatesRequest['constraints']['times'] = {};
-  const booleans: Record<string, boolean> = {};
-  const mutableTimes = times as Record<
-    string,
-    { from: string; to: string; mode?: import('@metriccanvas/page/internal').TimeMode }
-  >;
+  const dimensions = new Map<string, string[]>();
+  const times = new Map<string, FilterCandidatesRequest['constraints']['times'][string]>();
+  const booleans = new Map<string, boolean>();
   for (const id of ids) {
     const value = values.get(id);
     if (value?.type === 'dimension' && value.values.length) {
-      dimensions[value.dimension] = dimensions[value.dimension]
-        ? dimensions[value.dimension].filter((item) => value.values.includes(item))
-        : [...new Set(value.values)].sort();
+      const previous = dimensions.get(value.dimension);
+      dimensions.set(
+        value.dimension,
+        previous
+          ? previous.filter((item) => value.values.includes(item))
+          : [...new Set(value.values)].sort(),
+      );
     }
     if (value?.type === 'timePoint') {
-      mutableTimes[id] = { from: value.value, to: value.value };
+      times.set(id, { from: value.value, to: value.value });
     }
     if (value?.type === 'timeRange') {
-      mutableTimes[id] = {
+      times.set(id, {
         from: value.from,
         to: value.to,
         ...(value.mode ? { mode: value.mode } : {}),
-      };
+      });
     }
     if (value?.type === 'boolean') {
-      booleans[id] = value.value;
+      booleans.set(id, value.value);
     }
   }
-  return { dimensions, times, ...(Object.keys(booleans).length ? { booleans } : {}) };
+  return {
+    dimensions: Object.fromEntries(dimensions),
+    times: Object.fromEntries(times),
+    ...(booleans.size ? { booleans: Object.fromEntries(booleans) } : {}),
+  };
 }
 function calendarWindow(
   declaration: DimensionFilterDeclaration,
