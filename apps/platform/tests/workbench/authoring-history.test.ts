@@ -350,7 +350,7 @@ it('undo of a chart type switch restores the exact hidden option tree', async ()
   const document = structuredClone(typeFixture);
   document.id = 'p';
   document.schemaVersion = '6.32';
-  Object.assign(document.sections[0]!.components[0]!.props, {
+  Object.assign(document.sections[0].components[0].props, {
     echartsOption: { color: ['#7c3aed'] },
   });
   const created = createCanvasAuthoringDraft(document);

@@ -89,7 +89,7 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
   expect(facts.bg).toBe('none');
   expect(facts.chartPixels).toBeGreaterThanOrEqual(facts.chartWidth * 3 - 1);
   await download.saveAs(testInfo.outputPath('report-image.png'));
-  const bytes = await readFile((await download.path())!);
+  const bytes = await readFile((await download.path()));
   expect([...bytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   expect(bytes.readUInt32BE(16)).toBe(Math.ceil(facts.width * 3));
   expect(bytes.readUInt32BE(20)).toBe(Math.ceil(facts.height * 3));
@@ -158,7 +158,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
   const download = await pending;
   expect(download.suggestedFilename()).toBe('单张长报告.png');
   await download.saveAs(testInfo.outputPath('report-image-long.png'));
-  const file = await readFile((await download.path())!);
+  const file = await readFile((await download.path()));
   const width = file.readUInt32BE(16);
   const height = file.readUInt32BE(20);
   expect(height).toBeGreaterThan(8192);
@@ -267,14 +267,14 @@ test('DPR2和窄容器不叠加倍率，配置3/4倍直接下载，键盘操作�
     );
     const download = await pending;
     expect(download.suggestedFilename()).toBe('经营分析报告-2026-09.png');
-    const bytes = await readFile((await download.path())!);
+    const bytes = await readFile((await download.path()));
     const box = await page.evaluate((): ViewSize => window.imageLayout);
     expect(bytes.readUInt32BE(16)).toBe(Math.ceil(box.width * 3));
     expect(bytes.readUInt32BE(20)).toBe(Math.ceil(box.height * 3));
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const high = page.waitForEvent('download', { timeout: 60_000 });
     await page.locator('[data-report-image-download]').nth(1).click();
-    const highBytes = await readFile((await (await high).path())!);
+    const highBytes = await readFile((await (await high).path()));
     const highBox = await page.evaluate((): ViewSize => window.imageLayout);
     expect(highBytes.readUInt32BE(16)).toBe(Math.ceil(highBox.width * 4));
     expect(highBytes.readUInt32BE(20)).toBe(Math.ceil(highBox.height * 4));
@@ -311,7 +311,7 @@ test('同一按钮支持元数据4倍PDF，超单页画布预算时保持配置�
   await page.getByRole('button', { name: '导出 PDF（4倍）', exact: true }).click();
   const download = await pending;
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
-  const bytes = await readFile((await download.path())!);
+  const bytes = await readFile((await download.path()));
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
   await download.saveAs(test.info().outputPath('report-pdf-4x.pdf'));
   const blocks = await page.evaluate(() => window.pdfBlocks);
@@ -362,7 +362,7 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
     const pending = page.waitForEvent('download', { timeout: 60_000 });
     await page.locator('[data-report-image-download]').nth(index).click();
     const download = await pending;
-    const bytes = await readFile((await download.path())!);
+    const bytes = await readFile((await download.path()));
     expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
     const facts = await page.evaluate((): CapturedView => window.fallbackView);
     expect(bytes.readUInt32BE(16)).toBe(Math.ceil(facts.width * 3));
@@ -371,7 +371,7 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
   }
   const pending = page.waitForEvent('download', { timeout: 60_000 });
   await page.locator('[data-report-pdf-download]').click();
-  const bytes = await readFile((await (await pending).path())!);
+  const bytes = await readFile((await (await pending).path()));
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
   const facts = await page.evaluate(() => ({
     width: window.fallbackView.width,
@@ -500,7 +500,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
     page.evaluate((): Promise<void> => window.metric_canvas.downloadReport()),
   ]);
   expect(pngDownload.suggestedFilename()).toBe('默认图片报告.png');
-  const pngBytes = await readFile((await pngDownload.path())!);
+  const pngBytes = await readFile((await pngDownload.path()));
   expect([...pngBytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   // Default programmatic download reuses loaded screen snapshots without re-querying backend.
   expect(await queryCount('primary-png-report')).toBe(1);
@@ -517,7 +517,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
     page.evaluate((): Promise<void> => window.metric_canvas.downloadReport({ format: 'pdf' })),
   ]);
   expect(pdfDownload.suggestedFilename()).toBe('默认图片报告.pdf');
-  expect((await readFile((await pdfDownload.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+  expect((await readFile((await pdfDownload.path()))).subarray(0, 5).toString()).toBe('%PDF-');
   expect(await queryCount('primary-png-report')).toBe(2);
 
   await mountQueryReport('second-png-report', '第二份图片报告');
@@ -529,7 +529,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
     page.evaluate((): Promise<void> => window.metric_canvas.downloadReport('#second-png-report')),
   ]);
   expect(secondDownload.suggestedFilename()).toBe('第二份图片报告.png');
-  expect([...(await readFile((await secondDownload.path())!)).subarray(0, 8)]).toEqual([
+  expect([...(await readFile((await secondDownload.path()))).subarray(0, 8)]).toEqual([
     137, 80, 78, 71, 13, 10, 26, 10,
   ]);
 
@@ -538,7 +538,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
     page.evaluate((): Promise<void> => window.runtime.downloadReport()),
   ]);
   expect(handleDownload.suggestedFilename()).toBe('第二份图片报告.png');
-  expect([...(await readFile((await handleDownload.path())!)).subarray(0, 8)]).toEqual([
+  expect([...(await readFile((await handleDownload.path()))).subarray(0, 8)]).toEqual([
     137, 80, 78, 71, 13, 10, 26, 10,
   ]);
 });
@@ -655,7 +655,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
     page.evaluate((): Promise<void> => window.metric_canvas.downloadReport('#wc-open-report')),
   ]);
   expect(openPng.suggestedFilename()).toBe('开放组件报告.png');
-  expect([...(await readFile((await openPng.path())!)).subarray(0, 8)]).toEqual([
+  expect([...(await readFile((await openPng.path()))).subarray(0, 8)]).toEqual([
     137, 80, 78, 71, 13, 10, 26, 10,
   ]);
 
@@ -664,7 +664,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
     page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf('#wc-open-report')),
   ]);
   expect(openPdf.suggestedFilename()).toBe('开放组件报告.pdf');
-  expect((await readFile((await openPdf.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+  expect((await readFile((await openPdf.path()))).subarray(0, 5).toString()).toBe('%PDF-');
 
   // 2. Closed Shadow DOM: mounted via HTMLElement, then resolved by selector for downloadReport / downloadReportPdf / update mount.
   await page.evaluate(
@@ -686,7 +686,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
     page.evaluate((): Promise<void> => window.metric_canvas.downloadReport('#wc-closed-report')),
   ]);
   expect(closedPng.suggestedFilename()).toBe('封闭组件报告.png');
-  expect([...(await readFile((await closedPng.path())!)).subarray(0, 8)]).toEqual([
+  expect([...(await readFile((await closedPng.path()))).subarray(0, 8)]).toEqual([
     137, 80, 78, 71, 13, 10, 26, 10,
   ]);
 
@@ -695,7 +695,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
     page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf('#wc-closed-report')),
   ]);
   expect(closedPdf.suggestedFilename()).toBe('封闭组件报告.pdf');
-  expect((await readFile((await closedPdf.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+  expect((await readFile((await closedPdf.path()))).subarray(0, 5).toString()).toBe('%PDF-');
 
   // Re-mounting by selector updates the existing closed Shadow DOM instance without duplicating roots.
   await page.evaluate(

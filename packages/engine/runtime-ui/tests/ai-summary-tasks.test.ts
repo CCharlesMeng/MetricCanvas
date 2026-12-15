@@ -143,18 +143,18 @@ describe('Report summary application tasks', (): void => {
     vi.useFakeTimers();
     const gates = [deferred(), deferred(), deferred()];
     let call = 0;
-    const generate = vi.fn((): Promise<string> => gates[call++]!.promise);
+    const generate = vi.fn((): Promise<string> => gates[call++].promise);
     const session = createAiSummaryTaskSession({ generate, concurrency: 2, throttleMs: 0 });
     for (const owner of ['income', 'customers', 'risk']) {
       session.watch(input(owner, owner), (): void => {});
     }
     await vi.advanceTimersByTimeAsync(0);
     expect(generate).toHaveBeenCalledTimes(2);
-    gates[0]!.resolve('收入结论');
+    gates[0].resolve('收入结论');
     await vi.advanceTimersByTimeAsync(0);
     expect(generate).toHaveBeenCalledTimes(3);
-    gates[1]!.resolve('客户结论');
-    gates[2]!.resolve('风险结论');
+    gates[1].resolve('客户结论');
+    gates[2].resolve('风险结论');
     await vi.advanceTimersByTimeAsync(0);
     session.dispose();
   });
@@ -186,7 +186,7 @@ describe('Report summary application tasks', (): void => {
     });
     request.contextInfo.pageId = 'mutated';
     await vi.advanceTimersByTimeAsync(0);
-    expect(generate.mock.calls[0]![1].pageId).toBe('report');
+    expect(generate.mock.calls[0][1].pageId).toBe('report');
     expect(state).toMatchObject({ status: 'error', error: { message: '云宝连接失败' } });
     session.watch(input('retry'), (): void => {});
     expect(generate).toHaveBeenCalledTimes(1);

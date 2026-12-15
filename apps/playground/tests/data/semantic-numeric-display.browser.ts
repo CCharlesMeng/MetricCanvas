@@ -35,7 +35,7 @@ test('semantic values react to the device while explicit SLO and headcount forma
     ['billing-card', '1.02小时'],
     ['semnum-missing-card', '—'],
   ]) {
-    await expect(component(id!).locator('.row-value')).toHaveText(expected!);
+    await expect(component(id).locator('.row-value')).toHaveText(expected);
   }
   await expect(component('cny-card').locator('.unit')).toHaveCount(0);
   await expect(component('slo-card').locator('.unit')).toHaveCount(0);
@@ -81,7 +81,7 @@ test('growth uses original baselines, preserves the table and exposes the declar
   const download = await downloaded;
   expect(download.suggestedFilename()).toBe('数值呈现规则.xlsx');
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await download.path())!);
+  await workbook.xlsx.readFile((await download.path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('D8').value).toBe(650);
   expect(sheet.getCell('D8').numFmt).toBe('">500%"');
@@ -151,7 +151,7 @@ test('percentage formatting and adaptive money currency switch render, sort and 
   const downloaded = page.waitForEvent('download');
   await moneyTable.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  await workbook.xlsx.readFile((await (await downloaded).path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('B1').value).toBe('金额（美元）');
   expect(sheet.getCell('B2').value).toBe(250000000);

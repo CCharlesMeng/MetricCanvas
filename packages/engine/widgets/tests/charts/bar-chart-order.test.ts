@@ -41,7 +41,7 @@ it.each([false, true])('preserves source reading order with horizontal=%s', (hor
       { seriesIndex: 0 },
       horizontal ? [200, 1] : [1, 200],
     ) as number[];
-    expect(first[horizontal ? 1 : 0]).toBeLessThan(second[horizontal ? 1 : 0]!);
+    expect(first[horizontal ? 1 : 0]).toBeLessThan(second[horizontal ? 1 : 0]);
     expect(chart.getOption().series).toMatchObject([{ data: [300, 200, 100] }]);
     expect(horizontal ? chart.getOption().yAxis : chart.getOption().xAxis).toMatchObject([
       { data: ['first', 'second', 'third'] },

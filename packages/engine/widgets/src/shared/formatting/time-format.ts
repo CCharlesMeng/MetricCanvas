@@ -21,7 +21,7 @@ export function timeInstant(value: unknown): number | undefined {
   if (/^\d{8}$/.test(text) || !EPOCH_PATTERN.test(text)) {
     return undefined;
   }
-  const digits = text.replace(/^-/, '').split('.')[0]!.length;
+  const digits = text.replace(/^-/, '').split('.')[0].length;
   const instant = Number(text) * (digits === 13 ? 1 : 1000);
   return validInstant(instant) ? instant : undefined;
 }
@@ -47,7 +47,7 @@ function calendarInstant(text: string): number | undefined {
       Number(separated[1]),
       Number(separated[3]),
       Number(separated[4]),
-      separated[5]!,
+      separated[5],
     );
   }
   if (basic) {
@@ -55,7 +55,7 @@ function calendarInstant(text: string): number | undefined {
       Number(basic[1]),
       Number(basic[2]),
       Number(basic[3]),
-      /^\d{4}(?:\d{2})?$/.test(basic[4]!) ? `T${basic[4]}` : basic[4]!,
+      /^\d{4}(?:\d{2})?$/.test(basic[4]) ? `T${basic[4]}` : basic[4],
     );
   }
   return undefined;
@@ -98,7 +98,7 @@ function sameCalendar(date: Date, expected: number[]): boolean {
     date.getUTCMinutes(),
     date.getUTCSeconds(),
   ];
-  return expected[0]! >= 1 && actual.every((part, index): boolean => part === expected[index]);
+  return expected[0] >= 1 && actual.every((part, index): boolean => part === expected[index]);
 }
 
 function offsetMinutes(zone: string | undefined): number | undefined {
@@ -147,7 +147,7 @@ export function formatTime(value: unknown, format: TimeValueFormat, locale?: str
   };
   return localizeTimePattern(format.pattern, locale).replace(
     /YYYY|MM|DD|HH|mm|ss/g,
-    (token): string => parts[token]!,
+    (token): string => parts[token],
   );
 }
 

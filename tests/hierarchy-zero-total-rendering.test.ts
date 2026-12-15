@@ -15,7 +15,7 @@ function fixture() {
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const table = page.sections[1]!.components[0]!;
+  const table = page.sections[1].components[0];
   if (table.type !== 'table') {
     throw Error('table fixture');
   }
@@ -169,8 +169,8 @@ it('renders an expanded child whose object receipt also reports zero total', asy
     const snapshot = await parentSnapshot(page, gateway);
     const rows = controller.hierarchyRows(table, snapshot.rows);
     expansion.sync(rows, { filters, params: new Map() }, controller.hierarchy(table));
-    expansion.toggle(rows[0]!);
-    const child = expansion.get(rows[0]!)!;
+    expansion.toggle(rows[0]);
+    const child = expansion.get(rows[0])!;
     await vi.waitFor((): void =>
       expect(child.snapshots.get(child.table.data.main)).toMatchObject({
         status: 'ready',
@@ -182,11 +182,11 @@ it('renders an expanded child whose object receipt also reports zero total', asy
     expect(warn.mock.calls.map((call) => call[1])).toContainEqual(
       expect.objectContaining({ totalCount: 0, rowCount: 1, completeness: 'unverified' }),
     );
-    expansion.toggle(rows[0]!);
-    expect(expansion.get(rows[0]!)).toBeUndefined();
+    expansion.toggle(rows[0]);
+    expect(expansion.get(rows[0])).toBeUndefined();
     const count = fetch.mock.calls.length;
-    expansion.toggle(rows[0]!);
-    expect(expansion.get(rows[0]!)?.snapshots.get(child.table.data.main)).toMatchObject({
+    expansion.toggle(rows[0]);
+    expect(expansion.get(rows[0])?.snapshots.get(child.table.data.main)).toMatchObject({
       status: 'ready',
       totalCount: 0,
       rows: [{ office: '甲代表处', score: 7 }],

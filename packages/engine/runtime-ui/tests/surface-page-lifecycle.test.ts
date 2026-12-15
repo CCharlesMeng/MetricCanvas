@@ -292,12 +292,12 @@ describe('surface/page-lifecycle', (): void => {
                 ],
               },
             },
-            ...base.sections[0]!.components,
+            ...base.sections[0].components,
           ],
         },
         {
           id: 'sec-2',
-          components: [{ ...base.sections[0]!.components[0]!, id: 'tbl-2' }],
+          components: [{ ...base.sections[0].components[0], id: 'tbl-2' }],
         },
       ],
     };

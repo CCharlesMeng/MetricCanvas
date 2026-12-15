@@ -50,8 +50,8 @@ test('basic precision is consistent on screen and exported numeric cells remain 
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const download = await pending;
   const book = new ExcelJS.Workbook();
-  await book.xlsx.readFile((await download.path())!);
-  const sheet = book.worksheets[0]!;
+  await book.xlsx.readFile((await download.path()));
+  const sheet = book.worksheets[0];
   for (const [index, format] of [
     '#,##0',
     '#,##0.#;-#,##0.#;0',

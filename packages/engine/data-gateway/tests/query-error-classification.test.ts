@@ -227,7 +227,7 @@ describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,is
       }) as typeof fetch,
     });
     const query = sentinelQuery();
-    delete ((query.body!.dsl_list[0] as JsonObject).filter as JsonObject).time;
+    delete ((query.body.dsl_list[0] as JsonObject).filter as JsonObject).time;
     query.filterValues = [{ target: 'time', value: { from: '2026-01', to: '2026-06' } }];
     await expect(gateway.fetchData(query)).rejects.toMatchObject({
       code: 'DQE_FILTER_BINDING_ERROR',
@@ -244,7 +244,7 @@ describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,is
         })) as typeof fetch,
     });
     const controller = new AbortController();
-    const pending = gateway.fetchDimensionValues!('客户级别', { signal: controller.signal });
+    const pending = gateway.fetchDimensionValues('客户级别', { signal: controller.signal });
     controller.abort('route switched');
     await expect(pending).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
   });

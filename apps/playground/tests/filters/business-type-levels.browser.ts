@@ -70,7 +70,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   await page.route('**/synthetic-business-type-dqe', async (route): Promise<void> => {
     const items: QueryItem[] = route.request().postDataJSON().dsl_list;
     const results = items.map((item) => {
-      const dimension = item.output_dims[0]!;
+      const dimension = item.output_dims[0];
       const region = regionValues[dimension];
       if (region) {
         return { code: 'SUCCESS', data: [{ [dimension]: region }], total_count: 1 };

@@ -62,8 +62,8 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   await section.getByRole('button', { name: '导出', exact: true }).first().click();
   const download = await pending;
   const book = new ExcelJS.Workbook();
-  await book.xlsx.readFile((await download.path())!);
-  const sheet = book.worksheets[0]!;
+  await book.xlsx.readFile((await download.path()));
+  const sheet = book.worksheets[0];
   for (let column = 2; column <= 14; column++) {
     expect(sheet.getCell(2, column).type).toBe(ExcelJS.ValueType.Number);
     expect(sheet.getCell(2, column).value).toBe(12345.6789012345);

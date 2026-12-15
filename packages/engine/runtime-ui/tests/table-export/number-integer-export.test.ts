@@ -15,7 +15,7 @@ it('exports integer display while retaining raw numeric values', async (): Promi
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const component = page.sections[0]!.components[0] as TableComponent;
+  const component = page.sections[0].components[0] as TableComponent;
   const data = await prepareTableExport({
     page,
     component,
@@ -31,7 +31,7 @@ it('exports integer display while retaining raw numeric values', async (): Promi
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
-  const sheet = book.worksheets[0]!;
+  const sheet = book.worksheets[0];
   expect(sheet.rowCount).toBe(15);
   for (const [row, value] of [
     [2, 1234.4],

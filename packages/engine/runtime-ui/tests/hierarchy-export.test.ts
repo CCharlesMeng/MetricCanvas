@@ -28,8 +28,8 @@ it.each([
     const { page, table, filters } = hierarchyFixture();
     const sim = await hierarchySim();
     const controller = new AbortController();
-    delete table.props.columns[0]!.title;
-    page.dataSources['region-summary']!.fields['region-name']!.label = '地区部归属';
+    delete table.props.columns[0].title;
+    page.dataSources['region-summary'].fields['region-name'].label = '地区部归属';
     try {
       const selected = choose(
         filters,
@@ -49,14 +49,14 @@ it.each([
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(bytes.buffer);
       expect(workbook.worksheets.map((s): string => s.name)).toEqual(['父子表格']);
-      const sheet = workbook.worksheets[0]!;
+      const sheet = workbook.worksheets[0];
       expect(sheet.rowCount).toBe(1 + parentCount * 2 + childCount);
       expect(sheet.getCell('A1').value).toBe('地区部归属');
       expect(sheet.getCell('A2').value).toBe('华东');
       expect(sheet.getCell('A3').value).toBeNull();
       expect(sheet.getCell('B3').value).toBe('代表处');
-      expect(tables[0]!.children).toHaveLength(parentCount);
-      expect(tables[0]!.children!.flatMap((child) => child.data.main!.snapshot.rows)).toHaveLength(
+      expect(tables[0].children).toHaveLength(parentCount);
+      expect(tables[0].children!.flatMap((child) => child.data.main!.snapshot.rows)).toHaveLength(
         childCount,
       );
       if (value === 'O101') {
@@ -89,10 +89,10 @@ it('freezes business conditions and parent search while ignoring parent page and
     });
     frozen.filters.set('year', { type: 'dimension', dimension: 'h_year', values: ['2025'] });
     const tables = await promise;
-    expect(tables[0]!.data.main!.snapshot.rows).toEqual([
+    expect(tables[0].data.main!.snapshot.rows).toEqual([
       expect.objectContaining({ 'region-name': '欧洲', amount: 780 }),
     ]);
-    expect(tables[0]!.children![0]!.data.main!.snapshot.rows).toHaveLength(4);
+    expect(tables[0].children![0].data.main!.snapshot.rows).toHaveLength(4);
   } finally {
     await sim.close();
   }
@@ -136,7 +136,7 @@ it('rejects hidden parent association columns and ambiguous lookup results', asy
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
   try {
-    table.props.columns[0]!.visibleWhen = {
+    table.props.columns[0].visibleWhen = {
       filter: 'product',
       part: 'values',
       op: 'containsAny',
@@ -189,7 +189,7 @@ it('exports every child when the combined row count exceeds 10000', async (): Pr
       queries: new Map(),
       controller: new AbortController(),
     });
-    expect(parent!.children!.map((child): number => child.data.main!.snapshot.rows.length)).toEqual([
+    expect(parent.children!.map((child): number => child.data.main!.snapshot.rows.length)).toEqual([
       2501, 2501, 2501, 2501,
     ]);
     expect(childLimits.length).toBeGreaterThan(0);
@@ -241,8 +241,8 @@ it('allows an empty child and rejects an incomplete child receipt', async (): Pr
     });
   try {
     const tables = await run();
-    expect(tables[0]!.data.main!.snapshot.rows).toHaveLength(4);
-    expect(tables[0]!.children!.map((child) => child.data.main!.snapshot.rows)).toEqual([
+    expect(tables[0].data.main!.snapshot.rows).toHaveLength(4);
+    expect(tables[0].children!.map((child) => child.data.main!.snapshot.rows)).toEqual([
       [],
       [],
       [],
@@ -293,8 +293,8 @@ it('exports only parent headers for zero parent rows, without resolving irreleva
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(bytes.buffer);
     expect(childCalls).toBe(0);
-    expect(tables[0]!.children).toEqual([]);
-    expect(book.worksheets[0]!.rowCount).toBe(1);
+    expect(tables[0].children).toEqual([]);
+    expect(book.worksheets[0].rowCount).toBe(1);
   } finally {
     await sim.close();
   }

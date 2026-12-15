@@ -862,7 +862,7 @@ describe('compute-orchestration', (): void => {
 
     it('内嵌初始行同样折叠，不需要等一次远程执行', (): void => {
       const page = queryPage();
-      const source = page.dataSources.forecast!.source;
+      const source = page.dataSources.forecast.source;
       if (source.type !== 'query') {
         throw new Error('测试固件应为 query 数据源');
       }

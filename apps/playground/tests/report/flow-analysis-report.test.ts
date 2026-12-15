@@ -112,7 +112,7 @@ describe('流水分析报告页面文档', (): void => {
       'track-analysis',
       'industry-analysis',
     ]);
-    expect(parsed.page.sections.map((section): "plain" | "panel" | "card" | null => section.container ?? null)).toEqual([
+    expect(parsed.page.sections.map((section): 'plain' | 'panel' | 'card' | null => section.container ?? null)).toEqual([
       'plain',
       'panel',
       'panel',
@@ -153,7 +153,7 @@ describe('流水分析报告页面文档', (): void => {
     expect(regionCards).toHaveLength(4);
     expect(regionCards.map((component): number => component.layout.span)).toEqual([4, 4, 4, 12]);
     expect(
-      regionCards.map((component): "stacked" | "twoColumn" | null =>
+      regionCards.map((component): 'stacked' | 'twoColumn' | null =>
         component.type === 'metricCard' ? (component.props.panelLayout ?? 'stacked') : null,
       ),
     ).toEqual(['stacked', 'stacked', 'stacked', 'twoColumn']);
@@ -204,8 +204,8 @@ describe('流水分析报告页面文档', (): void => {
     expect(Object.keys(sources)).toEqual(expectedSourceIds);
 
     for (const id of expectedSourceIds) {
-      const source = sources[id]!;
-      const queryFixture = fixture.queries[id]!;
+      const source = sources[id];
+      const queryFixture = fixture.queries[id];
       expect(source.source.type, id).toBe('query');
       if (id === 'customer-decline-top') {
         expect(source.source.initial, id).toBeUndefined();
@@ -224,7 +224,7 @@ describe('流水分析报告页面文档', (): void => {
           .sort(),
         id,
       ).toEqual([...queryFixture.output_dims, ...queryFixture.output_metrics].sort());
-      expect(source.source.query.body!.dsl_list, id).toEqual([
+      expect(source.source.query.body.dsl_list, id).toEqual([
         {
           output_dims: queryFixture.output_dims,
           output_metrics: queryFixture.output_metrics,
@@ -252,7 +252,7 @@ describe('流水分析报告页面文档', (): void => {
         ['stable-forecast', 'one-off-forecast'],
       ],
     ] as const) {
-      const initial = sources[id]!.source.initial;
+      const initial = sources[id].source.initial;
       if (!initial) {
         throw new Error(`${id} 必须有内嵌初始行`);
       }

@@ -145,7 +145,7 @@ describe('页面修订编辑工作副本', (): void => {
     };
     const beforeChildren = JSON.stringify(
       (
-        compositeDocument.sections[0]!.components[0] as Extract<
+        compositeDocument.sections[0].components[0] as Extract<
           Page['sections'][number]['components'][number],
           { type: 'compositeCard' }
         >
@@ -160,7 +160,7 @@ describe('页面修订编辑工作副本', (): void => {
       { sectionId: 'overview', componentId: 'summary-card' },
       { title: '机会点总览', span: 6 },
     );
-    const card = edited.sections[0]!.components[0];
+    const card = edited.sections[0].components[0];
     if (card?.type !== 'compositeCard') {
       throw new Error('组合卡丢失');
     }

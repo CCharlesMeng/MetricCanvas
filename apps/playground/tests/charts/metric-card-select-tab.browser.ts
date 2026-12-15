@@ -86,7 +86,7 @@ test('metric value activates the same page’s Tab with the currently applied fi
 
   await orders.getByRole('button', { name: '零值指标 0' }).press('Enter');
   await expect(summary).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
-  expect(await initialPanel!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await initialPanel.evaluate((node): boolean => node.isConnected)).toBe(true);
   await metric.click();
   await expect(details).toHaveAttribute('aria-selected', 'true');
   await expect(overdue.getByRole('row').nth(1)).toContainText('20');

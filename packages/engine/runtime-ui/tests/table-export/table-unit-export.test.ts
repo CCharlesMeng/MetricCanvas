@@ -110,14 +110,14 @@ it('exports English workbook with zero residual CJK in sheet names, headers, num
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
   expect(workbook.worksheets.map((ws): string => ws.name)).toEqual(['Table Data', 'Data Anomalies']);
-  const mainSheet = workbook.worksheets[0]!;
+  const mainSheet = workbook.worksheets[0];
   expect(mainSheet.getCell('A1').value).toBe('No.');
   expect(mainSheet.getCell('C1').value).toBe('Customers');
   expect(mainSheet.getCell('D1').value).toBe('Users');
   expect(mainSheet.getCell('E1').value).toBe('Duration (d)');
   expect(mainSheet.getCell('F2').numFmt).toContain('"p"');
 
-  const anomalySheet = workbook.worksheets[1]!;
+  const anomalySheet = workbook.worksheets[1];
   expect(anomalySheet.getCell('A2').value).toBe('Table');
   expect(anomalySheet.getCell('C3').value).toBe('Data loading did not complete');
 

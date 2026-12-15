@@ -78,21 +78,21 @@ it('legacy single hierarchies use declared level groups without fabricating regi
   );
   const options = hierarchyTreeOptions(snapshot, 'region', [], levels);
   expect(options.map((node): string => node.label)).toEqual(['region', 'office']);
-  expect(options[0]!.selectable).toBe(false);
-  expect(options[0]!.children![0]!.children).toEqual([]);
-  expect(hierarchyTreeSelection(snapshot, [options[1]!.children![0]!.value], 'region')).toEqual({
+  expect(options[0].selectable).toBe(false);
+  expect(options[0].children![0].children).toEqual([]);
+  expect(hierarchyTreeSelection(snapshot, [options[1].children![0].value], 'region')).toEqual({
     level: 'office',
     values: ['same'],
   });
-  expect(hierarchyTreeSelection(snapshot, [options[0]!.value], 'region')).toBeUndefined();
+  expect(hierarchyTreeSelection(snapshot, [options[0].value], 'region')).toBeUndefined();
 });
 
 it('deduplicates complete per-level receipts and atomically selects level plus raw value, including same codes across levels', (): void => {
   const snapshot = hierarchyTreeSnapshot(levels, { region: ready, office: ready });
   const options = hierarchyTreeOptions(snapshot, 'region', []);
   expect(options).toHaveLength(1);
-  const parent = options[0]!;
-  const child = parent.children![0]!;
+  const parent = options[0];
+  const child = parent.children![0];
   expect(parent.label).toBe('华东');
   expect(child.label).toBe('上海');
   expect(parent.value).not.toBe(child.value);
@@ -106,7 +106,7 @@ it('deduplicates complete per-level receipts and atomically selects level plus r
   });
   expect(hierarchyTreeSelection(snapshot, [], 'office')).toEqual({ level: 'office', values: [] });
   expect(
-    hierarchyTreeSelection(snapshot, [options[0]!.children![1]!.value], 'region'),
+    hierarchyTreeSelection(snapshot, [options[0].children![1].value], 'region'),
   ).toBeUndefined();
   expect(hierarchyTreeSelection(snapshot, ['stale-key'], 'region')).toBeUndefined();
 });
@@ -130,7 +130,7 @@ it('rejects conflicting or malformed receipts; keeps raw selected labels during 
     candidates: [{ level: 'region', value: 'same', label: 'different' }],
   };
   expect(hierarchyTreeSnapshot(levels, { region: ready, office: conflict }).status).toBe('error');
-  const orphan: DimensionValuesSnapshot = { status: 'ready', candidates: [ready.candidates[1]!] };
+  const orphan: DimensionValuesSnapshot = { status: 'ready', candidates: [ready.candidates[1]] };
   expect(hierarchyTreeSnapshot(levels, { region: orphan, office: orphan }).status).toBe('error');
   expect(hierarchyTreeOptions({ status: 'loading' }, 'office', ['raw/code'])[0]).toMatchObject({
     label: 'raw/code',

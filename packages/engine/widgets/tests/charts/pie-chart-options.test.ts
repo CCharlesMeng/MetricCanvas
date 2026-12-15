@@ -30,11 +30,11 @@ interface PieSeries {
 }
 
 function slices(option: unknown): PieSeries['data'] {
-  return (option as { series: PieSeries[] }).series[0]!.data;
+  return (option as { series: PieSeries[] }).series[0].data;
 }
 
 function series(option: unknown): PieSeries {
-  return (option as { series: PieSeries[] }).series[0]!;
+  return (option as { series: PieSeries[] }).series[0];
 }
 
 describe('pieOption · compactRing', (): void => {

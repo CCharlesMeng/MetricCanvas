@@ -443,7 +443,7 @@ describe('orchestrator', (): void => {
         })),
         totalCount: 25,
       };
-      const table = document.sections[0]!.components[1];
+      const table = document.sections[0].components[1];
       if (table?.type !== 'table') {
         throw new Error('测试组件必须为 table');
       }
@@ -505,7 +505,7 @@ describe('orchestrator', (): void => {
       document.dataSources['sales-copy'] = JSON.parse(
         JSON.stringify(document.dataSources.sales),
       ) as Page['dataSources'][string];
-      document.sections[0]!.components.push({
+      document.sections[0].components.push({
         id: 'sales-table-copy',
         type: 'table',
         layout: { span: 8 },

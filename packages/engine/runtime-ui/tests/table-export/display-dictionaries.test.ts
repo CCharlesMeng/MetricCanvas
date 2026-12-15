@@ -135,30 +135,30 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     const [orgCol, regionCol, optOutCol, undeclaredCol, statusCol] =
       tableComponent.props.columns as TableColumn[];
 
-    expect(aligned.map((row): string => alignedCellText(orgCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(orgCol.field, data, row))).toEqual([
       '德国',
       '深圳办事处',
       '代表处',
     ]);
-    expect(aligned.map((row): string => alignedCellText(regionCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(regionCol.field, data, row))).toEqual([
       '欧洲',
       '中国区',
       '拉美',
     ]);
     // 局部 format: "text" 覆盖 defaultFormat，恢复原文
-    expect(aligned.map((row): string => alignedCellText(optOutCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(optOutCol.field, data, row))).toEqual([
       '德国代表处',
       '深圳办事处',
       '代表处',
     ]);
     // 未声明 dictionary 格式的列完全不受影响
-    expect(aligned.map((row): string => alignedCellText(undeclaredCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(undeclaredCol.field, data, row))).toEqual([
       '欧洲地区部',
       '中国地区部',
       '拉美地区部',
     ]);
     // 静态字典支持数字值；空白与未命中回退原值
-    expect(aligned.map((row): string => alignedCellText(statusCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(statusCol.field, data, row))).toEqual([
       '生效',
       '2',
       '9',
@@ -166,17 +166,17 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
 
     // 显式 enumValues 优先于 dictionary 格式
     const withEnum: TableColumn = {
-      ...orgCol!,
+      ...orgCol,
       enumValues: [{ value: '德国代表处', label: 'DE' }],
     };
-    expect(alignedCellText(withEnum.field, data, aligned[0]!, withEnum.enumValues)).toBe('DE');
-    expect(tableWorkbookCell(withEnum, aligned[0]!, data, null)).toEqual({
+    expect(alignedCellText(withEnum.field, data, aligned[0], withEnum.enumValues)).toBe('DE');
+    expect(tableWorkbookCell(withEnum, aligned[0], data, null)).toEqual({
       value: 'DE',
       type: String,
     });
 
     // Workbook 单元格导出与屏幕一致
-    expect(aligned.map((row) => tableWorkbookCell(orgCol!, row, data, null))).toEqual([
+    expect(aligned.map((row) => tableWorkbookCell(orgCol, row, data, null))).toEqual([
       { value: '德国', type: String },
       { value: '深圳办事处', type: String },
       { value: '代表处', type: String },
@@ -246,7 +246,7 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
       data?: Array<{ name: string }>;
       label?: { formatter?: (params: unknown) => string };
     }>;
-    const scatter = series[1]!;
+    const scatter = series[1];
     // 散点原始身份保持全称
     expect(scatter.data?.[0]?.name).toBe('德国代表处');
     // 页面 dictionary 格式优先于旧 regionMap.displayNames

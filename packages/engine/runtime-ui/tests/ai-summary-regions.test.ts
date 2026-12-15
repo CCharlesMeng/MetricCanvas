@@ -54,7 +54,7 @@ describe('frozen region inputs and execution demand', (): void => {
   it('sends only referenced data fields, omitting displayed text, unused data and other summary bodies', (): void => {
     const { page, snapshots, runtime } = setup();
     const ai = summary(page, 'section-ai');
-    const source = page.dataSources.usage!;
+    const source = page.dataSources.usage;
     source.fields.note = { type: 'semanticHtml', role: 'detail' };
     snapshots.set('usage', {
       status: 'ready',
@@ -67,7 +67,7 @@ describe('frozen region inputs and execution demand', (): void => {
       sectionId: 'full-region',
     });
     expect(input.contextInfo.dataSources.map((source): string => source.id)).toEqual(['usage']);
-    expect(input.contextInfo.dataSources[0]!.result).toMatchObject({
+    expect(input.contextInfo.dataSources[0].result).toMatchObject({
       rows: [{ month: '2026-09', tokens: 42 }],
     });
     const serialized = JSON.stringify(input.contextInfo);
@@ -80,7 +80,7 @@ describe('frozen region inputs and execution demand', (): void => {
     const { page, snapshots, runtime } = setup();
     const ai = summary(page, 'left-card-summary');
     const initial = assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!;
-    const owner = page.sections[3]!.components[0]!;
+    const owner = page.sections[3].components[0];
     owner.id = 'renamed-card';
     const changed = assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!;
     expect(changed.contextInfo.dataSources).toEqual(initial.contextInfo.dataSources);
@@ -90,14 +90,14 @@ describe('frozen region inputs and execution demand', (): void => {
   });
   it('uses existing visibility projection and active Tab selection without modifying the declared page', (): void => {
     const { page } = setup();
-    const table = page.sections[2]!.components[2]!;
+    const table = page.sections[2].components[2];
     table.visibleWhen = { permission: 'hidden' };
     const projected = compilePresentation(page).evaluate({ filters: new Map() });
     const rendered = { ...page, sections: projected.sections };
     const sectionAi = summary(rendered, 'section-ai');
     expect(aiSummaryRelatedData(rendered, sectionAi.props, {}, sectionAi.id)).toEqual({});
-    expect(page.sections[2]!.components).toHaveLength(3);
-    const tabs = page.sections[4]!.components[0]!;
+    expect(page.sections[2].components).toHaveLength(3);
+    const tabs = page.sections[4].components[0];
     const ai: AiSummaryComponent = {
       id: 'outer-ai',
       type: 'aiSummary',
@@ -116,15 +116,15 @@ describe('frozen region inputs and execution demand', (): void => {
   });
   it('resolves a card within a Tab to the card, and a direct Tab summary to that tab only', (): void => {
     const { page, snapshots, runtime } = setup();
-    const tabs = page.sections[4]!.components[0]!;
+    const tabs = page.sections[4].components[0];
     if (tabs.type !== 'tabContainer') {
       throw Error('Tabs required');
     }
-    const firstTab = tabs.props.tabs[0]!;
+    const firstTab = tabs.props.tabs[0];
     if (!('components' in firstTab)) {
       throw Error('Tab children required');
     }
-    const nestedCard = page.sections[3]!.components[1]!;
+    const nestedCard = page.sections[3].components[1];
     if (nestedCard.type !== 'compositeCard') {
       throw Error('Card required');
     }
@@ -153,7 +153,7 @@ describe('frozen region inputs and execution demand', (): void => {
     expect(assembleGenerationInput(ai.props, ai.id, snapshots, runtime)).toBeUndefined();
     snapshots.set('usage', { status: 'empty' });
     expect(
-      assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!.contextInfo.dataSources[0]!
+      assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!.contextInfo.dataSources[0]
         .result.status,
     ).toBe('empty');
     snapshots.set('usage', {
@@ -161,14 +161,14 @@ describe('frozen region inputs and execution demand', (): void => {
       error: { code: 'DQE_TRANSPORT_ERROR', message: 'failed' },
     });
     expect(
-      assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!.contextInfo.dataSources[0]!
+      assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!.contextInfo.dataSources[0]
         .result.status,
     ).toBe('error');
   });
   it('does not schedule an empty analysis when its owner disappears from the visibility projection', (): void => {
     const { page, snapshots, runtime } = setup();
     const ai = summary(page, 'left-card-summary');
-    const owner = page.sections[3]!.components[0]!;
+    const owner = page.sections[3].components[0];
     owner.visibleWhen = { permission: 'hidden' };
     runtime.page = {
       ...page,

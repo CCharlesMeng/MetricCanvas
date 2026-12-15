@@ -200,7 +200,7 @@ function groupNumberText(text: string): string {
     return text;
   }
   const [integer, fraction] = text.split('.');
-  const grouped = integer!.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return fraction === undefined ? grouped : `${grouped}.${fraction}`;
 }
 

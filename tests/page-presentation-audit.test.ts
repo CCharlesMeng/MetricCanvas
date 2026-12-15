@@ -42,7 +42,7 @@ describe('offline page presentation audit', (): void => {
     expect(result.valid).toBe(true);
     expect(result.findings).toEqual([]);
     expect(result.charts).toHaveLength(1);
-    expect(result.charts[0]!.axisChecks).toEqual([
+    expect(result.charts[0].axisChecks).toEqual([
       expect.objectContaining({
         unit: { actual: '万元', expected: '万元' },
         probes: [
@@ -66,8 +66,8 @@ describe('offline page presentation audit', (): void => {
     Object.assign(document.dataSources.data.fields, {
       second: { type: 'number', role: 'measure', unit: '元', defaultFormat: 'compact-yi-1' },
     });
-    Object.assign(document.dataSources.data.source.rows[0]!, { second: 100000000 });
-    document.sections[0]!.components[0]!.props.series.push({ field: 'second' });
+    Object.assign(document.dataSources.data.source.rows[0], { second: 100000000 });
+    document.sections[0].components[0].props.series.push({ field: 'second' });
     const result = auditPresentation(document);
     expect(result.valid).toBe(true);
     expect(result.findings.map((f): string => f.code)).toContain('AXIS_FORMAT_CONFLICT');

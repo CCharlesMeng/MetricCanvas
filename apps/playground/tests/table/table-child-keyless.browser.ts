@@ -10,13 +10,13 @@ async function workbook(table: ReturnType<Page['locator']>) {
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const file = await pending;
   const book = new ExcelJS.Workbook();
-  await book.xlsx.readFile((await file.path())!);
+  await book.xlsx.readFile((await file.path()));
   return book;
 }
 function counts(book: InstanceType<typeof ExcelJS.Workbook>): number[] {
   const result = [0, 0];
   expect(book.worksheets.map((sheet): string => sheet.name)).toEqual(['父子表格']);
-  book.worksheets[0]!.eachRow((row, number): void => {
+  book.worksheets[0].eachRow((row, number): void => {
     if (number === 1) {
       return;
     }
@@ -38,8 +38,8 @@ test('keyless query and inline children keep duplicates, paging, folds and compl
   const initial = await workbook(parent);
   expect(counts(initial)).toEqual([4, 18]);
   expect([
-    initial.worksheets[0]!.getCell('C4').value,
-    initial.worksheets[0]!.getCell('C5').value,
+    initial.worksheets[0].getCell('C4').value,
+    initial.worksheets[0].getCell('C5').value,
   ]).toEqual([360, 999]);
   await parent.getByRole('button', { name: '展开子表格', exact: true }).first().click();
   const child = parent.getByRole('region', { name: '子表格', exact: true });

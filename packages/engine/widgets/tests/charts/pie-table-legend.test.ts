@@ -99,9 +99,9 @@ describe('pie table legend', (): void => {
       },
     };
     const original = structuredClone(data);
-    expect(table(config).rows[0]!.values).toEqual(['2 家', '20%']);
-    expect(table(config).rows[3]!.values).toEqual(['0 家', '0%']);
-    expect(pieRows(data, config)[0]!.count).toBe(2);
+    expect(table(config).rows[0].values).toEqual(['2 家', '20%']);
+    expect(table(config).rows[3].values).toEqual(['0 家', '0%']);
+    expect(pieRows(data, config)[0].count).toBe(2);
     expect(data).toEqual(original);
     expect(pieLegendData(data, config).columnPresentation).toEqual([
       { unit: '家', align: 'center' },
@@ -111,7 +111,7 @@ describe('pie table legend', (): void => {
 
   it('keeps missing values free of unit suffixes and leaves omitted options unchanged', (): void => {
     const input = structuredClone(data);
-    input.main.snapshot.rows[0]!.share = null;
+    input.main.snapshot.rows[0].share = null;
     const config: PieChartProps = {
       ...props,
       legend: {
@@ -126,8 +126,8 @@ describe('pie table legend', (): void => {
         ],
       },
     };
-    expect(table(config, input).rows[0]!.values).toEqual(['暂无', '2']);
-    expect(table().rows[0]!.values).toEqual(['2', '20%']);
+    expect(table(config, input).rows[0].values).toEqual(['暂无', '2']);
+    expect(table().rows[0].values).toEqual(['2', '20%']);
     expect(pieLegendData(data, props).columnPresentation).toEqual([
       { unit: undefined, align: undefined },
       { unit: undefined, align: undefined },
@@ -156,7 +156,7 @@ describe('pie table legend', (): void => {
     const config: PieChartProps = { ...props, categoryOrder: ['低', '中', '高', '缺失', '零'] };
     const changed = structuredClone(data);
     changed.main.snapshot.rows.reverse();
-    changed.main.snapshot.rows[2]!.count = 100;
+    changed.main.snapshot.rows[2].count = 100;
     expect(table(config, changed).rows.map((row) => [row.category, row.swatch])).toEqual(
       table(config).rows.map((row) => [row.category, row.swatch]),
     );
@@ -172,7 +172,7 @@ describe('pie table legend', (): void => {
   });
 
   it('distinguishes returned percentage fields from calculated percentages and retains column order', (): void => {
-    expect(table().rows[0]!.values).toEqual(['2', '20%']);
+    expect(table().rows[0].values).toEqual(['2', '20%']);
     const bound: PieChartProps = {
       ...props,
       legend: {
@@ -184,7 +184,7 @@ describe('pie table legend', (): void => {
       },
     };
     expect(table(bound).columns).toEqual(['返回占比', '数量']);
-    expect(table(bound).rows[0]!.values).toEqual(['15%', '2']);
+    expect(table(bound).rows[0].values).toEqual(['15%', '2']);
     expect(table().categoryLabel).toBeUndefined();
   });
 
@@ -196,15 +196,15 @@ describe('pie table legend', (): void => {
     ];
     const view = table(props, zero);
     expect(view.rows).toHaveLength(2);
-    expect(view.rows[0]!.values[1]).toBe('—');
+    expect(view.rows[0].values[1]).toBe('—');
   });
 
   it('uses shared numeric colors and leaves sector data and category swatches intact', (): void => {
     const input = structuredClone(data);
     input.main.fields.share = { type: 'number', role: 'measure', defaultFormat: 'points-1-signed' };
-    input.main.snapshot.rows[0]!.share = 0.04;
-    input.main.snapshot.rows[1]!.share = -2.5;
-    input.main.snapshot.rows[2]!.share = null;
+    input.main.snapshot.rows[0].share = 0.04;
+    input.main.snapshot.rows[1].share = -2.5;
+    input.main.snapshot.rows[2].share = null;
     const baseline: PieChartProps = {
       ...props,
       legend: {
@@ -247,7 +247,7 @@ describe('pie table legend', (): void => {
     expect(view.rows.map(({ valueColors, ...row }) => row)).toEqual(table(baseline, input).rows);
     const [coloredSeries] = pieOption(input, colored, palette).series as PieSeriesOption[];
     const [baselineSeries] = pieOption(input, baseline, palette).series as PieSeriesOption[];
-    expect(coloredSeries!.data).toEqual(baselineSeries!.data);
+    expect(coloredSeries.data).toEqual(baselineSeries.data);
   });
 
   it('hides outer labels only by default for table legends and keeps existing charts unchanged', (): void => {

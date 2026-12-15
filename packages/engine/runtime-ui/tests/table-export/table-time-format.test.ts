@@ -26,8 +26,8 @@ it('shares table presentation with Excel, including query scalar fallback eviden
     main: { fields: source.fields, snapshot: { status: 'ready', rows } },
   };
   // Query normalization can preserve non-ISO backend datetimes as display evidence.
-  rows.push({ ...rows[9]!, id: 'fallback' });
-  setRowCellFallbacks(rows[10]!, {
+  rows.push({ ...rows[9], id: 'fallback' });
+  setRowCellFallbacks(rows[10], {
     createdAt: { raw: '2026/11/09 18:30:00', reason: 'TYPE_MISMATCH' },
   });
   const before = structuredClone(rows);
@@ -62,7 +62,7 @@ it('shares table presentation with Excel, including query scalar fallback eviden
     if (column.kind === 'group') {
       throw Error('column');
     }
-    expect(alignedCellText(column.field, data, projectTableRows(data, table.props)[0]!)).toBe(
+    expect(alignedCellText(column.field, data, projectTableRows(data, table.props)[0])).toBe(
       expected,
     );
     expect(workbook.worksheets[0].getCell(2, index + 1).value).toBe(expected);
@@ -95,7 +95,7 @@ it('preserves authored arrows on numeric timestamps in text exports', async (): 
   for (const position of ['before', 'after'] as const) {
     const column = { ...time, arrowRule: { mode: 'fixed', arrow: 'up', position } } as const;
     const props = { ...table.props, columns: [column] };
-    const row = projectTableRows(data, props)[0]!;
+    const row = projectTableRows(data, props)[0];
     expect(alignedCellText(column.field, data, row)).toBe('2026-11-10 02:30:00');
     expect(alignedCellArrow(column, data, row)).toBe('↑');
     const workbook = new ExcelJS.Workbook();

@@ -18,7 +18,7 @@ async function downloadedWorkbook(page: Page, action: () => Promise<void>) {
   await action();
   const file = await downloaded;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await file.path())!);
+  await workbook.xlsx.readFile((await file.path()));
   return workbook.worksheets[0];
 }
 

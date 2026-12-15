@@ -44,7 +44,7 @@ test('pagedUnion composite key paginates, searches, sorts, exports and handles r
   const downloadPending = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const downloaded = await downloadPending;
-  expect((await readFile((await downloaded.path())!)).subarray(0, 2).toString()).toBe('PK');
+  expect((await readFile((await downloaded.path()))).subarray(0, 2).toString()).toBe('PK');
 
   for (const failure of ['duplicate-composite', 'missing-composite-key']) {
     await page.goto(

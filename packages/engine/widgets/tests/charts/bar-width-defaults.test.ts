@@ -16,7 +16,7 @@ if (!parsed.ok) {
 }
 const data: MainDataSlots = {
   main: {
-    fields: resolveDataSourceFields(parsed.page.dataSources['barw-sample']!),
+    fields: resolveDataSourceFields(parsed.page.dataSources['barw-sample']),
     snapshot: { status: 'ready', rows: scene.dataSources['barw-sample'].source.rows },
   },
 };
@@ -68,7 +68,7 @@ for (const width of [390, 1440]) {
         ];
         expect(paths).toHaveLength(3);
         for (const [, path] of paths) {
-          const rectangle = /l(-?[\d.]+) 0l0 (-?[\d.]+)/.exec(path!)!;
+          const rectangle = /l(-?[\d.]+) 0l0 (-?[\d.]+)/.exec(path)!;
           expect(Math.abs(Number(rectangle[kind === 'horizontal' ? 2 : 1]))).toBe(16);
         }
       } finally {

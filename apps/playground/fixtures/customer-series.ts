@@ -13,7 +13,7 @@ const records = groups.flatMap((group) =>
   categories.map((category, index) => ({
     region: group.region,
     category,
-    amount: group.amounts[index]!,
+    amount: group.amounts[index],
   })),
 );
 

@@ -316,9 +316,9 @@ test('AI 总结通过异步生成接口渲染完整 semantic HTML 且只发送�
   const host = page.locator('[data-metriccanvas-runtime]');
   await expect(host.getByRole('heading', { name: '风险总结' })).toBeVisible();
   await expect(host.getByText(/华东代表处有 3 个未考察客户/u)).toBeVisible();
-  const request = await page.evaluate(() => window.aiSummaryRequests[0]!);
+  const request = await page.evaluate(() => window.aiSummaryRequests[0]);
   expect(request.question).toContain('只使用输入数据总结');
-  expect(request.contextInfo.dataSources[0]!.result).toMatchObject({
+  expect(request.contextInfo.dataSources[0].result).toMatchObject({
     status: 'ready',
     rows: [{ office: '华东', missing: 3 }],
   });

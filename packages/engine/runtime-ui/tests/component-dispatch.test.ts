@@ -484,10 +484,10 @@ describe('dispatch parity per component family', (): void => {
       onchartclick: (): undefined => undefined,
       onmetriclink: (): undefined => undefined,
       metricHref: () => (): undefined => undefined,
-      map: (): "world" => 'world',
+      map: (): 'world' => 'world',
       textLinks: () => [{ label: '详情', href: '/d' }] as unknown as RenderEntry['textLinks'],
     };
-    const childComponent = plan.component.props.components[1]!;
+    const childComponent = plan.component.props.components[1];
     const childEntry = nestedRenderEntry(nested, childComponent);
     const childPlan = resolveComponentDispatch(childEntry, makeRuntime());
     expect(childEntry.map).toBe('world');

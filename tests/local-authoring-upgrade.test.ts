@@ -23,7 +23,7 @@ describe('旧页面的显式创作期升级', (): void => {
       return;
     }
     result.document.meta = { ...result.document.meta, title: '已升级：继续开发旧页面' };
-    const card = result.document.sections[0]!.components[0]!;
+    const card = result.document.sections[0].components[0];
     if (card.type === 'metricCard') {
       card.props.title = '继续开发：GMV';
     }
@@ -121,7 +121,7 @@ describe('旧页面的显式创作期升级', (): void => {
     if (!result.ok) {
       return;
     }
-    expect(result.document.sections[0]!.components[0]).toMatchObject({
+    expect(result.document.sections[0].components[0]).toMatchObject({
       props: {
         actions: [
           {
@@ -207,7 +207,7 @@ describe('旧页面的显式创作期升级', (): void => {
     if (!result.ok) {
       return;
     }
-    expect(result.document.sections[0]!.components[0]).toMatchObject({
+    expect(result.document.sections[0].components[0]).toMatchObject({
       visibleWhen: chart.visibleWhen,
       props: {
         components: expect.arrayContaining([

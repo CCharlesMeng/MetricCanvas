@@ -165,14 +165,14 @@ describe('workbench/workbench-query-cache', (): void => {
     const q2 = makeQuery('orders', '华东');
 
     const first = await cached.fetchData(q1, { pageId: 'p1', locale: 'zh-CN' });
-    first.rows[0]!.metric = 9999;
+    first.rows[0].metric = 9999;
 
     const hit = await cached.fetchData(q1, {
       pageId: 'p2',
       pageRevisionId: 'rev-2',
       locale: 'zh-CN',
     });
-    expect(hit.rows[0]!.metric).toBe(1);
+    expect(hit.rows[0].metric).toBe(1);
     expect(fetchData).toHaveBeenCalledTimes(1);
 
     // Different locale penetrates cache.

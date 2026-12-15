@@ -32,10 +32,10 @@ it.each([640, 390])('aligns both axis units with their tick text at width %i', (
     const bounds = (text: string, occurrence = 0) => {
       const item = texts.filter(
         (item) => (item as unknown as { style: { text: string } }).style.text === text,
-      )[occurrence]!;
+      )[occurrence];
       expect(item, `rendered text ${text}`).toBeDefined();
       const rect = item.getBoundingRect().clone();
-      rect.applyTransform(item.transform!);
+      rect.applyTransform(item.transform);
       return rect;
     };
     const left = bounds('天');
@@ -51,7 +51,7 @@ it.each([640, 390])('aligns both axis units with their tick text at width %i', (
     const rightTicks = numericTicks
       .map((item) => {
         const rect = item.getBoundingRect().clone();
-        rect.applyTransform(item.transform!);
+        rect.applyTransform(item.transform);
         return rect;
       })
       .filter((rect) => Math.abs(rect.x - right.x) < 1e-5);
@@ -108,7 +108,7 @@ it('keeps longer aligned units inside a narrow chart', () => {
     expect(units).toHaveLength(2);
     for (const item of units) {
       const rect = item.getBoundingRect().clone();
-      rect.applyTransform(item.transform!);
+      rect.applyTransform(item.transform);
       expect(rect.x).toBeGreaterThanOrEqual(0);
       expect(rect.x + rect.width).toBeLessThanOrEqual(300);
     }

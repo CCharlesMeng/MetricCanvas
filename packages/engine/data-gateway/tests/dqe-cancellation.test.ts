@@ -86,7 +86,7 @@ describe('DQE 数据网关的取消信号(issue #53)', (): void => {
       status: 'error',
       errorCode: 'DQE_CANCELLED',
     });
-    expect(diagnostics.records()[0]!.batchId).toBeUndefined();
+    expect(diagnostics.records()[0].batchId).toBeUndefined();
   });
 
   it('入批前(同一微任务窗口内)取消:不发往上游,诊断无 batchId', async (): Promise<void> => {
@@ -102,7 +102,7 @@ describe('DQE 数据网关的取消信号(issue #53)', (): void => {
     await flush();
     expect(requests).toHaveLength(0);
     expect(diagnostics.records()).toHaveLength(1);
-    expect(diagnostics.records()[0]!.batchId).toBeUndefined();
+    expect(diagnostics.records()[0].batchId).toBeUndefined();
   });
 
   it('批次中途取消唯一查询:底层 HTTP 请求被中止,诊断恰好一条并携带 batchId', async (): Promise<void> => {
@@ -114,12 +114,12 @@ describe('DQE 数据网关的取消信号(issue #53)', (): void => {
     const pending = captured(gateway.fetchData(numberQuery('金额'), undefined, controller.signal));
     await flush();
     expect(requests).toHaveLength(1);
-    expect(requests[0]!.signal?.aborted).toBe(false);
+    expect(requests[0].signal?.aborted).toBe(false);
 
     controller.abort();
     expect(await pending).toMatchObject({ code: 'DQE_CANCELLED' });
     // 批次内唯一查询已取消:共享的底层请求随之中止。
-    expect(requests[0]!.signal?.aborted).toBe(true);
+    expect(requests[0].signal?.aborted).toBe(true);
 
     // 底层请求中止再走到批次失败分支时,已结算的查询不再落第二条诊断。
     await flush();
@@ -143,15 +143,15 @@ describe('DQE 数据网关的取消信号(issue #53)', (): void => {
     const surviving = gateway.fetchData(numberQuery('数量'));
     await flush();
     expect(requests).toHaveLength(2);
-    expect(requests[0]!.dslList).toHaveLength(1);
+    expect(requests[0].dslList).toHaveLength(1);
 
     controller.abort();
     expect(await cancelled).toMatchObject({ code: 'DQE_CANCELLED' });
-    expect(requests[0]!.signal?.aborted).toBe(true);
-    expect(requests[1]!.signal?.aborted).toBe(false);
+    expect(requests[0].signal?.aborted).toBe(true);
+    expect(requests[1].signal?.aborted).toBe(false);
 
-    requests[0]!.respond([successItem('金额', 1)]);
-    requests[1]!.respond([successItem('数量', 7)]);
+    requests[0].respond([successItem('金额', 1)]);
+    requests[1].respond([successItem('数量', 7)]);
     await expect(surviving).resolves.toEqual({
       rows: [{ value: 7 }],
       totalCount: 1,
@@ -167,7 +167,7 @@ describe('DQE 数据网关的取消信号(issue #53)', (): void => {
     // 已取消查询没有第二条(成功)诊断:一次执行恰好一条记录。
     expect(successes).toHaveLength(1);
     expect(successes[0]).toMatchObject({ rowCount: 1, totalCount: 1 });
-    expect(records[0]!.batchId).not.toBe(records[1]!.batchId);
+    expect(records[0].batchId).not.toBe(records[1].batchId);
   });
 
   it('两个查询全部取消:各自的底层请求均被中止', async (): Promise<void> => {
@@ -184,11 +184,11 @@ describe('DQE 数据网关的取消信号(issue #53)', (): void => {
     expect(requests).toHaveLength(2);
 
     first.abort();
-    expect(requests[0]!.signal?.aborted).toBe(true);
-    expect(requests[1]!.signal?.aborted).toBe(false);
+    expect(requests[0].signal?.aborted).toBe(true);
+    expect(requests[1].signal?.aborted).toBe(false);
     second.abort();
-    expect(requests[0]!.signal?.aborted).toBe(true);
-    expect(requests[1]!.signal?.aborted).toBe(true);
+    expect(requests[0].signal?.aborted).toBe(true);
+    expect(requests[1].signal?.aborted).toBe(true);
     for (const failure of await Promise.all(failures)) {
       expect(failure).toMatchObject({ code: 'DQE_CANCELLED' });
     }
@@ -205,6 +205,6 @@ describe('DQE 数据网关的取消信号(issue #53)', (): void => {
 
     expect(failure).toBeInstanceOf(DqeGatewayError);
     expect(failure).toMatchObject({ code: 'DQE_TIMEOUT' });
-    expect(requests[0]!.signal?.aborted).toBe(true);
+    expect(requests[0].signal?.aborted).toBe(true);
   });
 });

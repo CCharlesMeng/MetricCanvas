@@ -20,7 +20,7 @@ const chart = flattenPageComponents(parsed.page).find(
 const [column, line] = chart.props.series;
 const data: MainDataSlots = {
   main: {
-    fields: resolveDataSourceFields(parsed.page.dataSources.sample!),
+    fields: resolveDataSourceFields(parsed.page.dataSources.sample),
     snapshot: { status: 'ready', rows: scene.dataSources.sample.source.rows },
   },
 };

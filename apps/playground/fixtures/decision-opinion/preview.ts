@@ -77,7 +77,7 @@ export function createDecisionOpinionPreview(options: PreviewOptions = {}) {
       const candidates = members
         .filter(
           (member, index): boolean =>
-            totals[index]!.totalCount > 0 && memberLabels[member].toLowerCase().includes(term),
+            totals[index].totalCount > 0 && memberLabels[member].toLowerCase().includes(term),
         )
         .map((member) => ({ value: memberLabels[member], label: memberLabels[member] }));
       return {

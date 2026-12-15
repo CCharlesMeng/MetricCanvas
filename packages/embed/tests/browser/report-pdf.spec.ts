@@ -83,7 +83,7 @@ test('window.metric_canvas 下载对应的 Report PDF，并要求消除多实例
     page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf('#second-report')),
   ]);
   expect(second.suggestedFilename()).toBe('第二份报告.pdf');
-  expect((await readFile((await second.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+  expect((await readFile((await second.path()))).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
 test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PDF', async ({ page }): Promise<void> => {
@@ -139,7 +139,7 @@ test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PD
     page.getByRole('button', { name: '保存报告' }).click(),
   ]);
   expect(download.suggestedFilename()).toBe('集成应用报告.pdf');
-  expect((await readFile((await download.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+  expect((await readFile((await download.path()))).subarray(0, 5).toString()).toBe('%PDF-');
   await expect(page.locator('output')).toHaveText('开始下载');
 });
 
@@ -200,7 +200,7 @@ test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口'
   expect(download.suggestedFilename()).toBe('经营分析报告-2026-09.pdf');
   const path = await download.path();
   expect(path).not.toBeNull();
-  expect((await readFile(path!)).subarray(0, 5).toString()).toBe('%PDF-');
+  expect((await readFile(path)).subarray(0, 5).toString()).toBe('%PDF-');
   await expect(buttons.first()).toHaveText('下载经营报告');
   await expect(buttons.first()).toBeEnabled();
   await expect(page.locator('[data-report-pdf-status]')).toHaveCount(0);

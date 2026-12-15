@@ -45,7 +45,7 @@ describe('表格多数据槽行对齐', (): void => {
       '北京代表处',
     ]);
     expect(
-      alignedFieldValue({ data: 'top100', field: 'inspection-top-missing-rate' }, data, rows[0]!),
+      alignedFieldValue({ data: 'top100', field: 'inspection-top-missing-rate' }, data, rows[0]),
     ).toBe('25.00%');
   });
 
@@ -63,7 +63,7 @@ describe('表格多数据槽行对齐', (): void => {
         snapshot: { status: 'ready', rows: [] },
       },
     };
-    const row = alignTableRows(data, 'representative-office')[0]!;
+    const row = alignTableRows(data, 'representative-office')[0];
 
     expect(
       alignedFieldValue({ data: 'top100', field: 'representative-office' }, data, row),

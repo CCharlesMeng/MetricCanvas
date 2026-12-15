@@ -36,7 +36,7 @@ function placeholderValues(count: number, axis: Axis | undefined): number[] {
   const span = max > min ? max - min : 1;
   return Array.from(
     { length: count },
-    (_, index): number => min + span * PLACEHOLDER_VALUES[index % PLACEHOLDER_VALUES.length]!,
+    (_, index): number => min + span * PLACEHOLDER_VALUES[index % PLACEHOLDER_VALUES.length],
   );
 }
 

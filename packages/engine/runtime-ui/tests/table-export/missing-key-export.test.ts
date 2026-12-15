@@ -11,7 +11,7 @@ it('空组织键策略在完整导出中生效，保留有效零分与异常说�
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const component = page.sections[0]!.components[0]!;
+  const component = page.sections[0].components[0];
   if (component.type !== 'table') {
     throw Error('预期表格');
   }

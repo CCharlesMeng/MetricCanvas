@@ -16,7 +16,7 @@ test('compares the unrounded P value to 500 and keeps numeric Excel cells', asyn
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const download = await downloaded;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await download.path())!);
+  await workbook.xlsx.readFile((await download.path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('C13').value).toBe(5.001);
   expect(sheet.getCell('C13').numFmt).toBe('\">500P\"');

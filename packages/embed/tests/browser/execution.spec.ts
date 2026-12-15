@@ -143,7 +143,7 @@ for (const mode of ['classic', 'esm']) {
       ['alice', 'workspace', 'metadata', 2],
     ]);
     await expect
-      .poll(() => page.evaluate((): "unavailable" | "recorded" | "failed" | undefined => window.executionState.statuses.at(-1)?.status))
+      .poll(() => page.evaluate((): 'unavailable' | 'recorded' | 'failed' | undefined => window.executionState.statuses.at(-1)?.status))
       .toBe('failed');
     await expect(page.getByRole('table').first().getByText('ALL', { exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);

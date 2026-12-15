@@ -41,7 +41,7 @@ function conditionsFor(page: Page): Map<string, FilterValue> {
   });
   return conditions;
 }
-function periodPrecision(page: Page): "date" | "month" {
+function periodPrecision(page: Page): 'date' | 'month' {
   const period = page.filters?.find((filter): boolean => filter.id === 'mtime');
   if (
     period?.type !== 'timeRange' ||

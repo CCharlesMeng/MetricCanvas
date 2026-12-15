@@ -11,7 +11,7 @@ if (!parsed.ok) {
   throw Error(JSON.stringify(parsed.errors));
 }
 const page = parsed.page;
-const containers = page.sections[0]!.components.filter(
+const containers = page.sections[0].components.filter(
   (component) => component.type === 'tabContainer',
 );
 const active = (search: string) => {
@@ -49,7 +49,7 @@ describe('URL 到初始 Tab 的解析与链接闭合', (): void => {
 
   it('未配置接收参数的旧容器忽略同名 URL 输入，实例之间相互隔离', (): void => {
     const document = structuredClone(fixture);
-    document.sections[0]!.components.forEach((component): boolean =>
+    document.sections[0].components.forEach((component): boolean =>
       Reflect.deleteProperty(component.props, 'initialTabUrlParam'),
     );
     const legacy = parsePage(document);
@@ -66,28 +66,28 @@ describe('URL 到初始 Tab 的解析与链接闭合', (): void => {
     if (!parsedSource.ok) {
       throw Error(JSON.stringify(parsedSource.errors));
     }
-    const text = parsedSource.page.sections[0]!.components.find(
+    const text = parsedSource.page.sections[0].components.find(
       (component) => component.type === 'text',
     );
-    const table = parsedSource.page.sections[0]!.components.find(
+    const table = parsedSource.page.sections[0].components.find(
       (component) => component.type === 'table',
     );
     if (!text || !table) {
       throw Error('Expected source components');
     }
     const fixed = new URL(
-      navigationHref(text.props.links![0]!, new Map(), new Map()),
+      navigationHref(text.props.links![0], new Map(), new Map()),
       'https://example.test',
     );
     expect(fixed.hash).toBe('#tabs');
     expect(active(fixed.search)).toEqual(['detail', 'closed']);
     const dynamic = new URL(
-      navigationHref(text.props.links![1]!, new Map(), new Map([['preferred-tab', 'detail']])),
+      navigationHref(text.props.links![1], new Map(), new Map([['preferred-tab', 'detail']])),
       'https://example.test',
     );
     expect(dynamic.searchParams.get('static')).toBe('kept');
     expect(active(dynamic.search)).toEqual(['detail', 'open']);
-    const column = table.props.columns[0]!;
+    const column = table.props.columns[0];
     if (column.kind === 'group' || !column.navigate) {
       throw Error('Expected row link');
     }

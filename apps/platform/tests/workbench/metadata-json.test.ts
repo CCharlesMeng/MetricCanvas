@@ -159,10 +159,10 @@ describe('页面文档 metadata.json 格式化', (): void => {
       dataSources: Record<string, { source: Record<string, unknown> }>;
     };
 
-    expect(projected.dataSources['query-with-rows']!.source.initial).toBeUndefined();
-    expect(projected.dataSources['query-with-empty-rows']!.source.initial).toBeUndefined();
-    expect(projected.dataSources['query-without-initial']!.source.query).toBeDefined();
-    expect(projected.dataSources['inline-rows']!.source).toEqual({
+    expect(projected.dataSources['query-with-rows'].source.initial).toBeUndefined();
+    expect(projected.dataSources['query-with-empty-rows'].source.initial).toBeUndefined();
+    expect(projected.dataSources['query-without-initial'].source.query).toBeDefined();
+    expect(projected.dataSources['inline-rows'].source).toEqual({
       type: 'inline',
       rows: [{ label: '固定值' }],
     });
@@ -179,13 +179,13 @@ describe('页面文档 metadata.json 格式化', (): void => {
       dataSources: Record<string, { source: Record<string, unknown> }>;
     };
 
-    expect(projected.dataSources['query-with-rows']!.source.initial).toBeUndefined();
-    expect(projected.dataSources['query-with-empty-rows']!.source.initial).toEqual({
+    expect(projected.dataSources['query-with-rows'].source.initial).toBeUndefined();
+    expect(projected.dataSources['query-with-empty-rows'].source.initial).toEqual({
       capturedAt: '2026-08-14T00:00:00.000Z',
       rows: [],
       totalCount: 0,
     });
-    expect(projected.dataSources['inline-rows']!.source.type).toBe('inline');
+    expect(projected.dataSources['inline-rows'].source.type).toBe('inline');
   });
 });
 

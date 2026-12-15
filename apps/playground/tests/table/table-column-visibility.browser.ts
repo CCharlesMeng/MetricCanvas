@@ -49,7 +49,7 @@ test('column visibility narrows search options, exports only visible columns and
   const downloadPending = page.waitForEvent('download');
   await first.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloadPending).path())!);
+  await workbook.xlsx.readFile((await (await downloadPending).path()));
   const sheetValues = JSON.stringify(workbook.worksheets[0].getSheetValues());
   expect(sheetValues).toContain('负责人');
   expect(sheetValues).not.toContain('项目资料');

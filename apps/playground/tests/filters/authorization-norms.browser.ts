@@ -38,7 +38,7 @@ async function responses(page: Page, state: 'ready' | 'empty' | 'error' = 'ready
                       ...(query.output_dims ?? []).map((field): string[] => [
                         field,
                         field === '地区部'
-                          ? authorizedRegionDepts[index]!
+                          ? authorizedRegionDepts[index]
                           : `${field}示例 ${index + 1}`,
                       ]),
                       ...(query.output_metrics ?? []).map((field) => [field, 0.5]),

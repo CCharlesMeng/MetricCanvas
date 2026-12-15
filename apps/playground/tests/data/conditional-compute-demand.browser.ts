@@ -86,7 +86,7 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await file.path())!);
+  await workbook.xlsx.readFile((await file.path()));
   expect(workbook.worksheets[0].getRow(1).values).toEqual(
     expect.arrayContaining(['组织', '当前值（合成单位）', '月变化（合成单位）']),
   );

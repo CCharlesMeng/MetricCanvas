@@ -77,9 +77,9 @@ describe('数据网关按 language 分发注册点', (): void => {
       totalCount: 1,
     });
     expect(dqe.fetchDataCalls).toHaveLength(1);
-    expect(dqe.fetchDataCalls[0]!.query).toBe(query);
-    expect(dqe.fetchDataCalls[0]!.diagnosticContext).toBe(diagnostics);
-    expect(dqe.fetchDataCalls[0]!.signal).toBe(controller.signal);
+    expect(dqe.fetchDataCalls[0].query).toBe(query);
+    expect(dqe.fetchDataCalls[0].diagnosticContext).toBe(diagnostics);
+    expect(dqe.fetchDataCalls[0].signal).toBe(controller.signal);
   });
 
   it('闭集之外的 language 失败关闭为查询声明错误,不触达任何适配器', async (): Promise<void> => {

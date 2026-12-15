@@ -74,7 +74,7 @@ describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
 
     const records = diagnostics.records();
     expect(records).toHaveLength(1);
-    const record = records[0]!;
+    const record = records[0];
     // 形状封闭:诊断记录没有任何能容纳数据行或筛选值的字段。
     expect(Object.keys(record).sort()).toEqual([
       'batchId',
@@ -251,7 +251,7 @@ describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
       status: 'error',
       errorCode: 'DQE_CONFIG_ERROR',
     });
-    expect(diagnostics.records()[0]!.batchId).toBeUndefined();
+    expect(diagnostics.records()[0].batchId).toBeUndefined();
   });
 });
 
@@ -270,9 +270,9 @@ describe('开发期明细通道的注入点(实现在平台侧,ADR-0071)', (): v
     await gateway.fetchData(sentinelQuery());
 
     expect(recorded).toHaveLength(1);
-    expect(recorded[0]!.executionId).toBe(diagnostics.records()[0]!.executionId);
+    expect(recorded[0].executionId).toBe(diagnostics.records()[0].executionId);
     // 引擎不脱敏:注入点拿到的是原样生效项,掩码由平台侧实现负责,
     // 因此这里断言哨兵值确实到达了注入点——安全性由 apps/platform 的用例守。
-    expect(JSON.stringify(recorded[0]!.effectiveItem)).toContain(SENTINEL);
+    expect(JSON.stringify(recorded[0].effectiveItem)).toContain(SENTINEL);
   });
 });

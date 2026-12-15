@@ -78,7 +78,7 @@ export function pendingIocRegionURL(page: Page, search: string) {
   }
   const keys = filterURLKeys(declaration, true);
   const query = new URLSearchParams(search);
-  if (!keys.value || query.has(keys.level!) || readLevelURLSelection(keys, query)) {
+  if (!keys.value || query.has(keys.level) || readLevelURLSelection(keys, query)) {
     return;
   }
   const values = query.getAll(keys.value).filter((value): boolean => value !== '');
@@ -106,7 +106,7 @@ export function resolveIocRegionURL(
   if (matches.length > 1) {
     return { issue: 'URL 指定的区域匹配多个层级，请显式指定区域层级' };
   }
-  const level = input.declaration.hierarchy?.find((level): boolean => level.id === matches[0]!.level);
+  const level = input.declaration.hierarchy?.find((level): boolean => level.id === matches[0].level);
   if (level) {
     return {
       value: {

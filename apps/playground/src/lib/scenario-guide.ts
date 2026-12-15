@@ -15,13 +15,13 @@ export function guideSection(markdown: string, pageId: string): string {
     return '';
   }
   let start = hit;
-  while (start > 0 && !/^#{1,6} /.test(lines[start]!)) {
+  while (start > 0 && !/^#{1,6} /.test(lines[start])) {
     start--;
   }
-  const level = /^#+/.exec(lines[start]!)?.[0].length ?? 1;
+  const level = /^#+/.exec(lines[start])?.[0].length ?? 1;
   let end = start + 1;
   while (end < lines.length) {
-    const heading = /^#+ /.exec(lines[end]!);
+    const heading = /^#+ /.exec(lines[end]);
     if (heading && heading[0].trim().length <= level) {
       break;
     }

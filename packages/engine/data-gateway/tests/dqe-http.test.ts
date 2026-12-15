@@ -57,7 +57,7 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
       rowCount: 3,
       totalCount: 3,
     });
-    expect(typeof records[0]!.durationMs).toBe('number');
+    expect(typeof records[0].durationMs).toBe('number');
     // 诊断默认不保留业务数据行:真实往返后检索不到任何行值与筛选值。
     const serialized = JSON.stringify(records);
     for (const businessValue of ['卓越NA', '战略NA', '核心NA', '中国地区部']) {

@@ -122,7 +122,7 @@ describe('surface/page-lifecycle', (): void => {
     if (state.pageState.phase !== 'ready') {
       return;
     }
-    const table = state.pageState.page.sections[0]!.components[1] as TableComponent;
+    const table = state.pageState.page.sections[0].components[1] as TableComponent;
     const controller = h.lifecycle.currentTableController!;
     const rawRows = state.snapshots.get('detail');
     expect(rawRows?.status).toBe('ready');

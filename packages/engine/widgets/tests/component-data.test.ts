@@ -58,7 +58,7 @@ async function loadServerComponent(
       },
     ],
   });
-  const code = bundled.outputFiles[0]!.text.replace(
+  const code = bundled.outputFiles[0].text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
     (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
@@ -237,7 +237,7 @@ describe('cellFallbacks 非表格组件消费一致性', (): void => {
     expect((mixed.xAxis as { data: string[] }).data).toEqual(['2026-04']);
 
     const pie = pieOption(slots, { categoryField: 'period', valueField: 'amount' });
-    expect((pie.series as Array<{ data: Array<{ name: string }> }>)[0]!.data[0]!.name).toBe(
+    expect((pie.series as Array<{ data: Array<{ name: string }> }>)[0].data[0].name).toBe(
       '2026-04',
     );
     const pieLegend = pieLegendData(slots, {
@@ -245,7 +245,7 @@ describe('cellFallbacks 非表格组件消费一致性', (): void => {
       valueField: 'amount',
       legend: { type: 'table', columns: [{ label: '金额', field: 'amount' }] },
     });
-    expect(categoryBreakdownView(pieLegend.data, pieLegend.props).rows[0]!.category).toBe(
+    expect(categoryBreakdownView(pieLegend.data, pieLegend.props).rows[0].category).toBe(
       '2026-04',
     );
 
@@ -265,14 +265,14 @@ describe('cellFallbacks 非表格组件消费一致性', (): void => {
       categoryField: 'period',
       columns: [{ label: '金额', field: 'amount' }],
     });
-    expect(breakdown.rows[0]!.category).toBe('2026-04');
+    expect(breakdown.rows[0].category).toBe('2026-04');
 
     const map = mapOption(
       slots,
       { map: 'china', nameField: 'period', valueField: 'amount' },
       new Map(),
     );
-    expect((map.series as Array<{ data: Array<{ name: string }> }>)[0]!.data[0]!.name).toBe(
+    expect((map.series as Array<{ data: Array<{ name: string }> }>)[0].data[0].name).toBe(
       '2026-04',
     );
   });

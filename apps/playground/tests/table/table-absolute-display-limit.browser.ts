@@ -25,7 +25,7 @@ test('absolute display limits use raw values and share arrows, colors, compact t
   await expect(table.getByRole('button', { name: '后置箭头', exact: true })).toHaveCount(0);
   await expect(page.locator('[data-component="tadl-variants/compact-limit-table"] tbody td[data-column-field="change"]').first()).toHaveText('↑ > 500');
   const download = page.waitForEvent('download'); await table.getByRole('button', { name: '导出', exact: true }).click();
-  const workbook = new ExcelJS.Workbook(); await workbook.xlsx.readFile((await (await download).path())!);
+  const workbook = new ExcelJS.Workbook(); await workbook.xlsx.readFile((await (await download).path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('C3').value).toBe(650);
   expect(sheet.getCell('C3').numFmt).toBe('"↑ > 500"');

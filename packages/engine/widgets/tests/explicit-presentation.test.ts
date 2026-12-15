@@ -151,7 +151,7 @@ describe('all labels and persistent values', (): void => {
       try {
         chart.setOption({ ...frame.option, animation: false });
         const isPointValueText = (text: RegExpMatchArray): boolean =>
-          text[1]!.includes('font-size:12px') && text[1]!.includes('fill="#191919"');
+          text[1].includes('font-size:12px') && text[1].includes('fill="#191919"');
         const labels = [
           ...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu),
         ].filter(isPointValueText);
@@ -160,14 +160,14 @@ describe('all labels and persistent values', (): void => {
         labels.forEach((label, i): void => {
           const index = i % 30;
           const seriesIndex = Math.floor(i / 30);
-          const value = dense.main.snapshot.rows[index]!.value;
+          const value = dense.main.snapshot.rows[index].value;
           if (typeof value !== 'number') {
             throw new Error('Expected numeric test value');
           }
           const point = chart.convertToPixel({ seriesIndex }, [index, value]) as number[];
-          const transform = /translate\([\d.-]+ ([\d.-]+)\)/u.exec(label[1]!);
+          const transform = /translate\([\d.-]+ ([\d.-]+)\)/u.exec(label[1]);
           expect(transform).not.toBeNull();
-          const gap = Math.abs(Number(transform![1]) - point[1]!);
+          const gap = Math.abs(Number(transform![1]) - point[1]);
           expect(
             gap,
             `series ${seriesIndex}, category ${index}, value ${label[2]}`,
@@ -203,7 +203,7 @@ describe('all labels and persistent values', (): void => {
       try {
         chart.setOption({ ...frame.option, animation: false });
         const isPointValueText = (text: RegExpMatchArray): boolean =>
-          text[1]!.includes('font-size:12px') && text[1]!.includes('fill="#191919"');
+          text[1].includes('font-size:12px') && text[1].includes('fill="#191919"');
         const texts = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)];
         for (const row of data.main.snapshot.rows) {
           expect(texts.some((text): boolean => text[2] === row.name)).toBe(true);
@@ -275,9 +275,9 @@ describe('all labels and persistent values', (): void => {
       tooltip: { valueFormatter: (value: unknown) => string };
     }>;
     for (const value of [0, -2.35, 3.12]) {
-      expect(series[0]!.label.formatter({ value })).toBe(series[0]!.tooltip.valueFormatter(value));
+      expect(series[0].label.formatter({ value })).toBe(series[0].tooltip.valueFormatter(value));
     }
-    expect(series[0]!.label.formatter({ value: null })).toBe('');
+    expect(series[0].label.formatter({ value: null })).toBe('');
   });
   it('grows the frame for rotated categories and wrapping legends without business knowledge', (): void => {
     const option = lineOption(data, {

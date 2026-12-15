@@ -47,8 +47,8 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
     devDetail.record('dqe-exec-1', sentinelItem());
 
     expect(records).toHaveLength(1);
-    expect(records[0]!.executionId).toBe('dqe-exec-1');
-    expect(records[0]!.effectiveItem).toEqual({
+    expect(records[0].executionId).toBe('dqe-exec-1');
+    expect(records[0].effectiveItem).toEqual({
       output_metrics: ['NA客户数', { formula: 'COUNT(*)', alias: '数量' }],
       output_dims: ['客户名称'],
       filter: {
@@ -89,7 +89,7 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
     next = 0.2;
     sampled.record('dqe-exec-3', { output_metrics: [] });
     expect(sampledRecords).toHaveLength(1);
-    expect(sampledRecords[0]!.executionId).toBe('dqe-exec-3');
+    expect(sampledRecords[0].executionId).toBe('dqe-exec-3');
   });
 
   it('脱敏失败关闭:未知键的取值一律替换为掩码', (): void => {

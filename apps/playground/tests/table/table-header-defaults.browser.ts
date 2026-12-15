@@ -29,7 +29,7 @@ async function exportedRowCount(page: Page, target: Locator): Promise<number> {
   const pending = page.waitForEvent('download');
   await target.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await pending).path())!);
+  await workbook.xlsx.readFile((await (await pending).path()));
   return workbook.worksheets[0].rowCount - 1;
 }
 

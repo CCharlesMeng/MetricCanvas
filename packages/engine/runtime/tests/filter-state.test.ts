@@ -923,7 +923,7 @@ describe('filter-history', (): void => {
     );
     failure.record(values('NA'));
     await flush();
-    expect(status.map((s): "unavailable" | "recorded" | "failed" => s.status)).toEqual(['unavailable', 'failed']);
+    expect(status.map((s): 'unavailable' | 'recorded' | 'failed' => s.status)).toEqual(['unavailable', 'failed']);
     missing.dispose();
     failure.dispose();
   });
@@ -996,7 +996,7 @@ describe('filter-group-export', (): void => {
         },
       ],
     });
-    const compiled = bundled.outputFiles[0]!.text;
+    const compiled = bundled.outputFiles[0].text;
     const code = compiled.replace(
       /(['"])(svelte(?:\/[^'"]+)?)\1/g,
       (_match, _quote, specifier: string): string =>
@@ -1112,7 +1112,7 @@ describe('filter-group-presentation', (): void => {
     expect(compilePresentation(p).evaluate({ filters }).component('channel-filter').eligible).toBe(
       false,
     );
-    const card = p.sections.find((section): boolean => section.id === 'nested')!.components[0]!;
+    const card = p.sections.find((section): boolean => section.id === 'nested')!.components[0];
     card.visibleWhen = { permission: 'card' };
     expect(compilePresentation(p).evaluate({ filters }).component('card-filter').eligible).toBe(
       false,

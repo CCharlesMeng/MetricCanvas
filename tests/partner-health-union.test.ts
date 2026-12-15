@@ -793,7 +793,7 @@ describe('partner-health-preview', (): void => {
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const source = parsed.page.dataSources['health-overview']!;
+  const source = parsed.page.dataSources['health-overview'];
   function query(
     dims: string[] = [],
     field = 'data_site_type',
@@ -831,15 +831,15 @@ describe('partner-health-preview', (): void => {
       expect(
         document.dataSources['health-overview'].source.query.body.dsl_list[0].output_metrics,
       ).toEqual(scoreMetrics);
-      const raw = partnerHealthResult(query()).data[0]!;
+      const raw = partnerHealthResult(query()).data[0];
       expect(raw).not.toHaveProperty('total-score');
       expect(computed(query())[0]).toMatchObject({
         'perception-score': 25.5,
         'satisfaction-score': 26,
         'risk-score': -2,
       });
-      expect(computed(query())[0]!['total-score']).toBeCloseTo(81.3);
-      expect(computed(query([], 'data_site_type', ['海外']))[0]!['total-score']).toBeCloseTo(70.8);
+      expect(computed(query())[0]['total-score']).toBeCloseTo(81.3);
+      expect(computed(query([], 'data_site_type', ['海外']))[0]['total-score']).toBeCloseTo(70.8);
     });
     it('按地区部/代表处切分，组织筛选真正限制结果集合', (): void => {
       expect(partnerHealthResult(query(['地区部'])).data.map((row): string | number | null => row['地区部'])).toEqual([
@@ -853,12 +853,12 @@ describe('partner-health-preview', (): void => {
         ),
       ).toEqual(['上海代表处', '杭州代表处']);
       expect(
-        computed(query([], 'rep_office_name_cn_fin', ['上海代表处']))[0]!['total-score'],
+        computed(query([], 'rep_office_name_cn_fin', ['上海代表处']))[0]['total-score'],
       ).toBeCloseTo(89.4);
     });
     it('部分缺项和全部缺项经过真实页面compute归零；空范围不造行', (): void => {
       expect(
-        computed(query([], 'rep_office_name_cn_fin', ['广州代表处']))[0]![
+        computed(query([], 'rep_office_name_cn_fin', ['广州代表处']))[0][
           'csp-customer-payment-ratio'
         ],
       ).toBe(0);
@@ -869,11 +869,11 @@ describe('partner-health-preview', (): void => {
     });
     it('年份/月变化改变源分数；候选值来自同一组织字典', (): void => {
       expect(
-        computed(query([], 'data_site_type', ['中国区'], '2026-09'))[0]!['total-score'],
-      ).not.toBe(computed(query())[0]!['total-score']);
+        computed(query([], 'data_site_type', ['中国区'], '2026-09'))[0]['total-score'],
+      ).not.toBe(computed(query())[0]['total-score']);
       expect(
-        computed(query([], 'data_site_type', ['中国区'], '2025-10'))[0]!['total-score'],
-      ).not.toBe(computed(query())[0]!['total-score']);
+        computed(query([], 'data_site_type', ['中国区'], '2025-10'))[0]['total-score'],
+      ).not.toBe(computed(query())[0]['total-score']);
       expect(
         partnerHealthResult({ output_dims: ['region_dept_name_cn'], output_metrics: [] }).data,
       ).toHaveLength(4);

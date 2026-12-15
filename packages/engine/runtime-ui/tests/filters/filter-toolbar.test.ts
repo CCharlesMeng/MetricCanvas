@@ -15,12 +15,12 @@ it('projects the actual page to left buttons and two right selectors without con
   if (!parsed.ok) {
     throw new Error(JSON.stringify(parsed.errors));
   }
-  const card = parsed.page.sections[0]!.components[0]!;
+  const card = parsed.page.sections[0].components[0];
   if (card.type !== 'compositeCard') {
     throw new Error('Expected the chart card');
   }
   expect(compositeFilterToolbar(card)).toEqual({ left: [0], right: [1, 2], count: 3 });
-  expect(card.props.components[3]!.type).toBe('lineChart');
+  expect(card.props.components[3].type).toBe('lineChart');
   expect(
     compositeFilterToolbar({ ...card, props: { ...card.props, filterLayout: undefined } }),
   ).toEqual({ left: [], right: [], count: 0 });

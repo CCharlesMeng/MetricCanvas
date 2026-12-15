@@ -587,7 +587,7 @@ describe('local-authoring-document-components', (): void => {
           at: '/sections',
         });
         expect(result.items).toHaveLength(1);
-        expect(result.items[0]!.documentAt).toBe(tableAt);
+        expect(result.items[0].documentAt).toBe(tableAt);
       },
     );
 
@@ -632,7 +632,7 @@ describe('local-authoring-document-components', (): void => {
           },
         ],
       };
-      expect(findDocumentComponents(raw, { owner: 'table' }).items[0]!.tabLabels).toEqual([
+      expect(findDocumentComponents(raw, { owner: 'table' }).items[0].tabLabels).toEqual([
         '外层',
         '内层',
       ]);
@@ -671,7 +671,7 @@ describe('local-authoring-document-components', (): void => {
         query: 'RAW_QUERY'.repeat(20_000),
         nested: { rows: 'PRIVATE_ROWS' },
       };
-      const item = findDocumentComponents(raw, { at: tableAt }).items[0]!;
+      const item = findDocumentComponents(raw, { at: tableAt }).items[0];
       expect(item.slots).toEqual([
         { slot: 'main', source: 'missing', fieldsAt: '/dataSources/missing/fields' },
         { slot: 'compare', source: 'records', fieldsAt: '/dataSources/records/fields' },
@@ -696,7 +696,7 @@ describe('local-authoring-document-components', (): void => {
           },
         ],
       };
-      const item = findDocumentComponents(raw, { query: '唯一搜索尾词' }).items[0]!;
+      const item = findDocumentComponents(raw, { query: '唯一搜索尾词' }).items[0];
       expect(item.title).toBe('合同'.repeat(40) + '…');
       expect(item.slotsStatus).toBe('unsupported-shape');
       expect(JSON.stringify(item)).not.toContain('PRIVATE_ROWS');
@@ -714,7 +714,7 @@ describe('local-authoring-document-components', (): void => {
         ],
       };
       expect(findDocumentComponents(raw, { query: '合同看板' }).items).toHaveLength(1);
-      expect(findDocumentComponents(raw).items[1]!.title).toBeUndefined();
+      expect(findDocumentComponents(raw).items[1].title).toBeUndefined();
     });
 
     it('整个目录绝不复制 props、data、source、query、rows 或原始目标文档', (): void => {

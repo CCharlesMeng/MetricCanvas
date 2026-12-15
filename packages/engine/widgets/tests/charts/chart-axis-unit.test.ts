@@ -40,7 +40,7 @@ function charts(
     lineOption(data, { xField: 'category', series }),
     barOption(data, {
       categoryField: 'category',
-      series: [{ ...series[0]!, kind: 'bar', axis: 'primary' }],
+      series: [{ ...series[0], kind: 'bar', axis: 'primary' }],
     }),
     barOption(data, { categoryField: 'category', horizontal: true, series }),
   ];
@@ -88,11 +88,11 @@ it.each([
 );
 
 it('keeps one adaptive scale for the entire axis and leaves tooltip formatting independent', (): void => {
-  const { option, axis } = charts('count-adaptive', '人', 125000)[0]!;
+  const { option, axis } = charts('count-adaptive', '人', 125000)[0];
   expect(axis.name).toBe('万人');
   expect(axis.axisLabel.formatter(5000)).toBe('0.5');
   const series = option.series as Array<{ tooltip: { valueFormatter: (value: number) => string } }>;
-  expect(series[0]!.tooltip.valueFormatter(5000)).toBe('5,000人');
+  expect(series[0].tooltip.valueFormatter(5000)).toBe('5,000人');
 });
 
 it('keeps a shared unit across different precision but never guesses conflicting units', (): void => {

@@ -163,7 +163,7 @@ test('shows the selected month heading while finalization waits and fills slow d
       const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell): boolean =>
         cell.textContent.includes('月环比变化'),
       );
-      const cell = row.children[index]!;
+      const cell = row.children[index];
       row.setAttribute('data-repro-row', '');
       cell.setAttribute('data-repro-cell', '');
       return !!cell.querySelector('.skeleton');
@@ -210,7 +210,7 @@ test('shows the selected month heading while finalization waits and fills slow d
       const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell): boolean =>
         cell.textContent.includes('月环比变化'),
       );
-      const cell = row.children[index]!;
+      const cell = row.children[index];
       row.setAttribute('data-repro-row', '');
       cell.setAttribute('data-repro-cell', '');
       return !!cell.querySelector('.skeleton');

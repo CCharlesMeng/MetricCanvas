@@ -19,7 +19,7 @@ function setup() {
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const component = page.sections[2]!.components[0]!;
+  const component = page.sections[2].components[0];
   if (component.type !== 'aiSummary') {
     throw Error('fixture');
   }
@@ -57,7 +57,7 @@ describe('summary input scopes and identity', (): void => {
     expect(hasAiSummaryBody(props)).toBe(true);
     expect(aiSummaryRelatedData(page, props)).toEqual({});
     expect(assembleGenerationInput(props, 'summary', snapshots, context)).toBeUndefined();
-    const summary = page.sections[2]!.components[0]!;
+    const summary = page.sections[2].components[0];
     if (summary.type !== 'aiSummary') {
       throw Error('fixture summary');
     }
@@ -98,7 +98,7 @@ describe('summary input scopes and identity', (): void => {
   });
   it('uses direct source IDs ahead of sections and derives non-detail fields and labels', (): void => {
     const { page, props, context, snapshots } = setup();
-    page.dataSources.comparison!.fields = {
+    page.dataSources.comparison.fields = {
       month: { type: 'string', role: 'dimension', queryField: 'month', label: '月份' },
       tokens: {
         type: 'number',
@@ -129,7 +129,7 @@ describe('summary input scopes and identity', (): void => {
         result: { rows: [{ month: '2026-09', tokens: 7 }] },
       },
     ]);
-    expect(input.contextInfo.dataSources[0]!.fields).not.toHaveProperty('detail');
+    expect(input.contextInfo.dataSources[0].fields).not.toHaveProperty('detail');
     expect(JSON.stringify(input.contextInfo)).not.toContain('excluded');
     expect({ direct, snapshots }).toEqual(before);
   });
@@ -151,7 +151,7 @@ describe('summary input scopes and identity', (): void => {
         context,
       )!.key,
     ).toBe(input.key);
-    const summary = page.sections[2]!.components[0]!;
+    const summary = page.sections[2].components[0];
     if (summary.type !== 'aiSummary') {
       throw Error('fixture summary');
     }
@@ -180,7 +180,7 @@ describe('summary input scopes and identity', (): void => {
     };
     const result = assembleGenerationInput(explicit, 'summary', snapshots, context)!;
     expect(result.contextInfo.dataSources).toHaveLength(1);
-    expect(result.contextInfo.dataSources[0]!.result).toMatchObject({ rows: [{ tokens: 42 }] });
+    expect(result.contextInfo.dataSources[0].result).toMatchObject({ rows: [{ tokens: 42 }] });
     expect(JSON.stringify(result.contextInfo)).not.toContain('comparison');
   });
 
@@ -201,7 +201,7 @@ describe('summary input scopes and identity', (): void => {
     expect(assembleGenerationInput(props, 'summary', snapshots, context)).toBeUndefined();
     snapshots.set('usage', { status: 'empty', totalCount: 0 });
     expect(
-      assembleGenerationInput(props, 'summary', snapshots, context)!.contextInfo.dataSources[0]!
+      assembleGenerationInput(props, 'summary', snapshots, context)!.contextInfo.dataSources[0]
         .result.status,
     ).toBe('empty');
     snapshots.set('usage', {
@@ -209,7 +209,7 @@ describe('summary input scopes and identity', (): void => {
       error: { code: 'DQE_FIELD_MAPPING_ERROR', message: '字段未映射' },
     });
     expect(
-      assembleGenerationInput(props, 'summary', snapshots, context)!.contextInfo.dataSources[0]!
+      assembleGenerationInput(props, 'summary', snapshots, context)!.contextInfo.dataSources[0]
         .result.status,
     ).toBe('error');
   });
@@ -217,8 +217,8 @@ describe('summary input scopes and identity', (): void => {
   it('takes only the active nested Tab from an already visibility-projected section', (): void => {
     const { page, props } = setup();
     const [usage, comparison] = [
-      page.sections[2]!.components[1]!,
-      page.sections[3]!.components[1]!,
+      page.sections[2].components[1],
+      page.sections[3].components[1],
     ];
     if (usage.type !== 'table' || comparison.type !== 'table') {
       throw Error('fixture tables');

@@ -62,7 +62,7 @@ function firstCursor(cursors: Cursor[], sort: readonly SortRule[]): Cursor | und
     }
     if (
       !first ||
-      compareOpinionRows(cursor.rows[cursor.index]!, first.rows[first.index]!, sort) < 0
+      compareOpinionRows(cursor.rows[cursor.index], first.rows[first.index], sort) < 0
     ) {
       first = cursor;
     }
@@ -89,7 +89,7 @@ export async function mergeOpinionPage(
       break;
     }
     if (position >= request.offset) {
-      rows.push(next.rows[next.index]!);
+      rows.push(next.rows[next.index]);
     }
     next.index++;
     next.consumed++;

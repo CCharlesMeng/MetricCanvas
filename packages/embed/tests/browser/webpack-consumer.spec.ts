@@ -153,7 +153,7 @@ for (const { mode, parseUrls } of scenarios) {
       const file = await downloaded;
       expect(file.suggestedFilename()).toBe('客户明细.xlsx');
       expect(await file.failure()).toBeNull();
-      const bytes = await readFile((await file.path())!);
+      const bytes = await readFile((await file.path()));
       expect(bytes.subarray(0, 2).toString()).toBe('PK');
       expect(
         requests.slice(loadedBeforeExport).some((path): boolean => path.startsWith('/webpack-consumer/')),

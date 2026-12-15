@@ -13,5 +13,5 @@ export async function readScenarioGuide(entry: PlaygroundPageEntry) {
   if (!path) {
     return [];
   }
-  return guideBlocks(guideSection(await readmes[path]!(), entry.id));
+  return guideBlocks(guideSection(await readmes[path](), entry.id));
 }

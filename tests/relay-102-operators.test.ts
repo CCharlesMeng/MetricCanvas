@@ -25,7 +25,7 @@ import {
 import { versionPolicy } from '../packages/page/src/version';
 
 function cloneHarnessInput(index: number): Record<string, unknown> {
-  return structuredClone(DATA_SELF_TESTS[index]!.input);
+  return structuredClone(DATA_SELF_TESTS[index].input);
 }
 
 function withTempContentDir<T>(fn: (dir: string) => T): T {
@@ -163,7 +163,7 @@ describe('Track B2: verbose Ajv inputIssues diagnostics & content.read hints', (
     (extraFieldInput.spec as Record<string, unknown>).unexpectedKey = true;
     const extraRes = runDataOperation('query.prepare', extraFieldInput);
     expect(extraRes.status).toBe('error');
-    const extraDiag = extraRes.diagnostics[0]!;
+    const extraDiag = extraRes.diagnostics[0];
     expect(extraDiag.code).toBe('INPUT_INVALID');
     expect(extraDiag.constraint).toBe('additionalProperties');
     expect(String(extraDiag.message)).toContain('unexpectedKey');
@@ -173,10 +173,10 @@ describe('Track B2: verbose Ajv inputIssues diagnostics & content.read hints', (
 
     const badEnumInput = cloneHarnessInput(0);
     const units = (badEnumInput.spec as { units: Array<{ time: Record<string, unknown> }> }).units;
-    units[0]!.time.providedBy = 'unknown_actor';
+    units[0].time.providedBy = 'unknown_actor';
     const enumRes = runDataOperation('query.prepare', badEnumInput);
     expect(enumRes.status).toBe('error');
-    const enumDiag = enumRes.diagnostics[0]!;
+    const enumDiag = enumRes.diagnostics[0];
     expect(enumDiag.constraint).toBe('enum');
     expect(Array.isArray(enumDiag.allowedValues)).toBe(true);
     expect(enumDiag.allowedValues).toContain('user');
@@ -189,7 +189,7 @@ describe('Track B2: verbose Ajv inputIssues diagnostics & content.read hints', (
       dataContext: cloneHarnessInput(0).dataContext,
     });
     expect(missingReqRes.status).toBe('error');
-    const reqDiag = missingReqRes.diagnostics[0]!;
+    const reqDiag = missingReqRes.diagnostics[0];
     expect(reqDiag.constraint).toBe('required');
     expect(reqDiag.missingProperty).toBe('executions');
     expect(String(reqDiag.message)).toContain('executions');
@@ -381,10 +381,10 @@ describe('Track B4: page.normalize authoring tolerance operator', (): void => {
     expect('totalCount' in normalized.dataSources.queried.source.initial).toBe(false);
 
     // Default layout, iocHeader back, and wrapped defaultSort verified
-    expect(normalized.sections[0]!.components[0]!.layout).toEqual({ span: 12 });
-    expect(normalized.sections[0]!.components[0]!.props.back).toBe(false);
-    expect(normalized.sections[0]!.components[1]!.layout).toEqual({ span: 12 });
-    expect(normalized.sections[0]!.components[1]!.props.defaultSort).toEqual([
+    expect(normalized.sections[0].components[0].layout).toEqual({ span: 12 });
+    expect(normalized.sections[0].components[0].props.back).toBe(false);
+    expect(normalized.sections[0].components[1].layout).toEqual({ span: 12 });
+    expect(normalized.sections[0].components[1].props.defaultSort).toEqual([
       { field: 'amount', direction: 'desc' },
     ]);
   });
@@ -425,8 +425,8 @@ describe('Track B4: page.normalize authoring tolerance operator', (): void => {
     expect(doc.layout).toBe('dashboard');
     expect(doc.layoutForm).toBeUndefined();
     expect(doc.iocHeader).toBeUndefined();
-    expect(doc.sections[0]!.components[0]!.type).toBe('iocHeader');
-    expect(doc.sections[0]!.components[0]!.props.back).toBe(false);
+    expect(doc.sections[0].components[0].type).toBe('iocHeader');
+    expect(doc.sections[0].components[0].props.back).toBe(false);
   });
 });
 

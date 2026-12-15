@@ -611,7 +611,7 @@ describe('dialect-neutrality', (): void => {
   describe('编排器方言无关性', (): void => {
     it('生效查询的 language 与查询体从查询定义分支原样透传', async (): Promise<void> => {
       const page = pagedQueryPage({ offset: 0, limit: 10 });
-      const source = page.dataSources.sales!;
+      const source = page.dataSources.sales;
       if (source.source.type !== 'query') {
         throw new Error('测试数据源必须为 query');
       }
@@ -621,14 +621,14 @@ describe('dialect-neutrality', (): void => {
       await flush();
 
       expect(received).toHaveLength(1);
-      expect(received[0]!.language).toBe(definition.language);
-      expect(received[0]!.body).toBe(definition.body);
+      expect(received[0].language).toBe(definition.language);
+      expect(received[0].body).toBe(definition.body);
       unsubscribe();
     });
 
     it('分页页大小与查询定义自述的分页能力一致', async (): Promise<void> => {
       const page = pagedQueryPage({ offset: 0, limit: 10 });
-      const source = page.dataSources.sales!;
+      const source = page.dataSources.sales;
       if (source.source.type !== 'query') {
         throw new Error('测试数据源必须为 query');
       }
@@ -636,7 +636,7 @@ describe('dialect-neutrality', (): void => {
       const unsubscribe = orchestrate(page, recordingGateway(received)).subscribe((): void => {});
       await flush();
 
-      expect(received[0]!.pagination).toEqual({
+      expect(received[0].pagination).toEqual({
         offset: 0,
         limit: declaredPaginationLimit(source.source.query),
       });
@@ -652,7 +652,7 @@ describe('dialect-neutrality', (): void => {
       await flush();
 
       expect(received).toHaveLength(1);
-      expect(received[0]!.pagination).toBeUndefined();
+      expect(received[0].pagination).toBeUndefined();
       unsubscribe();
     });
 

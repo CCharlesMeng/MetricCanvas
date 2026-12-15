@@ -523,7 +523,7 @@ it('uses original units for unsupported scales and keeps percentage values numer
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
-  const sheet = workbook.worksheets[0]!;
+  const sheet = workbook.worksheets[0];
   expect(['A2', 'B2', 'C2', 'D2'].map((cell) => sheet.getCell(cell).value)).toEqual([
     12345, 1024, 3666, 12.345,
   ]);

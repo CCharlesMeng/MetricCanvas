@@ -177,7 +177,7 @@ test('条件显隐在层级、Tab 与开关筛选切换时同步生效并保留�
   });
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出Sim权限PDF', exact: true }).click();
-  expect((await readFileSync((await (await downloaded).path())!).subarray(0, 4)).toString()).toBe(
+  expect((await readFileSync((await (await downloaded).path())).subarray(0, 4)).toString()).toBe(
     '%PDF',
   );
 });
@@ -220,7 +220,7 @@ test('periodQueryPolicy 动态列组移除、可见列导出、periodPolicy 与�
   const downloaded = page.waitForEvent('download');
   await main.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  await workbook.xlsx.readFile((await (await downloaded).path()));
   const cells = JSON.stringify(workbook.worksheets[0].getSheetValues());
   expect(cells).toContain('季度得分');
   expect(cells).not.toContain('年度得分');

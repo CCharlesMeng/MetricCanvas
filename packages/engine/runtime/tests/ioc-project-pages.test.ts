@@ -161,12 +161,12 @@ describe('ioc-project-overview', (): void => {
       expect(
         board.components.find((component): boolean => component.id === 'overview-tabs')?.layout.span,
       ).toBe(1);
-      expect(composites.map((component): "compact" | "projectNorms" | "metricGrid" | undefined => component.props.variant)).toEqual([
+      expect(composites.map((component): 'compact' | 'projectNorms' | 'metricGrid' | undefined => component.props.variant)).toEqual([
         'compact',
         'compact',
         'compact',
       ]);
-      expect(composites.map((component): "opportunity" | "tieredManagement" | "review" | undefined => component.props.titleIcon)).toEqual([
+      expect(composites.map((component): 'opportunity' | 'tieredManagement' | 'review' | undefined => component.props.titleIcon)).toEqual([
         'opportunity',
         'tieredManagement',
         'review',
@@ -355,7 +355,7 @@ describe('ioc-project-overview', (): void => {
         '缺少奖牌计数',
       );
       expect(medals.props.titleIcon).toBe('reward');
-      expect(medals.props.items.map((item): "goldMedal" | "silverMedal" | "redCard" | "yellowCard" | undefined => item.icon)).toEqual([
+      expect(medals.props.items.map((item): 'goldMedal' | 'silverMedal' | 'redCard' | 'yellowCard' | undefined => item.icon)).toEqual([
         'goldMedal',
         'silverMedal',
         'redCard',
@@ -781,7 +781,7 @@ describe('ioc-project-detail', (): void => {
     });
 
     it('页面参数默认值让页面独立可渲染，URL 取值覆盖默认值', (): void => {
-      const header = loadPage('').sections[0]!.components[0]!;
+      const header = loadPage('').sections[0].components[0];
       expect(header.props).toMatchObject({
         title: 'XX 云迁移项目',
         variant: 'projectDetail',
@@ -790,8 +790,8 @@ describe('ioc-project-detail', (): void => {
         tags: ['运营商', 'L1', '已立项', '战略客户'],
       });
 
-      const overridden = loadPage('page-title=%E8%BF%81%E7%A7%BB%E4%B8%80%E6%9C%9F').sections[0]!
-        .components[0]!;
+      const overridden = loadPage('page-title=%E8%BF%81%E7%A7%BB%E4%B8%80%E6%9C%9F').sections[0]
+        .components[0];
       expect(overridden.props).toMatchObject({ title: '迁移一期' });
     });
 
@@ -837,10 +837,10 @@ describe('ioc-project-detail', (): void => {
       const rows = readyRows(snapshotsOf(loadPage('')), 'project-detail');
 
       expect(rows).toHaveLength(1);
-      expect(rows[0]!['party-company-name']).toBe('XX 科技有限公司');
-      expect(rows[0]!['region-office-display']).toBe('欧洲地区部 / 德国代表处');
-      expect(rows[0]!['owner-bd-display']).toBe('张三 / 李四');
-      expect(String(rows[0]!['project-risks'])).toContain('迁移窗口审批');
+      expect(rows[0]['party-company-name']).toBe('XX 科技有限公司');
+      expect(rows[0]['region-office-display']).toBe('欧洲地区部 / 德国代表处');
+      expect(rows[0]['owner-bd-display']).toBe('张三 / 李四');
+      expect(String(rows[0]['project-risks'])).toContain('迁移窗口审批');
       for (const field of [
         'project-background',
         'project-objectives',
@@ -853,8 +853,8 @@ describe('ioc-project-detail', (): void => {
       ]) {
         expect(rows[0]).toHaveProperty(field);
       }
-      expect(String(rows[0]!['latest-analysis-meeting-display'])).toContain('2026-04-10');
-      expect(String(rows[0]!['risk-management-display'])).toContain('困难求助');
+      expect(String(rows[0]['latest-analysis-meeting-display'])).toContain('2026-04-10');
+      expect(String(rows[0]['risk-management-display'])).toContain('困难求助');
     });
   });
 });
@@ -914,34 +914,34 @@ describe('ioc-project-forecast', (): void => {
     });
 
     it.each(months)('%s 小计和总计不重复累加，零值、负值及缺失明细保留', (month): void => {
-      const source = load().dataSources['sales-forecast']!;
+      const source = load().dataSources['sales-forecast'];
       const measures = ['object', 'lift', 'total'].map((prefix): string => `${prefix}-forecast-${month}`);
       const inputs = [
-        { 'business-type': 'A', [measures[0]!]: 100, [measures[1]!]: 0, [measures[2]!]: 100 },
-        { 'business-type': 'A', [measures[0]!]: -20, [measures[1]!]: null, [measures[2]!]: -20 },
-        { 'business-type': 'B', [measures[0]!]: 40, [measures[1]!]: 10, [measures[2]!]: 50 },
+        { 'business-type': 'A', [measures[0]]: 100, [measures[1]]: 0, [measures[2]]: 100 },
+        { 'business-type': 'A', [measures[0]]: -20, [measures[1]]: null, [measures[2]]: -20 },
+        { 'business-type': 'B', [measures[0]]: 40, [measures[1]]: 10, [measures[2]]: 50 },
       ];
       const frozen = structuredClone(inputs);
       const rows = applyComputation(source.compute ?? [], inputs);
       expect(inputs).toEqual(frozen);
       expect(rows.filter((row): boolean => row['row-kind'] === 'subtotal')).toHaveLength(2);
       expect(rows.find((row): boolean => row['row-kind'] === 'subtotal')).toMatchObject({
-        [measures[0]!]: 80,
-        [measures[1]!]: 0,
-        [measures[2]!]: 80,
+        [measures[0]]: 80,
+        [measures[1]]: 0,
+        [measures[2]]: 80,
       });
       expect(rows.at(-1)).toMatchObject({
         'row-kind': 'total',
-        [measures[0]!]: 120,
-        [measures[1]!]: 10,
-        [measures[2]!]: 130,
+        [measures[0]]: 120,
+        [measures[1]]: 10,
+        [measures[2]]: 130,
       });
-      expect(rows[1]?.[measures[1]!]).toBeNull();
+      expect(rows[1]?.[measures[1]]).toBeNull();
     });
 
     it('沿用金额契约的自适应单位，显示不修改元计量的原始值', (): void => {
-      const source = load().dataSources['sales-forecast']!;
-      const field = source.fields['object-forecast-dec']!;
+      const source = load().dataSources['sales-forecast'];
+      const field = source.fields['object-forecast-dec'];
       if (field.type !== 'money') {
         throw new Error('预测字段必须为金额');
       }
@@ -953,7 +953,7 @@ describe('ioc-project-forecast', (): void => {
       expect(formatValue(null, format)).toBe('—');
     });
     it('实际预测页面显式采用全空汇总为零，明细仍为空', (): void => {
-      const source = load().dataSources['sales-forecast']!;
+      const source = load().dataSources['sales-forecast'];
       const rows = applyComputation(source.compute ?? [], [
         { 'business-type': 'A', 'object-forecast-jan': null },
       ]);

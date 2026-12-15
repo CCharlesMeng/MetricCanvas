@@ -9,16 +9,16 @@ const rows = (values: Row[]): AlignedTableRow[] =>
 describe('行类别档位', (): void => {
   it('识别闭集内的小计与合计', (): void => {
     const [subtotal, total] = rows([{ kind: 'subtotal' }, { kind: 'total' }]);
-    expect(tableRowTier(subtotal!, 'kind')).toBe('subtotal');
-    expect(tableRowTier(total!, 'kind')).toBe('total');
+    expect(tableRowTier(subtotal, 'kind')).toBe('subtotal');
+    expect(tableRowTier(total, 'kind')).toBe('total');
   });
 
   it('未声明行类别字段、空值与闭集外取值一律按明细处理', (): void => {
     const [none, unknown] = rows([{ kind: null }, { kind: 'grandTotal' }]);
-    expect(tableRowTier(none!, undefined)).toBe('detail');
-    expect(tableRowTier(none!, 'kind')).toBe('detail');
-    expect(tableRowTier(unknown!, 'kind')).toBe('detail');
-    expect(tableRowTier(unknown!, 'missing-field')).toBe('detail');
+    expect(tableRowTier(none, undefined)).toBe('detail');
+    expect(tableRowTier(none, 'kind')).toBe('detail');
+    expect(tableRowTier(unknown, 'kind')).toBe('detail');
+    expect(tableRowTier(unknown, 'missing-field')).toBe('detail');
   });
 });
 

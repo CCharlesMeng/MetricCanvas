@@ -169,7 +169,7 @@ function applyScopedGroups(scoped: PlainRecord, keptGroups: PlainRecord[]): void
   scoped.sectionGroups = keptGroups;
   const groupIds = new Set(keptGroups.map((group): string => String(group.id)));
   if (typeof scoped.defaultSectionGroup === 'string' && !groupIds.has(scoped.defaultSectionGroup)) {
-    scoped.defaultSectionGroup = String(keptGroups[0]!.id);
+    scoped.defaultSectionGroup = String(keptGroups[0].id);
   }
 }
 

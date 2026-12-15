@@ -52,7 +52,7 @@ for (const title of ['静态枚举：不配置全选', '动态候选：不配置
         component.props.title === title &&
         'columns' in component.props,
     )!;
-    expect(component.props.columns[1]!.filterable).not.toHaveProperty('showSelectAll');
+    expect(component.props.columns[1].filterable).not.toHaveProperty('showSelectAll');
     await page.goto(`/pages/${document.id}#thfs-search-options`);
     const table = page
       .locator('[data-section-id="thfs-search-options"] .table-widget')

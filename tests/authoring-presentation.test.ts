@@ -64,7 +64,7 @@ describe('AI authoring presentation policy, not page legality', (): void => {
   });
   it('uses final explicit binding, retaining compatible source defaults', (): void => {
     const raw = document('percent-2', '%');
-    raw.sections[0]!.components[0]!.props.series![0]!.field = {
+    raw.sections[0].components[0].props.series![0].field = {
       data: 'main',
       field: 'amount',
       format: 'number-1',
@@ -76,7 +76,7 @@ describe('AI authoring presentation policy, not page legality', (): void => {
     }
     const findings = inspectAuthoringPresentation(parsed.page).findings;
     expect(findings.map((f): string => f.code)).toEqual(['PRESENTATION_PERCENT_UNIT_CONFLICT']);
-    expect(findings[0]!.path).toContain('/series/0/field');
+    expect(findings[0].path).toContain('/series/0/field');
   });
   it('never scales already scaled declared units again', (): void => {
     const parsed = parsePage(document('compact-million-1', '百万Tokens'));
@@ -91,7 +91,7 @@ describe('AI authoring presentation policy, not page legality', (): void => {
   it('actual chart axes separate scale units while labels and tooltips retain scalar formatting', (): void => {
     for (const type of ['barChart', 'lineChart'] as const) {
       const raw = document();
-      const chart = raw.sections[0]!.components[0]!;
+      const chart = raw.sections[0].components[0];
       const data = {
         main: {
           fields: raw.dataSources.values.fields,
@@ -103,17 +103,17 @@ describe('AI authoring presentation policy, not page legality', (): void => {
           ? chart.props
           : { xField: 'dimension', series: [{ field: 'amount' }], showValueLabels: true };
       const probes = chartPresentationProbes(type, props as never, data);
-      expect(probes[0]!.axis.matches).toBe(true);
-      expect(probes[0]!.label.matches).toBe(true);
-      expect(probes[0]!.tooltip.matches).toBe(true);
-      expect(probes[0]!.axis.actual).toBe('1');
-      expect(probes[0]!.unit).toEqual({
+      expect(probes[0].axis.matches).toBe(true);
+      expect(probes[0].label.matches).toBe(true);
+      expect(probes[0].tooltip.matches).toBe(true);
+      expect(probes[0].axis.actual).toBe('1');
+      expect(probes[0].unit).toEqual({
         actual: '百万Tokens',
         expected: '百万Tokens',
         matches: true,
       });
-      expect(probes[0]!.label.actual).toBe('1百万');
-      expect(probes[0]!.tooltip.actual).toBe('1百万');
+      expect(probes[0].label.actual).toBe('1百万');
+      expect(probes[0].tooltip.actual).toBe('1百万');
     }
   });
 });
@@ -125,8 +125,8 @@ describe('scoped authoring review preserves old independent views', (): void => 
     if (!prior.ok) {
       throw new Error('invalid baseline');
     }
-    raw.sections[0]!.components[1]!.props.columns![0]!.title = '只改标题';
-    Object.assign(raw.sections[0]!.components[1]!.props.columns![0]!, { width: 180 });
+    raw.sections[0].components[1].props.columns![0].title = '只改标题';
+    Object.assign(raw.sections[0].components[1].props.columns![0], { width: 180 });
     const current = parsePage(raw);
     if (!current.ok) {
       throw new Error('invalid candidate');
@@ -142,7 +142,7 @@ describe('scoped authoring review preserves old independent views', (): void => 
     if (!prior.ok) {
       throw new Error('invalid baseline');
     }
-    raw.sections[0]!.components[0]!.props.series![0]!.field = {
+    raw.sections[0].components[0].props.series![0].field = {
       data: 'main',
       field: 'amount',
       format: 'number-1',
@@ -156,7 +156,7 @@ describe('scoped authoring review preserves old independent views', (): void => 
     expect(
       inspectAuthoringPresentation(current.page, {
         baseline: prior.page,
-        rawValuePaths: [findings[0]!.path],
+        rawValuePaths: [findings[0].path],
       }).findings,
     ).toEqual([]);
   });
@@ -183,7 +183,7 @@ it('preserves preexisting percentage raw views on unrelated title edits', (): vo
   if (!prior.ok) {
     throw new Error('invalid baseline');
   }
-  raw.sections[0]!.components[1]!.props.columns![0]!.title = '新标题';
+  raw.sections[0].components[1].props.columns![0].title = '新标题';
   const next = parsePage(raw);
   if (!next.ok) {
     throw new Error('invalid candidate');
@@ -195,7 +195,7 @@ it('preserves preexisting percentage raw views on unrelated title edits', (): vo
 it('raw intent never exempts scaled compact or adaptive currency formats', (): void => {
   for (const format of ['compact-wan-1', 'cny-adaptive']) {
     const raw = document('percent-2', '%');
-    raw.sections[0]!.components[0]!.props.series![0]!.field = {
+    raw.sections[0].components[0].props.series![0].field = {
       data: 'main',
       field: 'amount',
       format,
@@ -256,7 +256,7 @@ it('uses real Schema bindings for arrays, secondary, pinned and escaped byFilter
 
 it('detects actual secondary binding overrides and row-expansion private fields', (): void => {
   const raw = document('percent-2', '%');
-  Object.assign(raw.sections[0]!.components[1]!.props.columns![0]!, {
+  Object.assign(raw.sections[0].components[1].props.columns![0], {
     secondaryField: { data: 'main', field: 'amount', format: 'number-1' },
   });
   const parsed = parsePage(raw);
@@ -299,7 +299,7 @@ it('component moves and JSON object key order keep existing numeric settings sta
   if (!baseline.ok) {
     throw new Error('invalid baseline');
   }
-  raw.sections[0]!.components.reverse();
+  raw.sections[0].components.reverse();
   const field = raw.dataSources.values.fields.amount;
   raw.dataSources.values.fields.amount = Object.fromEntries(
     Object.entries(field).reverse(),

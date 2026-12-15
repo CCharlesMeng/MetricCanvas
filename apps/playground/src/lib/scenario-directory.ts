@@ -43,7 +43,7 @@ export function directoryLocation(dimension?: string, topic?: string) {
     ? (dimension as Dimension)
     : 'components';
   const topics = directoryTopics(kind);
-  const selected = topics.find((item): boolean => item.id === topic) ?? topics[0]!;
+  const selected = topics.find((item): boolean => item.id === topic) ?? topics[0];
   return { dimension: kind, topic: selected, invalid: Boolean(topic && topic !== selected.id) };
 }
 

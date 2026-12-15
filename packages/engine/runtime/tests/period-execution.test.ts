@@ -124,7 +124,7 @@ describe('period-execution', (): void => {
     const state = createFilterState(initialFilterValues(p.filters ?? []), p.filters);
     const stream = orchestrate(p, g, state);
     let status: string | undefined;
-    const off = stream.subscribe((snapshots): "error" | "loading" | "ready" | "empty" | undefined => (status = snapshots.get('sales')?.status));
+    const off = stream.subscribe((snapshots): 'error' | 'loading' | 'ready' | 'empty' | undefined => (status = snapshots.get('sales')?.status));
     try {
       await vi.waitFor((): void => expect(g.fetchData).toHaveBeenCalledTimes(2));
       state.write('period-filter', {

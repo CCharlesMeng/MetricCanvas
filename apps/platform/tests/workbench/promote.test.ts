@@ -179,7 +179,7 @@ describe('沉淀为报告:保留查询定义与内嵌初始行,去掉筛选绑�
       fields: unknown;
       source: { type: string; initial: unknown; query: Record<string, unknown> };
     };
-    const original = fixtureDocuments[2]!.dataSources['region-gmv']!;
+    const original = fixtureDocuments[2].dataSources['region-gmv']!;
     // 查询定义保留(口径溯源),仅少了 filterBindings;初始行冻结在采集时点。
     expect(source.source.query).toEqual({
       language: 'dqe',

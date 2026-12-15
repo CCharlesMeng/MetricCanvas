@@ -29,7 +29,7 @@ function aggregateQueries(requests: Query[]): Query[] {
 }
 
 function isDiscountAggregate(query: Query): boolean {
-  return query.output_metrics.length === 1 && query.output_metrics[0]!.startsWith(discountMetric);
+  return query.output_metrics.length === 1 && query.output_metrics[0].startsWith(discountMetric);
 }
 
 const chartSelector = '[data-component="net-discount-chart/net-discount-card"] .bar-chart .echart';
@@ -253,7 +253,7 @@ test('refreshes just the discount totals for discount filters and all totals for
   }
   await expect(pinned).toHaveCount(1);
   for (const row of await pinned.all()) {
-    await expect(row.locator(summaryCells).nth(1)).not.toHaveText(original[1]!);
+    await expect(row.locator(summaryCells).nth(1)).not.toHaveText(original[1]);
     expect((await row.locator(summaryCells).allTextContents()).slice(3)).toEqual(original.slice(3));
   }
   await page.keyboard.press('Escape');

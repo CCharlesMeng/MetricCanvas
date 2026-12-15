@@ -94,7 +94,7 @@ export function configuredTitles(component: Component): string[] {
   if (component.type === 'tabContainer') {
     const active =
       component.props.tabs.find((tab): boolean => tab.id === component.props.defaultTab) ??
-      component.props.tabs[0]!;
+      component.props.tabs[0];
     titles.push(
       ...('components' in active ? active.components : [active.component]).flatMap(
         configuredTitles,

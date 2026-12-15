@@ -14,7 +14,7 @@ it('exports every keyless record, including two different rows for the same offi
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const table = page.sections[0]!.components.find(
+  const table = page.sections[0].components.find(
     (component): component is TableComponent => component.type === 'table',
   )!;
   const controller = new AbortController();
@@ -37,7 +37,7 @@ it('exports every keyless record, including two different rows for the same offi
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
   expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['父子表格']);
-  const sheet = workbook.worksheets[0]!;
+  const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(27);
   expect(sheet.getCell('A2').value).toBe('华东');
   expect([sheet.getCell('B4').value, sheet.getCell('B5').value]).toEqual(['上海', '上海']);
@@ -46,5 +46,5 @@ it('exports every keyless record, including two different rows for the same offi
     [null, null, null],
   );
   expect(sheet.getCell('A10').value).toBe('中国区');
-  expect(tables[0]!.children!.flatMap((child) => child.data.main!.snapshot.rows)).toHaveLength(18);
+  expect(tables[0].children!.flatMap((child) => child.data.main!.snapshot.rows)).toHaveLength(18);
 });

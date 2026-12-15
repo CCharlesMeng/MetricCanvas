@@ -53,14 +53,14 @@ function kleeneStatus(
     return inner === 'deny' ? 'allow' : 'pending';
   }
   if ('all' in condition) {
-    const states = condition.all.map((item): "pending" | "allow" | "deny" => kleeneStatus(item, context));
+    const states = condition.all.map((item): 'pending' | 'allow' | 'deny' => kleeneStatus(item, context));
     if (states.includes('deny')) {
       return 'deny';
     }
     return states.includes('pending') ? 'pending' : 'allow';
   }
   if ('any' in condition) {
-    const states = condition.any.map((item): "pending" | "allow" | "deny" => kleeneStatus(item, context));
+    const states = condition.any.map((item): 'pending' | 'allow' | 'deny' => kleeneStatus(item, context));
     if (states.includes('allow')) {
       return 'allow';
     }

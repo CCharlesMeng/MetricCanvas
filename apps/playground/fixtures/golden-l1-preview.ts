@@ -56,7 +56,7 @@ const CONTRACT_MAIN_ROWS: Row[] = Array.from({ length: 24 }, (_, idx) => ({
 
 const CONTRACT_BASIC_ROWS: Row[] = Array.from({ length: 24 }, (_, idx) => ({
   'contract-id': `C-${String(idx + 1).padStart(3, '0')}`,
-  'owner-name': OWNERS[idx % OWNERS.length]!,
+  'owner-name': OWNERS[idx % OWNERS.length],
   'create-time': `2026-10-${String((idx % 24) + 1).padStart(2, '0')} 10:00:00`,
 }));
 
@@ -70,33 +70,33 @@ const APPROVAL_RECORD_ROWS: Row[] = Array.from({ length: 24 }, (_, idx) => ({
 
 const BUSINESS_BASIC_ROWS: Row[] = Array.from({ length: 12 }, (_, idx) => ({
   'biz-id': `B-${String(idx + 1).padStart(3, '0')}`,
-  'owner-name': OWNERS[idx % OWNERS.length]!,
+  'owner-name': OWNERS[idx % OWNERS.length],
   'life-status': idx % 2 === 0 ? '已关闭' : '进行中',
 }));
 
 const UNION_CONTRACT_ROWS: Row[] = Array.from({ length: 8 }, (_, idx) => ({
   'c-row-id': `UC-${idx + 1}`,
-  'c-approver': OWNERS[idx % OWNERS.length]!,
-  'c-office': OFFICES[idx % OFFICES.length]!,
+  'c-approver': OWNERS[idx % OWNERS.length],
+  'c-office': OFFICES[idx % OFFICES.length],
   'c-count': 18 - idx,
 }));
 
 const UNION_COMMERCIAL_ROWS: Row[] = Array.from({ length: 8 }, (_, idx) => ({
   'm-row-id': `UM-${idx + 1}`,
-  'm-approver': OWNERS[(idx + 1) % OWNERS.length]!,
-  'm-office': OFFICES[(idx + 1) % OFFICES.length]!,
+  'm-approver': OWNERS[(idx + 1) % OWNERS.length],
+  'm-office': OFFICES[(idx + 1) % OFFICES.length],
   'm-count': 14 - idx,
 }));
 
 const UNION_SPECIAL_ROWS: Row[] = Array.from({ length: 6 }, (_, idx) => ({
-  's-approver': OWNERS[(idx + 2) % OWNERS.length]!,
-  's-office': OFFICES[(idx + 2) % OFFICES.length]!,
+  's-approver': OWNERS[(idx + 2) % OWNERS.length],
+  's-office': OFFICES[(idx + 2) % OFFICES.length],
   's-count': 9 + idx,
 }));
 
 const PINNED_REGION_ROWS: Row[] = Array.from({ length: 15 }, (_, idx) => ({
   'region-id': `REG-${String(idx + 1).padStart(2, '0')}`,
-  'region-name': `${OFFICES[idx % OFFICES.length]!}片区 ${idx + 1}`,
+  'region-name': `${OFFICES[idx % OFFICES.length]}片区 ${idx + 1}`,
   target: (10 + idx) * 1_000_000,
   actual: (8 + idx) * 950_000,
 }));

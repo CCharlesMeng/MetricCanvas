@@ -154,7 +154,7 @@ describe('buildRankingDetailRows', (): void => {
       type: 'semanticHtml',
       role: 'detail',
     };
-    semanticData.main.snapshot.rows[0]!.attributions =
+    semanticData.main.snapshot.rows[0].attributions =
       '<span class="detail-title">ModelArts</span>：<span class="detail-description">到期未续订</span><span class="detail-value tone-negative">（-12.0万）</span>';
 
     const rows = buildRankingDetailRows(semanticData, {

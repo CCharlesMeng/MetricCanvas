@@ -270,8 +270,8 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     if (!parsed.ok) {
       return;
     }
-    const mapComp = parsed.page.sections[1]!.components[0] as MapChartComponent;
-    const tableComp = parsed.page.sections[1]!.components[1] as TableComponent;
+    const mapComp = parsed.page.sections[1].components[0] as MapChartComponent;
+    const tableComp = parsed.page.sections[1].components[1] as TableComponent;
     const rawRows = [
       { 'org-key': '历史已撤并地区部', discount: 51.0 },
       { 'org-key': '欧洲地区部', discount: 38.5 },

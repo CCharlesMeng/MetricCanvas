@@ -25,7 +25,7 @@ test('chart labels and real hover tooltips share the declared numeric format', a
   for (let index = 0; index < expected.length; index++) {
     const chart = charts.nth(index);
     await hoverCategory(chart, 0);
-    await expect(chart.getByText(expected[index]!, { exact: true })).toBeVisible();
+    await expect(chart.getByText(expected[index], { exact: true })).toBeVisible();
   }
   await hoverCategory(charts.first(), 1);
   await expect(charts.first().getByText('0', { exact: true })).toBeVisible();

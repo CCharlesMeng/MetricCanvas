@@ -34,15 +34,15 @@ export function normalizeUiLocale(value?: string | null): string {
     return alias;
   }
   const parts = cleaned.split('-');
-  if (parts.length === 1 && /^[a-z]{2,3}$/i.test(parts[0]!)) {
-    return parts[0]!.toLowerCase();
+  if (parts.length === 1 && /^[a-z]{2,3}$/i.test(parts[0])) {
+    return parts[0].toLowerCase();
   }
   if (
     parts.length === 2 &&
-    /^[a-z]{2,3}$/i.test(parts[0]!) &&
-    /^(?:[a-z]{2}|\d{3})$/i.test(parts[1]!)
+    /^[a-z]{2,3}$/i.test(parts[0]) &&
+    /^(?:[a-z]{2}|\d{3})$/i.test(parts[1])
   ) {
-    return `${parts[0]!.toLowerCase()}-${parts[1]!.toUpperCase()}`;
+    return `${parts[0].toLowerCase()}-${parts[1].toUpperCase()}`;
   }
   return cleaned;
 }

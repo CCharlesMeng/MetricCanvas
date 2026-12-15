@@ -46,7 +46,7 @@ test('表格序号列在翻页、排序、搜索、范围筛选与 Excel 导出�
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  await workbook.xlsx.readFile((await (await downloaded).path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('A1').value).toBe('序号');
   expect(sheet.getCell('A3').value).toBe(1);

@@ -41,7 +41,7 @@ describe('客户活动风险简报页面文档', (): void => {
     ]);
 
     const overviewQueries = ['overview-na', 'overview-top'].map((id) => {
-      const source = page.dataSources[id]!.source;
+      const source = page.dataSources[id].source;
       expect(source.type).toBe('query');
       if (source.type !== 'query') {
         throw new Error(`${id} 不是 query 数据源`);
@@ -49,11 +49,11 @@ describe('客户活动风险简报页面文档', (): void => {
       return source.query;
     });
     expect(overviewQueries.every(isDqeQueryDefinition)).toBe(true);
-    const top100Query = overviewQueries[1]!;
+    const top100Query = overviewQueries[1];
     if (!isDqeQueryDefinition(top100Query)) {
       throw new Error('overview-top 不是 DQE 查询');
     }
-    expect(top100Query.body!.dsl_list[0]!.output_metrics).toEqual([
+    expect(top100Query.body!.dsl_list[0].output_metrics).toEqual([
       { formula: 'COUNT(*)', alias: '数量' },
     ]);
 

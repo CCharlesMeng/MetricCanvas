@@ -51,7 +51,7 @@ async function loadTable(): Promise<Component<Record<string, unknown>>> {
       },
     ],
   });
-  const code = bundled.outputFiles[0]!.text.replace(
+  const code = bundled.outputFiles[0].text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
     (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
@@ -79,13 +79,13 @@ describe('table-layout pure helpers', (): void => {
     expect(total).toBe(100 + 120 + 64 + 40);
     expect(computeFitMinWidth(leaves, total, 64, true)).toBeCloseTo((total * 52) / 64);
     expect(computeFitMinWidth([], 0, 0, false)).toBe(0);
-    expect(formatColumnWidthStyle(leaves[0]!, 'container', total)).toBe(
+    expect(formatColumnWidthStyle(leaves[0], 'container', total)).toBe(
       `width: ${(100 / total) * 100}%;`,
     );
-    expect(formatColumnWidthStyle(leaves[0]!, undefined, total)).toBe(
+    expect(formatColumnWidthStyle(leaves[0], undefined, total)).toBe(
       'width: 100px; min-width: 100px;',
     );
-    expect(formatColumnWidthStyle(leaves[1]!, undefined, total)).toBe('');
+    expect(formatColumnWidthStyle(leaves[1], undefined, total)).toBe('');
   });
 
   it('accumulates left and right sticky offsets including expand and fixed rowNumber columns', (): void => {
@@ -97,11 +97,11 @@ describe('table-layout pure helpers', (): void => {
       { field: 'e', fixed: 'right', width: 70 },
     ];
     const offsets = computeStickyOffsets(leaves, true, true, 64);
-    expect(formatStickyCellStyle(leaves[0]!, offsets)).toBe('position: sticky; left: 104px;');
-    expect(formatStickyCellStyle(leaves[1]!, offsets)).toBe('position: sticky; left: 184px;');
-    expect(formatStickyCellStyle(leaves[2]!, offsets)).toBe('');
-    expect(formatStickyCellStyle(leaves[4]!, offsets)).toBe('position: sticky; right: 0px;');
-    expect(formatStickyCellStyle(leaves[3]!, offsets)).toBe('position: sticky; right: 70px;');
+    expect(formatStickyCellStyle(leaves[0], offsets)).toBe('position: sticky; left: 104px;');
+    expect(formatStickyCellStyle(leaves[1], offsets)).toBe('position: sticky; left: 184px;');
+    expect(formatStickyCellStyle(leaves[2], offsets)).toBe('');
+    expect(formatStickyCellStyle(leaves[4], offsets)).toBe('position: sticky; right: 0px;');
+    expect(formatStickyCellStyle(leaves[3], offsets)).toBe('position: sticky; right: 70px;');
   });
 
   it('cycles single-column and multi-column Shift+click sort rules', (): void => {
@@ -141,9 +141,9 @@ describe('table-layout pure helpers', (): void => {
       { main: { rate: -50 }, bySlot: { main: { rate: -50 } } },
     ];
     const maxima = computeRateBarMaxima(leaves, rows, data);
-    expect(computeRateBarWidth(leaves[0]!, 25, maxima)).toBe(50);
-    expect(computeRateBarWidth(leaves[0]!, -50, maxima)).toBe(100);
-    expect(computeRateBarWidth(leaves[0]!, null, maxima)).toBe(0);
+    expect(computeRateBarWidth(leaves[0], 25, maxima)).toBe(50);
+    expect(computeRateBarWidth(leaves[0], -50, maxima)).toBe(100);
+    expect(computeRateBarWidth(leaves[0], null, maxima)).toBe(0);
   });
 });
 

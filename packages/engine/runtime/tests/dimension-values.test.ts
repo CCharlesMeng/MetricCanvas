@@ -93,14 +93,14 @@ describe('筛选候选值加载器', (): void => {
     loader.load('模型');
     expect(snapshotOf('区域')).toEqual({ status: 'loading' });
 
-    calls[0]!.deferred.resolve({
+    calls[0].deferred.resolve({
       kind: 'values',
       candidates: [
         { value: 'east', label: '华东' },
         { value: 'south', label: '华南' },
       ],
     });
-    calls[1]!.deferred.resolve({ kind: 'values', candidates: [] });
+    calls[1].deferred.resolve({ kind: 'values', candidates: [] });
     await settled();
 
     expect(snapshotOf('区域')).toEqual({
@@ -132,7 +132,7 @@ describe('筛选候选值加载器', (): void => {
     const snapshotOf = track(loader);
 
     loader.load('未知维度');
-    calls[0]!.deferred.resolve({ kind: 'unavailable' });
+    calls[0].deferred.resolve({ kind: 'unavailable' });
     await settled();
 
     expect(snapshotOf('未知维度')).toEqual({ status: 'unavailable' });
@@ -145,12 +145,12 @@ describe('筛选候选值加载器', (): void => {
 
     loader.load('区域');
     loader.load('模型');
-    calls[0]!.deferred.reject(
+    calls[0].deferred.reject(
       Object.assign(new Error('需要登录后才能执行查询(401)'), {
         code: 'DQE_AUTH_REQUIRED',
       }),
     );
-    calls[1]!.deferred.reject(new Error('自定义网关的普通异常'));
+    calls[1].deferred.reject(new Error('自定义网关的普通异常'));
     await settled();
 
     expect(snapshotOf('区域')).toEqual({
@@ -179,13 +179,13 @@ describe('筛选候选值加载器', (): void => {
     const snapshotOf = track(loader);
 
     loader.load('区域');
-    expect(calls[0]!.signal?.aborted).toBe(false);
+    expect(calls[0].signal?.aborted).toBe(false);
 
     loader.dispose();
-    expect(calls[0]!.signal?.aborted).toBe(true);
+    expect(calls[0].signal?.aborted).toBe(true);
 
     // 上游无视取消、迟到返回:结果必须被丢弃,状态停在取消时刻。
-    calls[0]!.deferred.resolve({
+    calls[0].deferred.resolve({
       kind: 'values',
       candidates: [{ value: 'late', label: '迟到值' }],
     });
@@ -207,7 +207,7 @@ describe('筛选候选值加载器', (): void => {
     const snapshotOf = track(loader);
 
     loader.load('区域');
-    calls[0]!.deferred.resolve({
+    calls[0].deferred.resolve({
       kind: 'values',
       candidates: [{ value: 'east', label: '华东' }],
     });
@@ -227,14 +227,14 @@ describe('candidate request identity', (): void => {
     const snapshot = track(loader);
     loader.load('x');
     loader.reload('x');
-    calls[0]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'old', label: 'old' }] });
+    calls[0].deferred.resolve({ kind: 'values', candidates: [{ value: 'old', label: 'old' }] });
     await settled();
     expect(snapshot('x')).toEqual({ status: 'loading' });
     loader.reload('x');
-    calls[1]!.deferred.reject(new Error('old failure'));
+    calls[1].deferred.reject(new Error('old failure'));
     await settled();
     expect(snapshot('x')).toEqual({ status: 'loading' });
-    calls[2]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'new', label: 'new' }] });
+    calls[2].deferred.resolve({ kind: 'values', candidates: [{ value: 'new', label: 'new' }] });
     await settled();
     expect(snapshot('x')).toMatchObject({ status: 'ready', candidates: [{ value: 'new' }] });
     loader.dispose();
@@ -248,8 +248,8 @@ describe('candidate request identity', (): void => {
     loader.load('x', { a: ['1'] }, { filterId: 'two', level: 'l1' });
     loader.load('x', { a: ['1'] }, { filterId: 'one', level: 'l2' });
     expect(calls).toHaveLength(3);
-    calls[0]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'a', label: 'A' }] });
-    calls[1]!.deferred.resolve({ kind: 'values', candidates: [] });
+    calls[0].deferred.resolve({ kind: 'values', candidates: [{ value: 'a', label: 'A' }] });
+    calls[1].deferred.resolve({ kind: 'values', candidates: [] });
     await settled();
     expect(snapshot(candidateScopeKey('one', 'x', 'l1'))).toMatchObject({ status: 'ready' });
     expect(snapshot(candidateScopeKey('two', 'x', 'l1'))).toMatchObject({ status: 'empty' });
@@ -382,20 +382,20 @@ for (const late of ['success', 'failure'] as const) {
       const slot = candidateScopeKey('months', 'month');
       loader.load('month', undefined, scope);
       loader.unavailable('month', { ...scope, context: 'fact-loading' });
-      expect(calls[0]!.signal?.aborted).toBe(true);
+      expect(calls[0].signal?.aborted).toBe(true);
       if (late === 'success') {
-        calls[0]!.deferred.resolve({
+        calls[0].deferred.resolve({
           kind: 'values',
           candidates: [{ value: 'old', label: 'old' }],
         });
       } else {
-        calls[0]!.deferred.reject(Error('late'));
+        calls[0].deferred.reject(Error('late'));
       }
       await settled();
       expect(snapshotOf(slot)).toEqual({ status: 'unavailable' });
       loader.load('month', undefined, scope);
       expect(calls).toHaveLength(2);
-      calls[1]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'new', label: 'new' }] });
+      calls[1].deferred.resolve({ kind: 'values', candidates: [{ value: 'new', label: 'new' }] });
       await settled();
       expect(snapshotOf(slot)).toEqual({
         status: 'ready',
@@ -413,11 +413,11 @@ it('isolates consumer identities and discards both success and error from a canc
   loader.load('region', { parent: ['a'] }, 'first');
   loader.load('region', { parent: ['b'] }, 'second');
   loader.reload('region', { parent: ['c'] }, 'first');
-  calls[0]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'stale', label: 'stale' }] });
+  calls[0].deferred.resolve({ kind: 'values', candidates: [{ value: 'stale', label: 'stale' }] });
   await settled();
   expect(dimensionValuesSnapshot(snapshots, 'region', 'first').status).toBe('loading');
-  calls[1]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'b', label: 'b' }] });
-  calls[2]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'c', label: 'c' }] });
+  calls[1].deferred.resolve({ kind: 'values', candidates: [{ value: 'b', label: 'b' }] });
+  calls[2].deferred.resolve({ kind: 'values', candidates: [{ value: 'c', label: 'c' }] });
   await settled();
   expect(dimensionValuesSnapshot(snapshots, 'region', 'first')).toEqual({
     status: 'ready',
@@ -452,12 +452,12 @@ it('silently drops external abort/DQE_CANCELLED without caching error and allows
   const loader = createDimensionValuesLoader(gateway);
   const snapshotOf = track(loader);
   loader.load('区域');
-  calls[0]!.deferred.reject(new Error('signal is aborted without reason'));
+  calls[0].deferred.reject(new Error('signal is aborted without reason'));
   await settled();
   expect(snapshotOf('区域').status).not.toBe('error');
   loader.load('区域');
   expect(calls).toHaveLength(2);
-  calls[1]!.deferred.resolve({ kind: 'values', candidates: [{ value: 'east', label: '华东' }] });
+  calls[1].deferred.resolve({ kind: 'values', candidates: [{ value: 'east', label: '华东' }] });
   await settled();
   expect(snapshotOf('区域')).toEqual({
     status: 'ready',

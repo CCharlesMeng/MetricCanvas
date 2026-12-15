@@ -52,7 +52,7 @@ function options(input: MainDataSlots, format?: ValueFormatPreset): DisplayOptio
     }),
     barOption(input, {
       categoryField: 'category',
-      series: [{ ...series[0]!, kind: 'line', axis: 'primary' }],
+      series: [{ ...series[0], kind: 'line', axis: 'primary' }],
       showValueLabels: true,
     }),
   ] as unknown as DisplayOption[];
@@ -68,7 +68,7 @@ describe('chart numeric display consistency', (): void => {
         [0, '0'],
         [-12345.6789, '-12,345.68'],
       ] as const) {
-        const series = option.series[0]!;
+        const series = option.series[0];
         expect(series.tooltip?.valueFormatter?.(value)).toBe(expected);
         expect(series.label.formatter({ value })).toBe(expected);
         expect(option.yAxis.axisLabel?.formatter?.(value)).toBe(expected);
@@ -76,7 +76,7 @@ describe('chart numeric display consistency', (): void => {
           expect(series.markPoint.label.formatter({ value })).toBe(expected);
         }
       }
-      expect(option.series[0]!.name).toBe('2026销量');
+      expect(option.series[0].name).toBe('2026销量');
     }
     expect(data).toEqual(original);
   });
@@ -104,8 +104,8 @@ describe('chart numeric display consistency', (): void => {
           format === undefined ? '1.2' : expected,
         );
         expect(option.yAxis.name).toBe(format === undefined ? '万' : undefined);
-        expect(option.series[0]!.tooltip.valueFormatter(12345.6789)).toBe(expected);
-        expect(option.series[0]!.label.formatter({ value: 12345.6789 })).toBe(expected);
+        expect(option.series[0].tooltip.valueFormatter(12345.6789)).toBe(expected);
+        expect(option.series[0].label.formatter({ value: 12345.6789 })).toBe(expected);
       }
     }
   });
@@ -113,11 +113,11 @@ describe('chart numeric display consistency', (): void => {
   it('keeps missing tooltip text and skips missing point labels', (): void => {
     for (const option of options(data)) {
       for (const missing of [null, undefined, NaN, Infinity]) {
-        expect(option.series[0]!.tooltip?.valueFormatter?.(missing)).toBe('暂无');
+        expect(option.series[0].tooltip?.valueFormatter?.(missing)).toBe('暂无');
       }
     }
     for (const option of options(data).slice(0, 2)) {
-      expect(option.series[0]!.label.formatter({ value: null })).toBe('');
+      expect(option.series[0].label.formatter({ value: null })).toBe('');
     }
   });
 });
@@ -133,8 +133,8 @@ it('gives constants the chart default while preserving an explicit constant form
       lineOption(data, { xField: 'category', series, showValueLabels: true }),
     ] as unknown as DisplayOption[];
     for (const option of charts) {
-      expect(option.series[0]!.tooltip.valueFormatter(12345.6789)).toBe(expected);
-      expect(option.series[0]!.label.formatter({ value: 12345.6789 })).toBe(expected);
+      expect(option.series[0].tooltip.valueFormatter(12345.6789)).toBe(expected);
+      expect(option.series[0].label.formatter({ value: 12345.6789 })).toBe(expected);
       expect(option.yAxis.axisLabel.formatter(12345.6789)).toBe(expected);
     }
   }
@@ -152,7 +152,7 @@ it('formats horizontal numeric axes and labels while retaining raw data and cate
     yAxis: { data: string[] };
   };
   expect(view.xAxis.axisLabel.formatter(12345.6789)).toBe('12,345.68');
-  expect(view.series[0]!.label.formatter({ value: 0 })).toBe('0');
+  expect(view.series[0].label.formatter({ value: 0 })).toBe('0');
   expect(view.yAxis.data).toEqual(['甲', '乙']);
   expect(option.series).toMatchObject([{ data: [{ value: 12345.6789 }, { value: 0 }] }]);
 });

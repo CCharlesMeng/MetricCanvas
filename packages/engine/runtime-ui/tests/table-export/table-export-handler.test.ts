@@ -66,7 +66,7 @@ afterEach(() => vi.restoreAllMocks());
 it('exports readable markup, local time, expanded fields, pinned rows and display units', async (): Promise<void> => {
   const handler = vi.fn<TableExportHandler>().mockResolvedValue({ status: 'submitted' });
   await deliverTableExport(component, data, new AbortController().signal, 'page', handler);
-  const { sheets, meta } = handler.mock.calls[0]![0];
+  const { sheets, meta } = handler.mock.calls[0][0];
   expect(meta.rowCount).toBe(2);
   expect(sheets[0].header[0]).toEqual(['序号', '客户', '合同额', 'note', '', '']);
   expect(sheets[0].rows[0]?.slice(0, 3)).toEqual([null, '合计', '25 万元']);

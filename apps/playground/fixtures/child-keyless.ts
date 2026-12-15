@@ -14,7 +14,7 @@ const records = fixture.children.map((row) => ({
   'office-name': row.h_office_name,
   amount: row.h_child_amount,
 }));
-records.splice(1, 0, { ...records[0]!, amount: 999 });
+records.splice(1, 0, { ...records[0], amount: 999 });
 function values(query: EffectiveQuery, field: string): readonly (string | number)[] {
   const input = query.filterValues.find(
     (value): boolean => value.target === 'dimension' && value.queryField === field,
@@ -41,7 +41,7 @@ function childRows(query: EffectiveQuery): typeof records {
     h_child_amount: 'amount',
   };
   if (sort) {
-    const field = fields[sort.queryField]!;
+    const field = fields[sort.queryField];
     rows.sort(
       (a, b): number =>
         (sort.direction === 'desc' ? -1 : 1) *

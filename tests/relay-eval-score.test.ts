@@ -50,7 +50,7 @@ describe('relay-eval cases & scorer', (): void => {
   });
 
   it('scores a valid linked dynamic-candidate page higher than an unlinked static page', (): void => {
-    const case01 = selectEvalCases(['case-01-ioc-overview-filters'])[0]!;
+    const case01 = selectEvalCases(['case-01-ioc-overview-filters'])[0];
     const eff = computeEfficiencyMetrics(
       [
         {
@@ -228,7 +228,7 @@ describe('relay-eval cases & scorer', (): void => {
     expect(editCase?.seedPage).toBeDefined();
     expect(parsePage(editCase!.seedPage).ok).toBe(true);
 
-    const case01 = IOC_REAL_BENCHMARK[0]!;
+    const case01 = IOC_REAL_BENCHMARK[0];
     const eff = computeEfficiencyMetrics([], 10);
     const validValidation = {
       valid: true,
@@ -283,7 +283,7 @@ describe('relay-eval cases & scorer', (): void => {
 });
 
 describe('Dashboard EDD evidence and repeat accounting', (): void => {
-  const caseDef = IOC_REAL_BENCHMARK[3]!;
+  const caseDef = IOC_REAL_BENCHMARK[3];
   const plan = {
     batchId: 'sample',
     source: 'synthetic',
@@ -370,7 +370,7 @@ describe('Dashboard EDD evidence and repeat accounting', (): void => {
     const sample = { ...control(), runtime: interaction };
     const two = [1, 2].map((i) => relayRun(sample, i));
     const three = { ...plan, repeats: 3 };
-    const partial = evaluate(three, [...two, two[0]!]);
+    const partial = evaluate(three, [...two, two[0]]);
     expect(partial.started).toBe(2);
     expect(partial.missing).toBe(1);
     expect(partial.passAll3.rate).toBeNull();
@@ -455,12 +455,12 @@ describe('installed Dashboard business controls', (): void => {
   it.each(IOC_REAL_BENCHMARK.map((item, i) => [item.id, i] as const))(
     'requires observed evidence for %s',
     (id, i): void => {
-      const reference = controls[i]!;
+      const reference = controls[i];
       const correct = gradeFacts(id, reference, structuredClone(reference), 'sample');
       expect(correct.every((c): boolean => c.status === 'pass')).toBe(true);
       const wrong = gradeFacts(id, reference, { ...reference, ...faults[i] }, 'sample');
       expect(wrong.filter((c): boolean => c.status === 'fail').map((c): string => c.checkId)).toEqual(
-        Object.keys(faults[i]!),
+        Object.keys(faults[i]),
       );
       expect(gradeFacts(id, reference, {}, '').every((c): boolean => c.status === 'not-run')).toBe(true);
     },
@@ -468,7 +468,7 @@ describe('installed Dashboard business controls', (): void => {
   it.each([true, false])(
     'checks exclusion semantics on valid edit and range wiring on a query page, negative=%s',
     (negative): void => {
-      const edit = IOC_REAL_BENCHMARK[4]!;
+      const edit = IOC_REAL_BENCHMARK[4];
       const doc = efficiencyPage({ page: edit.seedPage, caseDef: edit }, negative);
       expect(parsePage(doc).ok).toBe(true);
       expect(iocChecks(edit.id, doc, doc.sections[0].components).serviceExclusion).toBe(!negative);
@@ -478,7 +478,7 @@ describe('installed Dashboard business controls', (): void => {
       );
       expect(parsePage(list).ok).toBe(true);
       expect(
-        iocChecks(IOC_REAL_BENCHMARK[3]!.id, list, list.sections[0].components).amountBinding,
+        iocChecks(IOC_REAL_BENCHMARK[3].id, list, list.sections[0].components).amountBinding,
       ).toBe(!negative);
     },
   );
@@ -512,12 +512,12 @@ describe('installed Dashboard business controls', (): void => {
       undo: 1,
     });
     expect(repaired.turns[1]?.status).toBe('fail');
-    expect(replayGoal(1, repaired.turns[1]!.previous, scriptedTurn)).toEqual(direct.turns[1]);
+    expect(replayGoal(1, repaired.turns[1].previous, scriptedTurn)).toEqual(direct.turns[1]);
     expect(repaired.turns.at(-1)?.pages).toEqual(['AHCEF', 'BG']);
     expect(runGoals((): null => null).blocked).toEqual(goals.slice(1));
     expect(runGoals(scriptedTurn, 2).stop).toBe('budget');
-    expect(runGoals((): "abandoned" => 'abandoned').stop).toBe('abandoned');
-    expect(runGoals((): "interrupted" => 'interrupted').stop).toBe('interrupted');
+    expect(runGoals((): 'abandoned' => 'abandoned').stop).toBe('abandoned');
+    expect(runGoals((): 'interrupted' => 'interrupted').stop).toBe('interrupted');
   });
 });
 
@@ -664,7 +664,7 @@ describe('offline feedback and first observable deviation', (): void => {
   it('counts a confirmed failed real task once and excludes unknown versions and fixed cases', (): void => {
     const b = record([event]);
     const run = {
-      ...b.runs[0]!,
+      ...b.runs[0],
       sessionId: 'session',
       hit: 'yes',
       releaseId: 'pack',
@@ -688,7 +688,7 @@ describe('offline feedback and first observable deviation', (): void => {
 
 describe('frozen Dashboard outputs', (): void => {
   it('regrades the same attempts without inferring independent sessions from turn numbers', (): void => {
-    const caseDef = IOC_REAL_BENCHMARK[3]!;
+    const caseDef = IOC_REAL_BENCHMARK[3];
     const pageDoc = opportunityPage(
       JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8')),
     );

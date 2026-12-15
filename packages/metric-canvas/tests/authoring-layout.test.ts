@@ -98,8 +98,8 @@ describe('画布创作态插槽', (): void => {
       container: 'card',
       components: [],
     });
-    expect(resolved[1]!.components[0]).toBe(pageSections[0]!.components[0]);
-    expect(resolved[1]!.columnTracks).toEqual([29, 29, 22]);
+    expect(resolved[1].components[0]).toBe(pageSections[0].components[0]);
+    expect(resolved[1].columnTracks).toEqual([29, 29, 22]);
     expect(
       resolveAuthoringSections(pageSections, [{ id: 'main', componentIds: ['missing'] }]),
     ).toBe(pageSections);

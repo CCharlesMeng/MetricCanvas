@@ -43,7 +43,7 @@ it('exports all basic precisions as editable numeric cells and shares integer/ze
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
-  const sheet = book.worksheets[0]!;
+  const sheet = book.worksheets[0];
   const expected = [
     '#,##0',
     '#,##0.#;-#,##0.#;0',
@@ -65,8 +65,8 @@ it('exports all basic precisions as editable numeric cells and shares integer/ze
     expect(sheet.getCell(2, index + 1).numFmt).toBe(format);
   }
   const files = unzipSync(bytes);
-  const xml = strFromU8(files['xl/worksheets/sheet1.xml']!);
-  const styles = strFromU8(files['xl/styles.xml']!);
+  const xml = strFromU8(files['xl/worksheets/sheet1.xml']);
+  const styles = strFromU8(files['xl/styles.xml']);
   expect(xml.match(/<conditionalFormatting /g)).toHaveLength(9);
   expect(xml).toContain('sqref="B2:B4 B6"');
   expect(xml).toContain('<formula>ROUND(B2,1)=0</formula>');

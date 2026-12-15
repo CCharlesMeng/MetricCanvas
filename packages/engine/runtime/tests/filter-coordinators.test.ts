@@ -262,7 +262,7 @@ describe('filter-execution-gate', (): void => {
     expect(snapshots.get('bound')?.status).toBe('empty');
     expect(
       calls.filter(
-        (query): boolean => !(query.body!.dsl_list[0].filter as { time?: unknown } | undefined)?.time,
+        (query): boolean => !(query.body.dsl_list[0].filter as { time?: unknown } | undefined)?.time,
       ),
     ).toHaveLength(1);
     stop();
@@ -1382,7 +1382,7 @@ describe('region-url', (): void => {
         '甲',
         '乙',
       ]);
-      expect(Object.values(filterURLKeys(filters[0]!, contract.iocRegion))).toEqual([
+      expect(Object.values(filterURLKeys(filters[0], contract.iocRegion))).toEqual([
         'region',
         'region.level',
         'region-dept',
@@ -1392,11 +1392,11 @@ describe('region-url', (): void => {
 
     it('旧 IOC 地区部层级 ID department 无需页面映射也按标准参数读取', (): void => {
       const old = structuredClone(filters);
-      const region = old[0]!;
+      const region = old[0];
       if (region.type !== 'dimension') {
         throw Error('region');
       }
-      region.hierarchy![0]!.id = 'department';
+      region.hierarchy![0].id = 'department';
       region.defaultLevel = 'department';
       expect(
         parseFilterSearch('region-dept=中国地区部', old, undefined, true).get('region'),

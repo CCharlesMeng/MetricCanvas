@@ -800,7 +800,7 @@ describe('local-authoring-data-read-cli', (): void => {
         expect(Buffer.byteLength(JSON.stringify(second))).toBe(
           Buffer.byteLength(JSON.stringify(first)),
         );
-        expect(first[0]!.pageSha256).not.toBe(second[0]!.pageSha256);
+        expect(first[0].pageSha256).not.toBe(second[0].pageSha256);
       },
     );
 

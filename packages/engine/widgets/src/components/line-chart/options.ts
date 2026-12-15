@@ -90,7 +90,7 @@ export function lineOption(
       ? (preGrouped ?? groupChartRows(rows, data, props.xField, props.seriesField))
       : undefined;
   const { categories, entries, showLegend } = buildLineEntries(data, props, rows, grouped);
-  const axisEntries = grouped && entries.length > 0 ? [entries[0]!] : entries;
+  const axisEntries = grouped && entries.length > 0 ? [entries[0]] : entries;
 
   return {
     ...(palette ? { color: [...palette] } : {}),
@@ -171,7 +171,7 @@ export function lineOption(
  */
 function gradientArea(seriesIndex: number, palette?: ColorList) {
   const color =
-    serialColor(palette, seriesIndex) ?? CHART_PALETTE[seriesIndex % CHART_PALETTE.length]!;
+    serialColor(palette, seriesIndex) ?? CHART_PALETTE[seriesIndex % CHART_PALETTE.length];
   return {
     color: {
       type: 'linear' as const,

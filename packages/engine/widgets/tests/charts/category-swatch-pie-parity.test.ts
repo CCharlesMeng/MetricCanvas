@@ -52,7 +52,7 @@ function pieColors(rows: Row[]): Map<string, string | undefined> {
     pieOption(slots(rows), pieProps, palette) as {
       series: Array<{ data: PieSlice[] }>;
     }
-  ).series[0]!;
+  ).series[0];
   return new Map(series.data.map((slice) => [slice.name, slice.itemStyle?.color]));
 }
 
@@ -77,7 +77,7 @@ describe('分类明细色点 × 饼图扇区 · 同色同序', (): void => {
   });
 
   it('同一份数据换一次行序,两边仍然逐个类别配同一个色', (): void => {
-    const reordered: Row[] = [rows[2]!, rows[0]!, rows[1]!];
+    const reordered: Row[] = [rows[2], rows[0], rows[1]];
 
     // 换行序前后各自成对;成对关系是被钉住的那一条,不是某个类别的绝对色值
     // ——类别域按首次出现顺序定(见 shared/chart-palette.ts),行序变了域跟着
@@ -111,7 +111,7 @@ describe('分类明细色点 × 饼图扇区 · 同色同序', (): void => {
         pieOption(slots(rows), pieProps) as {
           series: Array<{ data: PieSlice[] }>;
         }
-      ).series[0]!.data.map((slice) => [slice.name, slice.itemStyle?.color]),
+      ).series[0].data.map((slice) => [slice.name, slice.itemStyle?.color]),
     );
 
     expect(uncolored).toEqual(uncoloredPie);

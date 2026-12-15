@@ -87,7 +87,7 @@ export function computeStickyOffsets(
   }
   let right = 0;
   for (let index = leaves.length - 1; index >= 0; index -= 1) {
-    const column = leaves[index]!;
+    const column = leaves[index];
     if (column.fixed !== 'right') {
       continue;
     }

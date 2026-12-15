@@ -21,10 +21,10 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
 
       expect(manifest.engine).toBe('pure-nodejs-esm');
       expect(manifest.runtime.pythonRequired).toBe(false);
-      expect(manifest.packs.dashboard!.archiveBytes).toBeLessThan(400_000);
-      expect(manifest.packs.report!.archiveBytes).toBeLessThan(400_000);
-      expect(manifest.packs.dashboard!.contentBytes).toBeLessThan(400_000);
-      expect(manifest.packs.report!.contentBytes).toBeLessThan(250_000);
+      expect(manifest.packs.dashboard.archiveBytes).toBeLessThan(400_000);
+      expect(manifest.packs.report.archiveBytes).toBeLessThan(400_000);
+      expect(manifest.packs.dashboard.contentBytes).toBeLessThan(400_000);
+      expect(manifest.packs.report.contentBytes).toBeLessThan(250_000);
 
       const receiptText = execFileSync(
         process.execPath,
@@ -35,8 +35,8 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
         },
       );
       expect(receiptText).toContain('VERIFIED');
-      expect(receiptText).toContain(manifest.packs.dashboard!.releaseId);
-      expect(receiptText).toContain(manifest.packs.report!.releaseId);
+      expect(receiptText).toContain(manifest.packs.dashboard.releaseId);
+      expect(receiptText).toContain(manifest.packs.report.releaseId);
       expect(existsSync(join(installDest, 'dashboard/mc-tools/cli.mjs'))).toBe(true);
       expect(existsSync(join(installDest, 'report/mc-tools/cli.mjs'))).toBe(true);
       expect(existsSync(join(installDest, 'dashboard/mc-tools/requirements.txt'))).toBe(false);

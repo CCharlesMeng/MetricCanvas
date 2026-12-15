@@ -51,12 +51,12 @@ function expectAligned(chart: ECharts, dimension = 'yAxis'): void {
   const [primary, secondary] = numericAxes(chart, dimension);
   const positions = (axis: NumericAxis): number[] =>
     axis.scale.getTicks().map((tick): number => axis.dataToCoord(tick.value));
-  const left = positions(primary!);
-  const right = positions(secondary!);
+  const left = positions(primary);
+  const right = positions(secondary);
   expect(right).toHaveLength(left.length);
-  right.forEach((value, index): void => expect(value).toBeCloseTo(left[index]!, 6));
-  expect(primary!.model.get('splitLine.show')).toBe(true);
-  expect(secondary!.model.get('splitLine.show')).toBe(false);
+  right.forEach((value, index): void => expect(value).toBeCloseTo(left[index], 6));
+  expect(primary.model.get('splitLine.show')).toBe(true);
+  expect(secondary.model.get('splitLine.show')).toBe(false);
 }
 
 function render(option: EChartsOption, verify: (chart: ECharts) => void): void {
@@ -82,7 +82,7 @@ function sceneOption(
 }
 
 describe('dual-axis tick alignment in the real ECharts scale', (): void => {
-  it.each(page.sections[0]!.components.slice(0, 3))(
+  it.each(page.sections[0].components.slice(0, 3))(
     '$id uses aligned ticks and one grid',
     (component): void => {
       render(sceneOption(component), (chart): void => expectAligned(chart));
@@ -132,20 +132,20 @@ describe('dual-axis tick alignment in the real ECharts scale', (): void => {
   });
 
   it('keeps single-axis defaults and explicit presentation overrides', (): void => {
-    expect(sceneOption(page.sections[0]!.components[3]!).yAxis).toMatchObject({ type: 'value' });
-    expect(sceneOption(page.sections[0]!.components[3]!).yAxis).not.toHaveProperty('alignTicks');
-    const overridden = mergeChartOption(sceneOption(page.sections[0]!.components[2]!), {
+    expect(sceneOption(page.sections[0].components[3]).yAxis).toMatchObject({ type: 'value' });
+    expect(sceneOption(page.sections[0].components[3]).yAxis).not.toHaveProperty('alignTicks');
+    const overridden = mergeChartOption(sceneOption(page.sections[0].components[2]), {
       yAxis: [{}, { alignTicks: false, splitLine: { show: true } }],
     });
     expect(overridden.yAxis).toMatchObject([{}, { alignTicks: false, splitLine: { show: true } }]);
   });
 
   it('respects an explicitly fixed secondary range and interval', (): void => {
-    const bounded = mergeChartOption(sceneOption(page.sections[0]!.components[2]!), {
+    const bounded = mergeChartOption(sceneOption(page.sections[0].components[2]), {
       yAxis: [{}, { min: 0, max: 100, interval: 20 }],
     });
     render(bounded, (chart): void => {
-      const secondary = numericAxes(chart, 'yAxis')[1]!;
+      const secondary = numericAxes(chart, 'yAxis')[1];
       expect(secondary.scale.getTicks().map((tick): number => tick.value)).toEqual([
         0, 20, 40, 60, 80, 100,
       ]);

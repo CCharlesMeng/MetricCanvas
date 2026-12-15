@@ -37,7 +37,7 @@ function currencyRows(item: JsonObject) {
       ioc_amount_fee_usd: 20000,
     },
   ];
-  const fields = new Set(Object.keys(rows[0]!));
+  const fields = new Set(Object.keys(rows[0]));
   const filter = item.filter as JsonObject | undefined;
   for (const value of Array.isArray(filter?.metrics) ? filter.metrics : []) {
     const predicate = value as JsonObject;
@@ -130,8 +130,8 @@ function calendarCandidates(request: FilterCandidatesRequest): FilterCandidatesR
   return {
     kind: 'values',
     candidates: Array.from({ length: 12 }, (_, i) => {
-      const offset = month! - 1 + i;
-      const value = `${year! + Math.floor(offset / 12)}-${String((offset % 12) + 1).padStart(2, '0')}`;
+      const offset = month - 1 + i;
+      const value = `${year + Math.floor(offset / 12)}-${String((offset % 12) + 1).padStart(2, '0')}`;
       return { value, label: value };
     }).filter((item): boolean => item.value <= window.to),
   };

@@ -154,7 +154,7 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  await workbook.xlsx.readFile((await (await downloaded).path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(4);
   expect(sheet.getCell('B2').value).toBe(120);

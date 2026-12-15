@@ -66,7 +66,7 @@ function isSurfaceToken(name: string): boolean {
 
 /** 组件在自己的样式里**读**到的表面量。 */
 function surfaceTokensRead(css: string): string[] {
-  const names = [...css.matchAll(/var\((--mc-[a-z0-9-]+)/g)].map((match): string => match[1]!);
+  const names = [...css.matchAll(/var\((--mc-[a-z0-9-]+)/g)].map((match): string => match[1]);
   return [...new Set(names.filter(isSurfaceToken))].sort();
 }
 
@@ -78,9 +78,9 @@ function flattenedInCardScope(): Map<string, string> {
   expect(scopes, '组合卡卡壳与内容网格作用域必须存在').toHaveLength(2);
   return new Map(
     scopes.flatMap((scope) =>
-      [...scope[1]!.matchAll(/(--mc-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
-        .filter((match): boolean => isSurfaceToken(match[1]!))
-        .map((match) => [match[1]!, match[2]!.trim()] as const),
+      [...scope[1].matchAll(/(--mc-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
+        .filter((match): boolean => isSurfaceToken(match[1]))
+        .map((match) => [match[1], match[2].trim()] as const),
     ),
   );
 }
@@ -152,7 +152,7 @@ describe('组合卡的卡内表面压平', (): void => {
   });
 
   it('饼图与分类明细没有自己的表面，因此不需要压平', (): void => {
-    for (const file of [WIDGET_FILES.pieChart!, WIDGET_FILES.categoryBreakdown!]) {
+    for (const file of [WIDGET_FILES.pieChart, WIDGET_FILES.categoryBreakdown]) {
       expect(surfaceTokensRead(source(file))).toEqual([]);
     }
   });

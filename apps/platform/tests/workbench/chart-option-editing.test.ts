@@ -41,7 +41,7 @@ it('ordinary edits and persisted reopening retain hidden options; controls do no
 it('same type retains options, cross-type discards them and only logs to console', (): void => {
   const document = structuredClone(typeFixture);
   document.schemaVersion = '6.32';
-  Object.assign(document.sections[0]!.components[0]!.props, {
+  Object.assign(document.sections[0].components[0].props, {
     echartsOption: { color: ['#7c3aed'] },
   });
   const created = createCanvasAuthoringDraft(document);
@@ -57,7 +57,7 @@ it('same type retains options, cross-type discards them and only logs to console
     throw Error(switched.message);
   }
   const sections = switched.draft.pageDocument.sections as typeof typeFixture.sections;
-  expect(sections[0]!.components[0]!.props).not.toHaveProperty('echartsOption');
+  expect(sections[0].components[0].props).not.toHaveProperty('echartsOption');
   expect(created.draft.pageDocument).toHaveProperty('sections.0.components.0.props.echartsOption');
   expect(log).toHaveBeenCalledWith(
     '[MetricCanvas][CHART_OPTION_DROPPED]',

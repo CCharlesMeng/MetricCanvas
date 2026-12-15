@@ -44,11 +44,11 @@ export function createHierarchyGateway(endpoint?: string) {
             }),
           ),
         );
-        if (parents!.kind !== 'values') {
-          return parents!;
+        if (parents.kind !== 'values') {
+          return parents;
         }
-        if (offices!.kind !== 'values') {
-          return offices!;
+        if (offices.kind !== 'values') {
+          return offices;
         }
         const globalLevel = ['geo-pc-code', 'region-dept-code', 'rep-office-code'].includes(
           request.dimension,
@@ -57,7 +57,7 @@ export function createHierarchyGateway(endpoint?: string) {
           : 'region-dept';
         return {
           kind: 'values',
-          candidates: regionTree(parents!.candidates, offices!.candidates, globalLevel),
+          candidates: regionTree(parents.candidates, offices.candidates, globalLevel),
         };
       }
       const result = await base.fetchDimensionValues(request.dimension, {

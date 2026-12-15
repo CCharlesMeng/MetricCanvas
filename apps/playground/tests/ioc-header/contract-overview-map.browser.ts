@@ -298,7 +298,7 @@ for (const [mtime, mapId, comparisons] of [
       await expect(values).toHaveCount(comparisons.length ? 2 : 1);
       if (comparisons.length) {
         await expect(row).toContainText('同比');
-        await expect(values.last()).toContainText(comparisons[index]!);
+        await expect(values.last()).toContainText(comparisons[index]);
       }
     }
   });

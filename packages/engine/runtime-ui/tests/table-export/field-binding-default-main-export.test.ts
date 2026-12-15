@@ -33,7 +33,7 @@ it('exports omitted main and explicit supplemental slots with original numbers a
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
-  const sheet = book.worksheets[0]!;
+  const sheet = book.worksheets[0];
   expect(sheet.getCell('B2').value).toBe(1.234);
   expect(sheet.getCell('C2').value).toBe(50);
   expect(sheet.getCell('B2').numFmt).toBe('+#,##0.##;-#,##0.##;0');

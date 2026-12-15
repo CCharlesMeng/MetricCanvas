@@ -51,7 +51,7 @@ describe('ioc-opportunity-list', (): void => {
       const page = loadPage();
       expect(page.layout).toBe('dashboard');
       expect(page.meta?.title).toBe('机会点清单');
-      expect(page.sections.map((section): "plain" | "panel" | "card" | undefined => section.container)).toEqual(['plain', 'card']);
+      expect(page.sections.map((section): 'plain' | 'panel' | 'card' | undefined => section.container)).toEqual(['plain', 'card']);
       expect(page.sections.map((section): string => section.id)).toEqual(['page-header-section', 'list']);
       expect(
         page.sections

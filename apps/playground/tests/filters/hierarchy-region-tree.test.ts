@@ -71,7 +71,7 @@ it('the actual Playground page chooses an office inside one tree and resolves it
         page,
         table,
         gateway,
-        { filters: changes[1]!, params: new Map() },
+        { filters: changes[1], params: new Map() },
         signal,
       ),
     ).toMatchObject({ status: 'selected', parentValue: 'R01', childValue: 'O101' });

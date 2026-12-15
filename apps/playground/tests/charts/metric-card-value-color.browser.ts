@@ -209,8 +209,8 @@ test('wraps long changes and narrow metric cards without overlap, glued deltas, 
       }
       const items = Array.from(row.querySelectorAll('.change'));
       for (let i = 0; i < items.length - 1; i++) {
-        const a = items[i]!.getBoundingClientRect();
-        const b = items[i + 1]!.getBoundingClientRect();
+        const a = items[i].getBoundingClientRect();
+        const b = items[i + 1].getBoundingClientRect();
         if (Math.abs(a.top - b.top) < 8 && b.left - a.right <= 2) {
           found.push(`${id}:changes-glued`);
         }

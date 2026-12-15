@@ -112,7 +112,7 @@ test('previews a supported capability under an older declaration and reports act
   await diagnostic;
   await expect(editor).toHaveValue(JSON.stringify(input));
 
-  Object.assign(input.sections[0].components[0]!.props, {
+  Object.assign(input.sections[0].components[0].props, {
     order: { field: 'missing-field', direction: 'desc' },
   });
   await editor.fill(JSON.stringify(input));

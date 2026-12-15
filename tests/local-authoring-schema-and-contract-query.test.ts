@@ -312,7 +312,7 @@ describe('local-authoring-schema-query', (): void => {
         properties: { entry: { $ref: '#/definitions/value' } },
       };
       document.schema.definitions.value = { type: 'string' };
-      document.modules.fields!.rules = [
+      document.modules.fields.rules = [
         {
           id: 'container-rule',
           description: '容器中的引用必须保持稳定',
@@ -344,7 +344,7 @@ describe('local-authoring-schema-query', (): void => {
 
     it('没有注册不回退附带模块规则，rules 仍保留相关 semantic 引用', (): void => {
       const document = model();
-      document.modules.fields!.rules = [{ id: 'not-linked', description: '不应因为同模块就附带' }];
+      document.modules.fields.rules = [{ id: 'not-linked', description: '不应因为同模块就附带' }];
       expect(
         showSchema(document, { id: formatId, owner: 'tableColumn', select: 'card' }).contextRules,
       ).toEqual([]);
@@ -489,7 +489,7 @@ describe('local-authoring-contract-query', (): void => {
       const entry = model.contracts!.find((item): boolean => item.aspect === 'numeric-format')!;
       for (const semantic of entry.semantics) {
         expect(semanticText(result, semantic.id)).toBe(
-          model.modules[semantic.module]!.semantics[semantic.section],
+          model.modules[semantic.module].semantics[semantic.section],
         );
       }
       expect(JSON.stringify(result)).not.toContain('PRIVATE_UNRELATED');
@@ -532,7 +532,7 @@ describe('local-authoring-contract-query', (): void => {
       expect(text).not.toContain('PRESENTATION_FORMAT_ADJUSTED');
       for (const source of entry.semantics) {
         expect(semanticText(result, source.id)).toBe(
-          model.modules[source.module]!.semantics[source.section],
+          model.modules[source.module].semantics[source.section],
         );
       }
     });
@@ -699,7 +699,7 @@ describe('local-authoring-contract-query', (): void => {
     });
 
     it('登记标题、owner、结构和示例漂移均使生成失败', (): void => {
-      const original = registrations['numeric-format']!;
+      const original = registrations['numeric-format'];
       expect(() =>
         buildContractBindings(source, { broken: { ...original, owners: ['missing'] } }),
       ).toThrow('owner');
@@ -729,8 +729,8 @@ describe('local-authoring-contract-query', (): void => {
     it('已生成正文身份漂移不能静默继续读取', (): void => {
       const changed = structuredClone(model);
       const selected = changed.contracts!.find((entry): boolean => entry.aspect === 'numeric-format')!
-        .semantics[0]!;
-      changed.modules[selected.module]!.semantics[selected.section] += '\nchanged';
+        .semantics[0];
+      changed.modules[selected.module].semantics[selected.section] += '\nchanged';
       expect(() =>
         resolveDocumentContract(changed, { at: fieldAt, aspect: 'numeric-format' }, page()),
       ).toThrow('Stale contract source');
@@ -961,7 +961,7 @@ describe('local-authoring-query-budget', (): void => {
       model.passages = buildPassageIndex(model);
       const found = findSemantic(model, { query: 'UTC+8' });
       expect((found.items as unknown[]).length).toBeGreaterThan(0);
-      expect((found.items as Array<{ preview: string }>)[0]!.preview.length).toBeGreaterThan(0);
+      expect((found.items as Array<{ preview: string }>)[0].preview.length).toBeGreaterThan(0);
       const result = showSemantic(model, { id: 'semantic:formats:0', select: 'text' });
       const parts: Array<{ text: string }> = [];
       let cursor: string | undefined;

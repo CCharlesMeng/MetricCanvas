@@ -393,7 +393,7 @@ function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
       },
       {
         match: (req): boolean => ['lookup-office', 'detail-region', 'detail-office'].includes(req.filterId),
-        handle: (req, o): Promise<FilterCandidatesResult> => hierarchy.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> => hierarchy.fetchFilterCandidates(req, o),
       },
     ],
   );
@@ -452,7 +452,7 @@ function buildTableHierarchyGateway(opts: L2PreviewOptions): RuntimeDataGateway 
     [
       {
         match: (req): boolean => req.filterId.startsWith('ths-') || req.filterId === 'region',
-        handle: (req, o): Promise<FilterCandidatesResult> => hierarchy.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> => hierarchy.fetchFilterCandidates(req, o),
       },
       {
         match: (req): boolean =>

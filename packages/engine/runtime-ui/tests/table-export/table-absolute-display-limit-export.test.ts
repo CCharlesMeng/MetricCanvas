@@ -61,7 +61,7 @@ it('keeps the column override above the default percent threshold in exported nu
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
-  const row = book.worksheets[0]!.getRow(3);
+  const row = book.worksheets[0].getRow(3);
   expect(row.getCell(1).value).toBe(-650);
   expect(row.getCell(1).numFmt).toBe('"<-500%"');
   expect(row.getCell(2).value).toBe(-650);

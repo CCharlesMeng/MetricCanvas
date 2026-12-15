@@ -201,7 +201,7 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
       .getByRole('button', { name: buttonName, exact: true })
       .click();
     await setColumnMode('完整列');
-    const bytes = await readFile((await (await pending).path())!);
+    const bytes = await readFile((await (await pending).path()));
     expect(bytes.toString('utf8', 0, 5)).toContain(magic);
   }
   const facts = await page.evaluate(
@@ -316,7 +316,7 @@ test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PD
     });
     return { ...facts!, ...pdf };
   });
-  const bytes = await readFile((await (await downloaded).path())!);
+  const bytes = await readFile((await (await downloaded).path()));
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
   expect(exportFacts.rows).toBe(10);
   expect(exportFacts.text).toContain('available-9');

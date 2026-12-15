@@ -36,7 +36,7 @@ it('keeps full precision, tiny numbers, ungrouped defaults and original numeric 
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
-  const sheet = book.worksheets[0]!;
+  const sheet = book.worksheets[0];
   for (let column = 1; column <= formats.length; column++) {
     expect(sheet.getCell(2, column).value).toBe(12345.6789012345);
     expect(sheet.getCell(3, column).value).toBe(1e-25);

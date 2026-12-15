@@ -30,7 +30,7 @@ function componentAt(document: Record<string, unknown>, index: number) {
     id: string;
     components: Array<Record<string, unknown>>;
   }>;
-  return sections[0]!.components[index]!;
+  return sections[0].components[index];
 }
 
 describe('画布与配置面板的本地文档改写', (): void => {
@@ -42,9 +42,9 @@ describe('画布与配置面板的本地文档改写', (): void => {
       container?: 'plain' | 'panel' | 'card';
       components: Array<Record<string, unknown>>;
     }>;
-    const secondaryComponent = sections[0]!.components.pop()!;
-    sections[0]!.title = '可暂时为空';
-    sections[0]!.container = 'card';
+    const secondaryComponent = sections[0].components.pop()!;
+    sections[0].title = '可暂时为空';
+    sections[0].container = 'card';
     sections.push({ id: 'secondary', components: [secondaryComponent] });
     expect(validate(document)).toEqual([]);
     const original = structuredClone(document);
@@ -54,7 +54,7 @@ describe('画布与配置面板的本地文档改写', (): void => {
     if (!created.ok) {
       return;
     }
-    const sourceComponent = sections[0]!.components[0]!;
+    const sourceComponent = sections[0].components[0];
     const moved = moveComponent(
       created.draft,
       { sectionId: 'main', componentId: sourceComponent.id as string },
@@ -201,7 +201,7 @@ describe('画布与配置面板的本地文档改写', (): void => {
       id: string;
       components: Array<Record<string, unknown>>;
     }>;
-    sections[0]!.components.pop();
+    sections[0].components.pop();
     sections.push({ id: 'secondary', components: [second] });
     expect(validate(document)).toEqual([]);
 
@@ -218,8 +218,8 @@ describe('画布与配置面板的本地文档改写', (): void => {
       id: string;
       components: Array<Record<string, unknown>>;
     }>;
-    expect(movedSections[0]!.components).toEqual([]);
-    expect(movedSections[1]!.components).toEqual([originalFirst, second]);
+    expect(movedSections[0].components).toEqual([]);
+    expect(movedSections[1].components).toEqual([originalFirst, second]);
     expect(validate(crossSection.draft.pageDocument)).toEqual([]);
 
     const moveToEnd = moveComponent(
@@ -291,7 +291,7 @@ describe('画布与配置面板的本地文档改写', (): void => {
   it('自定义列轨分区按实际轨数夹取宽度，编辑结果保持可发布', (): void => {
     const document = assembled();
     document.schemaVersion = '6.5';
-    const section = (document.sections as Array<Record<string, unknown>>)[0]!;
+    const section = (document.sections as Array<Record<string, unknown>>)[0];
     section.columnTracks = [29, 29, 22];
     for (const component of section.components as Array<Record<string, unknown>>) {
       (component.layout as { span: number }).span = 1;

@@ -107,7 +107,7 @@ it('averages the declared field independently of other series, visibility and co
     { data: [5, 5] },
   ]);
   mixed.series[0] = {
-    ...mixed.series[0]!,
+    ...mixed.series[0],
     visibleWhen: { filter: 'scope', part: 'value', op: 'eq', value: 'office' },
   };
   expect(

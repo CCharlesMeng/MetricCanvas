@@ -6,7 +6,7 @@ import type { NamedDataSlots } from '../../../widgets/src/shared/component-data'
 import { encodeTableWorkbook, encodeWorkbookTables } from '../../src/table/export/workbook';
 
 function distinctFormats(bytes: Uint8Array): number {
-  const styles = strFromU8(unzipSync(bytes)['xl/styles.xml']!);
+  const styles = strFromU8(unzipSync(bytes)['xl/styles.xml']);
   return Number(styles.match(/<numFmts count="(\d+)"/)?.[1] ?? 0);
 }
 
@@ -57,7 +57,7 @@ it('shares formats across distinct amounts and ratios while keeping dashes, blan
   expect(distinctFormats(bytes)).toBeLessThan(35);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
-  const sheet = book.worksheets[0]!;
+  const sheet = book.worksheets[0];
   expect(sheet.getCell('B1').value).toBe('adaptive（元）');
   rows.forEach((row, index): void => {
     const actual = sheet.getRow(index + 2);
@@ -126,5 +126,5 @@ it('bounds the combined format list for all sheets and preserves dates and ratio
     expect(sheet.getCell(2, 92).value).toBe(12.3);
     expect(sheet.getCell(2, 92).numFmt).toContain('%');
   }
-  expect(book.worksheets[2]!.getCell(2, 92).numFmt).toBe('0.00"%"');
+  expect(book.worksheets[2].getCell(2, 92).numFmt).toBe('0.00"%"');
 });

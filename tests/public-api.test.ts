@@ -25,7 +25,7 @@ const update = process.env.UPDATE_PUBLIC_API === '1';
 describe('六个交付物的公开面', (): void => {
   it('发布交付物解除 private 并与页面协议包锁步同版', (): void => {
     const page = JSON.parse(
-      readFileSync(resolve(root, artifacts['@metriccanvas/page']!.manifest), 'utf8'),
+      readFileSync(resolve(root, artifacts['@metriccanvas/page'].manifest), 'utf8'),
     );
     expect(page.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
     for (const [name, artifact] of Object.entries(artifacts)) {
@@ -66,8 +66,8 @@ describe('六个交付物的公开面', (): void => {
 
   it('engine 与 embed 的公开入口禁止导入或重导出 @metriccanvas/page/internal', (): void => {
     const publicEntries = [
-      ...Object.values(artifacts['@metriccanvas/engine']!.entries),
-      ...Object.values(artifacts['@metriccanvas/embed']!.entries),
+      ...Object.values(artifacts['@metriccanvas/engine'].entries),
+      ...Object.values(artifacts['@metriccanvas/embed'].entries),
       'packages/embed/src/types.ts',
     ];
     for (const entry of publicEntries) {

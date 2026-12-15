@@ -50,7 +50,7 @@ function createJsonPageRepository(
     async list(): Promise<PlaygroundPageEntry[]> {
       const entries: PlaygroundPageEntry[] = [];
       for (const [id, path] of paths) {
-        const entry = pageEntry((await sources[path]!()).default, id);
+        const entry = pageEntry((await sources[path]()).default, id);
         if (entry.id !== id) {
           throw new Error(`页面文件名与 ID 不一致: ${path} / ${entry.id}`);
         }

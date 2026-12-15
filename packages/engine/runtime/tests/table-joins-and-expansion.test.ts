@@ -499,8 +499,8 @@ describe('row-expansion', (): void => {
       throw Error(JSON.stringify(parsed.errors));
     }
     const page = parsed.page;
-    const table = page.sections[0]!.components[0] as TableComponent;
-    const source = page.dataSources.customers!;
+    const table = page.sections[0].components[0] as TableComponent;
+    const source = page.dataSources.customers;
     if (source.source.type !== 'inline') {
       throw Error('fixture');
     }
@@ -536,10 +536,10 @@ describe('row-expansion', (): void => {
       table.props.rowKindField = 'tier';
       const subtotal = { 'customer-id': 'subtotal', tier: 'subtotal' };
       const total = { 'customer-id': 'total', tier: 'total' };
-      expect(singleExpandableParent(table, [subtotal, first!, total])).toBe(first);
+      expect(singleExpandableParent(table, [subtotal, first, total])).toBe(first);
       expect(singleExpandableParent(table, [subtotal, total])).toBeUndefined();
-      expect(singleExpandableParent(table, [first!, second!, total])).toBeUndefined();
-      expect(singleExpandableParent(table, [first!, { ...first! }])).toBeUndefined();
+      expect(singleExpandableParent(table, [first, second, total])).toBeUndefined();
+      expect(singleExpandableParent(table, [first, { ...first }])).toBeUndefined();
     });
     it('does not execute child queries until expansion, including the initial page program', async (): Promise<void> => {
       const { page } = fixture();
@@ -572,14 +572,14 @@ describe('row-expansion', (): void => {
         new Map(),
         (): void => {},
       );
-      controller.toggle(rows[0]!);
-      controller.toggle(rows[1]!);
+      controller.toggle(rows[0]);
+      controller.toggle(rows[1]);
       await flush();
       expect(received).toHaveLength(2);
       expect(filters.size).toBe(0);
-      expect(received[0]!.sort).toEqual([{ queryField: 'row_order_id', direction: 'asc' }]);
-      const first = controller.get(rows[0]!)!;
-      const second = controller.get(rows[1]!)!;
+      expect(received[0].sort).toEqual([{ queryField: 'row_order_id', direction: 'asc' }]);
+      const first = controller.get(rows[0])!;
+      const second = controller.get(rows[1])!;
       first.stream!.setQueryPage(first.table.data.main, 1);
       await flush();
       expect(received.at(-1)!.pagination).toEqual({ offset: 10, limit: 10 });
@@ -618,20 +618,20 @@ describe('row-expansion', (): void => {
         new Map(),
         (): void => {},
       );
-      controller.toggle(rows[0]!);
+      controller.toggle(rows[0]);
       await flush();
-      const old = controller.get(rows[0]!)!;
-      controller.toggle(rows[0]!);
-      expect(pending[0]!.signal!.aborted).toBe(true);
-      controller.toggle(rows[0]!);
+      const old = controller.get(rows[0])!;
+      controller.toggle(rows[0]);
+      expect(pending[0].signal!.aborted).toBe(true);
+      controller.toggle(rows[0]);
       await flush();
-      pending[0]!.finish(result(pending[0]!.query));
+      pending[0].finish(result(pending[0].query));
       await flush();
-      expect(controller.get(rows[0]!)).not.toBe(old);
-      expect(controller.get(rows[0]!)!.snapshots.get(old.table.data.main)?.status).toBe('loading');
-      pending[1]!.finish(result(pending[1]!.query));
+      expect(controller.get(rows[0])).not.toBe(old);
+      expect(controller.get(rows[0])!.snapshots.get(old.table.data.main)?.status).toBe('loading');
+      pending[1].finish(result(pending[1].query));
       await flush();
-      expect(controller.get(rows[0]!)!.stream!.getQueryView(old.table.data.main)!.pageIndex).toBe(
+      expect(controller.get(rows[0])!.stream!.getQueryView(old.table.data.main)!.pageIndex).toBe(
         0,
       );
       controller.dispose();
@@ -670,26 +670,26 @@ describe('row-expansion', (): void => {
       ).toBe('error');
       controller.clear();
       binding.bindings['customer-default'] = { source: 'row', field: 'customer-id' };
-      controller.toggle(rows[0]!);
+      controller.toggle(rows[0]);
       await flush();
-      const instance = controller.get(rows[0]!)!;
+      const instance = controller.get(rows[0])!;
       fail = true;
       instance.stream!.setQueryPage(instance.table.data.main, 1);
       await flush();
       expect(instance.snapshots.get(instance.table.data.main)?.status).toBe('error');
       fail = false;
-      controller.retry(rows[0]!);
+      controller.retry(rows[0]);
       await flush();
       expect(instance.stream!.getQueryView(instance.table.data.main)!.pageIndex).toBe(1);
       expect(instance.snapshots.get(instance.table.data.main)?.status).toBe('ready');
       controller.dispose();
       const nested = fixture('inline');
-      const duplicate = structuredClone(nested.rows[0]!);
+      const duplicate = structuredClone(nested.rows[0]);
       const items = duplicate.orders;
       if (!Array.isArray(items)) {
         throw Error('fixture');
       }
-      items[1]!['order-id'] = items[0]!['order-id'];
+      items[1]['order-id'] = items[0]['order-id'];
       const local = createRowExpansionController(
         nested.page,
         nested.table,
@@ -732,11 +732,11 @@ describe('row-expansion', (): void => {
       }
       await flush();
       expect(pending).toHaveLength(4);
-      controller.toggle(parents[4]!); // This queued request must never reach the gateway.
-      pending[0]!.finish(result(pending[0]!.query));
+      controller.toggle(parents[4]); // This queued request must never reach the gateway.
+      pending[0].finish(result(pending[0].query));
       await flush();
       expect(pending).toHaveLength(5);
-      expect(pending[4]!.query.filterValues).toContainEqual({
+      expect(pending[4].query.filterValues).toContainEqual({
         target: 'dimension',
         queryField: 'row_customer',
         values: ['C5'],
@@ -767,21 +767,21 @@ describe('row-expansion', (): void => {
         (): void => {},
       );
       try {
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         await flush();
-        const child = control.get(rows[0]!)!;
+        const child = control.get(rows[0])!;
         child.stream!.setQueryPage(child.table.data.main, 1);
         await flush();
         expect(calls).toBe(2);
-        control.toggle(rows[0]!);
-        expect(control.get(rows[0]!)).toBeUndefined();
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
+        expect(control.get(rows[0])).toBeUndefined();
+        control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(2);
-        expect(control.get(rows[0]!)!.stream!.getQueryView(child.table.data.main)!.pageIndex).toBe(
+        expect(control.get(rows[0])!.stream!.getQueryView(child.table.data.main)!.pageIndex).toBe(
           1,
         );
-        expect(control.get(rows[0]!)!.snapshots.get(child.table.data.main)).toMatchObject({
+        expect(control.get(rows[0])!.snapshots.get(child.table.data.main)).toMatchObject({
           status: 'ready',
           rows: [
             expect.objectContaining({ 'order-id': 'C01-10' }),
@@ -810,23 +810,23 @@ describe('row-expansion', (): void => {
         (): void => {},
       );
       try {
-        control.toggle(rows[0]!);
-        control.toggle(rows[1]!);
+        control.toggle(rows[0]);
+        control.toggle(rows[1]);
         await flush();
-        control.toggle(rows[0]!);
-        control.toggle(rows[1]!);
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
+        control.toggle(rows[1]);
+        control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(2);
-        control.toggle(rows[0]!);
-        const changed = { ...rows[0]!, amount: 42 };
-        control.retain([changed, rows[1]!]);
+        control.toggle(rows[0]);
+        const changed = { ...rows[0], amount: 42 };
+        control.retain([changed, rows[1]]);
         control.toggle(changed);
         await flush();
         expect(calls).toBe(3);
         control.toggle(changed);
         control.retain([]);
-        control.toggle(rows[1]!);
+        control.toggle(rows[1]);
         await flush();
         expect(calls).toBe(4);
       } finally {
@@ -863,29 +863,29 @@ describe('row-expansion', (): void => {
         { filters: new Map(), params: new Map([['tenant', 'new']]) },
       ];
       try {
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         await flush();
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         expect(calls).toBe(1);
         for (const [index, context] of contexts.entries()) {
           control.sync(rows, context);
-          control.toggle(rows[0]!);
+          control.toggle(rows[0]);
           await flush();
           expect(calls).toBe(index + 2);
-          control.toggle(rows[0]!);
+          control.toggle(rows[0]);
         }
         control.updatePresentation(undefined, 1);
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(4);
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         control.clear();
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(5);
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         control.invalidateCache();
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(6);
       } finally {
@@ -913,18 +913,18 @@ describe('row-expansion', (): void => {
         (): void => {},
       );
       try {
-        control.toggle(rows[0]!);
+        control.toggle(rows[0]);
         await flush();
-        expect(control.get(rows[0]!)!.snapshots.get('orders-default')?.status).toBe('error');
-        control.toggle(rows[0]!);
-        control.toggle(rows[0]!);
-        await flush();
-        expect(calls).toBe(2);
-        control.toggle(rows[0]!);
-        control.toggle(rows[0]!);
+        expect(control.get(rows[0])!.snapshots.get('orders-default')?.status).toBe('error');
+        control.toggle(rows[0]);
+        control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(2);
-        expect(control.get(rows[0]!)!.snapshots.get('orders-default')).toMatchObject({
+        control.toggle(rows[0]);
+        control.toggle(rows[0]);
+        await flush();
+        expect(calls).toBe(2);
+        expect(control.get(rows[0])!.snapshots.get('orders-default')).toMatchObject({
           status: 'empty',
           totalCount: 0,
         });
@@ -957,11 +957,11 @@ describe('row-expansion', (): void => {
           control.toggle(row);
         }
         expect(calls).toBe(21);
-        control.toggle(parents[20]!);
+        control.toggle(parents[20]);
         await flush();
         expect(calls).toBe(21);
-        control.toggle(parents[20]!);
-        control.toggle(parents[0]!);
+        control.toggle(parents[20]);
+        control.toggle(parents[0]);
         await flush();
         expect(calls).toBe(22);
       } finally {
@@ -995,7 +995,7 @@ describe('table-row-navigation', (): void => {
   }
   const slots: NamedDataSlots = {};
   for (const [slot, id] of Object.entries(table.data)) {
-    const source = page.dataSources[id]!;
+    const source = page.dataSources[id];
     if (source.source.type !== 'inline') {
       throw Error('expected inline scenario');
     }
@@ -1030,11 +1030,11 @@ describe('table-row-navigation', (): void => {
 
   it('continues rejecting stale ambiguous callbacks, removed rows and missing keys', (): void => {
     expect(resolvePresentationRow(table, rows, { ...rows[1] })).toBeUndefined();
-    expect(resolvePresentationRow(table, [], rows[1]!)).toBeUndefined();
+    expect(resolvePresentationRow(table, [], rows[1])).toBeUndefined();
     const missing = {};
     expect(resolvePresentationRow(table, [missing], missing)).toBeUndefined();
     const refreshed = { ...rows[0], label: 'latest' };
-    expect(resolvePresentationRow(table, [refreshed], rows[0]!)).toBe(refreshed);
+    expect(resolvePresentationRow(table, [refreshed], rows[0])).toBe(refreshed);
   });
 
   it('keeps supplemental values joined by business code rather than visible row position', (): void => {
@@ -1056,8 +1056,8 @@ describe('table-row-navigation', (): void => {
       ...target,
       enabledWhen: { row: 'stage-name', op: 'ne' as const, value: '地区部SDT' },
     };
-    const allowed = resolvePresentationRow(table, rows, rows[1]!);
-    const disabled = resolvePresentationRow(table, rows, rows[2]!);
+    const allowed = resolvePresentationRow(table, rows, rows[1]);
+    const disabled = resolvePresentationRow(table, rows, rows[2]);
     expect(presentation.gate(guarded, allowed, presentation.component(table.id)).enabled).toBe(
       true,
     );

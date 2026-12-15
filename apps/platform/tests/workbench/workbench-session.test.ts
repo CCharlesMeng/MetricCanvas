@@ -295,7 +295,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     const cleanup = mountWorkbenchSession(fixture.ctx);
     await loadAndWaitForSync(fixture);
 
-    const guard = fixture.guards[0]!.guard;
+    const guard = fixture.guards[0].guard;
     expect(await guard(undefined)).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
 
@@ -375,7 +375,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       languageLocked: true,
     });
 
-    const guard = fixture.guards[0]!.guard;
+    const guard = fixture.guards[0].guard;
     expect(await guard(new URL('https://portal.test/manage'))).toBe(false);
     expect(fixture.store.editError).toBe(CLOUD_NAVIGATION_NOTICE);
 
@@ -522,7 +522,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     const cleanup = mountWorkbenchSession(fixture.ctx);
     await fixture.coordinator.load(fixture.revision.pageId);
 
-    const firstComp = fixture.store.pageModel!.components[0]!;
+    const firstComp = fixture.store.pageModel!.components[0];
     fixture.store.selectedComponent = { sectionId: 'main', componentId: firstComp.componentId };
     fixture.store.mobilePanel = 'inspector';
 

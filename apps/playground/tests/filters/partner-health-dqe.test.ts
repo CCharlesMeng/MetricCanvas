@@ -60,7 +60,7 @@ describe('伙伴健康度使用共享DQE传输', (): void => {
         filterValues: [],
       });
       expect(transport).toHaveBeenCalledTimes(1);
-      const [url, init] = transport.mock.calls[0]!;
+      const [url, init] = transport.mock.calls[0];
       expect(url).toBe(endpoint);
       expect(init?.method).toBe('POST');
       expect(JSON.parse(String(init?.body))).toEqual({
@@ -76,7 +76,7 @@ describe('伙伴健康度使用共享DQE传输', (): void => {
   it('伙伴健康度不再注册模拟输入，传输失败向页面报告', async (): Promise<void> => {
     expect(pageExternalInputs('partner-health')).toBeUndefined();
     transport.mockRejectedValue(new Error('DQE unavailable'));
-    const definition = queryCases[0]!;
+    const definition = queryCases[0];
     await expect(
       scenarioEnvironment('partner-health').dataGateway.fetchData({
         language: 'dqe',

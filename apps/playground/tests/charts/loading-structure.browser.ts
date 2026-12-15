@@ -138,11 +138,11 @@ test('native components stay mounted through initial loading, filtering, paginat
   release();
   await expect(table).toContainText('合成类别1');
   await expect(orders.locator('[aria-busy="true"]')).toHaveCount(0);
-  expect(await metricNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await chartNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await canvasNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await metricNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await chartNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await canvasNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   await expect(chart.locator('.echart')).toHaveCSS('filter', 'none');
-  expect(await headingNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
 
   hold();
   await table.getByRole('button', { name: '下一页', exact: true }).click();
@@ -150,8 +150,8 @@ test('native components stay mounted through initial loading, filtering, paginat
   await expect(table.locator('.skeleton-row')).toHaveCount(10);
   await expect(table.locator('tbody')).not.toContainText('合成类别1');
   await expect(table.locator('.loading-spinner')).toHaveCount(0);
-  expect(await pagerNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await headingNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await pagerNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   release();
   await expect(table).toContainText('合成类别3');
 
@@ -166,8 +166,8 @@ test('native components stay mounted through initial loading, filtering, paginat
   const metricValue = metric.locator('.row-value').first();
   await expect(metricValue.locator('.skeleton')).toBeVisible();
   await expect(metric.locator('.loading-spinner')).toHaveCount(0);
-  expect(await chartNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await headingNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await chartNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   release();
   await expect(table).toContainText('合成类别1');
   await expect(metricValue).toHaveText('20');
@@ -180,7 +180,7 @@ test('native components stay mounted through initial loading, filtering, paginat
   const nestedHeading = await nested.locator('thead').elementHandle();
   release();
   await expect(nested).toContainText('合成类别1');
-  expect(await nestedHeading!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await nestedHeading.evaluate((node): boolean => node.isConnected)).toBe(true);
 
   hold();
   await lsd.getByRole('tab', { name: '收入', exact: true }).click();
@@ -194,11 +194,11 @@ test('native components stay mounted through initial loading, filtering, paginat
   const lineNode = await revenue.locator('.echart').elementHandle();
   release();
   await expect(revenue.locator('[aria-busy="true"]')).toHaveCount(0);
-  expect(await lineNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await regularHeading!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await lineNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await regularHeading.evaluate((node): boolean => node.isConnected)).toBe(true);
   await lsd.getByRole('tab', { name: '订单', exact: true }).click();
-  expect(await chartNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await headingNode!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await chartNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
@@ -292,7 +292,7 @@ test('all component families share a replayable loading review without replacing
     '合成说明',
   );
   for (const cell of cells) {
-    expect(await cell!.evaluate((node): boolean => node.isConnected)).toBe(true);
+    expect(await cell.evaluate((node): boolean => node.isConnected)).toBe(true);
   }
   await page.screenshot({
     path: testInfo.outputPath('mc-loading-gallery-ready-wide.png'),
@@ -382,7 +382,7 @@ test('every metric card shows the same skeleton on refresh and commits each numb
     return Array.from(fields, (node) => {
       const history: string[] = [];
       const observer = new MutationObserver((): number =>
-        history.push(node.textContent!.replace(/\s+/g, '')),
+        history.push(node.textContent.replace(/\s+/g, '')),
       );
       observer.observe(node, { childList: true, characterData: true, subtree: true });
       return { observer, history, node };
@@ -395,7 +395,7 @@ test('every metric card shows the same skeleton on refresh and commits each numb
   const histories = await observations.evaluate((entries) =>
     entries.map(({ observer, history, node }) => {
       observer.disconnect();
-      return { history, final: node.textContent!.replace(/\s+/g, '') };
+      return { history, final: node.textContent.replace(/\s+/g, '') };
     }),
   );
   await observations.dispose();
@@ -528,8 +528,8 @@ test('query sorting replaces only the table body with ten skeleton rows', async 
   await expect(table.locator('.skeleton-row')).toHaveCount(10);
   await expect(table.locator('tbody')).not.toContainText('合成类别1');
   await expect(table.locator('.loading-spinner')).toHaveCount(0);
-  expect(await heading!.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await pager!.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await heading.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await pager.evaluate((node): boolean => node.isConnected)).toBe(true);
   release();
   await expect(table.locator('.skeleton-row')).toHaveCount(0);
   await expect(table).toContainText('合成类别1');

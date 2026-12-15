@@ -119,7 +119,7 @@ describe('automatic-table-pagination', (): void => {
       ],
     };
   }
-  const table = (page: Page): TableComponent => page.sections[0]!.components[0] as TableComponent;
+  const table = (page: Page): TableComponent => page.sections[0].components[0] as TableComponent;
 
   describe('automatic query table pagination', (): void => {
     it('reuses the first screen, fetches later pages and retains page size on the last page', async (): Promise<void> => {
@@ -214,12 +214,12 @@ describe('automatic-table-pagination', (): void => {
       'offset',
     ] as const)('does not infer query pagination for %s', async (mode): Promise<void> => {
       const page = fixture();
-      const source = page.dataSources.records!;
+      const source = page.dataSources.records;
       if (mode === 'none') {
         table(page).props.pagination = { mode: 'none' };
       }
       if (mode === 'shared') {
-        page.sections[0]!.components.push({ ...table(page), id: 'second-table' });
+        page.sections[0].components.push({ ...table(page), id: 'second-table' });
       }
       if (mode === 'dependency') {
         page.dataSources.dependent = {
@@ -256,7 +256,7 @@ describe('automatic-table-pagination', (): void => {
         ];
       }
       if (mode === 'offset') {
-        source.source.query.body!.dsl_list[0]!.order = { offset: 20, limit: 20 };
+        source.source.query.body!.dsl_list[0].order = { offset: 20, limit: 20 };
       }
       const received: EffectiveQuery[] = [];
       const stream = orchestrate(page, {
@@ -630,7 +630,7 @@ describe('child-row-key-optional', (): void => {
       throw Error(JSON.stringify(parsed.errors));
     }
     const page = parsed.page;
-    const table = page.sections[0]!.components.find(
+    const table = page.sections[0].components.find(
       (component): component is TableComponent => component.type === 'table',
     )!;
     if (declared) {
@@ -655,7 +655,7 @@ describe('child-row-key-optional', (): void => {
     try {
       controller.toggle(row);
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => controller.get(row)?.snapshots.get('office-detail')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => controller.get(row)?.snapshots.get('office-detail')?.status)
         .toBe('ready');
       const instance = controller.get(row)!;
       expect(instance.snapshots.get('office-detail')).toMatchObject({
@@ -686,7 +686,7 @@ describe('child-row-key-optional', (): void => {
     try {
       controller.toggle(row);
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => controller.get(row)?.snapshots.get('office-detail')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => controller.get(row)?.snapshots.get('office-detail')?.status)
         .toBe('error');
     } finally {
       controller.dispose();

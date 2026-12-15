@@ -160,7 +160,7 @@ test('business approval detail searches owner and customer across all pages and 
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const file = await downloaded;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await file.path())!);
+  await workbook.xlsx.readFile((await file.path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(3);
   expect(sheet.getRow(2).values).toEqual(expect.arrayContaining(['B024', '合成责任人乙']));

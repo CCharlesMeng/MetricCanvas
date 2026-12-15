@@ -882,7 +882,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
   }
   function semanticText(id: string): string {
     const [, module, section] = id.split(':');
-    return model.modules[module!].semantics[Number(section)];
+    return model.modules[module].semantics[Number(section)];
   }
   function readWholeSemantic(name: string, id: string): void {
     const responses = pages(name, ['show', '--id', id, '--select', 'text']);
@@ -994,7 +994,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
           ? '/sections/1/components/0/props/columns/1'
           : value,
       );
-      const changed = execute('合并依赖错误游标', [...changedArgs, '--cursor', responses[0]!.next]);
+      const changed = execute('合并依赖错误游标', [...changedArgs, '--cursor', responses[0].next]);
       expect(changed.status).toBe(1);
       expect(changed.stderr).toContain('Stale');
     });

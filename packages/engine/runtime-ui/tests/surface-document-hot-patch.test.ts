@@ -367,7 +367,7 @@ describe('surface/document-hot-patch', () => {
     if (readyBefore.phase !== 'ready') {
       return;
     }
-    const tableBefore = readyBefore.page.sections[1]!.components[0] as TableComponent;
+    const tableBefore = readyBefore.page.sections[1].components[0] as TableComponent;
     h.lifecycle.currentTableController!.page(tableBefore, 1);
     await expect.poll(() => h.getState().snapshots.get('orders')?.status === 'ready').toBe(true);
     h.lifecycle.selectTab('tabs-1', 'tab-b');
@@ -384,14 +384,14 @@ describe('surface/document-hot-patch', () => {
     // component titles, column width/title/order, tab label, group label.
     const patchedDoc = structuredClone(initialDoc);
     patchedDoc.meta = { title: '热更新后的标题', description: '更新描述' };
-    patchedDoc.sectionGroups[0]!.label = '主视图（新）';
+    patchedDoc.sectionGroups[0].label = '主视图（新）';
     patchedDoc.sections = [
-      patchedDoc.sections[1]!,
-      patchedDoc.sections[0]!,
-      patchedDoc.sections[2]!,
+      patchedDoc.sections[1],
+      patchedDoc.sections[0],
+      patchedDoc.sections[2],
     ];
-    patchedDoc.sections[0]!.title = '调整后的明细分区';
-    const patchedTable = patchedDoc.sections[0]!.components[0] as {
+    patchedDoc.sections[0].title = '调整后的明细分区';
+    const patchedTable = patchedDoc.sections[0].components[0] as {
       layout: { span: number };
       props: { title: string; columns: Array<{ field: string; title: string; width: number }> };
     };
@@ -401,7 +401,7 @@ describe('surface/document-hot-patch', () => {
       { field: 'amount', title: '金额（元）', width: 180 },
       { field: 'orderId', title: '单号', width: 150 },
     ];
-    const patchedKpi = patchedDoc.sections[1]!.components[0] as {
+    const patchedKpi = patchedDoc.sections[1].components[0] as {
       layout: { span: number };
       props: { title: string };
     };
@@ -449,8 +449,8 @@ describe('surface/document-hot-patch', () => {
       'sec-kpi',
       'sec-notes',
     ]);
-    expect(readyAfter.page.sections[0]!.title).toBe('调整后的明细分区');
-    const updatedTable = readyAfter.page.sections[0]!.components[0] as TableComponent;
+    expect(readyAfter.page.sections[0].title).toBe('调整后的明细分区');
+    const updatedTable = readyAfter.page.sections[0].components[0] as TableComponent;
     expect(updatedTable.props.title).toBe('新版订单表');
     expect(updatedTable.props.columns).toEqual([
       { field: 'amount', title: '金额（元）', width: 180 },
@@ -498,7 +498,7 @@ describe('surface/document-hot-patch', () => {
     const dsQueries = queries.length;
     const changedDsDoc = structuredClone(baseDoc);
     changedDsDoc.dataSources.summary.fields.totalAmount.queryField = 'net_total_amount';
-    changedDsDoc.dataSources.summary.source.query.body.dsl_list[0]!.output_metrics = [
+    changedDsDoc.dataSources.summary.source.query.body.dsl_list[0].output_metrics = [
       'net_total_amount',
     ];
 
@@ -521,7 +521,7 @@ describe('surface/document-hot-patch', () => {
     const filterSession = h.lifecycle.currentSession;
     const filterQueries = queries.length;
     const changedFilterDoc = structuredClone(changedDsDoc);
-    changedFilterDoc.filters[0]!.default = ['华南'];
+    changedFilterDoc.filters[0].default = ['华南'];
 
     h.lifecycle.applySessionInput(
       {
@@ -541,7 +541,7 @@ describe('surface/document-hot-patch', () => {
     // 3. Changing component data binding or type triggers full rebuild.
     const compSession = h.lifecycle.currentSession;
     const changedCompDoc = structuredClone(changedFilterDoc);
-    changedCompDoc.sections[0]!.components[0] = {
+    changedCompDoc.sections[0].components[0] = {
       id: 'kpi-1',
       type: 'text',
       layout: { span: 6 },

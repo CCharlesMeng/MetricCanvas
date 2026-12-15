@@ -9,7 +9,7 @@ export function createIndependentRequestsPreview() {
         if (body.dsl_list.length !== 1) {
           throw new Error('演示请求必须只有一条查询');
         }
-        const field = body.dsl_list[0]!.output_metrics[0]!;
+        const field = body.dsl_list[0].output_metrics[0];
         const index = Number(field.slice(-2));
         await new Promise<void>((resolve, reject): void => {
           const signal = init?.signal;

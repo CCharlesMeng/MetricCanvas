@@ -102,7 +102,7 @@ describe('地图层级下钻', (): void => {
   });
 
   it('中间级点击产出下一层筛选值,最深一级转为跨页导航', (): void => {
-    expect(resolveMapClick(props, region, undefined, rows[0]!)).toEqual({
+    expect(resolveMapClick(props, region, undefined, rows[0])).toEqual({
       kind: 'drill',
       filterId: 'region',
       value: {
@@ -122,7 +122,7 @@ describe('地图层级下钻', (): void => {
           values: ['BJ-01'],
           level: 'office',
         },
-        rows[3]!,
+        rows[3],
       ),
     ).toEqual({ kind: 'navigate' });
   });

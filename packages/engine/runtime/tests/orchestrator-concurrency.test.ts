@@ -127,7 +127,7 @@ describe('cancel-stale-queries', (): void => {
         {
           id: 'main',
           components: [
-            ...document.sections[0]!.components,
+            ...document.sections[0].components,
             {
               id: 'card-beta',
               type: 'metricCard',
@@ -203,7 +203,7 @@ describe('cancel-stale-queries', (): void => {
       try {
         const manual = new AbortController();
         manual.abort();
-        calls[0]!.reject(manual.signal.reason);
+        calls[0].reject(manual.signal.reason);
         await flush();
         expect(diagnostic).not.toHaveBeenCalled();
         expect(pushes.at(-1)?.get('alpha')).toMatchObject({
@@ -212,7 +212,7 @@ describe('cancel-stale-queries', (): void => {
         });
 
         filters.write('fa', dimension('product', ['手机']));
-        calls[1]!.resolve({ rows: [{ amount: 7 }] });
+        calls[1].resolve({ rows: [{ amount: 7 }] });
         await flush();
         expect(pushes.at(-1)?.get('alpha')).toMatchObject({
           status: 'ready',
@@ -233,20 +233,20 @@ describe('cancel-stale-queries', (): void => {
       );
 
       expect(calls).toHaveLength(1);
-      honorAbort(calls[0]!);
+      honorAbort(calls[0]);
 
       filters.write('fa', dimension('product', ['手机']));
       expect(calls).toHaveLength(2);
-      expect(calls[0]!.signal?.aborted).toBe(true);
-      expect(calls[1]!.signal?.aborted).toBe(false);
-      honorAbort(calls[1]!);
+      expect(calls[0].signal?.aborted).toBe(true);
+      expect(calls[1].signal?.aborted).toBe(false);
+      honorAbort(calls[1]);
 
       filters.write('fa', dimension('product', ['平板']));
       expect(calls).toHaveLength(3);
-      expect(calls[1]!.signal?.aborted).toBe(true);
-      expect(calls[2]!.signal?.aborted).toBe(false);
+      expect(calls[1].signal?.aborted).toBe(true);
+      expect(calls[2].signal?.aborted).toBe(false);
 
-      calls[2]!.resolve({ rows: [{ amount: 3 }], totalCount: 1 });
+      calls[2].resolve({ rows: [{ amount: 3 }], totalCount: 1 });
       await flush();
 
       expect(pushes.at(-1)?.get('alpha')).toEqual({
@@ -268,9 +268,9 @@ describe('cancel-stale-queries', (): void => {
       );
 
       filters.write('fa', dimension('product', ['手机']));
-      expect(calls[0]!.signal?.aborted).toBe(true);
+      expect(calls[0].signal?.aborted).toBe(true);
 
-      calls[1]!.resolve({ rows: [{ amount: 9 }], totalCount: 1 });
+      calls[1].resolve({ rows: [{ amount: 9 }], totalCount: 1 });
       await flush();
       expect(pushes.at(-1)?.get('alpha')).toEqual({
         status: 'ready',
@@ -279,7 +279,7 @@ describe('cancel-stale-queries', (): void => {
       });
 
       // 旧请求不响应中止,迟到完成:结果被丢弃,新结果保持不变。
-      calls[0]!.resolve({ rows: [{ amount: 1 }], totalCount: 1 });
+      calls[0].resolve({ rows: [{ amount: 1 }], totalCount: 1 });
       await flush();
       expect(pushes.at(-1)?.get('alpha')).toEqual({
         status: 'ready',
@@ -303,7 +303,7 @@ describe('cancel-stale-queries', (): void => {
         pushes.push(value),
       );
 
-      calls[0]!.resolve({ rows: [{ amount: 1 }], totalCount: 1 });
+      calls[0].resolve({ rows: [{ amount: 1 }], totalCount: 1 });
       await flush();
       expect(pushes.at(-1)?.get('alpha')).toEqual({
         status: 'ready',
@@ -315,7 +315,7 @@ describe('cancel-stale-queries', (): void => {
       expect(pushes.at(-1)?.get('alpha')).toEqual({ status: 'loading' });
       // 已完成的请求不存在可中止对象,新请求正常执行。
       expect(calls).toHaveLength(2);
-      calls[1]!.resolve({ rows: [{ amount: 2 }], totalCount: 1 });
+      calls[1].resolve({ rows: [{ amount: 2 }], totalCount: 1 });
       await flush();
       expect(pushes.at(-1)?.get('alpha')).toEqual({
         status: 'ready',
@@ -337,10 +337,10 @@ describe('cancel-stale-queries', (): void => {
       const [alphaCall, betaCall] = calls;
       filters.write('fa', dimension('product', ['手机']));
 
-      expect(alphaCall!.signal?.aborted).toBe(true);
-      expect(betaCall!.signal?.aborted).toBe(false);
+      expect(alphaCall.signal?.aborted).toBe(true);
+      expect(betaCall.signal?.aborted).toBe(false);
 
-      betaCall!.resolve({ rows: [{ count: 7 }], totalCount: 1 });
+      betaCall.resolve({ rows: [{ count: 7 }], totalCount: 1 });
       await flush();
       expect(pushes.at(-1)?.get('beta')).toEqual({
         status: 'ready',
@@ -361,11 +361,11 @@ describe('cancel-stale-queries', (): void => {
 
       stream.setQueryPage('list', 1);
       // list 的代次推进,但共享执行仍服务 list-copy,不得中止。
-      expect(calls[0]!.signal?.aborted).toBe(false);
+      expect(calls[0].signal?.aborted).toBe(false);
       expect(calls).toHaveLength(2);
-      expect(calls[1]!.query.pagination).toEqual({ offset: 10, limit: 10 });
+      expect(calls[1].query.pagination).toEqual({ offset: 10, limit: 10 });
 
-      calls[0]!.resolve({
+      calls[0].resolve({
         rows: [{ region: '第1页', revenue: 1 }],
         totalCount: 25,
       });
@@ -378,7 +378,7 @@ describe('cancel-stale-queries', (): void => {
       });
       expect(pushes.at(-1)?.get('list')).toEqual({ status: 'loading' });
 
-      calls[1]!.resolve({
+      calls[1].resolve({
         rows: [{ region: '第2页', revenue: 2 }],
         totalCount: 25,
       });
@@ -477,22 +477,22 @@ describe('cancel-stale-queries', (): void => {
 
       stream.setQueryPage('list', 5);
       expect(calls).toHaveLength(2);
-      expect(calls[1]!.query.pagination).toEqual({ offset: 50, limit: 10 });
+      expect(calls[1].query.pagination).toEqual({ offset: 50, limit: 10 });
 
       stream.setQueryPage('list', 2);
       // 第 6 页请求已是唯一成员且过期,被中止;第 3 页请求在途。
-      expect(calls[1]!.signal?.aborted).toBe(true);
+      expect(calls[1].signal?.aborted).toBe(true);
       expect(calls).toHaveLength(3);
-      expect(calls[2]!.query.pagination).toEqual({ offset: 20, limit: 10 });
+      expect(calls[2].query.pagination).toEqual({ offset: 20, limit: 10 });
 
       // 第 6 页请求无视中止迟到完成,offset 50 越界(总条数 25):过期结果
       // 不得触发纠偏回查,否则会推进代次、误取消在途的第 3 页请求。
-      calls[1]!.resolve({ rows: [], totalCount: 25 });
+      calls[1].resolve({ rows: [], totalCount: 25 });
       await flush();
       expect(calls).toHaveLength(3);
-      expect(calls[2]!.signal?.aborted).toBe(false);
+      expect(calls[2].signal?.aborted).toBe(false);
 
-      calls[2]!.resolve({ rows: [{ region: '第3页', revenue: 3 }], totalCount: 25 });
+      calls[2].resolve({ rows: [{ region: '第3页', revenue: 3 }], totalCount: 25 });
       await flush();
       expect(pushes.at(-1)?.get('list')).toEqual({
         status: 'ready',

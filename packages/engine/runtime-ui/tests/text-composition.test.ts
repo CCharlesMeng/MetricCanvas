@@ -164,7 +164,7 @@ describe('composed report title state and export', (): void => {
     const values = initialFilterValues(localized.filters ?? []);
     const shown = filterTextPage(localized, usages, values, new Set(), 'en-US');
 
-    const hdr = shown.sections[0]!.components[0]!;
+    const hdr = shown.sections[0].components[0];
     expect(hdr.type).toBe('reportHeader');
     if (hdr.type !== 'reportHeader') {
       return;
@@ -173,6 +173,6 @@ describe('composed report title state and export', (): void => {
     expect(hdr.props.subtitle).toBe('2026-10 Contracts for Germany');
     expect(hdr.props.asOf?.value).toBe('2026-01 to 2026-06');
     expect(hdr.props.badge).toBe('APAC, EU');
-    expect(shown.sections[0]!.title).toBe('Active Contracts (2026-10)');
+    expect(shown.sections[0].title).toBe('Active Contracts (2026-10)');
   });
 });

@@ -40,7 +40,7 @@ async function loadTableComponent(): Promise<Component<Record<string, unknown>>>
       },
     ],
   });
-  const code = bundled.outputFiles[0]!.text.replace(
+  const code = bundled.outputFiles[0].text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
     (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
@@ -61,7 +61,7 @@ it('distinguishes pending fields from zero, confirmed missing values and failed 
     },
     extra: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } },
   };
-  const row = alignTableRows(data, 'id')[0]!;
+  const row = alignTableRows(data, 'id')[0];
   expect(alignedCellLoading('value', data, row)).toBe(false);
   expect(alignedCellLoading('missing', data, row)).toBe(false);
   expect(alignedCellLoading('pending', data, row)).toBe(true);

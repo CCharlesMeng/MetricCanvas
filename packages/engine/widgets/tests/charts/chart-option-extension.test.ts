@@ -22,7 +22,7 @@ function parsed() {
   }
   const data: MainDataSlots = {
     main: {
-      fields: resolveDataSourceFields(result.page.dataSources.sales!),
+      fields: resolveDataSourceFields(result.page.dataSources.sales),
       snapshot: { status: 'ready', rows: scene.dataSources.sales.source.rows },
     },
   };

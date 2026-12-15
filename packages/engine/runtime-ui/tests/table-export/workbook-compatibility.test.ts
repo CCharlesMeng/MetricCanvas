@@ -79,7 +79,7 @@ it('round-trips types, formats, merged headers, frozen rows and styles with an i
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
-  const sheet = book.worksheets[0]!;
+  const sheet = book.worksheets[0];
   expect(sheet.getCell('A1').value).toBe('行号');
   expect(sheet.getCell('A2').isMerged).toBe(true);
   expect(sheet.getCell('C1').isMerged).toBe(true);
@@ -128,8 +128,8 @@ it('keeps worksheet naming, empty results, cancellation and invalid-column behav
   );
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
-  expect(book.worksheets[0]!.name).toBe('长'.repeat(31));
-  expect(book.worksheets[0]!.rowCount).toBe(2);
+  expect(book.worksheets[0].name).toBe('长'.repeat(31));
+  expect(book.worksheets[0].rowCount).toBe(2);
   const controller = new AbortController();
   controller.abort(new Error('cancelled'));
   await expect(encodeTableWorkbook(component, data, controller.signal)).rejects.toThrow(

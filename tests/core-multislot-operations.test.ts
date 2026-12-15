@@ -402,7 +402,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     const res = runMultislotOperation('page.compose.v2', payload);
     expect(res.status).toBe('ok');
     const ops = res.data.operations as QueryOperation[];
-    const slots = ops[0]!.adjustments[0].slots;
+    const slots = ops[0].adjustments[0].slots;
     expect(slots[1].missingKeys).toBe(1);
     expect(slots[1].extraKeys).toBe(1);
 
@@ -411,7 +411,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     const emptyAuxRes = runMultislotOperation('page.compose.v2', emptyAux);
     expect(emptyAuxRes.status).toBe('ok');
     expect(
-      (emptyAuxRes.data.operations as QueryOperation[])[0]!.adjustments[0].slots[1].missingKeys,
+      (emptyAuxRes.data.operations as QueryOperation[])[0].adjustments[0].slots[1].missingKeys,
     ).toBe(2);
   });
 
@@ -469,7 +469,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     for (const [buildPayload, expectedCode] of cases) {
       const res = runMultislotOperation('page.compose.v2', buildPayload());
       expect(res.status).toBe('error');
-      const opCode = (res.data.operations as QueryOperation[])[0]!.issues[0].code;
+      const opCode = (res.data.operations as QueryOperation[])[0].issues[0].code;
       expect(opCode).toBe(expectedCode);
     }
 
@@ -701,7 +701,7 @@ describe('component families, presentations, filters, and controlled edits', ():
       },
     });
     expect(deniedSummary.status).toBe('error');
-    expect(deniedSummary.diagnostics[0]!.code).toBe('RUNTIME_SUMMARY_CONFIG_REQUIRED');
+    expect(deniedSummary.diagnostics[0].code).toBe('RUNTIME_SUMMARY_CONFIG_REQUIRED');
 
     const richEdit = runMultislotOperation('page.edit.v2', {
       baseline,
@@ -873,9 +873,9 @@ describe('component families, presentations, filters, and controlled edits', ():
       },
     });
     expect(edited.status).toBe('ok');
-    const opAdjustments = (edited.data.operations as QueryOperation[])[0]!
+    const opAdjustments = (edited.data.operations as QueryOperation[])[0]
       .adjustments as RecordMap[];
-    expect(opAdjustments[0]!.code).toBe('SOURCE_ISOLATED_FOR_QUERY_PAGINATION');
+    expect(opAdjustments[0].code).toBe('SOURCE_ISOLATED_FOR_QUERY_PAGINATION');
     const pageAdjustments = (edited.data.adjustments as RecordMap[]).map((a) => a.code);
     expect(pageAdjustments).toContain('SCOPE_NOTE_REVIEW_REQUIRED');
     expect((edited.data.document as SampleDocument).layout).toBe('dashboard');
@@ -979,15 +979,15 @@ describe('component families, presentations, filters, and controlled edits', ():
     expect(statuses).toEqual(['applied', 'failed', 'skipped', 'applied']);
 
     const badEval = runMultislotOperation('page.compose.v2', {
-      ...MULTISLOT_SELF_TESTS[3]!.input,
+      ...MULTISLOT_SELF_TESTS[3].input,
       evaluation: { instant: 'not-an-instant', timeZone: 'Asia/Shanghai' },
     });
     expect(badEval.status).toBe('error');
-    expect(badEval.diagnostics[0]!.code).toBe('INVALID_EVALUATION_CONTEXT');
+    expect(badEval.diagnostics[0].code).toBe('INVALID_EVALUATION_CONTEXT');
 
     const unsupported = runMultislotOperation('page.unknown', {});
     expect(unsupported.status).toBe('error');
-    expect(unsupported.diagnostics[0]!.code).toBe('OPERATION_UNSUPPORTED');
+    expect(unsupported.diagnostics[0].code).toBe('OPERATION_UNSUPPORTED');
   });
 
   it('bundles cleanly with esbuild into a standalone ESM module with zero runtime fs reads', async (): Promise<void> => {
@@ -1000,7 +1000,7 @@ describe('component families, presentations, filters, and controlled edits', ():
       target: 'node22',
     });
     expect(result.outputFiles).toHaveLength(1);
-    const code = result.outputFiles[0]!.text;
+    const code = result.outputFiles[0].text;
     expect(code.includes('readFileSync')).toBe(false);
     expect(code.includes('page.compose.v2')).toBe(true);
     expect(code.includes('page.edit.v2')).toBe(true);

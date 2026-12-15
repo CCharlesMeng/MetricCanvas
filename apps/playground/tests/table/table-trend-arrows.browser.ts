@@ -43,7 +43,7 @@ test('table arrows share precision and units while staying independent of colors
   const download = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await download).path())!);
+  await workbook.xlsx.readFile((await (await download).path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('B3').value).toBe(2.5);
   expect(sheet.getCell('B3').numFmt).toMatch(/^"↑ /);

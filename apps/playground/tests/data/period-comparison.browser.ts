@@ -30,7 +30,7 @@ test('inline period comparison supports global sort, numeric range filter, all p
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  await workbook.xlsx.readFile((await (await downloaded).path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(9);
   expect(sheet.getCell('A2').text).toBe('末行');
@@ -115,7 +115,7 @@ test('query-page period comparison paginates bounded keys, pushes current metric
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  await workbook.xlsx.readFile((await (await downloaded).path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(24);
   expect(sheet.getCell('G2').value).toBe(10);

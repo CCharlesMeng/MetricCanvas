@@ -92,11 +92,11 @@ interface PreparedUnit {
 }
 
 function baseQueryInput(): QueryFixture {
-  return structuredClone(DATA_SELF_TESTS[0]!.input) as QueryFixture;
+  return structuredClone(DATA_SELF_TESTS[0].input) as QueryFixture;
 }
 
 function baseNormalizeInput(): NormalizeFixture {
-  return structuredClone(DATA_SELF_TESTS[2]!.input) as NormalizeFixture;
+  return structuredClone(DATA_SELF_TESTS[2].input) as NormalizeFixture;
 }
 
 function makeSourceDescriptor(
@@ -230,7 +230,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
 
     const res = runDataOperation('query.prepare', input);
     expect(res.status).toBe('ok');
-    const unit = (res.data.units as PreparedUnit[])[0]!;
+    const unit = (res.data.units as PreparedUnit[])[0];
     const dsl = unit.query.body.dsl_list[0];
     expect(dsl.output_dims).toEqual(['区域', '统计周期']);
     expect(dsl.output_metrics).toEqual([
@@ -378,8 +378,8 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
     const resB = runDataOperation('query.prepare', { ...inputB, stableFieldIds: true });
     expect(resA.status).toBe('ok');
     expect(resB.status).toBe('ok');
-    const keysA = Object.keys((resA.data.units as PreparedUnit[])[0]!.fields).sort();
-    const keysB = Object.keys((resB.data.units as PreparedUnit[])[0]!.fields).sort();
+    const keysA = Object.keys((resA.data.units as PreparedUnit[])[0].fields).sort();
+    const keysB = Object.keys((resB.data.units as PreparedUnit[])[0].fields).sort();
     expect(keysA).toEqual(keysB);
     expect(keysA.every((k): boolean => k.startsWith('result-field-identity-'))).toBe(true);
 
@@ -391,7 +391,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
     expect(missingDesc.diagnostics[0]?.code).toBe('SOURCE_DESCRIPTION_UNAVAILABLE');
 
     const { context } = parseDataContext(baseQueryInput().dataContext);
-    const unit = deriveExecutableUnits(baseQueryInput().spec, context!)[0]!;
+    const unit = deriveExecutableUnits(baseQueryInput().spec, context!)[0];
     const baseDesc = makeSourceDescriptor(effectiveQuery(unit), context!.version);
 
     for (const item of sourceFormatConformance.cases) {
@@ -413,7 +413,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
   it('disambiguates colliding normalized ASCII names and promotes CNY money fields', (): void => {
     const base = baseQueryInput();
     const prepared = prepareQueryData(base.spec, base.dataContext);
-    const unit = prepared.units[0]!;
+    const unit = prepared.units[0];
     const descriptor = makeSourceDescriptor(effectiveQuery(unit), prepared.dataContextVersion!, {
       aliases: { 区域: 'total_amount', Tokens请求量: 'total-amount' },
       overrides: {
@@ -427,7 +427,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
       requireSourceDescription: true,
     });
     expect(res.status).toBe('ok');
-    const fields = (res.data.units as PreparedUnit[])[0]!.fields;
+    const fields = (res.data.units as PreparedUnit[])[0].fields;
     expect(Object.keys(fields).sort()).toEqual([
       'result-field-total-amount-test-dimension-001',
       'result-field-total-amount-test-metric-002',
@@ -440,7 +440,7 @@ describe('core data operations: results.normalize.v2 presentation & row contract
   it('matches all shared authoring presentation conformance vectors and precision/conflict warnings', (): void => {
     const base = baseQueryInput();
     const prepared = prepareQueryData(base.spec, base.dataContext);
-    const templateUnit = prepared.units[0]!;
+    const templateUnit = prepared.units[0];
 
     for (const vector of presentationConformance) {
       const field: FieldContract = {
@@ -512,14 +512,14 @@ describe('core data operations: results.normalize.v2 presentation & row contract
     expect(missingExec.diagnostics[0]?.code).toBe('RESULT_EVIDENCE_MISSING');
 
     const badCol = baseNormalizeInput();
-    badCol.executions[0]!.rows = [{ wrong: 1 }];
+    badCol.executions[0].rows = [{ wrong: 1 }];
     const badColRes = runDataOperation('results.normalize.v2', badCol);
     expect(badColRes.status).toBe('error');
     expect(badColRes.diagnostics[0]?.code).toBe('SOURCE_ROW_MAPPING_MISSING');
     expect(badColRes.diagnostics[0]?.stage).toBe('presentation');
 
     const badNull = baseNormalizeInput();
-    badNull.executions[0]!.rows = [{ 区域: '华东', Tokens请求量: null }];
+    badNull.executions[0].rows = [{ 区域: '华东', Tokens请求量: null }];
     expect(runDataOperation('results.normalize.v2', badNull).diagnostics[0]?.code).toBe(
       'SOURCE_ROW_TYPE_MISMATCH',
     );
@@ -559,7 +559,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
 
   const tokensNormalize = baseNormalizeInput();
   tokensNormalize.dataContext.executionEnvironments[0].schemas[0].metrics[0].unit = 'Tokens';
-  tokensNormalize.executions[0]!.rows = [
+  tokensNormalize.executions[0].rows = [
     { 区域: '华东', Tokens请求量: 2_500_000 },
     { 区域: '华南', Tokens请求量: 8_100_000 },
   ];
@@ -570,7 +570,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   });
 
   const truncatedNormalize = structuredClone(tokensNormalize);
-  truncatedNormalize.executions[0]!.totalCount = 10;
+  truncatedNormalize.executions[0].totalCount = 10;
   cases.push({
     name: 'normalize-v2-truncated-coverage',
     operation: 'results.normalize.v2',
@@ -605,7 +605,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   const base = baseQueryInput();
   const prepared = prepareQueryData(base.spec, base.dataContext);
   const desc = makeSourceDescriptor(
-    effectiveQuery(prepared.units[0]!),
+    effectiveQuery(prepared.units[0]),
     prepared.dataContextVersion!,
     {
       aliases: { 区域: 'region_code', Tokens请求量: 'token_calls' },
@@ -634,7 +634,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   cases.push({ name: 'error-calendar-invalid', operation: 'query.prepare', input: badCalendar });
 
   const badRow = baseNormalizeInput();
-  badRow.executions[0]!.rows = [{ 区域: '华东', Tokens请求量: true }];
+  badRow.executions[0].rows = [{ 区域: '华东', Tokens请求量: true }];
   cases.push({ name: 'error-row-type-mismatch', operation: 'results.normalize.v2', input: badRow });
 
   return cases;
@@ -647,8 +647,8 @@ describe('core data operations: exact JSON parity with Python & esbuild standalo
     expect(pythonResults.length).toBe(cases.length);
 
     for (let i = 0; i < cases.length; i++) {
-      const testCase = cases[i]!;
-      const pyReceipt = pythonResults[i]!.result;
+      const testCase = cases[i];
+      const pyReceipt = pythonResults[i].result;
       const tsReceipt = runDataOperation(testCase.operation, structuredClone(testCase.input));
       expect(tsReceipt, `parity mismatch on ${testCase.name}`).toEqual(pyReceipt);
     }
@@ -673,7 +673,7 @@ describe('core data operations: exact JSON parity with Python & esbuild standalo
       write: false,
     });
     expect(built.outputFiles.length).toBe(1);
-    const bundledCode = built.outputFiles[0]!.text;
+    const bundledCode = built.outputFiles[0].text;
     expect(bundledCode.includes('readFileSync')).toBe(false);
     expect(bundledCode.includes('node:fs')).toBe(false);
   });

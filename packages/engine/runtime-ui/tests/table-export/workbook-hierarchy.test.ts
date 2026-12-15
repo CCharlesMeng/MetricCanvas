@@ -82,7 +82,7 @@ it('interleaves each child below its parent, shifting the complete merged header
   const input = fixture();
   const original = structuredClone(input);
   const book = await workbook(input);
-  const sheet = book.worksheets[0]!;
+  const sheet = book.worksheets[0];
   expect(book.worksheets.map((value): string => value.name)).toEqual(['父子表格']);
   expect(sheet.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
   expect(sheet.rowCount).toBe(10);
@@ -116,18 +116,18 @@ it('keeps pinned parent summaries outside the parent-child association and colle
   const input = fixture();
   input.component.props.pinnedTop = { data: 'summary' };
   input.data.summary = data([{ label: '合计', amount: 2100 }]).main;
-  input.children![0]!.data.main!.snapshot.warnings = [
+  input.children![0].data.main!.snapshot.warnings = [
     { code: 'TABLE_RESULT_RECOVERED', sourceId: 'detail', message: '合成子表诊断', count: 1 },
   ];
   const book = await workbook(input);
-  const sheet = book.worksheets[0]!;
+  const sheet = book.worksheets[0];
   expect([sheet.getCell('A2').value, sheet.getCell('A3').value, sheet.getCell('B3').value]).toEqual(
     [null, 1, '华东'],
   );
   expect(sheet.getCell('B4').value).toBe('子序号');
   expect(sheet.getCell('B8').value).toBe('华南');
   expect(book.worksheets.map((value): string => value.name)).toEqual(['父子表格', '数据异常说明']);
-  expect(book.worksheets[1]!.getCell('C3').value).toBe('合成子表诊断');
+  expect(book.worksheets[1].getCell('C3').value).toBe('合成子表诊断');
 });
 it('rejects inconsistent parent-child blocks and exports an empty parent as headers only', async (): Promise<void> => {
   const input = fixture();
@@ -136,5 +136,5 @@ it('rejects inconsistent parent-child blocks and exports an empty parent as head
   input.data = data([]);
   const book = await workbook(input);
   expect(book.worksheets).toHaveLength(1);
-  expect(book.worksheets[0]!.rowCount).toBe(1);
+  expect(book.worksheets[0].rowCount).toBe(1);
 });

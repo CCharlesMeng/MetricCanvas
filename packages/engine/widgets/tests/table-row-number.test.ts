@@ -37,7 +37,7 @@ it('static export numbers the expanded row set from one regardless of the captur
       },
     ],
   });
-  const code = bundled.outputFiles[0]!.text.replace(
+  const code = bundled.outputFiles[0].text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
     (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),

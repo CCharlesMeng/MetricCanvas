@@ -670,7 +670,7 @@ describe('local-authoring-generation-cache', (): void => {
         return { complete: '原文😀', values: [1, 2] };
       };
       const expected = await cache.derive('module', {}, build);
-      const file = path.join(directory, (await readdir(directory))[0]!);
+      const file = path.join(directory, (await readdir(directory))[0]);
       const record = JSON.parse(await readFile(file, 'utf8'));
       record.value.complete = 'corrupt';
       await writeFile(file, JSON.stringify(record));

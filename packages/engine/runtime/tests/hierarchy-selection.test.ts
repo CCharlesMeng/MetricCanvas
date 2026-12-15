@@ -83,7 +83,7 @@ describe('hierarchy-selection', (): void => {
     try {
       expect(initialQuerySourceIds(page)).toEqual(['region-summary']);
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => stream.captureRawSnapshots().get('region-summary')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => stream.captureRawSnapshots().get('region-summary')?.status)
         .toBe('ready');
       expect(calls).toEqual(['region-summary']);
       state.write('region', {
@@ -220,11 +220,11 @@ describe('hierarchy-selection', (): void => {
       );
       control.toggle(parent);
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
         .toBe('ready');
       const instance = control.get(parent)!;
       instance.stream!.setQueryPage('office-detail', 1);
-      await expect.poll((): "error" | "loading" | "ready" | "empty" | undefined => instance.snapshots.get('office-detail')?.status).toBe('ready');
+      await expect.poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => instance.snapshots.get('office-detail')?.status).toBe('ready');
       const changed = new Map(filters);
       changed.set('year', { type: 'dimension', dimension: 'h_year', values: ['2025'] });
       const before = calls.length;
@@ -233,7 +233,7 @@ describe('hierarchy-selection', (): void => {
         { filters: changed, params: new Map() },
         { status: 'unrestricted', identity: 'null' },
       );
-      await expect.poll((): "error" | "loading" | "ready" | "empty" | undefined => instance.snapshots.get('office-detail')?.status).toBe('ready');
+      await expect.poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => instance.snapshots.get('office-detail')?.status).toBe('ready');
       expect(control.get(parent)).toBe(instance);
       expect(instance.stream!.getQueryView('office-detail')?.pageIndex).toBe(0);
       expect(calls.slice(before)).toEqual([0]);
@@ -270,7 +270,7 @@ describe('hierarchy-selection', (): void => {
     try {
       control.sync([parent], { filters: selected, params: new Map() }, receipt, parent);
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
         .toBe('ready');
       expect(control.get(parent)!.snapshots.get('office-detail')).toMatchObject({
         rows: [{ 'office-id': 'O101', amount: 360 }],
@@ -311,9 +311,9 @@ describe('hierarchy-selection', (): void => {
       await expect.poll((): number => pending.length).toBe(1);
       session.sync({ filters: choose(filters, 'O201'), params: new Map() });
       await expect.poll((): number => pending.length).toBe(2);
-      pending[1]!();
+      pending[1]();
       await expect.poll((): string | undefined => session.snapshot().parentValue).toBe('R02');
-      pending[0]!();
+      pending[0]();
       await new Promise((r) => setTimeout(r, 5));
       expect(session.snapshot().parentValue).toBe('R02');
       const next = choose(filters, 'O201');
@@ -350,13 +350,13 @@ describe('hierarchy-selection', (): void => {
       control.sync([parent], context, { status: 'unrestricted', identity: 'null' });
       control.toggle(parent);
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
         .toBe('ready');
       const instance = control.get(parent)!;
       instance.stream!.setQuerySearch('office-detail', { fields: ['office-name'], query: '上海' });
       instance.stream!.setQuerySort('office-detail', [{ field: 'amount', direction: 'desc' }]);
       instance.stream!.setQueryPageSize('office-detail', 1);
-      await expect.poll((): "error" | "loading" | "ready" | "empty" | undefined => instance.snapshots.get('office-detail')?.status).toBe('ready');
+      await expect.poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => instance.snapshots.get('office-detail')?.status).toBe('ready');
       const next = new Map(filters);
       next.set('year', { type: 'dimension', dimension: 'h_year', values: ['2025'] });
       const count = received.length;
@@ -365,7 +365,7 @@ describe('hierarchy-selection', (): void => {
         { filters: next, params: new Map() },
         { status: 'unrestricted', identity: 'null' },
       );
-      await expect.poll((): "error" | "loading" | "ready" | "empty" | undefined => instance.snapshots.get('office-detail')?.status).toBe('ready');
+      await expect.poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => instance.snapshots.get('office-detail')?.status).toBe('ready');
       expect(received.slice(count)).toHaveLength(1);
       expect(received.at(-1)).toMatchObject({
         pagination: { offset: 0, limit: 1 },
@@ -413,15 +413,15 @@ describe('hierarchy-selection', (): void => {
         { status: 'unrestricted', identity: 'null' },
       );
       await expect.poll((): number => pending.length).toBe(2);
-      expect(pending[0]!.signal!.aborted).toBe(true);
-      pending[1]!.finish({
+      expect(pending[0].signal!.aborted).toBe(true);
+      pending[1].finish({
         rows: [{ 'office-id': 'current', 'office-name': '当前', amount: 2025 }],
         totalCount: 1,
       });
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
         .toBe('ready');
-      pending[0]!.finish({
+      pending[0].finish({
         rows: [{ 'office-id': 'late', 'office-name': '过期', amount: 2026 }],
         totalCount: 1,
       });
@@ -500,7 +500,7 @@ describe('hierarchy-selection', (): void => {
       throw Error(JSON.stringify(parsed.errors));
     }
     const page = parsed.page;
-    const table = page.sections[0]!.components.find(
+    const table = page.sections[0].components.find(
       (component): component is import('@metriccanvas/page/internal').TableComponent =>
         component.type === 'table',
     )!;
@@ -524,17 +524,17 @@ describe('hierarchy-selection', (): void => {
     );
     try {
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => stream.captureRawSnapshots().get('region-summary')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => stream.captureRawSnapshots().get('region-summary')?.status)
         .toBe('ready');
       expect(calls).toEqual(['region-summary']);
       control.toggle(parent);
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => control.get(parent)?.snapshots.get('office-detail')?.status)
         .toBe('ready');
       expect(calls).toEqual(['region-summary', 'office-detail']);
       stream.setQueryPage('region-summary', 1);
       await expect
-        .poll((): "error" | "loading" | "ready" | "empty" | undefined => stream.captureRawSnapshots().get('region-summary')?.status)
+        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => stream.captureRawSnapshots().get('region-summary')?.status)
         .toBe('ready');
       const snapshot = stream.captureRawSnapshots().get('region-summary');
       control.retain(snapshot?.status === 'ready' ? snapshot.rows : []);
@@ -621,7 +621,7 @@ describe('hierarchy-global-selection', (): void => {
       identity: JSON.stringify(['region-dept', ['全球']]),
     });
     expect(hierarchyRows(table, parents, receipt)).toEqual(parents);
-    const child = rowExpansionFilters(page, table, parents[0]!, context, receipt);
+    const child = rowExpansionFilters(page, table, parents[0], context, receipt);
     expect(child.get('detail-region')).toMatchObject({ values: ['R01'] });
     expect(child.has('detail-office')).toBe(false);
     expect(JSON.stringify([...selected])).toBe(before);

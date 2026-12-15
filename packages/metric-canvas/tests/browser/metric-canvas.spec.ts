@@ -112,11 +112,11 @@ test('无效草稿回退正式排布，卸载后单元格不再发送创作意�
   const detached = await page.locator(cell).elementHandle();
   await page.getByRole('button', { name: '挂载开关' }).click();
   await expect(page.locator('#canvas .runtime-view')).toHaveCount(0);
-  await detached!.evaluate((element): boolean =>
+  await detached.evaluate((element): boolean =>
     element.dispatchEvent(new MouseEvent('click', { bubbles: true })),
   );
   await expect(page.locator('[data-intents]')).toHaveText('[]');
-  await detached!.dispose();
+  await detached.dispose();
   await page.getByRole('button', { name: '挂载开关' }).click();
   await expect(page.locator(cell)).toBeVisible();
   await page.getByRole('button', { name: '替换文档' }).click();

@@ -10,7 +10,7 @@ export function playgroundPageIdentity(url: URL): string | undefined {
     return;
   }
   try {
-    return decodeURIComponent(match[1]!);
+    return decodeURIComponent(match[1]);
   } catch {
     return undefined;
   }

@@ -160,8 +160,8 @@ describe('report core and exact baseline identity', (): void => {
   it('keeps stable semantic uses across component and column reorder, with current pointers', (): void => {
     const document = ordinaryPage();
     const first = analyze(rawInput(document));
-    document.sections[0]!.components.reverse();
-    document.sections[0]!.components.forEach((component) => component.props.columns.reverse());
+    document.sections[0].components.reverse();
+    document.sections[0].components.forEach((component) => component.props.columns.reverse());
     const second = analyze(rawInput(document));
     expect(second.data.uses.map((u): string => u.useId).sort()).toEqual(
       first.data.uses.map((u): string => u.useId).sort(),
@@ -178,7 +178,7 @@ describe('report core and exact baseline identity', (): void => {
   it('aggregates legitimate repeated field references and refuses truly ambiguous component identities', (): void => {
     const document = ordinaryPage();
     (
-      document.sections[0]!.components[0]!.props.columns[1] as { secondaryField?: string }
+      document.sections[0].components[0].props.columns[1] as { secondaryField?: string }
     ).secondaryField = 'region';
     const result = analyze(rawInput(document));
     const use = result.data.uses.find(
@@ -188,7 +188,7 @@ describe('report core and exact baseline identity', (): void => {
     expect(use.pointers.length).toBeGreaterThanOrEqual(3);
     expect(use.identityAmbiguous).toBe(false);
     const duplicate = structuredClone(document);
-    duplicate.sections[0]!.components[1]!.id = 'table-a';
+    duplicate.sections[0].components[1].id = 'table-a';
     const scan = scanPageData(duplicate, pageSchema);
     const identified = identifyDataUses(duplicate, scan.uses);
     expect(identified.diagnostics.some((entry): boolean => entry.code === 'ANALYSIS_USE_AMBIGUOUS')).toBe(
@@ -249,7 +249,7 @@ describe('report core and exact baseline identity', (): void => {
 
   it('retains complete coverage under reading scope and never copies record/initial rows into report', (): void => {
     const fixture = linkedFixture();
-    fixture.record.rows[0]!['成交额'] = 987654321;
+    fixture.record.rows[0]['成交额'] = 987654321;
     const result = analyze(fixture.analyze);
     expect(result.data.reading.sourceIds).toEqual(['sales']);
     expect(result.data.uses.some((use): boolean => use.componentId === 'table-b')).toBe(true);

@@ -88,7 +88,7 @@ describe('零总数但有返回行：显示并告警', (): void => {
     const slots = new Map(
       updates.map((update) => [update.sourceId === 'normal' ? 'main' : 'aux', update.snapshot]),
     );
-    expect(hostRenderSnapshot(page.sections[9]!.components[1]!, slots).status).toBe('ready');
+    expect(hostRenderSnapshot(page.sections[9].components[1], slots).status).toBe('ready');
     expect(slots.get('aux')).toEqual(ready);
   });
 
@@ -135,7 +135,7 @@ describe('零总数但有返回行：显示并告警', (): void => {
   });
 
   it('非零矛盾总数与非法总数保持失败', (): void => {
-    const source = page.dataSources['qztd-zero']!;
+    const source = page.dataSources['qztd-zero'];
     expect(
       checkOrdinaryRange(source, { ...ready, totalCount: 1 }, undefined, undefined, {
         allowZeroTotal: true,
@@ -149,7 +149,7 @@ describe('零总数但有返回行：显示并告警', (): void => {
   });
 
   it('完整结果绑定不能消费仅供显示的零总数行', (): void => {
-    const downstream = structuredClone(page.dataSources.normal!) as QueryDataSource;
+    const downstream = structuredClone(page.dataSources.normal) as QueryDataSource;
     downstream.source.query.resultBindings = [
       {
         source: 'qztd-zero',
@@ -169,7 +169,7 @@ describe('零总数但有返回行：显示并告警', (): void => {
   });
 
   it('跨源计算拒绝将显示回执作为完整依赖', (): void => {
-    const downstream = structuredClone(page.dataSources.normal!);
+    const downstream = structuredClone(page.dataSources.normal);
     downstream.fields.total = { type: 'number', role: 'measure' };
     downstream.compute = [
       {
@@ -182,7 +182,7 @@ describe('零总数但有返回行：显示并告警', (): void => {
     ];
     const results = computedSnapshots(
       new Map([
-        ['qztd-zero', page.dataSources['qztd-zero']!],
+        ['qztd-zero', page.dataSources['qztd-zero']],
         ['derived', downstream],
       ]),
       new Map([

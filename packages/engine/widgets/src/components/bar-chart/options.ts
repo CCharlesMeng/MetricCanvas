@@ -117,7 +117,7 @@ function buildBarModel(
     };
   });
   const order = barSeriesOrder(props);
-  const seriesEntries = order.map((index): BarSeriesEntry => declaredEntries[index]!);
+  const seriesEntries = order.map((index): BarSeriesEntry => declaredEntries[index]);
   const legendData = declaredEntries.map((entry): string =>
     seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit),
   );
@@ -304,7 +304,7 @@ function buildBarValueAxis(
   grouped: boolean,
 ) {
   const axisEntries =
-    grouped && declaredEntries.length > 0 ? [declaredEntries[0]!] : declaredEntries;
+    grouped && declaredEntries.length > 0 ? [declaredEntries[0]] : declaredEntries;
   return dualOrSingleAxis(
     grouped ? false : props.dualAxis,
     grouped ? 1 : chartDeclaration(props).series.length,
@@ -455,7 +455,7 @@ export function barLegendProjection(
     legend: { ...legend, selected },
     series: option.series.map((series, index) => ({
       ...series,
-      markPoint: labels.get(order[index]!)?.markPoint,
+      markPoint: labels.get(order[index])?.markPoint,
     })),
   };
 }
@@ -477,7 +477,7 @@ function barStackLabels(
   if (!props.showStackTotalLabels) {
     return labels;
   }
-  const shown = order.filter((index): boolean => selected?.[names[index]!] !== false);
+  const shown = order.filter((index): boolean => selected?.[names[index]] !== false);
   const groups = stackLabelGroups(props, shown, declaredEntries);
   const rawSeriesValues = grouped
     ? declaredEntries.map((entry) => entry.values)
@@ -490,16 +490,16 @@ function barStackLabels(
   );
   for (const group of groups) {
     const owner = group.at(-1)!;
-    const entry = declaredEntries[owner]!;
+    const entry = declaredEntries[owner];
     const points = categories.flatMap((category, index) => {
-      if (!group.some((member): boolean => declaredEntries[member]!.values[index] !== undefined)) {
+      if (!group.some((member): boolean => declaredEntries[member].values[index] !== undefined)) {
         return [];
       }
       const anchorValues = props.stacked
         ? declaredEntries.map((item) => item.values)
         : rawSeriesValues;
-      const visible = shown.map((member): number => anchorValues[member]![index] ?? 0);
-      return [stackTotalPoint(category, totals[index]!, visible, props.horizontal)];
+      const visible = shown.map((member): number => anchorValues[member][index] ?? 0);
+      return [stackTotalPoint(category, totals[index], visible, props.horizontal)];
     });
     labels.set(owner, {
       markPoint: {
@@ -531,7 +531,7 @@ function stackLabelGroups(
   }
   const groups = new Map<string, number[]>();
   for (const index of shown) {
-    const key = declaredEntries[index]!.series.role ?? 'default';
+    const key = declaredEntries[index].series.role ?? 'default';
     const group = groups.get(key) ?? [];
     group.push(index);
     groups.set(key, group);
@@ -611,8 +611,8 @@ export function barSeriesOrder(props: BarChartProps): number[] {
   }
   return indices.sort(
     (left, right): number =>
-      (props.series[left]!.stackOrder ?? chartSeriesIndex(props, left)) -
-        (props.series[right]!.stackOrder ?? chartSeriesIndex(props, right)) || left - right,
+      (props.series[left].stackOrder ?? chartSeriesIndex(props, left)) -
+        (props.series[right].stackOrder ?? chartSeriesIndex(props, right)) || left - right,
   );
 }
 

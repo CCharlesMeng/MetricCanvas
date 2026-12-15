@@ -45,8 +45,8 @@ describe('搭建画布删除与恢复', (): void => {
   it('删除查询消费者保留页面数据源、查询与其他消费者', (): void => {
     const original = draftOf(queryPage);
     const result = deleteComponent(original, {
-      sectionId: queryPage.sections[0]!.id,
-      componentId: queryPage.sections[0]!.components[0]!.id,
+      sectionId: queryPage.sections[0].id,
+      componentId: queryPage.sections[0].components[0].id,
     });
     expect(result.ok).toBe(true);
     if (!result.ok) {
