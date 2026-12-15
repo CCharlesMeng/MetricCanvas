@@ -9,7 +9,7 @@ async function expectCenteredToTheRight(heading: Locator, control: Locator): Pro
       const title = requiredBox(await heading.boundingBox());
       const filter = requiredBox(await control.boundingBox());
       return {
-        centerDifference: Math.abs(title.y + title.height / 2 - (filter.y + filter.height / 2)),
+        centerDifference: Math.abs(title.y + (title.height / 2) - (filter.y + (filter.height / 2))),
         onTheRight: title.x + title.width <= filter.x,
       };
     })

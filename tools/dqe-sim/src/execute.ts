@@ -953,12 +953,12 @@ function progressRows(key: CustomerActivityKey): JsonRecord[] {
   const activityOffset = customerActivityKeys.indexOf(key) * 7;
   return customerActivityOffices.map(
     (office, index): { [x: string]: string | number; 'representative-office': string } => {
-      const naTotal = 1320 + ((index * 37 + activityOffset) % 780);
-      const naMissing = 180 + ((index * 29 + activityOffset) % 540);
-      const naYearMissing = 90 + ((index * 17 + activityOffset) % 320);
-      const topTotal = 640 + ((index * 23 + activityOffset) % 480);
-      const topMissing = 80 + ((index * 19 + activityOffset) % 260);
-      const topYearMissing = 40 + ((index * 13 + activityOffset) % 180);
+      const naTotal = 1320 + (((index * 37) + activityOffset) % 780);
+      const naMissing = 180 + (((index * 29) + activityOffset) % 540);
+      const naYearMissing = 90 + (((index * 17) + activityOffset) % 320);
+      const topTotal = 640 + (((index * 23) + activityOffset) % 480);
+      const topMissing = 80 + (((index * 19) + activityOffset) % 260);
+      const topYearMissing = 40 + (((index * 13) + activityOffset) % 180);
       return {
         'representative-office': office,
         [`${key}-na-total`]: naTotal,

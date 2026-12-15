@@ -42,7 +42,7 @@ test('query default direction is visible before clicking, with constant baseline
         window.__sortCategoryPaints.push({
           chart,
           text: args[0],
-          x: transform.a * args[1] + transform.c * args[2] + transform.e,
+          x: (transform.a * args[1]) + (transform.c * args[2]) + transform.e,
         });
       }
       return fillText.apply(this, args);

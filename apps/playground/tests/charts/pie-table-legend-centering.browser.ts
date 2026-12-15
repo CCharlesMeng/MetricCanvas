@@ -38,11 +38,11 @@ async function measurePie(chart: Locator, position: 'left' | 'right'): Promise<P
     const stacked = legend.top >= plotBox.bottom - 1;
     const visibleLeft = Math.min(centerX - sector.r, legend.left);
     const visibleRight = Math.max(centerX + sector.r, legend.right);
-    const cardCenter = frame.left + frame.width / 2;
+    const cardCenter = frame.left + (frame.width / 2);
     const centered = stacked
       ? Math.abs(centerX - cardCenter) < 1 &&
-        Math.abs(legend.left + legend.width / 2 - cardCenter) < 1
-      : Math.abs((visibleLeft + visibleRight) / 2 - cardCenter) < 1;
+        Math.abs(legend.left + (legend.width / 2) - cardCenter) < 1
+      : Math.abs(((visibleLeft + visibleRight) / 2) - cardCenter) < 1;
     let gap: number;
     if (stacked) {
       gap = legend.top - (centerY + sector.r);
@@ -60,8 +60,8 @@ async function measurePie(chart: Locator, position: 'left' | 'right'): Promise<P
       centered,
       gap: Math.round(gap),
       slice: {
-        x: centerX + Math.cos(angle) * sliceRadius,
-        y: centerY + Math.sin(angle) * sliceRadius,
+        x: centerX + (Math.cos(angle) * sliceRadius),
+        y: centerY + (Math.sin(angle) * sliceRadius),
       },
     };
   }, position);

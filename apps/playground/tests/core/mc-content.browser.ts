@@ -51,9 +51,7 @@ test('semantic chart-filter migration replays with the real engine and local DQE
 }, info): Promise<void> => {
   const { readFileSync } = await import('node:fs');
   const { createRequire } = await import('node:module');
-  const { upgradePageDocument } = await import(
-    '../../../../packages/page/src/upgrade/upgrade-document'
-  );
+  const { upgradePageDocument } = await import('../../../../packages/page/src/upgrade/upgrade-document');
   const requireTs = createRequire(import.meta.url);
   requireTs('tsx/cjs');
   const { executeDqeItem } = requireTs(

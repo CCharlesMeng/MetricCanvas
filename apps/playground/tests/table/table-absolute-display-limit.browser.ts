@@ -53,7 +53,7 @@ test('absolute display limits use raw values and share arrows, colors, compact t
           throw Error('缺少趋势文字');
         }
         const text = textElement.getBoundingClientRect();
-        return Math.abs(arrow.y + arrow.height / 2 - text.y - text.height / 2);
+        return Math.abs(arrow.y + (arrow.height / 2) - text.y - (text.height / 2));
       }),
     );
   expect(alignment.length).toBeGreaterThan(0);

@@ -118,8 +118,8 @@ test('every office pairs its current bar with the same frontend mean', async ({
         const ratio = this.canvas.width / this.canvas.getBoundingClientRect().width;
         window.__pairedAveragePaints.push({
           text: args[0],
-          x: (transform.a * args[1] + transform.c * args[2] + transform.e) / ratio,
-          y: (transform.b * args[1] + transform.d * args[2] + transform.f) / ratio,
+          x: ((transform.a * args[1]) + (transform.c * args[2]) + transform.e) / ratio,
+          y: ((transform.b * args[1]) + (transform.d * args[2]) + transform.f) / ratio,
         });
       }
       return fillText.apply(this, args);

@@ -240,7 +240,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
           for (let x = 0; x < canvas.width; x++) {
             let colored = false;
             for (let y = 30; y < canvas.height - 45; y++) {
-              const i = (y * canvas.width + x) * 4;
+              const i = ((y * canvas.width) + x) * 4;
               if (
                 pixels[i + 2] > pixels[i] + 60 &&
                 pixels[i + 2] > pixels[i + 1] + 30 &&
@@ -609,7 +609,7 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
         for (let y = 0; y < canvas.height; y++, row++) {
           if (
             [0, 1, 2].some(
-              (ch): boolean => Math.abs(expectedPixels[row * 4 + ch] - pixels[y * 4 + ch]) > 2,
+              (ch): boolean => Math.abs(expectedPixels[(row * 4) + ch] - pixels[(y * 4) + ch]) > 2,
             )
           ) {
             mismatch++;

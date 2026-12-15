@@ -128,26 +128,26 @@ describe('流水分析报告 DQE fixture', (): void => {
     overall.forEach((row, index): void => {
       const month = index + 1;
       expect(row.month).toBe(`${month}月`);
-      expect(row['core-actual']).toBe(month <= 2 ? 120_000_000 + month * 2_000_000 : null);
-      expect(row['communication-actual']).toBe(month <= 2 ? 105_000_000 + month * 1_000_000 : null);
-      expect(row['core-forecast']).toBe(month >= 3 ? 120_000_000 + month * 2_000_000 : null);
+      expect(row['core-actual']).toBe(month <= 2 ? 120_000_000 + (month * 2_000_000) : null);
+      expect(row['communication-actual']).toBe(month <= 2 ? 105_000_000 + (month * 1_000_000) : null);
+      expect(row['core-forecast']).toBe(month >= 3 ? 120_000_000 + (month * 2_000_000) : null);
       expect(row['communication-forecast']).toBe(
-        month >= 3 ? 105_000_000 + month * 1_000_000 : null,
+        month >= 3 ? 105_000_000 + (month * 1_000_000) : null,
       );
     });
     region.forEach((row, index): void => {
       const month = index + 1;
       expect(row['stable-actual']).toBe(
-        month <= 2 ? 115_000_000_000 + month * 1_500_000_000 : null,
+        month <= 2 ? 115_000_000_000 + (month * 1_500_000_000) : null,
       );
       expect(row['one-off-actual']).toBe(
-        month <= 2 ? 101_000_000_000 + month * 1_200_000_000 : null,
+        month <= 2 ? 101_000_000_000 + (month * 1_200_000_000) : null,
       );
       expect(row['stable-forecast']).toBe(
-        month >= 3 ? 115_000_000_000 + month * 1_500_000_000 : null,
+        month >= 3 ? 115_000_000_000 + (month * 1_500_000_000) : null,
       );
       expect(row['one-off-forecast']).toBe(
-        month >= 3 ? 101_000_000_000 + month * 1_200_000_000 : null,
+        month >= 3 ? 101_000_000_000 + (month * 1_200_000_000) : null,
       );
     });
   });

@@ -79,7 +79,7 @@ type CloudService = Organization & { 云服务: string; 客户级别: string };
 function organizationCloudServices(organizations: readonly Organization[]): CloudService[] {
   return organizations.flatMap((organization, index): CloudService[] =>
     Array.from({ length: 25 }, (_, item): CloudService => {
-      const number = index * 5 + item;
+      const number = (index * 5) + item;
       return {
         ...organization,
         [cloudField]: cloudServiceName(number),
@@ -423,7 +423,7 @@ function discountChange(
 
 function weighted(group: Organization[], field: keyof Organization): number {
   const weight = group.reduce((total, row): number => total + row.weight, 0);
-  return group.reduce((total, row): number => total + Number(row[field]) * row.weight, 0) / weight;
+  return group.reduce((total, row): number => total + (Number(row[field]) * row.weight), 0) / weight;
 }
 
 function metricValue(

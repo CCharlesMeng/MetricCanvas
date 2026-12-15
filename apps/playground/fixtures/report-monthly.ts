@@ -40,16 +40,16 @@ function monthOffset(month: string, offset: number): string {
 }
 
 function regionRows(month: string) {
-  const offset = (Number(month.slice(0, 4)) - 2026) * 12 + Number(month.slice(5, 7)) - 10;
+  const offset = ((Number(month.slice(0, 4)) - 2026) * 12) + Number(month.slice(5, 7)) - 10;
   return regions.map((row) => {
-    const revenue = round(row.revenue * (1 + offset * 0.035));
-    const target = round(row.target * (1 + offset * 0.02));
-    const margin = round(row.margin + offset * 0.16);
+    const revenue = round(row.revenue * (1 + (offset * 0.035)));
+    const target = round(row.target * (1 + (offset * 0.02)));
+    const margin = round(row.margin + (offset * 0.16));
     return {
       region: row.region,
       revenue,
       target,
-      orders: Math.round(row.orders * (1 + offset * 0.025)),
+      orders: Math.round(row.orders * (1 + (offset * 0.025))),
       profit: round((revenue * margin) / 100),
       margin,
       achievement: round((revenue / target) * 100),
@@ -76,11 +76,11 @@ function summaryRow(month: string): Row {
     target: total(rows, 'target'),
     margin,
     achievement,
-    revenueChange: round((revenue / total(previous, 'revenue') - 1) * 100),
-    ordersChange: round((orders / total(previous, 'orders') - 1) * 100),
-    marginChange: round(margin - (total(previous, 'profit') / total(previous, 'revenue')) * 100),
+    revenueChange: round(((revenue / total(previous, 'revenue')) - 1) * 100),
+    ordersChange: round(((orders / total(previous, 'orders')) - 1) * 100),
+    marginChange: round(margin - ((total(previous, 'profit') / total(previous, 'revenue')) * 100)),
     achievementChange: round(
-      achievement - (total(previous, 'revenue') / total(previous, 'target')) * 100,
+      achievement - ((total(previous, 'revenue') / total(previous, 'target')) * 100),
     ),
   };
 }

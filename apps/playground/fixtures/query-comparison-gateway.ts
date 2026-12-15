@@ -23,15 +23,15 @@ function monthlyRecord(
     return { sales: 0, rate: 0 };
   }
   if (date === '2026-10-28') {
-    return { sales: 120 + index * 20, rate: index === 2 ? null : 50 };
+    return { sales: 120 + (index * 20), rate: index === 2 ? null : 50 };
   }
   if (date === '2026-09-28') {
-    const sales = index === 5 ? -50 : 100 + index * 10;
+    const sales = index === 5 ? -50 : 100 + (index * 10);
     return { sales: index === 4 ? null : sales, rate: 40 };
   }
   return date === '2025-10-28'
-    ? { sales: 80 + index * 8, rate: 30 }
-    : { sales: 60 + index * 6, rate: 20 };
+    ? { sales: 80 + (index * 8), rate: 30 }
+    : { sales: 60 + (index * 6), rate: 20 };
 }
 
 function aggregateCustomer(index: number, dates: readonly string[]): Row | undefined {

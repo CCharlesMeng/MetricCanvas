@@ -95,12 +95,12 @@ test('pie outer percentages use the common formatter on the actual canvas', asyn
       window.__piePaints.push({
         text: args[0],
         left:
-          transform.a * (args[1] - metrics.actualBoundingBoxLeft) +
-          transform.c * args[2] +
+          (transform.a * (args[1] - metrics.actualBoundingBoxLeft)) +
+          (transform.c * args[2]) +
           transform.e,
         right:
-          transform.a * (args[1] + metrics.actualBoundingBoxRight) +
-          transform.c * args[2] +
+          (transform.a * (args[1] + metrics.actualBoundingBoxRight)) +
+          (transform.c * args[2]) +
           transform.e,
         width: this.canvas.width,
       });

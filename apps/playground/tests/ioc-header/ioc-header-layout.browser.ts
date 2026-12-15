@@ -435,7 +435,7 @@ test('shadow-mounted header pins at the scaled scroll region edge without changi
     node.style.borderTopWidth = '12px';
   });
   const original = requiredBox(await header.boundingBox());
-  const scrollportTop = requiredBox(await region.boundingBox()).y + 12 * 0.75;
+  const scrollportTop = requiredBox(await region.boundingBox()).y + (12 * 0.75);
 
   await region.evaluate((node): void => {
     node.scrollTop = 650;

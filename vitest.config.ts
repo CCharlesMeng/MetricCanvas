@@ -13,7 +13,9 @@ function svelteModulePlugin(): Plugin {
         const compiled = compile(code, { filename, generate: 'server', dev: false });
         return { code: compiled.js.code, map: compiled.js.map };
       }
-      if (!filename.endsWith('.svelte.ts')) return null;
+      if (!filename.endsWith('.svelte.ts')) {
+        return null;
+      }
       const stripped = await esbuildTransform(code, {
         loader: 'ts',
         sourcefile: filename,

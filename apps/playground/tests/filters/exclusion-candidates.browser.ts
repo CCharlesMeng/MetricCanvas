@@ -73,7 +73,7 @@ test('applies a conditional preset while the candidate window is pending', async
   await expect(trigger).toBeVisible();
   await trigger.scrollIntoViewIfNeeded();
   const rect = requiredBox(await trigger.boundingBox());
-  await page.mouse.click(rect.x + rect.width - 18, rect.y + rect.height / 2);
+  await page.mouse.click(rect.x + rect.width - 18, rect.y + (rect.height / 2));
   const dialog = group.getByRole('dialog', { name: '云服务排除项候选' });
   await expect(dialog).toHaveAttribute('aria-busy', 'true');
   await expect(dialog.getByRole('status')).toHaveText('候选项加载中，已选项可先调整');

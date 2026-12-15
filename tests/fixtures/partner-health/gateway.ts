@@ -75,7 +75,7 @@ function periodScore(value: number | null, item: PartnerHealthQuery): number | n
   const start = item.filter?.time?.start ?? '2026-10';
   const month = Number(start.slice(5, 7)) || 1;
   const year = Number(start.slice(0, 4));
-  return Math.round((value + (month - 10) * 0.1 + (year - 2026) * 0.15) * 10) / 10;
+  return Math.round((value + ((month - 10) * 0.1) + ((year - 2026) * 0.15)) * 10) / 10;
 }
 function scoreRows(item: PartnerHealthQuery, selected: Office[]): RawRow[] {
   const groups = new Map<string, Office[]>();
@@ -104,8 +104,8 @@ function detailFields(office: Office, index: number): RawRow {
     partner_plan: '优选伙伴',
     partner_id: `demo-${index + 1}`,
     first_level_tag_name: index % 2 === 0 ? '云迁移服务' : '技术支持服务',
-    metrics_cnt_number: 20 + index * 3,
-    metrics_cnt_number_close: 18 + index * 2,
+    metrics_cnt_number: 20 + (index * 3),
+    metrics_cnt_number_close: 18 + (index * 2),
   };
 }
 function detailRows(item: PartnerHealthQuery, selected: Office[]): RawRow[] {

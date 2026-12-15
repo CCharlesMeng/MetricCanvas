@@ -59,14 +59,14 @@ function approvalRows(rows: RawRow[]): RawRow[] {
       ...row,
       '账期(month)': '202611',
       阶段名称: '代表处SDT',
-      商审决策时长: index * 2 + 1,
+      商审决策时长: (index * 2) + 1,
       商审决策人数: 3,
     },
     {
       ...row,
       '账期(month)': '202611',
       阶段名称: '地区部SDT',
-      商审决策时长: index * 2 + 2,
+      商审决策时长: (index * 2) + 2,
       商审决策人数: 5,
     },
   ]);
