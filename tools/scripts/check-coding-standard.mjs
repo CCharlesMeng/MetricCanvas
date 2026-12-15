@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 
-export const RULESET_VERSION = 'r10-v1';
+export const RULESET_VERSION = 'r10-v2';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -26,6 +26,18 @@ const isEquality = (n) =>
 const isNullLiteral = (n) => unwrap(n).kind === S.NullKeyword;
 const paramCount = (n) =>
   n.parameters.filter((p) => !(ts.isIdentifier(p.name) && p.name.text === 'this')).length;
+
+const PROTOTYPE_METHODS = new Set(['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable']);
+
+function prototypeCall(node) {
+  if (!ts.isCallExpression(node)) return undefined;
+  const callee = unwrap(node.expression);
+  if (ts.isPropertyAccessExpression(callee)) return callee.name.text;
+  if (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)) {
+    return callee.argumentExpression.text;
+  }
+  return undefined;
+}
 
 /**
  * 规则表。match(node, ctx) 返回 { at, scope?, detail? } 或 undefined：
@@ -122,6 +134,21 @@ export const RULES = [
     bad: 'enum Mode { Fast, Slow }',
     good: "enum Mode { Fast = 'fast', Slow = 'slow' }",
     match: (n) => (ts.isEnumMember(n) && !n.initializer ? { at: n } : undefined),
+  },
+  {
+    id: 'no-prototype-builtins',
+    level: 'hard',
+    owner: 'biome',
+    message: 'G.OBJ.05 使用 Object.hasOwn 或安全借用原型方法，避免输入覆盖同名方法',
+    bad: 'obj.hasOwnProperty(key);',
+    good: 'Object.hasOwn(obj, key);',
+    match: (n) => (PROTOTYPE_METHODS.has(prototypeCall(n)) ? { at: n } : undefined),
+  },
+  {
+    id: 'review-for-in',
+    level: 'hint',
+    message: 'G.OBJ.06 核实每条使用路径都排除继承属性，优先遍历 Object.keys',
+    match: (n) => (ts.isForInStatement(n) ? { at: n } : undefined),
   },
   {
     id: 'non-null-assertion',

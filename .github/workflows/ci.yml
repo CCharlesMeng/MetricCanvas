@@ -32,6 +32,7 @@ jobs:
           METRICCANVAS_ARCHITECTURE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git fetch --no-tags --depth=1 origin "$METRICCANVAS_ARCHITECTURE_BASE"
+          node tools/scripts/check-coding-standard.mjs --base "$METRICCANVAS_ARCHITECTURE_BASE" --head HEAD
           pnpm architecture:check
       - name: 检查 Diff 级防降标守卫与脱敏凭据扫描
         env:

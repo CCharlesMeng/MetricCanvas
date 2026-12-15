@@ -284,3 +284,18 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     ['b.ts'],
   );
 });
+
+test('对象键边界：组件脚本检查直接原型调用，for-in 提示检视，安全借用放行', () => {
+  for (const method of ['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable']) {
+    for (const call of [`obj.${method}(key)`, `obj['${method}'](key)`]) {
+      assert.deepEqual(rules('P.svelte', `<script>${call}</script>`), ['no-prototype-builtins']);
+    }
+    assert.deepEqual(
+      rules('P.svelte', `<script>Object.prototype.${method}.call(obj,key)</script>`),
+      [],
+    );
+  }
+  assert.deepEqual(rules('t.ts', 'for (const k in obj) use(obj[k]);'), ['review-for-in']);
+  assert.deepEqual(rules('t.ts', 'for (const k of Object.keys(obj)) use(obj[k]);'), []);
+  assert.deepEqual(rules('P.svelte', '<script>Object.hasOwn(obj, key)</script>'), []);
+});

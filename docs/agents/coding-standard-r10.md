@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集版本：`r10-v1`。适用于产品 TS、Svelte 组件 `<script>`（含 `module`）、工程脚本（`tools/`、根目录配置）与测试。**增量门槛**：只拦截相对基线新增的硬规则命中，存量不批量改写；本检查**尚未接入 CI 阻断**，仅本地与评审时运行。
+规则集版本：`r10-v2`。适用于产品 TS、Svelte 组件 `<script>`（含 `module`）、工程脚本（`tools/`、根目录配置）与测试。**增量门槛**：只拦截相对基线新增的硬规则命中，存量不批量改写；本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -19,7 +19,7 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 
 | 判据 | 执行入口 | 说明 |
 |---|---|---|
-| `no-double-equals`、`no-debugger` | Biome（`pnpm lint`）；Biome 不覆盖的 `.svelte` 由本检查补充 | Biome 对测试与脚本同样禁 `debugger`，比本规则更严，保持不变 |
+| `no-double-equals`、`no-debugger`、`no-prototype-builtins` | Biome（`pnpm lint`）；Biome 不覆盖的 `.svelte` 由本检查补充 | Biome 对测试与脚本同样禁 `debugger`，比本规则更严，保持不变 |
 | `no-var`、`single-declarator`、`decimal-zero`、`no-nested-ternary`、`no-with`、`enum-initializer` | 本检查 | 全部范围 |
 | 函数复杂度、新增 `any`、依赖边界、样式、测试治理 | 既有 `complexity:check`、`architecture:check` 等 | 不重复实现 |
 
@@ -35,10 +35,11 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 | `no-with` | 禁 `with` | — | `with (o) { run(); }` | `o.run();` |
 | `no-debugger` | 产品代码禁 `debugger` | 工程脚本、测试（Biome 另管） | `debugger;` | 删除 |
 | `enum-initializer` | 枚举成员显式初值 | — | `enum M { A, B }` | `enum M { A = 'a', B = 'b' }` |
+| `no-prototype-builtins` | G.OBJ.05 不通过对象直接调用原型判断方法 | 安全借用 | `obj.hasOwnProperty(k)` | `Object.hasOwn(obj, k)` |
 
 ## 提示级（只报告，永不阻断）
 
-`non-null-assertion`（`x!`）、`max-params`（形参 > 5）、`exported-return-type`（直接导出的函数声明缺返回类型）、`max-file-lines`（物理行 > 2000）。新增提示在门禁输出中以计数呈现，`--list` 展开。
+`review-for-in`（G.OBJ.06 核实继承属性过滤及提前退出路径）、`non-null-assertion`（`x!`）、`max-params`（形参 > 5）、`exported-return-type`（直接导出的函数声明缺返回类型）、`max-file-lines`（物理行 > 2000）。新增提示在门禁输出中以计数呈现，`--list` 展开。
 
 ## 比较口径
 

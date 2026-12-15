@@ -63,7 +63,7 @@
     "hygiene:check": "node --test tools/scripts/check-repo-hygiene.test.mjs && node tools/scripts/check-repo-hygiene.mjs",
     "floor:check": "node --test tools/scripts/check-diff-floor.test.mjs && node tools/scripts/check-diff-floor.mjs",
     "coding-standard:check": "node --test tools/scripts/check-coding-standard.test.mjs && node tools/scripts/check-coding-standard.mjs --base origin/main --merge-base",
-    "lint": "biome lint",
+    "lint": "biome lint && node tools/scripts/check-coding-standard.mjs --base HEAD",
     "lint:fix": "biome lint --write",
     "format:check": "biome format --changed --no-errors-on-unmatched",
     "test:page": "pnpm --filter playground exec svelte-kit sync && vitest run packages/page",
