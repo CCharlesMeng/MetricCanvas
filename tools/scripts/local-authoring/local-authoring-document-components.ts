@@ -79,7 +79,7 @@ function tabContexts(entries: LocatedComponent[]): TabContext[] {
       const tabs = record(entry.component.props).tabs;
       return {
         documentAt: entry.documentAt,
-        labels: Array.isArray(tabs) ? tabs.map((tab): string | undefined => literal(record(tab).label)) : [],
+        labels: Array.isArray(tabs) ? tabs.map((tab: unknown): string | undefined => literal(record(tab).label)) : [],
       };
     });
 }

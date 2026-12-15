@@ -14,7 +14,10 @@ export function rulesForOwners(model: QueryKnowledge, owners: string[]): QueryRe
 export function componentSchemaOwner(model: QueryKnowledge, type: string): string | undefined {
   // Resolve through the component slot. Unrelated definitions can use the same
   // discriminator (for example a pie legend also has type:"table").
-  const definitions = model.schema.definitions ?? {};
+  const definitions: Record<string, { properties?: {
+    components?: { items?: { oneOf?: Array<{ $ref?: string }> } };
+    type?: { const?: unknown };
+  } }> = model.schema.definitions ?? {};
   const branches = definitions.section?.properties?.components?.items?.oneOf ?? [];
   return branches
     .map((branch: { $ref?: string }): string | undefined => branch.$ref?.replace(/^#\/definitions\//, ''))

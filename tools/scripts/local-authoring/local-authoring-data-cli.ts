@@ -91,7 +91,7 @@ function run(args: string[]): unknown {
   }
   const schema = readSchema();
   const pageText = readFileSync(required(opt, '--page'), 'utf8');
-  const page = JSON.parse(pageText);
+  const page: Record<string, unknown> = JSON.parse(pageText);
   if (command === 'scan') {
     if (opt['--select']) {
       return readLocalPage(
@@ -136,7 +136,7 @@ function readSchema(): Record<string, any> {
       ? path.resolve(scriptDir, '../..')
       : path.resolve(scriptDir, '..');
   const schemaText = readFileSync(path.join(root, 'references/page-metadata/schema.json'), 'utf8');
-  const manifest = JSON.parse(readFileSync(path.join(root, 'references/knowledge.json'), 'utf8'));
+  const manifest: {schemaVersion?: unknown; schemaSha256?: unknown} = JSON.parse(readFileSync(path.join(root, 'references/knowledge.json'), 'utf8'));
   if (manifest.schemaVersion !== versionPolicy.current) {
     throw new Error('Validator version mismatch; replace the complete Skill');
   }
@@ -159,7 +159,7 @@ function analyzeReport(
   if (command === 'draft') {
     return draft;
   }
-  const report = JSON.parse(readFileSync(required(opt, '--report'), 'utf8'));
+  const report: Parameters<typeof prepareCandidates>[2] = JSON.parse(readFileSync(required(opt, '--report'), 'utf8'));
   const errors = checkAnalysis(report, draft, md);
   if (command === 'prepare' && !errors.length) {
     return prepareCandidates(

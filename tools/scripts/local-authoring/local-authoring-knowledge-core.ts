@@ -36,7 +36,7 @@ export function encodeKnowledge(model: AuthoringKnowledge): string {
 }
 
 export function decodeKnowledge(content: string): AuthoringKnowledge {
-  const envelope = JSON.parse(content);
+  const envelope: {encoding?: unknown; data?: unknown} = JSON.parse(content);
   if (envelope.encoding !== 'gzip-base64' || typeof envelope.data !== 'string') {
     throw new Error('Invalid knowledge encoding');
   }
@@ -45,14 +45,14 @@ export function decodeKnowledge(content: string): AuthoringKnowledge {
   ) as AuthoringKnowledge;
 }
 
-function atPointer(document: any, pointer: string): any {
+function atPointer(document: Json, pointer: string): Json {
   if (pointer === '#') {
     return document;
   }
   return pointer
     .slice(2)
     .split('/')
-    .reduce((node, key) => node?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], document);
+    .reduce<Json>((node, key) => node?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], document);
 }
 
 export function topicClosure(model: AuthoringKnowledge, ids: string[]): string[] {

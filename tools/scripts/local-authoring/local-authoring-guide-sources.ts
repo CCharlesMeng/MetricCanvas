@@ -61,7 +61,7 @@ export async function exampleGuideSources(
   const augmented = new Map(reference);
   for (const [file, text] of pages) {
     const id = path.posix.basename(file, '.json');
-    const value = JSON.parse(text);
+    const value: {id?: unknown} = JSON.parse(text);
     if (value.id !== id) {
       throw new Error(`Playground example identity mismatch: ${id}`);
     }

@@ -95,7 +95,7 @@ function indexExample(file: string, content: string): KnowledgeExample | undefin
     objects: exampleObjects(document),
     sourceTypes: [
       ...new Set(
-        Object.values(record(document.dataSources)).map((source): string =>
+        Object.values(record(document.dataSources)).map((source: unknown): string =>
           String(record(record(source).source).type),
         ),
       ),
@@ -314,7 +314,7 @@ function selectedPayload(
     return {
       id: entry.id,
       at: options.at,
-      items: value.map((item, index) => ({ at: `${options.at}/${index}`, value: item })),
+      items: value.map((item: unknown, index) => ({ at: `${options.at}/${index}`, value: item })),
     };
   }
   return selectedValue(entry, options.at, value);
@@ -361,7 +361,7 @@ function fieldUses(value: unknown): FieldUse[] {
   return [
     ...uses,
     ...Object.values(item)
-      .filter((child): boolean => child !== null && typeof child === 'object')
+      .filter((child: unknown): boolean => child !== null && typeof child === 'object')
       .flatMap(fieldUses),
   ];
 }
@@ -386,7 +386,7 @@ function fieldDependency(page: Json, slots: Json, use: FieldUse): QueryResult {
 }
 
 function filterDependency(page: Json, id: string): QueryResult {
-  const index = (page.filters ?? []).findIndex((filter: Json): boolean => filter.id === id);
+  const index: number = (page.filters ?? []).findIndex((filter: Json): boolean => filter.id === id);
   return index < 0
     ? { kind: 'filter', role: 'runtime', id, missing: true }
     : { kind: 'filter', role: 'runtime', id, at: `/filters/${index}` };
@@ -430,7 +430,7 @@ function componentDependencies(page: Json, componentAt: string, value: unknown):
   }
   const fields = fieldUses(value).map((use): QueryResult => fieldDependency(page, slots, use));
   const sources = [
-    ...new Set(Object.values(slots).flatMap((id): string[] => sourceClosure(page, String(id)))),
+    ...new Set(Object.values(slots).flatMap((id: unknown): string[] => sourceClosure(page, String(id)))),
   ];
   return [...fields, ...sources.flatMap((id): QueryResult[] => runtimeDependencies(page, id))];
 }

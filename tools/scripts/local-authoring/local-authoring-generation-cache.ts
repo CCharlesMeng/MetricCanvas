@@ -67,7 +67,7 @@ export class KnowledgePartCache {
     key: string,
   ): Promise<{ found: true; value: T } | { found: false }> {
     try {
-      const cached = JSON.parse(await readFile(file, 'utf8'));
+      const cached: { key: unknown; sha256: unknown; value: T } = JSON.parse(await readFile(file, 'utf8'));
       if (cached.key === key && cached.sha256 === digest(JSON.stringify(cached.value))) {
         return { found: true, value: cached.value };
       }

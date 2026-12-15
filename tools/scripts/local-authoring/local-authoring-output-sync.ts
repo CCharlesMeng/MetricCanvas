@@ -5,10 +5,14 @@ type Stats = { written: number; unchanged: number; removed: number };
 const stats: Stats = { written: 0, unchanged: 0, removed: 0 };
 export const getOutputSyncStats = (): Stats => ({ ...stats });
 
+function isMissingFile(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
+}
+
 /** Generated file ownership is unchanged; equal bytes retain their mtime. */
 export async function writeChangedFile(file: string, content: string): Promise<void> {
-  const actual = await readFile(file).catch((error): undefined => {
-    if (error.code === 'ENOENT') {
+  const actual = await readFile(file).catch((error: unknown): undefined => {
+    if (isMissingFile(error)) {
       return undefined;
     }
     throw error;
@@ -25,8 +29,8 @@ export async function writeChangedFile(file: string, content: string): Promise<v
 }
 
 async function generatedFiles(root: string, prefix = ''): Promise<string[]> {
-  const entries = await readdir(path.join(root, prefix), { withFileTypes: true }).catch((error): never[] => {
-    if (error.code === 'ENOENT') {
+  const entries = await readdir(path.join(root, prefix), { withFileTypes: true }).catch((error: unknown): never[] => {
+    if (isMissingFile(error)) {
       return [];
     }
     throw error;
@@ -56,8 +60,8 @@ async function rejectSymlinkParents(root: string, relative: string): Promise<voi
   let current = root;
   for (const part of ['', ...relative.split('/').slice(0, -1)]) {
     current = path.join(current, part);
-    const info = await lstat(current).catch((error): undefined => {
-      if (error.code === 'ENOENT') {
+    const info = await lstat(current).catch((error: unknown): undefined => {
+      if (isMissingFile(error)) {
         return undefined;
       }
       throw error;

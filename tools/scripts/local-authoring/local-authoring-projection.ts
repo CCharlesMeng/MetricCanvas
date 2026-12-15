@@ -27,10 +27,16 @@ const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
 
 function projectReferenceIndex(raw: string, includeErrors: boolean): string {
-  const index = JSON.parse(raw);
+  const index: {
+    semanticSourceDigest?: string;
+    semanticSources?: unknown;
+    modules: Record<string, { sources?: string[] }>;
+    exampleCoverage: Array<{ source?: string }>;
+    branchCoverage: Array<{ negativeWitness?: { source?: string } }>;
+  } = JSON.parse(raw);
   index.semanticSourceDigest = hash(json(index.semanticSources));
   delete index.semanticSources;
-  for (const module of Object.values(index.modules) as Array<{ sources?: string[] }>) {
+  for (const module of Object.values(index.modules)) {
     delete module.sources;
   }
   for (const example of index.exampleCoverage) {
@@ -98,7 +104,7 @@ export function localPageReference(
       if (!includeErrors) {
         outputs.delete(file);
       } else {
-        const excerpt = JSON.parse(content);
+        const excerpt: Record<string, unknown> = JSON.parse(content);
         delete excerpt.fullInput;
         excerpt.note = '仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。';
         outputs.set(file, json(excerpt));
@@ -210,7 +216,7 @@ async function dependencyLicense(
   while (folder !== path.dirname(folder)) {
     const metadataFile = path.join(folder, 'package.json');
     const packageText = await readFile(metadataFile, 'utf8').catch((): undefined => undefined);
-    const metadata = packageText ? JSON.parse(packageText) : undefined;
+    const metadata: { name?: string; version?: string; license?: unknown } | undefined = packageText ? JSON.parse(packageText) : undefined;
     if (packageText && metadata?.name && metadata?.version) {
       files.add(metadataFile);
       inputDigests.set(metadataFile, hash(packageText));
@@ -364,7 +370,7 @@ export function referenceProjection(outputs: Map<string, string>): Map<string, s
         // Valid recommended examples retain their declared capability floor. Only
         // legacy authoring shapes or an actual validation failure need rewriting.
         if (relative.startsWith('examples/') && relative.endsWith('.json')) {
-          const parsed = JSON.parse(content);
+          const parsed: Record<string, unknown> = JSON.parse(content);
           if (
             String(parsed.schemaVersion).startsWith('6.') &&
             !parsed.iocHeader &&

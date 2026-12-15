@@ -159,7 +159,7 @@ function declaration(text: string): Declaration {
 function pageIdentities(pages: Map<string, string>): Map<string, PageIdentity> {
   const result = new Map<string, PageIdentity>();
   for (const content of pages.values()) {
-    const page = JSON.parse(content);
+    const page: Record<string, unknown> = JSON.parse(content);
     if (typeof page.id !== 'string' || !Array.isArray(page.sections)) {
       continue;
     }

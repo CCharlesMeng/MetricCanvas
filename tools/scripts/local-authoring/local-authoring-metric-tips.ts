@@ -15,8 +15,12 @@ type MetricRequest = {
 };
 type BoundMetric = { request: MetricRequest; contract: DocumentObject };
 
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function record(value: unknown): DocumentObject | undefined {
-  return value && typeof value === 'object' && !Array.isArray(value)
+  return value && typeof value === 'object' && !isList(value)
     ? (value as DocumentObject)
     : undefined;
 }
@@ -27,7 +31,7 @@ function key(query: Pick<QueryKey, 'schemaId' | 'queryField'>): string {
 
 export function indexMetricDirectory(input: unknown): MetricCatalog {
   const metrics = record(input)?.metrics;
-  if (!Array.isArray(metrics) || !metrics.length) {
+  if (!isList(metrics) || !metrics.length) {
     throw new TypeError('指标说明目录需提供非空 metrics 数组');
   }
   const catalog = new Map<string, CatalogEntry[]>();
@@ -52,12 +56,12 @@ function catalogEntries(value: unknown, index: number): CatalogEntry[] {
     !/^\S+$/.test(code) ||
     typeof source !== 'string' ||
     !source.trim() ||
-    !Array.isArray(queries) ||
+    !isList(queries) ||
     !queries.length
   ) {
     throw new TypeError(`metrics[${index}] 需提供 code、source 和非空 queries 数组`);
   }
-  return queries.map((value, queryIndex): { code: string; source: string; query: QueryKey } => ({
+  return queries.map((value: unknown, queryIndex): CatalogEntry => ({
     code,
     source,
     query: catalogQuery(value, `metrics[${index}].queries[${queryIndex}]`),
@@ -90,9 +94,9 @@ function catalogDimensions(value: unknown, path: string): Record<string, string[
     Object.entries(dimensions).map(([name, values]): [string, string[]] => {
       if (
         !name.trim() ||
-        !Array.isArray(values) ||
+        !isList(values) ||
         !values.length ||
-        !values.every((value): value is string => typeof value === 'string')
+        !values.every((value: unknown): value is string => typeof value === 'string')
       ) {
         throw new TypeError(`${path}.dimensions.${name} 需为非空字符串数组`);
       }
@@ -114,7 +118,7 @@ function dynamicDimensions(query: DocumentObject): Set<unknown> {
 
 function fixedDimensions(item: DocumentObject, query: DocumentObject): Record<string, string[]> {
   const conditions = record(item.filter)?.dims;
-  if (!Array.isArray(conditions)) {
+  if (!isList(conditions)) {
     return {};
   }
   const dynamic = dynamicDimensions(query);
@@ -146,9 +150,9 @@ function dimensionValues(dimension: DocumentObject | undefined): string[] | unde
   }
   const values = dimension.dim_value_list;
   if (
-    Array.isArray(values) &&
+    isList(values) &&
     values.length &&
-    values.every((value): value is string => typeof value === 'string')
+    values.every((value: unknown): value is string => typeof value === 'string')
   ) {
     return values;
   }
@@ -177,7 +181,7 @@ function singleMetricQuery(
     return;
   }
   const items = record(query.body)?.dsl_list;
-  if (!Array.isArray(items) || items.length !== 1) {
+  if (!isList(items) || items.length !== 1) {
     return;
   }
   const item = record(items[0]);
@@ -204,9 +208,9 @@ function sourceMetricRequest(
   const { item, query, schemaId } = metric;
   const outputs = item.output_metrics;
   if (
-    !Array.isArray(outputs) ||
+    !isList(outputs) ||
     !outputs.includes(queryField) ||
-    outputs.some((output): boolean => record(output)?.alias === queryField)
+    outputs.some((output: unknown): boolean => record(output)?.alias === queryField)
   ) {
     return;
   }
@@ -226,7 +230,7 @@ function rowRequests(
   page: DocumentObject,
   card: DocumentObject,
   row: MetricCardRow,
-): (BoundMetric | undefined)[] {
+): Array<BoundMetric | undefined> {
   const sources = record(page.dataSources);
   const slots = record(card.data);
   return fieldBindingLeaves(row.valueField).map((binding): BoundMetric | undefined => {

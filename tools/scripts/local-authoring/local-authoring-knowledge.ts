@@ -17,7 +17,18 @@ import { KnowledgePartCache, knowledgeAlgorithmIdentity } from './local-authorin
 import { exampleGuideSources } from './local-authoring-guide-sources';
 export { knowledgeSelection, topicClosure } from './local-authoring-knowledge-core';
 export type { AuthoringKnowledge } from './local-authoring-knowledge-core';
-type Json = Record<string, any>;
+type KnowledgeMap = ReferenceMap & {
+  authoringTopics?: Record<string, {
+    module: string;
+    title: string;
+    roots?: string[];
+    headings?: string[];
+    dependencies?: string[];
+  }>;
+  authoringSemanticHeadings?: Record<string, string[]>;
+  authoringRuleBindings?: Parameters<typeof buildRuleBindings>[1];
+  authoringContracts?: Parameters<typeof buildContractBindings>[1];
+};
 
 /** Semantic prose is copied verbatim from the already sanitized local projection.
  * H2 blocks are independently discoverable; an explicit selector fails on rename.
@@ -68,8 +79,8 @@ function baseTopics(model: AuthoringKnowledge): void {
   }
 }
 
-function configuredTopics(model: AuthoringKnowledge, map: Json): void {
-  for (const [id, topic] of Object.entries(map.authoringTopics ?? {}) as Array<[string, Json]>) {
+function configuredTopics(model: AuthoringKnowledge, map: KnowledgeMap): void {
+  for (const [id, topic] of Object.entries(map.authoringTopics ?? {})) {
     const module = model.modules[topic.module];
     if (!module) {
       throw new Error(`Unknown knowledge module: ${topic.module}`);
@@ -106,19 +117,19 @@ export async function localAuthoringKnowledge(
   const cache = new KnowledgePartCache(await knowledgeAlgorithmIdentity(root));
   const sources = await exampleGuideSources(root, reference, cache);
   reference = sources.reference;
-  const map = JSON.parse(
+  const map: KnowledgeMap = JSON.parse(
     await readFile(path.join(root, 'docs/page-metadata/reference-map.json'), 'utf8'),
   );
-  const index = JSON.parse(requiredOutput(reference, 'index.json'));
-  const schema = JSON.parse(requiredOutput(reference, 'schema.json'));
-  const rules = JSON.parse(requiredOutput(reference, 'rules.json')).invariants;
+  const index: { schemaVersion: string; modules: Record<string, { title: string; examples: string[]; rules?: string[] }> } = JSON.parse(requiredOutput(reference, 'index.json'));
+  const schema: AuthoringKnowledge['schema'] = JSON.parse(requiredOutput(reference, 'schema.json'));
+  const rules: Array<{ id: string }> = JSON.parse(requiredOutput(reference, 'rules.json')).invariants;
   const modules: AuthoringKnowledge['modules'] = {};
-  for (const [file, module] of Object.entries(index.modules) as Array<[string, Json]>) {
+  for (const [file, module] of Object.entries(index.modules)) {
     const id = path.posix.basename(file, '.md');
     if (Object.hasOwn(modules, id)) {
       throw new Error(`Duplicate local knowledge module: ${id}`);
     }
-    const moduleRules = rules.filter((rule: Json) => (module.rules ?? []).includes(rule.id));
+    const moduleRules = rules.filter((rule): boolean => (module.rules ?? []).includes(rule.id));
     const text = requiredOutput(reference, file);
     modules[id] = await cache.derive(
       `module:${id}`,
@@ -145,7 +156,7 @@ export async function localAuthoringKnowledge(
     );
   }
   const nodes = await cache.derive('schema-nodes', { schema, map }, () =>
-    referenceNodes(schema, map as ReferenceMap).map(
+    referenceNodes(schema, map).map(
       ({ pointer, path: fieldPath, module, required, schema: node }) => ({
         pointer,
         path: fieldPath,

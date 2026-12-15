@@ -136,7 +136,7 @@ function surfaces(model: QueryKnowledge, node: Location, seen: Set<string>): Sur
   if (schema.$ref) {
     return surfaces(model, schemaLocation(model, schema.$ref, node.owners), visited);
   }
-  const union = schema.oneOf ?? schema.anyOf;
+  const union: Schema[] | undefined = schema.oneOf ?? schema.anyOf;
   if (union) {
     return union.flatMap((item: Schema, index: number): Surface[] =>
       surfaces(model, child(node, schema.oneOf ? 'oneOf' : 'anyOf', String(index), item), visited),
@@ -384,7 +384,7 @@ function navigationChildren(node: Location, key: string, value: unknown): Locati
   if (!Array.isArray(value)) {
     return objectChildren(node, key);
   }
-  const items = node.schema.items;
+  const items: unknown = node.schema.items;
   if (Array.isArray(items)) {
     return items[Number(key)] ? [child(node, 'items', key, items[Number(key)])] : [];
   }
@@ -453,7 +453,7 @@ export function resolveDocumentContext(
 
 /** The root component slot defines component identity; property names do not. */
 function componentDeclarations(model: QueryKnowledge): Set<string> {
-  const items = model.schema.properties?.sections?.items;
+  const items: unknown = model.schema.properties?.sections?.items;
   if (!record(items)) {
     return new Set();
   }

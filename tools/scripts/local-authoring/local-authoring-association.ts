@@ -23,7 +23,7 @@ export function runAssociateDataCli(args: string[]): number {
   }
   try {
     const documentJson = readFileSync(page, 'utf8');
-    const input = JSON.parse(readFileSync(inputFile, 'utf8'));
+    const input: Record<string, unknown> = JSON.parse(readFileSync(inputFile, 'utf8'));
     const baseline = { source: 'file', documentSha256: rawSha256(documentJson) };
     const result =
       operation === 'page.presentation'

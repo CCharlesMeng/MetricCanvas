@@ -163,7 +163,7 @@ function nodePaths(): string[] {
 async function builderIdentity(): Promise<unknown> {
   const main = require.resolve('esbuild');
   const metadataFile = require.resolve('esbuild/package.json');
-  const metadata = JSON.parse(await readFile(metadataFile, 'utf8'));
+  const metadata: { version: unknown } = JSON.parse(await readFile(metadataFile, 'utf8'));
   const nativePackage = `@esbuild/${process.platform}-${process.arch}`;
   const executable = process.platform === 'win32' ? 'esbuild.exe' : 'bin/esbuild';
   const binary =
@@ -256,8 +256,11 @@ async function configDependencies(
   if (parsed.error) {
     throw new Error('Uncacheable invalid resolver config');
   }
-  const config = parsed.config;
-  const extensions = config.extends ? ([config.extends].flat() as string[]) : [];
+  const config: {
+    extends?: string | string[];
+    compilerOptions?: Pick<ts.CompilerOptions, 'paths' | 'baseUrl'>;
+  } = parsed.config;
+  const extensions = config.extends ? [config.extends].flat() : [];
   for (const request of extensions) {
     const parent = extendedConfig(file, request);
     files.add(parent);
@@ -271,7 +274,7 @@ async function configDependencies(
     // Alias candidate discovery needs the full target tree; a conservative name
     // inventory is restricted to configured alias roots, never the whole repo.
     const base = path.resolve(path.dirname(file), config.compilerOptions.baseUrl ?? '.');
-    const targets = Object.values(config.compilerOptions.paths ?? {}).flat() as string[];
+    const targets = Object.values(config.compilerOptions.paths ?? {}).flat();
     const folders = targets.length ? targets.map(aliasFolder) : ['.'];
     for (const folder of folders) {
       await directoryTree(path.resolve(base, folder), directories);

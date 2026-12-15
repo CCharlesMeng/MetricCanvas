@@ -188,7 +188,7 @@ function otherChildren(node: LocatedNode): LocatedNode[] {
     'not',
     'contains',
   ]) {
-    const schema = node.schema[keyword];
+    const schema: Schema | undefined = node.schema[keyword];
     if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
       continue;
     }
@@ -380,7 +380,7 @@ function shapeItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
     id: schemaId(child.pointer),
     name: child.pointer.split('/').at(-1),
   }));
-  const values = (node.schema.enum ?? []).map((value: unknown): { kind: string; value: unknown } => ({ kind: 'enum', value }));
+  const values: Array<{kind: string;value: unknown}> = (node.schema.enum ?? []).map((value: unknown): { kind: string; value: unknown } => ({ kind: 'enum', value }));
   return [...properties, ...branches, ...references, ...nested, ...values];
 }
 
