@@ -5,8 +5,9 @@ import { build } from 'esbuild';
 import type { Component } from 'svelte';
 import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { TableColumn, TableProps } from '@metriccanvas/page/internal';
+import { tableGeometry } from '../src/components/table/layout/table-geometry';
 import type { NamedDataSlots } from '../src/shared/component-data';
 import {
   computeColumnWidthTotal,
@@ -63,6 +64,30 @@ async function loadTable(): Promise<Component<Record<string, unknown>>> {
   };
   return mod.default;
 }
+
+it('checks the table window before observing or attaching scroll handlers', (): void => {
+  const scroll = new EventTarget();
+  const listen = vi.spyOn(scroll, 'addEventListener');
+  const root = {
+    ownerDocument: { defaultView: null },
+    querySelector: (selector: string): EventTarget => (selector === '.scroll' ? scroll : new EventTarget()),
+  } as unknown as HTMLElement;
+  const observe = vi.fn();
+  class Observer {
+    observe = observe;
+  }
+  vi.stubGlobal('ResizeObserver', Observer);
+  vi.stubGlobal('MutationObserver', Observer);
+  try {
+    const action = tableGeometry(root, false);
+    expect((): void => action.update(true)).toThrow(TypeError);
+    expect(listen).not.toHaveBeenCalled();
+    expect(observe).not.toHaveBeenCalled();
+    action.destroy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe('table-layout pure helpers', (): void => {
   it('computes unique expansion keys excluding duplicates and undefined', (): void => {

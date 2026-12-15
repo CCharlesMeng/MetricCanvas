@@ -40,6 +40,35 @@ function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }) {
 }
 
 describe('table overflow tooltip', (): void => {
+  it.each(['panel', 'window'])('registers no handlers without a %s', (missing): void => {
+    const anchor = new EventTarget();
+    const panel = new EventTarget();
+    const doc = Object.assign(new EventTarget(), {
+      defaultView: missing === 'window' ? null : new EventTarget(),
+    });
+    const root = Object.assign(new EventTarget(), {
+      ownerDocument: doc,
+      querySelector(selector: string): EventTarget | null {
+        if (selector === '.cell-text') {
+          return anchor;
+        }
+        return missing === 'panel' ? null : panel;
+      },
+    });
+    const listeners = [
+      vi.spyOn(anchor, 'addEventListener'),
+      vi.spyOn(root, 'addEventListener'),
+      vi.spyOn(panel, 'addEventListener'),
+      vi.spyOn(doc, 'addEventListener'),
+    ];
+    expect((): void => {
+      overflowTooltip(root as unknown as HTMLElement, '说明');
+    }).toThrow(TypeError);
+    for (const listen of listeners) {
+      expect(listen).not.toHaveBeenCalled();
+    }
+  });
+
   it('uses rendered overflow instead of a character-count threshold', (): void => {
     expect(
       hasCellOverflow({ scrollWidth: 80, clientWidth: 80, scrollHeight: 21, clientHeight: 21 }),

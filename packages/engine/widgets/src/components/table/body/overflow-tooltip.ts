@@ -10,10 +10,15 @@ export function overflowTooltip(
   root: HTMLElement,
   text: string,
 ): { update(value: string): void; destroy(): void } {
-  const anchor = root.querySelector<HTMLElement>('.cell-text')!;
-  const panel = root.querySelector<HTMLElement>('[role="tooltip"]')!;
+  const cell = root.querySelector<HTMLElement>('.cell-text');
+  const tooltip = root.querySelector<HTMLElement>('[role="tooltip"]');
   const doc = root.ownerDocument;
-  const win = doc.defaultView!;
+  if (!cell || !tooltip || !doc.defaultView) {
+    throw new TypeError('An overflow tooltip requires its cell, panel and window.');
+  }
+  const anchor = cell;
+  const panel = tooltip;
+  const win = doc.defaultView;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function cancelClose(): void {

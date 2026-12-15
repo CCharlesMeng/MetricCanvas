@@ -20,7 +20,11 @@ export function tableGeometry(
     }
     const table = targetTable;
     const scroll = targetScroll;
-    const win = root.ownerDocument.defaultView!;
+    const view = root.ownerDocument.defaultView;
+    if (!view) {
+      throw new TypeError('Table geometry requires a document window.');
+    }
+    const win = view;
     let frame = 0;
     const observed = new Set<Element>();
     const resize = new ResizeObserver(schedule);
