@@ -8,9 +8,7 @@ export function timeControlLimits(filter:FilterDeclaration,context:TimeControlCo
  if(!filter.availability)return result;
  const fact=periodFact(context.snapshot,filter.availability.fact,context.revision);
  if (fact.status !== 'ready') {
-  let reason = '期间事实不可用';
-  if (fact.status === 'loading') reason = '等待期间事实';
-  else if (fact.status === 'empty') reason = '暂无期间数据';
+  const reason = ({ loading: '等待期间事实', empty: '暂无期间数据' } as Record<string, string>)[fact.status] ?? '期间事实不可用';
   return { ...result, reason };
  }
  const maximum=fact[filter.availability.max];if(!maximum)return {...result,reason:'完成期间事实未提供'};
