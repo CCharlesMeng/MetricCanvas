@@ -190,7 +190,7 @@ it('exports every child when the combined row count exceeds 10000', async (): Pr
   const childLimits: Array<number | undefined> = [];
   const gateway = {
     ...sim.gateway,
-    async fetchData(...args: Parameters<typeof sim.gateway.fetchData>) {
+    async fetchData(...args: Parameters<typeof sim.gateway.fetchData>): Promise<DataGatewayResult> {
       const [query] = args;
       if (!query.fieldMappings['office-id']) {
         return sim.gateway.fetchData(...args);

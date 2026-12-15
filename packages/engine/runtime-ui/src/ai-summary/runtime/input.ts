@@ -9,11 +9,19 @@ import {
   resolveDataSourceFields,
   type AiSummaryProps,
   type DataSnapshot,
+  type FieldDefinition,
+  type Row,
   type Page,
   type EffectiveQuery,
   type TabSelections,
 } from '@metriccanvas/page/internal';
-import type { PageDataSnapshots, FilterValue, FilterValues } from '../../../../runtime/src';
+import type {
+  PageDataSnapshots,
+  FilterValue,
+  FilterValues,
+  TimePointFilterValue,
+  TimeRangeFilterValue,
+} from '../../../../runtime/src';
 import type { AiSummaryContextInfo, AiSummaryDataSource } from '../types';
 import { semanticHtmlInstructions } from '../../../../widgets/src/internal';
 
@@ -125,7 +133,7 @@ function summaryDataSource(
   const source = runtime.page.dataSources[definition.source];
   const available = resolveDataSourceFields(source);
   const fields = Object.fromEntries(
-    definition.fields.map((binding) => [
+    definition.fields.map((binding): [string, FieldDefinition & { label: string }] => [
       binding.field,
       { ...available[binding.field], label: binding.term },
     ]),
@@ -154,8 +162,8 @@ function selectSnapshot(snapshot: DataSnapshot, fields: string[]): DataSnapshot 
   }
   return {
     ...snapshot,
-    rows: snapshot.rows.map((row) =>
-      Object.fromEntries(fields.map((field) => [field, row[field] ?? null])),
+    rows: snapshot.rows.map((row): Row =>
+      Object.fromEntries(fields.map((field): [string, Row[string]] => [field, row[field] ?? null])),
     ),
   };
 }
@@ -169,7 +177,7 @@ function headerTimeFilters(runtime: AiSummaryRuntimeContext): Record<string, Fil
     ),
   );
   return Object.fromEntries(
-    [...ids].sort().flatMap((id) => {
+    [...ids].sort().flatMap((id): [] | [[string, TimePointFilterValue | TimeRangeFilterValue]] => {
       const value = runtime.filters.get(id);
       return value && (value.type === 'timePoint' || value.type === 'timeRange')
         ? [[id, value]]

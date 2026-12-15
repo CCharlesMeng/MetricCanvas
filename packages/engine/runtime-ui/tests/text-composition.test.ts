@@ -3,6 +3,7 @@ import fixture from '../../../../pages/capabilities/report/report-filters-and-qu
 import { parsePage } from '@metriccanvas/page';
 import {
   collectFilterTextValueReferences,
+  type ReportHeaderProps,
   resolveParamTextValues,
 } from '@metriccanvas/page/internal';
 import {
@@ -33,7 +34,7 @@ describe('composed report title state and export', (): void => {
     const stop = state.subscribe((values): void => {
       shown = filterTextPage(loaded, bindings, values);
     });
-    function titleProps(page: typeof shown) {
+    function titleProps(page: typeof shown): ReportHeaderProps {
       const section = page.sections.find((s): boolean => s.id === 'title-composition');
       const header = section?.components[0];
       if (header?.type !== 'reportHeader') {

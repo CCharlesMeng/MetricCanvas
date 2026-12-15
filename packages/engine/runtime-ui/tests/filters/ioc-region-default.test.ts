@@ -49,7 +49,7 @@ it('prefers global over the first candidate and consumes the default only once',
   expect(defaults.take(receipts(), 'context')).toBeUndefined();
 });
 it('uses the first enabled node and its own level when global is absent or disabled', (): void => {
-  const candidates = nodes.map((node) => ({ ...node, disabled: node.value === '全球' }));
+  const candidates = nodes.map((node): FilterCandidate & { disabled: boolean } => ({ ...node, disabled: node.value === '全球' }));
   expect(
     createIocRegionDefault(page(), '', new Map(), false).take(receipts(candidates), 'context'),
   ).toMatchObject({ dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] });
@@ -112,7 +112,7 @@ it('does not reseed after a user selection or clear, or select disabled-only tre
   expect(defaults.take(receipts(), 'context')).toBeUndefined();
   expect(
     createIocRegionDefault(page(), '', new Map(), false).take(
-      receipts(nodes.map((node) => ({ ...node, disabled: true }))),
+      receipts(nodes.map((node): FilterCandidate & { disabled: true } => ({ ...node, disabled: true }))),
       'context',
     ),
   ).toBeUndefined();

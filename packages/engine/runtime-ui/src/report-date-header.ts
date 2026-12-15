@@ -13,7 +13,7 @@ export function headerDateDeclarations(
   props: ReportHeaderProps,
   declarations: readonly FilterDeclaration[],
 ): FilterDeclaration[] {
-  return (props.filterIds ?? []).flatMap((id) => declarations.find((f): boolean => f.id === id) ?? []);
+  return (props.filterIds ?? []).flatMap((id): FilterDeclaration | never[] => declarations.find((f): boolean => f.id === id) ?? []);
 }
 
 /** 6.13/6.14 的只读兼容；6.15 文本只由显式引用决定。 */

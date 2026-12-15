@@ -10,6 +10,18 @@ import {
   filterTableRowsByHeaders,
 } from '../src/table/state';
 
+interface TableTab {
+  id: string;
+  label: string;
+  components: Array<{
+    id: string;
+    type: 'table';
+    layout: { span: number };
+    data: { main: string };
+    props: { columns: Array<{ field: string }>; pagination: { mode: 'local'; pageSize: number } };
+  }>;
+}
+
 const view: TableViewState = {
   pageIndex: 2,
   sort: [{ field: 'amount', direction: 'desc' }],
@@ -34,7 +46,7 @@ const page: Page = {
           type: 'tabContainer',
           layout: { span: 12 },
           props: {
-            tabs: ['A', 'B'].map((id) => ({
+            tabs: ['A', 'B'].map((id): TableTab => ({
               id,
               label: id,
               components: [

@@ -130,7 +130,7 @@ function singleDisplaySheet(
   const header = headerRows(layout, component, locale).map((row): string[] =>
     row.map((cell): string => (cell ? String(cell.value) : '')),
   );
-  const rows = projected.map((row, index) => {
+  const rows = projected.map((row, index): McExportSheet['rows'][number] => {
     signal.throwIfAborted();
     const cells: McExportSheet['rows'][number] = layout.leaves.map((column): string =>
       displayCell(column, row, data, locale),

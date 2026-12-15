@@ -87,7 +87,10 @@ it('removes only the remote column predicate and keeps fixed business conditions
   table.props.pagination = { mode: 'query' };
   const source = page.dataSources.records;
   source.fields = Object.fromEntries(
-    Object.entries(source.fields).map(([name, field]) => [name, { ...field, queryField: name }]),
+    Object.entries(source.fields).map(([name, field]): [string, typeof field & { queryField: string }] => [
+      name,
+      { ...field, queryField: name },
+    ]),
   );
   source.source = {
     type: 'query',

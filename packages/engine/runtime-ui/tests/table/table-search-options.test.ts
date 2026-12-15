@@ -1,3 +1,4 @@
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { type Page, parsePage } from '@metriccanvas/page';
@@ -152,7 +153,7 @@ it.each([true, false])(
     const row = { code: '00123', name: '星河项目', owner: '张三', amount: 100 };
     const calls: string[] = [];
     const stream = orchestrate(page, {
-      async fetchData(query) {
+      async fetchData(query): Promise<DataGatewayResult> {
         const field = query.search?.queryFields[0] ?? 'initial';
         calls.push(field);
         if (field === 'search_demo_name') {

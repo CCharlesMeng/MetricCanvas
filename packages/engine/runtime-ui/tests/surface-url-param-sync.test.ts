@@ -3,6 +3,7 @@ import {
   derivePageCapabilities,
   type FilterDeclaration,
   type NavigationTarget,
+  type PageParamValue,
 } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { createFilterState } from '../../runtime/src';
@@ -100,7 +101,7 @@ function createHarness(
     getPreparingFilters: (): never[] => [],
     getBlockedFilters: (): string[] => options.blockedFilters ?? [],
     getFilterValues: (): typeof currentFilters => currentFilters,
-    getPageParams: () => new Map(),
+    getPageParams: (): Map<string, PageParamValue> => new Map(),
     getCandidateClock: (): Date => new Date('2026-06-01T00:00:00Z'),
     getFilterState: (): ReturnType<typeof createFilterState> => filterState,
     getInitialSearch: (): string => options.initialSearch ?? '',
@@ -361,7 +362,8 @@ describe('surface/url-param-sync', (): void => {
   it('loads target input contracts asynchronously and respects abort disposal', async (): Promise<void> => {
     const h = createHarness();
     expect(targetInputKeyForPage({ phase: 'loading' })).toBe('[]');
-    const dispose = h.controller.loadTargetInputs(['/target-a'], async () => ({
+    type TargetInputs = { pageId: string; params: never[]; filters: never[] };
+    const dispose = h.controller.loadTargetInputs(['/target-a'], async (): Promise<TargetInputs> => ({
       pageId: 'target-a',
       params: [],
       filters: [],

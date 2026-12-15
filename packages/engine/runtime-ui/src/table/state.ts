@@ -1,6 +1,11 @@
 import { sourceFilterIds } from '@metriccanvas/page/internal';
 import type { Page } from '@metriccanvas/page';
-import { flattenPageComponents, conditionSourceIds, type Row } from '@metriccanvas/page/internal';
+import {
+  flattenPageComponents,
+  conditionSourceIds,
+  type Row,
+  type TableHeaderFilters,
+} from '@metriccanvas/page/internal';
 import type { FilterValues } from '../../../runtime/src';
 import type { TableHeaderFilterValue, TableViewState } from '../../../widgets/src/internal';
 import { changedFilters } from '../filters/filter-changes';
@@ -49,14 +54,15 @@ export function resetFilteredTablePages(
 export { sortTableRows } from '@metriccanvas/data-execution/runtime';
 import { filterTableRowsByHeaders as evaluate } from '@metriccanvas/data-execution/runtime';
 import { normalizeHeaderDraft } from './controller';
+
+type HeaderInput = TableHeaderFilters[string] | TableHeaderFilterValue;
+
 export function filterTableRowsByHeaders(
   rows: readonly Row[],
-  filters:
-    | import('@metriccanvas/page/internal').TableHeaderFilters
-    | Readonly<Record<string, TableHeaderFilterValue>>,
+  filters: TableHeaderFilters | Readonly<Record<string, TableHeaderFilterValue>>,
 ): Row[] {
   const normalized = Object.fromEntries(
-    Object.entries(filters).flatMap(([field, value]) => {
+    Object.entries<HeaderInput>(filters).flatMap(([field, value]): [] | [[string, HeaderInput]] => {
       if (value.mode === 'select' && 'all' in value && value.all) {
         return [];
       }
@@ -72,5 +78,5 @@ export function filterTableRowsByHeaders(
       return applied ? [[field, applied]] : [];
     }),
   );
-  return evaluate(rows, normalized as import('@metriccanvas/page/internal').TableHeaderFilters);
+  return evaluate(rows, normalized as TableHeaderFilters);
 }

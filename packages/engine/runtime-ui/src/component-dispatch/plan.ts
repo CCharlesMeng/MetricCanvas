@@ -226,8 +226,51 @@ type ExhaustiveDispatchShape = {
   };
 };
 
+interface DirectPlan<K extends Component['type']> {
+  type: K;
+  host: typeof DIRECT_HOST;
+}
+
+interface HeaderPlan extends DirectPlan<'iocHeader'> {
+  sticky: boolean;
+  staticView: boolean;
+  binding: NonNullable<RenderEntry['iocHeader']>;
+}
+
+interface ButtonPlan extends DirectPlan<'button'> {
+  buttonId: string;
+  label: string;
+  disabled: boolean;
+  onclick: () => void;
+}
+
+interface ReportHeaderPlan extends DirectPlan<'reportHeader'> {
+  props: {
+    props: ComponentOfType<'reportHeader'>['props'];
+    period: string | undefined;
+    controls: ComponentDispatchRuntime['headerControls'];
+    onback: ComponentDispatchRuntime['onback'];
+    exportMode: boolean;
+  };
+}
+
+interface TextPlan extends DirectPlan<'text'> {
+  props: { props: ComponentOfType<'text'>['props']; links: RenderEntry['textLinks'] };
+}
+
+interface WidgetPlan<K extends Component['type'], Events extends object = Record<never, never>> {
+  type: K;
+  host: WidgetHostEnvelope;
+  props: { data: MainDataSlots; props: ComponentOfType<K>['props'] } & Events;
+}
+
+type ChartPlan<K extends ChartDiagnosticContext['componentType'], Event extends string> = WidgetPlan<
+  K,
+  { diagnostic: ChartDiagnosticContext } & Record<Event, ReturnType<typeof rowClickAdapter>>
+>;
+
 export const COMPONENT_DISPATCH = {
-  iocHeader: ({ component, entry, runtime }: ComponentDispatchContext<'iocHeader'>) => ({
+  iocHeader: ({ component, entry, runtime }: ComponentDispatchContext<'iocHeader'>): HeaderPlan => ({
     type: 'iocHeader' as const,
     host: DIRECT_HOST,
     sticky: !runtime.exportMode,
@@ -257,7 +300,7 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  button: ({ component, entry, state, runtime }: ComponentDispatchContext<'button'>) => ({
+  button: ({ component, entry, state, runtime }: ComponentDispatchContext<'button'>): ButtonPlan => ({
     type: 'button' as const,
     host: DIRECT_HOST,
     buttonId: component.id,
@@ -269,7 +312,7 @@ export const COMPONENT_DISPATCH = {
     onclick: (): void => entry.onchartclick?.({}),
   }),
 
-  reportHeader: ({ component, runtime }: ComponentDispatchContext<'reportHeader'>) => ({
+  reportHeader: ({ component, runtime }: ComponentDispatchContext<'reportHeader'>): ReportHeaderPlan => ({
     type: 'reportHeader' as const,
     host: DIRECT_HOST,
     props: {
@@ -281,7 +324,7 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  text: ({ component, entry }: ComponentDispatchContext<'text'>) => ({
+  text: ({ component, entry }: ComponentDispatchContext<'text'>): TextPlan => ({
     type: 'text' as const,
     host: DIRECT_HOST,
     props: { props: component.props, links: entry.textLinks },
@@ -372,7 +415,7 @@ export const COMPONENT_DISPATCH = {
     };
   },
 
-  barChart: (ctx: ComponentDispatchContext<'barChart'>) => ({
+  barChart: (ctx: ComponentDispatchContext<'barChart'>): ChartPlan<'barChart', 'onbarclick'> => ({
     type: 'barChart' as const,
     host: hostFor(ctx),
     props: {
@@ -383,7 +426,7 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  lineChart: (ctx: ComponentDispatchContext<'lineChart'>) => ({
+  lineChart: (ctx: ComponentDispatchContext<'lineChart'>): ChartPlan<'lineChart', 'onpointclick'> => ({
     type: 'lineChart' as const,
     host: hostFor(ctx),
     props: {
@@ -394,7 +437,7 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  pieChart: (ctx: ComponentDispatchContext<'pieChart'>) => ({
+  pieChart: (ctx: ComponentDispatchContext<'pieChart'>): ChartPlan<'pieChart', 'onsliceclick'> => ({
     type: 'pieChart' as const,
     host: hostFor(ctx),
     props: {
@@ -405,7 +448,7 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  rankingCard: (ctx: ComponentDispatchContext<'rankingCard'>) => ({
+  rankingCard: (ctx: ComponentDispatchContext<'rankingCard'>): WidgetPlan<'rankingCard', { onrowclick: RenderEntry['onchartclick'] }> => ({
     type: 'rankingCard' as const,
     host: hostFor(ctx),
     props: {
@@ -415,31 +458,31 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  rankingDetailCard: (ctx: ComponentDispatchContext<'rankingDetailCard'>) => ({
+  rankingDetailCard: (ctx: ComponentDispatchContext<'rankingDetailCard'>): WidgetPlan<'rankingDetailCard'> => ({
     type: 'rankingDetailCard' as const,
     host: hostFor(ctx),
     props: { data: ctx.state.mainData, props: ctx.component.props },
   }),
 
-  keyValuePanel: (ctx: ComponentDispatchContext<'keyValuePanel'>) => ({
+  keyValuePanel: (ctx: ComponentDispatchContext<'keyValuePanel'>): WidgetPlan<'keyValuePanel'> => ({
     type: 'keyValuePanel' as const,
     host: hostFor(ctx),
     props: { data: ctx.state.mainData, props: ctx.component.props },
   }),
 
-  categoryBreakdown: (ctx: ComponentDispatchContext<'categoryBreakdown'>) => ({
+  categoryBreakdown: (ctx: ComponentDispatchContext<'categoryBreakdown'>): WidgetPlan<'categoryBreakdown'> => ({
     type: 'categoryBreakdown' as const,
     host: hostFor(ctx),
     props: { data: ctx.state.mainData, props: ctx.component.props },
   }),
 
-  fieldText: (ctx: ComponentDispatchContext<'fieldText'>) => ({
+  fieldText: (ctx: ComponentDispatchContext<'fieldText'>): WidgetPlan<'fieldText'> => ({
     type: 'fieldText' as const,
     host: hostFor(ctx),
     props: { data: ctx.state.mainData, props: ctx.component.props },
   }),
 
-  gauge: (ctx: ComponentDispatchContext<'gauge'>) => ({
+  gauge: (ctx: ComponentDispatchContext<'gauge'>): WidgetPlan<'gauge', { onclick: ReturnType<typeof dispatchGaugeClick> }> => ({
     type: 'gauge' as const,
     host: hostFor(ctx),
     props: {

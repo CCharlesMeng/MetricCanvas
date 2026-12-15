@@ -17,7 +17,7 @@ export function selectHeaderFilters(
   declarations: readonly FilterDeclaration[],
   filterIds: readonly string[] = [],
 ): FilterDeclaration[] {
-  return filterIds.flatMap((id) => declarations.find((filter): boolean => filter.id === id) ?? []);
+  return filterIds.flatMap((id): FilterDeclaration | never[] => declarations.find((filter): boolean => filter.id === id) ?? []);
 }
 
 export function placeHeaderFilterRows(
@@ -28,7 +28,7 @@ export function placeHeaderFilterRows(
     return { primary: declarations };
   }
   const visibleIds = new Set(declarations.map((filter): string => filter.id));
-  const filterRows = rows.flatMap((row) => {
+  const filterRows = rows.flatMap((row): Array<{ key: string; title: string | undefined; filterIds: string[] }> => {
     const filterIds = row.filterIds.filter((id): boolean => visibleIds.has(id));
     return filterIds.length ? [{ key: row.filterIds[0], title: row.title, filterIds }] : [];
   });

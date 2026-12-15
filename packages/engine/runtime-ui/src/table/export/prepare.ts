@@ -175,6 +175,12 @@ export async function prepareTableExport(input: TableExportInput): Promise<Named
 
 const MISSING_DETAIL_RESULTS = '详情表格缺少完整结果';
 
+interface DetailExportSlot {
+  fields: ReturnType<typeof resolveDataSourceFields>;
+  snapshot: ReturnType<typeof detailSnapshot>;
+  displayDictionaries?: ReturnType<typeof freezeDisplayDictionaries>;
+}
+
 /** Complete detail snapshots are already bound to the clicked row's query scope. */
 export function detailExportData(
   page: Page,
@@ -186,7 +192,7 @@ export function detailExportData(
   const frozen = freezeDisplayDictionaries(displayDictionaries, snapshots);
   const frozenSets = freezeValueSets(valueSets, snapshots);
   const data = Object.fromEntries(
-    Object.entries(component.data).map(([slot, id]) => {
+    Object.entries(component.data).map(([slot, id]): [string, DetailExportSlot] => {
       const snapshot = snapshots.get(id);
       const count = snapshot?.status === 'ready' ? snapshot.rows.length : 0;
       if (

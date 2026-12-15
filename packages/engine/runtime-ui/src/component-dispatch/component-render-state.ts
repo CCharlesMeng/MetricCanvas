@@ -93,13 +93,20 @@ export type HostEnvelope = DirectHostEnvelope | WidgetHostEnvelope;
 
 export const DIRECT_HOST: DirectHostEnvelope = { mode: 'direct' };
 
+interface PlaceholderSlot {
+  fields: ComponentDataSlot['fields'];
+  diagnostics: ComponentDataSlot['diagnostics'];
+  sourceStatus: 'error' | 'loading';
+  snapshot: { status: 'ready'; rows: never[] };
+}
+
 export function placeholderSlots(
   component: Component,
   data: NamedDataSlots,
   status: 'error' | 'loading',
 ): NamedDataSlots {
   return Object.fromEntries(
-    Object.keys(component.data ?? {}).map((slot) => [
+    Object.keys(component.data ?? {}).map((slot): [string, PlaceholderSlot] => [
       slot,
       {
         fields: data[slot]?.fields ?? {},

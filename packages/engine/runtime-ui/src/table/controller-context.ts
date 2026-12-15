@@ -136,11 +136,16 @@ export function normalizeHeaderDraft(
   };
 }
 
+type NumberRangeDraft = Extract<TableHeaderFilterValue, { mode: 'numberRange' }>;
+type HeaderEntry =
+  | [string, NumberRangeDraft]
+  | [string, Exclude<TableHeaderFilterValue, NumberRangeDraft>];
+
 export function renderTableHeaders(
   headers: TableHeaderFilters,
 ): Record<string, TableHeaderFilterValue> {
   return Object.fromEntries(
-    Object.entries(headers).map(([field, value]) => {
+    Object.entries(headers).map(([field, value]): HeaderEntry => {
       if (value.mode === 'numberRange') {
         return [
           field,
@@ -216,7 +221,7 @@ export function localTableSession(
     session = createTableSession(
       defaultTableView(ctx.page, declaration, conditionContext, base),
       ctx.changed,
-      (view) =>
+      (view): TableQueryView =>
         normalizeTableSelectView(ctx.page, table.data.main, declaration.props.columns, view),
     );
     ctx.sessions.set(table.id, session);

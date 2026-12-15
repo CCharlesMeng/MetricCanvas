@@ -250,10 +250,10 @@ describe('chart-series-visibility', (): void => {
         expect.any(Object),
         expect.objectContaining({ show: false, name: '', splitLine: { show: false } }),
       ]);
-      expect(seriesOf(hidden).map((series) => series.data)).toEqual(
+      expect(seriesOf(hidden).map((series): MixedSeries['data'] => series.data)).toEqual(
         seriesOf(shown)
           .slice(0, 2)
-          .map((series) => series.data),
+          .map((series): MixedSeries['data'] => series.data),
       );
       expect(seriesOf(hidden)[1]).toMatchObject({
         lineStyle: { type: 'dashed' },
@@ -398,7 +398,7 @@ describe('chart-series-visibility', (): void => {
     const props = projectChartSeries(declaration, (series): boolean => !series.visibleWhen);
     const result = mixed(props, data);
     expect(seriesOf(result).map((series): string | number | undefined => series.name)).toEqual(['C', 'A']);
-    expect(seriesOf(result).map((series) => series.itemStyle?.color)).toEqual([
+    expect(seriesOf(result).map((series): NonNullable<MixedSeries['itemStyle']>['color'] => series.itemStyle?.color)).toEqual([
       '#333333',
       '#111111',
     ]);

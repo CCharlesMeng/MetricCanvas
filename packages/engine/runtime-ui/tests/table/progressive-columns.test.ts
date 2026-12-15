@@ -204,7 +204,7 @@ describe('progressive table hyperlink navigation', (): void => {
           getScreenProgress: (id: string): typeof options.progress => (id === 'projects' ? options.progress : undefined),
           getQueryPageSize: (): number => 10,
         }) as never,
-      getActiveGateway: () => ({ fetchData: vi.fn() }),
+      getActiveGateway: (): { fetchData: import('vitest').Mock } => ({ fetchData: vi.fn() }),
       getTableController: (): never =>
         ({
           render: (): { pageIndex: number; sort: never[]; headerFilters: {} } => ({ pageIndex: 0, sort: [], headerFilters: {} }),

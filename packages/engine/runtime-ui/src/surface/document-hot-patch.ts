@@ -1,6 +1,7 @@
 import { canonicalizeJson, type Page } from '@metriccanvas/page';
 import {
   type Condition,
+  type FieldBinding,
   type Component,
   collectFilterTextValueReferences,
   derivePageCapabilities,
@@ -51,7 +52,15 @@ export interface DocumentHotPatchInput {
   hasSessionSearch?: boolean;
 }
 
-function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined) {
+type NullableFields<T, K extends keyof T> = {
+  [P in K]-?: NonNullable<T[P]> | null;
+};
+
+type HeaderSignature = NullableFields<IocHeaderDeclaration, 'readOnly' | 'filterIds' | 'components'> & {
+  filterRows: string[][] | null;
+};
+
+function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined): HeaderSignature | null {
   if (!header) {
     return null;
   }
@@ -63,9 +72,21 @@ function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined) {
   };
 }
 
+type SearchSignature = {
+  visibleWhen: Condition | null;
+  enabledWhen: Condition | null;
+} & (
+  | { fields: string[]; defaultValue?: undefined; options?: undefined }
+  | {
+      fields?: undefined;
+      defaultValue: string | null;
+      options: Array<{ value: string; field: string | { data: string; field: string } }>;
+    }
+);
+
 function tableSearchSemanticSignature(
   search: NonNullable<TableComponent['props']['toolbar']>['search'],
-) {
+): SearchSignature | null {
   if (!search) {
     return null;
   }
@@ -109,7 +130,11 @@ function tableColumnNodeSignature(node: TableColumnNode): unknown {
   };
 }
 
-function tableColumnsSemanticSignature(columns: readonly TableColumnNode[]) {
+type ColumnSignature =
+  | { conditional: boolean; tree: Array<ReturnType<typeof tableColumnNodeSignature>>; semanticLeaves?: undefined }
+  | { conditional: boolean; semanticLeaves: string[]; tree?: undefined };
+
+function tableColumnsSemanticSignature(columns: readonly TableColumnNode[]): ColumnSignature {
   if (hasColumnConditions(columns)) {
     return { conditional: true, tree: columns.map(tableColumnNodeSignature) };
   }
@@ -129,7 +154,15 @@ function tableColumnsSemanticSignature(columns: readonly TableColumnNode[]) {
   return { conditional: false, semanticLeaves };
 }
 
-function tablePropsSemanticSignature(component: TableComponent) {
+type TableSignature = NullableFields<
+  TableComponent['props'],
+  'pagination' | 'defaultSort' | 'rowVisibleWhen' | 'pinnedTop' | 'rowKey' | 'rowKindField' | 'rowExpansion'
+> & {
+  search: SearchSignature | null;
+  columns: ColumnSignature;
+};
+
+function tablePropsSemanticSignature(component: TableComponent): TableSignature {
   return {
     pagination: component.props.pagination ?? null,
     defaultSort: component.props.defaultSort ?? null,
@@ -141,6 +174,11 @@ function tablePropsSemanticSignature(component: TableComponent) {
     rowExpansion: component.props.rowExpansion ?? null,
     columns: tableColumnsSemanticSignature(component.props.columns),
   };
+}
+
+interface SeriesSignature {
+  visibleWhen: Condition | null;
+  field: FieldBinding | null | undefined;
 }
 
 function chartPropsSemanticSignature(
@@ -155,12 +193,22 @@ function chartPropsSemanticSignature(
     axisField:
       component.type === 'barChart' ? component.props.categoryField : component.props.xField,
     seriesField: component.props.seriesField ?? null,
-    series: component.props.series.map((series) => ({
+    series: component.props.series.map((series): SeriesSignature => ({
       visibleWhen: series.visibleWhen ?? null,
       field: 'field' in series ? series.field : null,
     })),
     actions: component.props.actions ?? null,
   };
+}
+
+interface MetricChangeSignature {
+  field: FieldBinding;
+  visibleWhen: Condition | null;
+}
+
+interface MetricRowSignature {
+  valueField: FieldBinding;
+  changes: MetricChangeSignature[] | undefined;
 }
 
 function metricCardPropsSemanticSignature(component: Extract<Component, { type: 'metricCard' }>) {
@@ -171,9 +219,9 @@ function metricCardPropsSemanticSignature(component: Extract<Component, { type: 
   }
   return {
     conditional: true,
-    rows: rows.map((row) => ({
+    rows: rows.map((row): MetricRowSignature => ({
       valueField: row.valueField,
-      changes: row.changes?.map((change) => ({
+      changes: row.changes?.map((change): MetricChangeSignature => ({
         field: change.field,
         visibleWhen: change.visibleWhen ?? null,
       })),
@@ -183,9 +231,15 @@ function metricCardPropsSemanticSignature(component: Extract<Component, { type: 
   };
 }
 
+interface TabSignature {
+  defaultTab: string | null;
+  initialTabUrlParam: string | null;
+  tabs: Array<{ id: string; visibleWhen: Condition | null; childIds: string[] }>;
+}
+
 function tabContainerPropsSemanticSignature(
   component: Extract<Component, { type: 'tabContainer' }>,
-) {
+): TabSignature {
   return {
     defaultTab: component.props.defaultTab ?? null,
     initialTabUrlParam: component.props.initialTabUrlParam ?? null,

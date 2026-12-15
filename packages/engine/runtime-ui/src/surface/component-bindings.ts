@@ -9,6 +9,7 @@ import type { Page } from '@metriccanvas/page';
 import {
   type Component,
   type ComponentCapabilities,
+  type ComponentAction,
   type DataSnapshot,
   dataSourceRowFilter,
   type DimensionFilterDeclaration,
@@ -56,6 +57,8 @@ import type {
   SurfaceLifecycleSnapshot,
 } from './types';
 import type { UrlParamSyncController } from './url-param-sync';
+
+type ResolvedLink = ReturnType<UrlParamSyncController['textLink']>;
 
 export interface ComponentBindingsDeps {
   rowScopeInstanceId: string;
@@ -375,7 +378,7 @@ export class SurfaceComponentBindings {
     }
   }
 
-  private componentActions(component: Component) {
+  private componentActions(component: Component): ComponentAction[] {
     if (component.type === 'button') {
       return [component.props.action];
     }
@@ -506,11 +509,11 @@ export class SurfaceComponentBindings {
     onchartclick: this.chartClickHandler,
     onmapback: this.deps.iocNav.mapBackHandler,
     onmetriclink: this.metricLinkHandler,
-    metricHref: (child) => (row): string | undefined => this.componentHref(child, row),
+    metricHref: (child): (row: Row) => string | undefined => (row): string | undefined => this.componentHref(child, row),
     map: this.deps.iocNav.mapOverride,
-    textLinks: (child) =>
+    textLinks: (child): ResolvedLink[] =>
       child.type === 'text'
-        ? (child.props.links ?? []).map((link) => this.deps.urlSync.textLink(link))
+        ? (child.props.links ?? []).map((link): ResolvedLink => this.deps.urlSync.textLink(link))
         : [],
   });
 }

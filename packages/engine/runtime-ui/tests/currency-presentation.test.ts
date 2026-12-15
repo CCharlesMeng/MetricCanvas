@@ -11,7 +11,16 @@ import { createTableController } from '../src/table/controller';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import ExcelJS from 'exceljs';
-import { requiredFixture } from '../../runtime/tests/required-fixture';
+import { type FixtureBatch, requiredFixture } from '../../runtime/tests/required-fixture';
+
+type CurrencyRow = {
+  project: string;
+  'base-cny': number;
+  'fee-cny': number;
+  'base-usd': number;
+  'fee-usd': number;
+  scope: string;
+};
 function fixture(): Page {
   const parsed = parsePage(
     JSON.parse(
@@ -77,7 +86,7 @@ it('freezes the selected columns, metadata and query filters before async export
     state: { filters, tables: {}, headerFilters: {}, currentYear: 2026 },
     controller: new AbortController(),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<FixtureBatch<CurrencyRow>> {
         await pending;
         return {
           rows: [

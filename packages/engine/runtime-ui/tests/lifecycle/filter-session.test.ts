@@ -105,6 +105,14 @@ function finalizationSessionDocument(id: string): PageDocument {
   };
 }
 
+interface RegionSessionInput {
+  document: ReturnType<typeof regionQueryDocument>;
+  dataGateway: RuntimeDataGateway;
+  initialSearch: string;
+  pageRevisionId: string;
+  execution: undefined;
+}
+
 /** 区域筛选使用本地选项（不经候选门禁）；`remoteChannel` 追加一个走维度候选端口、不参与查询的筛选。 */
 function regionQueryDocument(id: string, remoteChannel = false) {
   const region = {
@@ -497,7 +505,7 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     const gateway: RuntimeDataGateway = { fetchData };
     const document = regionQueryDocument('host-url-page');
     const emit = (e: RuntimeViewEvent): number => h.events.push(e);
-    const input = (initialSearch: string) => ({
+    const input = (initialSearch: string): RegionSessionInput => ({
       document,
       dataGateway: gateway,
       initialSearch,

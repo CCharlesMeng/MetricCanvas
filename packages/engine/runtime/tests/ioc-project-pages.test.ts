@@ -34,6 +34,11 @@ import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 import { pageFilesById } from '../../../../tools/scripts/page-files.mjs';
 import { type FixtureBatch, type FixtureLevelValues, requiredFixture } from './required-fixture';
 
+type CompositeProps = Extract<Component, { type: 'compositeCard' }>['props'];
+type CompositeChild = CompositeProps['components'][number];
+type ChildVariant = Extract<CompositeChild['props'], { variant?: string }>['variant'] | undefined;
+type FieldTextVariant = Extract<Component, { type: 'fieldText' }>['props']['variant'];
+
 describe('ioc-project-overview', (): void => {
   const document = JSON.parse(
     readFileSync(
@@ -178,15 +183,17 @@ describe('ioc-project-overview', (): void => {
         'review',
       ]);
       expect(
-        composites.map((component) => component.props.components.map((child) => child.type)),
+        composites.map((component): CompositeChild['type'][] =>
+          component.props.components.map((child): CompositeChild['type'] => child.type),
+        ),
       ).toEqual([
         ['metricCard', 'pieChart', 'categoryBreakdown', 'gauge'],
         ['metricCard', 'pieChart', 'categoryBreakdown', 'metricCard'],
         ['metricCard', 'keyValuePanel'],
       ]);
       expect(
-        composites.map((component) =>
-          component.props.components.map((child) =>
+        composites.map((component): ChildVariant[] =>
+          component.props.components.map((child): ChildVariant =>
             'variant' in child.props ? child.props.variant : undefined,
           ),
         ),
@@ -765,7 +772,7 @@ describe('ioc-project-detail', (): void => {
       ]);
       expect(narrative?.components.every((component): boolean => component.layout.span === 12)).toBe(true);
       expect(
-        narrative?.components.map((component) =>
+        narrative?.components.map((component): FieldTextVariant =>
           component.type === 'fieldText' ? component.props.variant : undefined,
         ),
       ).toEqual([

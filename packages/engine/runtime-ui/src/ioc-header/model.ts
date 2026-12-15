@@ -27,11 +27,11 @@ export function resolvedIocHeader(header: IocHeaderDeclaration): ResolvedIocHead
     ...(description
       ? { description: { text: description, presentation: identity?.description?.presentation } }
       : {}),
-    tags: (identity?.tags ?? []).flatMap((tag) => {
+    tags: (identity?.tags ?? []).flatMap((tag): Array<{ id: string; text: string; tone: NonNullable<typeof tag.tone> }> => {
       const value = text(tag.text);
       return value ? [{ id: tag.id, text: value, tone: tag.tone ?? 'neutral' }] : [];
     }),
-    facts: (identity?.facts ?? []).flatMap((fact) => {
+    facts: (identity?.facts ?? []).flatMap((fact): Array<{ id: string; kind: typeof fact.kind; label: string; value: string }> => {
       const value = text(fact.value);
       const label = text(fact.label);
       return value && label ? [{ id: fact.id, kind: fact.kind, label, value }] : [];

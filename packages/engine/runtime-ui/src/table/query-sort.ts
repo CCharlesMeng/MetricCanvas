@@ -21,7 +21,7 @@ export function declaredQuerySort(
     if (!body) {
       return [];
     }
-    return dqeDefaultSort(body.dsl_list[0]).flatMap((rule) => {
+    return dqeDefaultSort(body.dsl_list[0]).flatMap((rule): TableSortRule[] => {
       const matches = Object.entries(selected.fields).filter(
         ([, field]): boolean => 'queryField' in field && field.queryField === rule.queryField,
       );

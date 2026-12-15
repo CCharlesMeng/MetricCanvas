@@ -165,7 +165,7 @@ export function hostRenderSnapshot(
   const ignored = ignoredHostSlots(component);
   const values = Object.keys(component.data ?? {})
     .filter((slot): boolean => !ignored.has(slot))
-    .map((slot) => slots.get(slot) ?? ({ status: 'loading' } as const));
+    .map((slot): DataSnapshot => slots.get(slot) ?? ({ status: 'loading' } as const));
   const error = values.find(
     (snapshot): snapshot is Extract<DataSnapshot, { status: 'error' }> =>
       snapshot.status === 'error',

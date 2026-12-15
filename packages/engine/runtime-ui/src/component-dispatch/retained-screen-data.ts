@@ -21,11 +21,13 @@ export interface ScreenData {
   table?: TablePresentation;
 }
 
+type ComponentFields = NonNullable<NamedDataSlots['main']>['fields'];
+
 function dataShape(component: Component, data: NamedDataSlots): string {
   return canonicalizeJson([
     component.type,
     component.data ?? null,
-    Object.entries(data).map(([slot, value]) => [slot, value?.fields ?? null]),
+    Object.entries(data).map(([slot, value]): Array<string | ComponentFields | null> => [slot, value?.fields ?? null]),
   ]);
 }
 

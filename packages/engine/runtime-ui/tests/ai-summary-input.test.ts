@@ -14,7 +14,15 @@ import type { AiSummaryRuntimeContext } from '../src/ai-summary/runtime/input';
 import { activeSourceIds } from '../../../data-execution/src/source-program/compiler';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 
-function setup() {
+interface SummaryFixture {
+  page: Page;
+  props: AiSummaryProps;
+  context: AiSummaryRuntimeContext;
+  snapshots: Map<string, DataSnapshot>;
+  filters: Map<string, FilterValue>;
+}
+
+function setup(): SummaryFixture {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));

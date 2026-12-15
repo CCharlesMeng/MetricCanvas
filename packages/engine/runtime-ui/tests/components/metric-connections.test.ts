@@ -4,6 +4,8 @@ import { expect, it } from 'vitest';
 import { parsePage } from '../../../../page/src/validate';
 import { metricConnectionItems } from '../../src/section-layout/metric-connections';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
+type CompactCard = Omit<MetricCardComponent, 'layout'> & { layout: { span: number } };
+
 function cards(): MetricCardComponent[] {
   const parsed = parsePage(
     JSON.parse(readFileSync('pages/capabilities/layout/layout-cards-tabs-and-i18n.json', 'utf8')),
@@ -32,7 +34,7 @@ it('隐藏只检查原相邻端点，不把第三张卡的符号连到第一张�
   );
 });
 it('无连接声明的组件保持原来的单元格和跨度', (): void => {
-  const source = cards().map((component) => ({ ...component, layout: { span: 3 } }));
+  const source = cards().map((component): CompactCard => ({ ...component, layout: { span: 3 } }));
   expect(
     metricConnectionItems(source).map((item): { span: number; count: number } => ({
       span: item.span,

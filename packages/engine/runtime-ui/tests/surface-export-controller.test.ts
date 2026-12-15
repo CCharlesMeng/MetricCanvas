@@ -11,6 +11,11 @@ import {
 } from '../src/surface/page-export';
 import { inlineGateway, type PageState, type SurfaceExportSnapshot } from '../src/surface/types';
 
+type ReportAdapter = NonNullable<SurfaceExportAdapters['withReportView']>;
+type ReportInput = Parameters<ReportAdapter>[0];
+type ReportView = Parameters<Parameters<ReportAdapter>[1]>[0];
+type ReportConsumer<T> = (view: ReportView) => Promise<T>;
+
 type PngReceipt = { blob: Blob; width: number; height: number; parts: number };
 
 function makePage(): Page {
@@ -101,7 +106,7 @@ describe('surface/page-export', (): void => {
     const downloadReportPdf = vi.fn(async (): Promise<{ pageCount: number }> => ({ pageCount: 1 }));
     const h = createHarness({
       adapters: {
-        withReportView: (_input, consume) =>
+        withReportView: <T>(_input: ReportInput, consume: ReportConsumer<T>): Promise<T> =>
           consume({ target, signal: new AbortController().signal }),
         downloadReportPdf,
       },
@@ -149,7 +154,7 @@ describe('surface/page-export', (): void => {
     const viewCalls: Array<{ scale?: number; completeData?: boolean }> = [];
     const h = createHarness({
       adapters: {
-        withReportView: (input, consume) => {
+        withReportView: <T>(input: ReportInput, consume: ReportConsumer<T>): Promise<T> => {
           viewCalls.push({ scale: input.scale, completeData: input.completeData });
           return consume({ target, signal: new AbortController().signal });
         },
@@ -213,7 +218,7 @@ describe('surface/page-export', (): void => {
     const pdfCalls: Array<{ filename: string; scale: number }> = [];
     const h = createHarness({
       adapters: {
-        withReportView: async (_input, consume) => {
+        withReportView: async <T>(_input: ReportInput, consume: ReportConsumer<T>): Promise<T> => {
           const ctrl = new AbortController();
           return consume({ target: {} as HTMLElement, signal: ctrl.signal });
         },
@@ -243,7 +248,7 @@ describe('surface/page-export', (): void => {
     const blob = new Blob(['png']);
     const h = createHarness({
       adapters: {
-        withReportView: async (_input, consume) => {
+        withReportView: async <T>(_input: ReportInput, consume: ReportConsumer<T>): Promise<T> => {
           const ctrl = new AbortController();
           return consume({ target: {} as HTMLElement, signal: ctrl.signal });
         },
@@ -293,7 +298,7 @@ describe('surface/page-export', (): void => {
     const encode = vi.fn().mockRejectedValueOnce(failure).mockResolvedValueOnce({ pageCount: 1 });
     const h = createHarness({
       adapters: {
-        withReportView: (_input, consume) =>
+        withReportView: <T>(_input: ReportInput, consume: ReportConsumer<T>): Promise<T> =>
           consume({ target: {} as HTMLElement, signal: new AbortController().signal }),
         downloadReportPdf: encode,
       },
@@ -357,7 +362,7 @@ describe('surface/page-export', (): void => {
         }
       },
       adapters: {
-        withReportView: async (_ctx, consume) => {
+        withReportView: async <T>(_ctx: ReportInput, consume: ReportConsumer<T>): Promise<T> => {
           const fakeTarget = { ownerDocument: {} } as unknown as HTMLElement;
           return consume({ target: fakeTarget, signal: new AbortController().signal });
         },

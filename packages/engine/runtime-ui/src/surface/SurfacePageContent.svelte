@@ -3,6 +3,7 @@
   import type { Page } from '@metriccanvas/page';
   import {
     type Component,
+    type FilterDeclaration,
     formatUiMessage,
     resolvePageCompatibility,
   } from '@metriccanvas/page/internal';
@@ -166,7 +167,7 @@
       {timeContext}
       onretry={lifecycle.retryCandidates}
       readOnly={filterEditing?.readOnly}
-      declarations={ids.flatMap((id) => presentation?.filters.find((f): boolean => f.id === id) ?? [])}
+      declarations={ids.flatMap((id): FilterDeclaration | never[] => presentation?.filters.find((f): boolean => f.id === id) ?? [])}
       values={lifecycleState.filterValues}
       candidates={lifecycleState.dimensionCandidates}
       ondimension={lifecycle.writeDimension}

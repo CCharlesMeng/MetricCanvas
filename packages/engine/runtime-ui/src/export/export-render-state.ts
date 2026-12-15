@@ -76,7 +76,7 @@ export function exportComponentSnapshot(
   const slots = exportComponentSlots(state, component);
   // A failed comparison slot must not erase the successfully downloaded main data.
   const available = new Map(
-    [...slots].map(([slot, snapshot]) => [
+    [...slots].map(([slot, snapshot]): [string, Exclude<DataSnapshot, { status: 'error' }>] => [
       slot,
       snapshot.status === 'error' ? { status: 'empty' as const } : snapshot,
     ]),

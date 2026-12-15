@@ -213,7 +213,12 @@ export function captureTablesState(
     views: Object.fromEntries(
       tables.map((table): [string, TableViewState] => [table.id, renderTableViewState(ctx, table)]),
     ),
-    headers: Object.fromEntries(tables.map((table) => [table.id, readTableHeaders(ctx, table)])),
+    headers: Object.fromEntries(
+      tables.map((table): [string, ReturnType<typeof readTableHeaders>] => [
+        table.id,
+        readTableHeaders(ctx, table),
+      ]),
+    ),
     pageSizes: Object.fromEntries(
       tables.map((table): [string, number] => [table.id, currentTableView(ctx, table).pageSize]),
     ),

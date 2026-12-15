@@ -7,7 +7,7 @@ import type {
   TableComponent,
   TableQueryView,
 } from '@metriccanvas/page/internal';
-import type { FilterValues, PageSnapshotStream } from '../../../runtime/src';
+import type { FilterValue, FilterValues, PageSnapshotStream } from '../../../runtime/src';
 import type { TableHeaderFilterValue } from '../../../widgets/src/internal';
 import {
   buildCandidateBinding,
@@ -91,7 +91,7 @@ export function createTableController(
   page: Page,
   stream: () => PageSnapshotStream | null,
   changed: () => void,
-  conditions: () => FilterValues = () => new Map(),
+  conditions: () => FilterValues = (): Map<string, FilterValue> => new Map(),
   candidateContext: TableCandidateContextGetter = (): {} => ({}),
   hierarchyContext?: TableHierarchyContextGetter,
   valueSets?: () => ValueSets | undefined,

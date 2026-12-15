@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import type { EChartsOption } from 'echarts';
+import type { BarSeriesOption, EChartsOption } from 'echarts';
 import { loadingChartOption, loadingChartSource } from '../../src/shared/charts/chart-loading';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
-function barValues(option: EChartsOption) {
+function barValues(option: EChartsOption): BarSeriesOption['data'] {
   const series = Array.isArray(option.series) ? option.series : [];
   const bar = series.find((item): boolean => item.type === 'bar');
   if (bar?.type !== 'bar') {

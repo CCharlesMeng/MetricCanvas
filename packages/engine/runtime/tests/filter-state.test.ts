@@ -889,7 +889,7 @@ describe('filter-history', (): void => {
     const next = createLastFilterRecorder(
       { ...context, actorId: 'bob', clientId: 'instance-b' },
       {
-        recordLastFilters: async (r) => {
+        recordLastFilters: async (r): Promise<{ status: string; operationId: string; clientSequence: number }> => {
           requests.push(r);
           return {
             status: 'recorded',

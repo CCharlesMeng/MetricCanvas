@@ -20,6 +20,7 @@ import {
   type HierarchySelection,
   hierarchyRows,
 } from '../../../runtime/src/internal';
+import type { FilterValue } from '../../../runtime/src';
 import type { TableRenderBinding } from '../component-dispatch/component-render';
 import {
   candidateViewForTable,
@@ -41,7 +42,7 @@ function valueSetsCacheKey(ctx: TableControllerContext, sourceId: string): unkno
   if (!sets) {
     return null;
   }
-  return rules.map((rule) => {
+  return rules.map((rule): Array<string | null> | Array<string | ReadonlyArray<string | number>> => {
     const entry = Object.hasOwn(sets, rule.in) ? sets[rule.in] : undefined;
     if (entry === undefined) {
       return [rule.in, null];
@@ -49,6 +50,10 @@ function valueSetsCacheKey(ctx: TableControllerContext, sourceId: string): unkno
     return [rule.in, typeof entry === 'function' ? 'fn' : entry];
   });
 }
+
+type CandidateCondition =
+  | Exclude<FilterValue, { type: 'timeRange' }>
+  | { type: 'timeRange'; from: string; to: string };
 
 export function buildColumnCandidateKey(
   ctx: TableControllerContext,
@@ -75,7 +80,7 @@ export function buildColumnCandidateKey(
   );
   const inputs = [...ctx.conditions()]
     .filter(([id, value]): boolean => filterIds.has(id) || value.type === 'search')
-    .map(([id, value]) => [
+    .map(([id, value]): Array<string | CandidateCondition> => [
       id,
       value.type === 'timeRange' ? { type: value.type, from: value.from, to: value.to } : value,
     ]);
@@ -86,7 +91,7 @@ export function buildColumnCandidateKey(
     search: current.search,
     dependencies: [...ids]
       .filter((id): boolean => id !== table.data.main)
-      .map((id) => [id, raw?.get(id) ?? null]),
+      .map((id): Array<string | DataSnapshot | null> => [id, raw?.get(id) ?? null]),
     valueSets: valueSetsCacheKey(ctx, table.data.main),
   });
 }

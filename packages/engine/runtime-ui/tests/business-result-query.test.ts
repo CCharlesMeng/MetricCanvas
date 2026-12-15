@@ -22,6 +22,13 @@ import {
 import business from '../../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json';
 import type { FixtureLevelValues, FixtureValues } from '../../runtime/tests/required-fixture';
 
+type HierarchyValues = FixtureValues<{
+  value: string;
+  label: string;
+  level: string;
+  parent?: { level: string; value: string };
+}>;
+
 const now = new Date('2026-11-13T04:00:00Z');
 function conditionsFor(page: Page): Map<string, FilterValue> {
   const conditions = new Map<string, FilterValue>();
@@ -319,7 +326,7 @@ it.each(periodCases)(
     const requests: EffectiveQuery[] = [];
     const gateway: RuntimeDataGateway = {
       ...syntheticGateway(requests),
-      async fetchFilterCandidates(request) {
+      async fetchFilterCandidates(request): Promise<FixtureValues | HierarchyValues> {
         if (request.filterId === 'key-national-only') {
           return { kind: 'values', candidates: [{ value: '上海代表处', label: '上海代表处' }] };
         }

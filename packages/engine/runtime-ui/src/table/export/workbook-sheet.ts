@@ -59,6 +59,19 @@ function columnTitle(
   return unit && !text.includes(unit) ? appendBracketed(text, unit, locale) : text;
 }
 
+type ExportColumn =
+  | Extract<TableColumnNode, { kind: 'group' }>
+  | (Exclude<TableColumnNode, { kind: 'group' }> & { title: string });
+interface ExtraField {
+  field: FieldBinding;
+  pinned: FieldBinding | undefined;
+}
+interface ExtraColumn {
+  field: FieldBinding;
+  title: string;
+  pinnedTop?: { field: FieldBinding };
+}
+
 export function exportColumns(
   nodes: TableColumnNode[],
   data: NamedDataSlots,
@@ -66,12 +79,12 @@ export function exportColumns(
   locale?: string,
 ): TableColumnNode[] {
   let groupIndex = 0;
-  return nodes.map((node) => {
+  return nodes.map((node): ExportColumn => {
     if (node.kind === 'group') {
       return { ...node, children: exportColumns(node.children, data, titleFor, locale) };
     }
     const title = titleFor(node.field, data, node.title, node.unit, locale);
-    const extras = (['secondaryField', 'badgeField'] as const).flatMap((key) =>
+    const extras = (['secondaryField', 'badgeField'] as const).flatMap((key): ExtraField[] =>
       node[key] ? [{ field: node[key], pinned: node.pinnedTop?.[key] }] : [],
     );
     if (!extras.length) {
@@ -83,7 +96,7 @@ export function exportColumns(
       title,
       children: [
         { ...node, title: titleFor(node.field, data, undefined, node.unit, locale) },
-        ...extras.map(({ field, pinned }) => ({
+        ...extras.map(({ field, pinned }): ExtraColumn => ({
           field,
           title: titleFor(field, data, undefined, undefined, locale),
           ...(pinned ? { pinnedTop: { field: pinned } } : {}),
@@ -124,7 +137,7 @@ export function headerRows(
   locale?: string,
 ): HeaderGrid {
   const leading = component.props.rowNumber ? 1 : 0;
-  const rows: HeaderGrid = Array.from({ length: layout.headerRows.length }, () =>
+  const rows: HeaderGrid = Array.from({ length: layout.headerRows.length }, (): HeaderGrid[number] =>
     Array(layout.leaves.length + leading),
   );
   if (component.props.rowNumber) {
@@ -190,6 +203,8 @@ export function tableWorkbookSheet(
   };
 }
 
+type WarningRow = Array<string | number>;
+
 export function warningWorkbookSheet(
   tables: readonly WorkbookTable[],
   sheets: readonly WorkbookSheet[],
@@ -198,8 +213,8 @@ export function warningWorkbookSheet(
   const activeLocale = locale ?? tables.find((table): string | undefined => table.locale)?.locale;
   const ui = engineUiMessages(activeLocale);
   const sources = tables.flatMap((table): WorkbookTable[] => [table, ...(table.children ?? [])]);
-  const warnings = sources.flatMap((table) =>
-    tableDataWarnings(table.data).map((warning) => [
+  const warnings = sources.flatMap((table): WarningRow[] =>
+    tableDataWarnings(table.data).map((warning): WarningRow => [
       table.name,
       warning.sourceId,
       localizeEngineErrorMessage(warning.message, activeLocale),

@@ -125,13 +125,15 @@ function captureSummaryEntries(summaryCapture: SummaryCapture): Record<string, C
   );
 }
 
+type CandidateEntry = readonly [string, ReturnType<typeof sourceFilterCandidates>];
+
 function captureSourceCandidates(
   declarations: readonly FilterDeclaration[],
   readCandidates: (
     declaration: DimensionFilterDeclaration,
   ) => ReturnType<typeof sourceFilterCandidates>,
 ): Map<string, ReturnType<typeof sourceFilterCandidates>> {
-  const entries = declarations.flatMap((filter) =>
+  const entries = declarations.flatMap((filter): readonly [CandidateEntry] | never[] =>
     filter.type === 'dimension' && filter.candidates
       ? ([[filter.id, readCandidates(filter)] as const] as const)
       : [],

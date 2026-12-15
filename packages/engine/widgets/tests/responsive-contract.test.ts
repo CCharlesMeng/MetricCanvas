@@ -35,9 +35,9 @@ describe('Page Component 响应式架构契约', (): void => {
   it('测试侧目录覆盖 schema 的全部 20 种组件与 57 个 variant 分支', (): void => {
     expectTypeOf<MissingVariants>().toBeNever();
     expect(Object.keys(responsiveFixtures).sort()).toEqual(
-      componentCatalog.map(({ type }) => type).sort(),
+      componentCatalog.map(({ type }): typeof type => type).sort(),
     );
-    expect(Object.values(responsiveFixtures).flatMap(({ variants }) => variants)).toHaveLength(57);
+    expect(Object.values(responsiveFixtures).flatMap(({ variants }): typeof variants => variants)).toHaveLength(57);
   });
 
   it('纯渲染组件不读取 viewport 或页面身份', (): void => {

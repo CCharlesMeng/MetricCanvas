@@ -1,6 +1,6 @@
 import type { SortOrders, ValueSets } from '@metriccanvas/data-execution/runtime';
 import { canonicalizeJson } from '@metriccanvas/page';
-import { chartOptionPaths } from '@metriccanvas/page/internal';
+import { chartOptionPaths, type Page } from '@metriccanvas/page/internal';
 import { setUiLocale } from '@metriccanvas/ui';
 import { setContext } from 'svelte';
 import {
@@ -19,6 +19,7 @@ import { AI_SUMMARY_RUNTIME_CONTEXT, type AiSummaryRuntimeReader } from '../ai-s
 import {
   SOURCE_FILTER_CONTEXT,
   type SourceFilterReader,
+  type SourceFilterBinding,
   sourceFilterSelection,
 } from '../dashboard/source-filter-context';
 import { SUMMARY_EXPORT_CAPTURE, type SummaryCapture } from '../export/export-render-state';
@@ -74,12 +75,22 @@ export function createSurfaceStores(): {
   };
 }
 
+type RuntimeSourceFilter = SourceFilterBinding & {
+  pagination: SourceFilterBinding['pagination'];
+  confirmation: boolean;
+  preparing: boolean;
+};
+type SummaryContext = NonNullable<ReturnType<AiSummaryRuntimeReader>> & {
+  pageRevision: string | undefined;
+  locale: string;
+};
+
 export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   setContext(RETAINED_SCREEN_DATA, wiring.retainedScreenData);
 
   setContext<RegionMapContext>(REGION_MAP_CONTEXT, {
     adapter: wiring.getRegionMap,
-    overrides: () => {
+    overrides: (): Page['mapOverrides'] => {
       const pageState = wiring.getLifecycleState().pageState;
       return pageState.phase === 'ready' ? pageState.page.mapOverrides : undefined;
     },
@@ -123,7 +134,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   setUiLocale(wiring.getLocale);
   setContext(PRESENTATION_CONTEXT, wiring.getPresentation);
 
-  setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
+  setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id): RuntimeSourceFilter | undefined => {
     const state = wiring.getLifecycleState();
     const declaration = state.declarations.find((filter): boolean => filter.id === id);
     if (declaration?.type !== 'dimension' || !declaration.candidates) {
@@ -141,7 +152,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
     };
   });
 
-  const summaryRuntime: AiSummaryRuntimeReader = () => {
+  const summaryRuntime: AiSummaryRuntimeReader = (): SummaryContext | undefined => {
     const state = wiring.getLifecycleState();
     if (state.pageState.phase !== 'ready' || state.initializing) {
       return undefined;

@@ -73,13 +73,18 @@ export function hierarchyTreeSnapshot(
   return nodes.length ? { status: 'ready', candidates: nodes } : { status: 'empty' };
 }
 
+type LeveledCandidate = FilterCandidate & { level: string };
+type LegacyReceiptEntry =
+  | [string, Exclude<DimensionValuesSnapshot, { status: 'ready' }>]
+  | [string, { status: 'ready'; candidates: LeveledCandidate[] }];
+
 /** Legacy receipts are scoped to a declared level; do not invent cross-level parent relations. */
 function legacyHierarchyReceipts(
   levels: readonly FilterHierarchyLevel[],
   receipts: Readonly<Record<string, DimensionValuesSnapshot>>,
 ): Record<string, DimensionValuesSnapshot> {
   return Object.fromEntries(
-    levels.map((level) => {
+    levels.map((level): LegacyReceiptEntry => {
       const snapshot = receipts[level.id];
       if (snapshot?.status !== 'ready') {
         return [level.id, snapshot ?? { status: 'loading' }];
@@ -88,7 +93,7 @@ function legacyHierarchyReceipts(
         level.id,
         {
           status: 'ready',
-          candidates: snapshot.candidates.map((candidate) => ({
+          candidates: snapshot.candidates.map((candidate): LeveledCandidate => ({
             ...candidate,
             level: level.id,
             ...(candidate.parentValue
@@ -131,7 +136,7 @@ function groupedHierarchyOptions(
   levels: readonly FilterHierarchyLevel[],
 ): UiTreeOption[] {
   return levels
-    .map((level) => ({
+    .map((level): { value: string; label: string; selectable: boolean; children: UiTreeOption[] } => ({
       value: JSON.stringify(['level', level.id, null]),
       label: level.label ?? level.id,
       selectable: false,

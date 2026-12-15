@@ -6,6 +6,11 @@ import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 
+interface NumberFormatColumn {
+  field: { data: string; field: string; format: ValueFormatPreset };
+  title: ValueFormatPreset;
+}
+
 it('exports all basic precisions as editable numeric cells and shares integer/zero rules across rows', async (): Promise<void> => {
   const formats: ValueFormatPreset[] = [
     'number-0',
@@ -25,7 +30,7 @@ it('exports all basic precisions as editable numeric cells and shares integer/ze
     layout: { span: 12 },
     data: { main: 'sample' },
     props: {
-      columns: formats.map((format) => ({
+      columns: formats.map((format): NumberFormatColumn => ({
         field: { data: 'main', field: 'n', format },
         title: format,
       })),

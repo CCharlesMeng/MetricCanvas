@@ -7,6 +7,14 @@ import { type DataGateway } from '../src/ports';
 import type { DataGatewayResult } from '@metriccanvas/data-execution';
 import type { FixtureBatch } from './required-fixture';
 
+interface QueryTable {
+  id: string;
+  type: 'table';
+  layout: { span: number };
+  data: { main: string };
+  props: { columns: Array<{ field: string; title: string }>; pagination: { mode: 'query' } };
+}
+
 describe('cancel-stale-queries', (): void => {
   const flush = (): Promise<unknown> =>
     new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
@@ -171,7 +179,7 @@ describe('cancel-stale-queries', (): void => {
         },
       },
     } as const;
-    const table = (id: string, source: string) => ({
+    const table = (id: string, source: string): QueryTable => ({
       id,
       type: 'table' as const,
       layout: { span: 6 },

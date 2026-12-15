@@ -41,6 +41,12 @@ import { executionSourceKey } from '../src/execution';
 import { resolvePageParams } from '../src/page-params';
 import { type FixtureBatch, requiredFixture } from './required-fixture';
 
+interface ReadyFacts {
+  permissionRevision: string;
+  permissions: Record<string, never>;
+  values: { ready: { status: 'ready'; value: true } | { status: 'pending'; value?: undefined } };
+}
+
 describe('column-candidates', (): void => {
   it('ignores old successes and failures when an adapter ignores abort, and keeps search separate', async (): Promise<void> => {
     const calls: Array<{
@@ -712,7 +718,7 @@ describe('table-header-defaults', (): void => {
     const session = createTableSession(
       empty,
       (): void => {},
-      (value) => value,
+      (value): TableQueryView => value,
       defaults,
     );
     session.resetDefault();
@@ -1252,7 +1258,7 @@ describe('table-header-params', (): void => {
       undefined,
       undefined,
       {
-        displayInputs: () => ({
+        displayInputs: (): ReadyFacts => ({
           permissionRevision: '1',
           permissions: {},
           values: { ready: ready ? { status: 'ready', value: true } : { status: 'pending' } },

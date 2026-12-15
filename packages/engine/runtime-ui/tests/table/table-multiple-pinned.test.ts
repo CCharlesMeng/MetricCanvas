@@ -15,7 +15,21 @@ import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import type { RuntimeDataGateway } from '../../../runtime/src';
 import { tableLeafColumns, type DataSnapshot } from '@metriccanvas/page/internal';
 import type { TableComponent } from '@metriccanvas/page/internal';
-import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import { type FixtureBatch, requiredFixture } from '../../../runtime/tests/required-fixture';
+
+type RegionRow = {
+  'region-id': string;
+  'region-name': string;
+  target: number;
+  actual: number;
+  rate: number;
+};
+type SummaryRow = {
+  'scope-name': string;
+  'summary-target': number;
+  'summary-actual': number;
+  'summary-rate': number;
+};
 function document() {
   const value = JSON.parse(JSON.stringify(fixture));
   value.schemaVersion = versionPolicy.current;
@@ -257,7 +271,7 @@ it('rejects complete Excel export when any additional summary is invalid', async
   }
   const { component, data } = setup();
   const gateway: RuntimeDataGateway = {
-    async fetchData(_query, context) {
+    async fetchData(_query, context): Promise<FixtureBatch<RegionRow> | FixtureBatch<SummaryRow>> {
       if (context?.dataSourceIds?.includes('regions')) {
         return { rows: data.main.snapshot.rows, totalCount: 1 };
       }

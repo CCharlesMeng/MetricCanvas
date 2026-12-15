@@ -7,7 +7,22 @@ import { createHeaderSharedState } from '../../src/header-shared-state';
 import type { RuntimeViewEvent } from '../../src/types';
 import { createLifecycleHarness, validInlineDocument } from './harness';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
-import { type FixtureBatch, requiredFixture } from '../../../runtime/tests/required-fixture';
+import { type FixtureBatch, type FixtureValues, requiredFixture } from '../../../runtime/tests/required-fixture';
+
+interface ChildCandidate<Level extends string, Parent extends string> {
+  value: string;
+  label: string;
+  level: Level;
+  parent: { level: Parent; value: string };
+}
+
+interface OfficeFacts {
+  displayInputs: {
+    getSnapshot: () => DisplaySnapshot;
+    subscribe: (run: (snapshot: DisplaySnapshot) => void) => () => boolean;
+  };
+  setSelection: (search: string, revision: number | undefined) => void;
+}
 
 type PeriodRows = FixtureBatch<{ name: string; date: string }>;
 type MetricRows = FixtureBatch<{ amount: number }>;
@@ -654,13 +669,13 @@ describe('surface/page-lifecycle', (): void => {
       const depts = [...new Set(offices.map((o): string => o.dept))];
       const allCandidates = [
         { value: '全球', label: '全球', level: 'geo' as const },
-        ...depts.map((dept) => ({
+        ...depts.map((dept): ChildCandidate<'region-dept', 'geo'> => ({
           value: dept,
           label: dept,
           level: 'region-dept' as const,
           parent: { level: 'geo' as const, value: '全球' },
         })),
-        ...offices.map(({ dept, office }) => ({
+        ...offices.map(({ dept, office }): ChildCandidate<'office', 'region-dept'> => ({
           value: office,
           label: office,
           level: 'office' as const,
@@ -899,7 +914,7 @@ describe('surface/page-lifecycle', (): void => {
       ],
     };
 
-    const makeFacts = (initialSearch: string) => {
+    const makeFacts = (initialSearch: string): OfficeFacts => {
       const listeners = new Set<(snapshot: DisplaySnapshot) => void>();
       const resolve = (search: string, revision: number | undefined): DisplaySnapshot => {
         const office = new URLSearchParams(search).get('rep-office');
@@ -970,7 +985,7 @@ describe('surface/page-lifecycle', (): void => {
           },
         },
         {
-          async fetchRegionCandidates(request) {
+          async fetchRegionCandidates(request): Promise<FixtureValues<(typeof candidates)[number]>> {
             return { kind: 'values', candidates: request.level === 'geo' ? [] : candidates };
           },
         },

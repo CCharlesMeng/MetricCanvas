@@ -2,6 +2,8 @@ import type { Page } from '@metriccanvas/page';
 import {
   type Component,
   derivePageCapabilities,
+  type DataSnapshot,
+  type PageParamValue,
   type OpenDetailAction,
   type Row,
   type TableComponent,
@@ -17,6 +19,7 @@ import {
   type PageState,
   type PresentationResult,
 } from '../src/surface/types';
+import type { FilterValue } from '../../runtime/src';
 import type { Presentation } from '../../runtime/src/internal';
 import type { RuntimeDataGateway } from '@metriccanvas/data-execution';
 
@@ -82,9 +85,9 @@ function createHarness(options: {
   const controller = new DetailModalController({
     getPageState: (): typeof pageState => pageState,
     getDeclarationPage: (): Page => page,
-    getSnapshots: () => new Map(),
-    getFilterValues: () => new Map(),
-    getPageParams: () => new Map(),
+    getSnapshots: (): Map<string, DataSnapshot> => new Map(),
+    getFilterValues: (): Map<string, FilterValue> => new Map(),
+    getPageParams: (): Map<string, PageParamValue> => new Map(),
     getPreparingFilters: (): never[] => [],
     getActiveGateway: (): RuntimeDataGateway => inlineGateway,
     getPresentation: (): Presentation => presentation,

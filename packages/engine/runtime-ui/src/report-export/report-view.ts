@@ -248,7 +248,7 @@ async function prepareDom(
   assertChartExportReady(target);
   const charts = Array.from(target.querySelectorAll<HTMLElement>('[data-export-chart]'));
   const frozenCharts = await Promise.all(
-    charts.map(async (chart) => {
+    charts.map(async (chart): Promise<{ chart: HTMLElement; images: HTMLImageElement[] }> => {
       const canvases = Array.from(chart.querySelectorAll<HTMLCanvasElement>('canvas'));
       const images = await Promise.all(
         canvases.map(async (canvas): Promise<HTMLImageElement> => {

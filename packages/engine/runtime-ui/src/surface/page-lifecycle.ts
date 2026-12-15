@@ -114,6 +114,15 @@ export interface PageLifecycleDeps {
   onChange: (snapshot: SurfaceLifecycleSnapshot, patch: Partial<SurfaceLifecycleSnapshot>) => void;
 }
 
+interface TableHierarchyInputs {
+  gateway: RuntimeDataGateway;
+  filters: FilterValues;
+  params: PageParamValues;
+  blocked: string[];
+  displaySnapshot: DisplaySnapshot | undefined;
+  filterRevision: number;
+}
+
 export class PageLifecycleController {
   readonly retainedScreenData = createRetainedScreenData();
   private state: SurfaceLifecycleSnapshot = initialLifecycleSnapshot();
@@ -909,7 +918,7 @@ export class PageLifecycleController {
       (): void => this.syncTableState(this.declarationPage ?? loaded),
       (): FilterValues => this.state.filterValues,
       this.candidateTimeContext,
-      () => ({
+      (): TableHierarchyInputs => ({
         gateway: this.activeGateway,
         filters: this.state.filterValues,
         params: this.state.pageParams,

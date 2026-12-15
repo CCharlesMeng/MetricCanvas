@@ -108,6 +108,8 @@ function assertKeys(rows: Row[], field: string | undefined): void {
     throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '行键缺失或重复，不能完整导出');
   }
 }
+type ChildWorkbookTable = Pick<WorkbookTable, 'component' | 'data' | 'name'> & { locale: string | undefined };
+
 interface ChildExportContext {
   gateway: RuntimeDataGateway;
   context: HierarchyContext;
@@ -140,7 +142,7 @@ async function collectChildren(
   }
   return mapParents(
     rows,
-    async (row) => {
+    async (row): Promise<ChildWorkbookTable> => {
       const filters = rowExpansionFilters(page, parent, row, context, selection);
       const next = tableColumnPresentation(scope.page, scope.table, {
         declarations: page.filters ?? [],

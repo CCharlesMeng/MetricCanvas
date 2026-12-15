@@ -14,6 +14,7 @@
     SOURCE_FILTER_CONTEXT,
     sourceFilterSelection,
     type SourceFilterReader,
+    type SourceFilterBinding,
   } from '../dashboard/source-filter-context';
   import FilterBar from '../filters/FilterBar.svelte';
   import { compatibilityHeaderSection } from '../ioc-header/render-plan';
@@ -71,7 +72,11 @@
     frozenViewport: (key): MapViewport | undefined => exportState.viewports?.get(key),
   });
   setContext(PRESENTATION_CONTEXT, (): typeof presentation => presentation);
-  setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
+  type ExportFilter = Pick<SourceFilterBinding, 'declaration' | 'values' | 'level' | 'candidates'> & {
+    onchange: () => void;
+    onretry: () => void;
+  };
+  setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id): ExportFilter | undefined => {
     const declaration = exportState.page.filters?.find((filter): boolean => filter.id === id);
     if (declaration?.type !== 'dimension' || !declaration.candidates) {
       return undefined;

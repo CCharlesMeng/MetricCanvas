@@ -23,6 +23,9 @@ import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import fixture from './fixtures/ioc-customer-finance.json';
 import type { FixtureBatch, FixtureLevelValues } from './required-fixture';
 
+type MetricProps = Extract<Component, { type: 'metricCard' }>['props'];
+type MetricLayout = Array<number | MetricProps['variant']>;
+
 describe('ioc-opportunity-list', (): void => {
   const document = JSON.parse(
     readFileSync(
@@ -345,9 +348,9 @@ describe('ioc-opportunity-analysis', (): void => {
       expect(
         cards
           .slice(0, 2)
-          .map((card) =>
+          .map((card): MetricLayout[] =>
             card.type === 'compositeCard'
-              ? card.props.components.map((child) => [
+              ? card.props.components.map((child): MetricLayout => [
                   child.layout.span,
                   child.type === 'metricCard' ? child.props.variant : undefined,
                 ])
@@ -366,9 +369,9 @@ describe('ioc-opportunity-analysis', (): void => {
       expect(
         cards
           .slice(2)
-          .map((card) =>
+          .map((card): MetricLayout[] =>
             card.type === 'compositeCard'
-              ? card.props.components.map((child) => [
+              ? card.props.components.map((child): MetricLayout => [
                   child.layout.span,
                   child.type === 'metricCard' ? child.props.variant : undefined,
                 ])
@@ -387,9 +390,9 @@ describe('ioc-opportunity-analysis', (): void => {
         ],
       ]);
 
-      const rows = (metrics?.components ?? []).flatMap((component) =>
+      const rows = (metrics?.components ?? []).flatMap((component): MetricProps['rows'] =>
         component.type === 'compositeCard'
-          ? component.props.components.flatMap((child) =>
+          ? component.props.components.flatMap((child): MetricProps['rows'] =>
               child.type === 'metricCard' ? child.props.rows : [],
             )
           : [],

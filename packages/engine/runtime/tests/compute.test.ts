@@ -16,6 +16,8 @@ import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway, type DataGatewayResult } from '../src/ports';
 import { requiredFixture } from './required-fixture';
 
+type QueryField = QueryDataSource['fields'][string];
+
 describe('compute', (): void => {
   describe('ratio:分母为零的语义必须显式声明', (): void => {
     const rows: DataRow[] = [
@@ -411,7 +413,7 @@ describe('compute', (): void => {
     it('缺省/显式null保留空；zero只影响汇总，不改明细或空行集', (): void => {
       const input: DataRow[] = [{ group: 'A', amount: null }, { group: 'A' }];
       for (const policy of [undefined, 'null', 'zero'] as const) {
-        const configured = operators.map((op) => ({ ...op, allMissing: policy }));
+        const configured = operators.map((op): ComputeOperator & { allMissing: typeof policy } => ({ ...op, allMissing: policy }));
         const result = applyComputation(configured, input);
         expect(result.slice(0, 2).map((row): FieldValue => row.amount)).toEqual([null, undefined]);
         expect(result.slice(2).map((row): FieldValue => row.amount)).toEqual(
@@ -422,7 +424,7 @@ describe('compute', (): void => {
       expect(input).toEqual([{ group: 'A', amount: null }, { group: 'A' }]);
     });
     it('zero策略仍保留负数、真实零、溢出null，不重复累加小计', (): void => {
-      const configured = operators.map((op) => ({ ...op, allMissing: 'zero' as const }));
+      const configured = operators.map((op): ComputeOperator & { allMissing: 'zero' } => ({ ...op, allMissing: 'zero' as const }));
       expect(
         applyComputation(configured, [
           { group: 'A', amount: -20 },
@@ -526,7 +528,7 @@ describe('compute-dependencies', (): void => {
       page.filters = [{ id: 'region', type: 'dimension', dimension: 'region' }];
       for (const [id, source] of Object.entries(page.dataSources)) {
         const fields = Object.fromEntries(
-          Object.entries(source.fields).map(([name, field]) => [
+          Object.entries(source.fields).map(([name, field]): [string, QueryField] => [
             name,
             name === 'revenue' ? field : { ...field, queryField: name },
           ]),
@@ -668,7 +670,7 @@ describe('compute-dependencies', (): void => {
       page.dataSources[id] = {
         ...source,
         fields: Object.fromEntries(
-          Object.entries(source.fields).map(([name, field]) => [
+          Object.entries(source.fields).map(([name, field]): [string, QueryField] => [
             name,
             name === 'revenue' ? field : { ...field, queryField: name },
           ]),
