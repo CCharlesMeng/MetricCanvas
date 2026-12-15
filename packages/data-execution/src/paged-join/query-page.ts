@@ -21,7 +21,6 @@ import { memberQuery, restrictKeys } from './member-query';
 import { memberRows, projectRows, ordinalRows, rowFailure } from './rows';
 import { projectRecordRows } from './record-rows';
 import { validateRecordRows } from './record-batches';
-import { rawSnapshot } from '../snapshots';
 import { joinWarningSnapshot } from './warnings';
 
 function readyRows(snapshot: DataSnapshot): Row[] {

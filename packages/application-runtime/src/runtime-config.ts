@@ -1,6 +1,6 @@
 import { DEFAULT_DQE_ENDPOINT, DqeGatewayError, createDqeGateway } from '@metriccanvas/engine/dqe';
 import type { DqeDevDetail } from '@metriccanvas/engine/dqe';
-import type { DataGateway, DimensionValuesGateway } from '@metriccanvas/engine';
+import type { DimensionValuesGateway } from '@metriccanvas/engine';
 
 export const RUNTIME_CONFIG_SOURCE_KEY = '__METRICCANVAS__';
 

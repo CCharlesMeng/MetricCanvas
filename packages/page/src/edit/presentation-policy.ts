@@ -4,7 +4,6 @@ import { allowedFilterParts, declaredFilterSample } from '../filters/filter-cond
 import { sourceFilterIds } from '../query/data-source-references';
 import { expandedColumnFilterIds } from '../table/condition-scope';
 import { visitTableColumns } from '../table/columns';
-import { queryFilterIds } from '../filters/amount-filter';
 import {
   conditionDepth,
   conditionLeaves,

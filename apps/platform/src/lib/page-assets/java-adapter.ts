@@ -218,7 +218,7 @@ export function createPageAssetsClient({
       config,
       { signal },
     );
-    return revisionOf(payload, null, pageId, metadataId);
+    return revisionOf(payload, pageId, metadataId);
   }
 
   const legacy = {
@@ -282,7 +282,7 @@ export function createPageAssetsClient({
             is_draft: command.isDraft ?? true,
           },
         });
-        return revisionOf(payload, null, pageId);
+        return revisionOf(payload, pageId);
       }
       const metadataId = command.resourceId ?? (await findRecord(pageId, config)).metadataId;
       const payload = await request(
@@ -298,7 +298,7 @@ export function createPageAssetsClient({
           },
         },
       );
-      return revisionOf(payload, command.baseRevisionId, pageId, metadataId);
+      return revisionOf(payload, pageId, metadataId);
     },
   };
   const resourceUrl = (config: InjectedRuntimeConfig, asset: AssetRef): string => {
@@ -356,7 +356,6 @@ export function createPageAssetsClient({
       const config = requireConfig();
       const revision = revisionOf(
         await request('GET', resourceUrl(config, asset), config, { signal }),
-        null,
         asset.pageId,
         asset.resourceId,
       );
@@ -441,7 +440,6 @@ export function createPageAssetsClient({
           await request('POST', `${resourceUrl(config, asset)}/rollback`, config, {
             body: { target_draft_version: draftVersion },
           }),
-          null,
           asset.pageId,
           asset.resourceId,
         );
@@ -471,7 +469,6 @@ function assertDocument(document: PageDocument, status = 200): void {
 
 function revisionOf(
   payload: ProviderPageMetadata,
-  baseRevisionId: string | null,
   expectedPageId: string,
   expectedResourceId?: string,
 ): PageRevision {

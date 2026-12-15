@@ -14,7 +14,6 @@ import {
   type PageQuery,
 } from '../src/query';
 import { objectDateBoundary } from '../src/query/dqe-object';
-import { versionPolicy } from '../src/version';
 import { selectQuery, queryLeaves } from '../src/query/query-selection';
 import { queryFilterIds } from '../src/filters/amount-filter';
 import { pageSelectionVariants } from '../src/query/selection-variants';

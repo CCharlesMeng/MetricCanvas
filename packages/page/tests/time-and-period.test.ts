@@ -6,7 +6,6 @@ import { expect, it, describe, afterEach, beforeEach, vi } from 'vitest';
 import { parsePage } from '../src/validate';
 import {
   resolvePeriodSelection,
-  type PeriodSelection,
   periodSelectionFromRange,
   periodRangeLabel,
 } from '../src/period/period-filter';

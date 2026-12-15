@@ -5,7 +5,6 @@ import {
   flattenPageComponents,
   hasQueryFieldMapping,
   type DataSnapshot,
-  type Row,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
 import { evaluateTableView } from '../table/table-view';

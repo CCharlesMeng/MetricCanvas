@@ -2,7 +2,6 @@ import { evaluationTimeValue, type TemporalEvaluation } from '../period/temporal
 import type {
   BooleanFilterDeclaration,
   CalendarTimeRangeIssue,
-  DimensionDefaultCondition,
   DimensionFilterDeclaration,
   DimensionSelectionExtension,
   FilterDeclaration,

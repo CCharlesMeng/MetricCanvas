@@ -4,7 +4,6 @@ import { z } from 'zod';
 import {
   componentIdZ,
   componentLayoutZ,
-  fieldBindingZ,
   mainDataZ,
   textValueZ,
 } from '../primitives';

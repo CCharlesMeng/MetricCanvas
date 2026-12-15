@@ -1,7 +1,6 @@
 import { validateCalendarTimeRange } from '../filters/filter';
 import type {
   AppliedPeriodSelection,
-  FinalizationName,
   PeriodMode,
   PeriodRange,
   PeriodSelection,

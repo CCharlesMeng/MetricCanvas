@@ -9,7 +9,6 @@ import {
   type TableComponent,
   type Row,
   type DataSnapshot,
-  type EffectiveQuery,
 } from '@metriccanvas/page/internal';
 import type { DataGateway } from '../ports';
 import type { FilterValues } from '../filter-state';

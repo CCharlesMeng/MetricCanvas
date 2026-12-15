@@ -3,7 +3,7 @@ import document from '../fixtures/contract-valid/record-join-query-params.json';
 import legacy from '../fixtures/contract-valid/paged-join-page.json';
 import old from '../fixtures/contract-valid/paged-join-page.json';
 import __m_fixture_3 from '../fixtures/contract-valid/paged-join-page.json';
-import { parsePage, versionPolicy, migrateParamBindings, resolvePageParams } from '../src';
+import { parsePage, versionPolicy, migrateParamBindings } from '../src';
 import fixture from '../fixtures/contract-valid/paged-union-composite-key.json';
 import __m_legacy_2 from '../fixtures/contract-valid/paged-union-page.json';
 import __m_fixture_2 from '../fixtures/contract-valid/paged-union-page.json';

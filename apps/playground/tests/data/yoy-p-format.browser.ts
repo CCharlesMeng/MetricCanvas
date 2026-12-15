@@ -19,7 +19,7 @@ test('compares the unrounded P value to 500 and keeps numeric Excel cells', asyn
   await workbook.xlsx.readFile((await download.path()));
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('C13').value).toBe(5.001);
-  expect(sheet.getCell('C13').numFmt).toBe('\">500P\"');
+  expect(sheet.getCell('C13').numFmt).toBe('">500P"');
   expect(sheet.getCell('C14').value).toBe(-5.001);
-  expect(sheet.getCell('C14').numFmt).toBe('\"<-500P\"');
+  expect(sheet.getCell('C14').numFmt).toBe('"<-500P"');
 });

@@ -71,7 +71,6 @@ function joinScaleUnit(prefix: string, unit = ''): string {
 }
 
 function englishAxisUnit(
-  field: AxisField,
   scale: NumericScale,
   unit: string | undefined,
 ): string | undefined {
@@ -117,7 +116,7 @@ function axisUnit(
   if (!scale) {
     return unit;
   }
-  return english ? englishAxisUnit(field, scale, unit) : chineseAxisUnit(field, scale, unit);
+  return english ? englishAxisUnit(scale, unit) : chineseAxisUnit(field, scale, unit);
 }
 
 function percentAxisText(value: number, format: string, locale: string): string {

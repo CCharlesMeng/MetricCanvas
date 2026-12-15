@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { officePage, type OfficePage } from './fixtures/ioc-page';
 import { candidateReader, deferred, fixtureValue } from './fixtures/required';
 import { parsePage, normalizePageDocument } from '@metriccanvas/page';
-import type { Page } from '@metriccanvas/page/internal';
 import { createSourceProgram } from '../src/source-program/session';
 import type { FilterCandidate, RuntimeDataGateway, FilterCandidatesResult } from '../src/ports';
 import type { FilterValues } from '../src/query/filter-values';

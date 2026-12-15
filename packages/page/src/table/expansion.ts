@@ -1,5 +1,5 @@
 import { dqeDefaultSort } from '../query/dqe-object';
-import type { Page, TableComponent, TableProps, TableColumn, TableColumnNode } from '../page';
+import type { Page, TableComponent, TableProps } from '../page';
 import type { Row } from '../query/snapshot';
 import type { EffectiveQuery } from '../query';
 import { hasQueryFieldMapping } from '../fields/field';

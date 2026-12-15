@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { parsePage, validate, versionPolicy } from '@metriccanvas/page';
+import { parsePage, validate } from '@metriccanvas/page';
 import {
   DEFAULT_PREVIEW_PAGE,
   DEFAULT_PREVIEW_JSON,

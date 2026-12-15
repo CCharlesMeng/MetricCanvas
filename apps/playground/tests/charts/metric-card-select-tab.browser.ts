@@ -147,7 +147,6 @@ test('the metric anchor and click use the same eligible navigation', async ({ pa
   await orders.getByRole('button', { name: '海外', exact: true }).click();
   const target = '/pages/navigation-target-capabilities?project-id=ORDERS';
   await expect(link).toHaveAttribute('href', target);
-  const destination = new URL(target, page.url()).href;
   const opened = context.waitForEvent('page');
   await link.click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
   const newTab = await opened;

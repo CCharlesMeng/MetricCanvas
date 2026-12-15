@@ -2,8 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentCatalog } from '@metriccanvas/page';
-import { describe, expect, it } from 'vitest';
-import { responsiveFixtures, responsiveQueryContracts } from './responsive-fixtures';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { type MissingVariants, responsiveFixtures, responsiveQueryContracts } from './responsive-fixtures';
 
 const componentsDir = new URL('../src/components/', import.meta.url);
 const componentsPath = fileURLToPath(componentsDir);
@@ -25,6 +25,7 @@ function componentSources(): Array<{ file: string; source: string }> {
 
 describe('Page Component 响应式架构契约', (): void => {
   it('测试侧目录覆盖 schema 的全部 20 种组件与 57 个 variant 分支', (): void => {
+    expectTypeOf<MissingVariants>().toBeNever();
     expect(Object.keys(responsiveFixtures).sort()).toEqual(
       componentCatalog.map(({ type }) => type).sort(),
     );

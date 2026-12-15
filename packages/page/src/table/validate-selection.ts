@@ -1,7 +1,6 @@
 import type { Page, TableComponent } from '../page';
 import type { NavigationBinding } from '../schema/navigation';
 import type { TypedError } from '../errors';
-import { resolveDataSourceFields } from '../query/data-source';
 import { sourceFilterIds } from '../query/data-source-references';
 import { queryLeaves } from '../query/query-selection';
 import { queryResultDependencies } from '../query/query-dependencies';

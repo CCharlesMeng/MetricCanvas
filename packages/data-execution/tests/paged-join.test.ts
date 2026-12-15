@@ -10,11 +10,9 @@ import type {
 } from '@metriccanvas/page/internal';
 import { officeGateway } from './fixtures/office-gateway';
 import fixture from '../../page/fixtures/contract-valid/paged-join-page.json';
-import offices from './fixtures/offices.json';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import { createPageDataExecutor } from '../src';
 import type { DataGateway, DataGatewayResult } from '../src/ports';
-import { filterTableRows, sortTableRows } from '../src/table/table-view';
 import { fixtureDocument, fixtureValue } from './fixtures/required';
 const root = 'office-overview';
 function parsed(): Page {

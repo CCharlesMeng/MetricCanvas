@@ -141,7 +141,7 @@ describe('query-paged join', (): void => {
     const gateway: DataGateway = {
       async fetchData(query, _context, signal): Promise<never> {
         calls.push(query);
-        return new Promise<never>((_resolve, reject): void | undefined =>
+        return new Promise<never>((_resolve, reject): void =>
           signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true }),
         );
       },

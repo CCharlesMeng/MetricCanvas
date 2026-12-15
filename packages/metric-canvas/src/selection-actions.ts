@@ -10,7 +10,6 @@ function rectsOverlap(a: RectBox, b: RectBox): boolean {
 }
 
 function collectVisibleBounds(
-  target: HTMLElement,
   ancestors: readonly HTMLElement[],
   view: Window,
 ): RectBox {
@@ -80,12 +79,12 @@ export function observeSelectionActions(target: HTMLElement, actions: HTMLElemen
     ancestors.push(node);
   }
 
-  function update() {
+  function update(): void {
     frame = 0;
     if (disposed || !target.isConnected || !actions.isConnected) {
       return;
     }
-    const visible = collectVisibleBounds(target, ancestors, view);
+    const visible = collectVisibleBounds(ancestors, view);
     const cell = target.getBoundingClientRect();
     if (!isTargetVisible(cell, visible)) {
       hideIfOpen(actions);
@@ -119,7 +118,7 @@ export function observeSelectionActions(target: HTMLElement, actions: HTMLElemen
     actions.style.visibility = 'visible';
   }
 
-  function schedule() {
+  function schedule(): void {
     if (!disposed && !frame) {
       frame = view.requestAnimationFrame(update);
     }
@@ -135,7 +134,7 @@ export function observeSelectionActions(target: HTMLElement, actions: HTMLElemen
   target.addEventListener('click', schedule);
   schedule();
 
-  return () => {
+  return (): void => {
     disposed = true;
     observer.disconnect();
     view.removeEventListener('scroll', schedule, true);

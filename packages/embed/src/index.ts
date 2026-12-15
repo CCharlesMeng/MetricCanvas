@@ -5,7 +5,6 @@ import { resolveInitialSearch } from './browser-navigation/initial-search';
 import { browserNavigation } from './browser-navigation/adapter';
 import type {
   MountOptions,
-  ReportDownloadFormat,
   ReportDownloadOptions,
   RuntimeEvent,
   RuntimeHandle,

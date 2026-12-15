@@ -235,7 +235,7 @@ it('times out a stalled comparison request without reading a complete population
     );
   const preview = createQueryComparisonPreview();
   preview.dataGateway.fetchData = (_query, _context, signal): Promise<DataGatewayResult> =>
-    new Promise((_resolve, reject): void | undefined =>
+    new Promise((_resolve, reject): void =>
       signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true }),
     );
   try {

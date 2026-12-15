@@ -22,8 +22,6 @@ import {
 } from '../filters/filter-text-value';
 import { resolveFilterTextValue, resolveParamTextValues } from './text-value';
 import { canonicalizeJson } from '../canonical-json';
-import { queryResultDependencies } from '../query/query-dependencies';
-import { computeDependencies } from '../compute';
 
 export interface ParamResolutionIssue {
   code:

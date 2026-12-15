@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { validate } from '@metriccanvas/page';
-import type { FormulaTrace } from '../../src/lib/workbench/publishing/promote';
 import documentFixture from './fixtures/promote.json';
 import {
   buildPromotion,
@@ -13,16 +12,6 @@ import {
  * 改写规则本体的表驱动覆盖在 ./promote.test.ts;
  * 这里验证平台接线的决策面——方向分发、命名闸、留痕提取与保存命令翻译。
  */
-
-const TRANSIENT_ID = 'ask-transient-8f2c3a1b';
-
-const traces: FormulaTrace[] = [
-  {
-    question: '平均每单成交多少钱?',
-    expression: '成交总额 / 订单数',
-    referencedMetrics: ['成交总额', '订单数'],
-  },
-];
 
 function transientDocument(): Record<string, unknown> {
   return structuredClone(documentFixture);

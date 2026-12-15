@@ -71,7 +71,7 @@ it('页面元数据读写携带跨源凭据，cftk 随运行配置更新且可�
 
 it('uses YAML publication state and sends explicit state and draft comments', async (): Promise<void> => {
   installRuntimeConfig(config);
-  const fetchImpl = vi.fn<typeof fetch>(async (input, init): Promise<Response> => {
+  const fetchImpl = vi.fn<typeof fetch>(async (_input, init): Promise<Response> => {
     if (init?.method === 'GET') {
       return Response.json({
         retCode: 'CBC.0000',

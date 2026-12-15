@@ -13,7 +13,7 @@ import { createFilterState, initialFilterValues } from '../src/filter-state';
 import fixture from '../../../page/fixtures/contract-valid/tab-mixed-content.json';
 import { createPageDataExecutor } from '@metriccanvas/data-execution';
 import { type DataGateway } from '../src/ports';
-import { prepareExportSnapshots, ExportViewError } from '../src/export-snapshots';
+import { prepareExportSnapshots } from '../src/export-snapshots';
 import __m_fixture_2 from '../../../page/fixtures/contract-valid/report-date-filters-page.json';
 import { initializePageParams, resolvePageParams } from '../src/page-params';
 
@@ -562,10 +562,8 @@ describe('report-export', (): void => {
   });
   it('fails over the row limit, on incomplete pagination and when total changes', async (): Promise<void> => {
     for (const mode of ['limit', 'incomplete', 'changed']) {
-      let count = 0;
       const gateway: DataGateway = {
         async fetchData(query) {
-          count++;
           const currentTotal = mode === 'changed' && query.pagination?.offset ? 51 : 53;
           return {
             rows:
@@ -576,7 +574,7 @@ describe('report-export', (): void => {
           };
         },
       };
-      const { page, filters, stream, unsubscribe } = setup(gateway);
+      const { page, stream, unsubscribe } = setup(gateway);
       const expected = mode === 'limit' ? 'EXPORT_ROW_LIMIT' : 'EXPORT_INCOMPLETE_DATA';
       await expect(
         prepareExportSnapshots(

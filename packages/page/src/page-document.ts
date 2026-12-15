@@ -8,7 +8,6 @@ import type {
 } from './query/data-source';
 import type {
   DataRow,
-  QueryFieldDefinition,
   QueryScalarFieldDefinition,
   QueryStandardScalarFieldDefinition
 } from './fields/field';

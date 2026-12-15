@@ -1,7 +1,6 @@
 import { nativeSourceFilterIds } from '@metriccanvas/page/internal';
 import {
   expansionRowKey,
-  sourceFilterIds,
   isUnrestrictedIocRegion,
   type Page,
   type TableComponent,

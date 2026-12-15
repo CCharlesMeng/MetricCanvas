@@ -1,6 +1,6 @@
 import type { AiSummaryComponent, CompositeCardComponent, Component } from '../src/page-types';
 import { pageFiles, pageFilesById } from '../../../tools/scripts/page-files.mjs';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -27,7 +27,6 @@ import {
   extractPageParams,
   parsePage as __m_parsePage_2,
   resolvePageParams,
-  versionPolicy,
   parsePage as __m_parsePage_3,
   normalizePageDocument as __m_normalizePageDocument_2,
   parsePage as __m_parsePage_4,

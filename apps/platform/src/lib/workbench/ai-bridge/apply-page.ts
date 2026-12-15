@@ -33,7 +33,7 @@ export function listenForApplyPage(options: {
       !!detail &&
       typeof detail === 'object' &&
       !Array.isArray(detail) &&
-      Object.prototype.hasOwnProperty.call(detail, 'previewJson');
+      Object.hasOwn(detail, 'previewJson');
     const id = hasPreview ? null : pageIdOf(detail);
     if (!hasPreview && !id) {
       options.onerror('应用通知无效：需要 previewJson 或非空的 pageId。');

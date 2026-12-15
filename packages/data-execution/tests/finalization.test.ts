@@ -5,7 +5,6 @@ import { parsePage, type PageDocument } from '@metriccanvas/page';
 import type {
   QueryDataSourceFieldDefinition,
   FilterDeclaration,
-  Page,
 } from '@metriccanvas/page/internal';
 import {
   resolveFinalizationDates,

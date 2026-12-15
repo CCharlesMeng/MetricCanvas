@@ -9,7 +9,7 @@ import {
   snapshotCellFallbacks,
   pinnedSnapshotError,
 } from '@metriccanvas/page/internal';
-import { compilePresentation, projectPresentationRows } from '../../runtime/src/internal';
+import { projectPresentationRows } from '../../runtime/src/internal';
 import type { Page, Component, DataSnapshot, Row } from '@metriccanvas/page/internal';
 import { resolveDataSourceFields } from '@metriccanvas/page/internal';
 import type { DisplaySnapshot, PageDataSnapshots, FilterValues } from '../../runtime/src';
@@ -17,7 +17,6 @@ import type {
   DisplayDictionaries,
   NamedDataSlots,
   TableViewState,
-  TableHeaderFilterValue,
 } from '../../widgets/src/internal';
 import { applyTableSearch } from './table/search';
 import { applySearchFilters } from './filters/inline-search';

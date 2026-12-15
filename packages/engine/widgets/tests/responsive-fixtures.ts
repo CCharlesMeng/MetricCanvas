@@ -86,15 +86,12 @@ export const responsiveFixtures = {
   aiSummary: { behavior: 'scroll-owner', variants: ['default', 'reportInline'] },
 } as const satisfies ResponsiveRegistry;
 
-type MissingVariants = {
+export type MissingVariants = {
   [T in ComponentType]: Exclude<
     ResponsiveVariant<T>,
     (typeof responsiveFixtures)[T]['variants'][number]
   >;
 }[ComponentType];
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const allSchemaVariantsAreRegistered: MissingVariants extends never ? true : never = true;
 
 export const responsiveQueryContracts = [
   'composite-project-norms-height',

@@ -1,9 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { createRequire } from 'node:module';
-import example from '../../../../packages/page/fixtures/contract-valid/conditional-compute-demand.json' with {
-  type: 'json',
-};
 import { waitEChartSettled } from '../echart-helper';
 import { closeSelection, openSelection } from '../selection-actions';
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(

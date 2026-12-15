@@ -71,7 +71,7 @@ it('refreshes past a protected local snapshot and preserves the refreshed conten
       async read() {
         return structuredClone(stored);
       },
-      async write(scope, expected, value): Promise<number> {
+      async write(_scope, expected, value): Promise<number> {
         expect(expected).toBe(stored?.version ?? 0);
         stored = { version: expected + 1, value: structuredClone(value) };
         return stored.version;
