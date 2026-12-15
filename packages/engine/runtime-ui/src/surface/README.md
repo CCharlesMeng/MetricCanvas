@@ -9,9 +9,10 @@
 - `session-runtime-binding.ts`：绑定 `createFilterState`、`orchestrate`、`createTableController` 与候选加载会话，管理屏幕保留数据，并区分初始化、系统补值、修订号刷新与用户提交四类筛选同步触发源。
 - `filter-search-policy.ts`：纯决策策略模块（不依赖 Svelte），通过 `decideFilterSearch` 统一决定不同触发源的地址写回范围与 `filter-change` 事件负载，并提供 `urlHasDeclaredFilterKeys` 键存在性判定。
 - `url-param-sync.ts`：执行器角色，初始化读取 URL 筛选参数，委托 `filter-search-policy.ts` 将已提交筛选与 Tab 选择回写至浏览器地址栏并派发事件。
-- `../url-search.ts`、`../filter-state.ts`、`../header-shared-adapt.ts`：上级目录共享支撑模块，分别负责页面 URL 键归属与外部参数保留、通用筛选快照差异计算 `changedFilters`，以及跨页共享页头筛选适配与候选对账。
+- `../url-search.ts`、`../filters/filter-changes.ts`、`../header-shared-adapt.ts`：上级目录共享支撑模块，分别负责页面 URL 键归属与外部参数保留、通用筛选快照差异计算 `changedFilters`，以及跨页共享页头筛选适配与候选对账。
 - `component-bindings.ts`、`table-bindings.ts`、`filter-candidates.ts`、`filter-writers.ts`：向组件分发数据槽、表格视图绑定及受控筛选写入器。
-- `detail-modal-controller.ts`、`export-controller.ts`、`ioc-navigation-controller.ts`：隔离详情打开、Excel/报告导出与 IOC 层级/跨页导航逻辑。
+- `detail-modal-controller.ts`、`page-export.ts`、`ioc-navigation-controller.ts`：隔离详情打开、Excel/报告导出与 IOC 层级/跨页导航逻辑。
+- `../export/task-lifecycle.ts`：导出任务按 ID 互斥，取消、重置和旧代际回执隔离由任务控制器负责。整页数据装配和格式选择由 `page-export.ts` 负责。
 - `runtime-contexts.ts`、`types.ts`：向子树注入 Svelte 上下文与 Surface 快照类型契约。
 
 ## 关键不变量

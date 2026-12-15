@@ -1,5 +1,5 @@
 import { preservedQueryError } from '@metriccanvas/data-execution/runtime';
-import { ExportViewError } from '../../runtime/src';
+import { ExportViewError } from '../../../runtime/src';
 export interface ExportTaskState { busy: boolean; error?: string; }
 
 function isCancelledExport(controller: AbortController, cause: unknown): boolean {

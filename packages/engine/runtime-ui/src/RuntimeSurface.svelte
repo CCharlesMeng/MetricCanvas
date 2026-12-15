@@ -18,7 +18,7 @@
   import { sectionGroupFor } from './section-navigation';
   import { SurfaceComponentBindings } from './surface/component-bindings';
   import { DetailModalController } from './surface/detail-modal-controller';
-  import { SurfaceExportController } from './surface/export-controller';
+  import { SurfaceExportController } from './surface/page-export';
   import { IocNavigationController } from './surface/ioc-navigation-controller';
   import { localizeRuntimeDeclaration } from './surface/page-document-init';
   import { PageLifecycleController } from './surface/page-lifecycle';

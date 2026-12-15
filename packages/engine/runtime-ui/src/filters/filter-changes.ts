@@ -1,4 +1,4 @@
-import type { FilterValues } from '../../runtime/src';
+import type { FilterValues } from '../../../runtime/src';
 
 /** 比较两份筛选值快照，返回发生变化的筛选 ID 集合。 */
 export function changedFilters(previous: FilterValues, next: FilterValues): Set<string> {

@@ -45,7 +45,7 @@ import { mergeTableSortOrders, tableSortOrdersPending } from '../table/sort-orde
 import { dataSourceValueSetsPending, mergeValueSets } from '../value-sets';
 import { displayDataSnapshot, hostRenderSnapshot } from '../widget-host-state';
 import type { DetailModalController } from './detail-modal-controller';
-import type { SurfaceExportController } from './export-controller';
+import type { SurfaceExportController } from './page-export';
 import type { IocNavigationController } from './ioc-navigation-controller';
 import { SurfaceTableBindings } from './table-bindings';
 import type {

@@ -66,11 +66,12 @@ const SHARED_FILTER_FILES = new Set([
   'packages/engine/runtime-ui/src/header-shared-adapt.ts',
   'packages/engine/runtime-ui/src/header-shared-state.ts',
   'packages/engine/runtime-ui/src/filter-state.ts',
+  'packages/engine/runtime-ui/src/filters/filter-changes.ts',
   'packages/engine/runtime/src/filter-state.ts',
   'packages/engine/runtime-ui/src/surface/ioc-navigation-controller.ts',
 ]);
 const REPORT_EXPORT_RE =
-  /^packages\/engine\/runtime-ui\/src\/(?:report-export\/(?!.*\.md$).+|(?:surface\/)?export-controller\.ts|ExportView\.svelte)$/;
+  /^packages\/engine\/runtime-ui\/src\/(?:report-export\/(?!.*\.md$).+|(?:surface\/)?export-controller\.ts|export\/task-lifecycle\.ts|surface\/page-export\.ts|ExportView\.svelte)$/;
 const PLATFORM_SDK_RE =
   /^apps\/platform\/(?:src\/embed\/|tests\/embed\/|scripts\/pack-workbench-embed\.mjs$|playwright\.embed\.config\.ts$)/;
 

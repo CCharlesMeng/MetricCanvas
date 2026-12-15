@@ -46,7 +46,7 @@ import { discardPreparingData } from '../preparation-blocked';
 import type { RetainedScreenData } from '../retained-screen-data';
 import { classifyRuntimeError, warnRuntimeFallback } from '../runtime-errors';
 import type { createTableController } from '../table/controller';
-import { changedFilters } from '../filter-state';
+import { changedFilters } from '../filters/filter-changes';
 import type { RuntimeNavigation, RuntimeViewEvent } from '../types';
 import {
   type FilterCandidateContext,

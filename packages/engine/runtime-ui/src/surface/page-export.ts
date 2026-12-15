@@ -38,7 +38,7 @@ import {
   type DisplayDictionaries,
   type TableViewState,
 } from '../../../widgets/src/internal';
-import { createExportController } from '../export-controller';
+import { createExportController } from '../export/task-lifecycle';
 import type { SummaryCapture } from '../export-render-state';
 import type { MapViewport, RegionMapAdapter } from '../region-map';
 import {

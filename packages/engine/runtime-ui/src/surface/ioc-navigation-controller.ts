@@ -48,7 +48,7 @@ import {
   regionMapCandidate,
   regionMapSelection,
 } from '../region-map';
-import { changedFilters } from '../filter-state';
+import { changedFilters } from '../filters/filter-changes';
 import type { RuntimeNavigationTarget, RuntimeViewEvent } from '../types';
 import type {
   IocNavigationSnapshot,

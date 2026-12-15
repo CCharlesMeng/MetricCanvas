@@ -2,12 +2,12 @@ import type { Page } from '@metriccanvas/page';
 import { derivePageCapabilities, type ReportHeaderProps } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { ExportViewError, type PageSnapshotStream } from '../../runtime/src';
-import { createExportController, type ExportTaskState } from '../src/export-controller';
+import { createExportController, type ExportTaskState } from '../src/export/task-lifecycle';
 import {
   PAGE_EXPORT_TASK,
   type SurfaceExportAdapters,
   SurfaceExportController,
-} from '../src/surface/export-controller';
+} from '../src/surface/page-export';
 import { inlineGateway, type PageState, type SurfaceExportSnapshot } from '../src/surface/types';
 
 function makePage(): Page {
@@ -86,7 +86,7 @@ function createHarness(options: {
   return { controller, getSnapshot: () => snapshot, fakeRoot };
 }
 
-describe('surface/export-controller', () => {
+describe('surface/page-export', () => {
   it('downloads a Report without a header using its title, and rejects a concurrent call', async () => {
     const target = {} as HTMLElement;
     const downloadReportPdf = vi.fn(async () => ({ pageCount: 1 }));

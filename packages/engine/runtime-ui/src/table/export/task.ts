@@ -4,7 +4,7 @@ import {encodeWorkbookTables,downloadWorkbookBytes} from './workbook';
 import type {Page, TableComponent} from '@metriccanvas/page/internal';
 import {ExportViewError,type PageSnapshotStream,type RuntimeDataGateway} from '../../../../runtime/src';
 import type {ExportRenderState} from '../../export-render-state';
-import type {createExportController} from '../../export-controller';
+import type {createExportController} from '../../export/task-lifecycle';
 import {prepareTableExport} from './prepare';
 import { cloneDisplayDictionaries } from '../../../../widgets/src/internal';
 import {deliverTableExport, type TableExportHandler} from './host';

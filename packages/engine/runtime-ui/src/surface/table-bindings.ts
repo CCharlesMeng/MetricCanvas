@@ -40,7 +40,7 @@ import { tablePagination } from '../table/pagination';
 import { usableTableProgress } from '../table/screen-progress';
 import { remoteTableSearch } from '../table/search';
 import type { DetailModalController } from './detail-modal-controller';
-import type { SurfaceExportController } from './export-controller';
+import type { SurfaceExportController } from './page-export';
 import type {
   ComponentSnapshots,
   PresentationResult,

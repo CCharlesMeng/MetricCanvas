@@ -13,7 +13,7 @@
   import {detailExportData} from './table/export/prepare';
   import {deliverTableExport, TABLE_EXPORT_HANDLER, type TableExportHandler} from './table/export/host';
   import {createTableController} from './table/controller';
-  import {createExportController} from './export-controller';
+  import {createExportController} from './export/task-lifecycle';
   import type {Page} from '@metriccanvas/page';
   import {resolveDataSourceFields,type Component,type DataSnapshot,type TableComponent,type Row} from '@metriccanvas/page/internal';
   import type {PageDataSnapshots} from '../../runtime/src';

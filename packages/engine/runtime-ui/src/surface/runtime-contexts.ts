@@ -32,7 +32,7 @@ import { REPORT_EXPORT_CONTEXT } from '../report-export/report-export-context';
 import { RETAINED_SCREEN_DATA, type RetainedScreenData } from '../retained-screen-data';
 import { TAB_SELECTION_CONTEXT, type TabSelectionContext } from '../tab-selection';
 import { TABLE_EXPORT_HANDLER, type TableExportHandler } from '../table/export/host';
-import type { SurfaceExportController } from './export-controller';
+import type { SurfaceExportController } from './page-export';
 import type { PageLifecycleController } from './page-lifecycle';
 import type {
   PresentationResult,

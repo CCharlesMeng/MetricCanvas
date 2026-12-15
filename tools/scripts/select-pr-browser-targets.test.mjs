@@ -552,3 +552,17 @@ test('a successful runner with a partial report or a missing batch cannot satisf
   report.suites[0].specs[0].file = 'filters/region-url.browser.ts';
   assert.doesNotThrow(() => checkBrowserResults(output, () => report));
 });
+
+test('runtime UI moves retain filter and export suites whether only the new file or both paths change', () => {
+  const root = 'packages/engine/runtime-ui/src/';
+  for (const [oldFile, newFile] of [
+    ['filter-state.ts', 'filters/filter-changes.ts'],
+    ['export-controller.ts', 'export/task-lifecycle.ts'],
+    ['surface/export-controller.ts', 'surface/page-export.ts'],
+  ]) {
+    const previous = selectPrBrowserTargets({ changedFiles: [root + oldFile] });
+    for (const changedFiles of [[root + newFile], [root + oldFile, root + newFile]]) {
+      assert.deepEqual(selectPrBrowserTargets({ changedFiles }), previous);
+    }
+  }
+});
