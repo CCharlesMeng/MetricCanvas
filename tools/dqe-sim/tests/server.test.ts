@@ -1,15 +1,15 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
+import flowFixtureJson from '../fixtures/flow-analysis-report.json';
 import {
   AI_SUMMARY_CONVERSATIONS_PATH,
   createDqeSimServer,
-  type DqeSimServerOptions,
   DQE_EXECUTE_PATH,
+  type DqeSimServerOptions,
 } from '../src/server';
-import flowFixtureJson from '../fixtures/flow-analysis-report.json';
 import {
-  customerActivityQuery as dqeItem,
   type CustomerActivityQuery,
+  customerActivityQuery as dqeItem,
 } from './customer-activity-query';
 
 const servers: ReturnType<typeof createDqeSimServer>[] = [];
@@ -89,6 +89,24 @@ describe('DQE Sim HTTP 契约', (): void => {
         },
       ],
     });
+  });
+
+  it('客户级别查询在多项条件同时无效时保留首个拒答原因', async (): Promise<void> => {
+    const baseUrl = await listen();
+    const item = dqeItem();
+    const filter = { ...item.filter, dims: [] };
+    const cases: Array<[unknown, string]> = [
+      [{ ...item, filter: undefined }, '缺少 filter 对象'],
+      [{ ...item, filter: { ...filter, metrics: [{}] } }, '仅支持 filter.metrics=[]'],
+      [{ ...item, filter, order: { limit: 0 } }, 'order 必须为 {} 或包含非负 offset/正整数 limit'],
+      [{ ...item, filter }, '仅支持场景定义的 2 个维度筛选'],
+    ];
+    for (const [query, retDesc] of cases) {
+      const response = await execute(baseUrl, query);
+      expect(await response.json()).toMatchObject({
+        results: [{ code: 'DQE_SIM_UNSUPPORTED_QUERY', data: [], retDesc }],
+      });
+    }
   });
 
   it('严格匹配 Top100 概况 DSL，并按页面需要返回三个客户级别', async (): Promise<void> => {

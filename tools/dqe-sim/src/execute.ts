@@ -1,38 +1,38 @@
-import { iocNameFilterItem } from '../fixtures/ioc-name-filters.mjs';
-import { sortDqeRows } from './sort';
-import { executeTableEnhancements } from './table-enhancements';
-import { executeAuthorizationNorms } from './authorization-norms';
-import { executeObjectQuery } from './object-query';
-import { executeBusinessDecisionDetails } from './business-decision-details';
-import { executeRecordQueryParams } from './record-query-params';
-import { executeBusinessResultMetrics } from './business-result-metrics';
-import { executeRejectionDetails } from './rejection-details';
-import { executeQueryModes } from './query-modes';
-import { executeStoredCountMeasures } from './stored-count-measures';
-import { iocHeaderFixture } from '../fixtures/ioc-header-query.mjs';
-import { executeHierarchySelection } from './hierarchy-selection';
-import { executeRowExpansion } from './row-expansion';
-import { executeChartLocalFilter } from './chart-local-filter';
-import { executeLoadingStructure } from './loading-structure';
-import { executeTableSearchOptions } from './table-search-options';
-import { executeMultiQueryTable } from './multi-query-table';
-import { executeNumericTolerance } from './numeric-tolerance';
-import { executeQueryResultWhere } from './query-result-where';
-import { executeBusinessSdt } from './business-sdt';
+import customerActivityInspectionFixtureJson from '../fixtures/customer-activity-inspection.json';
 import customerActivityRiskFixtureJson from '../fixtures/customer-activity-risk.json';
 import customerActivityRiskTop100FixtureJson from '../fixtures/customer-activity-risk-top100.json';
-import customerActivityInspectionFixtureJson from '../fixtures/customer-activity-inspection.json';
 import flowAnalysisReportFixtureJson from '../fixtures/flow-analysis-report.json';
+import { iocHeaderFixture } from '../fixtures/ioc-header-query.mjs';
+import { iocNameFilterItem } from '../fixtures/ioc-name-filters.mjs';
 import iocOpportunityListFixtureJson from '../fixtures/ioc-opportunity-list.json';
 import iocPageDatasetsJson from '../fixtures/ioc-page-datasets.json';
 import salesAnalyticsFixture from '../fixtures/sales-analytics.json';
+import { executeAuthorizationNorms } from './authorization-norms';
+import { executeBusinessDecisionDetails } from './business-decision-details';
+import { executeBusinessResultMetrics } from './business-result-metrics';
+import { executeBusinessSdt } from './business-sdt';
+import { executeChartLocalFilter } from './chart-local-filter';
 import {
+  type DimensionValueCandidate,
   dimensionValuesFor,
   narrowByParent,
   parentDimensionOf,
-  type DimensionValueCandidate,
 } from './dimension-value-surface';
+import { executeHierarchySelection } from './hierarchy-selection';
+import { executeLoadingStructure } from './loading-structure';
+import { executeMultiQueryTable } from './multi-query-table';
+import { executeNumericTolerance } from './numeric-tolerance';
+import { executeObjectQuery } from './object-query';
+import { executeQueryModes } from './query-modes';
+import { executeQueryResultWhere } from './query-result-where';
+import { executeRecordQueryParams } from './record-query-params';
+import { executeRejectionDetails } from './rejection-details';
+import { executeRowExpansion } from './row-expansion';
 import { runSemanticSurface } from './semantic-surface-execute';
+import { sortDqeRows } from './sort';
+import { executeStoredCountMeasures } from './stored-count-measures';
+import { executeTableEnhancements } from './table-enhancements';
+import { executeTableSearchOptions } from './table-search-options';
 
 type JsonRecord = Record<string, unknown>;
 type CustomerActivityKey = 'inspection' | 'visit' | 'summit' | 'inactive';
@@ -250,6 +250,13 @@ function executeExactScenarios(item: unknown): DqeSimItemResult {
       executeSalesAnalytics(item)
     );
   }
+  return executeActivityByLevel(item, fixture);
+}
+
+function executeActivityByLevel(
+  item: JsonRecord,
+  fixture: CustomerActivityRiskFixture,
+): DqeSimItemResult {
   if (!isRecord(item.filter)) {
     return unsupported('缺少 filter 对象');
   }
@@ -285,6 +292,14 @@ function executeExactScenarios(item: unknown): DqeSimItemResult {
   if (!levels || levels.length === 0) {
     return unsupported('客户级别至少包含一个值');
   }
+  return activityLevelResult(item, fixture, levels);
+}
+
+function activityLevelResult(
+  item: JsonRecord,
+  fixture: CustomerActivityRiskFixture,
+  levels: string[],
+): DqeSimItemResult {
   const rows = new Map(
     fixture.rows
       .filter((row): boolean => typeof row.客户级别 === 'string')
@@ -791,14 +806,18 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
   if (!cutoff || !['2024-01-01', '2026-01-01'].includes(cutoff) || cutoffFilter?.operator !== '<') {
     return unsupported('公司考察明细截止日期必须使用 < 运算符');
   }
-  const progressRows =
-    top100 === '是'
-      ? customerActivityInspectionFixture.top100Rows
-      : customerActivityInspectionFixture.nonTopRows;
+  const rows = inspectionDetailRows(office, top100 === '是', cutoff);
+  return successResult(item, rows, inspectionDetailMetadata());
+}
+
+function inspectionDetailRows(office: string, top100: boolean, cutoff: string): JsonRecord[] {
+  const progressRows = top100
+    ? customerActivityInspectionFixture.top100Rows
+    : customerActivityInspectionFixture.nonTopRows;
   const progress = progressRows.find((row): boolean => row.代表处 === office);
   const countField = cutoff === '2024-01-01' ? '无公司考察客户数' : '当年未公司考察客户数';
   const count = typeof progress?.[countField] === 'number' ? Number(progress[countField]) : 0;
-  const rows = Array.from(
+  return Array.from(
     { length: count },
     (
       _,
@@ -818,7 +837,6 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
           : `${cutoff === '2024-01-01' ? '2023' : '2025'}-${String((index % 12) + 1).padStart(2, '0')}-01`,
     }),
   );
-  return successResult(item, rows, inspectionDetailMetadata());
 }
 
 function inspectionMetadata(): DqeSimItemResult['dqe'] {
@@ -915,13 +933,7 @@ function executeCustomerActivityRisk(item: JsonRecord): DqeSimItemResult | undef
       equalStrings(metrics, [`${key}-detail-row`]),
   );
   if (detailKey) {
-    const filters = customerActivityFilters(item);
-    if ('error' in filters) {
-      return filters.error;
-    }
-    const office = filters.values['representative-office']?.[0] ?? customerActivityOffices[0];
-    const scope = filters.values['customer-scope']?.[0] ?? 'NA';
-    return customerActivitySuccess(item, detailRows(detailKey, metrics[0], office, scope));
+    return activityDetailResult(item, detailKey, metrics[0]);
   }
 
   const topKey = customerActivityKeys.find(
@@ -931,23 +943,45 @@ function executeCustomerActivityRisk(item: JsonRecord): DqeSimItemResult | undef
         equalStrings(metrics, [`${key}-project-top-row`])),
   );
   if (topKey) {
-    const rejected = validateCustomerActivityEnvelope(item, []);
-    if (rejected) {
-      return rejected;
-    }
-    const project = metrics[0].endsWith('-project-top-row');
-    return customerActivitySuccess(
-      item,
-      detailRows(
-        topKey,
-        metrics[0],
-        project ? customerActivityOffices[2] : customerActivityOffices[1],
-        project ? 'TOP100' : 'NA',
-      ).slice(0, 10),
-    );
+    return activityTopResult(item, topKey, metrics[0]);
   }
 
   return undefined;
+}
+
+function activityDetailResult(
+  item: JsonRecord,
+  detailKey: CustomerActivityKey,
+  metric: string,
+): DqeSimItemResult {
+  const filters = customerActivityFilters(item);
+  if ('error' in filters) {
+    return filters.error;
+  }
+  const office = filters.values['representative-office']?.[0] ?? customerActivityOffices[0];
+  const scope = filters.values['customer-scope']?.[0] ?? 'NA';
+  return customerActivitySuccess(item, detailRows(detailKey, metric, office, scope));
+}
+
+function activityTopResult(
+  item: JsonRecord,
+  topKey: CustomerActivityKey,
+  metric: string,
+): DqeSimItemResult {
+  const rejected = validateCustomerActivityEnvelope(item, []);
+  if (rejected) {
+    return rejected;
+  }
+  const project = metric.endsWith('-project-top-row');
+  return customerActivitySuccess(
+    item,
+    detailRows(
+      topKey,
+      metric,
+      project ? customerActivityOffices[2] : customerActivityOffices[1],
+      project ? 'TOP100' : 'NA',
+    ).slice(0, 10),
+  );
 }
 
 function progressMetrics(key: CustomerActivityKey): string[] {
