@@ -90,12 +90,26 @@ function compositeChildMinHeight(item: Component): number {
   return isChartComponent(item) && !isCompactRing ? 320 : 0;
 }
 
+type StandardTableBindings = Exclude<
+  keyof TableRenderBinding,
+  'failureNotice' | 'onretry' | 'expansion' | 'paginationConfig'
+>;
+type StandardTableProps = {
+  [K in StandardTableBindings]: TableRenderBinding[K];
+} & {
+  data: TableDataSlots;
+  props: Omit<TableComponent['props'], 'pagination'> & {
+    pagination: TableRenderBinding['paginationConfig'];
+  };
+  interactive: boolean;
+};
+
 function buildStandardTableProps(
   component: TableComponent,
   tableData: TableDataSlots,
   table: TableRenderBinding,
   exportMode: boolean,
-) {
+): StandardTableProps {
   return {
     data: tableData,
     props: { ...component.props, pagination: table.paginationConfig },
@@ -237,6 +251,46 @@ interface HeaderPlan extends DirectPlan<'iocHeader'> {
   binding: NonNullable<RenderEntry['iocHeader']>;
 }
 
+type FilterGroupPlan = DirectPlan<'filterGroup'> & {
+  props: {
+    source: ReturnType<NonNullable<ComponentDispatchRuntime['sourceFilters']>>;
+    control: ComponentOfType<'filterGroup'>['props'];
+    value: string | undefined;
+    label: string;
+    exportMode: boolean;
+    disabled: boolean;
+    onchange: (value: string) => void;
+  };
+};
+
+type TabContainerPlan = DirectPlan<'tabContainer'> & {
+  mode: 'export' | 'interactive';
+  component: ComponentOfType<'tabContainer'>;
+  containerProps: {
+    title: string | undefined;
+    variant: ComponentOfType<'tabContainer'>['props']['variant'];
+    tabs: Array<{ id: string; label: string; contentCount: number }>;
+    initialTab: string | undefined;
+    defaultTab: string | undefined;
+    activeTab: string | undefined;
+    onselect: (id: string) => void;
+  };
+};
+
+type CompositeCardPlan = DirectPlan<'compositeCard'> & {
+  component: ComponentOfType<'compositeCard'>;
+  cardProps: {
+    toolbar: ReturnType<typeof compositeFilterToolbar>;
+    title: string | undefined;
+    titleIcon: ComponentOfType<'compositeCard'>['props']['titleIcon'];
+    variant: ComponentOfType<'compositeCard'>['props']['variant'];
+    spans: number[];
+    itemIds: string[];
+    minHeights: number[];
+    dividers: boolean | undefined;
+  };
+};
+
 interface ButtonPlan extends DirectPlan<'button'> {
   buttonId: string;
   label: string;
@@ -269,6 +323,62 @@ type ChartPlan<K extends ChartDiagnosticContext['componentType'], Event extends 
   { diagnostic: ChartDiagnosticContext } & Record<Event, ReturnType<typeof rowClickAdapter>>
 >;
 
+type MetricCardPlan = {
+  type: 'metricCard';
+  host: WidgetHostEnvelope;
+  tipCode: string | undefined;
+  canShowDefinition: boolean;
+  props: {
+    loading: boolean;
+    data: ResolvedRenderState['metricData'];
+    animate: boolean;
+    props: ComponentOfType<'metricCard'>['props'];
+    onlink: RenderEntry['onmetriclink'];
+    linkHref: RenderEntry['metricHref'];
+    onaction: ReturnType<typeof dispatchMetricRowAction>;
+  };
+};
+
+type MapChartPlan = {
+  type: 'mapChart';
+  host: WidgetHostEnvelope;
+  viewportEnabled: boolean;
+  basemap: ComponentOfType<'mapChart'>['props']['map'];
+  chartProps: {
+    data: MainDataSlots;
+    props: ComponentOfType<'mapChart'>['props'];
+    map: RenderEntry['map'];
+    onback: RenderEntry['onmapback'] | undefined;
+    onregionclick: ReturnType<typeof rowClickAdapter>;
+  };
+};
+
+type AiSummaryPlan = DirectPlan<'aiSummary'> &
+  (
+    | {
+        mode: 'export';
+        props: {
+          props: ComponentOfType<'aiSummary'>['props'];
+          data: ReturnType<typeof exportSummarySnapshot>;
+          onretry: () => void;
+          componentId?: undefined;
+          sourceSnapshots?: undefined;
+          config?: undefined;
+        };
+      }
+    | {
+        mode: 'live';
+        props: {
+          componentId: string;
+          props: ComponentOfType<'aiSummary'>['props'];
+          sourceSnapshots: ComponentDispatchRuntime['pageSnapshots'];
+          config: ComponentDispatchRuntime['aiSummary'];
+          data?: undefined;
+          onretry?: undefined;
+        };
+      }
+  );
+
 export const COMPONENT_DISPATCH = {
   iocHeader: ({ component, entry, runtime }: ComponentDispatchContext<'iocHeader'>): HeaderPlan => ({
     type: 'iocHeader' as const,
@@ -282,7 +392,11 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  filterGroup: ({ component, state, runtime }: ComponentDispatchContext<'filterGroup'>) => ({
+  filterGroup: ({
+    component,
+    state,
+    runtime,
+  }: ComponentDispatchContext<'filterGroup'>): FilterGroupPlan => ({
     type: 'filterGroup' as const,
     host: DIRECT_HOST,
     props: {
@@ -330,7 +444,7 @@ export const COMPONENT_DISPATCH = {
     props: { props: component.props, links: entry.textLinks },
   }),
 
-  aiSummary: ({ component, entry, runtime }: ComponentDispatchContext<'aiSummary'>) =>
+  aiSummary: ({ component, entry, runtime }: ComponentDispatchContext<'aiSummary'>): AiSummaryPlan =>
     runtime.exportMode
       ? {
           type: 'aiSummary' as const,
@@ -354,7 +468,10 @@ export const COMPONENT_DISPATCH = {
           },
         },
 
-  tabContainer: ({ component, runtime }: ComponentDispatchContext<'tabContainer'>) => ({
+  tabContainer: ({
+    component,
+    runtime,
+  }: ComponentDispatchContext<'tabContainer'>): TabContainerPlan => ({
     type: 'tabContainer' as const,
     host: DIRECT_HOST,
     mode: (runtime.exportMode ? 'export' : 'interactive') as 'export' | 'interactive',
@@ -378,7 +495,7 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  compositeCard: ({ component }: ComponentDispatchContext<'compositeCard'>) => ({
+  compositeCard: ({ component }: ComponentDispatchContext<'compositeCard'>): CompositeCardPlan => ({
     type: 'compositeCard' as const,
     host: DIRECT_HOST,
     component,
@@ -394,7 +511,7 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  metricCard: (ctx: ComponentDispatchContext<'metricCard'>) => {
+  metricCard: (ctx: ComponentDispatchContext<'metricCard'>): MetricCardPlan => {
     const { component, entry, state, runtime } = ctx;
     return {
       type: 'metricCard' as const,
@@ -494,7 +611,7 @@ export const COMPONENT_DISPATCH = {
 
   table: dispatchTable,
 
-  mapChart: (ctx: ComponentDispatchContext<'mapChart'>) => ({
+  mapChart: (ctx: ComponentDispatchContext<'mapChart'>): MapChartPlan => ({
     type: 'mapChart' as const,
     host: hostFor(ctx),
     viewportEnabled: isIocRegionMapHierarchyFilter(ctx.component.props.hierarchyFilter),

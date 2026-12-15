@@ -478,6 +478,29 @@ async function waitFor<T>(
   throw new Error('Timed out waiting for expected snapshot state');
 }
 
+type SummaryValue = Record<string, number | string | null>;
+type PinnedSlot<T, S extends 'ready' | 'empty'> = {
+  fields: Page['dataSources'][string]['fields'];
+  sourceStatus: S;
+  snapshot: { status: 'ready'; rows: T[]; totalCount: number };
+};
+type PinnedSlots = {
+  main: PinnedSlot<
+    {
+      'row-id': string;
+      'source-id': string;
+      approver: string;
+      bizType: string;
+      total: number;
+      valid: number;
+      rate: number;
+    },
+    'ready'
+  >;
+  'biz-summary': PinnedSlot<SummaryValue, 'ready' | 'empty'>;
+  'contract-summary': PinnedSlot<SummaryValue, 'ready' | 'empty'>;
+};
+
 it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async (): Promise<void> => {
   const parsed = parsePage(unionPinnedPageDoc());
   if (!parsed.ok) {
@@ -488,7 +511,7 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
   const makeSlots = (
     bizRows: Record<string, number | string | null>[],
     contractRows: Record<string, number | string | null>[],
-  ) => ({
+  ): PinnedSlots => ({
     main: {
       fields: parsed.page.dataSources.merged.fields,
       sourceStatus: 'ready' as const,

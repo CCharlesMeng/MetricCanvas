@@ -20,6 +20,17 @@ import {
 } from '../src/header-shared-adapt';
 import type { Page } from '@metriccanvas/page/internal';
 
+type SharedCandidate = { value: string; label: string };
+type SharedRegion = SharedCandidate & { level: string };
+type SharedReady =
+  | { status: 'ready'; candidates: SharedCandidate[] }
+  | {
+      status: 'ready';
+      candidates: Array<
+        SharedRegion & ({ parent?: undefined } | { parent: { level: string; value: string } })
+      >;
+    };
+
 function makeIocPage(id: string, filters: unknown[], components: unknown[], version = '6.148'): Page {
   const parsed = parsePage({
     schemaVersion: version,
@@ -354,7 +365,7 @@ describe('header-shared-state', (): void => {
       declarations,
       seededIds,
       currentValues: latest,
-      resolveCandidates: (d) =>
+      resolveCandidates: (d): SharedReady =>
         d.id === 'region'
           ? {
               status: 'ready',

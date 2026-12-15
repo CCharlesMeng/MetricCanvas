@@ -516,7 +516,9 @@ export class IocNavigationController {
     );
   };
 
-  headerTitleLink(model: ResolvedIocHeader) {
+  headerTitleLink(
+    model: ResolvedIocHeader,
+  ): (ReturnType<IocNavigationDeps['textLink']> & { disabled: boolean }) | undefined {
     const target = model.titleNavigate;
     const presentation = this.deps.getPresentation();
     if (!target || presentation?.gate(target).eligible === false) {

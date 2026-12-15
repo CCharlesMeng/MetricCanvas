@@ -363,7 +363,9 @@ export class UrlParamSyncController {
     if (provider) {
       for (const href of hrefs) {
         void Promise.resolve()
-          .then(() => provider(href, { signal: controller.signal }))
+          .then(
+            (): ReturnType<typeof provider> => provider(href, { signal: controller.signal }),
+          )
           .then((contract): void => {
             if (!controller.signal.aborted && contract) {
               const next = new Map(this.state.targetInputs);
@@ -492,7 +494,11 @@ export class UrlParamSyncController {
     }
   }
 
-  textLink(link: TextLink) {
+  textLink(link: TextLink): {
+    label: string;
+    href: string | undefined;
+    onclick: (event: MouseEvent) => void;
+  } {
     return {
       label: link.label,
       href: this.targetHref(link),

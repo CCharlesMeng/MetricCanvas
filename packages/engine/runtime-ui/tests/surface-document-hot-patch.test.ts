@@ -1,5 +1,5 @@
 import { type Page, type PageDocument, supportedVersions } from '@metriccanvas/page';
-import type { EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
+import type { DataSnapshot, EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
 import { type Mock, describe, expect, it, vi } from 'vitest';
 import type {
   DisplaySnapshot,
@@ -335,9 +335,17 @@ function createCountingGateway(): {
   return { gateway, queries, getCandidateCalls: (): number => candidateCalls };
 }
 
+type Readiness = {
+  phase: SurfaceLifecycleSnapshot['pageState']['phase'];
+  initializing: boolean;
+  orders: DataSnapshot['status'] | undefined;
+  summary: DataSnapshot['status'] | undefined;
+  blocked: SurfaceLifecycleSnapshot['blockedFilters'];
+};
+
 async function waitUntilReady(getState: () => SurfaceLifecycleSnapshot): Promise<void> {
   await expect
-    .poll(() => {
+    .poll((): Readiness => {
       const s = getState();
       return {
         phase: s.pageState.phase,
