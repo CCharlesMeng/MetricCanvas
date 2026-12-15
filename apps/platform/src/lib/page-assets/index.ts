@@ -77,17 +77,20 @@ export function createPageAssetServices(
       return value;
     },
     async saveRevision(pageId, command): Promise<PageRevision> {
+      let target: SaveAsset['target'];
+      if (command.baseRevisionId === null) {
+        target = { kind: 'new', pageId };
+      } else {
+        target = {
+          kind: 'existing',
+          revisionId: command.baseRevisionId,
+          asset: command.resourceId
+            ? { resourceId: command.resourceId, pageId }
+            : await pageAssets.resolve(pageId),
+        };
+      }
       const result = await pageAssets.save({
-        target:
-          command.baseRevisionId === null
-            ? { kind: 'new', pageId }
-            : {
-                kind: 'existing',
-                revisionId: command.baseRevisionId,
-                asset: command.resourceId
-                  ? { resourceId: command.resourceId, pageId }
-                  : await pageAssets.resolve(pageId),
-              },
+        target,
         document: command.document as import('@metriccanvas/page').PageDocument,
         intent: command.isDraft === false ? 'publish' : 'saveDraft',
         comment: command.comment,

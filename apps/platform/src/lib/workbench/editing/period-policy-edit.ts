@@ -55,10 +55,17 @@ export function periodPolicyPreview(
     return '普通期间绑定默认跟随选择；自定义字段和显式策略沿用查询配置';
   }
   try {
-    const input =
-      mode === 'last12Months' ? ({ mode } as const) : { mode, ...(value ? { value } : {}) };
+    const input: Parameters<typeof resolvePeriodSelection>[0] = { mode };
+    if (input.mode !== 'last12Months' && value) {
+      input.value = value;
+    }
     const resolved = resolvePeriodQuery(resolvePeriodSelection(input, now), policy);
-    return `${resolved.period} · ${resolved.from} ～ ${resolved.to}${resolved.expanded ? `（已扩大到完整自然${resolved.period === 'quarter' ? '季' : '年'}）` : ''}`;
+    const bounds = `${resolved.period} · ${resolved.from} ～ ${resolved.to}`;
+    if (!resolved.expanded) {
+      return bounds;
+    }
+    const unit = resolved.period === 'quarter' ? '季' : '年';
+    return `${bounds}（已扩大到完整自然${unit}）`;
   } catch (cause) {
     return cause instanceof Error ? cause.message : '期间配置无效';
   }

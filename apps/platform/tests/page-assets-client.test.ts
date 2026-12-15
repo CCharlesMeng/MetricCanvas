@@ -355,15 +355,16 @@ it('keeps a mismatched HTTP success unknown and prevents resubmission through th
       },
     ],
   };
-  const fetchImpl = vi.fn<typeof fetch>(async (input, init): Promise<Response> =>
-    String(input).includes('?')
-      ? Response.json({ retCode: '0', page_metadata_list: [providerRevision], total: 1 })
-      : Response.json({
-          ...providerRevision,
-          page_metadata_definition: JSON.stringify(page),
-          page_metadata_id: init?.method === 'PUT' ? 'wrong-resource' : 'metadata-1',
-        }),
-  );
+  const fetchImpl = vi.fn<typeof fetch>(async (input, init): Promise<Response> => {
+    if (String(input).includes('?')) {
+      return Response.json({ retCode: '0', page_metadata_list: [providerRevision], total: 1 });
+    }
+    return Response.json({
+      ...providerRevision,
+      page_metadata_definition: JSON.stringify(page),
+      page_metadata_id: init?.method === 'PUT' ? 'wrong-resource' : 'metadata-1',
+    });
+  });
   const client = createPageAssetsClient({ fetchImpl });
   const coordinator = createAuthoringCoordinator({
     port: { ...client, capabilities: confirmedPageAssetCapabilities },

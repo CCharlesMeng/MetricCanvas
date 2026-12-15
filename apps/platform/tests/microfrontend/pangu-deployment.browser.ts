@@ -114,8 +114,8 @@ async function assertModeBehavior(
   }
   const label = mode === 'custom' ? '部署自有对话' : '合成盘古对话';
   await expect(page.getByText(label, { exact: true })).toBeVisible();
-  const expectedResources =
-    mode === 'custom' ? [] : [`${origin}/sdk.js?v=${mode === 'legacy' ? 'legacy' : 'injected'}`];
+  const version = mode === 'legacy' ? 'legacy' : 'injected';
+  const expectedResources = mode === 'custom' ? [] : [`${origin}/sdk.js?v=${version}`];
   expect(resources).toEqual(expectedResources);
 }
 

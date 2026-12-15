@@ -178,52 +178,51 @@
           : [];
     }
   }
+  function dateDeclaration(): NonNullable<ReportDateEdit['declaration']> {
+    const common = { id: filterId, label, required: true };
+    if (form === 'period') {
+      const period = {
+        ...common,
+        type: 'timeRange' as const,
+        display: 'period' as const,
+        precision: periodPrecision,
+      };
+      if (initialParam) {
+        const initialMode = periodMode === 'last12Months' ? 'month' : periodMode;
+        return { ...period, initialParam, initialMode };
+      }
+      if (periodMode === 'last12Months') {
+        return { ...period, default: { mode: periodMode } };
+      }
+      return { ...period, default: { mode: periodMode, ...(from ? { value: from } : {}) } };
+    }
+    if (range) {
+      return {
+        ...common,
+        type: 'timeRange',
+        precision: granularity,
+        ...(initialParam ? { initialParam } : { default: { from, to } }),
+      };
+    }
+    return {
+      ...common,
+      type: 'timePoint',
+      granularity,
+      ...(initialParam ? { initialParam } : { default: from }),
+    };
+  }
   function save(): void {
-    const baseDeclaration =
-      form === 'period'
-        ? {
-            id: filterId,
-            label,
-            required: true,
-            type: 'timeRange' as const,
-            display: 'period' as const,
-            precision: periodPrecision,
-            ...(initialParam
-              ? {
-                  initialParam,
-                  initialMode: periodMode === 'last12Months' ? ('month' as const) : periodMode,
-                }
-              : {
-                  default:
-                    periodMode === 'last12Months'
-                      ? { mode: periodMode }
-                      : { mode: periodMode, ...(from ? { value: from } : {}) },
-                }),
-          }
-        : {
-            id: filterId,
-            label,
-            required: true,
-            ...(range
-              ? {
-                  type: 'timeRange' as const,
-                  precision: granularity,
-                  ...(initialParam ? { initialParam } : { default: { from, to } }),
-                }
-              : {
-                  type: 'timePoint' as const,
-                  granularity,
-                  ...(initialParam ? { initialParam } : { default: from }),
-                }),
-          };
+    const baseDeclaration = dateDeclaration();
     const previous = filters.find((filter): boolean => filter.id === filterId);
     const declaration =
       previous?.display === 'period' && form === 'period'
         ? { ...previous, ...baseDeclaration }
         : baseDeclaration;
     if (form === 'period' && !initialParam) {
-      delete (declaration as Record<string, unknown>).initialParam;
-      delete (declaration as Record<string, unknown>).initialMode;
+      delete declaration.initialParam;
+      if ('initialMode' in declaration) {
+        delete declaration.initialMode;
+      }
     }
     const bindings = choices
       .filter((c): boolean => selected.includes(c.id))
@@ -339,13 +338,14 @@
   {#if form === 'period' && periodMode === 'last12Months'}
     <p class="hint">自动取当前月之前 12 个完整月份。</p>
   {:else if !initialParam}
+    {@const end = range ? to : from}
     <div class="field">
       <span>默认时间</span>
       <DatePicker
         label="筛选初值"
         precision={form === 'period' && periodMode !== 'last12Months' ? periodMode : granularity}
         range={form === 'period' ? false : range}
-        value={from ? { from, to: range ? to : from } : null}
+        value={from ? { from, to: end } : null}
         onchange={(value): void => {
           from = value?.from ?? '';
           to = value?.to ?? '';

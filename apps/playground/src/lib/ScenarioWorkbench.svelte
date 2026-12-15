@@ -42,11 +42,12 @@
   let revision = $state(0);
   let frame = $state<HTMLIFrameElement>();
   const result = $derived(parsePreviewDocument(source, validate));
-  const frameHref = $derived(
-    runtimeSearch === undefined
-      ? exampleHref(entry.id)
-      : `/pages/${encodeURIComponent(entry.id)}${runtimeSearch ? `?${runtimeSearch}` : ''}`,
-  );
+  const frameHref = $derived.by((): string => {
+    if (runtimeSearch === undefined) {
+      return exampleHref(entry.id);
+    }
+    return `/pages/${encodeURIComponent(entry.id)}${runtimeSearch ? `?${runtimeSearch}` : ''}`;
+  });
   const editOptions = [
     { value: 'interactive', label: '交互演示' },
     { value: 'edit', label: '在此基础上试改' },

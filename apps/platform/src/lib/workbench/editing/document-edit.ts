@@ -77,6 +77,19 @@ export function restoreCanvasAuthoringDraft(value: unknown): DocumentEditResult 
   return projected;
 }
 
+function initialRows(initial: ReturnType<typeof recordOf>): Pick<ComponentInput, 'initial'> {
+  if (!initial || typeof initial.capturedAt !== 'string' || !Array.isArray(initial.rows)) {
+    return {};
+  }
+  return {
+    initial: {
+      capturedAt: initial.capturedAt,
+      rows: initial.rows as NonNullable<ComponentInput['initial']>['rows'],
+      ...(typeof initial.totalCount === 'number' ? { totalCount: initial.totalCount } : {}),
+    },
+  };
+}
+
 /** 由文档数据源反推取数单元(装配输入):字段契约、查询定义与内嵌初始行。 */
 export function unitOfDataSource(
   document: Record<string, unknown>,
@@ -96,17 +109,7 @@ export function unitOfDataSource(
     dataSourceId,
     fields: fields as Record<string, QueryFieldDefinition>,
     query: query as unknown as ComponentInput['query'],
-    ...(initial && typeof initial.capturedAt === 'string' && Array.isArray(initial.rows)
-      ? {
-          initial: {
-            capturedAt: initial.capturedAt,
-            rows: initial.rows as ComponentInput['initial'] extends { rows: infer R } | undefined
-              ? R
-              : never,
-            ...(typeof initial.totalCount === 'number' ? { totalCount: initial.totalCount } : {}),
-          },
-        }
-      : {}),
+    ...initialRows(initial),
     ...(overrides?.title === undefined ? {} : { title: overrides.title }),
     ...(overrides?.pinnedComponent === undefined
       ? {}
