@@ -27,20 +27,20 @@ it('evicts the least recently used receipt before exceeding the candidate count 
     fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
     fetchFilterCandidates,
   });
-  const load = (dimension: string): Promise<FilterCandidatesResult> =>
+  const loadCandidates = (dimension: string): Promise<FilterCandidatesResult> =>
     candidateReader(session.gateway)(
       { filterId: 'f', dimension, constraints: { dimensions: {}, times: {} } },
       { signal: new AbortController().signal },
     );
 
   for (const dimension of ['a', 'b', 'c', 'd', 'e', 'f']) {
-    await load(dimension);
+    await loadCandidates(dimension);
   }
-  await load('a');
-  await load('g');
-  await load('a');
+  await loadCandidates('a');
+  await loadCandidates('g');
+  await loadCandidates('a');
   expect(fetchFilterCandidates).toHaveBeenCalledTimes(7);
-  await load('b');
+  await loadCandidates('b');
   expect(fetchFilterCandidates).toHaveBeenCalledTimes(8);
   session.dispose();
 });
@@ -96,8 +96,8 @@ describe('B2 complete execution boundary', (): void => {
     const seen: EffectiveQuery[] = [];
     const program = createSourceProgram(page, {
       gateway: {
-        async fetchData(query): Promise<{ rows: never[]; totalCount: number }> {
-          seen.push(query);
+        async fetchData(effective): Promise<{ rows: never[]; totalCount: number }> {
+          seen.push(effective);
           return { rows: [], totalCount: 0 };
         },
       },

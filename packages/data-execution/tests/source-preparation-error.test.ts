@@ -21,8 +21,8 @@ function setup(): {
   page: Page;
   program: SourceProgram;
   requests: EffectiveQuery[];
-  read(options?: Partial<SourceRead>): Promise<Map<string, DataSnapshot>>;
-  providePeriodFact(): void;
+  read: (options?: Partial<SourceRead>) => Promise<Map<string, DataSnapshot>>;
+  providePeriodFact: () => void;
 } {
   const parsed = parsePage(
     JSON.parse(readFileSync('tools/dqe-sim/fixtures/business-result-metrics-2.json', 'utf8')),
@@ -100,7 +100,9 @@ it('publishes preparation failures and independent receipts instead of abandonin
   const log = vi.spyOn(console, 'error').mockImplementation((): void => {});
   try {
     const snapshots = await test.read();
-    expect([...snapshots.values()].every((snapshot) => snapshot.status !== 'loading')).toBe(true);
+    expect(
+      [...snapshots.values()].every((snapshot): boolean => snapshot.status !== 'loading'),
+    ).toBe(true);
     for (const id of ['region-dept-summary-comparison', 'rep-office-summary-comparison']) {
       expect(snapshots.get(id)).toMatchObject({
         status: 'error',
@@ -121,7 +123,7 @@ it('publishes preparation failures and independent receipts instead of abandonin
     const recovered = await test.read({ freshness: 'refresh' });
     expect(
       [...recovered.values()].every(
-        (snapshot) => snapshot.status !== 'loading' && snapshot.status !== 'error',
+        (snapshot): boolean => snapshot.status !== 'loading' && snapshot.status !== 'error',
       ),
     ).toBe(true);
     const queries = test.requests.map(effectiveDqeItem);

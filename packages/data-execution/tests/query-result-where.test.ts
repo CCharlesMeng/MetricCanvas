@@ -128,15 +128,15 @@ it('one-shot execution consumes the first declared page and sends only selected 
                 value.target === 'dimension'
                   ? value.values.map(
                       (
-                        id,
+                        projectId,
                       ): {
                         'project-id': string | number;
                         'project-name': string;
                         score: number;
                         amount: number;
                       } => ({
-                        'project-id': id,
-                        'project-name': `项目${id}`,
+                        'project-id': projectId,
+                        'project-name': `项目${projectId}`,
                         score: 1,
                         amount: 1,
                       }),

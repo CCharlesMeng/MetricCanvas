@@ -27,7 +27,7 @@ function controlledUpstream(): {
   const requests: Array<{
     signal: AbortSignal | null | undefined;
     count: number;
-    respond(response: Response): void;
+    respond: (response: Response) => void;
   }> = [];
   const fetchImpl: typeof fetch = async (_input, init): Promise<Response> => {
     const signal = init?.signal;

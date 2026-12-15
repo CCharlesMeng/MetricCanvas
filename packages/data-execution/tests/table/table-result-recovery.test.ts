@@ -167,12 +167,12 @@ describe('composed table result recovery', (): void => {
       const base = createUnionPreview({ generatedCount: 0 }).dataGateway;
       const gateway: DataGateway = {
         async fetchData(query): Promise<DataGatewayResult> {
-          const result = await base.fetchData(query);
+          const response = await base.fetchData(query);
           if ('contract-localRowId' in query.fieldMappings) {
-            delete result.rows[0]['contract-approver'];
-            result.rows[1] = null as never;
+            delete response.rows[0]['contract-approver'];
+            response.rows[1] = null as never;
           }
-          return result;
+          return response;
         },
       };
       const result = await read(parsed(unionFixture), 'opinions', gateway, purpose);
@@ -185,12 +185,15 @@ describe('composed table result recovery', (): void => {
       const base = officeGateway();
       const gateway: DataGateway = {
         async fetchData(query): Promise<DataGatewayResult> {
-          const result = await base.fetchData(query);
+          const response = await base.fetchData(query);
           if ('bidding-amount' in query.fieldMappings) {
-            result.rows.push(result.rows[0], { ...result.rows[0], 'rep-office-code': 'OUTSIDE' });
-            result.totalCount = result.rows.length;
+            response.rows.push(response.rows[0], {
+              ...response.rows[0],
+              'rep-office-code': 'OUTSIDE',
+            });
+            response.totalCount = response.rows.length;
           }
-          return result;
+          return response;
         },
       };
       const result = await read(parsed(joinFixture), 'office-overview', gateway, purpose);

@@ -210,11 +210,11 @@ function pinnedPage(followFilters: boolean): Page {
   }
   return parsed.page;
 }
-type PinnedRequest = {
+interface PinnedRequest {
   sourceId: string;
   tableFilters: EffectiveQuery['tableFilters'];
   search: EffectiveQuery['search'];
-};
+}
 function pinnedGateway(): { seen: PinnedRequest[]; gateway: DataGateway } {
   const seen: PinnedRequest[] = [];
   const gateway: DataGateway = {
@@ -240,11 +240,11 @@ function pinnedGateway(): { seen: PinnedRequest[]; gateway: DataGateway } {
 }
 async function readPinned(
   program: ReturnType<typeof createSourceProgram>,
-  page: Page,
+  inputPage: Page,
   view: Partial<TableQueryView>,
 ): Promise<Map<string, DataSnapshot>> {
   const out = new Map<string, DataSnapshot>();
-  const views = new Map([['merged', { ...defaultSourceView(page, 'merged'), ...view }]]);
+  const views = new Map([['merged', { ...defaultSourceView(inputPage, 'merged'), ...view }]]);
   for await (const update of program.read({
     roots: ['biz-sum', 'contract-sum'],
     conditions: new Map(),

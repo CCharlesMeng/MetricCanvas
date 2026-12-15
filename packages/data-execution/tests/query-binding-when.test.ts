@@ -18,7 +18,7 @@ function setup(): {
   page: Page;
   values: ReturnType<typeof initialFilterValues>;
   preview: ReturnType<typeof createFilterBindingWhenPreview>;
-  compose(): EffectiveQuery;
+  compose: () => EffectiveQuery;
 } {
   const input: unknown = JSON.parse(
     readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json', 'utf8'),

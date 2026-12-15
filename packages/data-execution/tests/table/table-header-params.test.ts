@@ -43,7 +43,7 @@ function document(
     throw Error('table');
   }
   const column = table.props.columns.find(
-    (column): boolean => column.kind !== 'group' && column.field === field,
+    (candidate): boolean => candidate.kind !== 'group' && candidate.field === field,
   );
   if (!column || column.kind === 'group') {
     throw Error('column');

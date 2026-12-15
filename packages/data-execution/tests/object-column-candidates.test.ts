@@ -31,7 +31,7 @@ afterAll(async (): Promise<void> => {
 function setup(): {
   program: SourceProgram;
   requests: JsonObject[];
-  candidates(field: string, patch?: Partial<TableQueryView>): Promise<ColumnCandidatesPage>;
+  candidates: (field: string, patch?: Partial<TableQueryView>) => Promise<ColumnCandidatesPage>;
 } {
   const parsed = parsePage(
     JSON.parse(

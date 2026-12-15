@@ -58,7 +58,7 @@ it.each(cases)(
       expect(preview.requests[0]).toMatchObject({
         output_dims: ['大区', '客户级别'],
         filter: {
-          dims: selection.length ? [{ dim_name: '客户级别', dim_value_list: selection }] : [],
+          dims: selection.length > 0 ? [{ dim_name: '客户级别', dim_value_list: selection }] : [],
         },
       });
     } finally {

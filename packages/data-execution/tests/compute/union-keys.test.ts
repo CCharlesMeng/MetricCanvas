@@ -556,7 +556,7 @@ describe('表格键并集渐进显示与期间裁剪', (): void => {
       ...combined,
       source: combined.source,
       compute: fixtureValue(combined.compute).filter(
-        (op): boolean => op.op !== 'joinAggregate' || op.source !== 'quarter',
+        (operator): boolean => operator.op !== 'joinAggregate' || operator.source !== 'quarter',
       ),
     });
     projectPeriodKeyUnions(page, projected, {

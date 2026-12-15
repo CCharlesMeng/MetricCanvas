@@ -55,8 +55,11 @@ it('publishes selected rows and each validated batch without completing the exec
   let batches = 0;
   const gateway: DataGateway = {
     async fetchData(query): Promise<DataGatewayResult> {
-      if ('project-status' in query.fieldMappings && ++batches === 2) {
-        await held;
+      if ('project-status' in query.fieldMappings) {
+        batches++;
+        if (batches === 2) {
+          await held;
+        }
       }
       return preview.dataGateway.fetchData(query);
     },
@@ -64,8 +67,8 @@ it('publishes selected rows and each validated batch without completing the exec
   const program = createSourceProgram(page, { gateway });
   const progress: ScreenProgress[] = [];
   let finished = false;
-  let result: DataSnapshot | undefined;
-  const task = (async (): Promise<void> => {
+  const task = (async (): Promise<DataSnapshot | undefined> => {
+    let latest: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: ['pjod-projects'],
       conditions: initialFilterValues(page.filters ?? []),
@@ -74,10 +77,11 @@ it('publishes selected rows and each validated batch without completing the exec
       },
     })) {
       if (update.sourceId === 'pjod-projects') {
-        result = update.snapshot;
+        latest = update.snapshot;
       }
     }
     finished = true;
+    return latest;
   })();
   await turn();
   expect(finished).toBe(false);
@@ -87,7 +91,7 @@ it('publishes selected rows and each validated batch without completing the exec
   expect(fixtureValue(progress.at(-1)).snapshot.rows[0]['contract-amount']).toBe(1000);
   expect(fixtureValue(progress.at(-1)).snapshot.rows[5]['contract-amount']).toBeNull();
   release();
-  await task;
+  const result = await task;
   expect(result?.status).toBe('ready');
   program.dispose();
 });
@@ -181,20 +185,20 @@ it('a failed member does not hide another member that finishes later', async ():
   });
   const preview = createPagedJoinPreview();
   const gateway: DataGateway = {
-    async fetchData(query, context): Promise<DataGatewayResult> {
+    async fetchData(request, context): Promise<DataGatewayResult> {
       if (context?.dataSourceIds?.includes('pjod-project-information')) {
         throw Object.assign(new Error('synthetic failure'), { code: 'DQE_FORBIDDEN' });
       }
       if (context?.dataSourceIds?.includes('third')) {
         await held;
       }
-      return preview.dataGateway.fetchData(query);
+      return preview.dataGateway.fetchData(request);
     },
   };
   const program = createSourceProgram(page, { gateway });
   const progress: ScreenProgress[] = [];
-  let result: DataSnapshot | undefined;
-  const task = (async (): Promise<void> => {
+  const task = (async (): Promise<DataSnapshot | undefined> => {
+    let latest: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: ['pjod-projects'],
       conditions: initialFilterValues(page.filters ?? []),
@@ -203,13 +207,14 @@ it('a failed member does not hide another member that finishes later', async ():
       },
     })) {
       if (update.sourceId === 'pjod-projects') {
-        result = update.snapshot;
+        latest = update.snapshot;
       }
     }
+    return latest;
   })();
   await turn();
   release();
-  await task;
+  const result = await task;
   expect(result?.status).toBe('error');
   expect(progress.at(-1)?.snapshot.rows[0]).toMatchObject({
     'project-name': '测试项目1',

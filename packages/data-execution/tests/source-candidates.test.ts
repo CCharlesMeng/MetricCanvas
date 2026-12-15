@@ -31,7 +31,7 @@ function page(): Page {
 }
 function filter(id = 'channel'): DimensionFilterDeclaration {
   return fixtureValue(page().filters).find(
-    (filter): boolean => filter.id === id,
+    (declaration): boolean => declaration.id === id,
   ) as DimensionFilterDeclaration;
 }
 async function candidates(

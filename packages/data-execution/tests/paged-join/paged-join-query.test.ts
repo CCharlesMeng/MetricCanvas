@@ -162,7 +162,7 @@ describe('query-paged join', (): void => {
       expect(preview.calls.every((query): boolean => query.pagination?.limit === 10)).toBe(true);
       expect(preview.calls[0].pagination).toEqual({ offset: 0, limit: 10 });
       expect(
-        preview.calls[1].filterValues.find((value) => value.target === 'dimension'),
+        preview.calls[1].filterValues.find((value): boolean => value.target === 'dimension'),
       ).toMatchObject({ values: rows(snapshot).map((row): FieldValue => row['project-id']) });
     },
   );
@@ -320,7 +320,7 @@ function nativeReceipt(item: JsonObject): JsonObject {
       项目编号: `P${String(index + 1).padStart(6, '0')}`,
       项目名称: `测试项目${index + 1}`,
       审批次数: 80 - index,
-      项目状态: index % 2 ? '已关闭' : '进行中',
+      项目状态: index % 2 !== 0 ? '已关闭' : '进行中',
       合同金额: (index + 1) * 1000,
     }),
   );
@@ -328,8 +328,7 @@ function nativeReceipt(item: JsonObject): JsonObject {
     const predicate = dqeRecord(value);
     source = source.filter(
       (row): boolean =>
-        Array.isArray(predicate.dim_value_list) &&
-        predicate.dim_value_list.includes(row['项目编号']),
+        Array.isArray(predicate.dim_value_list) && predicate.dim_value_list.includes(row.项目编号),
     );
   }
   const all = source.map((row): JsonObject => row as JsonObject);

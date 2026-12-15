@@ -30,7 +30,7 @@ function setup(state = 'ready'): {
   now: Date;
   values: ReturnType<typeof initialFilterValues>;
   preview: ReturnType<typeof createPeriodAggregationPreview>;
-  query(): EffectiveQuery;
+  query: () => EffectiveQuery;
 } {
   const parsed = parsePage(
     JSON.parse(
@@ -147,7 +147,8 @@ it('filters and sorts annual values before selecting a window', async (): Promis
   });
   expect(
     test.preview.requests.every(
-      (query): boolean => !query.filterValues.some((value) => value.target === 'metricRange'),
+      (request): boolean =>
+        !request.filterValues.some((value): boolean => value.target === 'metricRange'),
     ),
   ).toBe(true);
 });

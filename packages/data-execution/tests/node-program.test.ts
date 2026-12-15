@@ -3,9 +3,12 @@ import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { Readable } from 'node:stream';
-import { gatewayConfig, readPageInput } from '../src/program-input';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
+import type { JsonObject } from '@metriccanvas/page/internal';
+import { gatewayConfig, readPageInput } from '../src/program-input';
+import { requestBody } from './fixtures/dqe-body';
+import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { executePageDataProgram } from '../src/node';
 import { queryRowsFromPageRows } from '../src/query/query-rows';
 
@@ -46,14 +49,15 @@ describe('Node metadata program', (): void => {
   it('calls HTTP DQE twice in order, passes trusted headers, and emits only complete metadata', async (): Promise<void> => {
     const calls: Array<{
       headers: string | undefined;
-      item: { filter: { dims: unknown[] } };
+      item: JsonObject;
     }> = [];
     const server = createServer(async (req, res): Promise<void> => {
       let body = '';
-      for await (const chunk of req) {
+      const chunks: AsyncIterable<Buffer> = req;
+      for await (const chunk of chunks) {
         body += chunk;
       }
-      const item = JSON.parse(body).dsl_list[0];
+      const item = fixtureValue(requestBody(body).dsl_list[0]);
       calls.push({ headers: req.headers.authorization, item });
       const data =
         calls.length === 1
@@ -74,7 +78,7 @@ describe('Node metadata program', (): void => {
     if (!address || typeof address === 'string') {
       throw new Error('server address');
     }
-    const page = JSON.parse(
+    const page = fixtureDocument(
       readFileSync('packages/page/fixtures/contract-valid/query-cascade-page.json', 'utf8'),
     );
     const child = spawn(
@@ -90,25 +94,31 @@ describe('Node metadata program', (): void => {
     );
     let stdout = '';
     let stderr = '';
-    child.stdout.on('data', (chunk): string => (stdout += chunk));
-    child.stderr.on('data', (chunk): string => (stderr += chunk));
+    child.stdout.on('data', (chunk: Buffer): string => (stdout += chunk));
+    child.stderr.on('data', (chunk: Buffer): string => (stderr += chunk));
     child.stdin.end(JSON.stringify(page));
     const [code] = await once(child, 'exit');
     expect(code).toBe(0);
     expect(stderr).toBe('');
-    const result = JSON.parse(stdout);
+    const result = fixtureDocument(stdout);
     expect(parsePage(result).ok).toBe(true);
     expect(Object.keys(result).sort()).toEqual(Object.keys(page).sort());
     expect(calls).toHaveLength(2);
     expect(calls.every((call): boolean => call.headers === 'fixture-identity')).toBe(true);
-    expect(calls[1].item.filter.dims).toEqual([{ dim_name: '商务编号', dim_value_list: ['A'] }]);
-    expect(
-      result.dataSources['project-efficiency-bottom5'].source.initial.rows[0]['商务编号'],
-    ).toBe('A');
+    const filter = calls[1].item.filter;
+    if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
+      throw new Error('Expected a DQE filter object');
+    }
+    expect(filter.dims).toEqual([{ dim_name: '商务编号', dim_value_list: ['A'] }]);
+    const source = result.dataSources['project-efficiency-bottom5'].source;
+    if (source.type !== 'query') {
+      throw new Error('Expected the query source');
+    }
+    expect(fixtureValue(source.initial).rows[0]['商务编号']).toBe('A');
   });
 
   it('rejects an absent Node endpoint before any query', async (): Promise<void> => {
-    const page = JSON.parse(
+    const page = fixtureDocument(
       readFileSync('packages/page/fixtures/contract-valid/query-cascade-page.json', 'utf8'),
     );
     await expect(executePageDataProgram(page, {})).rejects.toThrow('绝对DQE地址');
@@ -145,8 +155,8 @@ describe('Node program inputs', (): void => {
 
   it('parses request headers, timeout and finalization independently of page input', (): void => {
     const source = { body: { dsl_list: [] }, nameField: 'name', dateField: 'date' };
-    const endpoint = 'https://example.invalid/dqe';
     const headers = { authorization: 'fixture' };
+    const endpoint = 'https://example.invalid/dqe';
     expect(
       gatewayConfig({
         METRICCANVAS_DQE_ENDPOINT: endpoint,
@@ -160,20 +170,23 @@ describe('Node program inputs', (): void => {
   it.each(['null', '0', '"value"', '[]', '{"name":1}', '{"name":null}'])(
     'rejects an invalid header map %s',
     (raw): void => {
-      expect(() => gatewayConfig({ METRICCANVAS_DQE_HEADERS: raw })).toThrow(
-        'Invalid headers configuration',
-      );
+      expect(
+        (): ReturnType<typeof gatewayConfig> => gatewayConfig({ METRICCANVAS_DQE_HEADERS: raw }),
+      ).toThrow('Invalid headers configuration');
     },
   );
 
   it.each(['0', '-1', 'Infinity', 'invalid', ''])('rejects timeout %j', (raw): void => {
-    expect(() => gatewayConfig({ METRICCANVAS_DQE_TIMEOUT_MS: raw })).toThrow(
-      'Invalid timeout configuration',
-    );
+    expect(
+      (): ReturnType<typeof gatewayConfig> => gatewayConfig({ METRICCANVAS_DQE_TIMEOUT_MS: raw }),
+    ).toThrow('Invalid timeout configuration');
   });
 
   it('propagates malformed finalization JSON to the process boundary', (): void => {
-    expect(() => gatewayConfig({ METRICCANVAS_FINALIZATION_SOURCE: '{' })).toThrow(SyntaxError);
+    expect(
+      (): ReturnType<typeof gatewayConfig> =>
+        gatewayConfig({ METRICCANVAS_FINALIZATION_SOURCE: '{' }),
+    ).toThrow(SyntaxError);
   });
 
   it('decodes a split UTF-8 character after combining bytes and strings', async (): Promise<void> => {

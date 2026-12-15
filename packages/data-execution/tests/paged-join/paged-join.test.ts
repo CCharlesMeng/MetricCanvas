@@ -81,7 +81,7 @@ const makeJoinPinnedPage = (followFilters?: boolean): Page => {
       },
     },
   };
-  const table = doc.sections[0].components.find((c) => c.type === 'table');
+  const table = doc.sections[0].components.find((c): boolean => c.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('缺少表格');
   }
@@ -405,11 +405,11 @@ describe('SourceProgram pagedJoin behavior', (): void => {
       'complete',
       {
         async fetchData(query): Promise<DataGatewayResult> {
-          const result = await gateway.fetchData(query);
+          const response = await gateway.fetchData(query);
           if ((query.pagination?.offset ?? 0) > 0) {
-            result.totalCount = 9;
+            response.totalCount = 9;
           }
-          return result;
+          return response;
         },
       },
     );
@@ -421,11 +421,11 @@ describe('SourceProgram pagedJoin behavior', (): void => {
   });
 
   it('propagates materialized parameter invalidation through definition references into combination initial', async (): Promise<void> => {
-    const parsed = resolvePageParams(fixture);
-    if (!parsed.ok) {
+    const resolved = resolvePageParams(fixture);
+    if (!resolved.ok) {
       throw Error('fixture');
     }
-    const document = parsed.document;
+    const document = resolved.document;
     document.params = {
       query: {
         times: [{ id: 'report-month', granularity: 'month', start: '2026-09', end: '2026-09' }],
@@ -462,11 +462,11 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     const filled = await createPageDataExecutor({ gateway: officeGateway() }).execute(
       resolution.document,
     );
-    const parsed = parsePage(filled);
-    if (!parsed.ok) {
+    const filledPage = parsePage(filled);
+    if (!filledPage.ok) {
       throw Error('filled');
     }
-    const page = parsed.page;
+    const page = filledPage.page;
     const calls: EffectiveQuery[] = [];
     const program = createSourceProgram(page, { gateway: officeGateway(calls) });
     try {

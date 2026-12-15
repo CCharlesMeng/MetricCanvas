@@ -46,7 +46,7 @@ function setup(
   page: Page;
   program: SourceProgram;
   conditions: ReturnType<typeof initialFilterValues>;
-  read(patch?: Partial<TableQueryView>, extra?: Partial<SourceRead>): Promise<DataSnapshot>;
+  read: (patch?: Partial<TableQueryView>, extra?: Partial<SourceRead>) => Promise<DataSnapshot>;
 } {
   const preview = createRejectionPreview(options);
   const program = createSourceProgram(page, { gateway: preview.dataGateway });
@@ -169,7 +169,7 @@ describe('record-preserving pagedJoin', (): void => {
       );
       expect(
         basicCalls.every((query): boolean =>
-          query.filterValues.every((value) => value.target !== 'time'),
+          query.filterValues.every((value): boolean => value.target !== 'time'),
         ),
       ).toBe(true);
     } finally {
@@ -389,7 +389,7 @@ function dateValue(value: string, format: 'iso' | 'compact' | 'invalid'): string
 }
 
 it('fully joins more than 100000 records without maxRows and searches the final record', async (): Promise<void> => {
-  const document: unknown = JSON.parse(
+  const sourceDocument: unknown = JSON.parse(
     fs.readFileSync(
       new URL(
         '../../../../pages/capabilities/table/table-joins-union-and-recovery.json',
@@ -398,7 +398,7 @@ it('fully joins more than 100000 records without maxRows and searches the final 
       'utf8',
     ),
   );
-  const result = parsePage(document);
+  const result = parsePage(sourceDocument);
   if (!result.ok) {
     throw Error(JSON.stringify(result.errors));
   }

@@ -20,7 +20,7 @@ import { fixtureValue } from './fixtures/required';
 function setup(): {
   page: Page;
   values: ReturnType<typeof initialFilterValues>;
-  query(id?: string, headers?: TableHeaderFilters): EffectiveQuery;
+  query: (id?: string, headers?: TableHeaderFilters) => EffectiveQuery;
 } {
   const parsed = parsePage(
     JSON.parse(

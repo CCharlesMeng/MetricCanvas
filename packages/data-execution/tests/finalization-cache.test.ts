@@ -96,11 +96,11 @@ it('does not cache partial or malformed tables, or a missing business name', asy
     { rows: [...result.rows, { name: '其他数据', date: 'invalid' }], totalCount: 3 },
     { rows: [], totalCount: 0 },
   ]) {
-    const base = gateway();
-    base.fetchData = vi.fn().mockResolvedValue(response);
-    await resolveFinalizationDates(page(), base, now);
-    await resolveFinalizationDates(page(), base, now);
-    expect(base.fetchData).toHaveBeenCalledTimes(2);
+    const malformedGateway = gateway();
+    malformedGateway.fetchData = vi.fn().mockResolvedValue(response);
+    await resolveFinalizationDates(page(), malformedGateway, now);
+    await resolveFinalizationDates(page(), malformedGateway, now);
+    expect(malformedGateway.fetchData).toHaveBeenCalledTimes(2);
   }
   const base = gateway();
   await resolveFinalizationDates(page(), base, now);

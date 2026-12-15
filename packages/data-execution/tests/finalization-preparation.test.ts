@@ -205,7 +205,9 @@ it('cancellation does not publish the current-date fallback', async (): Promise<
 });
 it('nonblocking time defaults have an explicit capability floor even without an IOC boolean', (): void => {
   const document = page();
-  document.filters = fixtureValue(document.filters).filter((filter) => filter.type !== 'boolean');
+  document.filters = fixtureValue(document.filters).filter(
+    (filter): boolean => filter.type !== 'boolean',
+  );
   expect(requiredMinorVersion(document)).toBe(120);
   expect(versionErrors(document, { ...versionPolicy, minor: 119, current: '6.119' })).not.toEqual(
     [],

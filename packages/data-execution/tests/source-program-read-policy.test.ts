@@ -332,12 +332,12 @@ describe('source-program read policy: cancellation & failure propagation', (): v
     'preserves the original abort reason while selecting a join page (progress enabled: %s)',
     async (progressEnabled): Promise<void> => {
       const page = parseFixture(pagedJoinFixture);
-      const root = 'office-overview';
       const fetchData = pauseFirstQuery(officeGateway());
       const program = createSourceProgram(page, { gateway: { fetchData } });
       const controller = new AbortController();
       const reason = new DOMException('selection superseded', 'AbortError');
       const onProgress = vi.fn();
+      const root = 'office-overview';
       const request = {
         roots: [root],
         conditions: initialFilterValues(page.filters ?? []),
@@ -604,7 +604,6 @@ describe('source-program read policy: cancellation & failure propagation', (): v
 
   it('reports conflicting distinct rows without exposing key values in errors or logs', async (): Promise<void> => {
     const page = parseFixture(distinctFixture);
-    const sourceId = 'region-dept-rules';
     const key = 'synthetic-private-key';
     const row = { 'region-dept': key, 'has-sales-mgmt-rule': 'yes' };
     const conflict = { ...row, 'has-sales-mgmt-rule': 'no' };
@@ -614,6 +613,7 @@ describe('source-program read policy: cancellation & failure propagation', (): v
       .mockResolvedValueOnce({ rows: [row, row], totalCount: 2 });
     const program = createSourceProgram(page, { gateway: { fetchData } });
     const errorLog = vi.spyOn(console, 'error').mockImplementation((): void => {});
+    const sourceId = 'region-dept-rules';
     const request = { roots: [sourceId], conditions: new Map(), freshness: 'refresh' as const };
     try {
       const snapshots: DataSnapshot[] = [];

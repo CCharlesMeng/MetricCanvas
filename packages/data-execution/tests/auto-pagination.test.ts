@@ -34,7 +34,7 @@ function setup(
   const gateway: DataGateway = {
     fetchData(query, context, signal): Promise<DataGatewayResult> {
       if (query.search?.match === 'equals') {
-        query = {
+        const exactQuery: typeof query = {
           ...query,
           filterValues: [
             ...query.filterValues,
@@ -45,6 +45,7 @@ function setup(
             },
           ],
         };
+        return preview.dataGateway.fetchData(exactQuery, context, signal);
       }
       return preview.dataGateway.fetchData(query, context, signal);
     },

@@ -37,7 +37,7 @@ function setup(fault?: 'truncated' | 'changed-total'): {
   program: SourceProgram;
   conditions: ReturnType<typeof initialFilterValues>;
   requests: JsonObject[];
-  read(patch?: Partial<TableQueryView>, complete?: boolean): Promise<DataSnapshot>;
+  read: (patch?: Partial<TableQueryView>, complete?: boolean) => Promise<DataSnapshot>;
 } {
   const page = load();
   const requests: JsonObject[] = [];

@@ -7,7 +7,10 @@ import { parsePage } from '@metriccanvas/page';
 import { queryLeaves, type Page, type QueryDataSource } from '@metriccanvas/page/internal';
 import { composeEffectiveQuery } from '../../src/query/effective-query';
 import { effectiveDqeItem } from '../../src/dqe/dqe';
-import { filterCandidatesRequest, candidateContextKey } from '../../src/candidates/filter-candidates';
+import {
+  filterCandidatesRequest,
+  candidateContextKey,
+} from '../../src/candidates/filter-candidates';
 import { createSourceProgram } from '../../src/source-program/session';
 import type { FilterValue } from '../../src/query/filter-values';
 import {
@@ -261,7 +264,7 @@ describe('IOC global Region is unrestricted', (): void => {
           } as QueryDataSource;
           const values = initialFilterValues(
             (page.filters ?? []).filter(
-              (filter) => filter.type === 'timeRange' || filter.type === 'timePoint',
+              (filter): boolean => filter.type === 'timeRange' || filter.type === 'timePoint',
             ),
           );
           values.set('region', {
@@ -278,7 +281,7 @@ describe('IOC global Region is unrestricted', (): void => {
             {},
           );
           expect(
-            query.filterValues.filter((value) => value.target === 'dimension'),
+            query.filterValues.filter((value): boolean => value.target === 'dimension'),
             id,
           ).toEqual([]);
           branches++;

@@ -144,15 +144,15 @@ it.each([
     }
     source.ordering.sortableFields.push('project-name');
     if (object) {
-      for (const source of Object.values(page.dataSources)) {
-        if (source.source.type !== 'query') {
+      for (const member of Object.values(page.dataSources)) {
+        if (member.source.type !== 'query') {
           continue;
         }
-        fixtureValue(source.source.query.body).dsl_list[0] = {
+        fixtureValue(member.source.query.body).dsl_list[0] = {
           query_type: 'object',
           object_type: 'Synthetic/Projects',
-          output_fields: Object.values(source.fields).flatMap((field): string[] =>
-            hasQueryFieldMapping(field) ? [field.queryField] : [],
+          output_fields: Object.values(member.fields).flatMap((definition): string[] =>
+            hasQueryFieldMapping(definition) ? [definition.queryField] : [],
           ),
           filter: { fields: [] },
           order: {},
@@ -228,7 +228,7 @@ function nativeReceipt(item: JsonObject): JsonObject {
     }),
   );
   const matching = records.filter(
-    (row): boolean => !Array.isArray(keys) || keys.includes(row['项目编号']),
+    (row): boolean => !Array.isArray(keys) || keys.includes(row.项目编号),
   );
   return {
     code: 'SUCCESS',

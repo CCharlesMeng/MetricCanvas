@@ -85,7 +85,7 @@ describe('query pagedJoin member-owned search', (): void => {
     expect(calls[1].pagination?.limit).toBe(10);
     expect(
       calls.every((query): boolean =>
-        query.filterValues.some((filter) => filter.target === 'time'),
+        query.filterValues.some((filter): boolean => filter.target === 'time'),
       ),
     ).toBe(true);
   });
@@ -136,9 +136,17 @@ describe('query pagedJoin member-owned search', (): void => {
       now,
       gateway: {
         fetchData: base.fetchData,
-        async fetchColumnCandidates(request, context, signal): Promise<ColumnCandidatesPage> {
-          queries.push(request.query);
-          return fixtureValue(base.fetchColumnCandidates).bind(base)(request, context, signal);
+        async fetchColumnCandidates(
+          candidateRequest,
+          context,
+          signal,
+        ): Promise<ColumnCandidatesPage> {
+          queries.push(candidateRequest.query);
+          return fixtureValue(base.fetchColumnCandidates).bind(base)(
+            candidateRequest,
+            context,
+            signal,
+          );
         },
       },
     });

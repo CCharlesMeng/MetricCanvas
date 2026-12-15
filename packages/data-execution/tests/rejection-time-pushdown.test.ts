@@ -147,7 +147,7 @@ it.each(['metric', 'object'])(
         Response.json({
           retCode: 'CBC.0000',
           results: requestBody(init?.body).dsl_list.map(
-            (item: JsonObject): JsonObject => responseFor(item, page, requests),
+            (requestItem: JsonObject): JsonObject => responseFor(requestItem, page, requests),
           ),
         }),
     );

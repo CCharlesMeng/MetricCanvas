@@ -38,9 +38,9 @@ function gateway(missingFields: string[] = []): {
       requests++;
       const body = requestBody(options?.body);
       const results = body.dsl_list.map(executeDqeItem);
-      for (const result of results) {
+      for (const record of results) {
         for (const field of missingFields) {
-          delete result.data[0][field];
+          delete record.data[0][field];
         }
       }
       return new Response(JSON.stringify({ retCode: 'CBC.0000', results }));
@@ -148,7 +148,7 @@ describe('完整页面的查询数值容错', (): void => {
       const input = structuredClone(fixture);
       const row = input.dataSources.samples.source.initial.rows[0];
       Object.assign(row, { 容错数值: value });
-      Object.assign(row['容错明细'][0], { 明细数值: value });
+      Object.assign(row.容错明细[0], { 明细数值: value });
       const result = await read(input, true, gateway());
       expect(result.rows[0].value).toBeNull();
       expect(result.rows[0].details).toEqual([{ label: '示例', value: null }]);
@@ -198,7 +198,9 @@ describe('完整页面的查询数值容错', (): void => {
       '—',
       '—',
     ]);
-    const component = dynamic.page.sections[0].components.find((c) => c.type === 'lineChart');
+    const component = dynamic.page.sections[0].components.find(
+      (c): boolean => c.type === 'lineChart',
+    );
     if (component?.type !== 'lineChart') {
       throw Error('页面缺少图表验收配置');
     }

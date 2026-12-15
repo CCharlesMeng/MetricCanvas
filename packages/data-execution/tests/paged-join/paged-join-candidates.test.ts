@@ -48,7 +48,7 @@ it.each(['dimension', 'object'])(
                 { length: 80 },
                 (_, index): { 项目编号: string; 项目状态: string; 合同金额: number } => ({
                   项目编号: `P${index}`,
-                  项目状态: index % 2 ? '已关闭' : '进行中',
+                  项目状态: index % 2 !== 0 ? '已关闭' : '进行中',
                   合同金额: index * 1000,
                 }),
               ),

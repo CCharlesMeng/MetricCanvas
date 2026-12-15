@@ -28,7 +28,7 @@ function setup(
   timeoutMs = 1000,
 ): {
   program: SourceProgram;
-  read(signal?: AbortSignal): Promise<DataSnapshot | undefined>;
+  read: (signal?: AbortSignal) => Promise<DataSnapshot | undefined>;
 } {
   const parsed = parsePage(document);
   if (!parsed.ok) {

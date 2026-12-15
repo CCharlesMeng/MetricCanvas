@@ -314,10 +314,10 @@ function keyOfficeBusinessPage(): Page {
     '../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json',
     import.meta.url,
   );
-  const document: unknown = JSON.parse(
+  const sourceDocument: unknown = JSON.parse(
     readFileSync(path, 'utf8').replaceAll('"key-account-only"', '"key-national-only"'),
   );
-  const result = parsePage(document);
+  const result = parsePage(sourceDocument);
   if (!result.ok) {
     throw new Error(JSON.stringify(result.errors));
   }
@@ -384,14 +384,14 @@ it.each([
     );
     const gateway = sourceCandidatesGateway(page, {
       fetchData,
-      async fetchFilterCandidates(request): Promise<{
+      async fetchFilterCandidates(candidateRequest): Promise<{
         kind: 'values';
         candidates:
           | Array<{ value: string; label: string; level: string }>
           | Array<{ value: string; label: string }>;
       }> {
         const candidates =
-          request.filterId === 'region'
+          candidateRequest.filterId === 'region'
             ? [{ value: '全球', label: '全球', level: 'geo' }]
             : [{ value: '北京代表处', label: '北京代表处' }];
         return { kind: 'values', candidates };
@@ -434,12 +434,12 @@ it.each(['empty', 'denied'] as const)(
     const gateway = sourceCandidatesGateway(page, {
       fetchData,
       async fetchFilterCandidates(
-        request,
+        candidateRequest,
       ): Promise<
         | { kind: 'values'; candidates: Array<{ value: string; label: string; level: string }> }
         | { kind: 'denied'; candidates?: undefined }
       > {
-        if (request.filterId === 'region') {
+        if (candidateRequest.filterId === 'region') {
           return { kind: 'values', candidates: [{ value: '全球', label: '全球', level: 'geo' }] };
         }
         return status === 'empty' ? { kind: 'values', candidates: [] } : { kind: 'denied' };

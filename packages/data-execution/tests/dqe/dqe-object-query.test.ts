@@ -170,7 +170,7 @@ describe('object gateway and shared source execution', (): void => {
     const program = createSourceProgram(page, { gateway });
     const conditions = initialFilterValues(page.filters ?? []);
     const results = await read(program, { roots: ['complete'], conditions });
-    const result = results.find((result): boolean => result.sourceId === 'complete');
+    const result = results.find((entry): boolean => entry.sourceId === 'complete');
     expect(result?.snapshot).toMatchObject({
       status: 'ready',
       totalCount: 24,

@@ -90,7 +90,7 @@ it('queues candidates after data and scans only one column at a time', async ():
 });
 
 it('promotes a matching preload in place and lets another explicit menu request preempt other background work', async (): Promise<void> => {
-  const calls: Array<{ signal?: AbortSignal; resolve(page: ColumnCandidatesPage): void }> = [];
+  const calls: Array<{ signal?: AbortSignal; resolve: (page: ColumnCandidatesPage) => void }> = [];
   const runner = createQueryRunner({
     maxConcurrent: 1,
     gateway: {
