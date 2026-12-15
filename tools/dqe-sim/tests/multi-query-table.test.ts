@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { createDqeGateway } from '../../../packages/data-execution/src/dqe';
 import {
@@ -122,47 +125,81 @@ it('executes selection/fill, complete cross-source filters and complete export t
   }
 });
 
-it('the copy-ready real-acceptance CLI mechanics run against Sim without claiming real evidence', async (): Promise<void> => {
-  const { execFile } = await import('node:child_process');
-  const { promisify } = await import('node:util');
-  const server = createDqeSimServer({ logger: false });
-  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw Error('server');
-  }
-  try {
-    const result = await promisify(execFile)(
-      process.execPath,
-      [
-        '--import',
-        'tsx',
-        'tools/scripts/verify-paged-join-real.ts',
-        'pages/capabilities/table/table-joins-union-and-recovery.json',
-        'mqt-office-overview',
-      ],
-      {
-        env: {
-          ...process.env,
-          METRICCANVAS_DQE_ENDPOINT: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
-          METRICCANVAS_DQE_HEADERS: '{}',
+it.each(['complete', 'query', 'invalid'])(
+  'the copy-ready real-acceptance CLI mechanics run against Sim without claiming real evidence (%s pagination)',
+  async (mode): Promise<void> => {
+    const { execFile } = await import('node:child_process');
+    const { promisify } = await import('node:util');
+    const server = createDqeSimServer({ logger: false });
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') {
+      throw Error('server');
+    }
+    const directory = mkdtempSync(join(tmpdir(), 'mc-sim-join-'));
+    try {
+      let file = 'pages/capabilities/table/table-joins-union-and-recovery.json';
+      if (mode !== 'complete') {
+        const page = structuredClone(fixture);
+        expect(
+          Reflect.deleteProperty(page.dataSources['mqt-office-overview'].source, 'fallback'),
+        ).toBe(true);
+        if (mode === 'query') {
+          Object.assign(page.dataSources['mqt-office-overview'].source.pagination, {
+            mode: 'query',
+            batchSize: 3,
+          });
+        }
+        file = join(directory, 'page.json');
+        writeFileSync(file, JSON.stringify(page));
+      }
+      const execution = promisify(execFile)(
+        process.execPath,
+        ['--import', 'tsx', 'tools/scripts/verify-paged-join-real.ts', file, 'mqt-office-overview'],
+        {
+          env: {
+            ...process.env,
+            METRICCANVAS_DQE_ENDPOINT: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
+            METRICCANVAS_DQE_HEADERS: '{}',
+          },
+          timeout: 60000,
         },
-        timeout: 60000,
-      },
-    );
-    const receipt = JSON.parse(result.stdout);
-    expect(receipt.status).toBe('PASS');
-    expect(receipt.domainRows).toBe(8);
-    expect(
-      receipt.results.find((v: { case: string }): boolean => v.case === 'complete-export'),
-    ).toMatchObject({ rows: 8, passed: true });
-  } finally {
-    server.closeAllConnections();
-    await new Promise<void>((resolve, reject): typeof server =>
-      server.close((e): void => (e ? reject(e) : resolve())),
-    );
-  }
-});
+      );
+      if (mode === 'invalid') {
+        await expect(execution).rejects.toMatchObject({
+          code: 1,
+          stdout: expect.stringContaining('"status":"FAIL"'),
+        });
+        return;
+      }
+      const result = await execution;
+      const receipt = JSON.parse(result.stdout);
+      expect(receipt.status).toBe('PASS');
+      expect(receipt.domainRows).toBe(8);
+      expect(
+        receipt.results.find((v: { case: string }): boolean => v.case === 'complete-export'),
+      ).toMatchObject({ rows: 8, passed: true });
+      expect(receipt.results).toContainEqual(
+        expect.objectContaining({ case: 'page2:support-rate:desc', passed: true }),
+      );
+      if (mode === 'complete') {
+        expect(receipt.results).toContainEqual(
+          expect.objectContaining({ case: 'cross-source-filter', passed: true }),
+        );
+      } else {
+        expect(receipt.results).not.toContainEqual(
+          expect.objectContaining({ case: 'cross-source-filter' }),
+        );
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+      server.closeAllConnections();
+      await new Promise<void>((resolve, reject): typeof server =>
+        server.close((e): void => (e ? reject(e) : resolve())),
+      );
+    }
+  },
+);
 
 it('uses the full-month rank for a single office and refuses unsupported rank comparisons', (): void => {
   const query = (operator: string): Record<string, unknown> => ({
