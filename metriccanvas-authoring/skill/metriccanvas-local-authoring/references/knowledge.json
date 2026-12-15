@@ -1767,7 +1767,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "5b029791bc92671da4c688a53d46fb0ae8a40e2c8ac6538d5b741ffdcae1c57c"
+      "sha256": "392b4f60acd5f9917c44be445d970cb7f6dd11ccbd32a3416d60720a6e93b207"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -1834,16 +1834,16 @@
       "sha256": "09fbbad26089042afdec70e71dbcdb3cb9db85a95f7d8c7c884779fae66d3897"
     },
     {
-      "file": "scripts/chunk-X3EPDF67.mjs",
-      "sha256": "2b1dc34e9586239a7419b9141cef02404ce6ac4c9bea82e4e961ec56c5b75650"
+      "file": "scripts/chunk-VKS43RDD.mjs",
+      "sha256": "75b7e03b379ff743c17e6c837af88bfca0722a7b236d31d0b029b707371d6971"
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "56c6e73e1a559c79e993d5b9f4941923e057ed8b7cee4d3b458ea960610fed01"
+      "sha256": "2214183a4bf8685614a874af0715fb559fdded9b56f1875694cc04594ab21572"
     },
     {
-      "file": "scripts/local-authoring-cli-core-B6NEROC7.mjs",
-      "sha256": "642fc3e462999ffec3f309b5b47389992ce2ae2cefe4d774238c8a429bdaf363"
+      "file": "scripts/local-authoring-cli-core-CLQVPITN.mjs",
+      "sha256": "4c5536f0808e9d0fe7d11256fd842332477fec32f844e30f6744698dd8990fc0"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
