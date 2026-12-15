@@ -39,8 +39,8 @@ export function nativePreparationPaths(document: unknown): string[] {
   if (!page || !supportsNativePreparation(page) || !Array.isArray(page.filters)) {
     return [];
   }
-  const ids = new Set(nativeIocFilters(page, false).map((filter) => filter.id));
-  return page.filters.flatMap((filter, index) =>
+  const ids = new Set(nativeIocFilters(page, false).map((filter): string => filter.id));
+  return page.filters.flatMap((filter, index): string[] =>
     filter && (ids.has(filter.id) || finalizationName(filter)) ? [`/filters/${index}`] : [],
   );
 }

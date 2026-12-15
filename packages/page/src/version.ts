@@ -303,7 +303,7 @@ export const versionPolicy: VersionPolicy = {
   minor: CURRENT_MINOR,
   current: `${PAGE_SCHEMA_MAJOR}.${CURRENT_MINOR}`,
   capabilities: Object.fromEntries(
-    Object.entries(pageCapabilities).map(([id, definition]) => [id, definition.minor]),
+    Object.entries(pageCapabilities).map(([id, definition]): [string, number] => [id, definition.minor]),
   ) as Record<PageCapability, number>,
 };
 
@@ -399,7 +399,7 @@ export function capabilityFloorErrors(
   if (declared === undefined) {
     return [];
   }
-  const legacy = LEGACY_READABLE_PAGE_SCHEMA_VERSIONS.some((value) => value === version);
+  const legacy = LEGACY_READABLE_PAGE_SCHEMA_VERSIONS.some((value): boolean => value === version);
   if (declared.major !== policy.major && !legacy) {
     return [];
   }

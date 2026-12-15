@@ -75,7 +75,7 @@ export function normalizeQueryRows(
   const issues: QueryRowNormalizationIssue[] = [];
   const rows: Row[] = [];
   const contracts = Object.fromEntries(
-    Object.entries(fieldMappings).map(([id, field]) => [id, queryResultFieldContract(field)]),
+    Object.entries(fieldMappings).map(([id, field]): [string, QueryDataSourceFieldDefinition] => [id, queryResultFieldContract(field)]),
   );
   const warnings = new Map<string, QueryRowNormalizationWarning>();
   const numericValue = (
@@ -83,7 +83,7 @@ export function normalizeQueryRows(
     field: QueryFieldDefinition,
     context: WarningContext,
   ): unknown => normalizeNumeric(value, field, context, warnings);
-  value.forEach((rawRow, rowIndex) => {
+  value.forEach((rawRow, rowIndex): void => {
     if (!isRecord(rawRow)) {
       issues.push({ code: 'ROW_NOT_OBJECT', rowIndex });
       return;
@@ -133,7 +133,7 @@ export function normalizeQueryRows(
       issues.push(...mapped.issues);
 
       const violations = fieldContractViolations(mapped.value, contracts[fieldId]).filter(
-        (violation) =>
+        (violation): boolean =>
           violation.code !== 'DETAIL_MISSING_FIELD' ||
           !mapped.misses.has(`${violation.itemIndex}:${violation.itemFieldId}`),
       );
@@ -141,7 +141,7 @@ export function normalizeQueryRows(
         setOwnEntry(row, fieldId, mapped.value as FieldValue);
       }
       issues.push(
-        ...violations.map((violation) =>
+        ...violations.map((violation): QueryRowNormalizationIssue =>
           withQueryFields({ ...violation, rowIndex, fieldId }, mapping),
         ),
       );

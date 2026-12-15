@@ -22,12 +22,14 @@ export function tableDefaultSortErrors(
     issue('', '默认本地排序要求完整本地结果；远程排序请在查询或组合源声明');
   }
   const fields = new Set(
-    tableColumnLeaves(table.props.columns).map((column) => mainColumnField(column.field)),
+    tableColumnLeaves(table.props.columns).map((column): string | undefined =>
+      mainColumnField(column.field),
+    ),
   );
   const source = page.dataSources[table.data.main];
   const definitions = source ? resolveDataSourceFields(source) : {};
   const seen = new Set<string>();
-  rules.forEach((rule, index) => {
+  rules.forEach((rule, index): void => {
     if (
       !fields.has(rule.field) ||
       !definitions[rule.field] ||

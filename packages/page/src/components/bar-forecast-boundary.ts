@@ -26,12 +26,12 @@ export function barForecastBoundaryIssues(
 
   const categoryField = fieldName(props.categoryField);
   const issues: BarForecastBoundaryIssue[] = [];
-  rows.forEach((row, rowIndex) => {
+  rows.forEach((row, rowIndex): void => {
     const month = categoryMonth(row[categoryField]);
     if (month === undefined) {
       return;
     }
-    props.series.forEach((series, seriesIndex) => {
+    props.series.forEach((series, seriesIndex): void => {
       if (!series.role) {
         return;
       }

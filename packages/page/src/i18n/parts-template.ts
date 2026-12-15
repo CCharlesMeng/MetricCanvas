@@ -63,8 +63,8 @@ export function validatePartsTemplateTranslation(
   }
   const expected = [...sourceSlots].sort((a, b): number => a - b);
   const actual = [...translatedSlots].sort((a, b): number => a - b);
-  if (expected.length !== actual.length || expected.some((v, i) => v !== actual[i])) {
-    return `动态文本译文占位符必须与源模板一致（期望 ${expected.map((i) => `{${i}}`).join(', ') || '无'}）`;
+  if (expected.length !== actual.length || expected.some((v, i): boolean => v !== actual[i])) {
+    return `动态文本译文占位符必须与源模板一致（期望 ${expected.map((i): string => `{${i}}`).join(', ') || '无'}）`;
   }
   return undefined;
 }

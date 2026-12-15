@@ -295,17 +295,19 @@ function checkPagedJoinFilters(
     });
     return;
   }
-  const bindingSets = Object.entries(members).map(([key, member]) => {
-    const memberSrcId = isRecord(member) ? asString(member.source) : undefined;
-    const ds =
-      memberSrcId && isRecord(dataSources[memberSrcId]) ? dataSources[memberSrcId] : undefined;
-    const query =
-      ds && isRecord(ds.source) && isRecord(ds.source.query) ? ds.source.query : undefined;
-    const bindings =
-      query && isRecord(query.filterBindings) ? Object.keys(query.filterBindings).sort() : [];
-    return { key, bindings: bindings.join(',') };
-  });
-  const uniqueSignatures = new Set(bindingSets.map((item) => item.bindings));
+  const bindingSets = Object.entries(members).map(
+    ([key, member]): { key: string; bindings: string } => {
+      const memberSrcId = isRecord(member) ? asString(member.source) : undefined;
+      const ds =
+        memberSrcId && isRecord(dataSources[memberSrcId]) ? dataSources[memberSrcId] : undefined;
+      const query =
+        ds && isRecord(ds.source) && isRecord(ds.source.query) ? ds.source.query : undefined;
+      const bindings =
+        query && isRecord(query.filterBindings) ? Object.keys(query.filterBindings).sort() : [];
+      return { key, bindings: bindings.join(',') };
+    },
+  );
+  const uniqueSignatures = new Set(bindingSets.map((item): string => item.bindings));
   if (uniqueSignatures.size > 1) {
     warnings.push({
       severity: 'warning',
@@ -494,7 +496,7 @@ function hasCompanionVisualOnSameSource(
   allowedTypes: ReadonlySet<string>,
 ): boolean {
   return allComponents.some(
-    (other) => allowedTypes.has(other.type) && asString(other.data.main) === sourceId,
+    (other): boolean => allowedTypes.has(other.type) && asString(other.data.main) === sourceId,
   );
 }
 
@@ -507,11 +509,11 @@ function isTimeDimensionField(fieldId: string, fieldDef: JsonObject): boolean {
     return true;
   }
   const queryField = (asString(fieldDef.queryField) ?? '').toLowerCase();
-  if (TIME_FIELD_SUFFIXES.some((suffix) => queryField.endsWith(suffix))) {
+  if (TIME_FIELD_SUFFIXES.some((suffix): boolean => queryField.endsWith(suffix))) {
     return true;
   }
   const combined = `${fieldId} ${asString(fieldDef.label) ?? ''} ${queryField}`.toLowerCase();
-  return TIME_FIELD_TOKENS.some((token) => combined.includes(token));
+  return TIME_FIELD_TOKENS.some((token): boolean => combined.includes(token));
 }
 
 function pushSingleRowTableWarning(
@@ -580,8 +582,8 @@ function lintReportTimeSeriesTableWithoutChart(
     return;
   }
   const fields = Object.entries(expandQueryFieldsForLint(snapshot.ds.fields));
-  const dims = fields.filter(([, def]) => isRecord(def) && def.role === 'dimension');
-  const measures = fields.filter(([, def]) => isRecord(def) && def.role === 'measure');
+  const dims = fields.filter(([, def]): boolean => isRecord(def) && def.role === 'dimension');
+  const measures = fields.filter(([, def]): boolean => isRecord(def) && def.role === 'measure');
   if (dims.length !== 1 || measures.length < 1 || measures.length > 4) {
     return;
   }
@@ -655,7 +657,7 @@ function lintReportTableRestraint(
 
 function lintTableDefaultSortOrders(entry: IndexedComponent, warnings: TableLintFinding[]): void {
   const rules = Array.isArray(entry.props.defaultSort) ? entry.props.defaultSort : [];
-  rules.forEach((rule, index) => {
+  rules.forEach((rule, index): void => {
     if (!isRecord(rule)) {
       return;
     }

@@ -51,7 +51,7 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
   if (request.action === 'prepare') {
     const selected =
       request.selectedIds ??
-      extraction.candidates.filter((c) => c.defaultSelected).map((c) => c.id);
+      extraction.candidates.filter((c): boolean => c.defaultSelected).map((c): string => c.id);
     const result = applyPageParamSelection(
       extraction,
       selected,
@@ -76,7 +76,7 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
   const visit = (value: unknown, path: string): void => {
     if (typeof value === 'string') {
       const candidates = extraction.candidates
-        .filter((c) => {
+        .filter((c): boolean => {
           const original = c.originalValue;
           let terms: string[] = [];
           if (typeof original === 'string') {
@@ -86,14 +86,14 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
           } else if (typeof original === 'object') {
             terms = [original.start, original.end];
           }
-          return terms.some((term) => value.includes(term));
+          return terms.some((term): boolean => value.includes(term));
         })
-        .map((c) => c.id);
+        .map((c): string => c.id);
       if (candidates.length) {
         textSlots.push({ id: `text-${textSlots.length + 1}`, path, candidates });
       }
     } else if (Array.isArray(value)) {
-      value.forEach((v, i) => visit(v, `${path}/${i}`));
+      value.forEach((v, i): void => visit(v, `${path}/${i}`));
     } else if (value && typeof value === 'object') {
       for (const [key, v] of Object.entries(value)) {
         if (

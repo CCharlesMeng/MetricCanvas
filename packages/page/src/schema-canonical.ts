@@ -47,7 +47,7 @@ function isDeprecatedNode(
     return isDeprecatedNode(definitions[target], definitions, visited);
   }
   if (Array.isArray(node.allOf)) {
-    return node.allOf.some((branch) => isDeprecatedNode(branch, definitions, visited));
+    return node.allOf.some((branch): boolean => isDeprecatedNode(branch, definitions, visited));
   }
   return false;
 }
@@ -114,7 +114,7 @@ function stripUnionKey(
     return undefined;
   }
   const kept = branches
-    .filter((branch) => !isDeprecatedNode(branch, definitions))
+    .filter((branch): boolean => !isDeprecatedNode(branch, definitions))
     .map((branch) => stripDeprecatedNode(branch, definitions));
   if (kept.length === 1 && isRecord(kept[0]) && canUnwrapSingleBranch(node, unionKey)) {
     return mergeMetadataWithBranch(node, kept[0]);
@@ -127,7 +127,7 @@ function applyRequiredFilter(result: JsonSchemaObject, removedKeys: Set<string> 
     return;
   }
   const remaining = result.required.filter(
-    (item) => typeof item !== 'string' || !removedKeys.has(item),
+    (item): boolean => typeof item !== 'string' || !removedKeys.has(item),
   );
   if (remaining.length > 0) {
     result.required = remaining;

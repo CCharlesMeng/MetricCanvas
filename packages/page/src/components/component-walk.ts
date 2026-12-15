@@ -15,7 +15,7 @@ export function walkComponents<T extends { type: string }>(
   basePath: string,
   visit: (component: T, path: string) => void,
 ): void {
-  components.forEach((component, index) => {
+  components.forEach((component, index): void => {
     visitTree(component, `${basePath}/${index}`, visit);
   });
 }
@@ -27,10 +27,10 @@ export function walkPageComponents<T extends { type: string }>(
   },
   visit: (component: T, path: string) => void,
 ): void {
-  page.sections.forEach((section, sectionIndex) => {
+  page.sections.forEach((section, sectionIndex): void => {
     walkComponents(section.components, `/sections/${sectionIndex}/components`, visit);
   });
-  page.detailViews?.forEach((view, index) => {
+  page.detailViews?.forEach((view, index): void => {
     walkComponents(view.components, `/detailViews/${index}/components`, visit);
   });
 }
@@ -40,7 +40,7 @@ export function flattenPageComponents<T extends { type: string }>(page: {
   detailViews?: ReadonlyArray<{ components: readonly T[] }>;
 }): T[] {
   const components: T[] = [];
-  walkPageComponents(page, (component) => {
+  walkPageComponents(page, (component): void => {
     components.push(component);
   });
   return components;
@@ -56,12 +56,12 @@ function visitTree<T extends { type: string }>(
     const tabs =
       (component as { props?: { tabs?: Array<{ component?: T; components?: T[] }> } }).props
         ?.tabs ?? [];
-    tabs.forEach((tab, tabIndex) => {
+    tabs.forEach((tab, tabIndex): void => {
       if (tab.component) {
         visitTree(tab.component, `${path}/props/tabs/${tabIndex}/component`, visit);
         return;
       }
-      (tab.components ?? []).forEach((child, childIndex) => {
+      (tab.components ?? []).forEach((child, childIndex): void => {
         visitTree(child, `${path}/props/tabs/${tabIndex}/components/${childIndex}`, visit);
       });
     });
@@ -69,7 +69,7 @@ function visitTree<T extends { type: string }>(
   }
   if (component.type === 'compositeCard') {
     const children = (component as { props?: { components?: T[] } }).props?.components ?? [];
-    children.forEach((child, childIndex) => {
+    children.forEach((child, childIndex): void => {
       visitTree(child, `${path}/props/components/${childIndex}`, visit);
     });
   }
@@ -93,21 +93,21 @@ export function walkDocumentComponents(
   if (!Array.isArray(sections)) {
     return;
   }
-  sections.forEach((sectionCandidate, sectionIndex) => {
+  sections.forEach((sectionCandidate, sectionIndex): void => {
     const components = record(sectionCandidate)?.components;
     if (!Array.isArray(components)) {
       return;
     }
-    components.forEach((child, componentIndex) => {
+    components.forEach((child, componentIndex): void => {
       visitDocumentTree(child, `/sections/${sectionIndex}/components/${componentIndex}`, visit);
     });
   });
   const views = record(document)?.detailViews;
   if (Array.isArray(views)) {
-    views.forEach((view, index) => {
+    views.forEach((view, index): void => {
       const components = record(view)?.components;
       if (Array.isArray(components)) {
-        components.forEach((child, childIndex) =>
+        components.forEach((child, childIndex): void =>
           visitDocumentTree(child, `/detailViews/${index}/components/${childIndex}`, visit),
         );
       }
@@ -130,7 +130,7 @@ function visitDocumentTree(
     if (!Array.isArray(tabs)) {
       return;
     }
-    tabs.forEach((tabCandidate, tabIndex) => {
+    tabs.forEach((tabCandidate, tabIndex): void => {
       const tab = record(tabCandidate);
       if (tab?.component) {
         visitDocumentTree(tab.component, `${path}/props/tabs/${tabIndex}/component`, visit);
@@ -139,7 +139,7 @@ function visitDocumentTree(
       if (!Array.isArray(tab?.components)) {
         return;
       }
-      tab.components.forEach((child, childIndex) => {
+      tab.components.forEach((child, childIndex): void => {
         visitDocumentTree(child, `${path}/props/tabs/${tabIndex}/components/${childIndex}`, visit);
       });
     });
@@ -150,7 +150,7 @@ function visitDocumentTree(
     if (!Array.isArray(children)) {
       return;
     }
-    children.forEach((child, childIndex) => {
+    children.forEach((child, childIndex): void => {
       visitDocumentTree(child, `${path}/props/components/${childIndex}`, visit);
     });
   }

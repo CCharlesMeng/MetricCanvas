@@ -98,72 +98,72 @@ const ENGINE_ERROR_PATTERNS_EN: ReadonlyArray<{
 }> = [
   {
     pattern: /^日期不得晚于\s+(.+)$/,
-    format: (m) => `Date must not be later than ${m[1]}`,
+    format: (m): string => `Date must not be later than ${m[1]}`,
   },
   {
     pattern: /^月份不得晚于\s+(.+)$/,
-    format: (m) => `Month must not be later than ${m[1]}`,
+    format: (m): string => `Month must not be later than ${m[1]}`,
   },
   {
     pattern: /^期间不得晚于\s+(.+)$/,
-    format: (m) => `Period must not be later than ${m[1]}`,
+    format: (m): string => `Period must not be later than ${m[1]}`,
   },
   {
     pattern: /^期间事实等待输入$/,
-    format: () => 'Waiting for period facts',
+    format: (): string => 'Waiting for period facts',
   },
   {
     pattern: /^期间事实不可用$/,
-    format: () => 'Period facts unavailable',
+    format: (): string => 'Period facts unavailable',
   },
   {
     pattern: /^页面需要协议版本\s+(.+?)，当前引擎支持\s+(.+?)。请使用支持该页面协议版本的引擎。$/,
-    format: (m) =>
+    format: (m): string =>
       `Page requires schema version ${m[1]}, but this engine supports ${m[2]}. Please upgrade the engine.`,
   },
   {
     pattern: /^(.+?)\s+页面必须提供数据网关。$/,
-    format: (m) => `${m[1]} page requires a dataGateway.`,
+    format: (m): string => `${m[1]} page requires a dataGateway.`,
   },
   {
     pattern: /^导出准备超过\s+(\d+)\s+分钟$/,
-    format: (m) => `Export preparation timed out after ${m[1]} minutes`,
+    format: (m): string => `Export preparation timed out after ${m[1]} minutes`,
   },
   {
     pattern: /^父子导出准备超过\s+(\d+)\s+分钟$/,
-    format: (m) => `Hierarchy export preparation timed out after ${m[1]} minutes`,
+    format: (m): string => `Hierarchy export preparation timed out after ${m[1]} minutes`,
   },
   {
     pattern: /^报告生成超过60秒未取得进展$/,
-    format: () => 'Report generation timed out after 60 seconds',
+    format: (): string => 'Report generation timed out after 60 seconds',
   },
   {
     pattern: /^图片生成超过60秒未取得进展$/,
-    format: () => 'Image export timed out after 60 seconds',
+    format: (): string => 'Image export timed out after 60 seconds',
   },
   {
     pattern: /^导出准备超过 60 秒$/,
-    format: () => 'Export preparation timed out after 60 seconds',
+    format: (): string => 'Export preparation timed out after 60 seconds',
   },
   {
     pattern: /^当前报告尺寸超出图片导出支持范围$/,
-    format: () => 'Report dimensions exceed PNG export limits',
+    format: (): string => 'Report dimensions exceed PNG export limits',
   },
   {
     pattern: /^图片文件超过 128 MiB 导出上限$/,
-    format: () => 'PNG file exceeds the 128 MiB export limit',
+    format: (): string => 'PNG file exceeds the 128 MiB export limit',
   },
   {
     pattern: /^目标未声明URL输入：(.+)$/,
-    format: (m) => `Target does not declare URL input: ${m[1]}`,
+    format: (m): string => `Target does not declare URL input: ${m[1]}`,
   },
   {
     pattern: /^显式映射缺少必需值：(.+)$/,
-    format: (m) => `Missing required mapped value: ${m[1]}`,
+    format: (m): string => `Missing required mapped value: ${m[1]}`,
   },
   {
     pattern: /^目标参数缺失或类型不匹配：(.+)$/,
-    format: (m) => `Target parameters missing or invalid: ${m[1]}`,
+    format: (m): string => `Target parameters missing or invalid: ${m[1]}`,
   },
 ];
 

@@ -5,7 +5,7 @@ import { walkPageComponents } from '../components/component-walk';
 import { visitTableColumns } from './columns';
 export function columnFilterIds(columns: readonly TableColumnNode[]): Set<string> {
   const ids = new Set<string>();
-  visitTableColumns(columns, '', (node) => {
+  visitTableColumns(columns, '', (node): void => {
     if (node.visibleWhen) {
       for (const leaf of conditionLeaves(node.visibleWhen)) {
         if ('filter' in leaf) {
@@ -19,7 +19,7 @@ export function columnFilterIds(columns: readonly TableColumnNode[]): Set<string
 /** Child templates are not ordinary component nodes, but their conditions consume inputs. */
 export function expandedColumnFilterIds(page: Page): Set<string> {
   const ids = new Set<string>();
-  walkPageComponents(page, (table) => {
+  walkPageComponents(page, (table): void => {
     if (table.type === 'table' && table.props.rowExpansion?.selection) {
       ids.add(table.props.rowExpansion.selection.filter);
     }
@@ -38,7 +38,7 @@ function privateOwners(page: Page): Map<string, string> {
       owners.set(id, `detail:${view.id}`);
     }
   }
-  walkPageComponents(page, (table) => {
+  walkPageComponents(page, (table): void => {
     const input = table.type === 'table' ? table.props.rowExpansion?.data : undefined;
     if (table.type === 'table' && table.props.rowExpansion?.selection) {
       for (const id of table.props.rowExpansion.selection.parentLookup.filters) {
@@ -58,11 +58,11 @@ export function columnScopeErrors(page: Page): TypedError[] {
   const owners = privateOwners(page);
   const errors: TypedError[] = [];
   function check(columns: readonly TableColumnNode[], path: string, scope?: string): void {
-    visitTableColumns(columns, path, (node, own) => {
+    visitTableColumns(columns, path, (node, own): void => {
       if (!node.visibleWhen) {
         return;
       }
-      const ids = conditionLeaves(node.visibleWhen).flatMap((leaf) =>
+      const ids = conditionLeaves(node.visibleWhen).flatMap((leaf): string[] =>
         'filter' in leaf ? [leaf.filter] : [],
       );
       for (const id of ids) {
@@ -76,7 +76,7 @@ export function columnScopeErrors(page: Page): TypedError[] {
       }
     });
   }
-  walkPageComponents(page, (table, path) => {
+  walkPageComponents(page, (table, path): void => {
     if (table.type !== 'table') {
       return;
     }

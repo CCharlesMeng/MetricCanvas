@@ -43,7 +43,7 @@ export function tablePinnedSumField(
 }
 export function tableAlignedSlots(table: TableComponent): [string, string][] {
   const pinned = new Set(tablePinnedSlots(table.props));
-  return Object.entries(table.data).filter(([slot]) => !pinned.has(slot));
+  return Object.entries(table.data).filter(([slot]): boolean => !pinned.has(slot));
 }
 function slotFieldDefinition(
   page: Page,
@@ -87,7 +87,7 @@ function pinnedSumErrors(
     return [];
   }
   const bodySemantics = fieldBindingLeaves(column.field)
-    .map((leaf) => bindingDefinition(page, table, leaf))
+    .map((leaf): FieldDefinition | undefined => bindingDefinition(page, table, leaf))
     .filter((f): f is FieldDefinition => f !== undefined)
     .map(semantics);
   const errors: TypedError[] = [];
@@ -99,7 +99,7 @@ function pinnedSumErrors(
       );
       continue;
     }
-    if (bodySemantics.some((expected) => expected !== semantics(field))) {
+    if (bodySemantics.some((expected): boolean => expected !== semantics(field))) {
       errors.push(
         error(`${path}/sum`, `成员 ${memberId} 的置顶字段 ${targetField} 与明细列语义不一致`),
       );
@@ -122,7 +122,7 @@ function pinnedRatioErrors(
   }
   const [numName, denName] = column.pinnedTop.ratio;
   const errors: TypedError[] = [];
-  const bodyInvalid = fieldBindingLeaves(column.field).some((leaf) => {
+  const bodyInvalid = fieldBindingLeaves(column.field).some((leaf): boolean => {
     const def = bindingDefinition(page, table, leaf);
     return def !== undefined && (def.role !== 'measure' || def.type !== 'number');
   });
@@ -242,7 +242,7 @@ const error = (path: string, message: string): TypedError => ({
 export function tablePinnedErrors(page: Page, table: TableComponent, path: string): TypedError[] {
   const errors: TypedError[] = [...pinnedByMemberErrors(page, table, path)];
   const slots = tablePinnedSlots(table.props);
-  tableLeafColumns(table.props.columns).forEach((column, index) => {
+  tableLeafColumns(table.props.columns).forEach((column, index): void => {
     const at = path + '/props/columns/' + index + '/pinnedTop';
     errors.push(...pinnedBindingErrors(page, table, column, at));
     if (column.pinnedTop && slots.length === 0) {
@@ -252,7 +252,7 @@ export function tablePinnedErrors(page: Page, table: TableComponent, path: strin
       if (
         column[key] &&
         fieldBindingLeaves(column[key]).some(
-          (leaf) => typeof leaf !== 'string' && slots.includes(leaf.data),
+          (leaf): boolean => typeof leaf !== 'string' && slots.includes(leaf.data),
         )
       ) {
         errors.push(error(at, '置顶槽不得作为明细对齐字段'));
@@ -262,7 +262,7 @@ export function tablePinnedErrors(page: Page, table: TableComponent, path: strin
   if (new Set(slots).size !== slots.length) {
     errors.push(error(path + '/props/pinnedTop', '置顶数据槽不得重复'));
   }
-  const ids = slots.map((slot) => table.data[slot]);
+  const ids = slots.map((slot): string => table.data[slot]);
   if (new Set(ids).size !== ids.length) {
     errors.push(error(path + '/props/pinnedTop', '置顶数据槽必须引用不同的独立查询'));
   }
@@ -288,10 +288,12 @@ function pinnedSourceErrors(
   }
   const errors: TypedError[] = [];
   const dependencies = conditionSourceIds(page, id);
-  if (tableAlignedSlots(table).some(([, member]) => dependencies.has(member))) {
+  if (tableAlignedSlots(table).some(([, member]): boolean => dependencies.has(member))) {
     errors.push(error(at, '置顶查询不能依赖明细数据源'));
   }
-  if (queryLeaves(source.source.query).some((query) => hasWindow(query.body.dsl_list[0]))) {
+  if (
+    queryLeaves(source.source.query).some((query): boolean => hasWindow(query.body.dsl_list[0]))
+  ) {
     errors.push(error(at, '置顶查询不能使用 limit 或 offset 截断结果'));
   }
   return errors;

@@ -4,7 +4,7 @@ import { computeDependencies } from '../compute';
 
 export function queryResultDependencies(source: DataSource | undefined): string[] {
   return source?.source.type === 'query'
-    ? [...new Set((source.source.query.resultBindings ?? []).map((binding) => binding.source))]
+    ? [...new Set((source.source.query.resultBindings ?? []).map((binding): string => binding.source))]
     : [];
 }
 
@@ -14,7 +14,7 @@ export function isBoundedResultSource(sources: DataSources, id: string): boolean
   if (source?.source.type !== 'query') {
     return false;
   }
-  return queryLeaves(source.source.query).every((query) => {
+  return queryLeaves(source.source.query).every((query): boolean => {
     const order = query.body.dsl_list[0]?.order;
     return (
       typeof order === 'object' &&
@@ -23,7 +23,7 @@ export function isBoundedResultSource(sources: DataSources, id: string): boolean
       Number.isSafeInteger(order.limit) &&
       Number(order.limit) > 0 &&
       !('offset' in order) &&
-      Object.values(sources).some((candidate) => queryResultDependencies(candidate).includes(id))
+      Object.values(sources).some((candidate): boolean => queryResultDependencies(candidate).includes(id))
     );
   });
 }
@@ -35,7 +35,7 @@ export function cascadeSourceIds(sources: DataSources): Set<string> {
     const dependencies = queryResultDependencies(source);
     if (dependencies.length) {
       ids.add(id);
-      dependencies.forEach((value) => ids.add(value));
+      dependencies.forEach((value): Set<string> => ids.add(value));
     }
   }
   let changed = true;
@@ -46,9 +46,9 @@ export function cascadeSourceIds(sources: DataSources): Set<string> {
         ...queryResultDependencies(source),
         ...computeDependencies(source.compute ?? []),
       ];
-      if (ids.has(id) || dependencies.some((dependency) => ids.has(dependency))) {
+      if (ids.has(id) || dependencies.some((dependency): boolean => ids.has(dependency))) {
         ids.add(id);
-        dependencies.forEach((dependency) => ids.add(dependency));
+        dependencies.forEach((dependency): Set<string> => ids.add(dependency));
       }
     }
     changed = size !== ids.size;

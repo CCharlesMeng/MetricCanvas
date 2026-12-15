@@ -16,7 +16,7 @@ export function normalizeTableSelectValues(
     return values;
   }
   return values.length === column.enumValues.length &&
-    column.enumValues.every((option) => values.includes(option.value))
+    column.enumValues.every((option): boolean => values.includes(option.value))
     ? []
     : values;
 }
@@ -30,7 +30,9 @@ export function normalizeTableSelectView(
   const leaves = tableColumnLeaves(columns);
   const fields = resolveDataSourceFields(page.dataSources[sourceId]);
   const predicates = view.predicates.flatMap((predicate) => {
-    const column = leaves.find((column) => mainColumnField(column.field) === predicate.field);
+    const column = leaves.find(
+      (column): boolean => mainColumnField(column.field) === predicate.field,
+    );
     if (predicate.op !== 'in' || column?.filterable?.mode !== 'select') {
       return [predicate];
     }
@@ -53,14 +55,14 @@ export function selectValueErrors(
   values: readonly (string | number)[],
   type: string | undefined,
 ): number[] {
-  return values.flatMap((value, index) => {
+  return values.flatMap((value, index): number[] => {
     const matches =
       type === 'number' || type === 'money'
         ? typeof value === 'number' && Number.isFinite(value)
         : typeof value === 'string';
     return !matches ||
       values.indexOf(value) !== index ||
-      (column.enumValues && !column.enumValues.some((option) => option.value === value))
+      (column.enumValues && !column.enumValues.some((option): boolean => option.value === value))
       ? [index]
       : [];
   });

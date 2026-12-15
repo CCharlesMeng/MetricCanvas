@@ -41,7 +41,7 @@ function slotSearchSources(
   return flattenPageComponents({
     sections: page.sections ?? [],
     detailViews: page.detailViews,
-  }).flatMap((component) => {
+  }).flatMap((component): string[] => {
     if (component.type !== 'table' || component.data.main !== sourceId) {
       return [];
     }
@@ -50,7 +50,7 @@ function slotSearchSources(
       return [];
     }
     return search.options
-      .flatMap((option) =>
+      .flatMap((option): string[] =>
         typeof option.field === 'string' ? [] : [component.data[option.field.data]],
       )
       .filter((id): id is string => id !== undefined);

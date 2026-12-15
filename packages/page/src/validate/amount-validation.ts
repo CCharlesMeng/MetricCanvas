@@ -9,22 +9,27 @@ import {
 type FailFn = (path: string, message: string) => void;
 type PageFilterList = NonNullable<Page['filters']>;
 type NumberRangeFilter = Extract<PageFilterList[number], { type: 'numberRange' }>;
+type PresetGroup = { presets: NonNullable<NumberRangeFilter['presets']>; scale: number };
 type QuerySource = Extract<Page['dataSources'][string]['source'], { type: 'query' }>;
 
 function validateUnitPresets(filter: NumberRangeFilter, path: string, fail: FailFn): void {
   const units = Object.values(filter.units?.cases ?? {});
-  const perUnit = units.some((unit) => unit.presets !== undefined);
-  if (perUnit && (filter.presets || units.some((unit) => !unit.presets))) {
+  const perUnit = units.some((unit): boolean => unit.presets !== undefined);
+  if (perUnit && (filter.presets || units.some((unit): boolean => !unit.presets))) {
     fail(path + '/units', '按币种预设必须覆盖全部单位case，且不能与公共presets混用');
   }
   const groups = perUnit
-    ? units.map((unit) => ({ presets: unit.presets ?? [], scale: unit.scale }))
-    : (units.length ? units : [{ scale: 1 }]).map((unit) => ({
-        presets: filter.presets ?? [],
-        scale: unit.scale,
-      }));
+    ? units.map(
+        (unit): PresetGroup => ({ presets: unit.presets ?? [], scale: unit.scale }),
+      )
+    : (units.length ? units : [{ scale: 1 }]).map(
+        (unit): PresetGroup => ({
+          presets: filter.presets ?? [],
+          scale: unit.scale,
+        }),
+      );
   for (const group of groups) {
-    if (new Set(group.presets.map((p) => p.id)).size !== group.presets.length) {
+    if (new Set(group.presets.map((p): string => p.id)).size !== group.presets.length) {
       fail(path + '/presets', '范围预设id必须唯一');
     }
     for (const preset of group.presets) {
@@ -81,7 +86,7 @@ function validateNumberRangeBinding(
   fail: FailFn,
 ): void {
   const path = `/dataSources/${sourceId}/source/query/filterBindings/${filterId}`;
-  const filter = filters.find((f) => f.id === filterId);
+  const filter = filters.find((f): boolean => f.id === filterId);
   if (!!binding.metric === !!binding.metricByFilter) {
     fail(path, '范围绑定需要互斥metric或metricByFilter');
     return;
@@ -102,7 +107,7 @@ function validateNumberRangeBinding(
   }
   for (const [value, metric] of Object.entries(selection.cases)) {
     const field = Object.values(source.fields).find(
-      (candidate) => hasQueryFieldMapping(candidate) && candidate.queryField === metric,
+      (candidate): boolean => hasQueryFieldMapping(candidate) && candidate.queryField === metric,
     );
     if (field?.type !== 'money' || field.currency !== filter.units.cases[value]?.currency) {
       fail(path, `金额case ${value}需要匹配币种的静态money查询字段`);
@@ -113,7 +118,7 @@ function validateNumberRangeBinding(
 export function amountErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const filters = page.filters ?? [];
-  const fail: FailFn = (path: string, message: string) =>
+  const fail: FailFn = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   for (const [i, filter] of filters.entries()) {
     if (filter.type === 'numberRange') {
@@ -193,7 +198,7 @@ export function moneyComputeErrors(page: Page): TypedError[] {
       if (output?.type === 'money') {
         money.push(output);
       }
-      if (new Set(money.map((field) => field.currency)).size > 1) {
+      if (new Set(money.map((field): 'CNY' | 'USD' => field.currency)).size > 1) {
         errors.push({
           type: 'SCHEMA_ERROR',
           path: `/dataSources/${id}/compute/${i}`,

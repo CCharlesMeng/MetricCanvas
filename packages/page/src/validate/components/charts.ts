@@ -96,7 +96,7 @@ function checkBarSeriesFieldConflicts(
     );
   }
   const hasUnsupported = props.series.some(
-    (item) =>
+    (item): boolean =>
       item.kind !== undefined ||
       item.axis !== undefined ||
       item.role !== undefined ||
@@ -165,7 +165,7 @@ function checkBarOrder(
     return;
   }
   checkBinding(ctx, order.field, `${ctx.componentPath}/props/order/field`);
-  if (variant || series.some((item) => item.kind !== undefined || item.axis !== undefined)) {
+  if (variant || series.some((item): boolean => item.kind !== undefined || item.axis !== undefined)) {
     ctx.errors.push(schemaError(`${ctx.componentPath}/props/order`, '类别排序仅支持普通柱图'));
   }
 }
@@ -175,7 +175,7 @@ function checkMixedBarSeries(
   component: Extract<Component, { type: 'barChart' }>,
 ): void {
   const props = component.props;
-  if (!props.series.some((series) => series.kind !== undefined || series.axis !== undefined)) {
+  if (!props.series.some((series): boolean => series.kind !== undefined || series.axis !== undefined)) {
     return;
   }
   const path = `${ctx.componentPath}/props`;
@@ -185,11 +185,11 @@ function checkMixedBarSeries(
     props.variant ||
     props.showSegmentLabels ||
     props.showStackTotalLabels ||
-    props.series.some((series) => series.role !== undefined || series.stackOrder !== undefined)
+    props.series.some((series): boolean => series.role !== undefined || series.stackOrder !== undefined)
   ) {
     ctx.errors.push(schemaError(path, '显式混合系列不支持横向、堆叠或预测专属呈现'));
   }
-  if (!props.series.some((series) => series.axis === 'primary')) {
+  if (!props.series.some((series): boolean => series.axis === 'primary')) {
     ctx.errors.push(schemaError(`${path}/series`, '显式系列必须有主轴'));
   }
   checkMixedBarSeriesAxes(ctx, component, path);
@@ -201,7 +201,7 @@ function checkMixedBarSeriesAxes(
   path: string,
 ): void {
   const axisUnits = new Map<string, string>();
-  component.props.series.forEach((series, index) => {
+  component.props.series.forEach((series, index): void => {
     const seriesPath = `${path}/series/${index}`;
     if (!series.axis) {
       ctx.errors.push(
@@ -293,7 +293,7 @@ export function validateBarChart(
     component.props.dualAxis,
   );
   checkBarSeriesFieldConflicts(ctx, component.props);
-  component.props.series.forEach((series, index) => {
+  component.props.series.forEach((series, index): void => {
     const seriesPath = `${ctx.componentPath}/props/series/${index}`;
     checkChartSeries(ctx, series, seriesPath);
     if ('markerColorRule' in series && series.markerColorRule && series.kind !== 'line') {
@@ -342,7 +342,7 @@ export function validateLineChart(
     component.props.series,
     component.props.dualAxis,
   );
-  component.props.series.forEach((series, index) =>
+  component.props.series.forEach((series, index): void =>
     checkChartSeries(ctx, series, `${ctx.componentPath}/props/series/${index}`),
   );
   ctx.errors.push(
@@ -380,7 +380,7 @@ export function validatePieChart(
     `${ctx.componentPath}/props/valueField`,
     PIE_MATCH_HINT,
   );
-  component.props.legend?.columns.forEach((column, index) => {
+  component.props.legend?.columns.forEach((column, index): void => {
     if (!('field' in column)) {
       return;
     }
@@ -398,7 +398,7 @@ export function validatePieChart(
   }
   if (
     component.props.categoryOrder &&
-    new Set(component.props.categoryOrder.map((value) => JSON.stringify(value))).size !==
+    new Set(component.props.categoryOrder.map((value): string => JSON.stringify(value))).size !==
       component.props.categoryOrder.length
   ) {
     ctx.errors.push(schemaError(`${ctx.componentPath}/props/categoryOrder`, '类别顺序不得重复'));
@@ -435,7 +435,7 @@ export function validateMapChart(
   const check = bindingChecker(ctx);
   checkBinding(ctx, component.props.nameField, `${ctx.componentPath}/props/nameField`, 'dimension');
   checkValueSource(ctx, component.props, `${ctx.componentPath}/props`, 'valueField', 'measure');
-  (component.props.tooltipFields ?? []).forEach((item, index) =>
+  (component.props.tooltipFields ?? []).forEach((item, index): void =>
     checkValueSource(ctx, item, `${ctx.componentPath}/props/tooltipFields/${index}`, 'field'),
   );
   if (component.props.tooltipFields && component.props.tooltipRows) {
@@ -446,7 +446,7 @@ export function validateMapChart(
       ),
     );
   }
-  component.props.tooltipRows?.forEach((item, index) => {
+  component.props.tooltipRows?.forEach((item, index): void => {
     const path = `${ctx.componentPath}/props/tooltipRows/${index}`;
     checkValueSource(ctx, item, path, 'field', 'measure');
     if (item.comparison) {
@@ -489,7 +489,7 @@ function checkMapPinnedSummaryBindings(
     `${ctx.componentPath}/props/pinnedSummary/titleField`,
     'dimension',
   );
-  summary.fields.forEach((item, index) =>
+  summary.fields.forEach((item, index): void =>
     checkValueSource(
       ctx,
       item,
@@ -529,7 +529,7 @@ function mapLegendErrors(
     return [];
   }
   const errors: TypedError[] = [];
-  bands.forEach((band, index) => {
+  bands.forEach((band, index): void => {
     const previous = bands[index - 1];
     if (previous !== undefined && band.from <= previous.from) {
       errors.push(
@@ -574,7 +574,7 @@ function mapPinnedSummaryErrors(
   }
 
   const labels = new Set<string>();
-  summary.fields.forEach((field, index) => {
+  summary.fields.forEach((field, index): void => {
     const label = String(field.label);
     if (labels.has(label)) {
       errors.push(schemaError(`${path}/fields/${index}/label`, `地域摘要字段标签重复:${label}`));
@@ -596,7 +596,7 @@ function mapHierarchyErrors(
     checkUnboundHierarchyFields(component, componentPath, errors);
     return errors;
   }
-  const target = (page.filters ?? []).find((filter) => filter.id === filterId);
+  const target = (page.filters ?? []).find((filter): boolean => filter.id === filterId);
   if (!target) {
     errors.push(
       schemaError(
@@ -624,7 +624,7 @@ function mapHierarchyErrors(
     check(component.props.codeField, `${componentPath}/props/codeField`, 'dimension');
   }
   if (target.type === 'dimension' && target.hierarchy && component.props.levelMaps) {
-    const levelIds = new Set(target.hierarchy.map((level) => level.id));
+    const levelIds = new Set(target.hierarchy.map((level): string => level.id));
     for (const levelId of Object.keys(component.props.levelMaps)) {
       if (!levelIds.has(levelId)) {
         errors.push(

@@ -7,11 +7,11 @@ import { visitTableColumns } from './columns';
 export function tableEnumErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   function check(columns: readonly TableColumnNode[], path: string): void {
-    visitTableColumns(columns, path, (column, own) => {
+    visitTableColumns(columns, path, (column, own): void => {
       if (column.kind === 'group' || !column.enumValues) {
         return;
       }
-      const keys = column.enumValues.map((option) =>
+      const keys = column.enumValues.map((option): string =>
         JSON.stringify([typeof option.value, option.value]),
       );
       if (new Set(keys).size !== keys.length) {
@@ -23,7 +23,7 @@ export function tableEnumErrors(page: Page): TypedError[] {
       }
     });
   }
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'table') {
       return;
     }

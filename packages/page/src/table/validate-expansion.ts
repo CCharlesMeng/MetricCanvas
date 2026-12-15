@@ -1,3 +1,4 @@
+import type { TableSelectionWrite } from '../page-types';
 import { hierarchySelectionErrors, hierarchyExportErrors } from './validate-selection';
 import { tableAlignedSlots } from './table-pinned';
 import { dqeDefaultSort } from '../query/dqe-object';
@@ -24,7 +25,7 @@ export function rowExpansionErrors(
   const errors: TypedError[] = [];
   const owners = new Map<string, string>();
   const inputs = new Map<string, string>();
-  walkPageComponents(page, (component, componentPath) => {
+  walkPageComponents(page, (component, componentPath): void => {
     errors.push(...componentHierarchyExportErrors(component, componentPath));
     if (component.type !== 'table' || !component.props.rowExpansion) {
       return;
@@ -65,7 +66,7 @@ export function rowExpansionErrors(
         rows = source.source.initial?.rows;
       }
       if (rows && rowKey) {
-        const keys = rows.map((row) => expansionRowKey(row[rowKey]));
+        const keys = rows.map((row): string | undefined => expansionRowKey(row[rowKey]));
         if (keys.some((key) => key === undefined) || new Set(keys).size !== keys.length) {
           errors.push(
             error(`${componentPath}/props/rowKey`, '父表行键缺失或重复，不能用行序号展开'),
@@ -106,8 +107,8 @@ export function rowExpansionErrors(
           errors.push(error(`${path}/table/pagination`, '查询子表格必须显式声明 mode:query'));
         }
         if (
-          input.filters.some((id) => !input.bindings[id]) ||
-          Object.keys(input.bindings).some((id) => !input.filters.includes(id))
+          input.filters.some((id): boolean => !input.bindings[id]) ||
+          Object.keys(input.bindings).some((id): boolean => !input.filters.includes(id))
         ) {
           errors.push(error(`${path}/data/bindings`, '必须且只能绑定子表格声明的全部输入'));
         }
@@ -152,7 +153,7 @@ export function rowExpansionErrors(
               errors.push(error(`${path}/data/filters`, '子表格输入必须专属当前展开模板'));
             }
             inputs.set(id, input.source);
-            const declaration = page.filters?.find((filter) => filter.id === id);
+            const declaration = page.filters?.find((filter): boolean => filter.id === id);
             if (
               !declaration ||
               declaration.visible !== false ||
@@ -184,7 +185,7 @@ export function rowExpansionErrors(
               }
             } else if (binding.source === 'filter') {
               if (
-                !page.filters?.some((filter) => filter.id === binding.id) ||
+                !page.filters?.some((filter): boolean => filter.id === binding.id) ||
                 input.filters.includes(binding.id)
               ) {
                 errors.push(error(`${path}/data/bindings`, '来源筛选不存在或引用了子表格私有输入'));
@@ -214,8 +215,8 @@ export function rowExpansionErrors(
           for (const id of [
             expansion.table.rowKey,
             ...rowExpansionColumns(expansion.table.columns)
-              .filter((column) => column.sortable)
-              .map((column) => fieldName(column.field)),
+              .filter((column): boolean | undefined => column.sortable)
+              .map((column): string => fieldName(column.field)),
           ].filter((id): id is string => id !== undefined)) {
             if (
               !scope.page.dataSources[scope.table.data.main]?.fields[id] ||
@@ -252,7 +253,7 @@ export function rowExpansionErrors(
   ) {
     if (
       components.some(
-        (component) => component.type === 'reportHeader' && component.props.exportButtons?.length,
+        (component): number | false | undefined => component.type === 'reportHeader' && component.props.exportButtons?.length,
       )
     ) {
       errors.push(error('/sections', '子表格页面导出范围待确认，暂不启用页面导出'));
@@ -282,7 +283,7 @@ function legacyExpandedExport(component: TableComponent): boolean {
   return !!component.props.toolbar?.export && !component.props.toolbar.export.rowExpansion;
 }
 function missingExpansionParam(page: Page, binding: { source: string; id?: string }): boolean {
-  return binding.source === 'param' && !page.params?.some((param) => param.id === binding.id);
+  return binding.source === 'param' && !page.params?.some((param): boolean => param.id === binding.id);
 }
 function privateBindingErrors(components: Component[], inputs: Map<string, string>): TypedError[] {
   const errors: TypedError[] = [];
@@ -294,14 +295,14 @@ function privateBindingErrors(components: Component[], inputs: Map<string, strin
         : undefined;
     if (
       lookup &&
-      Object.values(lookup.bindings).some((b) => b.source === 'filter' && inputs.has(b.id))
+      Object.values(lookup.bindings).some((b): boolean => b.source === 'filter' && inputs.has(b.id))
     ) {
       errors.push(error('/filters', '父级定位不得读取其他作用域私有输入'));
     }
     if (
       input?.type === 'query' &&
       Object.values(input.bindings).some(
-        (binding) => binding.source === 'filter' && inputs.has(binding.id),
+        (binding): boolean => binding.source === 'filter' && inputs.has(binding.id),
       )
     ) {
       errors.push(error('/filters', '子表格绑定不得读取其他实例的私有输入'));
@@ -316,7 +317,7 @@ function sourceOwnerErrors(
 ): TypedError[] {
   const errors: TypedError[] = [];
   for (const [id, owner] of owners) {
-    if (components.some((component) => Object.values(component.data ?? {}).includes(id))) {
+    if (components.some((component): boolean => Object.values(component.data ?? {}).includes(id))) {
       errors.push(error(owner, '子表格查询定义不能同时被正文或详情视图消费'));
     }
     for (const [sourceId, source] of Object.entries(page.dataSources)) {
@@ -352,10 +353,10 @@ function privateInputErrors(
     }
     if (
       components.some(
-        (component) =>
+        (component): boolean =>
           component.type === 'table' &&
           rowExpansionColumns(component.props.columns).some(
-            (column) => column.selection?.writes[id],
+            (column): TableSelectionWrite | undefined => column.selection?.writes[id],
           ),
       )
     ) {
@@ -363,10 +364,10 @@ function privateInputErrors(
     }
     if (
       components.some(
-        (component) =>
+        (component): boolean | undefined =>
           'actions' in component.props &&
           component.props.actions?.some(
-            (action) => 'writeFilter' in action && action.writeFilter === id,
+            (action): boolean => 'writeFilter' in action && action.writeFilter === id,
           ),
       )
     ) {

@@ -185,7 +185,7 @@ export function checkValueSource(
 }
 
 export function bindingChecker(ctx: ComponentValidationContext): BindingCheck {
-  return (binding, path, expectedRole, allowedDetailType) =>
+  return (binding, path, expectedRole, allowedDetailType): void =>
     checkBinding(ctx, binding, path, expectedRole, allowedDetailType);
 }
 
@@ -202,7 +202,7 @@ export function detailTitleErrors(
       ? []
       : [schemaError(`${path}/title`, 'title 与 titleField 不得同时声明')];
   if (typeof detail.title !== 'string') {
-    detail.title.parts.forEach((part, index) => {
+    detail.title.parts.forEach((part, index): void => {
       if (typeof part !== 'string') {
         check(part.field, `${path}/title/parts/${index}/field`);
       }
@@ -225,7 +225,7 @@ export function actionErrors(
   const errors: TypedError[] = [];
   if (!deriveComponentCapabilities(page, component).live) {
     const hasWriteFilter = actions.some(
-      (action) =>
+      (action): boolean =>
         'writeFilter' in action &&
         !(
           Number(page.schemaVersion.split('.')[1]) >= 34 &&
@@ -241,7 +241,7 @@ export function actionErrors(
       );
     }
   }
-  actions.forEach((action, index) => {
+  actions.forEach((action, index): void => {
     const path = `${componentPath}/props/actions/${index}`;
     if ('writeFilter' in action) {
       checkWriteFilterAction(action, path, page, check, errors);
@@ -261,7 +261,7 @@ function checkWriteFilterAction(
   check: BindingCheck,
   errors: TypedError[],
 ): void {
-  const target = (page.filters ?? []).find((filter) => filter.id === action.writeFilter);
+  const target = (page.filters ?? []).find((filter): boolean => filter.id === action.writeFilter);
   if (!target) {
     errors.push(schemaError(`${path}/writeFilter`, `回写了未声明的筛选器:${action.writeFilter}`));
   } else if (target.type !== 'dimension') {
@@ -287,7 +287,7 @@ function checkOpenDetailAction(
     check(detail.titleField, `${path}/openDetail/titleField`);
   }
   if ('fields' in detail) {
-    detail.fields.forEach((item, fieldIndex) => {
+    detail.fields.forEach((item, fieldIndex): void => {
       check(item.field, `${path}/openDetail/fields/${fieldIndex}/field`);
     });
     return;
@@ -305,14 +305,14 @@ function checkDetailViewBindings(
   check: BindingCheck,
   errors: TypedError[],
 ): void {
-  const view = page.detailViews?.find((candidate) => candidate.id === detail.view);
+  const view = page.detailViews?.find((candidate): boolean => candidate.id === detail.view);
   if (!view) {
     errors.push(schemaError(`${path}/openDetail/view`, '详情视图不存在'));
   }
   const required = view?.filters ?? [];
   if (
-    required.some((id) => !detail.bindings?.[id]) ||
-    Object.keys(detail.bindings ?? {}).some((id) => !required.includes(id))
+    required.some((id): boolean => !detail.bindings?.[id]) ||
+    Object.keys(detail.bindings ?? {}).some((id): boolean => !required.includes(id))
   ) {
     errors.push(schemaError(`${path}/openDetail/bindings`, '必须且只能绑定详情视图声明的全部参数'));
   }
@@ -321,12 +321,12 @@ function checkDetailViewBindings(
       check(binding.field, `${path}/openDetail/bindings`);
     } else if (
       binding.source === 'param' &&
-      !page.params?.some((param) => param.id === binding.id)
+      !page.params?.some((param): boolean => param.id === binding.id)
     ) {
       errors.push(schemaError(path, '详情绑定页面参数不存在'));
     } else if (
       binding.source === 'filter' &&
-      !page.filters?.some((filter) => filter.id === binding.id)
+      !page.filters?.some((filter): boolean => filter.id === binding.id)
     ) {
       errors.push(schemaError(path, '详情绑定页面筛选不存在'));
     }

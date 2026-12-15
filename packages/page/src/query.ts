@@ -82,7 +82,7 @@ void _queryLanguageClosedSetGuard;
 export function declaredPaginationLimit(query: PageQuery): number | undefined {
   if (querySelection(query)) {
     const limits = queryLeaves(query).map(declaredPaginationLimit);
-    return limits.every((value) => value === limits[0]) ? limits[0] : undefined;
+    return limits.every((value): boolean => value === limits[0]) ? limits[0] : undefined;
   }
   switch (query.language) {
     case 'dqe': {
@@ -181,7 +181,7 @@ function initializeDimensionParam(
   values: ReadonlyMap<string, PageParamValue>,
 ): void {
   if (
-    Object.values(query.filterBindings ?? {}).some((filter) =>
+    Object.values(query.filterBindings ?? {}).some((filter): boolean =>
       bindingQueryFields(filter).includes(binding.queryField),
     )
   ) {

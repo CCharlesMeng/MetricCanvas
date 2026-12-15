@@ -38,7 +38,7 @@ export function restoreCellFallbacks(rows: readonly Row[], cells?: CellFallbacks
 }
 export function snapshotCellFallbacks(rows: readonly Row[]): { cellFallbacks?: CellFallbacks } {
   const cells: CellFallbacks = {};
-  rows.forEach((row, index) => {
+  rows.forEach((row, index): void => {
     const fields = evidence.get(row);
     if (fields) {
       cells[index] = fields;

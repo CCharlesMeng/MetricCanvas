@@ -13,7 +13,7 @@ export function reportExportScale(format: Format, value: unknown): 2 | 3 | 4 {
 /** Invalid scale is absence, before text references, validation and canonical writing. */
 export function normalizeReportExportScales(document: unknown): unknown {
   let needsCopy = false;
-  visit(document, (config, format) => {
+  visit(document, (config, format): void => {
     if (config.scale !== undefined && config.scale !== reportExportScale(format, config.scale)) {
       needsCopy = true;
     }
@@ -23,7 +23,7 @@ export function normalizeReportExportScales(document: unknown): unknown {
   }
   // Also accepts host proxies; the caller's original revision is never mutated.
   const normalized: unknown = JSON.parse(JSON.stringify(document));
-  visit(normalized, (config, format) => {
+  visit(normalized, (config, format): void => {
     if (config.scale !== reportExportScale(format, config.scale)) {
       delete config.scale;
     }
@@ -35,7 +35,7 @@ function visit(
   document: unknown,
   consume: (config: Record<string, unknown>, format: Format) => void,
 ): void {
-  walkDocumentComponents(document, (component) => {
+  walkDocumentComponents(document, (component): void => {
     if (component.type !== 'reportHeader') {
       return;
     }

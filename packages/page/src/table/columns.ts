@@ -12,7 +12,7 @@ export function visitTableColumns<T extends ColumnShape>(
   path: string,
   visit: (node: T, path: string) => void,
 ): void {
-  nodes.forEach((node, index) => {
+  nodes.forEach((node, index): void => {
     if (!node || typeof node !== 'object') {
       return;
     }
@@ -25,13 +25,13 @@ export function visitTableColumns<T extends ColumnShape>(
 }
 export function hasColumnConditions(nodes: readonly TableColumnNode[]): boolean {
   return nodes.some(
-    (node) =>
+    (node): boolean =>
       node.visibleWhen !== undefined ||
       (node.kind === 'group' && hasColumnConditions(node.children)),
   );
 }
 export function tableColumnLeaves(nodes: readonly TableColumnNode[]): TableColumn[] {
-  return nodes.flatMap((node) =>
+  return nodes.flatMap((node): TableColumn[] =>
     node.kind === 'group' ? tableColumnLeaves(node.children) : [node],
   );
 }
@@ -43,7 +43,7 @@ export function mainColumnField(binding: FieldBinding | undefined): string | und
   return binding && 'field' in binding && fieldSlot(binding) === 'main' ? binding.field : undefined;
 }
 export function columnMainFields(nodes: readonly TableColumnNode[], compound = false): Set<string> {
-  const fields = tableColumnLeaves(nodes).flatMap((column) =>
+  const fields = tableColumnLeaves(nodes).flatMap((column): (FieldBinding | undefined)[] =>
     compound ? [column.field, column.secondaryField, column.badgeField] : [column.field],
   );
   return new Set(
@@ -63,12 +63,12 @@ export function columnEnumPaths(document: unknown): string[] {
   return columnPropertyPaths(document, 'enumValues');
 }
 export function columnDefaultPaths(document: unknown, properties = ['defaultValues']): string[] {
-  return columnPropertyPaths(document, 'filterable').flatMap((path) => {
+  return columnPropertyPaths(document, 'filterable').flatMap((path): string[] => {
     const value = documentValueAt(document, path);
     return record(value)
       ? properties
-          .filter((key) => Object.hasOwn(value as object, key))
-          .map((key) => path + '/' + key)
+          .filter((key): boolean => Object.hasOwn(value as object, key))
+          .map((key): string => path + '/' + key)
       : [];
   });
 }
@@ -84,9 +84,9 @@ function documentValueAt(document: unknown, path: string): unknown {
     );
 }
 export function columnSelectionLevelPaths(document: unknown): string[] {
-  return columnPropertyPaths(document, 'selection').flatMap((path) =>
+  return columnPropertyPaths(document, 'selection').flatMap((path): string[] =>
     Object.entries(record(record(documentValueAt(document, path))?.writes) ?? {}).flatMap(
-      ([id, write]) =>
+      ([id, write]): string[] =>
         record(write)?.level === undefined
           ? []
           : [`${path}/writes/${id.replaceAll('~', '~0').replaceAll('/', '~1')}/level`],
@@ -99,13 +99,13 @@ export function columnPropertyPaths(document: unknown, property: string): string
     if (!Array.isArray(value)) {
       return;
     }
-    visitTableColumns(value, path, (column, own) => {
+    visitTableColumns(value, path, (column, own): void => {
       if (Object.hasOwn(column, property)) {
         paths.push(`${own}/${property}`);
       }
     });
   };
-  walkDocumentComponents(document, (node, path) => {
+  walkDocumentComponents(document, (node, path): void => {
     if (node.type !== 'table') {
       return;
     }
@@ -122,7 +122,7 @@ export function columnPropertyPaths(document: unknown, property: string): string
 /** Field identity used by existing header state; search is separately main-scoped. */
 export function columnPrimaryFields(nodes: readonly TableColumnNode[]): Set<string> {
   return new Set(
-    tableColumnLeaves(nodes).flatMap((column) => {
+    tableColumnLeaves(nodes).flatMap((column): string[] => {
       const field = column.field;
       if (typeof field === 'string') {
         return [field];
@@ -144,6 +144,6 @@ export function columnBindingKey(binding: FieldBinding): string {
     binding.byFilter.filterId,
     Object.keys(binding.byFilter.cases)
       .sort()
-      .map((key) => [key, columnBindingKey(binding.byFilter.cases[key])]),
+      .map((key): string[] => [key, columnBindingKey(binding.byFilter.cases[key])]),
   ]);
 }

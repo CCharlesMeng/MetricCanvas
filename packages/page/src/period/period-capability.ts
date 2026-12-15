@@ -8,7 +8,7 @@ function record(value: unknown): RecordValue | undefined {
 }
 function visit(value: unknown, path: string, found: string[], opaque: WeakSet<object>): void {
   if (Array.isArray(value)) {
-    value.forEach((item, index) => visit(item, `${path}/${index}`, found, opaque));
+    value.forEach((item, index): void => visit(item, `${path}/${index}`, found, opaque));
     return;
   }
   const node = record(value);
@@ -44,11 +44,11 @@ export function periodCapabilityPaths(document: unknown): string[] {
     visit(root[key], `/${key}`, found, opaque);
   }
   if (Array.isArray(root.sections)) {
-    root.sections.forEach((section, index) =>
+    root.sections.forEach((section, index): void =>
       visit(record(section)?.visibleWhen, `/sections/${index}/visibleWhen`, found, opaque),
     );
   }
-  walkDocumentComponents(document, (node, path) => {
+  walkDocumentComponents(document, (node, path): void => {
     for (const key of ['visibleWhen', 'enabledWhen', 'props']) {
       visit(node[key], `${path}/${key}`, found, opaque);
     }
@@ -58,7 +58,7 @@ export function periodCapabilityPaths(document: unknown): string[] {
 
 /** Quarter policies require runtimes that support the YYYY-Qn transport encoding. */
 export function quarterQueryCapabilityPaths(document: unknown): string[] {
-  return periodCapabilityPaths(document).filter((path) => {
+  return periodCapabilityPaths(document).filter((path): boolean => {
     if (!path.endsWith('/periodPolicy')) {
       return false;
     }

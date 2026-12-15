@@ -21,10 +21,12 @@ type ErrorReporter = (path: string, message: string) => void;
 /** 结构校验后的参数绑定不变量；不从字段名猜目标，不解释任意表达式。 */
 export function paramBindingErrors(document: unknown): TypedError[] {
   const page = document as BindingPage;
-  const params = new Map(pageParamDeclarations(page.params).map((p) => [p.id, p]));
-  const filters = new Map((page.filters ?? []).map((f) => [f.id, f]));
+  const params = new Map(
+    pageParamDeclarations(page.params).map((p): [string, PageParamDeclaration] => [p.id, p]),
+  );
+  const filters = new Map((page.filters ?? []).map((f): [string, FilterDeclaration] => [f.id, f]));
   const errors: TypedError[] = [];
-  const error: ErrorReporter = (path, message) =>
+  const error: ErrorReporter = (path, message): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const consumers = new Set<string>();
   for (const [sourceId, source] of Object.entries(page.dataSources)) {
@@ -36,7 +38,7 @@ export function paramBindingErrors(document: unknown): TypedError[] {
       queryBindingErrors(sourceId, leaf, params, filters, consumers, error);
     }
   }
-  (page.filters ?? []).forEach((filter, index) =>
+  (page.filters ?? []).forEach((filter, index): void =>
     initialFilterErrors(filter, index, params, consumers, error),
   );
   return errors;
@@ -135,7 +137,7 @@ function timeBodyErrors(
 
 function bodyHasDimensionDefault(query: DqeQueryDefinition, queryField: string): boolean {
   return dqeDimensionConditions(ordinaryQuery(query).body.dsl_list[0]).some(
-    (condition) => condition.dim_name === queryField,
+    (condition): boolean => condition.dim_name === queryField,
   );
 }
 
@@ -160,7 +162,7 @@ function dimensionParamErrors(
   if (bodyHasDimensionDefault(query, binding.queryField)) {
     error(path, '参数绑定目标不得另有查询体默认条件');
   }
-  const matching = Object.entries(query.filterBindings ?? {}).filter(([, f]) =>
+  const matching = Object.entries(query.filterBindings ?? {}).filter(([, f]): boolean =>
     bindingQueryFields(f).includes(binding.queryField),
   );
   if (matching.length > 1) {

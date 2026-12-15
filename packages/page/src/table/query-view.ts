@@ -44,7 +44,7 @@ export const tableQueryViewZ = z
       })
       .strict()
       .refine(
-        (search) => search.match !== 'equals' || search.fields.length === 1,
+        (search): boolean => search.match !== 'equals' || search.fields.length === 1,
         '等值搜索只允许一个字段',
       )
       .optional(),

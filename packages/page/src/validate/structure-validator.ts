@@ -12,7 +12,7 @@ function withoutHeaderBranch(node: unknown): unknown {
   if (Array.isArray(node)) {
     return node
       .filter(
-        (value) =>
+        (value): boolean =>
           !(
             value !== null &&
             typeof value === 'object' &&
@@ -26,13 +26,13 @@ function withoutHeaderBranch(node: unknown): unknown {
     return node;
   }
   return Object.fromEntries(
-    Object.entries(node).map(([key, value]) => [key, withoutHeaderBranch(value)]),
+    Object.entries(node).map(([key, value]): [string, unknown] => [key, withoutHeaderBranch(value)]),
   );
 }
 
 export function pageStructureValidator(document: unknown): ValidateFunction {
   let componentHeader = false;
-  walkDocumentComponents(document, (component) => {
+  walkDocumentComponents(document, (component): void => {
     if (component.type === 'iocHeader') {
       componentHeader = true;
     }

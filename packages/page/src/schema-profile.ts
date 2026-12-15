@@ -77,7 +77,7 @@ function refTarget(node: unknown): string | undefined {
 function stripExcludedRefs(node: unknown, excludedDefs: ReadonlySet<string>): unknown {
   if (Array.isArray(node)) {
     return node
-      .filter((item) => {
+      .filter((item): boolean => {
         const target = refTarget(item);
         return target === undefined || !excludedDefs.has(target);
       })

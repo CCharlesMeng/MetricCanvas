@@ -86,7 +86,7 @@ export function parsePage(input: unknown, options: PageParseOptions = {}): PageP
 }
 
 type CapabilityDiagnosticReporter = (diagnostics: TypedError[]) => void;
-const ignoreCapabilityDiagnostics: CapabilityDiagnosticReporter = () => {};
+const ignoreCapabilityDiagnostics: CapabilityDiagnosticReporter = (): void => {};
 
 /** Read an executable page with the current engine, preserving historical version semantics. */
 export function parseRuntimePage(
@@ -202,10 +202,11 @@ function materializeValidatedPage(
   // 能力下限与页面参数判定都必须跑在文本取值替换之前:替换会把引用消解掉,
   // 拿解析产物去判会漏掉「声明 5.0 却引用了页面参数」这类文档。
   const declarations = pageParamDeclarations(document);
-  const capabilityIssues = capabilityFloorErrors(document).map((error) =>
-    error.path.endsWith('/props/echartsOption')
-      ? { ...error, type: 'CHART_OPTION_ERROR' as const }
-      : error,
+  const capabilityIssues = capabilityFloorErrors(document).map(
+    (error): TypedError =>
+      error.path.endsWith('/props/echartsOption')
+        ? { ...error, type: 'CHART_OPTION_ERROR' as const }
+        : error,
   );
   const runtimeRead =
     reportCapabilityDiagnostics !== undefined &&
@@ -227,7 +228,7 @@ function materializeValidatedPage(
     const structural = structuralErrors(materialized.document, validateStructure.errors);
     return {
       ok: false,
-      errors: declarations.some((declaration) => declaration.required === false)
+      errors: declarations.some((declaration): boolean => declaration.required === false)
         ? [...structural, optionalParamHint()]
         : structural,
     };
@@ -255,7 +256,7 @@ function pageDeclarationErrors(
     ...metricBeforeErrors(document),
     ...metricCardTipTitleErrors(document as Page),
     ...(document.strictURLInputs &&
-    declarations.some((p) => !p.path && (p.value !== undefined || p.type === 'timeRange'))
+    declarations.some((p): boolean => !p.path && (p.value !== undefined || p.type === 'timeRange'))
       ? [schemaError('/strictURLInputs', '严格URL输入不支持旧数组固定参数，请使用分组参数')]
       : []),
     ...emptyIocHeaderErrors(document),
@@ -271,7 +272,7 @@ function pageDeclarationErrors(
     ...queryParamReferenceErrors(document),
     ...filterTextValueErrors(document, filters),
     ...pageI18nErrors(document),
-    ...pageParamErrors(declarations, new Set(filters.map((filter) => filter.id)), document),
+    ...pageParamErrors(declarations, new Set(filters.map((filter): string => filter.id)), document),
   ];
 }
 

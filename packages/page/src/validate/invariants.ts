@@ -66,7 +66,9 @@ export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): Ty
   errors.push(...sectionNavigationErrors(page, sectionIds));
   errors.push(...hiddenHierarchyPickerErrors(page));
   errors.push(...queryPaginationErrors(page));
-  errors.push(...rowExpansionErrors(page, (nested) => invariantErrors(nested, evaluation)));
+  errors.push(
+    ...rowExpansionErrors(page, (nested): TypedError[] => invariantErrors(nested, evaluation)),
+  );
   return errors;
 }
 
@@ -77,7 +79,7 @@ function collectFilterIndex(
 ): { filterIds: Set<string>; filtersById: Map<string, FilterDeclaration> } {
   const filterIds = new Set<string>();
   const filtersById = new Map<string, FilterDeclaration>();
-  filters.forEach((filter, index) => {
+  filters.forEach((filter, index): void => {
     if (filterIds.has(filter.id)) {
       errors.push(schemaError(`/filters/${index}/id`, `筛选器 id 重复:${filter.id}`));
     }
@@ -111,7 +113,7 @@ function checkPageSections(
   componentIds: Set<string>,
   errors: TypedError[],
 ): void {
-  page.sections.forEach((section, sectionIndex) => {
+  page.sections.forEach((section, sectionIndex): void => {
     if (sectionIds.has(section.id)) {
       errors.push(schemaError(`/sections/${sectionIndex}/id`, `section id 重复:${section.id}`));
     }
@@ -122,7 +124,7 @@ function checkPageSections(
     walkComponents(
       section.components,
       `/sections/${sectionIndex}/components`,
-      (component, path) => {
+      (component, path): void => {
         if (componentIds.has(component.id)) {
           errors.push(schemaError(`${path}/id`, `component id 重复:${component.id}`));
         }

@@ -17,7 +17,7 @@ export function isPagedJoinQuery(source: { type: string }): source is PagedJoinS
 
 export function pagedJoinViewOwner(data: PagedJoinDataSource, view: TableQueryView): string {
   const owners = new Set<string | undefined>(
-    [...view.sort, ...view.predicates].map((rule) => data.source.projection[rule.field]?.member),
+    [...view.sort, ...view.predicates].map((rule): string => data.source.projection[rule.field]?.member),
   );
   const searchOwner = pagedJoinSearchOwner(data, view);
   if (searchOwner) {
@@ -38,7 +38,7 @@ export function pagedJoinSearchOwner(
     return undefined;
   }
   const owners = new Set<string | undefined>(
-    view.search.fields.map((field) => data.source.projection[field]?.member),
+    view.search.fields.map((field): string => data.source.projection[field]?.member),
   );
   if (view.search.data && view.search.data !== 'main') {
     throw pagedJoinUnavailable('组合搜索须引用最终表格字段');
@@ -53,7 +53,7 @@ export function pagedJoinPausedFields(data: PagedJoinDataSource, view: TableQuer
   const owner = pagedJoinSearchOwner(data, view);
   return owner
     ? Object.keys(data.source.projection).filter(
-        (field) => data.source.projection[field].member !== owner,
+        (field): boolean => data.source.projection[field].member !== owner,
       )
     : [];
 }
@@ -71,9 +71,9 @@ function searchMemberView(
     }
     return {
       ...next,
-      sort: next.sort.filter((rule) => data.source.projection[rule.field]?.member === owner),
+      sort: next.sort.filter((rule): boolean => data.source.projection[rule.field]?.member === owner),
       predicates: next.predicates.filter(
-        (rule) => data.source.projection[rule.field]?.member === owner,
+        (rule): boolean => data.source.projection[rule.field]?.member === owner,
       ),
     };
   }
@@ -105,9 +105,9 @@ export function pagedJoinMemberView(
   return {
     ...view,
     pageIndex: 0,
-    sort: view.sort.filter((rule) => data.source.projection[rule.field]?.member === owner),
+    sort: view.sort.filter((rule): boolean => data.source.projection[rule.field]?.member === owner),
     predicates: view.predicates.filter(
-      (rule) => data.source.projection[rule.field]?.member === owner,
+      (rule): boolean => data.source.projection[rule.field]?.member === owner,
     ),
   };
 }
@@ -118,7 +118,7 @@ export function pagedJoinCandidateView(
   field: string,
 ): TableQueryView {
   const next = pagedJoinMemberView(data, searchMemberView(data, view, field), field);
-  return { ...next, sort: [], predicates: next.predicates.filter((rule) => rule.field !== field) };
+  return { ...next, sort: [], predicates: next.predicates.filter((rule): boolean => rule.field !== field) };
 }
 
 export function reconcilePagedJoinView(

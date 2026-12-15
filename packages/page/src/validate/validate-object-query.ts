@@ -41,24 +41,27 @@ export function objectQueryErrors(query: DqeQueryDefinition, path: string): Type
 function objectPeriodOwnershipErrors(query: DqeQueryDefinition, path: string): TypedError[] {
   const bindings = Object.entries(query.filterBindings ?? {});
   const periodOwners = bindings.filter(
-    ([, binding]) => isObjectPeriodBinding(binding) || isObjectPeriodRangeBinding(binding),
+    ([, binding]): boolean => isObjectPeriodBinding(binding) || isObjectPeriodRangeBinding(binding),
   );
   if (!periodOwners.length) {
     return [];
   }
-  const ownedFields = new Set(periodOwners.flatMap(([, binding]) => objectBindingFields(binding)));
+  const ownedFields = new Set(
+    periodOwners.flatMap(([, binding]): string[] => objectBindingFields(binding)),
+  );
   return bindings
     .filter(
-      ([, binding]) =>
+      ([, binding]): boolean =>
         !isObjectPeriodBinding(binding) &&
         !isObjectPeriodRangeBinding(binding) &&
-        objectBindingFields(binding).some((field) => ownedFields.has(field)),
+        objectBindingFields(binding).some((field): boolean => ownedFields.has(field)),
     )
-    .map(([id]) =>
-      issue(
-        `${path}/filterBindings/${id}`,
-        '标准对象期间绑定已拥有周期类型与账期，不能再绑定同名字段',
-      ),
+    .map(
+      ([id]): TypedError =>
+        issue(
+          `${path}/filterBindings/${id}`,
+          '标准对象期间绑定已拥有周期类型与账期，不能再绑定同名字段',
+        ),
     );
 }
 function objectShapeErrors(item: JsonObject, path: string): TypedError[] {
@@ -71,7 +74,7 @@ function objectShapeErrors(item: JsonObject, path: string): TypedError[] {
     !Array.isArray(item.output_fields) ||
     !fields.length ||
     fields.length !== item.output_fields.length ||
-    fields.some((field) => !field.trim()) ||
+    fields.some((field): boolean => !field.trim()) ||
     new Set(fields).size !== fields.length
   ) {
     errors.push(issue(`${path}/output_fields`, 'output_fields 必须是非空、不重复的字段名称数组'));
@@ -98,7 +101,7 @@ function objectFilterErrors(item: JsonObject, path: string): TypedError[] {
     errors.push(issue(`${path}/filter/fields`, 'object filter.fields 必须是数组'));
   }
   if (Array.isArray(filter.fields)) {
-    filter.fields.forEach((value, index) =>
+    filter.fields.forEach((value, index): number =>
       errors.push(...objectConditionErrors(value, `${path}/filter/fields/${index}`)),
     );
   }

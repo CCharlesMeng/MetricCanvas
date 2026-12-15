@@ -17,7 +17,8 @@ type Fail = (path: string, message: string) => void;
 const ptr = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
 export function pagedUnionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const fail: Fail = (path, message) => errors.push({ type: 'SCHEMA_ERROR', path, message });
+  const fail: Fail = (path, message): number =>
+    errors.push({ type: 'SCHEMA_ERROR', path, message });
   for (const [id, data] of Object.entries(page.dataSources)) {
     if (data.source.type !== 'pagedUnion') {
       continue;
@@ -102,7 +103,7 @@ function memberErrors(
 }
 function allMemberFilters(page: Page, data: PagedUnionDataSource): Set<string> {
   return new Set(
-    Object.values(data.source.members).flatMap((member) => {
+    Object.values(data.source.members).flatMap((member): string[] => {
       const ref = Object.hasOwn(page.dataSources, member.source)
         ? page.dataSources[member.source]
         : undefined;
@@ -160,10 +161,10 @@ function unionOrderingErrors(data: PagedUnionDataSource, path: string, fail: Fai
   }
   const fields = [
     ...data.source.ordering.sortableFields,
-    ...data.source.ordering.default.map((rule) => rule.field),
+    ...data.source.ordering.default.map((rule): string => rule.field),
   ];
   if (
-    new Set(data.source.ordering.default.map((rule) => rule.field)).size !==
+    new Set(data.source.ordering.default.map((rule): string => rule.field)).size !==
     data.source.ordering.default.length
   ) {
     fail(`${path}/source/ordering/default`, '默认排序字段不得重复');
@@ -189,7 +190,7 @@ function memberInputErrors(
   if (new Set(fields).size !== fields.length) {
     fail(`${path}/rowKeyFields`, '组合行键字段不得重复');
   }
-  fields.forEach((id, index) => {
+  fields.forEach((id, index): void => {
     const key = ref.fields[id];
     const keyPath = 'rowKeyFields' in member ? `rowKeyFields/${index}` : 'rowKey';
     if (
@@ -205,7 +206,7 @@ function memberInputErrors(
   if (
     ref.compute?.length ||
     ref.source.query.resultBindings?.length ||
-    queryLeaves(ref.source.query).some((query) => hasWindow(query.body.dsl_list[0].order))
+    queryLeaves(ref.source.query).some((query): boolean => hasWindow(query.body.dsl_list[0].order))
   ) {
     fail(`${path}/source`, '成员不允许计算、结果绑定或业务分页窗口');
   }
@@ -251,7 +252,9 @@ function initialKeyMatches(page: Page, member: PagedUnionMember, key: unknown): 
     return false;
   }
   const source = page.dataSources[member.source];
-  return fields.every((id, index) => validUnionKeyPart(values[index], source?.fields[id]?.type));
+  return fields.every((id, index): boolean =>
+    validUnionKeyPart(values[index], source?.fields[id]?.type),
+  );
 }
 function parsedIdentity(value: unknown): [string, unknown] | undefined {
   if (typeof value !== 'string') {

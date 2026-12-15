@@ -22,7 +22,7 @@ export function objectParamReferenceErrors(
   const errors: TypedError[] = [];
   const allowed = new Set<string>();
   const fields = objectConditions(ordinaryQuery(query).body.dsl_list[0]);
-  fields.forEach((field, index) => {
+  fields.forEach((field, index): void => {
     const ref = dqeRecord(field.value_list);
     if (!Object.hasOwn(ref, 'param')) {
       return;
@@ -69,7 +69,7 @@ function dimensionReferenceErrors(
   if (field.operator !== undefined && field.operator !== '=') {
     errors.push(issue(path, 'object 维度参数引用仅支持等值条件'));
   }
-  if (fields.filter((other) => other.field_name === field.field_name).length !== 1) {
+  if (fields.filter((other): boolean => other.field_name === field.field_name).length !== 1) {
     errors.push(issue(path, '原位参数目标不能另有同字段条件'));
   }
   return errors;
@@ -88,7 +88,7 @@ function timeReferenceErrors(
   if (
     !['start', 'end'].includes(String(ref.part)) ||
     !['iso', 'compact', 'datetime'].includes(String(ref.valueFormat)) ||
-    Object.keys(ref).some((key) => !['param', 'part', 'valueFormat', 'window'].includes(key))
+    Object.keys(ref).some((key): boolean => !['param', 'part', 'valueFormat', 'window'].includes(key))
   ) {
     errors.push(issue(path, 'object 日期引用须声明 param、part:start/end 和 valueFormat'));
   }
@@ -96,11 +96,11 @@ function timeReferenceErrors(
     errors.push(issue(path, 'object 日期起止引用分别使用 >= 和 <='));
   }
   errors.push(...referenceWindowErrors(ref, declaration, path));
-  const siblings = fields.filter((other) => other.field_name === field.field_name);
+  const siblings = fields.filter((other): boolean => other.field_name === field.field_name);
   if (
     siblings.length !== 2 ||
-    !['start', 'end'].every((part) =>
-      siblings.some((other) => {
+    !['start', 'end'].every((part): boolean =>
+      siblings.some((other): boolean => {
         const sibling = dqeRecord(other.value_list);
         return (
           sibling.param === ref.param &&
@@ -119,10 +119,10 @@ function controlledField(query: PageQuery, field: string): boolean {
   const filters = Object.values(query.filterBindings ?? {});
   return (
     filters.some(
-      (binding) =>
+      (binding): boolean =>
         bindingQueryFields(binding).includes(field) ||
         ('queryField' in binding && binding.queryField === field),
-    ) || Object.values(query.paramBindings ?? {}).some((binding) => binding.queryField === field)
+    ) || Object.values(query.paramBindings ?? {}).some((binding): boolean => binding.queryField === field)
   );
 }
 function visitReferences(
@@ -132,7 +132,7 @@ function visitReferences(
   errors: TypedError[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((item, index) => visitReferences(item, `${path}/${index}`, allowed, errors));
+    value.forEach((item, index): void => visitReferences(item, `${path}/${index}`, allowed, errors));
     return;
   }
   if (!value || typeof value !== 'object') {

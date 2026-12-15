@@ -36,7 +36,7 @@ export function lintTabContainer(entry: IndexedComponent, warnings: TableLintFin
   const tabIds = new Set(
     tabs
       .filter(isRecord)
-      .map((t) => asString(t.id))
+      .map((t): string | undefined => asString(t.id))
       .filter(Boolean),
   );
   if (!tabIds.has(defaultTab)) {

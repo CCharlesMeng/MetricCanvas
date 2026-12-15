@@ -31,8 +31,8 @@ export function independentExclusionFilterIds(page: Page): Set<string> {
   }
   return new Set(
     (page.filters ?? [])
-      .filter((filter) => retainsExclusion(filter) && uses.get(filter.id) === true)
-      .map((filter) => filter.id),
+      .filter((filter): boolean => retainsExclusion(filter) && uses.get(filter.id) === true)
+      .map((filter): string => filter.id),
   );
 }
 function retainsExclusion(filter: FilterDeclaration): boolean {
@@ -65,9 +65,9 @@ export function conditionalExclusionDefaultErrors(page: Page): TypedError[] {
     return [];
   }
   const exclusions = independentExclusionFilterIds(page);
-  const privateIds = new Set((page.detailViews ?? []).flatMap((view) => view.filters ?? []));
-  const byId = new Map(filters.map((filter) => [filter.id, filter]));
-  return withDefaults.flatMap((filter) => {
+  const privateIds = new Set((page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []));
+  const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
+  return withDefaults.flatMap((filter): { type: 'SCHEMA_ERROR'; path: string; message: string }[] => {
     const driver = byId.get(filter.defaultWhen.filter);
     const message = conditionalDefaultIssue(filter, driver, exclusions, privateIds);
     return message
@@ -85,11 +85,11 @@ function conditionalDefaultIssue(
   if (!exclusions.has(filter.id) || filter.selection?.mode !== 'multiple') {
     return '联动默认值仅用于可选的动态多选排除条件';
   }
-  if (!filter.default?.length || filter.default.some((value) => !value.trim())) {
+  if (!filter.default?.length || filter.default.some((value): boolean => !value.trim())) {
     return '联动默认值需要非空的 default 名单';
   }
   const values = filter.defaultWhen.values;
-  if (new Set(values).size !== values.length || values.some((value) => !value.trim())) {
+  if (new Set(values).size !== values.length || values.some((value): boolean => !value.trim())) {
     return '联动默认条件必须使用非空且唯一的筛选值';
   }
   if (

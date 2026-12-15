@@ -114,7 +114,7 @@ export function applyResolvedTextPaths<T>(page: T, entries: readonly ResolvedTex
     const segments = entry.path
       .slice(1)
       .split('/')
-      .map((seg) => seg.replaceAll('~1', '/').replaceAll('~0', '~'));
+      .map((seg): string => seg.replaceAll('~1', '/').replaceAll('~0', '~'));
     projected = replaceAtPointer(projected, segments, 0, entry.value);
   }
   return projected as T;
@@ -309,7 +309,7 @@ function defaultFormatter(value: PageParamValue, locale?: string): string {
 
 function normalizeHeaderIdentities(source: unknown, resolved: unknown, locale?: string): void {
   const originals = new Map(
-    headerDeclarations(source).map((header) => [header.path, header.props]),
+    headerDeclarations(source).map((header): [string, { [x: string]: unknown }] => [header.path, header.props]),
   );
   for (const header of headerDeclarations(resolved)) {
     normalizeHeaderIdentity(header.props, originals.get(header.path), locale);

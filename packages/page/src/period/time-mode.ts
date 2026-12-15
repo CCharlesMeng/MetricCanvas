@@ -25,7 +25,7 @@ export function modeRangeIssue(
   if ('selection' in range && range.selection !== undefined) {
     return '模式范围不得混用自然期间选择';
   }
-  if (!range.mode || !declaration.modes?.some((item) => item.id === range.mode)) {
+  if (!range.mode || !declaration.modes?.some((item): boolean => item.id === range.mode)) {
     return '时间模式未配置';
   }
   const issues = validateCalendarTimeRange(range, range.mode === 'month' ? 'month' : 'date');
@@ -65,7 +65,7 @@ export function initialModeRange(
   mode: TimeMode,
   now: Date,
 ): ModeRange {
-  const entry = declaration.modes?.find((item) => item.id === mode);
+  const entry = declaration.modes?.find((item): boolean => item.id === mode);
   if (!entry) {
     throw new Error('时间模式未配置');
   }
@@ -105,10 +105,12 @@ export function hasTimeConstraints(
   query: DqeQueryDefinition,
   declarations: readonly FilterDeclaration[] = [],
 ): boolean {
-  const ids = new Set(queryLeaves(query).flatMap((leaf) => Object.keys(leaf.filterBindings ?? {})));
+  const ids = new Set(
+    queryLeaves(query).flatMap((leaf): string[] => Object.keys(leaf.filterBindings ?? {})),
+  );
   return (
     !!query.timeModes ||
-    declarations.some((filter) => ids.has(filter.id) && requiresTimeValidation(filter))
+    declarations.some((filter): boolean => ids.has(filter.id) && requiresTimeValidation(filter))
   );
 }
 

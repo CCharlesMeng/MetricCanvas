@@ -20,7 +20,9 @@ export function isPeriodSelection(value: unknown): value is PeriodSelection {
   const v = value as Record<string, unknown>;
   return (
     ['year', 'quarter', 'month', 'last12Months'].includes(String(v.mode)) &&
-    Object.keys(v).every((k) => ['mode', 'value', 'finalizationName', 'anchor'].includes(k)) &&
+    Object.keys(v).every((k): boolean =>
+      ['mode', 'value', 'finalizationName', 'anchor'].includes(k),
+    ) &&
     (v.mode === 'last12Months'
       ? v.value === undefined
       : v.value === undefined || typeof v.value === 'string') &&

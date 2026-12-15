@@ -43,7 +43,7 @@ function editDistanceAtMostTwo(a: string, b: string): number {
   if (Math.abs(a.length - b.length) > 2) {
     return 3;
   }
-  const prev = Array.from({ length: b.length + 1 }, (_, index) => index);
+  const prev = Array.from({ length: b.length + 1 }, (_, index): number => index);
   const curr = new Array<number>(b.length + 1);
   for (let i = 1; i <= a.length; i++) {
     curr[0] = i;
@@ -142,17 +142,17 @@ function dataSourceRuleErrors(
     );
   }
   const seen = new Set<string>();
-  rules.forEach((rule, index) => {
+  rules.forEach((rule, index): void => {
     checkRule(dataSource, rule, `${basePath}/${index}`, seen, errors);
   });
 }
 
 function tablePaginationConflictErrors(page: Page, errors: TypedError[]): void {
-  page.sections.forEach((section, sectionIndex) => {
+  page.sections.forEach((section, sectionIndex): void => {
     walkComponents(
       section.components,
       `/sections/${sectionIndex}/components`,
-      (component, path) => {
+      (component, path): void => {
         if (component.type !== 'table' || component.props.pagination?.mode !== 'query') {
           return;
         }

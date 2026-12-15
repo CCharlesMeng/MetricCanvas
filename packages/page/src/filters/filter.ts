@@ -120,10 +120,10 @@ export function hierarchyLevelOf(
     return undefined;
   }
   if (levelId) {
-    return hierarchy.find((level) => level.id === levelId);
+    return hierarchy.find((level): boolean => level.id === levelId);
   }
   if (declaration.defaultLevel) {
-    return hierarchy.find((level) => level.id === declaration.defaultLevel) ?? hierarchy[0];
+    return hierarchy.find((level): boolean => level.id === declaration.defaultLevel) ?? hierarchy[0];
   }
   return hierarchy[0];
 }

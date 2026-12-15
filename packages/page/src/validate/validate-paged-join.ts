@@ -28,7 +28,7 @@ const ptr = (s: string): string => s.replaceAll('~', '~0').replaceAll('/', '~1')
 
 export function pagedJoinErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const error: ErrorReporter = (path, message) =>
+  const error: ErrorReporter = (path, message): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   for (const [id, data] of Object.entries(page.dataSources)) {
     if (data.source.type !== 'pagedJoin') {
@@ -79,7 +79,7 @@ function queryParams(query: DqeQueryDefinition): Set<string> {
     }
   }
   visit(query);
-  Object.keys(query.paramBindings ?? {}).forEach((id) => ids.add(id));
+  Object.keys(query.paramBindings ?? {}).forEach((id): Set<string> => ids.add(id));
   return ids;
 }
 
@@ -92,8 +92,8 @@ function memberInputs(
   for (const member of Object.values(source.members)) {
     const ref = page.dataSources[member.source];
     if (ref?.source.type === 'query') {
-      queryFilterIds(ref.source.query).forEach((id) => bindings.add(id));
-      queryParams(ref.source.query).forEach((id) => params.add(id));
+      queryFilterIds(ref.source.query).forEach((id): Set<string> => bindings.add(id));
+      queryParams(ref.source.query).forEach((id): Set<string> => params.add(id));
     }
   }
   return { bindings, params };
@@ -254,14 +254,14 @@ function compatibleProjection(input: FieldDefinition, field: FieldDefinition): b
 function orderingErrors(data: PagedJoinDataSource, path: string, error: ErrorReporter): void {
   const source = data.source;
   if (
-    new Set(source.ordering.default.map((rule) => rule.field)).size !==
+    new Set(source.ordering.default.map((rule): string => rule.field)).size !==
     source.ordering.default.length
   ) {
     error(`${path}/source/ordering/default`, '默认排序字段不得重复');
   }
   for (const field of [
     ...source.ordering.sortableFields,
-    ...source.ordering.default.map((rule) => rule.field),
+    ...source.ordering.default.map((rule): string => rule.field),
   ]) {
     if (
       !source.projection[field] ||
@@ -281,7 +281,7 @@ function consumesSource(page: Page, component: Component, id: string): boolean {
     Object.values(component.data ?? {}).includes(id) ||
     (component.type === 'aiSummary' &&
       Object.values(aiSummaryRelatedData(page, component.props, {}, component.id)).some(
-        (v) => v.source === id,
+        (v): boolean => v.source === id,
       ))
   );
 }
@@ -294,7 +294,7 @@ export function consumerErrors(
   error: ErrorReporter,
 ): void {
   let consumers = 0;
-  walkPageComponents(page, (component, cp) => {
+  walkPageComponents(page, (component, cp): void => {
     if (!consumesSource(page, component, id)) {
       return;
     }
@@ -373,10 +373,10 @@ export function initialErrors(
     data.fields,
     initial.cellFallbacks,
     `${path}/source/initial/cellFallbacks`,
-  ).forEach((issue) => error(issue.path, issue.message));
+  ).forEach((issue): void => error(issue.path, issue.message));
   const keys = initial.rows.map((row) => row[source.rowKey]);
   if (
-    keys.some((v) => v == null || (typeof v === 'string' && !v.trim())) ||
+    keys.some((v): boolean => v == null || (typeof v === 'string' && !v.trim())) ||
     new Set(keys).size !== keys.length
   ) {
     error(`${path}/source/initial/rows`, '组合初始行键必须唯一非空');

@@ -92,7 +92,7 @@ function unwrapSchema(node: unknown, visited = new Set<unknown>()): AnySchemaObj
   if (
     Array.isArray(allOf) &&
     allOf.length === 1 &&
-    !DIRECT_SCHEMA_KEYS.some((key) => key in resolved)
+    !DIRECT_SCHEMA_KEYS.some((key): boolean => key in resolved)
   ) {
     return unwrapSchema(allOf[0], visited);
   }
@@ -175,7 +175,7 @@ function findPropertySchema(
 function editDistance(source: string, target: string): number {
   const rows = source.length;
   const cols = target.length;
-  let previous = Array.from({ length: cols + 1 }, (_, index) => index);
+  let previous = Array.from({ length: cols + 1 }, (_, index): number => index);
   for (let i = 1; i <= rows; i += 1) {
     const current = [i];
     for (let j = 1; j <= cols; j += 1) {
@@ -210,7 +210,7 @@ function matchScore(extraLower: string, candidate: string): number | undefined {
 function suggestFieldNames(extra: string, allowed: readonly string[]): string[] {
   const allowedSet = new Set(allowed);
   const extraLower = extra.toLowerCase();
-  const aliasHits = (COMMON_FIELD_ALIASES[extraLower] ?? []).filter((name) => allowedSet.has(name));
+  const aliasHits = (COMMON_FIELD_ALIASES[extraLower] ?? []).filter((name): boolean => allowedSet.has(name));
   const fuzzy: Array<{ name: string; score: number; diff: number }> = [];
   for (const name of allowed) {
     const score = matchScore(extraLower, name);
@@ -222,7 +222,7 @@ function suggestFieldNames(extra: string, allowed: readonly string[]): string[] 
     (a, b): number => a.score - b.score || a.diff - b.diff || a.name.localeCompare(b.name),
   );
   const merged: string[] = [];
-  for (const name of [...aliasHits, ...fuzzy.map((item) => item.name)]) {
+  for (const name of [...aliasHits, ...fuzzy.map((item): string => item.name)]) {
     if (!merged.includes(name)) {
       merged.push(name);
     }
@@ -256,7 +256,7 @@ export function unknownFieldDetails(extra: string, parentSchema: unknown): Schem
   };
   if (suggestions.length > 0) {
     details.fixOptions = [
-      ...suggestions.map((name) => `将未定义字段 "${extra}" 改为 "${name}"`),
+      ...suggestions.map((name): string => `将未定义字段 "${extra}" 改为 "${name}"`),
       `移除未定义字段 "${extra}"`,
     ];
   }
@@ -369,7 +369,7 @@ function formatEnumExpectation(
     return `${typeName} (${allowed.length} allowed values)`;
   }
   return allowed
-    .map((item) => (quoteStrings && typeof item === 'string' ? JSON.stringify(item) : String(item)))
+    .map((item): string => (quoteStrings && typeof item === 'string' ? JSON.stringify(item) : String(item)))
     .join(' | ');
 }
 
@@ -467,7 +467,7 @@ export function hasDiscreteUnionBranch(branches: unknown): boolean {
     return false;
   }
   return flattenUnionBranches(branches, 0).some(
-    (branch) => branchDiscreteValues(branch).hasLiteral,
+    (branch): boolean => branchDiscreteValues(branch).hasLiteral,
   );
 }
 

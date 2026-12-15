@@ -13,6 +13,7 @@ import type {
 } from '../edit/param-extraction-types';
 
 export type { ExtractionContext, PageParamExtraction, ParameterCandidate };
+type InvalidPage = { code: 'INVALID_PAGE'; path: string; message: string };
 type Failure = { ok: false; issues: ParamResolutionIssue[] };
 
 /** Deterministic authoring algorithm. No model, query execution, persistence or discovery. */
@@ -25,7 +26,7 @@ export function extractPageParams(
   if (!valid.ok) {
     return {
       ok: false,
-      issues: valid.errors.map((e) => ({ code: 'INVALID_PAGE', path: e.path, message: e.message })),
+      issues: valid.errors.map((e): InvalidPage => ({ code: 'INVALID_PAGE', path: e.path, message: e.message })),
     };
   }
   if (!context.baseline) {

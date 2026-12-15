@@ -111,7 +111,7 @@ function lintIocHeaderFilterRowsPrimary(
     return;
   }
   const moved = collectFilterRowIds(rows);
-  if (!declaredIds.every((id) => moved.has(id))) {
+  if (!declaredIds.every((id): boolean => moved.has(id))) {
     return;
   }
   warnings.push({
@@ -206,7 +206,7 @@ function lintIocHeaderFilterOrder(
     : [];
   const rows = Array.isArray(entry.props.filterRows) ? entry.props.filterRows : [];
   const moved = collectFilterRowIds(rows);
-  const primary = declaredIds.filter((id) => !moved.has(id));
+  const primary = declaredIds.filter((id): boolean => !moved.has(id));
   let maxRank = -1;
   let outOfOrder = false;
   for (const id of primary) {

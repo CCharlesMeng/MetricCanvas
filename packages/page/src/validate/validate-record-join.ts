@@ -7,8 +7,8 @@ type ErrorReporter = (path: string, message: string) => void;
 
 export function recordFilterIds(source: PagedJoinSource, name: string): string[] {
   return Object.entries(source.records?.timeFilters ?? {})
-    .filter(([, binding]) => source.projection[binding.field]?.member === name)
-    .map(([id]) => id);
+    .filter(([, binding]): boolean => source.projection[binding.field]?.member === name)
+    .map(([id]): string => id);
 }
 export function memberFilterErrors(
   page: Page,
@@ -93,7 +93,7 @@ function queryPaginationErrors(
     error(path + '/source/rowKey', '记录标识必须来自基准查询源');
   }
   const owners = new Set(
-    source.ordering.default.map((rule) => source.projection[rule.field]?.member),
+    source.ordering.default.map((rule): string => source.projection[rule.field]?.member),
   );
   if (owners.size !== 1) {
     error(path + '/source/ordering/default', '查询分页默认排序必须来自同一成员');
@@ -120,7 +120,7 @@ function recordTimeFilterErrors(
 ): void {
   for (const [id, binding] of Object.entries(source.records?.timeFilters ?? {})) {
     const location = `${path}/source/records/timeFilters/${id}`;
-    const filter = page.filters?.find((filter) => filter.id === id);
+    const filter = page.filters?.find((filter): boolean => filter.id === id);
     const projection = source.projection[binding.field];
     const member = projection && source.members[projection.member];
     const input = member && page.dataSources[member.source]?.fields[projection.field];

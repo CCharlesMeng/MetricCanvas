@@ -153,8 +153,8 @@ export function lintPlainSectionBareCharts(
     }
     const comps = Array.isArray(sec.components) ? sec.components : [];
     const bareCharts = comps
-      .filter((c) => isRecord(c) && BARE_CHART_TYPES.has(asString(c.type) ?? ''))
-      .map((c) => asString((c as JsonObject).type) ?? '');
+      .filter((c): boolean => isRecord(c) && BARE_CHART_TYPES.has(asString(c.type) ?? ''))
+      .map((c): string => asString((c as JsonObject).type) ?? '');
     if (bareCharts.length === 0) {
       continue;
     }
@@ -225,7 +225,7 @@ export function lintCategoryBreakdown(
     return;
   }
   const hasPairedPie = index.components.some(
-    (other) =>
+    (other): boolean =>
       other.detailViewPath === entry.detailViewPath &&
       other.type === 'pieChart' &&
       asString(other.data.main) === sourceId &&

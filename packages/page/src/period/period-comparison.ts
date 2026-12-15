@@ -78,17 +78,17 @@ function previousOffset(range: PeriodRange): number {
   }
 }
 export function hasPeriodComparison(query: DqeQueryDefinition): boolean {
-  return queryLeaves(query).some((leaf) =>
+  return queryLeaves(query).some((leaf): boolean =>
     Object.values(leaf.filterBindings ?? {}).some(
-      (binding) => binding.target === 'time' && !!binding.periodComparison,
+      (binding): boolean => binding.target === 'time' && !!binding.periodComparison,
     ),
   );
 }
 export function comparisonFilterIds(page: Page): string[] {
-  return Object.values(page.dataSources).flatMap((source) =>
+  return Object.values(page.dataSources).flatMap((source): string[] =>
     source.source.type === 'query'
-      ? queryLeaves(source.source.query).flatMap((query) =>
-          Object.entries(query.filterBindings ?? {}).flatMap(([id, binding]) =>
+      ? queryLeaves(source.source.query).flatMap((query): string[] =>
+          Object.entries(query.filterBindings ?? {}).flatMap(([id, binding]): string[] =>
             binding.target === 'time' && binding.periodComparison ? [id] : [],
           ),
         )

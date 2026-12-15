@@ -26,7 +26,7 @@ export function matchingDimensionDefault(
   selected: readonly string[] | undefined,
 ): string[] | undefined {
   const condition = filter.defaultWhen;
-  if (condition && selected?.some((value) => condition.values.includes(value))) {
+  if (condition && selected?.some((value): boolean => condition.values.includes(value))) {
     return filter.default;
   }
 }
@@ -47,7 +47,10 @@ export function dimensionSelectionIssue(
   const options = filter.options;
   if (
     options &&
-    values.some((value) => !options.some((option) => option.value === value && !option.disabled))
+    values.some(
+      (value): boolean =>
+        !options.some((option): boolean => option.value === value && !option.disabled),
+    )
   ) {
     return '筛选值不在可用封闭枚举中';
   }
@@ -88,7 +91,9 @@ function validateDimensionOptionsAndDefaults(
     if (filter.dependsOn || filter.candidateContext || filter.hierarchy || filter.treeSelection) {
       error(path + '/options', '封闭枚举不能同时声明动态候选或层级');
     }
-    if (new Set(filter.options.map((option) => option.value)).size !== filter.options.length) {
+    if (
+      new Set(filter.options.map((option): string => option.value)).size !== filter.options.length
+    ) {
       error(path + '/options', '封闭枚举值必须唯一');
     }
   }
@@ -115,7 +120,7 @@ function validateDimensionExtension(
   const allowedContextTypes = ['dimension', 'timePoint', 'timeRange', 'boolean'];
   if (
     filter.candidateContext?.filterIds.some(
-      (id) => !allowedContextTypes.includes(byId.get(id)?.type ?? ''),
+      (id): boolean => !allowedContextTypes.includes(byId.get(id)?.type ?? ''),
     )
   ) {
     error(path + '/candidateContext', '候选依赖只支持维度、已应用期间及布尔筛选');
@@ -134,8 +139,8 @@ function validateDimensionExtension(
 
 export function filterExtensionErrors(filters: readonly FilterDeclaration[]): TypedError[] {
   const errors: TypedError[] = [];
-  const byId = new Map(filters.map((filter) => [filter.id, filter]));
-  const error: ErrorReporter = (path: string, message: string) =>
+  const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
+  const error: ErrorReporter = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const mergedGraph = filters.some(
     (filter) => filter.clearOnChangeOf || (filter.type === 'dimension' && filter.candidateContext),
@@ -178,7 +183,7 @@ export function filterScopeErrors(page: import('../page').Page): TypedError[] {
     }
   }
   const filters = page.filters ?? [];
-  const byId = new Map(filters.map((filter) => [filter.id, filter]));
+  const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
   const errors: TypedError[] = [];
   for (const [i, filter] of filters.entries()) {
     if (!filter.clearOnChangeOf && !(filter.type === 'dimension' && filter.candidateContext)) {

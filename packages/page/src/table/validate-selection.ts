@@ -27,7 +27,7 @@ function rawString(page: Page, sourceId: string, field: string): boolean {
 function completeQuery(page: Page, id: string, allowDistinct = false): boolean {
   const source = page.dataSources[id];
   const hasUnsupportedCompute = source?.compute?.some(
-    (op) => !allowDistinct || op.op !== 'distinct',
+    (op): boolean => !allowDistinct || op.op !== 'distinct',
   );
   if (
     source?.source.type !== 'query' ||
@@ -37,7 +37,7 @@ function completeQuery(page: Page, id: string, allowDistinct = false): boolean {
   ) {
     return false;
   }
-  return queryLeaves(source.source.query).every((q) => {
+  return queryLeaves(source.source.query).every((q): boolean => {
     const order = q.body.dsl_list[0].order;
     return (
       !order ||
@@ -81,13 +81,13 @@ function lookupInputs(
     );
   }
   if (
-    lookup.filters.some((id) => !lookup.bindings[id]) ||
-    Object.keys(lookup.bindings).some((id) => !lookup.filters.includes(id))
+    lookup.filters.some((id): boolean => !lookup.bindings[id]) ||
+    Object.keys(lookup.bindings).some((id): boolean => !lookup.filters.includes(id))
   ) {
     errors.push(issue(path + '/bindings', '必须且只能绑定定位声明的全部私有输入'));
   }
   const selected = Object.values(lookup.bindings).filter(
-    (b) => b.source === 'filter' && b.id === selection.filter && !b.part,
+    (b): boolean => b.source === 'filter' && b.id === selection.filter && !b.part,
   );
   if (selected.length !== 1) {
     errors.push(issue(path + '/bindings', '父级定位必须恰好绑定一次所选子级值'));
@@ -106,7 +106,7 @@ function lookupInputErrors(
   source: Page['dataSources'][string],
 ): TypedError[] {
   const errors: TypedError[] = [];
-  const f = page.filters?.find((f) => f.id === id);
+  const f = page.filters?.find((f): boolean => f.id === id);
   const b = lookup.bindings[id];
   if (inputs.has(id)) {
     errors.push(issue(path + '/filters', '定位输入必须专属当前模板'));
@@ -128,9 +128,9 @@ function lookupBindingExists(page: Page, b: NavigationBinding, privateIds: strin
     return false;
   }
   if (b.source === 'param') {
-    return !!page.params?.some((p) => p.id === b.id);
+    return !!page.params?.some((p): boolean => p.id === b.id);
   }
-  return !privateIds.includes(b.id) && !!page.filters?.some((f) => f.id === b.id);
+  return !privateIds.includes(b.id) && !!page.filters?.some((f): boolean => f.id === b.id);
 }
 /** New invariants are confined to explicitly enabled hierarchy selection. */
 export function hierarchySelectionErrors(
@@ -179,7 +179,7 @@ function standardRegionHierarchy(
   return (
     levels.length === standard.length &&
     standard.every(
-      (level, index) =>
+      (level, index): boolean =>
         level.id === levels[index].id && level.dimension === levels[index].dimension,
     )
   );
@@ -207,7 +207,7 @@ function validHierarchyLevels(
 function selectionDeclarationErrors(context: SelectionContext): TypedError[] {
   const { page, table, path, expansion, selection: s } = context;
   const errors: TypedError[] = [];
-  const f = page.filters?.find((f) => f.id === s.filter);
+  const f = page.filters?.find((f): boolean => f.id === s.filter);
   if (!validHierarchyLevels(page, f, s.parentLevel, s.childLevel)) {
     errors.push(
       issue(
@@ -236,7 +236,9 @@ function selectionDeclarationErrors(context: SelectionContext): TypedError[] {
     ...s.parentLookup.filters,
     ...(expansion.data.type === 'query' ? expansion.data.filters : []),
   ];
-  if (sourceFilterIds(page.dataSources[table.data.main]).some((id) => forbidden.includes(id))) {
+  if (
+    sourceFilterIds(page.dataSources[table.data.main]).some((id): boolean => forbidden.includes(id))
+  ) {
     errors.push(issue(path + '/selection', '完整父汇总不能绑定层级筛选或私有输入'));
   }
   return errors;
@@ -249,7 +251,7 @@ function childSelectionErrors(context: SelectionContext): TypedError[] {
     const bindings = Object.values(input.bindings);
     if (
       bindings.filter((b) => b.source === 'selection').length !== 1 ||
-      !bindings.some((b) => b.source === 'row' && b.field === s.parentField)
+      !bindings.some((b): boolean => b.source === 'row' && b.field === s.parentField)
     ) {
       errors.push(
         issue(path + '/data/bindings', '子表必须绑定父级匹配字段与恰好一个私有 selection 输入'),
@@ -260,7 +262,7 @@ function childSelectionErrors(context: SelectionContext): TypedError[] {
     }
     for (const id of input.filters) {
       if (input.bindings[id]?.source === 'selection') {
-        const f = page.filters?.find((f) => f.id === id);
+        const f = page.filters?.find((f): boolean => f.id === id);
         if (!f || f.type !== 'dimension' || f.hierarchy || f.visible !== false) {
           errors.push(issue(path + '/data/bindings', 'selection 只能绑定隐藏非层级 dimension'));
         }
@@ -280,7 +282,7 @@ export function hierarchyExportErrors(table: TableComponent, path: string): Type
   const visible = columnMainFields(table.props.columns);
   if (
     new Set(config.parentFields).size !== config.parentFields.length ||
-    config.parentFields.some((id) => !visible.has(id))
+    config.parentFields.some((id): boolean => !visible.has(id))
   ) {
     return [
       issue(path + '/toolbar/export/rowExpansion/parentFields', '父关联列必须是去重的父表字段列'),

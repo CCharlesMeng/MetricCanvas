@@ -46,10 +46,10 @@ export function aiSummaryRelatedData(
   const sections =
     props.scope === 'container'
       ? regionSections(page, componentId)
-      : page.sections.filter((section) => props.relatedSections?.includes(section.id));
+      : page.sections.filter((section): boolean | undefined => props.relatedSections?.includes(section.id));
   const ids = new Set(
     activePageComponents({ ...page, sections, detailViews: undefined }, selections).flatMap(
-      (component) => Object.values(component.data ?? {}),
+      (component): string[] => Object.values(component.data ?? {}),
     ),
   );
   return relatedSources(page, [...ids]);
@@ -68,8 +68,8 @@ function relatedSources(page: Page, ids: string[]): NonNullable<AiSummaryProps['
         return [];
       }
       const fields = Object.entries(resolveDataSourceFields(source))
-        .filter(([, field]) => field.role !== 'detail')
-        .map(([field, definition]) => ({ field, term: definition.label ?? field }));
+        .filter(([, field]): boolean => field.role !== 'detail')
+        .map(([field, definition]): { field: string; term: string } => ({ field, term: definition.label ?? field }));
       return [[id, { source: id, description: id, fields }]];
     }),
   );
@@ -79,7 +79,7 @@ export function aiSummaryErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const error = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR' as const, path, message });
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'aiSummary') {
       return;
     }
@@ -164,7 +164,7 @@ function sectionErrors(
     return;
   }
   for (const [index, id] of ids.entries()) {
-    if (!page.sections.some((section) => section.id === id)) {
+    if (!page.sections.some((section): boolean => section.id === id)) {
       error(`${path}/props/relatedSections/${index}`, `未知内容分区:${id}`);
     }
   }

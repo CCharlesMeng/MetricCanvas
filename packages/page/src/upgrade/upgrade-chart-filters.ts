@@ -83,7 +83,7 @@ export function upgradeChartFilters(
 ): TypedError[] {
   const ids = new Set<string>();
   const charts: LegacyChart[] = [];
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     if (typeof component.id === 'string') {
       ids.add(component.id);
     }
@@ -96,5 +96,5 @@ export function upgradeChartFilters(
       charts.push({ component, props, path });
     }
   });
-  return charts.flatMap((chart) => convertChart(chart, ids, changes));
+  return charts.flatMap((chart): TypedError[] => convertChart(chart, ids, changes));
 }

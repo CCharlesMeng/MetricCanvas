@@ -20,7 +20,7 @@ export const pagedJoinSourceZ = z
           })
           .strict(),
       )
-      .refine((value) => Object.keys(value).length > 0),
+      .refine((value): boolean => Object.keys(value).length > 0),
     projection: z.record(
       fieldNameZ,
       z

@@ -7,7 +7,7 @@ import {
 import { bindingConditionFilterIds } from '../query/query-binding-when';
 import { engineUiMessages } from '../i18n/builtin-glossary';
 import type { FilterDeclaration, NumberRangeFilterDeclaration, NumberRangeValue } from './filter';
-import type { DqeQueryDefinition } from '../query/query-primitives';
+import type { DqeFilterBinding, DqeQueryDefinition } from '../query/query-primitives';
 
 function isInvalidBound(
   value: number | undefined,
@@ -43,7 +43,7 @@ export function numberRangeIssue(
   declaration: NumberRangeFilterDeclaration,
   range: NumberRangeValue,
 ): string | undefined {
-  if ([range.from, range.to].some((value) => isInvalidBound(value, declaration))) {
+  if ([range.from, range.to].some((value): boolean => isInvalidBound(value, declaration))) {
     return '数值范围不符合有限数字或声明上下限';
   }
   if (hasInvalidOrder(declaration, range)) {
@@ -69,7 +69,7 @@ export function enumSelector(
   filters: readonly FilterDeclaration[],
   id: string,
 ): Extract<FilterDeclaration, { type: 'dimension' }> | undefined {
-  const filter = filters.find((item) => item.id === id);
+  const filter = filters.find((item): boolean => item.id === id);
   return filter?.type === 'dimension' &&
     filter.selection?.mode === 'single' &&
     filter.selection.required &&
@@ -86,11 +86,11 @@ export function exhaustiveCases(
   if (!selector?.options) {
     return false;
   }
-  const options = selector.options.filter((item) => !item.disabled).map((item) => item.value);
+  const options = selector.options.filter((item): boolean => !item.disabled).map((item): string => item.value);
   return (
     options.length > 0 &&
     options.length === Object.keys(cases).length &&
-    options.every((value) => Object.hasOwn(cases, value))
+    options.every((value): boolean => Object.hasOwn(cases, value))
   );
 }
 export function selectedCase<T>(cases: Record<string, T>, selected: unknown): T {
@@ -115,11 +115,11 @@ export function queryFilterIds(
   const definition = { language: 'dqe' as const, ...query };
   const leaves =
     selection && values ? appliedQueryLeaves(definition, values) : queryLeaves(definition);
-  const bindings = leaves.flatMap((leaf) => Object.entries(leaf.filterBindings ?? {}));
+  const bindings = leaves.flatMap((leaf): [string, DqeFilterBinding][] => Object.entries(leaf.filterBindings ?? {}));
   return [
     ...new Set([
       ...(selection ? [selection.filterId] : []),
-      ...bindings.flatMap(([id, binding]) => [
+      ...bindings.flatMap(([id, binding]): string[] => [
         ...(binding.target === 'numberRange' && binding.metricByFilter
           ? [id, binding.metricByFilter.filterId]
           : [id]),

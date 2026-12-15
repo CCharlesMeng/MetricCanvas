@@ -44,8 +44,8 @@ export function presentationPolicies(page: Page): PolicySite[] {
   };
   function metricCardChanges(node: Extract<Component, { type: 'metricCard' }>, path: string): void {
     for (const key of ['rows', 'secondaryRows'] as const) {
-      node.props[key]?.forEach((row, rowIndex) => {
-        row.changes?.forEach((change, changeIndex) => {
+      node.props[key]?.forEach((row, rowIndex): void => {
+        row.changes?.forEach((change, changeIndex): void => {
           add(change, `${path}/props/${key}/${rowIndex}/changes/${changeIndex}`);
         });
       });
@@ -57,16 +57,16 @@ export function presentationPolicies(page: Page): PolicySite[] {
     fields?: Record<string, FieldDefinition>,
   ): void {
     if ('actions' in props) {
-      props.actions?.forEach((item, i) => entry(item, `${path}/props/actions/${i}`, fields));
+      props.actions?.forEach((item, i): void => entry(item, `${path}/props/actions/${i}`, fields));
     }
     if ('links' in props) {
-      props.links?.forEach((item, i) => entry(item, `${path}/props/links/${i}`, fields));
+      props.links?.forEach((item, i): void => entry(item, `${path}/props/links/${i}`, fields));
     }
     if ('action' in props && props.action) {
       entry(props.action, `${path}/props/action`);
     }
     if ('parts' in props) {
-      props.parts?.forEach((item, i) => {
+      props.parts?.forEach((item, i): void => {
         if (typeof item === 'object') {
           add(item, `${path}/props/parts/${i}`);
         }
@@ -76,7 +76,7 @@ export function presentationPolicies(page: Page): PolicySite[] {
   function component(node: Component, path: string): void {
     add(node, path);
     if (node.type === 'barChart' || node.type === 'lineChart') {
-      node.props.series.forEach((series, i) => add(series, `${path}/props/series/${i}`));
+      node.props.series.forEach((series, i): void => add(series, `${path}/props/series/${i}`));
     }
     if (node.type === 'metricCard') {
       metricCardChanges(node, path);
@@ -85,16 +85,16 @@ export function presentationPolicies(page: Page): PolicySite[] {
     const fields = source ? resolveDataSourceFields(source) : undefined;
     componentEntries(node.props, path, fields);
     if (node.type === 'tabContainer') {
-      node.props.tabs.forEach((tab, i) => {
+      node.props.tabs.forEach((tab, i): void => {
         const p = `${path}/props/tabs/${i}`;
         add(tab, p);
-        ('components' in tab ? tab.components : [tab.component]).forEach((child, j) =>
+        ('components' in tab ? tab.components : [tab.component]).forEach((child, j): void =>
           component(child, `${p}/${'components' in tab ? `components/${j}` : 'component'}`),
         );
       });
     }
     if (node.type === 'compositeCard') {
-      node.props.components.forEach((child, i) =>
+      node.props.components.forEach((child, i): void =>
         component(child, `${path}/props/components/${i}`),
       );
     }
@@ -102,7 +102,7 @@ export function presentationPolicies(page: Page): PolicySite[] {
       if (node.props.rowVisibleWhen) {
         add({ visibleWhen: node.props.rowVisibleWhen }, `${path}/props/row`, fields);
       }
-      visitTableColumns(node.props.columns, `${path}/props/columns`, (col, p) => {
+      visitTableColumns(node.props.columns, `${path}/props/columns`, (col, p): void => {
         add(col, p);
         if (col.kind !== 'group') {
           for (const key of ['navigate', 'openDetail', 'selection'] as const) {
@@ -127,14 +127,14 @@ export function presentationPolicies(page: Page): PolicySite[] {
       add(node.openDetail, `${path}/openDetail`, fields);
     }
   }
-  page.filters?.forEach((node, i) => add(node, `/filters/${i}`));
-  page.sectionGroups?.forEach((node, i) => add(node, `/sectionGroups/${i}`));
-  page.sections.forEach((section, i) => {
+  page.filters?.forEach((node, i): void => add(node, `/filters/${i}`));
+  page.sectionGroups?.forEach((node, i): void => add(node, `/sectionGroups/${i}`));
+  page.sections.forEach((section, i): void => {
     add(section, `/sections/${i}`);
-    section.components.forEach((node, j) => component(node, `/sections/${i}/components/${j}`));
+    section.components.forEach((node, j): void => component(node, `/sections/${i}/components/${j}`));
   });
-  page.detailViews?.forEach((view, i) =>
-    view.components.forEach((node, j) => component(node, `/detailViews/${i}/components/${j}`)),
+  page.detailViews?.forEach((view, i): void =>
+    view.components.forEach((node, j): void => component(node, `/detailViews/${i}/components/${j}`)),
   );
   for (const header of headerDeclarations(page)) {
     const identity = header.props
@@ -159,7 +159,7 @@ function filterSample(
   page: Page,
   leaf: Extract<Condition, { filter: string }>,
 ): ConditionValue | undefined {
-  const f = page.filters?.find((f) => f.id === leaf.filter);
+  const f = page.filters?.find((f): boolean => f.id === leaf.filter);
   if (!f) {
     return undefined;
   }
@@ -178,9 +178,9 @@ function failMissingPolicySample(
   fail: PolicyFailFn,
 ): void {
   if ('filter' in leaf) {
-    const f = page.filters?.find((candidate) => candidate.id === leaf.filter);
+    const f = page.filters?.find((candidate): boolean => candidate.id === leaf.filter);
     if (!f) {
-      const ids = (page.filters ?? []).map((candidate) => candidate.id);
+      const ids = (page.filters ?? []).map((candidate): string => candidate.id);
       fail(path, `条件引用了不存在的来源：筛选器 "${leaf.filter}" 未在页面 filters 中声明`, {
         code: 'CONDITION_FILTER_NOT_FOUND',
         ...(ids.length > 0 ? { allowedValues: ids } : {}),
@@ -253,11 +253,11 @@ function checkPolicyLeaf(
   }
   policyLeafTypeErrors(leaf, sample, path, fail);
   if ('filter' in leaf && leaf.part === 'level' && ('value' in leaf || 'values' in leaf)) {
-    const f = page.filters?.find((candidate) => candidate.id === leaf.filter);
+    const f = page.filters?.find((candidate): boolean => candidate.id === leaf.filter);
     const values = 'values' in leaf ? leaf.values : [leaf.value];
     if (
       f?.type === 'dimension' &&
-      values.some((value) => !f.hierarchy?.some((level) => level.id === value))
+      values.some((value): boolean => !f.hierarchy?.some((level): boolean => level.id === value))
     ) {
       fail(path, '条件引用了未声明的层级');
     }
@@ -286,7 +286,7 @@ function checkPolicyText(c: Component, path: string, fail: PolicyFailFn): void {
   if (c.type !== 'text' || !c.props.parts) {
     return;
   }
-  if (new Set(c.props.parts.map((part) => part.id)).size !== c.props.parts.length) {
+  if (new Set(c.props.parts.map((part): string => part.id)).size !== c.props.parts.length) {
     fail(`${path}/props/parts`, '条件正文片段id必须唯一');
   }
   if (c.props.body !== undefined || c.props.bodyFormat !== undefined) {
@@ -341,10 +341,10 @@ function checkPolicyTable(
   const conditionalRows =
     !!c.props.rowVisibleWhen ||
     policies.some(
-      (site) =>
+      (site): boolean =>
         site.path.startsWith(`${path}/props/`) &&
         [site.node.visibleWhen, site.node.enabledWhen].some(
-          (condition) => condition && conditionLeaves(condition).some((leaf) => 'row' in leaf),
+          (condition): boolean | undefined => condition && conditionLeaves(condition).some((leaf) => 'row' in leaf),
         ),
     );
   if (conditionalRows && interaction) {
@@ -362,7 +362,7 @@ function checkPolicyButton(page: Page, c: Component, path: string, fail: PolicyF
   }
   const targetView =
     'view' in c.props.action.openDetail ? c.props.action.openDetail.view : undefined;
-  if (!page.detailViews?.some((view) => view.id === targetView)) {
+  if (!page.detailViews?.some((view): boolean => view.id === targetView)) {
     fail(`${path}/props/action/openDetail/view`, '详情视图不存在');
   }
 }
@@ -383,21 +383,21 @@ function checkPolicyActions(
     if (!writeFilter) {
       continue;
     }
-    const target = page.filters?.find((f) => f.id === writeFilter);
+    const target = page.filters?.find((f): boolean => f.id === writeFilter);
     if (target?.type !== 'dimension') {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `${site.path}/writeFilter`,
         message: '动作必须写入已声明维度筛选器',
       });
-    } else if (action.level && !target.hierarchy?.some((level) => level.id === action.level)) {
+    } else if (action.level && !target.hierarchy?.some((level): boolean => level.id === action.level)) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `${site.path}/level`,
         message: '动作引用了未声明的层级',
       });
     }
-    const hasSourceConsumer = Object.values(page.dataSources).some((source) =>
+    const hasSourceConsumer = Object.values(page.dataSources).some((source): boolean =>
       sourceFilterIds(source).includes(writeFilter),
     );
     if (!consumedFilters.has(writeFilter) && !hasSourceConsumer) {
@@ -422,20 +422,20 @@ export function presentationPolicyErrors(page: Page): TypedError[] {
   const policies = presentationPolicies(page);
   const consumedFilters = new Set([
     ...expandedColumnFilterIds(page),
-    ...policies.flatMap((site) =>
-      [site.node.visibleWhen, site.node.enabledWhen].flatMap((condition) =>
+    ...policies.flatMap((site): string[] =>
+      [site.node.visibleWhen, site.node.enabledWhen].flatMap((condition): string[] =>
         condition
-          ? conditionLeaves(condition).flatMap((leaf) => ('filter' in leaf ? [leaf.filter] : []))
+          ? conditionLeaves(condition).flatMap((leaf): string[] => ('filter' in leaf ? [leaf.filter] : []))
           : [],
       ),
     ),
   ]);
-  const fail: PolicyFailFn = (path, message, details) =>
+  const fail: PolicyFailFn = (path, message, details): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message, ...details });
   checkPolicyActions(page, policies, consumedFilters, errors);
   checkAllPolicyConditions(page, policies, fail);
   // Reuse the canonical component traversal, including snapshot/query details.
-  walkPageComponents(page, (c, path) => {
+  walkPageComponents(page, (c, path): void => {
     checkPolicyText(c, path, fail);
     checkPolicyTable(page, policies, c, path, fail);
     checkPolicyButton(page, c, path, fail);
@@ -453,7 +453,7 @@ function invalidPeriodModeLiteral(leaf: ReturnType<typeof conditionLeaves>[numbe
     values = [leaf.value];
   }
   return values.some(
-    (value) => !['year', 'quarter', 'month', 'last12Months'].includes(String(value)),
+    (value): boolean => !['year', 'quarter', 'month', 'last12Months'].includes(String(value)),
   );
 }
 function policyLeafTypeErrors(
@@ -477,11 +477,11 @@ import { walkPageComponents } from '../components/component-walk';
 export function filterHasPresentationConsumer(page: Page, id: string): boolean {
   return (
     expandedColumnFilterIds(page).has(id) ||
-    presentationPolicies(page).some((site) =>
+    presentationPolicies(page).some((site): boolean =>
       [site.node.visibleWhen, site.node.enabledWhen].some(
-        (condition) =>
+        (condition): boolean | undefined =>
           condition &&
-          conditionLeaves(condition).some((leaf) => 'filter' in leaf && leaf.filter === id),
+          conditionLeaves(condition).some((leaf): boolean => 'filter' in leaf && leaf.filter === id),
       ),
     )
   );
@@ -489,6 +489,6 @@ export function filterHasPresentationConsumer(page: Page, id: string): boolean {
 export function filterHasObservableConsumer(page: Page, id: string): boolean {
   return (
     filterHasPresentationConsumer(page, id) ||
-    Object.values(page.dataSources).some((source) => sourceFilterIds(source).includes(id))
+    Object.values(page.dataSources).some((source): boolean => sourceFilterIds(source).includes(id))
   );
 }

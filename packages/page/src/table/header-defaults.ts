@@ -14,7 +14,7 @@ import { mainColumnField, tableColumnLeaves, visitTableColumns } from './columns
 
 export function hasHeaderDefaults(columns: readonly TableColumnNode[]): boolean {
   return tableColumnLeaves(columns).some(
-    (column) =>
+    (column): boolean =>
       column.filterable?.mode === 'select' &&
       (column.filterable.defaultValues !== undefined ||
         column.filterable.initialParam !== undefined),
@@ -31,7 +31,7 @@ export function headerDefaultValues(
   if (id === undefined) {
     return column.filterable.defaultValues ?? [];
   }
-  const value = page?.params?.find((param) => param.id === id)?.value;
+  const value = page?.params?.find((param): boolean => param.id === id)?.value;
   return Array.isArray(value) ? value : [];
 }
 /** Explicit complete results stay local; a query window remains remote. */
@@ -47,7 +47,7 @@ export function tableDefaultsRemote(page: Page, table: TableComponent): boolean 
   ) {
     return true;
   }
-  return queryLeaves(source.query).some((query) => {
+  return queryLeaves(source.query).some((query): boolean => {
     const order = query.body.dsl_list[0]?.order;
     return !!order && typeof order === 'object' && ('limit' in order || 'offset' in order);
   });
@@ -89,15 +89,15 @@ function columnDefaultErrors(
     errors.push(issue(target, '远程默认筛选字段必须具有 queryField 映射'));
   }
   if (
-    new Set(values.map((value) => JSON.stringify([typeof value, value]))).size !== values.length
+    new Set(values.map((value): string => JSON.stringify([typeof value, value]))).size !== values.length
   ) {
     errors.push(issue(target, '默认筛选原始值不得重复'));
   }
-  values.forEach((value, index) => {
+  values.forEach((value, index): void => {
     if (!defaultTypeMatches(definition?.type, value)) {
       errors.push(issue(target + '/' + index, '默认筛选值必须符合字段原始类型'));
     }
-    if (column.enumValues && !column.enumValues.some((option) => option.value === value)) {
+    if (column.enumValues && !column.enumValues.some((option): boolean => option.value === value)) {
       errors.push(issue(target + '/' + index, '默认筛选值必须存在于列枚举中'));
     }
   });
@@ -114,13 +114,13 @@ function sourceUsages(page: Page): Map<string, string[]> {
   function add(id: string, path: string): void {
     references.set(id, [...(references.get(id) ?? []), path]);
   }
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     for (const [slot, id] of Object.entries(component.data ?? {})) {
       add(id, path + '/data/' + slot);
     }
     if (component.type === 'aiSummary') {
       Object.values(aiSummaryRelatedData(page, component.props, {}, component.id)).forEach(
-        (value) => add(value.source, path + '/props'),
+        (value): void => add(value.source, path + '/props'),
       );
     }
   });
@@ -145,7 +145,7 @@ function memberDefaultErrors(page: Page, table: TableComponent, path: string): T
       pageIndex: 0,
       pageSize: source.source.pagination.pageSize,
       sort: source.source.ordering.default,
-      predicates: fields.map((field) => ({ field, op: 'in', values: ['__check_owner__'] })),
+      predicates: fields.map((field): { field: string; op: 'in'; values: string[] } => ({ field, op: 'in', values: ['__check_owner__'] })),
     });
     return [];
   } catch {
@@ -155,7 +155,7 @@ function memberDefaultErrors(page: Page, table: TableComponent, path: string): T
   }
 }
 function unconditionalDefaultFields(columns: readonly TableColumnNode[], page: Page): string[] {
-  return columns.flatMap((column) => {
+  return columns.flatMap((column): string[] => {
     if (column.visibleWhen) {
       return [];
     }
@@ -172,11 +172,11 @@ function unconditionalDefaultFields(columns: readonly TableColumnNode[], page: P
 export function tableHeaderDefaultErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const usages = sourceUsages(page);
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'table') {
       return;
     }
-    visitTableColumns(component.props.columns, path + '/props/columns', (column, own) => {
+    visitTableColumns(component.props.columns, path + '/props/columns', (column, own): void => {
       if (column.kind !== 'group') {
         errors.push(...columnDefaultErrors(page, component, column, own));
         if (

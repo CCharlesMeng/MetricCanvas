@@ -51,9 +51,9 @@ export function fieldSelectionIds(value: unknown): string[] {
   const ids = new Set<string>();
   const opaque = chartOptionScopes(value);
   const collect = (props: unknown): void =>
-    visit(props, (binding) => ids.add(binding.byFilter.filterId), opaque);
+    visit(props, (binding): Set<string> => ids.add(binding.byFilter.filterId), opaque);
   if (value && typeof value === 'object' && 'sections' in value) {
-    walkPageComponents(value as Page, (component) => collect(component.props));
+    walkPageComponents(value as Page, (component): void => collect(component.props));
   } else {
     collect(value);
   }
@@ -95,7 +95,7 @@ export function projectComponentFields(
       return value;
     }
     const object = Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, project(item)]),
+      Object.entries(value).map(([key, item]): [string, unknown] => [key, project(item)]),
     );
     for (const [key, item] of Object.entries(value)) {
       if (isSelection(item)) {
@@ -148,7 +148,7 @@ export function projectFieldSelections(page: Page, values: SelectionValues, pend
     sections: structuredClone(page.sections),
     ...(page.detailViews ? { detailViews: structuredClone(page.detailViews) } : {}),
   };
-  walkPageComponents(clone, (component) => {
+  walkPageComponents(clone, (component): void => {
     try {
       Object.assign(component, projectComponentFields(clone, component, values));
     } catch (cause) {
@@ -172,10 +172,10 @@ export function projectFieldSelections(page: Page, values: SelectionValues, pend
 export function fieldSelectionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const opaque = chartOptionScopes(page);
-  walkPageComponents(page, (component, path) =>
+  walkPageComponents(page, (component, path): void =>
     visit(
       component.props,
-      (binding) => {
+      (binding): void => {
         const selection = binding.byFilter;
         if (!exhaustiveCases(page.filters ?? [], selection.filterId, selection.cases)) {
           errors.push({
@@ -194,7 +194,7 @@ export function fieldSelectionErrors(page: Page): TypedError[] {
             });
           }
           const range = page.filters?.find(
-            (f) => f.type === 'numberRange' && f.units?.filterId === selection.filterId,
+            (f): boolean => f.type === 'numberRange' && f.units?.filterId === selection.filterId,
           );
           if (
             field?.type === 'money' &&
@@ -234,17 +234,18 @@ export function* fieldSelectionVariants(page: Page): Generator<Page> {
   }
   let assignments: Map<string, SelectionValue>[] = [new Map()];
   for (const id of ids) {
-    const filter = page.filters?.find((f) => f.id === id);
+    const filter = page.filters?.find((f): boolean => f.id === id);
     if (filter?.type !== 'dimension' || !filter.options) {
       throw new Error('字段选择控制器不存在');
     }
-    const options = filter.options.filter((option) => !option.disabled);
+    const options = filter.options.filter((option): boolean => !option.disabled);
     if (assignments.length * options.length > 4096) {
       throw new Error('字段选择组合超过4096，请拆分独立页面');
     }
-    assignments = assignments.flatMap((values) =>
-      options.map((option) =>
-        new Map(values).set(id, { type: 'dimension', values: [option.value] }),
+    assignments = assignments.flatMap((values): Map<string, SelectionValue>[] =>
+      options.map(
+        (option): Map<string, SelectionValue> =>
+          new Map(values).set(id, { type: 'dimension', values: [option.value] }),
       ),
     );
   }

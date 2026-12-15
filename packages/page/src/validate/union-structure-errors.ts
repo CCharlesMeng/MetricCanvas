@@ -321,7 +321,9 @@ function narrowDiscriminated(
   schemaPath: string,
   allowPath?: (document: unknown, path: string) => boolean,
 ): ErrorObject[] {
-  const affected = new Set(errors.map((error) => matchPath(error, pattern)).filter(Boolean));
+  const affected = new Set(
+    errors.map((error): string => matchPath(error, pattern)).filter(Boolean),
+  );
   if (affected.size === 0) {
     return errors;
   }
@@ -343,7 +345,7 @@ function narrowDiscriminated(
       replacements.set(path, selected);
     }
   }
-  return replaceByPathPrefix(errors, replacements, (error) => matchPath(error, pattern));
+  return replaceByPathPrefix(errors, replacements, (error): string => matchPath(error, pattern));
 }
 
 function parentComponentType(document: unknown, path: string, suffixPattern: RegExp): unknown {
@@ -376,19 +378,22 @@ function narrowSectionContainer(errors: ErrorObject[]): ErrorObject[] {
   const enumPaths = new Set(
     errors
       .filter(
-        (error) => error.keyword === 'enum' && SECTION_CONTAINER_PATH_RE.test(error.instancePath),
+        (error): boolean =>
+          error.keyword === 'enum' && SECTION_CONTAINER_PATH_RE.test(error.instancePath),
       )
-      .map((error) => error.instancePath),
+      .map((error): string => error.instancePath),
   );
   if (enumPaths.size === 0) {
     return errors;
   }
-  return errors.filter((error) => !(enumPaths.has(error.instancePath) && error.keyword !== 'enum'));
+  return errors.filter(
+    (error): boolean => !(enumPaths.has(error.instancePath) && error.keyword !== 'enum'),
+  );
 }
 
 function narrowTabItems(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   const affected = new Set(
-    errors.map((error) => matchPath(error, TAB_ITEM_PATH_RE)).filter(Boolean),
+    errors.map((error): string => matchPath(error, TAB_ITEM_PATH_RE)).filter(Boolean),
   );
   if (affected.size === 0) {
     return errors;
@@ -413,11 +418,13 @@ function narrowTabItems(document: unknown, errors: ErrorObject[]): ErrorObject[]
       replacements.set(path, selected);
     }
   }
-  return replaceByPathPrefix(errors, replacements, (error) => matchPath(error, TAB_ITEM_PATH_RE));
+  return replaceByPathPrefix(errors, replacements, (error): string =>
+    matchPath(error, TAB_ITEM_PATH_RE),
+  );
 }
 
 function narrowParams(document: unknown, errors: ErrorObject[]): ErrorObject[] {
-  const hasParamError = errors.some((error) => PARAMS_ROOT_RE.test(error.instancePath));
+  const hasParamError = errors.some((error): boolean => PARAMS_ROOT_RE.test(error.instancePath));
   if (!hasParamError) {
     return errors;
   }
@@ -425,7 +432,7 @@ function narrowParams(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   if (Array.isArray(params)) {
     const selected = validateBranch(legacyParamsSchema, params, '/params');
     const narrowed = selected
-      ? replaceByPathPrefix(errors, new Map([['/params', selected]]), (error) =>
+      ? replaceByPathPrefix(errors, new Map([['/params', selected]]), (error): string =>
           matchPath(error, PARAMS_ROOT_RE),
         )
       : errors;
@@ -440,7 +447,7 @@ function narrowParams(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   if (jsonRecord(params)) {
     const selected = validateBranch(groupedParamsSchema, params, '/params');
     if (selected) {
-      return replaceByPathPrefix(errors, new Map([['/params', selected]]), (error) =>
+      return replaceByPathPrefix(errors, new Map([['/params', selected]]), (error): string =>
         matchPath(error, PARAMS_ROOT_RE),
       );
     }
@@ -589,13 +596,14 @@ function narrowBySchemaRef(
   return replaceByPathPrefix(
     errors,
     replacements,
-    (error) => pathCache.get(error.instancePath) ?? '',
+    (error): string => pathCache.get(error.instancePath) ?? '',
   );
 }
 
 function hasPathOrChildError(errors: readonly ErrorObject[], prefix: string): boolean {
   return errors.some(
-    (error) => error.instancePath === prefix || error.instancePath.startsWith(`${prefix}/`),
+    (error): boolean =>
+      error.instancePath === prefix || error.instancePath.startsWith(`${prefix}/`),
   );
 }
 
@@ -607,7 +615,7 @@ function replaceSubPath(
   if (!selected) {
     return errors;
   }
-  return replaceByPathPrefix(errors, new Map([[subPath, selected]]), (error) =>
+  return replaceByPathPrefix(errors, new Map([[subPath, selected]]), (error): string =>
     error.instancePath === subPath || error.instancePath.startsWith(`${subPath}/`) ? subPath : '',
   );
 }
@@ -839,12 +847,12 @@ function collapseSamePathUnionErrors(errors: ErrorObject[]): ErrorObject[] {
   if (collapsedPrefixes.size === 0) {
     return errors;
   }
-  return errors.filter((error) => {
+  return errors.filter((error): boolean => {
     const prefixes = collapsedPrefixes.get(error.instancePath);
     if (!prefixes) {
       return true;
     }
-    return !prefixes.some((prefix) => error.schemaPath.startsWith(prefix));
+    return !prefixes.some((prefix): boolean => error.schemaPath.startsWith(prefix));
   });
 }
 
@@ -855,7 +863,8 @@ function narrowStaticFieldFormat(
 ): ErrorObject[] {
   const formatPath = `${basePath}/format`;
   const hasFormatError = errors.some(
-    (error) => error.instancePath === formatPath || error.instancePath.startsWith(`${formatPath}/`),
+    (error): boolean =>
+      error.instancePath === formatPath || error.instancePath.startsWith(`${formatPath}/`),
   );
   if (!hasFormatError) {
     return errors;
@@ -881,7 +890,7 @@ function narrowStaticFieldFormat(
   if (!selected) {
     return errors;
   }
-  return replaceByPathPrefix(errors, new Map([[formatPath, selected]]), (error) =>
+  return replaceByPathPrefix(errors, new Map([[formatPath, selected]]), (error): string =>
     error.instancePath === formatPath || error.instancePath.startsWith(`${formatPath}/`)
       ? formatPath
       : '',
@@ -1012,7 +1021,9 @@ function narrowConditionValue(value: unknown, path: string): ErrorObject[] | und
   if (!record) {
     return undefined;
   }
-  const combinatorIndex = ['all', 'any', 'not', 'permission'].findIndex((key) => key in record);
+  const combinatorIndex = ['all', 'any', 'not', 'permission'].findIndex(
+    (key): boolean => key in record,
+  );
   if (combinatorIndex >= 0) {
     const selected = validateBranch(conditionBranches[combinatorIndex], record, path);
     return selected ? narrowConditionChildren(record, path, selected) : undefined;
@@ -1064,12 +1075,12 @@ function narrowConditions(document: unknown, errors: ErrorObject[]): ErrorObject
   return replaceByPathPrefix(
     errors,
     replacements,
-    (error) => error.instancePath.match(CONDITION_PATH_RE)?.[1] ?? '',
+    (error): string => error.instancePath.match(CONDITION_PATH_RE)?.[1] ?? '',
   );
 }
 
 function narrowFieldBindings(document: unknown, errors: ErrorObject[]): ErrorObject[] {
-  return narrowBySchemaRef(document, errors, FIELD_BINDING_REFS, (value, path, ref) =>
+  return narrowBySchemaRef(document, errors, FIELD_BINDING_REFS, (value, path, ref): ErrorObject[] | undefined =>
     narrowFieldBindingValue(
       value,
       path,

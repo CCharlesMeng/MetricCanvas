@@ -9,15 +9,15 @@ export function* pageSelectionVariants(page: Page): Generator<Page> {
     if (selectors.has(id)) {
       continue;
     }
-    const filter = page.filters?.find((filter) => filter.id === id);
+    const filter = page.filters?.find((filter): boolean => filter.id === id);
     if (filter?.type !== 'dimension' || !filter.options) {
       throw new Error('字段选择控制器不存在');
     }
     selectors.set(
       id,
       filter.options
-        .filter((option) => !option.disabled)
-        .map((option) => ({ type: 'dimension', values: [option.value] })),
+        .filter((option): boolean => !option.disabled)
+        .map((option): { type: string; values: string[] } => ({ type: 'dimension', values: [option.value] })),
     );
   }
   if (!selectors.size) {

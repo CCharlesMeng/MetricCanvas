@@ -37,7 +37,7 @@ function bindingEntries(document: unknown): BindingEntry[] {
   bindingSchema ??= z.toJSONSchema(componentZ, { target: 'draft-7' }) as SchemaNode;
   const schema = bindingSchema;
   const entries = new Map<string, BindingEntry>();
-  walkDocumentComponents(document, (component, path) => visit(component, schema, path));
+  walkDocumentComponents(document, (component, path): void => visit(component, schema, path));
   return [...entries.values()];
 
   function visit(value: unknown, node: SchemaNode, path: string): void {
@@ -68,7 +68,7 @@ function bindingEntries(document: unknown): BindingEntry[] {
     }
     if (Array.isArray(value) && node.items) {
       const items = node.items;
-      value.forEach((item, index) => visit(item, items, `${path}/${index}`));
+      value.forEach((item, index): void => visit(item, items, `${path}/${index}`));
     }
     if (record) {
       visitProperties(record, node, path);
@@ -88,8 +88,8 @@ function bindingEntries(document: unknown): BindingEntry[] {
 /** Raw-document capability detection must run before defaults are materialized. */
 export function defaultMainBindingPaths(document: unknown): string[] {
   return bindingEntries(document)
-    .filter((entry) => entry.binding.data === undefined)
-    .map((entry) => entry.path);
+    .filter((entry): boolean => entry.binding.data === undefined)
+    .map((entry): string => entry.path);
 }
 
 /** Called on the materializer's private clone; persisted input keeps its concise declaration. */

@@ -20,13 +20,13 @@ function activeTab(
   const { tabs, defaultTab } = component.props;
   const selected = selections[component.id];
   return (
-    tabs.find((tab) => tab.id === selected) ?? tabs.find((tab) => tab.id === defaultTab) ?? tabs[0]
+    tabs.find((tab): boolean => tab.id === selected) ?? tabs.find((tab): boolean => tab.id === defaultTab) ?? tabs[0]
   );
 }
 export function initialTabSelections(page: Page, search = ''): Record<string, string> {
   const params = new URLSearchParams(search);
   return Object.fromEntries(
-    flattenPageComponents(page).flatMap((component) => {
+    flattenPageComponents(page).flatMap((component): [] | [[string, string]] => {
       if (component.type !== 'tabContainer') {
         return [];
       }
@@ -35,7 +35,7 @@ export function initialTabSelections(page: Page, search = ''): Record<string, st
         : [];
       const restored = restoresTab(component) ? params.getAll(`tab.${component.id}`) : [];
       const valid = (values: string[]): string | undefined =>
-        values.length === 1 && component.props.tabs.some((tab) => tab.id === values[0])
+        values.length === 1 && component.props.tabs.some((tab): boolean => tab.id === values[0])
           ? values[0]
           : undefined;
       return [
@@ -50,7 +50,7 @@ export function initialTabSelections(page: Page, search = ''): Record<string, st
 function restoresTab(component: TabContainerComponent): boolean {
   return (
     component.props.contentLayout === 'grid' ||
-    component.props.tabs.some((tab) => tabChildren(tab).some((child) => child.type !== 'table'))
+    component.props.tabs.some((tab): boolean => tabChildren(tab).some((child) => child.type !== 'table'))
   );
 }
 export function tabSearch(search: string, selections: TabSelections, page?: Page): string {
@@ -58,8 +58,8 @@ export function tabSearch(search: string, selections: TabSelections, page?: Page
   const ids = page
     ? new Set(
         flattenPageComponents(page)
-          .filter((component) => component.type === 'tabContainer' && restoresTab(component))
-          .map((component) => component.id),
+          .filter((component): boolean => component.type === 'tabContainer' && restoresTab(component))
+          .map((component): string => component.id),
       )
     : undefined;
   for (const [id, value] of Object.entries(selections)) {
@@ -81,9 +81,9 @@ export function activePageComponents(page: Page, selections: TabSelections = {})
       component.props.components.forEach(visit);
     }
   }
-  page.sections.forEach((section) => section.components.forEach(visit));
+  page.sections.forEach((section): void => section.components.forEach(visit));
   page.detailViews
-    ?.filter((view) => view.mode === 'snapshot')
-    .forEach((view) => view.components.forEach(visit));
+    ?.filter((view): boolean => view.mode === 'snapshot')
+    .forEach((view): void => view.components.forEach(visit));
   return result;
 }

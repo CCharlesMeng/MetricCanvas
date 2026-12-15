@@ -20,10 +20,10 @@ export function canonicalizeJson(value: unknown): string {
   }
   if (typeof value === 'object') {
     return `{${Object.keys(value)
-      .filter((key) => (value as Record<string, unknown>)[key] !== undefined)
+      .filter((key): boolean => (value as Record<string, unknown>)[key] !== undefined)
       .sort()
       .map(
-        (key) =>
+        (key): string =>
           `${JSON.stringify(key)}:${canonicalizeJson((value as Record<string, unknown>)[key])}`,
       )
       .join(',')}}`;

@@ -1,3 +1,4 @@
+import type { TimeMode } from '../filters/filter-types';
 import { isObjectDqeItem, objectOutputFields } from '../query/dqe-object';
 import { fieldSelectionIds } from '../fields/field-selection';
 import { enumSelector } from '../filters/amount-filter';
@@ -19,8 +20,8 @@ function selectorOptions(page: Page, id: string): string[] | undefined {
     return [...group];
   }
   return enumSelector(page.filters ?? [], id)
-    ?.options?.filter((option) => !option.disabled)
-    .map((option) => option.value);
+    ?.options?.filter((option): boolean => !option.disabled)
+    .map((option): string => option.value);
 }
 function projection(leaf: DqeQueryCase, flat = false): string {
   const item = leaf.body.dsl_list[0];
@@ -43,8 +44,12 @@ type QueryModes = NonNullable<DqeQueryDefinition['queryModes']>;
 type TimeModes = NonNullable<DqeQueryDefinition['timeModes']>;
 function caseErrors(selection: QueryModes, path: string): TypedError[] {
   const errors: TypedError[] = [];
-  if (!Object.values(selection.cases).some((leaf) => leaf.fieldMappings)) {
-    const outputs = Object.values(selection.cases).map((leaf) =>
+  if (
+    !Object.values(selection.cases).some(
+      (leaf): Record<string, string> | undefined => leaf.fieldMappings,
+    )
+  ) {
+    const outputs = Object.values(selection.cases).map((leaf): string =>
       projection(leaf, hasObjectCase(selection)),
     );
     if (new Set(outputs).size > 1) {
@@ -73,14 +78,18 @@ function modeErrors(page: Page, selection: QueryModes, path: string): TypedError
   if (
     options &&
     (options.length !== Object.keys(selection.cases).length ||
-      options.some((key) => !Object.hasOwn(selection.cases, key)))
+      options.some((key): boolean => !Object.hasOwn(selection.cases, key)))
   ) {
     errors.push(issue(path, '查询case必须穷尽声明模式'));
   }
   return [...errors, ...caseErrors(selection, path)];
 }
 function mappingErrors(source: QueryDataSource, selection: QueryModes, path: string): TypedError[] {
-  if (!Object.values(selection.cases).some((leaf) => leaf.fieldMappings)) {
+  if (
+    !Object.values(selection.cases).some(
+      (leaf): Record<string, string> | undefined => leaf.fieldMappings,
+    )
+  ) {
     return [];
   }
   const errors: TypedError[] = [];
@@ -134,14 +143,18 @@ function hasRootBindings(query: DqeQueryDefinition): boolean {
 function boundTimeModes(page: Page, query: DqeQueryDefinition): boolean {
   // timeModes cannot be nested inside a dimension-selected branch in the first release.
   const leaves = query.queryModes ? Object.values(query.queryModes.cases) : [query];
-  return leaves.some((leaf) =>
-    Object.keys(leaf.filterBindings ?? {}).some((id) =>
-      page.filters?.some((f) => f.id === id && f.type === 'timeRange' && f.display === 'modes'),
+  return leaves.some((leaf): boolean =>
+    Object.keys(leaf.filterBindings ?? {}).some((id): boolean | undefined =>
+      page.filters?.some(
+        (f): boolean => f.id === id && f.type === 'timeRange' && f.display === 'modes',
+      ),
     ),
   );
 }
 export function queryBudgetErrors(page: Page): TypedError[] {
-  const selectors = new Map([...querySelectors(page)].map(([id, values]) => [id, values.length]));
+  const selectors = new Map(
+    [...querySelectors(page)].map(([id, values]): [string, number] => [id, values.length]),
+  );
   if (!selectors.size) {
     return [];
   }
@@ -151,7 +164,7 @@ export function queryBudgetErrors(page: Page): TypedError[] {
       selectors.set(id, options.length);
     }
   }
-  return [...selectors.values()].reduce((total, size) => total * size, 1) > 4096
+  return [...selectors.values()].reduce((total, size): number => total * size, 1) > 4096
     ? [issue('/dataSources', '查询模式组合超过4096')]
     : [];
 }
@@ -202,14 +215,14 @@ function timeModeErrors(
   if (query.body || query.filterBindings || query.paramBindings) {
     errors.push(issue(path, '模式查询与普通body/filterBindings/paramBindings互斥'));
   }
-  const filter = page.filters?.find((item) => item.id === selection.filterId);
+  const filter = page.filters?.find((item): boolean => item.id === selection.filterId);
   if (filter?.type !== 'timeRange' || filter.display !== 'modes') {
     return [...errors, issue(path, 'timeModes必须引用模式范围筛选')];
   }
-  const modes = filter.modes?.map((item) => item.id) ?? [];
+  const modes = filter.modes?.map((item): TimeMode => item.id) ?? [];
   if (
     modes.length !== Object.keys(selection.cases).length ||
-    modes.some((mode) => !Object.hasOwn(selection.cases, mode))
+    modes.some((mode): boolean => !Object.hasOwn(selection.cases, mode))
   ) {
     errors.push(issue(path, '查询case必须穷尽声明模式'));
   }
@@ -233,7 +246,8 @@ function timePeriodMatches(mode: string, leaf: DqeQueryCase): boolean {
   const item = leaf.body.dsl_list[0];
   if (
     Object.values(leaf.filterBindings).some(
-      (binding) => binding.target === 'time' && !!binding.queryField && !!binding.valueFormat,
+      (binding): boolean =>
+        binding.target === 'time' && !!binding.queryField && !!binding.valueFormat,
     )
   ) {
     return true;
@@ -259,5 +273,7 @@ function timePeriodMatches(mode: string, leaf: DqeQueryCase): boolean {
 }
 
 function hasObjectCase(selection: QueryModes | TimeModes): boolean {
-  return Object.values(selection.cases).some((leaf) => isObjectDqeItem(leaf.body.dsl_list[0]));
+  return Object.values(selection.cases).some((leaf): boolean =>
+    isObjectDqeItem(leaf.body.dsl_list[0]),
+  );
 }

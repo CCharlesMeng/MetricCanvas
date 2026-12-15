@@ -16,7 +16,7 @@ function visitSearchColumns(columns: unknown, path: string, visit: VisitSearch):
   if (!Array.isArray(columns)) {
     return;
   }
-  visitTableColumns(columns, path, (column, own) => {
+  visitTableColumns(columns, path, (column, own): void => {
     const node = object(column);
     const filterable = object(node?.filterable);
     if (filterable?.mode === 'select' && node?.enumValues === undefined) {
@@ -26,7 +26,7 @@ function visitSearchColumns(columns: unknown, path: string, visit: VisitSearch):
 }
 
 function visitSearchFilters(document: unknown, visit: VisitSearch): void {
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     if (component.type !== 'table') {
       return;
     }
@@ -46,7 +46,7 @@ export function hasLegacyTableCandidateSearch(document: unknown): boolean {
     return false;
   }
   let implicit = false;
-  visitSearchFilters(document, (filterable) => {
+  visitSearchFilters(document, (filterable): void => {
     if (filterable.showSearch === undefined) {
       implicit = true;
     }
@@ -62,7 +62,7 @@ export function upgradeTableCandidateSearch(
   if (!legacyTableCandidateSearch(String(document.schemaVersion))) {
     return;
   }
-  visitSearchFilters(document, (filterable, path) => {
+  visitSearchFilters(document, (filterable, path): void => {
     if (filterable.showSearch !== undefined) {
       return;
     }

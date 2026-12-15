@@ -29,7 +29,7 @@ export function temporalEvaluationIssue(value: unknown): string | undefined {
     return 'Evaluation context must contain instant and IANA timeZone';
   }
   const context = value as Record<string, unknown>;
-  if (Object.keys(context).some((key) => key !== 'instant' && key !== 'timeZone')) {
+  if (Object.keys(context).some((key): boolean => key !== 'instant' && key !== 'timeZone')) {
     return 'Unknown evaluation context field';
   }
   if (typeof context.instant !== 'string' || !validInstant(context.instant)) {
@@ -64,7 +64,7 @@ export function evaluationTimeValue(
     hourCycle: 'h23',
     era: 'short',
   }).formatToParts(new Date(evaluation.instant));
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const values = Object.fromEntries(parts.map((part): [keyof Intl.DateTimeFormatPartTypesRegistry, string] => [part.type, part.value]));
   if (values.era !== 'AD' || Number(values.year) > 9999) {
     throw Error('Evaluation calendar is out of range');
   }

@@ -130,7 +130,7 @@ export function validateSemanticHtmlTranslation(
   }
   if (
     sourceData.length !== translatedData.length ||
-    sourceData.some((v, i) => v !== translatedData[i])
+    sourceData.some((v, i): boolean => v !== translatedData[i])
   ) {
     return '受控语义 HTML 译文的 <data> 内嵌数值与源文本不一致';
   }

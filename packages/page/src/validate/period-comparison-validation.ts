@@ -1,3 +1,4 @@
+import type { PeriodComparison } from '../filters/filter-types';
 import type { Page } from '../page';
 import type { TypedError } from '../errors';
 import { ordinaryQuery, queryVariants } from '../query/query-selection';
@@ -41,7 +42,8 @@ export function periodComparisonErrors(page: Page): TypedError[] {
       }
       if (
         flattenPageComponents(page).some(
-          (c) => c.type === 'table' && c.data.main === id && c.props.pagination?.mode === 'query',
+          (c): boolean =>
+            c.type === 'table' && c.data.main === id && c.props.pagination?.mode === 'query',
         )
       ) {
         error(path, '期间比较源不允许查询分页；请在完整计算结果上分页');
@@ -59,7 +61,7 @@ function validateBinding(
   path: string,
   error: (path: string, message: string) => void,
 ): void {
-  const filter = page.filters?.find((filter) => filter.id === id);
+  const filter = page.filters?.find((filter): boolean => filter.id === id);
   if (filter?.type !== 'timeRange' || filter.display !== 'period') {
     error(path, '期间比较必须绑定 display=period 的时间筛选');
   }
@@ -76,7 +78,7 @@ function validateBinding(
     error(path, `期间比较需要显式 ${comparisonPeriod(binding)} 粒度 filter.time.period`);
   }
   const time = config?.time;
-  if (time && ['start', 'end', 'param', 'window'].some((key) => key in time)) {
+  if (time && ['start', 'end', 'param', 'window'].some((key): boolean => key in time)) {
     error(path, '期间比较不能同时声明固定时间或时间参数');
   }
   if (
@@ -99,12 +101,12 @@ export function comparisonCapabilityPaths(document: unknown, selectionOnly = fal
       found.push(`/dataSources/${id}/source/query`);
     }
     if (!selectionOnly && Array.isArray(source?.compute)) {
-      source.compute.forEach((value, index) => {
+      source.compute.forEach((value, index): void => {
         const op = record(value);
         if (
           op?.op === 'joinAggregate' &&
           Array.isArray(op.values) &&
-          op.values.some((value) => record(value)?.onMissing !== undefined)
+          op.values.some((value): boolean => record(value)?.onMissing !== undefined)
         ) {
           found.push(`/dataSources/${id}/compute/${index}/values`);
         }
@@ -124,7 +126,7 @@ function declaresComparison(value: unknown, selectionOnly = false): boolean {
     return false;
   }
   if (
-    Object.values(record(query.filterBindings) ?? {}).some((value) => {
+    Object.values(record(query.filterBindings) ?? {}).some((value): boolean => {
       const binding = record(value);
       return (
         binding?.target === 'time' &&
@@ -135,8 +137,8 @@ function declaresComparison(value: unknown, selectionOnly = false): boolean {
   ) {
     return true;
   }
-  return ['queryModes', 'timeModes'].some((key) =>
-    Object.values(record(record(query[key])?.cases) ?? {}).some((value) =>
+  return ['queryModes', 'timeModes'].some((key): boolean =>
+    Object.values(record(record(query[key])?.cases) ?? {}).some((value): boolean =>
       declaresComparison(value, selectionOnly),
     ),
   );
@@ -160,7 +162,7 @@ function comparisons(
   query: DqeQueryDefinition,
 ): Map<string, NonNullable<TimeBinding['periodComparison']>> {
   return new Map(
-    Object.entries(query.filterBindings ?? {}).flatMap(([id, binding]) =>
+    Object.entries(query.filterBindings ?? {}).flatMap(([id, binding]): [] | [[string, PeriodComparison]] =>
       binding.target === 'time' && binding.periodComparison ? [[id, binding.periodComparison]] : [],
     ),
   );
@@ -173,14 +175,16 @@ function comparisonGroupErrors(page: Page): TypedError[] {
       continue;
     }
     const source = data.source;
-    const definitions = Object.entries(source.members).flatMap(([name, member]) => {
-      const ref = page.dataSources[member.source];
-      return ref?.source.type === 'query' ? [[name, ref.source.query] as const] : [];
-    });
-    if (!definitions.some(([, query]) => hasPeriodComparison(query))) {
+    const definitions = Object.entries(source.members).flatMap(
+      ([name, member]): (readonly [string, DqeQueryDefinition])[] => {
+        const ref = page.dataSources[member.source];
+        return ref?.source.type === 'query' ? [[name, ref.source.query] as const] : [];
+      },
+    );
+    if (!definitions.some(([, query]): boolean => hasPeriodComparison(query))) {
       continue;
     }
-    const domain = definitions.find(([name]) => name === source.domainMember);
+    const domain = definitions.find(([name]): boolean => name === source.domainMember);
     const expected = domain ? comparisons(domain[1]) : new Map();
     if (!expected.size) {
       errors.push({
@@ -219,7 +223,7 @@ function validateComparisonMember(
       message: '期间比较只能由当期业务行域选页，历史成员用于补列',
     });
   }
-  const invalid = [...expected].some(([id, binding]) => {
+  const invalid = [...expected].some(([id, binding]): boolean => {
     const value = actual.get(id);
     return (
       !value ||
@@ -238,12 +242,12 @@ function validateComparisonMember(
 
 export function comparisonJoinCapabilityPaths(document: unknown): string[] {
   const sources = record(record(document)?.dataSources) ?? {};
-  return Object.entries(sources).flatMap(([id, value]) => {
+  return Object.entries(sources).flatMap(([id, value]): string[] => {
     const source = record(record(value)?.source);
     if (source?.type !== 'pagedJoin') {
       return [];
     }
-    const used = Object.values(record(source.members) ?? {}).some((member) =>
+    const used = Object.values(record(source.members) ?? {}).some((member): boolean =>
       declaresComparison(record(record(sources[String(record(member)?.source)])?.source)?.query),
     );
     return used ? [`/dataSources/${id}/source/members`] : [];

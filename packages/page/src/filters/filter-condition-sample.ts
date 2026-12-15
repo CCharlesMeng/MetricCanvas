@@ -79,7 +79,7 @@ export const FILTER_CONDITION_PART_RULES: readonly FilterConditionPartRule[] = [
 ] as const;
 
 export function allowedFilterParts(f: FilterDeclaration): FilterConditionPart[] {
-  return FILTER_CONDITION_PART_RULES.filter((rule) => {
+  return FILTER_CONDITION_PART_RULES.filter((rule): boolean => {
     if (rule.filterType !== f.type) {
       return false;
     }
@@ -90,7 +90,7 @@ export function allowedFilterParts(f: FilterDeclaration): FilterConditionPart[] 
       return f.type === 'timeRange' && f.display === 'period';
     }
     return true;
-  }).map((rule) => rule.part);
+  }).map((rule): 'values' | 'level' | 'value' | 'from' | 'to' | 'mode' => rule.part);
 }
 
 /** The declared input type is shared by display and query-condition validation. */

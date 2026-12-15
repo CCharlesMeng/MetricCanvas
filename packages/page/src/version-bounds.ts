@@ -43,7 +43,7 @@ export function supportedVersionsFor(policy: VersionBounds = defaultVersionBound
   }
   const currentMajor =
     policy.major === PAGE_SCHEMA_MAJOR && policy.minor >= 6
-      ? [...new Set([...readableMinors.map((minor) => `${policy.major}.${minor}`), policy.current])]
+      ? [...new Set([...readableMinors.map((minor): string => `${policy.major}.${minor}`), policy.current])]
       : [policy.current];
   return policy.major === PAGE_SCHEMA_MAJOR
     ? [...LEGACY_READABLE_PAGE_SCHEMA_VERSIONS, ...currentMajor]

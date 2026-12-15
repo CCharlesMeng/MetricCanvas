@@ -62,7 +62,7 @@ function checkOutput(
 }
 
 function checkCollapsibleMeasures(ctx: ComputeContext, measures: string[], path: string): void {
-  measures.forEach((fieldId, index) => {
+  measures.forEach((fieldId, index): void => {
     const measurePath = `${path}/${index}`;
     const field = checkDeclared(ctx, fieldId, measurePath, 'measure');
     if (field && field.role === 'measure' && field.collapsible !== true) {
@@ -97,9 +97,9 @@ function fieldCurrency(field: FieldDefinition): unknown {
 const computeOperatorValidators: {
   [Op in ComputeOperator['op']]: ComputeOperatorValidator<Op>;
 } = {
-  distinct(ctx, operator, path) {
+  distinct(ctx, operator, path): void {
     const seen = new Set<string>();
-    operator.keys.forEach((key, index) => {
+    operator.keys.forEach((key, index): void => {
       const keyPath = `${path}/keys/${index}`;
       if (seen.has(key)) {
         ctx.errors.push(schemaError(keyPath, `去重键字段重复:${key}`));
@@ -115,12 +115,12 @@ const computeOperatorValidators: {
       }
     });
   },
-  unionKeys(ctx, operator, path) {
-    operator.keys.forEach((key, index) =>
+  unionKeys(ctx, operator, path): void {
+    operator.keys.forEach((key, index): void =>
       checkOutput(ctx, key, `${path}/keys/${index}`, 'dimension'),
     );
   },
-  timeFill(ctx, operator, path) {
+  timeFill(ctx, operator, path): void {
     checkDeclared(ctx, operator.timeField, `${path}/timeField`, 'dimension');
     if (!['string', 'date'].includes(ctx.fields[operator.timeField]?.type)) {
       ctx.errors.push(schemaError(`${path}/timeField`, '补齐时间字段必须为 string 或 date'));
@@ -138,7 +138,7 @@ const computeOperatorValidators: {
       }
     }
   },
-  selectField(ctx, operator, path) {
+  selectField(ctx, operator, path): void {
     const first = ctx.fields[Object.values(operator.cases)[0]];
     const target = ctx.fields[operator.output];
     checkOutput(ctx, operator.output, `${path}/output`, first?.role ?? 'measure');
@@ -162,8 +162,8 @@ const computeOperatorValidators: {
       ctx.errors.push(schemaError(`${path}/defaultMode`, '默认模式必须在 cases 内'));
     }
   },
-  sumFields(ctx, operator, path) {
-    operator.fields.forEach((field, fieldIndex) =>
+  sumFields(ctx, operator, path): void {
+    operator.fields.forEach((field, fieldIndex): void =>
       checkNumericInput(ctx, field, `${path}/fields/${fieldIndex}`),
     );
     checkOutput(ctx, operator.output, `${path}/output`, 'measure');
@@ -182,7 +182,7 @@ const computeOperatorValidators: {
       }
     }
   },
-  cagr(ctx, operator, path) {
+  cagr(ctx, operator, path): void {
     for (const key of ['beginning', 'ending', 'periods'] as const) {
       checkNumericInput(ctx, operator[key], `${path}/${key}`);
     }
@@ -206,27 +206,27 @@ const computeOperatorValidators: {
       ctx.errors.push(schemaError(path, 'CAGR 的期数和产出必须为 number'));
     }
   },
-  joinAggregate(ctx, operator, path) {
-    operator.values.forEach((value, valueIndex) =>
+  joinAggregate(ctx, operator, path): void {
+    operator.values.forEach((value, valueIndex): void =>
       checkOutput(ctx, value.output, `${path}/values/${valueIndex}/output`, 'measure'),
     );
   },
-  ratio(ctx, operator, path) {
+  ratio(ctx, operator, path): void {
     checkNumericInput(ctx, operator.numerator, `${path}/numerator`);
     checkNumericInput(ctx, operator.denominator, `${path}/denominator`);
     checkOutput(ctx, operator.output, `${path}/output`, 'measure');
   },
-  delta(ctx, operator, path) {
+  delta(ctx, operator, path): void {
     checkNumericInput(ctx, operator.minuend, `${path}/minuend`);
     checkNumericInput(ctx, operator.subtrahend, `${path}/subtrahend`);
     checkOutput(ctx, operator.output, `${path}/output`, 'measure');
   },
-  groupSubtotal(ctx, operator, path) {
+  groupSubtotal(ctx, operator, path): void {
     checkDeclared(ctx, operator.groupBy, `${path}/groupBy`, 'dimension');
     checkCollapsibleMeasures(ctx, operator.measures, `${path}/measures`);
     checkRowKind(ctx, operator.rowKind, `${path}/rowKind`);
   },
-  grandTotal(ctx, operator, path) {
+  grandTotal(ctx, operator, path): void {
     checkCollapsibleMeasures(ctx, operator.measures, `${path}/measures`);
     checkRowKind(ctx, operator.rowKind, `${path}/rowKind`);
     checkDeclared(ctx, operator.label.field, `${path}/label/field`, 'dimension');
@@ -241,12 +241,12 @@ function checkPivotOperator(
 ): void {
   checkDeclared(ctx, operator.categoryField, `${path}/categoryField`, 'dimension');
   checkDeclared(ctx, operator.valueField, `${path}/valueField`, 'measure');
-  (operator.keyFields ?? []).forEach((fieldId, keyIndex) =>
+  (operator.keyFields ?? []).forEach((fieldId, keyIndex): FieldDefinition | undefined =>
     checkDeclared(ctx, fieldId, `${path}/keyFields/${keyIndex}`, 'dimension'),
   );
   const categories = new Set<string>();
-  const hasPerColumnValueField = operator.columns.some((c) => c.valueField !== undefined);
-  operator.columns.forEach((column, columnIndex) => {
+  const hasPerColumnValueField = operator.columns.some((c): boolean => c.valueField !== undefined);
+  operator.columns.forEach((column, columnIndex): void => {
     checkPivotColumn(
       ctx,
       operator.valueField,
@@ -284,7 +284,7 @@ function checkPivotColumn(
       schemaError(columnPath, '透视产出与输入必须保持数值类型、单位、币种并允许为空'),
     );
   }
-  column.categories.forEach((category, categoryIndex) => {
+  column.categories.forEach((category, categoryIndex): void => {
     const key = JSON.stringify([valueField, category]);
     if (categories.has(key)) {
       ctx.errors.push(
@@ -327,7 +327,7 @@ export function computeErrors(dataSource: DataSource, sourcePath: string): Typed
     errors: [],
   };
 
-  operators.forEach((operator, index) => {
+  operators.forEach((operator, index): void => {
     validateComputeOperator(ctx, operator, `${sourcePath}/compute/${index}`);
   });
 
@@ -355,7 +355,7 @@ function checkComputeOutputsAbsentInRows(
   if (!rows) {
     return;
   }
-  rows.rows.forEach((row, rowIndex) => {
+  rows.rows.forEach((row, rowIndex): void => {
     for (const fieldId of Object.keys(row)) {
       if (!produced.has(fieldId)) {
         continue;

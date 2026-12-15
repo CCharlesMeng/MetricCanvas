@@ -39,7 +39,7 @@ export function finalizationName(filter: FilterDeclaration): FinalizationName | 
     return;
   }
   const name = value.finalizationName;
-  return typeof name === 'string' ? name.trim() : name.map((item) => item.trim());
+  return typeof name === 'string' ? name.trim() : name.map((item): string => item.trim());
 }
 
 export function rollingFinalizationName(filter: FilterDeclaration): FinalizationName | undefined {

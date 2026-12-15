@@ -34,29 +34,31 @@ function positions(component: Component): Position[] {
 }
 
 export function chartConstantErrors(component: Component, path: string): TypedError[] {
-  return positions(component).flatMap((position) => {
-    const { source } = position;
-    if (!Object.hasOwn(source, 'value')) {
-      return [];
-    }
-    const expected = moneyFormatCurrency(source.format);
-    if (!expected || source.currency === expected) {
-      return [];
-    }
-    return [
-      {
-        type: 'SCHEMA_ERROR' as const,
-        path: `${path}/props${position.path}/currency`,
-        message: `常量金额格式要求显式 currency: ${expected}`,
-      },
-    ];
-  });
+  return positions(component).flatMap(
+    (position): { type: 'SCHEMA_ERROR'; path: string; message: string }[] => {
+      const { source } = position;
+      if (!Object.hasOwn(source, 'value')) {
+        return [];
+      }
+      const expected = moneyFormatCurrency(source.format);
+      if (!expected || source.currency === expected) {
+        return [];
+      }
+      return [
+        {
+          type: 'SCHEMA_ERROR' as const,
+          path: `${path}/props${position.path}/currency`,
+          message: `常量金额格式要求显式 currency: ${expected}`,
+        },
+      ];
+    },
+  );
 }
 
 /** Before legacy JSON copying can turn NaN/Infinity into null or erase undefined. */
 export function chartConstantInputErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     if (
       !['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge'].includes(String(component.type))
     ) {
@@ -97,7 +99,7 @@ function inputPositions(
     if (!Array.isArray(entries)) {
       continue;
     }
-    entries.forEach((entry, index) => {
+    entries.forEach((entry, index): void => {
       const source = record(entry);
       if (source) {
         result.push({ source, path: `/${key}/${index}` });

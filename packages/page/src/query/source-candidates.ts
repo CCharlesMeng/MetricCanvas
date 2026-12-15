@@ -7,7 +7,7 @@ import type { TypedError } from '../errors';
 
 /** Candidate source predicates must be explicit dependencies, never the target selection itself. */
 export function sourceCandidateErrors(page: Page): TypedError[] {
-  return (page.filters ?? []).flatMap((filter, index) =>
+  return (page.filters ?? []).flatMap((filter, index): TypedError[] =>
     filter.type === 'dimension' && filter.candidates
       ? candidateErrors(page, filter, filter.candidates, `/filters/${index}/candidates`)
       : [],
@@ -37,7 +37,7 @@ function candidateErrors(
   checkFields();
   const dependencies = new Set(candidateDependencies(filter));
   const used = new Set(
-    [...conditionSourceIds(page, spec.dataSource)].flatMap((id) =>
+    [...conditionSourceIds(page, spec.dataSource)].flatMap((id): string[] =>
       sourceFilterIds(page.dataSources[id]),
     ),
   );

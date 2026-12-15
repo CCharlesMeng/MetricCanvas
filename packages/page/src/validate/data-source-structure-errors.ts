@@ -39,7 +39,8 @@ function narrowFlatQueryFieldsErrors(
   }
   const fieldsPrefix = `${path}/fields`;
   const hasFieldsErr = errors.some(
-    (e) => e.instancePath === fieldsPrefix || e.instancePath.startsWith(`${fieldsPrefix}/`),
+    (e): boolean =>
+      e.instancePath === fieldsPrefix || e.instancePath.startsWith(`${fieldsPrefix}/`),
   );
   if (!hasFieldsErr) {
     return errors;
@@ -49,13 +50,14 @@ function narrowFlatQueryFieldsErrors(
     return errors;
   }
   const narrowed = (validateFields.errors ?? [])
-    .filter((error) => !singleAlternative(error))
-    .map((error) => scopedError(error, fields, fieldsPrefix));
+    .filter((error): boolean => !singleAlternative(error))
+    .map((error): ErrorObject => scopedError(error, fields, fieldsPrefix));
   if (narrowed.length === 0) {
     return errors;
   }
   const kept = errors.filter(
-    (e) => e.instancePath !== fieldsPrefix && !e.instancePath.startsWith(`${fieldsPrefix}/`),
+    (e): boolean =>
+      e.instancePath !== fieldsPrefix && !e.instancePath.startsWith(`${fieldsPrefix}/`),
   );
   return [...narrowed, ...kept];
 }
@@ -152,8 +154,8 @@ function sourceErrors(value: unknown, path: string): ErrorObject[] | undefined {
   }
   validate(value);
   const rawErrors = (validate.errors ?? [])
-    .filter((error) => !singleAlternative(error))
-    .map((error) => scopedError(error, value, path));
+    .filter((error): boolean => !singleAlternative(error))
+    .map((error): ErrorObject => scopedError(error, value, path));
   return type === 'query' ? narrowFlatQueryFieldsErrors(value, path, rawErrors) : rawErrors;
 }
 

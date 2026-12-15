@@ -37,8 +37,8 @@ function iocRegionLevelKeys(
   if (filter.id !== 'region') {
     return {};
   }
-  const levels = new Set(filter.hierarchy?.map((level) => level.id));
-  const department = ['region-dept', 'department'].find((level) => levels.has(level));
+  const levels = new Set(filter.hierarchy?.map((level): string => level.id));
+  const department = ['region-dept', 'department'].find((level): boolean => levels.has(level));
   const keys: Record<string, string> = {};
   if (department) {
     keys[`node/${department}`] = 'region-dept';
@@ -56,8 +56,8 @@ export function readLevelURLSelection(
 ): { key: string; level: string; value: string } | undefined {
   const levels = new Map(
     Object.entries(keys)
-      .filter(([part]) => part.startsWith('node/'))
-      .map(([part, key]) => [key, part.slice(5)]),
+      .filter(([part]): boolean => part.startsWith('node/'))
+      .map(([part, key]): [string, string] => [key, part.slice(5)]),
   );
   let selected: { key: string; level: string; value: string } | undefined;
   for (const [key, value] of query) {

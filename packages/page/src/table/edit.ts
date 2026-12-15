@@ -40,14 +40,14 @@ export function columnEditTargets(
     enabled: boolean;
   }> = [];
   function collect(nodes: Node[], expanded = false): void {
-    visitTableColumns(nodes, '', (node, path) => {
+    visitTableColumns(nodes, '', (node, path): void => {
       const indices = path
         .split('/')
-        .filter((part) => part && part !== 'children')
+        .filter((part): boolean | '' => part && part !== 'children')
         .map(Number);
       targets.push({
         target: { kind: 'tableColumn', id, indices, ...(expanded ? { expanded } : {}) },
-        label: `${id} · ${expanded ? '子表' : '表格'}列 ${indices.map((index) => index + 1).join('.')} · ${node.title ?? node.id ?? ''}`,
+        label: `${id} · ${expanded ? '子表' : '表格'}列 ${indices.map((index): number => index + 1).join('.')} · ${node.title ?? node.id ?? ''}`,
         enabled: false,
       });
     });

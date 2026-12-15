@@ -27,7 +27,7 @@ export function filterOverrideTargets(
   if (!IOC_KEY_OFFICE_FILTER_IDS.includes(filter.id)) {
     return explicit;
   }
-  return explicit.filter((id) => id !== IOC_REGION_FILTER_ID);
+  return explicit.filter((id): boolean => id !== IOC_REGION_FILTER_ID);
 }
 
 /** Execution projection only: neither URL state nor stored selections are mutated. */
@@ -61,7 +61,7 @@ function relatedFilterIds(
       continue;
     }
     ids.add(id);
-    const parent = filters.find((item) => item.id === id);
+    const parent = filters.find((item): boolean => item.id === id);
     if (parent) {
       queue.push(...filterDependencies(parent));
     }
@@ -77,7 +77,7 @@ function overrideReferenceErrors(
   const errors: TypedError[] = [];
   const filters = page.filters ?? [];
   const owner = (id: string): string | undefined =>
-    page.detailViews?.find((view) => view.filters?.includes(id))?.id;
+    page.detailViews?.find((view): boolean | undefined => view.filters?.includes(id))?.id;
   const error = (message: string): number =>
     errors.push({
       type: 'SCHEMA_ERROR',
@@ -89,7 +89,7 @@ function overrideReferenceErrors(
     error('覆盖筛选引用不能重复');
   }
   for (const id of ids) {
-    const target = filters.find((item) => item.id === id);
+    const target = filters.find((item): boolean => item.id === id);
     if (target?.type !== 'dimension') {
       error('覆盖筛选必须引用已声明的维度筛选');
       continue;

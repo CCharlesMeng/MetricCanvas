@@ -10,7 +10,7 @@ export function rowExpansionQuerySources(
   page: Pick<Page, 'sections' | 'detailViews'>,
 ): Set<string> {
   return new Set(
-    flattenPageComponents(page).flatMap((component) => {
+    flattenPageComponents(page).flatMap((component): string[] => {
       const input = component.type === 'table' ? component.props.rowExpansion?.data : undefined;
       const lookup =
         component.type === 'table'

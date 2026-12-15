@@ -17,7 +17,7 @@ export function hasNumericDimensionMeasure(value: unknown): boolean {
   return (
     branchDimensionMeasure(fields, query) ||
     measureFields(fields).some(
-      (field) =>
+      (field): boolean =>
         isNumericMeasure(field) &&
         typeof field.queryField === 'string' &&
         outputs.has(field.queryField),
@@ -34,7 +34,7 @@ function branchDimensionMeasure(
     const outputs = dimensionOutputs(branch);
     if (
       Object.entries(record(branch?.fieldMappings) ?? {}).some(
-        ([id, name]) =>
+        ([id, name]): boolean =>
           typeof name === 'string' &&
           outputs.has(name) &&
           isNumericMeasure(record(fields?.[id]) ?? {}),
@@ -75,7 +75,7 @@ function dimensionNames(item: unknown): string[] {
   const period = record(record(value.filter)?.time)?.period;
   return value.output_dims
     .filter((name): name is string => typeof name === 'string')
-    .flatMap((name) => (typeof period === 'string' ? [name, `${name}(${period})`] : [name]));
+    .flatMap((name): string[] => (typeof period === 'string' ? [name, `${name}(${period})`] : [name]));
 }
 
 function measureFields(fields: JsonRecord | undefined): JsonRecord[] {
@@ -83,12 +83,12 @@ function measureFields(fields: JsonRecord | undefined): JsonRecord[] {
     return [];
   }
   if (Object.hasOwn(fields, 'dimensions') || Object.hasOwn(fields, 'measures')) {
-    return Object.values(record(fields.measures) ?? {}).map((field) => ({
+    return Object.values(record(fields.measures) ?? {}).map((field): { role: string } => ({
       ...record(field),
       role: 'measure',
     }));
   }
-  return Object.values(fields).flatMap((field) => {
+  return Object.values(fields).flatMap((field): JsonRecord[] => {
     const definition = record(field);
     return definition ? [definition] : [];
   });

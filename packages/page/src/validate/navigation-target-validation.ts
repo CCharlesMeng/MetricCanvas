@@ -51,7 +51,7 @@ function bindingErrors(
   component?: Component,
 ): TypedError[] {
   if (binding.source === 'param') {
-    return page.params?.some((param) => param.id === binding.id)
+    return page.params?.some((param): boolean => param.id === binding.id)
       ? []
       : [error(`${path}/id`, `未声明的页面参数:${binding.id}`)];
   }
@@ -68,7 +68,7 @@ function filterBindingErrors(
   binding: Extract<NavigationBinding, { source: 'filter' }>,
   path: string,
 ): TypedError[] {
-  const filter = page.filters?.find((filter) => filter.id === binding.id);
+  const filter = page.filters?.find((filter): boolean => filter.id === binding.id);
   if (!filter) {
     return [error(`${path}/id`, `未声明的筛选器:${binding.id}`)];
   }
@@ -100,17 +100,17 @@ function validRowBinding(page: Page, component: Component | undefined, fieldName
   const linked =
     component.type === 'metricCard'
       ? [...component.props.rows, ...(component.props.secondaryRows ?? [])].filter(
-          (row) => row.link,
+          (row): boolean | undefined => row.link,
         )
       : [];
   const slots = linked.length
-    ? linked.map((row) => {
+    ? linked.map((row): string => {
         const binding = staticFieldBinding(row.valueField);
         return typeof binding === 'string' ? 'main' : binding.data;
       })
     : ['main'];
   const dataSlots: Readonly<Record<string, string | undefined>> = component.data ?? {};
-  return slots.every((slot) => {
+  return slots.every((slot): boolean => {
     const sourceId = dataSlots[slot];
     const source = sourceId ? page.dataSources[sourceId] : undefined;
     const field = source && resolveDataSourceFields(source)[fieldName];

@@ -56,7 +56,7 @@ function hasValidMissingRanges(fact: Extract<DataPeriodFact, { status: 'ready' }
     return false;
   }
   return fact.missingRanges.every(
-    (range) =>
+    (range): boolean =>
       range &&
       typeof range.from === 'string' &&
       typeof range.to === 'string' &&
@@ -155,7 +155,7 @@ function availabilityFactIssue(
     from &&
     to &&
     (fact.missingRanges ?? []).some(
-      (range) =>
+      (range): boolean =>
         calendarEndpoint(from) <= calendarEndpoint(range.to, true) &&
         calendarEndpoint(to, true) >= calendarEndpoint(range.from),
     )
@@ -190,7 +190,7 @@ export function timeAvailabilityIssue(
     from &&
     to &&
     declaration.blockedRanges?.some(
-      (range) =>
+      (range): boolean =>
         staticEndpoint(from) <= staticEndpoint(range.to, true) &&
         staticEndpoint(to, true) >= staticEndpoint(range.from),
     )

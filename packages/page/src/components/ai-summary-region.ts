@@ -15,7 +15,7 @@ export interface AiSummaryRegion {
 
 export function aiSummaryRegions(page: Page): AiSummaryRegion[] {
   const regions: AiSummaryRegion[] = [];
-  page.sections.forEach((section, index) => {
+  page.sections.forEach((section, index): void => {
     const path = `/sections/${index}/components`;
     regions.push({
       kind: 'section',
@@ -25,7 +25,7 @@ export function aiSummaryRegions(page: Page): AiSummaryRegion[] {
       columns: section.columnTracks?.length ?? 12,
       path,
     });
-    walkComponents(section.components, path, (component, location) => {
+    walkComponents(section.components, path, (component, location): void => {
       if (component.type === 'compositeCard') {
         regions.push({
           kind: 'compositeCard',
@@ -39,7 +39,7 @@ export function aiSummaryRegions(page: Page): AiSummaryRegion[] {
       if (component.type !== 'tabContainer') {
         return;
       }
-      component.props.tabs.forEach((tab, tabIndex) => {
+      component.props.tabs.forEach((tab, tabIndex): void => {
         const base = `${location}/props/tabs/${tabIndex}`;
         regions.push({
           kind: 'tab',
@@ -56,8 +56,8 @@ export function aiSummaryRegions(page: Page): AiSummaryRegion[] {
 }
 
 export function aiSummaryRegion(page: Page, componentId: string): AiSummaryRegion | undefined {
-  return aiSummaryRegions(page).find((region) =>
-    region.components.some((component) => component.id === componentId),
+  return aiSummaryRegions(page).find((region): boolean =>
+    region.components.some((component): boolean => component.id === componentId),
   );
 }
 
@@ -75,14 +75,14 @@ export function aiSummaryPositionErrors(page: Page): TypedError[] {
 function pageSummaryPositionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   let hasContent = false;
-  page.sections.forEach((section, sectionIndex) => {
+  page.sections.forEach((section, sectionIndex): void => {
     const content = section.components.filter((component) => component.type !== 'reportHeader');
     if (!content.length) {
       return;
     }
     const summaryOnly = content.every((component) => component.type === 'aiSummary');
     if (summaryOnly && hasContent) {
-      section.components.forEach((component, index) => {
+      section.components.forEach((component, index): void => {
         if (component.type === 'aiSummary') {
           errors.push({
             type: 'SCHEMA_ERROR',
@@ -102,7 +102,7 @@ function pageSummaryPositionErrors(page: Page): TypedError[] {
 function regionPositionErrors(region: AiSummaryRegion): TypedError[] {
   const errors: TypedError[] = [];
   let hasContent = false;
-  region.components.forEach((component, index) => {
+  region.components.forEach((component, index): void => {
     if (component.type === 'reportHeader') {
       return;
     }

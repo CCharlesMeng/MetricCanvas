@@ -1,3 +1,4 @@
+import type { Component } from '../page-types';
 import type { TemporalEvaluation } from '../period/temporal-evaluation';
 import { ordinaryQuery } from '../period/time-mode';
 import { isPeriodSelection } from '../period/period-filter';
@@ -47,7 +48,7 @@ export function applyParameterCandidates(
   if (invalidSelection) {
     return invalidSelection;
   }
-  const selected = extraction.candidates.filter((c) => selectedIds.includes(c.id));
+  const selected = extraction.candidates.filter((c): boolean => selectedIds.includes(c.id));
   const document = structuredClone(extraction.source);
   const invalidDocument =
     initializeDocument(document, selected) ?? replaceText(document, textReplacements);
@@ -85,7 +86,7 @@ function selectionError(
   }
   if (
     new Set(selectedIds).size !== selectedIds.length ||
-    selectedIds.some((id) => !extraction.candidates.some((c) => c.id === id))
+    selectedIds.some((id): boolean => !extraction.candidates.some((c): boolean => c.id === id))
   ) {
     return fail('选择包含未知或重复参数');
   }
@@ -95,7 +96,7 @@ function initializeDocument(
   document: PageDocument,
   selected: ParameterCandidate[],
 ): Failure | undefined {
-  if (selected.some((c) => c.declaration.type === 'timeRange')) {
+  if (selected.some((c): boolean => c.declaration.type === 'timeRange')) {
     document.schemaVersion = compatibleWriteVersion(document);
   } else if (selected.length && Number(document.schemaVersion.split('.')[1]) < 11) {
     document.schemaVersion = '6.11';
@@ -112,7 +113,7 @@ function walkText(value: unknown, path: string, visit: (text: string, path: stri
   if (typeof value === 'string') {
     visit(value, path);
   } else if (Array.isArray(value)) {
-    value.forEach((child, index) => walkText(child, `${path}/${index}`, visit));
+    value.forEach((child, index): void => walkText(child, `${path}/${index}`, visit));
   } else if (record(value)) {
     for (const [key, child] of Object.entries(value)) {
       if (!structuralTextKeys.has(key)) {
@@ -161,14 +162,14 @@ function declareCandidate(
   ) {
     return fail('分组参数不支持此提取类型');
   }
-  if (!queryParams.times?.some((t) => t.id === candidate.id)) {
+  if (!queryParams.times?.some((t): boolean => t.id === candidate.id)) {
     (queryParams.times ??= []).push({
       id: candidate.id,
       granularity: candidate.declaration.granularity,
       label: candidate.declaration.label,
     });
   }
-  const existing = queryParams.times?.find((t) => t.id === candidate.id);
+  const existing = queryParams.times?.find((t): boolean => t.id === candidate.id);
   if (existing) {
     delete existing.start;
     delete existing.end;
@@ -182,16 +183,16 @@ function declareDimension(
   queryParams: NonNullable<GroupedPageParams['query']>,
   values: OriginalValues,
 ): Failure | undefined {
-  const names = new Set(candidate.locations.map((l) => l.queryField));
+  const names = new Set(candidate.locations.map((l): string | undefined => l.queryField));
   if (names.size !== 1 || !candidate.locations[0].queryField) {
     return fail('分组维度参数的查询字段必须一致');
   }
   if (
-    candidate.locations.some((location) => {
+    candidate.locations.some((location): boolean => {
       const ds = document.dataSources[location.dataSourceId];
       return (
         ds.source.type === 'query' &&
-        Object.values(ds.source.query.filterBindings ?? {}).some((binding) =>
+        Object.values(ds.source.query.filterBindings ?? {}).some((binding): boolean =>
           bindingQueryFields(binding).includes(location.queryField ?? ''),
         )
       );
@@ -257,9 +258,9 @@ function configureDateFilter(
   if (!granularity) {
     return fail('分组参数不支持此提取类型');
   }
-  let id = candidate.locations.find((l) => l.filterId)?.filterId;
+  let id = candidate.locations.find((l): string | undefined => l.filterId)?.filterId;
   if (!id) {
-    id = availableId(`${candidate.id}-filter`, new Set((document.filters ?? []).map((f) => f.id)));
+    id = availableId(`${candidate.id}-filter`, new Set((document.filters ?? []).map((f): string => f.id)));
     const original = candidate.originalValue as { start: string; end: string };
     (document.filters ??= []).push(
       original.start === original.end
@@ -281,7 +282,7 @@ function configureDateFilter(
           },
     );
   } else {
-    const filter = document.filters?.find((f) => f.id === id);
+    const filter = document.filters?.find((f): boolean => f.id === id);
     if (filter?.type !== 'timeRange' && filter?.type !== 'timePoint') {
       return fail('日期筛选类型不匹配');
     }
@@ -302,17 +303,17 @@ function configureDateFilter(
 
 function ensureReportHeader(document: PageDocument, dateFilterId: string): Header {
   const headers = document.sections
-    .flatMap((section) => section.components)
+    .flatMap((section): Component[] => section.components)
     .filter((c) => c.type === 'reportHeader');
   const existing =
-    headers.find((c) => c.type === 'reportHeader' && c.props.filterIds?.includes(dateFilterId)) ??
+    headers.find((c): boolean | undefined => c.type === 'reportHeader' && c.props.filterIds?.includes(dateFilterId)) ??
     headers[0];
   if (existing) {
     return existing;
   }
   const id = availableId(
     'report-header',
-    new Set(flattenPageComponents(document).map((c) => c.id)),
+    new Set(flattenPageComponents(document).map((c): string => c.id)),
   );
   const header: Header = {
     id,
@@ -320,7 +321,7 @@ function ensureReportHeader(document: PageDocument, dateFilterId: string): Heade
     layout: { span: 12 },
     props: { title: document.meta?.title ?? document.id },
   };
-  const sectionId = availableId(`${id}-section`, new Set(document.sections.map((s) => s.id)));
+  const sectionId = availableId(`${id}-section`, new Set(document.sections.map((s): string => s.id)));
   document.sections.unshift({ id: sectionId, components: [header] });
   return header;
 }
@@ -361,7 +362,7 @@ function bindDimensionLocation(
     if (!bindingQueryFields(binding).includes(location.queryField ?? '')) {
       continue;
     }
-    const filter = document.filters?.find((f) => f.id === id);
+    const filter = document.filters?.find((f): boolean => f.id === id);
     if (filter?.type !== 'dimension') {
       return fail('维度筛选类型不匹配');
     }
@@ -394,7 +395,7 @@ function bindDateLocation(
     if (!Array.isArray(filter.dims)) {
       return fail('来源查询已改变');
     }
-    filter.dims = filter.dims.filter((dim) => dqeRecord(dim).dim_name !== location.queryField);
+    filter.dims = filter.dims.filter((dim): boolean => dqeRecord(dim).dim_name !== location.queryField);
     (source.query.filterBindings ??= {})[dateFilterId] = {
       target: 'timePoint',
       queryField: location.queryField,
@@ -433,7 +434,7 @@ function remainingLiteralPaths(document: PageDocument, selected: ParameterCandid
   const pending: string[] = [];
   const collect = (text: string, path: string): void => {
     if (
-      selected.some((candidate) => originalStrings(candidate).some((value) => text.includes(value)))
+      selected.some((candidate): boolean => originalStrings(candidate).some((value): boolean => text.includes(value)))
     ) {
       pending.push(path);
     }
@@ -461,7 +462,7 @@ function needsDimensionRestore(
     location.dataSourceId === id &&
     !!location.queryField &&
     Object.values(query.filterBindings ?? {}).some(
-      (binding) =>
+      (binding): boolean =>
         bindingQueryFields(binding).includes(location.queryField ?? '') ||
         (binding.target === 'timePoint' && binding.queryField === location.queryField),
     )
@@ -543,7 +544,7 @@ function originalQueryError(
   after: PageDocument,
   selected: ParameterCandidate[],
 ): Failure | undefined {
-  for (const id of new Set(selected.flatMap((c) => c.coveredQueries))) {
+  for (const id of new Set(selected.flatMap((c): string[] => c.coveredQueries))) {
     const previous = before.dataSources[id].source;
     const next = after.dataSources[id].source;
     if (previous.type !== 'query' || next.type !== 'query') {
@@ -563,7 +564,7 @@ function setAt(root: unknown, path: string, value: unknown): void {
   const keys = path
     .slice(1)
     .split('/')
-    .map((k) => k.replaceAll('~1', '/').replaceAll('~0', '~'));
+    .map((k): string => k.replaceAll('~1', '/').replaceAll('~0', '~'));
   let target = root;
   for (const key of keys.slice(0, -1)) {
     if (!target || typeof target !== 'object' || !Object.hasOwn(target, key)) {

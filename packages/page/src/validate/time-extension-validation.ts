@@ -1,3 +1,4 @@
+import type { TimeMode } from '../filters/filter-types';
 import { isFinalizationDefault } from '../period/finalization-default';
 import { headerDeclarations } from '../ioc/header-binding';
 import type { IocHeaderDeclaration } from '../schema/ioc-header';
@@ -21,7 +22,7 @@ function validateModesDisplay(filter: TimeRangeFilter, path: string, fail: TimeF
     !filter.required ||
     !filter.modes?.length ||
     !filter.defaultMode ||
-    !filter.modes.some((item) => item.id === filter.defaultMode) ||
+    !filter.modes.some((item): boolean => item.id === filter.defaultMode) ||
     filter.initialParam ||
     filter.initialMode ||
     filter.default !== undefined ||
@@ -29,7 +30,7 @@ function validateModesDisplay(filter: TimeRangeFilter, path: string, fail: TimeF
   if (invalidShape) {
     fail(path, '模式范围必须声明required/modes/defaultMode，并与普通精度/默认/参数初始化互斥');
   }
-  if (new Set(filter.modes?.map((item) => item.id)).size !== filter.modes?.length) {
+  if (new Set(filter.modes?.map((item): TimeMode => item.id)).size !== filter.modes?.length) {
     fail(path, '时间模式必须唯一');
   }
   for (const mode of filter.modes ?? []) {
@@ -54,7 +55,9 @@ function timeModeExtensionErrors(
   if (filter.display === 'period' && filter.presets) {
     fail(path, '自然期间选择与范围快捷预设互斥');
   }
-  if (new Set(filter.presets?.map((item) => item.id)).size !== (filter.presets?.length ?? 0)) {
+  if (
+    new Set(filter.presets?.map((item): string => item.id)).size !== (filter.presets?.length ?? 0)
+  ) {
     fail(path, '时间预设id必须唯一');
   }
   for (const preset of filter.presets ?? []) {
@@ -117,7 +120,7 @@ function timeBoundaryExtensionErrors(
 
 export function timeExtensionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = queryBudgetErrors(page);
-  const fail: TimeFilterFailFn = (path: string, message: string) =>
+  const fail: TimeFilterFailFn = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   for (const [i, filter] of (page.filters ?? []).entries()) {
     const path = `/filters/${i}`;

@@ -14,12 +14,12 @@ export function filterGroupOptions(page: {
   detailViews?: ReadonlyArray<{ components: readonly Component[] }>;
 }): Map<string, readonly string[]> {
   return new Map(
-    flattenPageComponents(page).flatMap((component) =>
+    flattenPageComponents(page).flatMap((component): [] | [readonly [string, string[]]] =>
       component.type === 'filterGroup' && component.props.options
         ? [
             [
               component.props.filterId,
-              component.props.options.map((option) => option.value),
+              component.props.options.map((option): string => option.value),
             ] as const,
           ]
         : [],
@@ -48,7 +48,7 @@ function conflictingFixedFilterKeys(filter: FilterDeclaration | undefined): stri
   if (!filter || filter.type !== 'dimension') {
     return [];
   }
-  return FILTER_GROUP_FIXED_FORBIDDEN_KEYS.filter((key) => key in filter);
+  return FILTER_GROUP_FIXED_FORBIDDEN_KEYS.filter((key): boolean => key in filter);
 }
 
 function isIndependentDimension(
@@ -57,7 +57,7 @@ function isIndependentDimension(
   if (!filter || filter.type !== 'dimension') {
     return false;
   }
-  return !FILTER_GROUP_FORBIDDEN_KEYS.some((key) => key in filter);
+  return !FILTER_GROUP_FORBIDDEN_KEYS.some((key): boolean => key in filter);
 }
 
 /** Placement owns the control; query filterBindings alone own the affected sources. */
@@ -66,7 +66,7 @@ export function filterGroupErrors(page: Page): TypedError[] {
   const owners = new Set<string>();
   const error = (path: string, message: string, details?: Partial<TypedError>): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message, ...details });
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'filterGroup') {
       return;
     }
@@ -75,7 +75,7 @@ export function filterGroupErrors(page: Page): TypedError[] {
     if (page.layout !== 'dashboard' || path.startsWith('/detailViews/')) {
       error(path, '筛选按钮组只用于 Dashboard 正文或组合卡');
     }
-    const declaration = page.filters?.find((filter) => filter.id === control.filterId);
+    const declaration = page.filters?.find((filter): boolean => filter.id === control.filterId);
     if (!control.options) {
       if (
         declaration?.type !== 'dimension' ||
@@ -108,7 +108,7 @@ export function filterGroupErrors(page: Page): TypedError[] {
     errors.push(...fixedGroupErrors(page, control, declaration, location));
     if (
       !Object.values(page.dataSources).some(
-        (source) =>
+        (source): boolean =>
           source.source.type === 'query' &&
           queryFilterIds(source.source.query).includes(declaration.id),
       )
@@ -122,7 +122,7 @@ export function filterGroupErrors(page: Page): TypedError[] {
 /** Old declarations are rejected with a migration hint, never silently reinterpreted. */
 export function obsoleteChartFilterErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     if (
       ['barChart', 'lineChart', 'pieChart', 'mapChart'].includes(String(component.type)) &&
       component.props &&
@@ -152,14 +152,16 @@ function fixedGroupErrors(
   const errors: TypedError[] = [];
   const error = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
-  const values = control.options.map((option) => option.value);
+  const values = control.options.map((option): string => option.value);
   if (new Set(values).size !== values.length) {
     error(`${location}/options`, '筛选按钮组选项的 value 不得重复');
   }
   if (declaration.default?.length !== 1 || !values.includes(declaration.default[0])) {
     error(`${location}/filterId`, '筛选按钮组 default 必须是候选项中的一个值');
   }
-  if (page.filters?.some((filter) => filterDependencies(filter).includes(declaration.id))) {
+  if (
+    page.filters?.some((filter): boolean => filterDependencies(filter).includes(declaration.id))
+  ) {
     error(`${location}/filterId`, '固定筛选按钮组不能驱动其他筛选器的级联');
   }
   return errors;

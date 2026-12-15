@@ -16,16 +16,17 @@ const pointer = (id: string): string =>
 /** 跨源约束只用于新算子，不收紧存量单源页面。 */
 export function crossSourceComputeErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const error: ErrorReporter = (path, message) =>
+  const error: ErrorReporter = (path, message): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const paged = new Set(
-    flattenPageComponents(page).flatMap((component) =>
+    flattenPageComponents(page).flatMap((component): string[] =>
       component.type === 'table' && component.props.pagination?.mode === 'query'
         ? [component.data.main]
         : [],
     ),
   );
-  const full: FullRowsCheck = (id, source, path) => fullRowsErrors(id, source, path, paged, error);
+  const full: FullRowsCheck = (id, source, path): void =>
+    fullRowsErrors(id, source, path, paged, error);
   for (const [id, source] of Object.entries(page.dataSources)) {
     sourceComputeErrors(page, id, source, full, error);
   }
@@ -47,7 +48,7 @@ function fullRowsErrors(
     error(path, '组合源是窗口结果，不能用于完整跨源计算');
     return;
   }
-  const hasWindow = queryLeaves(source.source.query).some((query) => {
+  const hasWindow = queryLeaves(source.source.query).some((query): boolean | '' | 0 | null => {
     const order = query.body.dsl_list[0].order;
     return order && typeof order === 'object' && ('limit' in order || 'offset' in order);
   });
@@ -77,7 +78,7 @@ function sourceComputeErrors(
 ): void {
   const operators = source.compute ?? [];
   if (
-    !operators.some((op) =>
+    !operators.some((op): boolean =>
       [
         'distinct',
         'unionKeys',
@@ -93,7 +94,7 @@ function sourceComputeErrors(
   }
   if (
     operators.some(
-      (op) =>
+      (op): boolean =>
         op.op === 'distinct' ||
         op.op === 'timeFill' ||
         (op.op === 'joinAggregate' && !isBoundedResultSource(page.dataSources, id)),
@@ -102,7 +103,9 @@ function sourceComputeErrors(
     full(id, source, pointer(id));
   }
   const produced = new Set(computeOutputFields(operators));
-  const available = new Set(Object.keys(source.fields).filter((field) => !produced.has(field)));
+  const available = new Set(
+    Object.keys(source.fields).filter((field): boolean => !produced.has(field)),
+  );
   for (const [index, op] of operators.entries()) {
     const path = `${pointer(id)}/compute/${index}`;
     operatorFilterErrors(page, op, path, error);
@@ -168,13 +171,13 @@ function operatorFilterErrors(
 ): void {
   if (
     op.op === 'selectField' &&
-    !page.filters?.some((f) => f.id === op.filter && f.type === 'dimension')
+    !page.filters?.some((f): boolean => f.id === op.filter && f.type === 'dimension')
   ) {
     error(`${path}/filter`, '字段模式必须引用已声明的维度筛选器');
   }
   if (op.op === 'timeFill' && 'filter' in op.range) {
     const filterId = op.range.filter;
-    if (!page.filters?.some((f) => f.id === filterId && f.type === 'timeRange')) {
+    if (!page.filters?.some((f): boolean => f.id === filterId && f.type === 'timeRange')) {
       error(`${path}/range/filter`, '时间补齐范围必须引用时间范围筛选器');
     }
   }
@@ -198,7 +201,7 @@ function joinErrors(
   }
   full(op.source, dependency, `${path}/source`);
   if (op.keys.length === 0) {
-    op.values.forEach((value, index) => {
+    op.values.forEach((value, index): void => {
       if (value.aggregate !== 'unique') {
         error(
           `${path}/values/${index}/aggregate`,
@@ -294,7 +297,7 @@ function operatorInputs(op: ComputeOperator): string[] {
       return [
         op.categoryField,
         op.valueField,
-        ...op.columns.flatMap((c) => (c.valueField ? [c.valueField] : [])),
+        ...op.columns.flatMap((c): string[] => (c.valueField ? [c.valueField] : [])),
         ...(op.keyFields ?? []),
       ];
     case 'grandTotal':

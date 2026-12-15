@@ -21,7 +21,7 @@ export function tableHeaderParamReferences(
   document: unknown,
 ): Array<{ id: string; source: string; path: string }> {
   const references: Array<{ id: string; source: string; path: string }> = [];
-  walkDocumentComponents(document, (node, path) => {
+  walkDocumentComponents(document, (node, path): void => {
     if (node.type !== 'table') {
       return;
     }
@@ -29,7 +29,7 @@ export function tableHeaderParamReferences(
     if (!Array.isArray(table.props?.columns)) {
       return;
     }
-    visitTableColumns(table.props.columns, path + '/props/columns', (column, own) => {
+    visitTableColumns(table.props.columns, path + '/props/columns', (column, own): void => {
       if (
         column.kind !== 'group' &&
         column.filterable?.mode === 'select' &&
@@ -76,12 +76,14 @@ function queryTargets(
   if (source.type !== 'pagedUnion') {
     return [];
   }
-  return Object.values(source.members).flatMap((member) => {
-    const projection = member.projection[field];
-    return projection && 'field' in projection
-      ? queryTargets(page, member.source, projection.field, next)
-      : [];
-  });
+  return Object.values(source.members).flatMap(
+    (member): { query: DqeQueryDefinition; field: string }[] => {
+      const projection = member.projection[field];
+      return projection && 'field' in projection
+        ? queryTargets(page, member.source, projection.field, next)
+        : [];
+    },
+  );
 }
 function duplicateControl(
   page: Page,
@@ -95,14 +97,14 @@ function duplicateControl(
   }
   if (
     dqeDimensionConditions(ordinaryQuery(query).body.dsl_list[0]).some(
-      (condition) =>
+      (condition): boolean =>
         condition.dim_name === field && dqeRecord(condition.dim_value_list).param === id,
     )
   ) {
     return true;
   }
-  return Object.entries(query.filterBindings ?? {}).some(([filterId, binding]) => {
-    const filter = page.filters?.find((filter) => filter.id === filterId);
+  return Object.entries(query.filterBindings ?? {}).some(([filterId, binding]): boolean => {
+    const filter = page.filters?.find((filter): boolean => filter.id === filterId);
     return (
       bindingQueryFields(binding).includes(field) &&
       filter?.type === 'dimension' &&
@@ -125,7 +127,7 @@ export function tableHeaderColumnParamErrors(
   if (column.filterable.defaultValues !== undefined) {
     errors.push(issue(target, 'initialParam 与 defaultValues 互斥'));
   }
-  const param = page.params?.find((param) => param.id === id);
+  const param = page.params?.find((param): boolean => param.id === id);
   if (param?.type !== 'dimension' || !param.path?.startsWith('/params/query/dimensions/')) {
     errors.push(issue(target, '表头初值必须引用 params.query.dimensions 参数'));
   }
@@ -156,7 +158,7 @@ export function tableHeaderInputErrors(
     return [];
   }
   const errors: TypedError[] = [];
-  walkPageComponents(page, (table, path) => {
+  walkPageComponents(page, (table, path): void => {
     if (table.type !== 'table') {
       return;
     }
@@ -165,7 +167,7 @@ export function tableHeaderInputErrors(
       return;
     }
     const fields = resolveDataSourceFields(data);
-    visitTableColumns(table.props.columns, path + '/props/columns', (column, own) => {
+    visitTableColumns(table.props.columns, path + '/props/columns', (column, own): void => {
       if (
         column.kind === 'group' ||
         column.filterable?.mode !== 'select' ||
@@ -199,7 +201,7 @@ export function tableHeaderParamDeclarationErrors(
   document: unknown,
   declarations: ReadonlyMap<string, PageParamDeclaration>,
 ): TypedError[] {
-  return tableHeaderParamReferences(document).flatMap((reference) => {
+  return tableHeaderParamReferences(document).flatMap((reference): TypedError[] => {
     const param = declarations.get(reference.id);
     return param?.type === 'dimension' && param.path?.startsWith('/params/query/dimensions/')
       ? []

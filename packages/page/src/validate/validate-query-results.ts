@@ -20,7 +20,7 @@ export function queryResultBindingErrors(page: Page): TypedError[] {
   const fail = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const paged = new Set(
-    flattenPageComponents(page).flatMap((component) =>
+    flattenPageComponents(page).flatMap((component): string[] =>
       component.type === 'table' && component.props.pagination?.mode === 'query'
         ? [component.data.main]
         : [],
@@ -70,7 +70,7 @@ export function queryResultBindingErrors(page: Page): TypedError[] {
     }
     if (
       (window || isBoundedResultSource(page.dataSources, binding.source)) &&
-      (upstream.compute ?? []).some((op) =>
+      (upstream.compute ?? []).some((op): boolean =>
         ['grandTotal', 'groupSubtotal', 'timeFill', 'distinct'].includes(op.op),
       )
     ) {
@@ -131,15 +131,15 @@ function occupiedDimensionTargets(query: PageQuery): Set<string> {
     ...Object.values(query.filterBindings ?? {}).flatMap(bindingQueryFields),
     ...(isObjectDqeItem(item) &&
     Object.values(query.filterBindings ?? {}).some(
-      (b) => isObjectPeriodBinding(b) || isObjectPeriodRangeBinding(b),
+      (b): boolean => isObjectPeriodBinding(b) || isObjectPeriodRangeBinding(b),
     )
       ? ['周期类型', '账期']
       : []),
-    ...Object.values(query.paramBindings ?? {}).flatMap((binding) =>
+    ...Object.values(query.paramBindings ?? {}).flatMap((binding): string[] =>
       binding.target === 'dimension' ? [binding.queryField] : [],
     ),
     ...(Array.isArray(staticDims)
-      ? staticDims.flatMap((dim) =>
+      ? staticDims.flatMap((dim): string[] =>
           dim && typeof dim === 'object' && !Array.isArray(dim) && typeof dim.dim_name === 'string'
             ? [dim.dim_name]
             : [],

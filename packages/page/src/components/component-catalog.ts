@@ -57,7 +57,9 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = componentSchem
 function requiredPropsOf(propsSchema: z.ZodTypeAny): string[] {
   if (propsSchema instanceof z.ZodUnion) {
     const branches = (propsSchema.options as z.ZodTypeAny[]).map(requiredPropsOf);
-    return (branches[0] ?? []).filter((key) => branches.every((branch) => branch.includes(key)));
+    return (branches[0] ?? []).filter((key): boolean =>
+      branches.every((branch): boolean => branch.includes(key)),
+    );
   }
   if (!(propsSchema instanceof z.ZodObject)) {
     return [];
@@ -72,8 +74,8 @@ function requiredPropsOf(propsSchema: z.ZodTypeAny): string[] {
       const elementShape = objectShapeOf(schema.element as z.ZodTypeAny);
       if (elementShape) {
         const nestedRequired = Object.entries(elementShape)
-          .filter(([, nestedSchema]) => !(nestedSchema as z.ZodTypeAny).isOptional())
-          .map(([nestedKey]) => `${key}[].${nestedKey}`);
+          .filter(([, nestedSchema]): boolean => !(nestedSchema as z.ZodTypeAny).isOptional())
+          .map(([nestedKey]): string => `${key}[].${nestedKey}`);
         if (nestedRequired.length > 0) {
           required.push(...nestedRequired);
           continue;
@@ -104,7 +106,7 @@ function objectShapeOf(schema: z.ZodTypeAny): Record<string, z.ZodTypeAny> | und
 }
 
 export function componentCatalogEntry(type: Component['type']): ComponentCatalogEntry {
-  const entry = componentCatalog.find((candidate) => candidate.type === type);
+  const entry = componentCatalog.find((candidate): boolean => candidate.type === type);
   if (!entry) {
     throw new Error(`未知组件类型:${type}`);
   }

@@ -9,27 +9,29 @@ export function bindingConditionFilterIds(binding: DqeFilterBinding): string[] {
   if (binding.target !== 'dimension' || !binding.when) {
     return [];
   }
-  return conditionLeaves(binding.when).flatMap((leaf) => ('filter' in leaf ? [leaf.filter] : []));
+  return conditionLeaves(binding.when).flatMap((leaf): string[] => ('filter' in leaf ? [leaf.filter] : []));
 }
 export function hasBindingConditions(query: DqeQueryDefinition): boolean {
-  return queryBindingSites(query, '').some((site) =>
+  return queryBindingSites(query, '').some((site): boolean =>
     Object.values(site.bindings).some(
-      (binding) => binding.target === 'dimension' && !!binding.when,
+      (binding): boolean => binding.target === 'dimension' && !!binding.when,
     ),
   );
 }
+type BindingSite = { bindings: Record<string, DqeFilterBinding>; path: string };
+
 function queryBindingSites(
   query: DqeQueryDefinition,
   path: string,
-): Array<{ bindings: Record<string, DqeFilterBinding>; path: string }> {
+): BindingSite[] {
   if (query.queryModes) {
-    return Object.entries(query.queryModes.cases).map(([id, leaf]) => ({
+    return Object.entries(query.queryModes.cases).map(([id, leaf]): BindingSite => ({
       bindings: leaf.filterBindings,
       path: `${path}/queryModes/cases/${id}/filterBindings`,
     }));
   }
   if (query.timeModes) {
-    return Object.entries(query.timeModes.cases).map(([id, leaf]) => ({
+    return Object.entries(query.timeModes.cases).map(([id, leaf]): BindingSite => ({
       bindings: leaf.filterBindings,
       path: `${path}/timeModes/cases/${id}/filterBindings`,
     }));
@@ -63,7 +65,7 @@ function bindingWhenErrors(condition: Condition, page: Page, path: string): Type
       fail('查询绑定生效条件只能引用页面筛选，不能引用权限、事实或行');
       continue;
     }
-    const filter = page.filters?.find((filter) => filter.id === leaf.filter);
+    const filter = page.filters?.find((filter): boolean => filter.id === leaf.filter);
     const sample = filter ? declaredFilterSample(filter, leaf.part) : undefined;
     if (!filter || sample === undefined) {
       fail('条件引用了不存在的筛选器或非法筛选部分');
@@ -89,10 +91,10 @@ function unknownModeLiteral(
     values = [leaf.value];
   }
   if (leaf.part === 'level' && filter.type === 'dimension') {
-    return values.some((value) => !filter.hierarchy?.some((level) => level.id === value));
+    return values.some((value): boolean => !filter.hierarchy?.some((level): boolean => level.id === value));
   }
   return (
     leaf.part === 'mode' &&
-    values.some((value) => !['year', 'quarter', 'month', 'last12Months'].includes(String(value)))
+    values.some((value): boolean => !['year', 'quarter', 'month', 'last12Months'].includes(String(value)))
   );
 }

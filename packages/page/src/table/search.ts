@@ -6,7 +6,7 @@ type SearchOption = OptionsSearch['options'][number];
 
 function selectedOption(search: OptionsSearch, value?: string): SearchOption {
   return (
-    search.options.find((option) => option.value === (value ?? search.defaultValue)) ??
+    search.options.find((option): boolean => option.value === (value ?? search.defaultValue)) ??
     search.options[0]
   );
 }

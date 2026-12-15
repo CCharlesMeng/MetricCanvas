@@ -49,7 +49,9 @@ export function tableSlotSearchPlan(
   if (!field || field.type !== 'string' || !hasQueryFieldMapping(field)) {
     return unavailable('跨槽搜索必须引用有 queryField 映射的文本字段');
   }
-  const bindings = queryLeaves(source.source.query).map((query) => query.resultBindings);
+  const bindings = queryLeaves(source.source.query).map(
+    (query): QueryResultBinding[] | undefined => query.resultBindings,
+  );
   validateLookupWindow(source as QueryDataSource);
   return {
     mainId,
@@ -85,7 +87,7 @@ function lookupValueLimit(
 }
 
 function validateLookupWindow(source: QueryDataSource): void {
-  const bounded = queryLeaves(source.source.query).some((query) => {
+  const bounded = queryLeaves(source.source.query).some((query): boolean => {
     const order = query.body.dsl_list[0].order;
     return (
       order !== null &&

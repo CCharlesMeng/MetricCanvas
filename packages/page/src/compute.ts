@@ -112,7 +112,7 @@ export interface UnionKeysOperator {
 export function computeDependencies(operators: readonly ComputeOperator[]): string[] {
   return [
     ...new Set(
-      operators.flatMap((operator) => {
+      operators.flatMap((operator): string[] => {
         if (operator.op === 'unionKeys') {
           return operator.sources;
         }

@@ -6,6 +6,7 @@ import {
   hasQueryFieldMapping,
   type FieldDefinition,
   type FieldValue,
+  type QueryDataSourceFieldDefinition,
   type QueryFieldDefinition,
   type QueryRecordListFieldDefinition,
 } from '../fields/field';
@@ -45,7 +46,7 @@ function inputFields<Field extends FieldDefinition>(dataSource: {
     return dataSource.fields;
   }
   return Object.fromEntries(
-    Object.entries(dataSource.fields).filter(([fieldId]) => !produced.has(fieldId)),
+    Object.entries(dataSource.fields).filter(([fieldId]): boolean => !produced.has(fieldId)),
   ) as Record<string, Field>;
 }
 
@@ -58,7 +59,7 @@ function rowContractErrors(
   if (result.ok) {
     return [];
   }
-  return result.issues.map((issue) => rowContractError(issue, rowsPath));
+  return result.issues.map((issue): TypedError => rowContractError(issue, rowsPath));
 }
 
 /** 共享校验的结构化问题 → 指向页面文档数据行的字段契约错误。 */
@@ -153,11 +154,11 @@ export function queryContractErrors(
   const mappedNames = new Set(
     Object.values(dataSource.fields)
       .filter(hasQueryFieldMapping)
-      .map((field) => field.queryField),
+      .map((field): string => field.queryField),
   );
   // DQE keeps the base caption in output_dims, then returns a selected time
   // level under caption(period). Existing base-caption pages remain valid.
-  const dimensions = rawDimensions.map((name) => {
+  const dimensions = rawDimensions.map((name): string => {
     const level = period && `${name}(${period})`;
     return level && mappedNames.has(level) ? level : name;
   });
@@ -229,10 +230,12 @@ function checkQueryInitialSnapshot(
     ...rowContractErrors(
       initial.rows,
       Object.fromEntries(
-        Object.entries(inputFields(dataSource)).map(([id, field]) => [
-          id,
-          queryResultFieldContract(field),
-        ]),
+        Object.entries(inputFields(dataSource)).map(
+          ([id, field]): [string, QueryDataSourceFieldDefinition] => [
+            id,
+            queryResultFieldContract(field),
+          ],
+        ),
       ),
       `${sourcePath}/source/initial/rows`,
     ),
@@ -425,7 +428,7 @@ function levelBindingErrors(
     ];
   }
   const errors: TypedError[] = [];
-  const declared = new Set(levels.map((level) => level.id));
+  const declared = new Set(levels.map((level): string => level.id));
   for (const level of levels) {
     if (binding.levelQueryFields[level.id] === undefined) {
       errors.push(

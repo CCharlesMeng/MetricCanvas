@@ -38,7 +38,7 @@ function filterInput(
   leaf: Extract<Condition, { filter: string }>,
   context: ConditionContext,
 ): ConditionInput {
-  const declaration = context.declarations.find((item) => item.id === leaf.filter);
+  const declaration = context.declarations.find((item): boolean => item.id === leaf.filter);
   if (!declaration) {
     return { status: 'error' };
   }
@@ -116,11 +116,11 @@ export function isConditionValue(value: unknown): value is ConditionValue {
   return (
     Array.isArray(value) &&
     value.every(scalar) &&
-    value.every((item) => typeof item === typeof value[0])
+    value.every((item): boolean => typeof item === typeof value[0])
   );
 }
 export function conditionTestTypeError(test: ConditionTest, value: ConditionValue): boolean {
-  if ('values' in test && test.values.some((item) => typeof item !== typeof test.values[0])) {
+  if ('values' in test && test.values.some((item): boolean => typeof item !== typeof test.values[0])) {
     return true;
   }
   if (test.op === 'isNull' || test.op === 'isNotNull') {
@@ -135,7 +135,7 @@ export function conditionTestTypeError(test: ConditionTest, value: ConditionValu
   if (test.op === 'containsAny' || test.op === 'containsAll') {
     return (
       !Array.isArray(value) ||
-      (value.length > 0 && test.values.some((item) => typeof item !== typeof value[0]))
+      (value.length > 0 && test.values.some((item): boolean => typeof item !== typeof value[0]))
     );
   }
   if (Array.isArray(value)) {
@@ -147,7 +147,7 @@ export function conditionTestTypeError(test: ConditionTest, value: ConditionValu
   } else if ('value' in test) {
     literals = [test.value];
   }
-  return literals.some((item) => typeof item !== typeof value);
+  return literals.some((item): boolean => typeof item !== typeof value);
 }
 export function testConditionValue(test: ConditionTest, value: ConditionValue): boolean {
   if (test.op === 'isNull') {
@@ -175,13 +175,13 @@ export function testConditionValue(test: ConditionTest, value: ConditionValue): 
     case 'ne':
       return value !== test.value;
     case 'in':
-      return test.values.some((item) => item === value);
+      return test.values.some((item): boolean => item === value);
     case 'notIn':
-      return !test.values.some((item) => item === value);
+      return !test.values.some((item): boolean => item === value);
     case 'containsAny':
-      return Array.isArray(value) && test.values.some((item) => value.includes(item));
+      return Array.isArray(value) && test.values.some((item): boolean => value.includes(item));
     case 'containsAll':
-      return Array.isArray(value) && test.values.every((item) => value.includes(item));
+      return Array.isArray(value) && test.values.every((item): boolean => value.includes(item));
     case 'gt':
       return typeof value === 'number' && value > test.value;
     case 'gte':

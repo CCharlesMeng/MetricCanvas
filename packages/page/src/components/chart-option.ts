@@ -5,7 +5,7 @@ import type { JsonObject } from '../query/query-primitives';
 export const chartOptionTypes = ['barChart', 'lineChart', 'pieChart'] as const;
 export type ExtensibleChartType = (typeof chartOptionTypes)[number];
 export const isExtensibleChart = (type: unknown): type is ExtensibleChartType =>
-  chartOptionTypes.some((candidate) => candidate === type);
+  chartOptionTypes.some((candidate): boolean => candidate === type);
 
 const roots = new Set([
   'color',
@@ -166,7 +166,7 @@ function validateOptionCollection(
     errors.push(issue(`${at}/${count}`, `${key} 补丁越界：最多 ${count} 项，不允许新增系列或轴`));
   }
   const protectedKeys = key === 'series' ? ['id', 'name', 'type'] : ['id', 'type'];
-  entries.forEach((entry, index) => {
+  entries.forEach((entry, index): void => {
     const entryPath = Array.isArray(value) ? `${at}/${index}` : at;
     if (!record(entry)) {
       errors.push(issue(entryPath, '补丁成员必须是对象'));
@@ -252,7 +252,7 @@ function validateOptionEntry(
 
 function validateOptionTree(value: unknown, at: string, errors: TypedError[]): void {
   if (Array.isArray(value)) {
-    value.forEach((child, index) => validateOptionTree(child, `${at}/${index}`, errors));
+    value.forEach((child, index): void => validateOptionTree(child, `${at}/${index}`, errors));
     return;
   }
   if (!record(value)) {
@@ -279,7 +279,8 @@ function chartSeriesAxesPolicy(
     type === 'barChart' &&
     Array.isArray(props.series) &&
     props.series.some(
-      (series) => record(series) && (series.kind !== undefined || series.axis !== undefined),
+      (series): boolean =>
+        record(series) && (series.kind !== undefined || series.axis !== undefined),
     );
   const horizontal = type === 'barChart' && !mixed && props.horizontal === true;
   const valueAxes = props.dualAxis === true && (seriesCount > 1 || mixed) ? 2 : 1;
@@ -331,7 +332,7 @@ export function chartOptionErrorsFor(
 
 export function chartOptionErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     if (!record(component.props) || !Object.hasOwn(component.props, 'echartsOption')) {
       return;
     }
@@ -355,7 +356,7 @@ export function chartOptionErrors(document: unknown): TypedError[] {
 /** Exact component positions only: arbitrary similarly named business keys remain ordinary text scope. */
 export function chartOptionScopes(document: unknown): WeakSet<object> {
   const scopes = new WeakSet<object>();
-  walkDocumentComponents(document, (component) => {
+  walkDocumentComponents(document, (component): void => {
     if (!isExtensibleChart(component.type) || !record(component.props)) {
       return;
     }
@@ -375,7 +376,7 @@ export type ChartOption = JsonObject;
 
 export function chartOptionPaths(document: unknown): Map<string, string> {
   const paths = new Map<string, string>();
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     if (isExtensibleChart(component.type) && typeof component.id === 'string') {
       paths.set(component.id, `${path}/props/echartsOption`);
     }
@@ -386,7 +387,7 @@ export function chartOptionPaths(document: unknown): Map<string, string> {
 /** Only used to report unrelated errors alongside a rejected payload, never to render an invalid document. */
 export function withoutChartOptions(document: unknown): unknown {
   const props = new WeakSet<object>();
-  walkDocumentComponents(document, (component) => {
+  walkDocumentComponents(document, (component): void => {
     if (record(component.props)) {
       props.add(component.props);
     }
@@ -400,8 +401,8 @@ export function withoutChartOptions(document: unknown): unknown {
     }
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => !(key === 'echartsOption' && props.has(value)))
-        .map(([key, child]) => [key, copy(child)]),
+        .filter(([key]): boolean => !(key === 'echartsOption' && props.has(value)))
+        .map(([key, child]): [string, unknown] => [key, copy(child)]),
     );
   };
   return copy(document);

@@ -121,7 +121,9 @@ export function materializePageDocument(
         initialWarnings[sourceId] = normalized.warnings;
       }
     } else {
-      errors.push(...normalized.issues.map((issue) => queryRowIssueError(sourceId, issue)));
+      errors.push(
+        ...normalized.issues.map((issue): TypedError => queryRowIssueError(sourceId, issue)),
+      );
     }
   }
 
@@ -245,7 +247,7 @@ function cloneJsonTree(value: unknown): unknown {
     return value;
   }
   return Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, cloneJsonTree(child)]),
+    Object.entries(value).map(([key, child]): [string, unknown] => [key, cloneJsonTree(child)]),
   );
 }
 

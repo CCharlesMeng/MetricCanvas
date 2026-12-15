@@ -141,7 +141,7 @@ export function documentUsesRuntimeBackToolbar(document: unknown): boolean {
 
 /** 内容分区声明的 backdrop 组件；分区最多一个，由页面校验保证。 */
 export function sectionBackdrop(section: PageSection): Component | undefined {
-  return section.components.find((component) => component.layout.layer === 'backdrop');
+  return section.components.find((component): boolean => component.layout.layer === 'backdrop');
 }
 
 export function isDataComponent(component: Component): component is DataComponent {
@@ -219,10 +219,12 @@ export function deriveComponentCapabilities(
   component: Component,
 ): ComponentCapabilities {
   const sourceTypes = new Set(
-    Object.values(component.data ?? {}).flatMap((sourceId) => {
-      const source = page.dataSources[sourceId];
-      return source ? [source.source.type] : [];
-    }),
+    Object.values(component.data ?? {}).flatMap(
+      (sourceId): ('query' | 'pagedJoin' | 'pagedUnion' | 'inline')[] => {
+        const source = page.dataSources[sourceId];
+        return source ? [source.source.type] : [];
+      },
+    ),
   );
   const hasInline = sourceTypes.has('inline');
   const hasQuery = [...sourceTypes].some((type) => type !== 'inline');
@@ -237,12 +239,12 @@ export function deriveComponentCapabilities(
   const props = component.props as { actions?: ComponentAction[]; pagination?: { mode: string } };
   const tableSelection =
     component.type === 'table' &&
-    component.props.columns.some((column) => tableColumnHasSelection(column));
+    component.props.columns.some((column): boolean => tableColumnHasSelection(column));
   const hasStandaloneAction =
     props.actions?.some((action) => 'navigate' in action || 'openDetail' in action) ||
     hasMetricRowAction(component);
   const columnDetail = (columns: TableColumnNode[]): boolean =>
-    columns.some((column) =>
+    columns.some((column): boolean =>
       column.kind === 'group'
         ? columnDetail(column.children)
         : column.openDetail !== undefined ||
@@ -274,7 +276,7 @@ export function deriveComponentCapabilities(
 
 function tableColumnHasSelection(column: TableColumnNode): boolean {
   return column.kind === 'group'
-    ? column.children.some((child) => tableColumnHasSelection(child))
+    ? column.children.some((child): boolean => tableColumnHasSelection(child))
     : column.selection !== undefined;
 }
 
@@ -282,7 +284,8 @@ function hasObservableWrites(page: Page, component: Component): boolean {
   const props = component.props as { actions?: ComponentAction[] };
   if (
     (props.actions ?? []).some(
-      (action) => 'writeFilter' in action && filterHasObservableConsumer(page, action.writeFilter),
+      (action): boolean =>
+        'writeFilter' in action && filterHasObservableConsumer(page, action.writeFilter),
     )
   ) {
     return true;
@@ -291,10 +294,10 @@ function hasObservableWrites(page: Page, component: Component): boolean {
     return false;
   }
   function columns(nodes: TableColumnNode[]): boolean {
-    return nodes.some((node) =>
+    return nodes.some((node): boolean =>
       node.kind === 'group'
         ? columns(node.children)
-        : Object.keys(node.selection?.writes ?? {}).some((id) =>
+        : Object.keys(node.selection?.writes ?? {}).some((id): boolean =>
             filterHasObservableConsumer(page, id),
           ),
     );

@@ -51,7 +51,7 @@ export function dataSourcePaths(
   matches: (dataSource: Json) => boolean,
 ): string[] {
   const dataSources = record(record(document)?.dataSources) ?? {};
-  return Object.entries(dataSources).flatMap(([sourceId, candidate]) => {
+  return Object.entries(dataSources).flatMap(([sourceId, candidate]): string[] => {
     const dataSource = record(candidate);
     return dataSource && matches(dataSource) ? [`/dataSources/${escapePointer(sourceId)}`] : [];
   });
@@ -60,7 +60,7 @@ export function dataSourcePaths(
 /** 扁平与分组结果字段的属性均沿原始 fields 子树定位。 */
 export function resultFieldPropertyPaths(document: unknown, property: string): string[] {
   const dataSources = record(record(document)?.dataSources) ?? {};
-  return Object.entries(dataSources).flatMap(([sourceId, candidate]) => {
+  return Object.entries(dataSources).flatMap(([sourceId, candidate]): string[] => {
     const fields = record(record(candidate)?.fields);
     if (!fields) {
       return [];
@@ -88,7 +88,7 @@ export function filterPaths(document: unknown, matches: (filter: Json) => boolea
   if (!Array.isArray(filters)) {
     return [];
   }
-  return filters.flatMap((candidate, index) => {
+  return filters.flatMap((candidate, index): string[] => {
     const filter = record(candidate);
     return filter && matches(filter) ? [`/filters/${index}`] : [];
   });
@@ -96,7 +96,7 @@ export function filterPaths(document: unknown, matches: (filter: Json) => boolea
 
 export function componentPaths(document: unknown, matches: (component: Json) => boolean): string[] {
   const paths: string[] = [];
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     if (matches(component)) {
       paths.push(path);
     }
@@ -106,12 +106,12 @@ export function componentPaths(document: unknown, matches: (component: Json) => 
 
 export function containsPresentationKey(value: unknown, key: string): boolean {
   if (Array.isArray(value)) {
-    return value.some((item) => containsPresentationKey(item, key));
+    return value.some((item): boolean => containsPresentationKey(item, key));
   }
   const object = record(value);
   return (
     object !== undefined &&
-    (has(object, key) || Object.values(object).some((item) => containsPresentationKey(item, key)))
+    (has(object, key) || Object.values(object).some((item): boolean => containsPresentationKey(item, key)))
   );
 }
 
@@ -144,7 +144,7 @@ function visitMatchedNode(
   paths: string[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((item, index) =>
+    value.forEach((item, index): void =>
       visitMatchedNode(item, `${path}/${index}`, matches, opaque, paths),
     );
     return;
@@ -172,7 +172,7 @@ function visitNamedFormat(
   paths: string[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((child, index) =>
+    value.forEach((child, index): void =>
       visitNamedFormat(child, `${path}/${index}`, key, pattern, paths),
     );
     return;
@@ -202,7 +202,7 @@ export function namedFormatPaths(document: unknown, pattern: RegExp): string[] {
       paths,
     );
   }
-  walkDocumentComponents(document, (component, path) =>
+  walkDocumentComponents(document, (component, path): void =>
     visitNamedFormat(component.props, `${path}/props`, 'format', pattern, paths),
   );
   for (const { path, reference } of [

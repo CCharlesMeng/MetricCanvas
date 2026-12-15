@@ -97,7 +97,7 @@ function migrateDataSourceParamBindings(document: PageDocument): void {
     for (const [id, b] of Object.entries(bindings)) {
       const coveredByFilter =
         b.target === 'dimension' &&
-        Object.values(q.filterBindings ?? {}).some((f) =>
+        Object.values(q.filterBindings ?? {}).some((f): boolean =>
           bindingQueryFields(f).includes(b.queryField),
         );
       if (coveredByFilter) {
@@ -123,7 +123,7 @@ export function migrateParamBindings(
   if (!parsed.ok) {
     return {
       ok: false,
-      issues: parsed.errors.map((e) => ({
+      issues: parsed.errors.map((e): { code: 'INVALID_PAGE'; path: string; message: string } => ({
         code: 'INVALID_PAGE',
         path: e.path,
         message: e.message,
@@ -134,11 +134,13 @@ export function migrateParamBindings(
   if (!normalized.ok) {
     return {
       ok: false,
-      issues: normalized.errors.map((e) => ({
-        code: 'INVALID_PAGE',
-        path: e.path,
-        message: e.message,
-      })),
+      issues: normalized.errors.map(
+        (e): { code: 'INVALID_PAGE'; path: string; message: string } => ({
+          code: 'INVALID_PAGE',
+          path: e.path,
+          message: e.message,
+        }),
+      ),
     };
   }
   const document = normalized.document;
@@ -161,11 +163,13 @@ export function migrateParamBindings(
     ? { ok: true, document, issues: [] }
     : {
         ok: false,
-        issues: verified.errors.map((e) => ({
-          code: 'INVALID_MATERIALIZATION',
-          path: e.path,
-          message: e.message,
-        })),
+        issues: verified.errors.map(
+          (e): { code: 'INVALID_MATERIALIZATION'; path: string; message: string } => ({
+            code: 'INVALID_MATERIALIZATION',
+            path: e.path,
+            message: e.message,
+          }),
+        ),
       };
 }
 

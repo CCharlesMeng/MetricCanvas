@@ -26,12 +26,12 @@ export function nativeIocBindingTargets(
     }
     const leaves = queryLeaves(source.source.query);
     const ids = filters
-      .filter((filter) =>
+      .filter((filter): boolean =>
         leaves.some(
-          (leaf) => leaf.filterBindings?.region && !Object.hasOwn(leaf.filterBindings, filter.id),
+          (leaf): boolean | undefined => leaf.filterBindings?.region && !Object.hasOwn(leaf.filterBindings, filter.id),
         ),
       )
-      .map((filter) => filter.id);
+      .map((filter): string => filter.id);
     if (ids.length) {
       targets.set(id, ids);
     }
@@ -61,13 +61,13 @@ function nativeRuntimeFilter(
     ids.has(filter.id) &&
     filter.overridesFilters?.includes('region')
   ) {
-    return { ...filter, overridesFilters: filter.overridesFilters.filter((id) => id !== 'region') };
+    return { ...filter, overridesFilters: filter.overridesFilters.filter((id): boolean => id !== 'region') };
   }
   if (filter.type !== 'dimension' || !filter.candidates) {
     return filter;
   }
   const dependencies = [...conditionSourceIds(page, filter.candidates.dataSource)].flatMap(
-    (id) => targets.get(id) ?? [],
+    (id): string[] => targets.get(id) ?? [],
   );
   if (!dependencies.length) {
     return filter;
@@ -83,11 +83,11 @@ function nativeRuntimeFilter(
 }
 /** Runtime-only candidate dependencies and Region intersection; authored declarations stay intact. */
 export function nativeIocRuntimePage(page: Page, hasMembershipCandidates: boolean): Page {
-  const ids = new Set(nativeIocFilters(page, hasMembershipCandidates).map((filter) => filter.id));
+  const ids = new Set(nativeIocFilters(page, hasMembershipCandidates).map((filter): string => filter.id));
   if (!ids.size) {
     return page;
   }
   const targets = nativeIocBindingTargets(page, hasMembershipCandidates);
-  const filters = page.filters?.map((filter) => nativeRuntimeFilter(filter, page, targets, ids));
+  const filters = page.filters?.map((filter): FilterDeclaration => nativeRuntimeFilter(filter, page, targets, ids));
   return { ...page, filters };
 }

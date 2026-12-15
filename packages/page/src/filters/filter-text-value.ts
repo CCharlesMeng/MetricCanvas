@@ -117,9 +117,11 @@ export function collectFilterTextValueReferences(document: unknown): FilterTextV
     if (isFilterTextValueReference(value)) {
       usages.push({ path, reference: value, ...(composition ? { composition } : {}) });
     } else if (isTextValueComposition(value)) {
-      value.parts.forEach((part, index) => visit(part, `${path}/parts/${index}`, { path, value }));
+      value.parts.forEach((part, index): void =>
+        visit(part, `${path}/parts/${index}`, { path, value }),
+      );
     } else if (Array.isArray(value)) {
-      value.forEach((child, index) => visit(child, `${path}/${index}`));
+      value.forEach((child, index): void => visit(child, `${path}/${index}`));
     } else if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value)) {
         visit(child, `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`);
@@ -132,7 +134,9 @@ export function filterTextValueErrors(
   document: unknown,
   declarations: readonly FilterDeclaration[],
 ): TypedError[] {
-  const byId = new Map(declarations.map((filter) => [filter.id, filter]));
+  const byId = new Map(
+    declarations.map((filter): [string, FilterDeclaration] => [filter.id, filter]),
+  );
   const errors: TypedError[] = [];
   for (const { path, reference } of collectFilterTextValueReferences(document)) {
     const filter = byId.get(reference.filter);
@@ -181,7 +185,7 @@ export function applyFilterTextValues<T>(
     if (composition) {
       composed.add(composition.path);
       text = composition.value.parts
-        .map((part) => {
+        .map((part): string => {
           if (typeof part === 'string') {
             return part;
           }
@@ -197,7 +201,7 @@ export function applyFilterTextValues<T>(
     const keys = (composition?.path ?? path)
       .slice(1)
       .split('/')
-      .map((key) => key.replaceAll('~1', '/').replaceAll('~0', '~'));
+      .map((key): string => key.replaceAll('~1', '/').replaceAll('~0', '~'));
     projected = replace(projected, keys, text);
   }
   return projected as T;

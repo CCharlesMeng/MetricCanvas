@@ -95,7 +95,7 @@ export function hasRowReshapingCompute(ds: JsonObject): boolean {
     return false;
   }
   return ds.compute.some(
-    (op) =>
+    (op): boolean =>
       isRecord(op) &&
       (op.op === 'distinct' ||
         op.op === 'pivot' ||
@@ -181,7 +181,7 @@ function indexComponents(
   return {
     components,
     tables,
-    mainComponents: components.filter((entry) => !entry.detailViewPath),
+    mainComponents: components.filter((entry): boolean => !entry.detailViewPath),
   };
 }
 
@@ -376,10 +376,12 @@ function hasIocRegionHeaderControl(
     return true;
   }
   return allComponents.some(
-    (entry) =>
+    (entry): boolean =>
       entry.type === 'iocHeader' &&
       Array.isArray(entry.props.components) &&
-      entry.props.components.some((ctrl) => isRecord(ctrl) && ctrl.type === 'regionFilter'),
+      entry.props.components.some(
+        (ctrl): boolean => isRecord(ctrl) && ctrl.type === 'regionFilter',
+      ),
   );
 }
 

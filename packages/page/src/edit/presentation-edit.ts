@@ -89,12 +89,12 @@ function entryTarget(component: Node, target: PresentationTarget): Node | undefi
     case 'toolbar':
       return component.type === 'table' ? props.toolbar?.[target.slot] : undefined;
     case 'link':
-      return only((props.links ?? []).filter((link: Node) => link.href === target.href));
+      return only((props.links ?? []).filter((link: Node): boolean => link.href === target.href));
     case 'action': {
       const actions = component.type === 'button' ? [props.action] : (props.actions ?? []);
       return only(
         actions.filter(
-          (action: Node) =>
+          (action: Node): boolean =>
             target.action in action &&
             (target.action !== 'writeFilter' ||
               !target.filterId ||
@@ -104,7 +104,7 @@ function entryTarget(component: Node, target: PresentationTarget): Node | undefi
     }
     case 'column': {
       const matches: Column[] = [];
-      visitTableColumns<Column>(props.columns ?? [], '', (node) => {
+      visitTableColumns<Column>(props.columns ?? [], '', (node): void => {
         if (
           node.kind !== 'group' &&
           (typeof node.field === 'string' ? node.field : node.field?.field) === target.field
@@ -125,11 +125,11 @@ function childTarget(component: Node, target: PresentationTarget): Node | undefi
       return component.type === 'table' ? props : undefined;
     case 'tab':
       return component.type === 'tabContainer'
-        ? props.tabs.find((tab: Node) => tab.id === target.tabId)
+        ? props.tabs.find((tab: Node): boolean => tab.id === target.tabId)
         : undefined;
     case 'part':
       return component.type === 'text'
-        ? props.parts?.find((part: Node) => part.id === target.partId)
+        ? props.parts?.find((part: Node): boolean => part.id === target.partId)
         : undefined;
     case 'tableColumn':
       return component.type === 'table' ? columnEditTarget(props, target) : undefined;
@@ -147,10 +147,10 @@ export function presentationTarget(
     const key = { section: 'sections', filter: 'filters', sectionGroup: 'sectionGroups' }[
       target.kind
     ];
-    return page[key]?.find((node: Node) => node.id === target.id);
+    return page[key]?.find((node: Node): boolean => node.id === target.id);
   }
   let component: Node | undefined;
-  walkDocumentComponents(document, (node) => {
+  walkDocumentComponents(document, (node): void => {
     if (node.id === target.id) {
       component = node;
     }
@@ -171,7 +171,7 @@ function tableTargets(id: string, props: Props): TargetItem[] {
       });
     }
   }
-  visitTableColumns<Column>(props.columns ?? [], '', (col) => {
+  visitTableColumns<Column>(props.columns ?? [], '', (col): void => {
     if (col.kind === 'group') {
       return;
     }
@@ -230,7 +230,7 @@ export function presentationTargets(document: unknown): TargetItem[] {
       add({ kind, id: node.id }, `${kind} · ${node.id}`);
     }
   }
-  walkDocumentComponents(document, (node) => {
+  walkDocumentComponents(document, (node): void => {
     const id = node.id as string;
     const props = node.props as Props;
     add({ kind: 'component', id }, `${node.type} · ${id}`, node.type === 'button');

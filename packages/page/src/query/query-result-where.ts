@@ -52,7 +52,7 @@ function validateWhereLeaf(
   } else if ('value' in node) {
     values = [node.value];
   }
-  values.forEach((value, index) => {
+  values.forEach((value, index): void => {
     if (!matchesFieldValue(value, field)) {
       fail(
         `${at}/${'values' in node ? `values/${index}` : 'value'}`,
@@ -99,9 +99,9 @@ function matchWhereLeaf(row: Row, node: WhereLeaf): boolean {
     case 'ne':
       return value !== node.value;
     case 'in':
-      return node.values.some((candidate) => candidate === value);
+      return node.values.some((candidate): boolean => candidate === value);
     case 'notIn':
-      return !node.values.some((candidate) => candidate === value);
+      return !node.values.some((candidate): boolean => candidate === value);
     case 'gt':
     case 'gte':
     case 'lt':
@@ -132,7 +132,7 @@ export function queryResultWhereErrors(
         fail(at, '查询输入过滤组合超过4层');
         return;
       }
-      children.forEach((child, index) => visit(child, `${at}/${key}/${index}`, depth + 1));
+      children.forEach((child, index): void => visit(child, `${at}/${key}/${index}`, depth + 1));
       return;
     }
     leaves++;
@@ -174,12 +174,12 @@ export function filterQueryResultRows(
   }
   function match(row: Row, node: QueryResultWhere): boolean {
     if ('all' in node) {
-      return node.all.every((child) => match(row, child));
+      return node.all.every((child): boolean => match(row, child));
     }
     if ('any' in node) {
-      return node.any.some((child) => match(row, child));
+      return node.any.some((child): boolean => match(row, child));
     }
     return matchWhereLeaf(row, node);
   }
-  return rows.filter((row) => match(row, where));
+  return rows.filter((row): boolean => match(row, where));
 }

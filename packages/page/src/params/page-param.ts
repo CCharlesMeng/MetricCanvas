@@ -45,7 +45,7 @@ export function isTextValueComposition(value: unknown): value is TextValueCompos
     Object.keys(node).length === 1 &&
     Array.isArray(node.parts) &&
     node.parts.every(
-      (part) =>
+      (part): boolean =>
         typeof part === 'string' ||
         isTextValueReference(part) ||
         (!!part &&
@@ -71,7 +71,7 @@ export function collectTextValueCompositions(
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((child, index) => visit(child, `${path}/${index}`));
+      value.forEach((child, index): void => visit(child, `${path}/${index}`));
       return;
     }
     if (isTextValueComposition(value)) {
@@ -93,7 +93,7 @@ export function isTextValueReference(value: unknown): value is TextValueReferenc
     return false;
   }
   const keys = Object.keys(value);
-  if (!keys.includes('param') || keys.some((key) => key !== 'param' && key !== 'format')) {
+  if (!keys.includes('param') || keys.some((key): boolean => key !== 'param' && key !== 'format')) {
     return false;
   }
   const candidate = value as { param: unknown; format?: unknown };
@@ -194,7 +194,7 @@ export function collectTextValueReferences(document: unknown): TextValueReferenc
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((item, index) => visit(item, `${path}/${index}`));
+      value.forEach((item, index): void => visit(item, `${path}/${index}`));
       return;
     }
     if (typeof value !== 'object' || value === null) {
@@ -222,7 +222,7 @@ export function pageParamErrors(
   const errors: TypedError[] = [];
   const byId = new Map<string, PageParamDeclaration>();
 
-  declarations.forEach((declaration, index) => {
+  declarations.forEach((declaration, index): void => {
     const path = declaration.path ?? `/params/${index}`;
     if (byId.has(declaration.id)) {
       errors.push(schemaError(`${path}/id`, `页面参数 id 重复:${declaration.id}`));
@@ -250,7 +250,9 @@ export function pageParamErrors(
   });
 
   errors.push(...tableHeaderParamDeclarationErrors(document, byId));
-  const consumed = new Set(tableHeaderParamReferences(document).map((reference) => reference.id));
+  const consumed = new Set(
+    tableHeaderParamReferences(document).map((reference): string => reference.id),
+  );
   function queryConsumers(value: unknown): void {
     if (!value || typeof value !== 'object') {
       return;
@@ -324,7 +326,7 @@ export function pageParamErrors(
     }
   }
 
-  declarations.forEach((declaration, index) => {
+  declarations.forEach((declaration, index): void => {
     if (consumed.has(declaration.id)) {
       return;
     }
@@ -366,7 +368,7 @@ function matchesDimensionParam(value: unknown, declaration: PageParamDeclaration
   return (
     Array.isArray(value) &&
     value.length > 0 &&
-    value.every((item) => typeof item === 'string' && item.length > 0) &&
+    value.every((item): boolean => typeof item === 'string' && item.length > 0) &&
     new Set(value).size === value.length
   );
 }

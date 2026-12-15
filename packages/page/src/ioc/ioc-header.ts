@@ -28,7 +28,7 @@ export function iocHeaderErrors(page: Page): TypedError[] {
   }
   for (const key of ['tags', 'facts'] as const) {
     const ids = new Set<string>();
-    identity?.[key]?.forEach((item, index) => {
+    identity?.[key]?.forEach((item, index): void => {
       if (ids.has(item.id)) {
         issue(`${base}/identity/${key}/${index}/id`, '身份项 id 重复');
       }
@@ -38,8 +38,8 @@ export function iocHeaderErrors(page: Page): TypedError[] {
   errors.push(...iocRegionErrors(page, base));
   const placed = new Set(header.filterIds ?? []);
   errors.push(...iocHeaderFilterRowErrors(header.filterRows, placed, base));
-  header.filterIds?.forEach((id, index) => {
-    const filter = page.filters?.find((f) => f.id === id);
+  header.filterIds?.forEach((id, index): void => {
+    const filter = page.filters?.find((f): boolean => f.id === id);
     if (!filter || filter.visible === false) {
       issue(
         header.components ? `${base}/components/${index}` : `${base}/filterIds/${index}`,
@@ -47,7 +47,7 @@ export function iocHeaderErrors(page: Page): TypedError[] {
       );
     }
   });
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type === 'filterGroup' && placed.has(component.props.filterId)) {
       issue(`${base}/filterIds`, '筛选按钮组不能被 IOC 页头重复认领');
     }
@@ -57,7 +57,7 @@ export function iocHeaderErrors(page: Page): TypedError[] {
     if (component.props.variant === 'projectDetail' || path === '/sections/0/components/0') {
       issue(path, 'IOC 页头不能与首个业务 reportHeader 重复承担页面身份');
     }
-    if (component.props.filterIds?.some((id) => placed.has(id))) {
+    if (component.props.filterIds?.some((id): boolean => placed.has(id))) {
       issue(`${path}/props/filterIds`, '筛选不能被多个页头认领');
     }
   });
@@ -75,8 +75,8 @@ function iocHeaderFilterRowErrors(
   const path = base + '/filterRows';
   const assigned = new Set<string>();
   const errors: TypedError[] = [];
-  rows.forEach((row, rowIndex) =>
-    row.filterIds.forEach((id, filterIndex) => {
+  rows.forEach((row, rowIndex): void =>
+    row.filterIds.forEach((id, filterIndex): void => {
       const reference = `${path}/${rowIndex}/filterIds/${filterIndex}`;
       if (!claimed.has(id)) {
         errors.push({
@@ -100,7 +100,7 @@ function iocHeaderFilterRowErrors(
 /** IOC business Region is a reserved public input; ordinary dimension filters are unchanged. */
 function iocRegionErrors(page: Page, base: string): TypedError[] {
   const filters = page.filters ?? [];
-  const index = filters.findIndex((filter) => filter.id === 'region');
+  const index = filters.findIndex((filter): boolean => filter.id === 'region');
   if (index < 0) {
     return [];
   }
@@ -146,10 +146,10 @@ function iocRegionErrors(page: Page, base: string): TypedError[] {
 }
 
 function duplicatedRegionLevel(page: Page, region: DimensionFilterDeclaration): boolean {
-  const dimensions = new Set(region.hierarchy?.map((level) => level.dimension));
+  const dimensions = new Set(region.hierarchy?.map((level): string => level.dimension));
   return (
     page.filters?.some(
-      (other) =>
+      (other): boolean =>
         other.id !== 'region' &&
         other.visible !== false &&
         other.type === 'dimension' &&
@@ -164,7 +164,7 @@ function componentPlacementErrors(page: Page): TypedError[] {
   let count = 0;
   const fail = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'iocHeader') {
       return;
     }
@@ -187,19 +187,21 @@ function componentPlacementErrors(page: Page): TypedError[] {
 
 /** Runs before text resolution, preserving declaration intent and raw error paths. */
 export function emptyIocHeaderErrors(document: unknown): TypedError[] {
-  return headerDeclarations(document).flatMap(({ props, path }) => {
-    const header = props as IocHeaderDeclaration;
-    const identity = header.identity;
-    const populated =
-      identity?.title ||
-      identity?.code ||
-      identity?.description ||
-      identity?.tags?.length ||
-      identity?.facts?.length ||
-      iocHeaderFilterIds(header).length ||
-      header.back;
-    return populated
-      ? []
-      : [{ type: 'SCHEMA_ERROR' as const, path, message: 'IOC 页头需要身份、筛选或返回意图' }];
-  });
+  return headerDeclarations(document).flatMap(
+    ({ props, path }): { type: 'SCHEMA_ERROR'; path: string; message: string }[] => {
+      const header = props as IocHeaderDeclaration;
+      const identity = header.identity;
+      const populated =
+        identity?.title ||
+        identity?.code ||
+        identity?.description ||
+        identity?.tags?.length ||
+        identity?.facts?.length ||
+        iocHeaderFilterIds(header).length ||
+        header.back;
+      return populated
+        ? []
+        : [{ type: 'SCHEMA_ERROR' as const, path, message: 'IOC 页头需要身份、筛选或返回意图' }];
+    },
+  );
 }

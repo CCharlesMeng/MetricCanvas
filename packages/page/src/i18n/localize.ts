@@ -66,7 +66,7 @@ export function localizePageDocument<T>(page: T, locale?: string): T {
   const cloned = cloneJson(page);
 
   walkLocalizableTexts(cloned, {
-    onText(entry) {
+    onText(entry): void {
       const translated = lookupTranslation(entry, bundle, builtin);
       if (translated === undefined) {
         return;
@@ -109,7 +109,7 @@ export function localizeFilterTextUsages(
   }
   const bundle = resolveLocaleBundle(page?.i18n?.locales, targetLocale);
   const builtin = builtinGlossaryFor(targetLocale);
-  return usages.map((usage) => {
+  return usages.map((usage): FilterTextValueUsage => {
     if (!usage.composition) {
       return usage;
     }
@@ -176,7 +176,7 @@ export function extractPageI18n(
   const grouped = new Map<string, PendingI18nItem>();
 
   walkLocalizableTexts(document, {
-    onText(entry) {
+    onText(entry): void {
       if (!needsLocalization(entry.source, locale)) {
         return;
       }
@@ -213,7 +213,7 @@ export function extractPageI18n(
   const pending: PendingI18nItem[] = [];
   for (const [source, item] of grouped.entries()) {
     const allOverridden = item.overridePaths.every(
-      (p) => existing?.overrides && Object.hasOwn(existing.overrides, p),
+      (p): boolean | undefined => existing?.overrides && Object.hasOwn(existing.overrides, p),
     );
     if (allOverridden || (existing?.messages && Object.hasOwn(existing.messages, source))) {
       coveredByPage++;
@@ -224,7 +224,9 @@ export function extractPageI18n(
     }
   }
 
-  const staleKeys = Object.keys(existing?.messages ?? {}).filter((key) => !grouped.has(key));
+  const staleKeys = Object.keys(existing?.messages ?? {}).filter(
+    (key): boolean => !grouped.has(key),
+  );
   pending.sort((a, b): number => a.source.localeCompare(b.source, 'zh-CN'));
   return {
     locale,
@@ -272,7 +274,7 @@ function collectUsedEntries(
   const sources = new Set<string>();
   const overridePaths = new Set<string>();
   walkLocalizableTexts(document, {
-    onText(entry) {
+    onText(entry): void {
       overridePaths.add(entry.overridePath);
       if (needsLocalization(entry.source, locale)) {
         sources.add(entry.source);
@@ -463,7 +465,7 @@ function collectRenderResiduals(
   }
   const localized = localizePageDocument(document as Page, locale);
   walkLocalizableTexts(localized, {
-    onText(entry) {
+    onText(entry): void {
       if (CJK_PATTERN.test(entry.source)) {
         issues.push({
           kind: 'residual-cjk',
@@ -502,7 +504,7 @@ export function checkPageI18n(
   const seenOverrides = new Set<string>();
 
   walkLocalizableTexts(document, {
-    onText(entry) {
+    onText(entry): void {
       seenOverrides.add(entry.overridePath);
       if (!needsLocalization(entry.source, locale)) {
         return;
@@ -608,7 +610,7 @@ export function mineGlossaryCandidates(
   for (const { id, document } of documents) {
     const seen = new Set<string>();
     walkLocalizableTexts(document, {
-      onText(entry) {
+      onText(entry): void {
         if (CJK_PATTERN.test(entry.source)) {
           seen.add(entry.source);
         }
@@ -626,7 +628,7 @@ export function mineGlossaryCandidates(
     }
   }
   return [...map.entries()]
-    .filter(([, pages]) => pages.size >= minPages)
+    .filter(([, pages]): boolean => pages.size >= minPages)
     .map(([source, pages]) => ({
       source,
       pageCount: pages.size,

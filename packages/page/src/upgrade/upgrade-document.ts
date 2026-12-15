@@ -62,7 +62,7 @@ function semanticMigrationErrors(document: JsonObject): TypedError[] {
     );
   }
   if (['6.13', '6.14'].includes(String(document.schemaVersion))) {
-    walkDocumentComponents(document, (component, path) => {
+    walkDocumentComponents(document, (component, path): void => {
       const ids = object(component.props)?.filterIds;
       if (component.type === 'reportHeader' && Array.isArray(ids) && ids.length) {
         errors.push(

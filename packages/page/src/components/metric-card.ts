@@ -47,12 +47,12 @@ function metricCodePlacementErrors(page: Page): TypedError[] {
 
 function metricCardRowDefinitionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'metricCard') {
       return;
     }
     for (const key of ['rows', 'secondaryRows'] as const) {
-      component.props[key]?.forEach((row, index) => {
+      component.props[key]?.forEach((row, index): void => {
         if (row.showDefinition !== true) {
           return;
         }
@@ -109,7 +109,7 @@ function hasTipLabel(value: unknown): boolean {
 
 export function metricCardTipTitleErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'metricCard' || component.props.tipCode === undefined) {
       return;
     }
@@ -144,16 +144,16 @@ export function hasMetricRowAction(component: Component): boolean {
   }
   const { rows, secondaryRows = [] } = component.props;
   return [...rows, ...secondaryRows].some(
-    (row) =>
+    (row): boolean =>
       row.action !== undefined ||
-      (row.changes?.some((change) => change.action !== undefined) ?? false),
+      (row.changes?.some((change): boolean => change.action !== undefined) ?? false),
   );
 }
 
 function findFilterTableColumn(columns: TableColumn[], field: string): TableColumn | undefined {
-  return columns.find((column) =>
+  return columns.find((column): boolean =>
     fieldBindingLeaves(column.field).some(
-      (leaf) => fieldSlot(leaf) === 'main' && fieldName(leaf) === field,
+      (leaf): boolean => fieldSlot(leaf) === 'main' && fieldName(leaf) === field,
     ),
   );
 }
@@ -164,7 +164,7 @@ function filterTableActionErrors(
   targetPath: string,
 ): TypedError[] {
   const target = flattenPageComponents(page).find(
-    (component) => component.id === targetSpec.componentId,
+    (component): boolean => component.id === targetSpec.componentId,
   );
   if (target?.type !== 'table') {
     return [
@@ -188,8 +188,8 @@ function filterTableActionErrors(
   if (!column.enumValues) {
     return [];
   }
-  const allowed = new Set(column.enumValues.map((item) => item.value));
-  const invalid = targetSpec.values.some((value) => !allowed.has(value));
+  const allowed = new Set(column.enumValues.map((item): string | number => item.value));
+  const invalid = targetSpec.values.some((value): boolean => !allowed.has(value));
   return invalid
     ? [
         {
@@ -211,15 +211,15 @@ function metricRowActionErrors(
     const { componentId, tabId } = action.selectTab;
     const targetPath = `${actionPath}/selectTab`;
     const target = page.sections
-      .flatMap((section) => section.components)
-      .find((component) => component.id === componentId);
+      .flatMap((section): Component[] => section.components)
+      .find((component): boolean => component.id === componentId);
     if (target?.type !== 'tabContainer') {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `${targetPath}/componentId`,
         message: 'selectTab 必须引用当前页的 Tab 容器',
       });
-    } else if (!target.props.tabs.some((tab) => tab.id === tabId)) {
+    } else if (!target.props.tabs.some((tab): boolean => tab.id === tabId)) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `${targetPath}/tabId`,
@@ -232,9 +232,9 @@ function metricRowActionErrors(
   }
   if (action.scrollTo !== undefined) {
     const hasComponent = flattenPageComponents(page).some(
-      (component) => component.id === action.scrollTo,
+      (component): boolean => component.id === action.scrollTo,
     );
-    const hasSection = page.sections.some((section) => section.id === action.scrollTo);
+    const hasSection = page.sections.some((section): boolean => section.id === action.scrollTo);
     if (!hasComponent && !hasSection) {
       errors.push({
         type: 'SCHEMA_ERROR',

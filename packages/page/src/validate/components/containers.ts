@@ -20,7 +20,7 @@ function checkAiSummaryRelatedEntry(
   }
   const fields = resolveDataSourceFields(source);
   const seen = new Set<string>();
-  related.fields.forEach((binding, fieldIndex) => {
+  related.fields.forEach((binding, fieldIndex): void => {
     const fieldPath = `${relatedPath}/fields/${fieldIndex}`;
     if (!Object.hasOwn(fields, binding.field)) {
       ctx.errors.push(
@@ -71,7 +71,7 @@ export function validateTabContainer(
   component: Extract<Component, { type: 'tabContainer' }>,
 ): void {
   const tabIds = new Set<string>();
-  component.props.tabs.forEach((tab, tabIndex) => {
+  component.props.tabs.forEach((tab, tabIndex): void => {
     if (tabIds.has(tab.id)) {
       ctx.errors.push(
         schemaError(`${ctx.componentPath}/props/tabs/${tabIndex}/id`, `Tab id 重复:${tab.id}`),

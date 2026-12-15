@@ -1,3 +1,4 @@
+import type { JsonValue } from '../query/query-primitives';
 import { dqeRecord, isObjectDqeItem } from '../query/dqe-object';
 import { ordinaryQuery, hasQuerySelection } from '../query/query-selection';
 import { isPeriodSelection, resolvePeriodSelection, type PeriodRange } from '../period/period-filter';
@@ -39,7 +40,7 @@ export function collectParameterCandidates(
 ): Pick<PageParamExtraction, 'candidates' | 'skipped'> {
   const queries = Object.keys(source.dataSources)
     .filter(
-      (id) =>
+      (id): boolean =>
         source.dataSources[id].source.type === 'query' &&
         !hasQuerySelection(
           (source.dataSources[id].source as { query: import('../query').PageQuery }).query,
@@ -48,7 +49,7 @@ export function collectParameterCandidates(
     .sort();
   const groups = new Map<string, ParameterCandidate>();
   const skipped: Skipped = [];
-  const add: AddCandidate = (identity, declaration, value, location) => {
+  const add: AddCandidate = (identity, declaration, value, location): void => {
     const signature = canonicalizeJson({ identity, type: declaration.type, value });
     const group = groups.get(signature) ?? {
       id: '',
@@ -71,7 +72,7 @@ export function collectParameterCandidates(
       collectFilterCandidates(source, queries, filter, add, skipped);
     }
   }
-  const occupied = new Set(pageParamDeclarations(source.params).map((p) => p.id));
+  const occupied = new Set(pageParamDeclarations(source.params).map((p): string => p.id));
   const candidates = [...groups.values()].sort((a, b): number =>
     a.identity.localeCompare(b.identity, 'en'),
   );
@@ -132,13 +133,13 @@ interface SimpleDimension {
 function simpleDimension(dim: unknown, dims: readonly unknown[]): dim is SimpleDimension {
   return (
     record(dim) &&
-    !Object.keys(dim).some((k) => !['dim_name', 'dim_value_list'].includes(k)) &&
+    !Object.keys(dim).some((k): boolean => !['dim_name', 'dim_value_list'].includes(k)) &&
     typeof dim.dim_name === 'string' &&
     Array.isArray(dim.dim_value_list) &&
     !!dim.dim_value_list.length &&
-    dim.dim_value_list.every((value: unknown) => typeof value === 'string' && value.length) &&
+    dim.dim_value_list.every((value: unknown): number | false => typeof value === 'string' && value.length) &&
     new Set(dim.dim_value_list).size === dim.dim_value_list.length &&
-    dims.filter((value) => record(value) && value.dim_name === dim.dim_name).length === 1
+    dims.filter((value): boolean => record(value) && value.dim_name === dim.dim_name).length === 1
   );
 }
 
@@ -158,14 +159,14 @@ function collectDimensionCandidate(
     return;
   }
   const typed = Object.values(source.dataSources[id].fields).find(
-    (field) => field.type === 'date' && 'queryField' in field && field.queryField === dim.dim_name,
+    (field): boolean => field.type === 'date' && 'queryField' in field && field.queryField === dim.dim_name,
   );
   const dateField =
     context.timePointFields?.[id]?.[dim.dim_name] ??
     (typed ? { granularity: 'date' as const } : undefined);
   if (
     Object.values(query.filterBindings ?? {}).some(
-      (b) => b.target === 'timePoint' && b.queryField === dim.dim_name,
+      (b): boolean => b.target === 'timePoint' && b.queryField === dim.dim_name,
     )
   ) {
     return;
@@ -291,7 +292,7 @@ function initialFilterValue(
   granularity: 'month' | 'date',
 ): TimeRangeParamValue | undefined {
   const existing = filter.initialParam
-    ? pageParamDeclarations(source.params).find((p) => p.id === filter.initialParam)
+    ? pageParamDeclarations(source.params).find((p): boolean => p.id === filter.initialParam)
     : undefined;
   const period = absoluteFilterPeriod(filter, granularity);
   if (period) {
@@ -391,12 +392,12 @@ function assignCandidateId(
   occupied: Set<string>,
 ): void {
   const previous = context.previousCandidates?.find(
-    (p) =>
+    (p): boolean =>
       p.identity === candidate.identity &&
       canonicalizeJson(p.locations) === canonicalizeJson(candidate.locations),
   );
-  const filterId = candidate.locations.find((l) => l.filterId)?.filterId;
-  const existing = source.filters?.find((f) => f.id === filterId && 'initialParam' in f);
+  const filterId = candidate.locations.find((l): string | undefined => l.filterId)?.filterId;
+  const existing = source.filters?.find((f): boolean => f.id === filterId && 'initialParam' in f);
   candidate.existingParamId =
     existing && 'initialParam' in existing ? existing.initialParam : undefined;
   const base = candidate.existingParamId ?? previous?.id ?? candidateHint(candidate);
@@ -423,8 +424,8 @@ function finalizeCandidate(
     candidate.dateForm =
       `${candidate.declaration.granularity}${original.start === original.end ? '' : 'Range'}` as ParameterCandidate['dateForm'];
   }
-  candidate.coveredQueries = [...new Set(candidate.locations.map((l) => l.dataSourceId))].sort();
-  candidate.uncoveredQueries = queries.filter((id) => !candidate.coveredQueries.includes(id));
+  candidate.coveredQueries = [...new Set(candidate.locations.map((l): string => l.dataSourceId))].sort();
+  candidate.uncoveredQueries = queries.filter((id): boolean => !candidate.coveredQueries.includes(id));
   candidate.defaultSelected =
     candidate.coveredQueries.length > 1 && candidate.coveredQueries.length > queries.length / 2;
 }
@@ -443,15 +444,15 @@ function collectObjectCandidates(
   if (!Array.isArray(fields)) {
     return;
   }
-  const projected = fields.map((value) => {
+  const projected = fields.map((value): { dim_name: JsonValue; dim_value_list: JsonValue } => {
     const field = dqeRecord(value);
     return { dim_name: field.field_name, dim_value_list: field.value_list };
   });
-  fields.forEach((value, index) => {
+  fields.forEach((value, index): void => {
     const field = dqeRecord(value);
     const path = `${base}/fields/${index}/value_list`;
     if (
-      Object.keys(field).some((key) => !['field_name', 'value_list', 'operator'].includes(key)) ||
+      Object.keys(field).some((key): boolean => !['field_name', 'value_list', 'operator'].includes(key)) ||
       (field.operator !== undefined && field.operator !== '=')
     ) {
       skipped.push({

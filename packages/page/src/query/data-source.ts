@@ -66,7 +66,7 @@ export type DataSourceMode = 'inline' | 'query' | 'mixed';
 
 export function dataSourceMode(dataSources: DataSources): DataSourceMode {
   const kinds = new Set(
-    Object.values(dataSources).map((dataSource) =>
+    Object.values(dataSources).map((dataSource): 'query' | 'inline' =>
       dataSource.source.type === 'inline' ? 'inline' : 'query',
     ),
   );

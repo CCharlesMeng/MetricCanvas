@@ -110,7 +110,7 @@ function checkDimensionFilter(
 ): void {
   const hierarchy = filter.hierarchy ?? [];
   const levelIds = new Set<string>();
-  hierarchy.forEach((level, levelIndex) => {
+  hierarchy.forEach((level, levelIndex): void => {
     if (levelIds.has(level.id)) {
       errors.push(schemaError(`${path}/hierarchy/${levelIndex}/id`, `层级 id 重复:${level.id}`));
     }
@@ -139,8 +139,8 @@ function checkDimensionFilter(
 
 export function filterDependsOnErrors(filters: FilterDeclaration[]): TypedError[] {
   const errors: TypedError[] = [];
-  const byId = new Map(filters.map((filter) => [filter.id, filter]));
-  filters.forEach((filter, index) => {
+  const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
+  filters.forEach((filter, index): void => {
     if (filter.type !== 'dimension' || !filter.dependsOn) {
       return;
     }
@@ -182,12 +182,12 @@ function hasDependsOnCycle(startId: string, byId: ReadonlyMap<string, FilterDecl
 /** 隐藏层级切换器时，必须有地图承担下钻；否则用户没有任何切层入口。 */
 export function hiddenHierarchyPickerErrors(page: Page): TypedError[] {
   const mapFilters = new Set<string>();
-  walkPageComponents(page, (component) => {
+  walkPageComponents(page, (component): void => {
     if (component.type === 'mapChart' && component.props.hierarchyFilter) {
       mapFilters.add(component.props.hierarchyFilter);
     }
   });
-  return (page.filters ?? []).flatMap((filter, index) =>
+  return (page.filters ?? []).flatMap((filter, index): TypedError[] =>
     filter.type === 'dimension' && filter.hierarchyPicker === 'hidden' && !mapFilters.has(filter.id)
       ? [
           schemaError(

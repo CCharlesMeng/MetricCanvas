@@ -98,7 +98,7 @@ export function pageI18nErrors(document: unknown): TypedError[] {
   }
   const overrideSourceMap = new Map<string, string>();
   walkLocalizableTexts(document, {
-    onText(entry) {
+    onText(entry): void {
       overrideSourceMap.set(entry.overridePath, entry.source);
     },
   });

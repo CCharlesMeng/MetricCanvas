@@ -29,7 +29,7 @@ function checkMetricRowLinks(
   hasValueAction: boolean,
   errors: TypedError[],
 ): void {
-  rows?.forEach((row, rowIndex) => {
+  rows?.forEach((row, rowIndex): void => {
     if (row.link === true && !row.action && !hasValueAction) {
       errors.push(
         schemaError(
@@ -46,11 +46,11 @@ function checkMetricRowGroup(
   component: Extract<Component, { type: 'metricCard' }>,
   rowsKey: 'rows' | 'secondaryRows',
 ): void {
-  (component.props[rowsKey] ?? []).forEach((row, rowIndex) => {
+  (component.props[rowsKey] ?? []).forEach((row, rowIndex): void => {
     const rowPath = `${ctx.componentPath}/props/${rowsKey}/${rowIndex}`;
     ctx.errors.push(...metricCardSelectTabErrors(ctx.page, row, rowPath));
     checkBinding(ctx, row.valueField, `${rowPath}/valueField`, 'measure');
-    (row.changes ?? []).forEach((change, changeIndex) => {
+    (row.changes ?? []).forEach((change, changeIndex): void => {
       const changePath = `${rowPath}/changes/${changeIndex}`;
       ctx.errors.push(...metricCardChangeActionErrors(ctx.page, change, changePath));
       checkBinding(ctx, change.field, `${changePath}/field`, 'measure');
@@ -103,7 +103,7 @@ export function validateKeyValuePanel(
   ctx: ComponentValidationContext,
   component: Extract<Component, { type: 'keyValuePanel' }>,
 ): void {
-  component.props.items.forEach((item, index) =>
+  component.props.items.forEach((item, index): void =>
     checkBinding(ctx, item.field, `${ctx.componentPath}/props/items/${index}/field`),
   );
 }
@@ -118,7 +118,7 @@ export function validateCategoryBreakdown(
     `${ctx.componentPath}/props/categoryField`,
     'dimension',
   );
-  component.props.columns.forEach((column, index) =>
+  component.props.columns.forEach((column, index): void =>
     checkBinding(ctx, column.field, `${ctx.componentPath}/props/columns/${index}/field`, 'measure'),
   );
   ctx.errors.push(...categorySwatchErrors(ctx.page, component, ctx.componentPath));
@@ -253,7 +253,7 @@ export function validateRankingDetailCard(
       'measure',
     );
   }
-  (component.props.badgeFields ?? []).forEach((field, index) =>
+  (component.props.badgeFields ?? []).forEach((field, index): void =>
     checkBinding(ctx, field, `${ctx.componentPath}/props/badgeFields/${index}`, 'dimension'),
   );
   if (component.props.descriptionField) {
@@ -300,7 +300,7 @@ function categorySwatchErrors(
   }
 
   let shared = false;
-  walkPageComponents(page, (candidate) => {
+  walkPageComponents(page, (candidate): void => {
     if (candidate.type !== 'pieChart') {
       return;
     }

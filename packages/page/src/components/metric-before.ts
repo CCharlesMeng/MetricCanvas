@@ -37,10 +37,10 @@ function validateSectionBeforeContext(
   if (section.columnTracks !== undefined) {
     fail('before 使用默认 12 列，不与 columnTracks 混用');
   }
-  if (components.some((item) => object(item.layout).layer === 'backdrop')) {
+  if (components.some((item): boolean => object(item.layout).layer === 'backdrop')) {
     fail('before 不与 backdrop 混用');
   }
-  if (components.some((item) => object(item.layout).connectPrevious === true)) {
+  if (components.some((item): boolean => object(item.layout).connectPrevious === true)) {
     fail('before 不与 connectPrevious 混用');
   }
   if (index > 0 && components[index - 1]?.type !== 'metricCard') {
@@ -84,7 +84,7 @@ export function metricBeforeErrors(document: unknown): TypedError[] {
   const page = object(document);
   const sections = Array.isArray(page.sections) ? page.sections : [];
   const errors: TypedError[] = [];
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     validateMetricBeforeEntry(page, sections, component, path, errors);
   });
   return errors;
@@ -92,7 +92,7 @@ export function metricBeforeErrors(document: unknown): TypedError[] {
 
 /** 可选文本参数缺席时释放整个连接声明；仅作用于物化副本。 */
 export function removeAbsentMetricBefore(document: unknown): void {
-  walkDocumentComponents(document, (component) => {
+  walkDocumentComponents(document, (component): void => {
     const layout = object(component.layout);
     const before = object(layout.before);
     if (

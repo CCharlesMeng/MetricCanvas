@@ -13,11 +13,13 @@ export function pagedJoinProjectionFields(
   data: PagedJoinDataSource,
 ): PagedJoinDataSource['fields'] {
   const outputs = new Set(computeOutputFields(data.compute ?? []));
-  return Object.fromEntries(Object.entries(data.fields).filter(([id]) => !outputs.has(id)));
+  return Object.fromEntries(
+    Object.entries(data.fields).filter(([id]): boolean => !outputs.has(id)),
+  );
 }
 
 export function pagedJoinHasComparison(page: Page, data: PagedJoinDataSource): boolean {
-  return Object.values(data.source.members).some((member) => {
+  return Object.values(data.source.members).some((member): boolean => {
     const source = page.dataSources[member.source];
     return source?.source.type === 'query' && hasPeriodComparison(source.source.query);
   });
@@ -38,7 +40,7 @@ export function pagedJoinComputeErrors(
     error(`${path}/compute`, '组合逐行计算只支持无 records 的查询分页分支');
   }
   const available = new Set(Object.keys(data.source.projection));
-  operators.forEach((op, index) => {
+  operators.forEach((op, index): void => {
     const location = `${path}/compute/${index}`;
     const inputs = op.op === 'delta' ? [op.minuend, op.subtrahend] : [op.numerator, op.denominator];
     for (const field of inputs) {
@@ -56,7 +58,7 @@ export function pagedJoinComputeErrors(
     available.add(op.output);
   });
   const outputs = new Set(computeOutputFields(operators));
-  walkPageComponents(page, (component, location) => {
+  walkPageComponents(page, (component, location): void => {
     if (component.type === 'table' && component.data.main === id) {
       computedColumnErrors(component.props.columns, outputs, location, error);
     }
@@ -69,7 +71,7 @@ function computedColumnErrors(
   path: string,
   error: ErrorReporter,
 ): void {
-  columns.forEach((column, index) => {
+  columns.forEach((column, index): void => {
     const location = `${path}/props/columns/${index}`;
     if (column.kind === 'group') {
       computedColumnErrors(column.children, outputs, location, error);

@@ -21,7 +21,7 @@ export function upgradeIocHeader(document: JsonObject, changes: MigrationChange[
     return [migrationError('/sections', '页头迁移需要合法的分区数组')];
   }
   const headers: string[] = [];
-  walkDocumentComponents(document, (component, path) => {
+  walkDocumentComponents(document, (component, path): void => {
     if (component.type === 'iocHeader') {
       headers.push(path);
     }
@@ -30,12 +30,12 @@ export function upgradeIocHeader(document: JsonObject, changes: MigrationChange[
     return [migrationError(headers[0], '不能混写新组件与旧根级 IOC 页头')];
   }
   const ids = new Set<string>(
-    sections.flatMap((section) => {
+    sections.flatMap((section): string[] => {
       const id = object(section)?.id;
       return typeof id === 'string' ? [id] : [];
     }),
   );
-  walkDocumentComponents(document, (component) => {
+  walkDocumentComponents(document, (component): void => {
     if (typeof component.id === 'string') {
       ids.add(component.id);
     }

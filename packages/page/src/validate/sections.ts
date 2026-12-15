@@ -21,7 +21,7 @@ export function sectionColumnTrackErrors(section: PageSection, sectionIndex: num
   if (columnCount === undefined) {
     return [];
   }
-  return section.components.flatMap((component, componentIndex) =>
+  return section.components.flatMap((component, componentIndex): TypedError[] =>
     component.type !== 'iocHeader' &&
     component.layout.layer !== 'backdrop' &&
     component.layout.span > columnCount
@@ -45,7 +45,7 @@ export function sectionLayerErrors(section: PageSection, sectionIndex: number): 
   const errors: TypedError[] = [];
   const basePath = `/sections/${sectionIndex}/components`;
 
-  walkComponents(section.components, basePath, (component, path) => {
+  walkComponents(section.components, basePath, (component, path): void => {
     if (component.layout.layer === undefined) {
       return;
     }
@@ -56,13 +56,15 @@ export function sectionLayerErrors(section: PageSection, sectionIndex: number): 
     }
   });
 
-  const backdrops = section.components.filter((component) => component.layout.layer === 'backdrop');
+  const backdrops = section.components.filter(
+    (component): boolean => component.layout.layer === 'backdrop',
+  );
   if (backdrops.length === 0) {
     return errors;
   }
 
   if (backdrops.length > 1) {
-    section.components.forEach((component, index) => {
+    section.components.forEach((component, index): void => {
       if (component.layout.layer !== 'backdrop') {
         return;
       }
@@ -97,12 +99,12 @@ export function sectionNavigationErrors(page: Page, sectionIds: ReadonlySet<stri
   const errors: TypedError[] = [];
   const groupIds = new Set<string>();
   const groupedSections = new Set<string>();
-  (page.sectionGroups ?? []).forEach((group, index) => {
+  (page.sectionGroups ?? []).forEach((group, index): void => {
     if (groupIds.has(group.id)) {
       errors.push(schemaError(`/sectionGroups/${index}/id`, '内容分区组 id 重复'));
     }
     groupIds.add(group.id);
-    group.sectionIds.forEach((id, childIndex) => {
+    group.sectionIds.forEach((id, childIndex): void => {
       const path = `/sectionGroups/${index}/sectionIds/${childIndex}`;
       if (!sectionIds.has(id)) {
         errors.push(schemaError(path, '内容分区组引用了不存在的分区'));
@@ -119,14 +121,16 @@ export function sectionNavigationErrors(page: Page, sectionIds: ReadonlySet<stri
   if (
     page.sectionGroupParam !== undefined &&
     (!page.sectionGroups?.length ||
-      !page.params?.some((param) => param.id === page.sectionGroupParam && param.type === 'string'))
+      !page.params?.some(
+        (param): boolean => param.id === page.sectionGroupParam && param.type === 'string',
+      ))
   ) {
     errors.push(
       schemaError('/sectionGroupParam', '内容组初值必须引用已声明的 string 页面参数且存在内容组'),
     );
   }
   const anchored = new Set<string>();
-  (page.sectionAnchors ?? []).forEach((anchor, index) => {
+  (page.sectionAnchors ?? []).forEach((anchor, index): void => {
     if (!sectionIds.has(anchor.sectionId) || anchored.has(anchor.sectionId)) {
       errors.push(schemaError(`/sectionAnchors/${index}/sectionId`, '锚点分区不存在或重复'));
     }
@@ -150,15 +154,15 @@ function collectBaseSources(page: Page): Set<string> {
   walkPageComponents(
     {
       sections: page.sections,
-      detailViews: page.detailViews?.filter((view) => view.mode === 'snapshot'),
+      detailViews: page.detailViews?.filter((view): boolean => view.mode === 'snapshot'),
     },
-    (component) => {
-      Object.values(component.data ?? {}).forEach((id) => baseSources.add(id));
+    (component): void => {
+      Object.values(component.data ?? {}).forEach((id): Set<string> => baseSources.add(id));
     },
   );
   for (const id of baseSources) {
-    computeDependencies(page.dataSources[id]?.compute ?? []).forEach((depId) =>
-      baseSources.add(depId),
+    computeDependencies(page.dataSources[id]?.compute ?? []).forEach(
+      (depId): Set<string> => baseSources.add(depId),
     );
   }
   return baseSources;
@@ -179,7 +183,7 @@ export function detailViewErrors(
     baseSources: collectBaseSources(page),
     errors: [],
   };
-  (page.detailViews ?? []).forEach((view, index) => checkDetailView(ctx, view, index));
+  (page.detailViews ?? []).forEach((view, index): void => checkDetailView(ctx, view, index));
   return ctx.errors;
 }
 
@@ -194,19 +198,19 @@ function checkDetailView(
   }
   ctx.detailIds.add(view.id);
   const viewSources = new Set<string>();
-  walkComponents(view.components, `${path}/components`, (component) =>
-    Object.values(component.data ?? {}).forEach((id) => viewSources.add(id)),
+  walkComponents(view.components, `${path}/components`, (component): void =>
+    Object.values(component.data ?? {}).forEach((id): Set<string> => viewSources.add(id)),
   );
   for (const id of viewSources) {
-    computeDependencies(ctx.page.dataSources[id]?.compute ?? []).forEach((depId) =>
-      viewSources.add(depId),
+    computeDependencies(ctx.page.dataSources[id]?.compute ?? []).forEach(
+      (depId): Set<string> => viewSources.add(depId),
     );
   }
   if (view.mode === 'snapshot' && view.filters?.length) {
     ctx.errors.push(schemaError(`${path}/filters`, '快照详情不得声明独立参数'));
   }
   checkDetailFilters(ctx, view, viewSources, path);
-  walkComponents(view.components, `${path}/components`, (component, componentPath) =>
+  walkComponents(view.components, `${path}/components`, (component, componentPath): void =>
     checkDetailComponent(ctx, component, componentPath),
   );
 }
@@ -215,7 +219,7 @@ function sourceConsumesFilter(source: DataSource | undefined, id: string): boole
   return !!(
     sourceFilterIds(source).includes(id) ||
     source?.compute?.some(
-      (op) =>
+      (op): boolean =>
         (op.op === 'selectField' && op.filter === id) ||
         (op.op === 'timeFill' && 'filter' in op.range && op.range.filter === id),
     )
@@ -246,7 +250,9 @@ function checkDetailFilters(
       ctx.errors.push(schemaError(`${path}/filters`, '详情参数不支持层级维度'));
     }
     if (
-      ![...viewSources].some((sourceId) => sourceConsumesFilter(ctx.page.dataSources[sourceId], id))
+      ![...viewSources].some((sourceId): boolean =>
+        sourceConsumesFilter(ctx.page.dataSources[sourceId], id),
+      )
     ) {
       ctx.errors.push(schemaError(`${path}/filters`, '详情参数必须被该视图的数据源显式消费'));
     }
@@ -284,7 +290,7 @@ function checkDetailComponent(
   }
   if (
     Object.values(component.data ?? {}).some(
-      (id) =>
+      (id): boolean =>
         ctx.page.dataSources[id]?.source.type === 'pagedJoin' ||
         ctx.page.dataSources[id]?.source.type === 'pagedUnion',
     )
@@ -298,7 +304,7 @@ function checkDetailComponent(
 }
 
 function hasUnsupportedDetailColumn(columns: TableColumnNode[]): boolean {
-  return columns.some((column) =>
+  return columns.some((column): boolean =>
     column.kind === 'group'
       ? hasUnsupportedDetailColumn(column.children)
       : !!(
@@ -343,7 +349,7 @@ export function queryPaginationErrors(page: Page): TypedError[] {
   const references = new Map<string, string[]>();
   const queryTables: QueryTableOwner[] = [];
 
-  walkPageComponents(page, (component, componentPath) => {
+  walkPageComponents(page, (component, componentPath): void => {
     for (const [slot, sourceId] of Object.entries(component.data ?? {})) {
       addDataReference(references, sourceId, `${componentPath}/data/${escapePointer(slot)}`);
     }
@@ -386,7 +392,7 @@ function addSummaryReferences(
     return;
   }
   if (props.scope) {
-    Object.values(aiSummaryRelatedData(page, props, {}, component.id)).forEach((related) =>
+    Object.values(aiSummaryRelatedData(page, props, {}, component.id)).forEach((related): void =>
       addDataReference(references, related.source, `${componentPath}/props/scope`),
     );
     return;

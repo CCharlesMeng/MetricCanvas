@@ -56,7 +56,7 @@ export function applyPresentationOperation(
       node[field] = operation.condition;
     }
   } else if (operation.type === 'add_button') {
-    const section = next.sections?.find((section) => section.id === operation.sectionId);
+    const section = next.sections?.find((section): boolean => section.id === operation.sectionId);
     if (!section) {
       return invalid('内容分区不存在');
     }

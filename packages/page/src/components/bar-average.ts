@@ -3,7 +3,7 @@ import type { TypedError } from '../errors';
 
 /** Averaging is a declared field-series operation, never a category or source row. */
 export function checkBarAverage(props: BarChartProps, path: string, errors: TypedError[]): void {
-  props.series.forEach((series, index) => {
+  props.series.forEach((series, index): void => {
     if (!('aggregate' in series) || series.aggregate === undefined) {
       return;
     }

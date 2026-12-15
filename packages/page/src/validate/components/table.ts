@@ -44,7 +44,7 @@ function checkNumericPresentationColumn(
   path: string,
 ): void {
   const properties = (['arrowRule', 'absoluteDisplayLimit'] as const).filter(
-    (key) => column[key] !== undefined,
+    (key): boolean => column[key] !== undefined,
   );
   if (!properties.length) {
     return;
@@ -83,7 +83,7 @@ function checkTableColumnPresentation(
   basePath: string,
   check: BindingCheck,
 ): void {
-  columns.forEach((column, index) => {
+  columns.forEach((column, index): void => {
     const path = `${basePath}/${index}`;
     if (column.kind === 'group') {
       checkTableColumnPresentation(ctx, component, column.children, `${path}/children`, check);
@@ -150,7 +150,9 @@ export function validateTable(
       component.props.columns,
       ctx.componentPath,
       check,
-      new Map((ctx.page.filters ?? []).map((filter) => [filter.id, filter])),
+      new Map(
+        (ctx.page.filters ?? []).map((filter): [string, FilterDeclaration] => [filter.id, filter]),
+      ),
     ),
   );
   ctx.errors.push(
@@ -238,7 +240,8 @@ function tablePresentationErrors(
       );
     } else {
       const written = (source.compute ?? []).some(
-        (operator) => isFoldingOperator(operator) && operator.rowKind.field === rowKindField,
+        (operator): boolean =>
+          isFoldingOperator(operator) && operator.rowKind.field === rowKindField,
       );
       if (!written) {
         errors.push(
@@ -262,7 +265,7 @@ function tablePresentationErrors(
 }
 
 function buildTableLeafFields(columns: TableColumnNode[]): string[] {
-  return columns.flatMap((column) =>
+  return columns.flatMap((column): string[] =>
     column.kind === 'group' ? buildTableLeafFields(column.children) : [fieldNameOf(column.field)],
   );
 }
@@ -275,7 +278,7 @@ function tableSelectionLevelErrors(
   if (level === undefined || target?.type !== 'dimension') {
     return [];
   }
-  return target.hierarchy?.some((item) => item.id === level)
+  return target.hierarchy?.some((item): boolean => item.id === level)
     ? []
     : [schemaError(path, '单元格选择层级必须引用目标筛选器已声明的 hierarchy 层级')];
 }
@@ -289,7 +292,7 @@ function visitTableColumnNode(
   errors: TypedError[],
 ): void {
   if (column.kind === 'group') {
-    column.children.forEach((child, index) =>
+    column.children.forEach((child, index): void =>
       visitTableColumnNode(child, `${path}/children/${index}`, check, filters, seen, errors),
     );
     return;
@@ -346,7 +349,7 @@ function tableColumnErrors(
 ): TypedError[] {
   const errors: TypedError[] = [];
   const seen = new Set<string>();
-  columns.forEach((column, index) =>
+  columns.forEach((column, index): void =>
     visitTableColumnNode(
       column,
       `${componentPath}/props/columns/${index}`,

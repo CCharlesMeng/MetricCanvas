@@ -4,8 +4,10 @@ import { resolveDataSourceFields } from '../query/data-source';
 import { hasQueryFieldMapping } from '../fields/field';
 import { hasColumnConditions, columnBindingKey, tableColumnLeaves } from './columns';
 import { tableSlotSearchPlan } from './slot-search';
-import type { FieldReference } from '../fields/field';
+import type { FieldBinding, FieldReference } from '../fields/field';
 import type { DataSource } from '../query/data-source';
+
+type SearchTarget<T extends FieldReference> = { reference: T; path: string };
 const schemaError = (path: string, message: string): TypedError => ({
   type: 'SCHEMA_ERROR',
   path,
@@ -22,7 +24,7 @@ export function tableSearchErrors(
     const declared = hasColumnConditions(component.props.columns)
       ? new Set(
           tableColumnLeaves(component.props.columns)
-            .flatMap((column) => [column.field, column.secondaryField, column.badgeField])
+            .flatMap((column): (FieldBinding | undefined)[] => [column.field, column.secondaryField, column.badgeField])
             .filter((field): field is NonNullable<typeof field> => field !== undefined)
             .map(columnBindingKey),
         )
@@ -30,8 +32,8 @@ export function tableSearchErrors(
     const base = `${componentPath}/props/toolbar/search`;
     const targets =
       'fields' in search
-        ? search.fields.map((id, index) => ({ reference: id, path: `${base}/fields/${index}` }))
-        : search.options.map((option, index) => ({
+        ? search.fields.map((id, index): SearchTarget<string> => ({ reference: id, path: `${base}/fields/${index}` }))
+        : search.options.map((option, index): SearchTarget<FieldReference> => ({
             reference: option.field,
             path: `${base}/options/${index}/field`,
           }));
@@ -39,17 +41,17 @@ export function tableSearchErrors(
       errors.push(schemaError(`${base}/fields`, '搜索字段不得重复'));
     }
     if ('options' in search) {
-      if (new Set(search.options.map((option) => option.value)).size !== search.options.length) {
+      if (new Set(search.options.map((option): string => option.value)).size !== search.options.length) {
         errors.push(schemaError(`${base}/options`, '搜索选项值不得重复'));
       }
       if (
         search.defaultValue !== undefined &&
-        !search.options.some((option) => option.value === search.defaultValue)
+        !search.options.some((option): boolean => option.value === search.defaultValue)
       ) {
         errors.push(schemaError(`${base}/defaultValue`, '默认搜索选项必须存在'));
       }
     }
-    targets.forEach(({ reference, path }) => {
+    targets.forEach(({ reference, path }): void => {
       if (declared && !declared.has(columnBindingKey(reference))) {
         errors.push(
           schemaError(path, '启用列显隐时搜索字段必须属于已声明列的主字段、次字段或徽标字段'),

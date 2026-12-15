@@ -94,7 +94,7 @@ export function dqeDimensionConditions(item: JsonObject): JsonObject[] {
     return Array.isArray(filter.dims) ? filter.dims.map(dqeRecord) : [];
   }
   return Array.isArray(filter.fields)
-    ? filter.fields.map((value) => {
+    ? filter.fields.map((value): { dim_name: JsonValue; dim_value_list: JsonValue } => {
         const field = dqeRecord(value);
         return { ...field, dim_name: field.field_name, dim_value_list: field.value_list };
       })
@@ -108,7 +108,7 @@ export function setObjectFieldValues(
 ): void {
   const filter = dqeRecord(item.filter);
   const fields = Array.isArray(filter.fields)
-    ? filter.fields.filter((value) => dqeRecord(value).field_name !== field)
+    ? filter.fields.filter((value): boolean => dqeRecord(value).field_name !== field)
     : [];
   const added =
     Array.isArray(values) && !values.length
@@ -147,7 +147,7 @@ export function setObjectTimeRange(
   }
   const filter = dqeRecord(item.filter);
   const fields = Array.isArray(filter.fields)
-    ? filter.fields.filter((value) => dqeRecord(value).field_name !== target.queryField)
+    ? filter.fields.filter((value): boolean => dqeRecord(value).field_name !== target.queryField)
     : [];
   item.filter = {
     ...filter,
@@ -205,7 +205,9 @@ export function bindingOwnedDqeBody(query: DqeQueryDefinition): DqeRequestBody {
         ...item,
         filter: {
           ...filter,
-          fields: fields.filter((field) => !owned.has(String(dqeRecord(field).field_name))),
+          fields: fields.filter(
+            (field): boolean => !owned.has(String(dqeRecord(field).field_name)),
+          ),
         },
       },
     ],
@@ -217,7 +219,9 @@ function explicitDimensionBody(query: DqeQueryDefinition): DqeRequestBody {
   const item = body.dsl_list[0];
   const owned = new Set(
     Object.values(query.filterBindings ?? {})
-      .filter((binding) => binding.target === 'dimension' && binding.operator !== undefined)
+      .filter(
+        (binding): boolean => binding.target === 'dimension' && binding.operator !== undefined,
+      )
       .flatMap(objectBindingFields),
   );
   if (!owned.size) {
@@ -233,7 +237,9 @@ function explicitDimensionBody(query: DqeQueryDefinition): DqeRequestBody {
         ...item,
         filter: {
           ...filter,
-          dims: filter.dims.filter((entry) => !owned.has(String(dqeRecord(entry).dim_name))),
+          dims: filter.dims.filter(
+            (entry): boolean => !owned.has(String(dqeRecord(entry).dim_name)),
+          ),
         },
       },
     ],

@@ -35,7 +35,7 @@ const COMPONENT_RULE_HANDLERS: Record<string, ComponentRuleHandler> = {
   filterGroup: lintFilterGroup,
   iocHeader: lintIocHeader,
   mapChart: lintMapChart,
-  tabContainer: (entry, _index, warnings) => lintTabContainer(entry, warnings),
+  tabContainer: (entry, _index, warnings): void => lintTabContainer(entry, warnings),
   aiSummary: lintAiSummary,
   table: lintTableComponentRules,
   metricCard: lintMetricCard,

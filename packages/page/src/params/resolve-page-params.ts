@@ -1,3 +1,4 @@
+import type { PageParamDeclaration } from './page-param-types';
 import { tableHeaderInputErrors, tableHeaderParamReferences } from '../table/header-params';
 import { tableDefaultsRemote } from '../table/header-defaults';
 import { flattenPageComponents } from '../components/component-walk';
@@ -53,9 +54,9 @@ function assignResolvedParamToDocument(
 ): void {
   if (document.params && !Array.isArray(document.params)) {
     const groups = document.params;
-    const dimension = groups.query?.dimensions?.find((d) => d.id === declaration.id);
-    const time = groups.query?.times?.find((t) => t.id === declaration.id);
-    const scalar = groups.display?.find((s) => s.id === declaration.id);
+    const dimension = groups.query?.dimensions?.find((d): boolean => d.id === declaration.id);
+    const time = groups.query?.times?.find((t): boolean => t.id === declaration.id);
+    const scalar = groups.display?.find((s): boolean => s.id === declaration.id);
     if (dimension && Array.isArray(value)) {
       dimension.dim_value_list = [...value];
     } else if (time && typeof value === 'object' && !Array.isArray(value)) {
@@ -75,7 +76,7 @@ function collectParamInputs(
   suppliedValues: Readonly<Record<string, unknown>>,
 ): { values: Map<string, PageParamValue>; issues: ParamResolutionIssue[] } {
   const declarations = pageParamDeclarations(document.params);
-  const byId = new Map(declarations.map((p) => [p.id, p]));
+  const byId = new Map(declarations.map((p): [string, PageParamDeclaration] => [p.id, p]));
   const issues: ParamResolutionIssue[] = [];
   const values = new Map<string, PageParamValue>();
   for (const id of Object.keys(suppliedValues)) {
@@ -114,7 +115,7 @@ export function resolvePageParams(
 ): ResolvePageParamsResult {
   const structural = parsePage(page, { evaluation });
   if (!structural.ok) {
-    return { ok: false, issues: structural.errors.map((e) => issue(e)) };
+    return { ok: false, issues: structural.errors.map((e): ParamResolutionIssue => issue(e)) };
   }
   if (!suppliedValues || typeof suppliedValues !== 'object' || Array.isArray(suppliedValues)) {
     return {
@@ -125,7 +126,7 @@ export function resolvePageParams(
   const document = JSON.parse(JSON.stringify(normalizeReportExportScales(page))) as PageDocument;
   const { values, issues } = collectParamInputs(document, suppliedValues);
   issues.push(
-    ...tableHeaderInputErrors(structural.page, values).map((error) =>
+    ...tableHeaderInputErrors(structural.page, values).map((error): ParamResolutionIssue =>
       issue(error, 'INVALID_VALUE'),
     ),
   );
@@ -140,7 +141,7 @@ export function resolvePageParams(
   }
   const parsed = parsePage(document, { textValues: { values }, evaluation });
   if (!parsed.ok) {
-    return { ok: false, issues: parsed.errors.map((e) => issue(e, 'INVALID_MATERIALIZATION')) };
+    return { ok: false, issues: parsed.errors.map((e): ParamResolutionIssue => issue(e, 'INVALID_MATERIALIZATION')) };
   }
   let resolvedPage: Page;
   try {
@@ -149,7 +150,7 @@ export function resolvePageParams(
     resolvedPage = applyFilterTextValues(
       resolvedPage,
       collectFilterTextValueReferences(resolveParamTextValues(document, { values })),
-      (reference) => resolveFilterTextValue(reference, { values, filterValues }),
+      (reference): string => resolveFilterTextValue(reference, { values, filterValues }),
     );
   } catch (cause) {
     return {
@@ -315,13 +316,13 @@ function changedHeaderParamSources(
   saved: ReadonlyMap<string, PageParamValue>,
   values: ReadonlyMap<string, PageParamValue>,
 ): string[] {
-  return flattenPageComponents(page).flatMap((table) => {
+  return flattenPageComponents(page).flatMap((table): string[] => {
     if (table.type !== 'table' || !tableDefaultsRemote(page, table)) {
       return [];
     }
     const references = tableHeaderParamReferences({ sections: [{ components: [table] }] });
     return references.some(
-      (ref) =>
+      (ref): boolean =>
         canonicalizeJson(saved.get(ref.id) ?? null) !==
         canonicalizeJson(values.get(ref.id) ?? null),
     )
@@ -352,7 +353,7 @@ function changedQueryParamSources(
       changed.add(id);
     }
     for (const filterId of queryFilterIds(query)) {
-      const filter = page.filters?.find((filter) => filter.id === filterId);
+      const filter = page.filters?.find((filter): boolean => filter.id === filterId);
       const paramId = filter && 'initialParam' in filter ? filter.initialParam : undefined;
       if (
         paramId &&

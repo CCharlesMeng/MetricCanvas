@@ -126,7 +126,7 @@ function visitTextProps(
 ): void {
   emitTextValue(props, 'body', `${overridePath}.body`, `${jsonPath}/body`, cb, true);
   if (Array.isArray(props.parts)) {
-    props.parts.forEach((p, i) => {
+    props.parts.forEach((p, i): void => {
       if (isRecord(p)) {
         const pid = typeof p.id === 'string' ? p.id : String(i);
         emitTextValue(
@@ -141,7 +141,7 @@ function visitTextProps(
     });
   }
   if (Array.isArray(props.links)) {
-    props.links.forEach((link, i) => {
+    props.links.forEach((link, i): void => {
       if (isRecord(link)) {
         emitTextValue(
           link,
@@ -177,7 +177,7 @@ function visitFilterGroupProps(
   if (!Array.isArray(props.options)) {
     return;
   }
-  props.options.forEach((opt, i) => {
+  props.options.forEach((opt, i): void => {
     if (isRecord(opt)) {
       emitTextValue(
         opt,
@@ -199,7 +199,7 @@ function visitKeyValuePanelProps(
   if (!Array.isArray(props.items)) {
     return;
   }
-  props.items.forEach((item, i) => {
+  props.items.forEach((item, i): void => {
     if (!isRecord(item)) {
       return;
     }
@@ -224,7 +224,7 @@ function visitCategoryBreakdownProps(
   if (!Array.isArray(props.columns)) {
     return;
   }
-  props.columns.forEach((col, i) => {
+  props.columns.forEach((col, i): void => {
     if (!isRecord(col)) {
       return;
     }
@@ -253,7 +253,7 @@ function visitTabContainerProps(
   if (!Array.isArray(props.tabs)) {
     return;
   }
-  props.tabs.forEach((tab, i) => {
+  props.tabs.forEach((tab, i): void => {
     if (!isRecord(tab)) {
       return;
     }
@@ -274,7 +274,7 @@ function visitTabContainerProps(
       );
     }
     if (Array.isArray(tab.components)) {
-      tab.components.forEach((child, ci) => {
+      tab.components.forEach((child, ci): void => {
         visitComponent(
           child,
           `${overridePath}.tab:${tid}`,
@@ -295,7 +295,7 @@ function visitCompositeCardProps(
   if (!Array.isArray(props.components)) {
     return;
   }
-  props.components.forEach((child, ci) => {
+  props.components.forEach((child, ci): void => {
     visitComponent(child, overridePath, `${jsonPath}/components/${ci}`, cb);
   });
 }
@@ -367,7 +367,7 @@ function visitFilterUnits(
     const cJson = `${fJson}/units/cases/${escapePointer(caseKey)}`;
     emitTextValue(unitCase, 'label', `${cOvr}.label`, `${cJson}/label`, cb);
     if (Array.isArray(unitCase.presets)) {
-      unitCase.presets.forEach((preset, pi) => {
+      unitCase.presets.forEach((preset, pi): void => {
         if (isRecord(preset)) {
           const pid = typeof preset.id === 'string' ? preset.id : String(pi);
           emitTextValue(
@@ -387,7 +387,7 @@ function visitFilters(filters: unknown, cb: LocalizableVisitCallbacks): void {
   if (!Array.isArray(filters)) {
     return;
   }
-  filters.forEach((flt, i) => {
+  filters.forEach((flt, i): void => {
     if (!isRecord(flt)) {
       return;
     }
@@ -398,7 +398,7 @@ function visitFilters(filters: unknown, cb: LocalizableVisitCallbacks): void {
       emitTextValue(flt, key, `${fOvr}.${key}`, `${fJson}/${key}`, cb);
     }
     if (Array.isArray(flt.options)) {
-      flt.options.forEach((opt, oi) => {
+      flt.options.forEach((opt, oi): void => {
         if (isRecord(opt)) {
           emitTextValue(
             opt,
@@ -411,7 +411,7 @@ function visitFilters(filters: unknown, cb: LocalizableVisitCallbacks): void {
       });
     }
     if (Array.isArray(flt.presets)) {
-      flt.presets.forEach((preset, pi) => {
+      flt.presets.forEach((preset, pi): void => {
         if (isRecord(preset)) {
           const pid = typeof preset.id === 'string' ? preset.id : String(pi);
           emitTextValue(
@@ -425,7 +425,7 @@ function visitFilters(filters: unknown, cb: LocalizableVisitCallbacks): void {
       });
     }
     if (Array.isArray(flt.hierarchy)) {
-      flt.hierarchy.forEach((level, hi) => {
+      flt.hierarchy.forEach((level, hi): void => {
         if (isRecord(level)) {
           const lid = typeof level.id === 'string' ? level.id : String(hi);
           emitTextValue(
@@ -488,7 +488,7 @@ function visitParamList(list: unknown, jsonPrefix: string, cb: LocalizableVisitC
   if (!Array.isArray(list)) {
     return;
   }
-  list.forEach((param, i) => {
+  list.forEach((param, i): void => {
     if (!isRecord(param)) {
       return;
     }
@@ -531,7 +531,7 @@ function visitRootExtras(root: Record<string, unknown>, cb: LocalizableVisitCall
     visitIocHeaderProps(root.iocHeader, 'iocHeader', '/iocHeader', cb);
   }
   if (Array.isArray(root.sectionGroups)) {
-    root.sectionGroups.forEach((group, i) => {
+    root.sectionGroups.forEach((group, i): void => {
       if (isRecord(group)) {
         const gid = typeof group.id === 'string' ? group.id : String(i);
         emitTextValue(group, 'label', `sectionGroup:${gid}.label`, `/sectionGroups/${i}/label`, cb);
@@ -539,7 +539,7 @@ function visitRootExtras(root: Record<string, unknown>, cb: LocalizableVisitCall
     });
   }
   if (Array.isArray(root.sectionAnchors)) {
-    root.sectionAnchors.forEach((anchor, i) => {
+    root.sectionAnchors.forEach((anchor, i): void => {
       if (isRecord(anchor)) {
         const sid = typeof anchor.sectionId === 'string' ? anchor.sectionId : String(i);
         emitTextValue(
@@ -566,27 +566,27 @@ export function walkLocalizableTexts(document: unknown, cb: LocalizableVisitCall
   visitFilters(document.filters, cb);
   visitDataSources(document.dataSources, cb);
   if (Array.isArray(document.sections)) {
-    document.sections.forEach((section, si) => {
+    document.sections.forEach((section, si): void => {
       if (!isRecord(section)) {
         return;
       }
       const sid = typeof section.id === 'string' ? section.id : String(si);
       emitTextValue(section, 'title', `section:${sid}.title`, `/sections/${si}/title`, cb);
       if (Array.isArray(section.components)) {
-        section.components.forEach((comp, ci) => {
+        section.components.forEach((comp, ci): void => {
           visitComponent(comp, `section:${sid}`, `/sections/${si}/components/${ci}`, cb);
         });
       }
     });
   }
   if (Array.isArray(document.detailViews)) {
-    document.detailViews.forEach((view, vi) => {
+    document.detailViews.forEach((view, vi): void => {
       if (!isRecord(view)) {
         return;
       }
       const vid = typeof view.id === 'string' ? view.id : String(vi);
       if (Array.isArray(view.components)) {
-        view.components.forEach((comp, ci) => {
+        view.components.forEach((comp, ci): void => {
           visitComponent(comp, `detailView:${vid}`, `/detailViews/${vi}/components/${ci}`, cb);
         });
       }

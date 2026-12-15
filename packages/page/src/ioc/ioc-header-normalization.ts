@@ -139,13 +139,13 @@ export function sourceIocRegionDocument(input: unknown): unknown {
   if (header?.components?.some((control) => control.type === 'keyOfficeFilter')) {
     injectedIds.add(IOC_KEY_OFFICE_CANONICAL_ID);
   }
-  return { ...input, filters: input.filters?.filter((filter) => !injectedIds.has(filter.id)) };
+  return { ...input, filters: input.filters?.filter((filter): boolean => !injectedIds.has(filter.id)) };
 }
 
 function controlIdentityErrors(controls: unknown[], base: string, ids: Set<unknown>): TypedError[] {
   const errors: TypedError[] = [];
   const filters = new Set<unknown>();
-  controls.forEach((value, index) => {
+  controls.forEach((value, index): void => {
     const control = record(value);
     if (!control) {
       return;
@@ -181,7 +181,7 @@ const STANDARD_CONTROL_CONFLICTS = [
 export function iocHeaderControlErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
   const ids = new Set<unknown>();
-  walkDocumentComponents(document, (component) => ids.add(component.id));
+  walkDocumentComponents(document, (component): Set<unknown> => ids.add(component.id));
   const filters = record(document)?.filters;
   for (const { props, path } of headerDeclarations(document)) {
     if (props.components === undefined) {
@@ -209,7 +209,7 @@ export function iocHeaderControlErrors(document: unknown): TypedError[] {
       for (const spec of STANDARD_CONTROL_CONFLICTS) {
         if (
           findHeaderControl(props, spec.type) &&
-          filters.some((filter) => record(filter)?.id === spec.filterId)
+          filters.some((filter): boolean => record(filter)?.id === spec.filterId)
         ) {
           errors.push({
             type: 'SCHEMA_ERROR',

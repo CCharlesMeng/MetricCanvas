@@ -27,11 +27,11 @@ type ErrorReporter = (path: string, message: string) => void;
 /** Header references own placement only; all query ownership stays in filterBindings. */
 export function reportDateFilterErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const error: ErrorReporter = (path, message) =>
+  const error: ErrorReporter = (path, message): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
-  const filters = new Map((page.filters ?? []).map((f) => [f.id, f]));
+  const filters = new Map((page.filters ?? []).map((f): [string, FilterDeclaration] => [f.id, f]));
   const placed = new Set<string>();
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'reportHeader') {
       return;
     }
@@ -72,7 +72,7 @@ function headerExportErrors(
     if (invalidPlacement) {
       error(`${path}/props/exportButtons`, '导出按钮只允许放在报表的顶层页头');
     }
-    if (new Set(buttons.map((button) => button.format)).size !== buttons.length) {
+    if (new Set(buttons.map((button): 'pdf' | 'png' => button.format)).size !== buttons.length) {
       error(`${path}/props/exportButtons`, '每种格式只能配置一个导出按钮');
     }
   }
@@ -202,7 +202,9 @@ function queryDateFilterErrors(
   filters: ReadonlyMap<string, FilterDeclaration>,
   error: ErrorReporter,
 ): void {
-  const times = Object.entries(query.filterBindings ?? {}).filter(([, b]) => b.target === 'time');
+  const times = Object.entries(query.filterBindings ?? {}).filter(
+    ([, b]): boolean => b.target === 'time',
+  );
   if (times.length > 1) {
     error(path, '查询时间目标只能由一个筛选器控制');
   }

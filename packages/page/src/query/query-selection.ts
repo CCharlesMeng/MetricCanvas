@@ -1,6 +1,6 @@
 import type { DqeQueryCase, DqeQueryDefinition } from './query-primitives';
 import type { Page } from '../page-types';
-import type { QueryDataSource } from './data-source';
+import type { DataSource, QueryDataSource } from './data-source';
 
 export interface QuerySelectorValue {
   type: string;
@@ -86,7 +86,7 @@ export function queryLeaves(query: DqeQueryDefinition): OrdinaryQuery[] {
     return [query as OrdinaryQuery];
   }
   return Object.values(selection.cases).map(
-    (leaf) => ({ ...baseQuery(query), ...leaf }) as OrdinaryQuery,
+    (leaf): OrdinaryQuery => ({ ...baseQuery(query), ...leaf }) as OrdinaryQuery,
   );
 }
 export function querySelectors(page: Page): Map<string, QuerySelectorValue[]> {
@@ -117,15 +117,15 @@ export function* selectionAssignments(
     if (assignments.length * choices.length > 4096) {
       throw rejected('查询模式组合超过4096');
     }
-    assignments = assignments.flatMap((values) =>
-      choices.map((choice) => new Map(values).set(id, choice)),
+    assignments = assignments.flatMap((values): Map<string, QuerySelectorValue>[] =>
+      choices.map((choice): Map<string, QuerySelectorValue> => new Map(values).set(id, choice)),
     );
   }
   yield* assignments;
 }
 export function projectQueries(page: Page, values: ReadonlyMap<string, QuerySelectorValue>): Page {
   const sources = Object.fromEntries(
-    Object.entries(page.dataSources).map(([id, source]) => [
+    Object.entries(page.dataSources).map(([id, source]): [string, DataSource] => [
       id,
       source.source.type === 'query'
         ? selectQuerySource(source as QueryDataSource, values)

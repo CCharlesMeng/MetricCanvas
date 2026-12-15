@@ -15,11 +15,11 @@ export function navigationErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const fail = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     const targets: Array<[NavigationTarget, string]> = [];
     if (component.type === 'table') {
       const visit = (columns: TableColumnNode[], columnPath: string): void =>
-        columns.forEach((column, index) => {
+        columns.forEach((column, index): void => {
           if (column.kind === 'group') {
             visit(column.children, `${columnPath}/${index}/children`);
           } else {
@@ -50,13 +50,13 @@ export function navigationErrors(page: Page): TypedError[] {
       visit(component.props.columns, `${path}/props/columns`);
     }
     if (component.type === 'text') {
-      (component.props.links ?? []).forEach((link, i) =>
+      (component.props.links ?? []).forEach((link, i): number =>
         targets.push([link, `${path}/props/links/${i}`]),
       );
     } else if (component.type === 'button' && 'navigate' in component.props.action) {
       targets.push([component.props.action.navigate, `${path}/props/action/navigate`]);
     } else if ('actions' in component.props) {
-      component.props.actions?.forEach((a, i) => {
+      component.props.actions?.forEach((a, i): void => {
         if ('navigate' in a) {
           targets.push([a.navigate, `${path}/props/actions/${i}/navigate`]);
         }
@@ -86,7 +86,7 @@ function headerNavigationErrors(
     }
     errors.push(...navigationTargetErrors(page, title.titleNavigate, path));
   }
-  header.components?.forEach((control, index) => {
+  header.components?.forEach((control, index): void => {
     if (control.type !== 'regionFilter' || !control.props?.officeNavigate) {
       return;
     }
@@ -106,8 +106,8 @@ function headerNavigationErrors(
 
 export function urlInputErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const used = new Set((page.params ?? []).map((p) => p.id));
-  (page.filters ?? []).forEach((filter, i) => {
+  const used = new Set((page.params ?? []).map((p): string => p.id));
+  (page.filters ?? []).forEach((filter, i): void => {
     const keys = filterURLKeys(filter, usesIocRegion(page));
     for (const part of Object.keys(filter.urlParams ?? {})) {
       if (!(part in keys)) {
@@ -131,7 +131,7 @@ export function urlInputErrors(page: Page): TypedError[] {
       used.add(key);
     }
   });
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type !== 'tabContainer' || component.props.initialTabUrlParam === undefined) {
       return;
     }
@@ -151,7 +151,7 @@ export function urlInputErrors(page: Page): TypedError[] {
 /** Only protocol-owned navigation positions, never opaque source rows or custom payloads. */
 export function declaredNavigationTargets(page: Page): NavigationTarget[] {
   const result: NavigationTarget[] = [];
-  walkPageComponents(page, (component) => {
+  walkPageComponents(page, (component): void => {
     if (component.type === 'button' && 'navigate' in component.props.action) {
       result.push(component.props.action.navigate);
     } else if (component.type === 'text') {
