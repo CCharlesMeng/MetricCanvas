@@ -131,26 +131,20 @@ function pruneUnreachableDefinitions(schema: JsonSchemaObject): JsonSchemaObject
   }
   const definitions = schema.definitions;
   const reachable = new Set<string>();
-  const queue: string[] = [];
-  const rootRefs = new Set<string>();
-  collectRefs(schema, rootRefs, true);
-  for (const name of rootRefs) {
-    if (!reachable.has(name)) {
-      reachable.add(name);
-      queue.push(name);
-    }
-  }
-  for (let i = 0; i < queue.length; i++) {
-    const def = definitions[queue[i]];
-    if (!def) {
-      continue;
-    }
+  collectRefs(schema, reachable, true);
+  let level = [...reachable];
+  while (level.length > 0) {
     const nested = new Set<string>();
-    collectRefs(def, nested);
+    for (const current of level) {
+      if (definitions[current]) {
+        collectRefs(definitions[current], nested);
+      }
+    }
+    level = [];
     for (const name of nested) {
       if (!reachable.has(name)) {
         reachable.add(name);
-        queue.push(name);
+        level.push(name);
       }
     }
   }

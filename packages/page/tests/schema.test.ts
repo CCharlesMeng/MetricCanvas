@@ -688,6 +688,24 @@ describe('authoring-schema', (): void => {
       expect(props.iocHeader).toBeUndefined();
     });
 
+    it('保留由根可达的循环引用并剔除孤立的自引用', (): void => {
+      const schema = {
+        properties: { item: { $ref: '#/definitions/first' } },
+        definitions: {
+          second: { properties: { back: { $ref: '#/definitions/first' } } },
+          orphan: { $ref: '#/definitions/orphan' },
+          first: { properties: { next: { $ref: '#/definitions/second' } } },
+        },
+      };
+      const { first, second } = schema.definitions;
+      const version = pageVersionPolicy.current;
+      expect(deriveAuthoringSchema(schema, version).definitions).toEqual({ first, second });
+      expect(deriveProfileAuthoringSchema(schema, version, 'dashboard').definitions).toEqual({
+        first,
+        second,
+      });
+    });
+
     it('不包含任何 deprecated: true 节点，且无悬空 $ref 或孤立 definitions', (): void => {
       const deprecatedHits: SchemaNode[] = [];
       walkSchema(pageAuthoringSchema, (obj): void => {
@@ -709,19 +727,19 @@ describe('authoring-schema', (): void => {
       }
 
       // Every definition must be transitively reachable from root.
-      const reachable = new Set<string>();
-      const queue = [...collectDefinitionRefs(pageAuthoringSchema, true)];
-      for (const name of queue) {
-        reachable.add(name);
-      }
-      for (let i = 0; i < queue.length; i++) {
-        const current = queue[i];
-        for (const next of collectDefinitionRefs(definitions[current], false)) {
-          if (!reachable.has(next)) {
-            reachable.add(next);
-            queue.push(next);
+      const reachable = collectDefinitionRefs(pageAuthoringSchema, true);
+      let level = [...reachable];
+      while (level.length > 0) {
+        const next: string[] = [];
+        for (const current of level) {
+          for (const name of collectDefinitionRefs(definitions[current], false)) {
+            if (!reachable.has(name)) {
+              reachable.add(name);
+              next.push(name);
+            }
           }
         }
+        level = next;
       }
       const orphans = Object.keys(definitions).filter((name): boolean => !reachable.has(name));
       expect(orphans).toEqual([]);

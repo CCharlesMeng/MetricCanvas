@@ -220,32 +220,23 @@ function pruneOrphanedDefinitions(schema: JsonSchemaObject): JsonSchemaObject {
   }
   const definitions = schema.definitions;
   const reachable = new Set<string>();
-  const queue: string[] = [];
-
-  const initialRefs = new Set<string>();
-  collectRefs(schema, initialRefs, true);
-  for (const name of initialRefs) {
-    if (!reachable.has(name)) {
-      reachable.add(name);
-      queue.push(name);
-    }
-  }
-
-  for (let index = 0; index < queue.length; index++) {
-    const current = queue[index];
-    if (!Object.hasOwn(definitions, current)) {
-      continue;
-    }
+  collectRefs(schema, reachable, true);
+  let level = [...reachable];
+  while (level.length > 0) {
     const nested = new Set<string>();
-    collectRefs(definitions[current], nested);
+    for (const current of level) {
+      if (Object.hasOwn(definitions, current)) {
+        collectRefs(definitions[current], nested);
+      }
+    }
+    level = [];
     for (const name of nested) {
       if (!reachable.has(name)) {
         reachable.add(name);
-        queue.push(name);
+        level.push(name);
       }
     }
   }
-
   const pruned: JsonSchemaObject = {};
   for (const [name, value] of Object.entries(definitions)) {
     if (reachable.has(name)) {
