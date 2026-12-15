@@ -8,7 +8,7 @@
 
 <main>
   <div data-control="multi"><MultiSelect label="多选" value={[]} {options} onchange={() => {}} /></div>
-  <div data-control="tree"><TreeSelect label="树选" value={[]} options={[{key:'root',label:'分组',children:options.map(option=>({...option,key:option.value}))}]} onchange={() => {}} /></div>
+  <div data-control="tree"><TreeSelect label="树选" value={[]} options={[{key:'root', label:'分组', children:options.map(option => ({...option, key:option.value}))}]} onchange={() => {}} /></div>
   <div data-control="range"><RangePicker label="范围" value={{}} onchange={() => {}} /></div>
   <div data-control="select"><Select label="单选" {options} /></div>
   <div data-control="menu"><Dropdown label="菜单" {options} /></div>

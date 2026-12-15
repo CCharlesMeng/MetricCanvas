@@ -331,7 +331,7 @@
     const first = Math.floor(view.year / 10) * 10;
     return Array.from({ length: 3 }, (_, row): CalendarCell[] =>
       Array.from({ length: 4 }, (_, col): CalendarCell => {
-        const year = first + row * 4 + col;
+        const year = first + (row * 4) + col;
         return { value: String(year).padStart(4, '0'), label: year, adjacent: null };
       }),
     ).map((row, i): CalendarCell[] => (i === 2 ? row.slice(0, 2) : row));
@@ -589,7 +589,7 @@
                   >{/if}
                 <button type="button" class="tiny-date-picker__header-label" onclick={(): string => (level = 'year')}
                   >{level === 'year'
-                    ? `${Math.floor(view.year / 10) * 10}${ui.yearSuffix} - ${Math.floor(view.year / 10) * 10 + 9}${ui.yearSuffix}`
+                    ? `${Math.floor(view.year / 10) * 10}${ui.yearSuffix} - ${(Math.floor(view.year / 10) * 10) + 9}${ui.yearSuffix}`
                     : `${view.year}${ui.yearSuffix}`}</button
                 >
                 {#if level !== 'year' && level !== 'quarter'}<button

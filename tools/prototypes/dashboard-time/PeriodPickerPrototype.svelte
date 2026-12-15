@@ -148,8 +148,8 @@
           {#each [1, 2, 3, 4] as q}
             <button
               aria-pressed={viewYear === year && q === quarter}
-              onclick={(): void => choose(viewYear, (q - 1) * 3 + 1)}
-              ><span>Q{q}</span><small>{(q - 1) * 3 + 1} — {q * 3} 月</small></button
+              onclick={(): void => choose(viewYear, ((q - 1) * 3) + 1)}
+              ><span>Q{q}</span><small>{((q - 1) * 3) + 1} — {q * 3} 月</small></button
             >
           {/each}
         </div>

@@ -130,13 +130,13 @@
   onkeydown={keydown}
   oncancel={(event) => {
     event.preventDefault();
-    if (closeOnPressEscape) onclose('escape');
+    if (closeOnPressEscape) { onclose('escape'); }
   }}
   onpointerdown={(event) => {
     pressedBackdrop = isBackdrop(event);
   }}
   onclick={(event) => {
-    if (pressedBackdrop && maskClosable && isBackdrop(event)) onclose('mask');
+    if (pressedBackdrop && maskClosable && isBackdrop(event)) { onclose('mask'); }
     pressedBackdrop = false;
   }}
 >

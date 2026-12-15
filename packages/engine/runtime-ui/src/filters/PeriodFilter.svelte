@@ -101,7 +101,7 @@
       return selection.value;
     }
     if (selection.mode === 'quarter') {
-      return `${selection.value.slice(0, 4)}-${String((Number(selection.value.slice(6)) - 1) * 3 + 1).padStart(2, '0')}`;
+      return `${selection.value.slice(0, 4)}-${String(((Number(selection.value.slice(6)) - 1) * 3) + 1).padStart(2, '0')}`;
     }
     return `${selection.value}-01`;
   }
@@ -119,7 +119,7 @@
     } else {
       const quarter = Number(selection.value.slice(6));
       const month = Number(previous.slice(5, 7));
-      anchor = `${selection.value.slice(0, 4)}-${String(Math.ceil(month / 3) === quarter ? month : (quarter - 1) * 3 + 1).padStart(2, '0')}`;
+      anchor = `${selection.value.slice(0, 4)}-${String(Math.ceil(month / 3) === quarter ? month : ((quarter - 1) * 3) + 1).padStart(2, '0')}`;
     }
   });
   function initialValueFor(mode: CalendarMode): string {

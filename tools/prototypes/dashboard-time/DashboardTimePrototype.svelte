@@ -62,7 +62,7 @@
       return ['01 日', '05 日', '10 日', '15 日', '20 日', '25 日', '月底'];
     }
     if (mode === 'quarter') {
-      return [`${quarter * 3 - 2} 月`, `${quarter * 3 - 1} 月`, `${quarter * 3} 月`];
+      return [`${(quarter * 3) - 2} 月`, `${(quarter * 3) - 1} 月`, `${quarter * 3} 月`];
     }
     if (mode === 'rolling') {
       return [0, 2, 4, 6, 8, 11].map((offset): string => {

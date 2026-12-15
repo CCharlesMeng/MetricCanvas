@@ -41,7 +41,7 @@
     }
     if (nextMode === 'quarter' && previous === 'quarter') {
       const month =
-        (Number(next.selection.value.slice(6)) - 1) * 3 +
+        ((Number(next.selection.value.slice(6)) - 1) * 3) +
         1 +
         ((Number(remembered.slice(5, 7)) - 1) % 3);
       remembered = `${next.selection.value.slice(0, 4)}-${String(month).padStart(2, '0')}`;

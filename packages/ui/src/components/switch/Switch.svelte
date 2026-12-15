@@ -7,7 +7,7 @@
     disabled = false,
     mini = false,
     label,
-    id
+    id,
   }: {
     value?: boolean;
     onchange?: (value: boolean) => void;

@@ -100,7 +100,7 @@
   }
 </script>
 <div class="mode-range" data-time-modes>
- {#if readOnly}<span data-filter-display>{declaration.label}{ui.colon}{modeLabel(mode)} {value?`${value.from}${ui.rangeDash}${value.to}`:ui.waitingValidPeriod}</span>{:else}
+ {#if readOnly}<span data-filter-display>{declaration.label}{ui.colon}{modeLabel(mode)} {value ? `${value.from}${ui.rangeDash}${value.to}` : ui.waitingValidPeriod}</span>{:else}
  <span class="mode-label">{declaration.label}</span>
  <div
    class="modes"

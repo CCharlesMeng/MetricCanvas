@@ -1466,8 +1466,8 @@
                     ><span class="tag tag-blue">{i % 2 ? '方案' : '验证'}</span></td
                   ><td class="number"
                     >{(applied.currency === 'RMB'
-                      ? 8600000 - i * 120000
-                      : 1200000 - i * 17000
+                      ? 8600000 - (i * 120000)
+                      : 1200000 - (i * 17000)
                     ).toLocaleString()}</td
                   ><td>{i % 2 ? '一般项目' : '重点项目'}</td></tr
                 >{/each}</tbody

@@ -21,4 +21,4 @@
     ariaLabel?: string;
   } = $props();
 </script>
-<Theme><button class="mc-ui-button" class:mc-ui-button--default={variant==='default'} class:mc-ui-button--primary={variant==='primary'} class:mc-ui-button--danger={variant==='danger'} class:is-disabled={disabled||loading} {type} disabled={disabled||loading} {title} aria-label={ariaLabel} aria-busy={loading} {onclick}>{#if loading}<span aria-hidden="true">…</span>{/if}{#if children}<span>{@render children()}</span>{/if}</button></Theme>
+<Theme><button class="mc-ui-button" class:mc-ui-button--default={variant === 'default'} class:mc-ui-button--primary={variant === 'primary'} class:mc-ui-button--danger={variant === 'danger'} class:is-disabled={disabled || loading} {type} disabled={disabled || loading} {title} aria-label={ariaLabel} aria-busy={loading} {onclick}>{#if loading}<span aria-hidden="true">…</span>{/if}{#if children}<span>{@render children()}</span>{/if}</button></Theme>

@@ -498,8 +498,8 @@
               />
             </label>
             <span class="authoring-span">{component.layout.span}/{columnCount}</span>
-            <button type="button" aria-label={ui.authoringShrink} disabled={component.type==='iocHeader'} onclick={() => resize(component, -1)}>−</button>
-            <button type="button" aria-label={ui.authoringWiden} disabled={component.type==='iocHeader'} onclick={() => resize(component, 1)}>＋</button>
+            <button type="button" aria-label={ui.authoringShrink} disabled={component.type === 'iocHeader'} onclick={() => resize(component, -1)}>−</button>
+            <button type="button" aria-label={ui.authoringWiden} disabled={component.type === 'iocHeader'} onclick={() => resize(component, 1)}>＋</button>
             {#if authoring.allowDelete}
               <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={() => remove(component)}>
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>

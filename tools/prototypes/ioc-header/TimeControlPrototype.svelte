@@ -64,7 +64,7 @@
             return;
           }
           const d = new Date(Date.UTC(y, 0, 4));
-          d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 7 * (w - 1));
+          d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + (7 * (w - 1)));
           const end = new Date(d);
           end.setUTCDate(d.getUTCDate() + 6);
           onchange(d.toISOString().slice(0, 10), end.toISOString().slice(0, 10));
@@ -86,7 +86,7 @@
           return;
         }
         const y = Number(v.from.slice(0, 4));
-        const m = mode === 'year' ? 1 : (Number(v.from.slice(6)) - 1) * 3 + 1;
+        const m = mode === 'year' ? 1 : ((Number(v.from.slice(6)) - 1) * 3) + 1;
         const last = mode === 'year' ? 12 : m + 2;
         onchange(`${y}-${String(m).padStart(2, '0')}-01`, end(`${y}-${String(last).padStart(2, '0')}`));
       }}

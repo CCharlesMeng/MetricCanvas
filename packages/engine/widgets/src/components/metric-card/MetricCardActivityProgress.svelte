@@ -34,7 +34,7 @@
     secondaryPanel,
     onlink,
     linkHref,
-    onaction
+    onaction,
   }: Props = $props();
 </script>
 

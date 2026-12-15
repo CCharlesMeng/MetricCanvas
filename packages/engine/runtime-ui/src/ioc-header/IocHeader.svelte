@@ -178,7 +178,7 @@
           bind:this={filters}
           class="filters"
           class:collapsed
-          style:max-height={collapsed?`${firstHeight}px`:undefined}
+          style:max-height={collapsed ? `${firstHeight}px` : undefined}
         >
           {#each displayedIds as id (id)}
             {@const hidden=collapsed && hiddenIds.includes(id)}

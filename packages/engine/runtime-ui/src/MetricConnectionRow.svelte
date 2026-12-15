@@ -44,7 +44,7 @@
       }
       const texts = [...content.querySelectorAll<HTMLElement>(':scope > .connector')];
       const reserved = texts.reduce(
-        (sum, node, index): number => sum + node.getBoundingClientRect().width + 2 * gaps[index],
+        (sum, node, index): number => sum + node.getBoundingClientRect().width + (2 * gaps[index]),
         0,
       );
       const minimumSpan = Math.min(...members.map((member): number => member.component.layout.span));
@@ -81,7 +81,7 @@
             title={before.text} aria-label={before.text}>{before.text}</span>
         {/if}
       {/if}
-      {@render cell(member.component, member.index, String(stacked ? 1 : index * 2 + 1))}
+      {@render cell(member.component, member.index, String(stacked ? 1 : (index * 2) + 1))}
     {/each}
   </div>
 </div>

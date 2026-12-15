@@ -204,7 +204,7 @@
     return (
       width > 8192 ||
       height > 8192 ||
-      el.clientWidth * el.clientHeight * exportScale ** 2 > 16_777_216
+      el.clientWidth * el.clientHeight * (exportScale ** 2) > 16_777_216
     );
   }
   function selectChartOption(active: ChartSource): EChartsOption {

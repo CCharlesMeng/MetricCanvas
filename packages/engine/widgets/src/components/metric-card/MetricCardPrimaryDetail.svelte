@@ -35,7 +35,7 @@
     progress,
     onlink,
     linkHref,
-    onaction
+    onaction,
   }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
