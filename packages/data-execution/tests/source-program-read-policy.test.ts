@@ -13,7 +13,9 @@ import { officeGateway } from './fixtures/office-gateway';
 
 function parseFixture(raw: unknown): Page {
   const parsed = parsePage(raw);
-  if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw new Error(JSON.stringify(parsed.errors));
+  }
   return parsed.page;
 }
 
@@ -120,10 +122,11 @@ async function collectSnapshots(
 
 function pauseFirstQuery(gateway: DataGateway): Mock<DataGateway['fetchData']> {
   const fetchData = vi.fn(gateway.fetchData);
-  fetchData.mockImplementationOnce((_query, _diagnostics, signal): Promise<DataGatewayResult> =>
-    new Promise((_resolve, reject): void => {
-      signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
-    }),
+  fetchData.mockImplementationOnce(
+    (_query, _diagnostics, signal): Promise<DataGatewayResult> =>
+      new Promise((_resolve, reject): void => {
+        signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
+      }),
   );
   return fetchData;
 }
@@ -337,7 +340,10 @@ describe('source-program read policy: cancellation & failure propagation', (): v
     const conditions = initialFilterValues(page.filters ?? []);
     try {
       const stream = program.read({ roots: ['static-rows', 'sales'], conditions });
-      expect(await stream.next()).toMatchObject({ done: false, value: { sourceId: 'static-rows' } });
+      expect(await stream.next()).toMatchObject({
+        done: false,
+        value: { sourceId: 'static-rows' },
+      });
       expect(fetchData).toHaveBeenCalledTimes(1);
       const signal = fetchData.mock.calls[0][2];
       expect(signal?.aborted).toBe(false);
@@ -552,7 +558,8 @@ describe('source-program read policy: cancellation & failure propagation', (): v
     const key = 'synthetic-private-key';
     const row = { 'region-dept': key, 'has-sales-mgmt-rule': 'yes' };
     const conflict = { ...row, 'has-sales-mgmt-rule': 'no' };
-    const fetchData = vi.fn<DataGateway['fetchData']>()
+    const fetchData = vi
+      .fn<DataGateway['fetchData']>()
       .mockResolvedValueOnce({ rows: [row, conflict], totalCount: 2 })
       .mockResolvedValueOnce({ rows: [row, row], totalCount: 2 });
     const program = createSourceProgram(page, { gateway: { fetchData } });
@@ -560,7 +567,9 @@ describe('source-program read policy: cancellation & failure propagation', (): v
     const request = { roots: [sourceId], conditions: new Map(), freshness: 'refresh' as const };
     try {
       const snapshots: DataSnapshot[] = [];
-      for await (const update of program.read(request)) snapshots.push(update.snapshot);
+      for await (const update of program.read(request)) {
+        snapshots.push(update.snapshot);
+      }
       expect(snapshots).toHaveLength(2);
       for (const snapshot of snapshots) {
         expect(snapshot).toMatchObject({
@@ -574,7 +583,11 @@ describe('source-program read policy: cancellation & failure propagation', (): v
       expect(JSON.stringify(errorLog.mock.calls)).not.toContain(key);
 
       const recovered = await collectSnapshots(program.read(request));
-      expect(recovered.get(sourceId)).toMatchObject({ status: 'ready', rows: [row], totalCount: 1 });
+      expect(recovered.get(sourceId)).toMatchObject({
+        status: 'ready',
+        rows: [row],
+        totalCount: 1,
+      });
       expect(errorLog).toHaveBeenCalledTimes(1);
     } finally {
       errorLog.mockRestore();
@@ -651,17 +664,19 @@ describe('computed source publication after a suspended read', () => {
       id: 'publication',
       meta: { title: '快照发布' },
       layout: 'dashboard',
-      dataSources: Object.fromEntries(roots.map(id => [id, source])),
-      sections: [{
-        id: 'main',
-        components: roots.map(id => ({
-          type: 'table',
-          id: `table-${id}`,
-          layout: { span: 12 },
-          data: { main: id },
-          props: { columns: [{ field: 'region', title: '区域' }] },
-        })),
-      }],
+      dataSources: Object.fromEntries(roots.map((id) => [id, source])),
+      sections: [
+        {
+          id: 'main',
+          components: roots.map((id) => ({
+            type: 'table',
+            id: `table-${id}`,
+            layout: { span: 12 },
+            data: { main: id },
+            props: { columns: [{ field: 'region', title: '区域' }] },
+          })),
+        },
+      ],
     });
   }
 
@@ -689,31 +704,35 @@ describe('computed source publication after a suspended read', () => {
   it.each([
     { roots: ['first'], received: ['first'] },
     { roots: ['first', 'second'], received: ['first', 'second', 'first'] },
-  ])('stops on abort after $received and releases the read for reuse', async ({ roots, received }) => {
-    const fetchData = vi.fn<DataGateway['fetchData']>();
-    const program = createSourceProgram(computedPage(roots), { gateway: { fetchData } });
-    const controller = new AbortController();
-    const request = { roots, conditions: new Map() };
-    const stream = program.read({ ...request, signal: controller.signal });
-    try {
-      for (const sourceId of received) {
-        expect(await stream.next()).toMatchObject({
-          done: false, value: { sourceId, snapshot: { status: 'ready', rows: [{ region: 'east' }] } },
-        });
+  ])(
+    'stops on abort after $received and releases the read for reuse',
+    async ({ roots, received }) => {
+      const fetchData = vi.fn<DataGateway['fetchData']>();
+      const program = createSourceProgram(computedPage(roots), { gateway: { fetchData } });
+      const controller = new AbortController();
+      const request = { roots, conditions: new Map() };
+      const stream = program.read({ ...request, signal: controller.signal });
+      try {
+        for (const sourceId of received) {
+          expect(await stream.next()).toMatchObject({
+            done: false,
+            value: { sourceId, snapshot: { status: 'ready', rows: [{ region: 'east' }] } },
+          });
+        }
+        const reason = new DOMException('cancel after yield', 'AbortError');
+        controller.abort(reason);
+        await expect(stream.next()).rejects.toBe(reason);
+        expect((await stream.next()).done).toBe(true);
+        const updates = [];
+        for await (const { sourceId, snapshot } of program.read(request)) {
+          updates.push(sourceId);
+          expect(snapshot).toMatchObject({ status: 'ready', rows: [{ region: 'east' }] });
+        }
+        expect(updates).toEqual([...roots, ...roots]);
+        expect(fetchData).not.toHaveBeenCalled();
+      } finally {
+        program.dispose();
       }
-      const reason = new DOMException('cancel after yield', 'AbortError');
-      controller.abort(reason);
-      await expect(stream.next()).rejects.toBe(reason);
-      expect((await stream.next()).done).toBe(true);
-      const updates = [];
-      for await (const { sourceId, snapshot } of program.read(request)) {
-        updates.push(sourceId);
-        expect(snapshot).toMatchObject({ status: 'ready', rows: [{ region: 'east' }] });
-      }
-      expect(updates).toEqual([...roots, ...roots]);
-      expect(fetchData).not.toHaveBeenCalled();
-    } finally {
-      program.dispose();
-    }
-  });
+    },
+  );
 });

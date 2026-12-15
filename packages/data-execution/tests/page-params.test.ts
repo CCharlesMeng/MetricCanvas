@@ -8,7 +8,9 @@ function loadGroupedPage() {
     readFileSync('packages/page/fixtures/contract-valid/grouped-params-page.json', 'utf8'),
   );
   const parsed = parsePage(raw);
-  if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw new Error(JSON.stringify(parsed.errors));
+  }
   return parsed.page;
 }
 
@@ -38,7 +40,13 @@ describe('seedPageParamFilters 边界行为', () => {
       filters: [
         { id: 'fArr', type: 'dimension' as const, dimension: 'reg', initialParam: 'pMulti' },
         { id: 'fScalar', type: 'dimension' as const, dimension: 'reg', initialParam: 'pSingle' },
-        { id: 'fAbsent', type: 'dimension' as const, dimension: 'reg', initialParam: 'missingParam', default: ['stale'] },
+        {
+          id: 'fAbsent',
+          type: 'dimension' as const,
+          dimension: 'reg',
+          initialParam: 'missingParam',
+          default: ['stale'],
+        },
         { id: 'fNoInit', type: 'dimension' as const, dimension: 'reg', default: ['keep'] },
         { id: 'fSearch', type: 'search' as const, default: 'abc' },
       ],
@@ -78,7 +86,9 @@ describe('seedPageParamFilters 边界行为', () => {
     const base = loadGroupedPage();
     const periodPage = {
       ...base,
-      params: [{ id: 'pTime', type: 'timeRange' as const, granularity: 'month' as const, required: false }],
+      params: [
+        { id: 'pTime', type: 'timeRange' as const, granularity: 'month' as const, required: false },
+      ],
       filters: [
         {
           id: 'fPeriod',
@@ -95,7 +105,9 @@ describe('seedPageParamFilters 边界行为', () => {
       periodPage,
       new Map([['pTime', { start: '2026-05', end: '2026-05' }]]),
     );
-    expect(validPeriod.filters?.[0]).toMatchObject({ default: { mode: 'month', value: '2026-05' } });
+    expect(validPeriod.filters?.[0]).toMatchObject({
+      default: { mode: 'month', value: '2026-05' },
+    });
     expect(() =>
       seedPageParamFilters(periodPage, new Map([['pTime', { start: '2026-01', end: '2026-02' }]])),
     ).toThrow('参数不是完整自然期间');
@@ -105,7 +117,9 @@ describe('seedPageParamFilters 边界行为', () => {
 
     const rangePage = {
       ...base,
-      params: [{ id: 'pDay', type: 'timeRange' as const, granularity: 'date' as const, required: false }],
+      params: [
+        { id: 'pDay', type: 'timeRange' as const, granularity: 'date' as const, required: false },
+      ],
       filters: [
         {
           id: 'fRange',
@@ -120,9 +134,14 @@ describe('seedPageParamFilters 边界行为', () => {
       rangePage,
       new Map([['pDay', { start: '2026-02-01', end: '2026-02-10' }]]),
     );
-    expect(validRange.filters?.[0]).toMatchObject({ default: { from: '2026-02-01', to: '2026-02-10' } });
+    expect(validRange.filters?.[0]).toMatchObject({
+      default: { from: '2026-02-01', to: '2026-02-10' },
+    });
     expect(() =>
-      seedPageParamFilters(rangePage, new Map([['pDay', { start: '2025-12-01', end: '2025-12-31' }]])),
+      seedPageParamFilters(
+        rangePage,
+        new Map([['pDay', { start: '2025-12-01', end: '2025-12-31' }]]),
+      ),
     ).toThrow('筛选器 fRange:');
   });
 
@@ -133,7 +152,14 @@ describe('seedPageParamFilters 边界行为', () => {
       dataSources: {
         main: { fields: {}, source: { type: 'inline' as const, rows: [] } },
       },
-      params: [{ id: 'pMonth', type: 'timeRange' as const, granularity: 'month' as const, required: false }],
+      params: [
+        {
+          id: 'pMonth',
+          type: 'timeRange' as const,
+          granularity: 'month' as const,
+          required: false,
+        },
+      ],
       filters: [
         {
           id: 'fPoint',
