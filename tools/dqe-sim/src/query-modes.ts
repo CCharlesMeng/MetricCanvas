@@ -27,12 +27,12 @@ function tableFor(item: RecordValue): DemoTable | undefined {
 }
 function narrowedRows(table: DemoTable, dims: unknown): RecordValue[] | undefined {
   if (!Array.isArray(dims)) {
-    return;
+    return undefined;
   }
   let rows: RecordValue[] = table.rows;
   for (const dim of dims) {
     if (!record(dim) || dim.dim_name !== table.regionField || dim.operator !== undefined) {
-      return;
+      return undefined;
     }
     const values = dim.dim_value_list;
     if (
@@ -40,7 +40,7 @@ function narrowedRows(table: DemoTable, dims: unknown): RecordValue[] | undefine
       !values.length ||
       values.some((value): boolean => !['east', 'south'].includes(value))
     ) {
-      return;
+      return undefined;
     }
     rows = rows.filter((row): boolean => values.includes(row[table.regionField]));
   }
@@ -49,11 +49,11 @@ function narrowedRows(table: DemoTable, dims: unknown): RecordValue[] | undefine
 /** Two separate synthetic tables; the requested business metric resolves its table. */
 export function executeQueryModes(value: unknown): DqeSimItemResult | undefined {
   if (!record(value)) {
-    return;
+    return undefined;
   }
   const table = tableFor(value);
   if (!table) {
-    return;
+    return undefined;
   }
   const summary = JSON.stringify(value.output_dims) === '[]';
   if (!summary && JSON.stringify(value.output_dims) !== '["月份"]') {

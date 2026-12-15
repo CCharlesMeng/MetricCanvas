@@ -10,18 +10,18 @@ const metrics = ['search_demo_amount'];
 
 function searchPredicate(input: unknown): ((row: RecordValue) => boolean) | undefined {
   if (!record(input) || !dimensions.includes(String(input.dim_name))) {
-    return;
+    return undefined;
   }
   const { operator, dim_value_list: values } = input;
   if (operator !== undefined && operator !== 'contains') {
-    return;
+    return undefined;
   }
   if (
     !Array.isArray(values) ||
     !values.length ||
     values.some((value): boolean => typeof value !== 'string')
   ) {
-    return;
+    return undefined;
   }
   const field = String(input.dim_name);
   if (operator === 'contains') {
@@ -38,10 +38,10 @@ function pageWindow(order: RecordValue): { offset: number; end: number | undefin
   const offset = order.offset ?? 0;
   const limit = order.limit;
   if (!Number.isSafeInteger(offset) || Number(offset) < 0) {
-    return;
+    return undefined;
   }
   if (limit !== undefined && (!Number.isSafeInteger(limit) || Number(limit) < 1)) {
-    return;
+    return undefined;
   }
   return {
     offset: Number(offset),
@@ -56,7 +56,7 @@ export function executeTableSearchOptions(input: unknown): DqeSimItemResult | un
     JSON.stringify(input.output_dims) !== JSON.stringify(dimensions) ||
     JSON.stringify(input.output_metrics) !== JSON.stringify(metrics)
   ) {
-    return;
+    return undefined;
   }
   const result = (valid: boolean, rows: RecordValue[], count = rows.length): DqeSimItemResult => ({
     code: valid ? 'SUCCESS' : 'DQE_SIM_UNSUPPORTED_QUERY',

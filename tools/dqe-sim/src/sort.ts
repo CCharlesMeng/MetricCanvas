@@ -13,7 +13,7 @@ export function sortDqeRows<T extends Row>(
     return [...rows];
   }
   if (!record(order) || order.by !== undefined || order.orderByField !== undefined) {
-    return;
+    return undefined;
   }
   if (order.order_by_field === undefined && order.type === undefined) {
     return [...rows];
@@ -23,7 +23,7 @@ export function sortDqeRows<T extends Row>(
     !fields.includes(order.order_by_field) ||
     (order.type !== 'asc' && order.type !== 'desc')
   ) {
-    return;
+    return undefined;
   }
   const field = order.order_by_field;
   const direction = order.type === 'asc' ? 1 : -1;

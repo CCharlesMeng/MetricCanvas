@@ -5,7 +5,7 @@ type RecordValue = Record<string, unknown>;
 const record = (v: unknown): v is RecordValue => !!v && typeof v === 'object' && !Array.isArray(v);
 function value(item: RecordValue, field: string): string | undefined {
   if (!record(item.filter) || !Array.isArray(item.filter.dims)) {
-    return;
+    return undefined;
   }
   const predicate = item.filter.dims.find((p): boolean => record(p) && p.dim_name === field);
   return record(predicate) && Array.isArray(predicate.dim_value_list)
@@ -64,13 +64,17 @@ function scenarioRows(item: RecordValue, kind: string): RecordValue[] {
   if (!value(item, 'h_region')) {
     throw Error('child parent input');
   }
-  return fixture.children.map(
-    (r): { h_region: string; h_child_amount: number; h_office: string; h_office_name: string } => ({
-      ...r,
-      h_region: fixture.lookup.find((l): boolean => l.h_office === r.h_office)!.h_parent,
-      h_child_amount: r.h_child_amount * factor,
-    }),
-  );
+  return fixture.children.map((row): typeof row & { h_region: string } => {
+    const parent = fixture.lookup.find((entry): boolean => entry.h_office === row.h_office);
+    if (!parent) {
+      throw Error(`missing fixture parent for ${row.h_office}`);
+    }
+    return {
+      ...row,
+      h_region: parent.h_parent,
+      h_child_amount: row.h_child_amount * factor,
+    };
+  });
 }
 /** Synthetic signatures only; child responses deliberately omit the parent field. */
 export function executeHierarchySelection(input: unknown): DqeSimItemResult | undefined {
@@ -79,11 +83,11 @@ export function executeHierarchySelection(input: unknown): DqeSimItemResult | un
     !Array.isArray(input.output_dims) ||
     !['h_parent', 'h_row_id', 'h_office'].includes(String(input.output_dims[0]))
   ) {
-    return;
+    return undefined;
   }
   // A one-field office query belongs to the candidate surface, not the detail query.
   if (input.output_dims.length === 1 && input.output_dims[0] === 'h_office') {
-    return;
+    return undefined;
   }
   try {
     if (!Array.isArray(input.output_metrics) || !record(input.order)) {

@@ -4,7 +4,7 @@ import type { DqeSimItemResult } from './execute';
 /** Fixed synthetic data; unknown predicates fail instead of silently broadening. */
 export function executeChartLocalFilter(input: unknown): DqeSimItemResult | undefined {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    return;
+    return undefined;
   }
   const item = input as Record<string, unknown>;
   const fixture = fixtures.find(
@@ -13,7 +13,7 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
       JSON.stringify(item.output_metrics) === JSON.stringify(f.output_metrics),
   );
   if (!fixture) {
-    return;
+    return undefined;
   }
   const result = (valid: boolean, rows: Record<string, unknown>[]): DqeSimItemResult => ({
     code: valid ? 'SUCCESS' : 'DQE_SIM_UNSUPPORTED_QUERY',

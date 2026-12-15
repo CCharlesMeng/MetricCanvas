@@ -502,7 +502,7 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
   if (office !== undefined && (expectedDims === undefined || equalJson(expectedDims, []))) {
     const time = item.filter.time;
     const month = (v: unknown): v is string =>
-      typeof v === 'string' && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(v);
+      typeof v === 'string' && /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])$/.test(v);
     if (
       !isRecord(time) ||
       !month(time.start) ||

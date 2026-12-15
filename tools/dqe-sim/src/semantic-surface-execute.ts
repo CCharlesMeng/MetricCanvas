@@ -87,7 +87,9 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
     return rejected(resolution.reason);
   }
   const domain = resolution.domain;
-  const metrics = metricNames.map((name): SurfaceMetric => findMetric(domain, name)!);
+  const metrics = metricNames.map(
+    (name): SurfaceMetric => resolvedMember(findMetric(domain, name), name),
+  );
 
   const buckets = parseTimeBuckets(domain, item.filter.time);
   if ('reason' in buckets) {
@@ -103,10 +105,66 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
     (name): OutputAxis =>
       name === domain.timeDimension.name
         ? { kind: 'time' }
-        : { kind: 'dimension', dimension: findDimension(domain, name)! },
+        : { kind: 'dimension', dimension: resolvedMember(findDimension(domain, name), name) },
   );
 
-  const columns: DqeSimItemResult['dqe']['columns'] = [
+  const columns = outputColumns(outputDimNames, metrics);
+  const hasEmptyDimension = domain.dimensions.some(
+    (dimension): boolean =>
+      resolvedMember(allowed.values.get(dimension.name), dimension.name).length === 0,
+  );
+  if (hasEmptyDimension) {
+    return { kind: 'rows', rows: [], columns };
+  }
+
+  const axisValues = axes.map((axis): string[] =>
+    axis.kind === 'time'
+      ? buckets.labels
+      : resolvedMember(allowed.values.get(axis.dimension.name), axis.dimension.name),
+  );
+  const rowCount = axisValues.reduce((total, values): number => total * values.length, 1);
+  if (rowCount > MAX_OUTPUT_ROWS) {
+    return rejected(`输出行数超过语义面上限 ${MAX_OUTPUT_ROWS}`);
+  }
+
+  const rows: JsonRecord[] = [];
+  for (const selection of cartesian(axisValues)) {
+    const { groupAssignment, groupBucket, row } = groupByAxes(domain, axes, selection);
+    const coordinates = enumerateCoordinates(domain, allowed.values, groupAssignment);
+    for (const metric of metrics) {
+      row[metric.name] = aggregateMetric(domain, metric, coordinates, buckets.labels, groupBucket);
+    }
+    rows.push(row);
+  }
+  return { kind: 'rows', rows, columns };
+}
+
+function groupByAxes(
+  domain: BusinessDomain,
+  axes: OutputAxis[],
+  selection: string[],
+): { groupAssignment: Map<string, string>; groupBucket: string | undefined; row: JsonRecord } {
+  const groupAssignment = new Map<string, string>();
+  let groupBucket: string | undefined;
+  const row: JsonRecord = {};
+  axes.forEach((axis, index): void => {
+    const value = selection[index];
+    if (axis.kind === 'time') {
+      groupBucket = value;
+      row[domain.timeDimension.name] = value;
+    } else {
+      groupAssignment.set(axis.dimension.name, value);
+      row[axis.dimension.name] = value;
+    }
+  });
+  return { groupAssignment, groupBucket, row };
+}
+
+function outputColumns(
+  outputDimNames: string[],
+  metrics: SurfaceMetric[],
+): DqeSimItemResult['dqe']['columns'] {
+  return [
     ...outputDimNames.map(
       (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
         id: `dqe-sim.${caption}`,
@@ -124,44 +182,14 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
       }),
     ),
   ];
+}
 
-  const hasEmptyDimension = domain.dimensions.some(
-    (dimension): boolean => allowed.values.get(dimension.name)!.length === 0,
-  );
-  if (hasEmptyDimension) {
-    return { kind: 'rows', rows: [], columns };
+/** resolveDomain 已匹配全部声明，筛选映射由同一个业务域的完整维度集建立。 */
+function resolvedMember<T>(value: T | undefined, name: string): T {
+  if (value === undefined) {
+    throw new Error(`DQE 仿真语义面缺少已匹配的声明 ${name}`);
   }
-
-  const axisValues = axes.map((axis): string[] =>
-    axis.kind === 'time' ? buckets.labels : allowed.values.get(axis.dimension.name)!,
-  );
-  const rowCount = axisValues.reduce((total, values): number => total * values.length, 1);
-  if (rowCount > MAX_OUTPUT_ROWS) {
-    return rejected(`输出行数超过语义面上限 ${MAX_OUTPUT_ROWS}`);
-  }
-
-  const rows: JsonRecord[] = [];
-  for (const selection of cartesian(axisValues)) {
-    const groupAssignment = new Map<string, string>();
-    let groupBucket: string | undefined;
-    const row: JsonRecord = {};
-    axes.forEach((axis, index): void => {
-      const value = selection[index];
-      if (axis.kind === 'time') {
-        groupBucket = value;
-        row[domain.timeDimension.name] = value;
-      } else {
-        groupAssignment.set(axis.dimension.name, value);
-        row[axis.dimension.name] = value;
-      }
-    });
-    const coordinates = enumerateCoordinates(domain, allowed.values, groupAssignment);
-    for (const metric of metrics) {
-      row[metric.name] = aggregateMetric(domain, metric, coordinates, buckets.labels, groupBucket);
-    }
-    rows.push(row);
-  }
-  return { kind: 'rows', rows, columns };
+  return value;
 }
 
 function rejected(reason: string): SemanticSurfaceOutcome {
@@ -306,15 +334,15 @@ function monthBuckets(start: string, end: string): { labels: string[] } | { reas
 }
 
 function monthIndex(value: string): number | undefined {
-  const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(value);
-  if (!match) {
+  const match = /^(?<year>\d{4})-(?<month>\d{2})(?:-\d{2})?$/.exec(value);
+  if (!match?.groups) {
     return undefined;
   }
-  const month = Number(match[2]);
+  const month = Number(match.groups.month);
   if (month < 1 || month > 12) {
     return undefined;
   }
-  return Number(match[1]) * 12 + month - 1;
+  return Number(match.groups.year) * 12 + month - 1;
 }
 
 function dayBuckets(start: string, end: string): { labels: string[] } | { reason: string } {
@@ -357,14 +385,14 @@ function applyFilters(
     domain.dimensions.map((dimension): [string, string[]] => [dimension.name, dimension.values]),
   );
   for (const filter of filters) {
-    const dimension = findDimension(domain, filter.name)!;
+    const dimension = resolvedMember(findDimension(domain, filter.name), filter.name);
     const outside = filter.values.filter((value): boolean => !dimension.values.includes(value));
     if (outside.length > 0) {
       return {
         reason: `维度「${dimension.name}」存在取值域外取值:${outside.join('、')}`,
       };
     }
-    const current = values.get(dimension.name)!;
+    const current = resolvedMember(values.get(dimension.name), dimension.name);
     values.set(
       dimension.name,
       current.filter((value): boolean => filter.values.includes(value)),
@@ -381,7 +409,9 @@ function enumerateCoordinates(
 ): Array<Map<string, string>> {
   const axisValues = domain.dimensions.map((dimension): string[] => {
     const bound = groupAssignment.get(dimension.name);
-    return bound === undefined ? allowed.get(dimension.name)! : [bound];
+    return bound === undefined
+      ? resolvedMember(allowed.get(dimension.name), dimension.name)
+      : [bound];
   });
   return cartesian(axisValues).map((selection): Map<string, string> => {
     const coordinate = new Map<string, string>();
@@ -434,7 +464,7 @@ function cellValueScaled(
 ): number {
   const parts = [domain.name, metric.name];
   for (const dimension of domain.dimensions) {
-    parts.push(`${dimension.name}=${coordinate.get(dimension.name)!}`);
+    parts.push(`${dimension.name}=${coordinate.get(dimension.name)}`);
   }
   parts.push(`${domain.timeDimension.name}=${bucket}`);
   const hash = fnv1a(parts.join(CELL_SEPARATOR));

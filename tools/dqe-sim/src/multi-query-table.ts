@@ -26,17 +26,7 @@ const reject = (): DqeSimItemResult => ({
     sql: null,
   },
 });
-/** Sim interprets ordinary DQE only; it has no pagedJoin orchestration. */
-export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefined {
-  if (
-    !record(item) ||
-    !Array.isArray(item.output_dims) ||
-    !item.output_dims.includes('rep_office_code')
-  ) {
-    return;
-  }
-  const dims = item.output_dims;
-  const metrics = item.output_metrics;
+function matchesMultiQuery(dims: unknown[], metrics: unknown): boolean {
   const same = (value: unknown, expected: string[]): boolean =>
     Array.isArray(value) && JSON.stringify(value) === JSON.stringify(expected);
   const domain =
@@ -55,8 +45,22 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
       'current_month_new_signed_amount',
       'project_initiation_rate',
     ].includes(String(metrics[0]));
-  if (!domain && !meeting && !measure && !rankedBidding) {
-    return;
+  return domain || meeting || measure || rankedBidding;
+}
+
+/** Sim interprets ordinary DQE only; it has no pagedJoin orchestration. */
+export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefined {
+  if (
+    !record(item) ||
+    !Array.isArray(item.output_dims) ||
+    !item.output_dims.includes('rep_office_code')
+  ) {
+    return undefined;
+  }
+  const dims = item.output_dims;
+  const metrics = item.output_metrics;
+  if (!matchesMultiQuery(dims, metrics)) {
+    return undefined;
   }
   if (
     !dims.every((v): boolean =>
@@ -74,10 +78,12 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
   ) {
     return reject();
   }
-  let rows: RecordValue[] = fixture.map((row): typeof row & { bidding_rank: number } => ({
-    ...row,
-    bidding_rank: biddingRanks.get(row.rep_office_code)!,
-  }));
+  let rows: RecordValue[] = fixture.map(
+    (row): typeof row & { bidding_rank: number | undefined } => ({
+      ...row,
+      bidding_rank: biddingRanks.get(row.rep_office_code),
+    }),
+  );
   for (const f of item.filter.dims) {
     if (
       !record(f) ||

@@ -23,13 +23,13 @@ export function executeObjectQuery(
   input: unknown,
 ): (DqeSimItemResult & { columns?: null }) | undefined {
   if (!record(input)) {
-    return;
+    return undefined;
   }
   if (Array.isArray(input.output_metrics) && input.output_metrics.includes('示例合同金额')) {
     return metricRows(input);
   }
   if (input.query_type !== 'object') {
-    return;
+    return undefined;
   }
   if (input.object_type !== 'Demo/Approval Details' || !Array.isArray(input.output_fields)) {
     return failure();

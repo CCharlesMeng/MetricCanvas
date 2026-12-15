@@ -138,7 +138,7 @@ function fixtureTime(value: unknown): boolean {
   if (!record(value) || value.period !== 'month') {
     return false;
   }
-  const canonical = fixture.month.replace(/^(\d{4})(\d{2})$/, '$1-$2');
+  const canonical = fixture.month.replace(/^(?<year>\d{4})(?<month>\d{2})$/, '$<year>-$<month>');
   return [value.start, value.end].every(
     (endpoint): boolean => endpoint === fixture.month || endpoint === canonical,
   );

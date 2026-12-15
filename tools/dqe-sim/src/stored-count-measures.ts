@@ -8,7 +8,7 @@ function record(value: unknown): value is JsonRecord {
 
 function filteredRows(dims: unknown): JsonRecord[] | undefined {
   if (!Array.isArray(dims)) {
-    return;
+    return undefined;
   }
   let rows: JsonRecord[] = structuredClone(fixture.rows);
   for (const predicate of dims) {
@@ -17,11 +17,11 @@ function filteredRows(dims: unknown): JsonRecord[] | undefined {
       predicate.dim_name !== '存量区域' ||
       predicate.operator !== undefined
     ) {
-      return;
+      return undefined;
     }
     const values = predicate.dim_value_list;
     if (!Array.isArray(values) || !values.every((value) => typeof value === 'string')) {
-      return;
+      return undefined;
     }
     if (values.length) {
       rows = rows.filter((row): boolean =>
@@ -35,13 +35,13 @@ function filteredRows(dims: unknown): JsonRecord[] | undefined {
 /** 原样返回现成数值，不实现聚合；仅认领该合成示例的固定投影。 */
 export function executeStoredCountMeasures(item: unknown): DqeSimItemResult | undefined {
   if (!record(item)) {
-    return;
+    return undefined;
   }
   if (
     JSON.stringify(item.output_dims) !== JSON.stringify(fixture.query.output_dims) ||
     JSON.stringify(item.output_metrics) !== '[]'
   ) {
-    return;
+    return undefined;
   }
   const filter = item.filter;
   const valid =

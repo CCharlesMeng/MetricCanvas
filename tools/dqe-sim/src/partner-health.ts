@@ -50,7 +50,7 @@ function overviewRows(item: RecordValue, prefix: string, state: string): Row[] {
 }
 
 function selectedRows(id: string, item: RecordValue, state: string): Row[] {
-  const prefix = id.replace(/-(region|representative|overview)$/, '');
+  const prefix = id.replace(/-(?:region|representative|overview)$/, '');
   const organizationFixtures = id.endsWith('-representative') ? representativeFixtures : fixtures;
   if (state === 'empty' || (state === 'emptyMain' && prefix === 'voice-closure-score')) {
     return [];

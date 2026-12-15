@@ -182,7 +182,7 @@ export function executeAuthorizationNorms(
     input.query_type !== 'object' ||
     input.object_type !== 'Business-Manual_Auth_Standard_Info'
   ) {
-    return;
+    return undefined;
   }
   const outputFields = Array.isArray(input.output_fields) ? input.output_fields.map(String) : [];
   const filter = record(input.filter) ? input.filter : {};

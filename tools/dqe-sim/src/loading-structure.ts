@@ -65,18 +65,18 @@ function dimensionInput(dimension: unknown): { values: unknown[]; field: string 
     !Array.isArray(dimension.dim_value_list) ||
     dimension.operator !== undefined
   ) {
-    return;
+    return undefined;
   }
   const values = dimension.dim_value_list;
   const field = String(dimension.dim_name);
   if (values.some((value): boolean => typeof value !== 'string')) {
-    return;
+    return undefined;
   }
   if (
     field === 'loading_demo_round' &&
     (values.length !== 1 || !['1', '2', '3'].includes(String(values[0])))
   ) {
-    return;
+    return undefined;
   }
   return { values, field };
 }
@@ -89,13 +89,13 @@ function filteredRows(filter: unknown, source: Row[]): Row[] | undefined {
     filter.metrics.length ||
     filter.time !== undefined
   ) {
-    return;
+    return undefined;
   }
   let result = source;
   for (const dimension of filter.dims) {
     const input = dimensionInput(dimension);
     if (!input) {
-      return;
+      return undefined;
     }
     // The explicit review round changes request identity without changing business rows.
     if (input.field === 'loading_demo_round') {
@@ -115,7 +115,7 @@ function queryWindow(order: Row, count: number): { offset: number; limit: number
     !Number.isSafeInteger(limit) ||
     Number(limit) < 1
   ) {
-    return;
+    return undefined;
   }
   return { offset: Number(offset), limit: Number(limit) };
 }
@@ -123,7 +123,7 @@ function queryWindow(order: Row, count: number): { offset: number; limit: number
 /** Dedicated signatures keep the review gallery isolated from other Sim scenarios. */
 export function executeLoadingStructure(item: unknown): DqeSimItemResult | undefined {
   if (!record(item) || item.schema_id !== 'MC_LOADING_STRUCTURE_DEMO') {
-    return;
+    return undefined;
   }
   const fixture = queryFixture(item);
   if (!fixture) {

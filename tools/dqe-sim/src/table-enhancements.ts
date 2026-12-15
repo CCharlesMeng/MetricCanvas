@@ -34,8 +34,8 @@ function regionalRows(item: RecordValue): RecordValue[] {
   };
   const rows = regions.map(
     (name, index): RegionalRow => ({
-      region_code: 'region-' + (index + 1),
-      region_name: name + '地区部',
+      region_code: `region-${index + 1}`,
+      region_name: `${name}地区部`,
       regional_target: (index + 1) * 100000 * scale,
       regional_actual: (index + 1) * 80000 * scale,
       regional_rate: 80,
@@ -191,7 +191,7 @@ function executeUnionPinnedDemo(item: RecordValue): DqeSimItemResult | undefined
 /** Synthetic indicator-table receipts. No page ID, transport bypass, or real permission claim. */
 export function executeTableEnhancements(value: unknown): DqeSimItemResult | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return;
+    return undefined;
   }
   const item = value as RecordValue;
   const unionDemo = executeUnionPinnedDemo(item);
@@ -200,7 +200,7 @@ export function executeTableEnhancements(value: unknown): DqeSimItemResult | und
   }
   const dims = item.output_dims;
   if (!Array.isArray(dims)) {
-    return;
+    return undefined;
   }
   if (dims.includes('展示样例')) {
     return result(structuredClone(samples), item);

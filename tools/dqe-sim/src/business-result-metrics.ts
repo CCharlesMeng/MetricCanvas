@@ -11,9 +11,9 @@ const netDiscount = '净商务折扣（原价）';
 const detailMetrics = ['框架执行率', '重大高风险合同率', '云计算BU禁止条款风险合同率'];
 const mainMetrics = [netDiscount, ...detailMetrics];
 const discountComparisonPeriods = new Map<string, 'month' | 'year'>([
-  [netDiscount + '月变化', 'month'],
-  [netDiscount + '季变化', 'year'],
-  [netDiscount + '年变化', 'year'],
+  [`${netDiscount}月变化`, 'month'],
+  [`${netDiscount}季变化`, 'year'],
+  [`${netDiscount}年变化`, 'year'],
 ]);
 const closure = '决策闭环任务总体闭环率(投标-商务-合同)';
 const metricSets = [
@@ -116,14 +116,14 @@ function dimensionsFor(metrics: string[]): string[][] {
 /** Exact synthetic query signatures; no page ids, initial rows or frontend receipt injection. */
 export function executeBusinessResultMetrics(input: unknown): DqeSimItemResult | undefined {
   if (!record(input)) {
-    return;
+    return undefined;
   }
   const signature = JSON.stringify([input.output_dims, input.output_metrics]);
   if (signature === cloudSignature || signature === cloudPaymentSignature) {
     return cloudCandidates(input, signature === cloudPaymentSignature);
   }
   if (!signatures.has(signature)) {
-    return;
+    return undefined;
   }
   try {
     if (input.query_type !== undefined) {
@@ -286,8 +286,8 @@ function validTime(time: ObjectValue): boolean {
   const patterns: Record<string, RegExp> = {
     year: /^202[4-6]$/,
     quarter: /^202[4-6]-Q[1-4]$/,
-    month: /^202[4-6]-(0[1-9]|1[0-2])$/,
-    day: /^202[4-6]-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,
+    month: /^202[4-6]-(?:0[1-9]|1[0-2])$/,
+    day: /^202[4-6]-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/,
   };
   const pattern = patterns[String(time.period)];
   return (

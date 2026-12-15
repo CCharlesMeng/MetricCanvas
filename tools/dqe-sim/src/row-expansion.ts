@@ -27,7 +27,7 @@ export function executeRowExpansion(item: unknown): DqeSimItemResult | undefined
     !Array.isArray(item.output_dims) ||
     !item.output_dims.includes('row_order_id')
   ) {
-    return;
+    return undefined;
   }
   if (
     JSON.stringify(item.output_dims) !== JSON.stringify(dimensions) ||

@@ -107,12 +107,12 @@ function outputFields(input: RecordValue, object: boolean): string[] {
 /** Exact object/basic signatures keep this simulation out of other business queries. */
 export function executeRejectionDetails(input: unknown): DqeSimItemResult | undefined {
   if (!record(input)) {
-    return;
+    return undefined;
   }
   const object = input.query_type === 'object' && input.object_type === objectType;
   const basic = isBasicQuery(input);
   if (!object && !basic) {
-    return;
+    return undefined;
   }
   try {
     const output = outputFields(input, object);

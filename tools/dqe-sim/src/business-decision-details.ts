@@ -23,14 +23,14 @@ const failure = (): DqeSimItemResult => ({
 /** Only the supplied business object's exact query signatures belong to this fixture. */
 export function executeBusinessDecisionDetails(input: unknown): DqeSimItemResult | undefined {
   if (!record(input)) {
-    return;
+    return undefined;
   }
   const object = input.query_type === 'object' && input.object_type === fixture.objectType;
   const basic =
     input.query_type === undefined &&
     JSON.stringify(input.output_dims) === JSON.stringify(fixture.basicFields);
   if (!object && !basic) {
-    return;
+    return undefined;
   }
   try {
     const fields = outputFields(input, object);

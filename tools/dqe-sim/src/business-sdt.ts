@@ -6,7 +6,7 @@ type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const normalizeMonth = (value: unknown): string | undefined => {
-  if (typeof value !== 'string' || !/^(?!0000)\d{4}-?(0[1-9]|1[0-2])$/.test(value)) {
+  if (typeof value !== 'string' || !/^(?!0000)\d{4}-?(?:0[1-9]|1[0-2])$/.test(value)) {
     return undefined;
   }
   return value.replace('-', '');
@@ -15,6 +15,20 @@ const same = (actual: unknown, expected: string[]): boolean =>
   Array.isArray(actual) &&
   actual.length === expected.length &&
   expected.every((value): boolean => actual.includes(value));
+
+const reject = (): DqeSimItemResult => ({
+  code: 'DQE_SIM_UNSUPPORTED_QUERY',
+  data: [],
+  total_count: 0,
+  retDesc: '商务SDT仿真不支持该查询条件',
+  dqe: {
+    columns: [],
+    orders: [],
+    limit: -1,
+    offset: -1,
+    sql: null,
+  },
+});
 
 /** Normal DQE requests only; the simulator never executes cascade or compute. */
 export function executeBusinessSdt(
@@ -28,19 +42,6 @@ export function executeBusinessSdt(
   ) {
     return undefined;
   }
-  const reject = (): DqeSimItemResult => ({
-    code: 'DQE_SIM_UNSUPPORTED_QUERY',
-    data: [],
-    total_count: 0,
-    retDesc: '商务SDT仿真不支持该查询条件',
-    dqe: {
-      columns: [],
-      orders: [],
-      limit: -1,
-      offset: -1,
-      sql: null,
-    },
-  });
   if (!record(value.filter) || !record(value.filter.time)) {
     return reject();
   }
@@ -118,6 +119,10 @@ export function executeBusinessSdt(
   } else {
     return reject();
   }
+  return sdtResult(value, rows);
+}
+
+function sdtResult(value: RecordValue, rows: RecordValue[]): DqeSimItemResult {
   return {
     code: 'SUCCESS',
     data: rows,
