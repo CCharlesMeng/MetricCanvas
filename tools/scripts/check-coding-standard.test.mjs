@@ -22,6 +22,7 @@ import {
   RULESET_VERSION,
   scan,
 } from './check-coding-standard.mjs';
+import { reviewProject } from './coding-standard/project.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('./check-coding-standard.mjs', import.meta.url));
@@ -305,6 +306,7 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/expressions.mjs',
     'tools/scripts/coding-standard/project-scope.mjs',
     'tools/scripts/coding-standard/errors.mjs',
+    'tools/scripts/coding-standard/globals.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -407,6 +409,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     'expressions',
     'project-scope',
     'errors',
+    'globals',
   ].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
   for (const path of modules) {
     copyFileSync(join(ROOT, path), join(cwd, path));
@@ -830,7 +833,7 @@ function projectFixture(t, sources) {
     assert.ok(result.stdout, result.stderr);
     return { status: result.status, ...JSON.parse(result.stdout) };
   };
-  return { run, write };
+  return { run, write, config };
 }
 
 test('v6 真实项目按绑定判定遮蔽、重赋值和全局 undefined，修复后重新取树', (t) => {
@@ -1657,4 +1660,94 @@ test('v10 形参解构只提示相邻同一对象直接读取的不同成员', (
       .map((item) => [item.line, item.col]),
     [[4, 15]],
   );
+});
+
+test('v11 全局执行入口和原生对话框按标准库声明识别，保留本地包装、定时器回调和不确定值', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export const evaluate=globalThis.eval;',
+      'evaluate("0");',
+      'const defer=window.setTimeout; defer("0",100);',
+      'setInterval(()=>{},100);',
+      'window.alert("hello");',
+      'const ask=confirm; ask("ready");',
+      'window.prompt("name");',
+      'function local(alert:()=>void,setTimeout:(text:string)=>void){ alert(); setTimeout("test"); }',
+      'const mock={eval(value:string){return value;},prompt(){}}; mock.eval("0"); mock.prompt();',
+      'function uncertain(handler: TimerHandler){setTimeout(handler,0);}',
+      'function callback(fake:typeof globalThis.eval){fake("data");}',
+      'eval("0");',
+      'function mimic(view: Window) { view.alert(); view.setTimeout("noop",0); }',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) =>
+    result.hints.filter((item) => item.rule === rule).map((item) => item.line);
+  assert.deepEqual(lines('global-eval'), [2, 12]);
+  assert.deepEqual(lines('timer-string'), [3]);
+  assert.deepEqual(lines('native-dialog'), [5, 6, 7]);
+});
+
+test('v11 控制台只提示产品来源的标准库方法，并保留测试、工具和局部同名对象', (t) => {
+  const { config } = projectFixture(t, {
+    'main.ts': [
+      'export const log=console.log;',
+      'log("hello");',
+      'globalThis.console.warn("reason");',
+      'function local(console: {log: () => void}){console.log();}',
+      'function mimic(logger: Console) { logger.log("transcript"); }',
+    ].join('\n'),
+  });
+  for (const category of ['product', 'script', 'test']) {
+    const result = reviewProject(ROOT, config, RULESET_VERSION, () => category);
+    assert.deepEqual(result.unresolved, []);
+    assert.deepEqual(
+      result.hints.filter((item) => item.rule === 'product-console').map((item) => item.line),
+      category === 'product' ? [2, 3] : [],
+    );
+  }
+});
+
+test('v11 原型写入与手工继承区分读取、局部构造器和非原型对象', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export const proto=Array.prototype;',
+      'proto.reverse=Array.prototype.reverse;',
+      'Object.defineProperty(String.prototype,"tag",{value:"item"});',
+      'const original=String.prototype.trim;',
+      'const instance:string[]=[]; instance.reverse=proto.reverse;',
+      'class Local { run(){} }',
+      'Local.prototype.run=()=>{};',
+      'function Child(){} Child.prototype=Object.create(Local.prototype);',
+      'const item=Object.create(null);',
+      'function local(Array:{prototype:{count:number}}){ Array.prototype.count++; }',
+      'function mimic(T: ArrayConstructor) { T.prototype.reverse=T.prototype.reverse; }',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) =>
+    result.hints.filter((item) => item.rule === rule).map((item) => item.line);
+  assert.deepEqual(lines('builtin-prototype-write'), [2, 3]);
+  assert.deepEqual(lines('prototype-inheritance'), [8]);
+});
+
+test('v11 脚本全局绑定、模块局部及装饰器使用点分别定位', (t) => {
+  const { run } = projectFixture(t, {
+    'global.ts': 'const externalCount=1;\nfunction start(){}\ndeclare function ambient():void;',
+    'module.ts':
+      'export const count=1;\nfunction start(){}\nfunction tag(target: object){}\n@tag class Example {}',
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) =>
+    result.hints
+      .filter((item) => item.rule === rule)
+      .map((item) => [item.file.split('/').pop(), item.line]);
+  assert.deepEqual(lines('script-binding'), [
+    ['global.ts', 1],
+    ['global.ts', 2],
+  ]);
+  assert.deepEqual(lines('decorator-use'), [['module.ts', 4]]);
 });

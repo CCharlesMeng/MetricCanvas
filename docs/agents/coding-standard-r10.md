@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v10` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v11` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -137,6 +137,17 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | 项目 · G.ERR.02、G.MET.08 | `primitive-rejection` 限标准 Promise 构造类型的直接 reject 调用，首参类型及每个联合成员均为基础类型。未知类型、跨环境错误、异步抛出与间接拒绝另审。`function-constructor` 识别标准 Function 构造类型的调用和 new，含保留该类型的别名，来源与特殊用途需核实。 |
 | 项目 · G.MET.10–11 | `implicit-arguments` 按编译器的隐式 arguments 符号定位。`parameter-reads` 只提示同一块内相邻的两个单常量声明直接读取同一形参的不同成员，保留可选链、计算键和中间有语句的情况，核实取值器和读取顺序。 |
 
+## v11 全局调用、对象和装饰器检视
+
+此批仅在项目入口提示。标准库调用检查声明和接收者来源，追溯直接 const 别名，保留仅有相同签名的形参、局部同名函数和模拟对象。解构、可变别名、计算方法名和运行时替换需另查。
+
+| 条款 | 位置与例外 |
+|---|---|
+| G.AOD.01–02、04 | `global-eval` 标出标准 eval，`timer-string` 限标准 setTimeout、setInterval 的确定字符串参数，`native-dialog` 标出标准 alert、confirm 和 prompt。动态参数、回调、授权及替代交互另审。 |
+| G.AOD.03 | `product-console` 查分为产品的来源中的标准控制台调用，保留独立工具和测试。目录分类不等同于实际分发范围，尤其需核实包内脚本、开发分支、诊断必要性和输出边界。 |
+| G.OBJ.07、P.07 | `builtin-prototype-write` 定位标准构造器原型上的直接成员写入、删除和作为首参的 Object.assign、defineProperty、defineProperties、setPrototypeOf。`prototype-inheritance` 限用 Object.create 接收原型并赋给另一 prototype 的写法。兼容层、动态属性定义和其他继承方式另查。 |
+| G.SCO.01、G.DEC.01-TS | `script-binding` 只查非模块脚本的顶层值声明，略过显式环境声明。全局对象属性写入与公开桥接另审。`decorator-use` 定位装饰器并记录编译器模式。来源、框架必要性和元数据依赖另审。 |
+
 ## Git 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
@@ -153,7 +164,7 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 - 每个表达式按原文区间提取一次，交给与脚本相同的 TS 语法树规则。诊断行列从 1 起算，指向原组件。重复书写的相同表达式分别计数。例如 `{#if row == 1}` 命中 `no-double-equals`，`{#if row == null}` 放行。
 - 静态文本、普通属性字符串、注释和样式不作为 JS 解析。检查只判断片段语法，模板变量的类型、作用域与运行行为仍需对应的类型检查和行为测试。
 
-## 手检清单（评审时逐项过，不机检）
+## 手检清单（评审时逐项核实）
 
 - [ ] 命名表达意图；布尔变量/参数语义清晰，无取反叠加。
 - [ ] 变量声明靠近首次使用，没有无意义的提前声明。
@@ -165,5 +176,5 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。

@@ -4,6 +4,7 @@ import { relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { PROJECT_FLOW_MESSAGES, typeFlowReview } from './errors.mjs';
 import { TYPE_MESSAGES, typeReview } from './expressions.mjs';
+import { GLOBAL_MESSAGES, globalReview } from './globals.mjs';
 import {
   aliasTarget,
   booleanName,
@@ -12,6 +13,7 @@ import {
 } from './project-modules.mjs';
 import { availableRoots } from './project-scope.mjs';
 export const PROJECT_MESSAGES = {
+  ...GLOBAL_MESSAGES,
   ...TYPE_MESSAGES,
   ...PROJECT_FLOW_MESSAGES,
   ...PROJECT_MODULE_MESSAGES,
@@ -302,6 +304,7 @@ function reviewSource(program, source, summary, root, bindings) {
     checker: program.getTypeChecker(),
     report: reporter(summary.hints, file, source),
     returns: summary.returns,
+    product: bindings.categoryOf?.(file) === 'product',
     test: bindings.categoryOf?.(file) === 'test',
     parameters: new Set(),
     builtinAt: (node) => builtin(ctx.checker.getTypeAtLocation(node), ctx),
@@ -310,6 +313,7 @@ function reviewSource(program, source, summary, root, bindings) {
   const modules = moduleReview(source, ctx);
   function visit(node) {
     modules.visit(node);
+    globalReview(node, ctx);
     typeReview(node, ctx);
     typeFlowReview(node, ctx);
     checks.get(node.kind)?.(node, ctx);
