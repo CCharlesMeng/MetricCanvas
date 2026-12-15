@@ -19,25 +19,23 @@ interface ProgressiveExportView {
   setMountedSteps(steps: number): void;
 }
 
-export async function withReportView<T>(
-  input: {
-    state: ExportRenderState;
-    queries: ReadonlyMap<string, EffectiveQuery>;
-    gateway: RuntimeDataGateway;
-    sourceRoot: HTMLElement;
-    controller: AbortController;
-    scale?: number;
-    completeData?: boolean;
-    program?: import('@metriccanvas/data-execution/runtime').SourceProgram;
-  },
-  consume: (view: ReportView) => Promise<T>,
-): Promise<T> {
-  const { state, controller, sourceRoot } = input;
-  const signal = controller.signal;
-  const timer = setTimeout(
-    () => controller.abort(new ExportViewError('EXPORT_TIMEOUT', '导出准备超过 60 秒')),
-    60_000,
-  );
+interface ReportViewInput {
+  state: ExportRenderState;
+  queries: ReadonlyMap<string, EffectiveQuery>;
+  gateway: RuntimeDataGateway;
+  sourceRoot: HTMLElement;
+  controller: AbortController;
+  scale?: number;
+  completeData?: boolean;
+  program?: import('@metriccanvas/data-execution/runtime').SourceProgram;
+}
+
+function measureReportLayout(sourceRoot: HTMLElement): {
+  contentWidth: number;
+  runtimeWidth: number;
+  padding: string;
+  gap: string;
+} {
   const content = sourceRoot.querySelector<HTMLElement>('.page-content') ?? sourceRoot;
   const contentWidth = content.getBoundingClientRect().width;
   const runtimeWidth = sourceRoot.getBoundingClientRect().width;
@@ -51,49 +49,75 @@ export async function withReportView<T>(
     )
     .join(' ');
   const gap = sectionStyle?.gap ?? '16px';
+  return { contentWidth, runtimeWidth, padding, gap };
+}
+
+function readReportSnapshots(
+  input: ReportViewInput,
+  signal: AbortSignal,
+): ReturnType<typeof prepareExportSnapshots> {
+  const { state } = input;
+  return prepareExportSnapshots(
+    state.page,
+    input.gateway,
+    input.queries,
+    state.filters,
+    signal,
+    undefined,
+    state.currentYear,
+    [],
+    state.sourceViews,
+    input.program,
+    {
+      allowPartial: true,
+      displayInputs: state.displaySnapshot,
+      filterRevision: state.filterRevision,
+      now: state.now,
+      pause: reportScheduler(signal),
+    },
+  );
+}
+
+function retainCapturedSnapshots(
+  state: ExportRenderState,
+  prepared: Awaited<ReturnType<typeof prepareExportSnapshots>>,
+): void {
+  for (const [id, snapshot] of prepared) {
+    const captured = state.snapshots.get(id);
+    if (
+      snapshot.status === 'error' &&
+      (captured?.status === 'ready' || captured?.status === 'empty')
+    ) {
+      prepared.set(id, captured);
+      debugWarn('[MetricCanvas][EXPORT_PARTIAL_DATA] 导出重新取数失败；保留点击下载时已取得的数据，完整性未确认', {
+        code: 'EXPORT_PARTIAL_DATA',
+        pageId: state.page.id,
+        dataSourceId: id,
+        accumulatedRowCount: captured.status === 'ready' ? captured.rows.length : 0,
+        completeness: 'unverified',
+      });
+    }
+  }
+}
+
+export async function withReportView<T>(
+  input: ReportViewInput,
+  consume: (view: ReportView) => Promise<T>,
+): Promise<T> {
+  const { state, controller, sourceRoot } = input;
+  const signal = controller.signal;
+  const timer = setTimeout(
+    () => controller.abort(new ExportViewError('EXPORT_TIMEOUT', '导出准备超过 60 秒')),
+    60_000,
+  );
+  const { contentWidth, runtimeWidth, padding, gap } = measureReportLayout(sourceRoot);
   let document: Awaited<ReturnType<typeof createReportDocument>> | undefined;
   const objectUrls: string[] = [];
   let instance: ReturnType<typeof mount> | undefined;
   try {
     if (input.completeData !== false) {
-      const prepared = await abortable(
-        prepareExportSnapshots(
-          state.page,
-          input.gateway,
-          input.queries,
-          state.filters,
-          signal,
-          undefined,
-          state.currentYear,
-          [],
-          state.sourceViews,
-          input.program,
-          {
-            allowPartial: true,
-            displayInputs: state.displaySnapshot,
-            filterRevision: state.filterRevision,
-            now: state.now,
-            pause: reportScheduler(signal),
-          },
-        ),
-        signal,
-      );
-      for (const [id, snapshot] of prepared) {
-        const captured = state.snapshots.get(id);
-        if (
-          snapshot.status === 'error' &&
-          (captured?.status === 'ready' || captured?.status === 'empty')
-        ) {
-          prepared.set(id, captured);
-          debugWarn('[MetricCanvas][EXPORT_PARTIAL_DATA] 导出重新取数失败；保留点击下载时已取得的数据，完整性未确认', {
-            code: 'EXPORT_PARTIAL_DATA',
-            pageId: state.page.id,
-            dataSourceId: id,
-            accumulatedRowCount: captured.status === 'ready' ? captured.rows.length : 0,
-            completeness: 'unverified',
-          });
-        }
-      }
+      const prepared = await abortable(readReportSnapshots(input, signal), signal);
+      retainCapturedSnapshots(state, prepared);
       state.snapshots = prepared;
       await abortable(yieldMainTask(), signal);
     }
@@ -150,7 +174,7 @@ export async function withReportView<T>(
     }
   }
 }
-async function waitForPendingTables(target: HTMLElement, signal: AbortSignal) {
+async function waitForPendingTables(target: HTMLElement, signal: AbortSignal): Promise<void> {
   while (target.querySelector('[data-export-table-pending="true"]')) {
     await abortable(new Promise<void>((resolve) => setTimeout(resolve, 0)), signal);
   }
@@ -159,7 +183,7 @@ async function mountExportViewSteps(
   view: ProgressiveExportView,
   target: HTMLElement,
   signal: AbortSignal,
-) {
+): Promise<void> {
   await waitForPendingTables(target, signal);
   const totalSteps = view.totalMountSteps();
   if (totalSteps <= 1) {
@@ -177,12 +201,16 @@ async function mountExportViewSteps(
     await waitForPendingTables(target, signal);
   }
 }
-async function frame(signal: AbortSignal) {
+async function frame(signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   signal.throwIfAborted();
 }
-async function prepareDom(target: HTMLElement, signal: AbortSignal, objectUrls: string[]) {
+async function prepareDom(
+  target: HTMLElement,
+  signal: AbortSignal,
+  objectUrls: string[],
+): Promise<void> {
   await target.ownerDocument.fonts.ready;
   await frame(signal);
   await frame(signal);
@@ -274,7 +302,7 @@ export function assertChartExportReady(target: ParentNode): void {
       error.dataset.exportChartErrorCode === 'CHART_RENDER_FAILED'
         ? 'EXPORT_CHART_FAILED'
         : 'EXPORT_RENDER_FAILED',
-      error.dataset.exportChartError!,
+      error.dataset.exportChartError ?? '',
     );
   }
 }

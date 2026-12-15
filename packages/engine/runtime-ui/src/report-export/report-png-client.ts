@@ -125,7 +125,7 @@ export async function generateReportPng(
   const abort = () => controller.abort(signal.reason);
   signal.throwIfAborted();
   signal.addEventListener('abort', abort, { once: true });
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const touch = () => {
     clearTimeout(timer);
     timer = setTimeout(() => controller.abort(Error('图片生成超过60秒未取得进展')), 60_000);
@@ -176,7 +176,7 @@ export async function generateReportPng(
     controller.signal.throwIfAborted();
     return { blob, width, height };
   } finally {
-    clearTimeout(timer!);
+    clearTimeout(timer);
     signal.removeEventListener('abort', abort);
     worker?.dispose();
     capture?.dispose();

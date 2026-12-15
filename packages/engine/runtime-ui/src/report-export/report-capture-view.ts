@@ -408,26 +408,13 @@ export const pdfStyles = `
   * { animation:none!important; transition:none!important; }
 `;
 
-async function rasterizeGradientOverlay(
+function gradientTextImage(
+  document: Document,
   element: HTMLElement,
-  view: HTMLElement,
+  rect: DOMRect,
   pseudoStyles: string,
-  signal: AbortSignal,
   scale: number,
-): Promise<void> {
-  const document = view.ownerDocument;
-  signal.throwIfAborted();
-  const rect = element.getBoundingClientRect();
-  if (!rect.width || !rect.height) {
-    return;
-  }
-  if (
-    rect.width * scale > 8192 ||
-    rect.height * scale > 8192 ||
-    Math.ceil(rect.width * scale) * Math.ceil(rect.height * scale) > 16_777_216
-  ) {
-    throw Error('渐变文字尺寸超出图片导出支持范围');
-  }
+): HTMLImageElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width', String(rect.width * scale));
   svg.setAttribute('height', String(rect.height * scale));
@@ -456,6 +443,30 @@ async function rasterizeGradientOverlay(
   image.src =
     'data:image/svg+xml;charset=utf-8,' +
     encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  return image;
+}
+
+async function rasterizeGradientOverlay(
+  element: HTMLElement,
+  view: HTMLElement,
+  pseudoStyles: string,
+  signal: AbortSignal,
+  scale: number,
+): Promise<void> {
+  const document = view.ownerDocument;
+  signal.throwIfAborted();
+  const rect = element.getBoundingClientRect();
+  if (!rect.width || !rect.height) {
+    return;
+  }
+  if (
+    rect.width * scale > 8192 ||
+    rect.height * scale > 8192 ||
+    Math.ceil(rect.width * scale) * Math.ceil(rect.height * scale) > 16_777_216
+  ) {
+    throw Error('渐变文字尺寸超出图片导出支持范围');
+  }
+  const image = gradientTextImage(document, element, rect, pseudoStyles, scale);
   await abortable(image.decode(), signal);
   signal.throwIfAborted();
   const canvas = document.createElement('canvas');

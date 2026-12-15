@@ -1,3 +1,4 @@
+import type { PdfSlice, PdfWorkerReply } from './report-pdf-protocol';
 import { planPdfPages } from './report-pdf-pagination';
 import { reportScheduler, yieldMainTask } from './report-scheduler';
 import { createPdfWorker } from './report-pdf-worker';
@@ -18,7 +19,7 @@ export async function downloadReportPdf(
   const controller = new AbortController();
   const abort = () => controller.abort(signal.reason);
   signal.addEventListener('abort', abort, { once: true });
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const touch = () => {
     clearTimeout(timer);
     timer = setTimeout(() => controller.abort(Error('报告生成超过60秒未取得进展')), 60_000);
@@ -27,20 +28,18 @@ export async function downloadReportPdf(
   try {
     touch();
     worker = createPdfWorker(controller.signal);
-    return await encodeReport(
-      target,
-      controller.signal,
-      filename,
-      (done, total) => {
+    return await encodeReport(target, filename, {
+      signal: controller.signal,
+      progress: (done, total) => {
         touch();
         progress(done, total);
       },
-      reportScheduler(controller.signal),
+      pause: reportScheduler(controller.signal),
       worker,
       scale,
-    );
+    });
   } finally {
-    clearTimeout(timer!);
+    clearTimeout(timer);
     signal.removeEventListener('abort', abort);
     worker?.dispose();
   }
@@ -138,14 +137,21 @@ function triggerPdfDownload(owner: Document, buffer: ArrayBuffer, filename: stri
   }
 }
 
+interface PdfLayout {
+  pageWidth: number;
+  paperWidth: number;
+  pageHeight: number;
+  height: number;
+}
+
 function sliceBitmapPages(
   pages: ReturnType<typeof planPdfPages>,
   top: number,
   bottom: number,
   scale: 2 | 3 | 4,
-  paperWidth: number,
-  pageWidth: number,
-) {
+  layout: PdfLayout,
+): PdfSlice[] {
+  const { paperWidth, pageWidth } = layout;
   return pages.flatMap((page, index) => {
     const start = Math.max(page.top, top);
     const end = Math.min(page.bottom, bottom);
@@ -164,15 +170,99 @@ function sliceBitmapPages(
   });
 }
 
+interface PdfCapture {
+  signal: AbortSignal;
+  worker: ReturnType<typeof createPdfWorker>;
+  scale: 2 | 3 | 4;
+  pause: () => Promise<void> | undefined;
+  progress: (completed: number, total: number) => void;
+}
+
+function transferPdfBitmap(
+  job: PdfCapture,
+  bitmap: ImageBitmap,
+  slices: PdfSlice[],
+  total: number,
+): Promise<PdfWorkerReply> {
+  const { worker, progress } = job;
+  try {
+    const encoding = worker.request({ kind: 'bitmap', bitmap, slices }, [bitmap]).then((reply) => {
+      if (reply.kind === 'ready') {
+        progress(reply.completed, total);
+      }
+      return reply;
+    });
+    // A failure while the next block renders must not become an unhandled rejection.
+    void encoding.catch(() => {});
+    return encoding;
+  } catch (cause) {
+    bitmap.close();
+    throw cause;
+  }
+}
+
+async function capturePdfBlocks(
+  job: PdfCapture,
+  view: HTMLElement,
+  pages: ReturnType<typeof planPdfPages>,
+  layout: PdfLayout,
+): Promise<void> {
+  const { signal, scale, pause } = job;
+  const { pageWidth, pageHeight, height } = layout;
+  if (Math.ceil(pageWidth * scale) > 8192) {
+    throw Error('PDF 清晰度超出截图宽度支持范围，请降低 scale');
+  }
+  // Render several pages together when safe: html2canvas reparses the entire DOM per call.
+  // Bound both dimensions and area so long reports never allocate a report-sized canvas.
+  const maxCaptureHeight = Math.floor(
+    Math.min(8192 / scale, 16_777_216 / (Math.ceil(pageWidth * scale) * scale)),
+  );
+  const capture = await abortable(
+    prepareReportCapture(
+      view,
+      { scale, width: pageWidth, windowHeight: pageHeight, inPlace: true },
+      pause,
+    ),
+    signal,
+  );
+  let encoding: Promise<PdfWorkerReply> | undefined;
+  try {
+    for (let top = 0; top < height; top += maxCaptureHeight) {
+      signal.throwIfAborted();
+      const bottom = Math.min(top + maxCaptureHeight, height);
+      const canvas = await abortable(capture.render(top, bottom - top), signal);
+      try {
+        // One bitmap may be encoding while the main thread prepares the following block.
+        if (encoding) {
+          await encoding;
+        }
+        signal.throwIfAborted();
+        const bitmap = await createImageBitmap(canvas);
+        const slices = sliceBitmapPages(pages, top, bottom, scale, layout);
+        encoding = transferPdfBitmap(job, bitmap, slices, pages.length);
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      const pending = pause();
+      if (pending) {
+        await pending;
+      }
+    }
+    if (encoding) {
+      await encoding;
+    }
+  } finally {
+    capture.dispose();
+  }
+}
+
 async function encodeReport(
   target: HTMLElement,
-  signal: AbortSignal,
   filename: string,
-  progress: (completed: number, total: number) => void,
-  pause: () => Promise<void> | undefined,
-  worker: ReturnType<typeof createPdfWorker>,
-  scale: 2 | 3 | 4,
+  job: PdfCapture,
 ): Promise<{ pageCount: number }> {
+  const { signal, progress, pause, worker, scale } = job;
   signal.throwIfAborted();
   const pageWidth = target.getBoundingClientRect().width;
   const landscape = !!target.querySelector('[data-export-orientation="landscape"]');
@@ -228,66 +318,7 @@ async function encodeReport(
       },
     });
     progress(0, pages.length);
-    if (Math.ceil(pageWidth * scale) > 8192) {
-      throw Error('PDF 清晰度超出截图宽度支持范围，请降低 scale');
-    }
-    // Render several pages together when safe: html2canvas reparses the entire DOM per call.
-    // Bound both dimensions and area so long reports never allocate a report-sized canvas.
-    const maxCaptureHeight = Math.floor(
-      Math.min(8192 / scale, 16_777_216 / (Math.ceil(pageWidth * scale) * scale)),
-    );
-    const capture = await abortable(
-      prepareReportCapture(
-        view,
-        { scale, width: pageWidth, windowHeight: pageHeight, inPlace: true },
-        pause,
-      ),
-      signal,
-    );
-    let encoding: Promise<import('./report-pdf-protocol').PdfWorkerReply> | undefined;
-    try {
-      for (let top = 0; top < height; top += maxCaptureHeight) {
-        signal.throwIfAborted();
-        const bottom = Math.min(top + maxCaptureHeight, height);
-        const canvas = await abortable(capture.render(top, bottom - top), signal);
-        try {
-          // One bitmap may be encoding while the main thread prepares the following block.
-          if (encoding) {
-            await encoding;
-          }
-          signal.throwIfAborted();
-          const bitmap = await createImageBitmap(canvas);
-          const slices = sliceBitmapPages(pages, top, bottom, scale, paperWidth, pageWidth);
-          try {
-            encoding = worker
-              .request({ kind: 'bitmap', bitmap, slices }, [bitmap])
-              .then((reply) => {
-                if (reply.kind === 'ready') {
-                  progress(reply.completed, pages.length);
-                }
-                return reply;
-              });
-            // A failure while the next block renders must not become an unhandled rejection.
-            void encoding.catch(() => {});
-          } catch (cause) {
-            bitmap.close();
-            throw cause;
-          }
-        } finally {
-          canvas.width = 0;
-          canvas.height = 0;
-        }
-        const pending = pause();
-        if (pending) {
-          await pending;
-        }
-      }
-      if (encoding) {
-        await encoding;
-      }
-    } finally {
-      capture.dispose();
-    }
+    await capturePdfBlocks(job, view, pages, { pageWidth, paperWidth, pageHeight, height });
     signal.throwIfAborted();
     const file = await worker.request({ kind: 'finish' });
     if (file.kind !== 'file') {

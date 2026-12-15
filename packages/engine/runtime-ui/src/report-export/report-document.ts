@@ -9,7 +9,7 @@ export async function createReportDocument(
   source: HTMLElement,
   width: number,
   signal: AbortSignal,
-) {
+): Promise<{ holder: HTMLDivElement; dispose: () => void }> {
   const owner = source.ownerDocument;
   const frame = owner.createElement('iframe');
   frame.dataset.reportExportFrame = '';
